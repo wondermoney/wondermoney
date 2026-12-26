@@ -766,7 +766,7 @@ describe('household restore', () => {
         rows[name] = rows[name].map((row) => DATA_FILES[name].parse(Object.fromEntries(Object.entries(row).filter(([key]) => !fields.includes(key)))) as Record<string, unknown>);
       }
       rows.preferences = rows.preferences.map((row) => {
-        const { bankSyncAlerts: _bank, creditCardDueReminders: _card, ...emailNotifications } = row['emailNotifications'] as Record<string, unknown>;
+        const { bankSyncAlerts: _bank, creditCardDueReminders: _card, importReminders: _import, ...emailNotifications } = row['emailNotifications'] as Record<string, unknown>;
         return DATA_FILES.preferences.parse({ ...row, emailNotifications });
       });
       return { ...parsed, manifest: { ...parsed.manifest, formatVersion: '1.7' }, rows: rows as unknown as ParsedExport['rows'] };

@@ -168,6 +168,13 @@ import {
   HISTORICAL_ASSET_PRICE_BACKFILL_QUEUE,
 } from '@app/jobs/historical-asset-price-backfill.queue';
 import {
+  ensureImportReminderQueue,
+  IMPORT_REMINDER_CRON,
+  IMPORT_REMINDER_QUEUE,
+  scheduleImportReminderJob,
+  unscheduleImportReminderJob,
+} from '@app/jobs/import-reminder.queue';
+import {
   ensureInstanceHeartbeatQueue,
   INSTANCE_HEARTBEAT_QUEUE,
   scheduleInstanceHeartbeatJob,
@@ -433,6 +440,7 @@ export const createWorker = (deps: WorkerDeps = {}) => {
     await ensureActivationNudgeQueue(boss);
     await ensureFirstDataEmailQueue(boss);
     await ensureQuietEmailQueue(boss);
+    await ensureImportReminderQueue(boss);
     await ensurePushSendQueue(boss);
     await ensureTransactionEnrichmentGptQueue(boss);
     await ensureQueueDepthMonitorQueue(boss);
@@ -492,6 +500,8 @@ export const createWorker = (deps: WorkerDeps = {}) => {
       if (isEmailConfigured()) await scheduleFirstDataEmailJob(boss);
       await unscheduleQuietEmailJob(boss);
       if (isEmailConfigured()) await scheduleQuietEmailJob(boss, FINANCIAL_EMAIL_TIME_ZONE);
+      await unscheduleImportReminderJob(boss);
+      if (isEmailConfigured()) await scheduleImportReminderJob(boss, FINANCIAL_EMAIL_TIME_ZONE);
       await unscheduleBudgetEmails(boss);
       await unscheduleWeeklyEmails(boss);
       await scheduleBudgetEmails(boss);
@@ -933,6 +943,14 @@ export const createWorker = (deps: WorkerDeps = {}) => {
         async () => {
           const { handleQuietEmailJob } = await import('@app/jobs/quiet-email.worker');
           await runInRequestContext(() => handleQuietEmailJob({ logger: log }));
+        },
+      ));
+      await boss.work(IMPORT_REMINDER_QUEUE, workCronJobs<Job<unknown>>(
+        IMPORT_REMINDER_QUEUE,
+        { checkinMarginMinutes: 120, maxRuntimeMinutes: 30, monitorSlug: IMPORT_REMINDER_QUEUE, schedule: IMPORT_REMINDER_CRON, timezone: FINANCIAL_EMAIL_TIME_ZONE },
+        async () => {
+          const { handleImportReminderJob } = await import('@app/jobs/import-reminder.worker');
+          await runInRequestContext(() => handleImportReminderJob({ logger: log }));
         },
       ));
     }

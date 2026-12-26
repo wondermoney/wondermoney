@@ -6,6 +6,7 @@ import { CREDIT_CARD_STATEMENT_WINDOW_DAYS } from '@service/account/credit-card-
 import { ImportSessionCounts, logUncommittedImportsDeleted } from '@service/analytics/import-diagnostics';
 import { loadConnectionHealth } from '@service/bank-sync-alerts/bank-sync-alert-health.repository';
 import { decideBankSyncAlert } from '@service/bank-sync-alerts/bank-sync-alert-policy';
+import { IMPORTED_WITHIN } from '@service/email/import-reminder-window';
 import { QUIET_EMAIL_EVERY, QUIET_UNTIL_DAYS } from '@service/email/quiet-email-window';
 
 import { eraseDeletedAccounts } from './deleted-account-erasure';
@@ -26,6 +27,7 @@ import { storageKeyFromUrl } from './row-erasure';
  * | `assistantAuditLog` | assistant and MCP audit log rows | they were written |
  * | `sentEmails` | sent email records | the last send attempt |
  * | `quietPeople` | the day an account was last used, and when its quiet email went | (not 30 days) they can no longer decide a quiet email |
+ * | `importReminders` | which accounts an import reminder named, and when | (not 30 days) it can no longer decide one: three months |
  * | `signInDevices` | the kinds of device an account signed in from | the device was last seen |
  * | `pushClaims` | push notification dedupe rows | they were written |
  * | `bankSyncAlerts` | bank sync alert deliveries | the delivery last changed |
@@ -105,6 +107,7 @@ export async function runRetentionPurge(input: RetentionPurgeInput): Promise<Ret
     ['assistantAuditLog', () => purgeAssistantAuditLog(em, now, limits)],
     ['sentEmails', () => purgeSentEmails(em, now, limits)],
     ['quietPeople', () => clearQuietEmailDates(em, now)],
+    ['importReminders', () => purgeImportReminders(em, now, limits)],
     ['signInDevices', () => purgeSignInDevices(em, now, limits)],
     ['pushClaims', () => purgePushNotificationClaims(em, now, limits)],
     ['bankSyncAlerts', () => purgeBankSyncAlertDeliveries(em, now)],
@@ -186,6 +189,7 @@ const crossingMonthOver = (column: string) => `coalesce(
  * The last reminder's (`activation-nudge-last:v1`) too: it goes only within five days of the first.
  * And the first-data email's (`first-data:v1`): `appuser.first_data_email_from` keeps it to one. The
  * quiet email's (`quiet:v1`) too: `appuser.quiet_email_at` keeps it to one in six months.
+ * An import reminder's (`import-reminder:<yyyy-mm>`) names its month, which goes on for days, not weeks.
  */
 export function purgeSentEmails(em: EntityManager, now: Date, limits: Limits = defaultLimits()): Promise<BatchedDelete> {
   return deleteInBatches(em, 'sent_email', 'sent_email_key', `t.updated_at < ? and ${crossingMonthOver('email_type')}`, [retentionCutoff(now), now], limits);
@@ -209,6 +213,14 @@ export async function clearQuietEmailDates(em: EntityManager, now: Date): Promis
     'run',
   ));
   return { emailed, lastUsed };
+}
+
+/**
+ * What the import reminders go by (`import_reminder`), once a reminder is as old as the last import
+ * may be: an account reminded about again has been imported into since, which answers this one.
+ */
+export function purgeImportReminders(em: EntityManager, now: Date, limits: Limits = defaultLimits()): Promise<BatchedDelete> {
+  return deleteInBatches(em, 'import_reminder', 'import_reminder_key', `t.reminded_at < ?::timestamptz - interval '${IMPORTED_WITHIN}'`, [now], limits);
 }
 
 /**

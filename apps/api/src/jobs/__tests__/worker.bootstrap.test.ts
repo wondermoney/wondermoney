@@ -477,7 +477,7 @@ describe('createWorker', () => {
     expect(scheduleMock).toHaveBeenCalledWith('email.monthly_story.coordinator', '0 9 1 * *', {}, expect.objectContaining({ key: 'email.monthly_story.first_of_month.lisbon', tz: 'Europe/Lisbon' }));
   });
 
-  it.each(['activation-nudge.sweep', 'first-data-email.sweep', 'quiet-email.sweep'])('schedules %s wherever an email provider is configured, and removes it where none is', async (queue) => {
+  it.each(['activation-nudge.sweep', 'first-data-email.sweep', 'quiet-email.sweep', 'import-reminder.sweep'])('schedules %s wherever an email provider is configured, and removes it where none is', async (queue) => {
     vi.stubEnv('PGBOSS_SCHEDULE', 'true');
     vi.stubEnv('EMAIL_DRIVER', '');
     vi.stubEnv('RESEND_API_KEY', '');
@@ -500,7 +500,7 @@ describe('createWorker', () => {
     expect(callNames(scheduleMock.mock.calls)).toContain(queue);
   });
 
-  it.each(['activation-nudge.sweep', 'first-data-email.sweep', 'quiet-email.sweep'])('works %s only on the worker that owns the schedules', async (queue) => {
+  it.each(['activation-nudge.sweep', 'first-data-email.sweep', 'quiet-email.sweep', 'import-reminder.sweep'])('works %s only on the worker that owns the schedules', async (queue) => {
     await createWorker({
       backgroundOperationService: backgroundOperationServiceMock(),
       createBoss: vi.fn(() => createBossMock()),

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { patchEmailNotificationPreferencesSchema } from '../email-notifications';
 
 describe('patchEmailNotificationPreferencesSchema', () => {
-  it.each(['budgetAlertsEnabled', 'weeklyInsightsEnabled', 'growthEmailsEnabled', 'accountRecoveryEnabled', 'marketingOptOut'])(
+  it.each(['budgetAlertsEnabled', 'weeklyInsightsEnabled', 'growthEmailsEnabled', 'importRemindersEnabled', 'accountRecoveryEnabled', 'marketingOptOut'])(
     'accepts a patch that only sets %s',
     (field) => {
       expect(patchEmailNotificationPreferencesSchema.safeParse({ body: { [field]: true } }).success).toBe(true);
