@@ -11,6 +11,7 @@ import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transactio
 import { DI } from '@app/database/di';
 import { portfolioSnapshotRebuildKey } from '@app/jobs/portfolio-snapshot.queue';
 import { Appuser } from '@entity/Appuser';
+import { FinancialAsset } from '@entity/FinancialAsset';
 import { FinancialAssetPrice } from '@entity/FinancialAssetPrice';
 import { FinancialAssetPriceOverride } from '@entity/FinancialAssetPriceOverride';
 import { Portfolio } from '@entity/Portfolio';
@@ -94,8 +95,42 @@ describe('household price overrides', () => {
     enqueue.send.mockClear();
   }
 
+  it('returns only requested assets, preserving a stale quote, a same-day override, and missing prices', async () => {
+    const { asset, em, householdA, householdB, pricePath, userA } = await twoHouseholdsHoldingOneStock();
+    const makeAsset = (symbol: string) => em.create(FinancialAsset, {
+      currencyKey: householdA.currency, financialAssetTypeKey: asset.financialAssetTypeKey, name: symbol, symbol,
+    }, { partial: true });
+    const stale = makeAsset('OLD');
+    stale.symbolNotFoundAt = date('2026-01-03');
+    const missing = makeAsset('MISSING');
+    const unrelated = makeAsset('OTHER');
+    const manualOnly = makeAsset('PRIVATE');
+    em.create(FinancialAssetPriceOverride, {
+      currencyKey: householdA.currency, date: date('2026-01-03'), financialAssetKey: manualOnly, price: 18, tenantKey: householdA.tenant,
+    }, { partial: true });
+    await em.flush();
+    await addAssetPrice(em, stale, '2021-01-01', 9);
+    await addAssetPrice(em, unrelated, '2026-01-02', 222);
+    await http.as(userA).put(pricePath('2026-01-02')).send({ currency: 'USD', price: 30 }).expect(200);
+
+    const read = (keys: number[], tenantKey?: number) => assetPriceService.getCurrentAssetPrices(keys, tenantKey, em);
+    const keys = [asset.financialAssetKey, stale.financialAssetKey, missing.financialAssetKey, asset.financialAssetKey];
+    const market = { date: date('2026-01-02'), financial_asset_key: asset.financialAssetKey, price: 11, source: 'market' };
+    const manual = { ...market, price: 30, source: 'manual' };
+    const older = { date: date('2021-01-01'), financial_asset_key: stale.financialAssetKey, price: 9, source: 'market' };
+    expect(await read(keys, householdA.tenant.tenantKey)).toEqual([manual, older]);
+    expect(await read(keys, householdB.tenant.tenantKey)).toEqual([market, older]);
+    expect(await read(keys)).toEqual([market, older]);
+    expect(await read([manualOnly.financialAssetKey], householdA.tenant.tenantKey)).toEqual([
+      { date: date('2026-01-03'), financial_asset_key: manualOnly.financialAssetKey, price: 18, source: 'manual' },
+    ]);
+    expect(await read([manualOnly.financialAssetKey], householdB.tenant.tenantKey)).toEqual([]);
+    expect(await read([missing.financialAssetKey], householdA.tenant.tenantKey)).toEqual([]);
+    expect(await read([], householdA.tenant.tenantKey)).toEqual([]);
+  });
+
   it('values the household holding and its snapshots from the override day on, and no other household', async () => {
-    const { householdA, householdB, portfolioA, portfolioB, pricePath, userA, userB } = await twoHouseholdsHoldingOneStock();
+    const { asset, householdA, householdB, portfolioA, portfolioB, pricePath, userA, userB } = await twoHouseholdsHoldingOneStock();
     await portfolioSnapshotService.backfillSnapshotsForPortfolio(portfolioA.portfolioKey, date('2026-01-01'), date('2026-01-03'));
     await portfolioSnapshotService.backfillSnapshotsForPortfolio(portfolioB.portfolioKey, date('2026-01-01'), date('2026-01-03'));
 
@@ -113,8 +148,8 @@ describe('household price overrides', () => {
     expect((await http.as(userA).get('/v1/portfolio/holdings')).body.holdings[0]).toMatchObject({ currentPrice: 30, currentValue: 60 });
     expect((await http.as(userB).get(`/v1/portfolio/${portfolioB.portfolioKey}/holdings`)).body.holdings[0]).toMatchObject({ currentPrice: 11, currentValue: 33 });
     expect((await http.as(userB).get(pricePath('2026-01-02'))).body).toMatchObject({ override: null, price: 11, source: 'market' });
-    expect((await assetPriceService.getCurrentAssetPrices(householdB.tenant.tenantKey)).map((row) => row.price)).toEqual([11]);
-    expect((await assetPriceService.getCurrentAssetPrices(householdA.tenant.tenantKey)).map((row) => row.price)).toEqual([30]);
+    expect((await assetPriceService.getCurrentAssetPrices([asset.financialAssetKey], householdB.tenant.tenantKey)).map((row) => row.price)).toEqual([11]);
+    expect((await assetPriceService.getCurrentAssetPrices([asset.financialAssetKey], householdA.tenant.tenantKey)).map((row) => row.price)).toEqual([30]);
   });
 
   it('keeps an override in effect on later days until a newer market price replaces it', async () => {
@@ -127,18 +162,18 @@ describe('household price overrides', () => {
     // The feed stamps a quote with its trading time; a later quote on the override's own day loses.
     em.create(FinancialAssetPrice, { date: new Date('2026-01-02T21:00:00.000Z'), financialAssetKey: asset, price: 12, volume: 0 });
     await em.flush();
-    expect((await assetPriceService.getCurrentAssetPrices(householdA.tenant.tenantKey)).map((row) => row.price)).toEqual([30]);
+    expect((await assetPriceService.getCurrentAssetPrices([asset.financialAssetKey], householdA.tenant.tenantKey)).map((row) => row.price)).toEqual([30]);
 
     em.create(FinancialAssetPrice, { date: new Date('2026-01-04T21:00:00.000Z'), financialAssetKey: asset, price: 40, volume: 0 });
     await em.flush();
-    expect(await assetPriceService.getCurrentAssetPrices(householdA.tenant.tenantKey)).toEqual([
+    expect(await assetPriceService.getCurrentAssetPrices([asset.financialAssetKey], householdA.tenant.tenantKey)).toEqual([
       { date: new Date('2026-01-04T21:00:00.000Z'), financial_asset_key: asset.financialAssetKey, price: 40, source: 'market' },
     ]);
     expect((await http.as(userA).get(pricePath('2026-01-04'))).body).toMatchObject({ price: 40, source: 'market' });
   });
 
   it('restores the market price and rebuilds the snapshots when the override is deleted', async () => {
-    const { em, householdA, portfolioA, pricePath, userA } = await twoHouseholdsHoldingOneStock();
+    const { asset, em, householdA, portfolioA, pricePath, userA } = await twoHouseholdsHoldingOneStock();
     await portfolioSnapshotService.backfillSnapshotsForPortfolio(portfolioA.portfolioKey, date('2026-01-01'), date('2026-01-03'));
     await http.as(userA).put(pricePath('2026-01-02')).send({ currency: 'USD', price: 30 });
     await runQueuedRebuilds();
@@ -149,7 +184,7 @@ describe('household price overrides', () => {
     await runQueuedRebuilds();
     expect(await snapshotValues(portfolioA)).toEqual([20, 22, 22]);
     expect((await http.as(userA).get(pricePath('2026-01-02'))).body).toMatchObject({ override: null, price: 11, source: 'market' });
-    expect((await assetPriceService.getCurrentAssetPrices(householdA.tenant.tenantKey)).map((row) => row.price)).toEqual([11]);
+    expect((await assetPriceService.getCurrentAssetPrices([asset.financialAssetKey], householdA.tenant.tenantKey)).map((row) => row.price)).toEqual([11]);
     const removed = await em.findOneOrFail(FinancialAssetPriceOverride, { tenantKey: householdA.tenant }, { filters: false });
     expect(removed.deletedAt).toBeInstanceOf(Date);
 
@@ -176,7 +211,7 @@ describe('household price overrides', () => {
 
     // Household B's own override for the same day leaves household A's alone.
     expect((await http.as(userB).put(pricePath('2026-01-02')).send({ currency: 'USD', price: 50 })).status).toBe(200);
-    expect((await assetPriceService.getCurrentAssetPrices(householdA.tenant.tenantKey)).map((row) => row.price)).toEqual([30]);
+    expect((await assetPriceService.getCurrentAssetPrices([asset.financialAssetKey], householdA.tenant.tenantKey)).map((row) => row.price)).toEqual([30]);
     expect((await http.as(userA).get(pricePath('2026-01-02'))).body).toMatchObject({ price: 30 });
   });
 

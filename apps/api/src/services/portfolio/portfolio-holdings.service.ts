@@ -506,7 +506,8 @@ class PortfolioHoldingsService {
    * Add current prices and calculate gains/allocation for holdings
    */
   private async enrichHoldingsWithPrices(portfolioAssets: PortfolioAsset[], currency = 'USD', tenantKey?: number, em: EntityManager = DI.em, unknownSymbolAssetKeys: ReadonlySet<number> = new Set()): Promise<PortfolioHolding[]> {
-    const assetsCurrentPrice = await assetPriceService.getCurrentAssetPrices(tenantKey, em);
+    const prices = await assetPriceService.getCurrentAssetPrices(portfolioAssets.map((asset) => asset.financialAssetKey), tenantKey, em);
+    const pricesByAsset = new Map(prices.map((price) => [price.financial_asset_key, price]));
 
     const assetCurrencyCodes = [...new Set(portfolioAssets.map((p) => p.financialAssetCurrencyCode).filter(Boolean))] as string[];
     // The newest rate per pair, one index lookup each: the table holds every ECB pair since 1999
@@ -536,7 +537,7 @@ class PortfolioHoldingsService {
     }
 
     const assetsPrices = portfolioAssets.map((p) => {
-      const currentPrice = assetsCurrentPrice.find((x) => x.financial_asset_key === p.financialAssetKey);
+      const currentPrice = pricesByAsset.get(p.financialAssetKey);
       const conversionRate = p.financialAssetCurrencyCode && p.financialAssetCurrencyCode !== currency
         ? exchangeRateMap.get(p.financialAssetCurrencyCode)
         : 1;
