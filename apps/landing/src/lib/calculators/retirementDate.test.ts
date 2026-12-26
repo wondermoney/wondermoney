@@ -28,14 +28,14 @@ describe("the dated ages table", () => {
     expect(PUBLISHED_RETIREMENT_AGES.map((row) => row.year)).toEqual(
       Array.from({ length: LAST_PUBLISHED_YEAR - 2013 }, (_, index) => 2014 + index),
     );
-    expect(LAST_PUBLISHED_YEAR).toBe(2027);
+    expect(LAST_PUBLISHED_YEAR).toBe(2028);
   });
 
   it("holds the ages the portarias set", () => {
     expect(Object.fromEntries(PUBLISHED_RETIREMENT_AGES.map((row) => [row.year, row.months]))).toEqual({
       2014: age(66, 0), 2015: age(66, 0), 2016: age(66, 2), 2017: age(66, 3), 2018: age(66, 4),
       2019: age(66, 5), 2020: age(66, 5), 2021: age(66, 6), 2022: age(66, 7), 2023: age(66, 4),
-      2024: age(66, 4), 2025: age(66, 7), 2026: age(66, 9), 2027: age(66, 11),
+      2024: age(66, 4), 2025: age(66, 7), 2026: age(66, 9), 2027: age(66, 11), 2028: age(67, 0),
     });
     expect(PUBLISHED_RETIREMENT_AGES.find((row) => row.year === 2025)?.act).toBe("Portaria n.º 414/2023");
     expect(PUBLISHED_RETIREMENT_AGES.find((row) => row.year === 2026)?.act).toBe("Portaria n.º 358/2024/1");
@@ -55,7 +55,7 @@ describe("the dated ages table", () => {
 
   it("reproduces every age the acts give with their own life expectancy figure", () => {
     const quoted = PUBLISHED_RETIREMENT_AGES.filter((row) => row.lifeExpectancy !== undefined);
-    expect(quoted.map((row) => row.year)).toEqual([2021, 2026, 2027]);
+    expect(quoted.map((row) => row.year)).toEqual([2021, 2026, 2027, 2028]);
     for (const row of quoted) expect(monthsFromLifeExpectancy(row.lifeExpectancy!)).toBe(row.months);
   });
 });
@@ -67,15 +67,15 @@ describe("normalAgeFor", () => {
     }));
   });
 
-  it("projects the next year from INE's provisional figure with the legal formula", () => {
+  it("uses the published age when the portaria confirms the projection", () => {
     expect(PROJECTED_YEAR).toBe(LATEST_LIFE_EXPECTANCY.year + 2);
     // 8 × (20.29 − 18.84) = 11.6, rounded to 12 months: 67 years.
     expect(BASE_LIFE_EXPECTANCY.value).toBe(18.84);
     expect(LATEST_LIFE_EXPECTANCY.value).toBe(20.29);
-    expect(normalAgeFor(2028)).toEqual({ year: 2028, months: age(67, 0), status: "estimate", basis: "projection" });
+    expect(normalAgeFor(2028)).toMatchObject({ year: 2028, months: age(67, 0), status: "portaria", act: "Portaria n.º 583/2026/1" });
   });
 
-  it("holds the projected age for later years, as an estimate", () => {
+  it("holds the latest published age for later years, as an estimate", () => {
     expect(normalAgeFor(2029)).toEqual({ year: 2029, months: age(67, 0), status: "estimate", basis: "held" });
     expect(normalAgeFor(2060)).toEqual({ year: 2060, months: age(67, 0), status: "estimate", basis: "held" });
   });
@@ -123,8 +123,10 @@ describe("computeRetirementDate", () => {
   it("the last birth on a published age and the first on the estimate", () => {
     expect(ok("1961-01-31")).toEqual(expect.objectContaining({ date: "2027-12-31", status: "portaria" }));
     expect(ok("1961-02-01")).toEqual(expect.objectContaining({
-      date: "2028-02-01", year: 2028, ageMonths: age(67, 0), status: "estimate", basis: "projection",
+      date: "2028-02-01", year: 2028, ageMonths: age(67, 0), status: "portaria", basis: "portaria",
     }));
+    expect(ok("1961-12-31")).toMatchObject({ date: "2028-12-31", status: "portaria" });
+    expect(ok("1962-01-01")).toMatchObject({ date: "2029-01-01", status: "estimate", basis: "held" });
   });
 
   it("a 29 February birth on a published age", () => {

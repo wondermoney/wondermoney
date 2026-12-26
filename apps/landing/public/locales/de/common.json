@@ -5397,7 +5397,7 @@
         "reached": "Bereits erreicht",
         "rule": "Quelle",
         "ruleProjection": "Formel mit dem INE-Wert von {{value}} Jahren ({{period}})",
-        "ruleHeld": "Projektion für {{year}}, beibehalten",
+        "ruleHeld": "Alter für {{year}}",
         "confirmBy": "Die Portaria für {{year}} erscheint im Dezember {{published}}.",
         "pensionLink": "Altersrente schätzen"
       },
@@ -5411,7 +5411,7 @@
       "guide": {
         "exampleTitle": "Beispiel",
         "example": "Geburt am {{birth}}. {{previousYear}} beträgt das Regelalter {{previousAge}}; diese Person erreicht es erst am {{previousDate}}, das Alter von {{previousYear}} gilt also nie. {{year}} sind es {{age}} ({{act}}), erreicht am {{date}}.",
-        "exampleEstimate": "Bei Geburt am {{estimateBirth}} fällt das Datum ins Jahr {{estimateYear}}, für das noch keine Portaria ein Alter festgelegt hat. Der Rechner behält das für {{projectedYear}} projizierte Alter von {{estimateAge}} bei und zeigt den {{estimateDate}} als Schätzung.",
+        "exampleEstimate": "Bei Geburt am {{estimateBirth}} fällt das Datum ins Jahr {{estimateYear}}, für das noch keine Portaria ein Alter festgelegt hat. Der Rechner behält das für {{projectedYear}} berechnete Alter von {{estimateAge}} bei und zeigt den {{estimateDate}} als Schätzung.",
         "figureBirth": "Geburtsdatum",
         "methodTitle": "So wird das Datum berechnet",
         "formulasLabel": "Formel",
@@ -5430,7 +5430,7 @@
         "estimateTerm": "Schätzung",
         "estimateBody": "Jedes Alter wird zwei Jahre im Voraus per Portaria festgelegt, sobald das INE die vorläufige Lebenserwartung mit 65 veröffentlicht. Das letzte veröffentlichte Alter gilt für {{lastYear}}. Für {{projectedYear}} wendet der Rechner die Formel auf den vorläufigen INE-Wert von {{value}} Jahren für {{period}} an; das ergibt {{projectedAge}}. Spätere Jahre behalten dieses Alter bei; tatsächlich folgt es der Lebenserwartung, ein Datum in diesen Jahren ist daher nur ein Richtwert.",
         "updateTerm": "Jährliche Aktualisierung",
-        "updateBody": "Jeden Dezember veröffentlicht die Regierung die Portaria mit dem Alter für das übernächste Jahr. Sobald sie erscheint, ersetzt ihr Alter hier die Schätzung, und der nächste INE-Wert schiebt die Schätzung um ein Jahr weiter. Die Portaria für {{projectedYear}} erscheint im Dezember {{publishYear}}.",
+        "updateBody": "Jeden Dezember veröffentlicht die Regierung die Portaria mit dem Alter für das übernächste Jahr. Sobald sie erscheint, ersetzt ihr Alter hier die Schätzung, und der nächste INE-Wert schiebt die Schätzung um ein Jahr weiter. Die Portaria für {{nextYear}} erscheint im Dezember {{publishYear}}.",
         "scopeTerm": "Nicht berücksichtigt",
         "scopeBody": "Das persönliche Rentenalter, das für jedes Beitragsjahr über 40 hinaus um 4 Monate sinkt, aber nie unter 60; der vorgezogene Ruhestand und seine Abschläge; Beamte in der CGA und Sondersysteme. Das Datum ist der Tag, an dem Sie das Regelalter erreichen, keine Entscheidung der Segurança Social, die außerdem 15 Beitragsjahre verlangt.",
         "tableTitle": "Regelalter nach Jahr",

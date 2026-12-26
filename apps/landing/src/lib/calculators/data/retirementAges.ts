@@ -11,7 +11,7 @@
  * age in the second year before it (n.º 9), once INE's provisional figure for year n−2 is out
  * (late November), and art. 21.º, n.º 1 applies the age in force in the year the pension starts.
  *
- * Each row below was read in the act itself on the Diário da República (2026-12-03). Every
+ * Each row below was read in the act itself on the Diário da República. Every
  * December, when the portaria for the year after next is published: add its row, move
  * `LATEST_LIFE_EXPECTANCY` to INE's new provisional figure (published in late November), bump
  * `RETIREMENT_AGES_REVIEWED`, and run `retirementDate.test.ts` and `statePension.test.ts`. The
@@ -19,7 +19,7 @@
  */
 
 /** Date every age, figure and link below was checked against its source. */
-export const RETIREMENT_AGES_REVIEWED = "2026-12-03";
+export const RETIREMENT_AGES_REVIEWED = "2026-12-26";
 
 export const RETIREMENT_AGE_LAW = {
   /** Decreto-Lei n.º 187/2007, consolidated: art. 20.º (the age and its formula) and art. 21.º. */
@@ -64,6 +64,7 @@ export const PUBLISHED_RETIREMENT_AGES: readonly PublishedRetirementAge[] = [
   { year: 2025, months: age(66, 7), act: "Portaria n.º 414/2023", published: "2023-12-07", url: "https://data.dre.pt/eli/port/414/2023/12/07/p/dre/pt/html" },
   { year: 2026, months: age(66, 9), act: "Portaria n.º 358/2024/1", published: "2024-12-30", url: "https://data.dre.pt/eli/port/358/2024/12/30/p/dre/pt/html", lifeExpectancy: 20.02 },
   { year: 2027, months: age(66, 11), act: "Portaria n.º 476/2025/1", published: "2025-12-29", url: "https://data.dre.pt/eli/port/476/2025/12/29/p/dre/pt/html", lifeExpectancy: 20.19 },
+  { year: 2028, months: age(67, 0), act: "Portaria n.º 583/2026/1", published: "2026-12-23", url: "https://data.dre.pt/eli/port/583/2026/12/23/p/dre/pt/html", lifeExpectancy: 20.29 },
 ];
 
 /** The age in force in 2014, which the formula adds months to (art. 20.º, n.º 3). */
@@ -78,8 +79,8 @@ export const BASE_LIFE_EXPECTANCY = {
 } as const;
 
 /**
- * INE's latest provisional life expectancy at 65, for the year the next unpublished age is
- * worked out from (2026, the three years 2024-2026, gives the age for 2028). Read in INE's
+ * INE's latest provisional life expectancy at 65, used until the next INE release
+ * even after the corresponding age is published (2026, the three years 2024-2026, gives the age for 2028). Read in INE's
  * release of 27 November 2026 ("O valor provisório da esperança de vida aos 65 anos foi
  * estimado em 20,29 anos").
  */
