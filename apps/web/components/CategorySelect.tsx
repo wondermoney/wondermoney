@@ -16,6 +16,7 @@ import { Text } from "@/components/ui/Typography";
 import { useRouter } from "@/i18n/navigation";
 import type { Category } from "@/lib/api/category/useCategories";
 import {
+  categoryWithChildren,
   findCategory,
   getCategoryLabel,
   getCategorySearchKeywords,
@@ -71,12 +72,13 @@ interface CategorySelectProps {
   categories: Category[];
   onChange: (value: string) => void;
   initialValue?: string;
+  includeSystemParents?: boolean;
   loading?: boolean;
   triggerProps?: ButtonProps;
 }
 
 const CategorySelect: React.FC<CategorySelectProps> = React.memo(
-  ({ categories, onChange, initialValue, loading = false, triggerProps }) => {
+  ({ categories, onChange, initialValue, includeSystemParents = false, loading = false, triggerProps }) => {
     const [open, setOpen] = useState(false);
     const isDesktop = useMediaQuery("(min-width: 768px)");
     const t = useTranslations();
@@ -143,7 +145,9 @@ const CategorySelect: React.FC<CategorySelectProps> = React.memo(
 
     const renderCategoryOptions = useCallback(
       (category: Category) => {
-        const selectableCategories = getSelectableCategoriesForGroup(category);
+        const selectableCategories = includeSystemParents
+          ? categoryWithChildren(category)
+          : getSelectableCategoriesForGroup(category);
 
         if (selectableCategories.length === 0) return null;
 
@@ -156,7 +160,7 @@ const CategorySelect: React.FC<CategorySelectProps> = React.memo(
           </CommandGroup>
         );
       },
-      [renderCategoryItem, t],
+      [includeSystemParents, renderCategoryItem, t],
     );
 
     useEffect(() => {

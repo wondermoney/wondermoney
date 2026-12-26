@@ -36,12 +36,13 @@ export const getAllCategories = (
   return _categories;
 };
 
-export const getSelectableCategoriesForGroup = (
-  category: Category,
-): Category[] => [
-  ...(!category.isSystemCategory ? [category] : []),
+export const categoryWithChildren = (category: Category): Category[] => [
+  category,
   ...(category.childCategory ?? []),
 ];
+
+export const getSelectableCategoriesForGroup = (category: Category): Category[] =>
+  category.isSystemCategory ? category.childCategory ?? [] : categoryWithChildren(category);
 
 export const getSelectableCategories = (categories: Category[]): Category[] =>
   categories.flatMap(getSelectableCategoriesForGroup);
@@ -57,7 +58,7 @@ export const findCategory = (
   categoryKey: number | string | null | undefined,
 ): Category | undefined =>
   categories
-    .flatMap((category) => [category, ...(category.childCategory ?? [])])
+    .flatMap(categoryWithChildren)
     .find((category) => String(category.categoryKey) === String(categoryKey));
 
 /**

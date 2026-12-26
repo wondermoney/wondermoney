@@ -8,10 +8,7 @@ import useCategories from "@/lib/api/category/useCategories";
 import useConfigs from "@/lib/api/configs/useConfigs";
 import useTags from "@/lib/api/tag/useTags";
 import type { SummaryLookups } from "@/lib/rules/rule-summary";
-import {
-  getCategoryLabel,
-  getSelectableCategories,
-} from "@/lib/utils/categories";
+import { categoryWithChildren, getCategoryLabel } from "@/lib/utils/categories";
 
 /**
  * Names for what rules refer to by key (categories, accounts, tags,
@@ -28,16 +25,12 @@ export function useRuleLookups() {
 
   return useMemo(() => {
     const categories = categoriesData?.categories ?? [];
-    const selectableCategories = getSelectableCategories(categories);
-    // Every category, the built-in main ones too: a rule can name one the
-    // editor does not offer.
+    const selectableCategories = categories.flatMap(categoryWithChildren);
     const categoryName = new Map(
-      categories
-        .flatMap((category) => [category, ...(category.childCategory ?? [])])
-        .map((category) => [
-          category.categoryKey,
-          getCategoryLabel(t, category),
-        ]),
+      selectableCategories.map((category) => [
+        category.categoryKey,
+        getCategoryLabel(t, category),
+      ]),
     );
     const accounts = accountsData?.accounts ?? [];
     const accountName = new Map(

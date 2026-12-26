@@ -392,6 +392,7 @@ function ActionRow({
             <CategorySelect
               key={action.id}
               categories={lookups.categories}
+              includeSystemParents
               initialValue={action.categoryId || undefined}
               onChange={(categoryId) => onChange({ ...action, categoryId })}
               triggerProps={{
