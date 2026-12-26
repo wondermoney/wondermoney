@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
 import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
+import { inTimeZone } from '@/test/time-zone'
 
 import { loanFixture } from './test-fixtures'
 import { classifyLoanWriteFailure, useLoanMetadataMutation } from './use-loan-metadata-mutation'
@@ -20,6 +21,8 @@ const setup = () => {
 const netWorthViews = [['net-worth', 8], ['net-worth', 8, 'history', 12], ['net-worth', 8, 'member', 'shared']]
 
 describe('loan metadata write', () => {
+  inTimeZone('Pacific/Tongatapu')
+
   beforeEach(() => { mockWrite.mockReset(); mockBlockAccess.mockReset() })
 
   it('refreshes only the edited loan projection and the current household history report', async () => {
@@ -43,12 +46,12 @@ describe('loan metadata write', () => {
     const hook = await renderHook(() => useLoanMetadataMutation(), { wrapper })
     await act(async () => { await hook.result.current.mutateAsync({ loanId: 7, value: { providerName: '', notes: 'Retained' } }) })
     expect(mockWrite).toHaveBeenCalledTimes(1)
-    expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'PATCH', path: '/v1/loan/7' })
+    expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'PATCH', path: '/v1/loan/7?timezone=Pacific%2FTongatapu' })
     expect(mockWrite.mock.calls[0][1].body).toEqual({ providerName: '', notes: 'Retained' })
     expect(invalidate).toHaveBeenCalledTimes(7)
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'list', 8], exact: true })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'overview', 8], exact: true })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'detail', 8, 7], exact: true })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'list', 8] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'overview', 8] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'detail', 8, 7] })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['net-worth', 8] })
     // Not exact: home's history chart and a member's net worth show the same total.
     expect(invalidatedKeys(client, netWorthViews)).toEqual(netWorthViews)

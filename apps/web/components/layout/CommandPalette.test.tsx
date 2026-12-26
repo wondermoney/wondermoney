@@ -13,6 +13,7 @@ import {
   queryClientWithInstance,
 } from "@/lib/api/instance/instance-fixture";
 import { readPrivacyMode, writePrivacyMode } from "@/lib/privacy/privacy-mode-store";
+import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
 
 import enCommandPalette from "../../messages/en/command-palette.json";
 import enCommon from "../../messages/en/common.json";
@@ -159,7 +160,7 @@ function seededClient(
   client.setQueryData(["portfolios"], {
     portfolios: [{ portfolioKey: 5, name: "Brokerage" }],
   });
-  client.setQueryData(["loans"], { loans: [{ loanKey: 9, name: "Car loan" }] });
+  client.setQueryData(["loans", viewerTimeZoneParams()], { loans: [{ loanKey: 9, name: "Car loan" }] });
   return client;
 }
 

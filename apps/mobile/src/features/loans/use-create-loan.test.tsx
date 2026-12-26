@@ -34,7 +34,7 @@ describe('useCreateLoan', () => {
     expect(mockWrite).toHaveBeenCalledTimes(1)
     expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'POST', path: '/v1/loan', successStatuses: [201] })
     expect(mockWrite.mock.calls[0][1].body).toEqual(payload)
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'list', 8], exact: true })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'list', 8] })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['net-worth', 8] })
     // Not exact: home's history chart and a member's net worth show the same total.
     expect(invalidatedKeys(client, netWorthViews)).toEqual(netWorthViews)

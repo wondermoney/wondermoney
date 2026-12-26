@@ -5,7 +5,7 @@ import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { lockTransactionRows } from '@service/transaction/transaction-lock';
 import { BadRequestError, ConflictError } from '@utils/errors';
 
-import { loadLoanBalances } from './loan-balance';
+import { loadLoanLedger } from './loan-balance';
 import { exceedsRepaymentLimit } from './loan-calculation.service';
 import { liveLoanLinkSql, liveLoanLinkWhere } from './loan-link';
 
@@ -55,9 +55,10 @@ function repaidByWhere(tenantKey: number, transactionKeys: number[]): FilterQuer
  *
  * The caller holds the lock on every loan, inside the transaction the refusal rolls back. The
  * series holds repayments the member cannot see, so the refusal names no row and no amount.
+ * `timeZone` is the member's; a change that names none is checked on UTC days, as the balances are shown without one.
  */
-export async function keepLoanBalancesCovered<T>(em: EntityManager, loans: readonly Loan[], change: () => Promise<T>): Promise<T> {
-  const { overpaid, result } = await changeBalances(em, loans, change);
+export async function keepLoanBalancesCovered<T>(em: EntityManager, loans: readonly Loan[], change: () => Promise<T>, timeZone?: string): Promise<T> {
+  const { overpaid, result } = await changeBalances(em, loans, change, timeZone);
   if (overpaid.length > 0) throw principalExceeded();
   return result;
 }
@@ -150,16 +151,16 @@ async function withRepaidLoansLocked<T>(em: EntityManager, tenantKey: number, tr
 }
 
 /** Run `change`, and tell which `loans` it takes further below zero on some date. */
-async function changeBalances<T>(em: EntityManager, loans: readonly Loan[], change: () => Promise<T>): Promise<{ overpaid: Loan[]; result: T }> {
+async function changeBalances<T>(em: EntityManager, loans: readonly Loan[], change: () => Promise<T>, timeZone?: string): Promise<{ overpaid: Loan[]; result: T }> {
   if (loans.length === 0) return { overpaid: [], result: await change() };
-  const before = await loadLoanBalances(em, loans);
+  const before = await loadLoanLedger(em, loans, timeZone);
   // The old terms are copied, since the change may be to the loan itself.
   const terms = loans.map((loan) => {
     const { loanKey, openingBalanceDate, openingPrincipalBalance } = loan;
     return { loan, was: { loanKey, openingBalanceDate, openingPrincipalBalance } };
   });
   const result = await change();
-  const after = await loadLoanBalances(em, loans);
+  const after = await loadLoanLedger(em, loans, timeZone);
   const overpaid = terms.filter(({ loan, was }) => {
     const dates = new Map([...before.eventDates(was), ...after.eventDates(loan)].map((date) => [date.getTime(), date]));
     return [...dates.values()].some((date) => {

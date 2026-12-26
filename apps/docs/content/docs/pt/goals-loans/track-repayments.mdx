@@ -61,7 +61,7 @@ Se um pagamento foi devolvido ou revertido, remove a sua ligação para que deix
 
 Quando o extrato do credor mostrar um saldo diferente, regista o valor dele. Na página do empréstimo, escolhe **Adicionar ajuste de saldo**, mantém **Corrigir saldo** e introduz o saldo e a data do extrato. Zero é permitido, para um empréstimo que o credor dá como liquidado.
 
-- Uma correção substitui o saldo acompanhado a partir da sua data; não é um pagamento adicional. Os reembolsos anteriores a essa data já estão no valor do credor, e os posteriores reduzem o saldo corrigido.
+- Uma correção substitui o saldo acompanhado a partir da sua data; não é um pagamento adicional. Os reembolsos anteriores a essa data já estão no valor do credor, e os dessa mesma data ou posteriores reduzem o saldo corrigido. Se o valor do credor já incluir um pagamento feito nesse mesmo dia, põe na correção a data do dia seguinte.
 - Uma correção com data futura não altera o saldo de hoje. Entra em vigor na sua data.
 - Os outros tipos alteram o saldo num montante: uma comissão ou juros capitalizados somam-se, e uma redução de capital ou uma anulação reduzem-no.
 

@@ -9,6 +9,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { resolveViewerTimeZone } from "@/lib/reports/viewer-timezone";
+
 import {
   useLoanAdjustmentMutations,
   useLoanRateMutations,
@@ -82,16 +84,18 @@ it("sends adjustments and rate changes to the loan's routes", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Edit rate" }));
 
   await waitFor(() =>
-    expect(apiMock.post).toHaveBeenCalledWith("/v1/loan/5/adjustments", {
-      type: "FEE",
-      effectiveDate: "2026-01-01",
-      amount: 2,
-    }),
+    expect(apiMock.post).toHaveBeenCalledWith(
+      "/v1/loan/5/adjustments",
+      { type: "FEE", effectiveDate: "2026-01-01", amount: 2 },
+      { params: { timezone: resolveViewerTimeZone() } },
+    ),
   );
   await waitFor(() =>
-    expect(apiMock.patch).toHaveBeenCalledWith("/v1/loan/5/rate-periods/9", {
-      annualInterestRateBps: 450,
-    }),
+    expect(apiMock.patch).toHaveBeenCalledWith(
+      "/v1/loan/5/rate-periods/9",
+      { annualInterestRateBps: 450 },
+      { params: { timezone: resolveViewerTimeZone() } },
+    ),
   );
 });
 
@@ -114,12 +118,19 @@ it("refreshes the loan (with its schedule, projection and lists), the loan total
 it.each([
   ["loan_closed", [["loan", 5]]],
   ["conflict", []],
-])("reads the loan again when a change is refused because it is closed: %s", async (code, expected) => {
-  apiMock.post.mockRejectedValue({ response: { data: { code }, status: 409 } });
-  const invalidated = setup();
-  fireEvent.click(screen.getByRole("button", { name: "Add adjustment" }));
+])(
+  "reads the loan again when a change is refused because it is closed: %s",
+  async (code, expected) => {
+    apiMock.post.mockRejectedValue({
+      response: { data: { code }, status: 409 },
+    });
+    const invalidated = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Add adjustment" }));
 
-  await waitFor(() => expect(apiMock.post).toHaveBeenCalled());
-  await new Promise((resolve) => { setTimeout(resolve, 0); });
-  expect(invalidated).toEqual(expected);
-});
+    await waitFor(() => expect(apiMock.post).toHaveBeenCalled());
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    expect(invalidated).toEqual(expected);
+  },
+);

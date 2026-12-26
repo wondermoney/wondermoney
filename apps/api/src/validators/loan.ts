@@ -10,7 +10,7 @@ import {
 } from '@service/loan/amortization-schedule';
 import { validateRepaymentAllocation } from '@service/loan/loan-calculation.service';
 import { LoanAdjustmentType, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
-import { finiteAmount, positiveIntId, validDate } from '@validators/shared';
+import { finiteAmount, positiveIntId, validDate, viewerTimeZone } from '@validators/shared';
 
 // Loan terms, rates and adjustments are stored as calendar days.
 const loanCalendarDate = validDate.transform((value) => {
@@ -116,6 +116,11 @@ export const loanIdParamSchema = z.object({
   }),
 });
 
+/** On any loan request: the calendar its repayments' days are read on (`repaymentLedgerDay`). UTC days without it, as app versions that send none expect. */
+export const loanViewerSchema = z.object({ query: z.object({ timezone: viewerTimeZone }) });
+/** {@link loanIdParamSchema} with it, as one loan's request is documented. */
+export const loanRequestSchema = loanIdParamSchema.extend(loanViewerSchema.shape);
+
 const adjustmentTypeSchema = z.enum(LoanAdjustmentType);
 const adjustmentShape = z.object({
   amount: finiteAmount,
@@ -157,6 +162,7 @@ export const loanProjectionSchema = z.object({
     extra: finiteAmount.refine((value) => value >= 0).optional().default(0),
     frequency: z.enum(['monthly', 'one-off']).optional().default('monthly'),
     startDate: validDate.optional(),
+    timezone: viewerTimeZone,
   }),
 });
 
@@ -185,6 +191,7 @@ export const repaymentCandidatesSchema = z.object({
     includeUnpriced: booleanLike.optional().describe('Include foreign-currency payments without a loan-currency estimate. Their suggested allocation is null.'),
     search: z.string().min(1).optional(),
     startDate: repaymentFilterStart.optional().describe('Inclusive start time. A date without a time starts at UTC midnight.'),
+    timezone: viewerTimeZone,
   }).refine(({ endDate, startDate }) => !startDate || !endDate || startDate <= endDate, {
     error: 'End date must be on or after start date',
     path: ['endDate'],
