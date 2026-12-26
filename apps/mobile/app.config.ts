@@ -283,8 +283,12 @@ const withAndroidLinks: ConfigPlugin = (expoConfig) =>
   }
 
   ${onCreate}
-    // Recents can replay the original VIEW intent even after process death.
-    if (intent.fromHistory()) setIntent(Intent(Intent.ACTION_MAIN))
+    // After process death Android can restore the activity with the original
+    // VIEW intent and saved state but no history flag. A fresh tap arrives via
+    // onNewIntent, even when it opens this same task with the same URL.
+    if (intent.fromHistory() || (savedInstanceState != null && intent.action == Intent.ACTION_VIEW)) {
+      setIntent(Intent(Intent.ACTION_MAIN))
+    }
     ExpoLinkingModule.initialURL = intent.data`)
     return mod
   })
