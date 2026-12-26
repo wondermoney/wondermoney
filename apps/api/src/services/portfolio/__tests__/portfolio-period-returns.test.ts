@@ -1,9 +1,12 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import {
   calculatePeriodMoneyWeightedReturn,
   calculateTimeWeightedReturn,
   combineReturnSeries,
+  combineValuedReturnSeries,
+  combineValuedReturnSeriesFrom,
   type PeriodCashFlow,
   periodReturnSeries,
   periodReturnsOf,
@@ -252,6 +255,81 @@ describe('combineReturnSeries', () => {
 
     expect(combined.snapshots).toEqual([point('2026-02-28', 2000), point('2026-03-01', 2500)]);
     expect(calculateTimeWeightedReturn(combined.snapshots, combined.flows).value).toBeCloseTo(0, 10);
+  });
+});
+
+describe('combineValuedReturnSeries', () => {
+  const every = days('2026-03-01', '2026-03-08');
+  const steadyAt = (value: number) => ({ flows: [], snapshots: every.map((day) => point(day, value)) });
+  const falling = { flows: [], snapshots: every.map((day) => point(day, day < '2026-03-05' ? 1000 : 750)) };
+  const line = (series: Parameters<typeof combineValuedReturnSeries>[0], from = false) => {
+    const combined = (from ? combineValuedReturnSeriesFrom : combineValuedReturnSeries)(series, '2026-03-01');
+    return calculateTimeWeightedReturn(combined.snapshots, combined.flows).index;
+  };
+  const last = (series: Parameters<typeof combineValuedReturnSeries>[0]) => line(series).at(-1)?.value;
+
+  it.each([
+    { name: 'every day is valued', other: { flows: [buy('2026-03-03', 100), dividend('2026-03-06', 20)], snapshots: every.map((day) => point(day, day < '2026-03-03' ? 400 : 510)) } },
+    { name: 'the other opens later', other: { flows: [buy('2026-03-03', 400)], snapshots: every.slice(2).map((day) => point(day, 410)) } },
+    { name: 'the other is sold out', other: { flows: [sell('2026-03-04', 390)], snapshots: every.slice(0, 3).map((day) => point(day, 400)) } },
+  ])('is the line of the sum when $name', ({ other }) => {
+    const sum = combineReturnSeries([falling, other], '2026-03-01');
+    const expected = calculateTimeWeightedReturn(sum.snapshots, sum.flows).index;
+    expect(line([falling, other]).map(({ date, value }) => [date, value.toFixed(8)])).toEqual(expected.map(({ date, value }) => [date, value.toFixed(8)]));
+  });
+
+  it('counts a missed snapshot on the day after it, with the value from before', () => {
+    const missed = { flows: [], snapshots: [point('2026-03-01', 400), point('2026-03-03', 440), ...every.slice(3).map((day) => point(day, 440))] };
+    expect(line([steadyAt(1000), missed]).slice(0, 3).map(({ value }) => value)).toEqual([0, 0, expect.closeTo(40 / 1400 * 100, 8)]);
+  });
+
+  it('goes on when only one portfolio has a row on the last day', () => {
+    expect(last([falling, { flows: [], snapshots: every.slice(0, -1).map((day) => point(day, 400)) }])).toBeCloseTo(-250 / 1400 * 100, 8);
+  });
+
+  it('counts a first price after a purchase from the price paid', () => {
+    const bought = { flows: [buy('2026-03-03', 400)], snapshots: [point('2026-03-01', 0), point('2026-03-06', 500)] };
+    expect(last([steadyAt(1000), bought])).toBeCloseTo(100 / 1400 * 100, 8);
+  });
+
+  it('opens on the price paid when the portfolio beside it buys something unpriced the same day', () => {
+    const first = { flows: [buy('2026-03-03', 1000)], snapshots: every.map((day) => point(day, day < '2026-03-03' ? 0 : 1100)) };
+    const unpriced = { flows: [buy('2026-03-03', 400)], snapshots: [point('2026-03-01', 0), point('2026-03-02', 0)] };
+    expect(last([first, unpriced])).toBeCloseTo(10, 8);
+  });
+
+  it('takes no return from a portfolio whose value before it was unknown', () => {
+    const joining = { flows: [buy('2026-02-01', 300)], snapshots: [point('2026-03-06', 500), point('2026-03-07', 500), point('2026-03-08', 500)] };
+    expect(line([steadyAt(1000), joining], true).map(({ value }) => value)).toEqual(every.map(() => 0));
+  });
+
+  it('ends at a trade with no amount of a portfolio that returns', () => {
+    const other = { flows: [unconverted(buy('2026-03-03', 100))], snapshots: [point('2026-03-01', 400), point('2026-03-06', 500)] };
+    expect(line([steadyAt(1000), other]).at(-1)?.date).toBe('2026-03-05');
+  });
+
+  // A partial sale has a value that day: with none, a sale is read as the last one (`dailyValue`).
+  it('never shows a gain or a loss while no price moves, whatever is traded or has no value', () => {
+    const history = fc.record({
+      opening: fc.integer({ max: 5000, min: 0 }),
+      steps: fc.array(fc.record({ isValued: fc.boolean(), trade: fc.integer({ max: 3000, min: -3000 }) }), { maxLength: 7, minLength: 7 }),
+    });
+    fc.assert(fc.property(fc.array(history, { maxLength: 3, minLength: 1 }), (histories) => {
+      const series = histories.map(({ opening, steps }) => {
+        let value = opening;
+        const flows: PeriodCashFlow[] = [];
+        const snapshots = [point('2026-03-01', opening)];
+        for (const [index, { isValued, trade }] of steps.entries()) {
+          const day = every[index + 1] ?? '';
+          const traded = isValued ? Math.max(trade, -value) : Math.max(trade, 0);
+          if (traded !== 0) flows.push(traded > 0 ? buy(day, traded) : sell(day, -traded));
+          value += traded;
+          if (isValued) snapshots.push(point(day, value));
+        }
+        return { flows, snapshots };
+      });
+      for (const { value } of line(series)) expect(value).toBeCloseTo(0, 6);
+    }), { numRuns: 500 });
   });
 });
 

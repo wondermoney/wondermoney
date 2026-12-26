@@ -669,6 +669,57 @@ describe('rebuilt portfolio history', () => {
       await db.em().getConnection().execute('update portfolio_snapshot set total_value = 600, appuser_currency_total_value = 600 where portfolio_key = ? and snapshot_date >= ?', [steady.portfolioKey, '2026-11-01']);
       expect((await risk())[0]).toBeCloseTo(25, 6);
     });
+
+    describe('with a fall of 25% in the other portfolio on 1 November', () => {
+      let alone: (null | number)[];
+      beforeEach(async () => {
+        await db.em().getConnection().execute('update portfolio_snapshot set total_value = 600, appuser_currency_total_value = 600 where portfolio_key = ? and snapshot_date >= ?', [steady.portfolioKey, '2026-11-01']);
+        alone = await risk();
+      });
+
+      it.each([
+        { name: 'empty, then holding something never priced', stored: [['2026-08-01', '2026-10-19', 0], ['2026-10-20', TODAY, null]] },
+        { name: 'bought on 20 October, first priced on 10 December', stored: [['2026-08-01', '2026-10-19', 0], ['2026-10-20', '2026-12-09', null], ['2026-12-10', TODAY, 400]] },
+        { bought: '2026-08-01', name: 'priced, its rows stopping on 19 October', stored: [['2026-08-01', '2026-10-19', 400]] },
+        { bought: '2026-08-10', name: 'empty for nine days, then never priced', stored: [['2026-08-01', '2026-08-09', 0], ['2026-08-10', TODAY, null]] },
+      ] as { bought?: string; name: string; stored: [string, string, null | number][] }[])('shows all of it beside one $name', async ({ bought = '2026-10-20', stored }) => {
+        await buyUnpriced(bought);
+        for (const [from, to, value] of stored) await store(setup.portfolio, daysFrom(from, to), value);
+
+        const [drawdown, volatility] = await risk();
+        expect(drawdown).toBeCloseTo(25, 6);
+        expect(volatility).toBeCloseTo(alone[1] ?? Number.NaN, 6);
+        const { normalizedDataPoints } = await portfolioDashboardService.getPerformanceData(setup.appuser, null, 'ALL', household.tenant.tenantKey);
+        expect(normalizedDataPoints?.at(-1)?.date).toBe(TODAY);
+        expect(normalizedDataPoints?.at(-1)?.value).toBeCloseTo(-25, 6);
+      });
+    });
+
+    it.each([
+      { after: 300, bought: false, fall: 100 / 1200, name: 'no trade' },
+      { after: 700, bought: true, fall: 100 / 1600, name: 'a purchase of 400' },
+      { after: 800, bought: true, fall: 0, name: 'a purchase of 400 and no price change' },
+    ])('counts what changed over a gap on the day the value returns, with $name in the gap', async ({ after, bought, fall }) => {
+      const asset = await buyUnpriced('2026-08-01');
+      await store(setup.portfolio, daysFrom('2026-08-01', '2026-10-19'), 400);
+      if (bought) await trade(T.BUY, '2026-11-10', 5, 100, asset);
+      await store(setup.portfolio, daysFrom('2026-12-10', TODAY), after);
+      expect((await risk())[0]).toBeCloseTo(fall * 100, 4);
+    });
+
+    it('loads the trades of each portfolio once for a period and the all-time Sharpe ratio', async () => {
+      // A year of flows, which the yield and with it the Sharpe ratio needs.
+      await portfolioTransactionService.createPortfolioTransaction(setup.appuser, {
+        assetSymbol: setup.asset.symbol, financialAsset: setup.asset, financialTransactionTypeId: T.BUY, portfolioId: steady.portfolioKey,
+        quantity: 1, settlementCurrencyId: setup.usd.currencyKey, skipMaintenance: true, transactionDate: at('2025-06-01'), unitPrice: 90,
+      }, setup.em);
+      await db.em().getConnection().execute('update portfolio_snapshot set total_value = 810, appuser_currency_total_value = 810 where portfolio_key = ? and snapshot_date = ?', [steady.portfolioKey, '2026-08-20']);
+      const load = vi.spyOn(portfolioHoldingsService, 'getInvestmentCashFlows');
+      const { metrics } = await portfolioMetricsService.getPortfoliosMetrics(setup.appuser, at('2026-09-01'), household.tenant.tenantKey);
+      expect(metrics).toMatchObject({ sharpeRatio: expect.any(Number), volatility: 0 });
+      expect(load.mock.calls.filter(([, , portfolioKey]) => portfolioKey === steady.portfolioKey)).toHaveLength(1);
+      load.mockRestore();
+    });
   });
 
   describe('the mark of a day on which only some holdings had a value', () => {

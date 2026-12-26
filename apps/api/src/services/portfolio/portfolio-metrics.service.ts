@@ -18,7 +18,7 @@ import {
   MIN_METRICS_HISTORY_SNAPSHOTS,
   type PortfolioValueSnapshot,
 } from './portfolio-metrics.utils';
-import { combineReturnSeriesFrom, loadCashFlowsInViewerCurrency, type PeriodCashFlow, resolveViewerCurrency, snapshotSeriesInViewerCurrency } from './portfolio-period-performance';
+import { combineValuedReturnSeriesFrom, loadCashFlowsInViewerCurrency, type PeriodCashFlow, resolveViewerCurrency, snapshotSeriesInViewerCurrency } from './portfolio-period-performance';
 import portfolioSnapshotService from './portfolio-snapshot.service';
 
 type MetricsHistoryStatus = 'empty' | 'insufficient_history' | 'ready';
@@ -111,13 +111,16 @@ class PortfolioMetricsService {
    * price is none.
    *
    * `flows` are the buys and sales behind `snapshots`, or null when the series cannot be measured: a
-   * snapshot or a trade has no rate. A day on which a portfolio holds something with no value is left
-   * out, as in the performance chart, and so is a portfolio that never had one, with its trades:
-   * counted at nothing, its purchases would read as a loss.
+   * snapshot or a trade has no rate. While a portfolio holds something with no value it is left out,
+   * with its trades, and the others are measured without it (`combineValuedReturnSeries`): counted at
+   * nothing, its purchases would read as a loss.
+   *
+   * `tradesOf` loads the recorded buys and sales of one portfolio.
    */
   private async getPortfolioSnapshots(
     appuser: Appuser,
     viewerCurrency: string,
+    tradesOf: (portfolioKey: number) => Promise<InvestmentCashFlow[]>,
     fromDate?: Date,
     tenantKey?: number,
     portfolios?: readonly number[],
@@ -169,13 +172,13 @@ class PortfolioMetricsService {
     if (days.size < MIN_METRICS_HISTORY_SNAPSHOTS || values.some(([, points]) => points.some((point) => point.value === null))) return { days: days.size, flows: null, snapshots: [] };
     const since = new Date(`${first.date}T00:00:00Z`);
     const series = await Promise.all(values.map(async ([portfolioKey, points]) => {
-      const recorded = await portfolioHoldingsService.getInvestmentCashFlows(appuser, tenantKey, portfolioKey);
-      return { flows: await loadCashFlowsInViewerCurrency(recorded, viewerCurrency, since), snapshots: points };
+      const trades = await loadCashFlowsInViewerCurrency(await tradesOf(portfolioKey), viewerCurrency, since);
+      return { flows: trades, snapshots: points };
     }));
-    const combined = combineReturnSeriesFrom(series, first.date);
+    const combined = combineValuedReturnSeriesFrom(series, first.date);
     return {
       days: days.size,
-      flows: knownFlows(combined.flows.filter((flow) => flow.kind !== 'DIVIDEND')),
+      flows: knownFlows(combined.flows),
       snapshots: combined.snapshots.flatMap(({ day, value }) => (value !== null && days.has(day) ? [{ day, totalValue: value }] : [])),
     };
   }
@@ -224,8 +227,16 @@ class PortfolioMetricsService {
     const hasUnvaluedHolding = validHoldings.some((holding) => holding.currentValue == null);
     const annualYield = hasInvalidHoldings || hasUnvaluedHolding || !allFlows ? null : calculateMoneyWeightedAnnualYield(allFlows, totalValue, new Date());
 
-    // Get portfolio snapshots for risk metrics
-    const history = hasInvalidHoldings ? NO_RISK_HISTORY : await this.getPortfolioSnapshots(appuser, viewerCurrency, fromDate, tenantKey, selected);
+    // Get portfolio snapshots for risk metrics. Both periods below read the same trades; a dividend
+    // is paid out of the value, so it is none.
+    const trades = new Map<number, Promise<InvestmentCashFlow[]>>();
+    const tradesOf = (portfolioKey: number) => {
+      const loaded = trades.get(portfolioKey)
+        ?? portfolioHoldingsService.getInvestmentCashFlows(appuser, tenantKey, portfolioKey).then((flows) => flows.filter((flow) => flow.kind !== 'DIVIDEND'));
+      trades.set(portfolioKey, loaded);
+      return loaded;
+    };
+    const history = hasInvalidHoldings ? NO_RISK_HISTORY : await this.getPortfolioSnapshots(appuser, viewerCurrency, tradesOf, fromDate, tenantKey, selected);
     const { flows: riskFlows, snapshots } = history;
 
     // Calculate risk metrics. They take each day's trades out of its return, so they need every
@@ -235,7 +246,7 @@ class PortfolioMetricsService {
     // Annual yield is all-time, so Sharpe must use all-time volatility too. Keep the selected
     // period for the displayed volatility, risk level and drawdown; reuse it for all-time calls.
     const sharpeHistory = fromDate && annualYield !== null
-      ? await this.getPortfolioSnapshots(appuser, viewerCurrency, undefined, tenantKey, selected)
+      ? await this.getPortfolioSnapshots(appuser, viewerCurrency, tradesOf, undefined, tenantKey, selected)
       : history;
     const sharpeVolatility = sharpeHistory === history ? volatility : sharpeHistory.flows ? calculateVolatility(sharpeHistory.snapshots, sharpeHistory.flows) : null;
     const sharpeRatio = this.calculateSharpeRatio(annualYield, sharpeVolatility);

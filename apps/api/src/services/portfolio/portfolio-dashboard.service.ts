@@ -22,7 +22,8 @@ import {
   calculateTimeWeightedReturn,
   combinePeriodMeasures,
   combineReturnSeries,
-  combineReturnSeriesFrom,
+  combineValuedReturnSeries,
+  combineValuedReturnSeriesFrom,
   findSnapshotPointOnOrBefore,
   loadCashFlowsInViewerCurrency,
   loadPortfolioSnapshotValues,
@@ -322,20 +323,24 @@ function netContributionsByDay(flows: PeriodCashFlow[]): Map<string, null | numb
  * figure, so as of its last snapshot the chart shows the same return: at each one's snapshot
  * before the period, or at 0 before its first buy. When the return up to `firstDay` is unknown
  * (something held that no snapshot values, or a trade with no amount in the viewer's currency),
- * the chart opens at the close of `firstDay` instead, or on the first day after it on which every
- * portfolio that held something has a value.
+ * the chart opens at the close of `firstDay` instead, or on the first day after it with a value.
+ *
+ * The figure is unknown too when a portfolio has no value at the end. The chart then goes on with the
+ * others (`combineValuedReturnSeries`) rather than end on the last day all of them had one.
  */
 function openReturnSeries(portfolios: (ReturnSeries & { startSnapshot: null | SnapshotPoint })[], fromDate: Date, firstDay: string): ReturnSeries {
   const opened = portfolios.map(({ flows, snapshots, startSnapshot }) => {
     const last = snapshots.at(-1);
     return last ? periodReturnSeries({ end: { kind: 'snapshot', ...last }, flows, fromDate, snapshots, startSnapshot }) : { flows, snapshots };
   });
-  const fromFirstDay = () => combineReturnSeriesFrom(opened.map(({ snapshots }, index) => ({ flows: portfolios[index]?.flows ?? [], snapshots })), firstDay);
+  const fromFirstDay = () => combineValuedReturnSeriesFrom(opened.map(({ snapshots }, index) => ({ flows: portfolios[index]?.flows ?? [], snapshots })), firstDay);
   if (opened.some(({ snapshots }) => snapshots[0]?.value == null)) return fromFirstDay();
   const startDay = opened.reduce((latest, { snapshots }) => ((snapshots[0]?.day ?? '') > latest ? snapshots[0]?.day ?? '' : latest), '');
   const combined = combineReturnSeries(opened, startDay);
   const unknownFirstStep = combined.flows.some((flow) => flow.amount == null && utcDay(flow.date) <= firstDay);
-  return unknownFirstStep ? fromFirstDay() : combined;
+  if (unknownFirstStep) return fromFirstDay();
+  const lastDay = opened.reduce((latest, { snapshots }) => ((snapshots.at(-1)?.day ?? '') > latest ? snapshots.at(-1)?.day ?? '' : latest), startDay);
+  return combined.snapshots.at(-1)?.day === lastDay ? combined : combineValuedReturnSeries(opened, startDay);
 }
 
 /** Prices as a % change since the first: the benchmark has no flows, so this is its return. */
