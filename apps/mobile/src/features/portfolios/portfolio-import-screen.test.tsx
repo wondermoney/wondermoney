@@ -117,6 +117,7 @@ describe('PortfolioImportScreen', () => {
   it.each([
     ['upload-failed', /could not upload the file/i],
     ['unmapped-columns', /could not automatically match/i],
+    ['reader-busy', /try again later/i],
     ['processing-failed', /could not process this file/i],
     ['general', /could not complete the import/i],
   ] as const)('surfaces the %s failure with a try-again action', async (reason, matcher) => {

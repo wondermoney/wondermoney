@@ -82,6 +82,7 @@ export type TransactionImportReviewScreenProps = Readonly<{
 
 const READ_FAILURE_MESSAGES = {
   access: 'transactionImport.review.accessLost',
+  'reader-busy': 'transactionImport.review.readerBusy',
   'mixed-number-formats': 'transactionImport.review.mixedNumberFormats',
   unreadable: 'transactionImport.review.readFailed',
 } as const

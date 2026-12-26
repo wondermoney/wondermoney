@@ -262,6 +262,7 @@ import {
 } from '@app/jobs/worker-heartbeat.queue';
 import { handleWorkerHeartbeatJob } from '@app/jobs/worker-heartbeat.worker';
 import { BackgroundOperationStatus } from '@entity/BackgroundOperation';
+import { SpreadsheetBusyError } from '@service/account/csv-upload-boundary.service';
 import { isBankSyncRunOutcome } from '@service/bank-sync-run/bank-sync-run';
 import { isEmailConfigured } from '@service/email/email-transport';
 import backgroundOperationRecoveryService from '@service/operations/background-operation-recovery.service';
@@ -605,10 +606,11 @@ export const createWorker = (deps: WorkerDeps = {}) => {
 
     await boss.work<TransactionImportJobPayload>(
       TRANSACTION_IMPORT_QUEUE,
-      workJobs<Job<TransactionImportJobPayload>>(TRANSACTION_IMPORT_QUEUE, async (job) => {
+      { includeMetadata: true },
+      workJobs<JobWithMetadata<TransactionImportJobPayload>>(TRANSACTION_IMPORT_QUEUE, async (job) => {
         const { handleTransactionImportJob } = await import('@app/jobs/transaction-import.worker');
         await runInRequestContext(() => handleTransactionImportJob(job, { enqueue }));
-      }),
+      }, { expectedRetry: (error) => error instanceof SpreadsheetBusyError }),
     );
 
     await boss.work<PortfolioCsvImportConfirmedJobPayload>(
@@ -621,10 +623,11 @@ export const createWorker = (deps: WorkerDeps = {}) => {
 
     await boss.work<PortfolioCsvParsePreviewJobPayload>(
       PORTFOLIO_CSV_PARSE_PREVIEW_QUEUE,
-      workJobs<Job<PortfolioCsvParsePreviewJobPayload>>(PORTFOLIO_CSV_PARSE_PREVIEW_QUEUE, async (job) => {
+      { includeMetadata: true },
+      workJobs<JobWithMetadata<PortfolioCsvParsePreviewJobPayload>>(PORTFOLIO_CSV_PARSE_PREVIEW_QUEUE, async (job) => {
         const { handlePortfolioCsvParsePreviewJob } = await import('@app/jobs/portfolio-csv-parse-preview.worker');
         await runInRequestContext(() => handlePortfolioCsvParsePreviewJob(job));
-      }),
+      }, { expectedRetry: (error) => error instanceof SpreadsheetBusyError }),
     );
 
     await boss.work<{ correlationId?: string }>(

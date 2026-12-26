@@ -1452,6 +1452,7 @@
       "stalled": "A importação parou antes de terminar. Tenta outra vez para continuar onde parou; nada é importado duas vezes.",
       "accessLost": "Já não podes importar para esta conta, por isso nada foi importado.",
       "accessLostPartway": "Já não podes importar para esta conta, por isso o resto do ficheiro não foi importado.",
+      "readerBusy": "Há demasiadas folhas de cálculo a ser lidas neste momento. Tenta novamente mais tarde.",
       "mixedNumberFormats": "O ficheiro mistura formatos numéricos. Exporta-o com um único separador decimal e tenta novamente.",
       "readFailed": "Não conseguimos ler este ficheiro. Escolhe uma exportação do extrato em CSV ou Excel.",
       "expired": "Esta importação expirou antes de terminar. Começa outra vez com o ficheiro.",
@@ -5057,6 +5058,7 @@
       "network": "Verifica a tua ligação e tenta novamente.",
       "upload-failed": "Não foi possível carregar o ficheiro. Verifica a tua ligação e tenta novamente.",
       "unmapped-columns": "Não foi possível associar automaticamente as colunas deste ficheiro. Experimenta exportar um CSV padrão ou termina esta importação na web.",
+      "reader-busy": "Há demasiadas folhas de cálculo a ser lidas neste momento. Tenta novamente mais tarde.",
       "processing-failed": "Não foi possível processar este ficheiro. Verifica se é um extrato de corretor válido.",
       "general": "Não foi possível concluir a importação. Verifica a tua ligação e tenta novamente."
     },

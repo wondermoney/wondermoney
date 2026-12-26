@@ -139,6 +139,7 @@ const REASON_BY_READ_CODE: ReadonlyMap<unknown, AnalyticsImportFailureReason> = 
   ['not_camt053', 'unsupported_file'],
   ['not_ofx', 'unsupported_file'],
   ['not_qif', 'unsupported_file'],
+  ['rate_limited', 'rate_limited'],
   ['too_large', 'size_limit'],
   ['too_many_columns', 'too_many_columns'],
   ['too_many_pages', 'too_many_pages'],
