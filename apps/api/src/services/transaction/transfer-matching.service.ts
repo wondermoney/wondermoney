@@ -315,6 +315,8 @@ export interface TransferRowChange {
  * it commits. A caller that writes rows in its transaction before running matching in it takes the
  * lock first, so it never holds a row a running match waits for while it waits for the lock.
  */
+type MatchingEntity = Awaited<ReturnType<typeof loadRows>>[number];
+
 export async function lockTransferMatching(em: EntityManager, tenantKey: number): Promise<void> {
   if (!em.isInTransaction()) throw new Error('The transfer-matching lock is held by a transaction: call it inside one');
   await em.getConnection().execute('select pg_advisory_xact_lock(?, ?)', [ADVISORY_LOCK_NAMESPACE.TRANSFER_MATCHING, tenantKey], 'all', em.getTransactionContext());
@@ -431,7 +433,7 @@ async function withEditLockTimeout<T>(em: EntityManager, run: () => Promise<T>):
 }
 
 /** Read the rows a run takes part with, bounded to `ranges` when given, and plan. */
-async function planFromStored(em: EntityManager, input: TransferReconciliationInput, ranges: DayRange[] | null): Promise<{ entities: Transaction[]; plan: TransferPlan }> {
+async function planFromStored(em: EntityManager, input: TransferReconciliationInput, ranges: DayRange[] | null): Promise<{ entities: MatchingEntity[]; plan: TransferPlan }> {
   // A row with no owner cannot be audited, so it is never changed (and never pairs).
   const entities = (await loadRows(em, input, ranges)).filter((entity) => entity.appuserKey != null);
   const userTyped = await loadUserTypedKeys(em, input.tenantKey, entities.map((entity) => entity.transactionKey));
@@ -782,7 +784,7 @@ interface DestinationLinks {
   portfolios: ReadonlyMap<number, number[]>;
 }
 
-async function loadRows(em: EntityManager, input: TransferReconciliationInput, ranges: DayRange[] | null): Promise<Transaction[]> {
+async function loadRows(em: EntityManager, input: TransferReconciliationInput, ranges: DayRange[] | null) {
   const typed: FilterQuery<Transaction> = {
     $or: [
       { transactionTypeKey: { name: { $in: [DEPOSIT, PAYMENT, TRANSFER_IN, TRANSFER_OUT] } } },
@@ -800,7 +802,18 @@ async function loadRows(em: EntityManager, input: TransferReconciliationInput, r
   };
   // Hidden rows are read too: a hidden row in a pair stays in it (hiding changes where a row shows,
   // not what it is); it just never forms a new one.
-  const options = { filters: { [HIDDEN_FILTER]: false }, populate: ['accountKey', 'transactionStatusKey', 'transactionTypeKey'] as const };
+  // A plan compares the whole candidate set. Load just the facts it needs (and the
+  // owner for the audit), leaving descriptions, bank metadata and balances out.
+  const options = {
+    fields: [
+      'accountKey.accountKey', 'accountKey.isPrivate', 'appuserKey', 'categorizationReason', 'deletedAt',
+      'enableBankingTransactionId', 'hidden', 'nordigenInternalTransactionId', 'settlementAmount', 'settlementCurrencyKey',
+      'transactionDate', 'transactionKey', 'transactionStatusKey.name', 'transactionTypeKey.name', 'transferCounterpartKey',
+      'transferDestinationGoalKey', 'transferDestinationPortfolioKey', 'transferExchangeRate',
+    ] as const,
+    filters: { [HIDDEN_FILTER]: false },
+    populate: ['accountKey', 'transactionStatusKey', 'transactionTypeKey'] as const,
+  };
   const rows = await em.find(Transaction, where, options);
   // The other half of a stored pair may sit outside the date range, or be soft-deleted: read it too,
   // so a pair is judged on both rows.
@@ -816,7 +829,7 @@ async function loadRows(em: EntityManager, input: TransferReconciliationInput, r
  * portfolio's `linked_account_key`, a live goal's live account links. Only the tenant's own
  * portfolios, goals and links count. Keys only: no entity enters the unit of work.
  */
-async function loadDestinationLinks(em: EntityManager, tenantKey: number, entities: readonly Transaction[]): Promise<DestinationLinks> {
+async function loadDestinationLinks(em: EntityManager, tenantKey: number, entities: readonly MatchingEntity[]): Promise<DestinationLinks> {
   const portfolioKeys = [...new Set(entities.flatMap((entity) => { const key = entity.transferDestinationPortfolioKey?.portfolioKey; return key == null ? [] : [key]; }))];
   const goalKeys = [...new Set(entities.flatMap((entity) => { const key = entity.transferDestinationGoalKey?.goalKey; return key == null ? [] : [key]; }))];
   const collect = (rows: { account_key: number; owner_key: number }[]) => {
@@ -958,7 +971,7 @@ async function loadRates(em: EntityManager, rows: TransferRow[], tenantKey: numb
 }
 
 /** Whether the bank sync stored the row: it carries a provider id. */
-function isSyncedEntity(entity: Transaction): boolean {
+function isSyncedEntity(entity: MatchingEntity): boolean {
   return entity.enableBankingTransactionId != null || entity.nordigenInternalTransactionId != null;
 }
 
@@ -1003,7 +1016,7 @@ async function loadDateEditedKeys(em: EntityManager, tenantKey: number, transact
   return found;
 }
 
-function toTransferRow(entity: Transaction, { audiences, inIncome, linkedAccounts, userTyped }: RowContext): TransferRow {
+function toTransferRow(entity: MatchingEntity, { audiences, inIncome, linkedAccounts, userTyped }: RowContext): TransferRow {
   const amount = entity.settlementAmount == null ? 0 : toNumber(entity.settlementAmount);
   const account = entity.accountKey;
   const portfolioKey = entity.transferDestinationPortfolioKey?.portfolioKey;
