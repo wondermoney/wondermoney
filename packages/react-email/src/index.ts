@@ -39,6 +39,11 @@ import EmailVerificationEmail, {
   getEmailVerificationPreheader,
   getEmailVerificationSubject,
 } from "./templates/email-verification.js";
+import FirstDataEmail, {
+  type FirstDataEmailProps,
+  getFirstDataPreheader,
+  getFirstDataSubject,
+} from "./templates/first-data.js";
 import FirstTransactionsNudgeEmail, {
   type FirstTransactionsNudgeEmailProps,
   getFirstTransactionsNudgePreheader,
@@ -102,6 +107,7 @@ import type { AccountDeletedEmailProps } from "./types.js";
 export type { AccountSharedEmailProps, ApiTokenExpiryEmailProps, AppLocale, BankRecoveryEmailProps, BankSyncAlertAction, BankSyncAlertEmailProps, BankSyncAlertKind, BankSyncAlertReason, BudgetThresholdAlertProps, BudgetThresholdItem, CreditCardDueReminderEmailProps, DataExportReadyEmailProps, EmailDate, EmailVerificationEmailProps, HouseholdInviteEmailProps, InternalAlertDetail, InternalAlertEmailProps, MonthlyStoryCategoryDelta, MonthlyStoryDataSufficientProps, MonthlyStoryInsufficientDataProps, MonthlyStoryMetric, MonthlyStoryProps, MonthlyStoryRecurringChange, PasswordResetEmailProps, TransactionalEmailLanguage, WeeklyBudgetSummary, WeeklyInsightsProps, WelcomeEmailProps } from "./types.js";
 export type { ActivationNudgeEmailProps } from "./templates/activation-nudge.js";
 export type { BankKeyWaitingNudgeEmailProps } from "./templates/bank-key-waiting-nudge.js";
+export type { FirstDataEmailProps } from "./templates/first-data.js";
 export type { FirstTransactionsNudgeEmailProps } from "./templates/first-transactions-nudge.js";
 export type { SecurityAlertBrowser, SecurityAlertDevice, SecurityAlertEmailProps, SecurityAlertEvent, SecurityAlertOs } from "./types.js";
 export { EMAIL_CAMPAIGNS, type EmailCampaign } from "./campaign-url.js";
@@ -194,6 +200,21 @@ export async function renderFirstTransactionsNudgeEmail(
   const output = await renderElement(createElement(FirstTransactionsNudgeEmail, props));
 
   return { subject: getFirstTransactionsNudgeSubject(props), preheader: getFirstTransactionsNudgePreheader(props), ...output };
+}
+
+/** What a person's first bank sync or import brought: counts and a start date, never an amount. */
+export async function renderFirstDataEmail(
+  props: FirstDataEmailProps,
+): Promise<RenderedEmail> {
+  for (const field of ["ctaUrl", "settingsUrl", "unsubscribeUrl"] as const) {
+    assertWebUrl(field, props[field]);
+  }
+  if (props.transactions < 1 || props.places < 1) {
+    throw new TypeError("transactions and places must be at least 1: nothing arrived, so there is nothing to say");
+  }
+  const output = await renderElement(createElement(FirstDataEmail, props));
+
+  return { subject: getFirstDataSubject(props), preheader: getFirstDataPreheader(props), ...output };
 }
 
 export async function renderBudgetThresholdAlert(

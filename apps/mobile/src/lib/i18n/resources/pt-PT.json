@@ -4261,8 +4261,8 @@
     },
     "growth": {
       "title": "Dicas para começar",
-      "description": "Recebe um email cerca de uma hora depois de criares a conta, se ainda não tiveres adicionado nenhuma conta, com as formas de adicionar a primeira.",
-      "detail": "Enviado uma única vez."
+      "description": "Recebe alguns emails depois de criares a conta: como adicionar a primeira conta ou as primeiras transações, se ainda não o fizeste, e o que trouxe a tua primeira sincronização bancária ou importação.",
+      "detail": "Cada um é enviado uma única vez."
     },
     "marketingOptOut": {
       "title": "Cancelar subscrição de todos os emails de marketing",

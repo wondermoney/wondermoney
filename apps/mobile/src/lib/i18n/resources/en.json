@@ -4261,8 +4261,8 @@
     },
     "growth": {
       "title": "Tips to get started",
-      "description": "Get one email about an hour after you sign up, if you haven't added an account yet, with the ways to add your first one.",
-      "detail": "Sent once, never again."
+      "description": "Get a few emails after you sign up: how to add your first account or transactions if you haven't yet, and what your first bank sync or import brought in.",
+      "detail": "Each one is sent once."
     },
     "marketingOptOut": {
       "title": "Unsubscribe from all marketing emails",

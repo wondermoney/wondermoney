@@ -2528,8 +2528,8 @@
     },
     "tipsToGetStarted": {
       "title": "Consigli per iniziare",
-      "description": "Un'email circa un'ora dopo la registrazione, se non hai ancora aggiunto nessun conto, con i modi per aggiungere il primo.",
-      "detail": "Inviata una sola volta."
+      "description": "Alcune email dopo la registrazione: come aggiungere il primo conto o le prime transazioni, se non l'hai ancora fatto, e cosa ha portato la tua prima sincronizzazione bancaria o importazione.",
+      "detail": "Ognuna viene inviata una sola volta."
     },
     "marketingOptOut": {
       "title": "Sospendi tutte le email facoltative",

@@ -19,7 +19,7 @@ export type NotificationStream =
   | "accountRecovery"
   | "bankSyncAlerts"
   | "creditCardDueReminders"
-  /** Tips to get started: the one activation nudge a couple of days after sign-up. */
+  /** Tips to get started: reminders to add the first data, and what the first bank sync or import brought. */
   | "growth";
 
 /** `budgetAlerts`/`weeklyInsights`/`monthlyStory` carry `deliverySupported`; the other categories don't gate on deliverability. */

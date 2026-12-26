@@ -52,6 +52,8 @@ With no provider configured, the API writes each message to its log, and the wor
 
 A self-hosted server with an email provider also reminds people who sign up and never add an account. Every 15 minutes, the worker that runs the scheduler emails each account created at least an hour earlier, with no setup step in the last hour, that has a verified email address and whose household still has no account, with the three ways to add the first one. Each account gets it at most once, and people turn it off under **Tips to get started** in their notification settings. There is no setting for it: with no email provider, nothing is sent.
 
+The same worker also emails each person once, after their first bank sync or import brings transactions, with how many arrived and since when, never an amount. Only data that arrives after the server was updated to the version with this email counts, so nobody who already had data gets it. It is under **Tips to get started** too. With `AI_REQUIRES_VERIFIED_EMAIL=true`, which the worker must have as well as the API, it goes only to a verified address: someone who verifies theirs within four days of the first transactions still gets it. Without that setting, the address does not need to be verified.
+
 ## File storage
 
 CSV imports and receipt copies need S3-compatible storage. To use the bundled store ([SeaweedFS](https://github.com/seaweedfs/seaweedfs)), set these in `.env` and run `docker compose up -d`:

@@ -1,0 +1,101 @@
+# first-data: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Your first transactions are in
+Preheader: See what arrived, and check the categories.
+
+Hi Marta,
+
+
+YOUR TRANSACTIONS HAVE ARRIVED
+
+312 transactions from 2 accounts arrived in WonderMoney, going back to 8 January 2026.
+
+The next step is to look through them and correct any category that seems wrong: your reports and budgets follow those categories.
+
+We only send this email once. Does something look wrong? Reply to this email: we read every message.
+
+See your transactions https://app.wonder.money/en/accounts/transactions?utm_source=wondermoney&utm_medium=email&utm_campaign=first_data
+
+You're receiving this because your first bank sync or import in WonderMoney brought in transactions.
+
+Unsubscribe from tips to get started https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: As tuas primeiras transações já chegaram
+Preheader: Vê o que chegou e confirma as categorias.
+
+Olá Marta,
+
+
+AS TUAS TRANSAÇÕES CHEGARAM
+
+Chegaram ao WonderMoney 312 transações de 2 contas, desde 8 de janeiro de 2026.
+
+O próximo passo é percorrê-las e corrigir alguma categoria que te pareça errada: os teus relatórios e orçamentos seguem essas categorias.
+
+Só enviamos este email uma vez. Alguma coisa não parece certa? Responde a este email: lemos todas as mensagens.
+
+Ver as transações https://app.wonder.money/en/accounts/transactions?utm_source=wondermoney&utm_medium=email&utm_campaign=first_data
+
+Recebes este email porque a tua primeira sincronização bancária ou importação no WonderMoney trouxe transações.
+
+Deixar de receber dicas para começar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Tus primeras transacciones ya han llegado
+Preheader: Mira lo que ha llegado y revisa las categorías.
+
+Hola Marta,
+
+
+TUS TRANSACCIONES HAN LLEGADO
+
+Han llegado a WonderMoney 312 transacciones de 2 cuentas, desde el 8 de enero de 2026.
+
+El siguiente paso es echarles un vistazo y corregir cualquier categoría que te parezca incorrecta: tus informes y presupuestos siguen esas categorías.
+
+Solo enviamos este correo una vez. ¿Hay algo que no cuadra? Responde a este correo: leemos todos los mensajes.
+
+Ver las transacciones https://app.wonder.money/en/accounts/transactions?utm_source=wondermoney&utm_medium=email&utm_campaign=first_data
+
+Recibes este correo porque tu primera sincronización bancaria o importación en WonderMoney trajo transacciones.
+
+Dejar de recibir consejos para empezar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Le tue prime transazioni sono arrivate
+Preheader: Guarda cosa è arrivato e controlla le categorie.
+
+Ciao Marta,
+
+
+LE TUE TRANSAZIONI SONO ARRIVATE
+
+Su WonderMoney sono arrivate 312 transazioni da 2 conti. La prima transazione: 8 gennaio 2026.
+
+Il prossimo passo è scorrerle e correggere le categorie che ti sembrano sbagliate: report e budget seguono quelle categorie.
+
+Inviamo questa email una sola volta. Qualcosa non torna? Rispondi a questa email: leggiamo ogni messaggio.
+
+Vedi le transazioni https://app.wonder.money/en/accounts/transactions?utm_source=wondermoney&utm_medium=email&utm_campaign=first_data
+
+Ricevi questa email perché la tua prima sincronizzazione bancaria o importazione su WonderMoney ha portato delle transazioni.
+
+Annulla l'iscrizione ai consigli per iniziare https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

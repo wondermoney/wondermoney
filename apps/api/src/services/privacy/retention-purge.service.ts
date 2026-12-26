@@ -180,6 +180,7 @@ const crossingMonthOver = (column: string) => `coalesce(
  * the user key, its key, its status and its times. The welcome email's row (`welcome:v1`) goes too:
  * it guards the sign-up that created the account, and no later sign-in sends a welcome. So does the
  * activation nudge's (`activation-nudge:v1`): the nudge goes only in an account's first four days.
+ * And the first-data email's (`first-data:v1`): `appuser.first_data_email_from` keeps it to one.
  */
 export function purgeSentEmails(em: EntityManager, now: Date, limits: Limits = defaultLimits()): Promise<BatchedDelete> {
   return deleteInBatches(em, 'sent_email', 'sent_email_key', `t.updated_at < ? and ${crossingMonthOver('email_type')}`, [retentionCutoff(now), now], limits);
