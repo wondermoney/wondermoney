@@ -373,6 +373,13 @@ export async function isSplit(em: EntityManager, transaction: Transaction): Prom
   return (await em.count(TransactionSplit, { transactionKey: transaction }, { filters: { [HIDDEN_FILTER]: false } })) > 0;
 }
 
+/** Which of these transactions are split (`isSplit`), by key, in one query. */
+export async function splitAmong(em: EntityManager, transactions: readonly Transaction[]): Promise<Set<number>> {
+  if (transactions.length === 0) return new Set();
+  const lines = await em.find(TransactionSplit, { transactionKey: { $in: [...transactions] } }, { disableIdentityMap: true, fields: ['transactionKey'], filters: { [HIDDEN_FILTER]: false } });
+  return new Set(lines.map((line) => line.transactionKey.transactionKey));
+}
+
 function assertNotGroupSplit(current: TransactionSplit[]): void {
   if (current.some((line) => line.expenseGroupMemberKey)) {
     throw new ConflictError('This transaction is shared in an expense group; change its shares there', ERROR_CODE.TRANSACTION_IN_EXPENSE_GROUP);

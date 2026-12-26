@@ -1,0 +1,473 @@
+{"accountsFailed":1,"accountsProcessed":1,"accountsTotal":2,"appuserKey":1,"failedAccountIds":["current"],"requisitionId":"sess-1","requisitionKey":1,"status":"partial","transactionsCategorized":10,"transactionsCreated":119,"transactionsFailed":4,"transactionsFetched":124,"transactionsSkipped":0}
+{"accountsFailed":0,"accountsProcessed":2,"accountsTotal":2,"appuserKey":1,"failedAccountIds":[],"requisitionId":"sess-1","requisitionKey":1,"status":"completed","transactionsCategorized":20,"transactionsCreated":40,"transactionsFailed":0,"transactionsFetched":156,"transactionsSkipped":2}
+{"date":"2026-03-19","merchant":"Fuel","row":0,"balance":1820,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Fuel","enableBankingTransactionId":"fuel-booked","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzguMQ==","settlementAmount":-38.1}
+{"date":"2026-03-17","merchant":"Held","row":1,"status":"PENDING","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Held","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:735ecaa8b6","internalTransactionId":"MTc3MzcwNTYwMDAwMC0tNw==","settlementAmount":-7}
+{"date":"2026-03-01","merchant":"Gone","row":2,"status":"EXPIRED","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Gone","enableBankingTransactionId":"gone","internalTransactionId":"MTc3MjMyMzIwMDAwMC0tOQ==","settlementAmount":-9}
+{"date":"2026-03-10","merchant":"Coffee","row":3,"balance":1863.8,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Coffee","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:442db3c35a","internalTransactionId":"MTc3MzEwMDgwMDAwMC0tMS4y","settlementAmount":-1.2}
+{"date":"2026-01-10","deleted":true,"merchant":"Payee 0","row":4,"balance":3471.4694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 0","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:4c64b45483","externalTransactionId":"tid-0","internalTransactionId":"MTc2ODAwMzIwMDAwMC0tNS4yNQ==","settlementAmount":-5.25}
+{"date":"2026-01-10","merchant":"Shop 1","row":5,"balance":4341.3194,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 1","editedSettlementAmount":-2,"enableBankingTransactionId":"ref-1","internalTransactionId":"MTc2ODAwMzIwMDAwMC0tNi4yNQ==","originalAmount":-6.25,"settlementAmount":-2,"uneditedSettlementAmount":-6.25}
+{"date":"2026-01-10","deleted":true,"merchant":"Shop 2","row":6,"balance":3457.9694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 2","enableBankingTransactionId":"ref-2","internalTransactionId":"MTc2ODAwMzIwMDAwMC0tNy4yNQ==","settlementAmount":-7.25}
+{"date":"2026-01-10","merchant":"Shop 3","row":7,"type":"DEPOSIT","balance":4349.5694,"categorizationConfidence":"low","categorizationReason":"stats_tie","description":"Shop 3","enableBankingTransactionId":"ref-3","internalTransactionId":"MTc2ODAwMzIwMDAwMC04LjI1","settlementAmount":8.25}
+{"date":"2026-01-10","merchant":"Card payment 4","row":8,"balance":4340.3194,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 4","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:e994fe4fc6","hidden":true,"internalTransactionId":"MTc2ODAwMzIwMDAwMC0tOS4yNQ==","settlementAmount":-9.25}
+{"date":"2026-01-11","merchant":"The Fifth Shop","row":9,"balance":4330.0694,"bankMerchantName":"SHÓP 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"My words","descriptionDirty":"Card payment 5","enableBankingTransactionId":"ref-5","internalTransactionId":"MTc2ODA4OTYwMDAwMC0tMTAuMjU=","notes":"by a rule","settlementAmount":-10.25}
+{"date":"2026-01-11","merchant":"Payee 6","original":"GBP","row":10,"balance":4318.8194,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 6","enableBankingTransactionId":"ref-6","internalTransactionId":"MTc2ODA4OTYwMDAwMC0tMTEuMjU=","originalAmount":16,"settlementAmount":-11.25,"settlementExchangeRate":1.25}
+{"date":"2026-01-11","merchant":"Shop 7","original":"USD","row":11,"settlement":"USD","appuserCurrencyExchangeRate":0.8,"appuserSettlementAmount":-9.8,"balance":4309.0194,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 7","enableBankingTransactionId":"ref-7","externalTransactionId":"tid-moved","internalTransactionId":"MTc2ODA4OTYwMDAwMC0tMTIuMjU=","settlementAmount":-12.25,"settlementBasis":"none"}
+{"date":"2026-01-11","merchant":"Shop 8","row":12,"balance":4295.7694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 8","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:5a461a4ba2","internalTransactionId":"MTc2ODA4OTYwMDAwMC0tMTMuMjU=","settlementAmount":-13.25}
+{"date":"2026-01-11","merchant":"Shop 0","row":13,"balance":4281.5194,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 0","enableBankingTransactionId":"ref-9","internalTransactionId":"MTc2ODA4OTYwMDAwMC0tMTQuMjU=","settlementAmount":-14.25}
+{"date":"2026-01-12","merchant":"Shop 1","row":14,"balance":4251.0194,"categorizationConfidence":"high","categorizationReason":"user_edit","description":"Card payment 10","enableBankingTransactionId":"ref-10","internalTransactionId":"MTc2ODE3NjAwMDAwMC0tMzAuNQ==","settlementAmount":-30.5}
+{"date":"2026-01-12","merchant":"Shop 2","row":15,"balance":4234.7694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 11","enableBankingTransactionId":"ref-11","internalTransactionId":"MTc2ODE3NjAwMDAwMC0tMTYuMjU=","settlementAmount":-16.25}
+{"date":"2026-01-12","merchant":"Payee 12","row":16,"balance":4217.5194,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 12","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:68b00115ee","internalTransactionId":"MTc2ODE3NjAwMDAwMC0tMTcuMjU=","settlementAmount":-17.25}
+{"date":"2026-01-12","merchant":"Shop 4","row":17,"type":"DEPOSIT","balance":4235.7694,"categorizationConfidence":"high","categorizationReason":"rule:1","description":"Card payment 13","enableBankingTransactionId":"ref-13","internalTransactionId":"MTc2ODE3NjAwMDAwMC0xOC4yNQ==","settlementAmount":18.25}
+{"date":"2026-01-12","merchant":"The Fifth Shop","row":18,"balance":4216.5194,"bankMerchantName":"Shop 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 14","enableBankingTransactionId":"ref-14","externalTransactionId":"tid-14","internalTransactionId":"MTc2ODE3NjAwMDAwMC0tMTkuMjU=","notes":"by a rule","settlementAmount":-19.25}
+{"date":"2026-01-13","merchant":"Shop 6","row":19,"balance":4196.2694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 6","enableBankingTransactionId":"ref-15","internalTransactionId":"MTc2ODI2MjQwMDAwMC0tMjAuMjU=","settlementAmount":-20.25}
+{"date":"2026-01-14","merchant":"Shop 7","row":20,"balance":4105.2694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 16","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:3ef4cebc14","internalTransactionId":"MTc2ODM0ODgwMDAwMC0tMjEuMjU=","settlementAmount":-21.25}
+{"date":"2026-01-13","merchant":"Shop 8","row":21,"balance":4174.0194,"bankMerchantName":"SHÓP 8","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 17","enableBankingTransactionId":"ref-17","internalTransactionId":"MTc2ODI2MjQwMDAwMC0tMjIuMjU=","settlementAmount":-22.25}
+{"date":"2026-01-13","merchant":"Payee 18","row":22,"balance":4150.7694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 18","enableBankingTransactionId":"ref-18","internalTransactionId":"MTc2ODI2MjQwMDAwMC0tMjMuMjU=","settlementAmount":-23.25}
+{"date":"2026-01-13","merchant":"Shop 1","original":"GBP","row":23,"balance":4126.5194,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 19","enableBankingTransactionId":"ref-19","internalTransactionId":"MTc2ODI2MjQwMDAwMC0tMjQuMjU=","originalAmount":29,"settlementAmount":-24.25,"settlementExchangeRate":1.25}
+{"date":"2026-01-14","merchant":"Shop 2","row":24,"balance":4080.0194,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 20","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:e571b8aa51","internalTransactionId":"MTc2ODM0ODgwMDAwMC0tMjUuMjU=","settlementAmount":-25.25}
+{"date":"2026-01-14","merchant":"Shop 3","row":25,"balance":4053.7694,"categorizationConfidence":"low","categorizationReason":"stats_tie","description":"Shop 3","enableBankingTransactionId":"ref-new-21","externalTransactionId":"tid-21","internalTransactionId":"MTc2ODM0ODgwMDAwMC0tMjYuMjU=","settlementAmount":-26.25}
+{"date":"2026-01-14","merchant":"Shop 4","row":26,"balance":4026.5194,"categorizationConfidence":"high","categorizationReason":"rule:1","description":"Card payment 22","enableBankingTransactionId":"ref-22","internalTransactionId":"MTc2ODM0ODgwMDAwMC0tMjcuMjU=","settlementAmount":-27.25}
+{"date":"2026-01-14","merchant":"The Fifth Shop","row":27,"type":"DEPOSIT","balance":4054.7694,"bankMerchantName":"Shop 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 23","enableBankingTransactionId":"ref-23","internalTransactionId":"MTc2ODM0ODgwMDAwMC0yOC4yNQ==","notes":"by a rule","settlementAmount":28.25}
+{"date":"2026-01-14","merchant":"Payee 24","row":28,"balance":4025.5194,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 24","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:846b551378","internalTransactionId":"MTc2ODM0ODgwMDAwMC0tMjkuMjU=","settlementAmount":-29.25}
+{"date":"2026-01-15","merchant":"Shop 7","row":29,"balance":3995.2694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 25","enableBankingTransactionId":"ref-25","internalTransactionId":"MTc2ODQzNTIwMDAwMC0tMzAuMjU=","settlementAmount":-30.25}
+{"date":"2026-01-15","merchant":"Card payment 26","row":30,"balance":3964.0194,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 26","enableBankingTransactionId":"ref-26","internalTransactionId":"MTc2ODQzNTIwMDAwMC0tMzEuMjU=","settlementAmount":-31.25}
+{"date":"2026-01-15","merchant":"Shop 0","original":"USD","row":31,"settlement":"USD","appuserCurrencyExchangeRate":0.807,"appuserSettlementAmount":-26.0258,"balance":3937.9936,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 0","enableBankingTransactionId":"ref-27","internalTransactionId":"MTc2ODQzNTIwMDAwMC0tMzIuMjU=","settlementAmount":-32.25,"settlementBasis":"none"}
+{"date":"2026-01-15","merchant":"Shop 1","row":32,"balance":3904.7436,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 28","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:c5b016ca8a","externalTransactionId":"tid-28","internalTransactionId":"MTc2ODQzNTIwMDAwMC0tMzMuMjU=","settlementAmount":-33.25}
+{"date":"2026-01-15","merchant":"Shop 2","row":33,"balance":3870.4936,"bankMerchantName":"SHÓP 2","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 29","enableBankingTransactionId":"ref-29","internalTransactionId":"MTc2ODQzNTIwMDAwMC0tMzQuMjU=","settlementAmount":-34.25}
+{"date":"2026-01-16","merchant":"Payee 30","row":34,"balance":3835.2436,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 30","enableBankingTransactionId":"ref-30","internalTransactionId":"MTc2ODUyMTYwMDAwMC0tMzUuMjU=","settlementAmount":-35.25}
+{"date":"2026-01-16","merchant":"Shop 4","row":35,"balance":3798.9936,"categorizationConfidence":"high","categorizationReason":"rule:1","description":"Card payment 31","enableBankingTransactionId":"ref-31","internalTransactionId":"MTc2ODUyMTYwMDAwMC0tMzYuMjU=","settlementAmount":-36.25}
+{"date":"2026-01-16","merchant":"The Fifth Shop","original":"GBP","row":36,"balance":3761.7436,"bankMerchantName":"Shop 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 32","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:7c8e6553f8","internalTransactionId":"MTc2ODUyMTYwMDAwMC0tMzcuMjU=","notes":"by a rule","originalAmount":42,"settlementAmount":-37.25,"settlementExchangeRate":1.25}
+{"date":"2026-01-16","merchant":"Shop 6","row":37,"type":"DEPOSIT","balance":3799.9936,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 6","enableBankingTransactionId":"ref-33","internalTransactionId":"MTc2ODUyMTYwMDAwMC0zOC4yNQ==","settlementAmount":38.25}
+{"date":"2026-01-16","merchant":"Shop 7","row":38,"balance":3760.7436,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 34","enableBankingTransactionId":"ref-34","internalTransactionId":"MTc2ODUyMTYwMDAwMC0tMzkuMjU=","settlementAmount":-39.25}
+{"date":"2026-01-17","merchant":"Shop 8","row":39,"balance":3720.4936,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 35","enableBankingTransactionId":"ref-35","externalTransactionId":"tid-35","internalTransactionId":"MTc2ODYwODAwMDAwMC0tNDAuMjU=","settlementAmount":-40.25}
+{"date":"2026-01-17","merchant":"Payee 36","row":40,"balance":3679.2436,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 36","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:99c142103a","internalTransactionId":"MTc2ODYwODAwMDAwMC0tNDEuMjU=","settlementAmount":-41.25}
+{"date":"2026-01-17","merchant":"Card payment 37","row":41,"balance":3673.9936,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 37","enableBankingTransactionId":"ref-37","internalTransactionId":"MTc2ODYwODAwMDAwMC0tNS4yNQ==","settlementAmount":-5.25}
+{"date":"2026-01-17","merchant":"Shop 2","row":42,"balance":3667.7436,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 38","enableBankingTransactionId":"ref-38","internalTransactionId":"MTc2ODYwODAwMDAwMC0tNi4yNQ==","settlementAmount":-6.25}
+{"date":"2026-01-17","merchant":"Shop 3","row":43,"balance":3660.4936,"categorizationConfidence":"low","categorizationReason":"stats_tie","description":"Shop 3","enableBankingTransactionId":"ref-39","internalTransactionId":"MTc2ODYwODAwMDAwMC0tNy4yNQ==","settlementAmount":-7.25}
+{"date":"2026-01-18","merchant":"Shop 4","row":44,"balance":3652.2436,"categorizationConfidence":"high","categorizationReason":"rule:1","description":"Card payment 40","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:d9595cf151","internalTransactionId":"MTc2ODY5NDQwMDAwMC0tOC4yNQ==","settlementAmount":-8.25}
+{"date":"2026-01-18","merchant":"The Fifth Shop","row":45,"balance":3642.9936,"bankMerchantName":"SHÓP 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 41","enableBankingTransactionId":"ref-41","internalTransactionId":"MTc2ODY5NDQwMDAwMC0tOS4yNQ==","notes":"by a rule","settlementAmount":-9.25}
+{"date":"2026-01-18","merchant":"Payee 42","row":46,"balance":3632.7436,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 42","enableBankingTransactionId":"ref-42","externalTransactionId":"tid-42","internalTransactionId":"MTc2ODY5NDQwMDAwMC0tMTAuMjU=","settlementAmount":-10.25}
+{"date":"2026-01-18","merchant":"Shop 7","row":47,"type":"DEPOSIT","balance":3643.9936,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 43","enableBankingTransactionId":"ref-43","internalTransactionId":"MTc2ODY5NDQwMDAwMC0xMS4yNQ==","settlementAmount":11.25}
+{"date":"2026-01-18","merchant":"Shop 8","row":48,"balance":3631.7436,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 44","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:e35802c402","internalTransactionId":"MTc2ODY5NDQwMDAwMC0tMTIuMjU=","settlementAmount":-12.25}
+{"date":"2026-01-19","merchant":"Shop 0","original":"GBP","row":49,"balance":3618.4936,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 0","enableBankingTransactionId":"ref-45","internalTransactionId":"MTc2ODc4MDgwMDAwMC0tMTMuMjU=","originalAmount":55,"settlementAmount":-13.25,"settlementExchangeRate":1.25}
+{"date":"2026-01-19","merchant":"Shop 1","row":50,"balance":3604.2436,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 46","enableBankingTransactionId":"ref-46","internalTransactionId":"MTc2ODc4MDgwMDAwMC0tMTQuMjU=","settlementAmount":-14.25}
+{"date":"2026-01-19","merchant":"Shop 2","original":"USD","row":51,"settlement":"USD","appuserCurrencyExchangeRate":0.814,"appuserSettlementAmount":-12.4135,"balance":3591.8301,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 47","enableBankingTransactionId":"ref-47","internalTransactionId":"MTc2ODc4MDgwMDAwMC0tMTUuMjU=","settlementAmount":-15.25,"settlementBasis":"none"}
+{"date":"2026-01-19","merchant":"Payee 48","row":52,"balance":3575.5801,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 48","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:1ef0e1970f","internalTransactionId":"MTc2ODc4MDgwMDAwMC0tMTYuMjU=","settlementAmount":-16.25}
+{"date":"2026-01-19","merchant":"Shop 4","row":53,"balance":3558.3301,"categorizationConfidence":"high","categorizationReason":"rule:1","description":"Card payment 49","enableBankingTransactionId":"ref-49","externalTransactionId":"tid-49","internalTransactionId":"MTc2ODc4MDgwMDAwMC0tMTcuMjU=","settlementAmount":-17.25}
+{"date":"2026-01-20","merchant":"The Fifth Shop","row":54,"balance":3540.0801,"bankMerchantName":"Shop 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 50","enableBankingTransactionId":"ref-50","internalTransactionId":"MTc2ODg2NzIwMDAwMC0tMTguMjU=","notes":"by a rule","settlementAmount":-18.25}
+{"date":"2026-01-20","merchant":"Shop 6","row":55,"balance":3520.8301,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 6","enableBankingTransactionId":"ref-51","internalTransactionId":"MTc2ODg2NzIwMDAwMC0tMTkuMjU=","settlementAmount":-19.25}
+{"date":"2026-01-20","merchant":"Shop 7","row":56,"balance":3500.5801,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 52","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:d108006b06","internalTransactionId":"MTc2ODg2NzIwMDAwMC0tMjAuMjU=","settlementAmount":-20.25}
+{"date":"2026-01-20","merchant":"Shop 8","row":57,"type":"DEPOSIT","balance":3521.8301,"bankMerchantName":"SHÓP 8","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 53","enableBankingTransactionId":"ref-53","internalTransactionId":"MTc2ODg2NzIwMDAwMC0yMS4yNQ==","settlementAmount":21.25}
+{"date":"2026-01-20","merchant":"Payee 54","row":58,"balance":3499.5801,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 54","enableBankingTransactionId":"ref-54","internalTransactionId":"MTc2ODg2NzIwMDAwMC0tMjIuMjU=","settlementAmount":-22.25}
+{"date":"2026-01-21","merchant":"Shop 1","row":59,"balance":3476.3301,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 55","enableBankingTransactionId":"ref-55","internalTransactionId":"MTc2ODk1MzYwMDAwMC0tMjMuMjU=","settlementAmount":-23.25}
+{"date":"2026-01-21","merchant":"Shop 2","row":60,"balance":3452.0801,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 56","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:d0c8d5b558","externalTransactionId":"tid-56","internalTransactionId":"MTc2ODk1MzYwMDAwMC0tMjQuMjU=","settlementAmount":-24.25}
+{"date":"2026-01-21","merchant":"Shop 3","row":61,"balance":3426.8301,"categorizationConfidence":"low","categorizationReason":"stats_tie","description":"Shop 3","enableBankingTransactionId":"ref-57","internalTransactionId":"MTc2ODk1MzYwMDAwMC0tMjUuMjU=","settlementAmount":-25.25}
+{"date":"2026-01-21","merchant":"Shop 4","original":"GBP","row":62,"balance":3400.5801,"categorizationConfidence":"high","categorizationReason":"rule:1","description":"Card payment 58","enableBankingTransactionId":"ref-58","internalTransactionId":"MTc2ODk1MzYwMDAwMC0tMjYuMjU=","originalAmount":68,"settlementAmount":-26.25,"settlementExchangeRate":1.25}
+{"date":"2026-01-21","merchant":"Card payment 59","row":63,"balance":3373.3301,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 59","enableBankingTransactionId":"ref-59","internalTransactionId":"MTc2ODk1MzYwMDAwMC0tMjcuMjU=","settlementAmount":-27.25}
+{"date":"2026-03-10","merchant":"Coffee","row":64,"balance":1862.6,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Coffee","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:442db3c35a:1","internalTransactionId":"MTc3MzEwMDgwMDAwMC0tMS4y","settlementAmount":-1.2}
+{"date":"2026-03-10","merchant":"Listed twice","row":65,"balance":1859.3,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Listed twice","enableBankingTransactionId":"repeated","internalTransactionId":"MTc3MzEwMDgwMDAwMC0tMy4z","settlementAmount":-3.3}
+{"date":"2026-03-01","merchant":"Rent","row":66,"balance":1865,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Rent","enableBankingTransactionId":"rent","internalTransactionId":"MTc3MjMyMzIwMDAwMC0tNTEw","settlementAmount":-510}
+{"date":"2026-01-22","merchant":"Payee 60","row":67,"balance":3345.0801,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 60","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:62ecdbeeee","internalTransactionId":"MTc2OTA0MDAwMDAwMC0tMjguMjU=","settlementAmount":-28.25}
+{"date":"2026-01-22","merchant":"Shop 7","row":68,"balance":3315.8301,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 61","enableBankingTransactionId":"ref-61","internalTransactionId":"MTc2OTA0MDAwMDAwMC0tMjkuMjU=","settlementAmount":-29.25}
+{"date":"2026-01-22","merchant":"Shop 8","row":69,"balance":3285.5801,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 62","enableBankingTransactionId":"ref-62","internalTransactionId":"MTc2OTA0MDAwMDAwMC0tMzAuMjU=","settlementAmount":-30.25}
+{"date":"2026-01-22","merchant":"Shop 0","row":70,"type":"DEPOSIT","balance":3316.8301,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 0","enableBankingTransactionId":"ref-63","externalTransactionId":"tid-63","internalTransactionId":"MTc2OTA0MDAwMDAwMC0zMS4yNQ==","settlementAmount":31.25}
+{"date":"2026-01-22","merchant":"Shop 1","row":71,"balance":3284.5801,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 64","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:f4879634d2","internalTransactionId":"MTc2OTA0MDAwMDAwMC0tMzIuMjU=","settlementAmount":-32.25}
+{"date":"2026-01-23","merchant":"Shop 2","row":72,"balance":3251.3301,"bankMerchantName":"SHÓP 2","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 65","enableBankingTransactionId":"ref-65","internalTransactionId":"MTc2OTEyNjQwMDAwMC0tMzMuMjU=","settlementAmount":-33.25}
+{"date":"2026-01-23","merchant":"Payee 66","row":73,"balance":3217.0801,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 66","enableBankingTransactionId":"ref-66","internalTransactionId":"MTc2OTEyNjQwMDAwMC0tMzQuMjU=","settlementAmount":-34.25}
+{"date":"2026-01-23","merchant":"Shop 4","original":"USD","row":74,"settlement":"USD","appuserCurrencyExchangeRate":0.814,"appuserSettlementAmount":-28.6935,"balance":3188.3866,"categorizationConfidence":"high","categorizationReason":"rule:1","description":"Card payment 67","enableBankingTransactionId":"ref-67","internalTransactionId":"MTc2OTEyNjQwMDAwMC0tMzUuMjU=","settlementAmount":-35.25,"settlementBasis":"none"}
+{"date":"2026-01-23","merchant":"The Fifth Shop","row":75,"balance":3152.1366,"bankMerchantName":"Shop 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 68","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:40112ecb96","internalTransactionId":"MTc2OTEyNjQwMDAwMC0tMzYuMjU=","notes":"by a rule","settlementAmount":-36.25}
+{"date":"2026-01-23","merchant":"Shop 6","row":76,"balance":3114.8866,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 6","enableBankingTransactionId":"ref-69","internalTransactionId":"MTc2OTEyNjQwMDAwMC0tMzcuMjU=","settlementAmount":-37.25}
+{"date":"2026-01-24","merchant":"Card payment 70","row":77,"balance":3076.6366,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 70","enableBankingTransactionId":"ref-70","externalTransactionId":"tid-70","internalTransactionId":"MTc2OTIxMjgwMDAwMC0tMzguMjU=","settlementAmount":-38.25}
+{"date":"2026-01-24","merchant":"Shop 8","original":"GBP","row":78,"balance":3037.3866,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 71","enableBankingTransactionId":"ref-71","internalTransactionId":"MTc2OTIxMjgwMDAwMC0tMzkuMjU=","originalAmount":81,"settlementAmount":-39.25,"settlementExchangeRate":1.25}
+{"date":"2026-01-24","merchant":"Payee 72","row":79,"balance":2997.1366,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 72","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:e4e83ca414","internalTransactionId":"MTc2OTIxMjgwMDAwMC0tNDAuMjU=","settlementAmount":-40.25}
+{"date":"2026-01-24","merchant":"Shop 1","row":80,"type":"DEPOSIT","balance":3038.3866,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 73","enableBankingTransactionId":"ref-73","internalTransactionId":"MTc2OTIxMjgwMDAwMC00MS4yNQ==","settlementAmount":41.25}
+{"date":"2026-01-24","merchant":"Shop 2","row":81,"balance":3033.1366,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 74","enableBankingTransactionId":"ref-74","internalTransactionId":"MTc2OTIxMjgwMDAwMC0tNS4yNQ==","settlementAmount":-5.25}
+{"date":"2026-01-25","merchant":"Shop 3","row":82,"balance":3026.8866,"categorizationConfidence":"low","categorizationReason":"stats_tie","description":"Shop 3","enableBankingTransactionId":"ref-75","internalTransactionId":"MTc2OTI5OTIwMDAwMC0tNi4yNQ==","settlementAmount":-6.25}
+{"date":"2026-01-25","merchant":"Shop 4","row":83,"balance":3019.6366,"categorizationConfidence":"high","categorizationReason":"rule:1","description":"Card payment 76","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:0769323aa9","internalTransactionId":"MTc2OTI5OTIwMDAwMC0tNy4yNQ==","settlementAmount":-7.25}
+{"date":"2026-01-25","merchant":"The Fifth Shop","row":84,"balance":3011.3866,"bankMerchantName":"SHÓP 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 77","enableBankingTransactionId":"ref-77","externalTransactionId":"tid-77","internalTransactionId":"MTc2OTI5OTIwMDAwMC0tOC4yNQ==","notes":"by a rule","settlementAmount":-8.25}
+{"date":"2026-01-25","merchant":"Payee 78","row":85,"balance":3002.1366,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 78","enableBankingTransactionId":"ref-78","internalTransactionId":"MTc2OTI5OTIwMDAwMC0tOS4yNQ==","settlementAmount":-9.25}
+{"date":"2026-01-25","merchant":"Shop 7","row":86,"balance":2991.8866,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 79","enableBankingTransactionId":"ref-79","internalTransactionId":"MTc2OTI5OTIwMDAwMC0tMTAuMjU=","settlementAmount":-10.25}
+{"date":"2026-01-26","merchant":"Shop 8","row":87,"balance":2980.6366,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 80","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:479b2a2811","internalTransactionId":"MTc2OTM4NTYwMDAwMC0tMTEuMjU=","settlementAmount":-11.25}
+{"date":"2026-01-26","merchant":"Shop 0","row":88,"balance":2968.3866,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 0","enableBankingTransactionId":"ref-81","internalTransactionId":"MTc2OTM4NTYwMDAwMC0tMTIuMjU=","settlementAmount":-12.25}
+{"date":"2026-01-26","merchant":"Shop 1","row":89,"balance":2955.1366,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 82","enableBankingTransactionId":"ref-82","internalTransactionId":"MTc2OTM4NTYwMDAwMC0tMTMuMjU=","settlementAmount":-13.25}
+{"date":"2026-01-26","merchant":"Shop 2","row":90,"type":"DEPOSIT","balance":2969.3866,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 83","enableBankingTransactionId":"ref-83","internalTransactionId":"MTc2OTM4NTYwMDAwMC0xNC4yNQ==","settlementAmount":14.25}
+{"date":"2026-01-26","merchant":"Payee 84","original":"GBP","row":91,"balance":2954.1366,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 84","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:a10a4657ba","externalTransactionId":"tid-84","internalTransactionId":"MTc2OTM4NTYwMDAwMC0tMTUuMjU=","originalAmount":94,"settlementAmount":-15.25,"settlementExchangeRate":1.25}
+{"date":"2026-01-27","merchant":"Shop 4","row":92,"balance":2937.8866,"categorizationConfidence":"high","categorizationReason":"rule:1","description":"Card payment 85","enableBankingTransactionId":"ref-85","internalTransactionId":"MTc2OTQ3MjAwMDAwMC0tMTYuMjU=","settlementAmount":-16.25}
+{"date":"2026-01-27","merchant":"The Fifth Shop","row":93,"balance":2920.6366,"bankMerchantName":"Shop 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 86","enableBankingTransactionId":"ref-86","internalTransactionId":"MTc2OTQ3MjAwMDAwMC0tMTcuMjU=","notes":"by a rule","settlementAmount":-17.25}
+{"date":"2026-01-27","merchant":"Shop 6","original":"USD","row":94,"settlement":"USD","appuserCurrencyExchangeRate":0.821,"appuserSettlementAmount":-14.9833,"balance":2905.6533,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 6","enableBankingTransactionId":"ref-87","internalTransactionId":"MTc2OTQ3MjAwMDAwMC0tMTguMjU=","settlementAmount":-18.25,"settlementBasis":"none"}
+{"date":"2026-01-27","merchant":"Shop 7","row":95,"balance":2886.4033,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 88","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:24f91f3958","internalTransactionId":"MTc2OTQ3MjAwMDAwMC0tMTkuMjU=","settlementAmount":-19.25}
+{"date":"2026-01-27","merchant":"Shop 8","row":96,"balance":2866.1533,"bankMerchantName":"SHÓP 8","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 89","enableBankingTransactionId":"ref-89","internalTransactionId":"MTc2OTQ3MjAwMDAwMC0tMjAuMjU=","settlementAmount":-20.25}
+{"date":"2026-01-28","merchant":"Payee 90","row":97,"balance":2844.9033,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 90","enableBankingTransactionId":"ref-90","internalTransactionId":"MTc2OTU1ODQwMDAwMC0tMjEuMjU=","settlementAmount":-21.25}
+{"date":"2026-01-28","merchant":"Shop 1","row":98,"balance":2822.6533,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 91","enableBankingTransactionId":"ref-91","externalTransactionId":"tid-91","internalTransactionId":"MTc2OTU1ODQwMDAwMC0tMjIuMjU=","settlementAmount":-22.25}
+{"date":"2026-01-28","merchant":"Card payment 92","row":99,"balance":2799.4033,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 92","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:33c1ba07db","internalTransactionId":"MTc2OTU1ODQwMDAwMC0tMjMuMjU=","settlementAmount":-23.25}
+{"date":"2026-01-28","merchant":"Shop 3","row":100,"type":"DEPOSIT","balance":2823.6533,"categorizationConfidence":"low","categorizationReason":"stats_tie","description":"Shop 3","enableBankingTransactionId":"ref-93","internalTransactionId":"MTc2OTU1ODQwMDAwMC0yNC4yNQ==","settlementAmount":24.25}
+{"date":"2026-01-28","merchant":"Shop 4","row":101,"balance":2798.4033,"categorizationConfidence":"high","categorizationReason":"rule:1","description":"Card payment 94","enableBankingTransactionId":"ref-94","internalTransactionId":"MTc2OTU1ODQwMDAwMC0tMjUuMjU=","settlementAmount":-25.25}
+{"date":"2026-01-29","merchant":"The Fifth Shop","row":102,"balance":2772.1533,"bankMerchantName":"Shop 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 95","enableBankingTransactionId":"ref-95","internalTransactionId":"MTc2OTY0NDgwMDAwMC0tMjYuMjU=","notes":"by a rule","settlementAmount":-26.25}
+{"date":"2026-01-29","merchant":"Payee 96","row":103,"balance":2744.9033,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 96","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:2db3fa4f71","internalTransactionId":"MTc2OTY0NDgwMDAwMC0tMjcuMjU=","settlementAmount":-27.25}
+{"date":"2026-01-29","merchant":"Shop 7","original":"GBP","row":104,"balance":2716.6533,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 97","enableBankingTransactionId":"ref-97","internalTransactionId":"MTc2OTY0NDgwMDAwMC0tMjguMjU=","originalAmount":107,"settlementAmount":-28.25,"settlementExchangeRate":1.25}
+{"date":"2026-01-29","merchant":"Shop 8","row":105,"balance":2687.4033,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 98","enableBankingTransactionId":"ref-98","externalTransactionId":"tid-98","internalTransactionId":"MTc2OTY0NDgwMDAwMC0tMjkuMjU=","settlementAmount":-29.25}
+{"date":"2026-01-29","merchant":"Shop 0","row":106,"balance":2657.1533,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 0","enableBankingTransactionId":"ref-99","internalTransactionId":"MTc2OTY0NDgwMDAwMC0tMzAuMjU=","settlementAmount":-30.25}
+{"date":"2026-01-30","merchant":"Shop 1","row":107,"balance":2625.9033,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 100","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:f3e37285c7","internalTransactionId":"MTc2OTczMTIwMDAwMC0tMzEuMjU=","settlementAmount":-31.25}
+{"date":"2026-01-30","merchant":"Shop 2","row":108,"balance":2593.6533,"bankMerchantName":"SHÓP 2","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 101","enableBankingTransactionId":"ref-101","internalTransactionId":"MTc2OTczMTIwMDAwMC0tMzIuMjU=","settlementAmount":-32.25}
+{"date":"2026-01-30","merchant":"Payee 102","row":109,"balance":2560.4033,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 102","enableBankingTransactionId":"ref-102","internalTransactionId":"MTc2OTczMTIwMDAwMC0tMzMuMjU=","settlementAmount":-33.25}
+{"date":"2026-01-30","merchant":"Card payment 103","row":110,"type":"DEPOSIT","balance":2594.6533,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 103","enableBankingTransactionId":"ref-103","internalTransactionId":"MTc2OTczMTIwMDAwMC0zNC4yNQ==","settlementAmount":34.25}
+{"date":"2026-01-30","merchant":"The Fifth Shop","row":111,"balance":2559.4033,"bankMerchantName":"Shop 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 104","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:7b100a7df3","internalTransactionId":"MTc2OTczMTIwMDAwMC0tMzUuMjU=","notes":"by a rule","settlementAmount":-35.25}
+{"date":"2026-01-31","merchant":"Shop 6","row":112,"balance":2523.1533,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 6","enableBankingTransactionId":"ref-105","externalTransactionId":"tid-105","internalTransactionId":"MTc2OTgxNzYwMDAwMC0tMzYuMjU=","settlementAmount":-36.25}
+{"date":"2026-01-31","merchant":"Shop 7","row":113,"balance":2485.9033,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 106","enableBankingTransactionId":"ref-106","internalTransactionId":"MTc2OTgxNzYwMDAwMC0tMzcuMjU=","settlementAmount":-37.25}
+{"date":"2026-01-31","merchant":"Shop 8","original":"USD","row":114,"settlement":"USD","appuserCurrencyExchangeRate":0.821,"appuserSettlementAmount":-31.4033,"balance":2454.5,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 107","enableBankingTransactionId":"ref-107","internalTransactionId":"MTc2OTgxNzYwMDAwMC0tMzguMjU=","settlementAmount":-38.25,"settlementBasis":"none"}
+{"date":"2026-01-31","merchant":"Payee 108","row":115,"balance":2415.25,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 108","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:f3da96602e","internalTransactionId":"MTc2OTgxNzYwMDAwMC0tMzkuMjU=","settlementAmount":-39.25}
+{"date":"2026-01-31","merchant":"Shop 1","row":116,"balance":2375,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 109","enableBankingTransactionId":"ref-109","internalTransactionId":"MTc2OTgxNzYwMDAwMC0tNDAuMjU=","settlementAmount":-40.25}
+{"date":"2026-03-10","merchant":"Coffee","row":117,"balance":1858.1,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Coffee","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:442db3c35a:2","internalTransactionId":"MTc3MzEwMDgwMDAwMC0tMS4y","settlementAmount":-1.2}
+{"account":"savings","date":"2026-03-01","merchant":"From current","row":118,"type":"DEPOSIT","balance":1000,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"From current","enableBankingTransactionId":"rent-in","internalTransactionId":"MTc3MjMyMzIwMDAwMC01MDA=","settlementAmount":500}
+{"date":"2026-03-02","row":119,"status":"none","type":"card_payment","bankMerchantName":"none","description":"Transaction 5","descriptionDirty":"none","fxStatus":"none","internalTransactionId":"internal-5","settlementAmount":-77,"settlementBasis":"none"}
+{"date":"2026-03-19","merchant":"Payee 300","row":120,"balance":1819,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 300","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:7706ca6816","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMQ==","settlementAmount":-1}
+{"date":"2026-03-19","merchant":"Shop 1","row":121,"balance":1817,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","enableBankingTransactionId":"later-1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMg==","reviewed":true,"settlementAmount":-2}
+{"date":"2026-03-19","merchant":"Payee 302","row":122,"balance":1814,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 302","enableBankingTransactionId":"later-2","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMw==","settlementAmount":-3}
+{"date":"2026-03-19","merchant":"Shop 1","row":123,"balance":1810,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:3169319e19","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tNA==","reviewed":true,"settlementAmount":-4}
+{"date":"2026-03-19","merchant":"Payee 304","row":124,"balance":1805,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 304","enableBankingTransactionId":"later-4","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tNQ==","settlementAmount":-5}
+{"date":"2026-03-19","merchant":"Shop 1","row":125,"balance":1799,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","enableBankingTransactionId":"later-5","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tNg==","reviewed":true,"settlementAmount":-6}
+{"date":"2026-03-19","merchant":"Payee 306","row":126,"balance":1792,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 306","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:7ccea3dacd","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tNw==","settlementAmount":-7}
+{"date":"2026-03-19","merchant":"Shop 1","row":127,"balance":1784,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","enableBankingTransactionId":"later-7","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tOA==","reviewed":true,"settlementAmount":-8}
+{"date":"2026-03-19","merchant":"Payee 308","row":128,"balance":1775,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 308","enableBankingTransactionId":"later-8","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tOQ==","settlementAmount":-9}
+{"date":"2026-03-19","merchant":"Shop 1","row":129,"balance":1765,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:345812af2a","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMTA=","reviewed":true,"settlementAmount":-10}
+{"date":"2026-03-19","merchant":"Payee 310","row":130,"balance":1754,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 310","enableBankingTransactionId":"later-10","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMTE=","settlementAmount":-11}
+{"date":"2026-03-19","merchant":"Shop 1","row":131,"balance":1742,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","enableBankingTransactionId":"later-11","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMTI=","reviewed":true,"settlementAmount":-12}
+{"date":"2026-03-19","merchant":"Payee 312","row":132,"balance":1729,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 312","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:85911fd145","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMTM=","settlementAmount":-13}
+{"date":"2026-03-19","merchant":"Shop 1","row":133,"balance":1715,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","enableBankingTransactionId":"later-13","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMTQ=","reviewed":true,"settlementAmount":-14}
+{"date":"2026-03-19","merchant":"Payee 314","row":134,"balance":1700,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 314","enableBankingTransactionId":"later-14","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMTU=","settlementAmount":-15}
+{"date":"2026-03-19","merchant":"Shop 1","row":135,"balance":1684,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:4b393d9bb8","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMTY=","reviewed":true,"settlementAmount":-16}
+{"date":"2026-03-19","merchant":"Payee 316","row":136,"balance":1667,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 316","enableBankingTransactionId":"later-16","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMTc=","settlementAmount":-17}
+{"date":"2026-03-19","merchant":"Shop 1","row":137,"balance":1649,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","enableBankingTransactionId":"later-17","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMTg=","reviewed":true,"settlementAmount":-18}
+{"date":"2026-03-19","merchant":"Payee 318","row":138,"balance":1630,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 318","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:d843d5d64c","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMTk=","settlementAmount":-19}
+{"date":"2026-03-19","merchant":"Shop 1","row":139,"balance":1610,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","enableBankingTransactionId":"later-19","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMjA=","reviewed":true,"settlementAmount":-20}
+{"date":"2026-03-19","merchant":"Payee 320","row":140,"balance":1589,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 320","enableBankingTransactionId":"later-20","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMjE=","settlementAmount":-21}
+{"date":"2026-03-19","merchant":"Shop 1","row":141,"balance":1567,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:dc8ea32e65","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMjI=","reviewed":true,"settlementAmount":-22}
+{"date":"2026-03-19","merchant":"Payee 322","row":142,"balance":1544,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 322","enableBankingTransactionId":"later-22","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMjM=","settlementAmount":-23}
+{"date":"2026-03-19","merchant":"Shop 1","row":143,"balance":1520,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","enableBankingTransactionId":"later-23","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMjQ=","reviewed":true,"settlementAmount":-24}
+{"date":"2026-03-19","merchant":"Payee 324","row":144,"balance":1495,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 324","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:4707bbc9e9","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMjU=","settlementAmount":-25}
+{"date":"2026-03-19","merchant":"Shop 1","row":145,"balance":1469,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","enableBankingTransactionId":"later-25","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMjY=","reviewed":true,"settlementAmount":-26}
+{"date":"2026-03-19","merchant":"Payee 326","row":146,"balance":1442,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 326","enableBankingTransactionId":"later-26","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMjc=","settlementAmount":-27}
+{"date":"2026-03-19","merchant":"Shop 1","row":147,"balance":1414,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:4c45d93d5b","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMjg=","reviewed":true,"settlementAmount":-28}
+{"date":"2026-03-19","merchant":"Payee 328","row":148,"balance":1385,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 328","enableBankingTransactionId":"later-28","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMjk=","settlementAmount":-29}
+{"date":"2026-03-19","merchant":"Shop 1","row":149,"balance":1355,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","enableBankingTransactionId":"later-29","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzA=","reviewed":true,"settlementAmount":-30}
+{"date":"2026-03-19","merchant":"Payee 330","row":150,"balance":1324,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 330","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:e66bce1f2d","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzE=","settlementAmount":-31}
+{"date":"2026-03-19","merchant":"Shop 1","row":151,"balance":1292,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","enableBankingTransactionId":"later-31","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzI=","reviewed":true,"settlementAmount":-32}
+{"date":"2026-03-19","merchant":"Payee 332","row":152,"balance":1259,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 332","enableBankingTransactionId":"later-32","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzM=","settlementAmount":-33}
+{"date":"2026-03-19","merchant":"Shop 1","row":153,"balance":1225,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:3945908cea","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzQ=","reviewed":true,"settlementAmount":-34}
+{"date":"2026-03-19","merchant":"Payee 334","row":154,"balance":1190,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 334","enableBankingTransactionId":"later-34","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzU=","settlementAmount":-35}
+{"date":"2026-03-19","merchant":"Shop 1","row":155,"balance":1154,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","enableBankingTransactionId":"later-35","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzY=","reviewed":true,"settlementAmount":-36}
+{"date":"2026-03-19","merchant":"Payee 336","row":156,"balance":1117,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 336","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:18467e14ca","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzc=","settlementAmount":-37}
+{"date":"2026-03-19","merchant":"Shop 1","row":157,"balance":1079,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","enableBankingTransactionId":"later-37","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzg=","reviewed":true,"settlementAmount":-38}
+{"date":"2026-03-19","merchant":"Payee 338","row":158,"balance":1040,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 338","enableBankingTransactionId":"later-38","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzk=","settlementAmount":-39}
+{"date":"2026-03-19","merchant":"Shop 1","row":159,"balance":1000,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","enableBankingEntryReference":"none","enableBankingTransactionId":"enable_banking:4104f6b96f","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tNDA=","reviewed":true,"settlementAmount":-40}
+{"category":"Fun","row":10,"source":"manual"}
+{"category":"Home","row":11,"source":"manual"}
+{"category":"Home","row":12,"source":"manual"}
+{"category":"Food","row":14,"source":"user"}
+{"category":"Fun","row":16,"source":"manual"}
+{"category":"Fun","row":17,"source":"rule"}
+{"category":"Home","row":20,"source":"manual"}
+{"category":"Fun","row":22,"source":"manual"}
+{"category":"Fun","row":26,"source":"rule"}
+{"category":"Fun","row":28,"source":"manual"}
+{"category":"Home","row":29,"source":"manual"}
+{"category":"Fun","row":34,"source":"manual"}
+{"category":"Fun","row":35,"source":"rule"}
+{"category":"Home","row":38,"source":"manual"}
+{"category":"Home","row":39,"source":"manual"}
+{"category":"Fun","row":40,"source":"manual"}
+{"category":"Fun","row":44,"source":"rule"}
+{"category":"Fun","row":46,"source":"manual"}
+{"category":"Home","row":47,"source":"manual"}
+{"category":"Home","row":48,"source":"manual"}
+{"category":"Fun","row":52,"source":"manual"}
+{"category":"Fun","row":53,"source":"rule"}
+{"category":"Home","row":56,"source":"manual"}
+{"category":"Fun","row":58,"source":"manual"}
+{"category":"Fun","row":62,"source":"rule"}
+{"category":"Fun","row":67,"source":"manual"}
+{"category":"Home","row":68,"source":"manual"}
+{"category":"Home","row":69,"source":"manual"}
+{"category":"Fun","row":73,"source":"manual"}
+{"category":"Fun","row":74,"source":"rule"}
+{"category":"Home","row":78,"source":"manual"}
+{"category":"Fun","row":79,"source":"manual"}
+{"category":"Fun","row":83,"source":"rule"}
+{"category":"Fun","row":85,"source":"manual"}
+{"category":"Home","row":86,"source":"manual"}
+{"category":"Home","row":87,"source":"manual"}
+{"category":"Fun","row":91,"source":"manual"}
+{"category":"Fun","row":92,"source":"rule"}
+{"category":"Home","row":95,"source":"manual"}
+{"category":"Fun","row":97,"source":"manual"}
+{"category":"Fun","row":101,"source":"rule"}
+{"category":"Fun","row":103,"source":"manual"}
+{"category":"Home","row":104,"source":"manual"}
+{"category":"Home","row":105,"source":"manual"}
+{"category":"Fun","row":109,"source":"manual"}
+{"category":"Home","row":113,"source":"manual"}
+{"category":"Home","row":114,"source":"manual"}
+{"category":"Fun","row":115,"source":"manual"}
+{"category":"Fun","row":120,"source":"deterministic"}
+{"category":"Food","row":121,"source":"deterministic"}
+{"category":"Fun","row":122,"source":"deterministic"}
+{"category":"Food","row":123,"source":"deterministic"}
+{"category":"Fun","row":124,"source":"deterministic"}
+{"category":"Food","row":125,"source":"deterministic"}
+{"category":"Fun","row":126,"source":"deterministic"}
+{"category":"Food","row":127,"source":"deterministic"}
+{"category":"Fun","row":128,"source":"deterministic"}
+{"category":"Food","row":129,"source":"deterministic"}
+{"category":"Fun","row":130,"source":"deterministic"}
+{"category":"Food","row":131,"source":"deterministic"}
+{"category":"Fun","row":132,"source":"deterministic"}
+{"category":"Food","row":133,"source":"deterministic"}
+{"category":"Fun","row":134,"source":"deterministic"}
+{"category":"Food","row":135,"source":"deterministic"}
+{"category":"Fun","row":136,"source":"deterministic"}
+{"category":"Food","row":137,"source":"deterministic"}
+{"category":"Fun","row":138,"source":"deterministic"}
+{"category":"Food","row":139,"source":"deterministic"}
+{"category":"Fun","row":140,"source":"deterministic"}
+{"category":"Food","row":141,"source":"deterministic"}
+{"category":"Fun","row":142,"source":"deterministic"}
+{"category":"Food","row":143,"source":"deterministic"}
+{"category":"Fun","row":144,"source":"deterministic"}
+{"category":"Food","row":145,"source":"deterministic"}
+{"category":"Fun","row":146,"source":"deterministic"}
+{"category":"Food","row":147,"source":"deterministic"}
+{"category":"Fun","row":148,"source":"deterministic"}
+{"category":"Food","row":149,"source":"deterministic"}
+{"category":"Fun","row":150,"source":"deterministic"}
+{"category":"Food","row":151,"source":"deterministic"}
+{"category":"Fun","row":152,"source":"deterministic"}
+{"category":"Food","row":153,"source":"deterministic"}
+{"category":"Fun","row":154,"source":"deterministic"}
+{"category":"Food","row":155,"source":"deterministic"}
+{"category":"Fun","row":156,"source":"deterministic"}
+{"category":"Food","row":157,"source":"deterministic"}
+{"category":"Fun","row":158,"source":"deterministic"}
+{"category":"Food","row":159,"source":"deterministic"}
+{"row":17,"tag":1}
+{"row":26,"tag":1}
+{"row":35,"tag":1}
+{"row":44,"tag":1}
+{"row":53,"tag":1}
+{"row":62,"tag":1}
+{"row":74,"tag":1}
+{"row":83,"tag":1}
+{"row":92,"tag":1}
+{"row":101,"tag":1}
+{"amount":-20,"row":14,"split":0}
+{"amount":-10.5,"row":14,"split":1}
+{"changes":{"amountDifference":1.9,"incomingEnableBankingTransactionId":{"to":"fuel-booked","from":"fuel-pending"},"matchPass":"loose","settlementAmount":{"to":-38.1,"from":-40},"transactionStatusKey":{"to":"BOOKED","from":"PENDING"}},"event":"pending_promoted","row":0,"source":"pending-reconciliation"}
+{"changes":{"incomingInternalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzguMQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":0,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc3MzcwNTYwMDAwMC0tNw==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":1,"source":"account-initial-sync"}
+{"changes":{"transactionStatusKey":{"to":"EXPIRED","from":"PENDING"}},"event":"pending_expired","row":2,"source":"pending-expiry"}
+{"changes":{"incomingInternalTransactionId":"MTc3MzEwMDgwMDAwMC0tMS4y","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":3,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODAwMzIwMDAwMC0tNi4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":5,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODAwMzIwMDAwMC04LjI1","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":7,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODAwMzIwMDAwMC0tOS4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":8,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":9,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODA4OTYwMDAwMC0tMTAuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":9,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODA4OTYwMDAwMC0tMTEuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":10,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-moved","incomingInternalTransactionId":"MTc2ODA4OTYwMDAwMC0tMTIuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":11,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODA4OTYwMDAwMC0tMTMuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":12,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODA4OTYwMDAwMC0tMTQuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":13,"source":"account-initial-sync"}
+{"actor":"user","changes":{"categoryKey":1,"reviewed":{"to":true,"from":false},"splits":{"to":[{"amount":-10,"categoryKey":1},{"amount":-5.25,"categoryKey":2}],"from":[]}},"event":"user_edit","row":14,"source":"transaction-splits"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODE3NjAwMDAwMC0tMzAuNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":14,"source":"account-initial-sync"}
+{"changes":{"reviewed":{"to":false,"from":true},"splits":{"to":[{"amount":-20,"categoryKey":1},{"amount":-10.5,"categoryKey":2}],"from":[{"amount":-10,"categoryKey":1},{"amount":-5.25,"categoryKey":2}]}},"event":"system_edit","row":14,"source":"transaction-splits-rescale"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODE3NjAwMDAwMC0tMTYuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":15,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODE3NjAwMDAwMC0tMTcuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":16,"source":"account-initial-sync"}
+{"actor":"system","changes":{"categoryKey":3,"ruleKeys":[1],"tagKeys":{"to":[1],"from":[]}},"event":"categorized","row":17,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODE3NjAwMDAwMC0xOC4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":17,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":18,"source":"rule"}
+{"changes":{"incomingExternalTransactionId":"tid-14","incomingInternalTransactionId":"MTc2ODE3NjAwMDAwMC0tMTkuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":18,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODI2MjQwMDAwMC0tMjAuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":19,"source":"account-initial-sync"}
+{"changes":{"incomingEnableBankingTransactionId":{"to":"enable_banking:3ef4cebc14","from":"enable_banking:afd465b614"},"incomingInternalTransactionId":"MTc2ODM0ODgwMDAwMC0tMjEuMjU=","matchedOn":"content"},"event":"dedup_skipped","row":20,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODI2MjQwMDAwMC0tMjIuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":21,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODI2MjQwMDAwMC0tMjMuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":22,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODI2MjQwMDAwMC0tMjQuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":23,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODM0ODgwMDAwMC0tMjUuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":24,"source":"account-initial-sync"}
+{"changes":{"incomingEnableBankingTransactionId":{"to":"ref-new-21","from":"ref-21"},"incomingExternalTransactionId":"tid-21","incomingInternalTransactionId":"MTc2ODM0ODgwMDAwMC0tMjYuMjU=","matchedOn":"content"},"event":"dedup_skipped","row":25,"source":"account-initial-sync"}
+{"actor":"system","changes":{"categoryKey":3,"ruleKeys":[1],"tagKeys":{"to":[1],"from":[]}},"event":"categorized","row":26,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODM0ODgwMDAwMC0tMjcuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":26,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":27,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODM0ODgwMDAwMC0yOC4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":27,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODM0ODgwMDAwMC0tMjkuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":28,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODQzNTIwMDAwMC0tMzAuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":29,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODQzNTIwMDAwMC0tMzEuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":30,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODQzNTIwMDAwMC0tMzIuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":31,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-28","incomingInternalTransactionId":"MTc2ODQzNTIwMDAwMC0tMzMuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":32,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODQzNTIwMDAwMC0tMzQuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":33,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODUyMTYwMDAwMC0tMzUuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":34,"source":"account-initial-sync"}
+{"actor":"system","changes":{"categoryKey":3,"ruleKeys":[1],"tagKeys":{"to":[1],"from":[]}},"event":"categorized","row":35,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODUyMTYwMDAwMC0tMzYuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":35,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":36,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODUyMTYwMDAwMC0tMzcuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":36,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODUyMTYwMDAwMC0zOC4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":37,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODUyMTYwMDAwMC0tMzkuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":38,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-35","incomingInternalTransactionId":"MTc2ODYwODAwMDAwMC0tNDAuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":39,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODYwODAwMDAwMC0tNDEuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":40,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODYwODAwMDAwMC0tNS4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":41,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODYwODAwMDAwMC0tNi4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":42,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODYwODAwMDAwMC0tNy4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":43,"source":"account-initial-sync"}
+{"actor":"system","changes":{"categoryKey":3,"ruleKeys":[1],"tagKeys":{"to":[1],"from":[]}},"event":"categorized","row":44,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODY5NDQwMDAwMC0tOC4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":44,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":45,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODY5NDQwMDAwMC0tOS4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":45,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-42","incomingInternalTransactionId":"MTc2ODY5NDQwMDAwMC0tMTAuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":46,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODY5NDQwMDAwMC0xMS4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":47,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODY5NDQwMDAwMC0tMTIuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":48,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODc4MDgwMDAwMC0tMTMuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":49,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODc4MDgwMDAwMC0tMTQuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":50,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODc4MDgwMDAwMC0tMTUuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":51,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODc4MDgwMDAwMC0tMTYuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":52,"source":"account-initial-sync"}
+{"actor":"system","changes":{"categoryKey":3,"ruleKeys":[1],"tagKeys":{"to":[1],"from":[]}},"event":"categorized","row":53,"source":"rule"}
+{"changes":{"incomingExternalTransactionId":"tid-49","incomingInternalTransactionId":"MTc2ODc4MDgwMDAwMC0tMTcuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":53,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":54,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODg2NzIwMDAwMC0tMTguMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":54,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODg2NzIwMDAwMC0tMTkuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":55,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODg2NzIwMDAwMC0tMjAuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":56,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODg2NzIwMDAwMC0yMS4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":57,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODg2NzIwMDAwMC0tMjIuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":58,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODk1MzYwMDAwMC0tMjMuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":59,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-56","incomingInternalTransactionId":"MTc2ODk1MzYwMDAwMC0tMjQuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":60,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODk1MzYwMDAwMC0tMjUuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":61,"source":"account-initial-sync"}
+{"actor":"system","changes":{"categoryKey":3,"ruleKeys":[1],"tagKeys":{"to":[1],"from":[]}},"event":"categorized","row":62,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODk1MzYwMDAwMC0tMjYuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":62,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODk1MzYwMDAwMC0tMjcuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":63,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc3MzEwMDgwMDAwMC0tMS4y","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":64,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc3MzEwMDgwMDAwMC0tMy4z","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":65,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc3MzEwMDgwMDAwMC0tMy4z","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":65,"source":"account-initial-sync"}
+{"changes":{"transactionTypeKey":{"to":"TRANSFER_OUT","from":"PAYMENT"}},"event":"system_edit","row":66,"source":"transfer-matching"}
+{"changes":{"incomingInternalTransactionId":"MTc3MjMyMzIwMDAwMC0tNTEw","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":66,"source":"account-initial-sync"}
+{"changes":{"transactionTypeKey":{"to":"PAYMENT","from":"TRANSFER_OUT"}},"event":"system_edit","row":66,"source":"transfer-matching"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTA0MDAwMDAwMC0tMjguMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":67,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTA0MDAwMDAwMC0tMjkuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":68,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTA0MDAwMDAwMC0tMzAuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":69,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-63","incomingInternalTransactionId":"MTc2OTA0MDAwMDAwMC0zMS4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":70,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTA0MDAwMDAwMC0tMzIuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":71,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTEyNjQwMDAwMC0tMzMuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":72,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTEyNjQwMDAwMC0tMzQuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":73,"source":"account-initial-sync"}
+{"actor":"system","changes":{"categoryKey":3,"ruleKeys":[1],"tagKeys":{"to":[1],"from":[]}},"event":"categorized","row":74,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTEyNjQwMDAwMC0tMzUuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":74,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":75,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTEyNjQwMDAwMC0tMzYuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":75,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTEyNjQwMDAwMC0tMzcuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":76,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-70","incomingInternalTransactionId":"MTc2OTIxMjgwMDAwMC0tMzguMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":77,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTIxMjgwMDAwMC0tMzkuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":78,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTIxMjgwMDAwMC0tNDAuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":79,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTIxMjgwMDAwMC00MS4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":80,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTIxMjgwMDAwMC0tNS4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":81,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTI5OTIwMDAwMC0tNi4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":82,"source":"account-initial-sync"}
+{"actor":"system","changes":{"categoryKey":3,"ruleKeys":[1],"tagKeys":{"to":[1],"from":[]}},"event":"categorized","row":83,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTI5OTIwMDAwMC0tNy4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":83,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":84,"source":"rule"}
+{"changes":{"incomingExternalTransactionId":"tid-77","incomingInternalTransactionId":"MTc2OTI5OTIwMDAwMC0tOC4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":84,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTI5OTIwMDAwMC0tOS4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":85,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTI5OTIwMDAwMC0tMTAuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":86,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTM4NTYwMDAwMC0tMTEuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":87,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTM4NTYwMDAwMC0tMTIuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":88,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTM4NTYwMDAwMC0tMTMuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":89,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTM4NTYwMDAwMC0xNC4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":90,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-84","incomingInternalTransactionId":"MTc2OTM4NTYwMDAwMC0tMTUuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":91,"source":"account-initial-sync"}
+{"actor":"system","changes":{"categoryKey":3,"ruleKeys":[1],"tagKeys":{"to":[1],"from":[]}},"event":"categorized","row":92,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTQ3MjAwMDAwMC0tMTYuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":92,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":93,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTQ3MjAwMDAwMC0tMTcuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":93,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTQ3MjAwMDAwMC0tMTguMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":94,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTQ3MjAwMDAwMC0tMTkuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":95,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTQ3MjAwMDAwMC0tMjAuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":96,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTU1ODQwMDAwMC0tMjEuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":97,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-91","incomingInternalTransactionId":"MTc2OTU1ODQwMDAwMC0tMjIuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":98,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTU1ODQwMDAwMC0tMjMuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":99,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTU1ODQwMDAwMC0yNC4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":100,"source":"account-initial-sync"}
+{"actor":"system","changes":{"categoryKey":3,"ruleKeys":[1],"tagKeys":{"to":[1],"from":[]}},"event":"categorized","row":101,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTU1ODQwMDAwMC0tMjUuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":101,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":102,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTY0NDgwMDAwMC0tMjYuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":102,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTY0NDgwMDAwMC0tMjcuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":103,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTY0NDgwMDAwMC0tMjguMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":104,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-98","incomingInternalTransactionId":"MTc2OTY0NDgwMDAwMC0tMjkuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":105,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTY0NDgwMDAwMC0tMzAuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":106,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTczMTIwMDAwMC0tMzEuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":107,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTczMTIwMDAwMC0tMzIuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":108,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTczMTIwMDAwMC0tMzMuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":109,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTczMTIwMDAwMC0zNC4yNQ==","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":110,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":111,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTczMTIwMDAwMC0tMzUuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":111,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-105","incomingInternalTransactionId":"MTc2OTgxNzYwMDAwMC0tMzYuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":112,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTgxNzYwMDAwMC0tMzcuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":113,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTgxNzYwMDAwMC0tMzguMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":114,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTgxNzYwMDAwMC0tMzkuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":115,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTgxNzYwMDAwMC0tNDAuMjU=","matchedOn":"enableBankingTransactionId"},"event":"dedup_skipped","row":116,"source":"account-initial-sync"}
+{"changes":{"reason":"occurrence_missing_from_fetch"},"event":"dedup_skipped","row":117,"source":"account-initial-sync:occurrence-missing"}
+{"changes":{"transactionTypeKey":{"to":"TRANSFER_IN","from":"DEPOSIT"}},"event":"system_edit","row":118,"source":"transfer-matching"}
+{"changes":{"transactionTypeKey":{"to":"DEPOSIT","from":"TRANSFER_IN"}},"event":"system_edit","row":118,"source":"transfer-matching"}
+{"merchant":"Shop 1","normalized":"shop 1"}
+{"merchant":"Shop 2","normalized":"shop 2"}
+{"merchant":"Shop 3","normalized":"shop 3"}
+{"merchant":"Fuel","normalized":"fuel"}
+{"merchant":"Held","normalized":"held"}
+{"merchant":"Gone","normalized":"gone"}
+{"merchant":"Coffee","normalized":"coffee"}
+{"merchant":"Payee 0","normalized":"payee 0"}
+{"merchant":"Card payment 4","normalized":"card payment 4"}
+{"merchant":"SHÓP 5","normalized":"shop 5"}
+{"merchant":"Payee 6","normalized":"payee 6"}
+{"merchant":"Shop 7","normalized":"shop 7"}
+{"merchant":"Shop 8","normalized":"shop 8"}
+{"merchant":"Shop 0","normalized":"shop 0"}
+{"merchant":"Payee 12","normalized":"payee 12"}
+{"merchant":"Shop 4","normalized":"shop 4"}
+{"merchant":"Shop 6","normalized":"shop 6"}
+{"merchant":"Payee 18","normalized":"payee 18"}
+{"merchant":"Payee 24","normalized":"payee 24"}
+{"merchant":"Card payment 26","normalized":"card payment 26"}
+{"merchant":"Payee 30","normalized":"payee 30"}
+{"merchant":"Payee 36","normalized":"payee 36"}
+{"merchant":"Card payment 37","normalized":"card payment 37"}
+{"merchant":"Payee 42","normalized":"payee 42"}
+{"merchant":"Payee 48","normalized":"payee 48"}
+{"merchant":"Payee 54","normalized":"payee 54"}
+{"merchant":"Card payment 59","normalized":"card payment 59"}
+{"merchant":"Listed twice","normalized":"listed twice"}
+{"merchant":"Rent","normalized":"rent"}
+{"merchant":"Payee 60","normalized":"payee 60"}
+{"merchant":"Payee 66","normalized":"payee 66"}
+{"merchant":"Card payment 70","normalized":"card payment 70"}
+{"merchant":"Payee 72","normalized":"payee 72"}
+{"merchant":"Payee 78","normalized":"payee 78"}
+{"merchant":"Payee 84","normalized":"payee 84"}
+{"merchant":"Payee 90","normalized":"payee 90"}
+{"merchant":"Card payment 92","normalized":"card payment 92"}
+{"merchant":"Payee 96","normalized":"payee 96"}
+{"merchant":"Payee 102","normalized":"payee 102"}
+{"merchant":"Card payment 103","normalized":"card payment 103"}
+{"merchant":"Payee 108","normalized":"payee 108"}
+{"merchant":"The Fifth Shop","normalized":"the fifth shop"}
+{"merchant":"From current","normalized":"from current"}
+{"merchant":"Payee 300","normalized":"payee 300"}
+{"merchant":"Payee 302","normalized":"payee 302"}
+{"merchant":"Payee 304","normalized":"payee 304"}
+{"merchant":"Payee 306","normalized":"payee 306"}
+{"merchant":"Payee 308","normalized":"payee 308"}
+{"merchant":"Payee 310","normalized":"payee 310"}
+{"merchant":"Payee 312","normalized":"payee 312"}
+{"merchant":"Payee 314","normalized":"payee 314"}
+{"merchant":"Payee 316","normalized":"payee 316"}
+{"merchant":"Payee 318","normalized":"payee 318"}
+{"merchant":"Payee 320","normalized":"payee 320"}
+{"merchant":"Payee 322","normalized":"payee 322"}
+{"merchant":"Payee 324","normalized":"payee 324"}
+{"merchant":"Payee 326","normalized":"payee 326"}
+{"merchant":"Payee 328","normalized":"payee 328"}
+{"merchant":"Payee 330","normalized":"payee 330"}
+{"merchant":"Payee 332","normalized":"payee 332"}
+{"merchant":"Payee 334","normalized":"payee 334"}
+{"merchant":"Payee 336","normalized":"payee 336"}
+{"merchant":"Payee 338","normalized":"payee 338"}
+{"account":"Current account","balance":1000}
+{"account":"current","balance":1000}
+{"account":"savings","balance":1000}

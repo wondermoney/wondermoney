@@ -66,16 +66,7 @@ export class TransactionAuditService {
   static async log(em: EntityManager, input: TransactionAuditLogInput, options?: LogOptions): Promise<null | TransactionAuditLog> {
     const shouldFlush = options?.flush !== false;
     try {
-      const auditLog = new TransactionAuditLog();
-      auditLog.transactionKey = getRef(em, Transaction, input.transactionKey);
-      auditLog.appuserKey = getRef(em, Appuser, input.appuserKey);
-      auditLog.tenantKey = getRef(em, Tenant, input.tenantKey);
-      auditLog.accountKey = input.accountKey ? getRef(em, Account, input.accountKey) : undefined;
-      auditLog.actorAppuserKey = input.actorAppuserKey ? getRef(em, Appuser, input.actorAppuserKey) : undefined;
-      auditLog.actorType = input.actorType;
-      auditLog.eventType = input.eventType;
-      auditLog.source = input.source;
-      auditLog.changes = sanitizeChanges(input.changes);
+      const auditLog = auditLogOf(em, input);
 
       if (shouldFlush) {
         await em.persist(auditLog).flush();
@@ -95,6 +86,22 @@ export class TransactionAuditService {
       );
       return null;
     }
+  }
+
+  /**
+   * Several entries in one write, on a fork of its own. When the database refuses any, each is written
+   * on its own, so only the refused one is missing.
+   */
+  static async logAll(em: EntityManager, inputs: readonly TransactionAuditLogInput[]): Promise<void> {
+    if (inputs.length > 1) {
+      try {
+        const own = em.fork({ keepTransactionContext: true });
+        for (const input of inputs) own.persist(auditLogOf(own, input));
+        await own.flush();
+        return;
+      } catch { /* Written one by one below, which logs the one that fails. */ }
+    }
+    for (const input of inputs) await TransactionAuditService.log(em, input);
   }
 
   /**
@@ -124,6 +131,20 @@ export class TransactionAuditService {
       orderBy: { createdAt: 'DESC', transactionAuditLogKey: 'DESC' },
     });
   }
+}
+
+function auditLogOf(em: EntityManager, input: TransactionAuditLogInput): TransactionAuditLog {
+  const auditLog = new TransactionAuditLog();
+  auditLog.transactionKey = getRef(em, Transaction, input.transactionKey);
+  auditLog.appuserKey = getRef(em, Appuser, input.appuserKey);
+  auditLog.tenantKey = getRef(em, Tenant, input.tenantKey);
+  auditLog.accountKey = input.accountKey ? getRef(em, Account, input.accountKey) : undefined;
+  auditLog.actorAppuserKey = input.actorAppuserKey ? getRef(em, Appuser, input.actorAppuserKey) : undefined;
+  auditLog.actorType = input.actorType;
+  auditLog.eventType = input.eventType;
+  auditLog.source = input.source;
+  auditLog.changes = sanitizeChanges(input.changes);
+  return auditLog;
 }
 
 /**

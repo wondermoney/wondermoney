@@ -232,6 +232,7 @@ export async function applyRulesToBatch(
 
 async function evaluateAndWrite(writer: ChangeWriter, rules: EvaluableRule[], transactions: Transaction[], tenantKey: number): Promise<RuleEvaluation[]> {
   const applied: RuleEvaluation[] = [];
+  writer.over(transactions);
   for (const transaction of transactions) {
     const evaluation = evaluateRules(rules, toTransactionFacts(transaction, tenantKey));
     if (!hasChanges(evaluation)) continue;
@@ -286,6 +287,9 @@ class ChangeWriter {
   private readonly dryRun: boolean;
   private readonly merchantsByName = new Map<string, TransactionMerchant>();
   private readonly ownerByRule: Map<number, null | number>;
+  private readonly tags = new Map<number, null | Tag>();
+  private tagsBefore: Promise<Map<number, number[]>> | undefined;
+  private transactions: readonly Transaction[] = [];
 
   /**
    * With `dryRun`, nothing is changed or audited: each change is only checked the way a real
@@ -295,6 +299,12 @@ class ChangeWriter {
   constructor(private readonly em: EntityManager, private readonly tenantKey: number, rules: EvaluableRule[], options: { dryRun?: boolean } = {}) {
     this.ownerByRule = new Map(rules.map((rule) => [rule.ruleKey, rule.ownerAppuserKey]));
     this.dryRun = options.dryRun ?? false;
+  }
+
+  /** The locked transactions about to be written, for what is read once for all of them. */
+  over(transactions: readonly Transaction[]): void {
+    this.tagsBefore = undefined;
+    this.transactions = transactions;
   }
 
   async write(transaction: Transaction, evaluation: RuleEvaluation): Promise<null | RuleEvaluation> {
@@ -354,6 +364,14 @@ class ChangeWriter {
     );
   }
 
+  /** Read after locking, so a concurrent rule or manual tag edit cannot use the same free slot. */
+  private async readTags(): Promise<Map<number, number[]>> {
+    const links = await this.em.find(TransactionTag, { tenantKey: getRef(this.em, Tenant, this.tenantKey), transactionKey: { $in: [...this.transactions] } }, { filters: { [HIDDEN_FILTER]: false } });
+    const tagKeys = new Map<number, number[]>();
+    for (const { tagKey, transactionKey: { transactionKey } } of links) tagKeys.set(transactionKey, [...tagKeys.get(transactionKey) ?? [], tagKey.tagKey]);
+    return tagKeys;
+  }
+
   private async writeCategory(transaction: Transaction, change: NonNullable<PlannedChanges['category']>, audit: AuditChanges): Promise<boolean> {
     if (!this.categories.has(change.categoryKey)) this.categories.set(change.categoryKey, await findAssignableCategory(this.em, this.tenantKey, change.categoryKey));
     const category = this.categories.get(change.categoryKey);
@@ -402,20 +420,21 @@ class ChangeWriter {
   }
 
   private async writeTags(transaction: Transaction, additions: NonNullable<PlannedChanges['addTags']>, audit: AuditChanges): Promise<NonNullable<PlannedChanges['addTags']>> {
-    const tenantKey = getRef(this.em, Tenant, this.tenantKey);
-    // Re-read after locking so a concurrent rule or manual tag edit cannot use the same free slot.
-    const current = this.dryRun ? transaction.transactionTags.getItems() : await this.em.find(TransactionTag, { tenantKey, transactionKey: transaction }, { filters: { [HIDDEN_FILTER]: false } });
-    const before = current.map((link) => link.tagKey.tagKey).sort((a, b) => a - b);
+    const linked = this.dryRun ? transaction.transactionTags.getItems().map((link) => link.tagKey.tagKey) : (await (this.tagsBefore ??= this.readTags())).get(transaction.transactionKey) ?? [];
+    const before = [...linked].sort((a, b) => a - b);
     const remaining = MAX_TAGS_PER_TRANSACTION - before.length;
     if (remaining <= 0) return [];
 
     const missing = additions.filter(({ tagKey }) => !before.includes(tagKey));
-    const tags = await this.em.find(Tag, { deletedAt: null, tagKey: { $in: missing.map(({ tagKey }) => tagKey) }, tenantKey });
-    const live = new Map(tags.map((tag) => [tag.tagKey, tag]));
-    const added = missing.filter(({ tagKey }) => live.has(tagKey)).slice(0, remaining);
+    const unread = missing.map(({ tagKey }) => tagKey).filter((tagKey) => !this.tags.has(tagKey));
+    if (unread.length > 0) {
+      const live = await this.em.find(Tag, { deletedAt: null, tagKey: { $in: unread }, tenantKey: getRef(this.em, Tenant, this.tenantKey) });
+      for (const tagKey of unread) this.tags.set(tagKey, live.find((tag) => tag.tagKey === tagKey) ?? null);
+    }
+    const added = missing.filter(({ tagKey }) => this.tags.get(tagKey)).slice(0, remaining);
     if (this.dryRun || added.length === 0) return added;
 
-    linkTags(this.em, transaction, added.map(({ tagKey }) => live.get(tagKey)!));
+    linkTags(this.em, transaction, added.flatMap(({ tagKey }) => this.tags.get(tagKey) ?? []));
     audit['tagKeys'] = { from: before, to: [...before, ...added.map(({ tagKey }) => tagKey)].sort((a, b) => a - b) };
     return added;
   }

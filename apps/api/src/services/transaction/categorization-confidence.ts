@@ -1,8 +1,5 @@
-import type { EntityManager } from '@mikro-orm/core';
-
 import { CategorizationConfidence, type Transaction } from '@entity/Transaction';
 import type { DeterministicCategorizationReason } from '@service/transaction/transaction-deterministic-categorization.service';
-import { writeIsolated } from '@utils/isolated-write';
 
 export type CategorizationReason = 'ai_suggested' | 'bayes_suggested' | 'user_edit' | DeterministicCategorizationReason;
 
@@ -51,13 +48,6 @@ export function applyCategorizationOutcome(transaction: Partial<CategorizableTra
   transaction.categorizationConfidence = tier;
   transaction.categorizationReason = reason;
   if (tier === CategorizationConfidence.HIGH) transaction.reviewed = true;
-}
-
-/** {@link applyCategorizationOutcome} on a stored transaction, flushed, and undone when the database refuses it. */
-export async function writeCategorizationOutcome(em: EntityManager, transaction: Transaction, reason: CategorizationReason): Promise<void> {
-  const outcome: Partial<CategorizableTransaction> = {};
-  applyCategorizationOutcome(outcome, reason);
-  if (Object.keys(outcome).length > 0) await writeIsolated<Transaction>(em, transaction, outcome);
 }
 
 /**
