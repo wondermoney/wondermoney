@@ -1,10 +1,11 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { addAccount, addCategory, addMerchant, addPartner, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addCategory, addMerchant, addPartner, addShare, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { sqlQuery } from '@app/database/sql';
 import type { Appuser } from '@entity/Appuser';
+import { HouseholdRole } from '@entity/AppuserTenant';
 import { TenantCategorySetting } from '@entity/TenantCategorySetting';
 import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
@@ -85,6 +86,27 @@ describe('transaction scope', () => {
 
     it('selects the given household\'s rows only', async () => {
       expect(await selected({ tenantKey: otherHousehold.tenant.tenantKey, viewerAppuserKey: otherHousehold.appuser.appuserKey })).toEqual(['other household']);
+    });
+
+    it('keeps read shares out of review and checks attribution per row on a writable share', async () => {
+      const em = db.em();
+      const read = await addAccount(em, household, { isPrivate: true, owner: partner });
+      const write = await addAccount(em, household, { isPrivate: true, owner: partner });
+      await addShare(em, household, read, household.appuser, 'read');
+      await addShare(em, household, write, household.appuser, 'write');
+      const entry = { amount: -10, appuser: partner, date: JULY_10, status: 'BOOKED' } as const;
+      await named('read', addTransaction(em, household, { ...entry, account: read }));
+      await named('write', addTransaction(em, household, { ...entry, account: write }));
+      const shared = await named('joint', addTransaction(em, household, { ...entry, account: write }));
+      await patch(em, shared, { attributedToShared: true });
+
+      const visible = { ...asOwner(), accountKeys: [read.accountKey, write.accountKey] };
+      const review = { ...visible, writableOnly: true };
+      expect(await selected(visible)).toEqual(['joint', 'read', 'write']);
+      expect(await selected(review)).toEqual(['joint', 'write']);
+      expect(await selected({ ...review, viewerHouseholdRole: HouseholdRole.VIEWER })).toEqual([]);
+      expect(await selected({ ...review, members: { appuserKeys: [], shared: true } })).toEqual(['joint']);
+      expect(await selected({ ...review, members: { appuserKeys: [partner.appuserKey], shared: false } })).toEqual(['write']);
     });
 
     it('narrows to the given accounts, and an empty list is no narrowing', async () => {
