@@ -24,6 +24,13 @@ export class PortfolioSnapshot extends Base {
   @ManyToOne({ cascade: [], entity: () => Currency, fieldName: 'currency_key' })
   currencyKey!: Currency;
 
+  /**
+   * Whether the stored amounts leave out something held that day, for want of a price or of an exchange
+   * rate into the owner's currency. Null says nothing: the row is older than the mark, or has no value.
+   */
+  @Property({ columnType: 'boolean', nullable: true })
+  isPartlyPriced?: boolean | null;
+
   @ManyToOne({ cascade: [], entity: () => Portfolio, fieldName: 'portfolio_key' })
   portfolioKey!: Portfolio;
 

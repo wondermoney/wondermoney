@@ -3,10 +3,8 @@ import { sql } from 'kysely';
 import { DI } from '@app/app';
 import { anyOf, sqlQuery } from '@app/database/sql';
 import type { Appuser } from '@entity/Appuser';
-import { FEED_RATES_ONLY, loadRateTable } from '@service/currency/exchange-rate';
 import type { MemberFilter } from '@service/household/member-attribution';
 
-import { historyInViewerCurrency, historyRatePairs, type PortfolioSnapshotValue } from './portfolio-history-currency';
 import portfolioHoldingsService from './portfolio-holdings.service';
 import { filterValidHoldings } from './portfolio-holdings.utils';
 import { aggregatePortfolioKeys } from './portfolio-member-scope';
@@ -20,7 +18,8 @@ import {
   MIN_METRICS_HISTORY_SNAPSHOTS,
   type PortfolioValueSnapshot,
 } from './portfolio-metrics.utils';
-import { loadCashFlowsInViewerCurrency, type PeriodCashFlow, resolveViewerCurrency, utcDay } from './portfolio-period-performance';
+import { combineValuedReturnSeriesFrom, loadCashFlowsInViewerCurrency, type PeriodCashFlow, resolveViewerCurrency, snapshotSeriesInViewerCurrency } from './portfolio-period-performance';
+import portfolioSnapshotService from './portfolio-snapshot.service';
 
 type MetricsHistoryStatus = 'empty' | 'insufficient_history' | 'ready';
 
@@ -44,6 +43,17 @@ interface PortfolioMetricsReadiness {
   performance: { status: MetricsHistoryStatus };
   riskMetrics: { status: 'insufficient_history' | 'ready' };
 }
+
+/** The household's daily value and the trades in it, for the risk metrics. */
+interface RiskHistory {
+  /** The days with a snapshot. */
+  days: number;
+  /** Null when the history cannot be measured. */
+  flows: InvestmentCashFlow[] | null;
+  snapshots: PortfolioValueSnapshot[];
+}
+
+const NO_RISK_HISTORY: RiskHistory = { days: 0, flows: null, snapshots: [] };
 
 /**
  * Service for calculating portfolio performance metrics
@@ -97,17 +107,24 @@ class PortfolioMetricsService {
   /**
    * The household's daily portfolio value in the viewer's currency, for the risk metrics. Each
    * snapshot is read in the currency it was stored in and converted at the rate in force at the end
-   * of its day (see `historyInViewerCurrency`). `complete` is false when a snapshot could not be
-   * converted: the series then misses part of a day's value and cannot be measured. `days` counts
-   * the days with a snapshot, converted or not.
+   * of its day. `days` counts the days with a snapshot, converted or not; a zero stored for want of a
+   * price is none.
+   *
+   * `flows` are the buys and sales behind `snapshots`, or null when the series cannot be measured: a
+   * snapshot or a trade has no rate. A portfolio with no value on a day is carried at its last one, or
+   * left out with its trades when it never had one (`combineValuedReturnSeries`): counted at nothing, it
+   * would read as a loss.
+   *
+   * `tradesOf` loads the recorded buys and sales of one portfolio.
    */
   private async getPortfolioSnapshots(
     appuser: Appuser,
     viewerCurrency: string,
+    tradesOf: (portfolioKey: number) => Promise<InvestmentCashFlow[]>,
     fromDate?: Date,
     tenantKey?: number,
     portfolios?: readonly number[],
-  ): Promise<{ complete: boolean; days: number; snapshots: PortfolioValueSnapshot[] }> {
+  ): Promise<RiskHistory> {
     const rows = (await sqlQuery(DI.em)
       .selectFrom('portfolio_snapshot as ps')
       .innerJoin('portfolio as p', 'ps.portfolio_key', 'p.portfolio_key')
@@ -118,6 +135,8 @@ class PortfolioMetricsService {
       // The calendar date as text: a `date` column parses to local midnight, which would not line
       // up with the UTC days of the cash flows.
       .select([
+        'ps.is_partly_priced',
+        'ps.portfolio_key',
         sql<string>`to_char(ps.snapshot_date, 'YYYY-MM-DD')`.as('snapshot_day'),
         sql<null | string>`COALESCE(ps.appuser_currency_total_value, ps.total_value)`.as('total_value'),
         // As `storedSnapshotValue` reads it: a value stored before the owner-currency key was
@@ -134,21 +153,34 @@ class PortfolioMetricsService {
       .$if(Boolean(fromDate), (query) => query.where('ps.snapshot_date', '>=', fromDate))
       .$if(portfolios != null, (query) => query.where(anyOf('p.portfolio_key', portfolios ?? [])))
       .orderBy('ps.snapshot_date', 'asc')
-      .execute()) as { currency_code: null | string; snapshot_day: string; total_value: null | number | string }[];
+      .execute()) as { currency_code: null | string; is_partly_priced: boolean | null; portfolio_key: number; snapshot_day: string; total_value: null | number | string }[];
 
-    const stored: PortfolioSnapshotValue[] = rows.map((row) => ({
+    const stored = await portfolioSnapshotService.withoutRecordedZeros(rows.map((row) => ({
       currencyCode: row.total_value == null ? null : row.currency_code,
       date: row.snapshot_day,
+      isPartlyPriced: row.is_partly_priced,
+      portfolioKey: row.portfolio_key,
       value: row.total_value == null ? 0 : Number(row.total_value),
-    }));
-    const days = new Set(stored.map((snapshot) => snapshot.date)).size;
+    })));
+    const days = new Set(stored.map((snapshot) => snapshot.date));
     const first = stored[0];
     const last = stored.at(-1);
-    if (!first || !last) return { complete: true, days, snapshots: [] };
+    if (!first || !last) return NO_RISK_HISTORY;
     const window = { from: new Date(`${first.date}T00:00:00Z`), to: new Date(`${last.date}T23:59:59.999Z`) };
-    const rates = await loadRateTable(DI.em, historyRatePairs(stored, viewerCurrency), window, FEED_RATES_ONLY);
-    const { dataPoints, incompleteDates } = historyInViewerCurrency(stored, viewerCurrency, rates);
-    return { complete: incompleteDates.length === 0, days, snapshots: dataPoints.map((point) => ({ day: point.date, totalValue: point.value })) };
+    const values = [...await snapshotSeriesInViewerCurrency(stored, viewerCurrency, window, { isRounded: false })];
+    // Too few days for any risk metric, or a value that is not known.
+    if (days.size < MIN_METRICS_HISTORY_SNAPSHOTS || values.some(([, points]) => points.some((point) => point.value === null))) return { days: days.size, flows: null, snapshots: [] };
+    const since = new Date(`${first.date}T00:00:00Z`);
+    const series = await Promise.all(values.map(async ([portfolioKey, points]) => {
+      const trades = await loadCashFlowsInViewerCurrency(await tradesOf(portfolioKey), viewerCurrency, since);
+      return { flows: trades, snapshots: points };
+    }));
+    const combined = combineValuedReturnSeriesFrom(series, first.date);
+    return {
+      days: days.size,
+      flows: knownFlows(combined.flows),
+      snapshots: combined.snapshots.flatMap(({ day, value }) => (value !== null && days.has(day) ? [{ day, totalValue: value }] : [])),
+    };
   }
 
   /**
@@ -195,22 +227,28 @@ class PortfolioMetricsService {
     const hasUnvaluedHolding = validHoldings.some((holding) => holding.currentValue == null);
     const annualYield = hasInvalidHoldings || hasUnvaluedHolding || !allFlows ? null : calculateMoneyWeightedAnnualYield(allFlows, totalValue, new Date());
 
-    // Get portfolio snapshots for risk metrics
-    const history = hasInvalidHoldings ? { complete: true, days: 0, snapshots: [] } : await this.getPortfolioSnapshots(appuser, viewerCurrency, fromDate, tenantKey, selected);
-    const { snapshots } = history;
+    // Get portfolio snapshots for risk metrics. Both periods below read the same trades; a dividend
+    // is paid out of the value, so it is none.
+    const trades = new Map<number, Promise<InvestmentCashFlow[]>>();
+    const tradesOf = (portfolioKey: number) => {
+      const loaded = trades.get(portfolioKey)
+        ?? portfolioHoldingsService.getInvestmentCashFlows(appuser, tenantKey, portfolioKey).then((flows) => flows.filter((flow) => flow.kind !== 'DIVIDEND'));
+      trades.set(portfolioKey, loaded);
+      return loaded;
+    };
+    const history = hasInvalidHoldings ? NO_RISK_HISTORY : await this.getPortfolioSnapshots(appuser, viewerCurrency, tradesOf, fromDate, tenantKey, selected);
+    const { flows: riskFlows, snapshots } = history;
 
     // Calculate risk metrics. They take each day's trades out of its return, so they need every
     // snapshot, and every trade from the first snapshot on, in the viewer's currency.
-    const riskFlows = historyCashFlows(history, cashFlows);
     const volatility = riskFlows ? calculateVolatility(snapshots, riskFlows) : null;
     const riskLevel = determineRiskLevel(volatility);
     // Annual yield is all-time, so Sharpe must use all-time volatility too. Keep the selected
     // period for the displayed volatility, risk level and drawdown; reuse it for all-time calls.
     const sharpeHistory = fromDate && annualYield !== null
-      ? await this.getPortfolioSnapshots(appuser, viewerCurrency, undefined, tenantKey, selected)
+      ? await this.getPortfolioSnapshots(appuser, viewerCurrency, tradesOf, undefined, tenantKey, selected)
       : history;
-    const sharpeFlows = historyCashFlows(sharpeHistory, cashFlows);
-    const sharpeVolatility = sharpeHistory === history ? volatility : sharpeFlows ? calculateVolatility(sharpeHistory.snapshots, sharpeFlows) : null;
+    const sharpeVolatility = sharpeHistory === history ? volatility : sharpeHistory.flows ? calculateVolatility(sharpeHistory.snapshots, sharpeHistory.flows) : null;
     const sharpeRatio = this.calculateSharpeRatio(annualYield, sharpeVolatility);
     const maxDrawdown = riskFlows ? calculateMaxDrawdown(snapshots, riskFlows) : null;
     const performanceStatus: MetricsHistoryStatus = history.days === 0 ? 'empty' : history.days < MIN_METRICS_HISTORY_SNAPSHOTS ? 'insufficient_history' : 'ready';
@@ -237,12 +275,6 @@ class PortfolioMetricsService {
       },
     };
   }
-}
-
-/** Trades that can be valued for every day of this history, excluding dividend income. */
-function historyCashFlows(history: { complete: boolean; snapshots: PortfolioValueSnapshot[] }, cashFlows: PeriodCashFlow[]): InvestmentCashFlow[] | null {
-  const firstDay = history.snapshots[0]?.day;
-  return history.complete && firstDay ? knownFlows(cashFlows.filter((flow) => flow.kind !== 'DIVIDEND' && utcDay(flow.date) >= firstDay)) : null;
 }
 
 /** The flows as `InvestmentCashFlow`s, or null when one has no amount in the viewer's currency. */

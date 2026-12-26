@@ -87,6 +87,7 @@ export class PortfolioSnapshotSeeder extends Seeder {
         // Calculate portfolio value for this date
         let totalValue = 0;
         let costBasis = 0;
+        let isPartlyPriced = false;
 
         for (const [assetKeyStr, holding] of Object.entries(holdings)) {
           if (holding.quantity <= 0) continue;
@@ -99,7 +100,10 @@ export class PortfolioSnapshotSeeder extends Seeder {
           if (asset.symbol.startsWith('CURRENCY_')) continue;
 
           const symbolPrices = ctx.financialAssetPrices[asset.symbol];
-          if (!symbolPrices) continue;
+          if (!symbolPrices) {
+            isPartlyPriced = true;
+            continue;
+          }
 
           // Find closest price on or before currentDate
           let price: number | null = null;
@@ -117,6 +121,8 @@ export class PortfolioSnapshotSeeder extends Seeder {
             );
             totalValue += holding.quantity * price * assetToPortfolioRate;
             costBasis += holding.totalCost;
+          } else {
+            isPartlyPriced = true;
           }
         }
 
@@ -133,6 +139,7 @@ export class PortfolioSnapshotSeeder extends Seeder {
             appuserCurrencyTotalValue: Math.round(totalValue * portfolioToAppuserRate * 100) / 100,
             costBasis: Math.round(costBasis * 100) / 100,
             currencyKey: portfolio.currencyKey,
+            isPartlyPriced,
             portfolioKey: portfolio.portfolioKey,
             snapshotDate: currentDate,
             totalValue: Math.round(totalValue * 100) / 100,

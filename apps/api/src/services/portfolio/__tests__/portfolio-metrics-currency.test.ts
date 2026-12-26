@@ -127,6 +127,35 @@ describe('portfolio metrics in the viewer\'s currency', () => {
       expect(metrics.maxDrawdown).toBeCloseTo(calculateMaxDrawdown(inEuros) ?? Number.NaN, 6);
     });
 
+    it('rounds the day\'s total once, not each portfolio before adding them up', async () => {
+      const { em, eur, household, portfolio, usd } = await mixedHousehold();
+      await addExchangeRate(em, usd, eur, dayKey(daysAgo(400)), 0.33335);
+      const second = em.create(Portfolio, { currencyKey: usd, name: 'More dollar shares', portfolioOwnerAppuserKey: household.appuser, tenantKey: household.tenant }, { partial: true });
+      await em.flush();
+      const halves = Array.from({ length: 100 }, (_, i) => (i < 50 ? 2 : 1));
+      await addSnapshots(em, portfolio, usd, halves);
+      await addSnapshots(em, second, usd, halves);
+      liveValue(2);
+
+      const { metrics } = await portfolioMetricsService.getPortfoliosMetrics(household.appuser, undefined, household.tenant.tenantKey);
+
+      expect(metrics.maxDrawdown).toBeCloseTo(50, 9);
+    });
+
+    it('carries a portfolio over missing days at its value in the viewer\'s currency', async () => {
+      const { em, household, ownerValues, partner } = await twoPortfolios(true);
+      await em.getConnection().execute(
+        'delete from portfolio_snapshot where portfolio_key in (select portfolio_key from portfolio where portfolio_owner_appuser_key = ?) and snapshot_date between ? and ?',
+        [partner.appuserKey, dayKey(daysAgo(60)), dayKey(daysAgo(40))],
+      );
+
+      const { metrics } = await portfolioMetricsService.getPortfoliosMetrics(household.appuser, undefined, household.tenant.tenantKey);
+
+      const inEuros = ownerValues.map((value, i) => ({ day: dayKey(daysAgo(ownerValues.length - i)), totalValue: value + 400 }));
+      expect(metrics.volatility).toBeCloseTo(calculateVolatility(inEuros) ?? Number.NaN, 6);
+      expect(metrics.maxDrawdown).toBeCloseTo(calculateMaxDrawdown(inEuros) ?? Number.NaN, 6);
+    });
+
     it('is unknown when a snapshot has no rate into the viewer\'s currency', async () => {
       const { household } = await twoPortfolios(false);
 

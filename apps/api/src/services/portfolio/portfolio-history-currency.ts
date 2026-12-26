@@ -75,11 +75,13 @@ export function storedSnapshotValue(snapshot: StoredPortfolioSnapshot, ownerCurr
 
 /**
  * One snapshot in the viewer's currency, at the rate in force at the end of its day; null when it
- * cannot be converted (no currency, or no rate), never its value at face value.
+ * cannot be converted (no currency, or no rate), never its value at face value. `isRounded: false`
+ * is for values still to be added up, whose total is rounded once.
  */
-export function snapshotInViewerCurrency(snapshot: PortfolioSnapshotValue, viewerCurrency: string, rates: RateTable): null | number {
+export function snapshotInViewerCurrency(snapshot: PortfolioSnapshotValue, viewerCurrency: string, rates: RateTable, { isRounded = true }: { isRounded?: boolean } = {}): null | number {
   const converted = convertAtCloseOf(snapshot, viewerCurrency, rates);
-  return converted ? Money.toNumber(converted) : null;
+  if (!converted) return null;
+  return isRounded ? Money.toNumber(converted) : Number(converted.amount);
 }
 
 function convertAtCloseOf(snapshot: PortfolioSnapshotValue, viewerCurrency: string, rates: RateTable): Money | null {
