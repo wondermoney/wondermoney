@@ -23,6 +23,8 @@ export interface RawNetWorthSummary {
     id?: number;
     name: string;
     balance: number;
+    /** A portfolio with missing prices or exchange rates keeps its known holdings. */
+    supportedCurrency?: boolean;
     countedInAccountId?: number;
     /** Under a member filter: the percentage of a split account counted here, when not all of it. */
     sharePercent?: number;
@@ -50,7 +52,7 @@ export interface NetWorth {
     /** The account, portfolio or loan key behind the row, when the API sends it. */
     recordId?: number;
     label: string;
-    amount: number;
+    amount: number | null;
     isLiability?: boolean;
     currencyCode?: string;
     /** Shown, but already counted in this account's balance. */
@@ -106,7 +108,10 @@ export async function getNetWorth(
       liabilitiesTotal: data.liabilities.loans,
       netWorth: data.totalNetWorth,
       rows: data.rows.map((row) => ({
-        amount: row.balance,
+        amount:
+          row.type === "portfolios" && row.supportedCurrency === false && row.balance === 0
+            ? null
+            : row.balance,
         currencyCode: data.currencyCode,
         // Loans are always a liability regardless of sign, but an
         // offline account (no type field yet, see AccountCreateOfflineModal)

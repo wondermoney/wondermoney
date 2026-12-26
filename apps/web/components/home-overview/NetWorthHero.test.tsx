@@ -326,3 +326,29 @@ test("loans of which none could be converted read as a dash, not as nothing owed
     "—",
   );
 });
+
+test("shows an unavailable net worth and the warning when every account was omitted", () => {
+  state.netWorth = {
+    netWorth: 0,
+    rows: [],
+    unconverted: { count: 1, currencies: ["JPY"] },
+    unvalued: { assets: 1, loans: 0, portfolios: 0 },
+  };
+  renderHero();
+  assert.ok(screen.getByRole("button", { name: "Not every amount could be converted" }));
+  assert.equal(screen.getAllByText("—").length, 2);
+});
+
+test("keeps a genuine zero beside an unpriced portfolio", () => {
+  state.netWorth = {
+    netWorth: 0,
+    rows: [
+      { key: "portfolios:1", label: "Unpriced", amount: 0 },
+      { key: "accounts:1", label: "Current", amount: 0 },
+    ],
+    unconverted: { count: 1, currencies: [] },
+    unvalued: { assets: 1, loans: 0, portfolios: 1 },
+  };
+  const { container } = renderHero();
+  assert.equal(container.textContent?.match(/€0\.00/g)?.length, 3);
+});
