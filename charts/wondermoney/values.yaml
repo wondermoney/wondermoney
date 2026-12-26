@@ -120,9 +120,10 @@ config:
   STATEMENT_IMPORT_MAX_PAGES: ""
 
   # ─── Market data (optional) ──────────────────────────────────────────────────
-  # EODHD_API_KEY goes in `secrets`. The providers to ask, in order, comma-separated: eodhd,
-  # stooq, coingecko. Empty means eodhd alone. Stooq and CoinGecko are free and keyless, and off
-  # until listed; their terms of use are yours to follow.
+  # EODHD_API_KEY goes in `secrets`.
+  # Market-data providers in order. Empty uses eodhd for prices and yahoo for company reports.
+  # Set eodhd alone to disable Yahoo Finance. Yahoo requires permission for automated access
+  # and restricts redistribution. Stooq and CoinGecko are optional (stooq,coingecko).
   MARKET_DATA_PROVIDERS: ""
 
   # ─── Bank sync (optional) ────────────────────────────────────────────────────

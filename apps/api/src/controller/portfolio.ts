@@ -621,7 +621,7 @@ export async function getTopMovers(req: Request, res: Response) {
 export async function getHoldingAnalystData(req: Request, _res: Response) {
   await zParse(getHoldingMarketDataRequestSchema, req);
   // Not covered by the current EODHD plan tier (Fundamentals-gated, same as
-  // financial-markets.ts's getFundamentals/getEarnings).
+  // financial-markets.ts's getFundamentals).
   throw new NotFoundError('Analyst data is not covered by the current market-data plan');
 }
 

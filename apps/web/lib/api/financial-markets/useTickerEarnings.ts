@@ -5,6 +5,7 @@ import api from "../api";
 
 export interface TickerEarnings {
   date: string; // YYYY-MM-DD
+  periodEnd?: string;
   symbol: string;
   epsActual: number | null;
   epsEstimated: number | null;
@@ -14,15 +15,17 @@ export interface TickerEarnings {
 }
 
 export interface TickerEarningsResponse {
+  currency?: string | null;
   companyEarnings: TickerEarnings[];
 }
 
 // The API's strict earnings DTO: an { earnings } list with `eps`/`revenue`.
-// `date` can be null on scheduled-but-undated rows — those are dropped since the
-// chart keys on a real quarter date.
+// A period end identifies a quarter even when there is no announcement date.
 interface EarningsDto {
+  currency?: string | null;
   earnings: {
     date: string | null;
+    periodEnd?: string;
     eps: number | null;
     epsEstimated: number | null;
     revenue: number | null;
@@ -31,7 +34,7 @@ interface EarningsDto {
   symbol: string;
 }
 
-async function getTickerEarnings(
+export async function getTickerEarnings(
   ticker: string,
   apiClient: AxiosInstance = api,
 ): Promise<TickerEarningsResponse> {
@@ -39,17 +42,23 @@ async function getTickerEarnings(
     `/v1/financial-markets/ticker/${ticker}/earnings`,
   );
   return {
-    companyEarnings: data.earnings
-      .filter((entry): entry is typeof entry & { date: string } => entry.date != null)
-      .map((entry) => ({
-        date: entry.date,
-        symbol: data.symbol,
-        epsActual: entry.eps,
-        epsEstimated: entry.epsEstimated,
-        revenueActual: entry.revenue,
-        revenueEstimated: entry.revenueEstimated,
-        lastUpdated: "",
-      })),
+    currency: data.currency,
+    companyEarnings: data.earnings.flatMap((entry) => {
+      const date = entry.date ?? entry.periodEnd;
+      if (!date) return [];
+      return [
+        {
+          date,
+          periodEnd: entry.periodEnd,
+          symbol: data.symbol,
+          epsActual: entry.eps,
+          epsEstimated: entry.epsEstimated,
+          revenueActual: entry.revenue,
+          revenueEstimated: entry.revenueEstimated,
+          lastUpdated: "",
+        },
+      ];
+    }),
   };
 }
 

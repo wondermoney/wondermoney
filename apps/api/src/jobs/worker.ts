@@ -91,6 +91,14 @@ import {
   scheduleCertificadoAforroRateSyncAutoJob,
 } from '@app/jobs/certificado-aforro-rate-sync.queue';
 import {
+  ensureCompanyReportQueues,
+  REPORT_REFRESH_CRON,
+  REPORT_REFRESH_QUEUE,
+  REPORT_SCHEDULE_CRON,
+  REPORT_SCHEDULE_QUEUE,
+  scheduleCompanyReportJobs,
+} from '@app/jobs/company-reports.queue';
+import {
   CREDIT_CARD_DUE_REMINDER_CRON,
   CREDIT_CARD_DUE_REMINDER_QUEUE,
   ensureCreditCardDueReminderQueue,
@@ -411,6 +419,7 @@ export const createWorker = (deps: WorkerDeps = {}) => {
     await ensureAccountShareNoticeQueue(boss);
     await ensureBackgroundOperationRecoveryQueue(boss);
     await ensureAssetPriceRefreshQueue(boss);
+    await ensureCompanyReportQueues(boss);
     await ensureDemoDataRefreshQueue(boss);
     await ensureExchangeRateRefreshQueue(boss);
     await ensureFxReconvertQueue(boss);
@@ -469,6 +478,7 @@ export const createWorker = (deps: WorkerDeps = {}) => {
       // then, and marking stale claims for reconciliation; without it those wait.
       await unscheduleBankRecoveryDispatchJob(boss);
       await scheduleAssetPriceRefreshJob(boss);
+      await scheduleCompanyReportJobs(boss);
       if (demoRefreshOwnerEnabled) {
         await scheduleDemoDataRefreshJob(boss);
         log.info({ queue: DEMO_DATA_REFRESH_QUEUE, scheduleOwner: true }, 'demo data refresh schedule registered');
@@ -1040,6 +1050,23 @@ export const createWorker = (deps: WorkerDeps = {}) => {
           log.error({ error, queue: BACKGROUND_OPERATION_RECOVERY_QUEUE }, 'Background operation recovery failed');
           throw error;
         }
+      },
+    ));
+
+    await boss.work(REPORT_SCHEDULE_QUEUE, workCronJobs<Job<unknown>>(
+      REPORT_SCHEDULE_QUEUE,
+      { checkinMarginMinutes: 30, maxRuntimeMinutes: 5, monitorSlug: REPORT_SCHEDULE_QUEUE, schedule: REPORT_SCHEDULE_CRON },
+      async () => {
+        const { queueTrackedReports } = await import('@service/market-data/company-reports');
+        await runInRequestContext(queueTrackedReports);
+      },
+    ));
+    await boss.work(REPORT_REFRESH_QUEUE, workCronJobs<Job<unknown>>(
+      REPORT_REFRESH_QUEUE,
+      { checkinMarginMinutes: 10, maxRuntimeMinutes: 5, monitorSlug: REPORT_REFRESH_QUEUE, schedule: REPORT_REFRESH_CRON },
+      async () => {
+        const { refreshPendingReports } = await import('@service/market-data/company-reports');
+        await runInRequestContext(refreshPendingReports);
       },
     ));
 

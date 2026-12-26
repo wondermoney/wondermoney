@@ -2,11 +2,14 @@ import type { MarketDataProviderId } from '@config/market-data-providers';
 
 export type { MarketDataProviderId } from '@config/market-data-providers';
 
-/**
- * What a market-data provider can be asked. Fundamentals are not here: no provider on this
- * server serves them (`controller/financial-markets.ts` answers those routes with a 404).
- */
-export const MARKET_DATA_CAPABILITIES = ['search', 'quote', 'dailyHistory', 'dividends', 'splits'] as const;
+/** Reports contain the annual income figures and quarterly EPS for both ticker charts. */
+export const MARKET_DATA_CAPABILITIES = ['search', 'quote', 'dailyHistory', 'dividends', 'splits', 'reports'] as const;
+
+export interface CompanyReports {
+  currency: null | string;
+  earnings: { date: null | string; eps: null | number; epsEstimated: null | number; periodEnd: string }[];
+  financials: { netIncome: null | number; period: string; revenue: null | number }[];
+}
 
 export type MarketDataCapability = (typeof MARKET_DATA_CAPABILITIES)[number];
 
@@ -94,6 +97,7 @@ export interface MarketDataProvider {
   /** How people see the provider's name. */
   readonly label: string;
   quote?(symbol: string): Promise<MarketQuote>;
+  reports?(symbol: string): Promise<CompanyReports>;
   search?(query: string): Promise<SecurityMatch[]>;
   splits?(symbol: string, range?: DateRange): Promise<SplitEvent[]>;
 }

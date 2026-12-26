@@ -282,8 +282,15 @@ Every integration is optional and fails closed: unconfigured, its feature report
   whole-history entry committed before pg-boss acknowledges the job.
   The file header has the full rule.
 - **Market data** goes through one registry (`services/market-data/registry.ts`) over the ordered
-  `MARKET_DATA_PROVIDERS` (default `eodhd`; `stooq` and `coingecko` are opt-in for operators). It
+  `MARKET_DATA_PROVIDERS` (default `eodhd,yahoo`; `stooq` and `coingecko` are opt-in for operators). It
   falls through per capability and per symbol, and stored prices record their `source`.
+  **Yahoo Finance** provides the two ticker reports. `company_report` stores the combined answer
+  per symbol in PostgreSQL. `services/market-data/company-reports.ts` reuses it for 12 hours
+  and serves the last good answer on failure. The worker schedules traded and watchlisted
+  symbols at 04:15 UTC daily and checks for pending work every five minutes. It retries after
+  15 minutes, one hour and four hours, respecting longer provider delays. Other symbols load
+  on demand. Omit `yahoo` from an explicit list on both processes to disable reports.
+  Only a quote provider enables scheduled pricing.
   **EODHD** (`EODHD_API_KEY`, read by the API and the worker's price jobs):
   `services/market-data/eodhd.service.ts` builds the client lazily and maps every failure
   through `handleEodhdError`: 404 → 404, `rate_limit` → 429 with the provider's `retryAfter`
@@ -292,7 +299,7 @@ Every integration is optional and fails closed: unconfigured, its feature report
   The upstream message never reaches the client. Routes (`routes/v1/financial-markets.ts`) are
   wrapped by the per-identity `marketData` limiter and an in-memory, per-process response cache
   (`middleware/response-cache.ts`) that stores only 2xx responses; watchlist routes are
-  uncached. A failed call with no cached entry fails loud; nothing serves stale data. Every
+  uncached. Only the company report routes serve stale data on failure. Every
   cache there is capped in entries and bytes and keyed on the validated values the handler
   reads (`keyFromSchema`), or on a fixed name when it reads none, never on the raw URL.
   Beneath them, `services/market-data/market-data-memo.ts` keeps registry answers per symbol (a

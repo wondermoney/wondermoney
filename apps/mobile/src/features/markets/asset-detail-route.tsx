@@ -72,13 +72,13 @@ export function AssetDetailRoute() {
   const financialsState: TickerFinancialsState = financials.isAccessTransition || (!financials.data && financials.isPending)
     ? { status: 'loading' }
     : financials.data
-      ? { status: 'loaded', points: mapFinancialsChart(financials.data.financials) }
+      ? { status: 'loaded', points: mapFinancialsChart(financials.data.financials, financials.data.currency) }
       : { status: 'error' }
 
   const earningsState: TickerEarningsState = earnings.isAccessTransition || (!earnings.data && earnings.isPending)
     ? { status: 'loading' }
     : earnings.data
-      ? { status: 'loaded', points: mapEarningsChart(earnings.data.earnings) }
+      ? { status: 'loaded', points: mapEarningsChart(earnings.data.earnings, earnings.data.currency) }
       : { status: 'error' }
 
   const isWatchlisted = symbol !== null && watchlist.data !== undefined
