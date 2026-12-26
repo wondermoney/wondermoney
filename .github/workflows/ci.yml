@@ -422,6 +422,28 @@ jobs:
             -f apps/web/Dockerfile \
             --build-arg WM_VERSION="$VERSION" \
             -t "ghcr.io/wondermoney/wondermoney-web:$VERSION" .
+      # A new install runs Postgres 18 (.env.example); on a Postgres 16 volume an earlier install
+      # left, the installer stops before it writes or pulls anything, also with --yes.
+      - name: Refuses a Postgres 16 volume
+        env:
+          DIR: ${{ runner.temp }}/wondermoney-pg16
+        run: |
+          set -euo pipefail
+          docker volume create wondermoney_postgres-data
+          docker run --rm --user postgres -v wondermoney_postgres-data:/var/lib/postgresql/data \
+            postgres:16-alpine initdb -D /var/lib/postgresql/data >/dev/null
+          if sh apps/api/deploy/selfhost/install.sh --yes --version "$VERSION" \
+            --source apps/api/deploy/selfhost --dir "$DIR" 2>"$RUNNER_TEMP/pg16.err"; then
+            echo "::error::install.sh installed over a Postgres 16 volume"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/pg16.err"
+          grep -q 'holds a Postgres 16 database' "$RUNNER_TEMP/pg16.err"
+          if [ -n "$(ls -A "$DIR")" ]; then
+            echo "::error::install.sh wrote files before it stopped: $(ls -A "$DIR")"
+            exit 1
+          fi
+          docker volume rm wondermoney_postgres-data
       - name: Install
         env:
           DIR: ${{ runner.temp }}/wondermoney
@@ -776,10 +798,11 @@ jobs:
       run:
         working-directory: apps/api
     # The server on which tests of concurrent sessions create (and drop) their own throwaway
-    # database (pg-test-db.ts).
+    # database (pg-test-db.ts). Shard 1 runs Postgres 16, which existing self-hosted installs
+    # keep by default; the others run 18.
     services:
       postgres:
-        image: postgres:18
+        image: ${{ matrix.shard == 1 && 'postgres:16' || 'postgres:18' }}
         env:
           POSTGRES_PASSWORD: ci
           POSTGRES_DB: wmdb

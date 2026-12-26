@@ -36,15 +36,18 @@ x-api-env: &api-env
     - enable_banking_private_key
 
 services:
+  # Postgres 16 unless .env selects another version: installs from before Postgres 18 keep 16,
+  # and .env.example gives new installs 18. POSTGRES_IMAGE_TAG and POSTGRES_DATA_PATH change
+  # together, and only after moving the data (README.md, "Postgres 16 and 18").
   postgres:
-    image: postgres:18-alpine
+    image: postgres:${POSTGRES_IMAGE_TAG:-16-alpine}
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-wondermoney}
       POSTGRES_USER: ${POSTGRES_USER:-wondermoney}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./generate-env.sh first}
     volumes:
-      - postgres-data:/var/lib/postgresql
+      - postgres-data:${POSTGRES_DATA_PATH:-/var/lib/postgresql/data}
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
       interval: 5s
@@ -248,7 +251,9 @@ services:
   # It gets the database login, never the rest of .env. README.md, "Back up".
   backup:
     profiles: [backup]
-    image: postgres:18-alpine
+    # The database's own version: pg_dump can't dump a newer server, and a newer dump may not
+    # load into an older one.
+    image: postgres:${POSTGRES_IMAGE_TAG:-16-alpine}
     restart: unless-stopped
     # A real PID 1, so `docker compose stop` ends the scheduler at once.
     init: true

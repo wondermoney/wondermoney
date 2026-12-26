@@ -12,24 +12,42 @@ docker compose up -d
 
 A API aplica as alterações à base de dados quando arranca. Para ficares numa versão específica em vez da mais recente, define `WM_VERSION` no `.env`, por exemplo `WM_VERSION=1.4`. As imagens vêm de `ghcr.io/wondermoney`; para as obteres de outro sítio, como um espelho ou um registo com as tuas próprias compilações, define `WM_IMAGE_REGISTRY` com esse endereço. Os nomes das imagens continuam a ser `wondermoney-api`, `wondermoney-worker` e `wondermoney-web`.
 
-Uma instalação feita com o script de instalação já fica fixada: o script define `WM_VERSION` com a versão que instalou, por isso `docker compose pull` mantém-se nessa versão. Para passares para a versão mais recente, corre `./install.sh --dir .` na pasta da instalação (o script deixa lá uma cópia de si próprio e só altera a linha `WM_VERSION` do `.env`), ou define `WM_VERSION` tu mesmo.
+Uma instalação feita com o script de instalação já fica fixada: o script define `WM_VERSION` com a versão que instalou, por isso `docker compose pull` mantém-se nessa versão. Para passares para a versão mais recente, corre `./install.sh --dir .` na pasta da instalação (o script deixa lá o `install.sh` dessa versão e só altera a linha `WM_VERSION` do `.env`), ou define `WM_VERSION` tu mesmo.
 
 Para veres que versão está a correr numa instância, abre o menu da conta na aplicação web (ou **Mais** na aplicação móvel): mostra a versão da aplicação web e a do servidor, com o commit de cada uma. `GET /v1/instance` também devolve `version` e `commit`.
 
-### Antes de atualizar para o Postgres 18
+### Postgres 16 e 18
 
-A base de dados incluída usa agora o Postgres 18; antes era o 16. O Postgres 18 não consegue abrir uma base de dados criada pelo 16, por isso, depois da primeira atualização para um ficheiro compose com `postgres:18-alpine`, o contentor do postgres para com um erro até moveres os dados. Move-os uma única vez, com um dump e um restauro:
+As instalações existentes ficam no Postgres 16, que tem suporte até novembro de 2028. Passar para o Postgres 18 é opcional. O `docker-compose.yml` usa o 16, a não ser que o `.env` escolha o 18 com estas duas linhas:
 
 ```sh
-# 1. Antes de atualizar, na versão que usas agora: faz o dump da base de dados
+POSTGRES_IMAGE_TAG=18-alpine
+POSTGRES_DATA_PATH=/var/lib/postgresql
+```
+
+As instalações novas recebem as duas linhas do `.env.example`, por isso arrancam no 18. Uma atualização nunca as junta a um `.env` existente, porque o Postgres 18 não consegue abrir uma base de dados criada pelo 16: define-as só quando moveres os dados, como abaixo. Uma instalação que já usa o 18 a partir do ramo de desenvolvimento também precisa das duas linhas. O script de instalação verifica se o `.env` e a base de dados estão de acordo, e para antes de alterar o que quer que seja quando não estão.
+
+### Passar para o Postgres 18
+
+Atualiza primeiro, como de costume (fica no 16), e depois:
+
+```sh
+# 1. Para a aplicação (a base de dados continua a correr), faz o dump e verifica-o
+docker compose stop web worker api
 docker compose exec -T postgres pg_dump -U wondermoney -Fc wondermoney > wondermoney-pg16.dump
+docker compose exec -T postgres pg_restore -f /dev/null < wondermoney-pg16.dump && echo "dump ok" || echo "O DUMP FALHOU: para aqui"
+```
 
-# 2. Atualiza (./install.sh --dir ., ou o novo docker-compose.yml) e para tudo
+Só continues se mostrou `dump ok`:
+
+```sh
+# 2. Para tudo e apaga o volume antigo da base de dados: o nome acaba em _postgres-data
 docker compose down
-
-# 3. Apaga o volume antigo da base de dados: o nome acaba em _postgres-data
 docker volume ls --filter name=postgres-data
 docker volume rm <name>_postgres-data
+
+# 3. Escolhe o Postgres 18 no .env
+printf '\nPOSTGRES_IMAGE_TAG=18-alpine\nPOSTGRES_DATA_PATH=/var/lib/postgresql\n' >> .env
 
 # 4. Arranca a nova base de dados, carrega o dump e arranca o resto
 docker compose up -d --wait postgres
@@ -37,7 +55,14 @@ docker compose exec -T postgres pg_restore -U wondermoney -d wondermoney --no-ow
 docker compose up -d
 ```
 
-Usa o teu próprio `POSTGRES_USER` e `POSTGRES_DB` se os mudaste no `.env`. O passo 3 apaga o volume antigo de vez, por isso guarda o dump até a aplicação mostrar os teus dados. Com as cópias de segurança agendadas ligadas, `docker compose run --rm backup now` antes de atualizar e `docker compose run --rm backup restore latest --yes` em vez da linha do `pg_restore` fazem o mesmo, ficheiros incluídos.
+Usa o teu próprio `POSTGRES_USER` e `POSTGRES_DB` se os mudaste no `.env`. Parar a aplicação primeiro impede que se escreva alguma coisa depois do dump, e a verificação lê o dump inteiro. O passo 2 apaga o volume antigo de vez, por isso guarda o dump até a aplicação mostrar os teus dados. Com as cópias de segurança agendadas ligadas, `docker compose run --rm backup now` em vez das linhas do dump e da verificação (verifica o próprio dump e não volta a arrancar a aplicação) e `docker compose run --rm backup restore latest --yes` em vez da linha do `pg_restore` fazem o mesmo, ficheiros incluídos.
+
+### A base de dados não arranca depois de mudar de versão
+
+Se o contentor do postgres para com um erro sobre dados de outra versão (`docker compose logs postgres`), o `.env` e o volume da base de dados não estão de acordo. Os dados ficam intactos. Voltar a correr o script de instalação diz qual é o caso:
+
+- O `.env` tem as duas linhas e o volume ainda tem a base de dados do Postgres 16: tira-as, corre `docker compose up -d` e a instalação volta ao 16. Depois move os dados como acima.
+- O volume tem uma base de dados do Postgres 18 e o `.env` não tem as linhas: junta-as e corre `docker compose up -d`.
 
 ### Antes de atualizar para a 1.33
 
