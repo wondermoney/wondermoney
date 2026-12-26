@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { BudgetAllocationRow, TransactionAggregationRow } from '@service/budget/aggregation-types';
+import * as dateRanges from '@service/transaction/transaction-date-range';
 
 import { InsightsService, resolveInsightsPeriod } from '../insights.service';
 
@@ -93,6 +94,54 @@ describe('InsightsService', () => {
       period: '2026-11',
       type: 'spending_vs_normal',
     });
+  });
+
+  it('resolves one calendar range per month regardless of transaction count', async () => {
+    const calendar = vi.spyOn(dateRanges, 'calendarDateRange');
+    try {
+      loadTransactions.mockResolvedValue([
+        ...baselineRows(),
+        ...Array.from({ length: 150 }, (_, index) => transaction({ effectiveAmount: '-1', transactionKey: index + 4 })),
+      ]);
+
+      const result = await service.getInsights({ appuserKey: 7, currency: 'EUR', now: new Date('2026-11-10T18:00:00Z'), tenantKey: 11 });
+      expect(result.insights[0]).toMatchObject({ facts: { baselineAmount: '100', currentAmount: '150' } });
+      expect(calendar).toHaveBeenCalledTimes(4);
+    } finally {
+      calendar.mockRestore();
+    }
+  });
+
+  it('buckets bookings and timed rows across the October clock change using Lisbon month boundaries', async () => {
+    loadTransactions.mockResolvedValue([
+      '2026-06-30T22:59:59.999Z', // Just before the first baseline month.
+      '2026-06-30T23:00:00Z', // July starts at UTC+1.
+      '2026-08-01T00:00:00Z', // An August booking.
+      '2026-09-30T22:59:59.999Z',
+      '2026-09-30T23:00:00Z', // October starts at UTC+1.
+      '2026-10-25T00:00:00Z', // A booking on the day the clocks go back.
+      '2026-10-31T23:59:59.999Z',
+      '2026-11-01T00:00:00Z', // November starts at UTC.
+    ].map((date, index) => transaction({ transactionDate: new Date(date), transactionKey: index + 1 })));
+
+    const result = await service.getInsights({ appuserKey: 7, currency: 'EUR', month: '2026-10', now: new Date('2026-11-10T18:00:00Z'), tenantKey: 11 });
+    expect(result.insights[0]).toMatchObject({ facts: { baselineAmount: '100', currentAmount: '300' }, period: '2026-10' });
+  });
+
+  it('keeps the as-of instant exclusive when the Lisbon day starts before UTC midnight', async () => {
+    loadTransactions.mockResolvedValue([
+      '2026-01-01T00:00:00Z',
+      '2026-02-01T00:00:00Z',
+      '2026-03-01T00:00:00Z',
+      '2026-03-31T23:00:00Z', // April starts at UTC+1 after the clocks go forward.
+      '2026-04-15T00:00:00Z',
+      '2026-04-15T22:59:59.999Z',
+      '2026-04-15T23:00:00Z',
+      '2026-04-16T00:00:00Z',
+    ].map((date, index) => transaction({ transactionDate: new Date(date), transactionKey: index + 1 })));
+
+    const result = await service.getInsights({ appuserKey: 7, currency: 'EUR', now: new Date('2026-04-15T23:00:00Z'), tenantKey: 11 });
+    expect(result.insights[0]).toMatchObject({ facts: { baselineAmount: '100', currentAmount: '300' }, period: '2026-04' });
   });
 
   it('fires a budget-pace insight from the allocations and current-month spend', async () => {

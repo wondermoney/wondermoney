@@ -6,7 +6,7 @@ import type { InstantRange, LisbonBudgetPeriod } from '@service/budget/aggregati
 import type { BudgetAllocationRow, TenantAggregationRepository, TransactionAggregationRow } from '@service/budget/aggregation-types';
 import { MikroOrmTenantAggregationRepository } from '@service/budget/tenant-aggregation.repository';
 import { partitionByEligibility } from '@service/budget/tenant-budget-eligibility';
-import { calendarDateRange, isInTransactionDateRange } from '@service/transaction/transaction-date-range';
+import { boundsOf, calendarDateRange, type DateRangeBounds, isInTransactionDateBounds } from '@service/transaction/transaction-date-range';
 
 import { INSIGHTS } from './insights.constants';
 import { generateInsights } from './insights.generators';
@@ -69,17 +69,17 @@ export class InsightsService {
     const diagnostics = createDiagnostics();
     const transactions = classifyTransactions(rows, input.tenantKey, diagnostics);
 
-    const currentTransactions = transactions.filter(
-      (transaction) => inRange(transaction.transactionDate, { end: period.asOf, start: period.monthRange.start }),
-    );
-    const baselineMonths = baselinePeriods.map((baseline) => ({
-      month: baseline.month,
-      transactions: transactions.filter((transaction) => inRange(transaction.transactionDate, baseline.monthRange)),
-      year: baseline.year,
+    const currentBounds = lisbonBounds({ end: period.asOf, start: period.monthRange.start });
+    const currentTransactions = transactions.filter((transaction) => isInTransactionDateBounds(transaction.transactionDate, currentBounds));
+    const baselines = baselinePeriods.map(({ month, monthRange, year }) => ({ bounds: lisbonBounds(monthRange), month, year }));
+    const baselineMonths = baselines.map(({ bounds, month, year }) => ({
+      month,
+      transactions: transactions.filter((transaction) => isInTransactionDateBounds(transaction.transactionDate, bounds)),
+      year,
     }));
     const baselineComplete =
-      baselinePeriods.length === INSIGHTS.SPENDING_VS_NORMAL.BASELINE_MONTHS &&
-      baselinePeriods.every((baseline) => hasRows(rows, baseline.monthRange));
+      baselines.length === INSIGHTS.SPENDING_VS_NORMAL.BASELINE_MONTHS &&
+      baselines.every(({ bounds }) => hasRows(rows, bounds));
 
     // Budget pace reads each budget's own month: the one today is in for the current month (which
     // a start day after the 1st can move on), else the budget month named like the one asked for.
@@ -147,13 +147,13 @@ function budgetPaceInputs(allocations: readonly BudgetAllocationRow[], spending:
   });
 }
 
-function hasRows(rows: readonly TransactionAggregationRow[], range: InstantRange): boolean {
-  return rows.some((row) => row.transactionDate !== null && inRange(row.transactionDate, range));
+function hasRows(rows: readonly TransactionAggregationRow[], bounds: DateRangeBounds): boolean {
+  return rows.some((row) => row.transactionDate !== null && isInTransactionDateBounds(row.transactionDate, bounds));
 }
 
-/** Whether a transaction is on one of the range's days in Lisbon: a bank booking by its own date. */
-function inRange(date: Date, range: InstantRange): boolean {
-  return isInTransactionDateRange(date, calendarDateRange(range, LISBON_TIME_ZONE));
+/** Resolve Lisbon calendar days once per period for both classified transactions and raw rows. */
+function lisbonBounds(range: InstantRange): DateRangeBounds {
+  return boundsOf(calendarDateRange(range, LISBON_TIME_ZONE));
 }
 
 /** UTC midnight of the Lisbon calendar day `instant` is on: the day budget months are looked up by. */
