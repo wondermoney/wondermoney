@@ -4527,6 +4527,11 @@
         "confirmTitle": "Scollegare {{institution}}?",
         "confirmMessage": "Interrompe le sincronizzazioni future da {{institution}}. Le transazioni e i saldi esistenti restano nel tuo account.",
         "confirmAction": "Scollega",
+        "consentOpen": {
+          "title": "Il consenso della banca potrebbe essere ancora attivo",
+          "message": "La banca è scollegata e WonderMoney non la sincronizza più. Non siamo riusciti a revocare il consenso, perché la tua applicazione Enable Banking non è attiva o la sua chiave è stata rimossa. Puoi revocarlo su Enable Banking o presso la tua banca.",
+          "action": "Vedi i consensi"
+        },
         "failures": {
           "demo": "Questa azione non è disponibile in modalità demo.",
           "read-only": "$t(common.householdReadOnly)",

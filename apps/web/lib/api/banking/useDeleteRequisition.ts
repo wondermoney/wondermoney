@@ -6,10 +6,20 @@ export interface RequisitionDeleteRequest {
   requisitionKey: string | number;
 }
 
+/** `consentMayRemainOpen`: only the person can end the consent, at Enable Banking or their bank. */
+export interface RequisitionDeleteResult {
+  consentMayRemainOpen?: boolean;
+}
+
 const useDeleteRequisition = () => {
   return useMutation({
-    mutationFn: ({ requisitionKey }: RequisitionDeleteRequest) =>
-      api.delete(`/v1/banking/requisition/${requisitionKey}`),
+    mutationFn: async ({ requisitionKey }: RequisitionDeleteRequest) => {
+      const { data } = await api.delete<RequisitionDeleteResult>(
+        `/v1/banking/requisition/${requisitionKey}`,
+        { params: { reportConsent: "true" } },
+      );
+      return data;
+    },
   });
 };
 

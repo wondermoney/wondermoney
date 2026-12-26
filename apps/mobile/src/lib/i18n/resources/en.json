@@ -4527,6 +4527,11 @@
         "confirmTitle": "Disconnect {{institution}}?",
         "confirmMessage": "This stops future syncing from {{institution}}. Your existing transactions and balances stay on your account.",
         "confirmAction": "Disconnect",
+        "consentOpen": {
+          "title": "Your bank consent may still be open",
+          "message": "The bank is disconnected and WonderMoney no longer syncs it. We couldn't end the consent, because your Enable Banking application is inactive or its key was removed. You can end it at Enable Banking or at your bank.",
+          "action": "Review consents"
+        },
         "failures": {
           "demo": "This action is unavailable in demo mode.",
           "read-only": "$t(common.householdReadOnly)",

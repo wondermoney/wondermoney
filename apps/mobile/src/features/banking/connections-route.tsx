@@ -1,8 +1,12 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Alert } from 'react-native'
 
 import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { externalDestinations } from '@/features/more/link-policy'
+import { openApprovedExternalOrAlert } from '@/features/more/open-external'
 import { BankAlertsPushOffer } from '@/features/notifications/bank-alerts-push-offer'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
@@ -37,6 +41,7 @@ function resolveViewState(query: ReturnType<typeof useBankConnections>) {
 }
 
 export function ConnectionsRoute() {
+  const { t } = useTranslation()
   const router = useRouter()
   const params = useLocalSearchParams<{ justStarted?: string; connection?: string }>()
   const query = useBankConnections()
@@ -95,7 +100,13 @@ export function ConnectionsRoute() {
       onDisconnect={async (target) => {
         setDisconnectFailure(null)
         try {
-          await disconnectMutation.mutateAsync(target)
+          const result = await disconnectMutation.mutateAsync(target)
+          if (result?.consentMayRemainOpen) {
+            Alert.alert(t('banking.connections.disconnect.consentOpen.title'), t('banking.connections.disconnect.consentOpen.message'), [
+              { text: t('common.close'), style: 'cancel' },
+              { text: t('banking.connections.disconnect.consentOpen.action'), onPress: () => { void openApprovedExternalOrAlert(externalDestinations.bankConsents, t) } },
+            ])
+          }
         } catch (error) {
           setDisconnectFailure({ ...target, failure: classifyBankConnectionDisconnectFailure(error) })
         }

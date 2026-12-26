@@ -14,7 +14,7 @@ import { enableBankingPlatform } from '@service/analytics/bank-connection-events
 import { recordAccountCreated } from '@service/analytics/service-events.service';
 import { createEnableBankingClient, type EnableBankingClient } from '@service/enable-banking/enable-banking-client.service';
 import { enableBankingCredentialService } from '@service/enable-banking/enable-banking-credential.service';
-import { enableBankingErrorOf, isEnableBankingCallFailure } from '@service/enable-banking/enable-banking-error';
+import { enableBankingErrorOf, isEnableBankingApplicationInactive, isEnableBankingCallFailure } from '@service/enable-banking/enable-banking-error';
 import { createInitialEnableBankingAccounts } from '@service/enable-banking/enable-banking-initial-accounts.service';
 import { resolveReconnectTarget } from '@service/enable-banking/enable-banking-reconnect-target';
 import { revokeDeletedEnableBankingSession } from '@service/enable-banking/enable-banking-revocation';
@@ -374,25 +374,6 @@ const INSTITUTION_FAILURE_CODES = new Set(['ASPSP_ERROR']);
 const PSU_ACTION_REQUIRED_CODES = new Set(['ASPSP_PSU_ACTION_REQUIRED']);
 
 /**
- * A restricted application with no linked account ("No allowed accounts added to the application"),
- * whatever the HTTP status, as `enable-banking-application-check.ts` reads it too.
- */
-const APPLICATION_NOT_ACTIVATED_CODES = new Set(['NO_ACCOUNTS_ADDED']);
-
-/**
- * Enable Banking's `ErrorCode` list (https://enablebanking.com/docs/api/reference/#errorcode) has no
- * code for an application that is no longer active, and the answer it sends carries none: a 403
- * whose message is "Application is not active". So that 403 is matched on its message.
- */
-const APPLICATION_INACTIVE_MESSAGE = /\bapplication is not active\b/i;
-
-/** The household's own Enable Banking application is not (or no longer) active. */
-function isApplicationInactive(status: unknown, info: undefined | { code?: string; message?: string }): boolean {
-  if (info?.code && APPLICATION_NOT_ACTIVATED_CODES.has(info.code)) return true;
-  return status === 403 && APPLICATION_INACTIVE_MESSAGE.test(info?.message ?? '');
-}
-
-/**
  * Map Enable Banking/Axios failures onto the interface's typed errors. `status` is kept so the
  * pre-existing `provider-failure.ts` classifiers keep working unchanged.
  *
@@ -422,7 +403,7 @@ function mapToProviderError(error: unknown): BankProviderError {
   const code = enableBankingErrorOf(error)?.code;
   // Before the consent: an application Enable Banking refuses fails every call, and only the
   // household can fix it there, whatever else the answer says.
-  if (isApplicationInactive(status, enableBankingErrorOf(error))) return new ProviderApplicationInactiveError('Enable Banking says the application is not active');
+  if (isEnableBankingApplicationInactive(status, enableBankingErrorOf(error))) return new ProviderApplicationInactiveError('Enable Banking says the application is not active');
   if (code && ACCOUNT_GONE_CODES.has(code)) return new AccountUnavailableError('Enable Banking says the bank no longer gives access to this account');
   if (status === 429 || (code && RATE_LIMIT_CODES.has(code))) return new RateLimitedError('Enable Banking rate limit reached', retryAfterOf(error));
   if (status === 401 || (code && SESSION_ENDED_CODES.has(code))) {

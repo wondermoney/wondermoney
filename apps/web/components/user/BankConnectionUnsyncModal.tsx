@@ -2,11 +2,15 @@
 
 import { AlertTriangle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import { Text } from "@/components/ui/Typography";
 import useDeleteRequisition from "@/lib/api/banking/useDeleteRequisition";
+
+const DATA_SHARING_CONSENTS_URL =
+  "https://enablebanking.com/data-sharing-consents/";
 
 interface BankConnectionUnsyncModalProps {
   isOpen: boolean;
@@ -33,8 +37,20 @@ const BankConnectionUnsyncModal: React.FC<BankConnectionUnsyncModalProps> = ({
     deleteRequisitionMutation.mutate(
       { requisitionKey: requisitionData.id },
       {
-        onSuccess: () => {
+        onSuccess: (result) => {
           closeModal();
+          if (!result?.consentMayRemainOpen) return;
+          // Stays until dismissed: it asks the person to do something elsewhere.
+          toast.warning(t("account-unsync-consent-title"), {
+            description: t("account-unsync-consent-description"),
+            duration: Infinity,
+            closeButton: true,
+            action: {
+              label: t("account-unsync-consent-action"),
+              onClick: () =>
+                window.open(DATA_SHARING_CONSENTS_URL, "_blank", "noopener"),
+            },
+          });
         },
       },
     );
