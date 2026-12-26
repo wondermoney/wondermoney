@@ -200,6 +200,7 @@ export default function EnableBankingKeySetupDialog({
         ) : undefined
       }
       open={open}
+      contentClassName={needsSignIn ? "md:max-w-lg" : undefined}
       onOpenChange={handleOpenChange}
       footer={
         needsSignIn ? (

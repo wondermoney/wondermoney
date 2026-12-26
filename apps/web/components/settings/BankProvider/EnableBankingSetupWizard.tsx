@@ -1080,6 +1080,7 @@ export default function EnableBankingSetupWizard({
         onOpenChange={handleOpenChange}
         title={title}
         description={progress}
+        contentClassName={needsSignIn ? "md:max-w-lg" : undefined}
         footer={floatingHere ? undefined : footer}
         page={floatingHere ? undefined : shownPage}
       >
@@ -1098,7 +1099,7 @@ export default function EnableBankingSetupWizard({
         ) : (
           <div className="flex flex-col gap-6">
             {body}
-            {step !== STEP.done ? (
+            {shownStep && shownStep !== STEP.done ? (
               <section className="border-border flex flex-col gap-2 border-t pt-4">
                 <Text variant="mutedText" className="text-sm">
                   {t("handoff.resume")}

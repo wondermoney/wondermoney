@@ -4756,8 +4756,8 @@
       "openFailed": "No se pudo abrir el navegador. Ve a enablebanking.com en tu navegador.",
       "viewerTitle": "Acceso de solo lectura",
       "viewerNotice": "Tienes acceso de solo lectura a este hogar, así que no puedes añadir una clave bancaria. Pide a un titular o administrador que conecte el banco.",
-      "staleSessionTitle": "Primero, vuelve a iniciar sesión",
-      "staleSessionMessage": "Configurar la clave requiere haber iniciado sesión hace poco. Vuelve a iniciar sesión ahora y WonderMoney te trae de vuelta aquí para empezar.",
+      "staleSessionTitle": "Conectar con Enable Banking",
+      "staleSessionMessage": "Por seguridad, vuelve a iniciar sesión en WonderMoney.",
       "values": {
         "loading": "Cargando los valores que hay que introducir en Enable Banking…",
         "failed": "No se pudieron cargar los valores que hay que introducir en Enable Banking. Revisa tu conexión y vuelve a intentarlo.",
