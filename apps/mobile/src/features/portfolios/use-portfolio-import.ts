@@ -30,7 +30,7 @@ import { createPortfolioHoldingsEndpoint } from './portfolios-contract'
 import { isPortfolioTradeAffectedQuery, portfolioHoldingsKey } from './query-keys'
 import { conservativePortfolioQueryOptions } from './query-state'
 
-export type PortfolioImportFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'cancelled' | 'network' | 'upload-failed' | 'unmapped-columns' | 'processing-failed' | 'general'
+export type PortfolioImportFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'cancelled' | 'network' | 'upload-failed' | 'unmapped-columns' | 'processing-failed' | 'reader-busy' | 'general'
 
 export type PortfolioImportPhase =
   | { phase: 'idle' }
@@ -208,7 +208,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
         return
       }
       if (parsed.status !== 'needs_column_mapping') {
-        setState({ phase: 'failed', reason: 'processing-failed' })
+        setState({ phase: 'failed', reason: parsed.summary.failureClass === 'rate_limited' ? 'reader-busy' : 'processing-failed' })
         // A status this build does not know.
         if (!TERMINAL_FAILURE_STATUSES.has(parsed.status)) funnel.failed({ reason: 'unknown' })
         return

@@ -1452,6 +1452,7 @@
       "stalled": "La importación se detuvo antes de terminar. Vuelve a intentarlo para seguir donde se quedó; nada se importa dos veces.",
       "accessLost": "Ya no puedes importar en esta cuenta, así que no se importó nada.",
       "accessLostPartway": "Ya no puedes importar en esta cuenta, así que el resto del archivo no se importó.",
+      "readerBusy": "Se están leyendo demasiadas hojas de cálculo. Vuelve a intentarlo más tarde.",
       "mixedNumberFormats": "El archivo mezcla formatos numéricos. Expórtalo con un único separador decimal y vuelve a intentarlo.",
       "readFailed": "No pudimos leer este archivo. Elige una exportación del extracto en CSV o Excel.",
       "expired": "Esta importación caducó antes de terminar. Empieza de nuevo con el archivo.",
@@ -5057,6 +5058,7 @@
       "network": "Comprueba tu conexión e inténtalo de nuevo.",
       "upload-failed": "No se pudo subir el archivo. Comprueba tu conexión e inténtalo de nuevo.",
       "unmapped-columns": "No se pudieron emparejar automáticamente las columnas de este archivo. Prueba a exportar un CSV estándar, o termina esta importación en la web.",
+      "reader-busy": "Se están leyendo demasiadas hojas de cálculo. Vuelve a intentarlo más tarde.",
       "processing-failed": "No se pudo procesar este archivo. Comprueba que es un extracto de bróker válido.",
       "general": "No se pudo completar la importación. Comprueba tu conexión e inténtalo de nuevo."
     },

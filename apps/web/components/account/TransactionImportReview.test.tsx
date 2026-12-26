@@ -1125,6 +1125,14 @@ test("a PDF statement that could not be read says why", () => {
   );
 });
 
+test("a busy statement reader asks the person to try again later", () => {
+  renderReview({
+    rows: { ...rows, items: [], total: 0 },
+    session: session({ errorCode: "rate_limited", format: "statement", status: "failed" }),
+  });
+  assert.ok(screen.getByText(/try again later/i));
+});
+
 test("a register with conflicting number formats asks for a consistent export", () => {
   renderReview({
     rows: { ...rows, items: [], total: 0 },

@@ -6,6 +6,7 @@ import { FinancialBroker } from '@entity/FinancialBroker';
 import { Portfolio } from '@entity/Portfolio';
 import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
 import { PortfolioImportSession, PortfolioImportSessionStatus, PortfolioImportSessionType } from '@entity/PortfolioImportSession';
+import { SpreadsheetBusyError } from '@service/account/csv-upload-boundary.service';
 import { NotFoundError } from '@utils/errors';
 
 const PORTFOLIO_IMPORT_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -150,7 +151,9 @@ class PortfolioImportSessionService {
       session.status = PortfolioImportSessionStatus.FAILED;
       session.summaryJson = {
         ...(session.summaryJson ?? {}),
-        [input.summaryKey]: { code: 'WORKER_FAILED', message },
+        ...(input.error instanceof SpreadsheetBusyError
+          ? { readFailure: 'rate_limited' }
+          : { [input.summaryKey]: { code: 'WORKER_FAILED', message } }),
         status: PortfolioImportSessionStatus.FAILED,
       };
 

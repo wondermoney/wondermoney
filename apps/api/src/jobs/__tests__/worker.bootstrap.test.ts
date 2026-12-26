@@ -294,9 +294,9 @@ describe('createWorker', () => {
     expect(workMock).toHaveBeenCalledWith('user.data-export.cleanup', expect.any(Function));
     expect(workMock).toHaveBeenCalledWith('user.data-restore', expect.any(Function));
     expect(workMock).toHaveBeenCalledWith('user.data-restore.cleanup', expect.any(Function));
-    expect(workMock).toHaveBeenCalledWith('transaction-import', expect.any(Function));
+    expect(workMock).toHaveBeenCalledWith('transaction-import', { includeMetadata: true }, expect.any(Function));
     expect(workMock).toHaveBeenCalledWith('portfolio.csv-import-confirmed', expect.any(Function));
-    expect(workMock).toHaveBeenCalledWith('portfolio.csv-parse-preview', expect.any(Function));
+    expect(workMock).toHaveBeenCalledWith('portfolio.csv-parse-preview', { includeMetadata: true }, expect.any(Function));
     expect(workMock).toHaveBeenCalledWith('account.auto-sync.schedule', { includeMetadata: true }, expect.any(Function));
     expect(workMock).toHaveBeenCalledWith('account.auto-sync.requisition', { includeMetadata: true }, expect.any(Function));
     expect(workMock).toHaveBeenCalledWith('analytics.outbox', expect.any(Function));

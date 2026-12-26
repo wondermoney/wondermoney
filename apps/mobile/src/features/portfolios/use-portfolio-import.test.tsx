@@ -173,16 +173,19 @@ describe('usePortfolioImport', () => {
     await hook.unmount(); client.clear()
   })
 
-  it('reports processing-failed when parsing terminates in a failed status', async () => {
+  it.each([
+    [undefined, 'processing-failed'],
+    ['rate_limited', 'reader-busy'],
+  ])('reports a failed portfolio read with failure class %s', async (failureClass, reason) => {
     mockWrite.mockResolvedValueOnce(session).mockResolvedValueOnce(parseTrigger)
     mockUpload.mockResolvedValue(undefined)
-    mockRead.mockResolvedValueOnce({ ...needsMapping, status: 'failed' })
+    mockRead.mockResolvedValueOnce({ ...needsMapping, status: 'failed', summary: { ...needsMapping.summary, failureClass } })
 
     const { client, wrapper } = setup()
     const hook = await renderHook(() => usePortfolioImport(7, noWait), { wrapper })
     await act(async () => { await hook.result.current.start(file) })
 
-    expect(hook.result.current.state).toEqual({ phase: 'failed', reason: 'processing-failed' })
+    expect(hook.result.current.state).toEqual({ phase: 'failed', reason })
     await hook.unmount(); client.clear()
   })
 

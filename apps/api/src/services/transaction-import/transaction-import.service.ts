@@ -23,7 +23,7 @@ import { assertAccountsWritable, assertAccountWritable, loadAccountAccess, writa
 import { resolveAccountCsvImportFormat } from '@service/account/account-csv-import-format';
 import type { StatementMapping } from '@service/account/account-statement-mapping.schema';
 import { buildStatementTransaction, followUpStatementImport, settleStatementImport, type StatementWriteContext, statementWriteContext } from '@service/account/account-statement-transaction';
-import { getLimitedCsvObjectBuffer, validateCsvObjectKey } from '@service/account/csv-upload-boundary.service';
+import { getLimitedCsvObjectBuffer, SpreadsheetBusyError, validateCsvObjectKey } from '@service/account/csv-upload-boundary.service';
 import { AiCompletionError } from '@service/ai/complete-json';
 import { databaseRefusalSentence, type ImportFailureSummary, importReadFailureReason, importRowFailureClass, logImportNotCommitted, logImportReadFailure, summarizeImportFailures } from '@service/analytics/import-diagnostics';
 import { importCommittedEventId, recordAccountCreated, recordServiceEvent } from '@service/analytics/service-events.service';
@@ -112,7 +112,7 @@ export const TRANSACTION_IMPORT_OPERATION = 'transaction-import';
 const CHUNK_SIZE = 500;
 const DUPLICATE_REVIEW_CHANGED = 'duplicate_review_changed';
 /** The `errorCode` of a file past the import's limits, by why it was refused. A client that does not know one shows it as unreadable. */
-const LIMIT_ERROR_CODES = new Map<AnalyticsImportFailureReason, string>([['size_limit', 'too_large'], ['too_many_columns', 'too_many_columns'], ['too_many_rows', 'too_many_rows']]);
+const LIMIT_ERROR_CODES = new Map<AnalyticsImportFailureReason, string>([['rate_limited', 'rate_limited'], ['size_limit', 'too_large'], ['too_many_columns', 'too_many_columns'], ['too_many_rows', 'too_many_rows']]);
 const ROW_BATCH_SIZE = 500;
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const DEFAULT_PAGE_SIZE = 50;
@@ -551,7 +551,7 @@ export class TransactionImportService {
    * read ends the session as `failed`. Any other error is rethrown, leaving the operation
    * running: pg-boss hands the job back (same id) and it resumes where it stopped.
    */
-  async run(correlationId: string, queueJobId: string, mode: TransactionImportJobMode): Promise<boolean> {
+  async run(correlationId: string, queueJobId: string, mode: TransactionImportJobMode, retryAvailable = false): Promise<boolean> {
     const session = await this.em.findOne(TransactionImportSession, { correlationId }, { filters: false, refresh: true });
     if (!session) return false;
     if (!(await backgroundOperationService.claimJobStartOrResume(correlationId, queueJobId))) return false;
@@ -561,7 +561,7 @@ export class TransactionImportService {
           logImportReadFailure({ correlationId, format: session.format, kind: 'transactions', reason: 'access_denied' });
           return await this.failForAccess(session, correlationId, queueJobId);
         }
-        await this.parseFile(session, correlationId, queueJobId);
+        await this.parseFile(session, correlationId, queueJobId, retryAvailable);
       }
       const committing = session.status === SESSION_STATUS.IMPORTING || (mode === 'parse' && session.autoCommit && session.status === SESSION_STATUS.READY);
       if (!committing) {
@@ -596,6 +596,7 @@ export class TransactionImportService {
       // Stopped part way because its starter lost access: the chunks written stay, the rest did not run.
       return session.errorCode !== ACCOUNT_ACCESS_ERROR;
     } catch (error) {
+      if (error instanceof SpreadsheetBusyError) throw error;
       // A database error's message and detail can quote the rows being written.
       const reported = scrubDatabaseError(error);
       logger.error({ correlationId, error: reported, mode }, 'Transaction import job failed');
@@ -606,11 +607,11 @@ export class TransactionImportService {
 
   // --- parse ---
 
-  private async parseFile(session: TransactionImportSession, correlationId: string, queueJobId: string): Promise<void> {
+  private async parseFile(session: TransactionImportSession, correlationId: string, queueJobId: string, retryAvailable: boolean): Promise<void> {
     const account = await this.em.findOneOrFail(Account, { accountKey: keyOf(session.accountKey, 'accountKey')! }, { filters: false, populate: ['currencyKey'] });
     // A PDF is read by the model; any other file by its format's adapter. Null: the read failed (the
     // session records why) or, for a PDF, the person cancelled it.
-    const result = session.format === 'pdf' ? await this.readPdf(session, account.currencyKey.code, correlationId, queueJobId) : await this.readFile(session, account.currencyKey.code);
+    const result = session.format === 'pdf' ? await this.readPdf(session, account.currencyKey.code, correlationId, queueJobId) : await this.readFile(session, account.currencyKey.code, retryAvailable);
     if (!result || (session.format === 'pdf' && (await this.isCancelled(session)))) return;
 
     // Read again from the start: whatever an earlier read stored goes.
@@ -667,7 +668,7 @@ export class TransactionImportService {
   }
 
   /** Read an uploaded file with its format's adapter. Null when it cannot be read; the session then records why. */
-  private async readFile(session: TransactionImportSession, accountCurrency: string): Promise<null | transactionImport.ImportParseResult> {
+  private async readFile(session: TransactionImportSession, accountCurrency: string, retryAvailable: boolean): Promise<null | transactionImport.ImportParseResult> {
     try {
       const buffer = await getLimitedCsvObjectBuffer({ bucket: session.s3Bucket, key: session.s3Key }, { getObjectBuffer: (bucket, key) => this.storage.getObjectBuffer(bucket, key), getObjectSize: (bucket, key) => this.storage.getObjectSize(bucket, key) });
       // The file decides, whatever the client took it for: see `detectImportFormat`.
@@ -679,6 +680,8 @@ export class TransactionImportService {
       const options = { accountCurrency, ...(language ? { language } : {}), ...(session.format === 'generic-csv' ? await genericCsvOptions(this.em) : {}), ...(session.options ?? {}) };
       return await (adapter as transactionImport.ImportAdapter<typeof options>).parse(bytes, options);
     } catch (error) {
+      // The next delivery resumes this same operation while it is still parsing.
+      if (error instanceof SpreadsheetBusyError && retryAvailable) throw error;
       session.status = SESSION_STATUS.FAILED;
       const readError = error instanceof StatementUnreadableError
         || error instanceof transactionImport.QifUnreadableError

@@ -1,7 +1,8 @@
-import type { Job } from 'pg-boss';
+import type { JobWithMetadata } from 'pg-boss';
 
 import type { PortfolioCsvParsePreviewJobPayload } from '@app/jobs/portfolio-csv-parse-preview.queue';
 import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
+import { SpreadsheetBusyError } from '@service/account/csv-upload-boundary.service';
 import { logImportReadFailure } from '@service/analytics/import-diagnostics';
 import PortfolioCsvParsePreviewService from '@service/portfolio/portfolio-csv-parse-preview.service';
 import portfolioImportSessionService from '@service/portfolio/portfolio-import-session.service';
@@ -9,7 +10,7 @@ import { scrubDatabaseError } from '@utils/database-error';
 import logger from '@utils/logger';
 
 export const handlePortfolioCsvParsePreviewJob = async (
-  job: Job<PortfolioCsvParsePreviewJobPayload>,
+  job: JobWithMetadata<PortfolioCsvParsePreviewJobPayload>,
   deps: { parsePreviewService?: Pick<PortfolioCsvParsePreviewService, 'parseImportSession'> } = {},
 ) => {
   const { importSessionId } = job.data;
@@ -19,7 +20,9 @@ export const handlePortfolioCsvParsePreviewJob = async (
   try {
     return await parsePreviewService.parseImportSession({ importSessionId });
   } catch (error) {
-    logger.error({ error: scrubDatabaseError(error), importSessionId, jobId: job.id }, 'Portfolio CSV parse preview worker failed');
+    const busy = error instanceof SpreadsheetBusyError;
+    if (busy && job.retryCount < job.retryLimit) throw error;
+    if (!busy) logger.error({ error: scrubDatabaseError(error), importSessionId, jobId: job.id }, 'Portfolio CSV parse preview worker failed');
     try {
       const marked = await portfolioImportSessionService.markWorkerFailure({
         error,
@@ -29,6 +32,7 @@ export const handlePortfolioCsvParsePreviewJob = async (
       });
       // Only the attempt that ended the read: a retry finds the session already failed, and would log that instead.
       if (marked) logImportReadFailure({ error, format: 'broker_csv', importSessionId, kind: 'portfolio' });
+      if (busy) return false;
     } catch (markError) {
       logger.error({ error: scrubDatabaseError(error), importSessionId, jobId: job.id, markError: scrubDatabaseError(markError) }, 'Failed to mark portfolio CSV parse preview worker failure');
     }
