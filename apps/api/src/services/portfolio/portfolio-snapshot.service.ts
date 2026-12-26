@@ -32,10 +32,10 @@ const LOCK_NOT_AVAILABLE = '55P03';
  */
 export const SNAPSHOT_WRITE_CHUNK = 1_000;
 
-type SnapshotFigures = Pick<PortfolioSnapshot, 'appuserCurrencyCostBasis' | 'appuserCurrencyTotalValue' | 'costBasis' | 'totalValue'>;
+type SnapshotFigures = Pick<PortfolioSnapshot, 'appuserCurrencyCostBasis' | 'appuserCurrencyTotalValue' | 'costBasis' | 'isPartlyPriced' | 'totalValue'>;
 
 /** A day whose value is unknown: no figure at all, never zero. */
-const NO_FIGURES: SnapshotFigures = { appuserCurrencyCostBasis: undefined, appuserCurrencyTotalValue: undefined, costBasis: undefined, totalValue: undefined };
+const NO_FIGURES: SnapshotFigures = { appuserCurrencyCostBasis: undefined, appuserCurrencyTotalValue: undefined, costBasis: undefined, isPartlyPriced: undefined, totalValue: undefined };
 
 interface ValuedDay {
   day: Date;
@@ -215,6 +215,8 @@ class PortfolioSnapshotService {
           appuserCurrencyCostBasis: ownerWorth.costBasis,
           appuserCurrencyTotalValue: ownerWorth.totalValue,
           costBasis: isComplete ? worth.costBasis : undefined,
+          // The portfolio's own total, when there is one, leaves out the same holdings.
+          isPartlyPriced: ownerWorth.unvalued > 0,
           totalValue: isComplete ? worth.totalValue : undefined,
         },
         isUnknown: ownerWorth.valued === 0 && ownerWorth.unvalued > 0,

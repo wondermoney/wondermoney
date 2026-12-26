@@ -21,7 +21,7 @@ import { calculateOutstandingPrincipalWithAdjustments } from '@service/loan/loan
 import { LoanStatus } from '@service/loan/loan-types';
 import { assetValueFor, currentAssetValueFor, loadAssetRates, type LoadedManualAsset, loadVisibleManualAssets, manualAssetRatePairs } from '@service/manual-asset/manual-asset.service';
 import { hasKnownValue, knownSummaryTotals } from '@service/net-worth/known-summary-totals';
-import { markRecordedZeroMonths, type RecordedPoint } from '@service/net-worth/recorded-zero-months';
+import { markRecordedMonths, type RecordedPoint } from '@service/net-worth/recorded-months';
 import { portfolioCountedInAccount, type PortfolioLinkFields, shouldSuggestPortfolioLink } from '@service/portfolio/portfolio-account-link';
 import { type PortfolioSnapshotValue, snapshotInViewerCurrency, historyRatePairs as snapshotRatePairs, storedSnapshotValue } from '@service/portfolio/portfolio-history-currency';
 import portfolioHoldingsService from '@service/portfolio/portfolio-holdings.service';
@@ -47,8 +47,9 @@ export interface NetWorthHistoryLoanLike {
  * Every total counts what could be valued, as today's net worth does; `isComplete` is false when
  * something counted that day could not be. A total is null when nothing it counts is known, except
  * that `totalNetWorth` stays at zero where a portfolio's recorded zero is all there is: versions before
- * 1.38 wrote zero for one that never had a price. In a month that closes on such a zero, `isComplete`
- * speaks for the month rather than the day ({@link markRecordedZeroMonths}).
+ * 1.38 wrote zero for one that never had a price. In a month that closes on such a zero, or on a day
+ * recorded as partly priced, `isComplete` speaks for the month rather than the day
+ * ({@link markRecordedMonths}).
  */
 export interface NetWorthHistoryPoint {
   accountsTotal: null | number;
@@ -332,7 +333,7 @@ export class NetWorthService {
         .filter(([account]) => selection.basisPoints(account) > 0)
         .map(([account, value]) => value == null ? null : Money.toNumber(selection.part(account, Money.of(value, currencyCode)))));
       if (isCurrentPoint && currentSummary) {
-        return { closesOnRecordedZero: false, point: currentNetWorthHistoryPoint(currentSummary, formatUtcDate(pointDate), accountTotals.isComplete) };
+        return { isWholeAsRecorded: false, point: currentNetWorthHistoryPoint(currentSummary, formatUtcDate(pointDate), accountTotals.isComplete) };
       }
       const portfolioTotals = calculatePortfoliosHistoryTotal(portfolios, toViewer, pointDate, snapshotsByPoint.get(pointDate.getTime()) ?? new Map(), accountValues);
       const manualAssetTotals = calculateManualAssetsHistoryTotal(manualAssets, currencyCode, rates, pointDate);
@@ -353,10 +354,10 @@ export class NetWorthService {
           : null,
         uncounted: NET_WORTH_KINDS.filter((kind) => totals[kind].isEmpty),
       };
-      const isOnlyRecordedZero = portfolioTotals.isCompleteAsRecorded && kinds.every((kind) => kind === portfolioTotals || kind.isComplete);
-      return { closesOnRecordedZero: portfolioTotals.hasRecordedZero && isOnlyRecordedZero, point };
+      const isWholeAsRecorded = portfolioTotals.isCompleteAsRecorded && kinds.every((kind) => kind === portfolioTotals || kind.isComplete);
+      return { isWholeAsRecorded, point };
     }));
-    const pointSummaries = markRecordedZeroMonths(recordedPoints);
+    const pointSummaries = markRecordedMonths(recordedPoints);
 
     return { currencyCode, granularity: 'monthly', points: pointSummaries, readiness: calculateHistoryReadiness(pointSummaries) };
   }
@@ -735,8 +736,9 @@ function calculateManualAssetsHistoryTotal(manualAssets: LoadedManualAsset[], vi
  * member's, whose part the portfolio moves to once the balance is known. `accountValues` holds only
  * accounts the viewer can see, so the mark says nothing of a hidden one.
  *
- * `hasRecordedZero` says that a portfolio left out is recorded at zero ({@link HistorySnapshot}), and
- * `isCompleteAsRecorded` that nothing else is missing.
+ * A partly priced snapshot counts at its value, and the point is incomplete. `hasRecordedZero` says that a
+ * portfolio left out is recorded at zero ({@link HistorySnapshot}), and `isCompleteAsRecorded` that nothing
+ * is missing but what those two kinds leave out.
  */
 function calculatePortfoliosHistoryTotal(portfolios: Portfolio[], toViewer: HistoryBalanceConverter, pointDate: Date, latestByPortfolio: Map<number, HistorySnapshot>, accountValues: ReadonlyMap<Account, null | number>): KnownTotal & { hasRecordedZero: boolean; isCompleteAsRecorded: boolean } {
   const accountKeys = (isKnown: boolean) => new Set([...accountValues].filter(([, value]) => (value != null) === isKnown).map(([account]) => account.accountKey));
@@ -750,7 +752,7 @@ function calculatePortfoliosHistoryTotal(portfolios: Portfolio[], toViewer: Hist
   return {
     ...totals,
     hasRecordedZero: snapshots.some((snapshot) => snapshot?.isRecordedZero),
-    isComplete: totals.isComplete && areAccountsKnown,
+    isComplete: totals.isComplete && areAccountsKnown && !snapshots.some((snapshot) => snapshot?.isPartlyPriced),
     isCompleteAsRecorded: recorded.every((value) => value != null) && areAccountsKnown,
   };
 }
@@ -830,6 +832,8 @@ function historyRatePairs(accounts: Account[], viewerCurrency: string): Currency
 
 /** A snapshot as the history reads it. */
 interface HistorySnapshot extends PortfolioSnapshotValue {
+  /** Its value leaves out a holding with no price or exchange rate. */
+  isPartlyPriced: boolean;
   /** Stored at zero for want of a price: its value is unknown, and the stored zero stands in the net worth. */
   isRecordedZero?: boolean;
 }
@@ -860,7 +864,7 @@ async function loadPortfolioSnapshotsByPoint(portfolios: Portfolio[], pointDates
   const everWorth = new Set<number>();
   const snapshots = rows.map((row) => {
     const portfolioKey = row.portfolioKey.portfolioKey;
-    const value: HistorySnapshot = storedSnapshotValue(row, ownerCurrency.get(portfolioKey));
+    const value: HistorySnapshot = { ...storedSnapshotValue(row, ownerCurrency.get(portfolioKey)), isPartlyPriced: row.isPartlyPriced ?? false };
     if (value.value !== 0) everWorth.add(portfolioKey);
     const isSuspect = value.currencyCode !== null && !everWorth.has(portfolioKey);
     return { isSuspect, portfolioKey, time: new Date(row.snapshotDate).getTime(), value };

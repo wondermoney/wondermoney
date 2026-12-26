@@ -865,7 +865,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/net-worth/history': {
     tag: 'Net worth',
     summary: 'Get net worth history',
-    description: 'Each point counts what could be valued on its day. `isComplete` is false when something counted could not be, and a total is null when nothing it counts is known (`totalNetWorth` stays 0 where a portfolio recorded at 0 before it ever had a price is all there is). A month that closes on such a zero has `isComplete` false on all its points.',
+    description: 'Each point counts what could be valued on its day. `isComplete` is false when something counted could not be, and a total is null when nothing it counts is known (`totalNetWorth` stays 0 where a portfolio recorded at 0 before it ever had a price is all there is). A month that closes on such a zero, or on a day on which only some of a portfolio\'s holdings had a price, has `isComplete` false on all its points. A point can say `isComplete` true while `portfoliosTotal` is null, when a later day of its month is the incomplete one.',
     request: netWorthHistoryQuerySchema,
     response: netWorthHistorySchema,
   },

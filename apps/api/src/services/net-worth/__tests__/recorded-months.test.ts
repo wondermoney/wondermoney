@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { markRecordedZeroMonths } from '../recorded-zero-months';
+import { markRecordedMonths } from '../recorded-months';
 
-type State = 'gap' | 'nothing' | 'recorded zero' | 'recorded zero and gap' | 'whole';
-const STATES: State[] = ['gap', 'nothing', 'recorded zero', 'recorded zero and gap', 'whole'];
+/** `recorded`: whole only as stored, for a zero stored for want of a price or a partly priced value. */
+type State = 'gap' | 'nothing' | 'recorded' | 'recorded and gap' | 'whole';
+const STATES: State[] = ['gap', 'nothing', 'recorded', 'recorded and gap', 'whole'];
 
 interface Point { date: string; isComplete: boolean; totalNetWorth: null | number }
 
@@ -14,26 +15,26 @@ function close(points: Point[]) {
 }
 
 const pointsOf = (states: State[], month = '2026-09') => states.map((state, index) => ({
-  closesOnRecordedZero: state === 'recorded zero',
+  isWholeAsRecorded: state === 'recorded' || state === 'whole',
   point: { date: `${month}-0${index + 1}`, isComplete: state === 'whole', totalNetWorth: state === 'nothing' ? null : index + 1 },
 }));
 
 const months = (length: number): State[][] => length === 0 ? [[]] : months(length - 1).flatMap((states) => STATES.map((state) => [...states, state]));
 
-describe('markRecordedZeroMonths', () => {
-  it('closes every month on the amount it closed on while a recorded zero counted as a value', () => {
+describe('markRecordedMonths', () => {
+  it('closes every month on the amount it closed on while what was stored counted as whole', () => {
     for (const states of [1, 2, 3, 4, 5].flatMap(months)) {
       const recorded = pointsOf(states);
-      const before = close(recorded.map(({ closesOnRecordedZero, point }) => ({ ...point, isComplete: point.isComplete || closesOnRecordedZero })));
+      const before = close(recorded.map(({ isWholeAsRecorded, point }) => ({ ...point, isComplete: isWholeAsRecorded })));
       const isWhole = states.at(-1) === 'whole';
-      expect({ close: close(markRecordedZeroMonths(recorded)), states }).toEqual({ close: before && { ...before, isComplete: isWhole }, states });
+      expect({ close: close(markRecordedMonths(recorded)), states }).toEqual({ close: before && { ...before, isComplete: isWhole }, states });
     }
   });
 
   it('leaves the other months, and their days, as they are', () => {
     const july = pointsOf(['whole', 'gap'], '2026-07');
-    const august = pointsOf(['recorded zero', 'whole'], '2026-08');
-    const marked = markRecordedZeroMonths([...july, ...august, ...pointsOf(['whole', 'recorded zero'])]);
+    const august = pointsOf(['recorded', 'whole'], '2026-08');
+    const marked = markRecordedMonths([...july, ...august, ...pointsOf(['whole', 'recorded'])]);
     expect(marked.map((point) => point.isComplete)).toEqual([true, false, false, true, false, false]);
   });
 });
