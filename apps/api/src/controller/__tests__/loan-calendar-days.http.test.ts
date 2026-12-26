@@ -1,3 +1,4 @@
+import type { EntityManager } from '@mikro-orm/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -9,10 +10,11 @@ import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tena
 import { Loan } from '@entity/Loan';
 import { LoanAdjustment } from '@entity/LoanAdjustment';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
+import { Transaction } from '@entity/Transaction';
 import loanRoutes from '@route/loan';
 import manualAssetRoutes from '@route/manual-asset';
 import netWorthRoutes from '@route/net-worth';
-import { keepLoanBalancesCovered } from '@service/loan/loan-balance-guard';
+import { keepLoanBalancesCovered, writeBankTransaction } from '@service/loan/loan-balance-guard';
 import { LoanAdjustmentType, LoanAllocationSource, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 
 interface Asset { linkedDebt: number }
@@ -45,7 +47,7 @@ describe('loan days on the viewer\'s calendar', () => {
 
   const clock = (now: string) => vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
 
-  async function household({ correction, opensOn = '2026-08-01', payments }: { correction?: { amount: number; day: string }; opensOn?: string; payments: { date: string; interest?: number; principal: number }[] }) {
+  async function household({ correction, opening = 10_000, opensOn = '2026-08-01', payments }: { correction?: { amount: number; day: string }; opening?: number; opensOn?: string; payments: { date: string; interest?: number; principal: number }[] }) {
     const em = db.em();
     const seeded = await seedHousehold(em);
     const loan = em.create(Loan, {
@@ -56,7 +58,7 @@ describe('loan days on the viewer\'s calendar', () => {
       includeInNetWorth: true,
       name: 'Car loan',
       openingBalanceDate: new Date(opensOn),
-      openingPrincipalBalance: 10_000,
+      openingPrincipalBalance: opening,
       ownerAppuserKey: seeded.appuser,
       paymentDayOfMonth: 1,
       paymentFrequency: LoanPaymentFrequency.MONTHLY,
@@ -233,17 +235,58 @@ describe('loan days on the viewer\'s calendar', () => {
     expect(response.status).toBe(400);
   });
 
-  it('checks a change that names no calendar against the lower balance', async () => {
-    const { loan, tenant, ...seeded } = await household({ payments: [{ date: '2026-07-31T23:00:00Z', principal: 400 }] });
-    const em = db.em();
-    const payment = await addTransaction(em, { tenant, ...seeded }, { amount: -10_000, date: new Date('2026-08-20T00:00:00Z'), status: 'BOOKED' });
+  describe('a change that names no time zone', () => {
+    /** The last 10,000 are owed on UTC days, and 9,600 in Lisbon. */
+    async function paidOff(firstPayment: string) {
+      const { loan, tenant, ...seeded } = await household({ payments: [{ date: firstPayment, principal: 400 }, { date: '2026-08-20T00:00:00Z', principal: 10_000 }] });
+      const [last] = await db.em().find(LoanRepaymentLink, { loanKey: loan, principalAmount: 10_000 }, { filters: false, populate: ['transactionKey'] });
+      const redate = async (em: EntityManager) => {
+        const payment = await em.findOneOrFail(Transaction, { transactionKey: last?.transactionKey.transactionKey }, { filters: false });
+        payment.transactionDate = new Date('2026-08-19T00:00:00Z');
+        await em.flush();
+      };
+      return { ...seeded, lastPaymentKey: last?.transactionKey.transactionKey ?? 0, loan, redate, tenant };
+    }
 
-    await expect(keepLoanBalancesCovered(em, [loan], async () => {
-      em.create(LoanRepaymentLink, {
-        allocationSource: LoanAllocationSource.MANUAL, feeAmount: 0, interestAmount: 0, linkedByAppuserKey: seeded.appuser, loanKey: loan,
-        paymentDate: new Date('2026-08-20'), principalAmount: 9700, tenantKey: tenant, totalPaymentAmount: 9700, transactionKey: payment,
-      }, { partial: true });
-      await em.flush();
-    })).rejects.toThrow('principalAmount exceeds outstanding principal');
+    it.each(['2026-07-31T23:00:00Z', '2026-07-31T23:30:00Z'])('moves the last payment of a loan first paid at %s by a day', async (firstPayment) => {
+      const { loan, owed, redate } = await paidOff(firstPayment);
+      const em = db.em();
+
+      await keepLoanBalancesCovered(em, [loan], () => redate(em));
+
+      expect(await owed()).toEqual(everywhere(0));
+    });
+
+    it.each(['2026-07-31T23:00:00Z', '2026-07-31T23:30:00Z'])('lets the bank do so for a loan first paid at %s, with nothing left to review', async (firstPayment) => {
+      const { lastPaymentKey, owed, redate, tenant } = await paidOff(firstPayment);
+
+      expect(await writeBankTransaction(db.em(), tenant.tenantKey, lastPaymentKey, redate)).toEqual([]);
+      expect(await owed()).toEqual(everywhere(0));
+    });
+
+    it('links the whole balance an app that names none shows', async () => {
+      const seeded = await household({ payments: [{ date: '2026-07-31T23:00:00Z', principal: 400 }] });
+      const payment = await addTransaction(db.em(), seeded, { amount: -10_000, date: new Date('2026-08-20T00:00:00Z'), status: 'BOOKED' });
+
+      expect(await seeded.owed()).toEqual(everywhere(10_000));
+      const response = await loans.as(seeded.appuser).post(`/v1/loan/${seeded.loan.loanKey}/repayments/link`).query({ transactionKey: payment.transactionKey })
+        .send({ feeAmount: 0, interestAmount: 0, principalAmount: 10_000, totalPaymentAmount: 10_000 });
+
+      expect(response.status).toBe(201);
+    });
+  });
+
+  it.each(ZONES)('links a repayment made on the day a correction raises the balance, in %s', async (timezone, onCorrectionDay) => {
+    const seeded = await household({ correction: { amount: 2000, day: '2026-08-01' }, opening: 300, opensOn: '2026-01-01', payments: [] });
+    const payment = await addTransaction(db.em(), seeded, { amount: -2100, date: new Date(onCorrectionDay), status: 'BOOKED' });
+    const link = async (principal: number) => {
+      const response = await loans.as(seeded.appuser).post(`/v1/loan/${seeded.loan.loanKey}/repayments/link`).query({ timezone, transactionKey: payment.transactionKey })
+        .send({ feeAmount: 0, interestAmount: 0, principalAmount: principal, totalPaymentAmount: principal });
+      return response.status;
+    };
+
+    expect(await link(2100)).toBe(400);
+    expect(await link(400)).toBe(201);
+    expect(await seeded.owed(timezone)).toEqual(everywhere(1600));
   });
 });

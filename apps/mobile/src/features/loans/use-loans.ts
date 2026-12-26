@@ -5,13 +5,13 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { loansEndpoint } from './loans-contract'
 import { loansKey } from './query-keys'
 import { useGuardedQuery } from '@/lib/api/use-guarded-query'
-import { onDeviceCalendar } from '@/lib/dates/transaction-date'
+import { deviceCalendarKey, onDeviceCalendar } from '@/lib/dates/transaction-date'
 
 export function useLoans() {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('useLoans requires an authenticated runtime')
   return useGuardedQuery(useQuery({
-    queryKey: loansKey(runtime.epochId),
+    queryKey: deviceCalendarKey(loansKey(runtime.epochId)),
     queryFn: () => runtime.apiClient.read(onDeviceCalendar(loansEndpoint)),
     retry: false,
     refetchOnReconnect: false,

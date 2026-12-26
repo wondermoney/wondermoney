@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
-import { onDeviceCalendar } from '@/lib/dates/transaction-date'
+import { deviceCalendarKey, onDeviceCalendar } from '@/lib/dates/transaction-date'
 
 import { createNetWorthHistoryEndpoint, NET_WORTH_HISTORY_MONTHS } from './net-worth-contract'
 import { netWorthHistoryKey } from './query-keys'
@@ -14,7 +14,7 @@ export function useNetWorthHistory(months: number = NET_WORTH_HISTORY_MONTHS, me
 
   const handledError = useRef<unknown>(null)
   const query = useQuery({
-    queryKey: netWorthHistoryKey(runtime.epochId, months, member),
+    queryKey: deviceCalendarKey(netWorthHistoryKey(runtime.epochId, months, member)),
     queryFn: () => runtime.apiClient.read(onDeviceCalendar(createNetWorthHistoryEndpoint(months, member))),
     retry: false,
     refetchOnReconnect: false,

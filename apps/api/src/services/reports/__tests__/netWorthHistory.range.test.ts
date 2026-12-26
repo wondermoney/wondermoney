@@ -217,6 +217,22 @@ describe('net worth history report months on the viewer\'s calendar', () => {
     });
   });
 
+  it('starts from the opening balance when no balance is stored before such a booking', async () => {
+    const { add, rows } = await household();
+    const unknown = await add('2026-09-01T00:00:00Z', 550);
+    // 31 August, 22:00 in São Paulo.
+    const evening = await add('2026-09-01T01:00:00Z', 600, { amount: -400 });
+    const other = await household();
+    await other.add('2026-09-01T01:00:00Z', 7, { amount: -3 });
+    const forgetAmount = (transactionKey: number) => db.em().getConnection().execute('update "transaction" set "appuser_settlement_amount" = null, "fx_status" = \'missing\' where "transaction_key" = ?', [transactionKey]);
+    await forgetAmount(unknown.transactionKey);
+
+    const august = { timezone: 'America/Sao_Paulo', ...monthRange('2026-08', 'America/Sao_Paulo') };
+    expect(await rows(august)).toEqual([['2026-08', 600]]);
+    await forgetAmount(evening.transactionKey);
+    expect(await rows(august)).toEqual([['2026-08', 1000]]);
+  });
+
   it('leaves out a 1 September booking whose amount is not known and keeps the evening of 31 August', async () => {
     const { add, rows } = await household();
     await add('2026-08-31T00:00:00Z', 900);

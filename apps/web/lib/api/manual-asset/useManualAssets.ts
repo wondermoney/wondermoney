@@ -23,7 +23,7 @@ export default function useManualAssets<R = GetManualAssetsResponse>(
   >,
 ) {
   return useQuery({
-    queryKey: ["manual-assets"],
+    queryKey: ["manual-assets", viewerTimeZoneParams()],
     queryFn: () => getManualAssets(),
     ...options,
   });

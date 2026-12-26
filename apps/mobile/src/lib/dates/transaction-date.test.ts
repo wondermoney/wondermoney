@@ -114,3 +114,15 @@ describe('onDeviceCalendar', () => {
     expect(onDeviceCalendar({ path: '/v1/net-worth?member=4' }).path).toBe('/v1/net-worth?member=4&timezone=Asia%2FTokyo')
   })
 })
+
+describe.each(['GMT+01:00', '+01:00', '', 'Mars/Olympus'])('a device that reports its zone as "%s"', (reported) => {
+  afterEach(() => { jest.restoreAllMocks() })
+
+  it('sends no time zone, which the API would refuse', () => {
+    const options = Intl.DateTimeFormat().resolvedOptions()
+    jest.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ ...options, timeZone: reported })
+
+    expect(deviceTimeZone()).toBeUndefined()
+    expect(onDeviceCalendar({ path: '/v1/loan' }).path).toBe('/v1/loan')
+  })
+})

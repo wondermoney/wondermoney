@@ -3,6 +3,7 @@ import { renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { deviceTimeZone } from '@/lib/dates/transaction-date'
 import { inTimeZone } from '@/test/time-zone'
 
 import { useNetWorth } from './use-net-worth'
@@ -52,7 +53,7 @@ describe('useNetWorth', () => {
 
     await waitFor(() => expect(hook.result.current.data).toEqual(value))
     expect(mockRead).toHaveBeenCalledTimes(1)
-    expect(client.getQueryData(['net-worth', 7])).toEqual(value)
+    expect(client.getQueryData(['net-worth', 7, { timeZone: deviceTimeZone() }])).toEqual(value)
     await hook.unmount()
     client.clear()
   })

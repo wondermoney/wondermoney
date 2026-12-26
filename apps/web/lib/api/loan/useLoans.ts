@@ -27,7 +27,7 @@ export default function useLoans<R = GetLoansResponse>(
   >,
 ) {
   return useQuery({
-    queryKey: loanKeys.all,
+    queryKey: [...loanKeys.all, viewerTimeZoneParams()],
     queryFn: () => getLoans(),
     ...options,
   });

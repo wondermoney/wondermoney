@@ -155,7 +155,11 @@ export default function useNetWorth<R = GetNetWorthResponse>(
 ) {
   return useQuery({
     // The household's keeps the plain key, so its cache and invalidation are as before.
-    queryKey: member === null ? ["net-worth"] : ["net-worth", { member }],
+    queryKey: [
+      "net-worth",
+      ...(member === null ? [] : [{ member }]),
+      viewerTimeZoneParams(),
+    ],
     queryFn: () => getNetWorth(undefined, member),
     ...options,
   });

@@ -32,7 +32,7 @@ export default function useLoanProjection<R = GetLoanProjectionResponse>(
   >,
 ) {
   return useQuery({
-    queryKey: loanKeys.projection(loanId, filters),
+    queryKey: [...loanKeys.projection(loanId, filters), viewerTimeZoneParams()],
     queryFn: () => getLoanProjection(loanId, filters),
     enabled: loanId !== undefined && loanId !== null,
     ...options,

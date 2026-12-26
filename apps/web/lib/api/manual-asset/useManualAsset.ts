@@ -25,7 +25,7 @@ export default function useManualAsset<R = GetManualAssetResponse>(
   >,
 ) {
   return useQuery({
-    queryKey: ["manual-asset", String(manualAssetId)],
+    queryKey: ["manual-asset", String(manualAssetId), viewerTimeZoneParams()],
     queryFn: () => getManualAsset(manualAssetId),
     ...options,
   });

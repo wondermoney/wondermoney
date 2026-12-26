@@ -21,7 +21,7 @@ export interface LoanBalances {
 
 interface LoadedRepayment {
   amount: number;
-  /** The day it counts from: on the viewer's calendar in a history, its UTC day in a balance today. */
+  /** The day it counts from: its UTC day in a balance today, on the viewer's calendar in a history ({@link repaymentDateOf}), {@link repaymentLedgerDay} in a ledger. */
   day: Date;
   /** The day that places it against the starting day and the adjustments ({@link repaymentLedgerDay}). */
   effectiveDate: Date;
@@ -83,7 +83,7 @@ export function repaymentLedgerDay(repayment: Pick<LoanRepaymentLink, 'paymentDa
  * `timeZone` is the viewer's ({@link repaymentLedgerDay}); without one, days are UTC days.
  */
 export function loadLoanBalances(em: EntityManager, loans: readonly Loan[], { throughDate, timeZone }: { throughDate?: Date; timeZone?: string } = {}): Promise<LoanBalances> {
-  return loadBalances(em, loans, { isHistory: false, throughDate, timeZone });
+  return loadBalances(em, loans, { dayOf: repaymentDateOf, throughDate, timeZone });
 }
 
 /**
@@ -93,7 +93,16 @@ export function loadLoanBalances(em: EntityManager, loans: readonly Loan[], { th
  * balance is the one shown today.
  */
 export function loadLoanHistory(em: EntityManager, loans: readonly Loan[], timeZone: string | undefined): Promise<LoanBalances> {
-  return loadBalances(em, loans, { isHistory: true, timeZone });
+  return loadBalances(em, loans, { dayOf: (repayment, transaction) => repaymentDateOf(repayment, transaction, timeZone), timeZone });
+}
+
+/**
+ * {@link loadLoanBalances} with every recorded event, each repayment counting from the day that
+ * places it against the adjustments. So no date holds a payment without the correction it came off,
+ * and a check of the whole series finds no overpayment that nobody made.
+ */
+export function loadLoanLedger(em: EntityManager, loans: readonly Loan[], timeZone: string | undefined): Promise<LoanBalances> {
+  return loadBalances(em, loans, { dayOf: (repayment, transaction) => repaymentLedgerDay(repayment, transaction, timeZone), timeZone });
 }
 
 export async function outstandingPrincipalsOn(em: EntityManager, loans: readonly Loan[], asOfDate: Date, timeZone?: string): Promise<Map<number, number>> {
@@ -101,7 +110,7 @@ export async function outstandingPrincipalsOn(em: EntityManager, loans: readonly
   return new Map(loans.map((loan) => [loan.loanKey, balances.outstandingPrincipal(loan, asOfDate)]));
 }
 
-async function loadBalances(em: EntityManager, loans: readonly Loan[], { isHistory, throughDate, timeZone }: { isHistory: boolean; throughDate?: Date | undefined; timeZone: string | undefined }): Promise<LoanBalances> {
+async function loadBalances(em: EntityManager, loans: readonly Loan[], { dayOf, throughDate, timeZone }: { dayOf: (repayment: Pick<LoanRepaymentLink, 'paymentDate'>, transaction: Pick<Transaction, 'transactionDate'>) => Date; throughDate?: Date | undefined; timeZone: string | undefined }): Promise<LoanBalances> {
   const histories = new Map<number, LoanHistory>();
   for (const loan of loans) histories.set(loan.loanKey, { adjustments: [], repayments: [] });
   if (loans.length > 0) {
@@ -122,7 +131,7 @@ async function loadBalances(em: EntityManager, loans: readonly Loan[], { isHisto
     for (const repayment of repayments) {
       histories.get(repayment.loanKey.loanKey)?.repayments.push({
         amount: repayment.principalAmount,
-        day: repaymentDateOf(repayment, repayment.transactionKey, isHistory ? timeZone : undefined),
+        day: dayOf(repayment, repayment.transactionKey),
         effectiveDate: repaymentLedgerDay(repayment, repayment.transactionKey, timeZone),
         linkKey: repayment.loanRepaymentLinkKey,
       });
