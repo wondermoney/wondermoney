@@ -22,10 +22,10 @@ interface Asset { linkedDebt: number }
 /** What the tests read of the loan endpoints' answers. */
 interface Answer {
   candidates: { outstandingPrincipal: number }[];
-  loan: { outstandingPrincipal: number };
+  loan: { nextPaymentDate: string; outstandingPrincipal: number };
   loans: { outstandingPrincipal: number }[];
   overview: { interestFeesThisMonth: number; totalOutstandingDebt: number };
-  projection: { points: { balance: number }[] };
+  projection: { series: { baselineBalance: number; date: string }[] };
   repayments: { paymentDate: string }[];
   schedule: { rows: { date: string; paid: boolean }[] };
 }
@@ -94,7 +94,7 @@ describe('loan days on the viewer\'s calendar', () => {
     return {
       ...seeded,
       loan,
-      /** What each view says is owed: the loan's page, the list, the overview, the projection's first point and net worth. */
+      /** What each view says is owed: the loan's page, the list, the overview and net worth. */
       get,
       owed: async (timezone?: string) => {
         const { liabilities } = (await netWorth.as(seeded.appuser).get('/v1/net-worth').query(timezone ? { timezone } : {}).expect(200)).body as { liabilities: { loans: number } };
@@ -171,6 +171,58 @@ describe('loan days on the viewer\'s calendar', () => {
       await link(9600).expect(201);
       expect(await seeded.owed(timezone)).toEqual(everywhere(0));
     });
+  });
+
+  it.each([
+    ['Pacific/Tongatapu', '2026-07-31T19:00:00Z', 8600, 10_000],
+    ['Pacific/Honolulu', '2026-08-01T06:00:00Z', 10_000, 8600],
+  ] as const)('counts a correction and a date-only payment on their day in %s', async (timezone, now, local, utc) => {
+    const { owed } = await household({
+      correction: { amount: 9000, day: '2026-08-01' },
+      opensOn: '2026-01-01',
+      payments: [{ date: '2026-08-01T00:00:00Z', principal: 400 }],
+    });
+    clock(now);
+    expect(await owed(timezone)).toEqual(everywhere(local));
+    expect(await owed()).toEqual(everywhere(utc));
+  });
+
+  it.each([
+    ['Pacific/Tongatapu', '2026-08-01T19:00:00Z', '2026-08-02', '2026-09-01'],
+    ['Pacific/Honolulu', '2026-08-02T06:00:00Z', '2026-08-01', '2026-08-01'],
+  ])('starts the projection and finds the next payment on the calendar of %s', async (timezone, now, today, next) => {
+    const { get, loan } = await household({ payments: [{ date: '2026-08-02T00:00:00Z', principal: 400 }] });
+    clock(now);
+    const detail = (await get(`/${loan.loanKey}`, timezone)).loan;
+    expect(detail.nextPaymentDate.slice(0, 10)).toBe(next);
+    const { series } = (await get(`/${loan.loanKey}/projection`, timezone)).projection;
+    expect(series[0]).toMatchObject({ baselineBalance: detail.outstandingPrincipal, date: `${today}T00:00:00.000Z` });
+    expect(series[1]?.date.slice(0, 10)).toBe(next);
+  });
+
+  it('counts a timed payment this evening west of UTC but leaves out a booking for tomorrow', async () => {
+    const { owed } = await household({ opensOn: '2026-01-01', payments: [
+      { date: '2026-08-01T00:00:00Z', principal: 100 },
+      { date: '2026-08-01T04:00:00Z', principal: 400 },
+    ] });
+    clock('2026-08-01T06:00:00Z');
+    expect(await owed('Pacific/Honolulu')).toEqual(everywhere(9600));
+    expect(await owed()).toEqual(everywhere(9500));
+  });
+
+  it('allows exactly the displayed debt as a final payment on a day already started east of UTC', async () => {
+    const timezone = 'Pacific/Tongatapu';
+    const seeded = await household({ payments: [{ date: '2026-08-01T00:00:00Z', principal: 400 }] });
+    clock('2026-07-31T19:00:00Z');
+    const payment = await addTransaction(db.em(), seeded, { amount: -10_000, date: new Date('2026-08-01T00:00:00Z'), status: 'BOOKED' });
+    const path = `/${seeded.loan.loanKey}`;
+    const { outstandingPrincipal } = (await seeded.get(path, timezone)).loan;
+    expect(outstandingPrincipal).toBe(9600);
+    const link = (principal: number) => loans.as(seeded.appuser).post(`/v1/loan${path}/repayments/link`).query({ timezone, transactionKey: payment.transactionKey })
+      .send({ feeAmount: 0, interestAmount: 0, principalAmount: principal, totalPaymentAmount: principal });
+    await link(9601).expect(400);
+    await link(outstandingPrincipal).expect(201);
+    expect(await seeded.owed(timezone)).toEqual(everywhere(0));
   });
 
   it('counts the interest of the month it is for the viewer, on either side of UTC', async () => {
