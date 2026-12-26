@@ -154,7 +154,7 @@ export default function InstallmentPlanFormDialog({
         .string()
         .trim()
         .min(1, { message: t("installments.description-required") })
-        .max(255),
+        .max(255, t("max-characters", { max: 255 })),
       purchaseDate: z.iso.date(t("installments.purchase-date-required")),
       totalAmount: zLocaleNumber(locale, t("installments.amount-positive"), {
         expressions: { currency },
@@ -173,7 +173,7 @@ export default function InstallmentPlanFormDialog({
         .pipe(
           z
             .number()
-            .int()
+            .int(t("installments.installment-count-range"))
             .min(MIN_INSTALLMENTS, {
               message: t("installments.installment-count-range"),
             })

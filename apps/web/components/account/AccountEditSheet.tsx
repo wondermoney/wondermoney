@@ -79,9 +79,13 @@ interface AccountEditSheetProps {
 }
 
 // The API trims the name and refuses a blank one; an account saved without a name starts empty here.
-const buildFormSchema = (nameRequired: string) =>
+const buildFormSchema = (t: ReturnType<typeof useTranslations>) =>
   z.object({
-    accountName: z.string().trim().min(1, nameRequired).max(100),
+    accountName: z
+      .string()
+      .trim()
+      .min(1, t("account-name-required"))
+      .max(100, t("max-characters", { max: 100 })),
     isJoint: z.boolean(),
   });
 
@@ -108,10 +112,7 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
   // Attribution only means something with someone to attribute to; the API also refuses it
   // (403 `account_owner_required`) from anyone but the owner.
   const canSetJoint = isOwner && members.length > 1;
-  const formSchema = useMemo(
-    () => buildFormSchema(t("account-name-required")),
-    [t],
-  );
+  const formSchema = useMemo(() => buildFormSchema(t), [t]);
   const methods = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: { accountName, isJoint },

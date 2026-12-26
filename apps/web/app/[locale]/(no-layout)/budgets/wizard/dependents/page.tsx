@@ -55,7 +55,11 @@ export default function DependentsPage() {
 
   const methods = useForm({
     resolver: zodResolver(
-      buildDependentsSchema(household, t("dependents-max-household")),
+      buildDependentsSchema(
+        household,
+        t("dependents-max-household"),
+        t("dependents-min"),
+      ),
     ),
     defaultValues: {
       dependentsNum: initialDependentsNum,

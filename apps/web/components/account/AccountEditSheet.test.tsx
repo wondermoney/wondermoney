@@ -185,6 +185,21 @@ describe("the account name in the edit sheet", () => {
     api.shares = shares();
   });
 
+  test("a long name shows the limit in the language of the current route", async () => {
+    const name = "x".repeat(101);
+    const english = renderSheet(null, name);
+    save();
+    expect(await screen.findByText("Use 100 characters or fewer.")).toBeTruthy();
+
+    // Changing language replaces the [locale] route, remounting its forms.
+    english.unmount();
+    renderSheet(null, name, "pt");
+    expect(screen.queryByText("Use 100 characters or fewer.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: ptCommonMessages.save }));
+    expect(await screen.findByText("Usa até 100 caracteres.")).toBeTruthy();
+    expect(api.editAccount).not.toHaveBeenCalled();
+  });
+
   test("an account with no name opens with an empty name, and saving asks for one instead of sending it", async () => {
     renderSheet(null, "");
     expect(screen.getByRole("textbox", { name: /Name/ })).toHaveProperty("value", "");

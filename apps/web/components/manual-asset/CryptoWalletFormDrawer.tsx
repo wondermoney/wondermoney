@@ -42,15 +42,26 @@ const FORM_ID = "crypto-wallet-form";
 /** The most addresses one wallet takes. */
 const MAX_ADDRESSES = 20;
 
-function buildSchema(t: (key: string) => string, chains: CryptoChain[]) {
+function buildSchema(
+  t: (key: string) => string,
+  chains: CryptoChain[],
+  tCommon: ReturnType<typeof useTranslations>,
+) {
   return z.object({
-    name: z.string().trim().min(1, t("validation.required")).max(255),
+    name: z
+      .string()
+      .trim()
+      .min(1, t("validation.required"))
+      .max(255, tCommon("max-characters", { max: 255 })),
     isPrivate: z.boolean(),
-    notes: z.string().max(10_000).optional(),
+    notes: z
+      .string()
+      .max(10_000, tCommon("max-characters", { max: 10_000 }))
+      .optional(),
     addresses: z
       .array(walletAddressSchema(t, chains))
-      .min(1)
-      .max(MAX_ADDRESSES),
+      .min(1, t("validation.required"))
+      .max(MAX_ADDRESSES, tCommon("invalid-value")),
   });
 }
 
@@ -87,7 +98,10 @@ export default function CryptoWalletFormDrawer({
     () => ({ name: "", isPrivate: false, notes: "", addresses: [emptyRow] }),
     [emptyRow],
   );
-  const schema = useMemo(() => buildSchema(t, chains), [t, chains]);
+  const schema = useMemo(
+    () => buildSchema(t, chains, tCommon),
+    [t, chains, tCommon],
+  );
   const form = useForm<FormInput, undefined, FormValues>({
     resolver: zodResolver(schema),
     defaultValues,

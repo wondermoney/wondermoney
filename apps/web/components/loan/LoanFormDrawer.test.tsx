@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
@@ -254,6 +254,15 @@ test("editing a loan keeps its currency when the household uses another one", as
   await user.click(screen.getByRole("button", { name: m.actions.save }));
   await waitFor(() => assert.equal(state.update.mock.calls.length, 1));
   assert.equal(Object.hasOwn(state.update.mock.calls[0][0].payload, "currencyKey"), false);
+});
+
+test("a fractional loan term asks for a positive whole number of months", async () => {
+  renderForm({ ...mortgage, termMonths: 1.5 });
+  const input = screen.getByLabelText<HTMLInputElement>(m.fields.termMonths);
+  assert.ok(input.form);
+  fireEvent.submit(input.form);
+  await screen.findByText(m.validation.validTerm);
+  assert.equal(state.update.mock.calls.length, 0);
 });
 
 test("a one-month term from January 31 matures on the last day of February", async () => {

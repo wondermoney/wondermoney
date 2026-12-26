@@ -86,7 +86,7 @@ export default function LoanAdjustmentDialog({
           amount: zLocaleNumber(locale, t("invalidAmount")).pipe(
             z.number().min(0, t("invalidAmount")),
           ),
-          reason: z.string().max(1000),
+          reason: z.string().max(1000, tCommon("max-characters", { max: 1000 })),
         })
         .superRefine((values, ctx) => {
           if (values.type !== "BALANCE_CORRECTION" && values.amount <= 0) {
@@ -97,7 +97,7 @@ export default function LoanAdjustmentDialog({
             });
           }
         }),
-    [t, locale],
+    [t, tCommon, locale],
   );
   type FormInput = z.input<typeof schema>;
   type FormValues = z.output<typeof schema>;
