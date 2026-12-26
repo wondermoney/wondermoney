@@ -1774,7 +1774,6 @@
     }
   },
   "transaction-review-title": "Review transactions",
-  "transaction-review-description": "Approve what looks right. Change what does not. WonderMoney uses your corrections for future transactions.",
   "transaction-review-left": "{count, plural, =1 {<figure>#</figure> left} other {<figure>#</figure> left}}",
   "transaction-review-needs-category-count": "{count, plural, =1 {<figure>#</figure> needs category} other {<figure>#</figure> need category}}",
   "transaction-review-suggested-count": "{count, plural, =1 {<figure>#</figure> suggested} other {<figure>#</figure> suggested}}",

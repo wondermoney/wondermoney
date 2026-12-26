@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/Link";
+import { LeadFigure, PageLead } from "@/components/ui/PageLead";
 import { cn } from "@/lib/utils";
 
 /**
@@ -41,7 +42,7 @@ export interface ObjectHeaderProps {
   /** The object's key figure. `null` renders an em-dash. */
   value?: number | null;
   currency?: string;
-  /** Names the figure, e.g. "Account balance". */
+  /** Names the figure, under it, e.g. "Account balance". */
   valueLabel?: string;
   /** A second figure in another currency, muted beside the first. */
   secondaryValue?: number | null;
@@ -52,7 +53,14 @@ export interface ObjectHeaderProps {
   mobileActionsWithBack?: boolean;
   /** As-of line — pass a <DataProvenance />. */
   provenance?: ReactNode;
-  /** Extra content inside the same card — supporting figures, a progress bar. */
+  /** Lines under the figure's label that explain it, such as "Estimated". */
+  note?: ReactNode;
+  /** Up to three supporting `LeadStat`s, as on an overview (`PageLead`). */
+  stats?: ReactNode;
+  /** What those figures cover, such as their period. */
+  statsNote?: ReactNode;
+  /** The chart or progress bar beside the figure. */
+  aside?: ReactNode;
   children?: ReactNode;
   className?: string;
 }
@@ -72,6 +80,10 @@ export function ObjectHeader({
   actions,
   mobileActionsWithBack = false,
   provenance,
+  note,
+  stats,
+  statsNote,
+  aside,
   children,
   className,
 }: ObjectHeaderProps) {
@@ -164,28 +176,29 @@ export function ObjectHeader({
       </div>
 
       {hasValue ? (
-        <div>
+        <PageLead
+          className={aside ? undefined : "lg:grid-cols-1"}
+          figure={
+            <LeadFigure value={value} currency={currency}>
+              {secondaryValue !== undefined && secondaryValue !== null ? (
+                <Amount
+                  value={secondaryValue}
+                  currency={secondaryCurrency}
+                  className="text-muted-foreground shrink-0 font-mono text-sm"
+                />
+              ) : null}
+            </LeadFigure>
+          }
+          stats={stats}
+          statsNote={statsNote}
+          aside={aside}
+        >
           {valueLabel ? (
             <p className="text-muted-foreground text-sm">{valueLabel}</p>
           ) : null}
-          {/* flex-wrap and a non-shrinking secondary: the same overlap that
-              hit the accounts hero at 320px would hit this one. */}
-          <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <Amount
-              value={value}
-              currency={currency}
-              className="font-mono text-4xl leading-tight font-medium tracking-tight sm:text-5xl lg:text-6xl"
-            />
-            {secondaryValue !== undefined && secondaryValue !== null ? (
-              <Amount
-                value={secondaryValue}
-                currency={secondaryCurrency}
-                className="text-muted-foreground shrink-0 font-mono text-sm"
-              />
-            ) : null}
-          </div>
-          {provenance ? <div className="mt-1.5">{provenance}</div> : null}
-        </div>
+          {provenance}
+          {note}
+        </PageLead>
       ) : null}
 
       {children}

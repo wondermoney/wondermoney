@@ -15,8 +15,7 @@ interface AccountForecastCalloutProps {
 /**
  * The lowest projected balance in the window, beside the balance chart.
  *
- * A projection, so it is stated as one: a dashed edge, the day it happens, and the figure in the
- * series' own currency. When the account has no balance to start from, it says so instead of
+ * One line under the chart that draws it: the figure in the series' own currency and its day. When the account has no balance to start from, it says so instead of
  * drawing a zero.
  */
 export default function AccountForecastCallout({
@@ -35,23 +34,18 @@ export default function AccountForecastCallout({
   }
 
   return (
-    <div className="border-border flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed px-4 py-3">
-      <div className="min-w-0">
-        <p className="text-muted-foreground text-xs font-medium">
-          {t("forecast.lowPoint", { days })}
-        </p>
-        <p className="text-foreground text-sm">
-          {formatShortDate(
-            transactionDisplayDate(`${series.lowPoint.date}T00:00:00.000Z`),
-          )}
-        </p>
-      </div>
-      <p className="text-foreground shrink-0 font-mono text-lg font-semibold tabular-nums">
-        <Amount
-          value={series.lowPoint.balance}
-          currency={series.currency}
-        />
-      </p>
-    </div>
+    <p className="text-muted-foreground text-sm">
+      {t("forecast.lowPoint", { days })}
+      {": "}
+      <Amount
+        value={series.lowPoint.balance}
+        currency={series.currency}
+        className="text-foreground font-mono"
+      />
+      {", "}
+      {formatShortDate(
+        transactionDisplayDate(`${series.lowPoint.date}T00:00:00.000Z`),
+      )}
+    </p>
   );
 }

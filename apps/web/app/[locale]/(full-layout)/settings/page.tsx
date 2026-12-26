@@ -245,7 +245,11 @@ const SettingsPage = () => {
             </SelectContent>
           </Select>
         </div>
-        <div className="min-w-0 flex-1 lg:max-w-4xl">
+        <div
+          role="region"
+          aria-label={selectedTabConfig ? t(selectedTabConfig.label) : undefined}
+          className="min-w-0 flex-1 lg:max-w-4xl"
+        >
           {SelectedComponent ? (
             selectedTab === "api-tokens" ? (
               <>

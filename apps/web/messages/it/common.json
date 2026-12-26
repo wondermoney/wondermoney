@@ -1774,7 +1774,6 @@
     }
   },
   "transaction-review-title": "Rivedi le transazioni",
-  "transaction-review-description": "Approva ciò che è corretto, modifica il resto. WonderMoney usa le tue correzioni per le transazioni future.",
   "transaction-review-left": "{count, plural, =1 {<figure>#</figure> rimanente} other {<figure>#</figure> rimanenti}}",
   "transaction-review-needs-category-count": "{count, plural, =1 {<figure>#</figure> senza categoria} other {<figure>#</figure> senza categoria}}",
   "transaction-review-suggested-count": "{count, plural, =1 {<figure>#</figure> suggerita} other {<figure>#</figure> suggerite}}",

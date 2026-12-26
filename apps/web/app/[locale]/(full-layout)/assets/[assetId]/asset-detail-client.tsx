@@ -1,6 +1,13 @@
 "use client";
 
-import { Archive, ArrowLeft, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import {
+  Archive,
+  ArrowLeft,
+  MoreHorizontal,
+  Pencil,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
@@ -14,8 +21,16 @@ import { Amount } from "@/components/ui/Amount";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { DateBlock } from "@/components/ui/DateBlock";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { ObjectHeader } from "@/components/ui/ObjectHeader";
-import { Section } from "@/components/ui/RuledSection";
+import { LeadStat, PageLeadSkeleton } from "@/components/ui/PageLead";
+import { RowsSkeleton, Section, SectionRow } from "@/components/ui/RuledSection";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
   API_ERROR_CODE,
@@ -198,12 +213,12 @@ export default function AssetDetailClient({ assetId }: { assetId: string }) {
 
   if (isPending)
     return (
-      <div className="space-y-4">
-        <div className="bg-muted h-10 w-56 animate-pulse rounded motion-reduce:animate-none" />
-        <div className="bg-muted h-40 animate-pulse rounded motion-reduce:animate-none" />
-        <div className="text-muted-foreground text-sm">
+      <div className="flex flex-col gap-8">
+        <p role="status" className="sr-only">
           {t("detail.loading")}
-        </div>
+        </p>
+        <PageLeadSkeleton />
+        <RowsSkeleton />
       </div>
     );
   if (isError || !data)
@@ -363,9 +378,44 @@ export default function AssetDetailClient({ assetId }: { assetId: string }) {
               <Pencil className="size-4" />
               {t("actions.edit")}
             </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("detail.valuations.actions")}
+                  loading={updateMutation.isPending || deleteMutation.isPending}
+                >
+                  <MoreHorizontal className="size-4" aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onSelect={() =>
+                    // Bringing an asset back needs no confirmation; archiving does.
+                    asset.archived
+                      ? void setArchived(false)
+                      : setPending({ action: "archive" })
+                  }
+                >
+                  <Archive className="mr-2 size-4" aria-hidden="true" />
+                  {asset.archived
+                    ? t("actions.unarchive")
+                    : t("actions.archive")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="text-destructive-text focus:text-destructive-text"
+                  onSelect={() => setPending({ action: "delete" })}
+                >
+                  <Trash2 className="mr-2 size-4" aria-hidden="true" />
+                  {t("actions.delete")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </>
         }
-      >
+        note={
+          <>
         {!asset.archived && isEstimated(asset) && asset.lastValuation ? (
           <p className="text-muted-foreground text-sm">
             {t("detail.estimated", { date: day(asset.lastValuation.date) })}
@@ -397,7 +447,40 @@ export default function AssetDetailClient({ assetId }: { assetId: string }) {
             })}
           </p>
         ) : null}
-      </ObjectHeader>
+          </>
+        }
+        stats={
+          change ? (
+            <LeadStat label={t("detail.facts.changeSincePurchase")}>
+              <Amount
+                value={change.amount}
+                currency={asset.currency}
+                tone="delta"
+                signed
+              />
+              {change.percent !== null && (
+                <span className="text-muted-foreground ml-2 text-sm">
+                  {formatPercentage(change.percent, {
+                    maximumFractionDigits: 1,
+                    signDisplay: "exceptZero",
+                  })}
+                </span>
+              )}
+            </LeadStat>
+          ) : undefined
+        }
+        aside={
+          history.length > 1 ? (
+            <section aria-label={t("detail.history.title")}>
+              <ManualAssetValueChart
+                history={history}
+                currency={asset.currency}
+                stepped={asset.growthRule === null}
+              />
+            </section>
+          ) : undefined
+        }
+      />
 
       {isWallet && wallet && (
         <CryptoWalletSection
@@ -409,87 +492,82 @@ export default function AssetDetailClient({ assetId }: { assetId: string }) {
 
       {asset.linkedLoans.length > 0 && <AssetEquity asset={asset} />}
 
-      {history.length > 1 && (
-        <Section id="asset-history-heading" title={t("detail.history.title")}>
-          <ManualAssetValueChart
-            history={history}
-            currency={asset.currency}
-            stepped={asset.growthRule === null}
-          />
-        </Section>
-      )}
-
-      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-12">
+      <SectionRow>
         <Section
           id="asset-valuations-heading"
           title={t("detail.valuations.title")}
         >
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-muted-foreground border-border border-b text-left">
-                  <th scope="col" className="py-2 pr-4 font-medium">
-                    {t("detail.valuations.date")}
-                  </th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">
-                    {t("detail.valuations.value")}
-                  </th>
-                  <th scope="col" className="py-2 pr-4 font-medium">
-                    {t("detail.valuations.note")}
-                  </th>
-                  <th scope="col" className="py-2 text-right font-medium">
-                    <span className="sr-only">
-                      {t("detail.valuations.actions")}
-                    </span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {valuations.map((valuation) => (
-                  <tr
-                    key={valuation.manualAssetValuationKey}
-                    className="border-border border-b"
-                  >
-                    <td className="py-2 pr-4 whitespace-nowrap">
-                      {day(valuation.date)}
-                    </td>
-                    <td className="py-2 pr-4 text-right">
+          <ul className="divide-border divide-y">
+            {valuations.map((valuation, index) => {
+              const previous = valuations[index + 1];
+              const canEdit = !isWallet;
+              const canRemove = valuations.length > 1;
+              return (
+                <li
+                  key={valuation.manualAssetValuationKey}
+                  className="flex items-center gap-3 py-3 first:pt-0"
+                >
+                  <DateBlock date={calendarDay(valuation.date)} withYear />
+                  <p className="text-foreground min-w-0 flex-1 truncate text-sm">
+                    {valuation.note ?? ""}
+                  </p>
+                  <div className="flex shrink-0 flex-col items-end">
+                    <Amount
+                      value={valuation.value}
+                      currency={asset.currency}
+                      className="font-mono text-sm"
+                    />
+                    {previous && previous.value !== valuation.value ? (
                       <Amount
-                        value={valuation.value}
+                        value={valuation.value - previous.value}
                         currency={asset.currency}
-                        className="font-mono"
+                        signed
+                        className="text-muted-foreground font-mono text-xs"
                       />
-                    </td>
-                    <td className="text-muted-foreground max-w-64 truncate py-2 pr-4">
-                      {valuation.note ?? ""}
-                    </td>
-                    <td className="py-2 text-right whitespace-nowrap">
-                      {!isWallet && (
+                    ) : null}
+                  </div>
+                  {canEdit || canRemove ? (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
                         <Button
                           variant="ghost"
-                          size="sm"
-                          onClick={() => openValuation(valuation)}
+                          size="icon"
+                          aria-label={`${t("detail.valuations.actions")}, ${day(valuation.date)}`}
                         >
-                          {t("detail.valuations.edit")}
+                          <MoreHorizontal
+                            className="size-4"
+                            aria-hidden="true"
+                          />
                         </Button>
-                      )}
-                      {valuations.length > 1 && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() =>
-                            setPending({ action: "removeValuation", valuation })
-                          }
-                        >
-                          {t("detail.valuations.remove")}
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {canEdit && (
+                          <DropdownMenuItem
+                            onSelect={() => openValuation(valuation)}
+                          >
+                            {t("detail.valuations.edit")}
+                          </DropdownMenuItem>
+                        )}
+                        {canRemove && (
+                          <DropdownMenuItem
+                            className="text-destructive-text focus:text-destructive-text"
+                            onSelect={() =>
+                              setPending({
+                                action: "removeValuation",
+                                valuation,
+                              })
+                            }
+                          >
+                            {t("detail.valuations.remove")}
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
           {isWallet && valuations.length === 0 ? (
             <p className="text-muted-foreground mt-3 text-sm">
               {t("wallet.detail.noValuations")}
@@ -526,25 +604,6 @@ export default function AssetDetailClient({ assetId }: { assetId: string }) {
                 ) : null}
               </Fact>
             ) : null}
-            {change && (
-              <Fact label={t("detail.facts.changeSincePurchase")}>
-                <Amount
-                  value={change.amount}
-                  currency={asset.currency}
-                  tone="delta"
-                  signed
-                  className="font-mono"
-                />
-                {change.percent !== null && (
-                  <span className="text-muted-foreground ml-2 font-mono">
-                    {formatPercentage(change.percent, {
-                      maximumFractionDigits: 1,
-                      signDisplay: "exceptZero",
-                    })}
-                  </span>
-                )}
-              </Fact>
-            )}
             {asset.growthRule && growthRate && (
               <Fact label={t("detail.facts.growth")}>
                 <span className="font-mono">
@@ -576,31 +635,8 @@ export default function AssetDetailClient({ assetId }: { assetId: string }) {
               <p className="whitespace-pre-wrap">{asset.notes}</p>
             </div>
           )}
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Button
-              variant="secondary"
-              loading={updateMutation.isPending}
-              onClick={() =>
-                // Bringing an asset back needs no confirmation; archiving does.
-                asset.archived
-                  ? void setArchived(false)
-                  : setPending({ action: "archive" })
-              }
-            >
-              <Archive className="size-4" />
-              {asset.archived ? t("actions.unarchive") : t("actions.archive")}
-            </Button>
-            <Button
-              variant="ghost"
-              loading={deleteMutation.isPending}
-              onClick={() => setPending({ action: "delete" })}
-            >
-              <Trash2 className="size-4" />
-              {t("actions.delete")}
-            </Button>
-          </div>
         </Section>
-      </div>
+      </SectionRow>
 
       <ConfirmAssetAction
         title={

@@ -17,6 +17,7 @@ export function PageLead({
   figure,
   children,
   stats,
+  statsNote,
   aside,
   className,
 }: {
@@ -25,6 +26,8 @@ export function PageLead({
   children?: ReactNode;
   /** `LeadStat`s. */
   stats?: ReactNode;
+  /** What the supporting figures cover, such as their period. */
+  statsNote?: ReactNode;
   /** The chart or progress bar beside the figure. */
   aside?: ReactNode;
   className?: string;
@@ -42,7 +45,10 @@ export function PageLead({
           {children}
         </div>
         {stats ? (
-          <dl className="flex flex-wrap gap-x-8 gap-y-4">{stats}</dl>
+          <div className="flex flex-col gap-2">
+            <dl className="flex flex-wrap gap-x-8 gap-y-4">{stats}</dl>
+            {statsNote}
+          </div>
         ) : null}
       </div>
       {aside ? <div className="min-w-0">{aside}</div> : null}

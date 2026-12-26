@@ -2,11 +2,16 @@
 import { Link2, Pencil, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { Amount } from "@/components/ui/Amount";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { LeadProgress } from "@/components/ui/LeadProgress";
 import { ObjectHeader } from "@/components/ui/ObjectHeader";
+import { LeadStat } from "@/components/ui/PageLead";
 import type { LoanDetail } from "@/lib/api/loan/types";
 import { LOAN_STATUS_LABEL_KEY } from "@/lib/loans/loan-labels";
+import type { LoanSummary } from "@/lib/loans/loan-summary";
+import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
 /**
  * DESIGN.md § 9 — the loans detail route was the last one still carrying a
@@ -33,13 +38,14 @@ export default function LoanDetailHeader({
   onReopen,
 }: {
   loan: LoanDetail;
-  /** Same derived shape the summary cards take — computed once by the page. */
-  summary?: { outstanding: number };
+  /** The loan's terms and progress, computed once by the page. */
+  summary: LoanSummary;
   onLinkRepayments: () => void;
   onEdit: () => void;
   onReopen: () => void;
 }) {
   const t = useTranslations("loans");
+  const formatPercentage = useFormatPercentage();
 
   return (
     <ObjectHeader
@@ -54,9 +60,40 @@ export default function LoanDetailHeader({
         )
       }
       subtitle={loan.providerName ?? t("detail.providerUnavailable")}
-      value={summary?.outstanding ?? loan.outstandingPrincipal ?? null}
+      value={summary.outstanding}
       currency={loan.currency.code}
       valueLabel={t("summary.outstandingPrincipal")}
+      stats={
+        <>
+        <LeadStat label={t("summary.regularPayment")}>
+          <Amount value={summary.payment} currency={loan.currency.code} />
+        </LeadStat>
+        <LeadStat label={t("summary.annualRate")}>
+          {summary.rate !== null
+            ? formatPercentage(summary.rate / 10000, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })
+            : t("detail.na")}
+        </LeadStat>
+        <LeadStat label={t("summary.remainingTerm")}>
+          {/* A count with its unit in words: the body face. */}
+          <span className="font-sans tabular-nums">
+            {summary.remaining !== null
+              ? t("detail.months", { count: summary.remaining })
+              : t("detail.na")}
+          </span>
+        </LeadStat>
+        </>
+      }
+      aside={
+      <LeadProgress
+        value={summary.progress}
+        start={t("summary.progressLabel", {
+          value: Math.round(summary.progress),
+        })}
+      />
+      }
       actions={
         <>
           {loan.status === "ACTIVE" ? (
