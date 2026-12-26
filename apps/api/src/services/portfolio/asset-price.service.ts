@@ -1,6 +1,7 @@
 import { wrap } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { subDays } from 'date-fns';
+import { sql } from 'kysely';
 
 import { DI } from '@app/database/di';
 import { anyOf, sqlQuery, toDate } from '@app/database/sql';
@@ -69,11 +70,11 @@ function mergePrices(marketRows: readonly PriceRow[], overrideRows: readonly Pri
 class AssetPriceService {
 
   /**
-   * The current price of every priced asset: the latest market price, or for `tenantKey` the
+   * Each requested asset's latest market price, or for `tenantKey` the
    * newer of that and the household's latest live override (`pickNewerPrice`). `em` defaults to
    * the request's.
    */
-  async getCurrentAssetPrices(tenantKey?: number, em: EntityManager = DI.em): Promise<
+  async getCurrentAssetPrices(assetKeys: readonly number[], tenantKey?: number, em: EntityManager = DI.em): Promise<
     {
       date: Date;
       financial_asset_key: number;
@@ -82,14 +83,21 @@ class AssetPriceService {
       source: EffectivePrice['source'];
     }[]
   > {
-    const marketPrices = (await sqlQuery(em)
-      .selectFrom('financial_asset_price')
-      .distinctOn('financial_asset_key')
-      .select(['financial_asset_key', 'date', 'price'])
-      .orderBy('financial_asset_key')
-      .orderBy('date', 'desc')
-      .execute()) as PriceRow[];
-    const overrides = tenantKey === undefined ? [] : await this.latestOverrides(tenantKey, undefined, undefined, em);
+    const uniqueKeys = [...new Set(assetKeys)];
+    if (uniqueKeys.length === 0) return [];
+    // One index lookup per holding. DISTINCT ON would read every historical quote before
+    // discarding all but the latest, even with an index on (financial_asset_key, date).
+    const { rows: marketPrices } = await sql<PriceRow>`
+      select held.financial_asset_key, latest.date, latest.price
+      from unnest(${uniqueKeys}::int[]) as held(financial_asset_key)
+      cross join lateral (
+        select date, price from financial_asset_price
+        where financial_asset_key = held.financial_asset_key
+        order by date desc
+        limit 1
+      ) latest
+      order by held.financial_asset_key`.execute(sqlQuery(em));
+    const overrides = tenantKey === undefined ? [] : await this.latestOverrides(tenantKey, uniqueKeys, undefined, em);
     return [...mergePrices(marketPrices, overrides).entries()].map(([financialAssetKey, price]) => ({
       date: price.date,
       financial_asset_key: financialAssetKey,
@@ -119,8 +127,8 @@ class AssetPriceService {
     return mergePrices(marketPrices, overrides);
   }
 
-  /** The household's latest live override per asset, optionally limited to assets and a date. */
-  private async latestOverrides(tenantKey: number, assetKeys?: readonly number[], through?: Date, em: EntityManager = DI.em): Promise<PriceRow[]> {
+  /** The household's latest live override per requested asset, optionally through a date. */
+  private async latestOverrides(tenantKey: number, assetKeys: readonly number[], through?: Date, em: EntityManager = DI.em): Promise<PriceRow[]> {
     // Raw SQL bypasses the tenant filter: the tenant and soft-delete predicates are explicit.
     return (await sqlQuery(em)
       .selectFrom('financial_asset_price_override')
@@ -128,7 +136,7 @@ class AssetPriceService {
       .select(['financial_asset_key', 'date', 'price'])
       .where('tenant_key', '=', tenantKey)
       .where('deleted_at', 'is', null)
-      .$if(assetKeys !== undefined, (query) => query.where(anyOf('financial_asset_key', assetKeys ?? [])))
+      .where(anyOf('financial_asset_key', assetKeys))
       .$if(through !== undefined, (query) => query.where('date', '<=', through))
       .orderBy('financial_asset_key')
       .orderBy('date', 'desc')
