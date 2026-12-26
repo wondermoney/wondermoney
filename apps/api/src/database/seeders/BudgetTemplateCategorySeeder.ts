@@ -7,6 +7,7 @@ import { BudgetTemplateIncome } from '@entity/BudgetTemplateIncome';
 import { Category } from '@entity/Category';
 import { Seeder } from '@mikro-orm/seeder';
 import { calculateAmountBudgeted } from '@utils/budget';
+import { sumMoney } from '@utils/money';
 
 import { getSeedYear, requireSeedDependency } from '../utils/seed';
 
@@ -22,10 +23,8 @@ export class BudgetTemplateCategorySeeder extends Seeder {
       ctx['budgetTemplateIncomes'] as BudgetTemplateIncome[] | undefined,
       'budget template incomes',
     );
-    const totalHouseholdAnnualizedMonthlyIncome = budgetTemplateIncomes.reduce(
-      (acc, income) => acc + income.amount / 12,
-      0,
-    );
+    // BudgetTemplateIncome.amount already holds the monthly equivalent.
+    const totalHouseholdAnnualizedMonthlyIncome = sumMoney(budgetTemplateIncomes.map((income) => income.amount));
     const accounts = requireSeedDependency(ctx['accounts'] as Account[] | undefined, 'accounts');
     const demoAccounts = accounts.filter(
       (account) => account.accountOwnerAppuserKey?.appuserKey === demoAppuser.appuserKey,

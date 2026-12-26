@@ -1,4 +1,5 @@
-import { Category } from '@entity/Category';
+import type { Category } from '@entity/Category';
+import { big, toNumber } from '@utils/money';
 
 export enum Recurrency {
   ANNUALLY = 'ANNUALLY',
@@ -98,52 +99,23 @@ function calculateAmountBudgeted({
   totalHouseholdAnualizedMonthlyIncome: number;
 }) {
   const householdSize = numAdults + numDependents;
-  let amountBudgeted = 0;
 
-  // default household amount
-  amountBudgeted += 1 * category.defaultHouseholdAmount;
+  // An income multiplier is a share of one month's income per occurrence. Readers
+  // spread that amount over the year using the template's recurrence.
+  const share = big(category.defaultHouseholdMultiplier)
+    .plus(big(category.defaultIndividualMultiplier).times(householdSize))
+    .plus(big(category.defaultIndividualAdultMultiplier).times(numAdults))
+    .plus(big(category.defaultIndividualDependentMultiplier).times(numDependents));
 
-  const monthsFromRecurrency = getMonthsFromRecurrency(category.recurrency);
+  const individualAmounts = big(category.defaultIndividualAmount).times(householdSize)
+    .plus(big(category.defaultIndividualAdultAmount).times(numAdults))
+    .plus(big(category.defaultIndividualDependentAmount).times(numDependents));
 
-  // default household multiplier
-  amountBudgeted +=
-    (totalHouseholdAnualizedMonthlyIncome * category.defaultHouseholdMultiplier * monthsFromRecurrency) /
-    MONTHS_IN_YEAR;
-
-  // default individual amount
-  amountBudgeted += (householdSize * category.defaultIndividualAmount * monthsFromRecurrency) / MONTHS_IN_YEAR;
-
-  // default individual adult amount
-  amountBudgeted += (numAdults * category.defaultIndividualAdultAmount * monthsFromRecurrency) / MONTHS_IN_YEAR;
-
-  // default individual multiplier
-  amountBudgeted +=
-    (totalHouseholdAnualizedMonthlyIncome *
-      category.defaultIndividualMultiplier *
-      householdSize *
-      monthsFromRecurrency) /
-    MONTHS_IN_YEAR;
-
-  // default individual adult multiplier
-  amountBudgeted +=
-    (totalHouseholdAnualizedMonthlyIncome *
-      category.defaultIndividualAdultMultiplier *
-      numAdults *
-      monthsFromRecurrency) /
-    MONTHS_IN_YEAR;
-
-  // default individual dependent amount
-  amountBudgeted += (numDependents * category.defaultIndividualDependentAmount * monthsFromRecurrency) / MONTHS_IN_YEAR;
-
-  // default individual dependent multiplier
-  amountBudgeted +=
-    (totalHouseholdAnualizedMonthlyIncome *
-      category.defaultIndividualDependentMultiplier *
-      numDependents *
-      monthsFromRecurrency) /
-    MONTHS_IN_YEAR;
-
-  return amountBudgeted;
+  return toNumber(
+    big(category.defaultHouseholdAmount)
+      .plus(share.times(totalHouseholdAnualizedMonthlyIncome))
+      .plus(individualAmounts.times(getMonthsFromRecurrency(category.recurrency)).div(MONTHS_IN_YEAR)),
+  );
 }
 
 export { calculateAmountBudgeted };
