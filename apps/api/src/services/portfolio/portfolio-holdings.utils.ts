@@ -1,3 +1,4 @@
+import { isTradeCalendarDay } from '@wondermoney/shared';
 import type { Big as BigType } from 'big.js';
 
 import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
@@ -86,7 +87,7 @@ export interface HoldingOversell {
 
 export interface HoldingReplayResult {
   allBatches: HoldingBatch[];
-  /** One per sale, in replay order (by date, then time, then transaction key). */
+  /** One per sale, in the order of sortHoldingTimeline. */
   disposals: HoldingDisposal[];
   openBatches: HoldingBatch[];
   /** Requested purchases whose costs remain in each open position, including AVERAGE pool history. */
@@ -326,23 +327,43 @@ export function replayHoldingTimeline(
   return replay.result();
 }
 
-/** The order trades and splits count in: by calendar day, a day's splits before its trades. */
+/**
+ * Splits precede trades on their day. A sale without a time can use the day's last buy.
+ * Keep the key order of trades with identical timestamps, which carries a broker file's
+ * own order (a sale followed by a repurchase matters to average cost).
+ *
+ * Give each sale a single place in the order. A pairwise exception for a buy and an
+ * untimed sale could form a cycle with a third, timed trade.
+ */
 export function sortHoldingTimeline(items: readonly HoldingTimelineItem[]): HoldingTimelineItem[] {
-  return [...items].sort((a, b) => {
-    const dateKeyA = toDateKey('date' in a ? a.date : a.transaction_date);
-    const dateKeyB = toDateKey('date' in b ? b.date : b.transaction_date);
-    if (dateKeyA !== dateKeyB) return dateKeyA.localeCompare(dateKeyB);
-    if (a.itemType !== b.itemType) return a.itemType === 'SPLIT' ? -1 : 1;
-    if (a.itemType === 'TRANSACTION' && b.itemType === 'TRANSACTION') {
-      const timeDiff = (a.transaction_instant ?? a.transaction_date.getTime()) - (b.transaction_instant ?? b.transaction_date.getTime());
-      if (timeDiff !== 0) return timeDiff;
-      return a.transaction_key - b.transaction_key;
-    }
-    if (a.itemType === 'SPLIT' && b.itemType === 'SPLIT') {
-      return a.date.getTime() - b.date.getTime();
-    }
-    return 0;
+  const lastBuy = new Map<string, number>();
+  const entries = items.map((item) => {
+    if (item.itemType === 'SPLIT') return { day: toDateKey(item.date), deferred: false, item, time: item.date.getTime() };
+    const day = toDateKey(item.transaction_date);
+    const time = item.transaction_instant ?? item.transaction_date.getTime();
+    const positionDay = `${item.portfolio_key}:${item.financial_asset_key}:${day}`;
+    const type = Number(item.financial_transaction_type_key);
+    if (type === FINANCIAL_TRANSACTION_TYPES.BUY) lastBuy.set(positionDay, Math.max(time, lastBuy.get(positionDay) ?? time));
+    const untimedSale = type === FINANCIAL_TRANSACTION_TYPES.SELL && isTradeCalendarDay(new Date(time));
+    return { day, deferred: false, item, positionDay: untimedSale ? positionDay : undefined, time };
   });
+  // Move an untimed sale just behind the last purchase when it would otherwise come first.
+  // Leave the instant intact for the order of two timed trades, even on a report calendar.
+  for (const entry of entries) {
+    if (!entry.positionDay) continue;
+    const after = lastBuy.get(entry.positionDay);
+    if (after !== undefined && after > entry.time) {
+      entry.deferred = true;
+      entry.time = after;
+    }
+  }
+  return entries.sort((a, b) => {
+    if (a.day !== b.day) return a.day.localeCompare(b.day);
+    if (a.item.itemType !== b.item.itemType) return a.item.itemType === 'SPLIT' ? -1 : 1;
+    if (a.time !== b.time) return a.time - b.time;
+    if (a.deferred !== b.deferred) return a.deferred ? 1 : -1;
+    return a.item.itemType === 'TRANSACTION' && b.item.itemType === 'TRANSACTION' ? a.item.transaction_key - b.item.transaction_key : 0;
+  }).map(({ item }) => item);
 }
 
 /** Units left below this are the residue of split and average arithmetic, not a holding. */
