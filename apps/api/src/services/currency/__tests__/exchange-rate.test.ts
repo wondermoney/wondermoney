@@ -1,5 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { describe, expect, it } from 'vitest';
+import { Client } from 'pg';
+import { describe, expect, it, vi } from 'vitest';
 
 import { currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
@@ -8,7 +9,7 @@ import { ExchangeRate } from '@entity/ExchangeRate';
 import { ExchangeRateOverride } from '@entity/ExchangeRateOverride';
 import { FxStatus } from '@entity/Transaction';
 
-import { convertWithStatus, loadRateTable, resolveExchangeRate } from '../exchange-rate';
+import { convertWithStatus, type CurrencyPair, FEED_RATES_ONLY, loadRateTable, resolveExchangeRate } from '../exchange-rate';
 
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
@@ -163,6 +164,52 @@ describe('a household override', () => {
   });
 
   describe('in a preloaded rate table', () => {
+    it('reads many pairs in the same number of database trips as one pair', async () => {
+      const { em, eur, home, usd, xof } = await world();
+      await feedRate(em, usd, eur, '2026-02-25', 0.9);
+      await feedRate(em, eur, usd, '2026-03-05', 1.1);
+      await override(em, home, xof, eur, '2026-02-20', 0.00152);
+      const window = { from: day('2026-03-01'), to: day('2026-03-31') };
+      const countTrips = async (pairs: CurrencyPair[]) => {
+        const query = vi.spyOn(Client.prototype, 'query');
+        try {
+          const table = await loadRateTable(db.em(), pairs, window, scopeOf(home));
+          return { table, trips: query.mock.calls.length };
+        } finally {
+          query.mockRestore();
+        }
+      };
+      const single = await countTrips([{ from: 'USD', to: 'EUR' }]);
+      const { table, trips } = await countTrips([
+        { from: 'USD', to: 'EUR' }, { from: 'EUR', to: 'USD' }, { from: 'XOF', to: 'EUR' },
+        { from: 'USD', to: 'EUR' }, { from: 'JPY', to: 'EUR' },
+      ]);
+      expect(table.rateOn('USD', 'EUR', window.from)).toBe(0.9);
+      expect(table.rateOn('EUR', 'USD', window.from)).toBeNull();
+      expect(table.rateOn('EUR', 'USD', window.to)).toBe(1.1);
+      expect(table.rateOn('XOF', 'EUR', window.from)).toBe(0.00152);
+      expect(table.rateOn('JPY', 'EUR', window.to)).toBeNull();
+      expect(single.trips).toBeGreaterThan(0);
+      expect(trips).toBe(single.trips);
+    });
+
+    it('sees live overrides inside the transaction and keeps the feed-only scope separate', async () => {
+      const { em, eur, home, usd } = await world();
+      await feedRate(em, usd, eur, '2026-02-25', 0.9);
+      const pairs = [{ from: 'USD', to: 'EUR' }];
+      const window = { from: day('2026-03-01'), to: day('2026-03-31') };
+      await em.transactional(async (tx) => {
+        await override(tx, home, usd, eur, '2026-02-25', 0.95);
+        await override(tx, home, usd, eur, '2026-03-15', 0.99, true);
+
+        const household = await loadRateTable(tx, pairs, window, scopeOf(home));
+        const feed = await loadRateTable(tx, pairs, window, FEED_RATES_ONLY);
+
+        expect(household.rateOn('USD', 'EUR', window.to)).toBe(0.95);
+        expect(feed.rateOn('USD', 'EUR', window.to)).toBe(0.9);
+      });
+    });
+
     it('answers as the resolver does', async () => {
       const { em, eur, home, usd, xof } = await world();
       await feedRate(em, usd, eur, '2026-02-27', 0.9);
