@@ -118,7 +118,7 @@ export class EnableBankingProvider implements BankProvider {
     }
 
     if (session.accounts.length === 0) {
-      await repository.changeToNoAccountsShared(connection, session.sessionId);
+      await repository.changeToNoAccountsShared(connection, session.sessionId, new Date(session.access.validUntil));
       // Best-effort: a failure leaves the session to the revocation sweep.
       await revokeDeletedEnableBankingSession(em, connection);
       return { result: { ...result, noAccountsShared: true } };
