@@ -136,6 +136,17 @@ test("the website visitor id leaves the address bar as the page opens, and still
   assert.equal(callbackURL.searchParams.get("landing_visitor"), "019d5d0b-d629-73b4-a00a-901f7c2392e9");
 });
 
+test("taking the visitor id out keeps the state Next's Back button needs", () => {
+  // The form's first effect runs before Next patches `replaceState` to keep its own state.
+  const routerState = { __NA: true, tree: "signup" };
+  window.history.replaceState(routerState, "", `/en/auth/signup?${mocked.search}`);
+
+  renderSignup();
+
+  assert.equal(new URL(window.location.href).searchParams.has("landing_visitor"), false);
+  assert.deepEqual(window.history.state, routerState);
+});
+
 test("a Google signup carries the signup page's PostHog id, so its signup_started joins the account", async () => {
   window.localStorage.setItem(ANALYTICS_CONSENT_KEY, "granted");
 

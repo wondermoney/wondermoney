@@ -6,6 +6,8 @@ import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
+import { openWithRouterHistory } from "@/lib/navigation/router-history-test-utils";
+
 import homeMessages from "../../messages/en/home.json";
 import { NoAccountsCard } from "./NoAccountsCard";
 
@@ -253,6 +255,16 @@ test("a link opens the way in it names, once the card shows, and leaves the addr
     assert.equal(window.location.search, "");
     view.unmount();
   }
+});
+
+test("a used ?start= link does not come back with the next filter", () => {
+  h.search = "start=manual&member=7";
+  const router = openWithRouterHistory(`/en?${h.search}`);
+  renderCard();
+  router.restore();
+
+  screen.getByTestId("manual-account");
+  assert.equal(router.searchParams().toString(), "member=7");
 });
 
 test("a link opens nothing for a household that already has an account, or an import this server cannot do", () => {

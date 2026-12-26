@@ -54,6 +54,7 @@ import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
 import { authClient } from "@/lib/auth/client";
 import { enableBankingSetupDocsUrl } from "@/lib/docs-links";
 import { useFloatingWindow } from "@/lib/hooks/use-floating-window";
+import { usePageStart } from "@/lib/hooks/use-page-start";
 
 import AuthenticatorCodeField from "./AuthenticatorCodeField";
 import { enableBankingErrorKey } from "./enable-banking-errors";
@@ -845,6 +846,20 @@ export default function EnableBankingSetupWizard({
   } else if (step === STEP.activate) {
     body = (
       <div className="flex flex-col gap-4">
+        {/* First, since the step opens at its top: it is why the person is back here. */}
+        {activateError?.kind === "refused" ? (
+          <Alert variant="destructive" className="text-sm">
+            <div className="flex flex-col gap-2">
+              <p className="font-medium">{t("activate.refused.title")}</p>
+              {checkList([
+                t("activate.refused.unfinished"),
+                t("activate.refused.requested"),
+                t("activate.refused.linking"),
+              ])}
+              <p>{t("activate.refused.then")}</p>
+            </div>
+          </Alert>
+        ) : null}
         <Text variant="mutedText" className="text-sm">
           {t("activate.body")}
         </Text>
@@ -882,19 +897,6 @@ export default function EnableBankingSetupWizard({
             </div>
           </li>
         </ul>
-        {activateError?.kind === "refused" ? (
-          <Alert variant="destructive" className="text-sm">
-            <div className="flex flex-col gap-2">
-              <p className="font-medium">{t("activate.refused.title")}</p>
-              {checkList([
-                t("activate.refused.unfinished"),
-                t("activate.refused.requested"),
-                t("activate.refused.linking"),
-              ])}
-              <p>{t("activate.refused.then")}</p>
-            </div>
-          </Alert>
-        ) : null}
         {guideLink}
       </div>
     );
@@ -1066,6 +1068,10 @@ export default function EnableBankingSetupWizard({
 
   // The steps are in the floating window: the dialog says where, and brings them back.
   const floatingHere = open && floatingWindow !== null;
+  // Each step starts at its top, from its title, wherever the steps are.
+  const shownPage = shownStep ?? undefined;
+  const { contentRef: floatingContentRef, titleRef: floatingTitleRef } =
+    usePageStart(floatingHere ? shownPage : undefined);
 
   return (
     <>
@@ -1075,6 +1081,7 @@ export default function EnableBankingSetupWizard({
         title={title}
         description={progress}
         footer={floatingHere ? undefined : footer}
+        page={floatingHere ? undefined : shownPage}
       >
         {floatingHere ? (
           <div className="flex flex-col gap-3">
@@ -1145,12 +1152,21 @@ export default function EnableBankingSetupWizard({
       </DrawerDialog>
       {floatingHere
         ? createPortal(
-            <div className="bg-background text-foreground flex min-h-dvh flex-col gap-6 p-5">
+            <div
+              ref={floatingContentRef}
+              className="bg-background text-foreground flex h-dvh flex-col gap-6 overflow-y-auto p-5"
+            >
               <header className="flex flex-col gap-1">
                 {progress ? (
                   <p className="text-muted-foreground text-xs">{progress}</p>
                 ) : null}
-                <h2 className="text-lg font-semibold">{title}</h2>
+                <h2
+                  ref={floatingTitleRef}
+                  tabIndex={-1}
+                  className="text-lg font-semibold outline-hidden"
+                >
+                  {title}
+                </h2>
               </header>
               {body}
               {footer}

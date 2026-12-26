@@ -1,12 +1,12 @@
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ComponentRef, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Platform, StyleSheet, View } from 'react-native'
+import { AccessibilityInfo, Alert, Platform, StyleSheet, View } from 'react-native'
 
 import { BackControl } from '@/components/ui/back-control'
 import { Banner } from '@/components/ui/banner'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
-import { FormScrollView } from '@/components/ui/form-scroll-view'
+import { FormScrollView, type FormScrollViewRef } from '@/components/ui/form-scroll-view'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
@@ -159,6 +159,18 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
     if (gate === 'read-only') return
     onStepShown?.(gate === 'steps' ? step : null)
   }, [gate, onStepShown, step])
+
+  // Every step after the first one shown opens at its top, where its title is, and the screen
+  // reader goes to that title: Continue is at the end of a step, and the scroll view stays.
+  const scroll = useRef<FormScrollViewRef>(null)
+  const stepTitleRef = useRef<ComponentRef<typeof View>>(null)
+  const openedStep = useRef(step)
+  useLayoutEffect(() => {
+    if (openedStep.current === step) return
+    openedStep.current = step
+    scroll.current?.scrollTo({ y: 0, animated: false })
+    if (stepTitleRef.current) AccessibilityInfo.sendAccessibilityEvent(stepTitleRef.current, 'focus')
+  }, [step])
 
   // An unknown application or a refusal is explained on the step where it is fixed: when one
   // arrives, the screen goes there by itself, with the application ID kept in its field for the
@@ -326,7 +338,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <FormScrollView contentContainerStyle={styles.content}>
+      <FormScrollView ref={scroll} contentContainerStyle={styles.content}>
         <View style={styles.page} testID={`enable-banking-setup-${props.gate === 'steps' ? step : props.gate}`}>
           <BackControl disabled={busy} fallback="/more/banking" label={t('banking.connect.back')} onPress={props.onBack} />
           <PageHeader title={t('banking.keySetup.heading')} instruction={t('banking.keySetup.helper')} />
@@ -347,9 +359,9 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
           ) : null}
 
           {props.gate === 'steps' ? (
-            <View style={styles.stepHead}>
+            <View ref={stepTitleRef} accessible accessibilityRole="header" style={styles.stepHead}>
               <Text tone="muted" variant="label">{t('banking.keySetup.stepOf', { number: enableBankingSetupStepNumber(step), total })}</Text>
-              <Text accessibilityRole="header" variant="section">{stepTitle(step)}</Text>
+              <Text variant="section">{stepTitle(step)}</Text>
             </View>
           ) : null}
 

@@ -24,6 +24,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
+import { usePageStart } from "@/lib/hooks/use-page-start";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/lib/utils/useMediaQuery";
 
@@ -42,6 +43,11 @@ type Props = {
   dismissible?: boolean;
   contentClassName?: string;
   footer?: React.ReactNode;
+  /**
+   * Which page this shows, for a dialog that goes through several: each new one opens at its top,
+   * with focus on its title.
+   */
+  page?: string;
   visuallyHiddenHeader?: boolean;
 };
 
@@ -57,6 +63,7 @@ export function DrawerDialog({
   title,
   description,
   footer,
+  page,
   closable,
   dismissible = true,
   visuallyHiddenHeader = false,
@@ -76,6 +83,10 @@ export function DrawerDialog({
     defaultProp: defaultOpen,
   });
 
+  const { contentRef, titleRef } = usePageStart(page);
+  const titleProps = page
+    ? { ref: titleRef, tabIndex: -1, className: "outline-hidden" }
+    : {};
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const hasHeader = title || description;
   const dialogContentProps = description
@@ -123,13 +134,15 @@ export function DrawerDialog({
             <DialogHeader
               className={visuallyHiddenHeader ? "sr-only" : undefined}
             >
-              {title && <DialogTitle>{title}</DialogTitle>}
+              {title && <DialogTitle {...titleProps}>{title}</DialogTitle>}
               {description && (
                 <DialogDescription>{description}</DialogDescription>
               )}
             </DialogHeader>
           )}
-          <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+          <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto">
+            {children}
+          </div>
           {footer ? (
             <>
               <DialogFooter className="border-border shrink-0 border-t pt-4">
@@ -166,13 +179,16 @@ export function DrawerDialog({
           <DrawerHeader
             className={visuallyHiddenHeader ? "sr-only" : "mb-4 text-left"}
           >
-            {title && <DrawerTitle>{title}</DrawerTitle>}
+            {title && <DrawerTitle {...titleProps}>{title}</DrawerTitle>}
             {description && (
               <DrawerDescription>{description}</DrawerDescription>
             )}
           </DrawerHeader>
         )}
-        <div className="min-h-0 overflow-y-auto px-4 pb-4 md:px-0">
+        <div
+          ref={contentRef}
+          className="min-h-0 overflow-y-auto px-4 pb-4 md:px-0"
+        >
           {children}
         </div>
         {footer ? (
