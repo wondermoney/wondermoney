@@ -32,7 +32,7 @@ vi.mock("@/lib/api/account/useAccounts", () => ({ default: () => ({}) }));
 vi.mock("@/lib/api/tag/useTags", () => ({ default: () => ({}) }));
 vi.mock("@/lib/api/configs/useConfigs", () => ({ default: () => ({}) }));
 
-test("a rule on a built-in main category names it, though the editor does not offer it", () => {
+test("the rule editor offers and names built-in main categories", () => {
   const { result } = renderHook(() => useRuleLookups(), {
     wrapper: ({ children }) => (
       <NextIntlClientProvider
@@ -47,7 +47,7 @@ test("a rule on a built-in main category names it, though the editor does not of
   assert.equal(result.current.lookups.category(1), "Wellness");
   assert.deepEqual(
     result.current.options.categories.map((option) => option.label),
-    ["Health", "Food"],
+    ["Wellness", "Health", "Food"],
   );
 });
 

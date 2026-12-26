@@ -166,3 +166,26 @@ test("the form picker finds a category by the name it shows", async () => {
     screen.getByRole("option", { name: ptCategories.categories.health }),
   );
 });
+
+test.each([true, false])("a rule can change from one built-in main category to another (desktop=%s)", async (desktop) => {
+  viewport.desktop = desktop;
+  const onChange = vi.fn();
+  render(
+    <NextIntlClientProvider locale="pt" messages={locales.pt}>
+      <CategorySelect
+        categories={categories}
+        includeSystemParents
+        initialValue="3"
+        onChange={onChange}
+      />
+    </NextIntlClientProvider>,
+  );
+  const trigger = screen.getByRole("combobox");
+  assert.ok(within(trigger).getByText(ptCategories.categories.wellness));
+  await userEvent.click(trigger);
+  await userEvent.click(
+    screen.getByRole("option", { name: ptCategories.categories.dependents }),
+  );
+  assert.equal(onChange.mock.calls[0]?.[0], "1");
+  assert.ok(within(trigger).getByText(ptCategories.categories.dependents));
+});
