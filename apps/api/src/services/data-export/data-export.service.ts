@@ -97,6 +97,7 @@ interface ExportProgress {
   expiresAt?: string;
   fileName?: string;
   key?: string;
+  timeZone?: string;
 }
 
 const progressOf = (operation: BackgroundOperation): ExportProgress => (operation.progress ?? { delivery: 'stream' }) as unknown as ExportProgress;
@@ -178,7 +179,7 @@ export class DataExportService {
         { appuserKey: scope.appuserKey, correlationId, operationType: DATA_EXPORT_OPERATION, resourceId: `user:${scope.appuserKey}`, retryable: false, tenantKey: scope.tenantKey },
         tx,
       );
-      fresh.progress = { delivery, encrypted, fileName: exportFileName(now) } satisfies ExportProgress;
+      fresh.progress = { delivery, encrypted, fileName: exportFileName(now), timeZone: scope.timeZone } satisfies ExportProgress;
       // The limits and download windows count from here, on the service's clock.
       fresh.createdAt = now;
       await tx.flush();
@@ -365,7 +366,7 @@ export class DataExportService {
     const appuserKey = keyOf(operation.appuserKey);
     const tenantKey = keyOf(operation.tenantKey);
     if (appuserKey === null || tenantKey === null) throw new Error('Export operation has no owner');
-    return { appuserKey, tenantKey };
+    return { appuserKey, tenantKey, timeZone: progressOf(operation).timeZone };
   }
 
   private async view(operation: BackgroundOperation): Promise<DataExportView> {
@@ -418,10 +419,10 @@ const defaultSendReadyEmail = (appuser: Appuser) =>
 /** Holdings as the portfolio page shows them; a portfolio that cannot be valued is left out of the spreadsheet. */
 function defaultHoldings(em: EntityManager): NonNullable<HouseholdExportDeps['holdings']> {
   let appuser: Appuser | undefined;
-  return async ({ appuserKey, portfolioKey, tenantKey }): Promise<HoldingRow[]> => {
+  return async ({ appuserKey, portfolioKey, tenantKey, timeZone }): Promise<HoldingRow[]> => {
     try {
       appuser ??= await em.findOneOrFail(Appuser, { appuserKey }, { filters: false, populate: ['currencyKey'] });
-      return (await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolioKey, tenantKey)).filter((holding) => !holding.isInvalid);
+      return (await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolioKey, tenantKey, { em, timeZone })).filter((holding) => !holding.isInvalid);
     } catch (error) {
       logger.warn({ error, portfolioKey }, 'Data export left a portfolio out of holdings.csv');
       return [];

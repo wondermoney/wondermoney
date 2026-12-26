@@ -68,12 +68,14 @@ const invalidHolding = {
   unrealizedGainsPercentage: null,
 }
 
+const timezone = `timezone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`
+
 describe('portfolio endpoint contracts', () => {
   it('uses the five exact read paths and fixed YTD query', () => {
     expect(createPortfolioEndpoint(7).path).toBe('/v1/portfolio/7')
     expect(createPortfolioDashboardEndpoint(7, '1M').path).toContain('period=1M&')
-    expect(createPortfolioDashboardEndpoint(7).path).toBe('/v1/portfolio/7/dashboard?period=YTD&include=feeConversion,periodReturns,completeness')
-    expect(createPortfolioHoldingsEndpoint(7).path).toBe('/v1/portfolio/7/holdings')
+    expect(createPortfolioDashboardEndpoint(7).path).toBe(`/v1/portfolio/7/dashboard?period=YTD&include=feeConversion,periodReturns,completeness&${timezone}`)
+    expect(createPortfolioHoldingsEndpoint(7).path).toBe(`/v1/portfolio/7/holdings?${timezone}`)
     expect(createPortfolioDividendIncomeEndpoint(7).path).toBe('/v1/portfolio/7/dividend-income')
     expect(() => createPortfolioDividendIncomeEndpoint(0)).toThrow()
     expect(createHoldingTotalsEndpoint(7, 8).path).toBe('/v1/portfolio/holding/8/totals?portfolioId=7')
@@ -143,15 +145,15 @@ describe('portfolio endpoint contracts', () => {
   })
 
   it('sends the member filter on every household read of the tab, and nothing without one', () => {
-    expect(createAggregatePortfolioDashboardEndpoint('1M', '12').path).toBe('/v1/portfolio/dashboard?period=1M&include=feeConversion,periodReturns,completeness&memberKeys=12')
-    expect(createAggregatePortfolioDashboardEndpoint('1M').path).toBe('/v1/portfolio/dashboard?period=1M&include=feeConversion,periodReturns,completeness')
+    expect(createAggregatePortfolioDashboardEndpoint('1M', '12').path).toBe(`/v1/portfolio/dashboard?period=1M&include=feeConversion,periodReturns,completeness&memberKeys=12&${timezone}`)
+    expect(createAggregatePortfolioDashboardEndpoint('1M').path).toBe(`/v1/portfolio/dashboard?period=1M&include=feeConversion,periodReturns,completeness&${timezone}`)
     expect(createPortfolioAllocationAggregateEndpoint('shared').path).toBe('/v1/portfolio/allocation?memberKeys=shared')
-    expect(createAggregatePortfolioHoldingsEndpoint('12').path).toBe('/v1/portfolio/holdings?memberKeys=12')
+    expect(createAggregatePortfolioHoldingsEndpoint('12').path).toBe(`/v1/portfolio/holdings?memberKeys=12&${timezone}`)
     expect(createAggregateDividendIncomeEndpoint('12').path).toBe('/v1/portfolio/dividend-income?memberKeys=12')
     expect(createPortfolioMetricsEndpoint('12', '2026-01-01').path).toBe('/v1/portfolio/metrics?fromDate=2026-01-01&memberKeys=12')
     expect(createPortfolioMetricsEndpoint('12').path).toBe('/v1/portfolio/metrics?memberKeys=12')
     expect([portfolioAllocationEndpoint, aggregatePortfolioHoldingsEndpoint, portfolioDividendIncomeEndpoint, portfolioMetricsEndpoint].map((endpoint) => endpoint.path))
-      .toEqual(['/v1/portfolio/allocation', '/v1/portfolio/holdings', '/v1/portfolio/dividend-income', '/v1/portfolio/metrics'])
+      .toEqual(['/v1/portfolio/allocation', `/v1/portfolio/holdings?${timezone}`, '/v1/portfolio/dividend-income', '/v1/portfolio/metrics'])
   })
 
   it('starts a period on the reader\'s own calendar day, and never past the end of a month', () => {

@@ -113,6 +113,8 @@ export interface HoldingTransactionTimelineItem
    */
   proceeds_amount?: null | NumericInput;
   quantity: NumericInput;
+  /** Original time in milliseconds when transaction_date is a report's calendar day. */
+  transaction_instant?: number;
   unit_appuser_amount?: null | NumericInput;
   unit_settlement_amount: NumericInput;
 }
@@ -324,7 +326,7 @@ export function replayHoldingTimeline(
   return replay.result();
 }
 
-/** The order trades and splits count in: by UTC day, a day's splits before its trades. */
+/** The order trades and splits count in: by calendar day, a day's splits before its trades. */
 export function sortHoldingTimeline(items: readonly HoldingTimelineItem[]): HoldingTimelineItem[] {
   return [...items].sort((a, b) => {
     const dateKeyA = toDateKey('date' in a ? a.date : a.transaction_date);
@@ -332,7 +334,7 @@ export function sortHoldingTimeline(items: readonly HoldingTimelineItem[]): Hold
     if (dateKeyA !== dateKeyB) return dateKeyA.localeCompare(dateKeyB);
     if (a.itemType !== b.itemType) return a.itemType === 'SPLIT' ? -1 : 1;
     if (a.itemType === 'TRANSACTION' && b.itemType === 'TRANSACTION') {
-      const timeDiff = a.transaction_date.getTime() - b.transaction_date.getTime();
+      const timeDiff = (a.transaction_instant ?? a.transaction_date.getTime()) - (b.transaction_instant ?? b.transaction_date.getTime());
       if (timeDiff !== 0) return timeDiff;
       return a.transaction_key - b.transaction_key;
     }

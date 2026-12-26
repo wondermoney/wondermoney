@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
+
 import api from "../api";
 
 /**
@@ -64,7 +66,10 @@ async function startDataExport(
 ): Promise<DataExport> {
   const { data } = await apiClient.post<{ export: DataExport }>(
     "/v1/user/me/exports",
-    options.password === undefined ? {} : { password: options.password },
+    {
+      ...viewerTimeZoneParams(),
+      ...(options.password === undefined ? {} : { password: options.password }),
+    },
   );
   return data.export;
 }

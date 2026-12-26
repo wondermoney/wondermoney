@@ -21957,6 +21957,16 @@
             "required": false,
             "name": "period",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC."
+            },
+            "required": false,
+            "description": "The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC.",
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -22641,6 +22651,16 @@
             "required": false,
             "name": "memberKeys",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC."
+            },
+            "required": false,
+            "description": "The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC.",
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -22950,6 +22970,16 @@
             },
             "required": false,
             "name": "portfolioId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The viewer's IANA time zone for sales and holding periods. Report dates are calendar days at UTC midnight. Without it, trades keep their stored timestamps and years are UTC."
+            },
+            "required": false,
+            "description": "The viewer's IANA time zone for sales and holding periods. Report dates are calendar days at UTC midnight. Without it, trades keep their stored timestamps and years are UTC.",
+            "name": "timezone",
             "in": "query"
           },
           {
@@ -23646,6 +23676,16 @@
             "required": false,
             "name": "period",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC."
+            },
+            "required": false,
+            "description": "The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC.",
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -23926,6 +23966,16 @@
             "required": true,
             "name": "portfolioId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC."
+            },
+            "required": false,
+            "description": "The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC.",
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -24013,6 +24063,16 @@
             "required": true,
             "name": "portfolioId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC."
+            },
+            "required": false,
+            "description": "The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC.",
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {

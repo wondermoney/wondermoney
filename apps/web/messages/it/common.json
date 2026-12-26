@@ -2180,7 +2180,7 @@
   "recurrency_biannually": "Semestrale 2x",
   "or-email-us-at": "Oppure scrivici a",
   "realized-gains": "Plusvalenze realizzate",
-  "realized-gains-description": "Quanto ha guadagnato o perso ogni vendita: il ricavato al netto della commissione di vendita, meno il costo scaricato secondo il metodo del prezzo di carico del portafoglio. Gli anni sono anni solari (UTC).",
+  "realized-gains-description": "Quanto ha guadagnato o perso ogni vendita: il ricavato al netto della commissione di vendita, meno il costo scaricato secondo il metodo del prezzo di carico del portafoglio. Ogni vendita conta per l’anno che vedi nell’elenco delle operazioni.",
   "realized-gains-year-filter": "Anno di vendita",
   "realized-gains-all-years": "Tutti gli anni",
   "realized-gains-date": "Data",

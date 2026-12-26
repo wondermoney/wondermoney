@@ -15,7 +15,7 @@ export async function startDataExport(req: Request, res: Response) {
   const { appuserKey, tenantKey } = authedContext(req);
   const { body } = await zParse(startDataExportSchema, req);
   const service = new DataExportService(DI.em, { enqueue: req.enqueue });
-  const { created, export: view } = await service.start({ appuserKey, tenantKey }, body?.password === undefined ? {} : { password: body.password });
+  const { created, export: view } = await service.start({ appuserKey, tenantKey, timeZone: body?.timezone }, body?.password === undefined ? {} : { password: body.password });
   return res.status(created ? 202 : 200).json({ export: view });
 }
 

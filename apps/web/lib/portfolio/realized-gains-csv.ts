@@ -43,8 +43,8 @@ function amountText(amount: number, { currencyCode }: RealizedDisposal) {
   return Number(text) === 0 ? text.replace("-", "") : text;
 }
 
-/** A UTC calendar day, as sales are dated and the year filter reads them. */
-const utcDay = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
+/** The API has already put each date on the viewer's calendar for the year filter. */
+const reportDay = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
 
 /**
  * One CSV row per sale, in the order given (the on-screen list's order).
@@ -56,7 +56,7 @@ export function realizedGainsCsvRows(
   labels: RealizedGainsCsvLabels,
 ): Record<string, string>[] {
   return disposals.map((disposal) => ({
-    [labels.date]: utcDay(disposal.date),
+    [labels.date]: reportDay(disposal.date),
     [labels.portfolio]: neutralizeCsvFormula(disposal.portfolioName),
     [labels.asset]: neutralizeCsvFormula(disposal.symbol),
     [labels.name]: neutralizeCsvFormula(disposal.financialAssetName),
@@ -69,6 +69,6 @@ export function realizedGainsCsvRows(
         ? ""
         : amountText(disposal.realizedGain, disposal),
     [labels.currency]: neutralizeCsvFormula(disposal.currencyCode ?? ""),
-    [labels.heldSince]: utcDay(disposal.holdingPeriodStart),
+    [labels.heldSince]: reportDay(disposal.holdingPeriodStart),
   }));
 }

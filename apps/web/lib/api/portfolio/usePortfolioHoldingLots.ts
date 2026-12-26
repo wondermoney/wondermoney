@@ -2,6 +2,7 @@ import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
 import type { AmountsCompleteness } from "@/lib/api/completeness";
+import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
 
 import api from "../api";
 import type { PortfolioCostBasisMethod } from "./usePortfolio";
@@ -51,6 +52,7 @@ export async function getPortfolioHoldingLots(
 ): Promise<PortfolioHoldingLots> {
   const { data } = await apiClient.get<PortfolioHoldingLots>(
     `/v1/portfolio/${portfolioId}/holding/${financialAssetKey}/lots`,
+    { params: viewerTimeZoneParams() },
   );
   return data;
 }
@@ -64,7 +66,7 @@ export default function usePortfolioHoldingLots(
   >,
 ) {
   return useQuery({
-    queryKey: ["portfolio-holding-lots", portfolioId, financialAssetKey],
+    queryKey: ["portfolio-holding-lots", portfolioId, financialAssetKey, viewerTimeZoneParams()],
     queryFn: () => getPortfolioHoldingLots(portfolioId, financialAssetKey!),
     enabled: Boolean(portfolioId) && financialAssetKey != null,
     ...options,

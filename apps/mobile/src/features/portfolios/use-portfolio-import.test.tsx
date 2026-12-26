@@ -540,7 +540,7 @@ describe('usePortfolioImportExistingAssets', () => {
     const { client, wrapper } = setup()
     const hook = await renderHook(() => usePortfolioImportExistingAssets(7, true), { wrapper })
     await waitFor(() => expect(hook.result.current).toHaveLength(2))
-    expect(mockRead.mock.calls[0]?.[0].path).toBe('/v1/portfolio/7/holdings')
+    expect(mockRead.mock.calls[0]?.[0].path).toBe(`/v1/portfolio/7/holdings?timezone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`)
     expect(hook.result.current).toEqual([
       { financialAssetId: 1, name: 'Apple', symbol: 'AAPL' },
       { financialAssetId: 2, name: 'Microsoft', symbol: 'MSFT' },

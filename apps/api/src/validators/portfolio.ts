@@ -8,7 +8,7 @@ import { isSupportedTimeZone } from '@service/reports/report-months';
 import { roundMoney } from '@utils/money';
 import { tickerSymbolSchema } from '@validators/financial-markets';
 import { memberKeysFilter } from '@validators/reports';
-import { boundedLimit, finiteAmount, positiveIntId, validDate } from '@validators/shared';
+import { boundedLimit, finiteAmount, positiveIntId, validDate, viewerTimeZone } from '@validators/shared';
 
 /** A calendar day, `YYYY-MM-DD` (a real date: no 30 February). */
 const isoCalendarDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD').refine((value) => {
@@ -294,10 +294,13 @@ export const getPortfolioTransactionRequestSchema = z.object({
   query: portfolioTransactionListQuery,
 });
 
+const tradeTimeZone = viewerTimeZone.describe("The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC.");
+
 export const getPortfolioHoldingsRequestSchema = z.object({
   params: z.object({
     portfolioId: positiveIntId,
   }),
+  query: z.object({ timezone: tradeTimeZone }),
 });
 
 /**
@@ -307,7 +310,11 @@ export const getPortfolioHoldingsRequestSchema = z.object({
  */
 const portfolioMemberKeys = memberKeysFilter.transform((keys) => parseMemberFilter(keys));
 
-/** `GET /v1/portfolio/holdings`, `/calendar` and `/dividend-income`: every household portfolio, or the member filter's. */
+export const getAggregateHoldingsRequestSchema = z.object({
+  query: z.object({ memberKeys: portfolioMemberKeys, timezone: tradeTimeZone }),
+});
+
+/** `GET /v1/portfolio/calendar` and `/dividend-income`: every household portfolio, or the member filter's. */
 export const getAggregatePortfolioReadRequestSchema = z.object({
   query: z.object({
     memberKeys: portfolioMemberKeys,
@@ -315,13 +322,14 @@ export const getAggregatePortfolioReadRequestSchema = z.object({
 });
 
 /**
- * Realized gains: one portfolio or all of the household's, one UTC calendar year or every year.
+ * Realized gains: one portfolio or all of the household's, one calendar year or every year.
  * `memberKeys` narrows either to the portfolios those members own.
  */
 export const getRealizedGainsRequestSchema = z.object({
   query: z.object({
     memberKeys: portfolioMemberKeys,
     portfolioId: positiveIntId.optional(),
+    timezone: viewerTimeZone.describe("The viewer's IANA time zone for sales and holding periods. Report dates are calendar days at UTC midnight. Without it, trades keep their stored timestamps and years are UTC."),
     year: z.string().regex(/^\d{4}$/, 'Year must be YYYY').transform(Number).optional(),
   }),
 });
@@ -346,6 +354,7 @@ export const getPortfolioHoldingLotsRequestSchema = z.object({
     financialAssetKey: positiveIntId,
     portfolioId: positiveIntId,
   }),
+  query: z.object({ timezone: tradeTimeZone }),
 });
 
 export const getPortfolioHistoryStatusRequestSchema = z.object({
@@ -451,6 +460,7 @@ export const getAggregateDashboardRequestSchema = z.object({
     include: dashboardIncludeSchema,
     memberKeys: portfolioMemberKeys,
     period: periodSchema.optional(),
+    timezone: tradeTimeZone,
   }),
 });
 
@@ -461,6 +471,7 @@ export const getPortfolioDashboardRequestSchema = z.object({
   query: z.object({
     include: dashboardIncludeSchema,
     period: periodSchema.optional(),
+    timezone: tradeTimeZone,
   }),
 });
 

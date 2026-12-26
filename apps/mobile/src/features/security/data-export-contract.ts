@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
+import { deviceTimeZone } from '@/lib/dates/transaction-date'
 
 /**
  * Full data export (`/v1/user/me/exports`): a zip of everything the signed-in member can see.
@@ -43,8 +44,8 @@ export function dataExportPasswordProblem(password: string, confirmation: string
 }
 
 /** The request body: a password only when the member asked for one, never an empty string. */
-export function startDataExportBody(password: string | undefined): { password?: string } {
-  return password === undefined ? {} : { password }
+export function startDataExportBody(password: string | undefined, timezone = deviceTimeZone()): { password?: string; timezone?: string } {
+  return { ...(timezone ? { timezone } : {}), ...(password === undefined ? {} : { password }) }
 }
 
 export const startDataExportEndpoint = writeEndpoint({

@@ -115,7 +115,7 @@ describe('today\'s portfolio snapshot in net worth', () => {
     const snapshot = await portfolioSnapshotService.updateSnapshotForToday(portfolio.portfolioKey);
 
     // The same holdings read outside any transaction: the update values them the same way.
-    const holdings = await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolio.portfolioKey, undefined, household.tenant.tenantKey);
+    const holdings = await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolio.portfolioKey, undefined, { priceTenantKey: household.tenant.tenantKey });
     const certificate = holdings.find((holding) => holding.financialAssetSymbol === 'CA-SERIE-F');
     const shares = holdings.find((holding) => holding.financialAssetSymbol === asset.symbol);
     // Série F accrues from its subscription: worth more than the €1,000 paid nearly three years on.
