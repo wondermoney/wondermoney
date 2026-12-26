@@ -680,18 +680,18 @@ describe('rebuilt portfolio history', () => {
       it.each([
         { name: 'empty, then holding something never priced', stored: [['2026-08-01', '2026-10-19', 0], ['2026-10-20', TODAY, null]] },
         { name: 'bought on 20 October, first priced on 10 December', stored: [['2026-08-01', '2026-10-19', 0], ['2026-10-20', '2026-12-09', null], ['2026-12-10', TODAY, 400]] },
-        { bought: '2026-08-01', name: 'priced, its rows stopping on 19 October', stored: [['2026-08-01', '2026-10-19', 400]] },
+        { bought: '2026-08-01', fall: 200 / 1200, name: 'priced, its rows stopping on 19 October', stored: [['2026-08-01', '2026-10-19', 400]] },
         { bought: '2026-08-10', name: 'empty for nine days, then never priced', stored: [['2026-08-01', '2026-08-09', 0], ['2026-08-10', TODAY, null]] },
-      ] as { bought?: string; name: string; stored: [string, string, null | number][] }[])('shows all of it beside one $name', async ({ bought = '2026-10-20', stored }) => {
+      ] as { bought?: string; fall?: number; name: string; stored: [string, string, null | number][] }[])('shows it at its weight beside one $name', async ({ bought = '2026-10-20', fall = 0.25, stored }) => {
         await buyUnpriced(bought);
         for (const [from, to, value] of stored) await store(setup.portfolio, daysFrom(from, to), value);
 
         const [drawdown, volatility] = await risk();
-        expect(drawdown).toBeCloseTo(25, 6);
-        expect(volatility).toBeCloseTo(alone[1] ?? Number.NaN, 6);
+        expect(drawdown).toBeCloseTo(fall * 100, 4);
+        expect(volatility).toBeCloseTo((alone[1] ?? Number.NaN) * fall / 0.25, 4);
         const { normalizedDataPoints } = await portfolioDashboardService.getPerformanceData(setup.appuser, null, 'ALL', household.tenant.tenantKey);
         expect(normalizedDataPoints?.at(-1)?.date).toBe(TODAY);
-        expect(normalizedDataPoints?.at(-1)?.value).toBeCloseTo(-25, 6);
+        expect(normalizedDataPoints?.at(-1)?.value).toBeCloseTo(-fall * 100, 6);
       });
     });
 
@@ -705,6 +705,21 @@ describe('rebuilt portfolio history', () => {
       if (bought) await trade(T.BUY, '2026-11-10', 5, 100, asset);
       await store(setup.portfolio, daysFrom('2026-12-10', TODAY), after);
       expect((await risk())[0]).toBeCloseTo(fall * 100, 4);
+    });
+
+    it.each([{ hasToday: true }, { hasToday: false }])('keeps the weight of a large portfolio on a day its row is missing, with a row today: $hasToday', async ({ hasToday }) => {
+      await buyUnpriced('2026-08-01');
+      await store(setup.portfolio, daysFrom('2026-08-01', TODAY), 100);
+      await db.em().getConnection().execute('update portfolio_snapshot set total_value = 80, appuser_currency_total_value = 80 where portfolio_key = ? and snapshot_date >= ?', [setup.portfolio.portfolioKey, '2026-10-10']);
+      await db.em().getConnection().execute('update portfolio_snapshot set total_value = 10000, appuser_currency_total_value = 10000 where portfolio_key = ?', [steady.portfolioKey]);
+      await db.em().getConnection().execute('delete from portfolio_snapshot where portfolio_key = ? and snapshot_date in (?, ?)', [steady.portfolioKey, '2026-10-10', hasToday ? '2026-10-10' : TODAY]);
+
+      expect((await risk())[0]).toBeCloseTo(20 / 10_100 * 100, 4);
+      const { normalizedDataPoints } = await portfolioDashboardService.getPerformanceData(setup.appuser, null, 'ALL', household.tenant.tenantKey);
+      expect(normalizedDataPoints?.at(-1)?.date).toBe(TODAY);
+      // The first day counts from the price paid: 800 and 400 put in for 10,100.
+      const opening = 1 + (normalizedDataPoints?.[0]?.value ?? 0) / 100;
+      expect(1 + (normalizedDataPoints?.at(-1)?.value ?? 0) / 100).toBeCloseTo(opening * (10_080 / 10_100), 6);
     });
 
     it('loads the trades of each portfolio once for a period and the all-time Sharpe ratio', async () => {

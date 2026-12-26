@@ -498,85 +498,122 @@ function readSeries(series: ReturnSeries[], startDay: string): { flowsOf: Period
 }
 
 /** One portfolio on a day of {@link combineValuedReturnSeries}. */
-interface ValuedPortfolio {
-  /** Its last value, and the day of it. */
-  held: null | { day: string; value: number };
+interface CarriedPortfolio {
+  /** What it adds to the total: its value, or the value carried since; 0 while it is left out. */
+  counted: number;
   inflows: Map<string, Big | null>;
-  /** Money put in since that value; null when a trade has no amount. */
+  /** Its last value; null when it never had one. */
+  known: null | number;
+  /** The most it was carried at since its last value, or was bought for while left out. */
+  peak: number;
+  /** Money put in since its last value, less dividends; null when a flow has no amount. */
   pending: Big | null;
+  /** As `pending`, of the trades alone and those with an amount. */
+  traded: Big;
+  trades: Map<string, Big | null>;
   valueOn: (day: string) => number | undefined;
 }
 
 /**
  * Several portfolios as one, like {@link combineReturnSeries}, for a line that goes on while one of
- * them has no value. Each day's return is that of the portfolios valued on it, with only their
- * trades: one with no value adds neither gain nor loss.
+ * them has no value. That one is carried at its last value plus what was bought and less what was
+ * sold since, never below 0: it adds neither gain nor loss and keeps its weight. Its change counts on
+ * the day its value returns, with its dividends since, against the most it was carried at: after a
+ * large sale what is left would make a small change look large.
  *
- * A portfolio valued again counts what changed since its last value on that day, less what was
- * traded meanwhile: the change is real, and only its days are unknown. What was put in meanwhile
- * belongs to the value it is measured against, so a large purchase cannot make a small change look
- * large. After a value of 0 that is the price paid; with neither a value nor a purchase before it, a
- * portfolio joins with no return.
+ * A portfolio that never had a value, or was at 0 before a purchase with no price, is left out with
+ * its trades until it has one. It then joins with no return, or after a 0 with its change since the
+ * price paid.
  *
- * The flows are one a day: the trades, and the value of a portfolio that leaves or joins.
+ * A day needs the value of a portfolio that holds something; without one it is left out, and its
+ * trades count on the next. Cumulative returns are therefore those of {@link combineReturnSeries}
+ * unless there is a trade or a dividend on a day with a value missing: that one measures the whole gap
+ * as one step, this one each day.
  */
 export function combineValuedReturnSeries(series: ReturnSeries[], startDay: string): ReturnSeries {
-  const { flowsOf, lastDay, values } = readSeries(series, startDay);
-  const portfolios = values.map((valueOn, index): ValuedPortfolio => ({ held: null, inflows: inflowsByDay(flowsOf[index] ?? [], startDay, lastDay), pending: big(0), valueOn }));
+  const { flowsOf, lastDay } = readSeries(series, startDay);
+  const portfolios = series.map((entry, index): CarriedPortfolio => {
+    const flows = flowsOf[index] ?? [];
+    const snapshots = withUnvaluedPurchases(entry.snapshots, flows);
+    return {
+      counted: 0,
+      inflows: inflowsByDay(flows, startDay, lastDay),
+      known: null,
+      peak: 0,
+      pending: big(0),
+      traded: big(0),
+      trades: inflowsByDay(flows.filter(isTrade), startDay, lastDay),
+      valueOn: dailyValue({ flows: closingSales(entry.flows, snapshots), snapshots }, startDay),
+    };
+  });
   const flows: PeriodCashFlow[] = [];
   const snapshots: SnapshotPoint[] = [];
-  let previous: null | { day: string; value: number } = null;
+  let previous: null | number = null;
   for (let day = startDay; day <= lastDay; day = addDays(day, 1)) {
     const today = portfolios.map((portfolio) => {
       const inflow = portfolio.inflows.get(day);
       portfolio.pending = portfolio.pending === null || inflow === null ? null : portfolio.pending.plus(inflow ?? 0);
+      portfolio.traded = portfolio.traded.plus(portfolio.trades.get(day) ?? 0);
       return { portfolio, value: portfolio.valueOn(day) };
     });
-    const valued = today.flatMap(({ portfolio, value }) => (value === undefined ? [] : [{ portfolio, value }]));
-    const value = sumMoney(valued.map((entry) => entry.value));
-    // Nothing but empty portfolios beside one with no value is a day without a value.
-    if (valued.length === 0 || (valued.length < today.length && value === 0)) continue;
+    const isMeasured = today.every(({ value }) => value !== undefined)
+      || today.some(({ portfolio, value }) => value !== undefined && (value > 0 || portfolio.counted > 0 || !portfolio.pending?.eq(0)));
+    if (!isMeasured) {
+      // Empty on a day that is left out: what it buys later still counts from the price paid.
+      for (const { portfolio, value } of today) if (value !== undefined) portfolio.known ??= value;
+      continue;
+    }
 
-    if (previous) {
-      const inflow = inflowOf(valued, value, previous, today.some(({ portfolio, value: known }) => known === undefined && portfolio.held?.day === previous?.day));
+    let inflow: Big | null = big(0);
+    let sold = big(0);
+    for (const { portfolio, value } of today) {
+      sold = sold.plus(value === undefined ? 0 : big(portfolio.peak).minus(portfolio.counted));
+      const step = stepOf(portfolio, value);
+      inflow = inflow === null || step === null ? null : inflow.plus(step);
+    }
+    const total = sumMoney(portfolios.map(({ counted }) => counted));
+    if (previous !== null) {
+      if (inflow !== null && previous > 0 && sold.gt(0)) {
+        const change = big(total).minus(inflow).minus(previous);
+        inflow = big(total).minus(previous).minus(change.times(previous).div(sold.plus(previous)));
+      }
       const amount = inflow === null ? null : -Number(inflow);
       if (amount !== 0) flows.push({ amount, date: new Date(`${day}T00:00:00.000Z`), kind: amount === null || amount < 0 ? 'BUY' : 'SELL' });
     }
-    for (const entry of valued) {
-      entry.portfolio.held = { day, value: entry.value };
-      entry.portfolio.pending = big(0);
-    }
-    previous = { day, value };
-    snapshots.push({ day, value });
+    previous = total;
+    snapshots.push({ day, value: total });
   }
   return { flows, snapshots };
 }
 
-/**
- * The inflow that gives a day of {@link combineValuedReturnSeries} the return of its `valued`
- * portfolios: their trades, or when one of them was not valued on the `previous` day, or one that was
- * has left (`hasLeft`), whatever sets the total `value` against the previous total at that return.
- */
-function inflowOf(valued: { portfolio: ValuedPortfolio; value: number }[], value: number, previous: { day: string; value: number }, hasLeft: boolean): Big | null {
-  const measured = valued.flatMap(({ portfolio: { held, pending }, value: closing }) => (held ? [{ closing, held, pending }] : []));
-  let traded = big(0);
-  let before = big(0);
-  let after = big(0);
-  for (const { closing, held, pending } of measured) {
-    if (pending === null) return null;
-    traded = traded.plus(pending);
-    const invested = (held.day !== previous.day || held.value === 0) && pending.gt(0) ? pending : big(0);
-    const opening = invested.plus(held.value);
-    if (opening.eq(0)) continue;
-    before = before.plus(opening);
-    after = after.plus(closing).minus(pending).plus(invested);
+/** Moves a portfolio to a day's `value`, or carries it when there is none, and returns the inflow behind the change that is no return. */
+function stepOf(portfolio: CarriedPortfolio, value: number | undefined): Big | null {
+  const { counted, known, pending, traded } = portfolio;
+  if (value === undefined) {
+    if (known === null) return big(0);
+    const carried = Number(big(known).plus(traded));
+    portfolio.peak = Math.max(portfolio.peak, carried);
+    if (known === 0) return big(0);
+    portfolio.counted = Math.max(carried, 0);
+    return big(portfolio.counted).minus(counted);
   }
-  const isSameSet = !hasLeft && measured.length === valued.length && measured.every(({ held }) => held.day === previous.day);
-  if (isSameSet) return traded;
-  // From nothing, a day's return is its close over the money put in.
-  if (previous.value === 0 && before.gt(0)) return before;
-  if (before.eq(0)) return big(value).minus(previous.value);
-  return big(value).minus(after.times(previous.value).div(before));
+  Object.assign(portfolio, { counted: value, known: value, peak: value, pending: big(0), traded: big(0) });
+  if (known === null) return big(value);
+  // Its flows since the last value, less those already counted in what was carried.
+  return pending?.minus(big(counted).minus(known)) ?? null;
+}
+
+/**
+ * The sales that can have closed a portfolio with no value after them: those with no later trade
+ * before its next snapshot. An earlier one left something to sell.
+ */
+function closingSales(flows: PeriodCashFlow[], snapshots: SnapshotPoint[]): PeriodCashFlow[] {
+  const trades = flows.filter(isTrade).map((flow) => ({ day: utcDay(flow.date), flow })).toSorted((a, b) => a.day.localeCompare(b.day));
+  return trades.flatMap(({ day, flow }, index) => {
+    const next = trades.slice(index + 1).find((trade) => trade.day > day);
+    const isLast = !next || snapshots.some((point) => point.day >= day && point.day < next.day);
+    return flow.kind === 'SELL' && isLast ? [flow] : [];
+  });
 }
 
 /**

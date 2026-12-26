@@ -308,20 +308,53 @@ describe('combineValuedReturnSeries', () => {
     expect(line([steadyAt(1000), other]).at(-1)?.date).toBe('2026-03-05');
   });
 
-  // A partial sale has a value that day: with none, a sale is read as the last one (`dailyValue`).
+  const rows = (...values: (null | number)[]) => values.flatMap((value, index) => (value === null ? [] : [point(every[index] ?? '', value)]));
+  const returns = (series: Parameters<typeof combineValuedReturnSeries>[0]) => line(series).map(({ value }) => Math.round(value * 1e6) / 1e6);
+  const percent = (...factors: number[]) => Math.round((factors.reduce((product, factor) => product * factor, 1) - 1) * 1e8) / 1e6;
+
+  it('keeps the weight of both portfolios over two gaps that overlap', () => {
+    const first = { flows: [], snapshots: rows(1000, null, null, 1050, 1050) };
+    const second = { flows: [], snapshots: rows(500, 500, null, null, 550) };
+    expect(returns([first, second])).toEqual([0, 0, percent(1550 / 1500), percent(1600 / 1500)]);
+    expect(periodReturnsOf([first, second]).timeWeighted).toBe(6.67);
+  });
+
+  it.each([
+    { flows: [buy('2026-03-03', 200)], name: 'a purchase', values: [400, null, null, 700], want: [0, 0, 0, percent(1700 / 1600)] },
+    { flows: [sell('2026-03-03', 200)], name: 'a sale, against the value before it', values: [400, null, null, 100], want: [0, 0, 0, percent(1300 / 1400)] },
+    { flows: [sell('2026-03-03', 500)], name: 'a sale above the carried value', values: [400, null, null, 100], want: [0, 0, 0, percent(1600 / 1400)] },
+    { flows: [dividend('2026-03-03', 40)], name: 'a dividend', values: [400, null, null, 400], want: [0, 0, 0, percent(1440 / 1400)] },
+    { flows: [sell('2026-03-03', 380)], name: 'the sale of all of it, then a row of 0', values: [400, null, null, 0], want: [0, 0, percent(1380 / 1400), percent(1380 / 1400)] },
+    { flows: [sell('2026-03-02', 200), sell('2026-03-03', 190)], name: 'the sale of all of it in two parts', values: [400, null, null, 0], want: [0, 0, percent(1390 / 1400), percent(1390 / 1400)] },
+    { flows: [sell('2026-03-03', 380)], name: 'the sale of all of it and no later row', values: [400], want: [0, 0, percent(1380 / 1400), percent(1380 / 1400)] },
+    { flows: [sell('2026-03-03', 400), buy('2026-03-05', 300)], name: 'a second start with no price at first', values: [400, 400, 0, 0, null, null, 330], want: [0, 0, 0, 0, 0, 0, percent(1330 / 1300)] },
+    { flows: [], name: 'two gaps', values: [400, null, 420, null, 380], want: [0, 0, percent(1420 / 1400), percent(1420 / 1400), percent(1380 / 1400)] },
+  ])('counts the change over a gap when the value returns, with $name', ({ flows, values, want }) => {
+    const steady = { flows: [], snapshots: rows(...want.map(() => 1000)) };
+    expect(returns([steady, { flows, snapshots: rows(...values) }])).toEqual(want);
+  });
+
+  it('does not let a small portfolio stand for the change of a large one that sold most of its value', () => {
+    const large = { flows: [sell('2026-03-02', 9950)], snapshots: rows(10_000, null, 100.5) };
+    expect(returns([{ flows: [], snapshots: rows(10, 10, 10) }, large])).toEqual([0, 0, percent(1 + 50.5 / 10_010)]);
+  });
+
+  const arbitraryHistories = fc.array(fc.record({
+    opening: fc.integer({ max: 5000, min: 0 }),
+    steps: fc.array(fc.record({ dividend: fc.integer({ max: 50, min: 0 }), isValued: fc.boolean(), move: fc.integer({ max: 150, min: 60 }), trade: fc.integer({ max: 3000, min: -3000 }) }), { maxLength: 7, minLength: 7 }),
+  }), { maxLength: 3, minLength: 1 });
+
+  // A sale with no row on its day nor after it is left out: it is read as the last one (`dailyValue`).
   it('never shows a gain or a loss while no price moves, whatever is traded or has no value', () => {
-    const history = fc.record({
-      opening: fc.integer({ max: 5000, min: 0 }),
-      steps: fc.array(fc.record({ isValued: fc.boolean(), trade: fc.integer({ max: 3000, min: -3000 }) }), { maxLength: 7, minLength: 7 }),
-    });
-    fc.assert(fc.property(fc.array(history, { maxLength: 3, minLength: 1 }), (histories) => {
+    fc.assert(fc.property(arbitraryHistories, (histories) => {
       const series = histories.map(({ opening, steps }) => {
         let value = opening;
         const flows: PeriodCashFlow[] = [];
         const snapshots = [point('2026-03-01', opening)];
+        const lastRow = steps.findLastIndex(({ isValued }) => isValued);
         for (const [index, { isValued, trade }] of steps.entries()) {
           const day = every[index + 1] ?? '';
-          const traded = isValued ? Math.max(trade, -value) : Math.max(trade, 0);
+          const traded = index > lastRow ? Math.max(trade, 0) : Math.max(trade, -value);
           if (traded !== 0) flows.push(traded > 0 ? buy(day, traded) : sell(day, -traded));
           value += traded;
           if (isValued) snapshots.push(point(day, value));
@@ -329,7 +362,40 @@ describe('combineValuedReturnSeries', () => {
         return { flows, snapshots };
       });
       for (const { value } of line(series)) expect(value).toBeCloseTo(0, 6);
-    }), { numRuns: 500 });
+    }), { numRuns: 1000 });
+  });
+
+  it('is back on the line with no row missing once every portfolio has a value, and on the period\'s return', () => {
+    fc.assert(fc.property(arbitraryHistories, (histories) => {
+      const isWhole = every.map((_, index) => index === 0 || histories.every(({ steps }) => steps[index - 1]?.isValued));
+      const complete = histories.map(({ opening, steps }) => {
+        let value = opening;
+        const flows: PeriodCashFlow[] = [];
+        const snapshots = [point('2026-03-01', opening)];
+        for (const [index, step] of steps.entries()) {
+          const day = every[index + 1] ?? '';
+          value = Math.round(value * step.move) / 100;
+          if (isWhole[index + 1]) {
+            const traded = Math.max(step.trade, -value);
+            if (traded !== 0) flows.push(traded > 0 ? buy(day, traded) : sell(day, -traded));
+            if (step.dividend > 0 && value > 0) flows.push(dividend(day, step.dividend));
+            value += traded;
+          }
+          snapshots.push(point(day, value));
+        }
+        return { flows, snapshots };
+      });
+      const gapped = complete.map(({ flows, snapshots }, index) => ({ flows, snapshots: snapshots.filter((_, at_) => at_ === 0 || histories[index]?.steps[at_ - 1]?.isValued) }));
+      const worth = (series: typeof gapped) => new Map(line(series).filter(({ date }) => isWhole[every.indexOf(date)]).map(({ date, value }) => [date, 1 + value / 100]));
+      const expected = worth(complete);
+      const actual = worth(gapped);
+      expect([...actual.keys()]).toEqual([...expected.keys()]);
+      for (const [day, value] of actual) expect(Math.abs(value - (expected.get(day) ?? Number.NaN))).toBeLessThanOrEqual(1e-9 * Math.max(1, value));
+      const { timeWeighted } = periodReturnsOf(gapped);
+      expect(timeWeighted !== null || !isWhole.at(-1)).toBe(true);
+      // Rounded to two decimals.
+      expect(isWhole.at(-1) ? Math.abs((timeWeighted ?? Number.NaN) - (line(gapped).at(-1)?.value ?? Number.NaN)) : 0).toBeLessThan(0.00501);
+    }), { numRuns: 1000 });
   });
 });
 

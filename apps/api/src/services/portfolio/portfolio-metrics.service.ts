@@ -111,9 +111,9 @@ class PortfolioMetricsService {
    * price is none.
    *
    * `flows` are the buys and sales behind `snapshots`, or null when the series cannot be measured: a
-   * snapshot or a trade has no rate. While a portfolio holds something with no value it is left out,
-   * with its trades, and the others are measured without it (`combineValuedReturnSeries`): counted at
-   * nothing, its purchases would read as a loss.
+   * snapshot or a trade has no rate. A portfolio with no value on a day is carried at its last one, or
+   * left out with its trades when it never had one (`combineValuedReturnSeries`): counted at nothing, it
+   * would read as a loss.
    *
    * `tradesOf` loads the recorded buys and sales of one portfolio.
    */
