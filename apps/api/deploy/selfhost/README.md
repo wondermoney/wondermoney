@@ -226,6 +226,35 @@ when it starts. To stay on a release, set `WM_VERSION` (e.g. `WM_VERSION=1.4`) i
 `latest`. To pull the images from a mirror or a registry holding your own builds, set
 `WM_IMAGE_REGISTRY` (`ghcr.io/wondermoney` when empty).
 
+### Moving to Postgres 18
+
+The bundled database now runs Postgres 18; it was 16. Postgres 18 can't open a database that 16
+created, so after the first update to a compose file with `postgres:18-alpine` the postgres
+container stops with an error until the data is moved over. Move it once, with a dump and a
+restore:
+
+```sh
+# 1. Before updating, on the release you run now: dump the database
+docker compose exec -T postgres pg_dump -U wondermoney -Fc wondermoney > wondermoney-pg16.dump
+
+# 2. Update (./install.sh --dir ., or the new docker-compose.yml), then stop everything
+docker compose down
+
+# 3. Remove the old database volume: its name ends in _postgres-data
+docker volume ls --filter name=postgres-data
+docker volume rm <name>_postgres-data
+
+# 4. Start the new database, load the dump, then start the rest
+docker compose up -d --wait postgres
+docker compose exec -T postgres pg_restore -U wondermoney -d wondermoney --no-owner --exit-on-error < wondermoney-pg16.dump
+docker compose up -d
+```
+
+Use your own `POSTGRES_USER` and `POSTGRES_DB` if you changed them in `.env`. Step 3 deletes the
+old volume for good, so keep the dump until the app shows your data. With the `backup` profile,
+`docker compose run --rm backup now` before updating and `docker compose run --rm backup restore
+latest --yes` in place of the `pg_restore` line do the same, files included.
+
 ## Monitor
 
 `GET /v1/health` answers 200 while the API process runs; the container health check uses it.

@@ -69,7 +69,7 @@ services:
       - wmnetwork
 
   postgres:
-    image: postgres:16
+    image: postgres:18
     restart: unless-stopped
     ports:
       # 5434, away from the usual 5432/5433, so a local port forward to a remote
@@ -80,7 +80,7 @@ services:
       POSTGRES_PASSWORD: wmpass
       POSTGRES_DB: wmdb
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h localhost -p 5432 -U wmuser -d wmdb"]
       interval: 60s

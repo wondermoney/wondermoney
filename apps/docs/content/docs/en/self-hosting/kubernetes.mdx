@@ -140,6 +140,19 @@ helm upgrade wondermoney oci://ghcr.io/wondermoney/charts/wondermoney \
 
 The API applies new database migrations when it starts, and the generated secrets stay as they are.
 
+### The bundled Postgres and Postgres 18
+
+The bundled Postgres (`postgresql.enabled`) now runs Postgres 18; it was 16. Postgres 18 can't open a database that 16 created. To upgrade WonderMoney and keep 16 for now, add `--set postgresql.image.tag=16-alpine`. To move the data once: dump it, remove the old volume, upgrade, then load the dump with the restore steps under "Back up" below.
+
+```sh
+kubectl -n wondermoney exec wondermoney-postgresql-0 -- \
+  pg_dump -U wondermoney -Fc wondermoney > wondermoney-pg16.dump
+kubectl -n wondermoney scale statefulset wondermoney-postgresql --replicas 0
+kubectl -n wondermoney delete pvc data-wondermoney-postgresql-0
+```
+
+Deleting the PVC deletes the old data for good, so keep the dump until the app shows your data.
+
 ## Back up
 
 The Compose install's scheduled backups (the `backup` profile) are not part of the chart. With your own Postgres, back it up as you back up that server. With the bundled one, take a dump, by hand or from a CronJob of your own:

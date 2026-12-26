@@ -16,6 +16,29 @@ Una instalación hecha con el script de instalación ya queda fijada: el script 
 
 Para comprobar qué versión ejecuta una instancia, abre el menú de la cuenta en la aplicación web (o **Más** en la aplicación móvil): muestra la versión de la aplicación web y la del servidor, con el commit de cada una. `GET /v1/instance` también devuelve `version` y `commit`.
 
+### Antes de actualizar a Postgres 18
+
+La base de datos incluida usa ahora Postgres 18; antes era la 16. Postgres 18 no puede abrir una base de datos creada por la 16, así que tras la primera actualización a un archivo compose con `postgres:18-alpine` el contenedor de postgres se detiene con un error hasta que muevas los datos. Muévelos una sola vez, con un volcado y una restauración:
+
+```sh
+# 1. Antes de actualizar, en la versión que usas ahora: vuelca la base de datos
+docker compose exec -T postgres pg_dump -U wondermoney -Fc wondermoney > wondermoney-pg16.dump
+
+# 2. Actualiza (./install.sh --dir ., o el nuevo docker-compose.yml) y detén todo
+docker compose down
+
+# 3. Borra el volumen antiguo de la base de datos: su nombre termina en _postgres-data
+docker volume ls --filter name=postgres-data
+docker volume rm <name>_postgres-data
+
+# 4. Arranca la nueva base de datos, carga el volcado y arranca el resto
+docker compose up -d --wait postgres
+docker compose exec -T postgres pg_restore -U wondermoney -d wondermoney --no-owner --exit-on-error < wondermoney-pg16.dump
+docker compose up -d
+```
+
+Usa tus propios `POSTGRES_USER` y `POSTGRES_DB` si los cambiaste en `.env`. El paso 3 borra el volumen antiguo para siempre, así que guarda el volcado hasta que la aplicación muestre tus datos. Con las copias de seguridad programadas activadas, `docker compose run --rm backup now` antes de actualizar y `docker compose run --rm backup restore latest --yes` en lugar de la línea de `pg_restore` hacen lo mismo, archivos incluidos.
+
 ### Antes de actualizar a la 1.33
 
 WonderMoney 1.33 exige que cada comercio pertenezca a un hogar. Ejecuta primero el comando `split-shared-merchants` en la 1.31 o la 1.32, como describe "Dar a cada hogar sus propios comercios" en [Estado de la sincronización bancaria](/es/docs/self-hosting/bank-sync-health). Mientras no se haya ejecutado, la API de la 1.33 no arranca y no cambia ninguno de tus datos; vuelve a la 1.32, ejecútalo y actualiza de nuevo.
