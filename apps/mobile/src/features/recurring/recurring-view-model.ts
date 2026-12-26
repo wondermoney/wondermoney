@@ -20,6 +20,7 @@ export type RecurringRowViewModel = Readonly<{
   nextExpectedAt: string | null
   lastSeenAt: string | null
   categoryName: string | null
+  categoryIsSystem?: boolean
   categoryId: number | null
   /** The category's icon and colours, null when it has none. */
   categoryMark: Readonly<{ name: string | null; bgColor: string | null; textColor: string | null }> | null
@@ -68,6 +69,7 @@ export function mapRecurringItems(
     nextExpectedAt: item.nextExpectedAt ?? null,
     lastSeenAt: item.lastSeenAt ?? null,
     categoryName: item.category?.name ?? null,
+    categoryIsSystem: item.category?.isSystemCategory,
     categoryId: item.category?.categoryKey ?? null,
     categoryMark: item.category ? { name: item.category.icon ?? null, bgColor: item.category.bgColor ?? null, textColor: item.category.textColor ?? null } : null,
     confidenceScore: item.confidenceScore,

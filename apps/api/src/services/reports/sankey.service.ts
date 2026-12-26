@@ -26,6 +26,8 @@ export interface SankeyLink {
 export interface SankeyNode {
   color?: string;
   id: string;
+  /** On a category's node: built in, so its label is a key to translate; false for a household's own. */
+  isSystemCategory?: boolean;
   kind: 'account' | 'expense' | 'income';
   label: string;
   value?: number;
@@ -51,6 +53,14 @@ interface CategoryBucket {
   color?: string;
   id: string;
   includes: Set<string>;
+  isSystemCategory?: boolean;
+  label: string;
+  value: number;
+}
+
+interface CategoryFlow {
+  color?: string;
+  isSystemCategory?: boolean;
   label: string;
   value: number;
 }
@@ -91,8 +101,8 @@ export async function getSankeyReport(input: ReportServiceInput): Promise<Report
 
   const categoryKeys = filters.categoryKeys;
 
-  const incomeByCategory = new Map<string, { color?: string; label: string; value: number }>();
-  const expenseByCategory = new Map<string, { color?: string; label: string; value: number }>();
+  const incomeByCategory = new Map<string, CategoryFlow>();
+  const expenseByCategory = new Map<string, CategoryFlow>();
   const expenseByCategoryAccount = new Map<string, ExpenseAccountSpend>();
   const accountTotals = new Map<string, { label: string; value: number }>();
 
@@ -122,6 +132,7 @@ export async function getSankeyReport(input: ReportServiceInput): Promise<Report
       } else {
         incomeByCategory.set(key, {
           color: assignedCategory?.bgColor,
+          isSystemCategory: assignedCategory?.isSystemCategory,
           label: assignedCategory?.name ?? 'Uncategorized',
           value: amount,
         });
@@ -137,6 +148,7 @@ export async function getSankeyReport(input: ReportServiceInput): Promise<Report
     } else {
       expenseByCategory.set(key, {
         color: assignedCategory?.bgColor,
+        isSystemCategory: assignedCategory?.isSystemCategory,
         label: assignedCategory?.name ?? 'Uncategorized',
         value: expenseAmount,
       });
@@ -171,6 +183,7 @@ export async function getSankeyReport(input: ReportServiceInput): Promise<Report
   const nodes: SankeyNode[] = [
     ...incomeBuckets.map((bucket) => ({
       id: bucket.id,
+      ...(bucket.isSystemCategory === undefined ? {} : { isSystemCategory: bucket.isSystemCategory }),
       kind: 'income' as const,
       label: bucket.label,
       ...(bucket.color ? { color: bucket.color } : {}),
@@ -178,6 +191,7 @@ export async function getSankeyReport(input: ReportServiceInput): Promise<Report
     })),
     ...expenseBuckets.map((bucket) => ({
       id: bucket.id,
+      ...(bucket.isSystemCategory === undefined ? {} : { isSystemCategory: bucket.isSystemCategory }),
       kind: 'expense' as const,
       label: bucket.label,
       ...(bucket.color ? { color: bucket.color } : {}),
@@ -262,7 +276,7 @@ function bucketAccounts(entries: [string, { label: string; value: number }][], l
 }
 
 function bucketCategories(
-  entries: [string, { color?: string; label: string; value: number }][],
+  entries: [string, CategoryFlow][],
   limit: number,
   kind: 'expense' | 'income',
 ): CategoryBucket[] {
@@ -272,7 +286,7 @@ function bucketCategories(
   const overflowKeys = new Set<string>();
   sorted.forEach(([key, info], index) => {
     if (index < limit) {
-      buckets.push({ id: `${kind}-${key}`, includes: new Set([key]), label: info.label, ...(info.color ? { color: info.color } : {}), value: info.value });
+      buckets.push({ id: `${kind}-${key}`, includes: new Set([key]), isSystemCategory: info.isSystemCategory, label: info.label, ...(info.color ? { color: info.color } : {}), value: info.value });
     } else {
       overflowKeys.add(key);
       overflowValue = addMoney(overflowValue, info.value);

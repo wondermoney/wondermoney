@@ -24,6 +24,7 @@ const LISBON_TIME_ZONE = 'Europe/Lisbon';
 
 interface CategoryTotal {
   amount: Big;
+  isSystemCategory?: boolean;
   leafKeys: Set<number>;
   name: string;
   /** The category's parent, for a leaf row; null for a top-level row. */
@@ -42,6 +43,7 @@ export interface SpendingComparison {
   baselineAmount: Big;
   categoryKey: number;
   currentAmount: Big;
+  isSystemCategory?: boolean;
   /** The leaf categories the current spend landed in (empty when nothing was spent). */
   leafKeys: number[];
   name: string;
@@ -93,6 +95,7 @@ export function spendingVsNormalInsights(input: SpendingVsNormalInput): Insight[
       deviationPercent: deviation.toFixed(2),
       direction,
       fromDate,
+      isSystemCategory: comparison.isSystemCategory,
       toDate,
     };
     candidates.push({
@@ -143,6 +146,7 @@ export function compareSpendingToNormal(input: SpendingVsNormalInput, level: Spe
       baselineAmount: average(baselines.map((totals) => totals.get(categoryKey)?.amount ?? new Big(0))),
       categoryKey,
       currentAmount: currentTotal?.amount ?? new Big(0),
+      isSystemCategory: currentTotal?.isSystemCategory ?? baselineTotal?.isSystemCategory,
       leafKeys: [...(currentTotal?.leafKeys ?? [])].sort((left, right) => left - right),
       name: currentTotal?.name ?? baselineTotal?.name ?? '',
       parentKey: currentTotal?.parentKey ?? baselineTotal?.parentKey ?? null,
@@ -186,8 +190,10 @@ export function budgetPaceInsights(input: BudgetPaceInput): Insight[] {
       daysElapsed,
       daysInMonth,
       elapsedPercent: elapsedFraction.times(100).toFixed(2),
+      isSystemCategory: allocation.isSystemCategory,
       overBy: money(projected.minus(budgeted)),
       parentCategoryName: allocation.parentCategoryName,
+      parentIsSystemCategory: allocation.parentIsSystemCategory,
       projectedAmount: money(projected),
     };
     insights.push({
@@ -231,6 +237,7 @@ function severityRank(severity: InsightSeverity): number {
  */
 function totalsByTopLevelCategory(transactions: readonly CategorizedTransaction[]): Map<number, CategoryTotal> {
   return totalsBy(transactions, (transaction) => ({
+    isSystemCategory: (transaction.parentCategoryKey === null ? transaction.isSystemCategory : transaction.parentIsSystemCategory) ?? undefined,
     key: transaction.parentCategoryKey ?? transaction.categoryKey,
     name: transaction.parentCategoryName ?? transaction.categoryName,
     parentKey: null,
@@ -240,19 +247,19 @@ function totalsByTopLevelCategory(transactions: readonly CategorizedTransaction[
 /** Net spend per group, floored at zero, with the leaf categories the group's spend landed in. */
 function totalsBy(
   transactions: readonly CategorizedTransaction[],
-  group: (transaction: CategorizedTransaction) => { key: number; name: string; parentKey: null | number },
+  group: (transaction: CategorizedTransaction) => Pick<CategoryTotal, 'isSystemCategory' | 'name' | 'parentKey'> & { key: number },
 ): Map<number, CategoryTotal> {
   const raw = new Map<number, CategoryTotal>();
   for (const transaction of transactions) {
-    const { key, name, parentKey } = group(transaction);
-    const current = raw.get(key) ?? { amount: new Big(0), leafKeys: new Set<number>(), name, parentKey };
+    const { key, ...category } = group(transaction);
+    const current = raw.get(key) ?? { amount: new Big(0), leafKeys: new Set<number>(), ...category };
     current.amount = current.amount.plus(transaction.amount);
     current.leafKeys.add(transaction.categoryKey);
     raw.set(key, current);
   }
   const totals = new Map<number, CategoryTotal>();
   for (const [key, value] of raw) {
-    totals.set(key, { amount: floorMoney(value.amount), leafKeys: value.leafKeys, name: value.name, parentKey: value.parentKey });
+    totals.set(key, { ...value, amount: floorMoney(value.amount) });
   }
   return totals;
 }
@@ -260,6 +267,7 @@ function totalsBy(
 /** Net spend per assigned (leaf) category, with the top-level category it belongs to. */
 function totalsByLeafCategory(transactions: readonly CategorizedTransaction[]): Map<number, CategoryTotal> {
   return totalsBy(transactions, (transaction) => ({
+    isSystemCategory: transaction.isSystemCategory,
     key: transaction.categoryKey,
     name: transaction.categoryName,
     parentKey: transaction.parentCategoryKey,

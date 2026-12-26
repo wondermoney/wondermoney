@@ -9,12 +9,16 @@ import type { ReportResponse, SankeyData, SankeyTotals } from "@/lib/api/reports
 
 import commonMessages from "../../../messages/en/common.json";
 import reportsMessages from "../../../messages/en/reports.json";
+import ptCategories from "../../../messages/pt/categories.json";
+import ptCommon from "../../../messages/pt/common.json";
+import ptReports from "../../../messages/pt/reports.json";
 import { SankeyReport } from "./SankeyReport";
 
 const state = vi.hoisted(() => ({
   response: undefined as ReportResponse<SankeyData, SankeyTotals> | undefined,
   chartCurrency: undefined as string | undefined,
   chartTotal: undefined as number | undefined,
+  chartLabels: [] as string[],
 }));
 
 vi.mock("@/lib/api/reports/sankey", () => ({
@@ -54,7 +58,16 @@ vi.mock("@/components/reports/filters/useReportFilters", () => ({
 }));
 // The chart itself is not under test, and its layout needs a real DOM.
 vi.mock("@/components/reports/sankey/SankeyChart", () => ({
-  SankeyChart: ({ currencyKey, total }: { currencyKey?: string; total?: number }) => {
+  SankeyChart: ({
+    currencyKey,
+    data,
+    total,
+  }: {
+    currencyKey?: string;
+    data: SankeyData;
+    total?: number;
+  }) => {
+    state.chartLabels = data.nodes.map((node) => node.label);
     state.chartCurrency = currencyKey;
     state.chartTotal = total;
     return null;
@@ -138,3 +151,33 @@ test("the chart reads out the spending the server worked out from unrounded amou
 
   assert.equal(state.chartTotal, 120.01);
 });
+
+// "Food" is also a built-in category: the API says which of the two this is (#1916).
+for (const [kind, isSystemCategory, shown] of [
+  ["a person's own", false, "Food"],
+  ["the built-in", true, "Alimentação"],
+  ["an older server's", undefined, "Alimentação"],
+] as const) {
+  test(`names ${kind} category in the flows`, () => {
+    state.response = respond(
+      {
+        nodes: [
+          { id: "income-1", label: "Food", kind: "income", isSystemCategory },
+          { id: "expense-2", label: "Food", kind: "expense", isSystemCategory },
+        ],
+        links: [{ source: "income-1", target: "expense-2", value: 120 }],
+      },
+      0,
+    );
+    render(
+      <NextIntlClientProvider
+        locale="pt"
+        messages={{ ...ptCommon, ...ptCategories, ...ptReports } as never}
+      >
+        <SankeyReport />
+      </NextIntlClientProvider>,
+    );
+
+    assert.deepEqual(state.chartLabels, [shown, shown]);
+  });
+}

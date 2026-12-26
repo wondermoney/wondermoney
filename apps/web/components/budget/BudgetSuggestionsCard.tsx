@@ -125,7 +125,11 @@ export function BudgetSuggestionsCard({
                     className="bg-muted/40 flex flex-col gap-2 rounded-md px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <span className="font-medium">
-                      {getCategoryDisplayName(t, suggestion.categoryName)}
+                      {getCategoryDisplayName(
+                        t,
+                        suggestion.categoryName,
+                        suggestion.isSystemCategory,
+                      )}
                     </span>
                     <div className="flex flex-wrap items-center gap-3 text-sm">
                       <span className="text-muted-foreground">

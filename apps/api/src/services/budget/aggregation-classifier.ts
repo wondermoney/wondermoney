@@ -7,8 +7,11 @@ export interface CategorizedTransaction {
   amount: Big;
   categoryKey: number;
   categoryName: string;
+  /** Built in, so its name is a key to translate; false for a household's own. */
+  isSystemCategory?: boolean;
   parentCategoryKey: null | number;
   parentCategoryName: null | string;
+  parentIsSystemCategory?: boolean | null;
   transactionDate: Date;
   transactionKey: number;
 }
@@ -138,8 +141,10 @@ export function classifyWithTotals(
           amount: new Big(line.lineAmount).times(-1),
           categoryKey: line.categoryKey,
           categoryName: line.categoryName,
+          isSystemCategory: line.isSystemCategory ?? undefined,
           parentCategoryKey: line.parentCategoryKey,
           parentCategoryName: line.parentCategoryName,
+          parentIsSystemCategory: line.parentIsSystemCategory,
           transactionDate: first.transactionDate,
           transactionKey: first.transactionKey,
         });
@@ -173,8 +178,10 @@ export function classifyWithTotals(
       amount,
       categoryKey: assignment.categoryKey,
       categoryName: assignment.categoryName,
+      isSystemCategory: assignment.isSystemCategory ?? undefined,
       parentCategoryKey: assignment.parentCategoryKey,
       parentCategoryName: assignment.parentCategoryName,
+      parentIsSystemCategory: assignment.parentIsSystemCategory,
       transactionDate: first.transactionDate,
       transactionKey: first.transactionKey,
     });

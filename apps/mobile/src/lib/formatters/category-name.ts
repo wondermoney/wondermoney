@@ -61,8 +61,12 @@ const looksLikeSystemKey = (name: string) => /^[A-Z0-9_&\s]+$/.test(name) && /[A
  * category as its stored key (`STREAMING_SERVICES`). A key with a translation shows it ("Serviços
  * de streaming"). A person's own category keeps its name; one in all caps without a translation
  * is only brought down from all caps by {@link formatCategoryName}.
+ *
+ * A person's own category can be called like a built-in one. Pass `isSystemCategory` where the
+ * answer has it: false keeps the name as written; without it, the name alone decides.
  */
-export function translateCategoryName(name: string, t: TFunction): string {
+export function translateCategoryName(name: string, t: TFunction, isSystemCategory?: boolean | null): string {
+  if (isSystemCategory === false) return name
   // A subcategory can come with its main category, "FOOD / GROCERIES": each side on its own.
   if (name.includes(PATH_SEPARATOR)) return name.split(PATH_SEPARATOR).map((part) => translateCategoryName(part, t)).join(PATH_SEPARATOR)
   if (!looksLikeSystemKey(name)) return name

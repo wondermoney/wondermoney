@@ -168,3 +168,18 @@ test("a name of only spaces is not saved, and a name is saved without its surrou
   await vi.waitFor(() => assert.equal(onNewIncomeCreated.mock.calls.length, 1));
   assert.equal(onNewIncomeCreated.mock.calls[0][0].name, "Freelance");
 });
+
+test("a missing name and a negative amount are named in the reader's language", async () => {
+  const user = userEvent.setup();
+  renderDialog("pt", vi.fn());
+
+  const amount = screen.getByLabelText(ptMessages.amount, { exact: false });
+  await user.clear(amount);
+  await user.type(amount, "-5");
+  await user.click(
+    screen.getByRole("button", { name: ptMessages["add-income"] }),
+  );
+
+  await screen.findByText(ptMessages["invalid-name"]);
+  await screen.findByText(ptMessages["invalid-amount"]);
+});

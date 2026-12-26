@@ -86,7 +86,7 @@ describe('rule suggestions after manual recategorization', () => {
       const suggestion = await recategorize(owner, owner.appuser, [third!], groceries);
 
       expect(suggestion).toEqual({
-        category: { categoryKey: groceries.categoryKey, name: 'Groceries' },
+        category: { categoryKey: groceries.categoryKey, isSystemCategory: false, name: 'Groceries' },
         fingerprint: expect.stringMatching(/^[0-9a-f]{64}$/),
         kind: 'merchant',
         matchCount: 3,

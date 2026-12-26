@@ -105,7 +105,11 @@ export function SankeyReport() {
         label:
           node.kind === "account"
             ? node.label
-            : getCategoryDisplayName(tCategories, node.label),
+            : getCategoryDisplayName(
+                tCategories,
+                node.label,
+                node.isSystemCategory,
+              ),
         icon: nodeIcon(node, categoriesByKey, accountsByKey),
       })),
     };

@@ -79,8 +79,8 @@ export class MikroOrmTenantAggregationRepository implements TenantAggregationRep
          template."year" as "year", template."month" as "month",
          template."amount_budgeted"::text as "amountBudgeted",
          template."recurrency",
-         category."category_key" as "categoryKey", category."name" as "categoryName",
-         parent."category_key" as "parentCategoryKey", parent."name" as "parentCategoryName",
+         category."category_key" as "categoryKey", category."name" as "categoryName", category."is_system_category" as "isSystemCategory",
+         parent."category_key" as "parentCategoryKey", parent."name" as "parentCategoryName", parent."is_system_category" as "parentIsSystemCategory",
          currency."code" as "currencyCode", account."account_key" as "accountKey",
          account."tenant_key" as "accountTenantKey", (account."deleted_at" is not null) as "accountDeleted"
        from "budget" budget
@@ -191,9 +191,9 @@ export class MikroOrmTenantAggregationRepository implements TenantAggregationRep
          line."appuser_transaction_category_key" as "assignmentKey", line."transaction_split_key" as "splitKey",
          line."appuser_settlement_amount"::text as "lineAmount", false as "assignmentDeleted",
          line."counts_as_spending" as "countsAsSpending", ${hasSpendingLineSql('tx', tenantKey)} as "hasSpendingLine",
-         category."category_key" as "categoryKey", category."name" as "categoryName",
+         category."category_key" as "categoryKey", category."name" as "categoryName", category."is_system_category" as "isSystemCategory",
          (category."deleted_at" is not null) as "categoryDeleted",
-         parent."category_key" as "parentCategoryKey", parent."name" as "parentCategoryName",
+         parent."category_key" as "parentCategoryKey", parent."name" as "parentCategoryName", parent."is_system_category" as "parentIsSystemCategory",
          (parent."deleted_at" is not null) as "parentCategoryDeleted",
          loan."loan_repayment_link_key" as "loanLinkKey", loan."tenant_key" as "loanLinkTenantKey",
          (loan."deleted_at" is not null) as "loanLinkDeleted",

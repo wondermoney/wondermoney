@@ -38,7 +38,7 @@ describe('budget suggestions', () => {
   });
 
   describe('summarizeBudgetSuggestions', () => {
-    const categories = [{ categoryKey: 10, categoryName: 'Groceries' }];
+    const categories = [{ categoryKey: 10, categoryName: 'Groceries', isSystemCategory: true }];
     const month = (values: number[]) => ({
       byCategory: new Map(values.map((value) => [10, value])),
       month: '2026-01',

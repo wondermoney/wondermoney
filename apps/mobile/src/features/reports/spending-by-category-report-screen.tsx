@@ -100,7 +100,7 @@ export function SpendingByCategoryReportBody({ state, currencyCode, categoryMark
     ) : (
       <View style={styles.list}>
         {report.bars.map((bar) => {
-          const name = categoryName(bar.name)
+          const name = categoryName(bar.name, categoryMarks?.get(bar.key)?.isSystemCategory)
           return (
             <View key={bar.key} accessible accessibilityLabel={`${name}, ${money(bar.amount)}`} style={styles.barRow}>
               {bar.key === '__other__' ? <EntityMark icon={{ name: 'folder' }} /> : <ReportCategoryMark categoryKey={bar.key} marks={categoryMarks} />}

@@ -90,7 +90,7 @@ export function RecurringRoute() {
 
   const categoryOptions = (categories.data?.categories ?? [])
     .flatMap((parent) => [parent, ...parent.childCategory])
-    .map((category) => ({ id: category.categoryKey, name: category.name }))
+    .map((category) => ({ id: category.categoryKey, isSystemCategory: category.isSystemCategory, name: category.name }))
 
   return <RecurringScreen
     state={state}

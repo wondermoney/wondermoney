@@ -1,6 +1,6 @@
 import type { SankeyData } from './reports-contract'
 
-export type SankeyLinkRow = Readonly<{ key: string; sourceLabel: string; targetLabel: string; value: number }>
+export type SankeyLinkRow = Readonly<{ key: string; sourceLabel: string; sourceIsSystem?: boolean; targetLabel: string; targetIsSystem?: boolean; value: number }>
 
 export type SankeyReportViewModel = Readonly<{
   links: readonly SankeyLinkRow[]
@@ -14,11 +14,13 @@ export type SankeyReportViewModel = Readonly<{
  * Resolves each link's source/target node id to its label, same as that fallback table does.
  */
 export function mapSankeyReport(response: { data: SankeyData; totals?: { expenses: number } }): SankeyReportViewModel {
-  const labelById = new Map(response.data.nodes.map((node) => [node.id, node.label]))
+  const nodeById = new Map(response.data.nodes.map((node) => [node.id, node]))
   const links = response.data.links.map((link, index) => ({
     key: `${link.source}-${link.target}-${index}`,
-    sourceLabel: labelById.get(link.source) ?? link.source,
-    targetLabel: labelById.get(link.target) ?? link.target,
+    sourceLabel: nodeById.get(link.source)?.label ?? link.source,
+    sourceIsSystem: nodeById.get(link.source)?.isSystemCategory,
+    targetLabel: nodeById.get(link.target)?.label ?? link.target,
+    targetIsSystem: nodeById.get(link.target)?.isSystemCategory,
     value: link.value,
   }))
 

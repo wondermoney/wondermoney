@@ -111,16 +111,16 @@ async function budgetCategories(
     { budgetKey: { budgetKey }, month: targetMonth.month, year: targetMonth.year },
     { populate: ['categoryKey', 'categoryKey.parentCategory'] },
   );
-  const seen = new Map<number, string>();
+  const seen = new Map<number, BudgetSuggestionCategory>();
   const templateKeys: number[] = [];
   for (const row of rows) {
     const category = row.categoryKey;
     // A parent category has no parent of its own; the budget plans leaf categories.
     if (category.parentCategory == null) continue;
-    seen.set(category.categoryKey, category.name);
+    seen.set(category.categoryKey, { categoryKey: category.categoryKey, categoryName: category.name, isSystemCategory: category.isSystemCategory });
     templateKeys.push(row.budgetTemplateCategoryKey);
   }
-  return { categories: [...seen].map(([categoryKey, categoryName]) => ({ categoryKey, categoryName })), templateKeys };
+  return { categories: [...seen.values()], templateKeys };
 }
 
 function earlierMonth(left: BudgetMonth, right: BudgetMonth): BudgetMonth {

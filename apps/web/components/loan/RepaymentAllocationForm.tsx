@@ -51,7 +51,9 @@ const buildSchema = (
   abovePaymentAmount: string,
 ) => {
   const amount = () =>
-    zLocaleNumber(locale, invalidAmount).pipe(z.number().min(0));
+    zLocaleNumber(locale, invalidAmount).pipe(
+      z.number().min(0, invalidAmount),
+    );
   return z
     .object({
       total: zLocaleNumber(locale, invalidAmount).pipe(z.number().positive(invalidAmount)),

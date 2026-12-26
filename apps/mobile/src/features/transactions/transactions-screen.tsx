@@ -1453,7 +1453,7 @@ const TransactionRow = memo(function TransactionRow({
     ? t('expenseGroups.split.sharedIn')
     : item.isSplit ? t('transactions.split.summary', { count: splitCategoryCount(item.splits) }) : null
   const installment = item.installment ? installmentLabel(item.installment) : null
-  const categoryLabel = item.category ? translateCategoryName(item.category, t) : null
+  const categoryLabel = item.category ? translateCategoryName(item.category, t, item.categoryIsSystem) : null
   const badgeKind = reimbursementBadge(item)
   const badgeLabel = badgeKind ? t(`transactions.reimbursement.badges.${badgeKind}`) : null
   const hasExpiredLink = item.reimbursements.some((link) => link.expired)

@@ -23,14 +23,14 @@ export const mapCategoryFilterOptions = (response: CategoriesResponse, t: TFunct
   return response.categories.flatMap(flatten)
 }
 
-/** Each category's icon and colours, by the key the reports give it. */
-export type ReportCategoryMarks = ReadonlyMap<string, EntityMarkCategory>
+/** Each category's icon and colours, and whether it is built in, by the key the reports give it. */
+export type ReportCategoryMarks = ReadonlyMap<string, EntityMarkCategory & Readonly<{ isSystemCategory?: boolean }>>
 
 /** A subcategory without an icon of its own borrows its parent's, as on web. */
 export const mapCategoryMarks = (response: CategoriesResponse): ReportCategoryMarks => {
   const mark = (category: CategoryDto, parent?: CategoryDto) => [
     String(category.categoryKey),
-    { name: category.icon ?? parent?.icon ?? null, bgColor: category.bgColor, textColor: category.textColor },
+    { name: category.icon ?? parent?.icon ?? null, bgColor: category.bgColor, textColor: category.textColor, isSystemCategory: category.isSystemCategory },
   ] as const
   return new Map(response.categories.flatMap((parent) => [mark(parent), ...parent.childCategory.map((child) => mark(child, parent))]))
 }

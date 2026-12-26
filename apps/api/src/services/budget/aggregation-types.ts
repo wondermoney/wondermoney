@@ -52,8 +52,11 @@ export interface BudgetAllocationRow {
   categoryKey: number;
   categoryName: string;
   currencyCode: string;
+  /** Built in, so its name is a key to translate; false for a household's own. */
+  isSystemCategory?: boolean;
   parentCategoryKey: null | number;
   parentCategoryName: null | string;
+  parentIsSystemCategory?: boolean | null;
   /** The row's budget month: named as its budget names it, which its start day decides. */
   month: number;
   year: number;
@@ -216,6 +219,8 @@ export interface TransactionAggregationRow {
    * spending, deleted since or not, and when it is split only among people outside the household.
    */
   hasSpendingLine?: boolean;
+  /** Built in, so its name is a key to translate; false for a household's own. */
+  isSystemCategory?: boolean | null;
   /** The signed amount (money out is negative), net of reimbursements, in the member's currency; null when it cannot be converted. */
   effectiveAmount: null | string;
   /** This category line's share of `effectiveAmount` (the whole of it for an unsplit transaction). */
@@ -228,6 +233,7 @@ export interface TransactionAggregationRow {
   parentCategoryDeleted: boolean | null;
   parentCategoryKey: null | number;
   parentCategoryName: null | string;
+  parentIsSystemCategory?: boolean | null;
   /** Set on the rows of a split transaction's lines; null for an unsplit transaction. */
   splitKey?: null | number;
   tenantKey: number;

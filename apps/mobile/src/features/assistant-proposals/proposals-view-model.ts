@@ -48,9 +48,9 @@ export function mapProposals(proposals: readonly ProposalDto[], t: TFunction, lo
 function titleOf(proposal: ProposalDto, count: number, t: TFunction): string {
   switch (proposal.kind) {
     case 'categorize_transactions': {
-      const category = proposal.changes.find((change) => typeof change.after === 'string')?.after
-      return typeof category === 'string'
-        ? t('pendingChanges.title.categorize', { category: translateCategoryName(category, t), count })
+      const change = proposal.changes.find(({ after }) => typeof after === 'string')
+      return typeof change?.after === 'string'
+        ? t('pendingChanges.title.categorize', { category: translateCategoryName(change.after, t, change.afterIsSystemCategory), count })
         : t('pendingChanges.title.categorizeUnnamed', { count })
     }
     case 'mark_transactions_reviewed':
@@ -67,15 +67,15 @@ function diffRow(change: ProposalChangeDto, t: TFunction, locale: string): Propo
     key: `${change.transactionId}-${change.field}`,
     label: change.description?.trim() || t('pendingChanges.untitledTransaction'),
     date: change.transactionDate ? formatTransactionDate(change.transactionDate, locale) : null,
-    before: valueOf(change.field, change.before, t),
-    after: valueOf(change.field, change.after, t),
+    before: valueOf(change.field, change.before, t, change.beforeIsSystemCategory),
+    after: valueOf(change.field, change.after, t, change.afterIsSystemCategory),
   }
 }
 
-function valueOf(field: ProposalChangeDto['field'], value: ProposalChangeDto['before'], t: TFunction): string {
+function valueOf(field: ProposalChangeDto['field'], value: ProposalChangeDto['before'], t: TFunction, isSystemCategory: boolean | undefined): string {
   switch (field) {
     case 'category':
-      return typeof value === 'string' && value ? translateCategoryName(value, t) : t('pendingChanges.value.uncategorized')
+      return typeof value === 'string' && value ? translateCategoryName(value, t, isSystemCategory) : t('pendingChanges.value.uncategorized')
     case 'reviewed':
       return t(value === true ? 'pendingChanges.value.reviewed' : 'pendingChanges.value.notReviewed')
     case 'note':

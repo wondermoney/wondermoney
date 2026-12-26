@@ -1,15 +1,20 @@
+import type { useTranslations } from "next-intl";
 import { z } from "zod";
 
+import { newPasswordSchema } from "@/lib/auth/password-rules";
 import { env } from "@/lib/utils/env";
 import { canBypassRecaptchaForE2E } from "@/lib/utils/recaptcha-e2e-bypass";
 
-export const signupFormSchema = z.object({
-  email: z.email("Invalid email"),
-  inviteToken: z.string().optional(),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-});
+export const createSignupFormSchema = (t: ReturnType<typeof useTranslations>) =>
+  z.object({
+    email: z.email(t("invalid-email")),
+    inviteToken: z.string().optional(),
+    password: newPasswordSchema(t),
+  });
 
-export type SignupFormSchema = z.infer<typeof signupFormSchema>;
+export type SignupFormSchema = z.infer<
+  ReturnType<typeof createSignupFormSchema>
+>;
 
 /**
  * The request header a sign-up from a household invite carries the invite's token in. With

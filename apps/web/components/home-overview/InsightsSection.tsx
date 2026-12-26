@@ -123,7 +123,11 @@ function InsightCard({
 }) {
   const t = useTranslations("homeOverview.insights");
   const tRoot = useTranslations();
-  const categoryLabel = (name: string) => getCategoryDisplayName(tRoot, name);
+  const name = getCategoryDisplayName(
+    tRoot,
+    insight.facts.categoryName,
+    insight.facts.isSystemCategory,
+  );
   const { data: categoriesData } = useCategories();
   const severity = t(`severity.${insight.severity}`);
   const prompt = useInsightPrompt(insight);
@@ -156,7 +160,7 @@ function InsightCard({
         href={href}
         index={index}
         label={severity}
-        name={categoryLabel(facts.categoryName)}
+        name={name}
         severity={insight.severity}
         status={t(`spending.status.${facts.direction}`, { percent })}
       />
@@ -174,7 +178,7 @@ function InsightCard({
       href={href}
       index={index}
       label={severity}
-      name={categoryLabel(facts.categoryName)}
+      name={name}
       severity={insight.severity}
       status={t("budget.status")}
     />

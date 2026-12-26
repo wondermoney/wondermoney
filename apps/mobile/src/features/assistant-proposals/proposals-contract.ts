@@ -27,6 +27,9 @@ const proposalChangeSchema = z.object({
   before: z.union([z.string(), z.boolean(), z.null()]),
   /** The proposed value. */
   after: z.union([z.string(), z.boolean(), z.null()]),
+  /** For a category change: whether each side is built in; an older server sends neither. */
+  beforeIsSystemCategory: z.boolean().optional(),
+  afterIsSystemCategory: z.boolean().optional(),
 })
 
 export const proposalSchema = z.object({

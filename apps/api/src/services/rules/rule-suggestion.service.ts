@@ -50,7 +50,7 @@ import { descriptionPrefixCandidates, RULE_SUGGESTION_POLICY } from './rule-sugg
  */
 
 export interface RuleSuggestion {
-  category: { categoryKey: number; name: string };
+  category: { categoryKey: number; isSystemCategory: boolean; name: string };
   /** Identifies the suggestion (pattern and category) for `POST /v1/rule/suggestions/dismiss`. */
   fingerprint: string;
   kind: RuleSuggestionKind;
@@ -131,7 +131,7 @@ async function findSuggestion(em: EntityManager, input: RuleSuggestionInput): Pr
     if (dismissed.has(fingerprint)) continue;
     if (await coveredAlready(em, { appuserKey, category, rows: candidate.rows, tenantKey })) continue;
     return {
-      category: { categoryKey: category.categoryKey, name: category.name },
+      category: { categoryKey: category.categoryKey, isSystemCategory: category.isSystemCategory, name: category.name },
       fingerprint,
       kind: candidate.kind,
       matchCount: candidate.rows.length,

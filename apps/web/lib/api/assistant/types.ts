@@ -34,6 +34,9 @@ export type AssistantProposalChange = {
   /** category: category names (null = uncategorized); reviewed: booleans; note: text or null. */
   field: "category" | "reviewed" | "note";
   before: string | boolean | null;
+  /** For a category change: whether each side is built in; an older API sends neither. */
+  afterIsSystemCategory?: boolean;
+  beforeIsSystemCategory?: boolean;
   after: string | boolean | null;
 };
 

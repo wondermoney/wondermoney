@@ -80,7 +80,7 @@ export function BudgetVsActualBody({ state, currencyCode, categoryMarks, exportS
     content = (
       <ReportCardRows
         rows={state.report.rows.map((row) => {
-          const name = categoryName(row.name)
+          const name = categoryName(row.name, categoryMarks?.get(row.categoryKey)?.isSystemCategory)
           const used = row.percentUsed === null ? null : percent(row.percentUsed)
           return {
             key: row.categoryKey,
