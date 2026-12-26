@@ -41,7 +41,12 @@ export interface Transaction {
   balance?: Big;
   descriptionDirty: string;
   internalTransactionId: string;
+  /** One of the file's last rows that may be a total or a balance: listed, and left out unless the person includes it. */
+  mayBeTotal?: true;
   sharedIdentity: SharedImportIdentity;
 }
+
+/** A transaction before the rows that share an id are told apart. */
+export type BankRow = Omit<Transaction, 'sharedIdentity'>;
 
 export type TransactionsParserResult = Array<Transaction>;

@@ -35,6 +35,8 @@ export interface DetectStatementInput {
 export interface NativeBankRow {
   descriptionDirty?: string;
   internalTransactionId: string;
+  /** Maybe a total under the transactions: no count of them, and no judge of whether the parser fits the file. */
+  mayBeTotal?: true;
   settlementAmount: number | string | { toString: () => string };
   settlementCurrency: string;
   sharedIdentity?: transactionImport.SharedImportIdentity;
@@ -149,8 +151,9 @@ async function readWithBankParser(buffer: Buffer, bankName: string): Promise<Nat
   try {
     const parsed = await parseSpreadsheetRows(buffer);
     const rows = (csv.getBankParser(bankName) as unknown as (data: unknown) => NativeBankRow[])(parsed);
-    const valid = rows.filter((row) => row.transactionDate instanceof Date && !Number.isNaN(row.transactionDate.getTime()) && Number.isFinite(Number(row.settlementAmount.toString())));
-    return rows.length > 0 && valid.length / rows.length >= MIN_VALID_SHARE ? rows : undefined;
+    const transactions = rows.filter((row) => !row.mayBeTotal);
+    const valid = transactions.filter((row) => row.transactionDate instanceof Date && !Number.isNaN(row.transactionDate.getTime()) && Number.isFinite(Number(row.settlementAmount.toString())));
+    return transactions.length > 0 && valid.length / transactions.length >= MIN_VALID_SHARE ? rows : undefined;
   } catch (error) {
     // Too large, not a format the import reads, or no reader free: no point reading it again by its columns.
     if (isRefusedUpload(error) || error instanceof SpreadsheetBusyError) throw error;
@@ -163,7 +166,7 @@ const SAMPLE_SIZE = 5;
 /** What the import dialog shows: how the file was read, how many transactions, over which dates, and the first few. */
 export function toStatementPreview(detection: StatementDetection, accountCurrency: string): StatementPreview {
   const rows = detection.bankRows
-    ? detection.bankRows.map((row) => ({ amount: Number(row.settlementAmount.toString()), currency: row.settlementCurrency, date: row.transactionDate, description: row.transactionMerchant || row.descriptionDirty || '' }))
+    ? detection.bankRows.filter((row) => !row.mayBeTotal).map((row) => ({ amount: Number(row.settlementAmount.toString()), currency: row.settlementCurrency, date: row.transactionDate, description: row.transactionMerchant || row.descriptionDirty || '' }))
     : (detection.applied?.rows ?? []).map((row) => ({ amount: row.amount, currency: row.currency ?? accountCurrency, date: row.date, description: row.description }));
   const dates = rows.map((row) => row.date.getTime()).filter(Number.isFinite);
   const isoDay = (time: number) => new Date(time).toISOString().slice(0, 10);

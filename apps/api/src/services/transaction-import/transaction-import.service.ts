@@ -257,7 +257,7 @@ interface ClassifiedRow {
   /** Matched to a transaction under the row's own id (`shared-import-ids.ts`), not by likeness alone. */
   bySharedId?: boolean;
   externalId?: string;
-  /** Sums up the file rather than being a payment: left out unless the person includes it. */
+  /** Sums up the file, or may, rather than being a payment: left out unless the person includes it. */
   isSummary?: boolean;
   matched: null | number;
   renumbered?: boolean;
@@ -862,9 +862,18 @@ export class TransactionImportService {
    * none when several could be it), else `new` (also while its account is not chosen yet). A
    * transaction an id matched is not a candidate for another row's likely match. A row whose id
    * other transactions may have too comes back with the `externalId` it is known by
-   * (`shared-import-ids.ts`).
+   * (`shared-import-ids.ts`). Rows that may be a total (`mayBeTotal`) are looked up apart, so they
+   * take no transaction another row matches.
    */
   private async classify(scope: TransactionImportScope, rows: { normalized?: null | transactionImport.NormalizedImportRow; sourceRow: number; target: null | number }[], { em = this.em, oneStep }: { em?: EntityManager; oneStep: boolean }): Promise<Map<number, ClassifiedRow>> {
+    const mayBeTotal = rows.filter((row) => row.normalized?.mayBeTotal);
+    if (mayBeTotal.length === 0) return this.classifyTogether(scope, rows, { em, oneStep });
+    const outcome = await this.classifyTogether(scope, rows.filter((row) => !row.normalized?.mayBeTotal), { em, oneStep });
+    for (const [sourceRow, found] of await this.classifyTogether(scope, mayBeTotal, { em, oneStep })) outcome.set(sourceRow, { ...found, isSummary: true });
+    return outcome;
+  }
+
+  private async classifyTogether(scope: TransactionImportScope, rows: { normalized?: null | transactionImport.NormalizedImportRow; sourceRow: number; target: null | number }[], { em, oneStep }: { em: EntityManager; oneStep: boolean }): Promise<Map<number, ClassifiedRow>> {
     const existing = new Map<number, Map<string, number>>();
     const byAccount = new Map<number, string[]>();
     for (const row of rows) if (row.normalized && !row.normalized.sharedIdentity && row.target !== null && row.normalized.externalId) byAccount.set(row.target, [...(byAccount.get(row.target) ?? []), row.normalized.externalId]);
