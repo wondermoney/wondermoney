@@ -1,7 +1,10 @@
 import { parse } from 'csv-parse/sync';
 
+import { detectDecimalSeparator, parseDecimalNumber } from '../decimal';
+
 import { parseOrderedDate } from './date-order';
 import { signTransactionAmount } from './direction';
+import { delimiterOf } from './register-csv';
 import type { ImportAdapter, ImportParseResult, NormalizedImportRow, ParsedImportRow } from './types';
 
 /**
@@ -57,6 +60,7 @@ export const genericCsvImportAdapter: ImportAdapter<GenericCsvAdapterOptions> = 
   format: 'generic-csv',
   async parse(input, options) {
     const text = new TextDecoder('utf-8').decode(input);
+    const delimiter = delimiterOf(text.split(/\r\n|\r|\n/, 1)[0] ?? '');
     let headers: string[] = [];
     let records: TemplateRecord[];
     try {
@@ -65,6 +69,7 @@ export const genericCsvImportAdapter: ImportAdapter<GenericCsvAdapterOptions> = 
           headers = header;
           return header;
         },
+        delimiter,
         info: true,
         skip_empty_lines: true,
         trim: true,
@@ -74,11 +79,20 @@ export const genericCsvImportAdapter: ImportAdapter<GenericCsvAdapterOptions> = 
     }
     const missing = GENERIC_CSV_REQUIRED_COLUMNS.filter((column) => !headers.includes(column));
     if (missing.length > 0) throw new GenericCsvUnreadableError('columns_not_found');
-    return { rows: records.map((record) => rowFor(record, options)), sourceAccounts: [], warnings: [] } satisfies ImportParseResult;
+    // The original comma template uses plain numbers (including exponents). A spreadsheet
+    // can re-save it with either decimal mark, so let its amounts settle ambiguous values.
+    const readAmount = delimiter === ',' ? parseAmount : spreadsheetAmountReader(records);
+    return { rows: records.map((record) => rowFor(record, options, readAmount)), sourceAccounts: [], warnings: [] } satisfies ImportParseResult;
   },
 };
 
-function rowFor({ info, record }: TemplateRecord, options: GenericCsvAdapterOptions): ParsedImportRow {
+function spreadsheetAmountReader(records: TemplateRecord[]) {
+  const decimalSeparator = detectDecimalSeparator(records.map(({ record }) => record['amount'] ?? ''));
+  const format = decimalSeparator ? { decimalSeparator } : {};
+  return (value: string) => parseDecimalNumber(value, format) ?? undefined;
+}
+
+function rowFor({ info, record }: TemplateRecord, options: GenericCsvAdapterOptions, readAmount: typeof parseAmount): ParsedImportRow {
   const raw = {
     amount: record['amount'] ?? '',
     currencyKey: record['currencyKey'] ?? '',
@@ -94,7 +108,7 @@ function rowFor({ info, record }: TemplateRecord, options: GenericCsvAdapterOpti
 
   const date = parseDate(record['date']!);
   if (!date) return { error: 'Unreadable date', raw, sourceRow };
-  const amount = parseAmount(record['amount']!);
+  const amount = readAmount(record['amount']!);
   if (amount === undefined) return { error: 'Unreadable amount', raw, sourceRow };
   const typeKey = positiveInt(record['transactionTypeKey']!);
   if (typeKey === undefined) return { error: 'Invalid transaction type', raw, sourceRow };
