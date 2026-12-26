@@ -72,16 +72,23 @@ describe.each(Object.keys(BANKS) as Bank[])('the last rows of a %s statement', (
     ['a row that says it is a total', NEWEST_FIRST, [1, 'TOTAL', 42, 500]],
     ['an opening balance under a newest-first file', NEWEST_FIRST, [1, 'ABERTURA', 500, 500]],
     ['the sum of the amounts under a newest-first file', NEWEST_FIRST, [1, 'MOVIMENTOS', 375.7, 500]],
-    ['a row with no description', OLDEST_FIRST, [5, '', -20, 855.7]],
+    ['the sum of the money out, printed without its sign, under a newest-first file', NEWEST_FIRST, [1, 'MOVIMENTOS', 624.3, 500]],
+    ['the sum of the money in under a newest-first file', NEWEST_FIRST, [1, 'MOVIMENTOS', -1000, 500]],
   ])('lists %s as one that may be a total', (_what, lines, last) => {
     expect(summary(read(bank, lines, [row(last)]))).toEqual([...ALL(lines), `${last[1]} ${last[2]} ?`]);
   });
 
   it('lists a last row whose other cells are not filled as a transaction\'s are', () => {
     const cells = row([5, 'RESUMO', -20, 855.7]);
-    const column = { bankinter: 5, bcp: 4, bpi: 1 }[bank];
-    expect(summary(read(bank, OLDEST_FIRST, [withCell(cells, column, 'x9')])).pop()).toBe(bank === 'bcp' ? 'RESUMO -20' : 'RESUMO -20 ?');
-    expect(summary(read(bank, OLDEST_FIRST, [withCell(cells, column, bank === 'bpi' ? 5 : null)])).pop()).toBe('RESUMO -20 ?');
+    const other = { bankinter: withCell(cells, 1, null), bcp: withCell(cells, 4, null), bpi: withCell(cells, 1, 5) }[bank];
+    expect(summary(read(bank, OLDEST_FIRST, [other])).pop()).toBe('RESUMO -20 ?');
+  });
+
+  it('leaves out a last row with no description, or no currency where the bank states one', () => {
+    const cells = row([5, 'RESUMO', -20, 855.7]);
+    const last = [null, '', '  '].map((text) => withCell(cells, 2, text));
+    if (bank === 'bankinter') last.push(...[null, '', 'x9'].map((currency) => withCell(cells, 5, currency)));
+    for (const found of last) expect(summary(read(bank, OLDEST_FIRST, [found]))).toEqual(ALL(OLDEST_FIRST));
   });
 
   it('lists a last row whose date or amounts the reader gave in another form', () => {

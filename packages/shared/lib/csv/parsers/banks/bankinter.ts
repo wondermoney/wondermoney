@@ -67,6 +67,7 @@ const bankinterParser = (
     (t) => ({
       amount: t[4],
       balance: t[6],
+      currency: t[5] ?? null,
       date: t[0],
       description: t[2],
       isFilledAsTransaction:

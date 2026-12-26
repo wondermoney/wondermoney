@@ -40,9 +40,9 @@ const LINES: Line[] = [[1, 'SALARIO', 1000, 1500], [2, 'RENDA', -600, 900], [3, 
 const CLOSING: Line = [5, 'FECHO', -20, 875.7];
 
 /** The bank's file: its header, the lines, and `blanks` empty rows inside the sheet's range. */
-function file(bank: Bank, lines: Line[], blanks: number): Buffer {
+function file(bank: Bank, lines: Line[], blanks: number, last: unknown[][] = []): Buffer {
   const { header, row, start } = BANKS[bank];
-  const rows: unknown[][] = [...Array.from({ length: start - 1 }, () => []), header, ...lines.map((line) => row(line)), ...Array.from({ length: blanks }, () => [])];
+  const rows: unknown[][] = [...Array.from({ length: start - 1 }, () => []), header, ...lines.map((line) => row(line)), ...last, ...Array.from({ length: blanks }, () => [])];
   const cell = (value: unknown, address: string) => {
     if (value === null || value === '') return `<c r="${address}"/>`;
     if (value instanceof Date) return `<c r="${address}" t="d"><v>${value.toISOString()}</v></c>`;
@@ -124,6 +124,21 @@ describe.each(Object.keys(BANKS) as Bank[])('the end of a %s statement', (bank) 
 
   it('leaves the closing balance out of a one-step import', async () => {
     await setup().stage(file(bank, [...LINES, CLOSING], footer - 1), true);
+    expect(await stored()).toEqual(texts);
+  });
+
+  it('succeeds in one step, with no unreadable row, over a dated last row that has no description or no currency', async () => {
+    const ctx = setup();
+    const cells: unknown[] = BANKS[bank].row(CLOSING);
+    const without = (column: number) => cells.map((cell, at) => (at === column ? null : cell));
+    for (const last of [without(2), ...(bank === 'bankinter' ? [without(5)] : [])]) {
+      const statement = file(bank, LINES, footer - 1, [last]);
+      for (const imported of [await ctx.stage(statement, true), await ctx.stage(statement, true)]) {
+        const { rows, session } = await imported.view();
+        expect(session).toMatchObject({ counts: { failed: 0, invalid: 0 }, status: 'succeeded' });
+        expect(rows.total).toBe(LINES.length);
+      }
+    }
     expect(await stored()).toEqual(texts);
   });
 
