@@ -97,7 +97,8 @@ export class Appuser extends Base {
   /**
    * The last day (UTC) the person used the web app, the mobile app or the API, written at most once
    * a day (`services/user/last-used.ts`). Null when none is known: never recorded, or longer ago than
-   * the quiet email looks back, when the retention purge clears it. Null never means quiet.
+   * the quiet email looks back, when the retention purge clears it, or tips to get started or every
+   * optional email is off, when no day is kept. Null never means quiet.
    */
   @Property({ columnType: 'date', hidden: true, nullable: true })
   lastUsedOn?: null | string;

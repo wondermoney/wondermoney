@@ -8,7 +8,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { handleQuietEmailJob } from '@app/jobs/quiet-email.worker';
 import type { Account } from '@entity/Account';
 import { type Appuser, AppuserAccountType, SupportedLanguages } from '@entity/Appuser';
-import { AppuserTenant } from '@entity/AppuserTenant';
+import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { BankSyncAlertChannel, BankSyncAlertDelivery, BankSyncAlertDeliveryStatus, BankSyncAlertEventType } from '@entity/BankSyncAlertDelivery';
 import { BankSyncFinality, BankSyncIncident, BankSyncResult, BankSyncRolloutMode } from '@entity/BankSyncIncident';
@@ -178,6 +178,20 @@ describe('the quiet email', () => {
 
       expect(provider.sent).toEqual([]);
     });
+  });
+
+  it('leaves out a household where the person is a viewer, who cannot correct a category', async () => {
+    const em = db.em();
+    const viewer = await quiet(em);
+    (await em.findOneOrFail(AppuserTenant, { appuserKey: viewer.appuser })).role = HouseholdRole.VIEWER;
+    const member = await quiet(em);
+    (await em.findOneOrFail(AppuserTenant, { appuserKey: member.appuser })).role = HouseholdRole.MEMBER;
+    await em.flush();
+    const provider = acceptingProvider();
+
+    await run(provider.send);
+
+    expect(provider.recipients()).toEqual([member.appuser.appuserKey]);
   });
 
   it('skips a deleted or deactivated account, demo data, and someone who turned these emails off', async () => {
@@ -401,13 +415,29 @@ describe('the quiet email', () => {
 
     expect(await run(send)).toMatchObject({ due: 3, failed: 1, postponed: 1, unknown: 1 });
     expect(await emailedAt(full.appuser)).toBeNull();
-    expect(await sentRow(full.appuser)).toBeNull();
+    expect(await sentRow(full.appuser)).toMatchObject({ retryable: true, status: 'failed' });
     const provider = acceptingProvider();
     await run(provider.send);
 
     expect(provider.recipients()).toEqual([full.appuser.appuserKey]);
     expect(await emailedAt(gone.appuser)).not.toBeNull();
     expect(await emailedAt(silent.appuser)).not.toBeNull();
+  });
+
+  it('mailboxes that keep refusing go last, so they hold nobody up', async () => {
+    const em = db.em();
+    const full = [await quiet(em, 34), await quiet(em, 33), await quiet(em, 32)].map((home) => home.appuser.appuserKey);
+    const behind = await quiet(em, 22);
+    const provider = acceptingProvider();
+    const send: Send = (input) => full.includes(input.appuserKey) ? Promise.resolve({ errorCode: 'smtp_552', retryable: false, type: 'rejected' }) : provider.send(input);
+
+    // Three refusals in a row stop the run before the person behind them.
+    expect(await run(send)).toMatchObject({ postponed: 3, sent: 0, stopped: true });
+    expect(await run(send)).toMatchObject({ postponed: 3, sent: 1 });
+    expect(provider.recipients()).toEqual([behind.appuser.appuserKey]);
+    // Still tried again: the first to be emptied gets its email.
+    await run(provider.send);
+    expect(provider.recipients()).toEqual([behind.appuser.appuserKey, ...full]);
   });
 
   it('the job sends nothing, and spends nobody\'s email, on a server with no email provider', async () => {

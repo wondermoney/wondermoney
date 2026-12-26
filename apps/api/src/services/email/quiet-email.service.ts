@@ -3,6 +3,7 @@ import { renderQuietEmail } from '@wondermoney/react-email';
 
 import { instanceName } from '@config/instance-name';
 import { AppuserAccountType } from '@entity/Appuser';
+import { HouseholdRole } from '@entity/AppuserTenant';
 import { BankConnectionStatus } from '@entity/BankConnection';
 import { EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { TenantType } from '@entity/Tenant';
@@ -119,9 +120,13 @@ function mayGetQuietEmail(now: Date, env: NodeJS.ProcessEnv): { params: unknown[
  * has not come back since the server began to record it, nothing goes.
  *
  * News is booked transactions that arrived after the last day of use and are dated in the last 60
- * days, in accounts the person owns, in a regular household they belong to now. The owner always
- * sees their own account, and no one else's is read, so nothing here gives another member's data
- * away. Hidden and deleted ones do not count.
+ * days, in accounts the person owns, in a regular household they belong to now, but not as a viewer:
+ * the email asks them to correct categories, which a viewer cannot. The owner always sees their own
+ * account, and no one else's is read, so nothing here gives another member's data away. Hidden and
+ * deleted ones do not count.
+ *
+ * Someone whose mailbox refused this email before comes after everyone else, so a few that keep
+ * refusing neither fill the batch nor stop the run ({@link sendClaimedEmails}) ahead of the rest.
  *
  * The worker has no tenant context, so this reads every household; ownership and membership keep
  * each person's counts to their own.
@@ -137,7 +142,7 @@ export async function findQuietRecipients(em: EntityManager, now: Date, limit = 
          select count(*)::int as "transactions", count(distinct "acc"."account_key")::int as "accounts",
                 (array_agg("acc"."account_key" order by coalesce("t"."transaction_date", "t"."created_at") desc, "t"."transaction_key" desc))[1] as "newest_account_key"
            from "account" "acc"
-           join "appuser_tenant" "m" on "m"."tenant_key" = "acc"."tenant_key" and "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null
+           join "appuser_tenant" "m" on "m"."tenant_key" = "acc"."tenant_key" and "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null and "m"."role" <> ?
            join "tenant" "h" on "h"."tenant_key" = "acc"."tenant_key" and "h"."tenant_type" = ? and "h"."record_active" = true and "h"."deleted_at" is null
            join "transaction" "t" on "t"."account_key" = "acc"."account_key" and "t"."tenant_key" = "acc"."tenant_key"
            join "transaction_status" "st" on "st"."transaction_status_key" = "t"."transaction_status_key" and "st"."name" = 'BOOKED'
@@ -145,9 +150,10 @@ export async function findQuietRecipients(em: EntityManager, now: Date, limit = 
             and "t"."deleted_at" is null and "t"."hidden" = false
             and "t"."created_at" >= ("a"."last_used_on" + 1)::timestamp at time zone 'UTC' and "t"."created_at" <= ?
             and coalesce("t"."transaction_date", "t"."created_at") between ? and ?) "news"
+       left join "sent_email" "refused" on "refused"."appuser_appuser_key" = "a"."appuser_key" and "refused"."email_type" = ? and "refused"."status" = 'failed'
       where ${may.sql} and "news"."transactions" > 0
-      order by "a"."last_used_on", "a"."appuser_key"`,
-    [TenantType.REGULAR, now, new Date(now.getTime() - NEWS_REACH_MS), now, ...may.params],
+      order by "refused"."updated_at" nulls first, "a"."last_used_on", "a"."appuser_key"`,
+    [HouseholdRole.VIEWER, TenantType.REGULAR, now, new Date(now.getTime() - NEWS_REACH_MS), now, QUIET_EMAIL_TYPE, ...may.params],
   );
   if (rows.length === 0) return [];
   const troubled = await ownersOfTroubledConnections(em, now);
@@ -216,7 +222,8 @@ export async function sendQuietEmail(
  * Takes the person's one quiet email of the six months: stamps `quiet_email_at` and writes the
  * `sent_email` row in one statement, and only if they may still get it, since a run takes a
  * minute or more: null when they came back, opted out or got another email meanwhile, or another
- * run took it. Giving it back undoes both.
+ * run took it. Giving it back restores the date and leaves the row as refused, which puts the
+ * person last in the next runs ({@link findQuietRecipients}).
  */
 async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now: Date, env: NodeJS.ProcessEnv): Promise<EmailClaim | null> {
   const connection = em.getConnection();
@@ -226,7 +233,7 @@ async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now
        update "appuser" "a" set "quiet_email_at" = ? where "a"."appuser_key" = ? and ${may.sql} returning "a"."appuser_key")
      insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at")
      select "appuser_key", ?, now(), 'sending', 1, now(), now() from "taken"
-     -- A row still there from the last one, on a server whose purge has not run, starts over.
+     -- A row still there, refused before or from the last one on a server whose purge has not run, starts over.
      on conflict ("appuser_appuser_key", "email_type") do update
        set "sent_at" = now(), "status" = 'sending', "attempt_count" = 1, "provider_outcome" = null, "provider_message_ids" = null, "terminal_reason" = null, "retryable" = null, "updated_at" = now()
      returning "sent_email_key" as "sentEmailKey"`,
@@ -236,7 +243,9 @@ async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now
   if (!claimed) return null;
   return {
     release: () => connection.execute(
-      `with "returned" as (delete from "sent_email" where "sent_email_key" = ? returning "appuser_appuser_key")
+      `with "returned" as (
+         update "sent_email" set "status" = 'failed', "provider_outcome" = 'rejected', "retryable" = true, "updated_at" = now()
+          where "sent_email_key" = ? returning "appuser_appuser_key")
        update "appuser" set "quiet_email_at" = ? from "returned" where "appuser"."appuser_key" = "returned"."appuser_appuser_key" and "appuser"."deleted_at" is null`,
       [claimed.sentEmailKey, recipient.previousAt],
     ),

@@ -11,6 +11,9 @@ import { type Appuser, AppuserAccountType } from '@entity/Appuser';
 import { requireCalendarFeedToken } from '@middleware/calendar-feed';
 import { requireMcpToken } from '@middleware/mcp-auth';
 import { CALENDAR_FEED_TOKEN_SCOPE, createApiToken } from '@service/api-token/api-token.service';
+import { EmailGlobalOptOutService } from '@service/email/email-global-opt-out.service';
+import { EmailNotificationPreferenceService } from '@service/email/email-notification-preference.service';
+import { EmailCategory } from '@service/email/email-preferences';
 
 import { recordLastUsed } from '../last-used';
 
@@ -38,8 +41,12 @@ describe('the last day of use', () => {
     return request(app);
   };
 
+  // Each test on days of its own: the server remembers for a day whose tips are off, and the test
+  // database gives every test's first person the same key.
+  let days = 0;
   beforeEach(() => {
-    vi.useFakeTimers({ now: new Date(Date.now()), toFake: ['Date'] });
+    days += 2;
+    vi.useFakeTimers({ now: new Date(Date.now() + days * 24 * 60 * 60 * 1000), toFake: ['Date'] });
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -109,6 +116,69 @@ describe('the last day of use', () => {
     expect((await recorded(home.appuser))?.day).toBe('2026-12-20');
     expect((await recorded(demo.appuser))?.day).toBeNull();
     expect((await recorded(deleted.appuser))?.day).toBeNull();
+  });
+
+  describe('for someone who turned off tips to get started, or every optional email', () => {
+    const settings = () => new EmailNotificationPreferenceService(db.em());
+    const follow = (appuserKey: number, category: 'all' | EmailCategory) => {
+      const links = new EmailGlobalOptOutService({ em: db.em(), secret: 'a-secure-test-secret-that-is-longer-than-32-characters' });
+      return links.applyOptOut(links.generateCategoryToken(appuserKey, category));
+    };
+    const EMAILED = new Date('2026-12-01T14:30:00Z');
+    const ways: [string, (appuserKey: number) => Promise<unknown>, (appuserKey: number) => Promise<unknown>][] = [
+      ['the tips switch in settings', (key) => settings().patchForAppuser(key, { growthEmailsEnabled: false }), (key) => settings().patchForAppuser(key, { growthEmailsEnabled: true })],
+      ['the switch for every email in settings', (key) => settings().patchForAppuser(key, { marketingOptOut: true }), (key) => settings().patchForAppuser(key, { marketingOptOut: false })],
+      ['the unsubscribe link of a tip', (key) => follow(key, EmailCategory.GROWTH), (key) => settings().patchForAppuser(key, { growthEmailsEnabled: true })],
+      ['the link that stops every email', (key) => follow(key, 'all'), (key) => settings().patchForAppuser(key, { marketingOptOut: false })],
+    ];
+
+    it.each(ways)('%s forgets the day, records none, and starts from empty once on again', async (_way, turnOff, turnOn) => {
+      const { appuser } = await seedHousehold(db.em());
+      await http.as(appuser).get('/v1/account');
+      expect((await recorded(appuser))?.day).toBe(today());
+      await query('update "appuser" set "quiet_email_at" = ? where "appuser_key" = ?', [EMAILED, appuser.appuserKey]);
+
+      await turnOff(appuser.appuserKey);
+      expect((await recorded(appuser))?.day).toBeNull();
+      await http.as(appuser).get('/v1/account');
+      expect((await recorded(appuser))?.day).toBeNull();
+
+      await turnOn(appuser.appuserKey);
+      expect((await recorded(appuser))?.day).toBeNull();
+      vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
+      await http.as(appuser).get('/v1/account');
+      expect((await recorded(appuser))?.day).toBe(today());
+      // Kept, so that turning the emails off and on cannot bring a second one within six months.
+      const kept = await db.em().getConnection().execute('select 1 from "appuser" where "appuser_key" = ? and "quiet_email_at" = ?', [appuser.appuserKey, EMAILED]);
+      expect(kept).toHaveLength(1);
+    });
+
+    it('turning off another kind of email changes nothing', async () => {
+      const { appuser } = await seedHousehold(db.em());
+      await http.as(appuser).get('/v1/account');
+
+      await settings().patchForAppuser(appuser.appuserKey, { weeklyInsightsEnabled: false });
+      await follow(appuser.appuserKey, EmailCategory.BUDGET_ALERTS);
+
+      expect((await recorded(appuser))?.day).toBe(today());
+    });
+
+    it('asks the database at most once a day', async () => {
+      const [tips, all] = [await seedHousehold(db.em()), await seedHousehold(db.em())];
+      await settings().patchForAppuser(tips.appuser.appuserKey, { growthEmailsEnabled: false });
+      const execute = vi.fn((sql: string, params: unknown[], method: 'get') => db.em().getConnection().execute(sql, params, method));
+      const em = { getConnection: () => ({ execute }) } as unknown as Parameters<typeof recordLastUsed>[0];
+      const row = { accountType: AppuserAccountType.REGULAR, appuserKey: tips.appuser.appuserKey };
+      const [first, next] = [new Date('2027-01-10T09:00:00Z'), new Date('2027-01-11T09:00:00Z')];
+
+      for (const now of [first, first, first]) await recordLastUsed(em, row, now);
+      expect(execute).toHaveBeenCalledTimes(1);
+      await recordLastUsed(em, row, next);
+      expect(execute).toHaveBeenCalledTimes(2);
+      // The loaded account already says every email is off.
+      await recordLastUsed(em, { ...row, appuserKey: all.appuser.appuserKey, marketingOptOut: first }, next);
+      expect(execute).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('never fails the request when it cannot be written', async () => {
