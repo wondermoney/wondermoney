@@ -19,18 +19,19 @@ import CreditCardStatements from "@/components/account/CreditCardStatements";
 import CreditCardStatementSummary from "@/components/account/CreditCardStatementSummary";
 import { EmptyAccountActions } from "@/components/account/EmptyAccountActions";
 import { FirstTransactionsActions } from "@/components/account/FirstTransactionsActions";
-import MetricsCards from "@/components/account/MetricsCards";
 import ProjectedTransactions from "@/components/account/ProjectedTransactions";
 import { useStatementImportAvailable } from "@/components/account/StatementImportFlow";
 import { clampSyncedAt } from "@/components/account/sync-time";
 import CardInstallments from "@/components/installments/CardInstallments";
+import { Amount } from "@/components/ui/Amount";
 import DataLoadError from "@/components/ui/DataLoadError";
 import { DataProvenance } from "@/components/ui/DataProvenance";
 import { FxStatusBadge } from "@/components/ui/FxStatusBadge";
 import { Link } from "@/components/ui/Link";
 import { ObjectHeader } from "@/components/ui/ObjectHeader";
-import { Section } from "@/components/ui/RuledSection";
-import { Spinner } from "@/components/ui/Spinner";
+import { LEAD_CHART_CLASS, LeadStat, PageLeadSkeleton } from "@/components/ui/PageLead";
+import { RowsSkeleton, Section } from "@/components/ui/RuledSection";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToolbarAction } from "@/components/ui/ToolbarAction";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
@@ -38,6 +39,7 @@ import {
   canEditAccount,
   readOnlyAccountKeys,
 } from "@/lib/account/account-access";
+import { aggregateMetrics } from "@/lib/account/accounts-metrics";
 import { hasRealTransaction } from "@/lib/account/real-transactions";
 import type { GetAccountResponse } from "@/lib/api/account/useAccount";
 import useAccount from "@/lib/api/account/useAccount";
@@ -60,7 +62,7 @@ import { serverSeed } from "@/lib/query/server-seed";
 // Code-split heavy chart component
 const AccountBalanceChart = dynamic(
   () => import("@/components/account/AccountBalanceChart"),
-  { loading: () => <Spinner /> },
+  { loading: () => <Skeleton className={LEAD_CHART_CLASS} /> },
 );
 
 /** The days the account's balance chart covers, up to today. */
@@ -249,7 +251,7 @@ export default function AccountClient({
   }, [startHandled, initialStart]);
 
   if (isLoadingAccountsData || isLoadingAccountsList) {
-    return <Spinner />;
+    return <PageLeadSkeleton />;
   }
 
   const account = accountsData!.account;
@@ -275,26 +277,15 @@ export default function AccountClient({
     ? accountDisplayBalance(account)
     : { value: account.balance, currency: account.currencyKey.code };
 
+  const metricsAgg = accountMetricsData?.metrics.length
+    ? aggregateMetrics(accountMetricsData.metrics)
+    : null;
+  const metricsCurrency = accountMetricsData?.currencyCode ?? currency;
+  const loadingMetrics =
+    isLoadingAccountMetricsData && !isAccountMetricsPlaceholderData;
+
   const overviewSections = (
     <>
-      {/* Metrics */}
-      <section>
-        {isLoadingAccountMetricsData && !isAccountMetricsPlaceholderData ? (
-          <div className="flex h-24 items-center justify-center">
-            <Spinner />
-          </div>
-        ) : accountMetricsData?.metrics &&
-          accountMetricsData.metrics.length > 0 ? (
-          <MetricsCards
-            completeness={accountMetricsData.completeness}
-            metrics={accountMetricsData.metrics}
-            userCurrency={accountMetricsData.currencyCode ?? currency}
-          />
-        ) : (
-          <p className="text-muted-foreground text-sm">{t("no-metrics")}</p>
-        )}
-      </section>
-
       {/* Credit card statement */}
       {account.creditCard ? (
         <CreditCardStatementSummary
@@ -315,57 +306,6 @@ export default function AccountClient({
         />
       ) : null}
 
-      {/* Balance chart */}
-      <Section id="balance-growth-heading" title={t("balance-growth")}>
-        <div>
-          {balanceChart.isLoading ? (
-            <div className="flex h-75 items-center justify-center">
-              <Spinner />
-            </div>
-          ) : balanceChart.isError ? (
-            // A failed request is not an empty chart: say so, and offer to try again.
-            <DataLoadError
-              error={balanceChart.error}
-              onRetry={() => void balanceChart.refetch()}
-            />
-          ) : balanceChart.data && balanceChart.data.points.length > 0 ? (
-            <>
-              <AccountBalanceChart
-                currencyCode={balanceChart.data.currencyCode}
-                forecast={
-                  accountForecast
-                    ? {
-                        currency: accountForecast.currency,
-                        points: accountForecast.points,
-                      }
-                    : null
-                }
-                points={balanceChart.data.points}
-              />
-              {accountForecast ? (
-                <div className="mt-4">
-                  <AccountForecastCallout
-                    days={forecastDays}
-                    series={accountForecast}
-                  />
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <div className="flex h-50 flex-col items-center justify-center gap-3 px-5 text-center">
-              <p className="text-muted-foreground text-sm">
-                {t("empty-chart-description")}
-              </p>
-            </div>
-          )}
-          {/* With no exchange rate the account cannot be drawn in the viewer's currency. */}
-          <UnconvertedAmountsNotice
-            className="mt-3"
-            completeness={balanceChart.data?.completeness}
-          />
-        </div>
-      </Section>
-
       {/* Recent transactions */}
       <Section
         id="last-transactions-heading"
@@ -381,9 +321,7 @@ export default function AccountClient({
       >
         <div>
           {isLoading ? (
-            <div className="flex h-50 items-center justify-center">
-              <Spinner />
-            </div>
+            <RowsSkeleton rows={5} />
           ) : transactionsData?.transactions &&
             transactionsData.transactions.length > 0 ? (
             <div className="flex flex-col gap-4">
@@ -396,6 +334,7 @@ export default function AccountClient({
                 transactions={transactionsForTable ?? []}
                 categories={configsData?.categories ?? []}
                 withAccountFilter={false}
+                withAccountName={false}
                 withFilters={false}
                 withPagination={false}
                 sticky={false}
@@ -413,7 +352,7 @@ export default function AccountClient({
               ) : null}
             </div>
           ) : (
-            <div className="flex h-50 flex-col items-center justify-center gap-3 px-5 text-center">
+            <div className="flex flex-col items-start gap-4">
               <p className="text-muted-foreground text-sm">
                 {t("empty-transactions-description")}
               </p>
@@ -438,7 +377,7 @@ export default function AccountClient({
   const isCreditCard = Boolean(account.creditCard);
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-10 lg:gap-12">
+    <div className="flex flex-col gap-10 lg:gap-12">
       {/* One header for the object, replacing a name-only header plus a
           separate "Account balance" card below it — the figure a person opens
           this page to see was the third thing on it, boxed on its own.
@@ -499,6 +438,95 @@ export default function AccountClient({
             </div>
           ) : undefined
         }
+        stats={
+          loadingMetrics ? (
+            <div className="flex gap-8" aria-hidden="true">
+              <Skeleton className="h-12 w-28" />
+              <Skeleton className="h-12 w-28" />
+            </div>
+          ) : metricsAgg ? (
+            <>
+              <LeadStat label={t("inflow")}>
+                <Amount
+                  value={metricsAgg.inflowCurrent}
+                  currency={metricsCurrency}
+                />
+              </LeadStat>
+              <LeadStat label={t("outflow")}>
+                <Amount
+                  value={metricsAgg.outflowCurrent}
+                  currency={metricsCurrency}
+                />
+              </LeadStat>
+              <LeadStat label={t("accounts-overview-lead.saved")}>
+                <Amount
+                  value={metricsAgg.inflowCurrent - metricsAgg.outflowCurrent}
+                  currency={metricsCurrency}
+                />
+              </LeadStat>
+            </>
+          ) : undefined
+        }
+        statsNote={
+          metricsAgg ? (
+            <>
+              <p className="text-muted-foreground text-xs">
+                {t("current-month")}
+              </p>
+              <UnconvertedAmountsNotice
+                className="text-xs"
+                completeness={accountMetricsData?.completeness}
+              />
+            </>
+          ) : undefined
+        }
+        aside={
+          <section aria-label={t("balance-growth")}>
+            {balanceChart.isLoading ? (
+              <Skeleton className={LEAD_CHART_CLASS} aria-hidden="true" />
+            ) : balanceChart.isError ? (
+              // A failed request is not an empty chart: say so, and offer to try again.
+              <DataLoadError
+                error={balanceChart.error}
+                onRetry={() => void balanceChart.refetch()}
+              />
+            ) : balanceChart.data && balanceChart.data.points.length > 0 ? (
+              <>
+                <AccountBalanceChart
+                  compact
+                  className={`${LEAD_CHART_CLASS} aspect-auto w-full`}
+                  currencyCode={balanceChart.data.currencyCode}
+                  forecast={
+                    accountForecast
+                      ? {
+                          currency: accountForecast.currency,
+                          points: accountForecast.points,
+                        }
+                      : null
+                  }
+                  points={balanceChart.data.points}
+                />
+                {accountForecast ? (
+                  <div className="mt-3">
+                    <AccountForecastCallout
+                      days={forecastDays}
+                      series={accountForecast}
+                    />
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <p className="text-muted-foreground text-sm">
+                {t("empty-chart-description")}
+              </p>
+            )}
+            {/* With no exchange rate the account cannot be drawn in the viewer's currency. */}
+            <UnconvertedAmountsNotice
+              className="mt-3"
+              completeness={balanceChart.data?.completeness}
+            />
+          </section>
+        }
         actions={
           transactionAccount && canEdit ? (
             <>
@@ -553,7 +581,7 @@ export default function AccountClient({
             </TabsTrigger>
           </TabsList>
           <TabsContent value="overview">
-            <div className="flex flex-col gap-4 sm:gap-10 lg:gap-12">
+            <div className="flex flex-col gap-10 lg:gap-12">
               {overviewSections}
             </div>
           </TabsContent>

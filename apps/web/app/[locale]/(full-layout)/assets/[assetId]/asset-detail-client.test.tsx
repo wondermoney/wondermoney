@@ -201,6 +201,15 @@ function renderDetail(
   );
 }
 
+/** The page's own actions menu is the first; each valuation's follows, newest first. */
+async function openMenu(user: ReturnType<typeof userEvent.setup>, index: number) {
+  await user.click(
+    screen.getAllByRole("button", {
+      name: new RegExp(`^${m.detail.valuations.actions}`),
+    })[index],
+  );
+}
+
 test("shows today's value, a stepped chart and the valuations newest first", () => {
   renderDetail({ purchasePrice: 200_000, purchaseDate: "2025-01-10" });
 
@@ -211,14 +220,17 @@ test("shows today's value, a stepped chart and the valuations newest first", () 
     "2 points, stepped",
   );
 
-  const table = screen.getByRole("table");
-  const rows = within(table).getAllByRole("row").slice(1);
-  assert.match(rows[0].textContent ?? "", /Jun 1, 2026.*Agent estimate/);
-  assert.match(rows[1].textContent ?? "", /Jan 10, 2025.*Purchase/);
+  const rows = within(
+    screen.getByRole("region", { name: m.detail.valuations.title }),
+  ).getAllByRole("listitem");
+  assert.match(rows[0].textContent ?? "", /1 Jun 2026.*Agent estimate/);
+  assert.match(rows[1].textContent ?? "", /10 Jan 2025.*Purchase/);
 
   // Up 50,000 on the purchase price, with a sign and not only a colour.
-  screen.getByText(figure("+€50,000.00"));
-  screen.getByText("+25%");
+  const change = screen.getByText(m.detail.facts.changeSincePurchase)
+    .parentElement as HTMLElement;
+  within(change).getByText(figure("+€50,000.00"));
+  within(change).getByText("+25%");
   screen.getByText(m.detail.facts.shared);
 });
 
@@ -249,10 +261,10 @@ test("Update value records a new valuation; Edit corrects that one", async () =>
   await user.keyboard("{Escape}");
   cleanup();
   renderDetail();
-  const [firstEdit] = screen.getAllByRole("button", {
-    name: m.detail.valuations.edit,
-  });
-  await user.click(firstEdit);
+  await openMenu(user, 1);
+  await user.click(
+    screen.getByRole("menuitem", { name: m.detail.valuations.edit }),
+  );
   assert.equal(
     screen.getByTestId("valuation-drawer").textContent,
     "editing 100",
@@ -310,13 +322,15 @@ test("deleting asks first, and cancelling deletes nothing", async () => {
   const user = userEvent.setup();
   renderDetail();
 
-  await user.click(screen.getByRole("button", { name: m.actions.delete }));
+  await openMenu(user, 0);
+  await user.click(screen.getByRole("menuitem", { name: m.actions.delete }));
   const dialog = screen.getByRole("alertdialog");
   within(dialog).getByText(m.detail.deleteConfirm);
   await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
   assert.equal(state.remove.mock.calls.length, 0);
 
-  await user.click(screen.getByRole("button", { name: m.actions.delete }));
+  await openMenu(user, 0);
+  await user.click(screen.getByRole("menuitem", { name: m.actions.delete }));
   await user.click(
     within(screen.getByRole("alertdialog")).getByRole("button", {
       name: m.actions.delete,
@@ -331,7 +345,8 @@ test("archiving asks first; bringing it back does not", async () => {
   const user = userEvent.setup();
   renderDetail();
 
-  await user.click(screen.getByRole("button", { name: m.actions.archive }));
+  await openMenu(user, 0);
+  await user.click(screen.getByRole("menuitem", { name: m.actions.archive }));
   within(screen.getByRole("alertdialog")).getByText(m.detail.archiveConfirm);
   await user.click(
     within(screen.getByRole("alertdialog")).getByRole("button", {
@@ -358,7 +373,8 @@ test("archiving asks first; bringing it back does not", async () => {
     screen.queryByRole("button", { name: m.actions.updateValue }),
     null,
   );
-  await user.click(screen.getByRole("button", { name: m.actions.unarchive }));
+  await openMenu(user, 0);
+  await user.click(screen.getByRole("menuitem", { name: m.actions.unarchive }));
   assert.equal(screen.queryByRole("alertdialog"), null);
   await waitFor(() =>
     assert.deepEqual(state.update.mock.calls, [
@@ -372,10 +388,10 @@ test("a valuation is removed after confirming, and the last one cannot be", asyn
   const user = userEvent.setup();
   renderDetail();
 
-  const [, removeOlder] = screen.getAllByRole("button", {
-    name: m.detail.valuations.remove,
-  });
-  await user.click(removeOlder);
+  await openMenu(user, 2);
+  await user.click(
+    screen.getByRole("menuitem", { name: m.detail.valuations.remove }),
+  );
   await user.click(
     within(screen.getByRole("alertdialog")).getByRole("button", {
       name: m.detail.valuations.remove,
@@ -389,8 +405,10 @@ test("a valuation is removed after confirming, and the last one cannot be", asyn
   cleanup();
 
   renderDetail({}, [latest]);
+  await openMenu(user, 1);
+  screen.getByRole("menuitem", { name: m.detail.valuations.edit });
   assert.equal(
-    screen.queryByRole("button", { name: m.detail.valuations.remove }),
+    screen.queryByRole("menuitem", { name: m.detail.valuations.remove }),
     null,
   );
 });
@@ -408,8 +426,9 @@ test("the API refusing to remove the last valuation is explained", async () => {
   const user = userEvent.setup();
   renderDetail();
 
+  await openMenu(user, 1);
   await user.click(
-    screen.getAllByRole("button", { name: m.detail.valuations.remove })[0],
+    screen.getByRole("menuitem", { name: m.detail.valuations.remove }),
   );
   await user.click(
     within(screen.getByRole("alertdialog")).getByRole("button", {
@@ -589,7 +608,7 @@ function twoAddressWallet() {
   });
 }
 
-test("a wallet's value comes from its balances: no value is recorded or edited by hand", () => {
+test("a wallet's value comes from its balances: no value is recorded or edited by hand", async () => {
   renderDetail({}, [walletValuation], twoAddressWallet());
 
   screen.getByRole("heading", { name: "Hardware wallet" });
@@ -606,7 +625,8 @@ test("a wallet's value comes from its balances: no value is recorded or edited b
   screen.getByRole("button", { name: w.actions.syncNow });
   // Renaming, privacy and removal go through the usual flows.
   screen.getByRole("button", { name: m.actions.edit });
-  screen.getByRole("button", { name: m.actions.delete });
+  await openMenu(userEvent.setup(), 0);
+  screen.getByRole("menuitem", { name: m.actions.delete });
 });
 
 test("each address shows its network, kind, short address, and how its last read went", () => {

@@ -2,9 +2,8 @@
 
 import { useTranslations } from "next-intl";
 
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Heading, Text } from "@/components/ui/Typography";
-import { cn } from "@/lib/utils";
+import { MarketPanel } from "@/components/financial-market/MarketPanel";
+import { Text } from "@/components/ui/Typography";
 
 /**
  * Fundamentals, financials, earnings and news are gated behind a higher tier of
@@ -27,17 +26,12 @@ export function MarketDataNotCovered({
   const t = useTranslations();
 
   return (
-    <Card className={cn("w-full", className)}>
-      <CardHeader className="pb-2">
-        <Heading variant="h2" className="text-base">
-          {title}
-        </Heading>
-      </CardHeader>
-      <CardContent className="flex min-h-[200px] items-center">
+    <MarketPanel title={title} className={className}>
+      <div>
         <Text variant="smallText" className="text-muted-foreground text-pretty">
           {t("market-data-not-covered")}
         </Text>
-      </CardContent>
-    </Card>
+      </div>
+    </MarketPanel>
   );
 }

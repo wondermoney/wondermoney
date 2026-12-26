@@ -1,8 +1,6 @@
 "use client";
 
 import {
-  CheckCircle2,
-  Clock,
   Link2,
   Link2Off,
   Pencil,
@@ -22,23 +20,24 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Amount } from "@/components/ui/Amount";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DateBlock } from "@/components/ui/DateBlock";
+import { LeadProgress } from "@/components/ui/LeadProgress";
 import { ObjectHeader } from "@/components/ui/ObjectHeader";
+import { LeadStat } from "@/components/ui/PageLead";
 import { Section } from "@/components/ui/RuledSection";
-import { StatCard, StatCardGrid } from "@/components/ui/StatCard";
 import type { Category } from "@/lib/api/category/useCategories";
 import { isDemoReadOnlyError } from "@/lib/api/errors";
 import type {
   Installment,
   InstallmentPlanDetail as InstallmentPlanDetailData,
-  InstallmentStatus,
 } from "@/lib/api/installment-plans/types";
 import {
   installmentLinkError,
   useDeleteInstallmentPlan,
   useUnlinkInstallment,
 } from "@/lib/api/installment-plans/useInstallmentPlanMutations";
+import { calendarDay } from "@/lib/manual-assets/asset-view";
 import { cn } from "@/lib/utils";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
@@ -46,19 +45,10 @@ import InstallmentLinkDialog from "./InstallmentLinkDialog";
 import InstallmentPlanFormDialog from "./InstallmentPlanFormDialog";
 import { useFormatPlanDay } from "./useFormatPlanDay";
 
-const STATUS_VARIANT: Record<
-  InstallmentStatus,
-  "success" | "outline" | "warning"
-> = {
-  paid: "success",
-  upcoming: "outline",
-  unmatched: "warning",
-};
-
 /**
  * One installment plan: what it costs, what is paid and what is still to come, and its
- * schedule. Paid rows show what the card posted; upcoming rows are projections, drawn like the
- * forecast's projected rows (dashed, muted) because they are not transactions.
+ * schedule. Paid rows show what the card posted; upcoming rows are projections, drawn
+ * muted because they are not transactions.
  */
 export default function InstallmentPlanDetail({
   plan,
@@ -140,6 +130,54 @@ export default function InstallmentPlanDetail({
         value={plan.totalAmount}
         currency={plan.currency}
         valueLabel={t("installments.total")}
+        note={
+          plan.unmatchedCount > 0 ? (
+            <p className="text-warning-text text-sm">
+              {t("installments.unmatched-note", { count: plan.unmatchedCount })}
+            </p>
+          ) : null
+        }
+        stats={
+          <>
+            <PlanStat
+              label={t("installments.paid")}
+              amount={plan.paidAmount}
+              currency={plan.currency}
+              helper={t("installments.count-of", { count: plan.paidCount })}
+            />
+            <PlanStat
+              label={t("installments.remaining")}
+              amount={plan.remainingAmount}
+              currency={plan.currency}
+              helper={t("installments.count-of", {
+                count: plan.remainingCount,
+              })}
+            />
+            <PlanStat
+              label={t("installments.next-installment")}
+              amount={plan.nextInstallment?.amount ?? null}
+              currency={plan.currency}
+              helper={
+                plan.nextInstallment
+                  ? `${formatPlanDay(plan.nextInstallment.scheduledDate)}, ${plan.nextInstallment.installmentNumber}/${plan.installmentCount}`
+                  : t("installments.plan-finished")
+              }
+            />
+          </>
+        }
+        aside={
+          <LeadProgress
+            value={
+              plan.installmentCount > 0
+                ? (plan.paidCount / plan.installmentCount) * 100
+                : 0
+            }
+            start={t("installments.plan-progress", {
+              paid: plan.paidCount,
+              count: plan.installmentCount,
+            })}
+          />
+        }
         actions={
           readOnly ? undefined : (
             <>
@@ -147,7 +185,11 @@ export default function InstallmentPlanDetail({
                 <Pencil className="size-4" aria-hidden="true" />
                 {t("installments.edit")}
               </Button>
-              <Button variant="ghost" onClick={() => setDeleteOpen(true)}>
+              <Button
+                variant="ghost"
+                className="text-muted-foreground hover:text-foreground"
+                onClick={() => setDeleteOpen(true)}
+              >
                 <Trash2 className="size-4" aria-hidden="true" />
                 {t("installments.delete")}
               </Button>
@@ -155,43 +197,6 @@ export default function InstallmentPlanDetail({
           )
         }
       />
-
-      <div className="flex flex-col gap-3">
-        <StatCardGrid>
-          <StatCard
-            icon={CheckCircle2}
-            label={t("installments.paid")}
-            value={plan.paidAmount}
-            currency={plan.currency}
-            helper={t("installments.count-of", { count: plan.paidCount })}
-          />
-          <StatCard
-            icon={Clock}
-            label={t("installments.remaining")}
-            value={plan.remainingAmount}
-            currency={plan.currency}
-            helper={t("installments.count-of", { count: plan.remainingCount })}
-          />
-          <StatCard
-            label={t("installments.next-installment")}
-            value={plan.nextInstallment?.amount ?? null}
-            currency={plan.currency}
-            helper={
-              plan.nextInstallment
-                ? `${formatPlanDay(plan.nextInstallment.scheduledDate)} · ${plan.nextInstallment.installmentNumber}/${plan.installmentCount}`
-                : t("installments.plan-finished")
-            }
-          />
-        </StatCardGrid>
-        {plan.unmatchedCount > 0 ? (
-          <p className="text-warning-text text-sm">
-            {t("installments.unmatched-note", { count: plan.unmatchedCount })}
-          </p>
-        ) : null}
-        <p className="text-muted-foreground text-xs">
-          {t("installments.projections-note")}
-        </p>
-      </div>
 
       <Section
         id="installment-schedule-heading"
@@ -210,6 +215,9 @@ export default function InstallmentPlanDetail({
             />
           ))}
         </ol>
+        <p className="text-muted-foreground mt-3 text-xs">
+          {t("installments.projections-note")}
+        </p>
       </Section>
 
       <InstallmentPlanFormDialog
@@ -292,6 +300,28 @@ export default function InstallmentPlanDetail({
   );
 }
 
+/** One supporting figure of the plan, with how many installments it covers. */
+function PlanStat({
+  label,
+  amount,
+  currency,
+  helper,
+}: {
+  label: string;
+  amount: number | null;
+  currency: string;
+  helper: string;
+}) {
+  return (
+    <LeadStat label={label}>
+      <Amount value={amount} currency={currency} />
+      <span className="text-muted-foreground block font-sans text-xs">
+        {helper}
+      </span>
+    </LeadStat>
+  );
+}
+
 function InstallmentRow({
   installment,
   installmentCount,
@@ -319,33 +349,22 @@ function InstallmentRow({
   return (
     <li
       data-status={installment.status}
-      className={cn(
-        "flex flex-wrap items-center justify-between gap-3 px-1 py-3",
-        projected && "bg-muted/20",
-      )}
+      className="flex flex-wrap items-center justify-between gap-3 py-3"
     >
       <div className="flex min-w-0 items-center gap-4">
-        <span className="text-muted-foreground w-12 shrink-0 font-mono text-sm tabular-nums">
-          <span aria-hidden="true">
-            {installment.installmentNumber}/{installmentCount}
-          </span>
-          <span className="sr-only">
-            {t("installments.badge-label", {
-              number: installment.installmentNumber,
-              count: installmentCount,
-            })}
-          </span>
-        </span>
+        <DateBlock
+          date={calendarDay(installment.scheduledDate)}
+          withYear
+          className={projected ? "text-muted-foreground" : undefined}
+        />
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-foreground font-mono text-sm tabular-nums">
-            {formatPlanDay(installment.scheduledDate, { alwaysShowYear: true })}
+          <span className="text-foreground text-sm font-medium">
+            {t("installments.badge-label", numbers)}
           </span>
           {installment.dueDate ? (
             <span className="text-muted-foreground text-xs">
               {t("installments.statement-due")}{" "}
-              <span className="font-mono tabular-nums">
-                {formatPlanDay(installment.dueDate, { alwaysShowYear: true })}
-              </span>
+              {formatPlanDay(installment.dueDate, { alwaysShowYear: true })}
             </span>
           ) : null}
           {installment.status === "paid" &&
@@ -360,21 +379,22 @@ function InstallmentRow({
           ) : null}
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-3">
-        <Badge
-          variant={STATUS_VARIANT[installment.status]}
+      <div className="flex shrink-0 items-center gap-3 max-sm:w-full max-sm:pl-19">
+        <span
           className={cn(
-            "font-normal",
-            projected && "text-muted-foreground border-dashed",
+            "text-xs",
+            installment.status === "unmatched"
+              ? "text-warning-text"
+              : "text-muted-foreground",
           )}
         >
           {t(`installments.status-${installment.status}`)}
-        </Badge>
+        </span>
         <Amount
           value={installment.amount}
           currency={currency}
           className={cn(
-            "text-sm",
+            "font-mono text-sm",
             projected ? "text-muted-foreground" : "text-foreground",
           )}
         />

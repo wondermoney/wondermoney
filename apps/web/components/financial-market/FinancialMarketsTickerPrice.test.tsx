@@ -15,6 +15,20 @@ vi.mock("@/lib/api/financial-markets/useTickerHistoryPrice", () => ({
 vi.mock("@/lib/api/financial-markets/useTickerInfo", () => ({
   default: () => ({ data: { companyInformation: { currency: "USD" } } }),
 }));
+vi.mock("@/components/dashboard/TimeframeSelect", () => ({
+  default: ({
+    timeframes,
+    setTimeframe,
+  }: {
+    timeframes: { label: string; value: string }[];
+    setTimeframe: (value: string) => void;
+  }) =>
+    timeframes.map(({ label, value }) => (
+      <button key={value} onClick={() => setTimeframe(value)}>
+        {label}
+      </button>
+    )),
+}));
 vi.mock("@/components/ui/charts", () => ({
   AreaLineChartBase: () => <div data-testid="price-chart" />,
   niceTicks: () => [],
@@ -37,7 +51,7 @@ it("keeps the period selector usable when one price-history request fails", () =
   );
   expect(screen.getByText(messages["market-data-unavailable"])).toBeTruthy();
   history.mockReturnValue({ data: [{ x: "2026-09-10", close: 32 }] });
-  fireEvent.click(screen.getByRole("button", { name: /^1m$/i }));
+  fireEvent.click(screen.getByRole("button", { name: messages["timeframe-1m"] }));
   expect(screen.getByTestId("price-chart")).toBeTruthy();
 });
 
@@ -71,6 +85,6 @@ it("replaces an empty chart with a message and keeps other timeframes accessible
   expect(screen.queryByTestId("price-chart")).toBeNull();
   expect(screen.getByText(messages["market-data-unavailable"])).toBeTruthy();
   history.mockReturnValue({ data: [{ x: "2026-09-10", close: 32 }] });
-  fireEvent.click(screen.getByRole("button", { name: /^1m$/i }));
+  fireEvent.click(screen.getByRole("button", { name: messages["timeframe-1m"] }));
   expect(screen.getByTestId("price-chart")).toBeTruthy();
 });

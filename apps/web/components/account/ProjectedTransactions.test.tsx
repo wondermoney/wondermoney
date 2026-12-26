@@ -6,9 +6,6 @@ import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { afterEach, describe, it, vi } from "vitest";
 
-import { formatShortDateForLocale } from "@/lib/utils/formatDate";
-import { transactionDisplayDate } from "@/lib/utils/transaction-date";
-
 import commonMessages from "../../messages/en/common.json";
 import ProjectedTransactions from "./ProjectedTransactions";
 
@@ -70,12 +67,7 @@ describe("ProjectedTransactions", () => {
     assert.equal(screen.getAllByText("Projected").length, 2);
     assert.match(
       container.textContent ?? "",
-      new RegExp(
-        formatShortDateForLocale(
-          transactionDisplayDate("2026-03-06T00:00:00.000Z"),
-          "en",
-        ),
-      ),
+      /6 Mar/,
     );
     assert.match(container.textContent ?? "", /100\.00/);
     assert.match(container.textContent ?? "", /12\.50/);

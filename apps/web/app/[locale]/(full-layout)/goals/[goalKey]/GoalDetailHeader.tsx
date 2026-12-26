@@ -91,8 +91,11 @@ export default function GoalDetailHeader({
                 variant="ghost"
                 className="text-muted-foreground hover:text-foreground"
               >
-                <MoreHorizontal className="mr-2 size-4" aria-hidden="true" />
-                {t("goals.manage")}
+                <MoreHorizontal
+                  className="size-4 sm:mr-2"
+                  aria-hidden="true"
+                />
+                <span className="max-sm:sr-only">{t("goals.manage")}</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -123,9 +126,8 @@ export default function GoalDetailHeader({
           </DropdownMenu>
         </div>
       }
-    >
-      <div className="grid items-end gap-8 lg:grid-cols-2 lg:gap-16">
-        <dl className="flex flex-wrap gap-x-8 gap-y-4">
+      stats={
+        <>
           <LeadStat label={t("goals.target-amount")}>
             {formatGoalCurrency(goal.targetAmount, currency, locale)}
           </LeadStat>
@@ -136,7 +138,9 @@ export default function GoalDetailHeader({
               </span>
             </LeadStat>
           ) : null}
-        </dl>
+        </>
+      }
+      aside={
         <LeadProgress
           value={progress}
           start={
@@ -145,7 +149,7 @@ export default function GoalDetailHeader({
             </span>
           }
         />
-      </div>
-    </ObjectHeader>
+      }
+    />
   );
 }

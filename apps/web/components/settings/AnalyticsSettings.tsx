@@ -2,11 +2,12 @@
 
 import { useTranslations } from "next-intl";
 
+import { SettingsSection } from "@/components/settings/SettingsSection";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/Label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { Heading, Text } from "@/components/ui/Typography";
+import { Text } from "@/components/ui/Typography";
 import {
   type AnalyticsConsent,
   clearUnsaved,
@@ -98,15 +99,11 @@ export default function AnalyticsSettings() {
   };
 
   return (
-    <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-10 md:grid-cols-3">
-      <div>
-        <Heading variant="h2">{t("title")}</Heading>
-        <Text variant="lead" className="mt-1 text-sm">
-          {t("description")}
-        </Text>
-      </div>
-
-      <div className="bg-card divide-border divide-y rounded p-4 md:col-span-2">
+    <SettingsSection
+      title={t("title")}
+      description={t("description")}
+    >
+      <div className="divide-border divide-y">
         {preferences.isPending ? (
           <div
             className="flex items-center justify-between gap-5"
@@ -208,7 +205,7 @@ export default function AnalyticsSettings() {
           </>
         )}
       </div>
-    </div>
+    </SettingsSection>
   );
 }
 

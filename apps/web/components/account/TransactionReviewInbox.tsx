@@ -6,7 +6,7 @@ import { type ReactNode, useMemo } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { MerchantAvatar } from "@/components/merchant/MerchantAvatar";
 import { Button } from "@/components/ui/button";
-import { Heading, Text } from "@/components/ui/Typography";
+import { Section } from "@/components/ui/RuledSection";
 import { Link } from "@/i18n/navigation";
 import {
   getTransactionReviewBuckets,
@@ -74,61 +74,59 @@ export default function TransactionReviewInbox({
       ? Math.max(serverTotal, buckets.totalUnreviewed)
       : buckets.totalUnreviewed;
 
-  const figure = (chunks: ReactNode) => (
-    <span className="text-foreground block font-mono text-xl font-semibold tabular-nums">
+  const leadFigure = (chunks: ReactNode) => (
+    <span className="text-foreground block font-mono text-4xl leading-tight font-medium tracking-tight sm:text-5xl lg:text-6xl">
       {chunks}
     </span>
   );
+  const figure = (chunks: ReactNode) => (
+    <span className="text-foreground block font-mono text-lg">{chunks}</span>
+  );
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-10 lg:gap-12">
       <div className="flex flex-col gap-6">
         <PageHeader
           title={t("transaction-review-title")}
-          description={t("transaction-review-description")}
           actions={
             <Button asChild variant="secondary">
               <Link href="/accounts/transactions">{t("view-all")}</Link>
             </Button>
           }
         />
-        <ul className="text-muted-foreground flex flex-wrap gap-x-8 gap-y-4 text-sm">
-          <li>
-            {t.rich("transaction-review-left", {
-              count: remaining,
-              figure,
-            })}
-          </li>
-          {!hasMore && (
-            <>
-              <li>
-                {t.rich("transaction-review-needs-category-count", {
-                  count: buckets.needsCategory.length,
-                  figure,
-                })}
-              </li>
-              <li>
-                {t.rich("transaction-review-suggested-count", {
-                  count: buckets.suggestedCategory.length,
-                  figure,
-                })}
-              </li>
-            </>
-          )}
-        </ul>
+        <p className="text-muted-foreground text-sm">
+          {t.rich("transaction-review-left", {
+            count: remaining,
+            figure: leadFigure,
+          })}
+        </p>
+        {hasMore ? null : (
+          <ul className="text-muted-foreground flex flex-wrap gap-x-8 gap-y-4 text-sm">
+            <li>
+              {t.rich("transaction-review-needs-category-count", {
+                count: buckets.needsCategory.length,
+                figure,
+              })}
+            </li>
+            <li>
+              {t.rich("transaction-review-suggested-count", {
+                count: buckets.suggestedCategory.length,
+                figure,
+              })}
+            </li>
+          </ul>
+        )}
       </div>
 
       {buckets.needsCategory.length > 0 && (
-        <section className="flex flex-col gap-4">
-          <div className="space-y-1">
-            <Heading variant="h4" as="h2">
-              {t("transaction-review-needs-category-title")}
-            </Heading>
-            <Text className="text-muted-foreground text-sm">
-              {t("transaction-review-needs-category-description")}
-            </Text>
-          </div>
-          <ul className="divide-border divide-y rounded-lg border">
+        <Section
+          id="review-needs-category"
+          title={t("transaction-review-needs-category-title")}
+        >
+          <p className="text-muted-foreground -mt-4 mb-4 max-w-prose text-sm">
+            {t("transaction-review-needs-category-description")}
+          </p>
+          <ul className="divide-border border-border divide-y border-y">
             {buckets.needsCategory.map((transaction) => (
               <li key={transaction.transactionKey}>
                 <TransactionReviewRow
@@ -144,34 +142,31 @@ export default function TransactionReviewInbox({
               </li>
             ))}
           </ul>
-        </section>
+        </Section>
       )}
 
       {buckets.suggestedCategory.length > 0 && (
-        <section className="flex flex-col gap-4">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="space-y-1">
-              <Heading variant="h4" as="h2">
-                {t("transaction-review-suggested-title")}
-              </Heading>
-              <Text className="text-muted-foreground text-sm">
-                {t("transaction-review-suggested-description")}
-              </Text>
-            </div>
+        <Section
+          id="review-suggested"
+          title={t("transaction-review-suggested-title")}
+          aside={
             <Button
               type="button"
-              className="shrink-0"
               onClick={() => approveTransactions(buckets.suggestedCategory)}
               disabled={hasPendingSuggested}
               loading={hasPendingSuggested}
             >
               {t("transaction-review-approve-all")}
             </Button>
-          </div>
+          }
+        >
+          <p className="text-muted-foreground -mt-4 mb-4 max-w-prose text-sm">
+            {t("transaction-review-suggested-description")}
+          </p>
           {/* One list for the section. A merchant with several transactions
               gets a header row carrying its count and a batch approve, so the
               action sits beside what it acts on. */}
-          <ul className="divide-border divide-y rounded-lg border">
+          <ul className="divide-border border-border divide-y border-y">
             {suggestedGroups.map((group) => {
               const groupPending = group.transactions.some((transaction) =>
                 isTransactionPending(transaction),
@@ -179,7 +174,7 @@ export default function TransactionReviewInbox({
               return (
                 <li key={group.key}>
                   {group.transactions.length > 1 && (
-                    <div className="bg-muted flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2">
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-3">
                       <div className="flex min-w-0 flex-1 basis-40 items-center gap-2">
                         {group.merchant ? (
                           <MerchantAvatar merchant={group.merchant} />
@@ -228,7 +223,7 @@ export default function TransactionReviewInbox({
               );
             })}
           </ul>
-        </section>
+        </Section>
       )}
 
       {hasMore && onLoadMore ? (

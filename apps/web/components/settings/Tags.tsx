@@ -7,6 +7,7 @@ import { type FormEvent, useState } from "react";
 import { HexColorPicker } from "react-colorful";
 import { toast } from "sonner";
 
+import { SettingsHeading } from "@/components/settings/SettingsSection";
 import { TagChip } from "@/components/tags/TagChip";
 import { sameTagName } from "@/components/tags/TagPicker";
 import {
@@ -34,7 +35,7 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/Label";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Spinner } from "../ui/Spinner";
-import { Heading, Text } from "../ui/Typography";
+import { Text } from "../ui/Typography";
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const TAG_NAME_MAX_LENGTH = 64;
@@ -258,13 +259,8 @@ export default function Tags() {
   if (isLoading) return <Spinner />;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Heading variant="h2">{t("title")}</Heading>
-        <Text variant="lead" className="mt-1 text-sm">
-          {t("description")}
-        </Text>
-      </div>
+    <div className="max-w-2xl space-y-6">
+      <SettingsHeading title={t("title")} description={t("description")} />
 
       {isError ? (
         <div role="alert" className="flex items-center gap-3">
@@ -278,7 +274,7 @@ export default function Tags() {
           {t("empty-settings")}
         </Text>
       ) : (
-        <ul className="divide-border border-border divide-y rounded-md border">
+        <ul className="divide-border border-border divide-y border-y">
           {tags.map((tag) =>
             editing?.tagKey === tag.tagKey ? (
               <li key={tag.tagKey} className="p-3">
@@ -309,7 +305,7 @@ export default function Tags() {
             ) : (
               <li
                 key={tag.tagKey}
-                className="flex min-h-11 items-center justify-between gap-3 px-3 py-2"
+                className="flex min-h-11 items-center justify-between gap-3 py-2"
               >
                 <TagChip tag={tag} className="max-w-[32ch]" />
                 <div className="flex items-center gap-1">
@@ -337,7 +333,7 @@ export default function Tags() {
       )}
 
       <form onSubmit={onCreate} className="space-y-4">
-        <Heading variant="h4">{t("add")}</Heading>
+        <h3 className="text-foreground text-base font-medium">{t("add")}</h3>
         <TagFields
           idPrefix="new-tag"
           name={newName}

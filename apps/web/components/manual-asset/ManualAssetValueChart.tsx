@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { Amount } from "@/components/ui/Amount";
 import type { ChartConfig } from "@/components/ui/chart";
 import { AreaLineChartBase } from "@/components/ui/charts/area-line-chart-base";
+import { LEAD_CHART_CLASS } from "@/components/ui/PageLead";
 import { calendarDay, type ValuePoint } from "@/lib/manual-assets/asset-view";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
@@ -57,7 +58,7 @@ export default function ManualAssetValueChart({
         },
       ]}
       config={config}
-      className="h-[280px]"
+      className={`${LEAD_CHART_CLASS} aspect-auto w-full`}
       yFormatter={(value) =>
         formatCurrency(value, currency, {
           notation: "compact",

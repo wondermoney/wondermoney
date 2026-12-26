@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { SettingsSection } from "@/components/settings/SettingsSection";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import type {
   GrantableHouseholdRole,
@@ -78,7 +79,7 @@ import {
 } from "../ui/Form";
 import { Input } from "../ui/input";
 import { Spinner } from "../ui/Spinner";
-import { Heading, Text } from "../ui/Typography";
+import { Text } from "../ui/Typography";
 import { HouseholdRolePicker } from "./HouseholdRolePicker";
 
 const memberLabel = (member: HouseholdMember): string =>
@@ -100,18 +101,15 @@ type MemberDialog =
 function Shell({ children }: { children: React.ReactNode }) {
   const t = useTranslations("household");
   return (
-    <div className="divide-border divide-y">
-      <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-10 md:grid-cols-3">
-        <div>
-          <Heading variant="h2">{t("title")}</Heading>
-          <Text variant="lead" className="mt-1 text-sm">
-            {t("description")}
-          </Text>
-        </div>
-        <div className="bg-card space-y-8 rounded p-4 md:col-span-2">
+    <div>
+      <SettingsSection
+        title={t("title")}
+        description={t("description")}
+      >
+        <div className="space-y-8">
           {children}
         </div>
-      </div>
+      </SettingsSection>
     </div>
   );
 }
@@ -251,7 +249,7 @@ function HouseholdSettings({
     <>
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <Heading variant="h4">{t("members.heading")}</Heading>
+          <h3 className="text-foreground text-base font-medium">{t("members.heading")}</h3>
           {isHouseholdManager(me?.role) && (
             <Text className="text-muted-foreground text-xs">
               {t("members.seats", {
@@ -261,7 +259,7 @@ function HouseholdSettings({
             </Text>
           )}
         </div>
-        <ul className="divide-border divide-y rounded-md border">
+        <ul className="divide-border border-border divide-y border-y">
           {household.members.map((member) => (
             <MemberRow
               key={member.appuserKey}
@@ -282,7 +280,7 @@ function HouseholdSettings({
           <InviteForm roles={grantableRoles(me?.role)} />
         ) : (
           <div className="flex flex-col gap-2">
-            <Heading variant="h4">{t("invite.heading")}</Heading>
+            <h3 className="text-foreground text-base font-medium">{t("invite.heading")}</h3>
             <Text className="text-muted-foreground text-sm">
               {t("invite.full", { max: household.maxMembers })}
             </Text>
@@ -535,8 +533,8 @@ function PendingInvites({
 
   return (
     <div className="flex flex-col gap-2">
-      <Heading variant="h4">{t("pending.heading")}</Heading>
-      <ul className="divide-border divide-y rounded-md border">
+      <h3 className="text-foreground text-base font-medium">{t("pending.heading")}</h3>
+      <ul className="divide-border border-border divide-y border-y">
         {household.pendingInvites.map((invite) => {
           const key = invite.householdInviteKey;
           const resending =
@@ -619,7 +617,7 @@ function InviteForm({ roles }: { roles: GrantableHouseholdRole[] }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <Heading variant="h4">{t("invite.heading")}</Heading>
+      <h3 className="text-foreground text-base font-medium">{t("invite.heading")}</h3>
       <Text className="text-muted-foreground text-sm">
         {t("invite.description")}
       </Text>

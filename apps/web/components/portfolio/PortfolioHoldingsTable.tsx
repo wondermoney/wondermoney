@@ -229,7 +229,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
             return (
               <CellNumeric
                 className={cn(
-                  "text-right",
+                  "flex flex-col items-end text-right",
                   getFinancialColor(gains),
                 )}
               >
@@ -241,13 +241,11 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
                 />
                 {gainsPercent != null && (
                   <span className="text-xs">
-                    (
                     {formatPercentage(gainsPercent / 100, {
                       minimumFractionDigits: 1,
                       maximumFractionDigits: 1,
                       signDisplay: "exceptZero",
                     })}
-                    )
                   </span>
                 )}
               </CellNumeric>
@@ -579,8 +577,10 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
         className={cn(
           // A phone has room for the asset, its gain and its value; the rest
           // is in the row's own details.
-          overview &&
-            "max-sm:[&_:is(th,td)]:px-1.5 max-sm:[&_:is(th,td):nth-child(n+2):nth-last-child(n+3)]:hidden",
+          "max-sm:[&_:is(th,td)]:px-1.5",
+          overview
+            ? "max-sm:[&_:is(th,td):nth-child(n+2):nth-last-child(n+3)]:hidden"
+            : "max-sm:[&_:is(th,td):nth-child(n+4)]:hidden",
         )}
       >
         {readinessNote ? (

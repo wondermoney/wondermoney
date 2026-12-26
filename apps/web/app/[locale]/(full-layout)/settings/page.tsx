@@ -18,10 +18,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/Select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useFeature } from "@/lib/api/instance/useInstance";
 import useAiHidden from "@/lib/api/user-preferences/useAiHidden";
+import { cn } from "@/lib/utils";
 import { useHydrated } from "@/lib/utils/useHydrated";
 
 const Security = dynamic(() => import("@/components/settings/Security"));
@@ -92,7 +92,7 @@ const tabs = [
   },
 ];
 
-/** Settings destinations grouped by task, at every viewport width. */
+/** Settings destinations grouped by task: a side menu on a wide screen, a list on a narrow one. */
 const TAB_GROUPS: readonly { label: string; tabs: readonly string[] }[] = [
   {
     label: "navigation.settings-group-account",
@@ -172,24 +172,52 @@ const SettingsPage = () => {
           the first tab panel's own heading. */}
       <PageHeader title={t("navigation.settings")} />
       <BankConnectionReturn />
-      <Tabs value={selectedTab} activationMode="manual">
-        <TabsList
+      <div className="flex flex-col gap-6 lg:mt-4 lg:flex-row lg:gap-16">
+        <nav
           aria-label={t("navigation.settings")}
-          className="border-border hidden h-auto flex-wrap justify-start gap-1 rounded-none border-b bg-transparent p-0 pb-2 lg:flex"
+          className="hidden w-48 shrink-0 flex-col gap-6 lg:flex"
         >
-          {visibleTabs.map((tab) => (
-            <TabsTrigger
-              key={tab.name}
-              value={tab.name}
-              asChild
-              className="data-[state=active]:border-primary data-[state=active]:text-primary min-h-10 rounded-none border-b-2 border-transparent bg-transparent px-3 shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none"
-            >
-              <Link href={pathname + "?" + createQueryString("tab", tab.name)}>
-                {t(tab.label)}
-              </Link>
-            </TabsTrigger>
+          {TAB_GROUPS.map((group) => (
+            <div key={group.label}>
+              <p
+                id={`settings-${group.label}`}
+                className="text-muted-foreground px-2.5 pb-1.5 text-xs"
+              >
+                {t(group.label)}
+              </p>
+              <ul
+                aria-labelledby={`settings-${group.label}`}
+                className="flex flex-col gap-0.5"
+              >
+                {group.tabs.map((name) => {
+                  const tab = visibleTabs.find(
+                    (candidate) => candidate.name === name,
+                  );
+                  if (!tab) return null;
+                  const current = tab.name === selectedTab;
+                  return (
+                    <li key={tab.name}>
+                      <Link
+                        href={
+                          pathname + "?" + createQueryString("tab", tab.name)
+                        }
+                        aria-current={current ? "page" : undefined}
+                        className={cn(
+                          "focus-visible:ring-ring flex min-h-9 items-center rounded-md px-2.5 py-1.5 text-sm focus-visible:ring-2 focus-visible:outline-none",
+                          current
+                            ? "bg-primary/10 text-primary font-medium"
+                            : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                        )}
+                      >
+                        {t(tab.label)}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           ))}
-        </TabsList>
+        </nav>
         <div className="w-full lg:hidden">
           <label className="sr-only" htmlFor="settings-section">
             {t("navigation.settings")}
@@ -217,23 +245,23 @@ const SettingsPage = () => {
             </SelectContent>
           </Select>
         </div>
-        <TabsContent
-          value={selectedTab}
-          className="pt-6"
-          aria-label={t(selectedTabConfig.label)}
+        <div
+          role="region"
+          aria-label={selectedTabConfig ? t(selectedTabConfig.label) : undefined}
+          className="min-w-0 flex-1 lg:max-w-4xl"
         >
           {SelectedComponent ? (
             selectedTab === "api-tokens" ? (
-              <div className="flex flex-col gap-10">
+              <>
                 <SelectedComponent />
                 <ConnectAiClient />
-              </div>
+              </>
             ) : (
               <SelectedComponent />
             )
           ) : null}
-        </TabsContent>
-      </Tabs>
+        </div>
+      </div>
     </PageShell>
   );
 };
