@@ -183,6 +183,24 @@ describe('a bank sync that stores its rows in batches', () => {
     await expect(`${[...results.map((result) => JSON.stringify(result)), await storedRows()].join('\n')}\n`).toMatchFileSnapshot(`expected/bank-sync.${prefix}.jsonl`);
   }, 120_000);
 
+  it('stores what it stored row by row when pendings post under other ids and stay listed (simplefin)', async () => {
+    const { find, sync } = await setup('nordigen');
+    /** As SimpleFIN's rows are mapped: its bare id, and the same one with a prefix. */
+    const row = (id: number, shop: string, amount: string, day: number): BankSyncTransaction => spent(shop, amount, { bookingDate: `2026-03-${String(day).padStart(2, '0')}`, internalTransactionId: `simplefin:${id}`, transactionId: String(id) });
+    const older = Array.from({ length: SYNC_BATCH_ROWS }, (_, i) => row(1000 + i, `Shop ${i % 9}`, `-${i + 20}`, 1 + (i % 9)));
+    const held = [row(12, 'Coffee Bar', '-3.50', 15), row(13, 'Coffee Bar', '-3.50', 15), row(14, 'Fuel', '-40', 16), row(15, 'Market', '-12.40', 16), row(16, 'Bakery', '-2.10', 17), row(17, 'Kiosk', '-5', 17)];
+    const [bar, , , market, bakery] = held as [BankSyncTransaction, BankSyncTransaction, BankSyncTransaction, BankSyncTransaction, BankSyncTransaction];
+    const results = [await sync({ current: { booked: older.slice(0, 40), pending: held } })];
+    await db.em().nativeUpdate(Transaction, { transactionKey: (await find('Kiosk')).transactionKey }, { deletedAt: new Date() }, { filters: false });
+    // Posted under other ids: some still listed as pending beside it, one under its own id, some in the next batch.
+    const posted = [row(20, 'Coffee Bar', '-3.50', 18), row(21, 'Fuel', '-38.10', 18), row(15, 'Market', '-12.40', 18)];
+    const late = [row(22, 'Bakery', '-2.10', 18), row(23, 'Kiosk', '-5', 18)];
+    results.push(await sync({ current: { booked: [...posted, ...older, ...late], pending: held } }));
+    results.push(await sync({ current: { booked: [...late, ...older, ...posted], pending: [bar, market, bakery] } }));
+    results.push(await sync({ current: { booked: [row(24, 'Coffee Bar', '-3.50', 19), ...posted, ...older, ...late] } }));
+    await expect(`${[...results.map((result) => JSON.stringify(result)), await storedRows()].join('\n')}\n`).toMatchFileSnapshot('expected/bank-sync.simplefin.jsonl');
+  }, 120_000);
+
   /** The statements `work` sends, counted by their text without values. */
   async function statementsOf(work: () => Promise<unknown>): Promise<Map<string, number>> {
     const query = vi.spyOn(Client.prototype, 'query');
@@ -277,5 +295,52 @@ describe('a bank sync that stores its rows in batches', () => {
     const again = spent('Shop 1', '-1', { entryReference: 'm-0' });
     expect(await sync({ current: { booked: [again, ...many, again] } })).toMatchObject({ transactionsCreated: SYNC_BATCH_ROWS, transactionsFailed: 0 });
     expect(Object.keys(await amounts())).toHaveLength(SYNC_BATCH_ROWS);
+  });
+
+  describe('a row whose ids move within a sync', () => {
+    /** Ordinary rows that fill the batch up, so what follows them is in the next one. */
+    const filling = Array.from({ length: SYNC_BATCH_ROWS }, (_, i) => spent(`Filler ${i}`, `-${i + 100}`, { entryReference: `filler-${i}`, transactionId: `filler-${i}` }));
+    const placed = [['in one batch', []], ['across a batch border', filling]] as const;
+    /** As SimpleFIN's rows are mapped: its bare id, and one of its own column with a prefix. */
+    const bar = (transactionId: string, day: string, internalTransactionId = `simplefin:${transactionId}`) => spent('Coffee Bar', '-3.50', { bookingDate: day, internalTransactionId, transactionId });
+    const barRows = async () => (await db.em().find(Transaction, { bankMerchantName: 'Coffee Bar' }, { filters: false, orderBy: { transactionKey: 'asc' }, populate: ['transactionStatusKey'] }));
+    const barIds = async () => (await barRows()).map((row) => [row.nordigenInternalTransactionId, row.externalTransactionId, row.transactionStatusKey?.name]);
+
+    it.each(placed.flatMap(([where, between]) => [[where, 'the same day', '2026-03-18', between], [where, 'three days apart', '2026-03-15', between]] as const))('keeps a posted row beside the pending still listed (%s, %s)', async (_where, _apart, day, between) => {
+      const { sync } = await setup('nordigen');
+      const pending = [bar('12', day)];
+      await sync({ current: { booked: [], pending } });
+      const both = { current: { booked: [...between, bar('20', '2026-03-18')], pending } };
+      expect(await sync(both)).toMatchObject({ transactionsCreated: between.length + 1, transactionsFailed: 0, transactionsSkipped: 0 });
+      expect(await barIds()).toEqual([['simplefin:12', '12', 'PENDING'], ['simplefin:20', '20', 'BOOKED']]);
+      await sync(both);
+      expect(await barIds()).toHaveLength(2);
+    });
+
+    it.each(placed)('keeps two rows when a row\'s ids move apart (%s)', async (_where, between) => {
+      const { sync } = await setup('nordigen');
+      const row = (internalTransactionId: string, transactionId: string) => bar(transactionId, '2026-03-10', internalTransactionId);
+      await sync({ current: { booked: [row('i1', 'p0')] } });
+      expect(await sync({ current: { booked: [row('i1', 'p1'), ...between, row('i2', 'p0')] } })).toMatchObject({ transactionsCreated: between.length + 1, transactionsSkipped: 0 });
+      expect(await barIds()).toEqual([['i1', 'p1', 'BOOKED'], ['i2', 'p0', 'BOOKED']]);
+    });
+
+    it('finds the other row of a transaction_id once the first has moved off it', async () => {
+      const { sync } = await setup('nordigen');
+      const row = (internalTransactionId: string, transactionId: string) => bar(transactionId, '2026-03-10', internalTransactionId);
+      await sync({ current: { booked: [row('i1', 'p1'), row('i2', 'p2')] } });
+      await db.em().nativeUpdate(Transaction, { nordigenInternalTransactionId: 'i2' }, { externalTransactionId: 'p1' }, { filters: false });
+      expect(await sync({ current: { booked: [row('i1', 'p3'), row('i4', 'p1')] } })).toMatchObject({ transactionsCreated: 0, transactionsSkipped: 0 });
+      expect(await barIds()).toEqual([['i1', 'p3', 'BOOKED'], ['i4', 'p1', 'BOOKED']]);
+    });
+
+    it('sees the id a stored row took in this batch when it reserves another for its day', async () => {
+      const { sync } = await setup('enable_banking');
+      const row = (entryReference: string, bookingDate: string) => spent('Coffee Bar', '-3.50', { bookingDate, entryReference });
+      await sync({ current: { booked: [row('old-1', '2026-03-10'), row('old-2', '2026-03-10')] } });
+      // The bank lists the first one twice, so the day's other row is not spoken for by it.
+      expect(await sync({ current: { booked: [row('new-1', '2026-03-10'), row('new-2', '2026-03-11'), row('new-1', '2026-03-10')] } })).toMatchObject({ transactionsCreated: 0 });
+      expect((await barRows()).map((stored) => stored.enableBankingTransactionId)).toEqual(['new-1', 'new-2']);
+    });
   });
 });

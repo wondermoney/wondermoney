@@ -71,6 +71,32 @@ class LoansNotLocked extends Error {}
 /** How often a write starts over because a merchant it names was deleted since it was created. */
 const MAX_STARTS = 5;
 
+/** Stored rows by an id several may share, each under the id it has now. */
+class RowsById {
+  private readonly idOf = new Map<number, string>();
+  private readonly rows = new Map<string, Map<number, Transaction>>();
+
+  /** The first row under this id that `takes` accepts. */
+  find(id: string, takes: (stored: Transaction) => boolean): null | Transaction {
+    for (const stored of this.rows.get(id)?.values() ?? []) if (takes(stored)) return stored;
+    return null;
+  }
+
+  /** Puts the row under `id`, in the place of what was known of it. */
+  set(stored: Transaction, id: null | string | undefined): void {
+    const key = stored.transactionKey;
+    const before = this.idOf.get(key);
+    if (before !== undefined && before !== id) {
+      this.rows.get(before)?.delete(key);
+      this.idOf.delete(key);
+    }
+    if (!id) return;
+    this.idOf.set(key, id);
+    const under = this.rows.get(id);
+    if (under) under.set(key, stored); else this.rows.set(id, new Map([[key, stored]]));
+  }
+}
+
 /**
  * Some rows of one account's bank answer, read and written together: what a row is looked up in is
  * read once for all of them, and the rows with nothing special about them (a new row, or a stored one
@@ -88,8 +114,8 @@ export class SyncedRowBatch<Outcome> {
   private readonly audits: Parameters<typeof TransactionAuditService.log>[1][] = [];
   private readonly heldIds = new Set<string>();
   private rates: Promise<ResolvingRateTable> | undefined;
-  private readonly storedByExternalId = new Map<string, Transaction>();
-  private readonly storedById = new Map<string, Transaction>();
+  private readonly storedByExternalId = new RowsById();
+  private readonly storedById = new RowsById();
   private readonly updated: Transaction[] = [];
   private waiting: SyncedRow<Outcome>[] = [];
 
@@ -98,11 +124,11 @@ export class SyncedRowBatch<Outcome> {
   static async open<Outcome>(em: EntityManager, input: SyncedRowBatchInput): Promise<SyncedRowBatch<Outcome>> {
     const batch = new SyncedRowBatch<Outcome>(em, input);
     const { account, externalIds, idColumn, ids } = input;
-    // Hidden and deleted rows too: each lookup says which it takes.
+    // Hidden and deleted rows too: each lookup says which it takes, the oldest first.
     const stored = ids.length === 0 ? [] : await em.find(Transaction, {
       ...(externalIds.length > 0 ? { $or: [{ [idColumn]: { $in: [...ids] } }, { externalTransactionId: { $in: [...externalIds] } }] } : { [idColumn]: { $in: [...ids] } }),
       accountKey: account,
-    }, { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'desc' } });
+    }, { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' } });
     for (const row of stored) batch.note(row);
     return batch;
   }
@@ -112,27 +138,27 @@ export class SyncedRowBatch<Outcome> {
 
   /** The stored row under this id, a deleted one only `withDeleted`. */
   find(id: string, { withDeleted = false } = {}): null | Transaction {
-    const stored = this.storedById.get(id);
-    // Still under that id: a row re-keyed since no longer is.
-    return stored?.[this.input.idColumn] === id && (withDeleted || !stored.deletedAt) ? stored : null;
+    return this.storedById.find(id, (stored) => withDeleted || !stored.deletedAt);
   }
 
   /** `findExistingTransactionWithProvenance`, for a provider whose rows are also found by their `transaction_id`. */
   findMatch(criteria: DedupCriteria): ExistingTransactionMatch | null {
     const own = criteria.nordigenInternalTransactionId ? this.find(criteria.nordigenInternalTransactionId) : null;
-    const external = criteria.externalTransactionId ? this.storedByExternalId.get(criteria.externalTransactionId) : undefined;
-    const existing = own ?? (external && !external.deletedAt && external.externalTransactionId === criteria.externalTransactionId ? external : null);
+    const existing = own ?? (criteria.externalTransactionId ? this.storedByExternalId.find(criteria.externalTransactionId, (stored) => !stored.deletedAt) : null);
     return existing ? { existing, matchedOn: matchedBranch(existing, criteria) } : null;
   }
 
   /** Whether a waiting row is, or will be, stored under one of these ids. */
   holds(ids: readonly string[]): boolean { return ids.some((id) => this.heldIds.has(id)); }
 
-  /** A row this batch stored or re-keyed on its own, for the rows after it to find. */
+  /**
+   * A row as it is stored now, for the rows after it to find. Each write has an entity manager of its
+   * own, so this is another object than the one read before: it takes that one's place, under its ids of
+   * now only.
+   */
   note(stored: Transaction): void {
-    const id = stored[this.input.idColumn];
-    if (id) this.storedById.set(id, stored);
-    if (stored.externalTransactionId) this.storedByExternalId.set(stored.externalTransactionId, stored);
+    this.storedById.set(stored, stored[this.input.idColumn]);
+    this.storedByExternalId.set(stored, stored.externalTransactionId);
   }
 
   /** The rate `resolveExchangeRate` picks, from the batch's own table. */
