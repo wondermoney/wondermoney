@@ -18,6 +18,8 @@ import {
 } from '@service/portfolio/portfolio-holdings.utils';
 import { big, roundDisplay } from '@utils/money';
 
+import { latestMarketPrices } from './latest-market-prices';
+
 const DAY_MS = 86_400_000;
 
 export interface PortfolioValuationInput extends ValuedPortfolio {
@@ -200,7 +202,7 @@ async function loadPrices(em: EntityManager, assetKeys: number[], { from, to }: 
   // Raw SQL bypasses the tenant filter, so the tenant and soft-delete predicates are explicit.
   const overrides = db.selectFrom('financial_asset_price_override').select(columns).where(anyOf('financial_asset_key', assetKeys)).where('tenant_key', '=', tenantKey).where('deleted_at', 'is', null);
   const rows = [
-    await market.where('date', '<', from).distinctOn('financial_asset_key').orderBy('financial_asset_key').orderBy('date', 'desc').execute(),
+    await latestMarketPrices(em, assetKeys, { before: from }),
     await market.where('date', '>=', from).where('date', '<=', endOf(to)).orderBy('date').execute(),
     await overrides.where('date', '<', from).distinctOn('financial_asset_key').orderBy('financial_asset_key').orderBy('date', 'desc').execute(),
     await overrides.where('date', '>=', from).where('date', '<=', endOf(to)).orderBy('date').execute(),
