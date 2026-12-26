@@ -32,10 +32,15 @@ Las instalaciones nuevas reciben las dos líneas de `.env.example`, así que arr
 Actualiza primero, como siempre (se queda en la 16), y después:
 
 ```sh
-# 1. Vuelca la base de datos y comprueba que se lee
+# 1. Detén la aplicación (la base de datos sigue en marcha), vuelca la base de datos y comprueba el volcado
+docker compose stop web worker api
 docker compose exec -T postgres pg_dump -U wondermoney -Fc wondermoney > wondermoney-pg16.dump
-docker compose exec -T postgres pg_restore -f /dev/null < wondermoney-pg16.dump && echo "dump ok"
+docker compose exec -T postgres pg_restore -f /dev/null < wondermoney-pg16.dump && echo "dump ok" || echo "EL VOLCADO FALLÓ: para aquí"
+```
 
+Sigue solo si mostró `dump ok`:
+
+```sh
 # 2. Detén todo y borra el volumen antiguo de la base de datos: su nombre termina en _postgres-data
 docker compose down
 docker volume ls --filter name=postgres-data
@@ -50,7 +55,7 @@ docker compose exec -T postgres pg_restore -U wondermoney -d wondermoney --no-ow
 docker compose up -d
 ```
 
-Usa tus propios `POSTGRES_USER` y `POSTGRES_DB` si los cambiaste en `.env`. Haz el paso 2 solo cuando el paso 1 haya mostrado `dump ok` (la comprobación lee el volcado entero): borra el volumen antiguo para siempre, así que guarda el volcado hasta que la aplicación muestre tus datos. Con las copias de seguridad programadas activadas, `docker compose run --rm backup now` en el paso 1 y `docker compose run --rm backup restore latest --yes` en lugar de la línea de `pg_restore` hacen lo mismo, archivos incluidos.
+Usa tus propios `POSTGRES_USER` y `POSTGRES_DB` si los cambiaste en `.env`. Detener la aplicación primero evita que se escriba algo después del volcado, y la comprobación lee el volcado entero. El paso 2 borra el volumen antiguo para siempre, así que guarda el volcado hasta que la aplicación muestre tus datos. Con las copias de seguridad programadas activadas, `docker compose run --rm backup now` en lugar de las líneas del volcado y la comprobación (comprueba su propio volcado y no vuelve a arrancar la aplicación) y `docker compose run --rm backup restore latest --yes` en lugar de la línea de `pg_restore` hacen lo mismo, archivos incluidos.
 
 ### La base de datos no arranca después de cambiar de versión
 

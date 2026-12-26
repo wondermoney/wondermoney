@@ -144,20 +144,42 @@ A API aplica as novas migrações da base de dados quando arranca, e os segredos
 
 O Postgres incluído (`postgresql.enabled`) usa o Postgres 16, que tem suporte até novembro de 2028. Passar para o Postgres 18 é opcional: `--set postgresql.image.tag=18-alpine` usa-o no mesmo volume, mas o Postgres 18 não consegue abrir uma base de dados criada pelo 16, por isso move os dados primeiro. Uma instalação nova pode definir a etiqueta desde o início. Uma versão que já usa o 18 a partir do chart de desenvolvimento precisa da etiqueta em cada atualização.
 
-Para mover: faz o dump da base de dados e verifica-o, apaga o volume antigo, atualiza com a etiqueta e carrega o dump com os passos de restauro de "Cópia de segurança", mais abaixo.
+Para mover: para a aplicação, faz o dump da base de dados e verifica-o, apaga o volume antigo, atualiza com a etiqueta e carrega o dump. O passo 3 é necessário por inteiro: o `helm upgrade` volta a arrancar a aplicação, na nova base de dados vazia.
 
 ```sh
+# 1. Para a aplicação (a base de dados continua a correr), faz o dump e verifica-o
+kubectl -n wondermoney scale deploy wondermoney-api wondermoney-worker wondermoney-web --replicas 0
+kubectl -n wondermoney wait --for=delete pod --timeout 5m \
+  -l 'app.kubernetes.io/component in (api,worker,web)'
 kubectl -n wondermoney exec wondermoney-postgresql-0 -- \
   pg_dump -U wondermoney -Fc wondermoney > wondermoney-pg16.dump
 kubectl -n wondermoney exec -i wondermoney-postgresql-0 -- \
-  pg_restore -f /dev/null < wondermoney-pg16.dump && echo "dump ok"
+  pg_restore -f /dev/null < wondermoney-pg16.dump && echo "dump ok" || echo "O DUMP FALHOU: para aqui"
+```
+
+Só continues se mostrou `dump ok`:
+
+```sh
+# 2. Apaga a base de dados antiga e o volume, e atualiza para o Postgres 18
 kubectl -n wondermoney scale statefulset wondermoney-postgresql --replicas 0
 kubectl -n wondermoney delete pvc data-wondermoney-postgresql-0
 helm upgrade wondermoney oci://ghcr.io/wondermoney/charts/wondermoney \
-  --version <version> -n wondermoney --reuse-values --set postgresql.image.tag=18-alpine
+  --version <version> -n wondermoney --reuse-values --set postgresql.image.tag=18-alpine \
+  --wait --timeout 15m
+
+# 3. A atualização arranca a aplicação na nova base de dados vazia, e a API cria lá as tabelas:
+#    para-a outra vez, recria a base de dados, carrega o dump e arranca a aplicação
+kubectl -n wondermoney scale deploy wondermoney-api wondermoney-worker wondermoney-web --replicas 0
+kubectl -n wondermoney wait --for=delete pod --timeout 5m \
+  -l 'app.kubernetes.io/component in (api,worker,web)'
+kubectl -n wondermoney exec wondermoney-postgresql-0 -- dropdb -U wondermoney wondermoney
+kubectl -n wondermoney exec wondermoney-postgresql-0 -- createdb -U wondermoney wondermoney
+kubectl -n wondermoney exec -i wondermoney-postgresql-0 -- \
+  pg_restore -U wondermoney -d wondermoney --no-owner --exit-on-error < wondermoney-pg16.dump
+kubectl -n wondermoney scale deploy wondermoney-api wondermoney-worker wondermoney-web --replicas 1
 ```
 
-Só apagues o PVC depois de a verificação mostrar `dump ok` (lê o dump inteiro): apaga os dados antigos de vez, por isso guarda o dump até a aplicação mostrar os teus dados.
+O passo 2 apaga os dados antigos de vez, por isso guarda o dump até a aplicação mostrar os teus dados.
 
 Se definiste a etiqueta antes de mover os dados, o pod `wondermoney-postgresql-0` reinicia sem parar, com `database files are incompatible with server` no registo, e os dados ficam intactos. Atualiza outra vez com `--set postgresql.image.tag=16-alpine` e apaga o pod: o StatefulSet não substitui sozinho um pod que nunca ficou pronto. Arranca no Postgres 16 com os teus dados.
 

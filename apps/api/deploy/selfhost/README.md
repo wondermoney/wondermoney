@@ -247,10 +247,15 @@ changes anything when they don't.
 Update first, as usual (it stays on 16), then:
 
 ```sh
-# 1. Dump the database, and check that the dump reads back
+# 1. Stop the app (the database keeps running), dump the database, and check the dump
+docker compose stop web worker api
 docker compose exec -T postgres pg_dump -U wondermoney -Fc wondermoney > wondermoney-pg16.dump
-docker compose exec -T postgres pg_restore -f /dev/null < wondermoney-pg16.dump && echo "dump ok"
+docker compose exec -T postgres pg_restore -f /dev/null < wondermoney-pg16.dump && echo "dump ok" || echo "DUMP FAILED: stop here"
+```
 
+Go on only if it printed `dump ok`:
+
+```sh
 # 2. Stop everything and remove the old database volume: its name ends in _postgres-data
 docker compose down
 docker volume ls --filter name=postgres-data
@@ -265,11 +270,12 @@ docker compose exec -T postgres pg_restore -U wondermoney -d wondermoney --no-ow
 docker compose up -d
 ```
 
-Use your own `POSTGRES_USER` and `POSTGRES_DB` if you changed them in `.env`. Run step 2 only once
-step 1 printed `dump ok` (the check reads the whole dump back): it deletes the old volume for
-good, so keep the dump until the app shows your data. With the `backup` profile, `docker compose
-run --rm backup now` in step 1 and `docker compose run --rm backup restore latest --yes` in place
-of the `pg_restore` line do the same, files included.
+Use your own `POSTGRES_USER` and `POSTGRES_DB` if you changed them in `.env`. Stopping the app
+first keeps anything from being written after the dump, and the check reads the whole dump back.
+Step 2 deletes the old volume for good, so keep the dump until the app shows your data. With the
+`backup` profile, `docker compose run --rm backup now` in place of the dump and check lines (it
+checks its own dump, and doesn't start the app again) and `docker compose run --rm backup restore
+latest --yes` in place of the `pg_restore` line do the same, files included.
 
 ### The database doesn't start after changing versions
 

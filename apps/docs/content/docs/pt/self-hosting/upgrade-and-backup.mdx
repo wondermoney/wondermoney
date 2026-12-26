@@ -32,10 +32,15 @@ As instalações novas recebem as duas linhas do `.env.example`, por isso arranc
 Atualiza primeiro, como de costume (fica no 16), e depois:
 
 ```sh
-# 1. Faz o dump da base de dados e verifica que se lê
+# 1. Para a aplicação (a base de dados continua a correr), faz o dump e verifica-o
+docker compose stop web worker api
 docker compose exec -T postgres pg_dump -U wondermoney -Fc wondermoney > wondermoney-pg16.dump
-docker compose exec -T postgres pg_restore -f /dev/null < wondermoney-pg16.dump && echo "dump ok"
+docker compose exec -T postgres pg_restore -f /dev/null < wondermoney-pg16.dump && echo "dump ok" || echo "O DUMP FALHOU: para aqui"
+```
 
+Só continues se mostrou `dump ok`:
+
+```sh
 # 2. Para tudo e apaga o volume antigo da base de dados: o nome acaba em _postgres-data
 docker compose down
 docker volume ls --filter name=postgres-data
@@ -50,7 +55,7 @@ docker compose exec -T postgres pg_restore -U wondermoney -d wondermoney --no-ow
 docker compose up -d
 ```
 
-Usa o teu próprio `POSTGRES_USER` e `POSTGRES_DB` se os mudaste no `.env`. Só faças o passo 2 depois de o passo 1 mostrar `dump ok` (a verificação lê o dump inteiro): apaga o volume antigo de vez, por isso guarda o dump até a aplicação mostrar os teus dados. Com as cópias de segurança agendadas ligadas, `docker compose run --rm backup now` no passo 1 e `docker compose run --rm backup restore latest --yes` em vez da linha do `pg_restore` fazem o mesmo, ficheiros incluídos.
+Usa o teu próprio `POSTGRES_USER` e `POSTGRES_DB` se os mudaste no `.env`. Parar a aplicação primeiro impede que se escreva alguma coisa depois do dump, e a verificação lê o dump inteiro. O passo 2 apaga o volume antigo de vez, por isso guarda o dump até a aplicação mostrar os teus dados. Com as cópias de segurança agendadas ligadas, `docker compose run --rm backup now` em vez das linhas do dump e da verificação (verifica o próprio dump e não volta a arrancar a aplicação) e `docker compose run --rm backup restore latest --yes` em vez da linha do `pg_restore` fazem o mesmo, ficheiros incluídos.
 
 ### A base de dados não arranca depois de mudar de versão
 
