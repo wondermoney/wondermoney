@@ -1,0 +1,38 @@
+---
+title: WonderMoney 1.40.0
+description: El nuevo diseño llega a la configuración, las páginas de detalle y los mercados, y la primera sincronización de una cuenta con muchas transacciones es mucho más rápida.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.40.0)
+
+## Actualizar
+
+Una migración, que se aplica cuando arranca la API. Solo añade una columna y un índice, así que no hace falta una copia de seguridad. No hay ajustes nuevos.
+
+Si usas `AI_REQUIRES_VERIFIED_EMAIL`, configúrala en el worker además de en la API. El nuevo correo sobre tus primeras transacciones la lee en el worker y, sin ella, también se envía a direcciones que nadie ha confirmado.
+
+## Nuevo
+
+- **Un correo cuando llegan tus primeras transacciones,** de un banco o de un archivo. Dice cuántas son y dónde están, nunca un importe. Se envía una sola vez y forma parte de los consejos para empezar.
+
+## Mejoras
+
+- **El nuevo diseño llega al resto de la aplicación web:** configuración, cuentas, bienes, préstamos, objetivos, planes de cuotas, transacciones de la cartera, posiciones y mercados. La cifra principal va primero y las fechas se leen más rápido.
+- **Los mercados y la lista de seguimiento** muestran el último precio de cierre y su fecha cuando no hay cotización en tiempo real.
+- **La página de una cuenta** muestra las entradas y salidas de este mes, sin el porcentaje frente al mes anterior.
+- **La primera sincronización de un banco con muchas transacciones** es mucho más rápida.
+
+## Correcciones
+
+- **Formularios:** los de contraseña, registro, dos factores, ingresos del presupuesto, préstamo y pago muestran los avisos en tu idioma.
+- **Categorías:** una categoría creada por ti conserva el nombre que le diste, aunque una predefinida se llame igual.
+- **Importaciones:** en un archivo cuyos identificadores son números pequeños, las coincidencias poco claras aparecen como posibles duplicados, y una fila de total ya no viene seleccionada.
+- **Configuración de la clave del banco:** cada paso se abre desde el principio.
+
+## Aplicación móvil
+
+El nuevo diseño llega a la aplicación con la versión 1.0.24 para iOS y Android: páginas de detalle, transacciones de la cartera, mercados, Más y configuración.
+
+## Agradecimientos
+
+- @nip10
