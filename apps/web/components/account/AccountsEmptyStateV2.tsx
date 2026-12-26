@@ -47,6 +47,7 @@ import {
   PREVIEW_TOTAL_BALANCE,
 } from "@/lib/preview/sample-accounts";
 import { useSampleMoney } from "@/lib/preview/useSampleMoney";
+import { cn } from "@/lib/utils";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
 interface AccountsEmptyStateV2Props {
@@ -466,8 +467,15 @@ export default function AccountsEmptyStateV2({
                           </div>
                         </div>
                       </div>
-                      <span className="text-foreground ml-auto shrink-0 font-mono text-sm whitespace-nowrap tabular-nums">
-                        {formatSample(tx.amount)}
+                      <span
+                        className={cn(
+                          "ml-auto shrink-0 font-mono text-sm whitespace-nowrap tabular-nums",
+                          tx.amount > 0
+                            ? "text-success-text"
+                            : "text-foreground",
+                        )}
+                      >
+                        {formatSample(tx.amount, { signDisplay: "exceptZero" })}
                       </span>
                     </div>
                   ))}

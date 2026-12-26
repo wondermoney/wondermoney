@@ -100,10 +100,10 @@ const AccountsTransactionsEmptyState: React.FC<
                   <td
                     className={cn(
                       "px-4 py-3 text-right font-mono text-xs font-medium whitespace-nowrap",
-                      tx.amount < 0 ? "text-destructive-text" : "text-success-text",
+                      tx.amount > 0 ? "text-success-text" : "text-foreground",
                     )}
                   >
-                    {formatSample(tx.amount, { signDisplay: "always" })}
+                    {formatSample(tx.amount, { signDisplay: "exceptZero" })}
                   </td>
                   <td className="px-4 py-3 text-right font-mono text-xs whitespace-nowrap text-muted-foreground">
                     {formatSample(tx.balance)}

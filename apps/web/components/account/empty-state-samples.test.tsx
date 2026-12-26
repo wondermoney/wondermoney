@@ -191,3 +191,25 @@ test("what the sample month saved is its income less what it spent", () => {
   for (const figure of ["€3,200", "€2,100", "€1,100", "34.4%"])
     assert.ok(text.includes(figure), `${figure} in ${text}`);
 });
+
+for (const page of pageNames) {
+  test(`the empty ${page} page marks only money in, with a green plus`, () => {
+    const { container } = render(
+      <NextIntlClientProvider
+        locale="en"
+        messages={locales.en as typeof locales.en}
+      >
+        {pages[page]}
+      </NextIntlClientProvider>,
+    );
+    const cell = (amount: string) => {
+      const found = [...container.querySelectorAll("span, td")].find(
+        (element) => element.textContent === amount,
+      );
+      assert.ok(found, amount);
+      return found.className;
+    };
+    assert.match(cell("+€3,200.00"), /text-success-text/);
+    assert.doesNotMatch(cell("-€42.30"), /success|destructive/);
+  });
+}
