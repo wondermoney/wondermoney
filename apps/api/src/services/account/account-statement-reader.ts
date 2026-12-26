@@ -572,12 +572,17 @@ export function applyStatementMapping(grid: StatementGrid, mapping: StatementMap
     .filter((row) => parseStatementDate(cellText(row[columns.date]), mapping.dateFormat))
     .map((row) => cellText(row[referenceColumn]));
   const referencesUnique = references !== undefined && references.length > 0 && references.every(Boolean) && new Set(references).size === references.length;
-  // Only small numbers may be a count of the rows; one id that is not shows the column is the bank's.
-  const mayBeCount = references?.every(isSmallNumber) ?? false;
   const occurrences = new Map<string, number>();
   const amountColumns = columns.amount === undefined ? [columns.debit, columns.credit] : [columns.amount];
   const lone = columns.amount === undefined ? loneMoneyColumn(columns) : undefined;
   const combined = lone !== undefined && namesBothDirections(cellText(grid[mapping.headerRowIndex]?.[lone]));
+  // Only small numbers may be a count of the rows; one id that is not shows the column is the bank's.
+  // A summary row says nothing of it: its id has no digit (`TOTAL`, `-`), or it has no amount.
+  const ids = referenceColumn === undefined ? [] : grid.slice(mapping.headerRowIndex + 1)
+    .filter((cells) => parseStatementDate(cellText(cells[columns.date]), mapping.dateFormat) && readAmount((column) => (column === undefined ? '' : cells[column] ?? ''), mapping, combined) !== undefined)
+    .map((cells) => cellText(cells[referenceColumn]))
+    .filter((id) => /\d/.test(id));
+  const mayBeCount = ids.length > 0 && ids.every(isSmallNumber);
   let lastTransactionRow = 0;
 
   for (let index = mapping.headerRowIndex + 1; index < grid.length; index++) {

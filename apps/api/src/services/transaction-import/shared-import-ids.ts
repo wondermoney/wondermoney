@@ -7,7 +7,7 @@ import { roundMoney } from '@utils/money';
 
 import { importedText, statedAmounts } from './imported-transaction';
 import { MERCHANT_SIMILARITY_THRESHOLD, merchantSimilarity } from './likely-duplicate-match';
-import { settleStatementLines } from './statement-line-ids';
+import { type DecideForFile, settleStatementLines } from './statement-line-ids';
 
 /**
  * Which stored transaction each file row is, for rows whose id another transaction may have too
@@ -43,6 +43,8 @@ import { settleStatementLines } from './statement-line-ids';
 export interface SharedIdOutcome {
   /** The matched transaction's id for a `duplicate`, else one no live transaction of the account holds. */
   externalId: string;
+  /** For a statement's line: a summary row (`TOTAL`), left out unless the person includes it. */
+  isSummary?: boolean;
   matched: null | number;
   /** For a statement's line: the transaction says the same under another number, and none has the line's, which may be a payment like it. */
   otherNumber?: boolean;
@@ -67,9 +69,10 @@ const LOOKUP_BATCH = 500;
 
 /**
  * Each row's outcome by its `key`. `rows` are in the file's order; those with no shared id are left
- * out. `recheck`: the commit settles again rows already classified, and `file` gives every row of theirs.
+ * out. `oneStep`: nobody reviews the outcomes. `recheck`: the commit settles again rows already classified,
+ * and `decide` answers for their whole file.
  */
-export async function settleSharedIds(em: Pick<EntityManager, 'find'>, accountKey: number, rows: readonly SharedIdRow[], options: { file?: () => Promise<SharedIdRow[]>; recheck?: boolean; sameOnly?: boolean } = {}): Promise<Map<number, SharedIdOutcome>> {
+export async function settleSharedIds(em: Pick<EntityManager, 'find'>, accountKey: number, rows: readonly SharedIdRow[], options: { decide?: DecideForFile; oneStep?: boolean; recheck?: boolean; sameOnly?: boolean } = {}): Promise<Map<number, SharedIdOutcome>> {
   const groups = new Map<string, IdentifiedRow[]>();
   const lines: IdentifiedRow[] = [];
   for (const row of rows) {

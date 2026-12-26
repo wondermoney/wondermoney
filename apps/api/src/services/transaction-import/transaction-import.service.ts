@@ -54,6 +54,7 @@ import { type LikelyDuplicateRow, matchLikelyDuplicates } from './likely-duplica
 import { type OpenPdf, PdfStatementError, readPdfStatement, type ReadStatementPage } from './pdf-statement/pdf-statement-reader';
 import { settleSharedIds, type SharedIdOutcome, type SharedIdRow } from './shared-import-ids';
 import { statementImportAdapter, StatementUnreadableError, toStatementLine } from './statement-import-adapter';
+import type { DecideForFile } from './statement-line-ids';
 
 /**
  * Staged, resumable transaction imports (wondermoney/wondermoney#58), one `TransactionImportSession`
@@ -256,6 +257,8 @@ interface ClassifiedRow {
   /** Matched to a transaction under the row's own id (`shared-import-ids.ts`), not by likeness alone. */
   bySharedId?: boolean;
   externalId?: string;
+  /** Sums up the file rather than being a payment: left out unless the person includes it. */
+  isSummary?: boolean;
   matched: null | number;
   renumbered?: boolean;
   status: transactionImport.ImportRowStatus;
@@ -625,7 +628,7 @@ export class TransactionImportService {
     };
     // A session always has both; were one missing, the likely-duplicate lookup would find nothing.
     const scope = { appuserKey: keyOf(session.appuserKey, 'appuserKey') ?? 0, tenantKey: keyOf(session.tenantKey, 'tenantKey') ?? 0 };
-    const classified = await this.classify(scope, result.rows.map((row) => ({ normalized: row.error === undefined ? row.normalized : undefined, sourceRow: row.sourceRow, target: targetOf(row) })));
+    const classified = await this.classify(scope, result.rows.map((row) => ({ normalized: row.error === undefined ? row.normalized : undefined, sourceRow: row.sourceRow, target: targetOf(row) })), { oneStep: session.autoCommit });
     const now = this.now;
     for (let start = 0; start < result.rows.length; start += ROW_BATCH_SIZE) {
       const batch = result.rows.slice(start, start + ROW_BATCH_SIZE).map((row) => {
@@ -861,7 +864,7 @@ export class TransactionImportService {
    * other transactions may have too comes back with the `externalId` it is known by
    * (`shared-import-ids.ts`).
    */
-  private async classify(scope: TransactionImportScope, rows: { normalized?: null | transactionImport.NormalizedImportRow; sourceRow: number; target: null | number }[], em = this.em): Promise<Map<number, ClassifiedRow>> {
+  private async classify(scope: TransactionImportScope, rows: { normalized?: null | transactionImport.NormalizedImportRow; sourceRow: number; target: null | number }[], { em = this.em, oneStep }: { em?: EntityManager; oneStep: boolean }): Promise<Map<number, ClassifiedRow>> {
     const existing = new Map<number, Map<string, number>>();
     const byAccount = new Map<number, string[]>();
     for (const row of rows) if (row.normalized && !row.normalized.sharedIdentity && row.target !== null && row.normalized.externalId) byAccount.set(row.target, [...(byAccount.get(row.target) ?? []), row.normalized.externalId]);
@@ -875,7 +878,7 @@ export class TransactionImportService {
     const sharing = new Map<number, SharedIdRow[]>();
     for (const { normalized, sourceRow, target } of rows) if (normalized?.sharedIdentity && target !== null) sharing.set(target, [...(sharing.get(target) ?? []), { key: sourceRow, normalized }]);
     const settled = new Map<number, SharedIdOutcome>();
-    for (const [accountKey, accountRows] of sharing) for (const [sourceRow, found] of await settleSharedIds(em, accountKey, accountRows)) settled.set(sourceRow, found);
+    for (const [accountKey, accountRows] of sharing) for (const [sourceRow, found] of await settleSharedIds(em, accountKey, accountRows, { oneStep })) settled.set(sourceRow, found);
     const seen = new Map<number, Set<string>>();
     const outcome = new Map<number, ClassifiedRow>();
     /** Rows no id matched, by target account: they may still repeat a transaction there. */
@@ -893,7 +896,7 @@ export class TransactionImportService {
       }
       const shared = settled.get(row.sourceRow);
       if (shared) {
-        outcome.set(row.sourceRow, { bySharedId: shared.matched !== null && !shared.otherNumber, externalId: shared.externalId, matched: shared.matched, renumbered: shared.renumbered, status: shared.status });
+        outcome.set(row.sourceRow, { bySharedId: shared.matched !== null && !shared.otherNumber, externalId: shared.externalId, isSummary: shared.isSummary, matched: shared.matched, renumbered: shared.renumbered, status: shared.status });
         if (shared.matched !== null) claimed.set(row.target, (claimed.get(row.target) ?? new Set()).add(shared.matched));
         else unmatched.set(row.target, [...(unmatched.get(row.target) ?? []), { normalized, sourceRow: row.sourceRow }]);
         continue;
@@ -930,7 +933,7 @@ export class TransactionImportService {
 
   /** Reclassify stored rows, using defaults for a remapping and keeping choices for a refreshed review. */
   private async classifyStored(scope: TransactionImportScope, session: TransactionImportSession, rows: TransactionImportRow[], { em = this.em, keepChoices = false } = {}): Promise<void> {
-    const outcome = await this.classify(scope, rows.map((row) => ({ normalized: row.normalized, sourceRow: row.sourceRow, target: keyOf(row.targetAccountKey, 'accountKey') })), em);
+    const outcome = await this.classify(scope, rows.map((row) => ({ normalized: row.normalized, sourceRow: row.sourceRow, target: keyOf(row.targetAccountKey, 'accountKey') })), { em, oneStep: session.autoCommit });
     for (const row of rows) {
       const next = outcome.get(row.sourceRow)!;
       // The writer also skips an exact ID that arrived since review. An earlier Import choice
@@ -993,6 +996,7 @@ export class TransactionImportService {
     const sessionKey = session.transactionImportSessionKey;
     const chunkSize = this.deps.chunkSize ?? CHUNK_SIZE;
     let stoppedFor: typeof ACCOUNT_ACCESS_ERROR | undefined;
+    const files: CommittedFiles = new Map();
     for (let index = 0; ; index++) {
       await this.deps.onChunk?.(index);
       if (!(await this.startedByWriter(session))) {
@@ -1009,11 +1013,11 @@ export class TransactionImportService {
         if (review === 'taken') return null;
         if (review === 'review') return 'review';
       }
-      const outcome = await this.writeChunk(sessionKey, correlationId, chunkSize).catch(async (error: unknown) => {
+      const outcome = await this.writeChunk(sessionKey, correlationId, chunkSize, files).catch(async (error: unknown) => {
         // A row the database refuses (a constraint) fails alone: the chunk is written again row by row.
         if (!(error instanceof DriverException)) throw error;
         logger.warn({ correlationId, error: scrubDatabaseError(error) }, 'Transaction import chunk refused; writing it row by row');
-        return this.writeChunkRowByRow(sessionKey, correlationId, chunkSize);
+        return this.writeChunkRowByRow(sessionKey, correlationId, chunkSize, files);
       });
       if (outcome === 'taken') return null;
       if (outcome === 'done') break;
@@ -1075,26 +1079,26 @@ export class TransactionImportService {
   }
 
   /** One chunk in one database transaction, under a lock on the session. */
-  private async writeChunk(sessionKey: number, correlationId: string, chunkSize: number): Promise<'done' | 'more' | 'taken'> {
+  private async writeChunk(sessionKey: number, correlationId: string, chunkSize: number, files: CommittedFiles): Promise<'done' | 'more' | 'taken'> {
     return this.em.fork().transactional(async (tx) => {
       const locked = await tx.findOne(TransactionImportSession, { transactionImportSessionKey: sessionKey }, { filters: false, lockMode: LockMode.PESSIMISTIC_WRITE });
       if (locked?.status !== SESSION_STATUS.IMPORTING || locked.correlationId !== correlationId) return 'taken';
       const rows = await tx.find(TransactionImportRow, { decision: TransactionImportRowDecision.IMPORT, status: { $in: WRITABLE_ROW_STATUSES }, transactionImportSessionKey: bySession(sessionKey) }, { limit: chunkSize, orderBy: { sourceRow: 'asc' } });
       if (rows.length === 0) return 'done';
-      await this.writeRows(tx, rows, await this.categoriesFor(tx, locked), keyOf(locked.appuserKey, 'appuserKey'), locked.autoCommit);
+      await this.writeRows(tx, rows, await this.categoriesFor(tx, locked), keyOf(locked.appuserKey, 'appuserKey'), locked.autoCommit, files);
       await tx.flush();
       return 'more';
     });
   }
 
-  private async writeChunkRowByRow(sessionKey: number, correlationId: string, chunkSize: number): Promise<'done' | 'more' | 'taken'> {
+  private async writeChunkRowByRow(sessionKey: number, correlationId: string, chunkSize: number, files: CommittedFiles): Promise<'done' | 'more' | 'taken'> {
     const rows = await this.em.fork().find(TransactionImportRow, { decision: TransactionImportRowDecision.IMPORT, status: { $in: WRITABLE_ROW_STATUSES }, transactionImportSessionKey: bySession(sessionKey) }, { limit: chunkSize, orderBy: { sourceRow: 'asc' } });
     for (const { transactionImportRowKey } of rows) {
       const result = await this.em.fork().transactional(async (tx) => {
         const locked = await tx.findOne(TransactionImportSession, { transactionImportSessionKey: sessionKey }, { filters: false, lockMode: LockMode.PESSIMISTIC_WRITE });
         if (locked?.status !== SESSION_STATUS.IMPORTING || locked.correlationId !== correlationId) return 'taken' as const;
         const row = await tx.findOne(TransactionImportRow, { status: { $in: WRITABLE_ROW_STATUSES }, transactionImportRowKey });
-        if (row) await this.writeRows(tx, [row], await this.categoriesFor(tx, locked), keyOf(locked.appuserKey, 'appuserKey'), locked.autoCommit);
+        if (row) await this.writeRows(tx, [row], await this.categoriesFor(tx, locked), keyOf(locked.appuserKey, 'appuserKey'), locked.autoCommit, files);
         return 'ok' as const;
       }).catch(async (error: unknown) => {
         if (!(error instanceof DriverException)) throw error;
@@ -1118,7 +1122,7 @@ export class TransactionImportService {
    * One of those that a person reviewed is skipped only when the same payment was stored since,
    * never for one that may be another; in a one-step import, for either.
    */
-  private async writeRows(tx: EntityManager, rows: TransactionImportRow[], categories: ReadonlyMap<string, ImportCategory>, importer: null | number, autoCommit: boolean): Promise<void> {
+  private async writeRows(tx: EntityManager, rows: TransactionImportRow[], categories: ReadonlyMap<string, ImportCategory>, importer: null | number, autoCommit: boolean, files: CommittedFiles): Promise<void> {
     const contexts = new Map<number, StatementWriteContext>();
     const categorized: FileCategorizedRow[] = [];
     const byAccount = new Map<number, TransactionImportRow[]>();
@@ -1132,7 +1136,7 @@ export class TransactionImportService {
       byAccount.set(accountKey, [...(byAccount.get(accountKey) ?? []), row]);
     }
     for (const [accountKey, accountRows] of byAccount) {
-      const resettled = await this.resettleSharedIds(tx, accountKey, accountRows, { recheck: true, sameOnly: !autoCommit });
+      const resettled = await this.resettleSharedIds(tx, accountKey, accountRows, files, { recheck: true, sameOnly: !autoCommit });
       let context = contexts.get(accountKey);
       if (!context) {
         // A fresh context per chunk: a merchant created in a chunk that rolled back does not exist.
@@ -1181,9 +1185,11 @@ export class TransactionImportService {
    * another import may have stored some since the review. Every row of the session under the same
    * ids takes part, those skipped or written by an earlier chunk too, and keeps the transaction the
    * review matched it to, since each accounts for one. The account is locked first, so two imports settle and write one after the other.
-   * Rewrites the rows' ids; the outcomes are by `transactionImportRowKey`.
+   * Rewrites the rows' ids; the outcomes are by `transactionImportRowKey`. The whole file, when it
+   * has to decide, is read once per commit (`files`), and decides again only when the account has other
+   * transactions than this import's that it had not before.
    */
-  private async resettleSharedIds(tx: EntityManager, accountKey: number, rows: TransactionImportRow[], options: { recheck: boolean; sameOnly: boolean }): Promise<Map<number, SharedIdOutcome>> {
+  private async resettleSharedIds(tx: EntityManager, accountKey: number, rows: TransactionImportRow[], files: CommittedFiles, options: { recheck: boolean; sameOnly: boolean }): Promise<Map<number, SharedIdOutcome>> {
     const ids = [...new Set(rows.flatMap((row) => row.normalized?.sharedIdentity?.id ?? []))];
     if (ids.length === 0) return new Map();
     await tx.findOneOrFail(Account, { accountKey }, { fields: ['accountKey'], filters: false, lockMode: LockMode.PESSIMISTIC_WRITE });
@@ -1200,7 +1206,23 @@ export class TransactionImportService {
         reviewed: matched === null ? undefined : { matched, status: row.status === ROW_STATUS.POSSIBLE_DUPLICATE ? 'possible_duplicate' as const : 'duplicate' as const },
       };
     });
-    const settled = await settleSharedIds(tx, accountKey, await rowsOf({ sharedIdentity: { id: { $in: ids } } }), { ...options, file: () => rowsOf({ sharedIdentity: { basis: 'line' } }) });
+    const file = files.get(accountKey) ?? {};
+    files.set(accountKey, file);
+    const sessionKey = keyOf(rows[0]!.transactionImportSessionKey, 'transactionImportSessionKey')!;
+    const decide: DecideForFile = async (isRestarted) => {
+      // Rows written later take nothing from numbers that started again.
+      if (file.isRestarted) return true;
+      const others = await otherTransactions(tx, accountKey, sessionKey);
+      if (file.isRestarted === undefined || file.others !== others) {
+        file.rows ??= await rowsOf({ sharedIdentity: { basis: 'line' } });
+        const written = await tx.find(TransactionImportRow, { importedTransactionKey: { $ne: null }, targetAccountKey: accountKey, transactionImportSessionKey: bySession(sessionKey) } as FilterQuery<TransactionImportRow>, { fields: ['importedTransactionKey', 'transactionImportRowKey'] });
+        const importedAs = new Map(written.map((row) => [row.transactionImportRowKey, keyOf(row.importedTransactionKey, 'transactionKey') ?? undefined]));
+        file.isRestarted = await isRestarted(file.rows.map((row) => ({ ...row, importedAs: importedAs.get(row.key) })));
+        file.others = others;
+      }
+      return file.isRestarted;
+    };
+    const settled = await settleSharedIds(tx, accountKey, await rowsOf({ sharedIdentity: { id: { $in: ids } } }), { ...options, decide });
     for (const row of rows) {
       const outcome = settled.get(row.transactionImportRowKey);
       if (row.normalized && outcome) row.normalized = { ...row.normalized, externalId: outcome.externalId };
@@ -1590,9 +1612,10 @@ const LIKELY_MATCH_REASONS: ReadonlySet<transactionImport.ImportMatchReason> = n
  * which would otherwise be new, imports there, as it did before that match existed. Every other
  * duplicate (its id on the account, or a repeat of an earlier row of the file) keeps its default
  * and is skipped, a possible one that has the id of the transaction it is matched to included: the
- * same payment described otherwise would be stored twice.
+ * same payment described otherwise would be stored twice. So is a row that sums up the file.
  */
-function defaultDecision(session: TransactionImportSession, { bySharedId, matched, status }: ClassifiedRow): null | transactionImport.ImportDecision {
+function defaultDecision(session: TransactionImportSession, { bySharedId, isSummary, matched, status }: ClassifiedRow): null | transactionImport.ImportDecision {
+  if (isSummary) return 'skip';
   const reason = transactionImport.matchReason(status, matched !== null);
   return session.autoCommit && !bySharedId && reason !== null && LIKELY_MATCH_REASONS.has(reason) ? 'import' : transactionImport.defaultDecision(status);
 }
@@ -1619,6 +1642,27 @@ function rowView(row: TransactionImportRow): TransactionImportRowView {
     status: row.status,
     targetAccountId: keyOf(row.targetAccountKey, 'accountKey'),
   };
+}
+
+/** Per account, what one commit keeps of its file between chunks: its rows, whether its numbers started again, and beside which transactions of others. */
+type CommittedFiles = Map<number, { isRestarted?: boolean; others?: string; rows?: SharedIdRow[] }>;
+
+/**
+ * Tells apart the sets of an account's transactions that the session did not write: how many, and the
+ * sum of their keys. Scoped by the account the caller has locked. The two totals are taken apart, as
+ * a join of rows written moments ago has no statistics to be planned by.
+ */
+async function otherTransactions(em: EntityManager, accountKey: number, sessionKey: number): Promise<string> {
+  const [others] = await em.getConnection().execute<{ others: string }[]>(
+    `select concat(held.count - written.count, ':', held.sum - written.sum) as others
+     from (select count(*) as count, coalesce(sum(transaction_key), 0) as sum from "transaction" where account_key = ?) held,
+       (select count(imported_transaction_key) as count, coalesce(sum(imported_transaction_key), 0) as sum
+        from transaction_import_row where transaction_import_session_key = ? and target_account_key = ?) written`,
+    [accountKey, sessionKey, accountKey],
+    'all',
+    em.getTransactionContext(),
+  );
+  return others!.others;
 }
 
 /** The category a file category imports as, and whether the person chose it (`categoriesFor`). */
