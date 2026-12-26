@@ -642,7 +642,7 @@ jobs:
     # Disposable database for the migration snapshot check below.
     services:
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_PASSWORD: ci
           POSTGRES_DB: wmdb
@@ -779,7 +779,7 @@ jobs:
     # database (pg-test-db.ts).
     services:
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_PASSWORD: ci
           POSTGRES_DB: wmdb
@@ -842,7 +842,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_PASSWORD: ci
           POSTGRES_DB: wmdb

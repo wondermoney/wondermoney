@@ -140,6 +140,19 @@ helm upgrade wondermoney oci://ghcr.io/wondermoney/charts/wondermoney \
 
 La API aplica las nuevas migraciones de la base de datos al arrancar, y los secretos generados se quedan como están.
 
+### El Postgres incluido y Postgres 18
+
+El Postgres incluido (`postgresql.enabled`) usa ahora Postgres 18; antes era la 16. Postgres 18 no puede abrir una base de datos creada por la 16. Para actualizar WonderMoney y seguir con la 16 por ahora, añade `--set postgresql.image.tag=16-alpine`. Para mover los datos una sola vez: vuélcalos, borra el volumen antiguo, actualiza y carga el volcado con los pasos de restauración de "Copia de seguridad", más abajo.
+
+```sh
+kubectl -n wondermoney exec wondermoney-postgresql-0 -- \
+  pg_dump -U wondermoney -Fc wondermoney > wondermoney-pg16.dump
+kubectl -n wondermoney scale statefulset wondermoney-postgresql --replicas 0
+kubectl -n wondermoney delete pvc data-wondermoney-postgresql-0
+```
+
+Borrar el PVC borra los datos antiguos para siempre, así que guarda el volcado hasta que la aplicación muestre tus datos.
+
 ## Copia de seguridad
 
 Las copias de seguridad programadas de la instalación con Compose (el perfil `backup`) no forman parte del chart. Con tu propio Postgres, haz la copia como la haces en ese servidor. Con el incluido, haz un volcado, a mano o desde un CronJob propio:

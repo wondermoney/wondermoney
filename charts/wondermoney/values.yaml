@@ -221,7 +221,7 @@ existingSecret: ""
 generatedSecrets:
   enabled: true
 
-# Your own Postgres (the compose install runs 16). Ignored with `postgresql.enabled`.
+# Your own Postgres (the compose install runs 18). Ignored with `postgresql.enabled`.
 database:
   # A connection string, which wins over the fields below: for TLS, add ?sslmode=require.
   url: ""
@@ -242,7 +242,7 @@ postgresql:
   enabled: false
   image:
     repository: postgres
-    tag: 16-alpine
+    tag: 18-alpine
   auth:
     database: wondermoney
     username: wondermoney
