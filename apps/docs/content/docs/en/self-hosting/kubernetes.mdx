@@ -142,16 +142,30 @@ The API applies new database migrations when it starts, and the generated secret
 
 ### The bundled Postgres and Postgres 18
 
-The bundled Postgres (`postgresql.enabled`) now runs Postgres 18; it was 16. Postgres 18 can't open a database that 16 created. To upgrade WonderMoney and keep 16 for now, add `--set postgresql.image.tag=16-alpine`. To move the data once: dump it, remove the old volume, upgrade, then load the dump with the restore steps under "Back up" below.
+The bundled Postgres (`postgresql.enabled`) runs Postgres 16, which is supported until November 2028. Moving to Postgres 18 is optional: `--set postgresql.image.tag=18-alpine` runs it on the same volume, but Postgres 18 can't open a database that 16 created, so move the data first. A new install can set the tag from the start. A release that already runs 18 from the development chart needs the tag set on every upgrade.
+
+To move: dump the database and check the dump, remove the old volume, upgrade with the tag, then load the dump with the restore steps under "Back up" below.
 
 ```sh
 kubectl -n wondermoney exec wondermoney-postgresql-0 -- \
   pg_dump -U wondermoney -Fc wondermoney > wondermoney-pg16.dump
+kubectl -n wondermoney exec -i wondermoney-postgresql-0 -- \
+  pg_restore -f /dev/null < wondermoney-pg16.dump && echo "dump ok"
 kubectl -n wondermoney scale statefulset wondermoney-postgresql --replicas 0
 kubectl -n wondermoney delete pvc data-wondermoney-postgresql-0
+helm upgrade wondermoney oci://ghcr.io/wondermoney/charts/wondermoney \
+  --version <version> -n wondermoney --reuse-values --set postgresql.image.tag=18-alpine
 ```
 
-Deleting the PVC deletes the old data for good, so keep the dump until the app shows your data.
+Delete the PVC only once the check printed `dump ok` (it reads the whole dump back): it deletes the old data for good, so keep the dump until the app shows your data.
+
+If you set the tag before moving the data, the `wondermoney-postgresql-0` pod keeps restarting, with `database files are incompatible with server` in its log, and the data is untouched. Upgrade again with `--set postgresql.image.tag=16-alpine` and delete the pod: the StatefulSet doesn't replace a pod that never became ready by itself. It starts on Postgres 16 with your data.
+
+```sh
+helm upgrade wondermoney oci://ghcr.io/wondermoney/charts/wondermoney \
+  --version <version> -n wondermoney --reuse-values --set postgresql.image.tag=16-alpine
+kubectl -n wondermoney delete pod wondermoney-postgresql-0
+```
 
 ## Back up
 
