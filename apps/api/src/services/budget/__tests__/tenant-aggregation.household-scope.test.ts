@@ -144,7 +144,7 @@ describe('the aggregation reads the household as the reports do', () => {
       facts: { categoryDeltas: [expect.objectContaining({ displayName: 'Flights', subjectAmount: '300' }), expect.anything()], spendingSubject: '400' },
     });
     expect(await service().aggregateWeeklyInsights(input(home, home.appuser, '2026-06-22T08:00:00Z'))).toMatchObject({
-      facts: { subjectWeekTotal: '300', topCategory: { amount: '300', displayName: 'Travel / Flights' } },
+      facts: { subjectWeekTotal: '300', topCategory: { amount: '300', displayName: 'Flights', parentCategoryName: 'Travel' } },
     });
   });
 
@@ -163,7 +163,7 @@ describe('the aggregation reads the household as the reports do', () => {
       expect(await spendingVsNormal(home, member, '2026-07', at('2026-08-15'), 'UTC')).toEqual({ Groceries: 25 });
       expect(await service().aggregateWeeklyInsights(input(home, member, '2026-07-13T08:00:00Z'))).toMatchObject({
         diagnostics: { uncategorizedTransactions: 1 },
-        facts: { subjectWeekTotal: '105', topCategory: { amount: '25', displayName: 'Food / Groceries' } },
+        facts: { subjectWeekTotal: '105', topCategory: { amount: '25', displayName: 'Groceries', parentCategoryName: 'Food' } },
       });
     }
   });
@@ -248,7 +248,7 @@ describe('the aggregation reads the household as the reports do', () => {
       expect(await expenses(member, '2026-07-05T23:00:00.000Z', '2026-07-12T22:59:59.999Z')).toBe(week);
       expect(await expenses(member, '2026-06-28T23:00:00.000Z', '2026-07-05T22:59:59.999Z')).toBe(before);
       expect(await service().aggregateWeeklyInsights(input(home, member, '2026-07-13T08:00:00Z'))).toMatchObject({
-        facts: { comparisonWeekTotal: String(before), subjectWeekTotal: String(week), topCategory: { displayName: 'Food / Groceries' } },
+        facts: { comparisonWeekTotal: String(before), subjectWeekTotal: String(week), topCategory: { displayName: 'Groceries', parentCategoryName: 'Food' } },
         status: 'ok',
       });
     }

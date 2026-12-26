@@ -107,6 +107,7 @@ export interface BudgetThresholdFact {
   categoryName: string;
   claimThresholds: (80 | 100)[];
   currencyCode: string;
+  isSystemCategory?: boolean;
   month: number;
   parentCategoryName: null | string;
   remainingOrOverAmount: string;
@@ -131,6 +132,7 @@ export interface MonthlyStoryCategoryDelta {
   categoryKey: number;
   direction: 'decrease' | 'increase';
   displayName: string;
+  isSystemCategory?: boolean;
   percentOfBaseline: null | string;
   subjectAmount: string;
 }
@@ -165,7 +167,7 @@ export interface MonthlyStoryMonthFacts {
   incomeSubject: string;
   spendingSubject: string;
   /** The categories most was spent in, largest first. */
-  topCategories: { amount: string; displayName: string }[];
+  topCategories: { amount: string; displayName: string; isSystemCategory?: boolean }[];
 }
 
 export interface MonthlyStoryRecurringChange {
@@ -277,4 +279,7 @@ export interface WeeklyTopCategory {
   amount: string;
   categoryKey: number;
   displayName: string;
+  isSystemCategory?: boolean;
+  parentCategoryName?: null | string;
+  parentIsSystemCategory?: boolean | null;
 }

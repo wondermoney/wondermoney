@@ -43,9 +43,9 @@ describe('financial email per-user fan-in', () => {
   it('combines global category totals, comparison and budget severity deterministically', () => {
     const combined = combineWeeklyResults([
       weekly(1, { activeBudgetStatus: 'near', categoryTotals: [{ amount: '20', categoryKey: 5, displayName: 'Shared' }] }),
-      weekly(2, { activeBudgetStatus: 'over', categoryTotals: [{ amount: '20', categoryKey: 4, displayName: 'Winner' }] }),
+      weekly(2, { activeBudgetStatus: 'over', categoryTotals: [{ amount: '20', categoryKey: 4, displayName: 'Winner', isSystemCategory: false, parentCategoryName: 'FOOD', parentIsSystemCategory: true }] }),
     ]);
-    expect(combined).toMatchObject({ facts: { activeBudgetStatus: 'over', comparisonWeekTotal: '10', subjectWeekTotal: '20', topCategory: { categoryKey: 4, displayName: 'Winner' } }, status: 'ok' });
+    expect(combined).toMatchObject({ facts: { activeBudgetStatus: 'over', comparisonWeekTotal: '10', subjectWeekTotal: '20', topCategory: { categoryKey: 4, displayName: 'Winner', isSystemCategory: false, parentCategoryName: 'FOOD', parentIsSystemCategory: true } }, status: 'ok' });
   });
 
   it('compares with what the households spent the week before, one with none included, and rejects period mismatch', () => {

@@ -3,6 +3,8 @@ import Big from 'big.js';
 import type { MonthlyStoryFacts } from '@service/budget/aggregation-types';
 import { formatEmailMoney, INTL_LOCALE } from '@utils/account-language';
 
+import { categoryLabel } from './category-label';
+
 export interface NetWorthDriverInput {
   baseline: null | string;
   subject: string;
@@ -150,7 +152,7 @@ export function buildNarrativeSkeleton(facts: MonthlyStoryFacts, netWorth: NetWo
 
   const topCategories = categoriesBehindTheChange(facts);
   if (topCategories.length > 0) {
-    const names = topCategories.map((c) => c.displayName).join(copy.conjunction);
+    const names = topCategories.map((c) => categoryLabel(c.displayName, c.isSystemCategory, language)).join(copy.conjunction);
     drivers.push({
       score: Math.max(...topCategories.map((c) => Math.abs(Number(c.percentOfBaseline ?? '0')))),
       sentence: copy.categoriesExplain(names, topCategories.length > 1, topCategories[0]!.direction),
