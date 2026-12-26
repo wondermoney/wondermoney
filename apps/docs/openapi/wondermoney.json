@@ -1535,38 +1535,107 @@
       "BudgetSuggestion": {
         "type": "object",
         "properties": {
+          "average": {
+            "type": "number",
+            "description": "Mean spending per complete budget month."
+          },
           "categoryKey": {
             "type": "integer"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "hasEnoughData": {
+            "type": "boolean",
+            "description": "Whether the category had spending in at least two complete months."
           },
           "isSystemCategory": {
             "type": "boolean",
             "description": "Whether the category is built in, so its name is a key to translate. False for one the household made, which is shown as written."
           },
-          "reason": {
-            "type": "string"
+          "median": {
+            "type": "number",
+            "description": "Median spending per complete budget month."
           },
-          "suggestedAmount": {
-            "type": "number"
+          "monthsWithData": {
+            "type": "integer"
+          },
+          "suggested": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Monthly limit rounded up to a multiple of five, or null when there is too little data or the median is zero."
           }
         },
         "required": [
+          "average",
           "categoryKey",
-          "suggestedAmount"
+          "categoryName",
+          "hasEnoughData",
+          "isSystemCategory",
+          "median",
+          "monthsWithData",
+          "suggested"
         ],
         "additionalProperties": {}
       },
       "BudgetSuggestionList": {
         "type": "object",
         "properties": {
-          "suggestions": {
+          "categories": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BudgetSuggestion"
             }
+          },
+          "currencyCode": {
+            "type": "string"
+          },
+          "months": {
+            "anyOf": [
+              {
+                "type": "number",
+                "enum": [
+                  3
+                ]
+              },
+              {
+                "type": "number",
+                "enum": [
+                  6
+                ]
+              },
+              {
+                "type": "number",
+                "enum": [
+                  12
+                ]
+              }
+            ],
+            "description": "Number of complete budget months in the spending window."
+          },
+          "targetMonth": {
+            "type": "object",
+            "properties": {
+              "month": {
+                "type": "integer"
+              },
+              "year": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "month",
+              "year"
+            ]
           }
         },
         "required": [
-          "suggestions"
+          "categories",
+          "currencyCode",
+          "months",
+          "targetMonth"
         ],
         "additionalProperties": {}
       },
