@@ -524,7 +524,7 @@ export class TransactionImportService {
 
   /**
    * Close a session that is waiting for the person; its rows are deleted, and which accounts they
-   * only repeated is kept until it expires (`reachedAccounts`). A PDF statement can also
+   * only repeated is kept for the import reminder (`reachedAccounts`). A PDF statement can also
    * be cancelled while it is being read: the job stops after the page it is on, and the PDF goes.
    */
   async cancel(scope: TransactionImportScope, id: string): Promise<TransactionImportSessionView> {
@@ -1444,7 +1444,8 @@ export class TransactionImportService {
     const session = /^[0-9a-f-]{36}$/i.test(id)
       ? await this.em.findOne(TransactionImportSession, { appuserKey: { appuserKey: scope.appuserKey }, deletedAt: null, publicId: id, tenantKey: { tenantKey: scope.tenantKey } }, { filters: { [TENANT_FILTER]: false }, refresh: true })
       : null;
-    if (!session) throw new NotFoundError('Import not found');
+    // One that expired is gone for the person, also while the sweep keeps which accounts it repeated.
+    if (!session || (session.status === SESSION_STATUS.CANCELLED && session.detailsDeletedAt)) throw new NotFoundError('Import not found');
     return session;
   }
 

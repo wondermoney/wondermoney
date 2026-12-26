@@ -21,6 +21,15 @@ export interface ReminderMonth {
   secondHalf: string;
 }
 
+/**
+ * The last time the days a reminder may go had passed: 00:00 UTC on the 9th. A file reviewed and not
+ * imported before then can hold back no reminder any more; one reviewed since still may.
+ */
+export function reviewsReadFrom(now: Date): Date {
+  const passed = IMPORT_REMINDER_DAYS.last + 1;
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (now.getUTCDate() < passed ? 1 : 0), passed));
+}
+
 /** The month that ended, when `now` is one of the days a reminder may go; null on any other day. */
 export function reminderMonth(now: Date): null | ReminderMonth {
   const day = now.getUTCDate();

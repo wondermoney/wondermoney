@@ -2,12 +2,14 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import type { Logger } from 'pino';
 
 import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
+import { TransactionImportSessionStatus } from '@entity/TransactionImportSession';
 import { CREDIT_CARD_STATEMENT_WINDOW_DAYS } from '@service/account/credit-card-due-reminder.service';
 import { ImportSessionCounts, logUncommittedImportsDeleted } from '@service/analytics/import-diagnostics';
 import { loadConnectionHealth } from '@service/bank-sync-alerts/bank-sync-alert-health.repository';
 import { decideBankSyncAlert } from '@service/bank-sync-alerts/bank-sync-alert-policy';
-import { IMPORTED_WITHIN } from '@service/email/import-reminder-window';
+import { IMPORTED_WITHIN, reviewsReadFrom } from '@service/email/import-reminder-window';
 import { QUIET_EMAIL_EVERY, QUIET_UNTIL_DAYS } from '@service/email/quiet-email-window';
+import { importedAtSql } from '@service/transaction-import/reached-accounts';
 
 import { eraseDeletedAccounts } from './deleted-account-erasure';
 import { retentionCutoff } from './retention-period';
@@ -28,6 +30,7 @@ import { storageKeyFromUrl } from './row-erasure';
  * | `sentEmails` | sent email records | the last send attempt |
  * | `quietPeople` | the day an account was last used, and when its quiet email went | (not 30 days) they can no longer decide a quiet email |
  * | `importReminders` | which accounts an import reminder named, and when | (not 30 days) it can no longer decide one: three months |
+ * | `reachedAccounts` | which accounts a statement import reached, and the newest day in each | (not 30 days) an import reminder no longer reads it: three months after the import, or the 9th after a file was reviewed and not imported |
  * | `signInDevices` | the kinds of device an account signed in from | the device was last seen |
  * | `pushClaims` | push notification dedupe rows | they were written |
  * | `bankSyncAlerts` | bank sync alert deliveries | the delivery last changed |
@@ -108,6 +111,7 @@ export async function runRetentionPurge(input: RetentionPurgeInput): Promise<Ret
     ['sentEmails', () => purgeSentEmails(em, now, limits)],
     ['quietPeople', () => clearQuietEmailDates(em, now)],
     ['importReminders', () => purgeImportReminders(em, now, limits)],
+    ['reachedAccounts', () => purgeReachedAccounts(em, now, limits)],
     ['signInDevices', () => purgeSignInDevices(em, now, limits)],
     ['pushClaims', () => purgePushNotificationClaims(em, now, limits)],
     ['bankSyncAlerts', () => purgeBankSyncAlertDeliveries(em, now)],
@@ -221,6 +225,30 @@ export async function clearQuietEmailDates(em: EntityManager, now: Date): Promis
  */
 export function purgeImportReminders(em: EntityManager, now: Date, limits: Limits = defaultLimits()): Promise<BatchedDelete> {
   return deleteInBatches(em, 'import_reminder', 'import_reminder_key', `t.reminded_at < ?::timestamptz - interval '${IMPORTED_WITHIN}'`, [now], limits);
+}
+
+/**
+ * Which accounts a statement import reached and the newest day in each
+ * (`transaction_import_session.reached_accounts`), once no import reminder reads it. An import's go
+ * three months after it, and its summary stays. A file reviewed and not imported has nothing else
+ * left once it expired (`transaction-import-sweep.ts`), so its session goes.
+ */
+export async function purgeReachedAccounts(em: EntityManager, now: Date, limits: Limits = defaultLimits()): Promise<{ imports: { cleared: number; more: boolean }; reviews: BatchedDelete }> {
+  const imports = { cleared: 0, more: true };
+  for (let batch = 0; imports.more && batch < limits.maxBatches; batch += 1) {
+    const cleared = affected(await em.getConnection().execute(
+      `update transaction_import_session set reached_accounts = null where transaction_import_session_key in (
+         select s.transaction_import_session_key from transaction_import_session s
+          where s.reached_accounts is not null and s.status in (?, ?) and ${importedAtSql('s')} <= ?::timestamptz - interval '${IMPORTED_WITHIN}'
+          order by s.transaction_import_session_key limit ?)`,
+      [TransactionImportSessionStatus.SUCCEEDED, TransactionImportSessionStatus.PARTIAL, now, limits.batchSize],
+      'run',
+    ));
+    imports.cleared += cleared;
+    imports.more = cleared === limits.batchSize;
+  }
+  const reviews = await deleteInBatches(em, 'transaction_import_session', 'transaction_import_session_key', 't.status = ? and t.details_deleted_at is not null and t.updated_at < ?', [TransactionImportSessionStatus.CANCELLED, reviewsReadFrom(now)], limits);
+  return { imports, reviews };
 }
 
 /**

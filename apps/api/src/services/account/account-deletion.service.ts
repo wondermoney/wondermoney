@@ -129,6 +129,9 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     // The devices it signed in from go with its sign-in record.
     await txEm.nativeDelete(SignInDevice, { appuserKey: appuser });
     await txEm.nativeDelete(ImportReminder, { appuserKey: appuser });
+    // Which accounts their imports reached is for their reminders alone, in every household; the rest
+    // of an import's summary stays with the household. Its last change stays the import's.
+    await txEm.getConnection().execute('update "transaction_import_session" set "reached_accounts" = null where "appuser_key" = ? and "reached_accounts" is not null', [appuser.appuserKey], 'run', txEm.getTransactionContext());
     // Attachment uploads they were issued and never confirmed, in every household: nothing can
     // confirm them now, and one left in a household they had left would keep the erasure of their
     // record from going ahead. Their files go once the deletion is saved.
