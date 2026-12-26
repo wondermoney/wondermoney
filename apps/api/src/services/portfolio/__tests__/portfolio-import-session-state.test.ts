@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
 import { PortfolioImportAssetGroup, PortfolioImportAssetGroupStatus } from '@entity/PortfolioImportAssetGroup';
 import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
 import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
@@ -13,11 +14,11 @@ import {
 } from '../portfolio-import-session-state';
 
 function group(status: PortfolioImportAssetGroupStatus): PortfolioImportAssetGroup {
-  return { status } as PortfolioImportAssetGroup;
+  return entityFixture(PortfolioImportAssetGroup, { status });
 }
 
 function row(status: PortfolioImportRowStatus): PortfolioImportRow {
-  return { status } as PortfolioImportRow;
+  return entityFixture(PortfolioImportRow, { status });
 }
 
 describe('portfolio import session state', () => {

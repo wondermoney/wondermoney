@@ -2,8 +2,10 @@ import { QueryOrder } from '@mikro-orm/core';
 import type { Request, Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Account } from '@entity/Account';
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
+import { Account } from '@entity/Account';
 import { AccountType } from '@entity/AccountType';
+import { Appuser } from '@entity/Appuser';
 import { Currency } from '@entity/Currency';
 import { ForbiddenError, NotFoundError } from '@utils/errors';
 
@@ -60,22 +62,21 @@ type AccountFixtureOverrides = Partial<
   tenantKey?: null | { tenantKey?: number };
 };
 
-const account = (overrides: AccountFixtureOverrides = {}) => ({
+const account = (overrides: AccountFixtureOverrides = {}) => Object.assign(entityFixture(Account, {
   accountFinancialInstitutionKey: undefined,
   accountId: undefined,
   accountKey: 1,
   accountName: 'Cash',
-  accountOwnerAppuserKey: { currencyKey: { code: 'EUR' } },
+  accountOwnerAppuserKey: entityFixture(Appuser, { currencyKey: entityFixture(Currency, { code: 'EUR' }) }),
   appuserCurrencyBalance: 0,
   balance: 0,
   closed: false,
-  currencyKey: { code: 'EUR' },
+  currencyKey: entityFixture(Currency, { code: 'EUR' }),
   isJoint: false,
   isPrivate: false,
   nordigenRequisitionKey: undefined,
   refreshedAt: undefined,
-  ...overrides,
-}) as Account;
+}), overrides);
 
 const accountSummaryPopulate = [
   'accountFinancialInstitutionKey',

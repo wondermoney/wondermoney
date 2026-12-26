@@ -109,7 +109,8 @@ async function connectOrm(pglite: PGlite) {
   const server = new PGLiteSocketServer({ db: pglite, host: '127.0.0.1', port: 0 });
   await server.start();
   const port = Number(server.getServerConn().split(':').pop());
-  const orm = await MikroORM.init({ ...ormOptions(), dbName: 'postgres', host: '127.0.0.1', password: 'postgres', pool: { max: 1, min: 1 }, port, user: 'postgres' });
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- MikroORM.init constructs the driver instance but exposes a mapped type.
+  const orm: MikroORM = await MikroORM.init({ ...ormOptions(), dbName: 'postgres', host: '127.0.0.1', password: 'postgres', pool: { max: 1, min: 1 }, port, user: 'postgres' });
   return {
     orm,
     stop: async () => {
@@ -367,7 +368,8 @@ async function startServerDatabase(postgresUrl: string, options: TestDatabaseOpt
   const schema = options.schema ?? 'entities';
   const dbName = fileDatabaseName(run);
   await cloneTemplate(postgresUrl, templateDatabaseName(schema, hashOf(['entity', 'migrations', 'harness', 'lockfile'])), dbName, async (url, template) => {
-    const orm = await MikroORM.init({ ...ormOptions(), ...serverConnection(url, template), pool: { max: 1, min: 0 } });
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- MikroORM.init constructs the driver instance but exposes a mapped type.
+    const orm: MikroORM = await MikroORM.init({ ...ormOptions(), ...serverConnection(url, template), pool: { max: 1, min: 0 } });
     try {
       await orm.em.getConnection().execute('create extension if not exists pg_trgm');
       await createSchema(orm, schema);
@@ -376,7 +378,8 @@ async function startServerDatabase(postgresUrl: string, options: TestDatabaseOpt
     }
   });
 
-  const orm = await MikroORM.init({ ...ormOptions(), ...serverConnection(postgresUrl, dbName), pool: { max: 8, min: 0 } });
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- MikroORM.init constructs the driver instance but exposes a mapped type.
+  const orm: MikroORM = await MikroORM.init({ ...ormOptions(), ...serverConnection(postgresUrl, dbName), pool: { max: 8, min: 0 } });
   const reset = await resetter(orm);
 
   return {

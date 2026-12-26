@@ -3,6 +3,11 @@ import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 import { vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
+import { Appuser } from '@entity/Appuser';
+import { Currency } from '@entity/Currency';
+import { Tenant } from '@entity/Tenant';
+
 import type { ReportServiceInput } from '../report-filters';
 
 const database = vi.hoisted(() => ({ budgetSpent: 0, find: vi.fn() }));
@@ -32,8 +37,8 @@ interface Percentages {
 const PERCENTAGES = 'displayed percentages round once from the exact ratio';
 const input = {
   filters: { fromDate: '2026-08-01T00:00:00.000Z', includePending: false, includeTransfers: false, timezone: 'UTC', toDate: '2026-08-31T23:59:59.999Z' },
-  tenant: { tenantKey: 123 },
-  user: { appuserKey: 1, currencyKey: { code: 'EUR' } },
+  tenant: entityFixture(Tenant, { tenantKey: 123 }),
+  user: entityFixture(Appuser, { appuserKey: 1, currencyKey: entityFixture(Currency, { code: 'EUR' }) }),
 } as ReportServiceInput;
 
 const category = (key: number) => ({ categoryKey: key, name: String(key) });

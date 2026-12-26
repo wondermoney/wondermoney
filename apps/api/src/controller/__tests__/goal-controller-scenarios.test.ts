@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
+import { mockReq } from '@app/__tests__/__helpers__/mock-request';
+import { Currency } from '@entity/Currency';
 import {
   assignGoalMoneyRequestSchema,
   createGoalRequestSchema,
@@ -64,7 +67,7 @@ describe('goal controller scenarios', () => {
     mocked.goalService.getGoal.mockResolvedValueOnce({ goal: { goalKey: 1, name: 'Trip' }, summary: {} });
     const res = mockRes();
     res.status = vi.fn().mockReturnValue(res);
-    await createGoal({ user: { appuserKey: 11, currencyKey: { currencyKey: 3 } } } as Parameters<typeof createGoal>[0], res);
+    await createGoal(Object.assign(mockReq(), { user: { appuserKey: 11, currencyKey: entityFixture(Currency, { currencyKey: 3 }) } }), res);
 
     expect(mocked.zParse).toHaveBeenCalledWith(createGoalRequestSchema, expect.anything());
     expect(mocked.goalService.createGoal).toHaveBeenCalledWith(expect.objectContaining({ appuserKey: 11, currencyKey: 3, tenantKey: 22 }));
@@ -88,9 +91,9 @@ describe('goal controller scenarios', () => {
 
     const createRes = mockRes();
     createRes.status = vi.fn().mockReturnValue(createRes);
-    await createGoal({ user: { appuserKey: 11, currencyKey: { currencyKey: 3 } } } as Parameters<typeof createGoal>[0], createRes);
+    await createGoal(Object.assign(mockReq(), { user: { appuserKey: 11, currencyKey: entityFixture(Currency, { currencyKey: 3 }) } }), createRes);
     const updateRes = mockRes();
-    await updateGoal({ user: { appuserKey: 11, currencyKey: { currencyKey: 2 } } } as Parameters<typeof updateGoal>[0], updateRes);
+    await updateGoal(Object.assign(mockReq(), { user: { appuserKey: 11, currencyKey: entityFixture(Currency, { currencyKey: 2 }) } }), updateRes);
 
     expect(mocked.goalService.createGoal).toHaveBeenCalledWith(expect.objectContaining({ priority: 1 }));
     expect(mocked.goalService.updateGoal).toHaveBeenCalledWith(expect.objectContaining({ priority: 2 }));
@@ -102,8 +105,8 @@ describe('goal controller scenarios', () => {
     mocked.goalService.listGoals.mockResolvedValueOnce([{ goalKey: 1 }]);
     mocked.goalService.getGoal.mockResolvedValueOnce({ goal: { goalKey: 1 } });
 
-    await listGoals({ user: { appuserKey: 11, currencyKey: { currencyKey: 55 } } } as Parameters<typeof listGoals>[0], mockRes({ json: vi.fn() }));
-    await getGoal({ user: { appuserKey: 11, currencyKey: { currencyKey: 55 } } } as Parameters<typeof getGoal>[0], mockRes({ json: vi.fn() }));
+    await listGoals(Object.assign(mockReq(), { user: { appuserKey: 11, currencyKey: entityFixture(Currency, { currencyKey: 55 }) } }), mockRes({ json: vi.fn() }));
+    await getGoal(Object.assign(mockReq(), { user: { appuserKey: 11, currencyKey: entityFixture(Currency, { currencyKey: 55 }) } }), mockRes({ json: vi.fn() }));
 
     expect(mocked.zParse).toHaveBeenNthCalledWith(1, listGoalsRequestSchema, expect.anything());
     expect(mocked.zParse).toHaveBeenNthCalledWith(2, goalParamsRequestSchema, expect.anything());
@@ -115,7 +118,7 @@ describe('goal controller scenarios', () => {
   it('rejects cross-currency goal creation and uses lazy service construction', async () => {
     mocked.zParse.mockResolvedValueOnce({ body: { currencyId: 99, name: 'Trip', targetAmount: 1000 } });
     mocked.appuserTenantRepo.getAppuserTenantByAppuser.mockResolvedValueOnce({ tenantKey: { tenantKey: 22 } });
-    await expect(createGoal({ user: { appuserKey: 11, currencyKey: { currencyKey: 3 } } } as Parameters<typeof createGoal>[0], mockRes())).rejects.toThrow();
+    await expect(createGoal(Object.assign(mockReq(), { user: { appuserKey: 11, currencyKey: entityFixture(Currency, { currencyKey: 3 }) } }), mockRes())).rejects.toThrow();
     expect(mocked.goalService.createGoal).not.toHaveBeenCalled();
   });
 
@@ -137,15 +140,15 @@ describe('goal controller scenarios', () => {
     mocked.goalService.getGoal.mockResolvedValue({ goal: { goalKey: 7 }, summary: { availableAmount: 5 } });
 
     mocked.appuserTenantRepo.getAppuserTenantByAppuser.mockResolvedValue({ tenantKey: { tenantKey: 22 } });
-    await updateGoal({ user: { appuserKey: 11, currencyKey: { currencyKey: 2 } } } as Parameters<typeof updateGoal>[0], mockRes({ json: vi.fn() }));
-    await archiveGoal({ user: { appuserKey: 11, currencyKey: { currencyKey: 2 } } } as Parameters<typeof archiveGoal>[0], mockRes({ json: vi.fn() }));
+    await updateGoal(Object.assign(mockReq(), { user: { appuserKey: 11, currencyKey: entityFixture(Currency, { currencyKey: 2 }) } }), mockRes({ json: vi.fn() }));
+    await archiveGoal(Object.assign(mockReq(), { user: { appuserKey: 11, currencyKey: entityFixture(Currency, { currencyKey: 2 }) } }), mockRes({ json: vi.fn() }));
     const assignRes = mockRes({ json: vi.fn() });
-    await assignGoalMoney({ user: { appuserKey: 11, currencyKey: { currencyKey: 55 } } } as Parameters<typeof assignGoalMoney>[0], assignRes);
-    await moveGoalMoneyOut({ user: { appuserKey: 11, currencyKey: { currencyKey: 55 } } } as Parameters<typeof moveGoalMoneyOut>[0], mockRes({ json: vi.fn() }));
+    await assignGoalMoney(Object.assign(mockReq(), { user: { appuserKey: 11, currencyKey: entityFixture(Currency, { currencyKey: 55 }) } }), assignRes);
+    await moveGoalMoneyOut(Object.assign(mockReq(), { user: { appuserKey: 11, currencyKey: entityFixture(Currency, { currencyKey: 55 }) } }), mockRes({ json: vi.fn() }));
     const fundRes = mockRes({ json: vi.fn() });
     const undoRes = mockRes({ json: vi.fn() });
-    await fundGoalTransaction({ user: { appuserKey: 11, currencyKey: { currencyKey: 55 } } } as Parameters<typeof fundGoalTransaction>[0], fundRes);
-    await undoGoalTransactionFunding({ user: { appuserKey: 11, currencyKey: { currencyKey: 55 } } } as Parameters<typeof undoGoalTransactionFunding>[0], undoRes);
+    await fundGoalTransaction(Object.assign(mockReq(), { user: { appuserKey: 11, currencyKey: entityFixture(Currency, { currencyKey: 55 }) } }), fundRes);
+    await undoGoalTransactionFunding(Object.assign(mockReq(), { user: { appuserKey: 11, currencyKey: entityFixture(Currency, { currencyKey: 55 }) } }), undoRes);
 
     expect(mocked.zParse).toHaveBeenNthCalledWith(1, updateGoalRequestSchema, expect.anything());
     expect(mocked.zParse).toHaveBeenNthCalledWith(2, goalParamsRequestSchema, expect.anything());
@@ -171,7 +174,7 @@ describe('goal controller scenarios', () => {
 
     mocked.appuserTenantRepo.getAppuserTenantByAppuser.mockResolvedValue({ tenantKey: { tenantKey: 22 } });
     const res = mockRes({ json: vi.fn() });
-    await restoreGoal({ user: { appuserKey: 11, currencyKey: { currencyKey: 2 } } } as Parameters<typeof restoreGoal>[0], res);
+    await restoreGoal(Object.assign(mockReq(), { user: { appuserKey: 11, currencyKey: entityFixture(Currency, { currencyKey: 2 }) } }), res);
 
     expect(mocked.zParse).toHaveBeenCalledWith(goalParamsRequestSchema, expect.anything());
     expect(mocked.goalService.restoreGoal).toHaveBeenCalledWith({ appuserKey: 11, goalKey: 7, tenantKey: 22 });
@@ -187,8 +190,8 @@ describe('goal controller scenarios', () => {
     const res = mockRes();
     res.status = vi.fn().mockReturnValue(res);
     res.sendStatus = vi.fn().mockReturnValue(res);
-    await linkGoalAccount({ user: { appuserKey: 11, currencyKey: { currencyKey: 2 } } } as Parameters<typeof linkGoalAccount>[0], res);
-    await unlinkGoalAccount({ user: { appuserKey: 11, currencyKey: { currencyKey: 2 } } } as Parameters<typeof unlinkGoalAccount>[0], res);
+    await linkGoalAccount(Object.assign(mockReq(), { user: { appuserKey: 11, currencyKey: entityFixture(Currency, { currencyKey: 2 }) } }), res);
+    await unlinkGoalAccount(Object.assign(mockReq(), { user: { appuserKey: 11, currencyKey: entityFixture(Currency, { currencyKey: 2 }) } }), res);
 
     expect(mocked.zParse).toHaveBeenNthCalledWith(1, goalAccountLinkRequestSchema, expect.anything());
     expect(mocked.zParse).toHaveBeenNthCalledWith(2, unlinkGoalAccountRequestSchema, expect.anything());
@@ -206,7 +209,7 @@ describe('goal controller scenarios', () => {
 
     mocked.appuserTenantRepo.getAppuserTenantByAppuser.mockResolvedValue({ tenantKey: { tenantKey: 22 } });
     const res = mockRes({ json: vi.fn() });
-    await getGoalActivity({ user: { appuserKey: 11, currencyKey: { currencyKey: 2 } } } as Parameters<typeof getGoalActivity>[0], res);
+    await getGoalActivity(Object.assign(mockReq(), { user: { appuserKey: 11, currencyKey: entityFixture(Currency, { currencyKey: 2 }) } }), res);
 
     expect(mocked.zParse).toHaveBeenCalledWith(goalActivityQueryRequestSchema, expect.anything());
     expect(mocked.goalService.getGoalActivity).toHaveBeenCalledWith({ appuserKey: 11, goalKey: 1, limit: 25, offset: 0, tenantKey: 22 });
@@ -218,7 +221,7 @@ describe('goal controller scenarios', () => {
     mocked.goalService.getAvailableToAssignSummary.mockResolvedValueOnce({ availableToAssign: 350, isComplete: true, unconvertedAccounts: 0 });
 
     const res = mockRes({ json: vi.fn() });
-    await getAvailableToAssign({ user: { appuserKey: 11, currencyKey: { currencyKey: 2 } } } as Parameters<typeof getAvailableToAssign>[0], res);
+    await getAvailableToAssign(Object.assign(mockReq(), { user: { appuserKey: 11, currencyKey: entityFixture(Currency, { currencyKey: 2 }) } }), res);
 
     expect(mocked.goalService.getAvailableToAssignSummary).toHaveBeenCalledWith({ appuserKey: 11, tenantKey: 22 });
     expect(res.json).toHaveBeenCalledWith({ availableToAssign: 350, isComplete: true, unconvertedAccounts: 0 });

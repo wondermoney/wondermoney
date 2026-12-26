@@ -261,7 +261,7 @@ export async function applyRulesToNewTransactions(em: CoreEntityManager, tenantK
   if (transactionKeys.length === 0) return [];
   let applied: RuleEvaluation[];
   try {
-    // Every EntityManager in this app is the PostgreSQL driver's; the core type is what callers hold.
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- MikroORM fork returns a PostgreSQL manager through its core EntityManager type.
     applied = await applyRulesToTransactions(em.fork({ keepTransactionContext: true }) as EntityManager, tenantKey, transactionKeys);
   } catch (error) {
     logger.warn({ error: error instanceof Error ? error.message : String(error), source, tenantKey, transactions: transactionKeys.length }, 'Applying rules to new transactions failed; left as stored');

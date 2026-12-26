@@ -1,9 +1,11 @@
 import { subDays } from 'date-fns';
 import { describe, expect, it, vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
 import { kyselyDouble } from '@app/__tests__/__helpers__/kysely-double';
 import { DI } from '@app/app';
-import type { Appuser } from '@entity/Appuser';
+import { Appuser } from '@entity/Appuser';
+import { Currency } from '@entity/Currency';
 
 import portfolioMetricsService from '../portfolio-metrics.service';
 import {
@@ -30,7 +32,7 @@ interface SnapshotRow {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** A viewer who keeps EUR, the currency every flow and snapshot below is in. */
-const VIEWER = { appuserKey: 1, currencyKey: { code: 'EUR' } } as Appuser;
+const VIEWER = entityFixture(Appuser, { appuserKey: 1, currencyKey: entityFixture(Currency, { code: 'EUR' }) });
 const START = new Date('2023-01-02T00:00:00Z');
 
 /** `n` calendar days after START. */

@@ -2,6 +2,10 @@ import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 import { vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
+import { Appuser } from '@entity/Appuser';
+import { Tenant } from '@entity/Tenant';
+
 import type { ReportServiceInput } from '../report-filters';
 
 const historyService = vi.hoisted(() => ({ getNetWorthHistory: vi.fn() }));
@@ -24,8 +28,8 @@ const DECIMAL_ASSETS = 'reported assets round once after adding all asset balanc
 const UNKNOWN_TOTAL = 'a total of which nothing is known is unknown, not zero';
 const input = {
   filters: { includePending: false, includeTransfers: false, timezone: 'UTC' },
-  tenant: { tenantKey: 123 },
-  user: { appuserKey: 1 },
+  tenant: entityFixture(Tenant, { tenantKey: 123 }),
+  user: entityFixture(Appuser, { appuserKey: 1 }),
 } as ReportServiceInput;
 
 const ticksOf = (balance: Balance): number => typeof balance === 'number' ? balance : 0;

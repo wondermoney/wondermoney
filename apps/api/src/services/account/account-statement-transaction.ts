@@ -88,7 +88,7 @@ export interface StatementWriteContext {
 
 /** `account` loaded with `accountOwnerAppuserKey.currencyKey` and `currencyKey`. */
 export async function statementWriteContext(em: EM, account: Account): Promise<StatementWriteContext> {
-  const bookedStatus = (await em.findOne(TransactionStatus, { name: 'BOOKED' })) ?? ({ transactionStatusKey: 0 } as TransactionStatus);
+  const bookedStatus = (await em.findOne(TransactionStatus, { name: 'BOOKED' })) ?? Object.assign(new TransactionStatus(), { transactionStatusKey: 0 });
   const accountOwner = account.accountOwnerAppuserKey as { currencyKey?: Currency };
   return { account, appuserCurrency: accountOwner.currencyKey ?? account.currencyKey, bookedStatus, currencies: new Map(), merchants: new Map(), types: new Map() };
 }

@@ -1,5 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-return, @typescript-eslint/require-await */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-return, @typescript-eslint/require-await */
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
 
 vi.mock('@app/database/di', () => ({ DI: { em: {} } }));
 // The persisted demo examples are covered by demo-household-seed.service.test.ts.
@@ -138,7 +140,7 @@ describe('demo data refresh service', () => {
       numDependents: demoBudget.numDependents,
     };
     const expectedAmount = calculateAmountBudgeted({
-      category: firstDemoCategory as Category,
+      category: entityFixture(Category, firstDemoCategory),
       numAdults: demoBudget.numAdults,
       numDependents: demoBudget.numDependents,
       totalHouseholdAnualizedMonthlyIncome: 2000,

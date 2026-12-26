@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
+
 const { logger, sentry } = vi.hoisted(() => ({
   logger: { error: vi.fn(), warn: vi.fn() },
   sentry: { captureException: vi.fn(), captureMessage: vi.fn() },
@@ -38,11 +40,11 @@ describe('portfolio import asset resolution service', () => {
     overrides: Partial<Pick<PortfolioImportSession, 'financialBrokerKey' | 'tenantKey'>> = {},
   ) => ({
     deletedAt: undefined,
-    financialBrokerKey: overrides.financialBrokerKey ?? ({ financialBrokerKey: 22 } as FinancialBroker),
+    financialBrokerKey: overrides.financialBrokerKey ?? (entityFixture(FinancialBroker, { financialBrokerKey: 22 })),
     portfolioImportSessionKey: 1,
     status,
     summaryJson: {},
-    tenantKey: overrides.tenantKey ?? ({ tenantKey: 33 } as Tenant),
+    tenantKey: overrides.tenantKey ?? (entityFixture(Tenant, { tenantKey: 33 })),
   } as unknown as PortfolioImportSession);
   let session: PortfolioImportSession;
 
@@ -92,7 +94,7 @@ describe('portfolio import asset resolution service', () => {
 
   it('marks local exact isin matches as matched and sets financialAssetKey for ready rows', async () => {
     reset();
-    const asset = { financialAssetKey: 11, isin: 'IE00B4L5Y983', symbol: 'VWCE' } as FinancialAsset;
+    const asset = entityFixture(FinancialAsset, { financialAssetKey: 11, isin: 'IE00B4L5Y983', symbol: 'VWCE' });
     const row = { normalizedJson: { isin: 'IE00B4L5Y983' }, portfolioImportRowKey: 1, rawJson: {}, rowNumber: 1, status: PortfolioImportRowStatus.READY } as unknown as PortfolioImportRow;
     em.find.mockResolvedValueOnce([row]);
     em.findOne.mockImplementation((Entity) => {
@@ -111,7 +113,7 @@ describe('portfolio import asset resolution service', () => {
 
   it('applies mapped asset before provider search', async () => {
     reset();
-    const asset = { financialAssetKey: 99, isin: 'IE00B4L5Y983' } as FinancialAsset;
+    const asset = entityFixture(FinancialAsset, { financialAssetKey: 99, isin: 'IE00B4L5Y983' });
     const row = { normalizedJson: { isin: 'IE00B4L5Y983' }, portfolioImportRowKey: 1, rawJson: {}, rowNumber: 1, status: PortfolioImportRowStatus.READY } as unknown as PortfolioImportRow;
     em.find.mockResolvedValueOnce([row]);
     em.findOne.mockImplementation((Entity) => {
@@ -134,7 +136,7 @@ describe('portfolio import asset resolution service', () => {
 
   it('does not apply mappings across tenants', async () => {
     reset();
-    session = buildSession(PortfolioImportSessionStatus.UPLOADED, { tenantKey: { tenantKey: 34 } as Tenant });
+    session = buildSession(PortfolioImportSessionStatus.UPLOADED, { tenantKey: entityFixture(Tenant, { tenantKey: 34 }) });
     const row = { normalizedJson: { isin: 'IE00B4L5Y983' }, portfolioImportRowKey: 1, rawJson: {}, rowNumber: 1, status: PortfolioImportRowStatus.READY } as unknown as PortfolioImportRow;
     em.find.mockResolvedValueOnce([row]);
     em.findOne.mockImplementation((Entity) => {
@@ -151,7 +153,7 @@ describe('portfolio import asset resolution service', () => {
 
   it('does not apply mappings across brokers', async () => {
     reset();
-    session = buildSession(PortfolioImportSessionStatus.UPLOADED, { financialBrokerKey: { financialBrokerKey: 88 } as FinancialBroker });
+    session = buildSession(PortfolioImportSessionStatus.UPLOADED, { financialBrokerKey: entityFixture(FinancialBroker, { financialBrokerKey: 88 }) });
     const row = { normalizedJson: { isin: 'IE00B4L5Y983' }, portfolioImportRowKey: 1, rawJson: {}, rowNumber: 1, status: PortfolioImportRowStatus.READY } as unknown as PortfolioImportRow;
     em.find.mockResolvedValueOnce([row]);
     em.findOne.mockImplementation((Entity) => {
@@ -252,7 +254,7 @@ describe('portfolio import asset resolution service', () => {
 
   it('keeps matched rows confirmable when unsupported groups are skipped', async () => {
     reset();
-    const asset = { financialAssetKey: 11, isin: 'SUPPORTED' } as FinancialAsset;
+    const asset = entityFixture(FinancialAsset, { financialAssetKey: 11, isin: 'SUPPORTED' });
     const supported = { normalizedJson: { isin: 'SUPPORTED' }, portfolioImportRowKey: 1, rawJson: {}, rowNumber: 1, status: PortfolioImportRowStatus.READY } as unknown as PortfolioImportRow;
     const unsupported = { normalizedJson: { ticker: 'NOPE' }, portfolioImportRowKey: 2, rawJson: {}, rowNumber: 2, status: PortfolioImportRowStatus.READY } as unknown as PortfolioImportRow;
     em.find.mockResolvedValueOnce([supported, unsupported]);
@@ -321,7 +323,7 @@ describe('portfolio import asset resolution service', () => {
   it('matches a high-confidence provider candidate only when a local asset exists', async () => {
     reset();
     const row = { normalizedJson: { brokerExchange: 'XETRA', ticker: 'VWCE' }, portfolioImportRowKey: 1, rawJson: {}, rowNumber: 1, status: PortfolioImportRowStatus.READY } as unknown as PortfolioImportRow;
-    const asset = { financialAssetKey: 55, symbol: 'VWCE' } as FinancialAsset;
+    const asset = entityFixture(FinancialAsset, { financialAssetKey: 55, symbol: 'VWCE' });
     em.find.mockImplementation((Entity) => {
       if (Entity === PortfolioImportRow) return Promise.resolve([row]);
       if (Entity === PortfolioImportAssetGroup) return Promise.resolve([]);
@@ -401,8 +403,8 @@ describe('portfolio import asset resolution service', () => {
 
   it('keeps invalid and duplicate rows unchanged', async () => {
     reset();
-    const invalid = { assetGroupKey: { portfolioImportAssetGroupKey: 7 } as PortfolioImportAssetGroup, financialAssetKey: { financialAssetKey: 8 } as FinancialAsset, normalizedJson: { isin: 'IE00B4L5Y983' }, portfolioImportRowKey: 1, rawJson: {}, rowNumber: 1, status: PortfolioImportRowStatus.INVALID } as unknown as PortfolioImportRow;
-    const duplicate = { assetGroupKey: { portfolioImportAssetGroupKey: 9 } as PortfolioImportAssetGroup, financialAssetKey: { financialAssetKey: 10 } as FinancialAsset, normalizedJson: { isin: 'IE00B4L5Y983' }, portfolioImportRowKey: 2, rawJson: {}, rowNumber: 2, status: PortfolioImportRowStatus.DUPLICATE } as unknown as PortfolioImportRow;
+    const invalid = { assetGroupKey: entityFixture(PortfolioImportAssetGroup, { portfolioImportAssetGroupKey: 7 }), financialAssetKey: entityFixture(FinancialAsset, { financialAssetKey: 8 }), normalizedJson: { isin: 'IE00B4L5Y983' }, portfolioImportRowKey: 1, rawJson: {}, rowNumber: 1, status: PortfolioImportRowStatus.INVALID } as unknown as PortfolioImportRow;
+    const duplicate = { assetGroupKey: entityFixture(PortfolioImportAssetGroup, { portfolioImportAssetGroupKey: 9 }), financialAssetKey: entityFixture(FinancialAsset, { financialAssetKey: 10 }), normalizedJson: { isin: 'IE00B4L5Y983' }, portfolioImportRowKey: 2, rawJson: {}, rowNumber: 2, status: PortfolioImportRowStatus.DUPLICATE } as unknown as PortfolioImportRow;
     em.find.mockResolvedValueOnce([invalid, duplicate]);
     em.findOne.mockImplementation((Entity) => {
       if (Entity === PortfolioImportSession) return Promise.resolve(session);
@@ -449,9 +451,9 @@ describe('portfolio import asset resolution service', () => {
   it('keeps ready matched rows ready and includes cleaned and soft-deleted entities in flush payload', async () => {
     reset();
     const row = { normalizedJson: { isin: 'IE00B4L5Y983' }, portfolioImportRowKey: 1, rawJson: {}, rowNumber: 1, status: PortfolioImportRowStatus.READY } as unknown as PortfolioImportRow;
-    const asset = { financialAssetKey: 55, isin: 'IE00B4L5Y983' } as FinancialAsset;
-    const existingGroup = { deletedAt: undefined, portfolioImportAssetGroupKey: 99 } as PortfolioImportAssetGroup;
-    const existingCandidate = { deletedAt: undefined, portfolioImportAssetCandidateKey: 77 } as PortfolioImportAssetCandidate;
+    const asset = entityFixture(FinancialAsset, { financialAssetKey: 55, isin: 'IE00B4L5Y983' });
+    const existingGroup = entityFixture(PortfolioImportAssetGroup, { deletedAt: undefined, portfolioImportAssetGroupKey: 99 });
+    const existingCandidate = entityFixture(PortfolioImportAssetCandidate, { deletedAt: undefined, portfolioImportAssetCandidateKey: 77 });
     em.find.mockResolvedValueOnce([row]);
     em.find.mockResolvedValueOnce([existingGroup]);
     em.find.mockResolvedValueOnce([existingCandidate]);
@@ -474,7 +476,7 @@ describe('portfolio import asset resolution service', () => {
 
   it('includes cleaned eligible rows without identity in flush payload', async () => {
     reset();
-    const row = { assetGroupKey: { portfolioImportAssetGroupKey: 44 } as PortfolioImportAssetGroup, financialAssetKey: { financialAssetKey: 45 } as FinancialAsset, normalizedJson: { currency: 'EUR' }, portfolioImportRowKey: 1, rawJson: {}, rowNumber: 1, status: PortfolioImportRowStatus.READY } as unknown as PortfolioImportRow;
+    const row = { assetGroupKey: entityFixture(PortfolioImportAssetGroup, { portfolioImportAssetGroupKey: 44 }), financialAssetKey: entityFixture(FinancialAsset, { financialAssetKey: 45 }), normalizedJson: { currency: 'EUR' }, portfolioImportRowKey: 1, rawJson: {}, rowNumber: 1, status: PortfolioImportRowStatus.READY } as unknown as PortfolioImportRow;
     em.find.mockResolvedValueOnce([row]);
     em.findOne.mockImplementation((Entity) => {
       if (Entity === PortfolioImportSession) return Promise.resolve(session);

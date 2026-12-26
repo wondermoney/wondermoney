@@ -2,6 +2,7 @@
 import { generateInternalTransactionId } from '@wondermoney/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
 import { Transaction } from '@entity/Transaction';
 
 import { mockEm } from '../../../__tests__/__helpers__/mock-em';
@@ -17,7 +18,7 @@ describe('findExistingTransaction', () => {
   });
 
   it('excludes the synthetic fingerprint branch when a provider id is present', async () => {
-    const existing = { transactionKey: 99 } as Transaction;
+    const existing = entityFixture(Transaction, { transactionKey: 99 });
     const em = mockEm();
     vi.mocked(em.findOne).mockResolvedValue(existing);
 
@@ -40,7 +41,7 @@ describe('findExistingTransaction', () => {
   });
 
   it('uses the fingerprint branch only when no provider id is supplied (manual/CSV)', async () => {
-    const existing = { transactionKey: 99 } as Transaction;
+    const existing = entityFixture(Transaction, { transactionKey: 99 });
     const em = mockEm();
     vi.mocked(em.findOne).mockResolvedValue(existing);
 
@@ -68,7 +69,7 @@ describe('findExistingTransaction', () => {
 
   // Enable Banking's provider identity, alongside the legacy `nordigenInternalTransactionId`.
   it('queries on enableBankingTransactionId and treats it as a provider id (excludes the fingerprint branch)', async () => {
-    const existing = { transactionKey: 99 } as Transaction;
+    const existing = entityFixture(Transaction, { transactionKey: 99 });
     const em = mockEm();
     vi.mocked(em.findOne).mockResolvedValue(existing);
 
@@ -106,7 +107,7 @@ describe('findExistingTransactionWithProvenance', () => {
   });
 
   it('reports externalTransactionId when the matched row shares the external id', async () => {
-    const existing = { externalTransactionId: 'ext-1', internalTransactionId: 'fp-1', nordigenInternalTransactionId: 'nord-1', transactionKey: 99 } as Transaction;
+    const existing = entityFixture(Transaction, { externalTransactionId: 'ext-1', internalTransactionId: 'fp-1', nordigenInternalTransactionId: 'nord-1', transactionKey: 99 });
     const em = mockEm();
     vi.mocked(em.findOne).mockResolvedValue(existing);
     const result = await findExistingTransactionWithProvenance(em, { accountKey: 5, externalTransactionId: 'ext-1', internalTransactionId: 'fp-1', nordigenInternalTransactionId: 'nord-1' });
@@ -115,7 +116,7 @@ describe('findExistingTransactionWithProvenance', () => {
   });
 
   it('falls through to nordigenInternalTransactionId when the external id differs on the stored row', async () => {
-    const existing = { externalTransactionId: 'other', nordigenInternalTransactionId: 'nord-1', transactionKey: 99 } as Transaction;
+    const existing = entityFixture(Transaction, { externalTransactionId: 'other', nordigenInternalTransactionId: 'nord-1', transactionKey: 99 });
     const em = mockEm();
     vi.mocked(em.findOne).mockResolvedValue(existing);
     const result = await findExistingTransactionWithProvenance(em, { accountKey: 5, externalTransactionId: 'ext-1', nordigenInternalTransactionId: 'nord-1' });
@@ -138,7 +139,7 @@ describe('findExistingTransactionWithProvenance', () => {
   });
 
   it('still reports internalTransactionId provenance for a provider-id-less (manual) fingerprint match', async () => {
-    const existing = { internalTransactionId: 'fp-1', transactionKey: 99 } as Transaction;
+    const existing = entityFixture(Transaction, { internalTransactionId: 'fp-1', transactionKey: 99 });
     const em = mockEm();
     vi.mocked(em.findOne).mockResolvedValue(existing);
     const result = await findExistingTransactionWithProvenance(em, { accountKey: 5, internalTransactionId: 'fp-1' });
@@ -146,7 +147,7 @@ describe('findExistingTransactionWithProvenance', () => {
   });
 
   it('reports enableBankingTransactionId provenance for an Enable Banking match', async () => {
-    const existing = { enableBankingTransactionId: 'eb-1', transactionKey: 99 } as Transaction;
+    const existing = entityFixture(Transaction, { enableBankingTransactionId: 'eb-1', transactionKey: 99 });
     const em = mockEm();
     vi.mocked(em.findOne).mockResolvedValue(existing);
     const result = await findExistingTransactionWithProvenance(em, { accountKey: 5, enableBankingTransactionId: 'eb-1', internalTransactionId: 'fp-1' });
@@ -164,13 +165,13 @@ describe('findManualDuplicate', () => {
   it('returns null without querying when the dedup flag is disabled', async () => {
     vi.stubEnv(FLAG, 'false');
     const em = mockEm();
-    vi.mocked(em.findOne).mockResolvedValue({ transactionKey: 1 } as Transaction);
+    vi.mocked(em.findOne).mockResolvedValue(entityFixture(Transaction, { transactionKey: 1 }));
     expect(await findManualDuplicate(em, { accountKey: 5, amount: 10, transactionDate: date })).toBeNull();
     expect(em.findOne).not.toHaveBeenCalled();
   });
 
   it('reports the internalTransactionId fingerprint branch when a manual entry collides', async () => {
-    const existing = { internalTransactionId: generateInternalTransactionId(date, 10), transactionKey: 99 } as Transaction;
+    const existing = entityFixture(Transaction, { internalTransactionId: generateInternalTransactionId(date, 10), transactionKey: 99 });
     const em = mockEm();
     vi.mocked(em.findOne).mockResolvedValue(existing);
     const result = await findManualDuplicate(em, { accountKey: 5, amount: 10, transactionDate: date });
@@ -195,14 +196,14 @@ describe('isPossibleManualDuplicate', () => {
   it('returns false without querying when the dedup flag is disabled', async () => {
     vi.stubEnv(FLAG, 'false');
     const em = mockEm();
-    vi.mocked(em.findOne).mockResolvedValue({ transactionKey: 1 } as Transaction);
+    vi.mocked(em.findOne).mockResolvedValue(entityFixture(Transaction, { transactionKey: 1 }));
     expect(await isPossibleManualDuplicate(em, { accountKey: 5, amount: 10, transactionDate: date })).toBe(false);
     expect(em.findOne).not.toHaveBeenCalled();
   });
 
   it('returns true when an existing transaction shares the date+amount fingerprint', async () => {
     const em = mockEm();
-    vi.mocked(em.findOne).mockResolvedValue({ transactionKey: 1 } as Transaction);
+    vi.mocked(em.findOne).mockResolvedValue(entityFixture(Transaction, { transactionKey: 1 }));
     const result = await isPossibleManualDuplicate(em, { accountKey: 5, amount: 10, transactionDate: date });
     expect(result).toBe(true);
     expect(em.findOne).toHaveBeenCalledWith(Transaction, {

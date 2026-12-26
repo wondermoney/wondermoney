@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
 import { seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { seedPortfolio } from '@app/__tests__/__helpers__/portfolio-fixtures';
@@ -18,10 +19,10 @@ import portfolioTransactionService, { type PortfolioTransactionListRequest } fro
 
 describe('portfolio transaction split ownership', () => {
   const db = useTestDatabase();
-  const asset = { financialAssetKey: 7, symbol: 'AAPL' } as FinancialAsset;
-  const portfolio = { name: 'Shares', portfolioKey: 11 } as Portfolio;
-  const buyType = { financialTransactionTypeKey: 1, name: 'BUY' };
-  const sellType = { financialTransactionTypeKey: 2, name: 'SELL' };
+  const asset = entityFixture(FinancialAsset, { financialAssetKey: 7, symbol: 'AAPL' });
+  const portfolio = entityFixture(Portfolio, { name: 'Shares', portfolioKey: 11 });
+  const buyType = entityFixture(FinancialTransactionType, { financialTransactionTypeKey: 1, name: 'BUY' });
+  const sellType = entityFixture(FinancialTransactionType, { financialTransactionTypeKey: 2, name: 'SELL' });
   interface Trade {
     financialAssetKey: FinancialAsset;
     financialTransactionTypeKey: FinancialTransactionType;
@@ -60,15 +61,15 @@ describe('portfolio transaction split ownership', () => {
     return (await portfolioTransactionService.listPortfolioTransactions(setup.appuser, { limit: 100, ...request })).transactions;
   }
   it('returns real transactions plus a split row for a held asset', async () => {
-    const heldAsset = { esgScore: 88, financialAssetKey: 7, logoUrl: 'logo', name: 'Apple', symbol: 'AAPL' } as FinancialAsset;
-    const split = {
+    const heldAsset = entityFixture(FinancialAsset, { esgScore: 88, financialAssetKey: 7, logoUrl: 'logo', name: 'Apple', symbol: 'AAPL' });
+    const split = entityFixture(FinancialAssetStockAdjustment, {
       date: new Date('2026-01-03T00:00:00Z'),
       denominator: 1,
       financialAssetKey: heldAsset,
       financialAssetStockAdjustmentKey: 1,
       numerator: 2,
       splitRatio: 2,
-    } as FinancialAssetStockAdjustment;
+    });
     const buy = transaction({ financialAssetKey: heldAsset, transactionDate: new Date('2026-01-01T00:00:00Z'), transactionKey: 10 });
 
     givenHistory({ findRows: [buy], splitRows: [split] });
@@ -106,15 +107,15 @@ describe('portfolio transaction split ownership', () => {
   });
 
   it('returns a split row even when no real transactions are in the date range', async () => {
-    const heldAsset = { esgScore: 88, financialAssetKey: 7, logoUrl: 'logo', name: 'Apple', symbol: 'AAPL' } as FinancialAsset;
-    const split = {
+    const heldAsset = entityFixture(FinancialAsset, { esgScore: 88, financialAssetKey: 7, logoUrl: 'logo', name: 'Apple', symbol: 'AAPL' });
+    const split = entityFixture(FinancialAssetStockAdjustment, {
       date: new Date('2026-01-03T00:00:00Z'),
       denominator: 1,
       financialAssetKey: heldAsset,
       financialAssetStockAdjustmentKey: 1,
       numerator: 2,
       splitRatio: 2,
-    } as FinancialAssetStockAdjustment;
+    });
     const buy = transaction({ financialAssetKey: heldAsset, transactionDate: new Date('2026-01-01T00:00:00Z'), transactionKey: 10 });
     givenHistory({ findRows: [buy], splitRows: [split] });
 
@@ -125,15 +126,15 @@ describe('portfolio transaction split ownership', () => {
   });
 
   it('does not emit a split row after the position was fully sold before the split', async () => {
-    const heldAsset = { esgScore: 88, financialAssetKey: 7, logoUrl: 'logo', name: 'Apple', symbol: 'AAPL' } as FinancialAsset;
-    const split = {
+    const heldAsset = entityFixture(FinancialAsset, { esgScore: 88, financialAssetKey: 7, logoUrl: 'logo', name: 'Apple', symbol: 'AAPL' });
+    const split = entityFixture(FinancialAssetStockAdjustment, {
       date: new Date('2026-01-03T00:00:00Z'),
       denominator: 1,
       financialAssetKey: heldAsset,
       financialAssetStockAdjustmentKey: 1,
       numerator: 2,
       splitRatio: 2,
-    } as FinancialAssetStockAdjustment;
+    });
     givenHistory({
       findRows: [
         transaction({ financialAssetKey: heldAsset, quantity: 10, transactionDate: new Date('2026-01-01T00:00:00Z'), transactionKey: 10 }),
@@ -148,9 +149,9 @@ describe('portfolio transaction split ownership', () => {
   });
 
   it('does not emit a later split when a prior split-adjusted sell closes the position', async () => {
-    const heldAsset = { esgScore: 88, financialAssetKey: 7, logoUrl: 'logo', name: 'Apple', symbol: 'AAPL' } as FinancialAsset;
-    const reverseSplit = { date: new Date('2026-01-02T00:00:00Z'), denominator: 10, financialAssetKey: heldAsset, financialAssetStockAdjustmentKey: 1, numerator: 1, splitRatio: 0.1 } as FinancialAssetStockAdjustment;
-    const laterSplit = { date: new Date('2026-01-04T00:00:00Z'), denominator: 1, financialAssetKey: heldAsset, financialAssetStockAdjustmentKey: 2, numerator: 2, splitRatio: 2 } as FinancialAssetStockAdjustment;
+    const heldAsset = entityFixture(FinancialAsset, { esgScore: 88, financialAssetKey: 7, logoUrl: 'logo', name: 'Apple', symbol: 'AAPL' });
+    const reverseSplit = entityFixture(FinancialAssetStockAdjustment, { date: new Date('2026-01-02T00:00:00Z'), denominator: 10, financialAssetKey: heldAsset, financialAssetStockAdjustmentKey: 1, numerator: 1, splitRatio: 0.1 });
+    const laterSplit = entityFixture(FinancialAssetStockAdjustment, { date: new Date('2026-01-04T00:00:00Z'), denominator: 1, financialAssetKey: heldAsset, financialAssetStockAdjustmentKey: 2, numerator: 2, splitRatio: 2 });
     givenHistory({
       findRows: [
         transaction({ financialAssetKey: heldAsset, quantity: 100, transactionDate: new Date('2026-01-01T00:00:00Z'), transactionKey: 10 }),
@@ -165,15 +166,15 @@ describe('portfolio transaction split ownership', () => {
   });
 
   it('emits a split row when same-day sell closes the position after the split', async () => {
-    const heldAsset = { esgScore: 88, financialAssetKey: 7, logoUrl: 'logo', name: 'Apple', symbol: 'AAPL' } as FinancialAsset;
-    const split = {
+    const heldAsset = entityFixture(FinancialAsset, { esgScore: 88, financialAssetKey: 7, logoUrl: 'logo', name: 'Apple', symbol: 'AAPL' });
+    const split = entityFixture(FinancialAssetStockAdjustment, {
       date: new Date('2026-01-03T00:00:00Z'),
       denominator: 1,
       financialAssetKey: heldAsset,
       financialAssetStockAdjustmentKey: 1,
       numerator: 2,
       splitRatio: 2,
-    } as FinancialAssetStockAdjustment;
+    });
     givenHistory({
       findRows: [
         transaction({ financialAssetKey: heldAsset, quantity: 10, transactionDate: new Date('2026-01-01T00:00:00Z'), transactionKey: 10 }),
@@ -188,16 +189,16 @@ describe('portfolio transaction split ownership', () => {
   });
 
   it('emits unique split ids per portfolio in the all-portfolios timeline', async () => {
-    const portfolioTwo = { name: 'Growth', portfolioKey: 12 } as Portfolio;
-    const heldAsset = { esgScore: 88, financialAssetKey: 7, logoUrl: 'logo', name: 'Apple', symbol: 'AAPL' } as FinancialAsset;
-    const split = {
+    const portfolioTwo = entityFixture(Portfolio, { name: 'Growth', portfolioKey: 12 });
+    const heldAsset = entityFixture(FinancialAsset, { esgScore: 88, financialAssetKey: 7, logoUrl: 'logo', name: 'Apple', symbol: 'AAPL' });
+    const split = entityFixture(FinancialAssetStockAdjustment, {
       date: new Date('2026-01-03T00:00:00Z'),
       denominator: 1,
       financialAssetKey: heldAsset,
       financialAssetStockAdjustmentKey: 1,
       numerator: 2,
       splitRatio: 2,
-    } as FinancialAssetStockAdjustment;
+    });
     givenHistory({
       findRows: [
         transaction({ financialAssetKey: heldAsset, portfolioKey: portfolio, transactionDate: new Date('2026-01-01T00:00:00Z'), transactionKey: 10 }),
@@ -227,24 +228,24 @@ describe('portfolio transaction split ownership', () => {
   });
 
   it('keeps multi-split replay row ids stable across portfolios', async () => {
-    const portfolioTwo = { name: 'Growth', portfolioKey: 12 } as Portfolio;
-    const heldAsset = { esgScore: 88, financialAssetKey: 7, logoUrl: 'logo', name: 'Apple', symbol: 'AAPL' } as FinancialAsset;
-    const firstSplit = {
+    const portfolioTwo = entityFixture(Portfolio, { name: 'Growth', portfolioKey: 12 });
+    const heldAsset = entityFixture(FinancialAsset, { esgScore: 88, financialAssetKey: 7, logoUrl: 'logo', name: 'Apple', symbol: 'AAPL' });
+    const firstSplit = entityFixture(FinancialAssetStockAdjustment, {
       date: new Date('2026-01-03T00:00:00Z'),
       denominator: 1,
       financialAssetKey: heldAsset,
       financialAssetStockAdjustmentKey: 1,
       numerator: 2,
       splitRatio: 2,
-    } as FinancialAssetStockAdjustment;
-    const secondSplit = {
+    });
+    const secondSplit = entityFixture(FinancialAssetStockAdjustment, {
       date: new Date('2026-01-05T00:00:00Z'),
       denominator: 1,
       financialAssetKey: heldAsset,
       financialAssetStockAdjustmentKey: 2,
       numerator: 3,
       splitRatio: 3,
-    } as FinancialAssetStockAdjustment;
+    });
 
     givenHistory({
       findRows: [
@@ -266,9 +267,9 @@ describe('portfolio transaction split ownership', () => {
   });
 
   it('does not include unrelated asset split ids when ticker filtering', async () => {
-    const otherAsset = { financialAssetKey: 8, logoUrl: 'logo2', name: 'MSFT', symbol: 'MSFT' } as FinancialAsset;
-    const matchingSplit = { date: new Date('2026-01-03T00:00:00Z'), denominator: 1, financialAssetKey: asset, financialAssetStockAdjustmentKey: 1, numerator: 2, splitRatio: 2 } as FinancialAssetStockAdjustment;
-    const otherSplit = { date: new Date('2026-01-03T00:00:00Z'), denominator: 1, financialAssetKey: otherAsset, financialAssetStockAdjustmentKey: 2, numerator: 3, splitRatio: 3 } as FinancialAssetStockAdjustment;
+    const otherAsset = entityFixture(FinancialAsset, { financialAssetKey: 8, logoUrl: 'logo2', name: 'MSFT', symbol: 'MSFT' });
+    const matchingSplit = entityFixture(FinancialAssetStockAdjustment, { date: new Date('2026-01-03T00:00:00Z'), denominator: 1, financialAssetKey: asset, financialAssetStockAdjustmentKey: 1, numerator: 2, splitRatio: 2 });
+    const otherSplit = entityFixture(FinancialAssetStockAdjustment, { date: new Date('2026-01-03T00:00:00Z'), denominator: 1, financialAssetKey: otherAsset, financialAssetStockAdjustmentKey: 2, numerator: 3, splitRatio: 3 });
     givenHistory({
       findRows: [transaction({ financialAssetKey: asset, portfolioKey: portfolio, transactionDate: new Date('2026-01-01T00:00:00Z') })],
       splitRows: [matchingSplit, otherSplit],
@@ -281,14 +282,14 @@ describe('portfolio transaction split ownership', () => {
   });
 
   it('excludes split rows outside the requested date range', async () => {
-    const split = {
+    const split = entityFixture(FinancialAssetStockAdjustment, {
       date: new Date('2026-01-03T00:00:00Z'),
       denominator: 1,
       financialAssetKey: asset,
       financialAssetStockAdjustmentKey: 1,
       numerator: 2,
       splitRatio: 2,
-    } as FinancialAssetStockAdjustment;
+    });
     givenHistory({ findRows: [transaction({ transactionDate: new Date('2026-01-01T00:00:00Z') })], splitRows: [split] });
 
     const rows = await listRows({ fromDate: new Date('2026-01-04T00:00:00Z'), portfolioId: portfolio.portfolioKey, toDate: new Date('2026-01-05T00:00:00Z') });
@@ -297,9 +298,9 @@ describe('portfolio transaction split ownership', () => {
   });
 
   it('includes only ticker-matching split rows across portfolios', async () => {
-    const otherAsset = { financialAssetKey: 8, logoUrl: 'logo2', name: 'MSFT', symbol: 'MSFT' } as FinancialAsset;
-    const matchingSplit = { date: new Date('2026-01-03T00:00:00Z'), denominator: 1, financialAssetKey: asset, financialAssetStockAdjustmentKey: 1, numerator: 2, splitRatio: 2 } as FinancialAssetStockAdjustment;
-    const otherSplit = { date: new Date('2026-01-03T00:00:00Z'), denominator: 1, financialAssetKey: otherAsset, financialAssetStockAdjustmentKey: 2, numerator: 3, splitRatio: 3 } as FinancialAssetStockAdjustment;
+    const otherAsset = entityFixture(FinancialAsset, { financialAssetKey: 8, logoUrl: 'logo2', name: 'MSFT', symbol: 'MSFT' });
+    const matchingSplit = entityFixture(FinancialAssetStockAdjustment, { date: new Date('2026-01-03T00:00:00Z'), denominator: 1, financialAssetKey: asset, financialAssetStockAdjustmentKey: 1, numerator: 2, splitRatio: 2 });
+    const otherSplit = entityFixture(FinancialAssetStockAdjustment, { date: new Date('2026-01-03T00:00:00Z'), denominator: 1, financialAssetKey: otherAsset, financialAssetStockAdjustmentKey: 2, numerator: 3, splitRatio: 3 });
     givenHistory({
       findRows: [transaction({ financialAssetKey: asset, portfolioKey: portfolio, transactionDate: new Date('2026-01-01T00:00:00Z') })],
       splitRows: [matchingSplit, otherSplit],
@@ -312,7 +313,7 @@ describe('portfolio transaction split ownership', () => {
   });
 
   it('does not include split rows when the first buy is after the split date', async () => {
-    const split = { date: new Date('2026-01-03T00:00:00Z'), denominator: 1, financialAssetKey: asset, financialAssetStockAdjustmentKey: 1, numerator: 2, splitRatio: 2 } as FinancialAssetStockAdjustment;
+    const split = entityFixture(FinancialAssetStockAdjustment, { date: new Date('2026-01-03T00:00:00Z'), denominator: 1, financialAssetKey: asset, financialAssetStockAdjustmentKey: 1, numerator: 2, splitRatio: 2 });
     const lateBuy = transaction({ financialAssetKey: asset, transactionDate: new Date('2026-01-04T00:00:00Z'), transactionKey: 10 });
     givenHistory({ findRows: [lateBuy], splitRows: [split] });
 

@@ -102,7 +102,7 @@ describe('account transaction update regressions', () => {
     const next = vi.fn();
 
     await updateTransactions(
-      { body: { reviewed: true, transactionIds: [1, 2] }, tenant: { tenantKey: 7 }, user: { appuserKey: 1 } } as Parameters<typeof updateTransactions>[0],
+      Object.assign(mockReq(), { body: { reviewed: true, transactionIds: [1, 2] }, tenant: { tenantKey: 7 }, user: { appuserKey: 1 } }),
       mockRes({ json }),
       next,
     );
@@ -132,7 +132,7 @@ describe('account transaction update regressions', () => {
     const next = vi.fn();
 
     await updateTransactions(
-      { body: { categoryId: 27, transactionIds: [1, 2] }, tenant: { tenantKey: 7 }, user: { appuserKey: 1 } } as Parameters<typeof updateTransactions>[0],
+      Object.assign(mockReq(), { body: { categoryId: 27, transactionIds: [1, 2] }, tenant: { tenantKey: 7 }, user: { appuserKey: 1 } }),
       mockRes(),
       next,
     );
@@ -150,7 +150,7 @@ describe('account transaction update regressions', () => {
     const next = vi.fn();
 
     await updateTransactions(
-      { body: { categoryId: 27, transactionIds: [1] }, tenant: { tenantKey: 7 }, user: { appuserKey: 1 } } as Parameters<typeof updateTransactions>[0],
+      Object.assign(mockReq(), { body: { categoryId: 27, transactionIds: [1] }, tenant: { tenantKey: 7 }, user: { appuserKey: 1 } }),
       mockRes(),
       next,
     );
@@ -185,7 +185,7 @@ describe('account transaction update regressions', () => {
     const next = vi.fn();
 
     await updateTransactions(
-      { body: { categoryId: 27, transactionIds: [1] }, tenant: { tenantKey: 7 }, user: { appuserKey: 1 } } as Parameters<typeof updateTransactions>[0],
+      Object.assign(mockReq(), { body: { categoryId: 27, transactionIds: [1] }, tenant: { tenantKey: 7 }, user: { appuserKey: 1 } }),
       mockRes({ json }),
       next,
     );
@@ -223,7 +223,7 @@ describe('account transaction update regressions', () => {
     const next = vi.fn();
 
     await updateTransactions(
-      { body: { categoryId: 27, transactionIds: [1] }, tenant: { tenantKey: 7 }, user: { appuserKey: 1 } } as Parameters<typeof updateTransactions>[0],
+      Object.assign(mockReq(), { body: { categoryId: 27, transactionIds: [1] }, tenant: { tenantKey: 7 }, user: { appuserKey: 1 } }),
       mockRes({ json }),
       next,
     );
@@ -270,7 +270,7 @@ describe('account transaction update regressions', () => {
     const next = vi.fn();
 
     await updateTransactions(
-      { body: { categoryId: 27, transactionIds: [1] }, tenant: { tenantKey: 7 }, user: { appuserKey: 1 } } as Parameters<typeof updateTransactions>[0],
+      Object.assign(mockReq(), { body: { categoryId: 27, transactionIds: [1] }, tenant: { tenantKey: 7 }, user: { appuserKey: 1 } }),
       mockRes({ json }),
       next,
     );
@@ -298,7 +298,7 @@ describe('account transaction update regressions', () => {
     const next = vi.fn();
 
     await updateTransactions(
-      { body: { categoryId: 27, transactionIds: [1] }, tenant: { tenantKey: 7 }, user: { appuserKey: 1 } } as Parameters<typeof updateTransactions>[0],
+      Object.assign(mockReq(), { body: { categoryId: 27, transactionIds: [1] }, tenant: { tenantKey: 7 }, user: { appuserKey: 1 } }),
       mockRes({ json }),
       next,
     );
@@ -322,7 +322,7 @@ describe('account transaction update regressions', () => {
     const next = vi.fn();
 
     await updateTransactions(
-      { body: { hidden: true, transactionIds: [1] }, tenant: { tenantKey: 7 }, user: { appuserKey: 1 } } as Parameters<typeof updateTransactions>[0],
+      Object.assign(mockReq(), { body: { hidden: true, transactionIds: [1] }, tenant: { tenantKey: 7 }, user: { appuserKey: 1 } }),
       mockRes({ json }),
       next,
     );
@@ -347,7 +347,7 @@ describe('account transaction update regressions', () => {
     mocked.flush.mockResolvedValue(undefined);
 
     await updateTransactions(
-      { body: { hidden: false, transactionIds: [1] }, tenant: { tenantKey: 7 }, user: { appuserKey: 1 } } as Parameters<typeof updateTransactions>[0],
+      Object.assign(mockReq(), { body: { hidden: false, transactionIds: [1] }, tenant: { tenantKey: 7 }, user: { appuserKey: 1 } }),
       mockRes({ json: vi.fn() }),
       vi.fn(),
     );

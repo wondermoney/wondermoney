@@ -19,7 +19,7 @@ interface BuyAssetRow {
 interface ImportMaintenanceDeps {
   assetPriceService?: Pick<typeof assetPriceService, 'reaskUnknownSymbols'>;
   em?: typeof DI.em;
-  historicalAssetPriceBackfillClient?: typeof historicalAssetPriceBackfillClient;
+  historicalAssetPriceBackfillClient?: Pick<typeof historicalAssetPriceBackfillClient, 'trigger'>;
   portfolioSnapshotService?: typeof portfolioSnapshotService;
 }
 

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
+import { AccountType } from '@entity/AccountType';
+
 import { isCardAccount, syncedTransactionDate, syncedTransactionDates } from '../synced-transaction-date';
 
 const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
@@ -66,8 +69,8 @@ describe('syncedTransactionDates', () => {
 
 describe('isCardAccount', () => {
   it('is true only for an account typed as a credit card', () => {
-    expect(isCardAccount({ accountTypeKey: { accountTypeKey: 3, description: 'CREDIT_CARD' } })).toBe(true);
-    expect(isCardAccount({ accountTypeKey: { accountTypeKey: 1, description: 'CHECKING' } })).toBe(false);
+    expect(isCardAccount({ accountTypeKey: entityFixture(AccountType, { accountTypeKey: 3, description: 'CREDIT_CARD' }) })).toBe(true);
+    expect(isCardAccount({ accountTypeKey: entityFixture(AccountType, { accountTypeKey: 1, description: 'CHECKING' }) })).toBe(false);
     expect(isCardAccount({ accountTypeKey: undefined })).toBe(false);
   });
 });

@@ -1,6 +1,9 @@
 import { format, startOfYear, subDays, subMonths } from 'date-fns';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
+import { Currency } from '@entity/Currency';
+
 const portfolioHoldingsServiceMock = vi.hoisted(() => ({
   getInvestmentCashFlows: vi.fn().mockResolvedValue([]),
   getPortfolioHoldings: vi.fn(),
@@ -27,7 +30,7 @@ vi.mock('../portfolio-snapshot.service', () => ({ default: snapshotServiceMock }
 
 import { kyselyDouble } from '@app/__tests__/__helpers__/kysely-double';
 import { DI } from '@app/app';
-import type { Appuser } from '@entity/Appuser';
+import { Appuser } from '@entity/Appuser';
 
 import { getPreferredSnapshotTotalValue } from '../portfolio-currency.utils';
 import { type Period, PortfolioDashboardService } from '../portfolio-dashboard.service';
@@ -43,7 +46,7 @@ const portfolioWithoutSnapshots = (portfolio: Record<string, unknown>) =>
 
 describe('portfolio dashboard service', () => {
   const service = new PortfolioDashboardService();
-  const appuser = { appuserKey: 1, currencyKey: { code: 'EUR' } } as Appuser;
+  const appuser = entityFixture(Appuser, { appuserKey: 1, currencyKey: entityFixture(Currency, { code: 'EUR' }) });
   function setupDashboardMocks() {
     Object.assign(DI.em, {
       find: vi.fn().mockResolvedValue([{ name: 'Main', portfolioKey: 1 }]),
@@ -1166,7 +1169,7 @@ describe('portfolio dashboard service', () => {
         { currentValue: 20, financialAssetKey: 2, financialAssetName: 'Mystery Asset', financialAssetSymbol: 'MYST', financialAssetType: 'Unclassified' },
       ]);
 
-      const result = await service.getAllocation({ appuserKey: 1, currencyKey: { code: 'EUR' } } as Appuser, 7, 1);
+      const result = await service.getAllocation(entityFixture(Appuser, { appuserKey: 1, currencyKey: entityFixture(Currency, { code: 'EUR' }) }), 7, 1);
 
       expect(result.byAssetClass).toEqual(
         expect.arrayContaining([
@@ -1186,7 +1189,7 @@ describe('portfolio dashboard service', () => {
         { currentValue: 100, financialAssetKey: 1, financialAssetName: 'Apple Inc.', financialAssetSymbol: 'AAPL', financialAssetType: 'Stock' },
       ]);
 
-      const result = await service.getAllocation({ appuserKey: 1, currencyKey: { code: 'EUR' } } as Appuser, 7, 1);
+      const result = await service.getAllocation(entityFixture(Appuser, { appuserKey: 1, currencyKey: entityFixture(Currency, { code: 'EUR' }) }), 7, 1);
 
       expect(result.driftRows).toEqual(
         expect.arrayContaining([expect.objectContaining({ assetClass: 'Equities', currentPct: 100, targetPct: 60 })]),
@@ -1201,7 +1204,7 @@ describe('portfolio dashboard service', () => {
       });
       portfolioHoldingsServiceMock.getPortfolioHoldings.mockResolvedValue([]);
 
-      const result = await service.getAllocation({ appuserKey: 1, currencyKey: { code: 'EUR' } } as Appuser, 7, 1);
+      const result = await service.getAllocation(entityFixture(Appuser, { appuserKey: 1, currencyKey: entityFixture(Currency, { code: 'EUR' }) }), 7, 1);
 
       expect(result.driftRows).toBeUndefined();
       expect(result.guidanceText).toBeUndefined();
