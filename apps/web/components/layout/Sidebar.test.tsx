@@ -225,6 +225,17 @@ test("outside a section, its pages stay folded away", () => {
   assert.equal(within(main).queryByRole("list", { name: nav.portfolio }), null);
 });
 
+test("Help opens in a new tab and the sidebar has no privacy toggle", () => {
+  renderSidebar();
+  const rail = within(screen.getByRole("complementary"));
+  const help = rail.getByRole("link", { name: enCommon.help });
+  assert.equal(help.getAttribute("target"), "_blank");
+  assert.equal(
+    rail.queryByRole("button", { name: /^(hide|show) amounts$/i }),
+    null,
+  );
+});
+
 test("Settings and the person's menu sit at the foot, under their name", () => {
   route.pathname = "/settings/profile";
   renderSidebar();

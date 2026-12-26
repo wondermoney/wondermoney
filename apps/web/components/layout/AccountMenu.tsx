@@ -201,7 +201,12 @@ export default function AccountMenu({
           </li>
           {inSidebar ? null : (
             <li>
-              <Link href={instanceConfig.docsUrl} className={menuRowClass}>
+              <Link
+                href={instanceConfig.docsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={menuRowClass}
+              >
                 <HelpCircleIcon
                   className="size-4 shrink-0"
                   aria-hidden="true"

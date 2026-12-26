@@ -8,12 +8,15 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 
 import { SettingsSection } from "@/components/settings/SettingsSection";
+import { Label } from "@/components/ui/Label";
+import { Switch } from "@/components/ui/switch";
 import { usePathname } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import useUpdateAccountLanguage from "@/lib/api/user/useUpdateAccountLanguage";
 import useUserData from "@/lib/api/user/useUserData";
 import { useUser } from "@/lib/auth/user-context";
+import { usePrivacyMode } from "@/lib/privacy/usePrivacyMode";
 import { useHydrated } from "@/lib/utils/useHydrated";
 
 import {
@@ -29,6 +32,7 @@ import PreviewFeatures from "./PreviewFeatures";
 export default function Appearance() {
   const user = useUser();
   const { theme, setTheme } = useTheme();
+  const { hidden, setHidden } = usePrivacyMode();
   const { data: userData } = useUserData(user?.id, { enabled: !!user?.id });
   const mounted = useHydrated();
   const t = useTranslations();
@@ -128,6 +132,28 @@ export default function Appearance() {
               <Text variant="mutedText" className="mt-2">
                 {t("language-email-hint")}
               </Text>
+            </div>
+
+            <div className="col-span-full flex min-h-11 items-center justify-between gap-5">
+              <div>
+                <Label htmlFor="hide-amounts" className="cursor-pointer">
+                  {t("privacy-mode.hide-amounts")}
+                </Label>
+                <Text
+                  id="hide-amounts-hint"
+                  variant="mutedText"
+                  className="mt-2"
+                >
+                  {t("privacy-mode.shortcut-hint")}
+                </Text>
+              </div>
+              <Switch
+                id="hide-amounts"
+                checked={hidden}
+                onCheckedChange={setHidden}
+                aria-describedby="hide-amounts-hint"
+                aria-keyshortcuts="Shift+P"
+              />
             </div>
           </div>
         </div>
