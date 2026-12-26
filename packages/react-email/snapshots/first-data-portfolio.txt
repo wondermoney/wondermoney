@@ -1,0 +1,101 @@
+# first-data-portfolio: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Your first investment transactions are in
+Preheader: See what arrived, and check that nothing is missing.
+
+Hi there,
+
+
+YOUR TRANSACTIONS HAVE ARRIVED
+
+1 transaction in 1 portfolio arrived in WonderMoney, going back to 8 January 2026.
+
+The next step is to check that nothing is missing: your holdings and returns are worked out from them.
+
+We only send this email once.
+
+See your portfolio https://app.wonder.money/en/portfolio/7?utm_source=wondermoney&utm_medium=email&utm_campaign=first_data
+
+You're receiving this because your first bank sync or import in WonderMoney brought in transactions.
+
+Unsubscribe from tips to get started https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: As tuas primeiras transações de investimento já chegaram
+Preheader: Vê o que chegou e confirma que não falta nada.
+
+Olá,
+
+
+AS TUAS TRANSAÇÕES CHEGARAM
+
+Chegou ao WonderMoney 1 transação de 1 carteira, desde 8 de janeiro de 2026.
+
+O próximo passo é confirmar que não falta nada: as tuas posições e a rentabilidade são calculadas a partir delas.
+
+Só enviamos este email uma vez.
+
+Ver a carteira https://app.wonder.money/en/portfolio/7?utm_source=wondermoney&utm_medium=email&utm_campaign=first_data
+
+Recebes este email porque a tua primeira sincronização bancária ou importação no WonderMoney trouxe transações.
+
+Deixar de receber dicas para começar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Tus primeras transacciones de inversión ya han llegado
+Preheader: Mira lo que ha llegado y comprueba que no falta nada.
+
+Hola,
+
+
+TUS TRANSACCIONES HAN LLEGADO
+
+Ha llegado a WonderMoney 1 transacción de 1 cartera, desde el 8 de enero de 2026.
+
+El siguiente paso es comprobar que no falta nada: tus posiciones y tu rentabilidad se calculan a partir de ellas.
+
+Solo enviamos este correo una vez.
+
+Ver la cartera https://app.wonder.money/en/portfolio/7?utm_source=wondermoney&utm_medium=email&utm_campaign=first_data
+
+Recibes este correo porque tu primera sincronización bancaria o importación en WonderMoney trajo transacciones.
+
+Dejar de recibir consejos para empezar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Le tue prime transazioni di investimento sono arrivate
+Preheader: Guarda cosa è arrivato e controlla che non manchi nulla.
+
+Ciao,
+
+
+LE TUE TRANSAZIONI SONO ARRIVATE
+
+Su WonderMoney è arrivata 1 transazione in 1 portafoglio. La prima transazione: 8 gennaio 2026.
+
+Il prossimo passo è controllare che non manchi nulla: posizioni e rendimenti si calcolano a partire da queste transazioni.
+
+Inviamo questa email una sola volta.
+
+Vedi il portafoglio https://app.wonder.money/en/portfolio/7?utm_source=wondermoney&utm_medium=email&utm_campaign=first_data
+
+Ricevi questa email perché la tua prima sincronizzazione bancaria o importazione su WonderMoney ha portato delle transazioni.
+
+Annulla l'iscrizione ai consigli per iniziare https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

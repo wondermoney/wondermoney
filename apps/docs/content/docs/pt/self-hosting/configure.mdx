@@ -52,6 +52,8 @@ Sem um fornecedor configurado, a API escreve cada mensagem no seu registo e o wo
 
 Um servidor auto-alojado com um fornecedor de email também lembra quem cria conta e nunca adiciona nenhuma conta. A cada 15 minutos, o worker que corre o agendador envia um email a cada conta criada há pelo menos uma hora, sem nenhum passo de configuração na última hora, com o endereço de email verificado e cujo agregado ainda não tem nenhuma conta, com as três formas de adicionar a primeira. Cada conta recebe-o no máximo uma vez, e cada pessoa desliga-o em **Dicas para começar** nas definições de notificações. Não há nenhuma definição para isto: sem fornecedor de email, nada é enviado.
 
+O mesmo worker envia também um email a cada pessoa, uma única vez, depois de a sua primeira sincronização bancária ou importação trazer transações, com quantas chegaram e desde quando, nunca um valor. Só contam os dados que chegam depois de o servidor ser atualizado para a versão com este email, por isso ninguém que já tinha dados o recebe. Também está em **Dicas para começar**. Com `AI_REQUIRES_VERIFIED_EMAIL=true`, que tem de estar definida no worker e na API, só é enviado para um endereço verificado: quem verificar o seu até quatro dias depois das primeiras transações ainda o recebe. Sem essa definição, o endereço não precisa de estar verificado.
+
 ## Armazenamento de ficheiros
 
 As importações CSV e as cópias de recibos precisam de armazenamento compatível com S3. Para usar o armazenamento incluído ([SeaweedFS](https://github.com/seaweedfs/seaweedfs)), define estes valores no `.env` e corre `docker compose up -d`:

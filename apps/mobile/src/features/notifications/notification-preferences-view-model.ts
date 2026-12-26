@@ -8,7 +8,8 @@ import type {
 /**
  * The optional email categories rendered as toggles. Ported from the web
  * settings surface so mobile and web classify preference state identically.
- * `growth` is tips to get started: the one activation nudge after sign-up.
+ * `growth` is tips to get started: reminders to add the first data, and what the
+ * first bank sync or import brought.
  */
 export type NotificationStream =
   | 'budgetAlerts'

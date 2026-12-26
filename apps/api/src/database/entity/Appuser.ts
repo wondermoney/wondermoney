@@ -72,6 +72,16 @@ export class Appuser extends Base {
   @Property({ hidden: true })
   externalUserId!: string;
 
+  /**
+   * The first-data email's one chance (`services/email/first-data-email.service.ts`): only data
+   * that arrived from then on may be announced. The database sets it when the row is created, and
+   * set it on the accounts there were when the column was added, so data from before the email
+   * existed never sends it. Null once the email was sent or its moment passed, for good: the
+   * `sent_email` row alone would allow a second one once the retention purge deletes it.
+   */
+  @Property({ columnType: 'timestamptz', defaultRaw: 'now()', hidden: true, nullable: true })
+  firstDataEmailFrom?: Date | null;
+
   @Property({ length: 255, nullable: true })
   firstName?: string;
 

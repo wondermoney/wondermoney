@@ -1,6 +1,6 @@
 import { Collection, LoadStrategy } from '@mikro-orm/core';
 import type { Rel } from '@mikro-orm/core';
-import { Entity, Enum, Filter, ManyToOne, OneToMany, PrimaryKey, Property } from '@mikro-orm/decorators/legacy';
+import { Entity, Enum, Filter, Index, ManyToOne, OneToMany, PrimaryKey, Property } from '@mikro-orm/decorators/legacy';
 
 import { PortfolioCostBasisMethod } from '@app/constants/portfolio-cost-basis';
 
@@ -25,6 +25,7 @@ export enum PortfolioAccountBalanceMode {
 
 @Entity()
 @Filter({ args: false, cond: tenantScopedCond, default: true, name: TENANT_FILTER })
+@Index({ properties: ['portfolioOwnerAppuserKey'] }) // A person's own portfolios, across households
 export class Portfolio extends Base {
   @Property({ default: 'SPY', length: 20, nullable: true })
   benchmarkSymbol?: string;

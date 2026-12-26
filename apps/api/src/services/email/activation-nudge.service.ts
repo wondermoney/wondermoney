@@ -5,15 +5,16 @@ import { instanceName } from '@config/instance-name';
 import { AppuserAccountType } from '@entity/Appuser';
 import { EnableBankingCredentialStatus } from '@entity/EnableBankingCredential';
 import { recordServiceEvent } from '@service/analytics/service-events.service';
+import { type ClaimedEmailRun, claimSentEmail, sendClaimedEmails } from '@service/email/claimed-email-run';
 import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
 import { supportInbox } from '@service/email/email-transport';
 import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
+import { noSetupStepSince } from '@service/email/setup-activity';
 import { PENDING_ENABLE_BANKING_CREDENTIAL_TTL_MS } from '@service/enable-banking/enable-banking-credential.service';
 import { mayUseInstanceEnableBankingCredential } from '@service/enable-banking/instance-credential-policy';
 import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
 import { FRONTEND_URL } from '@utils/constants';
-import logger from '@utils/logger';
 
 /** The nudge's `sent_email` key: one row per account, so it goes once. */
 export const ACTIVATION_NUDGE_EMAIL_TYPE = 'activation-nudge:v1';
@@ -37,22 +38,8 @@ export const ACTIVATION_NUDGE_QUIET_MS = HOUR_MS;
 export const ACTIVATION_NUDGE_UNTIL_MS = 4 * DAY_MS;
 /** At most this many a run; a run's sign-ups are far fewer. Any left over go in the next run, inside the window. */
 export const ACTIVATION_NUDGE_BATCH_SIZE = 300;
-/** The pause between two sends, which keeps a run inside the email provider's rate limit (Resend's is 2 a second). */
-const SEND_SPACING_MS = 600;
 /** The languages the template is written in; any other account language reads English. */
 const COPY_LOCALES = ['en', 'pt', 'es', 'it'] as const;
-/**
- * Refusals that speak of the provider or the server's setup, not of one mailbox: a rate limit or
- * quota, a missing or refused API key, a connection that failed, an SMTP server that is unavailable
- * or refused to authenticate. The next send would meet the same, so the run stops at the first.
- */
-const PROVIDER_PROBLEM_CODES = new Set([
-  'daily_quota_exceeded', 'econnection', 'edns', 'esocket', 'invalid_api_key', 'missing_api_key',
-  'monthly_quota_exceeded', 'rate_limit_exceeded', 'restricted_api_key', 'smtp_421', 'smtp_530', 'smtp_535',
-]);
-/** Refusals in a row, of any other kind, after which the run takes the provider to be the problem and stops. */
-const MAX_REFUSALS_IN_A_ROW = 3;
-
 export interface ActivationNudgeDeps {
   em: EntityManager;
   env?: NodeJS.ProcessEnv;
@@ -98,19 +85,7 @@ export interface ActivationNudgeRecipient {
   tenantKey: number;
 }
 
-export interface ActivationNudgeRun {
-  /** Accounts found due a nudge this run. */
-  due: number;
-  /** Sends the provider refused for the address itself; recorded failed, never retried. */
-  failed: number;
-  /** Sends that did not go out for a reason that may clear; their accounts are tried again by a later run. */
-  postponed: number;
-  sent: number;
-  /** The run stopped early at a sign that the provider or the server's setup is the problem. */
-  stopped: boolean;
-  /** Sends whose outcome never came back; recorded unknown and never retried, since one may have arrived. */
-  unknown: number;
-}
+export type ActivationNudgeRun = ClaimedEmailRun;
 
 /**
  * What the one nudge speaks of. Each account gets one of them, once, under the same
@@ -163,7 +138,7 @@ export function activationNudgeVariant(recipient: Pick<ActivationNudgeRecipient,
  * decide whether they are nudged, never another household's accounts.
  */
 export async function findActivationNudgeRecipients(em: EntityManager, now: Date, limit = ACTIVATION_NUDGE_BATCH_SIZE): Promise<ActivationNudgeRecipient[]> {
-  const quietSince = new Date(now.getTime() - ACTIVATION_NUDGE_QUIET_MS);
+  const noRecentSetupStep = noSetupStepSince({ appuserKey: '"a"."appuser_key"', tenantKey: '"home"."tenant_key"' }, new Date(now.getTime() - ACTIVATION_NUDGE_QUIET_MS), now);
   return em.getConnection().execute<ActivationNudgeRecipient[]>(
     `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."external_user_id" as "externalUserId",
             "a"."first_name" as "firstName", "a"."language", "a"."analytics_objected_at" as "analyticsObjectedAt",
@@ -193,12 +168,7 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
         and "a"."marketing_opt_out" is null
         and coalesce("p"."growth_emails_enabled", true)
         and "home"."tenant_key" is not null
-        and not exists (
-          select 1 from "enable_banking_credential" "k"
-           where "k"."appuser_key" = "a"."appuser_key" and "k"."updated_at" > ? and "k"."updated_at" <= ?)
-        and not exists (
-          select 1 from "account" "acc"
-           where "acc"."tenant_key" = "home"."tenant_key" and "acc"."deleted_at" is null and "acc"."created_at" > ? and "acc"."created_at" <= ?)
+        and ${noRecentSetupStep.sql}
         and not exists (
           select 1 from "appuser_tenant" "m"
             join "account" "acc" on "acc"."tenant_key" = "m"."tenant_key" and "acc"."deleted_at" is null
@@ -218,7 +188,7 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
     [
       EnableBankingCredentialStatus.PENDING, new Date(now.getTime() - PENDING_ENABLE_BANKING_CREDENTIAL_TTL_MS), EnableBankingCredentialStatus.ACTIVE,
       new Date(now.getTime() - ACTIVATION_NUDGE_AFTER_MS), new Date(now.getTime() - ACTIVATION_NUDGE_UNTIL_MS), AppuserAccountType.DEMO,
-      quietSince, now, quietSince, now, ACTIVATION_NUDGE_EMAIL_TYPE, limit,
+      ...noRecentSetupStep.params, ACTIVATION_NUDGE_EMAIL_TYPE, limit,
     ],
   );
 }
@@ -304,57 +274,32 @@ function renderVariant(input: ActivationNudgeEmailInput, home: string, shared: S
  * afterwards. An accepted send records the `activation_email_sent` service event, once per account,
  * with the variant it was.
  *
- * A refusal of the address itself is final. Any other refusal, or a send that throws, gives that
- * account's claim back, so a later run tries it again while it is inside the window, and the run goes
- * on to the next account: one mailbox that keeps refusing (a full one) holds nobody else up. The run
- * stops (`stopped`) only at a sign of a provider or setup problem: a refusal in
- * {@link PROVIDER_PROBLEM_CODES}, or {@link MAX_REFUSALS_IN_A_ROW} refusals in a row. The job then
- * fails and pg-boss retries it. An answer that never came is recorded unknown and not retried.
+ * What each outcome does to the claim, and when a run stops early, is {@link sendClaimedEmails}'s.
  */
 export async function sendActivationNudges(deps: ActivationNudgeDeps): Promise<ActivationNudgeRun> {
   const { em } = deps;
   const send = deps.send ?? sendActivationNudgeEmail;
-  const spacingMs = deps.spacingMs ?? SEND_SPACING_MS;
   const mayUseSharedKey = deps.mayUseSharedKey ?? mayUseInstanceEnableBankingCredential;
   const recipients = await findActivationNudgeRecipients(em, deps.now, deps.limit);
-  const run: ActivationNudgeRun = { due: recipients.length, failed: 0, postponed: 0, sent: 0, stopped: false, unknown: 0 };
-  const connection = em.getConnection();
-  let refusalsInARow = 0;
+  const variants = new Map<number, ActivationNudgeVariant>();
 
-  for (const [index, recipient] of recipients.entries()) {
-    if (index > 0 && spacingMs > 0) await new Promise((resolve) => setTimeout(resolve, spacingMs));
-    const claimed = await connection.execute<{ sentEmailKey: number }>(
-      `insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at")
-       values (?, ?, now(), 'sending', 1, now(), now())
-       on conflict ("appuser_appuser_key", "email_type") do nothing returning "sent_email_key" as "sentEmailKey"`,
-      [recipient.appuserKey, ACTIVATION_NUDGE_EMAIL_TYPE],
-      'get',
-    ) as undefined | { sentEmailKey: number };
-    if (!claimed) continue;
-
-    const record = (status: 'failed' | 'sent' | 'unknown', providerOutcome: 'accepted' | 'rejected' | 'unknown' | null, messageIds: null | string[], terminalReason: null | string) =>
-      connection.execute(
-        `update "sent_email" set "status" = ?, "provider_outcome" = ?, "provider_message_ids" = ?::jsonb, "terminal_reason" = ?, "retryable" = false, "updated_at" = now()
-         where "sent_email_key" = ?`,
-        [status, providerOutcome, messageIds ? JSON.stringify(messageIds) : null, terminalReason, claimed.sentEmailKey],
-      );
-    const release = () => connection.execute('delete from "sent_email" where "sent_email_key" = ?', [claimed.sentEmailKey]);
-
-    /** Gives this account's claim back for a later run; true when the run should stop. */
-    const postpone = async (providerProblem: boolean): Promise<boolean> => {
-      await release();
-      run.postponed += 1;
-      refusalsInARow += 1;
-      run.stopped = providerProblem || refusalsInARow >= MAX_REFUSALS_IN_A_ROW;
-      return run.stopped;
-    };
-
-    // Asked only of someone with a waiting key: the policy reads across households.
-    const sharedKeyCovers = recipient.bankKeyCreatedAt ? await mayUseSharedKey(em, recipient.tenantKey) : false;
-    const variant = activationNudgeVariant({ ...recipient, sharedKeyCovers });
-    let outcome: RenderedEmailOutcome;
-    try {
-      outcome = await send({
+  return sendClaimedEmails({
+    claim: (recipient) => claimSentEmail(em, recipient.appuserKey, ACTIVATION_NUDGE_EMAIL_TYPE),
+    em,
+    label: 'Activation nudge',
+    onAccepted: async (recipient) => {
+      await recordServiceEvent(em, { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: recipient.analyticsObjectedAt, externalUserId: recipient.externalUserId }, 'activation_email_sent', { locale: recipient.language, variant: variants.get(recipient.appuserKey)?.kind ?? 'first_account' }, {
+        env: deps.env,
+        eventId: `activation_email_sent.v1:${recipient.externalUserId}`,
+      });
+    },
+    recipients,
+    send: async (recipient) => {
+      // Asked only of someone with a waiting key: the policy reads across households.
+      const sharedKeyCovers = recipient.bankKeyCreatedAt ? await mayUseSharedKey(em, recipient.tenantKey) : false;
+      const variant = activationNudgeVariant({ ...recipient, sharedKeyCovers });
+      variants.set(recipient.appuserKey, variant);
+      return send({
         appuserKey: recipient.appuserKey,
         emailAddress: recipient.emailAddress,
         ...(recipient.firstName?.trim() ? { firstName: recipient.firstName.trim() } : {}),
@@ -362,34 +307,7 @@ export async function sendActivationNudges(deps: ActivationNudgeDeps): Promise<A
         language: recipient.language,
         variant,
       });
-    } catch (error) { // no-excuse-ok: catch -- one failed send gives its claim back; the run stops if failures repeat
-      logger.error({ appuserKey: recipient.appuserKey, error }, 'Activation nudge failed to send');
-      if (await postpone(false)) break;
-      continue;
-    }
-    if (outcome.type !== 'rejected' || outcome.recipient) refusalsInARow = 0;
-
-    if (outcome.type === 'accepted') {
-      await record('sent', 'accepted', outcome.providerMessageIds, null);
-      run.sent += 1;
-      await recordServiceEvent(em, { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: recipient.analyticsObjectedAt, externalUserId: recipient.externalUserId }, 'activation_email_sent', { locale: recipient.language, variant: variant.kind }, {
-        env: deps.env,
-        eventId: `activation_email_sent.v1:${recipient.externalUserId}`,
-      });
-    } else if (outcome.type === 'intercepted') {
-      await record('sent', null, null, 'intercepted');
-      run.sent += 1;
-    } else if (outcome.type === 'unknown') {
-      await record('unknown', 'unknown', null, 'provider_outcome_unknown');
-      run.unknown += 1;
-    } else if (outcome.recipient) {
-      logger.warn({ appuserKey: recipient.appuserKey, errorCode: outcome.errorCode }, 'Activation nudge refused for its recipient; it will not be retried');
-      await record('failed', 'rejected', null, outcome.errorCode ?? 'provider_rejected');
-      run.failed += 1;
-    } else {
-      logger.warn({ appuserKey: recipient.appuserKey, errorCode: outcome.errorCode, retryable: outcome.retryable }, 'Activation nudge not accepted; a later run tries it again');
-      if (await postpone(PROVIDER_PROBLEM_CODES.has(outcome.errorCode ?? ''))) break;
-    }
-  }
-  return run;
+    },
+    spacingMs: deps.spacingMs,
+  });
 }

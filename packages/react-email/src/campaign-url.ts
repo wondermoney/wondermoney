@@ -11,6 +11,7 @@ export const EMAIL_CAMPAIGNS = [
   "bank_recovery",
   "budget_alert",
   "card_payment_reminder",
+  "first_data",
   "monthly_story",
   "weekly_insights",
 ] as const;

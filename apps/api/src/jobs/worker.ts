@@ -155,6 +155,13 @@ import {
   WEEKLY_EMAIL_CRON,
   WEEKLY_EMAIL_DELIVERY_QUEUE,
 } from '@app/jobs/financial-emails.queue';
+import {
+  ensureFirstDataEmailQueue,
+  FIRST_DATA_EMAIL_CRON,
+  FIRST_DATA_EMAIL_QUEUE,
+  scheduleFirstDataEmailJob,
+  unscheduleFirstDataEmailJob,
+} from '@app/jobs/first-data-email.queue';
 import { ensureFxReconvertQueue, FX_RECONVERT_QUEUE, type FxReconvertPayload } from '@app/jobs/fx-reconvert.queue';
 import {
   ensureHistoricalAssetPriceBackfillQueue,
@@ -417,6 +424,7 @@ export const createWorker = (deps: WorkerDeps = {}) => {
     await ensureBankSyncAlertSendQueue(boss);
     await ensureCreditCardDueReminderQueue(boss);
     await ensureActivationNudgeQueue(boss);
+    await ensureFirstDataEmailQueue(boss);
     await ensurePushSendQueue(boss);
     await ensureTransactionEnrichmentGptQueue(boss);
     await ensureQueueDepthMonitorQueue(boss);
@@ -472,6 +480,8 @@ export const createWorker = (deps: WorkerDeps = {}) => {
       // provider is removed stops carrying the schedule.
       await unscheduleActivationNudgeJob(boss);
       if (isEmailConfigured()) await scheduleActivationNudgeJob(boss);
+      await unscheduleFirstDataEmailJob(boss);
+      if (isEmailConfigured()) await scheduleFirstDataEmailJob(boss);
       await unscheduleBudgetEmails(boss);
       await unscheduleWeeklyEmails(boss);
       await scheduleBudgetEmails(boss);
@@ -897,6 +907,14 @@ export const createWorker = (deps: WorkerDeps = {}) => {
         async () => {
           const { handleActivationNudgeJob } = await import('@app/jobs/activation-nudge.worker');
           await runInRequestContext(() => handleActivationNudgeJob({ logger: log }));
+        },
+      ));
+      await boss.work(FIRST_DATA_EMAIL_QUEUE, workCronJobs<Job<unknown>>(
+        FIRST_DATA_EMAIL_QUEUE,
+        { checkinMarginMinutes: 30, maxRuntimeMinutes: 30, monitorSlug: FIRST_DATA_EMAIL_QUEUE, schedule: FIRST_DATA_EMAIL_CRON },
+        async () => {
+          const { handleFirstDataEmailJob } = await import('@app/jobs/first-data-email.worker');
+          await runInRequestContext(() => handleFirstDataEmailJob({ logger: log }));
         },
       ));
     }

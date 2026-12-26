@@ -26,7 +26,7 @@ export interface EmailNotificationPreferencesResponse {
   weeklyInsights: EmailNotificationStreamState;
   /** The monthly money story, on the 1st of each month. On by default; optional for servers that predate the toggle. */
   monthlyStory?: EmailNotificationStreamState;
-  /** Tips to get started: the one activation nudge, a couple of days after sign-up, to someone who has added no account yet. On by default. */
+  /** Tips to get started: reminders to add the first data, and what the first bank sync or import brought. On by default. */
   growth: EmailCategoryPreferenceState;
   accountRecovery: EmailCategoryPreferenceState;
   /** Bank connection alerts: consent ending (7 days and 1 day before), ended early by the bank, or syncs failing for over 2 days. On by default. */

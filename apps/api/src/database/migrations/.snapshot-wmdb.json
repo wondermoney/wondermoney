@@ -2610,6 +2610,23 @@
           "enumItems": [],
           "mappedType": "string"
         },
+        "first_data_email_from": {
+          "name": "first_data_email_from",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": "now()",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
         "first_name": {
           "name": "first_name",
           "type": "varchar(255)",
@@ -21996,6 +22013,16 @@
           "keyName": "portfolio_pkey",
           "primary": true,
           "unique": true
+        },
+        {
+          "columnNames": [
+            "portfolio_owner_appuser_key"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "portfolio_portfolio_owner_appuser_key_index",
+          "primary": false,
+          "unique": false
         }
       ],
       "checks": [

@@ -477,7 +477,7 @@ describe('createWorker', () => {
     expect(scheduleMock).toHaveBeenCalledWith('email.monthly_story.coordinator', '0 9 1 * *', {}, expect.objectContaining({ key: 'email.monthly_story.first_of_month.lisbon', tz: 'Europe/Lisbon' }));
   });
 
-  it('schedules the activation nudge wherever an email provider is configured, and removes it where none is', async () => {
+  it.each(['activation-nudge.sweep', 'first-data-email.sweep'])('schedules %s wherever an email provider is configured, and removes it where none is', async (queue) => {
     vi.stubEnv('PGBOSS_SCHEDULE', 'true');
     vi.stubEnv('EMAIL_DRIVER', '');
     vi.stubEnv('RESEND_API_KEY', '');
@@ -492,21 +492,21 @@ describe('createWorker', () => {
     };
 
     await start();
-    expect(callNames(scheduleMock.mock.calls)).not.toContain('activation-nudge.sweep');
-    expect(callNames(unscheduleMock.mock.calls)).toContain('activation-nudge.sweep');
+    expect(callNames(scheduleMock.mock.calls)).not.toContain(queue);
+    expect(callNames(unscheduleMock.mock.calls)).toContain(queue);
 
     vi.stubEnv('SMTP_HOST', 'smtp.example.test');
     await start();
-    expect(callNames(scheduleMock.mock.calls)).toContain('activation-nudge.sweep');
+    expect(callNames(scheduleMock.mock.calls)).toContain(queue);
   });
 
-  it('works the activation nudge only on the worker that owns the schedules', async () => {
+  it.each(['activation-nudge.sweep', 'first-data-email.sweep'])('works %s only on the worker that owns the schedules', async (queue) => {
     await createWorker({
       backgroundOperationService: backgroundOperationServiceMock(),
       createBoss: vi.fn(() => createBossMock()),
       logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
     }).start();
-    expect(callNames(workMock.mock.calls)).not.toContain('activation-nudge.sweep');
+    expect(callNames(workMock.mock.calls)).not.toContain(queue);
 
     vi.clearAllMocks();
     vi.stubEnv('PGBOSS_SCHEDULE', 'true');
@@ -515,7 +515,7 @@ describe('createWorker', () => {
       createBoss: vi.fn(() => createBossMock()),
       logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
     }).start();
-    expect(callNames(workMock.mock.calls)).toContain('activation-nudge.sweep');
+    expect(callNames(workMock.mock.calls)).toContain(queue);
   });
 
   it('does not schedule demo data refresh when scheduler is enabled and demo refresh is disabled', async () => {
