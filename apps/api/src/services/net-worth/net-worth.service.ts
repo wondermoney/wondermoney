@@ -16,7 +16,7 @@ import { ACCOUNT_BALANCE_POPULATE, accountBalanceIn, loadAccountRates } from '@s
 import { type CurrencyPair, loadRateTable, rateScope, type RateTable } from '@service/currency/exchange-rate';
 import { basisPointsMatching, loadAccountOwnership, memberPartOf, type OwnershipParts, ownershipPartsOf, WHOLE_SHARE } from '@service/household/account-ownership';
 import { accountAttributionOf, loadActiveMembers, matchesMemberFilter, type MemberFilter } from '@service/household/member-attribution';
-import { loadLoanBalances, loadLoanHistory, type LoanBalances } from '@service/loan/loan-balance';
+import { loadLoanBalances, loadLoanHistory, type LoanBalances, loanToday } from '@service/loan/loan-balance';
 import { calculateOutstandingPrincipalWithAdjustments } from '@service/loan/loan-calculation.service';
 import { LoanStatus } from '@service/loan/loan-types';
 import { assetValueFor, currentAssetValueFor, loadAssetRates, type LoadedManualAsset, loadVisibleManualAssets, manualAssetRatePairs } from '@service/manual-asset/manual-asset.service';
@@ -179,18 +179,19 @@ export class NetWorthService {
     const selection = await memberSelection(resolveTenantKeyNumber(appuserTenant.tenantKey), appuser.appuserKey, options.members, allAccounts);
     const manualAssets = allManualAssets.filter(({ asset }) => selection.owner(asset.ownerAppuserKey as OwnerRef));
     const asOf = new Date();
-    const loans = selection.loans ? allLoans.filter((loan) => loan.openingBalanceDate <= asOf) : [];
+    const loanDate = loanToday(options.timeZone, asOf);
+    const loans = selection.loans ? allLoans.filter((loan) => loan.openingBalanceDate <= loanDate) : [];
     const portfolioRows = await this.getPortfolioRows(appuser, appuserTenant.tenantKey, selection.owner);
 
     const scope = rateScope(resolveTenantKeyNumber(appuserTenant.tenantKey));
     const [loanBalances, loanRates] = await Promise.all([
-      loadLoanBalances(DI.em, loans, { throughDate: asOf, timeZone: options.timeZone }),
-      loadRateTable(DI.em, loanRatePairs(loans, currencyCode), { from: asOf, to: asOf }, scope),
+      loadLoanBalances(DI.em, loans, { throughDate: loanDate, timeZone: options.timeZone }),
+      loadRateTable(DI.em, loanRatePairs(loans, currencyCode), { from: loanDate, to: loanDate }, scope),
     ]);
     const unconvertedCurrencies = new Set<string>();
     let unconvertedLoans = 0;
     const loanRows = loans.flatMap((loan) => {
-      const balance = loanBalanceIn(loan, currencyCode, asOf, loanBalances, loanRates);
+      const balance = loanBalanceIn(loan, currencyCode, loanDate, loanBalances, loanRates);
       if (balance == null) {
         unconvertedLoans += 1;
         unconvertedCurrencies.add(loan.currencyKey.code);
