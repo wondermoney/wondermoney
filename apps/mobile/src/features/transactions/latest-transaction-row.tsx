@@ -37,7 +37,7 @@ export function LatestTransactionRow({ row, locale }: { row: TransactionViewMode
       title={row.title?.trim() || row.description || '—'}
     >
       <View style={styles.category}>
-        <Text numberOfLines={1} tone="muted" variant="meta">{row.category ? translateCategoryName(row.category, t) : t('home.latest.uncategorised')}</Text>
+        <Text numberOfLines={1} tone="muted" variant="meta">{row.category ? translateCategoryName(row.category, t, row.categoryIsSystem) : t('home.latest.uncategorised')}</Text>
         <FxStatusLabel locale={locale} state={row.fx} testID="latest-transaction-fx-status" />
       </View>
     </ListRow>

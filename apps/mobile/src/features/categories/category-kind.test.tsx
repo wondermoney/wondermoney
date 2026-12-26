@@ -24,6 +24,7 @@ import { SpendingByCategoryReportBody } from '@/features/reports/spending-by-cat
 import { mapSpendingByCategoryReport } from '@/features/reports/spending-by-category-report-view-model'
 import { RuleSuggestionPrompt } from '@/features/rules/rule-suggestion-prompt'
 import { ruleSuggestionSchema } from '@/features/rules/rules-contract'
+import { LatestTransactionRow } from '@/features/transactions/latest-transaction-row'
 import { transactionFixture } from '@/features/transactions/test-fixtures'
 import { mapTransactions } from '@/features/transactions/transactions-view-model'
 import { translateCategoryName } from '@/lib/formatters/category-name'
@@ -109,9 +110,11 @@ describe.each([['own', own], ['built-in', builtIn]] as const)('a category called
     expect([group?.name, group?.children[0]?.name]).toEqual([shown, shown])
   })
 
-  it('on a transaction and a recurring payment', () => {
+  it('on a transaction, among the latest ones and on a recurring payment', async () => {
     const [transaction] = mapTransactions({ transactions: [{ ...transactionFixture, appuserTransactionCategories: [category] }] })
     expect(translateCategoryName(transaction!.category!, t, transaction!.categoryIsSystem)).toBe(shown)
+    const latest = await show(<LatestTransactionRow locale="pt-PT" row={transaction!} />)
+    expect(latest.getByText(shown)).toBeOnTheScreen()
     const [recurring] = mapRecurringItems({ items: [{ ...recurringItemFixture, category }] })
     expect(translateCategoryName(recurring!.categoryName!, t, recurring!.categoryIsSystem)).toBe(shown)
   })
