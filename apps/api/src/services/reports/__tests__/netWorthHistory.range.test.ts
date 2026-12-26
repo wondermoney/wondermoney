@@ -221,7 +221,7 @@ describe('net worth history report months on the viewer\'s calendar', () => {
     const { add, rows } = await household();
     const unknown = await add('2026-09-01T00:00:00Z', 550);
     // 31 August, 22:00 in São Paulo.
-    const evening = await add('2026-09-01T01:00:00Z', 600, { amount: -400 });
+    await add('2026-09-01T01:00:00Z', 600, { amount: -400 });
     const other = await household();
     await other.add('2026-09-01T01:00:00Z', 7, { amount: -3 });
     const forgetAmount = (transactionKey: number) => db.em().getConnection().execute('update "transaction" set "appuser_settlement_amount" = null, "fx_status" = \'missing\' where "transaction_key" = ?', [transactionKey]);
@@ -229,8 +229,27 @@ describe('net worth history report months on the viewer\'s calendar', () => {
 
     const august = { timezone: 'America/Sao_Paulo', ...monthRange('2026-08', 'America/Sao_Paulo') };
     expect(await rows(august)).toEqual([['2026-08', 600]]);
-    await forgetAmount(evening.transactionKey);
-    expect(await rows(august)).toEqual([['2026-08', 1000]]);
+  });
+
+  it('keeps the opening balance of an account whose owner was deleted', async () => {
+    const { add, rows } = await household();
+    const unknown = await add('2026-09-01T00:00:00Z', 550);
+    await add('2026-09-01T01:00:00Z', 600, { amount: -400 });
+    const connection = db.em().getConnection();
+    await connection.execute('update "transaction" set "appuser_settlement_amount" = null, "settlement_amount" = null, "fx_status" = \'missing\' where "transaction_key" = ?', [unknown.transactionKey]);
+    await connection.execute('update "account" set "account_owner_appuser_key" = null where "account_key" = (select "account_key" from "transaction" where "transaction_key" = ?)', [unknown.transactionKey]);
+
+    expect(await rows({ timezone: 'America/Sao_Paulo', ...monthRange('2026-08', 'America/Sao_Paulo') })).toEqual([['2026-08', 1000]]);
+  });
+
+  it('closes on the opening balance alone when the evening\'s amount is not known either', async () => {
+    const { add, rows } = await household();
+    const unknown = [await add('2026-09-01T00:00:00Z', 550), await add('2026-09-01T01:00:00Z', 600, { amount: -400 })];
+    for (const { transactionKey } of unknown) {
+      await db.em().getConnection().execute('update "transaction" set "appuser_settlement_amount" = null, "fx_status" = \'missing\' where "transaction_key" = ?', [transactionKey]);
+    }
+
+    expect(await rows({ timezone: 'America/Sao_Paulo', ...monthRange('2026-08', 'America/Sao_Paulo') })).toEqual([['2026-08', 1000]]);
   });
 
   it('leaves out a 1 September booking whose amount is not known and keeps the evening of 31 August', async () => {

@@ -29,7 +29,7 @@ import {
   MIN_LOAN_YEAR,
   scheduledLoanPaymentDate,
 } from '@service/loan/amortization-schedule';
-import { appliedLoanRepaymentWhere, liveLoanRepaymentWhere, loadLoanBalances, repaymentDateOf, repaymentLedgerDay } from '@service/loan/loan-balance';
+import { appliedLoanRepaymentWhere, liveLoanRepaymentWhere, loadLoanBalances, loadLoanLedger, repaymentDateOf, repaymentLedgerDay } from '@service/loan/loan-balance';
 import { keepLoanBalancesCovered, principalExceeded } from '@service/loan/loan-balance-guard';
 import {
   calculateLoanProgress,
@@ -162,7 +162,7 @@ export async function createLoanAdjustment(req: Request, res: Response) {
     assertLoanActive(loan);
     const adjustment = em.create(LoanAdjustment, { ...body, createdByAppuserKey: appuser, loanKey: loan, tenantKey: tenant } as RequiredEntityData<LoanAdjustment>);
     await keepLoanBalancesCovered(em, [loan], () => em.persist(adjustment).flush(), timeZone);
-    return { adjustment: serializeAdjustment(adjustment), outstandingPrincipal: await currentOutstandingPrincipal(loan, new Date(), timeZone, { em }) };
+    return { adjustment: serializeAdjustment(adjustment), outstandingPrincipal: await currentOutstandingPrincipal(loan, new Date(), timeZone, em) };
   });
   return saved ? res.status(201).json(saved) : res.sendStatus(404);
 }
@@ -221,7 +221,7 @@ export async function deleteLoanAdjustment(req: Request, res: Response) {
       adjustment.deletedAt = new Date();
       return em.persist(adjustment).flush();
     }, timeZone);
-    return { outstandingPrincipal: await currentOutstandingPrincipal(loan, new Date(), timeZone, { em }) };
+    return { outstandingPrincipal: await currentOutstandingPrincipal(loan, new Date(), timeZone, em) };
   });
   return saved ? res.status(200).json(saved) : res.sendStatus(404);
 }
@@ -438,7 +438,7 @@ export async function linkLoanRepayment(req: Request, res: Response) {
     }
 
     const paymentDate = transaction.transactionDate ?? new Date();
-    assertPrincipalWithinOutstanding(body.principalAmount, await currentOutstandingPrincipal(loan, balanceDateOf(paymentDate, timeZone), timeZone, { em }));
+    assertPrincipalWithinOutstanding(body.principalAmount, await outstandingPrincipalForPayment(loan, balanceDateOf(paymentDate, timeZone), timeZone, em));
     assertAllocationWithinTransactionAmount(body.totalPaymentAmount, repaymentPaymentMaximum(transaction, loan.currencyKey.currencyKey));
     const allocation = validateRepaymentAllocation(body);
     if (!allocation.valid) throw new BadRequestError(allocation.reason);
@@ -535,7 +535,7 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
     maximumPaymentAmount === null && currencyCode ? [currencyCode] : []));
   const pairs = [...currencies].map((from) => ({ from, to: loan.currencyKey.code }));
   const [balances, ratePeriods, rates] = await Promise.all([
-    loadLoanBalances(DI.em, [loan], { throughDate: new Date(Math.max(now.getTime(), ...payments.map(({ balanceDate }) => balanceDate.getTime()))), timeZone }),
+    loadLoanLedger(DI.em, [loan], timeZone),
     loadRatePeriods(loan),
     loadRateTable(DI.em, pairs, window, rateScope(tenant)),
   ]);
@@ -651,7 +651,7 @@ export async function updateLoanAdjustment(req: Request, res: Response) {
       em.assign(adjustment, body);
       return em.persist(adjustment).flush();
     }, timeZone);
-    return { adjustment: serializeAdjustment(adjustment), outstandingPrincipal: await currentOutstandingPrincipal(loan, new Date(), timeZone, { em }) };
+    return { adjustment: serializeAdjustment(adjustment), outstandingPrincipal: await currentOutstandingPrincipal(loan, new Date(), timeZone, em) };
   });
   return saved ? res.json(saved) : res.sendStatus(404);
 }
@@ -705,7 +705,7 @@ export async function updateLoanRepayment(req: Request, res: Response) {
     assertAllocationWithinTransactionAmount(mergedAllocation.totalPaymentAmount, repaymentPaymentMaximum(transaction, loan.currencyKey.currencyKey));
     // Lowering the principal of a loan already overpaid is a correction, whatever the balance.
     if (mergedAllocation.principalAmount > repayment.principalAmount) {
-      const outstandingPrincipal = await currentOutstandingPrincipal(loan, repaymentLedgerDay(repayment, transaction, timeZone), timeZone, { em, except: repayment });
+      const outstandingPrincipal = await outstandingPrincipalForPayment(loan, repaymentLedgerDay(repayment, transaction, timeZone), timeZone, em, repayment);
       assertPrincipalWithinOutstanding(mergedAllocation.principalAmount, outstandingPrincipal);
     }
     await keepLoanBalancesCovered(em, [loan], () => {
@@ -856,14 +856,20 @@ async function summarizeOverviewRepayments(loans: Loan[], currency: Currency, te
   return { interestFeesThisMonth: roundDisplay(interestFeesThisMonth), repaymentsNeedingReviewCount };
 }
 
-/**
- * The outstanding principal on `asOfDate` (today, or a repayment's own date): events dated after
- * it are left out, so a future-dated correction does not change today's debt. `except` leaves out
- * the repayment being edited.
- */
-async function currentOutstandingPrincipal(loan: Loan, asOfDate: Date, timeZone: string | undefined, { em = DI.em, except }: { em?: EntityManager; except?: LoanRepaymentLink } = {}): Promise<number> {
+/** The outstanding principal now: events dated after it are left out, so a future-dated correction does not change today's debt. */
+async function currentOutstandingPrincipal(loan: Loan, asOfDate: Date, timeZone: string | undefined, em: EntityManager = DI.em): Promise<number> {
   const balances = await loadLoanBalances(em, [loan], { throughDate: asOfDate, timeZone });
-  return balances.outstandingPrincipal(loan, asOfDate, except?.loanRepaymentLinkKey);
+  return balances.outstandingPrincipal(loan, asOfDate);
+}
+
+/**
+ * The outstanding principal a payment that counts from `balanceDate` comes off, on the days the
+ * check of the whole series uses ({@link keepLoanBalancesCovered}). `except` leaves out the
+ * repayment being edited.
+ */
+async function outstandingPrincipalForPayment(loan: Loan, balanceDate: Date, timeZone: string | undefined, em: EntityManager, except?: LoanRepaymentLink): Promise<number> {
+  const ledger = await loadLoanLedger(em, [loan], timeZone);
+  return ledger.outstandingPrincipal(loan, balanceDate, except?.loanRepaymentLinkKey);
 }
 
 /** When to read the balance a payment at `paymentDate` came off: then, or at the start of its own day ({@link repaymentLedgerDay}) where that is later, so a correction of that day is in it. */

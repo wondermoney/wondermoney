@@ -289,4 +289,27 @@ describe('loan days on the viewer\'s calendar', () => {
     expect(await link(400)).toBe(201);
     expect(await seeded.owed(timezone)).toEqual(everywhere(1600));
   });
+
+  it.each([
+    ['Europe/Lisbon', '2026-07-31T23:00:00Z', '2026-07-31T12:00:00Z'],
+    ['Pacific/Tongatapu', '2026-07-31T20:00:00Z', '2026-07-31T10:00:00Z'],
+  ])('checks a payment of the day before a correction against the balance of that day, in %s', async (timezone, onCorrectionDay, dayBefore) => {
+    const seeded = await household({ correction: { amount: 1900, day: '2026-08-01' }, opening: 900, opensOn: '2026-01-01', payments: [{ date: onCorrectionDay, principal: 1000 }] });
+    const path = `/v1/loan/${seeded.loan.loanKey}`;
+    const payment = await addTransaction(db.em(), seeded, { amount: -2000, date: new Date(dayBefore), status: 'BOOKED' });
+    const allocation = (principal: number) => ({ feeAmount: 0, interestAmount: 0, principalAmount: principal, totalPaymentAmount: principal });
+
+    const { candidates } = await seeded.get(`/${seeded.loan.loanKey}/repayment-candidates`, timezone);
+    expect(candidates.map((candidate) => candidate.outstandingPrincipal)).toEqual([900]);
+
+    const link = (principal: number) => loans.as(seeded.appuser).post(`${path}/repayments/link`).query({ timezone, transactionKey: payment.transactionKey }).send(allocation(principal));
+    expect((await link(901)).status).toBe(400);
+    const linked = await link(300);
+    expect(linked.status).toBe(201);
+    const { repayment } = linked.body as { repayment: { loanRepaymentLinkKey: number } };
+    const edit = (principal: number) => loans.as(seeded.appuser).patch(`${path}/repayments/${repayment.loanRepaymentLinkKey}`).query({ timezone }).send(allocation(principal));
+    expect((await edit(901)).status).toBe(400);
+    expect((await edit(900)).status).toBe(200);
+    expect(await seeded.owed(timezone)).toEqual(everywhere(900));
+  });
 });

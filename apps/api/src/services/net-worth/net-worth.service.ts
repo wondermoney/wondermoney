@@ -662,7 +662,8 @@ function accountValuesAt(accounts: Account[], toViewer: HistoryBalanceConverter,
     const opening = toViewer.openingBalance(account, pointDate);
     if (opening == null || !close?.evening) return [account, opening];
     const evening = toViewer.runningBalance(account, close.evening, pointDate);
-    return [account, evening == null ? null : big(opening).plus(evening).toNumber()];
+    // Not convertible, as on an account whose owner was deleted: the opening balance stands alone.
+    return [account, evening == null ? opening : big(opening).plus(evening).toNumber()];
   }));
 }
 
