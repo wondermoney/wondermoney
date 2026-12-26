@@ -73,7 +73,8 @@ jobs:
   image:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Allow the full 40-minute CI wait in addition to the build and push.
+    timeout-minutes: 75
     permissions:
       actions: read
       contents: read
