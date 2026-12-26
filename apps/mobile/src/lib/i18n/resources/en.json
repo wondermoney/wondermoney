@@ -751,7 +751,6 @@
     }
   },
   "accountForecast": {
-    "title": "Forecast",
     "lowPoint": "Low point in the next {{days}} days",
     "unavailable": "Not enough data to project this account yet.",
     "next": "Next expected payments",
@@ -2126,7 +2125,6 @@
     "editLoan": "Edit loan",
     "providerUnavailable": "Provider unavailable",
     "annualRate": "Annual rate",
-    "repaymentProgress": "Repayment progress",
     "assumptions": "Loan assumptions",
     "lender": "Lender",
     "loanType": "Loan type",
@@ -2578,7 +2576,6 @@
     "archivedOn": "Archived on {{date}}",
     "estimated": "Estimated from the yearly change since the valuation of {{date}}",
     "updateValue": "Update value",
-    "historyTitle": "Value over time",
     "chartLabel": "Value over time, from {{from}} to {{to}}",
     "valuationsTitle": "Valuations",
     "valuationsOnWeb": "Correct or remove a valuation in WonderMoney on the web.",
@@ -2616,7 +2613,8 @@
       "noRate": "Equity cannot be worked out: there is no exchange rate from {{currencies}} to {{currency}} yet.",
       "archived": "An archived asset has no value today, so it has no equity.",
       "underwater": "Underwater: more is owed on its loans than it is worth."
-    }
+    },
+    "valuation": "Valuation"
   },
   "manualAssetCreate": {
     "title": "Add asset",
@@ -5397,14 +5395,11 @@
     "addAccount": "Add account",
     "add": "Add",
     "totalBalance": "Total balance",
-    "vsLastPeriod": "vs last period",
     "balancesUpdated": "Balances updated {{time}}",
     "balancesStale": "Some connections need attention",
     "totalIncomplete": "Unavailable — some balances are missing",
     "inflow": "Inflow",
     "outflow": "Outflow",
-    "savingsRate": "Savings rate",
-    "netSavingsRate": "Net savings this period, {{rate}} of inflow",
     "noMetrics": "No metrics to show",
     "spendingByCategory": "Spending by category",
     "emptyCategorySpending": "Category spending will appear here once you have categorized expenses in this period.",
@@ -5447,7 +5442,8 @@
     "changeYtd": "this year",
     "change1y": "in the last year",
     "saved": "Saved",
-    "balances": "Balances"
+    "balances": "Balances",
+    "currentMonth": "Current month"
   },
   "settings": {
     "title": "Settings",
@@ -5758,7 +5754,6 @@
       "accessUnavailable": "Could not verify access to this card. Editing is unavailable.",
       "loading": "Loading installment plan…",
       "descriptor": "Purchased {{date}} · {{total}} installments",
-      "totalMeta": "In {{total}} installments",
       "scheduleTitle": "Schedule",
       "scheduled": "Scheduled {{date}}",
       "statementDue": "Statement due {{date}}",

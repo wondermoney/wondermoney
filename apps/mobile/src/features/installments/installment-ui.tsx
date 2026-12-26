@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
+import { View } from 'react-native'
 
-import { Badge, type BadgeTone } from '@/components/ui/badge'
+import { Text } from '@/components/ui/text'
 
 import type { InstallmentStatus } from './installments-contract'
 
@@ -15,16 +16,13 @@ export function formatPlanDay(value: string, locale: string, options: Intl.DateT
   }
 }
 
-const STATUS_TONES: Record<InstallmentStatus, BadgeTone> = {
-  paid: 'success',
-  // A projection: neutral, like the forecast's expected payments.
-  upcoming: 'outline',
-  unmatched: 'warning',
-}
-
-/** Paid / Upcoming / Not matched, as a word in a badge. Nothing for a status this build does not know. */
-export function InstallmentStatusBadge({ status, testID }: { status: InstallmentStatus | null; testID?: string }) {
+/** Paid, Upcoming or Not matched, in words: only the one to act on has a colour. Nothing for a status this build does not know. */
+export function InstallmentStatusText({ status, testID }: { status: InstallmentStatus | null; testID?: string }) {
   const { t } = useTranslation()
   if (!status) return null
-  return <Badge label={t(`installments.status.${status}`)} testID={testID} tone={STATUS_TONES[status]} />
+  return (
+    <View testID={testID}>
+      <Text tone={status === 'unmatched' ? 'warning' : 'muted'} variant="label">{t(`installments.status.${status}`)}</Text>
+    </View>
+  )
 }

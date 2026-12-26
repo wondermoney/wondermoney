@@ -14,8 +14,8 @@ import { mapTransactions } from '@/features/transactions/transactions-view-model
 // The charts draw on a Skia canvas this jest environment can't host; a stand-in keeps the
 // screen's own logic under test (see portfolio-performance-chart.test.tsx).
 jest.mock('victory-native', () => ({
-  CartesianChart: (props: { children: (args: { points: Record<string, unknown>; chartBounds: { bottom: number } }) => React.ReactNode }) =>
-    props.children({ points: { balance: [], gain: [], loss: [] }, chartBounds: { bottom: 0 } }),
+  CartesianChart: (props: { children: (args: { points: Record<string, unknown>; chartBounds: { bottom: number }; yScale: () => number }) => React.ReactNode }) =>
+    props.children({ points: { value: [], gain: [], loss: [] }, chartBounds: { bottom: 0 }, yScale: () => 0 }),
   Area: () => null,
   Bar: () => null,
   Line: () => null,

@@ -330,7 +330,7 @@ describe('AccountDetailScreen', () => {
     expect(unavailable.view.getAllByText('Balance unavailable').length).toBeGreaterThan(0)
   })
 
-  it('shows the forecast card with the low point and the next projected payments', async () => {
+  it('shows the forecast with the low point and the next projected payments', async () => {
     const low = formatCurrency(880, { locale: 'en', currency: 'USD' })
     const projected = formatCurrency(-120, { locale: 'en', currency: 'USD' })
     const { view } = await renderScreen({
@@ -357,7 +357,7 @@ describe('AccountDetailScreen', () => {
       },
     })
 
-    expect(view.getByRole('header', { name: 'Forecast' })).toBeOnTheScreen()
+    expect(view.getByRole('header', { name: 'Next expected payments' })).toBeOnTheScreen()
     expect(view.getByText('Low point in the next 30 days')).toBeOnTheScreen()
     expect(view.getByLabelText(low)).toBeOnTheScreen()
     expect(view.getByText('Rent')).toBeOnTheScreen()
@@ -375,10 +375,10 @@ describe('AccountDetailScreen', () => {
     expect(view.queryByText('Low point in the next 30 days')).not.toBeOnTheScreen()
   })
 
-  it('shows inflow, outflow and savings rate with last period beside each', async () => {
+  it('shows the inflow, outflow and savings of the current month, compared with nothing', async () => {
     const { view } = await renderScreen({ status: 'loaded', data: { ...openBanking, metrics: { status: 'loaded', summary: { inflowCurrent: 100, inflowPast: 50, outflowCurrent: 40, outflowPast: 20, inflowPct: 1, outflowPct: 1, netSavings: 60, netSavingsPast: 30, savingsRate: 0.6 } } } })
-    for (const label of ['Inflow', 'Outflow', 'Savings rate']) expect(view.getByText(label)).toBeOnTheScreen()
-    expect(view.getAllByText('vs last period')).toHaveLength(3)
+    for (const label of ['Inflow', 'Outflow', 'Saved', 'Current month']) expect(view.getByText(label)).toBeOnTheScreen()
+    expect(view.queryByText('vs last period')).toBeNull()
   })
 
   it('handles loading, not found, stale, invalid, and access transition states', async () => {

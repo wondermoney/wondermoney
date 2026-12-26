@@ -9,12 +9,15 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
+import { DateBlock } from '@/components/ui/date-block'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { Icon, type IconName } from '@/components/ui/icon'
 import { IconButton } from '@/components/ui/icon-button'
+import { LeadProgress } from '@/components/ui/lead-progress'
+import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
+import { ListRow } from '@/components/ui/list-row'
 import { Notice } from '@/components/ui/notice'
 import { ObjectHeader } from '@/components/ui/page-header'
-import { ProgressBar } from '@/components/ui/progress-bar'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Divider, Section } from '@/components/ui/section'
 import { Sheet } from '@/components/ui/sheet'
@@ -28,7 +31,6 @@ import { usePalette } from '@/theme/use-palette'
 
 import type { GoalActivityViewModel, GoalDetailViewModel } from './goal-detail-view-model'
 import { buildGoalMetadataChanges } from './goal-detail-view-model'
-import { FigureStat } from './goal-ui'
 import { goalMetadataWriteSchema, parseLocalizedGoalMoney, type GoalMetadataWrite } from './goals-contract'
 import { formatGoalDate, goalStatusTone } from './goals-screen'
 import { classifyGoalWriteFailure, type GoalWriteFailure } from './use-goal-mutations'
@@ -174,7 +176,8 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
                   style={styles.overflow}
                 />
               ) : undefined}
-              badge={<Badge label={t(`goals.status.${goal.lifecycleStatus}`)} tone={goalStatusTone(goal.lifecycleStatus)} />}
+              // Active is the ordinary state; only the others are named.
+              badge={goal.lifecycleStatus === 'active' ? undefined : <Badge label={t(`goals.status.${goal.lifecycleStatus}`)} tone={goalStatusTone(goal.lifecycleStatus)} />}
               descriptor={goal.description ?? undefined}
               leading={<EntityMark glyph={goal.isDebt ? 'hand-coins' : 'target'} />}
               title={goal.name}
@@ -187,17 +190,16 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
             <HeadlineFigure
               currency={goal.currencyCode}
               label={t('goals.available')}
+              labelBelow
               locale={locale}
-              size="md"
               status={progressStatus(goal.status, t)}
               value={goal.availableAmount}
             />
-            <View style={styles.figureStats}>
-              <FigureStat label={t('goalDetail.targetAmount')} value={money(goal.targetAmount)} />
-              <FigureStat label={t('goalDetail.progress')} value={progressLabel} />
-              {goal.targetDate ? <FigureStat label={t('goalDetail.targetDateLabel')} value={formatGoalDate(goal.targetDate, locale, 'UTC')} /> : null}
-            </View>
-            <ProgressBar track="border" testID="goal-detail-progress-fill" value={progress ?? 0} />
+            <LeadStats>
+              <LeadStat label={t('goalDetail.targetAmount')} text={money(goal.targetAmount)} />
+              {goal.targetDate ? <LeadStat label={t('goalDetail.targetDateLabel')} text={formatGoalDate(goal.targetDate, locale, 'UTC')} /> : null}
+            </LeadStats>
+            <LeadProgress start={`${t('goalDetail.progress')}: ${progressLabel}`} testID="goal-detail-progress-fill" value={progress ?? 0} />
             {goal.editable ? (
               <View style={styles.actionRow}>
                 <Button disabled={mutationDisabled} label={t('goalDetail.assignMoney')} onPress={() => setSheet('assign')} style={styles.flex} />
@@ -210,14 +212,14 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
             <DebtPayoffSection goal={goal} locale={locale} money={money} />
           ) : (
             <Section title={t('goalDetail.monthlyContribution')} variant="open">
-              <View style={styles.figureStats}>
-                <FigureStat label={t('goalDetail.assignedThisMonth')} value={money(goal.assignedThisMonth)} />
-                <FigureStat label={t('goalDetail.neededThisMonth')} value={goal.requiredMonthlyContribution === null ? '—' : money(goal.requiredMonthlyContribution)} />
-                <FigureStat label={t('goalDetail.shortBy')} value={goal.monthlyShortfall === null ? '—' : money(goal.monthlyShortfall)} />
+              <LeadStats>
+                <LeadStat label={t('goalDetail.assignedThisMonth')} text={money(goal.assignedThisMonth)} />
+                <LeadStat label={t('goalDetail.neededThisMonth')} text={goal.requiredMonthlyContribution === null ? '—' : money(goal.requiredMonthlyContribution)} />
+                <LeadStat label={t('goalDetail.shortBy')} text={goal.monthlyShortfall === null ? '—' : money(goal.monthlyShortfall)} />
                 {/* Mobile-only figures web leaves off this page, kept after web's three. */}
-                <FigureStat label={t('goals.remaining')} value={money(goal.remainingToTarget)} />
-                <FigureStat label={t('goals.spent')} value={money(goal.spentAmount)} />
-              </View>
+                <LeadStat label={t('goals.remaining')} text={money(goal.remainingToTarget)} />
+                <LeadStat label={t('goals.spent')} text={money(goal.spentAmount)} />
+              </LeadStats>
               <Text tone="muted" variant="meta">{t('goalDetail.budgetExplainer')}</Text>
             </Section>
           )}
@@ -313,12 +315,12 @@ function DebtPayoffSection({ goal, locale, money }: { goal: GoalDetailViewModel;
   return (
     <Section aside={apr} title={t('goalDetail.payoffPlan')} variant="open">
       {!projection.paysOff ? <Notice tone="destructive" title={t('goalDetail.neverPaysOffHint')} /> : null}
-      <View style={styles.figureStats}>
-        <FigureStat label={t('goalDetail.payoffDate')} value={projection.paysOff && projection.payoffDate ? formatGoalDate(projection.payoffDate, locale, 'UTC') : t('goalDetail.never')} />
-        <FigureStat label={t('goals.debtStrategy.timeToPayoff')} value={projection.paysOff && projection.months !== null ? formatMonths(projection.months, t) : '—'} />
-        <FigureStat label={t('goals.debtStrategy.totalInterest')} value={projection.paysOff ? money(projection.totalInterest) : '—'} />
-        <FigureStat label={t('goalDetail.monthlyPayment')} value={money(projection.monthlyPayment)} />
-      </View>
+      <LeadStats>
+        <LeadStat label={t('goalDetail.payoffDate')} text={projection.paysOff && projection.payoffDate ? formatGoalDate(projection.payoffDate, locale, 'UTC') : t('goalDetail.never')} />
+        <LeadStat label={t('goals.debtStrategy.timeToPayoff')} text={projection.paysOff && projection.months !== null ? formatMonths(projection.months, t) : '—'} />
+        <LeadStat label={t('goals.debtStrategy.totalInterest')} text={projection.paysOff ? money(projection.totalInterest) : '—'} />
+        <LeadStat label={t('goalDetail.monthlyPayment')} text={money(projection.monthlyPayment)} />
+      </LeadStats>
     </Section>
   )
 }
@@ -379,7 +381,7 @@ function ReserveEditor({ action, goal, locale, pending, disabled, isGoalWriteBlo
   return (
     <View style={styles.form}>
       <Text tone="muted" variant="meta">{t('goalDetail.reserve.helper')}</Text>
-      {action === 'move-out' ? <FigureStat label={t('goals.available')} value={formatMoney(goal.availableAmount, { locale, currency: goal.currencyCode })} /> : null}
+      {action === 'move-out' ? <LeadStat label={t('goals.available')} text={formatMoney(goal.availableAmount, { locale, currency: goal.currencyCode })} /> : null}
       {failure ? <Notice tone="destructive" title={t(`goalDetail.reserve.failures.${failure}`)} /> : null}
       <Field label={t('goalDetail.reserve.amount')} hint={t('goalDetail.reserve.amountHint', { currency: goal.currencyCode })} value={amountInput} onChange={(value) => { setAmountInput(value); setFailure(null) }} editable={!disabled && !confirming} money invalid={failure === 'validation' || failure === 'insufficient-reserve'} />
       <View style={styles.formActions}>
@@ -546,10 +548,10 @@ function AccountContextEditor({ goal, state, pending, disabled, isGoalWriteBlock
     <View style={styles.accounts}>
       {failure ? <Notice tone="destructive" title={t(`goalDetail.writeFailures.${failure}`)} /> : null}
       {goal.linkedAccounts.length > 0 ? (
-        <Card>
+        <View>
           {goal.linkedAccounts.map((account, index) => (
             <View key={account.accountId}>
-              {index > 0 ? <Divider style={styles.cardDivider} /> : null}
+              {index > 0 ? <Divider /> : null}
               <View style={styles.accountRow}>
                 <Text style={styles.shrink} variant="meta">{account.name ?? t('goals.unnamedAccount')}</Text>
                 <Button
@@ -563,7 +565,7 @@ function AccountContextEditor({ goal, state, pending, disabled, isGoalWriteBlock
               </View>
             </View>
           ))}
-        </Card>
+        </View>
       ) : null}
       {state.status === 'loading' ? <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('goalDetail.accounts.loading')}</Text> : null}
       {state.status === 'error' || state.status === 'invalid-response' ? (
@@ -604,7 +606,7 @@ function AccountContextEditor({ goal, state, pending, disabled, isGoalWriteBlock
   )
 }
 
-/** Web `GoalActivityList` on its `Timeline`: a rail, one node per event, the newest filled. */
+/** What moved in and out of the goal, newest first. */
 function ActivitySection({ state, locale, onLoadMore, onRetry }: {
   state: LoadedState
   locale: string
@@ -630,7 +632,7 @@ function ActivitySection({ state, locale, onLoadMore, onRetry }: {
       {loaded && state.data.activities.length > 0 ? (
         <View>
           {state.data.activities.map((activity, index) => (
-            <ActivityRow key={activity.id} activity={activity} emphasis={index === 0} last={index === state.data.activities.length - 1} locale={locale} />
+            <ActivityRow key={activity.id} activity={activity} first={index === 0} locale={locale} />
           ))}
         </View>
       ) : null}
@@ -640,7 +642,7 @@ function ActivitySection({ state, locale, onLoadMore, onRetry }: {
   )
 }
 
-function ActivityRow({ activity, emphasis, last, locale }: { activity: GoalActivityViewModel; emphasis: boolean; last: boolean; locale: string }) {
+function ActivityRow({ activity, first, locale }: { activity: GoalActivityViewModel; first: boolean; locale: string }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const palette = usePalette()
@@ -650,26 +652,22 @@ function ActivityRow({ activity, emphasis, last, locale }: { activity: GoalActiv
   // Said in words, not colour alone. There is no reversal action in the app yet, so this only warns.
   const expiredWarning = activity.transactionExpired ? t('goalDetail.transactionExpired') : null
   return (
-    <View testID="goal-activity-row" accessible accessibilityLabel={[title, date, amount, activity.note, expiredWarning].filter(Boolean).join(', ')} style={[styles.timelineItem, !last && styles.timelineGap]}>
-      <View style={styles.rail}>
-        <View style={[styles.node, { backgroundColor: emphasis ? palette.primary : palette.border }]} />
-        {!last ? <View style={[styles.railLine, { backgroundColor: palette.border }]} /> : null}
-      </View>
-      <View style={styles.timelineBody}>
-        <View style={styles.shrink}>
-          <Text variant="metaStrong">{title}</Text>
-          {activity.note ? <Text tone="muted" variant="label">{activity.note}</Text> : null}
-          {expiredWarning ? (
-            <View style={styles.expired}>
-              <Icon color={palette.warningText} name="circle-help" size={12} />
-              <Text style={styles.shrink} tone="warning" variant="label">{expiredWarning}</Text>
-            </View>
-          ) : null}
-          <Text tone="muted" variant="label">{date}</Text>
+    <ListRow
+      accessibilityLabel={[title, date, amount, activity.note, expiredWarning].filter(Boolean).join(', ')}
+      figure={amount ? <Text variant="amount">{amount}</Text> : undefined}
+      leading={<DateBlock date={new Date(activity.occurredAt)} withYear />}
+      meta={[activity.note]}
+      separated={!first}
+      testID="goal-activity-row"
+      title={title}
+    >
+      {expiredWarning ? (
+        <View style={styles.expired}>
+          <Icon color={palette.warningText} name="circle-help" size={12} />
+          <Text style={styles.shrink} tone="warning" variant="label">{expiredWarning}</Text>
         </View>
-        {amount ? <Text variant="amount">{amount}</Text> : null}
-      </View>
-    </View>
+      ) : null}
+    </ListRow>
   )
 }
 
@@ -740,8 +738,7 @@ const styles = StyleSheet.create({
   header: { gap: themeTokens.spacing[4] },
   hug: { alignSelf: 'flex-start' },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2] },
-  figureBlock: { gap: themeTokens.spacing[4] },
-  figureStats: { gap: themeTokens.spacing[4] },
+  figureBlock: { gap: themeTokens.spacing[6] },
   shrink: { flexShrink: 1 },
   form: { gap: themeTokens.spacing[4] },
   formActions: { gap: themeTokens.spacing[2] },
@@ -750,18 +747,11 @@ const styles = StyleSheet.create({
   moneyInput: { fontFamily: themeTokens.typography.scale.amount.fontFamily },
   inert: { opacity: 0.5 },
   accounts: { gap: themeTokens.spacing[3] },
-  cardDivider: { marginVertical: themeTokens.spacing[2] },
-  accountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
+  accountRow: { minHeight: themeTokens.touchTarget.minimum, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
   choices: { borderWidth: 1, borderRadius: themeTokens.radius.md, overflow: 'hidden' },
   choice: { minHeight: themeTokens.touchTarget.minimum, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[3], paddingHorizontal: themeTokens.spacing[3] },
   activityError: { gap: themeTokens.spacing[3] },
   loadMore: { alignSelf: 'flex-start', minHeight: themeTokens.touchTarget.minimum },
-  timelineItem: { flexDirection: 'row', gap: themeTokens.spacing[3] },
-  timelineGap: { paddingBottom: themeTokens.spacing[4] },
-  rail: { width: 8, alignItems: 'center' },
-  node: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
-  railLine: { position: 'absolute', top: 16, bottom: -themeTokens.spacing[4] + 4, width: 1 },
-  timelineBody: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: themeTokens.spacing[4] },
   expired: { flexDirection: 'row', alignItems: 'flex-start', gap: themeTokens.spacing[1] },
   menuItem: { minHeight: themeTokens.touchTarget.minimum, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2], paddingHorizontal: themeTokens.spacing[2], borderRadius: themeTokens.radius.sm },
   loading: { flex: 1, padding: themeTokens.layout.screenPadding, gap: themeTokens.spacing[6] },
