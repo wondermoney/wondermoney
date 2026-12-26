@@ -51,9 +51,8 @@ export function Providers(props: {
             // The class feeds Tailwind's `dark:` variant; the data attribute
             // selects the dark token block in theme/globals.css.
             attribute={["class", "data-theme"]}
-            defaultTheme="light"
-            // defaultTheme="system"
-            // enableSystem
+            defaultTheme="system"
+            enableSystem
             disableTransitionOnChange
             nonce={props.nonce}
           >
