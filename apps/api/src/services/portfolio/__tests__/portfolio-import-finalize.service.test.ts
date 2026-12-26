@@ -276,7 +276,7 @@ describe('portfolio import finalize service', () => {
     const result = await service.finalizeImportSession({ importSessionId: 456 });
 
     expect(result).toMatchObject({ failedRows: 0, importedRows: 1 });
-    expect(session.summaryJson).toEqual(expect.objectContaining({ importMaintenanceError: 'boom' }));
+    expect(session.summaryJson).toEqual(expect.objectContaining({ importMaintenanceError: 'The transactions were saved, but the portfolio could not be updated' }));
   });
 
   it('marks matching existing transactions as duplicates', async () => {
@@ -379,6 +379,25 @@ describe('portfolio import finalize service', () => {
     expect(result).toMatchObject({ failedRows: 1, importedRows: 0 });
   });
 
+  it.each([
+    [Object.assign(new Error('PRIVATE constraint detail'), { code: '23505', severity: 'ERROR' }), 'constraint', 'This line breaks a rule for saved transactions'],
+    [Object.assign(new Error('PRIVATE data detail'), { code: '22003', severity: 'ERROR' }), 'invalid_value', 'This line has a value that cannot be saved'],
+    [new Error('PRIVATE library error'), 'unknown', 'This row could not be imported'],
+  ] as const)('keeps only a safe reason on a failed row and its session, with the class in diagnostics (%s)', async (error, failureClass, message) => {
+    const session = buildSession();
+    mockFindOneForImport({ session });
+    const row = { financialAssetKey: { symbol: 'ABC' }, internalTransactionId: 'row-1', normalizedJson: { date: '2026-01-01', quantity: 2, settlementCurrencyCode: 'EUR', transactionType: 'BUY', unitPrice: 10 }, portfolioImportRowKey: 1, status: PortfolioImportRowStatus.READY };
+    em.find.mockResolvedValueOnce([row]);
+    createPortfolioTransaction.mockRejectedValueOnce(error);
+    const warn = vi.spyOn(logger, 'warn');
+    await service.finalizeImportSession({ importSessionId: 456 });
+
+    expect(row).toMatchObject({ failureReason: message, status: PortfolioImportRowStatus.FAILED });
+    expect(session.summaryJson).toMatchObject({ failureReason: message });
+    expect(warn).toHaveBeenCalledWith(expect.objectContaining({ failureClass }), expect.any(String));
+    warn.mockRestore();
+  });
+
   it('continues when createPortfolioTransaction fails', async () => {
     mockFindOneForImport({ createdTransactions: { 'row-2': { internalTransactionId: 'row-2', transactionKey: 902 } } });
     em.find.mockResolvedValueOnce([
@@ -450,7 +469,7 @@ describe('portfolio import finalize service', () => {
     const result = await service.finalizeImportSession({ importSessionId: 456 }, { triggerMaintenance });
 
     expect(result).toMatchObject({ importedRows: 1, status: PortfolioImportSessionStatus.SUCCEEDED });
-    expect(em.persist).toHaveBeenCalledWith(expect.objectContaining({ summaryJson: expect.objectContaining({ importMaintenanceError: 'maintenance failed' }) }));
+    expect(em.persist).toHaveBeenCalledWith(expect.objectContaining({ summaryJson: expect.objectContaining({ importMaintenanceError: 'The transactions were saved, but the portfolio could not be updated' }) }));
   });
 
   it('triggers maintenance only after the finalization transaction commits', async () => {

@@ -21,6 +21,7 @@ import { knownBrokerLayoutSuggestion } from './portfolio-csv-known-layouts';
 import { applyPortfolioCsvLayout, normalizeCsvHeader, parseRawCsvRowsForLayout } from './portfolio-csv-layout.utils';
 import { portfolioTradeDateProblem } from './portfolio-date-bounds';
 import type { PortfolioImportAssetResolutionResult } from './portfolio-import-asset-resolution.service';
+import { ASSET_FAILURE, portfolioRowFailure, uploadFailure } from './portfolio-import-failures';
 import portfolioImportParserSpecService, { buildPortfolioImportParserSpecPayload, hashPortfolioImportParserSpecPayload, parsePortfolioImportParserSpecPayload, portfolioImportSpecSuggestionValues, resolveSpecColumnMapping } from './portfolio-import-parser-spec.service';
 import { buildPositionsHeuristicSuggestion, isPositionsSession, OPENING_POSITION_NOTE, validateConfirmedPositionsColumnMapping } from './portfolio-import-positions';
 import { identifyImportRows, type ImportedTradeRow } from './portfolio-import-row-identity';
@@ -90,7 +91,7 @@ class PortfolioCsvColumnMappingService {
     } catch (error) {
       // A mapping that leaves out a required field is the client's to fix, so it answers 400.
       if (error instanceof BadRequestError) throw error;
-      throw new BadRequestError(error instanceof Error ? error.message : 'Invalid column mapping');
+      throw new BadRequestError(error instanceof Error && error.message.startsWith('Missing required mapping fields: ') ? error.message : 'Invalid column mapping');
     }
     let parsed: Awaited<ReturnType<typeof parseColumnMappingRows>>;
     try {
@@ -136,8 +137,9 @@ class PortfolioCsvColumnMappingService {
         persistedRows.push(row);
       } catch (error) {
         invalidRows++;
-        invalidRowSummaries.push({ failureReason: error instanceof Error ? error.message : 'Unknown error', rowNumber });
-        persistedRows.push(Object.assign(new PortfolioImportRow(), { failureReason: error instanceof Error ? error.message : 'Unknown error', normalizedJson, portfolioImportSessionKey: session, rawJson: rawRow, rowNumber, status: PortfolioImportRowStatus.INVALID }));
+        const failureReason = portfolioRowFailure(error, rawRow);
+        invalidRowSummaries.push({ failureReason, rowNumber });
+        persistedRows.push(Object.assign(new PortfolioImportRow(), { failureReason, normalizedJson, portfolioImportSessionKey: session, rawJson: rawRow, rowNumber, status: PortfolioImportRowStatus.INVALID }));
       }
     }
 
@@ -196,11 +198,10 @@ class PortfolioCsvColumnMappingService {
         await DI.em.persist(session).flush();
         await this.saveConfirmedParserSpecIfPossible({ appuser: input.appuser, confirmed: { ...confirmed, transformations: effectiveTransformations }, confirmedInput: input, positions, rawRows, readyRows, rows, session, suggestionSource, unreadableRows: invalidRows - refusedRows });
         return resolveConfirmColumnMappingResult(session, { blockingRows, canConfirm: resolvedCanConfirm, duplicateRows, invalidRows, readyRows, skippedRows, totalRows: rows.length });
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'Unknown error';
+      } catch {
         session.status = PortfolioImportSessionStatus.NEEDS_ASSET_REVIEW;
         const resolvedCanConfirm = canConfirm(session);
-        session.summaryJson = { ...(session.summaryJson ?? {}), assetResolutionError: { code: 'ASSET_RESOLUTION_FAILED', message }, blockingRows, canConfirm: resolvedCanConfirm, duplicateRows, importableRows: readyRows, invalidRows, readyRows, skippedRows, status: session.status, totalRows: rows.length, userSkippedRows };
+        session.summaryJson = { ...(session.summaryJson ?? {}), assetResolutionError: { code: 'ASSET_RESOLUTION_FAILED', message: ASSET_FAILURE }, blockingRows, canConfirm: resolvedCanConfirm, duplicateRows, importableRows: readyRows, invalidRows, readyRows, skippedRows, status: session.status, totalRows: rows.length, userSkippedRows };
         await DI.em.persist(session).flush();
         await this.saveConfirmedParserSpecIfPossible({ appuser: input.appuser, confirmed: { ...confirmed, transformations: effectiveTransformations }, confirmedInput: input, positions, rawRows, readyRows, rows, session, suggestionSource, unreadableRows: invalidRows - refusedRows });
         return resolveConfirmColumnMappingResult(session, { blockingRows, canConfirm: resolvedCanConfirm, duplicateRows, invalidRows, readyRows, skippedRows, totalRows: rows.length });
@@ -781,11 +782,11 @@ function parseIsoDateTime(value: string) {
  */
 async function parseSpreadsheetObjectRows(input: { bucket: string; key: string }, deps: { getObjectBuffer?: (bucket: string, key: string) => Promise<Buffer>; getObjectSize?: (bucket: string, key: string) => Promise<number | undefined> }, textError: unknown): Promise<PortfolioImportCell[][]> {
   const buffer = await getLimitedCsvObjectBuffer({ bucket: input.bucket, key: input.key }, { getObjectBuffer: deps.getObjectBuffer, getObjectSize: deps.getObjectSize });
-  if (!isSpreadsheetUpload(buffer)) throw isRefusedUpload(textError) ? new BadRequestError(textError.message) : textError;
+  if (!isSpreadsheetUpload(buffer)) throw isRefusedUpload(textError) ? new BadRequestError(uploadFailure(textError.message) ?? 'The file could not be read within the import limits') : textError;
   try {
     return normalizeSpreadsheetRows(await parseSpreadsheetRows(buffer));
   } catch (error) {
-    if (isRefusedUpload(error)) throw new BadRequestError(error.message);
+    if (isRefusedUpload(error)) throw new BadRequestError(uploadFailure(error.message) ?? 'The file could not be read within the import limits');
     throw error;
   }
 }

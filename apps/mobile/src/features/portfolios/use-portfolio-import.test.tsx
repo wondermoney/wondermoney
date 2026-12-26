@@ -189,6 +189,29 @@ describe('usePortfolioImport', () => {
     await hook.unmount(); client.clear()
   })
 
+  it.each([
+    ['The uploaded file could not be retrieved. Try again later.', true],
+    ['This line could not be saved', true],
+    ['The file could not be read within the import limits', true],
+    ['duplicate key value violates unique constraint "financial_transaction_id_key"', false],
+    ['This line could not be saved: SQLSTATE 23505', false],
+  ])('only passes known sentences to the failure screen, including with older servers (%s)', async (failureReason, trusted) => {
+    mockWrite.mockResolvedValueOnce(session).mockResolvedValueOnce(parseTrigger)
+    mockUpload.mockResolvedValue(undefined)
+    mockRead.mockResolvedValueOnce({ ...needsMapping, status: 'failed', summary: { ...needsMapping.summary, failureReason } })
+
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => usePortfolioImport(7, noWait), { wrapper })
+    await act(async () => { await hook.result.current.start(file) })
+
+    expect(hook.result.current.state).toEqual({
+      phase: 'failed',
+      reason: 'processing-failed',
+      ...(trusted ? { failureReason } : {}),
+    })
+    await hook.unmount(); client.clear()
+  })
+
   it('reports unmapped-columns when the server has no suggestion to offer', async () => {
     mockWrite
       .mockResolvedValueOnce(session)

@@ -558,7 +558,7 @@ describe('portfolio csv column mapping confirmation service', () => {
     await expect(service.confirmColumnMapping(input)).resolves.toMatchObject({ status: 'needs_asset_review' });
 
     expect((ownedSession as { status: string; summaryJson?: Record<string, unknown> }).status).toBe('needs_asset_review');
-    expect((ownedSession as { summaryJson?: Record<string, unknown> }).summaryJson).toEqual(expect.objectContaining({ assetResolutionError: { code: 'ASSET_RESOLUTION_FAILED', message: 'resolver boom' } }));
+    expect((ownedSession as { summaryJson?: Record<string, unknown> }).summaryJson).toEqual(expect.objectContaining({ assetResolutionError: { code: 'ASSET_RESOLUTION_FAILED', message: 'The assets could not be matched automatically' } }));
   });
 
   it('returns needs asset review when resolver requests it', async () => {
@@ -1010,7 +1010,7 @@ describe('portfolio csv column mapping confirmation service', () => {
 
     expect(result.status).toBe('needs_asset_review');
     expect(draftSession.summaryJson).toMatchObject({
-      assetResolutionError: { code: 'ASSET_RESOLUTION_FAILED', message: 'provider unavailable' },
+      assetResolutionError: { code: 'ASSET_RESOLUTION_FAILED', message: 'The assets could not be matched automatically' },
       canConfirm: false,
       status: 'needs_asset_review',
     });

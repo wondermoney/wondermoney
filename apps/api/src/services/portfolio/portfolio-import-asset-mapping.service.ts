@@ -135,7 +135,10 @@ class PortfolioImportAssetMappingService {
       session.summaryJson = { ...session.summaryJson, canConfirm: canConfirm(session) };
 
       await em.persist([session, ...groups, ...affectedRows]).flush();
-      return { importSessionId: session.portfolioImportSessionKey, status: session.status, summary: session.summaryJson as unknown as ConfirmPortfolioImportAssetMappingsResult['summary'] };
+      // A previous worker may have stored exception text alongside the counts.
+      const diagnostics = new Set(['assetResolutionError', 'columnMappingWarning', 'errorCode', 'failureReason', 'importMaintenanceError', 'importWorkerError', 'parserError', 'parseWorkerError']);
+      const response = Object.fromEntries(Object.entries(session.summaryJson).filter(([key]) => !diagnostics.has(key)));
+      return { importSessionId: session.portfolioImportSessionKey, status: session.status, summary: { ...response, ...summary } };
     });
   }
 
