@@ -177,7 +177,7 @@ export class NetWorthService {
       ),
     ]);
     const selection = await memberSelection(resolveTenantKeyNumber(appuserTenant.tenantKey), appuser.appuserKey, options.members, allAccounts);
-    const manualAssets = allManualAssets.filter(({ asset }) => selection.owner(asset.ownerAppuserKey as OwnerRef));
+    const manualAssets = allManualAssets.filter(({ asset }) => selection.owner(asset.ownerAppuserKey));
     const asOf = new Date();
     const loanDate = loanToday(options.timeZone, asOf);
     const loans = selection.loans ? allLoans.filter((loan) => loan.openingBalanceDate <= loanDate) : [];
@@ -288,7 +288,7 @@ export class NetWorthService {
     const selection = await memberSelection(resolveTenantKeyNumber(appuserTenant.tenantKey), appuser.appuserKey, options?.members, allAccounts);
     const accounts = allAccounts.filter((account) => selection.basisPoints(account) > 0);
     const portfolios = allPortfolios.filter((portfolio) => selection.owner(portfolio.portfolioOwnerAppuserKey));
-    const manualAssets = allManualAssets.filter(({ asset }) => selection.owner(asset.ownerAppuserKey as OwnerRef));
+    const manualAssets = allManualAssets.filter(({ asset }) => selection.owner(asset.ownerAppuserKey));
     const loans = selection.loans ? allLoans : [];
 
     const allPointDates = await buildHistoryPointDates({ accounts, appuser, basePoints, manualAssets, tenantKey: appuserTenant.tenantKey, toDate });

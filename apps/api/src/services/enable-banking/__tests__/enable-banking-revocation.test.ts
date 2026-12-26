@@ -1,6 +1,8 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
+
 const provider = vi.hoisted(() => ({
   createClient: vi.fn(),
   decrypt: vi.fn(),
@@ -10,18 +12,18 @@ vi.mock('../enable-banking-client.service', () => ({ createEnableBankingClient: 
 vi.mock('../enable-banking-credential.service', () => ({ enableBankingCredentialService: { decryptForConnection: provider.decrypt } }));
 vi.mock('@utils/logger', () => ({ default: { warn: vi.fn() } }));
 
-import type { EnableBankingConnection } from '@entity/EnableBankingConnection';
+import { EnableBankingConnection } from '@entity/EnableBankingConnection';
 import { BadGatewayError, ForbiddenError, NotFoundError, UnauthorizedError } from '@utils/errors';
 
 import { revokeDeletedEnableBankingSession, revokeDeletedEnableBankingSessions } from '../enable-banking-revocation';
 
 function harness(overrides: Partial<EnableBankingConnection> = {}) {
-  const connection = {
+  const connection = entityFixture(EnableBankingConnection, {
     deletedAt: new Date('2026-12-01T10:00:00Z'),
     enableBankingConnectionKey: 123,
     sessionId: 'session-123',
     ...overrides,
-  } as EnableBankingConnection;
+  });
   const em = { find: vi.fn().mockResolvedValue([connection]), nativeUpdate: vi.fn().mockResolvedValue(1) };
   return { connection, em, manager: em as unknown as EntityManager };
 }

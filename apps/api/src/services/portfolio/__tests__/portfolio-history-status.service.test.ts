@@ -1,14 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
+
 vi.mock('@app/app', () => ({ DI: { em: {} } }));
 
 import { kyselyDouble } from '@app/__tests__/__helpers__/kysely-double';
 import { DI } from '@app/app';
-import type { Appuser } from '@entity/Appuser';
+import { Appuser } from '@entity/Appuser';
 
 import service from '../portfolio-history-status.service';
 
-const appuser = { appuserKey: 1 } as Appuser;
+const appuser = entityFixture(Appuser, { appuserKey: 1 });
 
 function setup({ buyRows = [], portfolio = { portfolioKey: 1 }, priceRows = [], snapshotRows = [{ earliest_snapshot_date: null, latest_snapshot_date: null }] }:
   { buyRows?: unknown[]; portfolio?: unknown; priceRows?: unknown[]; snapshotRows?: unknown[] }) {

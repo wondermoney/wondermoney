@@ -1,6 +1,7 @@
 import { TransactionPropagation, UniqueConstraintViolationException } from '@mikro-orm/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
 import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
 import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
 
@@ -21,12 +22,13 @@ vi.mock('../portfolio-snapshot.service', () => ({ default: portfolioSnapshotServ
 vi.mock('../stock-split-sync.service', () => ({ syncStockSplitsForAsset: syncStockSplitsForAssetMock }));
 
 import { DI } from '@app/app';
-import type { Appuser } from '@entity/Appuser';
+import { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { CertificadoAforroSubscriptionDetail } from '@entity/CertificadoAforroSubscriptionDetail';
 import { Currency } from '@entity/Currency';
 import { FinancialAsset } from '@entity/FinancialAsset';
 import { FinancialAssetStockAdjustment } from '@entity/FinancialAssetStockAdjustment';
+import { FinancialAssetType } from '@entity/FinancialAssetType';
 import { FinancialTransaction } from '@entity/FinancialTransaction';
 import { FinancialTransactionType } from '@entity/FinancialTransactionType';
 import { Portfolio } from '@entity/Portfolio';
@@ -50,29 +52,29 @@ interface TimelineTransaction {
 }
 
 describe('portfolio transaction service', () => {
-  const currency = { code: 'EUR', currencyKey: 1 } as Currency;
-  const appuser = { appuserKey: 1, currencyKey: currency } as Appuser;
-  const portfolio = { portfolioKey: 11, portfolioOwnerAppuserKey: appuser } as Portfolio;
-  const asset = { financialAssetKey: 7, symbol: 'AAPL' } as FinancialAsset;
-  const savingsCertificateAsset = {
+  const currency = entityFixture(Currency, { code: 'EUR', currencyKey: 1 });
+  const appuser = entityFixture(Appuser, { appuserKey: 1, currencyKey: currency });
+  const portfolio = entityFixture(Portfolio, { portfolioKey: 11, portfolioOwnerAppuserKey: appuser });
+  const asset = entityFixture(FinancialAsset, { financialAssetKey: 7, symbol: 'AAPL' });
+  const savingsCertificateAsset = entityFixture(FinancialAsset, {
     financialAssetKey: 20,
-    financialAssetTypeKey: { name: 'Savings Certificate' },
+    financialAssetTypeKey: entityFixture(FinancialAssetType, { name: 'Savings Certificate' }),
     symbol: 'CA-SERIE-F',
-  } as FinancialAsset;
+  });
   // Static-valuation series: perpetual, legacy, no accrual/tax-exempt concept.
-  const staticSavingsCertificateAsset = {
+  const staticSavingsCertificateAsset = entityFixture(FinancialAsset, {
     financialAssetKey: 21,
-    financialAssetTypeKey: { name: 'Savings Certificate' },
+    financialAssetTypeKey: entityFixture(FinancialAssetType, { name: 'Savings Certificate' }),
     symbol: 'CA-SERIE-A',
-  } as FinancialAsset;
-  const buyType = { financialTransactionTypeKey: FINANCIAL_TRANSACTION_TYPES.BUY, name: 'BUY' } as FinancialTransactionType;
+  });
+  const buyType = entityFixture(FinancialTransactionType, { financialTransactionTypeKey: FINANCIAL_TRANSACTION_TYPES.BUY, name: 'BUY' });
   type TransactionDeps = NonNullable<Parameters<typeof portfolioTransactionService.createPortfolioTransaction>[3]>;
   const backfillDeps: TransactionDeps = { enqueue: { send: vi.fn(), sendAfter: vi.fn() } };
-  const sellType = { financialTransactionTypeKey: FINANCIAL_TRANSACTION_TYPES.SELL, name: 'SELL' } as FinancialTransactionType;
-  const dividendType = {
+  const sellType = entityFixture(FinancialTransactionType, { financialTransactionTypeKey: FINANCIAL_TRANSACTION_TYPES.SELL, name: 'SELL' });
+  const dividendType = entityFixture(FinancialTransactionType, {
     financialTransactionTypeKey: FINANCIAL_TRANSACTION_TYPES.DIVIDEND,
     name: 'DIVIDEND',
-  } as FinancialTransactionType;
+  });
 
   const createTransaction = (
     appuser: Appuser,
@@ -235,7 +237,7 @@ describe('portfolio transaction service', () => {
     await updateTransaction(appuser, portfolio.portfolioKey, 99, { feeAmount: 3 });
     expect(addedFee).toMatchObject({ feeAmount: 3, feeCurrencyKey: currency });
 
-    const clearedCurrency = transaction({ feeAmount: 3, feeCurrencyKey: { code: 'USD', currencyKey: 2 } as Currency, transactionDate: new Date('2026-05-18T00:00:00Z') });
+    const clearedCurrency = transaction({ feeAmount: 3, feeCurrencyKey: entityFixture(Currency, { code: 'USD', currencyKey: 2 }), transactionDate: new Date('2026-05-18T00:00:00Z') });
     setupEntityManager({ transactionForUpdate: clearedCurrency });
     await updateTransaction(appuser, portfolio.portfolioKey, 99, { feeCurrencyId: null });
     expect(clearedCurrency).toMatchObject({ feeAmount: 3, feeCurrencyKey: currency });

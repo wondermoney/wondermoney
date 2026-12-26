@@ -5,9 +5,10 @@ import { z } from 'zod';
 
 import { DI } from '@app/database/di';
 import type { Appuser } from '@entity/Appuser';
-import type { FinancialBroker } from '@entity/FinancialBroker';
+import { FinancialBroker } from '@entity/FinancialBroker';
 import { PortfolioImportParserSpec, PortfolioImportParserSpecScope, PortfolioImportParserSpecSource, PortfolioImportParserSpecStatus } from '@entity/PortfolioImportParserSpec';
-import type { Tenant } from '@entity/Tenant';
+import { Tenant } from '@entity/Tenant';
+import { getRef } from '@utils/em-helpers';
 import logger from '@utils/logger';
 
 import { type PortfolioColumnMapping, portfolioColumnMappingFields, type PortfolioColumnMappingTransformations, portfolioColumnMappingTransformationsSchema, type PortfolioCsvLayout, portfolioCsvLayoutSchema, type PortfolioImportDerivedValues, portfolioImportDerivedValuesSchema, type PortfolioImportFixedValues, portfolioImportFixedValuesSchema, validateConfirmedPortfolioColumnMapping } from './portfolio-csv-column-mapping.schema';
@@ -126,8 +127,8 @@ class PortfolioImportParserSpecService {
     const fingerprint = buildPortfolioCsvShapeFingerprint(input);
     const payload = buildPortfolioImportParserSpecPayload(input);
     const contentHash = hashPortfolioImportParserSpecPayload(payload);
-    const broker = input.broker ? ({ financialBrokerKey: input.broker.financialBrokerKey } as FinancialBroker) : undefined;
     return DI.em.transactional(async (em) => {
+      const broker = input.broker ? getRef(em, FinancialBroker, input.broker.financialBrokerKey) : undefined;
       await lockUntilCommit(em, `portfolio-parser-candidate:${input.tenant.tenantKey}:${input.broker?.financialBrokerKey ?? 0}:${fingerprint.shapeHash}`);
       const existing = await em.findOne(PortfolioImportParserSpec, { deletedAt: undefined, engineVersion: PORTFOLIO_IMPORT_SPEC_ENGINE_VERSION, financialBrokerKey: broker ?? null, schemaVersion: PORTFOLIO_IMPORT_SPEC_SCHEMA_VERSION, scope: PortfolioImportParserSpecScope.TENANT, shapeHash: fingerprint.shapeHash, status: PortfolioImportParserSpecStatus.ACTIVE, tenantKey: { tenantKey: input.tenant.tenantKey } });
       if (existing?.contentHash === contentHash) return existing;
@@ -155,7 +156,7 @@ class PortfolioImportParserSpecService {
       status: PortfolioImportParserSpecStatus.ACTIVE,
       successCount: 0,
       supersedesSpecKey: existing,
-      tenantKey: { tenantKey: input.tenant.tenantKey } as Tenant,
+      tenantKey: getRef(em, Tenant, input.tenant.tenantKey),
       });
       await em.persist(spec).flush();
       return spec;

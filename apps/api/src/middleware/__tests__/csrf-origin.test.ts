@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { mockRes } from '@app/__tests__/__helpers__/mock-request';
 import { csrfOriginProtection, getCsrfAllowedOrigins, isCsrfOriginAllowed } from '@middleware/csrf-origin';
 
 interface TestRequestOverrides {
@@ -32,7 +33,7 @@ function createReq(overrides: TestRequestOverrides = {}): Request {
 }
 
 function createResponse(): Response {
-  return {} as Response;
+  return Object.assign(mockRes(), {});
 }
 
 function runCsrfOriginProtection(req: Request, next: ReturnType<typeof createNext>) {

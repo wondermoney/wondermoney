@@ -68,7 +68,7 @@ async function findExistingSplitAdjustment(em: typeof DI.em, financialAssetKey: 
   const naturalMatch = candidates.find((candidate) => sameCalendarDay(candidate.date, date) && candidate.numerator === numerator && candidate.denominator === denominator);
   if (naturalMatch) return naturalMatch;
 
-  const ratioMatch = candidates.find((candidate) => sameCalendarDay(candidate.date, date) && hasMatchingSplitRatio(candidate as null | StockSplitAdjustmentLike, numerator / denominator));
+  const ratioMatch = candidates.find((candidate) => sameCalendarDay(candidate.date, date) && hasMatchingSplitRatio(candidate, numerator / denominator));
   if (ratioMatch) return ratioMatch;
 
   return candidates.find((candidate) => candidate.name === name) ?? null;

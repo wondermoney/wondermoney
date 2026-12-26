@@ -18,6 +18,7 @@ export async function closeDatabase() {
 export async function connectDatabase() {
   try {
     const { default: mikroOrmConfig } = await import('@app/mikro-orm.config');
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- MikroORM.init constructs the driver instance but exposes a mapped type.
     DI.orm = await MikroORM.init(mikroOrmConfig);
     DI.em = DI.orm.em;
     types.setTypeParser(types.builtins.NUMERIC, (value: string) => Number.parseFloat(value));

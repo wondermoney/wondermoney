@@ -1,5 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-return, @typescript-eslint/require-await */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-return, @typescript-eslint/require-await */
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
 
 vi.mock('@app/database/di', () => ({ DI: { em: {} } }));
 // The persisted demo examples are covered by demo-household-seed.service.test.ts.
@@ -46,7 +48,7 @@ describe('demo data refresh service', () => {
     accountOwnerAppuserKey: demoAppuser,
     tenantKey: demoTenant,
   }));
-  const demoCategories = demoBudget.requiredCategories.map((name, index) => ({
+  const buildDemoCategory = (name: string, index = 0) => entityFixture(Category, {
     categoryKey: index + 1,
     defaultHouseholdAmount: index === 0 ? 12 : 0,
     defaultHouseholdMultiplier: index === 0 ? 0.1 : 0,
@@ -60,13 +62,14 @@ describe('demo data refresh service', () => {
     isSystemCategory: true,
     name,
     recurrency: Recurrency.MONTHLY,
-  }));
+  });
+  const demoCategories = demoBudget.requiredCategories.map(buildDemoCategory);
   const firstDemoCategory = demoCategories.at(0);
 
   if (!firstDemoCategory) throw new Error('Expected demo categories to exist');
 
   function findDemoCategories(where: any) {
-    const matches = demoCategories.filter((category: any) => {
+    const matches = demoCategories.filter((category) => {
       if (where?.name && category.name !== where.name) return false;
       if (where?.deletedAt === null && category.deletedAt != null) return false;
       if (where?.isDefaultBudgetCategory === true && !category.isDefaultBudgetCategory) return false;
@@ -138,7 +141,7 @@ describe('demo data refresh service', () => {
       numDependents: demoBudget.numDependents,
     };
     const expectedAmount = calculateAmountBudgeted({
-      category: firstDemoCategory as Category,
+      category: firstDemoCategory,
       numAdults: demoBudget.numAdults,
       numDependents: demoBudget.numDependents,
       totalHouseholdAnualizedMonthlyIncome: 2000,
@@ -260,12 +263,12 @@ describe('demo data refresh service', () => {
     });
     expect(
       calculateAmountBudgeted({
-        category: demoCategories[0] as Category,
+        category: firstDemoCategory,
         numAdults: demoBudget.numAdults,
         numDependents: demoBudget.numDependents,
         totalHouseholdAnualizedMonthlyIncome: 2000,
       }),
-    ).toBeGreaterThan((demoCategories[0] as { defaultHouseholdAmount: number }).defaultHouseholdAmount);
+    ).toBeGreaterThan(firstDemoCategory.defaultHouseholdAmount);
     expect(
       em.create.mock.calls.filter((call: unknown[]) => call[0] === Transaction).map((call: unknown[]) => call[1]),
     ).toEqual([
@@ -320,7 +323,7 @@ describe('demo data refresh service', () => {
     em.find.mockImplementation(async (entity: unknown, where?: any) => {
       if (entity === Portfolio) return [portfolio];
       if (entity === Budget) return [];
-      if (entity === Category) return [{ ...firstDemoCategory, name: where?.name ?? firstDemoCategory.name }];
+      if (entity === Category) return [buildDemoCategory(typeof where?.name === 'string' ? where.name : firstDemoCategory.name)];
       if (entity === Transaction) return [];
       return [];
     });
@@ -385,7 +388,7 @@ describe('demo data refresh service', () => {
     em.find.mockImplementation(async (entity: unknown, where?: any) => {
       if (entity === Portfolio) return [portfolio];
       if (entity === Budget) return [];
-      if (entity === Category) return [{ ...firstDemoCategory, name: where?.name ?? firstDemoCategory.name }];
+      if (entity === Category) return [buildDemoCategory(typeof where?.name === 'string' ? where.name : firstDemoCategory.name)];
       if (entity === FinancialTransaction) return [existingTransaction];
       return [];
     });
@@ -444,7 +447,7 @@ describe('demo data refresh service', () => {
     em.find.mockImplementation(async (entity: unknown, where?: any) => {
       if (entity === Portfolio) return [portfolio];
       if (entity === Budget) return [];
-      if (entity === Category) return [{ ...firstDemoCategory, name: where?.name ?? firstDemoCategory.name }];
+      if (entity === Category) return [buildDemoCategory(typeof where?.name === 'string' ? where.name : firstDemoCategory.name)];
       return [];
     });
     em.findOne.mockImplementation(async (entity: unknown, where: any) => {
@@ -498,7 +501,7 @@ describe('demo data refresh service', () => {
     em.find.mockImplementation(async (entity: unknown, where?: any) => {
       if (entity === Portfolio) return [portfolio];
       if (entity === Budget) return [];
-      if (entity === Category) return [{ ...firstDemoCategory, name: where?.name ?? firstDemoCategory.name }];
+      if (entity === Category) return [buildDemoCategory(typeof where?.name === 'string' ? where.name : firstDemoCategory.name)];
       if (entity === FinancialTransaction) return [];
       return [];
     });
@@ -560,7 +563,7 @@ describe('demo data refresh service', () => {
     em.find.mockImplementation(async (entity: unknown, where?: any) => {
       if (entity === Portfolio) return [portfolio];
       if (entity === Budget) return [];
-      if (entity === Category) return [{ ...firstDemoCategory, name: where?.name ?? firstDemoCategory.name }];
+      if (entity === Category) return [buildDemoCategory(typeof where?.name === 'string' ? where.name : firstDemoCategory.name)];
       if (entity === FinancialTransaction) return [];
       return [];
     });
@@ -751,11 +754,11 @@ describe('demo data refresh service', () => {
     em.findOne.mockImplementation(async (_entity: unknown, where: any) => {
       if (where?.name === 'BOOKED') return bookedStatus;
       if (where?.name === demoBudget.name) return existingBudget;
-      if (_entity === BudgetTemplateCategory && where?.categoryKey?.categoryKey === demoCategories.at(0)?.categoryKey)
+      if (_entity === BudgetTemplateCategory && where?.categoryKey?.categoryKey === firstDemoCategory.categoryKey)
         return {
           accounts: { getItems: () => demoBudgetAccounts, set: vi.fn() },
           amountBudgeted: calculateAmountBudgeted({
-            category: demoCategories[0] as Category,
+            category: firstDemoCategory,
             numAdults: demoBudget.numAdults,
             numDependents: demoBudget.numDependents,
             totalHouseholdAnualizedMonthlyIncome: 2000,
@@ -772,7 +775,7 @@ describe('demo data refresh service', () => {
     expect(em.persist).toHaveBeenCalledTimes(demoCategories.length - 1);
     expect(em.findOne).toHaveBeenCalledWith(
       BudgetTemplateCategory,
-      expect.objectContaining({ budgetKey: existingBudget, categoryKey: demoCategories.at(0), month: 6, year: 2026 }),
+      expect.objectContaining({ budgetKey: existingBudget, categoryKey: firstDemoCategory, month: 6, year: 2026 }),
       expect.objectContaining({ populate: ['accounts'] }),
     );
     expect(em.create).toHaveBeenCalledWith(
@@ -808,14 +811,14 @@ describe('demo data refresh service', () => {
     em.findOne.mockImplementation(async (_entity: unknown, where: any) => {
       if (where?.name === 'BOOKED') return bookedStatus;
       if (where?.name === demoBudget.name) return existingBudget;
-      if (_entity === BudgetTemplateCategory)
+      if (_entity === BudgetTemplateCategory) {
+        const category = demoCategories.find((item) => item.categoryKey === where?.categoryKey?.categoryKey);
+        if (!category) return null;
         return {
           accounts: { getItems: () => demoBudgetAccounts, set: vi.fn() },
           amountBudgeted: Number(
             calculateAmountBudgeted({
-              category: demoCategories.find(
-                (category) => category.categoryKey === where?.categoryKey?.categoryKey,
-              ) as Category,
+              category,
               numAdults: demoBudget.numAdults,
               numDependents: demoBudget.numDependents,
               totalHouseholdAnualizedMonthlyIncome: 2000,
@@ -824,6 +827,7 @@ describe('demo data refresh service', () => {
           budgetTemplateCategoryKey: 1,
           recurrency: 'MONTHLY',
         };
+      }
       return null;
     });
 
@@ -860,7 +864,7 @@ describe('demo data refresh service', () => {
       accounts: { getItems: () => [demoBudgetAccounts[0]], set: vi.fn() },
       amountBudgeted: 1,
       budgetTemplateCategoryKey: 1,
-      categoryKey: demoCategories[0],
+      categoryKey: firstDemoCategory,
       recurrency: 'WEEKLY',
     };
     em.find.mockImplementation(async (entity: unknown, where?: any) => {
@@ -873,7 +877,7 @@ describe('demo data refresh service', () => {
     em.findOne.mockImplementation(async (_entity: unknown, where: any) => {
       if (where?.name === 'BOOKED') return bookedStatus;
       if (where?.name === demoBudget.name) return existingBudget;
-      if (_entity === BudgetTemplateCategory && where?.categoryKey?.categoryKey === demoCategories.at(0)?.categoryKey) {
+      if (_entity === BudgetTemplateCategory && where?.categoryKey?.categoryKey === firstDemoCategory.categoryKey) {
         return staleCategory;
       }
       return null;
@@ -937,8 +941,8 @@ describe('demo data refresh service', () => {
       if (entity === Budget) return [];
       if (entity === Category && where?.name === demoBudget.requiredCategories[0]) {
         return [
-          { ...demoCategories[0], categoryKey: 1 },
-          { ...demoCategories[0], categoryKey: 99, deletedAt: new Date() },
+          firstDemoCategory,
+          Object.assign(buildDemoCategory(firstDemoCategory.name), { categoryKey: 99, deletedAt: new Date() }),
         ];
       }
       if (entity === Category) return findDemoCategories(where);
@@ -1354,15 +1358,15 @@ describe('demo data refresh service', () => {
       if (entity === Category) return findDemoCategories(where);
       if (entity === Account) return demoBudgetAccounts;
       if (entity === BudgetTemplateCategory)
-        return demoBudget.requiredCategories.map((_name, index) => ({
+        return demoCategories.map((category) => ({
           accounts: { getItems: () => demoBudgetAccounts },
           amountBudgeted: calculateAmountBudgeted({
-            category: demoCategories[index] as Category,
+            category,
             numAdults: demoBudget.numAdults,
             numDependents: demoBudget.numDependents,
             totalHouseholdAnualizedMonthlyIncome: 2000,
           }),
-          categoryKey: demoCategories[index],
+          categoryKey: category,
           recurrency: 'MONTHLY',
         }));
       if (entity === Transaction) return [{ transactionDate: asOfDate }];
@@ -1420,15 +1424,15 @@ describe('demo data refresh service', () => {
           : entity === Budget
             ? [{ budgetKey: 1, name: demoBudget.name }]
             : entity === BudgetTemplateCategory
-              ? demoBudget.requiredCategories.map((_name, index) => ({
+              ? demoCategories.map((category) => ({
                   accounts: { getItems: () => demoBudgetAccounts },
                   amountBudgeted: calculateAmountBudgeted({
-                    category: demoCategories[index] as Category,
+                    category,
                     numAdults: demoBudget.numAdults,
                     numDependents: demoBudget.numDependents,
                     totalHouseholdAnualizedMonthlyIncome: 2000,
                   }),
-                  categoryKey: demoCategories[index],
+                  categoryKey: category,
                   recurrency: 'MONTHLY',
                 }))
               : [],
@@ -1473,15 +1477,15 @@ describe('demo data refresh service', () => {
           },
         ];
       if (entity === BudgetTemplateCategory)
-        return demoBudget.requiredCategories.map((_name, index) => ({
+        return demoCategories.map((category) => ({
           accounts: { getItems: () => demoBudgetAccounts },
           amountBudgeted: calculateAmountBudgeted({
-            category: demoCategories[index] as Category,
+            category,
             numAdults: demoBudget.numAdults,
             numDependents: demoBudget.numDependents,
             totalHouseholdAnualizedMonthlyIncome: 2000,
           }),
-          categoryKey: demoCategories[index],
+          categoryKey: category,
           recurrency: 'MONTHLY',
         }));
       if (entity === PortfolioSnapshot)
@@ -1519,15 +1523,15 @@ describe('demo data refresh service', () => {
       if (entity === Category) return findDemoCategories(where);
       if (entity === Account) return demoBudgetAccounts;
       if (entity === BudgetTemplateCategory)
-        return demoBudget.requiredCategories.map((_name, index) => ({
+        return demoCategories.map((category) => ({
           accounts: { getItems: () => demoBudgetAccounts },
           amountBudgeted: calculateAmountBudgeted({
-            category: demoCategories[index] as Category,
+            category,
             numAdults: demoBudget.numAdults,
             numDependents: demoBudget.numDependents,
             totalHouseholdAnualizedMonthlyIncome: 2000,
           }),
-          categoryKey: demoCategories[index],
+          categoryKey: category,
           recurrency: 'MONTHLY',
         }));
       return [];
@@ -1566,15 +1570,15 @@ describe('demo data refresh service', () => {
       if (entity === Category) return findDemoCategories(where);
       if (entity === Account) return demoBudgetAccounts;
       if (entity === BudgetTemplateCategory)
-        return demoBudget.requiredCategories.map((_name, index) => ({
+        return demoCategories.map((category) => ({
           accounts: { getItems: () => demoBudgetAccounts },
           amountBudgeted: calculateAmountBudgeted({
-            category: demoCategories[index] as Category,
+            category,
             numAdults: demoBudget.numAdults,
             numDependents: demoBudget.numDependents,
             totalHouseholdAnualizedMonthlyIncome: 2000,
           }),
-          categoryKey: demoCategories[index],
+          categoryKey: category,
           recurrency: 'MONTHLY',
         }));
       return [];
@@ -1613,12 +1617,12 @@ describe('demo data refresh service', () => {
           {
             accounts: { getItems: () => demoBudgetAccounts },
             amountBudgeted: calculateAmountBudgeted({
-              category: demoCategories[0] as Category,
+              category: firstDemoCategory,
               numAdults: demoBudget.numAdults,
               numDependents: demoBudget.numDependents,
               totalHouseholdAnualizedMonthlyIncome: 2000,
             }),
-            categoryKey: demoCategories[0],
+            categoryKey: firstDemoCategory,
             recurrency: 'MONTHLY',
           },
         ];
@@ -1629,12 +1633,12 @@ describe('demo data refresh service', () => {
         ? {
             accounts: { getItems: () => demoBudgetAccounts },
             amountBudgeted: calculateAmountBudgeted({
-              category: demoCategories[0] as Category,
+              category: firstDemoCategory,
               numAdults: demoBudget.numAdults,
               numDependents: demoBudget.numDependents,
               totalHouseholdAnualizedMonthlyIncome: 2000,
             }),
-            categoryKey: demoCategories[0],
+            categoryKey: firstDemoCategory,
             recurrency: 'MONTHLY',
           }
         : entity === Transaction
@@ -1661,9 +1665,9 @@ describe('demo data refresh service', () => {
     const resolveIdentity = vi.fn().mockResolvedValue(foundIdentity);
     const asOfDate = new Date('2026-06-05T00:00:00.000Z');
     const buildPlan = vi.fn().mockReturnValue({ asOfDate, bankTransactions: [], portfolioTransactions: [] });
-    const roundedBudgetRows = demoBudget.requiredCategories.map((_name, index) => {
+    const roundedBudgetRows = demoCategories.map((category, index) => {
       const expectedAmount = calculateAmountBudgeted({
-        category: demoCategories[index] as Category,
+        category,
         numAdults: demoBudget.numAdults,
         numDependents: demoBudget.numDependents,
         totalHouseholdAnualizedMonthlyIncome: 2000,
@@ -1672,7 +1676,7 @@ describe('demo data refresh service', () => {
       return {
         accounts: { getItems: () => demoBudgetAccounts },
         amountBudgeted: index === 0 ? Number(expectedAmount.toFixed(4)) : expectedAmount,
-        categoryKey: demoCategories[index],
+        categoryKey: category,
         recurrency: 'MONTHLY',
       };
     });
@@ -1706,7 +1710,7 @@ describe('demo data refresh service', () => {
           numDependents: demoBudget.numDependents,
         };
       if (entity === BudgetTemplateCategory && where?.categoryKey) {
-        return roundedBudgetRows.find((row) => row.categoryKey?.categoryKey === where.categoryKey?.categoryKey);
+        return roundedBudgetRows.find((row) => row.categoryKey.categoryKey === where.categoryKey?.categoryKey);
       }
       if (entity === Transaction) return { transactionDate: asOfDate };
       return null;
@@ -1754,15 +1758,15 @@ describe('demo data refresh service', () => {
           },
         ];
       if (entity === BudgetTemplateCategory)
-        return demoBudget.requiredCategories.map((_name, index) => ({
+        return demoCategories.map((category) => ({
           accounts: { getItems: () => demoBudgetAccounts },
           amountBudgeted: calculateAmountBudgeted({
-            category: demoCategories[index] as Category,
+            category,
             numAdults: demoBudget.numAdults,
             numDependents: demoBudget.numDependents,
             totalHouseholdAnualizedMonthlyIncome: 2000,
           }),
-          categoryKey: demoCategories[index],
+          categoryKey: category,
           recurrency: 'MONTHLY',
         }));
       return [];
@@ -1833,15 +1837,15 @@ describe('demo data refresh service', () => {
           },
         ];
       if (entity === BudgetTemplateCategory)
-        return demoBudget.requiredCategories.map((_name, index) => ({
+        return demoCategories.map((category) => ({
           accounts: { getItems: () => demoBudgetAccounts },
           amountBudgeted: calculateAmountBudgeted({
-            category: demoCategories[index] as Category,
+            category,
             numAdults: demoBudget.numAdults,
             numDependents: demoBudget.numDependents,
             totalHouseholdAnualizedMonthlyIncome: 2000,
           }),
-          categoryKey: demoCategories[index],
+          categoryKey: category,
           recurrency: 'MONTHLY',
         }));
       return [];
@@ -1851,12 +1855,12 @@ describe('demo data refresh service', () => {
         ? {
             accounts: { getItems: () => demoBudgetAccounts },
             amountBudgeted: calculateAmountBudgeted({
-              category: demoCategories[0] as Category,
+              category: firstDemoCategory,
               numAdults: demoBudget.numAdults,
               numDependents: demoBudget.numDependents,
               totalHouseholdAnualizedMonthlyIncome: 2000,
             }),
-            categoryKey: demoCategories[0],
+            categoryKey: firstDemoCategory,
             recurrency: 'MONTHLY',
           }
         : entity === PortfolioSnapshot

@@ -1,8 +1,10 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { describe, expect, it, vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
 import type { RecurringOccurrence } from '@entity/RecurringOccurrence';
-import type { RecurringSeries } from '@entity/RecurringSeries';
+import { RecurringSeries } from '@entity/RecurringSeries';
+import { Tenant } from '@entity/Tenant';
 import type { InstantRange } from '@service/budget/aggregation-periods';
 import { RecurringOccurrenceMatchStatus, RecurringSeriesStatus } from '@service/recurring/recurring-types';
 
@@ -17,7 +19,7 @@ let nextOccurrenceKey = 1;
 
 function fakeEmWith({ occurrences, series }: { occurrences: RecurringOccurrence[]; series: RecurringSeries[] }): EntityManager {
   const find = vi.fn((_entity: { name: string }, where: Record<string, unknown>) => Promise.resolve(
-    series.filter((item) => item.tenantKey === where['tenantKey'] && item.status === where['status'] && item.deletedAt === where['deletedAt']),
+    series.filter((item) => item.tenantKey.tenantKey === where['tenantKey'] && item.status === where['status'] && (item.deletedAt ?? null) === where['deletedAt']),
   ));
   const execute = vi.fn((_query: string, [seriesKeys, end]: [number[], Date]) => Promise.resolve(
     occurrences
@@ -39,15 +41,13 @@ function occurrenceFixture(overrides: { amount?: null | number; occurrenceDate: 
 }
 
 function seriesFixture(overrides: Partial<RecurringSeries> = {}): RecurringSeries {
-  return {
-    deletedAt: null,
+  return entityFixture(RecurringSeries, {
     displayName: 'Spotify',
-    firstSeenAt: null,
     recurringSeriesKey: nextSeriesKey++,
     status: RecurringSeriesStatus.confirmed,
-    tenantKey: DEFAULT_TENANT_KEY,
+    tenantKey: entityFixture(Tenant, { tenantKey: DEFAULT_TENANT_KEY }),
     ...overrides,
-  } as RecurringSeries;
+  });
 }
 
 describe('computeMonthlyRecurringChanges', () => {
