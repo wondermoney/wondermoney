@@ -1,0 +1,38 @@
+---
+title: WonderMoney 1.40.0
+description: O novo desenho chega às definições, às páginas de detalhe e aos mercados, e a primeira sincronização de uma conta com muitas transações é muito mais rápida.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.40.0)
+
+## Atualizar
+
+Uma migração, aplicada quando a API arranca. Só acrescenta uma coluna e um índice, por isso não é preciso uma cópia de segurança. Não há definições novas.
+
+Se usas `AI_REQUIRES_VERIFIED_EMAIL`, define-a no worker e na API. O novo email sobre as tuas primeiras transações lê-a no worker e, sem ela, também é enviado para endereços que ninguém confirmou.
+
+## Novo
+
+- **Um email quando chegam as tuas primeiras transações,** de um banco ou de um ficheiro. Diz quantas são e onde estão, nunca um montante. É enviado uma única vez e faz parte das dicas para começar.
+
+## Melhorias
+
+- **O novo desenho chega ao resto da aplicação web:** definições, contas, bens, empréstimos, objetivos, planos de prestações, transações do portefólio, posições e mercados. O valor principal vem primeiro e as datas leem-se mais depressa.
+- **Os mercados e a lista de interesse** mostram o último preço de fecho e a respetiva data quando não há cotação em tempo real.
+- **A página de uma conta** mostra as entradas e saídas deste mês, sem a percentagem face ao mês anterior.
+- **A primeira sincronização de um banco com muitas transações** é muito mais rápida.
+
+## Correções
+
+- **Formulários:** os de palavra-passe, registo, dois fatores, rendimento do orçamento, empréstimo e reembolso mostram os avisos na tua língua.
+- **Categorias:** uma categoria criada por ti mantém o nome que lhe deste, mesmo quando uma predefinida tem o mesmo nome.
+- **Importações:** num ficheiro cujos identificadores são números pequenos, as correspondências pouco claras aparecem como possíveis duplicados, e uma linha de total já não vem selecionada.
+- **Configuração da chave do banco:** cada passo abre no início.
+
+## Aplicação móvel
+
+O novo desenho chega à aplicação com a versão 1.0.24 para iOS e Android: páginas de detalhe, transações do portefólio, mercados, Mais e definições.
+
+## Agradecimentos
+
+- @nip10
