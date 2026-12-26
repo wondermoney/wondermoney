@@ -1,0 +1,44 @@
+---
+title: WonderMoney 1.41.0
+description: Lembretes para importares o extrato do mês anterior, um email quando há novidades, e saldos de empréstimos e retornos de portefólios corrigidos.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.41.0)
+
+## Atualizar
+
+Três migrações, aplicadas quando a API arranca. Só acrescentam colunas e uma tabela, por isso não é preciso uma cópia de segurança. Não há definições novas obrigatórias.
+
+As instalações existentes ficam no Postgres 16. Só uma instalação que já usa o Postgres 18 a partir do ramo de desenvolvimento tem de o indicar antes de atualizar: vê [Postgres 16 e 18](/pt/docs/self-hosting/upgrade-and-backup#postgres-16-e-18) ou, para o chart, [Kubernetes](/pt/docs/self-hosting/kubernetes). Passar para o 18 é opcional.
+
+## Novo
+
+- **Lembretes de importação.** Se manténs uma conta importando extratos e falta o mês anterior, recebes um email entre os dias 4 e 8 com uma ligação para o importares. Nunca mostra um montante, para depois de dois lembretes sem importação e tem [o seu próprio botão](/pt/docs/settings-security-privacy/email-preferences).
+- **Um email quando há novidades.** Se não usas o WonderMoney há três semanas e chegaram transações novas, um email diz quantas, no máximo uma vez em seis meses.
+- **Um segundo e último lembrete** cerca de três dias depois de criares conta, se ainda não tens transações.
+
+## Melhorias
+
+- **As visitas guiadas e os exemplos** aparecem na tua língua, com as tuas datas e a tua moeda.
+- **O histórico do património líquido** mostra um traço em vez de 0 quando não se sabe nada. Os meses que fecham num dia em que só algumas posições tinham preço passam a ser marcados como incompletos.
+- **Desligar um banco** avisa-te quando o consentimento pode continuar aberto e diz onde o podes terminar.
+
+## Correções
+
+- **Empréstimos:** um reembolso feito no dia em que o empréstimo começa, ou no dia de uma correção do saldo, passa a contar para todos. Os empréstimos afetados mostram um saldo mais baixo, e um que já estava pago até 0 pode ficar abaixo de zero. Fora do UTC, as datas dos reembolsos e os meses pagos podem mudar. A aplicação móvel pode mostrar valores diferentes da web até a atualizares.
+- **Desempenho do portefólio:** os dias sem preço já não parecem um ganho ou uma perda de 100%. Alguns retornos passam a um traço.
+- **Vender parte de um portefólio** depois do último valor registado já não mostra uma perda que não existe. Os dias em que só algumas posições tinham preço ficam fora dos retornos.
+- **Importações:** as transações no fim dos ficheiros do BPI, do BCP e do Bankinter já não se perdem. Importa de novo um ficheiro antigo para recuperares as que faltem.
+- **Palavra-passe esquecida:** o formulário avisa quando o pedido falha.
+
+## Privacidade
+
+A [política de privacidade](/pt/about/privacy-policy) diz o que os novos emails precisam: o último dia em que usaste o WonderMoney, e as contas a que as tuas importações chegaram e que um lembrete nomeou. Diz também durante quanto tempo cada dado é conservado.
+
+## Alojamento próprio
+
+As instalações novas com Docker Compose usam o Postgres 18. O script de instalação para antes de alterar o que quer que seja se a base de dados e as definições não estiverem de acordo.
+
+## Agradecimentos
+
+- @nip10

@@ -1,0 +1,44 @@
+---
+title: WonderMoney 1.41.0
+description: Reminders to import last month's statement, an email when there is something new, and corrected loan balances and portfolio returns.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.41.0)
+
+## Upgrading
+
+Three migrations, applied when the API starts. They only add columns and a table, so no backup is needed. There are no new required settings.
+
+Existing installs stay on Postgres 16. Only an install that already runs Postgres 18 from the development branch must say so before updating: see [Postgres 16 and 18](/en/docs/self-hosting/upgrade-and-backup#postgres-16-and-18), or [Kubernetes](/en/docs/self-hosting/kubernetes) for the chart. Moving to 18 is optional.
+
+## New
+
+- **Import reminders.** If you keep an account by importing statements and last month is missing, you get one email between the 4th and the 8th with a link to import it. It never shows an amount, stops after two reminders with no import, and has [its own switch](/en/docs/settings-security-privacy/email-preferences).
+- **An email when there is something new.** If you haven't used WonderMoney for three weeks and new transactions have arrived, one email says how many, at most once in six months.
+- **A second and last reminder** about three days after you sign up, if you still have no transactions.
+
+## Improved
+
+- **Page tours and examples** are in your language, with your dates and currency.
+- **Net worth history** shows a dash instead of 0 when nothing is known. Months that close on a day when only some holdings had a price are marked incomplete from now on.
+- **Disconnecting a bank** tells you when its consent may still be open, and where to end it.
+
+## Fixes
+
+- **Loans:** a repayment made on the day a loan starts, or on the day of a balance correction, now counts for everyone. Affected loans show a lower balance, and one already paid down to 0 can show below zero. Outside UTC, repayment dates and paid months can move. The mobile app can differ from the web until you update it.
+- **Portfolio performance:** days with no price no longer look like a gain or loss of 100%. Some returns become a dash.
+- **Selling part of a portfolio** after its last recorded value no longer shows a loss that isn't real. Days when only some holdings had a price are left out of returns.
+- **Imports:** transactions at the end of BPI, BCP and Bankinter files are no longer dropped. Import an old file again to get any that were.
+- **Forgotten password:** the form says when the request fails.
+
+## Privacy
+
+The [privacy policy](/about/privacy-policy) says what the new emails need: the last day you used WonderMoney, and which accounts your imports reached and a reminder named. It says how long each is kept.
+
+## Self-hosting
+
+New Docker Compose installs run Postgres 18. The install script stops before changing anything if the database and the settings don't agree.
+
+## Thanks to
+
+- @nip10
