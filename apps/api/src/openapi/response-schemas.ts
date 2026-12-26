@@ -720,11 +720,22 @@ export const budgetIncomeSchema = open('BudgetIncome', {
   recurrency: z.enum(Recurrency).describe('The frequency the income is paid at, kept beside its monthly equivalent.'),
 });
 
-export const budgetSuggestionSchema = open('BudgetSuggestion', {
+const budgetSuggestionSchema = open('BudgetSuggestion', {
+  average: money.describe('Mean spending per complete budget month.'),
   categoryKey: id,
-  isSystemCategory: z.boolean().optional().describe('Whether the category is built in, so its name is a key to translate. False for one the household made, which is shown as written.'),
-  reason: z.string().optional(),
-  suggestedAmount: money,
+  categoryName: z.string(),
+  hasEnoughData: z.boolean().describe('Whether the category had spending in at least two complete months.'),
+  isSystemCategory: z.boolean().describe('Whether the category is built in, so its name is a key to translate. False for one the household made, which is shown as written.'),
+  median: money.describe('Median spending per complete budget month.'),
+  monthsWithData: z.number().int(),
+  suggested: money.nullable().describe('Monthly limit rounded up to a multiple of five, or null when there is too little data or the median is zero.'),
+});
+
+export const budgetSuggestionListSchema = open('BudgetSuggestionList', {
+  categories: z.array(budgetSuggestionSchema),
+  currencyCode: z.string(),
+  months: z.union([z.literal(3), z.literal(6), z.literal(12)]).describe('Number of complete budget months in the spending window.'),
+  targetMonth: z.object({ month: z.number().int(), year: z.number().int() }),
 });
 
 export const budgetCreatedSchema = open('BudgetCreated', {

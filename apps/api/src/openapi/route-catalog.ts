@@ -122,7 +122,7 @@ import {
   budgetAccountSchema,
   budgetIncomeSchema,
   budgetSchema,
-  budgetSuggestionSchema,
+  budgetSuggestionListSchema,
   budgetTemplateSchema,
   cashflowSchema,
   categorySpendingSchema,
@@ -582,7 +582,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Budgets',
     summary: 'Suggest budget amounts',
     request: getBudgetSuggestionsRequestSchema,
-    response: listResponse('BudgetSuggestionList', 'suggestions', budgetSuggestionSchema),
+    response: budgetSuggestionListSchema,
   },
   'GET /v1/budget/:budgetKey/:year/:month': {
     tag: 'Budgets',
