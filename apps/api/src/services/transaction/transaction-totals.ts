@@ -94,6 +94,9 @@ export async function getTransactionTotals(em: EntityManager, query: Transaction
   const source = rowSourceSql(currency.currencyKey, lines?.spendingOnly === true);
   const amount = netOfReimbursementsSql('t', source.amount, 'reimbursed.reimbursed_amount');
   const leftOut = leftOutLinesSql(tenantKey, source.amount, lines);
+  // Keep the category subquery in the lateral result. Otherwise PostgreSQL inlines it
+  // into each sign check and sum, reading the same assignments up to three times.
+  const keptAmount = leftOut === null ? `${amount} as amount` : `${amount} - ${leftOut} as amount offset 0`;
   const period = query.groupBy
     ? `to_char(case when t.transaction_date = date_trunc('day', t.transaction_date, 'UTC') then t.transaction_date at time zone 'UTC' else t.transaction_date at time zone ? end, '${PERIOD_FORMAT[query.groupBy.unit]}')`
     : 'null::text';
@@ -111,13 +114,13 @@ export async function getTransactionTotals(em: EntityManager, query: Transaction
      from "transaction" t
      left join ${reimbursedAmountsSql(tenantKey)} reimbursed on reimbursed.transaction_key = t.transaction_key
      ${source.join}
-     cross join lateral (select ${amount} - ${leftOut} as amount) kept
+     cross join lateral (select ${keptAmount}) kept
      left join "currency" member_currency on member_currency.currency_key = t.appuser_currency_key
      left join "currency" settlement_currency on settlement_currency.currency_key = t.settlement_currency_key
      where ${rows.sql}${query.groupBy ? ' and t.transaction_date is not null' : ''}
      group by 1, 2, 3, 4, 8
      order by 1 desc`,
-    params,
+    params, 'all', em.getTransactionContext(),
   );
 
   const unconverted: UnconvertedCount[] = groups.filter((group: TotalGroup) => group.missing);
@@ -218,7 +221,7 @@ function rowSourceSql(currencyKey: number, loanCosts: boolean) {
  * The part of the row aliased `t` in lines the total does not add, as the lines share out
  * `amountSql` (what the row adds, before any rate).
  */
-function leftOutLinesSql(tenantKey: number, amountSql: string, lines: TransactionTotalsQuery['lines']): string {
+function leftOutLinesSql(tenantKey: number, amountSql: string, lines: TransactionTotalsQuery['lines']): null | string {
   const kept: string[] = [];
   if (lines?.spendingOnly) kept.push('line.counts_as_spending');
   const categories = lines?.categoryKeys;
@@ -230,7 +233,7 @@ function leftOutLinesSql(tenantKey: number, amountSql: string, lines: Transactio
     const matches = [...(keys.length > 0 ? [`line.category_key = any(array[${keys.join(', ')}]::int[])`] : []), ...(categories.includeUncategorized ? ['line.category_key is null'] : [])];
     kept.push(`(${matches.join(' or ')})`);
   }
-  if (kept.length === 0) return '0';
+  if (kept.length === 0) return null;
   return `coalesce((select sum(line.appuser_settlement_amount) from ${categoryLinesSql(tenantKey, { amountSql })} line
     where line.transaction_key = t.transaction_key and not coalesce(${kept.join(' and ')}, false)), 0)`;
 }
