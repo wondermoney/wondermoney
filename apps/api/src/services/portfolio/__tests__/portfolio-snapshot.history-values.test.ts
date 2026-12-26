@@ -911,8 +911,21 @@ describe('rebuilt portfolio history', () => {
           select ?, day::date, ?, ?, ?, ?, ?, now(), now() from generate_series(?::date, ?::date, interval '1 day') as day`, [portfolio.portfolioKey, eur.currencyKey, eur.currencyKey, value, value, isPartlyPriced, from, to]);
       };
       const riskFrom = async (day: string) => rounded((await portfolioMetricsService.getPortfoliosMetrics(setup.appuser, at(day), household.tenant.tenantKey)).metrics.maxDrawdown);
+      const PERIOD_START = '2026-11-20';
       let small: Portfolio;
       let unpriced: FinancialAsset;
+
+      /** The line and the risk of the last month, and what they are over all time from its first day on. */
+      const monthAndAllTime = async () => {
+        const all = (await chart('ALL', null)).line;
+        const worth = (day: string) => 1 + (all.get(day) ?? Number.NaN) / 100;
+        const since = [...all.keys()].filter((day) => day >= PERIOD_START).map((day): [string, unknown] => [day, expect.closeTo((worth(day) / worth(PERIOD_START) - 1) * 100, 3)]);
+        const { drawdown } = await risk();
+        return {
+          allTime: { drawdown: drawdown === null ? null : expect.closeTo(drawdown, 3) as unknown, line: since },
+          month: { drawdown: await riskFrom(PERIOD_START), line: [...(await chart('1M', null)).line] },
+        };
+      };
 
       beforeEach(async () => {
         small = setup.em.create(Portfolio, { currencyKey: eur, name: 'Small', portfolioOwnerAppuserKey: setup.appuser, tenantKey: setup.portfolio.tenantKey }, { partial: true });
@@ -944,8 +957,11 @@ describe('rebuilt portfolio history', () => {
         await storeDays(setup.portfolio, '2026-10-01', '2026-12-09', 1000, true);
         await storeDays(setup.portfolio, '2026-12-10', TODAY, 945, false);
 
-        // 10,000 plus 50 less 9,000 is carried; 105 of it is gone on 10 December.
-        const fall = 1 - (1130 / 1150) * (1025 / 1130);
+        // 10,000 plus 50 less 9,000 is carried; 105 of the 10,050 is gone on 10 December.
+        const fall = 1 - (1130 / 1150) * (1 - 105 / (80 + 10_050));
+        const { allTime, month } = await monthAndAllTime();
+        expect(month).toEqual(allTime);
+        expect(month.line.length).toBeGreaterThan(1);
         expect((await chart('1M', null)).line.get(TODAY)).toBeCloseTo(-fall * 100, 3);
         expect(await riskFrom('2026-11-01')).toBeCloseTo(fall * 100, 3);
       });
@@ -965,6 +981,79 @@ describe('rebuilt portfolio history', () => {
         await storeDays(setup.portfolio, '2026-10-01', '2026-10-19', 10_000, true);
         expect((await chart('1M', null)).line.get(TODAY)).toBe(-20);
         expect(await riskFrom('2026-11-01')).toBe(20);
+      });
+
+      // Older histories have no rows of 0 after a sale.
+      it('takes no loss from one that was sold before the period and whose rows stop there', async () => {
+        await trade(T.SELL, '2026-10-10', 10, 1125);
+        await storeDays(setup.portfolio, '2026-08-01', '2026-10-09', 10_000, false);
+        expect((await chart('1M', null)).line.get(TODAY)).toBe(-20);
+        expect(await riskFrom('2026-11-01')).toBe(20);
+      });
+
+      it('measures a sale above the last value against what it was carried at, as over all time', async () => {
+        await trade(T.BUY, '2026-10-01', 1, 62.5, unpriced);
+        await trade(T.SELL, '2026-10-20', 9, 1375);
+        await storeDays(setup.portfolio, '2026-08-01', '2026-09-30', 10_000, false);
+        await storeDays(setup.portfolio, '2026-10-01', '2026-12-09', 1100, true);
+        await storeDays(setup.portfolio, '2026-12-10', TODAY, 1150, false);
+        const { allTime, month } = await monthAndAllTime();
+        expect(month).toEqual(allTime);
+        expect(month.line.length).toBeGreaterThan(1);
+        // 1,000 gained on 10,050, not on the 150 the sale left of the last value.
+        expect((await chart('1M', null)).line.get(TODAY)).toBeLessThan(12);
+      });
+
+      it('reads the risk of one with no row in the period, and of no other household', async () => {
+        await storeDays(setup.portfolio, '2026-08-01', '2026-10-31', 10_000, false);
+        const other = await seedHousehold(db.em());
+        const owner = await setup.em.findOneOrFail(Appuser, { appuserKey: other.appuser.appuserKey }, { filters: false });
+        const theirs = setup.em.create(Portfolio, { currencyKey: eur, name: 'Theirs', portfolioOwnerAppuserKey: owner, tenantKey: other.tenant }, { partial: true });
+        await setup.em.flush();
+        await storeDays(theirs, '2026-08-01', '2026-10-31', 50_000, false);
+        expect(await riskFrom('2026-11-01')).toBeCloseTo(20 / 10_100 * 100, 3);
+        // As the worker reads it, by owner.
+        const { metrics } = await portfolioMetricsService.getPortfoliosMetrics(setup.appuser, at('2026-11-01'));
+        expect(metrics.maxDrawdown).toBeCloseTo(20 / 10_100 * 100, 3);
+      });
+
+      // What the large one is worth or carried at after a trade on 1 October, the day after its last whole value.
+      const trades = [
+        { after: 10_050, kind: 'a buy', make: () => trade(T.BUY, '2026-10-01', 1, 62.5, unpriced) },
+        { after: 5000, kind: 'a part sale', make: () => trade(T.SELL, '2026-10-01', 5, 1250) },
+        { after: 0, kind: 'a full sale', make: () => trade(T.SELL, '2026-10-01', 10, 1250) },
+        { after: 10_000, kind: 'a dividend', make: () => trade(T.DIVIDEND, '2026-10-01', 1, 625) },
+        { after: 10_000, kind: 'a buy with no rate', make: async () => settleInUnconvertible(await trade(T.BUY, '2026-10-01', 1, 62.5, unpriced)) },
+      ];
+      const tradeAndStore = async ({ after, kind, make, state }: { after: number; kind: string; make: () => Promise<unknown>; state: string }) => {
+        await make();
+        const returns = state.endsWith('10 December');
+        await storeDays(setup.portfolio, '2026-08-01', '2026-09-30', 10_000, false);
+        if (state === 'whole') await storeDays(setup.portfolio, '2026-10-01', TODAY, after, false);
+        // Once it holds nothing there is nothing left to price.
+        if (after === 0) return;
+        if (state.startsWith('partly priced')) await storeDays(setup.portfolio, '2026-10-01', returns ? '2026-12-09' : TODAY, after, true);
+        if (returns) await storeDays(setup.portfolio, '2026-12-10', TODAY, after - 500, false);
+        if (state !== 'sold out') return;
+        await trade(T.SELL, '2026-10-20', kind === 'a part sale' ? 5 : 10, 1250);
+        if (kind.startsWith('a buy')) await trade(T.SELL, '2026-10-20', 1, 62.5, unpriced);
+      };
+      const combine = (...states: string[]) => states.flatMap((state) => trades.map((entry) => ({ ...entry, state })));
+      // Over all time the line ends at a trade with no amount once the value after it is known.
+      const endsOverAllTime = ({ kind, state }: { kind: string; state: string }) => kind === 'a buy with no rate' && (state === 'whole' || state === 'sold out');
+
+      it.each(combine('whole', 'partly priced', 'without rows', 'sold out'))('carries the large one after $kind, $state on the first day', async (entry) => {
+        await tradeAndStore(entry);
+        const fall = 20 / ((entry.state === 'sold out' ? 0 : entry.after) + 100) * 100;
+        expect((await chart('1M', null)).line.get(TODAY)).toBeCloseTo(-fall, 3);
+        expect(await riskFrom(PERIOD_START)).toBeCloseTo(fall, 3);
+      });
+
+      it.each(combine('whole', 'partly priced', 'without rows', 'sold out', 'partly priced until 10 December', 'without rows until 10 December').filter((entry) => !endsOverAllTime(entry)))('agrees with all time after $kind, $state on the first day', async (entry) => {
+        await tradeAndStore(entry);
+        const { allTime, month } = await monthAndAllTime();
+        expect(month).toEqual(allTime);
+        expect(month.line.length).toBeGreaterThan(1);
       });
     });
 

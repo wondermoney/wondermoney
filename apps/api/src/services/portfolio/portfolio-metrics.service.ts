@@ -175,7 +175,8 @@ class PortfolioMetricsService {
     const since = new Date(`${first.date}T00:00:00Z`);
     const values = await snapshotSeriesInViewerCurrency(stored, viewerCurrency, window, { isRounded: false });
     // One with no whole value on the first day opens at what it is carried at from before the period.
-    const unopened = fromDate ? [...new Set(portfolios ?? rows.map((row) => row.portfolio_key))].filter((portfolioKey) => !whole.has(`${portfolioKey}:${first.date}`)) : [];
+    // Every portfolio counts, also one with no row in the period.
+    const unopened = fromDate ? [...portfolios ?? await this.portfolioKeysInScope(appuser, tenantKey)].filter((portfolioKey) => !whole.has(`${portfolioKey}:${first.date}`)) : [];
     const lastWhole = await loadLastWholePoints(unopened, since, viewerCurrency, tenantKey, { isRounded: false });
     for (const [portfolioKey, point] of lastWhole) values.set(portfolioKey, [point, ...values.get(portfolioKey) ?? []]);
     // Too few days for any risk metric, or a value that is not known.
@@ -190,6 +191,17 @@ class PortfolioMetricsService {
       flows: knownFlows(combined.flows),
       snapshots: combined.snapshots.flatMap(({ day, value }) => (value !== null && (days.has(day) || carriedDays.has(day)) ? [{ day, totalValue: value }] : [])),
     };
+  }
+
+  /** The household's portfolios, or without a tenant (the worker) the user's own: those `getPortfolioSnapshots` reads. */
+  private async portfolioKeysInScope(appuser: Appuser, tenantKey?: number): Promise<number[]> {
+    const rows = (await sqlQuery(DI.em)
+      .selectFrom('portfolio as p')
+      .select('p.portfolio_key')
+      .where((eb) => (tenantKey == null ? eb('p.portfolio_owner_appuser_key', '=', appuser.appuserKey) : eb('p.tenant_key', '=', tenantKey)))
+      .where('p.deleted_at', 'is', null)
+      .execute()) as { portfolio_key: number }[];
+    return rows.map((row) => row.portfolio_key);
   }
 
   /**

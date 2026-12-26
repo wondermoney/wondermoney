@@ -386,6 +386,34 @@ describe('combineValuedReturnSeries', () => {
     }), { numRuns: 1000 });
   });
 
+  it('shows from any day on what it shows from the beginning, whatever is missing beside one with a value every day', () => {
+    fc.assert(fc.property(arbitraryHistories, fc.integer({ max: 7, min: 1 }), (histories, start) => {
+      const others = histories.map(({ opening, steps }) => {
+        let value = opening;
+        const flows: PeriodCashFlow[] = [];
+        const snapshots = [point('2026-03-01', opening)];
+        for (const [index, step] of steps.entries()) {
+          const day = every[index + 1] ?? '';
+          value = Math.round(value * step.move) / 100;
+          const traded = Math.max(step.trade, -value);
+          if (traded !== 0) flows.push({ ...(traded > 0 ? buy(day, traded) : sell(day, -traded)), holdsAfter: value + traded > 0 });
+          if (step.dividend > 0 && value > 0) flows.push(dividend(day, step.dividend));
+          value += traded;
+          if (step.isValued) snapshots.push(point(day, value));
+        }
+        return { flows, snapshots };
+      });
+      const series = [falling, ...others];
+      const startDay = every[start] ?? '';
+      const whole = new Map(line(series).map(({ date, value }) => [date, 1 + value / 100]));
+      const opening = whole.get(startDay) ?? Number.NaN;
+      const later = combineValuedReturnSeriesFrom(series, startDay);
+      const actual = new Map(calculateTimeWeightedReturn(later.snapshots, later.flows).index.map(({ date, value }) => [date, 1 + value / 100]));
+      expect([...actual.keys()]).toEqual([...whole.keys()].filter((day) => day >= startDay));
+      for (const [day, value] of actual) expect(Math.abs(value - (whole.get(day) ?? Number.NaN) / opening)).toBeLessThanOrEqual(1e-6 * Math.max(1, value));
+    }), { numRuns: 1000 });
+  });
+
   it('is back on the line with no row missing once every portfolio has a value, and on the period\'s return', () => {
     fc.assert(fc.property(arbitraryHistories, (histories) => {
       const isWhole = every.map((_, index) => index === 0 || histories.every(({ steps }) => steps[index - 1]?.isValued));
