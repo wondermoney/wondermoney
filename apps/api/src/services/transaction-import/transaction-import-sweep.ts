@@ -5,9 +5,10 @@ import type { Logger } from 'pino';
 import { BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { TransactionImportSessionStatus } from '@entity/TransactionImportSession';
 import { ImportSessionCounts, logUncommittedImportsDeleted } from '@service/analytics/import-diagnostics';
+import { reviewsReadFrom } from '@service/email/import-reminder-window';
 import s3Service from '@service/storage/s3';
 
-import { committedReachSql } from './reached-accounts';
+import { committedReachSql, reviewedReachSql } from './reached-accounts';
 
 /**
  * The daily sweep of staged imports (`jobs/transaction-import.queue.ts`), in every household. Rows
@@ -15,6 +16,9 @@ import { committedReachSql } from './reached-accounts';
  *
  *   expired  a session waiting for the person stops being usable when it expires; it is deleted,
  *            with its rows and its uploaded file. How many went, by format and last status, is logged.
+ *            One in which every line of an account repeated keeps, until the days an import
+ *            reminder may go have passed, those accounts with their newest day (`reachedAccounts`)
+ *            and nothing else of the file; `purgeReachedAccounts` then deletes it.
  *   cleared  {@link COMMITTED_RETENTION_MS} after a commit (`succeeded`, `partial`), its rows and
  *            file are deleted and the session stays as a summary: the file's name, status,
  *            dates, the row counts by status (`rowCounts`) and which accounts its lines reached, with
@@ -44,7 +48,7 @@ export interface TransactionImportSweepResult {
   /** Whether the run stopped at `maxBatches` with work left. */
   more: boolean;
   rows: number;
-  /** Expired, uncommitted sessions deleted. */
+  /** Expired, uncommitted sessions deleted, or left as the accounts their lines repeated. */
   sessions: number;
 }
 
@@ -106,13 +110,13 @@ export async function sweepTransactionImportSessions(input: TransactionImportSwe
 
   const uncommitted = new ImportSessionCounts();
   try {
-    for (const step of [EXPIRED, COMMITTED]) {
+    for (const step of STEPS) {
       while (result.batches < maxBatches) {
         const batch = await runBatch(input.em.fork(), step, input.now, batchSize);
         if (batch.sessions.length === 0) break;
         result.batches += 1;
         result[step.counter] += batch.sessions.length;
-        if (step === EXPIRED) for (const session of batch.sessions) uncommitted.add(session.format, session.status);
+        if (step.counter === 'sessions') for (const session of batch.sessions) uncommitted.add(session.format, session.status);
         result.rows += batch.rows;
         for (const file of batch.files) {
           try {
@@ -130,7 +134,7 @@ export async function sweepTransactionImportSessions(input: TransactionImportSwe
     logUncommittedImportsDeleted(uncommitted, 'transactions', input.logger);
   }
   if (result.batches === maxBatches) {
-    for (const step of [EXPIRED, COMMITTED]) result.more ||= await hasCandidates(input.em.fork(), step, input.now);
+    for (const step of STEPS) result.more ||= await hasCandidates(input.em.fork(), step, input.now);
   }
   return result;
 }
@@ -162,13 +166,42 @@ const EXPIRED: Step = {
         or (o.status = ? and coalesce(o.queued_at, o.created_at) > ?)
       )
     ))
-  ) and s.expires_at <= ?`,
+  ) and s.details_deleted_at is null and s.expires_at <= ?`,
+};
+
+/** SQL: the person who started the session `s` still has their account; a deletion clears `reached_accounts` for good. */
+const STARTED_BY_LIVE_ACCOUNT = 'exists (select 1 from appuser a where a.appuser_key = s.appuser_key and a.deleted_at is null)';
+
+/**
+ * Expired reviews in which every line of an account repeated, that may still hold back an import
+ * reminder: the lines and the file go as with any other, and so does all the session says of the
+ * file. `updated_at` stays, as when the person last worked on it.
+ */
+const REVIEWED: Step = {
+  apply: async (tx, sessions, now) => {
+    const keys = sessions.map((session) => session.transaction_import_session_key);
+    await tx.getConnection().execute(
+      `update transaction_import_session s set
+         reached_accounts = case when s.status = ? then s.reached_accounts else (select jsonb_object_agg(reach.account_key, reach.newest) from ${reviewedReachSql('s')} reach) end,
+         status = ?, details_deleted_at = ?, account_key = null, account_mapping = null, category_mapping = null, file_name = null, options = null,
+         source_accounts = null, source_categories = null, statement_extraction = null, warnings = null
+       where s.transaction_import_session_key in (${placeholders(keys)})`,
+      [TransactionImportSessionStatus.CANCELLED, TransactionImportSessionStatus.CANCELLED, now, ...keys],
+      'run',
+      tx.getTransactionContext(),
+    );
+    return deleteRows(tx, keys);
+  },
+  counter: 'sessions',
+  params: (now) => [now, reviewsReadFrom(now), TransactionImportSessionStatus.CANCELLED, TransactionImportSessionStatus.READY, TransactionImportSessionStatus.NEEDS_MAPPING],
+  where: `s.expires_at <= ? and s.updated_at >= ? and s.details_deleted_at is null and s.deleted_at is null and ${STARTED_BY_LIVE_ACCOUNT}
+    and ((s.status = ? and s.reached_accounts is not null) or (s.status in (?, ?) and exists (select 1 from ${reviewedReachSql('s')} reach)))`,
 };
 
 /**
  * Sessions committed over {@link COMMITTED_RETENTION_MS} ago: the row counts and the accounts the
- * lines reached are kept on the session, then the rows and what the file told about itself (its accounts, its warnings) go. A
- * session committed before `committed_at` was recorded is judged by when it last changed, which
+ * lines reached are kept on the session (not those of someone whose account is deleted), then the
+ * rows and what the file told about itself (its accounts, its warnings) go. A session committed before `committed_at` was recorded is judged by when it last changed, which
  * was its commit.
  */
 const COMMITTED: Step = {
@@ -183,7 +216,7 @@ const COMMITTED: Step = {
     );
     await connection.execute(
       `update transaction_import_session s set reached_accounts = coalesce((select jsonb_object_agg(reach.account_key, reach.newest) from ${committedReachSql('s')} reach), '{}'::jsonb)
-       where s.transaction_import_session_key in (${placeholders(keys)})`,
+       where s.transaction_import_session_key in (${placeholders(keys)}) and ${STARTED_BY_LIVE_ACCOUNT}`,
       keys,
       'run',
       tx.getTransactionContext(),
@@ -206,6 +239,9 @@ const COMMITTED: Step = {
   params: (now) => [...COMMITTED_STATUSES, new Date(now.getTime() - COMMITTED_RETENTION_MS)],
   where: `s.status in (${COMMITTED_STATUSES.map(() => '?').join(', ')}) and s.details_deleted_at is null and coalesce(s.committed_at, s.updated_at) <= ?`,
 };
+
+/** Reviews before the expired: what one keeps, the other would delete. */
+const STEPS = [REVIEWED, EXPIRED, COMMITTED];
 
 const placeholders = (values: unknown[]) => values.map(() => '?').join(', ');
 

@@ -22,7 +22,7 @@ import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/ema
 import { EmailCategory } from '@service/email/email-preferences';
 import { reminderMonth } from '@service/email/import-reminder-window';
 import { type ImportReminderEmailInput, sendImportReminderEmail, sendImportReminders } from '@service/email/import-reminder.service';
-import { purgeImportReminders, purgeSentEmails } from '@service/privacy/retention-purge.service';
+import { purgeImportReminders, purgeReachedAccounts, purgeSentEmails } from '@service/privacy/retention-purge.service';
 import { sweepTransactionImportSessions } from '@service/transaction-import/transaction-import-sweep';
 
 const url = vi.hoisted(() => ({ value: 'https://money.example.test/finance/' }));
@@ -205,6 +205,7 @@ describe('the import reminder', () => {
       ['lines that repeat transactions typed by hand, deleted since', { at: on('2026-12-30'), repeats: ['2026-12-29'], swept: true }],
       ['the same, deleted before the summary kept their dates', { at: on('2026-12-20'), repeats: ['2026-12-18'], sweptWithoutSummary: true }],
       ['a file in which every line repeats, reviewed and not imported', { at: on('2027-01-03'), repeats: ['2026-11-28'], status: TransactionImportSessionStatus.READY }],
+      ['the same, whose lines have expired since', { at: on('2026-12-28'), repeats: ['2026-12-27'], status: TransactionImportSessionStatus.READY, swept: true }],
     ])('%s', async (_case, input) => {
       const em = db.em();
       const home = await behind(em);
@@ -212,6 +213,18 @@ describe('the import reminder', () => {
       const provider = acceptingProvider();
 
       await run(provider.send, on('2027-01-07'));
+
+      expect(provider.sent).toEqual([]);
+    });
+
+    it('a review of the last day of the month, until the last day a reminder may go', async () => {
+      const em = db.em();
+      const home = await behind(em);
+      await imported(em, home, { at: on('2026-12-31'), repeats: ['2026-11-28'], status: TransactionImportSessionStatus.READY, swept: true });
+      await purgeReachedAccounts(em, on('2027-01-08'));
+      const provider = acceptingProvider();
+
+      await run(provider.send, on('2027-01-08'));
 
       expect(provider.sent).toEqual([]);
     });
@@ -507,6 +520,7 @@ describe('the import reminder', () => {
       await sql('update "sent_email" "s" set "sent_at" = "r"."reminded_at", "updated_at" = "r"."reminded_at" from "import_reminder" "r" where "r"."appuser_key" = "s"."appuser_appuser_key" and "s"."email_type" = \'import-reminder:\' || to_char("r"."month", \'YYYY-MM\')');
       await purgeSentEmails(db.em(), now);
       await purgeImportReminders(db.em(), now);
+      await purgeReachedAccounts(db.em(), now);
     }
 
     async function remindedTwice(provider: ReturnType<typeof acceptingProvider>): Promise<{ home: Household; savings: Account }> {

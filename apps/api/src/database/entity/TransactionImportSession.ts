@@ -90,7 +90,10 @@ export class TransactionImportSession extends Base {
   @Property({ length: 255, nullable: true })
   correlationId?: string;
 
-  /** When the sweep deleted the committed session's rows and file; only the summary is left. */
+  /**
+   * When the sweep deleted the rows and file of a committed session, whose summary is left, or of an
+   * expired review (`cancelled`), of which only `reachedAccounts` is left, for a few weeks at most.
+   */
   @Property({ columnType: 'timestamptz', nullable: true })
   detailsDeletedAt?: Date;
 
@@ -123,7 +126,9 @@ export class TransactionImportSession extends Base {
   /**
    * `accountKey` → the newest day (`yyyy-mm-dd`, or null) of the lines that reached it, kept when the
    * lines are deleted (`services/transaction-import/reached-accounts.ts`): by the sweep, and by a
-   * cancel for the accounts in which every line repeated. Unset while the lines are there.
+   * cancel, or once it expires, for the accounts in which every line repeated. Unset while the lines
+   * are there, once no import reminder reads it (`purgeReachedAccounts`), and when the person's
+   * account is deleted.
    */
   @Property({ columnType: 'jsonb', nullable: true, type: 'json' })
   reachedAccounts?: null | Record<string, null | string>;

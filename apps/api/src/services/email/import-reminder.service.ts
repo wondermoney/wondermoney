@@ -99,8 +99,8 @@ const importsSql = (scope: string) => `
 
 /**
  * SQL: the files read and not imported, by the accounts in which every line repeats what is there
- * (`reviewedReachSql`, or what a cancel kept of it). They say an account has the month, for the 7
- * days such a session lasts. They make nobody the last to import, and answer no reminder.
+ * (`reviewedReachSql`, or what a cancel kept of it). They say an account has the month, until
+ * the days a reminder may go have passed (`reviewsReadFrom`). They make nobody the last to import, and answer no reminder.
  */
 const reviewsSql = (scope: string) => `
   select "s"."tenant_key", "reach"."account_key", "reach"."newest", "s"."updated_at" as "at"

@@ -733,6 +733,15 @@ describe('staged transaction import', () => {
     expect(await reached(withNew.session.id)).toBeNull();
   });
 
+  it('no longer finds a cancelled import once only the accounts it repeated are left', async () => {
+    const ctx = setup();
+    const view = await staged(ctx, statement(lines.slice(0, 2)));
+    await ctx.service().cancel(ownerScope(), view.session.id);
+    await db.em().nativeUpdate(TransactionImportSession, { publicId: view.session.id }, { detailsDeletedAt: new Date() }, { filters: false });
+
+    await expect(ctx.service().get(ownerScope(), view.session.id, {})).rejects.toBeInstanceOf(NotFoundError);
+  });
+
   it('cancels a session that is waiting for the person, and it can no longer be committed', async () => {
     const ctx = setup();
     const view = await staged(ctx, statement(lines.slice(0, 2)));
