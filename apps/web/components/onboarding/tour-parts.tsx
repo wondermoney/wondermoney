@@ -29,9 +29,13 @@ export function TourPanel({
   children: ReactNode;
 }) {
   return (
-    <div className={cn("border-border bg-card rounded-lg border p-4", className)}>
+    <div
+      className={cn("border-border bg-card rounded-lg border p-4", className)}
+    >
       {title ? (
-        <p className="text-muted-foreground mb-2 text-xs font-medium">{title}</p>
+        <p className="text-muted-foreground mb-2 text-xs font-medium">
+          {title}
+        </p>
       ) : null}
       {children}
     </div>
@@ -49,7 +53,9 @@ export function TourStats({
       {stats.map((stat) => (
         <div key={stat.label}>
           <dt className="text-muted-foreground text-xs">{stat.label}</dt>
-          <dd className={cn("mt-1 font-mono text-sm font-medium", stat.className)}>
+          <dd
+            className={cn("mt-1 font-mono text-sm font-medium", stat.className)}
+          >
             {stat.value}
           </dd>
         </div>
@@ -201,7 +207,7 @@ export function TourTransactions({ limit }: { limit?: number }) {
       {SAMPLE_TRANSACTIONS.slice(0, limit).map((tx) => (
         <div
           key={tx.merchant}
-          className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+          className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 first:pt-0 last:pb-0"
         >
           <div className="flex min-w-0 items-center gap-3">
             <div
@@ -225,7 +231,7 @@ export function TourTransactions({ limit }: { limit?: number }) {
           </div>
           <span
             className={cn(
-              "shrink-0 font-mono text-sm font-medium",
+              "ml-auto shrink-0 font-mono text-sm font-medium",
               tx.amount > 0 && "text-success-text",
             )}
           >
