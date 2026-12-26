@@ -5802,6 +5802,7 @@
     "suggestions": {
       "title": "Detected installments",
       "helper": "These card transactions look like installments of a purchase with no plan. Nothing changes until you create one.",
+      "estimatedSchedule": "{{total}} installments of {{amount}} · estimated total",
       "schedule": "{{total}} installments of {{amount}}",
       "found_one": "{{count}} found · purchased {{date}}",
       "found_other": "{{count}} found · purchased {{date}}",

@@ -253,6 +253,13 @@ describe("CardInstallments", () => {
     assert.equal(screen.queryByText(/Still to be charged/), null);
   });
 
+  test("marks a yen total as estimated when some installments have yet to post", () => {
+    state.suggestions = [{ ...suggestion, currency: "JPY" }];
+    renderSection();
+
+    assert.ok(screen.getByText(/estimated total/i));
+  });
+
   test("accepting a suggestion opens the form pre-filled and sends the suggestion's links", async () => {
     const user = userEvent.setup();
     state.suggestions = [suggestion];

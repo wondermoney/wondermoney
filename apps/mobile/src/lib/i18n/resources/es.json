@@ -5802,6 +5802,7 @@
     "suggestions": {
       "title": "Cuotas detectadas",
       "helper": "Estas transacciones de la tarjeta parecen cuotas de una compra sin plan. Nada cambia hasta que crees uno.",
+      "estimatedSchedule": "{{total}} cuotas de {{amount}} · total estimado",
       "schedule": "{{total}} cuotas de {{amount}}",
       "found_one": "{{count}} encontrada · comprado el {{date}}",
       "found_other": "{{count}} encontradas · comprado el {{date}}",

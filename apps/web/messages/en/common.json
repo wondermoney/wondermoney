@@ -3396,6 +3396,7 @@
     "plan-remaining": "to come",
     "suggestions-title": "Possible installment purchases",
     "suggestions-description": "These rows look like one purchase paid in installments. Nothing changes until you create a plan.",
+    "suggestion-estimate": "{count} installments of {amount}, estimated total {total}",
     "suggestion-summary": "{count} installments of {amount}, total {total}",
     "suggestion-found": "{count, plural, one {# matching transaction} other {# matching transactions}}",
     "create-plan": "Create plan",

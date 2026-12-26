@@ -3396,6 +3396,7 @@
     "plan-remaining": "pendiente",
     "suggestions-title": "Posibles compras en cuotas",
     "suggestions-description": "Estos movimientos parecen una compra pagada en cuotas. Nada cambia hasta que crees un plan.",
+    "suggestion-estimate": "{count} cuotas de {amount}, total estimado {total}",
     "suggestion-summary": "{count} cuotas de {amount}, total {total}",
     "suggestion-found": "{count, plural, one {# transacción coincidente} other {# transacciones coincidentes}}",
     "create-plan": "Crear plan",

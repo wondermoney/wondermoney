@@ -3396,6 +3396,7 @@
     "plan-remaining": "por cobrar",
     "suggestions-title": "Possíveis compras a prestações",
     "suggestions-description": "Estes movimentos parecem uma compra paga a prestações. Nada muda até criares um plano.",
+    "suggestion-estimate": "{count} prestações de {amount}, total estimado {total}",
     "suggestion-summary": "{count} prestações de {amount}, total {total}",
     "suggestion-found": "{count, plural, one {# transação correspondente} other {# transações correspondentes}}",
     "create-plan": "Criar plano",

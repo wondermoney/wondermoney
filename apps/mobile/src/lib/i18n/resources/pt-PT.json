@@ -5802,6 +5802,7 @@
     "suggestions": {
       "title": "Prestações detetadas",
       "helper": "Estas transações do cartão parecem prestações de uma compra sem plano. Nada muda até criares um.",
+      "estimatedSchedule": "{{total}} prestações de {{amount}} · total estimado",
       "schedule": "{{total}} prestações de {{amount}}",
       "found_one": "{{count}} encontrada · comprado a {{date}}",
       "found_other": "{{count}} encontradas · comprado a {{date}}",
