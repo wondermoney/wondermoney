@@ -105,6 +105,8 @@ export interface NormalizedImportRow {
    * collision must not skip a distinct transaction. Absent means trusted (the existing formats).
    */
   externalIdTrusted?: boolean;
+  /** The file's last row, and maybe a total or a balance rather than a payment: listed, and left out unless the person includes it. */
+  mayBeTotal?: true;
   merchant?: string;
   /**
    * A note the commit stores on the transaction beside its description (at most 255 characters):
