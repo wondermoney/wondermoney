@@ -20,6 +20,7 @@ import {
   createValuationSchema,
   importManualAssetsSchema,
   manualAssetParamsSchema,
+  manualAssetViewerSchema,
   updateManualAssetSchema,
   updateValuationSchema,
   valuationParamsSchema,
@@ -87,7 +88,8 @@ export async function updateManualAssetValuation(req: Request, res: Response) {
 
 /** Who is asking, and the currency they read totals in. */
 async function viewerOf(req: Request): Promise<AssetViewer> {
+  const { query: { timezone } } = await zParse(manualAssetViewerSchema, req);
   const { appuserKey, tenantKey, user } = authedContext(req);
   await DI.em.populate(user, ['currencyKey']);
-  return { appuserKey, currencyCode: user.currencyKey.code, tenantKey };
+  return { appuserKey, currencyCode: user.currencyKey.code, tenantKey, timeZone: timezone };
 }

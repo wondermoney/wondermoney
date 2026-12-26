@@ -1,6 +1,6 @@
 import { inTimeZone } from '@/test/time-zone'
 
-import { deviceTimeZone, formatTransactionDate, isDateOnlyTransactionDate, localCalendarDay, localDayRange, transactionDisplayDate } from './transaction-date'
+import { deviceTimeZone, formatTransactionDate, isDateOnlyTransactionDate, localCalendarDay, localDayRange, onDeviceCalendar, transactionDisplayDate } from './transaction-date'
 
 /** A bank booking on 1 August: a date with no time, which the API stores at UTC midnight. */
 const BOOKING = '2026-08-01T00:00:00.000Z'
@@ -104,5 +104,13 @@ describe('deviceTimeZone', () => {
   inTimeZone('Asia/Tokyo')
   it('names the device time zone', () => {
     expect(deviceTimeZone()).toBe('Asia/Tokyo')
+  })
+})
+
+describe('onDeviceCalendar', () => {
+  inTimeZone('Asia/Tokyo')
+  it('adds the time zone to a request and keeps the rest of it', () => {
+    expect(onDeviceCalendar({ method: 'GET', path: '/v1/loan' })).toEqual({ method: 'GET', path: '/v1/loan?timezone=Asia%2FTokyo' })
+    expect(onDeviceCalendar({ path: '/v1/net-worth?member=4' }).path).toBe('/v1/net-worth?member=4&timezone=Asia%2FTokyo')
   })
 })

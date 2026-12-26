@@ -2,6 +2,7 @@ import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
 import type { MemberFilter } from "@/lib/household/member-attribution";
+import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
 
 import api from "../api";
 
@@ -89,10 +90,12 @@ export async function getNetWorth(
   apiClient: AxiosInstance = api,
   member: MemberFilter = null,
 ): Promise<GetNetWorthResponse> {
-  const { data } = await apiClient.get<RawNetWorthSummary>(
-    "/v1/net-worth",
-    member === null ? undefined : { params: { member: String(member) } },
-  );
+  const { data } = await apiClient.get<RawNetWorthSummary>("/v1/net-worth", {
+    params: {
+      ...(member === null ? {} : { member: String(member) }),
+      ...viewerTimeZoneParams(),
+    },
+  });
   return {
     netWorth: {
       assetsTotal:

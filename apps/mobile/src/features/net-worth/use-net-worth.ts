@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
+import { onDeviceCalendar } from '@/lib/dates/transaction-date'
 
 import { createNetWorthEndpoint } from './net-worth-contract'
 import { memberNetWorthKey } from './query-keys'
@@ -15,7 +16,7 @@ export function useNetWorth(member?: string) {
   const handledError = useRef<unknown>(null)
   const query = useQuery({
     queryKey: memberNetWorthKey(runtime.epochId, member),
-    queryFn: () => runtime.apiClient.read(createNetWorthEndpoint(member)),
+    queryFn: () => runtime.apiClient.read(onDeviceCalendar(createNetWorthEndpoint(member))),
     retry: false,
   })
 

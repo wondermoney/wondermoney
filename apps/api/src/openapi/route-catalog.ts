@@ -69,8 +69,8 @@ import {
   updateGoalRequestSchema,
 } from '@validators/goal';
 import { getInstallmentPlanRequestSchema, listInstallmentCommitmentsRequestSchema, listInstallmentPlansRequestSchema, listInstallmentSuggestionsRequestSchema } from '@validators/installment-plan';
-import { loanAdjustmentListSchema, loanIdParamSchema, loanProjectionSchema, loanRatePeriodsSchema, repaymentCandidatesSchema } from '@validators/loan';
-import { manualAssetParamsSchema } from '@validators/manual-asset';
+import { loanAdjustmentListSchema, loanProjectionSchema, loanRatePeriodsSchema, loanRequestSchema, loanViewerSchema, repaymentCandidatesSchema } from '@validators/loan';
+import { manualAssetParamsSchema, manualAssetRequestSchema, manualAssetViewerSchema } from '@validators/manual-asset';
 import { getTransactionMerchantLogoRequestSchema } from '@validators/merchant';
 import { netWorthHistoryQuerySchema, netWorthQuerySchema } from '@validators/net-worth';
 import {
@@ -769,23 +769,25 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/loan': {
     tag: 'Loans',
     summary: 'List loans',
+    request: loanViewerSchema,
     response: listResponse('LoanList', 'loans', loanSchema),
   },
   'GET /v1/loan/overview': {
     tag: 'Loans',
     summary: 'Get the loan overview',
+    request: loanViewerSchema,
     response: z.object({ overview: z.record(z.string(), z.unknown()) }).passthrough(),
   },
   'GET /v1/loan/:loanId': {
     tag: 'Loans',
     summary: 'Get one loan',
-    request: loanIdParamSchema,
+    request: loanRequestSchema,
     response: itemResponse('LoanResponse', 'loan', loanSchema),
   },
   'GET /v1/loan/:loanId/summary': {
     tag: 'Loans',
     summary: 'Get a loan summary',
-    request: loanIdParamSchema,
+    request: loanRequestSchema,
     response: loanSummarySchema,
   },
   'GET /v1/loan/:loanId/projection': {
@@ -797,7 +799,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/loan/:loanId/schedule': {
     tag: 'Loans',
     summary: 'Get a loan repayment schedule',
-    request: loanIdParamSchema,
+    request: loanRequestSchema,
     response: listResponse('LoanScheduleList', 'schedule', loanScheduleEntrySchema),
   },
   'GET /v1/loan/:loanId/adjustments': {
@@ -817,7 +819,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/loan/:loanId/repayments': {
     tag: 'Loans',
     summary: 'List a loan’s repayments',
-    request: loanIdParamSchema,
+    request: loanRequestSchema,
     response: listResponse('LoanRepaymentList', 'repayments', loanRepaymentSchema),
   },
   'GET /v1/loan/:loanId/repayment-candidates': {
@@ -833,13 +835,14 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/manual-assets': {
     tag: 'Manual assets',
     summary: 'List manual assets',
+    request: manualAssetViewerSchema,
     response: listResponse('ManualAssetList', 'assets', manualAssetSchema),
   },
   'GET /v1/manual-assets/:manualAssetId': {
     tag: 'Manual assets',
     summary: 'Get one manual asset',
     description: 'A crypto wallet (kind `crypto_wallet`) also carries `wallet`: its public addresses, their sync status and tokens. Null for other kinds.',
-    request: manualAssetParamsSchema,
+    request: manualAssetRequestSchema,
     response: z.object({ asset: manualAssetSchema, wallet: cryptoWalletSchema.nullable() }).passthrough().openapi('ManualAssetResponse'),
   },
   'GET /v1/manual-assets/:manualAssetId/valuations': {

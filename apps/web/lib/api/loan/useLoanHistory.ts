@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
+import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
+
 import api from "../api";
 import { isLoanClosedError } from "../errors";
 import { loanKeys } from "./keys";
@@ -75,18 +77,20 @@ function useLoanHistoryMutations<Body>(
 
   return {
     create: useMutation({
-      mutationFn: (body: Body) => api.post(path, body),
+      mutationFn: (body: Body) =>
+        api.post(path, body, { params: viewerTimeZoneParams() }),
       onError,
       onSuccess,
     }),
     update: useMutation({
       mutationFn: ({ key, body }: { key: number; body: Partial<Body> }) =>
-        api.patch(`${path}/${key}`, body),
+        api.patch(`${path}/${key}`, body, { params: viewerTimeZoneParams() }),
       onError,
       onSuccess,
     }),
     remove: useMutation({
-      mutationFn: (key: number) => api.delete(`${path}/${key}`),
+      mutationFn: (key: number) =>
+        api.delete(`${path}/${key}`, { params: viewerTimeZoneParams() }),
       onSuccess,
     }),
   };

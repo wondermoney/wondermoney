@@ -41,6 +41,8 @@ export interface AssetViewer {
   /** The currency the viewer reads totals in. */
   currencyCode: string;
   tenantKey: number;
+  /** The viewer's calendar, which the balance of a linked loan is read on; UTC without one. */
+  timeZone?: string;
 }
 
 export interface CreateManualAssetInput {
@@ -311,7 +313,7 @@ export async function loadAssetRates(em: EntityManager, assets: LoadedManualAsse
  * outstanding principal converted into the asset's currency at the latest rate on or before
  * `now` (the household's overrides included).
  */
-export async function loadLinkedLoans(em: EntityManager, viewer: Pick<AssetViewer, 'appuserKey' | 'tenantKey'>, assets: LoadedManualAsset[], now: Date): Promise<Map<number, LinkedLoanDto[]>> {
+export async function loadLinkedLoans(em: EntityManager, viewer: Pick<AssetViewer, 'appuserKey' | 'tenantKey' | 'timeZone'>, assets: LoadedManualAsset[], now: Date): Promise<Map<number, LinkedLoanDto[]>> {
   const byAsset = new Map<number, LinkedLoanDto[]>();
   if (assets.length === 0) return byAsset;
   const assetsByKey = new Map(assets.map(({ asset }) => [asset.manualAssetKey, asset]));
@@ -326,7 +328,7 @@ export async function loadLinkedLoans(em: EntityManager, viewer: Pick<AssetViewe
     return asset ? [{ from: loan.currencyKey.code, to: asset.currencyKey.code }] : [];
   });
   const [principals, rates] = await Promise.all([
-    outstandingPrincipalsOn(em, loans, now),
+    outstandingPrincipalsOn(em, loans, now, viewer.timeZone),
     loadRateTable(em, pairs, { from: now, to: now }, rateScope(viewer.tenantKey)),
   ]);
   for (const loan of loans) {

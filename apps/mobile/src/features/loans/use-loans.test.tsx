@@ -3,10 +3,13 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { inTimeZone } from '@/test/time-zone'
 
 import { loanFixture, repaymentCandidateFixture, repaymentFixture } from './test-fixtures'
 import { useLoanRepaymentCandidates } from './use-loan-repayment-candidates'
 import { useLoan } from './use-loan'
+import { useLoanOverview } from './use-loan-overview'
+import { useLoanProjection } from './use-loan-projection'
 import { useLoanRepayments } from './use-loan-repayments'
 import { useLoans } from './use-loans'
 
@@ -35,13 +38,18 @@ async function verifyReadHook(hookFactory: () => { data: unknown }, value: unkno
 }
 
 describe('loan query hooks', () => {
+  // The debt and its repayments' days are read on the phone's calendar.
+  inTimeZone('Pacific/Tongatapu')
+
   beforeEach(() => { mockEpoch = 6; mockRead.mockReset(); mockWrite.mockReset(); mockBlockAccess.mockReset() })
 
   it.each([
-    ['list', () => useLoans(), { loans: [loanFixture] }, '/v1/loan', ['loans', 'list', 6]],
-    ['detail', () => useLoan(7), { loan: loanFixture }, '/v1/loan/7', ['loans', 'detail', 6, 7]],
-    ['repayments', () => useLoanRepayments(7), { repayments: [repaymentFixture] }, '/v1/loan/7/repayments', ['loans', 'repayments', 6, 7]],
-    ['repayment candidates', () => useLoanRepaymentCandidates(7), { candidates: [repaymentCandidateFixture] }, '/v1/loan/7/repayment-candidates?includeUnpriced=true', ['loans', 'repayment-candidates', 6, 7]],
+    ['list', () => useLoans(), { loans: [loanFixture] }, '/v1/loan?timezone=Pacific%2FTongatapu', ['loans', 'list', 6]],
+    ['detail', () => useLoan(7), { loan: loanFixture }, '/v1/loan/7?timezone=Pacific%2FTongatapu', ['loans', 'detail', 6, 7]],
+    ['overview', () => useLoanOverview(), { overview: {} }, '/v1/loan/overview?timezone=Pacific%2FTongatapu', ['loans', 'overview', 6]],
+    ['projection', () => useLoanProjection(7), { projection: {} }, '/v1/loan/7/projection?timezone=Pacific%2FTongatapu', ['loans', 'projection', 6, 7]],
+    ['repayments', () => useLoanRepayments(7), { repayments: [repaymentFixture] }, '/v1/loan/7/repayments?timezone=Pacific%2FTongatapu', ['loans', 'repayments', 6, 7]],
+    ['repayment candidates', () => useLoanRepaymentCandidates(7), { candidates: [repaymentCandidateFixture] }, '/v1/loan/7/repayment-candidates?includeUnpriced=true&timezone=Pacific%2FTongatapu', ['loans', 'repayment-candidates', 6, 7]],
   ] as const)('loads %s with an exact GET endpoint and epoch key', async (_label, hookFactory, value, path, key) => {
     await verifyReadHook(hookFactory, value, path, key)
   })

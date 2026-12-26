@@ -155,7 +155,7 @@ interface MemberSelection {
 }
 
 export class NetWorthService {
-  async getNetWorth(appuser: Appuser, options: NetWorthOptions = {}): Promise<NetWorthSummary> {
+  async getNetWorth(appuser: Appuser, options: NetWorthOptions & { timeZone?: string } = {}): Promise<NetWorthSummary> {
     const currencyCode = await this.resolveCurrencyCode(appuser);
     const appuserTenant = await DI.em.getRepository(AppuserTenant).getAppuserTenantByAppuser(appuser);
     if (!appuserTenant) {
@@ -183,7 +183,7 @@ export class NetWorthService {
 
     const scope = rateScope(resolveTenantKeyNumber(appuserTenant.tenantKey));
     const [loanBalances, loanRates] = await Promise.all([
-      loadLoanBalances(DI.em, loans, asOf),
+      loadLoanBalances(DI.em, loans, { throughDate: asOf, timeZone: options.timeZone }),
       loadRateTable(DI.em, loanRatePairs(loans, currencyCode), { from: asOf, to: asOf }, scope),
     ]);
     const unconvertedCurrencies = new Set<string>();
@@ -321,7 +321,7 @@ export class NetWorthService {
     // Today's point is the figure Home shows: `getNetWorth` values portfolios live, while
     // snapshots lag (yesterday's misses today's trades). Earlier points stay on snapshots.
     const currentSummary = pointDates.some((pointDate) => isCurrentHistoryPoint(pointDate, today))
-      ? await this.getNetWorth(appuser, { members: options?.members })
+      ? await this.getNetWorth(appuser, { members: options?.members, timeZone: options?.timeZone })
       : undefined;
 
     const recordedPoints = await Promise.all(pointDates.map(async (pointDate): Promise<RecordedPoint<NetWorthHistoryPoint>> => {
@@ -899,8 +899,9 @@ function nextUtcDay(date: Date) { return new Date(Date.UTC(date.getUTCFullYear()
  * A point closes at the end of its day on the viewer's calendar. West of UTC that is after the next
  * day's bookings, which are stored at its UTC midnight, so the running balance of an evening entry
  * includes them: their amounts (`CHAIN_AMOUNT_SQL`) come off it, as the balance charts leave them out
- * (`balance-series.service.ts`). When one of those amounts is not known the account closes on its
- * newest balance before them.
+ * (`balance-series.service.ts`). When one of those amounts is not known, the evening's balances are
+ * not either: the account closes on its newest balance before them plus the evening's own amounts,
+ * or on that balance alone when one of these is not known as well.
  *
  * Returns `Map<pointDateMs, Map<accountKey, balance>>`. A missing inner entry means the
  * account had no balance-carrying row at that point; the caller then falls back to its opening
@@ -940,8 +941,23 @@ async function prefetchAccountBalancesByPoint(
              and t."transaction_date" = p.next_day
          ) booking
        ) next_day_bookings
+    cross join lateral (
+         select case when bool_or(entry.amount is null) then 0 else coalesce(sum(entry.amount), 0) end as amount
+         from (
+           select ${CHAIN_AMOUNT_SQL} as amount
+           from "transaction" t
+           inner join "account" member_account on member_account."account_key" = t."account_key" and member_account."tenant_key" = ${tenant}
+           where next_day_bookings.unknown
+             and t."account_key" = a.account_key
+             and t."tenant_key" = ${tenant}
+             and t."deleted_at" is null
+             and ${sql.raw(postedTransactionSql('t'))}
+             and t."transaction_date" > p.next_day
+             and t."transaction_date" < p.close
+         ) entry
+       ) evening
     left join lateral (
-         select t."appuser_currency_balance" - case when t."transaction_date" > p.next_day then next_day_bookings.amount else 0 end as appuser_currency_balance
+         select t."appuser_currency_balance" + evening.amount - case when t."transaction_date" > p.next_day then next_day_bookings.amount else 0 end as appuser_currency_balance
          from "transaction" t
          where t."account_key" = a.account_key
            and t."tenant_key" = ${tenant}

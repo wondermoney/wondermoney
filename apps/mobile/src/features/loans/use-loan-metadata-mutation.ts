@@ -6,6 +6,7 @@ import { isManualAssetQueryOfEpoch } from '@/features/manual-assets/query-keys'
 import { netWorthKey } from '@/features/net-worth/query-keys'
 import { netWorthHistoryReportRootKey } from '@/features/reports/query-keys'
 import { ApiError } from '@/lib/api/errors'
+import { onDeviceCalendar } from '@/lib/dates/transaction-date'
 
 import { createLoanWriteEndpoint, loanWriteSchema, type LoanWrite } from './loans-contract'
 import { loanKey, loanProjectionKey, loanOverviewKey, loansKey } from './query-keys'
@@ -49,7 +50,7 @@ export function useLoanMetadataMutation() {
       setGuardVersion((version) => version + 1)
       try {
         const body = loanWriteSchema.parse(value)
-        return await runtime.apiClient.write(createLoanWriteEndpoint(loanId), {
+        return await runtime.apiClient.write(onDeviceCalendar(createLoanWriteEndpoint(loanId)), {
           body,
           commit: () => {
             void Promise.all([
