@@ -1,6 +1,8 @@
 import { UniqueConstraintViolationException } from '@mikro-orm/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
+
 const eodhdMocks = vi.hoisted(() => ({
   getSplits: vi.fn(),
 }));
@@ -28,7 +30,7 @@ const snapshotServiceMock = portfolioSnapshotService as unknown as { backfillSna
 const mockedGetSplits = eodhdMocks.getSplits;
 
 describe('stock split sync service', () => {
-  const asset = { financialAssetKey: 7, symbol: 'AAPL' } as FinancialAsset;
+  const asset = entityFixture(FinancialAsset, { financialAssetKey: 7, symbol: 'AAPL' });
   type AssetRef = Pick<FinancialAsset, 'financialAssetKey' | 'symbol'>;
 
   function setupEm(existingRows: FinancialAssetStockAdjustment[] = [], options?: { flushRejectsOnce?: boolean; portfolioRows?: { earliest_transaction_date: Date | string; portfolio_key: number }[] }) {
@@ -96,7 +98,7 @@ describe('stock split sync service', () => {
         adjustmentType: 'SPLIT',
         date: new Date('2026-05-20'),
         denominator: 1,
-        financialAssetKey: asset,
+        financialAssetKey: expect.objectContaining({ financialAssetKey: asset.financialAssetKey }),
         name: 'AAPL-2026-05-20-4:1',
         numerator: 4,
         source: 'EODHD',

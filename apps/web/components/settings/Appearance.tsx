@@ -1,6 +1,6 @@
 "use client";
 
-import { Moon, Sun } from "lucide-react";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
@@ -8,12 +8,15 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 
 import { SettingsSection } from "@/components/settings/SettingsSection";
+import { Label } from "@/components/ui/Label";
+import { Switch } from "@/components/ui/switch";
 import { usePathname } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import useUpdateAccountLanguage from "@/lib/api/user/useUpdateAccountLanguage";
 import useUserData from "@/lib/api/user/useUserData";
 import { useUser } from "@/lib/auth/user-context";
+import { usePrivacyMode } from "@/lib/privacy/usePrivacyMode";
 import { useHydrated } from "@/lib/utils/useHydrated";
 
 import {
@@ -29,6 +32,7 @@ import PreviewFeatures from "./PreviewFeatures";
 export default function Appearance() {
   const user = useUser();
   const { theme, setTheme } = useTheme();
+  const { hidden, setHidden } = usePrivacyMode();
   const { data: userData } = useUserData(user?.id, { enabled: !!user?.id });
   const mounted = useHydrated();
   const t = useTranslations();
@@ -68,15 +72,24 @@ export default function Appearance() {
         <div>
           <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:max-w-xl sm:grid-cols-6">
             <div className="col-span-full">
-              <label className="block text-sm leading-6 font-medium">
+              <label
+                htmlFor="theme"
+                className="block text-sm leading-6 font-medium"
+              >
                 {t("theme")}
               </label>
               <div className="mt-2">
                 <Select value={theme} onValueChange={setTheme}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a theme" />
+                  <SelectTrigger id="theme">
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="system">
+                      <div className="flex flex-row items-center gap-2">
+                        <Monitor className="size-4" />
+                        {t("system")}
+                      </div>
+                    </SelectItem>
                     <SelectItem value="light">
                       <div className="flex flex-row items-center gap-2">
                         <Sun className="size-4" />
@@ -119,6 +132,28 @@ export default function Appearance() {
               <Text variant="mutedText" className="mt-2">
                 {t("language-email-hint")}
               </Text>
+            </div>
+
+            <div className="col-span-full flex min-h-11 items-center justify-between gap-5">
+              <div>
+                <Label htmlFor="hide-amounts" className="cursor-pointer">
+                  {t("privacy-mode.hide-amounts")}
+                </Label>
+                <Text
+                  id="hide-amounts-hint"
+                  variant="mutedText"
+                  className="mt-2"
+                >
+                  {t("privacy-mode.shortcut-hint")}
+                </Text>
+              </div>
+              <Switch
+                id="hide-amounts"
+                checked={hidden}
+                onCheckedChange={setHidden}
+                aria-describedby="hide-amounts-hint"
+                aria-keyshortcuts="Shift+P"
+              />
             </div>
           </div>
         </div>

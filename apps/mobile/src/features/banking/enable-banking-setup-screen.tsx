@@ -341,21 +341,22 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
       <FormScrollView ref={scroll} contentContainerStyle={styles.content}>
         <View style={styles.page} testID={`enable-banking-setup-${props.gate === 'steps' ? step : props.gate}`}>
           <BackControl disabled={busy} fallback="/more/banking" label={t('banking.connect.back')} onPress={props.onBack} />
-          <PageHeader title={t('banking.keySetup.heading')} instruction={t('banking.keySetup.helper')} />
-          {props.sharedUnavailable ? (
-            <Text tone="muted" variant="meta">{t('banking.connect.credentialRequired.sharedUnavailable')}</Text>
-          ) : null}
+          {props.gate === 'sign-in-again' ? (
+            <>
+              <PageHeader title={t('banking.keySetup.staleSessionTitle')} instruction={t('banking.keySetup.staleSessionMessage')} />
+              <Button label={t('banking.keySetup.signInAgain')} onPress={props.onSignInAgain} />
+            </>
+          ) : (
+            <>
+              <PageHeader title={t('banking.keySetup.heading')} instruction={t('banking.keySetup.helper')} />
+              {props.sharedUnavailable ? (
+                <Text tone="muted" variant="meta">{t('banking.connect.credentialRequired.sharedUnavailable')}</Text>
+              ) : null}
+            </>
+          )}
 
           {props.gate === 'read-only' ? (
             <SettingsNotice message={t('banking.keySetup.viewerNotice')} title={t('banking.keySetup.viewerTitle')} />
-          ) : null}
-
-          {props.gate === 'sign-in-again' ? (
-            <SettingsNotice
-              action={<Button label={t('banking.keySetup.signInAgain')} onPress={props.onSignInAgain} />}
-              message={t('banking.keySetup.staleSessionMessage')}
-              title={t('banking.keySetup.staleSessionTitle')}
-            />
           ) : null}
 
           {props.gate === 'steps' ? (
@@ -576,7 +577,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
               )}
             </>
           ) : null}
-          {props.gate !== 'read-only' && props.onChooseManual ? (
+          {props.gate === 'steps' && props.onChooseManual ? (
             <View style={[styles.group, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border, paddingTop: themeTokens.spacing[4] }]}>
               <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.resume')}</Text>
               {props.onChooseImport ? (

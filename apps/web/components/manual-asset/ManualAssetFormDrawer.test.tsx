@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, test, vi } from "vitest";
@@ -87,6 +87,14 @@ function renderDrawer(asset?: ManualAsset) {
   const view = render(drawer(asset));
   return (current?: ManualAsset, open = true) => view.rerender(drawer(current, open));
 }
+
+test("shows the character limits for a long asset name and notes", async () => {
+  renderDrawer(manualAsset({ name: "x".repeat(256), notes: "x".repeat(10_001) }));
+  fireEvent.click(screen.getByRole("button", { name: m.actions.save }));
+  await screen.findByText("Use 255 characters or fewer.");
+  await screen.findByText("Use 10000 characters or fewer.");
+  assert.equal(state.update.mock.calls.length, 0);
+});
 
 test("adds an asset in the viewer's currency, valued today, with no transaction fields", async () => {
   const created = manualAsset({ manualAssetKey: 7 });

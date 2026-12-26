@@ -132,22 +132,30 @@ export function toTransactionFacts(transaction: Transaction, tenantKey: number):
  * something, with only the changes actually written (a category or tag deleted since the rule
  * was saved is skipped).
  */
-export async function applyRulesToTransactions(em: EntityManager, tenantKey: number, transactionKeys: number[]): Promise<RuleEvaluation[]> {
+export async function applyRulesToTransactions(em: EntityManager, tenantKey: number, transactionKeys: number[], source?: NewTransactionSource): Promise<RuleEvaluation[]> {
   if (transactionKeys.length === 0) return [];
   return em.transactional(async (txEm) => {
     const rules = await loadRuleSet(txEm, tenantKey);
     if (rules.length === 0) return [];
     // Before the rows are read, so a category written meanwhile is seen (`transaction-lock.ts`).
     await lockTransactionRows(txEm, tenantKey, transactionKeys);
-    const transactions = await txEm.find(
-      Transaction,
-      { deletedAt: null, tenantKey: getRef(txEm, Tenant, tenantKey), transactionKey: { $in: [...new Set(transactionKeys)] } },
-      // A hidden transaction is still the household's; rules may change it.
-      { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: [...TRANSACTION_FACTS_POPULATE] },
-    );
-
-    const applied = await evaluateAndWrite(new ChangeWriter(txEm, tenantKey, rules), rules, transactions, tenantKey);
-    await txEm.flush();
+    // A sync can have years of history. Hold all locks and use the same rules in
+    // one transaction, dropping each page of hydrated rows as soon as it is written.
+    const keys = [...new Set(transactionKeys)].sort((a, b) => a - b);
+    const pageSize = source === 'account-initial-sync' ? 500 : keys.length;
+    const applied: RuleEvaluation[] = [];
+    for (let start = 0; start < keys.length; start += pageSize) {
+      const page = keys.length > pageSize ? txEm.fork({ keepTransactionContext: true }) : txEm;
+      const transactions = await page.find(
+        Transaction,
+        { deletedAt: null, tenantKey: getRef(page, Tenant, tenantKey), transactionKey: { $in: keys.slice(start, start + pageSize) } },
+        // A hidden transaction is still the household's; rules may change it.
+        { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: [...TRANSACTION_FACTS_POPULATE] },
+      );
+      const written = await evaluateAndWrite(new ChangeWriter(page, tenantKey, rules), rules, transactions, tenantKey);
+      for (const evaluation of written) applied.push(evaluation);
+      await page.flush();
+    }
     return applied;
   });
 }
@@ -255,19 +263,21 @@ export type NewTransactionSource = 'account-initial-sync' | 'manual-transaction'
  * fail the sync or import that brought the transactions in. The rules run on a fork, inside the
  * caller's transaction when there is one (a savepoint), so a failure leaves nothing half-written
  * in the caller's unit of work. The caller's copies of the changed transactions are refreshed
- * afterwards, so learned categorization reads what the rules wrote.
+ * afterwards unless the caller reads fresh copies, as bank sync does.
  */
 export async function applyRulesToNewTransactions(em: CoreEntityManager, tenantKey: number, transactionKeys: number[], source: NewTransactionSource): Promise<RuleEvaluation[]> {
   if (transactionKeys.length === 0) return [];
   let applied: RuleEvaluation[];
   try {
-    // Every EntityManager in this app is the PostgreSQL driver's; the core type is what callers hold.
-    applied = await applyRulesToTransactions(em.fork({ keepTransactionContext: true }) as EntityManager, tenantKey, transactionKeys);
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- MikroORM fork returns a PostgreSQL manager through its core EntityManager type.
+    applied = await applyRulesToTransactions(em.fork({ keepTransactionContext: true }) as EntityManager, tenantKey, transactionKeys, source);
   } catch (error) {
     logger.warn({ error: error instanceof Error ? error.message : String(error), source, tenantKey, transactions: transactionKeys.length }, 'Applying rules to new transactions failed; left as stored');
     return [];
   }
-  if (applied.length === 0) return applied;
+  // The sync categorizer reads its own fresh pages. Refreshing this throwaway
+  // manager would load every changed row again.
+  if (applied.length === 0 || source === 'account-initial-sync') return applied;
   try {
     await em.find(Transaction, { transactionKey: { $in: applied.map((evaluation) => evaluation.transactionKey) } }, { filters: { [HIDDEN_FILTER]: false }, refresh: true });
   } catch (error) {

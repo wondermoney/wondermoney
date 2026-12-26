@@ -117,25 +117,26 @@ for (const [zone, stored] of [
     assert.match(show(<PortfolioHoldingLots currency="EUR" financialAssetKey={1} portfolioId="7" />).textContent ?? "", /Jul 17, 2020/);
     cleanup();
 
+    // The report sends the viewer's trade day at UTC midnight, including for older trades.
+    const reportDate = `${DAY}T00:00:00.000Z`;
     const totals = { costBasis: 1, proceeds: 1, realizedGain: 0, sales: 1 };
     vi.mocked(useRealizedGains).mockReturnValue({
       data: {
         byAsset: [],
         byYear: [{ ...totals, year: 2020 }],
-        closedPositions: [{ ...totals, financialAssetKey: 1, financialAssetName: "Example", holdingPeriodStart: stored, lastSaleDate: stored, quantity: 1, symbol: "EXMPL" }],
+        closedPositions: [{ ...totals, financialAssetKey: 1, financialAssetName: "Example", holdingPeriodStart: reportDate, lastSaleDate: reportDate, quantity: 1, symbol: "EXMPL" }],
         completeness: { currencyCode: "EUR", isComplete: true, unconvertedTransactions: 0 },
         currencyCode: "EUR",
-        disposals: [{ ...totals, date: stored, financialAssetName: "Example", holdingPeriodStart: stored, portfolioName: "Main", quantity: 1, symbol: "EXMPL", transactionKey: 1 }],
+        disposals: [{ ...totals, date: reportDate, financialAssetName: "Example", holdingPeriodStart: reportDate, portfolioName: "Main", quantity: 1, symbol: "EXMPL", transactionKey: 1 }],
         totals,
         year: null,
       },
     } as unknown as ReturnType<typeof useRealizedGains>);
-    // Sales keep the UTC day, which the CSV and the year totals count by.
     const sale = show(<PortfolioRealizedGains portfolioId={5} />).querySelector("tr[data-transaction-key]")!;
-    const utcDay = `Jul ${Number(stored.slice(8, 10))}, 2020`;
-    assert.equal(sale.textContent?.split(utcDay).length, 3);
+    const reportDay = "Jul 17, 2020";
+    assert.equal(sale.textContent?.split(reportDay).length, 3);
     cleanup();
-    assert.ok(show(<PortfolioClosedPositions portfolioId={5} />).textContent?.includes(utcDay));
+    assert.ok(show(<PortfolioClosedPositions portfolioId={5} />).textContent?.includes(reportDay));
     cleanup();
 
     const activity = show(

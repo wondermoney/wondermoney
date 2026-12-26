@@ -56,7 +56,7 @@ export function linkInAccountLocale(link: string, appUrl: string, language: Supp
 }
 
 /** The web locale a link's app `callbackURL` starts with, if it has one. */
-function callbackLocale(link: string, appUrl: string): SignupRouteLocale | undefined {
+export function callbackLocale(link: string, appUrl: string): SignupRouteLocale | undefined {
   const callback = parse(link)?.searchParams.get('callbackURL');
   return callback ? appCallbackParts(callback, appUrl)?.locale : undefined;
 }

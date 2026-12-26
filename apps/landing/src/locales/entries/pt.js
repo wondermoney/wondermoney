@@ -5401,7 +5401,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "reached": "Já atingida",
         "rule": "Fonte",
         "ruleProjection": "Fórmula com os {{value}} anos do INE ({{period}})",
-        "ruleHeld": "Projeção de {{year}}, mantida",
+        "ruleHeld": "Idade de {{year}}",
         "confirmBy": "A portaria de {{year}} sai em dezembro de {{published}}.",
         "pensionLink": "Estima a tua pensão de reforma"
       },
@@ -5415,7 +5415,7 @@ self.__WM_TRANSLATIONS__.pt = {
       "guide": {
         "exampleTitle": "Exemplo",
         "example": "Nascimento a {{birth}}. Em {{previousYear}} a idade normal é {{previousAge}}, que esta pessoa só atinge a {{previousDate}}, por isso a idade de {{previousYear}} nunca se aplica. Em {{year}} é {{age}} ({{act}}), atingida a {{date}}.",
-        "exampleEstimate": "Para quem nasceu a {{estimateBirth}}, a data cai em {{estimateYear}}, um ano que nenhuma portaria fixou ainda. O simulador mantém a idade projetada para {{projectedYear}}, {{estimateAge}}, e mostra {{estimateDate}} como estimativa.",
+        "exampleEstimate": "Para quem nasceu a {{estimateBirth}}, a data cai em {{estimateYear}}, um ano que nenhuma portaria fixou ainda. O simulador mantém a idade de {{projectedYear}}, {{estimateAge}}, e mostra {{estimateDate}} como estimativa.",
         "figureBirth": "Data de nascimento",
         "methodTitle": "Como se calcula a data",
         "formulasLabel": "Fórmula",
@@ -5434,7 +5434,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "estimateTerm": "Estimativa",
         "estimateBody": "Cada idade é fixada por portaria com dois anos de antecedência, depois de o INE publicar a esperança de vida aos 65 anos provisória. A última idade publicada é a de {{lastYear}}. Para {{projectedYear}}, o simulador aplica a fórmula aos {{value}} anos provisórios do INE para {{period}}, o que dá {{projectedAge}}. Os anos seguintes mantêm essa idade; na prática, ela acompanha a esperança de vida, por isso uma data nesses anos é apenas indicativa.",
         "updateTerm": "Atualização anual",
-        "updateBody": "Todos os anos, em dezembro, o Governo publica a portaria com a idade de daqui a dois anos. Quando sai, a sua idade substitui aqui a estimativa, e o valor seguinte do INE faz avançar a estimativa um ano. A portaria de {{projectedYear}} sai em dezembro de {{publishYear}}.",
+        "updateBody": "Todos os anos, em dezembro, o Governo publica a portaria com a idade de daqui a dois anos. Quando sai, a sua idade substitui aqui a estimativa, e o valor seguinte do INE faz avançar a estimativa um ano. A portaria de {{nextYear}} sai em dezembro de {{publishYear}}.",
         "scopeTerm": "Fora do cálculo",
         "scopeBody": "A idade pessoal, 4 meses mais baixa por cada ano de descontos além dos 40, mas nunca antes dos 60; a reforma antecipada e as suas penalizações; os funcionários públicos da CGA e os regimes especiais. A data é aquela em que atinges a idade normal, não uma decisão da Segurança Social, que exige também 15 anos de descontos.",
         "tableTitle": "Idade normal por ano",

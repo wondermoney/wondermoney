@@ -1,6 +1,6 @@
 import { fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
-import { Pressable as MockPressable, Text as MockText } from 'react-native'
+import { AccessibilityInfo, Pressable as MockPressable, Text as MockText } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 import { themeTokens } from '@/theme/tokens'
@@ -41,14 +41,14 @@ const readyPreview = {
 const reviewPreview = portfolioImportPreviewResponseSchema.parse(previewWithAssetGroups)
 const holdings = [{ financialAssetId: 1, name: 'Apple', symbol: 'AAPL' }]
 
-async function renderScreen(state: PortfolioImportPhase, overrides: Partial<React.ComponentProps<typeof PortfolioImportScreen>> = {}) {
-  const i18n = await initMobileI18n('en')
+async function renderScreen(state: PortfolioImportPhase, overrides: Partial<React.ComponentProps<typeof PortfolioImportScreen>> = {}, locale = 'en') {
+  const i18n = await initMobileI18n(locale)
   const props: React.ComponentProps<typeof PortfolioImportScreen> = {
     state, onPickFile: jest.fn(), onConfirm: jest.fn(), onReset: jest.fn(), onRetryMatch: jest.fn(), onBack: jest.fn(),
     onResolveAssetGroups: jest.fn(), resolvingAssetGroups: false, palette, ...overrides,
   }
   const view = await render(<I18nextProvider i18n={i18n}><PortfolioImportScreen {...props} /></I18nextProvider>)
-  return { view, props }
+  return { view, props, i18n }
 }
 
 describe('PortfolioImportScreen', () => {
@@ -105,7 +105,7 @@ describe('PortfolioImportScreen', () => {
   })
 
   it('offers to match the columns again when a verified email is what AI needs, or to start over', async () => {
-    const { props, view } = await renderScreen({ phase: 'failed', reason: 'unmapped-columns', aiNotUsedReason: 'email_verification_required' })
+    const { props, view } = await renderScreen({ phase: 'failed', reason: 'unmapped-columns', matchProblem: 'email_verification_required' })
     expect(view.getByText(/could not automatically match/i)).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Try matching again' }))
     expect(props.onRetryMatch).toHaveBeenCalledTimes(1)
@@ -117,6 +117,7 @@ describe('PortfolioImportScreen', () => {
   it.each([
     ['upload-failed', /could not upload the file/i],
     ['unmapped-columns', /could not automatically match/i],
+    ['reader-busy', /try again later/i],
     ['processing-failed', /could not process this file/i],
     ['general', /could not complete the import/i],
   ] as const)('surfaces the %s failure with a try-again action', async (reason, matcher) => {
@@ -125,6 +126,24 @@ describe('PortfolioImportScreen', () => {
     expect(view.getByRole('alert')).toHaveTextContent(matcher)
     await fireEvent.press(view.getByRole('button', { name: 'Try again' }))
     expect(onReset).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['en', 'pt-PT', 'es', 'it'])('announces a failed match and offers another try on the same file in %s', async (locale) => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined)
+    const { props, view, i18n } = await renderScreen({ phase: 'failed', reason: 'unmapped-columns', matchProblem: 'match_failed', matchRetried: true }, {}, locale)
+
+    expect(view.getByRole('alert')).toHaveTextContent(i18n.t('columnMatch.failed'))
+    expect(announce).toHaveBeenCalledWith(i18n.t('columnMatch.failed'))
+    await fireEvent.press(view.getByRole('button', { name: i18n.t('columnMatch.verifyEmail.retry') }))
+    expect(props.onRetryMatch).toHaveBeenCalledTimes(1)
+    expect(props.onReset).not.toHaveBeenCalled()
+    announce.mockRestore()
+  })
+
+  it('shows the reason supplied by the import instead of asking for a different file', async () => {
+    const failureReason = 'This line could not be saved'
+    const { view } = await renderScreen({ failureReason, phase: 'failed', reason: 'processing-failed' })
+    expect(view.getByRole('alert')).toHaveTextContent(failureReason)
   })
 
   it('disables navigation while an import is in flight', async () => {

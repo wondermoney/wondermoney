@@ -149,16 +149,16 @@ function suggestionFor(accountKey: number, rows: MarkedRow[], decimals: number):
   const [first] = rows;
   if (!first) throw new Error('A suggestion needs at least one row');
   const count = first.installmentCount;
-  // The installments whose own amounts count in the total, because the bank puts the rounding on them:
-  // the last, and in a currency without decimals the first too, once others say what a regular one is.
+  // The bank can put a larger remainder at either end of a yen plan. Use the middle
+  // installments to estimate a regular payment once there are any.
   const hasMiddle = rows.some((candidate) => !isEnd(candidate));
-  const isOwn = (candidate: MarkedRow) => candidate.installmentNumber === count || (decimals === 0 && hasMiddle && isEnd(candidate));
-  const own = rows.filter(isOwn);
-  const regular = rows.filter((candidate) => !isOwn(candidate));
+  const regular = rows.filter((candidate) => candidate.installmentNumber !== count && !(decimals === 0 && hasMiddle && isEnd(candidate)));
   const installmentCents = modalCents((regular.length > 0 ? regular : rows).map((candidate) => cents(candidate.amount, decimals)));
-  const totalCents = regular.length > 0
-    ? own.reduce((sum, candidate) => sum + cents(candidate.amount, decimals), installmentCents * (count - own.length))
-    : installmentCents * count;
+
+  // Whole units can also be spread across the plan, one per installment. Count every
+  // posted amount there. Currencies with decimals keep their final-installment adjustment.
+  const posted = decimals === 0 ? rows : rows.filter((candidate) => candidate.installmentNumber === count);
+  const totalCents = posted.reduce((sum, candidate) => sum + cents(candidate.amount, decimals), installmentCents * (count - posted.length));
 
   // A bank that dates every installment on the purchase day says so by giving them one date.
   const sameDay = rows.length > 1 && rows.every((candidate) => utcDayNumber(candidate.transactionDate) === utcDayNumber(first.transactionDate));

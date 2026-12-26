@@ -7,7 +7,6 @@ import { RequestContext } from '@mikro-orm/postgresql';
 import { EntityManager, MikroORM } from '@mikro-orm/postgresql';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
-import cors, { type CorsOptions } from 'cors';
 import express, { type Express, type NextFunction } from 'express';
 import helmet from 'helmet';
 import { StatusCodes } from 'http-status-codes';
@@ -21,6 +20,7 @@ import { validateInviteController } from '@controller/household';
 import { getMcpAuthorizationServerMetadataAtIssuer } from '@controller/mcp';
 import { adminAuth, optionalAuth } from '@middleware/auth';
 import { rejectNonCanonicalAuthPath } from '@middleware/auth-path';
+import { browserCors } from '@middleware/browser-cors';
 import { requireCalendarFeedToken } from '@middleware/calendar-feed';
 import { configureClientIp } from '@middleware/client-ip';
 import { csrfOriginProtection } from '@middleware/csrf-origin';
@@ -85,10 +85,9 @@ import ruleRoutes from '@route/rule';
 import supportRoutes from '@route/support';
 import tagRoutes from '@route/tag';
 import transactionImportRoutes from '@route/transaction-import';
-import transactionTemplateRoutes from '@route/transaction-template';
 import userRoutes from '@route/user';
 import { authHandler } from '@service/auth/better-auth';
-import { GITHUB_SHA, isCorsOriginAllowed } from '@utils/constants';
+import { GITHUB_SHA } from '@utils/constants';
 import { NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 import httpLogger from '@utils/logger-http';
@@ -125,18 +124,7 @@ export default class Application {
   public init = (withServer = true): Promise<void> => {
     this.host = express();
     try {
-      const corsOptions: CorsOptions = {
-        credentials: true,
-        origin(origin, callback) {
-          if (!origin || isCorsOriginAllowed(origin)) {
-            callback(null, true);
-          } else {
-            logger.error({ origin }, 'CORS error: origin not allowed');
-            callback(new Error('Not allowed by CORS'));
-          }
-        },
-      };
-      this.host.use(cors(corsOptions));
+      this.host.use(browserCors);
       this.host.use(cookieParser());
       this.host.use(
         helmet({
@@ -299,7 +287,6 @@ export default class Application {
       this.host.use('/v1/support', supportRateLimit(), supportRoutes);
       this.host.use('/v1/tag', ...authedTenant(), tagRoutes);
       this.host.use('/v1/transaction-import-sessions', ...authedTenant(importSessionRateLimit), transactionImportRoutes);
-      this.host.use('/v1/transaction-template', ...authedTenant(), transactionTemplateRoutes);
       this.host.use('/v1/user', ...authedTenant(), userRoutes);
 
       this.host.use((req, res, next: NextFunction) => {

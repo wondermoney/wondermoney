@@ -168,8 +168,8 @@ describe('the external id', () => {
 
 describe('a file with a document type declaration', () => {
   it('refuses it before parsing, so no entity is resolved', async () => {
-    await expect(parse('doctype.camt053.xml')).rejects.toBeInstanceOf(Camt053UnreadableError);
-    await expect(parse('doctype.camt053.xml')).rejects.toMatchObject({ code: 'doctype' });
+    await expect(parse('doctype.camt053.xml.txt')).rejects.toBeInstanceOf(Camt053UnreadableError);
+    await expect(parse('doctype.camt053.xml.txt')).rejects.toMatchObject({ code: 'doctype' });
   });
 });
 

@@ -86,10 +86,11 @@ export function ScatterChartBase({
       config={config}
       className={cn("h-[320px] md:h-[400px]", className)}
     >
-      <ScatterChart accessibilityLayer>
+      <ScatterChart accessibilityLayer data={chartData}>
         <CartesianGrid {...chartGridProps} />
         <XAxis
           {...chartAxisProps}
+          allowDuplicatedCategory={false}
           type={xType}
           dataKey={xKey}
           tickFormatter={(value) => xFormatter?.(value) ?? String(value)}
@@ -117,7 +118,6 @@ export function ScatterChartBase({
         {series.map((item) => (
           <Scatter
             key={item.key}
-            data={chartData}
             dataKey={item.key}
             name={item.key}
             fill={`var(--color-${item.key})`}

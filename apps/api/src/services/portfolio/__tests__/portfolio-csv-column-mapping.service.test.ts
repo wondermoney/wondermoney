@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
 import { handWrittenXlsx } from '@app/__tests__/__helpers__/xlsx-fixtures';
-import type { Appuser } from '@entity/Appuser';
+import { Appuser } from '@entity/Appuser';
 
 const mocked = vi.hoisted(() => ({
   findActiveSpecForShape: vi.fn(),
@@ -66,7 +67,7 @@ describe('portfolio csv column mapping service', () => {
     mocked.requestPortfolioColumnMappingSuggestion.mockResolvedValue({ suggestion: { columnMapping: { transactionDate: 'Date' }, confidence: 0.8, detectedBroker: null, layout: { dataStartRowIndex: 1, footerMatchers: null, footerRowCount: null, headerRowIndex: 0 }, transformations: { dateFormat: null, decimalSeparator: null, negativeAmountMeansBuy: null, quantitySignIndicatesDirection: null, thousandsSeparator: null }, warnings: [] }, tokens: { completionTokens: 1, promptTokens: 2, totalTokens: 3 } });
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    await expect(service.suggestColumnMapping({ appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows })).resolves.toMatchObject({ columnMapping: { confidence: 0.8 }, importSessionId: 11, mappingSource: 'llm', status: 'needs_column_mapping' });
+    await expect(service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows })).resolves.toMatchObject({ columnMapping: { confidence: 0.8 }, importSessionId: 11, mappingSource: 'llm', status: 'needs_column_mapping' });
     expect(mocked.requestPortfolioColumnMappingSuggestion).toHaveBeenCalled();
     expect(mocked.persist).toHaveBeenCalledWith(expect.objectContaining({ columnMappingJson: expect.objectContaining({ source: 'llm' }) }));
   });
@@ -79,7 +80,7 @@ describe('portfolio csv column mapping service', () => {
     mocked.requestPortfolioColumnMappingSuggestion.mockResolvedValue({ suggestion: { columnMapping: { transactionDate: 'Date' }, confidence: 0.8, detectedBroker: null, layout: { dataStartRowIndex: 1, footerMatchers: null, footerRowCount: null, headerRowIndex: 0 }, transformations: { dateFormat: null, decimalSeparator: null, negativeAmountMeansBuy: null, quantitySignIndicatesDirection: null, thousandsSeparator: null }, warnings: [] }, tokens: { completionTokens: 1, promptTokens: 2, totalTokens: 3 } });
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    await expect(service.suggestColumnMapping({ appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows })).resolves.toMatchObject({ importSessionId: 11, mappingSource: 'llm' });
+    await expect(service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows })).resolves.toMatchObject({ importSessionId: 11, mappingSource: 'llm' });
     expect(mocked.requestPortfolioColumnMappingSuggestion).toHaveBeenCalled();
   });
 
@@ -90,7 +91,7 @@ describe('portfolio csv column mapping service', () => {
     mocked.findActiveSpecForShape.mockResolvedValue(undefined);
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    await expect(service.suggestColumnMapping({ allowModel: false, appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows })).resolves.toMatchObject({ importSessionId: 11, mappingSource: 'disabled', warning: expect.any(String) });
+    await expect(service.suggestColumnMapping({ allowModel: false, appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows })).resolves.toMatchObject({ importSessionId: 11, mappingSource: 'disabled', warning: expect.any(String) });
     expect(mocked.requestPortfolioColumnMappingSuggestion).not.toHaveBeenCalled();
   });
 
@@ -102,7 +103,7 @@ describe('portfolio csv column mapping service', () => {
     const spendModelCall = vi.fn().mockResolvedValue(false);
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    await expect(service.suggestColumnMapping({ appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, spendModelCall, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows })).resolves.toMatchObject({ mappingSource: 'disabled', warning: expect.any(String) });
+    await expect(service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, spendModelCall, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows })).resolves.toMatchObject({ mappingSource: 'disabled', warning: expect.any(String) });
     expect(spendModelCall).toHaveBeenCalledTimes(1);
     expect(mocked.requestPortfolioColumnMappingSuggestion).not.toHaveBeenCalled();
   });
@@ -116,7 +117,7 @@ describe('portfolio csv column mapping service', () => {
     const spendModelCall = vi.fn().mockResolvedValue(true);
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    await expect(service.suggestColumnMapping({ appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, spendModelCall, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows })).resolves.toMatchObject({ mappingSource: 'saved_spec' });
+    await expect(service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, spendModelCall, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows })).resolves.toMatchObject({ mappingSource: 'saved_spec' });
     expect(spendModelCall).not.toHaveBeenCalled();
   });
 
@@ -128,7 +129,7 @@ describe('portfolio csv column mapping service', () => {
       mocked.parseCsvRows.mockReturnValue([row]);
       const spendModelCall = vi.fn().mockResolvedValue(true);
       const { default: service } = await import('../portfolio-csv-column-mapping.service');
-      const result = await service.suggestColumnMapping({ appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, spendModelCall, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
+      const result = await service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, spendModelCall, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
       return { result, spendModelCall };
     };
 
@@ -166,7 +167,7 @@ describe('portfolio csv column mapping service', () => {
     mocked.resolveSpecColumnMapping.mockReturnValue(completeResolvedMapping);
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    await expect(service.suggestColumnMapping({ appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows })).resolves.toMatchObject({ columnMapping: { columnMapping: completeResolvedMapping, confidence: 1 }, importSessionId: 11, mappingSource: 'saved_spec' });
+    await expect(service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows })).resolves.toMatchObject({ columnMapping: { columnMapping: completeResolvedMapping, confidence: 1 }, importSessionId: 11, mappingSource: 'saved_spec' });
     expect(mocked.requestPortfolioColumnMappingSuggestion).not.toHaveBeenCalled();
     expect(mocked.persist).toHaveBeenCalledWith(expect.objectContaining({ columnMappingJson: expect.objectContaining({ parserSpecKey: 77, source: 'spec' }) }));
   });
@@ -180,7 +181,7 @@ describe('portfolio csv column mapping service', () => {
     mocked.resolveSpecColumnMapping.mockReturnValue({ assetName: 'Asset', quantity: 'Qty', transactionDate: 'Date', transactionType: 'Type', unitPrice: 'Price EUR' });
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    const result = await service.suggestColumnMapping({ appuser: { appuserKey: 2 } as Appuser, importSessionId: 11, tenant: { tenantKey: 99 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
+    const result = await service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 2 }), importSessionId: 11, tenant: { tenantKey: 99 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
 
     expect(result.mappingSource).toBe('saved_spec');
     expect(result.columnMapping?.columnMapping).toEqual({ assetName: 'Asset', quantity: 'Qty', transactionDate: 'Date', transactionType: 'Type', unitPrice: 'Price EUR' });
@@ -202,7 +203,7 @@ describe('portfolio csv column mapping service', () => {
     mocked.resolveSpecColumnMapping.mockReturnValue({ assetName: 'Asset', quantity: 'Qty', transactionDate: 'Date', unitPrice: 'Price EUR' });
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    const result = await service.suggestColumnMapping({ allowModel: false, appuser: { appuserKey: 2 } as Appuser, importSessionId: 11, tenant: { tenantKey: 99 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
+    const result = await service.suggestColumnMapping({ allowModel: false, appuser: entityFixture(Appuser, { appuserKey: 2 }), importSessionId: 11, tenant: { tenantKey: 99 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
 
     expect(result.mappingSource).toBe('disabled');
     expect(result.columnMapping).toBeUndefined();
@@ -218,7 +219,7 @@ describe('portfolio csv column mapping service', () => {
     mocked.requestPortfolioColumnMappingSuggestion.mockResolvedValue({ suggestion: { columnMapping: { transactionDate: 'Date' }, confidence: 0.8, detectedBroker: null, layout: { dataStartRowIndex: 1, footerMatchers: null, footerRowCount: null, headerRowIndex: 0 }, transformations: { dateFormat: null, decimalSeparator: null, negativeAmountMeansBuy: null, quantitySignIndicatesDirection: null, thousandsSeparator: null }, warnings: [] }, tokens: { completionTokens: 1, promptTokens: 2, totalTokens: 3 } });
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    await expect(service.suggestColumnMapping({ appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows })).resolves.toMatchObject({ columnMapping: { confidence: 0.8 }, importSessionId: 11, mappingSource: 'llm' });
+    await expect(service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows })).resolves.toMatchObject({ columnMapping: { confidence: 0.8 }, importSessionId: 11, mappingSource: 'llm' });
     expect(mocked.requestPortfolioColumnMappingSuggestion).toHaveBeenCalled();
     expect(mocked.persist).toHaveBeenCalledWith(expect.objectContaining({ columnMappingJson: expect.objectContaining({ source: 'llm' }) }));
     expect(mocked.recordSpecFailure).toHaveBeenCalledWith(expect.objectContaining({ portfolioImportParserSpecKey: 88 }));
@@ -232,7 +233,7 @@ describe('portfolio csv column mapping service', () => {
     mocked.requestPortfolioColumnMappingSuggestion.mockResolvedValue({ suggestion: { columnMapping: { transactionDate: 'Date' }, confidence: 0.8, layout: { dataStartRowIndex: 1, headerRowIndex: 0 }, transformations: {}, warnings: [] }, tokens: { completionTokens: 1, promptTokens: 2, totalTokens: 3 } });
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    await service.suggestColumnMapping({ appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
+    await service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
     expect(mocked.requestPortfolioColumnMappingSuggestion).toHaveBeenCalledWith(expect.objectContaining({ headers: ['Date', 'Foo'], rowShapes: expect.any(Array), sampleRows: expect.any(Array) }));
   });
 
@@ -244,7 +245,7 @@ describe('portfolio csv column mapping service', () => {
     mocked.requestPortfolioColumnMappingSuggestion.mockResolvedValue({ suggestion: { columnMapping: { assetName: 'Product', currency: 'Value EUR', quantity: 'Quantity', totalAmount: 'Value EUR', transactionDate: 'Date', unitPrice: 'Price ' }, confidence: 0.95, detectedBroker: null, layout: { dataStartRowIndex: 1, footerMatchers: null, footerRowCount: null, headerRowIndex: 0 }, transformations: { dateFormat: null, decimalSeparator: null, negativeAmountMeansBuy: null, quantitySignIndicatesDirection: null, thousandsSeparator: null }, warnings: [] }, tokens: { completionTokens: 1, promptTokens: 2, totalTokens: 3 } });
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    const result = await service.suggestColumnMapping({ appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
+    const result = await service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
 
     expect(result.columnMapping).toEqual(expect.objectContaining({ columnMapping: expect.objectContaining({ currency: undefined, unitPrice: 'Price' }), fixedValues: { currency: 'EUR' } }));
     expect(mocked.persist).toHaveBeenCalledWith(expect.objectContaining({ columnMappingJson: expect.objectContaining({ suggestion: expect.objectContaining({ fixedValues: { currency: 'EUR' } }) }) }));
@@ -258,7 +259,7 @@ describe('portfolio csv column mapping service', () => {
     mocked.resolveSpecColumnMapping.mockReturnValue(completeResolvedMapping);
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    await expect(service.suggestColumnMapping({ appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows })).resolves.toMatchObject({ columnMapping: { columnMapping: completeResolvedMapping, confidence: 1 }, importSessionId: 11 });
+    await expect(service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows })).resolves.toMatchObject({ columnMapping: { columnMapping: completeResolvedMapping, confidence: 1 }, importSessionId: 11 });
     expect(mocked.requestPortfolioColumnMappingSuggestion).not.toHaveBeenCalled();
     expect(mocked.findActiveSpecForShape).toHaveBeenNthCalledWith(1, expect.objectContaining({ headers: ['Date', 'Foo'] }));
     expect(mocked.findActiveSpecForShape).toHaveBeenNthCalledWith(2, expect.objectContaining({ headers: ['Note', 'ignore'] }));
@@ -275,7 +276,7 @@ describe('portfolio csv column mapping service', () => {
     mocked.requestPortfolioColumnMappingSuggestion.mockResolvedValue({ suggestion: { columnMapping: { transactionDate: 'Date' }, confidence: 0.8, layout: { dataStartRowIndex: 1, headerRowIndex: 0 }, transformations: {}, warnings: [] }, tokens: { completionTokens: 1, promptTokens: 2, totalTokens: 3 } });
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    await service.suggestColumnMapping({ appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
+    await service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
     expect(mocked.requestPortfolioColumnMappingSuggestion).toHaveBeenCalled();
   });
 
@@ -288,7 +289,7 @@ describe('portfolio csv column mapping service', () => {
     mocked.requestPortfolioColumnMappingSuggestion.mockResolvedValue({ suggestion: { columnMapping: { transactionDate: 'Date' }, confidence: 0.8, layout: { dataStartRowIndex: 1, headerRowIndex: 0 }, transformations: {}, warnings: [] }, tokens: { completionTokens: 1, promptTokens: 2, totalTokens: 3 } });
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    await service.suggestColumnMapping({ appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
+    await service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
     expect(mocked.requestPortfolioColumnMappingSuggestion).toHaveBeenCalled();
     expect(mocked.recordSpecFailure).toHaveBeenCalledWith(expect.objectContaining({ portfolioImportParserSpecKey: 77 }));
   });
@@ -301,7 +302,7 @@ describe('portfolio csv column mapping service', () => {
     mocked.requestPortfolioColumnMappingSuggestion.mockResolvedValue({ suggestion: { columnMapping: { transactionDate: 'Date' }, confidence: 0.8, layout: { dataStartRowIndex: 2, headerRowIndex: 1 }, transformations: {}, warnings: [] }, tokens: { completionTokens: 1, promptTokens: 2, totalTokens: 3 } });
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    await service.suggestColumnMapping({ appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
+    await service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
     expect(mocked.requestPortfolioColumnMappingSuggestion).toHaveBeenCalledWith(expect.objectContaining({ headers: [], rowShapes: expect.any(Array), sampleRows: [] }));
   });
 
@@ -313,7 +314,7 @@ describe('portfolio csv column mapping service', () => {
     mocked.requestPortfolioColumnMappingSuggestion.mockResolvedValue({ suggestion: { columnMapping: { transactionDate: 'Date' }, confidence: 0.8, layout: { dataStartRowIndex: 1, headerRowIndex: 0 }, transformations: {}, warnings: [] }, tokens: { completionTokens: 1, promptTokens: 2, totalTokens: 3 } });
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    await expect(service.suggestColumnMapping({ appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows })).resolves.toMatchObject({ columnMapping: { confidence: 0.8 }, importSessionId: 11, mappingSource: 'llm' });
+    await expect(service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows })).resolves.toMatchObject({ columnMapping: { confidence: 0.8 }, importSessionId: 11, mappingSource: 'llm' });
     expect(mocked.requestPortfolioColumnMappingSuggestion).toHaveBeenCalled();
     expect(mocked.recordSpecFailure).toHaveBeenCalledWith(expect.objectContaining({ portfolioImportParserSpecKey: 77 }));
   });
@@ -329,7 +330,7 @@ describe('portfolio csv column mapping service', () => {
     mocked.requestPortfolioColumnMappingSuggestion.mockRejectedValue(new Error(providerError));
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    const result = await service.suggestColumnMapping({ appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
+    const result = await service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
 
     expect(result).toMatchObject({ importSessionId: 11, mappingSource: 'disabled', status: 'needs_column_mapping', warning: safeWarning });
     expect(session.columnMappingJson).toEqual(expect.objectContaining({ source: 'error', warning: safeWarning }));
@@ -341,7 +342,7 @@ describe('portfolio csv column mapping service', () => {
   it('rejects sessions not needing column mapping', async () => {
     mocked.getOwnedSession.mockResolvedValue(buildSession({ status: 'ready_to_import' }));
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    await expect(service.suggestColumnMapping({ appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows })).rejects.toThrow('Import session does not need column mapping');
+    await expect(service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows })).rejects.toThrow('Import session does not need column mapping');
   });
 
   it('does not create rows or transactions', async () => {
@@ -352,7 +353,7 @@ describe('portfolio csv column mapping service', () => {
     mocked.requestPortfolioColumnMappingSuggestion.mockResolvedValue({ suggestion: { columnMapping: { transactionDate: 'Date' }, confidence: 0.8, layout: { dataStartRowIndex: 1, headerRowIndex: 0 }, transformations: {}, warnings: [] }, tokens: { completionTokens: 1, promptTokens: 2, totalTokens: 3 } });
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    await service.suggestColumnMapping({ appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
+    await service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
     expect(mocked.persist).toHaveBeenCalledWith(expect.objectContaining({ portfolioImportSessionKey: 11, s3Bucket: 'bucket', s3Key: 'key.csv' }));
     expect(mocked.persist).not.toHaveBeenCalledWith(expect.objectContaining({ rawJson: expect.anything() }));
     expect(mocked.persist).not.toHaveBeenCalledWith(expect.objectContaining({ internalTransactionId: expect.anything() }));
@@ -364,7 +365,7 @@ describe('portfolio csv column mapping service', () => {
     const upload = handWrittenXlsx({ cells: { A1: 'Date', B1: 'Ticker' }, dimension: 'A1:XFD1048576' });
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    await expect(service.suggestColumnMapping({ appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectBuffer: () => Promise.resolve(upload), getObjectSize: () => Promise.resolve(upload.length) })).rejects.toMatchObject({ message: 'CSV exceeds max row count of 10000', status: 400 });
+    await expect(service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectBuffer: () => Promise.resolve(upload), getObjectSize: () => Promise.resolve(upload.length) })).rejects.toMatchObject({ message: 'CSV exceeds max row count of 10000', status: 400 });
 
     expect(mocked.requestPortfolioColumnMappingSuggestion).not.toHaveBeenCalled();
   });
@@ -376,6 +377,6 @@ describe('portfolio csv column mapping service', () => {
     const upload = Buffer.from('ID;PWXL\nC;Y1;X1000000000;K"x"\nE\n');
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
-    await expect(service.suggestColumnMapping({ appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectBuffer: () => Promise.resolve(upload), getObjectSize: () => Promise.resolve(upload.length) })).rejects.toMatchObject({ message: 'CSV exceeds max row count of 10000', status: 400 });
+    await expect(service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectBuffer: () => Promise.resolve(upload), getObjectSize: () => Promise.resolve(upload.length) })).rejects.toMatchObject({ message: 'CSV exceeds max row count of 10000', status: 400 });
   });
 });

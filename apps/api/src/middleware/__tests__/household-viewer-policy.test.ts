@@ -63,7 +63,6 @@ vi.mock('@controller/rule', controllerStub);
 vi.mock('@controller/tag', controllerStub);
 vi.mock('@controller/transaction-import', controllerStub);
 vi.mock('@controller/transaction-split', controllerStub);
-vi.mock('@controller/transaction-template', controllerStub);
 vi.mock('@controller/user', controllerStub);
 vi.mock('@controller/user-preferences', controllerStub);
 vi.mock('@controller/watchlist', controllerStub);

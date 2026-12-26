@@ -267,8 +267,6 @@ export const API_ROUTE_TEMPLATES = [
   '/v1/transaction-import-sessions/:param/parse',
   '/v1/transaction-import-sessions/:param/rows',
   '/v1/transaction-import-sessions/pdf',
-  '/v1/transaction-template',
-  '/v1/transaction-template/:param',
   '/v1/user/:param',
   '/v1/user/:param/onboarding',
   '/v1/user/:param/onboarding/:param/complete',

@@ -9,8 +9,10 @@ import type { transactionImport } from '@wondermoney/shared';
 
 import { addAccount, addPartner, addShare, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { pgBossJobWithMetadata } from '@app/__tests__/__helpers__/pgboss-job';
 import { DI } from '@app/database/di';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
+import { handleTransactionImportJob } from '@app/jobs/transaction-import.worker';
 import { Account } from '@entity/Account';
 import { AccountShare, AccountShareAccess } from '@entity/AccountShare';
 import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
@@ -25,6 +27,7 @@ import { TransactionImportSession } from '@entity/TransactionImportSession';
 import { TransactionType } from '@entity/TransactionType';
 import type { StatementMapping } from '@service/account/account-statement-mapping.schema';
 import { getBalanceSeries } from '@service/account/balance-series.service';
+import { SpreadsheetBusyError } from '@service/account/csv-upload-boundary.service';
 import type { Enqueue } from '@service/queue/enqueue';
 import { recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
 import { transactionCreationService } from '@service/transaction/transaction-creation.service';
@@ -32,6 +35,7 @@ import { deleteTransactions } from '@service/transaction/transaction-deletion.se
 import { ConflictError, ForbiddenError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 
+import { statementImportAdapter } from '../statement-import-adapter';
 import { sweepTransactionImportSessions } from '../transaction-import-sweep';
 import { ACCOUNT_ACCESS_ERROR, type TransactionImportDeps, TransactionImportService, type TransactionImportStorage } from '../transaction-import.service';
 
@@ -95,7 +99,7 @@ describe('staged transaction import', () => {
       objects.set(key, Buffer.from(text, 'latin1'));
       return key;
     };
-    return { runLastJob, sent, service, upload };
+    return { enqueue, runLastJob, sent, service, upload };
   }
 
   const ownerScope = () => ({ appuserKey: household.appuser.appuserKey, tenantKey: household.tenant.tenantKey });
@@ -117,6 +121,24 @@ describe('staged transaction import', () => {
     await ctx.service().commit(ownerScope(), id);
     return ctx.runLastJob();
   }
+
+  it.each([true, false])('retries a busy statement reader and only ends the session on the final attempt (reader free then: %s)', async (free) => {
+    const parse = vi.fn(statementImportAdapter.parse.bind(statementImportAdapter)).mockRejectedValueOnce(new SpreadsheetBusyError());
+    if (!free) parse.mockRejectedValue(new SpreadsheetBusyError());
+    const ctx = setup({ adapters: { statement: { format: 'statement', parse } } });
+    const key = ctx.upload(household.account, statement(lines.slice(0, 2)));
+    const created = await ctx.service().create(ownerScope(), { accountId: household.account.accountKey, format: 'statement', key });
+    const run = (retryCount: number) => handleTransactionImportJob(
+      pgBossJobWithMetadata({ correlationId: created.correlationId, mode: 'parse' }, { id: 'job-1', retryCount, retryLimit: 1 }),
+      { createService: ctx.service, enqueue: ctx.enqueue },
+    );
+    const read = async () => (await ctx.service().get(ownerScope(), created.id, {})).session;
+
+    await expect(run(0)).rejects.toBeInstanceOf(SpreadsheetBusyError);
+    expect(await read()).toMatchObject({ errorCode: null, status: 'parsing' });
+    await expect(run(1)).resolves.toBe(free);
+    expect(await read()).toMatchObject(free ? { counts: { new: 2 }, status: 'ready' } : { errorCode: 'rate_limited', status: 'failed' });
+  });
 
   it('stores the file as rows and writes no transaction before the commit', async () => {
     const ctx = setup();

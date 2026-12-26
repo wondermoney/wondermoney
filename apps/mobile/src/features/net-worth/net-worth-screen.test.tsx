@@ -194,8 +194,30 @@ describe('NetWorthScreen (Home)', () => {
       state: { status: 'loaded', data: { ...data, rows: [], total: 0, completeness: 'partial', unsupportedAccountCount: 1, unconvertedCurrencies: ['JPY'] } },
     })
     expect(view.getByText('Partial — some sources are unavailable')).toBeOnTheScreen()
+    expect(view.getByLabelText(/^Net worth, Not available/)).toBeOnTheScreen()
     expect(view.getByText('1 account balance is not included')).toBeOnTheScreen()
     expect(view.getByTestId('net-worth-unconverted-currencies')).toHaveTextContent('No exchange rate yet for JPY.')
+  })
+
+  it('shows an unavailable total and row for an unpriced portfolio', async () => {
+    const { view } = await renderScreen({
+      state: { status: 'loaded', data: { ...data, rows: [{ type: 'portfolios', name: 'Shares', balance: 0, supportedCurrency: false }], total: 0, completeness: 'partial', unsupportedPortfolioCount: 1 } },
+    })
+    expect(view.getByLabelText(/^Net worth, Not available/)).toBeOnTheScreen()
+    expect(view.getByLabelText(/^Shares, Not available/)).toBeOnTheScreen()
+    expect(view.getByTestId('net-worth-total')).toHaveTextContent(/—/)
+  })
+
+  it('keeps a real zero beside an unpriced portfolio', async () => {
+    const { view } = await renderScreen({
+      state: { status: 'loaded', data: { ...data, rows: [
+        { type: 'portfolios', name: 'Shares', balance: 0, supportedCurrency: false },
+        { type: 'portfolios', name: 'Empty', balance: 0, supportedCurrency: true },
+      ], total: 0, completeness: 'partial', unsupportedPortfolioCount: 1 } },
+    })
+    expect(view.getByLabelText(/^Net worth, €0\.00/)).toBeOnTheScreen()
+    expect(view.getByLabelText(/^Empty, €0\.00/)).toBeOnTheScreen()
+    expect(view.getByLabelText(/^Shares, Not available/)).toBeOnTheScreen()
   })
 
   it('names no currency when every balance was converted', async () => {

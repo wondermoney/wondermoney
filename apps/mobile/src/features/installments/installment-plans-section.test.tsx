@@ -37,6 +37,14 @@ describe('InstallmentPlansSection', () => {
     expect(onOpenPlan).toHaveBeenCalledWith(11)
   })
 
+  it('marks a yen total as estimated until every installment has posted', async () => {
+    const yen = { ...suggestionFixture, currency: 'JPY' }
+    const { view } = await renderSection({ ...loaded, suggestions: { status: 'loaded', data: [yen] } })
+    expect(view.getByText(/estimated total/i)).toBeOnTheScreen()
+    const complete = await renderSection({ ...loaded, suggestions: { status: 'loaded', data: [{ ...yen, installmentCount: yen.transactions.length }] } })
+    expect(complete.view.queryByText(/estimated total/i)).not.toBeOnTheScreen()
+  })
+
   it('offers each detected suggestion, accepted only when asked', async () => {
     const { view, onAcceptSuggestion, onCreatePlan } = await renderSection()
     const suggestions = within(view.getByTestId('installment-suggestions'))

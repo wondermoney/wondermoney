@@ -2,6 +2,7 @@ import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import { type AxiosInstance, isAxiosError } from "axios";
 
 import type { AmountsCompleteness } from "@/lib/api/completeness";
+import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
 import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
 
 import api from "../api";
@@ -27,13 +28,13 @@ async function getDashboard<T>(
 ): Promise<T> {
   try {
     const { data } = await apiClient.get<T>(path, {
-      params: { ...params, include: DASHBOARD_INCLUDE },
+      params: { ...params, ...viewerTimeZoneParams(), include: DASHBOARD_INCLUDE },
     });
     return data;
   } catch (error) {
     if (!isAxiosError(error) || error.response?.status !== 400) throw error;
     const { data } = await apiClient.get<T>(path, {
-      params: { ...params, include: LEGACY_DASHBOARD_INCLUDE },
+      params: { ...params, ...viewerTimeZoneParams(), include: LEGACY_DASHBOARD_INCLUDE },
     });
     return data;
   }
@@ -174,6 +175,7 @@ export function useAggregateDashboard<R = AggregateDashboardResponse>(
       "aggregate",
       period,
       ...portfolioMembersKey(memberKeys),
+      viewerTimeZoneParams(),
     ],
     queryFn: () => getAggregateDashboard(period, api, memberKeys),
     ...options,
@@ -189,7 +191,7 @@ export function usePortfolioDashboard<R = IndividualDashboardResponse>(
   >,
 ) {
   return useQuery({
-    queryKey: ["portfolio-dashboard", portfolioId, period],
+    queryKey: ["portfolio-dashboard", portfolioId, period, viewerTimeZoneParams()],
     queryFn: () => getPortfolioDashboard(portfolioId, period),
     enabled: !!portfolioId,
     ...options,

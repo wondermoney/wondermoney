@@ -154,7 +154,7 @@ export interface BalanceSheetRow {
   key: string;
   recordId?: number;
   label: string;
-  amount: number;
+  amount: number | null;
   /**
    * A portfolio already inside this account's balance: listed for the breakdown, left out of
    * every total so the money counts once.
@@ -166,7 +166,7 @@ export interface BalanceSheetRow {
 
 const counted = (row: BalanceSheetRow) => row.countedInAccountId === undefined;
 export const totalOf = (rows: BalanceSheetRow[]) =>
-  rows.filter(counted).reduce((sum, row) => sum + row.amount, 0);
+  rows.filter(counted).reduce((sum, row) => sum + (row.amount ?? 0), 0);
 
 /**
  * The rows' total, or null when `unvalued` items count and nothing is known. Of those only a
@@ -190,6 +190,7 @@ export interface BalanceSheetGroup {
 }
 
 export interface BalanceSheet {
+  isNetWorthKnown: boolean;
   own: BalanceSheetGroup[];
   owe: BalanceSheetGroup[];
   /** Null, as `oweTotal`, when something counts on this side and nothing of it is known. */
@@ -279,7 +280,7 @@ export function balanceSheet(
       key,
       recordId,
       label,
-      amount: Math.abs(amount),
+      amount: amount === null ? null : Math.abs(amount),
       ...(sharePercent === undefined ? {} : { sharePercent }),
     }));
 
@@ -288,6 +289,9 @@ export function balanceSheet(
   const oweTotal = knownTotalOf(owed, unvalued.loans);
 
   return {
+    isNetWorthKnown:
+      netWorth.netWorth !== 0 ||
+      knownTotalOf(rows, unvalued.assets + unvalued.loans, unvalued.portfolios) !== null,
     own: groupRows(owned, accountOrder, unvalued.portfolios),
     owe: groupRows(owed, accountOrder),
     ownTotal,

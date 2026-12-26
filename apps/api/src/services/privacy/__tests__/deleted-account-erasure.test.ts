@@ -24,11 +24,11 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionAttachment } from '@entity/TransactionAttachment';
 import { TransactionAttachmentUpload } from '@entity/TransactionAttachmentUpload';
 import { TransactionOCRImport, TransactionOCRImportStatus } from '@entity/TransactionOCRImport';
-import { TransactionTemplate, TransactionTemplateDirection } from '@entity/TransactionTemplate';
 import { Watchlist } from '@entity/Watchlist';
 import { deleteWonderMoneyAccount } from '@service/account/account-deletion.service';
 
 import { eraseDeletedAccounts } from '../deleted-account-erasure';
+import { runRetentionPurge } from '../retention-purge.service';
 import type { RetentionStorage } from '../retention-storage';
 
 /*
@@ -114,7 +114,6 @@ describe('erasing what an account deletion left, 30 days on', () => {
     assistant_proposal: 'appuser_key',
     mobile_pairing: 'appuser_key',
     rule_suggestion_dismissal: 'appuser_key',
-    transaction_template: 'owner_appuser_key',
     watchlist: 'appuser_key',
   };
 
@@ -129,7 +128,6 @@ describe('erasing what an account deletion left, 30 days on', () => {
     em.create(AssistantConsent, { ...owned, assistantEnabled: true }, { partial: true });
     em.create(Watchlist, { ...owned, symbol: 'AAPL' }, { partial: true });
     em.create(AppuserAccountPosition, { accountKey: household.account, appuserKey: person, position: 1 }, { partial: true });
-    em.create(TransactionTemplate, { accountKey: household.account, amount: 7, direction: TransactionTemplateDirection.OUT, name: 'Lunch', ownerAppuserKey: person, tenantKey: household.tenant }, { partial: true });
     await em.flush();
   }
 
@@ -155,6 +153,58 @@ describe('erasing what an account deletion left, 30 days on', () => {
 
   const transactionsLeft = async (keys: number[]) => (await query(`select transaction_key from "transaction" where transaction_key in (${keys.map(() => '?').join(', ')})`, keys)).length;
   const appuserExists = async (key: number) => (await query('select 1 from appuser where appuser_key = ?', [key])).length > 0;
+
+  it('forgets the login id as soon as the deletion succeeds', async () => {
+    const { appuser } = await seedHousehold(db.em());
+    await deleteAccount(appuser, daysAgo(1));
+    expect(await query('select * from pending_login_deletion')).toEqual([]);
+  });
+
+  async function leaveLoginBehind() {
+    const { appuser, tenant } = await seedHousehold(db.em());
+    const login = appuser.externalUserId;
+    await query('insert into better_auth."user" (id, name, email, "emailVerified") values (?, ?, ?, true)', [login, 'Owner', appuser.emailAddress]);
+    const person = await DI.em.findOneOrFail(Appuser, { appuserKey: appuser.appuserKey });
+    const deleteUser = vi.fn().mockRejectedValue(new Error('unavailable'));
+    await deleteWonderMoneyAccount(person, { adminEmail: vi.fn(), authAdmin: { deleteUser }, now: daysAgo(31), sentry: { captureException: vi.fn() } });
+    expect(deleteUser).toHaveBeenCalledWith(login);
+    expect(await query('select id from better_auth."user" where id = ?', [login])).toHaveLength(1);
+    return { appuser, login, tenant };
+  }
+
+  it('retries a login that survived deletion without keeping the account or its household through another failure', async () => {
+    const { appuser, login, tenant } = await leaveLoginBehind();
+    await query("create or replace function wm_test_refuse_login() returns trigger language plpgsql as $$ begin raise exception 'refused'; end $$");
+    await query('create trigger wm_test_refuse_login before delete on better_auth."user" for each row execute function wm_test_refuse_login()');
+    try {
+      const result = await runRetentionPurge({ em: db.em(), now, storage: storage() });
+      expect(result.failed).toEqual(['deletedLogins']);
+      expect(await query('select login_id from pending_login_deletion')).toEqual([{ login_id: login }]);
+      expect(await appuserExists(appuser.appuserKey)).toBe(false);
+      expect(await householdRows(tenant.tenantKey)).toEqual({});
+      expect(await query('select id from better_auth."user" where id = ?', [login])).toHaveLength(1);
+    } finally {
+      await query('drop trigger wm_test_refuse_login on better_auth."user"');
+    }
+
+    await runRetentionPurge({ em: db.em(), now: daysAgo(-1), storage: storage() });
+    expect(await query('select id from better_auth."user" where id = ?', [login])).toHaveLength(0);
+    expect(await query('select * from pending_login_deletion')).toEqual([]);
+  });
+
+  it.each(['account', 'session'])('leaves a login in use again by a new %s alone and forgets its id', async (reuse) => {
+    const { login } = await leaveLoginBehind();
+    if (reuse === 'account') {
+      const current = await seedHousehold(db.em());
+      await query('update appuser set external_user_id = ? where appuser_key = ?', [login, current.appuser.appuserKey]);
+    } else {
+      await query('insert into better_auth.session (id, "userId", token, "createdAt", "updatedAt", "expiresAt") values (?, ?, ?, ?, ?, ?)', [login, login, login, daysAgo(3), now, daysAgo(-2)]);
+    }
+
+    await runRetentionPurge({ em: db.em(), now, storage: storage() });
+    expect(await query('select id from better_auth."user" where id = ?', [login])).toHaveLength(1);
+    expect(await query('select * from pending_login_deletion')).toEqual([]);
+  });
 
   it('erases a household its owner dissolved 31 days ago, with its files and the owner record, and leaves every other household alone', async () => {
     const ours = await seedHousehold(db.em());
@@ -253,8 +303,8 @@ describe('erasing what an account deletion left, 30 days on', () => {
     const sharedBefore = await shared();
     expect(Object.keys(await personalRowsLeft(member)).sort()).toEqual(Object.keys(PERSONAL_TABLES).sort());
 
-    // Six tables in each of two households, three with no household.
-    expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 0, households: 0, keptAccounts: 1, rows: 15 });
+    // Five tables in each of two households, three with no household.
+    expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 0, households: 0, keptAccounts: 1, rows: 13 });
 
     expect(await personalRowsLeft(member)).toEqual({});
     expect(await Promise.all(others.map(personalRowsLeft))).toEqual(othersBefore);
@@ -289,7 +339,7 @@ describe('erasing what an account deletion left, 30 days on', () => {
     await personalRowsIn(household, member);
     await personalRowsOf(member);
 
-    expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 0, keptAccounts: 1, rows: 9 });
+    expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 0, keptAccounts: 1, rows: 8 });
     expect(await personalRowsLeft(member)).toEqual({});
     expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 0, keptAccounts: 1, rows: 0 });
   });
@@ -319,7 +369,7 @@ describe('erasing what an account deletion left, 30 days on', () => {
     await deleteAccount(member, daysAgo(31));
     const refusedBefore = await personalRowsLeft(refused.appuser);
 
-    expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 1, keptAccounts: 1, rows: 6 });
+    expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 1, keptAccounts: 1, rows: 5 });
 
     expect(await personalRowsLeft(member)).toEqual({});
     expect(await personalRowsLeft(refused.appuser)).toEqual(refusedBefore);

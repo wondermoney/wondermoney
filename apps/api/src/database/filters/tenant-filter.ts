@@ -66,13 +66,6 @@ export const tenantScopedCond = (args?: TenantFilterArgs): Dictionary => (hasTen
 export const ownerScopedCond = (args?: TenantFilterArgs): Dictionary => (hasTenant(args) ? { appuserKey: args.appuserKey, tenantKey: args.tenantKey } : {});
 
 /**
- * tenantKey = current tenant AND ownerAppuserKey = current member. For records only their owner
- * sees, not the rest of the household (a saved transaction template).
- */
-export const ownerAppuserScopedCond = (args?: TenantFilterArgs): Dictionary =>
-  hasTenant(args) ? { ownerAppuserKey: args.appuserKey, tenantKey: args.tenantKey } : {};
-
-/**
  * Budget scope: tenant + personal carve-out. A household budget (`ownerAppuserKey` null) is shared
  * with the whole household; a personal budget is visible to its owner only, never to the other
  * members, the household's owner and admins included.

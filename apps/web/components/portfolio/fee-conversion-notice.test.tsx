@@ -149,9 +149,11 @@ test("the dashboard requests the fee-conversion list, period returns and complet
       (call as unknown as [string, { params: Record<string, string> }])[1]
         .params,
   );
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const include = "feeConversion,periodReturns,completeness";
   assert.deepEqual(params, [
-    { include: "feeConversion,periodReturns,completeness", period: "YTD" },
-    { include: "feeConversion,periodReturns,completeness", period: "1M" },
+    { include, period: "YTD", timezone },
+    { include, period: "1M", timezone },
   ]);
 });
 

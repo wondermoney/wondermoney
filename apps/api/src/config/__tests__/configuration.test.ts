@@ -96,12 +96,12 @@ describe('loadConfiguration', () => {
   });
 
   it('takes MARKET_DATA_PROVIDERS as an ordered list of known providers and refuses anything else', () => {
-    expect(loadConfiguration('api', validApi).integrations.marketDataProviders).toEqual(['eodhd']);
-    expect(loadConfiguration('api', { ...validApi, MARKET_DATA_PROVIDERS: '' }).integrations.marketDataProviders).toEqual(['eodhd']);
+    expect(loadConfiguration('api', validApi).integrations.marketDataProviders).toEqual(['eodhd', 'yahoo']);
+    expect(loadConfiguration('api', { ...validApi, MARKET_DATA_PROVIDERS: '' }).integrations.marketDataProviders).toEqual(['eodhd', 'yahoo']);
     expect(loadConfiguration('worker', { ...validShared, MARKET_DATA_PROVIDERS: ' Stooq , eodhd,coingecko ' }).integrations.marketDataProviders)
       .toEqual(['stooq', 'eodhd', 'coingecko']);
 
-    expect(() => loadConfiguration('api', { ...validApi, MARKET_DATA_PROVIDERS: 'eodhd,yahoo' })).toThrow(/MARKET_DATA_PROVIDERS.*yahoo/);
+    expect(() => loadConfiguration('api', { ...validApi, MARKET_DATA_PROVIDERS: 'eodhd,unknown' })).toThrow(/MARKET_DATA_PROVIDERS.*unknown/);
     expect(() => loadConfiguration('worker', { ...validShared, MARKET_DATA_PROVIDERS: 'stooq,stooq' })).toThrow(/MARKET_DATA_PROVIDERS.*more than once/);
   });
 

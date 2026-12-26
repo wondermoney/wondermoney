@@ -1,6 +1,5 @@
 import type { EntityManager, FilterQuery, RequiredEntityData } from '@mikro-orm/core';
 import { LoadStrategy, LockMode, QueryOrder, raw, UniqueConstraintViolationException } from '@mikro-orm/core';
-import { formatInTimeZone } from 'date-fns-tz';
 import type { Request, Response } from 'express';
 
 import { DI } from '@app/app';
@@ -29,7 +28,7 @@ import {
   MIN_LOAN_YEAR,
   scheduledLoanPaymentDate,
 } from '@service/loan/amortization-schedule';
-import { appliedLoanRepaymentWhere, liveLoanRepaymentWhere, loadLoanBalances, loadLoanLedger, repaymentDateOf, repaymentLedgerDay } from '@service/loan/loan-balance';
+import { appliedLoanRepaymentWhere, liveLoanRepaymentWhere, loadLoanBalances, loadLoanLedger, loanToday, repaymentDateOf, repaymentLedgerDay, repaymentQueryEnd } from '@service/loan/loan-balance';
 import { keepLoanBalancesCovered, principalExceeded } from '@service/loan/loan-balance-guard';
 import {
   calculateLoanProgress,
@@ -162,14 +161,14 @@ export async function createLoanAdjustment(req: Request, res: Response) {
     assertLoanActive(loan);
     const adjustment = em.create(LoanAdjustment, { ...body, createdByAppuserKey: appuser, loanKey: loan, tenantKey: tenant } as RequiredEntityData<LoanAdjustment>);
     await keepLoanBalancesCovered(em, [loan], () => em.persist(adjustment).flush(), timeZone);
-    return { adjustment: serializeAdjustment(adjustment), outstandingPrincipal: await currentOutstandingPrincipal(loan, new Date(), timeZone, em) };
+    return { adjustment: serializeAdjustment(adjustment), outstandingPrincipal: await currentOutstandingPrincipal(loan, loanToday(timeZone), timeZone, em) };
   });
   return saved ? res.status(201).json(saved) : res.sendStatus(404);
 }
 
 export async function createLoanRatePeriod(req: Request, res: Response) {
   const { body, params: { loanId } } = await zParse(createLoanRatePeriodSchema, req);
-  const { appuser, tenant } = await getLoanRequestContext(req);
+  const { appuser, tenant, timeZone } = await getLoanRequestContext(req);
   const saved = await DI.em.transactional(async (em) => {
     const loan = await loadOwnedLoan(loanId, appuser, tenant, { em, lockMode: LockMode.PESSIMISTIC_WRITE });
     if (!loan) return null;
@@ -182,7 +181,7 @@ export async function createLoanRatePeriod(req: Request, res: Response) {
       if (error instanceof UniqueConstraintViolationException) throw new ConflictError('A rate period already exists for this effective date');
       throw error;
     }
-    return { annualInterestRateBps: await currentLoanRate(loan, new Date(), em), ratePeriod: serializeRatePeriod(ratePeriod) };
+    return { annualInterestRateBps: await currentLoanRate(loan, loanToday(timeZone), em), ratePeriod: serializeRatePeriod(ratePeriod) };
   });
   return saved ? res.status(201).json(saved) : res.sendStatus(404);
 }
@@ -221,21 +220,21 @@ export async function deleteLoanAdjustment(req: Request, res: Response) {
       adjustment.deletedAt = new Date();
       return em.persist(adjustment).flush();
     }, timeZone);
-    return { outstandingPrincipal: await currentOutstandingPrincipal(loan, new Date(), timeZone, em) };
+    return { outstandingPrincipal: await currentOutstandingPrincipal(loan, loanToday(timeZone), timeZone, em) };
   });
   return saved ? res.status(200).json(saved) : res.sendStatus(404);
 }
 
 export async function deleteLoanRatePeriod(req: Request, res: Response) {
   const { params: { loanId, ratePeriodId } } = await zParse(deleteLoanRatePeriodSchema, req);
-  const { appuser, tenant } = await getLoanRequestContext(req);
+  const { appuser, tenant, timeZone } = await getLoanRequestContext(req);
   const loan = await loadOwnedLoan(loanId, appuser, tenant);
   if (!loan) return res.sendStatus(404);
   const ratePeriod = await DI.em.findOne(LoanRatePeriod, { deletedAt: undefined, loanKey: loan, loanRatePeriodKey: ratePeriodId, tenantKey: tenant });
   if (!ratePeriod) return res.sendStatus(404);
   ratePeriod.deletedAt = new Date();
   await DI.em.persist(ratePeriod).flush();
-  return res.status(200).json({ annualInterestRateBps: await currentLoanRate(loan, new Date()) });
+  return res.status(200).json({ annualInterestRateBps: await currentLoanRate(loan, loanToday(timeZone)) });
 }
 
 export async function deleteLoanRepayment(req: Request, res: Response) {
@@ -273,7 +272,7 @@ export async function getLoanOverview(req: Request, res: Response) {
   const userCurrency = appuser.currencyKey;
   // Totals are in the user's currency. A loan in another currency is converted at the latest
   // rate on or before today; one with no such rate is left out of every total and counted.
-  const today = new Date();
+  const today = loanToday(timeZone);
   const [balances, repaymentSummary] = await Promise.all([
     loadLoanBalances(DI.em, loans, { throughDate: today, timeZone }),
     summarizeOverviewRepayments(loans, userCurrency, tenant, today, timeZone),
@@ -327,7 +326,7 @@ export async function getLoanProjection(req: Request, res: Response) {
   if (!(principal > 0)) throw missing('MISSING_PRINCIPAL');
   if (!isLoanTermWithinHorizon(firstPaymentDate, termMonths)) throw missing('TERM_OUT_OF_RANGE');
 
-  const now = new Date();
+  const now = loanToday(timeZone);
   const projection = buildLoanProjection({
     amortizationMethod: loan.amortizationMethod,
     annualInterestRateBps,
@@ -651,14 +650,14 @@ export async function updateLoanAdjustment(req: Request, res: Response) {
       em.assign(adjustment, body);
       return em.persist(adjustment).flush();
     }, timeZone);
-    return { adjustment: serializeAdjustment(adjustment), outstandingPrincipal: await currentOutstandingPrincipal(loan, new Date(), timeZone, em) };
+    return { adjustment: serializeAdjustment(adjustment), outstandingPrincipal: await currentOutstandingPrincipal(loan, loanToday(timeZone), timeZone, em) };
   });
   return saved ? res.json(saved) : res.sendStatus(404);
 }
 
 export async function updateLoanRatePeriod(req: Request, res: Response) {
   const { body, params: { loanId, ratePeriodId } } = await zParse(updateLoanRatePeriodSchema, req);
-  const { appuser, tenant } = await getLoanRequestContext(req);
+  const { appuser, tenant, timeZone } = await getLoanRequestContext(req);
   const loan = await loadOwnedLoan(loanId, appuser, tenant);
   if (!loan) return res.sendStatus(404);
   assertLoanActive(loan);
@@ -672,7 +671,7 @@ export async function updateLoanRatePeriod(req: Request, res: Response) {
     if (error instanceof UniqueConstraintViolationException) throw new ConflictError('A rate period already exists for this effective date');
     throw error;
   }
-  return res.json({ annualInterestRateBps: await currentLoanRate(loan, new Date()), ratePeriod: serializeRatePeriod(ratePeriod) });
+  return res.json({ annualInterestRateBps: await currentLoanRate(loan, loanToday(timeZone)), ratePeriod: serializeRatePeriod(ratePeriod) });
 }
 
 export async function updateLoanRepayment(req: Request, res: Response) {
@@ -816,11 +815,9 @@ function buildSuggestedAllocation(totalPaymentAmount: number, loan: Loan, outsta
   };
 }
 
-async function summarizeOverviewRepayments(loans: Loan[], currency: Currency, tenant: Tenant, now: Date, timeZone: string | undefined) {
-  // The viewer's today and month: west of UTC a booking dated tomorrow is not in them, east of it today's is.
-  const today = new Date(formatInTimeZone(now, timeZone ?? 'UTC', 'yyyy-MM-dd'));
+async function summarizeOverviewRepayments(loans: Loan[], currency: Currency, tenant: Tenant, today: Date, timeZone: string | undefined) {
   const loansByKey = new Map(loans.map((loan) => [loan.loanKey, loan]));
-  const repayments = loans.length ? await DI.em.find(LoanRepaymentLink, { ...liveLoanRepaymentWhere({ throughDate: new Date(Math.max(today.getTime(), now.getTime())) }), loanKey: { $in: loans } }, {
+  const repayments = loans.length ? await DI.em.find(LoanRepaymentLink, { ...liveLoanRepaymentWhere({ throughDate: repaymentQueryEnd(today, timeZone) }), loanKey: { $in: loans } }, {
     fields: [
       'feeAmount', 'interestAmount', 'loanKey', 'needsReview', 'paymentDate', 'totalPaymentAmount',
       'transactionKey.editedSettlementAmount', 'transactionKey.originalAmount', 'transactionKey.originalCurrencyKey',
@@ -886,11 +883,12 @@ async function describeLoan(loan: Loan, appuser: Appuser, tenant: Tenant, timeZo
 
 async function describeLoans(loans: Loan[], appuser: Appuser, tenant: Tenant, timeZone: string | undefined) {
   const now = new Date();
+  const today = loanToday(timeZone, now);
   const [balances, securedAssets] = await Promise.all([
-    loadLoanBalances(DI.em, loans, { throughDate: now, timeZone }),
+    loadLoanBalances(DI.em, loans, { throughDate: today, timeZone }),
     securedAssetsOf(DI.em, loanViewer(appuser, tenant), loans, now),
   ]);
-  return Promise.all(loans.map((loan) => enrichLoan(loan, now, balances.outstandingPrincipal(loan, now), securedAssets)));
+  return Promise.all(loans.map((loan) => enrichLoan(loan, today, balances.outstandingPrincipal(loan, today), securedAssets)));
 }
 
 /** `securedAssets`: the visible assets the loans are secured against (`securedAssetsOf`); a loan whose asset is absent shows none. */

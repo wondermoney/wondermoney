@@ -7,6 +7,7 @@ import { type SqlDatabase, sqlQuery } from '@app/database/sql';
 import { visibleAccountSql } from '@service/account/account-visibility-sql';
 import { liveSplitLineSql } from '@service/expense-group/expense-group-sql';
 import { spendingWithoutPayments } from '@service/goal/goal-debt-spending';
+import { tradeCalendarDay } from '@service/portfolio/portfolio-trade-date-range';
 import { usableMerchantSql } from '@service/transaction/merchant-visibility-sql';
 import { bankSyncedTransactionSql } from '@service/transaction/transaction-deletion.service';
 import { buildInfo } from '@utils/constants';
@@ -33,16 +34,16 @@ import { EXPORT_FORMAT, EXPORT_FORMAT_VERSION, type ExportManifest } from './exp
  *   and portfolio links to them; and rules that name them in a condition.
  *   A rule naming a deleted account the member could see is exported without that account.
  * - Merchants: only those the member can reach (on a visible transaction, in their own merchant
- *   categories, templates or in a rule) and may use (`usableMerchantSql`), never the household's
+ *   categories or in a rule) and may use (`usableMerchantSql`), never the household's
  *   whole merchant table, whose names would describe the other member's private spending. Every
- *   merchant is the household's own (`global` is always false). A template or learned category
- *   naming one that is not there loses the merchant (the template) or is left out (the category).
+ *   merchant is the household's own (`global` is always false). A learned category naming one
+ *   that is not there is left out.
  * - Manual assets (homes, vehicles, crypto wallets): the household's shared ones and the member's
  *   own private ones (`ManualAsset.isPrivate`), each with its valuations, and a wallet with its
  *   public addresses and their tokens. The other member's private assets are absent.
  * - Credit-card settings and installment plans follow their card: those of every exported account.
  *   A transaction names the plan installment it pays only when the plan is in the export.
- * - Loans, the watchlist, transaction templates, the account order and the preferences (with the
+ * - Loans, the watchlist, the account order and the preferences (with the
  *   app preferences document: home layout, onboarding goals, AI and preview switches) are personal
  *   in the app, so only the member's own.
  * - Budgets: the household's budgets and the member's own personal ones (`Budget.ownerAppuserKey`),
@@ -69,6 +70,7 @@ import { EXPORT_FORMAT, EXPORT_FORMAT_VERSION, type ExportManifest } from './exp
 export interface ExportScope {
   appuserKey: number;
   tenantKey: number;
+  timeZone?: string;
 }
 
 export interface HoldingRow {
@@ -88,7 +90,7 @@ export interface HoldingRow {
 
 export interface HouseholdExportDeps {
   /** Current holdings of one portfolio, for `csv/holdings.csv`. */
-  holdings?: (input: { appuserKey: number; portfolioKey: number; tenantKey: number }) => Promise<HoldingRow[]>;
+  holdings?: (input: ExportScope & { portfolioKey: number }) => Promise<HoldingRow[]>;
   now?: () => Date;
 }
 
@@ -313,7 +315,6 @@ class HouseholdExport {
       where m.deleted_at is null and m.tenant_key = ${tenantKey} and ${usableMerchantSql('m', tenantKey, appuserKey)} and (
         m.transaction_merchant_key in (select t.transaction_merchant_key from "transaction" t where ${this.visibleTransaction('t')})
         or exists (select 1 from appuser_merchant_category amc where amc.transaction_merchant_key = m.transaction_merchant_key and amc.appuser_key = ${appuserKey} and amc.deleted_at is null)
-        or m.transaction_merchant_key in (select tt.transaction_merchant_key from transaction_template tt where tt.tenant_key = ${tenantKey} and tt.owner_appuser_key = ${appuserKey} and tt.deleted_at is null)
         or m.transaction_merchant_key = any(${await this.ruleMerchantKeys()}))
       order by m.transaction_merchant_key`);
     for (const row of this.merchantRows) this.merchants.add(row['transaction_merchant_key']);
@@ -368,7 +369,6 @@ class HouseholdExport {
       { format: 'json', path: 'data/transaction-tags.json', rows: () => this.transactionTags() },
       { format: 'json', path: 'data/installment-plans.json', rows: () => this.installmentPlans() },
       { format: 'json', path: 'data/installments.json', rows: () => this.installments() },
-      { format: 'json', path: 'data/transaction-templates.json', rows: () => this.transactionTemplates() },
       { format: 'json', path: 'data/rules.json', rows: () => this.rules() },
       { format: 'json', path: 'data/recurring-series.json', rows: () => this.recurringSeries() },
       { format: 'json', path: 'data/recurring-occurrences.json', rows: () => this.recurringOccurrences() },
@@ -816,31 +816,6 @@ class HouseholdExport {
         planId: this.plans.get(row['installment_plan_key']),
         scheduledDate: str(row['scheduled_date']),
         statementDate: str(row['statement_date']),
-      };
-    }
-  }
-
-  /** The member's own saved entries; a reference the export does not hold reads as none. */
-  private async* transactionTemplates() {
-    const rows = await rowsOf(this.db, sql`
-      select account_key, amount::text as amount, category_key, description, direction, name, notes, position, transaction_merchant_key
-      from transaction_template where tenant_key = ${this.scope.tenantKey} and owner_appuser_key = ${this.scope.appuserKey} and deleted_at is null
-      order by position, transaction_template_key`);
-    let id = 0;
-    for (const row of rows) {
-      id += 1;
-      yield {
-        accountId: this.accounts.get(row['account_key']),
-        amount: dec(row['amount']),
-        categoryId: this.categories.get(row['category_key']),
-        description: str(row['description']),
-        direction: str(row['direction']),
-        id,
-        memberId: this.members.get(this.scope.appuserKey),
-        merchantId: this.merchants.get(row['transaction_merchant_key']),
-        name: str(row['name']),
-        notes: str(row['notes']),
-        position: int(row['position']),
       };
     }
   }
@@ -1434,7 +1409,7 @@ class HouseholdExport {
     if (!holdings) return;
     for (const row of this.portfolioRows) {
       const portfolioKey = Number(row['portfolio_key']);
-      for (const holding of await holdings({ appuserKey: this.scope.appuserKey, portfolioKey, tenantKey: this.scope.tenantKey })) {
+      for (const holding of await holdings({ ...this.scope, portfolioKey })) {
         // An average buy price whose trades miss a rate into `currency` is unknown, not a mixed figure.
         const averageBuyPrice = holding.completeness?.isComplete === false ? null : holding.averageBuyPrice;
         yield [str(row['name']), holding.financialAssetSymbol, holding.financialAssetName, holding.financialAssetType, plain(holding.quantity), plain(averageBuyPrice), plain(priceForCsv(holding.currentPrice, holding.currentPriceInAssetCurrency)), holding.currentValue, holding.currency];
@@ -1447,7 +1422,8 @@ class HouseholdExport {
     let id = 0;
     for await (const row of this.portfolioTransactionRows()) {
       id += 1;
-      yield [id, dayOf(str(row['transaction_date'])), portfolioNames.get(Number(row['portfolio_key'])) ?? null, str(row['type']), str(row['symbol']), str(row['exchange']), str(row['isin']), str(row['asset_name']), dec(row['quantity']), dec(row['settlement_unit_amount']), dec(row['settlement_amount']), str(row['settlement_currency']), dec(row['fee_amount']), str(row['fee_currency']), str(row['broker']), str(row['notes'])];
+      const date = str(row['transaction_date']);
+      yield [id, date ? tradeCalendarDay(new Date(date), this.scope.timeZone) : null, portfolioNames.get(Number(row['portfolio_key'])) ?? null, str(row['type']), str(row['symbol']), str(row['exchange']), str(row['isin']), str(row['asset_name']), dec(row['quantity']), dec(row['settlement_unit_amount']), dec(row['settlement_amount']), str(row['settlement_currency']), dec(row['fee_amount']), str(row['fee_currency']), str(row['broker']), str(row['notes'])];
     }
   }
 

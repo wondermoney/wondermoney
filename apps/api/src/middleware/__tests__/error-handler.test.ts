@@ -30,7 +30,7 @@ beforeEach(() => {
 });
 
 describe('errorHandler', () => {
-  it.each([
+  it.each<[string, Error | undefined, number]>([
     ['a bad request', new BadRequestError('No Enable Banking credential configured'), 400],
     ['an unauthenticated request', new UnauthorizedError(), 401],
     ['a missing resource', new NotFoundError(), 404],

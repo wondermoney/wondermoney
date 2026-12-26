@@ -1,4 +1,5 @@
 import { type EntityManager, type FilterQuery, LoadStrategy, raw } from '@mikro-orm/core';
+import { formatInTimeZone } from 'date-fns-tz';
 
 import type { Loan } from '@entity/Loan';
 import { LoanAdjustment } from '@entity/LoanAdjustment';
@@ -21,7 +22,7 @@ export interface LoanBalances {
 
 interface LoadedRepayment {
   amount: number;
-  /** The day it counts from: its UTC day in a balance today, on the viewer's calendar in a history ({@link repaymentDateOf}), {@link repaymentLedgerDay} in a ledger. */
+  /** The day it counts from: on the viewer's calendar for current and past balances ({@link repaymentDateOf}), {@link repaymentLedgerDay} in a ledger. */
   day: Date;
   /** The day that places it against the starting day and the adjustments ({@link repaymentLedgerDay}). */
   effectiveDate: Date;
@@ -58,6 +59,16 @@ export function liveLoanRepaymentWhere({ appliedOnly = false, throughDate }: { a
   } satisfies FilterQuery<LoanRepaymentLink>;
 }
 
+/** Read an instant on the viewer's calendar as a loan date. Without a zone keep the UTC request unchanged. */
+export function loanToday(timeZone: string | undefined, now = new Date()): Date {
+  return timeZone ? new Date(formatInTimeZone(now, timeZone, 'yyyy-MM-dd')) : now;
+}
+
+/** West of UTC, a timed repayment on this day can be stored on the next UTC day. Filter by its calendar day after loading. */
+export function repaymentQueryEnd(day: Date, timeZone: string | undefined): Date {
+  return timeZone ? new Date(day.getTime() + 86_400_000) : day;
+}
+
 /** The day of a repayment, as its UTC midnight: its transaction's, on the calendar of `timeZone`. */
 export function repaymentDateOf(repayment: Pick<LoanRepaymentLink, 'paymentDate'>, transaction: Pick<Transaction, 'transactionDate'>, timeZone = 'UTC'): Date {
   const date = transaction.transactionDate;
@@ -83,7 +94,7 @@ export function repaymentLedgerDay(repayment: Pick<LoanRepaymentLink, 'paymentDa
  * `timeZone` is the viewer's ({@link repaymentLedgerDay}); without one, days are UTC days.
  */
 export function loadLoanBalances(em: EntityManager, loans: readonly Loan[], { throughDate, timeZone }: { throughDate?: Date; timeZone?: string } = {}): Promise<LoanBalances> {
-  return loadBalances(em, loans, { dayOf: repaymentDateOf, throughDate, timeZone });
+  return loadBalances(em, loans, { dayOf: (repayment, transaction) => repaymentDateOf(repayment, transaction, timeZone), throughDate, timeZone });
 }
 
 /**
@@ -93,7 +104,7 @@ export function loadLoanBalances(em: EntityManager, loans: readonly Loan[], { th
  * balance is the one shown today.
  */
 export function loadLoanHistory(em: EntityManager, loans: readonly Loan[], timeZone: string | undefined): Promise<LoanBalances> {
-  return loadBalances(em, loans, { dayOf: (repayment, transaction) => repaymentDateOf(repayment, transaction, timeZone), timeZone });
+  return loadLoanBalances(em, loans, { timeZone });
 }
 
 /**
@@ -116,7 +127,7 @@ async function loadBalances(em: EntityManager, loans: readonly Loan[], { dayOf, 
   if (loans.length > 0) {
     const loanKey = { $in: [...loans] };
     const [repayments, adjustments] = await Promise.all([
-      em.find(LoanRepaymentLink, { ...appliedLoanRepaymentWhere(throughDate), loanKey }, {
+      em.find(LoanRepaymentLink, { ...appliedLoanRepaymentWhere(throughDate && repaymentQueryEnd(throughDate, timeZone)), loanKey }, {
         disableIdentityMap: true,
         fields: ['loanKey', 'loanRepaymentLinkKey', 'paymentDate', 'principalAmount', 'transactionKey.transactionDate'],
         // The authorized loan and live repayment predicate scope the ledger. Account visibility
@@ -129,9 +140,11 @@ async function loadBalances(em: EntityManager, loans: readonly Loan[], { dayOf, 
     ]);
     for (const adjustment of adjustments) histories.get(adjustment.loanKey.loanKey)?.adjustments.push(adjustment);
     for (const repayment of repayments) {
+      const day = dayOf(repayment, repayment.transactionKey);
+      if (throughDate && day > throughDate) continue;
       histories.get(repayment.loanKey.loanKey)?.repayments.push({
         amount: repayment.principalAmount,
-        day: dayOf(repayment, repayment.transactionKey),
+        day,
         effectiveDate: repaymentLedgerDay(repayment, repayment.transactionKey, timeZone),
         linkKey: repayment.loanRepaymentLinkKey,
       });

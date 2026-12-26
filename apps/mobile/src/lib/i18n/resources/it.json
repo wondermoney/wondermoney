@@ -1452,6 +1452,7 @@
       "stalled": "L'importazione si è interrotta prima di finire. Riprova per riprendere da dove si è fermata: nulla viene importato due volte.",
       "accessLost": "Non puoi più importare in questo conto, quindi non è stato importato nulla.",
       "accessLostPartway": "Non puoi più importare in questo conto, quindi il resto del file non è stato importato.",
+      "readerBusy": "È in corso la lettura di troppi fogli di calcolo. Riprova più tardi.",
       "mixedNumberFormats": "Il file mescola formati numerici diversi. Esportalo con un solo separatore decimale e riprova.",
       "readFailed": "Non siamo riusciti a leggere questo file. Scegli un'esportazione CSV o Excel del tuo estratto conto.",
       "expired": "Questa importazione è scaduta prima di essere completata. Ricomincia con il file.",
@@ -4755,8 +4756,8 @@
       "openFailed": "Impossibile aprire il browser. Vai su enablebanking.com dal tuo browser.",
       "viewerTitle": "Accesso in sola visualizzazione",
       "viewerNotice": "Hai accesso in sola visualizzazione a questa famiglia, quindi non puoi aggiungere una chiave bancaria. Chiedi a un proprietario o a un amministratore di collegare la banca.",
-      "staleSessionTitle": "Prima accedi di nuovo",
-      "staleSessionMessage": "Configurare la chiave richiede un accesso recente. Accedi di nuovo ora e WonderMoney ti riporta qui per iniziare.",
+      "staleSessionTitle": "Connetti a Enable Banking",
+      "staleSessionMessage": "Per sicurezza, accedi di nuovo a WonderMoney.",
       "values": {
         "loading": "Caricamento dei valori da inserire su Enable Banking…",
         "failed": "Impossibile caricare i valori da inserire su Enable Banking. Controlla la connessione e riprova.",
@@ -5057,6 +5058,7 @@
       "network": "Controlla la connessione e riprova.",
       "upload-failed": "Impossibile caricare il file. Controlla la connessione e riprova.",
       "unmapped-columns": "Impossibile abbinare automaticamente le colonne di questo file. Prova a esportare un CSV standard, oppure completa l'importazione sul web.",
+      "reader-busy": "È in corso la lettura di troppi fogli di calcolo. Riprova più tardi.",
       "processing-failed": "Impossibile elaborare questo file. Controlla che sia un estratto conto del broker valido.",
       "general": "Impossibile completare l'importazione. Controlla la connessione e riprova."
     },
@@ -5355,7 +5357,7 @@
     "sankey": {
       "title": "Diagramma Sankey del flusso di cassa",
       "loading": "Caricamento dei flussi di cassa",
-      "total": "{{value}} di entrate totali",
+      "total": "{{value}} di spese totali",
       "source": "Origine",
       "target": "Destinazione",
       "value": "Valore",
@@ -5673,28 +5675,6 @@
       }
     }
   },
-  "transactionTemplates": {
-    "newTemplate": "Nuovo modello",
-    "use": "Usa il modello {{name}}",
-    "longPressHint": "Tieni premuto per modificare o eliminare",
-    "newTitle": "Nuovo modello",
-    "editTitle": "Modifica modello",
-    "name": "Nome",
-    "namePlaceholder": "Spesa settimanale",
-    "nameRequired": "Dai un nome al modello.",
-    "amount": "Importo",
-    "amountInvalid": "Inserisci un importo maggiore di zero, con un massimo di 14 cifre intere e quattro decimali.",
-    "optional": "Facoltativo",
-    "description": "Descrizione",
-    "notes": "Note",
-    "direction": "Direzione",
-    "directionOut": "In uscita",
-    "directionIn": "In entrata",
-    "save": "Salva",
-    "saving": "Salvataggio…",
-    "delete": "Elimina modello",
-    "writeError": "Impossibile salvare le modifiche al modello. Riprova."
-  },
   "creditCardStatement": {
     "title": "Estratto conto attuale",
     "stale": "Impossibile aggiornare. Sono visibili gli estratti conto caricati in precedenza.",
@@ -5822,6 +5802,7 @@
     "suggestions": {
       "title": "Rate rilevate",
       "helper": "Queste transazioni della carta sembrano rate di un acquisto senza piano. Non cambia nulla finché non ne crei uno.",
+      "estimatedSchedule": "{{total}} rate da {{amount}} · totale stimato",
       "schedule": "{{total}} rate da {{amount}}",
       "found_one": "{{count}} trovata · acquistato il {{date}}",
       "found_other": "{{count}} trovate · acquistato il {{date}}",

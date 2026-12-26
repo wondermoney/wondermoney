@@ -360,7 +360,6 @@ class HouseholdRestore {
     await this.budgetRows();
     await this.goalChildren();
     await this.loanChildren();
-    await this.transactionTemplates();
     await this.portfolioTransactions();
     await this.priceOverrides();
     const fxOverridePairs = await this.exchangeRateOverrides();
@@ -1606,30 +1605,6 @@ class HouseholdRestore {
     }
     this.count('exchange-rate-overrides', written);
     return [...pairs.values()];
-  }
-
-  /** The member's saved entries, after any they already have. */
-  private async transactionTemplates(): Promise<void> {
-    const { rows } = await sql<{ top: null | number }>`
-      select max(position) as top from transaction_template where tenant_key = ${this.target.tenantKey} and owner_appuser_key = ${this.target.appuserKey} and deleted_at is null`.execute(this.db);
-    const top = rows[0]?.top;
-    const base = top === null || top === undefined ? 0 : top + 1;
-    const values = this.rows['transaction-templates'].map((row) => ({
-      account_key: this.accounts.get(row.accountId),
-      amount: row.amount,
-      category_key: this.categories.get(row.categoryId),
-      description: row.description,
-      direction: row.direction,
-      name: row.name,
-      notes: row.notes,
-      owner_appuser_key: this.target.appuserKey,
-      position: base + row.position,
-      tenant_key: this.target.tenantKey,
-      transaction_merchant_key: this.merchants.get(row.merchantId),
-      ...this.stamp(),
-    }));
-    await insertRows(this.db, 'transaction_template', values);
-    this.count('transaction-templates', values.length);
   }
 
   private async watchlist(): Promise<void> {

@@ -1,9 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
 import { kyselyDouble } from '@app/__tests__/__helpers__/kysely-double';
-import type { Appuser } from '@entity/Appuser';
+import { Appuser } from '@entity/Appuser';
+import { Currency } from '@entity/Currency';
 
 const emMocks = vi.hoisted(() => ({
+  createQueryBuilder: () => ({
+    applyFilters: vi.fn(),
+    execute: vi.fn().mockResolvedValue([]),
+    select: vi.fn().mockReturnThis(),
+    where: vi.fn().mockReturnThis(),
+  }),
   find: vi.fn(),
   getKysely: vi.fn(),
   getRepository: vi.fn(),
@@ -34,7 +42,7 @@ import {
 } from '../net-worth.service';
 
 function appuserWithUnpopulatedCurrency(): Appuser {
-  return { currencyKey: {} } as Appuser;
+  return entityFixture(Appuser, { currencyKey: entityFixture(Currency, {}) });
 }
 
 beforeEach(() => {
@@ -50,7 +58,7 @@ beforeEach(() => {
 describe('NetWorthService portfolios', () => {
   function appuserInEur(): Appuser {
     emMocks.populate.mockResolvedValue(undefined);
-    return { currencyKey: { code: 'EUR' } } as Appuser;
+    return entityFixture(Appuser, { currencyKey: entityFixture(Currency, { code: 'EUR' }) });
   }
 
   it('counts every household portfolio at its current value, the value the portfolio screens show', async () => {
@@ -92,7 +100,7 @@ describe('NetWorthService portfolios', () => {
         ? [{ amount: 0, effectiveDate: new Date('2100-01-01T00:00:00Z'), loanKey: { loanKey: 90 }, type: 'BALANCE_CORRECTION' }]
         : []));
 
-    const result = await new NetWorthService().getNetWorth({ currencyKey: { code: 'EUR' } } as Appuser);
+    const result = await new NetWorthService().getNetWorth(entityFixture(Appuser, { currencyKey: entityFixture(Currency, { code: 'EUR' }) }));
 
     expect(result.liabilities.loans).toBe(1000);
   });
@@ -108,7 +116,7 @@ describe('NetWorthService row names', () => {
     const account = { accountKey: 6, accountName, accountOwnerAppuserKey: { currencyKey: { code: 'EUR' } }, appuserCurrencyBalance: 120, createdAt: new Date('2026-01-01T00:00:00Z'), currencyKey: { code: 'EUR' } };
     emMocks.find.mockImplementation((entity: { name?: string }) => Promise.resolve(entity.name === 'Account' ? [account] : []));
 
-    const result = await new NetWorthService().getNetWorth({ currencyKey: { code: 'EUR' } } as Appuser);
+    const result = await new NetWorthService().getNetWorth(entityFixture(Appuser, { currencyKey: entityFixture(Currency, { code: 'EUR' }) }));
 
     expect(result.rows).toEqual([expect.objectContaining({ balance: 120, id: 6, type: 'accounts' })]);
     expect(result.rows[0]?.name.trim()).not.toBe('');
@@ -119,7 +127,7 @@ describe('NetWorthService row names', () => {
     const account = { accountKey: 6, accountName: 'Everyday', accountOwnerAppuserKey: { currencyKey: { code: 'EUR' } }, appuserCurrencyBalance: 120, createdAt: new Date('2026-01-01T00:00:00Z'), currencyKey: { code: 'EUR' } };
     emMocks.find.mockImplementation((entity: { name?: string }) => Promise.resolve(entity.name === 'Account' ? [account] : []));
 
-    const result = await new NetWorthService().getNetWorth({ currencyKey: { code: 'EUR' } } as Appuser);
+    const result = await new NetWorthService().getNetWorth(entityFixture(Appuser, { currencyKey: entityFixture(Currency, { code: 'EUR' }) }));
 
     expect(result.rows.map((row) => row.name)).toEqual(['Everyday']);
   });
@@ -146,25 +154,25 @@ describe('NetWorthService history: today is the live net worth', () => {
     const loan = { currencyKey: { code: 'EUR' }, loanKey: 7, name: 'Crédito habitação', openingBalanceDate: aYearAgo, openingPrincipalBalance: 168382.33, status: 'ACTIVE' };
     const snapshots = [
       // Last month's close, and yesterday's snapshot, which misses today's buy.
-      { appuserCurrencyKey: { code: 'EUR' }, appuserCurrencyTotalValue: 14286.16, portfolioKey: { portfolioKey: 7 }, portfolioSnapshotKey: 1, snapshotDate: lastMonthEnd },
-      { appuserCurrencyKey: { code: 'EUR' }, appuserCurrencyTotalValue: 14592.53, portfolioKey: { portfolioKey: 7 }, portfolioSnapshotKey: 2, snapshotDate: yesterday },
+      { day: iso(lastMonthEnd), owner_currency: 'EUR', owner_value: 14286.16, portfolio_key: 7 },
+      { day: iso(yesterday), owner_currency: 'EUR', owner_value: 14592.53, portfolio_key: 7 },
     ];
-    emMocks.find.mockImplementation((entity: { name?: string }, where: { snapshotDate?: { $lt: Date } }) => {
+    emMocks.find.mockImplementation((entity: { name?: string }) => {
       switch (entity.name) {
         case 'Account': return Promise.resolve([account]);
         case 'Loan': return Promise.resolve([loan]);
         case 'Portfolio': return Promise.resolve([portfolio]);
-        case 'PortfolioSnapshot': return Promise.resolve(snapshots.filter((snapshot) => snapshot.snapshotDate < (where.snapshotDate?.$lt ?? new Date(8.64e15))));
         default: return Promise.resolve([]);
       }
     });
     // The account's running balance at every past point (the prefetch's lateral join).
     emMocks.getKysely.mockReturnValue(kyselyDouble((query) => {
       const bounds = (query.parameters[0] ?? []) as string[];
-      return bounds.map((bound) => ({ account_key: 6, balance: 291402.18, point_date: bound }));
+      if (query.sql.includes('portfolio_snapshot')) return snapshots.filter((snapshot) => bounds.some((day) => day >= snapshot.day));
+      return bounds.map((bound) => ({ account_key: 6, balance: 291402.18, evening: 0, point_date: bound }));
     }).db);
     portfolioValuesMock.mockResolvedValue(new Map([[7, { isComplete: true, value: 14989.14 }]]));
-    return { currencyKey: { code: 'EUR' } } as Appuser;
+    return entityFixture(Appuser, { currencyKey: entityFixture(Currency, { code: 'EUR' }) });
   }
 
   it('values today\'s point exactly as getNetWorth does, portfolios live rather than from yesterday\'s snapshot', async () => {

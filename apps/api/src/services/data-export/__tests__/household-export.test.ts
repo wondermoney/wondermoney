@@ -44,7 +44,6 @@ import { Tag } from '@entity/Tag';
 import { Transaction } from '@entity/Transaction';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionTag } from '@entity/TransactionTag';
-import { TransactionTemplate, TransactionTemplateDirection } from '@entity/TransactionTemplate';
 import { Watchlist } from '@entity/Watchlist';
 import { LoanAllocationSource, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { ManualAssetKind } from '@service/manual-asset/manual-asset-types';
@@ -160,7 +159,6 @@ describe('household export', () => {
     const loan = em.create(Loan, { currencyKey: owner.currency, name: 'OWNER-LOAN', openingBalanceDate: new Date('2026-01-01'), openingPrincipalBalance: 5000, ownerAppuserKey: owner.appuser, paymentFrequency: LoanPaymentFrequency.MONTHLY, rateType: LoanRateType.FIXED, status: LoanStatus.ACTIVE, tenantKey: owner.tenant, type: LoanType.PERSONAL_LOAN }, { partial: true });
     em.create(LoanRepaymentLink, { allocationSource: LoanAllocationSource.MANUAL, feeAmount: 0, interestAmount: 2.5, linkedByAppuserKey: owner.appuser, loanKey: loan, paymentDate: new Date('2026-07-11'), principalAmount: 40, tenantKey: owner.tenant, totalPaymentAmount: 42.5, transactionKey: secret.transaction }, { partial: true });
     em.create(Watchlist, { appuserKey: owner.appuser, symbol: 'OWNERWATCH', tenantKey: owner.tenant }, { partial: true });
-    em.create(TransactionTemplate, { accountKey: sharedAccount, direction: TransactionTemplateDirection.OUT, name: 'OWNER-TEMPLATE', ownerAppuserKey: owner.appuser, tenantKey: owner.tenant }, { partial: true });
     // A household rate either member set: both see it.
     const usd = await currencyFor(em, 'USD');
     em.create(ExchangeRateOverride, { createdByAppuserKey: partner, date: new Date('2026-07-01T00:00:00Z'), fromCurrency: usd, rate: 0.92, tenantKey: owner.tenant, toCurrency: owner.currency }, { partial: true });
@@ -189,7 +187,6 @@ describe('household export', () => {
     em.create(Goal, { appuserKey: neighbour.appuser, currencyKey: neighbour.currency, name: 'NEIGHBOUR-GOAL', targetAmount: 1, tenantKey: neighbour.tenant }, { partial: true });
     em.create(Budget, { appuserKey: neighbour.appuser, currencyKey: neighbour.currency, name: 'NEIGHBOUR-BUDGET', numAdults: 1, numDependents: 0, tenantKey: neighbour.tenant }, { partial: true });
     em.create(Portfolio, { currencyKey: neighbour.currency, name: 'NEIGHBOUR-PORTFOLIO', portfolioOwnerAppuserKey: neighbour.appuser, tenantKey: neighbour.tenant }, { partial: true });
-    em.create(TransactionTemplate, { direction: TransactionTemplateDirection.IN, name: 'NEIGHBOUR-TEMPLATE', ownerAppuserKey: neighbour.appuser, tenantKey: neighbour.tenant }, { partial: true });
     em.create(ExchangeRateOverride, { date: new Date('2026-07-01T00:00:00Z'), fromCurrency: usd, rate: 7.7777, tenantKey: neighbour.tenant, toCurrency: neighbour.currency }, { partial: true });
     const flat = em.create(ManualAsset, { currencyKey: neighbour.currency, isPrivate: false, kind: ManualAssetKind.PROPERTY, name: 'NEIGHBOUR-FLAT', ownerAppuserKey: neighbour.appuser, tenantKey: neighbour.tenant }, { partial: true });
     em.create(ManualAssetValuation, { manualAssetKey: flat, note: 'NEIGHBOUR-ESTIMATE', tenantKey: neighbour.tenant, valuationDate: new Date('2026-02-01'), value: 90_000 }, { partial: true });
@@ -308,11 +305,9 @@ describe('household export', () => {
 
     expect(archive.text).not.toContain('OWNER-LOAN');
     expect(archive.text).not.toContain('OWNERWATCH');
-    expect(archive.text).not.toContain('OWNER-TEMPLATE');
     expect(archive.data['loans']).toEqual([]);
     expect(archive.data['loan-repayments']).toEqual([]);
     expect(archive.data['watchlist']).toEqual([]);
-    expect(archive.data['transaction-templates']).toEqual([]);
   });
 
   describe('app preferences', () => {
@@ -362,12 +357,11 @@ describe('household export', () => {
     });
   });
 
-  it("holds the household's own exchange rates and the member's own templates, never a neighbour's", async () => {
+  it("holds the household's own exchange rates, never a neighbour's", async () => {
     const { owner, partner } = await households();
 
     const archive = await exportFor(scopeOf(owner));
 
-    expect(archive.data['transaction-templates']).toEqual([expect.objectContaining({ accountId: 1, direction: 'out', name: 'OWNER-TEMPLATE' })]);
     const expected = [{ createdByMemberId: 2, date: '2026-07-01', fromCurrency: 'USD', rate: '0.92', toCurrency: 'EUR' }];
     expect(archive.data['exchange-rate-overrides']).toEqual(expected);
     // The partner sees the same household rate, set by themselves (member 1 of their export).
@@ -444,8 +438,8 @@ describe('household export', () => {
   });
 
   /*
-   * The export holds the household's own merchants the member may use, whatever else (a template,
-   * a learned category) names another household's merchant or one the member knows only from the
+   * The export holds the household's own merchants the member may use, whatever else (a
+   * learned category) names another household's merchant or one the member knows only from the
    * other member's private account: those names may be someone's payee.
    */
   it("holds only the household's own merchants the member may use", async () => {
@@ -460,10 +454,9 @@ describe('household export', () => {
     await addTransaction(em, neighbour, { amount: -5, date: new Date('2026-07-10T12:00:00Z'), merchant: theirs, status: 'BOOKED' });
     await addTransaction(em, owner, { account: privateAccount, amount: -80, date: new Date('2026-07-10T12:00:00Z'), merchant: secret, status: 'BOOKED' });
     await addTransaction(em, owner, { amount: -9, date: new Date('2026-07-10T12:00:00Z'), merchant: shared, status: 'BOOKED' });
-    // Rows the API used to accept: templates and learned categories naming merchants the member cannot see.
+    // Rows the API used to accept: learned categories naming merchants the member cannot see.
     const category = await addCategory(em, owner, 'Groceries');
     for (const [member, merchant] of [[owner.appuser, theirs], [partner, theirs], [partner, secret]] as const) {
-      em.create(TransactionTemplate, { direction: TransactionTemplateDirection.OUT, name: `template-${merchant.transactionMerchantKey}`, ownerAppuserKey: member, tenantKey: owner.tenant, transactionMerchantKey: merchant }, { partial: true });
       em.create(AppuserMerchantCategory, { appuserKey: member, categoryKey: category, source: Source.MANUAL, transactionMerchantKey: merchant }, { partial: true });
     }
     await em.flush();
@@ -476,9 +469,7 @@ describe('household export', () => {
     expect(mine.text.toUpperCase()).not.toContain('NEIGHBOUR');
     expect(partners.text.toUpperCase()).not.toContain('NEIGHBOUR');
     expect(partners.text.toUpperCase()).not.toContain('SECRET');
-    // The templates stay, without the merchant; the learned categories need it, so they go.
-    expect(mine.data['transaction-templates']!.map((row) => row['merchantId'])).toEqual([null]);
-    expect(partners.data['transaction-templates']!.map((row) => row['merchantId'])).toEqual([null, null]);
+    // The learned categories need the merchant, so they go.
     expect(mine.data['merchant-categories']).toEqual([]);
     expect(partners.data['merchant-categories']).toEqual([]);
   });

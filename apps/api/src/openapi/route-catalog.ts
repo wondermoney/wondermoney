@@ -76,6 +76,7 @@ import { netWorthHistoryQuerySchema, netWorthQuerySchema } from '@validators/net
 import {
   getAggregateAllocationRequestSchema,
   getAggregateDashboardRequestSchema,
+  getAggregateHoldingsRequestSchema,
   getAggregatePerformanceRequestSchema,
   getAggregatePortfolioReadRequestSchema,
   getAggregateTopMoversRequestSchema,
@@ -122,7 +123,7 @@ import {
   budgetAccountSchema,
   budgetIncomeSchema,
   budgetSchema,
-  budgetSuggestionSchema,
+  budgetSuggestionListSchema,
   budgetTemplateSchema,
   cashflowSchema,
   categorySpendingSchema,
@@ -582,7 +583,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Budgets',
     summary: 'Suggest budget amounts',
     request: getBudgetSuggestionsRequestSchema,
-    response: listResponse('BudgetSuggestionList', 'suggestions', budgetSuggestionSchema),
+    response: budgetSuggestionListSchema,
   },
   'GET /v1/budget/:budgetKey/:year/:month': {
     tag: 'Budgets',
@@ -922,7 +923,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/portfolio/holdings': {
     tag: 'Portfolio',
     summary: 'List holdings across portfolios',
-    request: getAggregatePortfolioReadRequestSchema,
+    request: getAggregateHoldingsRequestSchema,
     response: listResponse('HoldingList', 'holdings', holdingSchema),
   },
   'GET /v1/portfolio/brokers': {

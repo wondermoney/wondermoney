@@ -1452,6 +1452,7 @@
       "stalled": "La importación se detuvo antes de terminar. Vuelve a intentarlo para seguir donde se quedó; nada se importa dos veces.",
       "accessLost": "Ya no puedes importar en esta cuenta, así que no se importó nada.",
       "accessLostPartway": "Ya no puedes importar en esta cuenta, así que el resto del archivo no se importó.",
+      "readerBusy": "Se están leyendo demasiadas hojas de cálculo. Vuelve a intentarlo más tarde.",
       "mixedNumberFormats": "El archivo mezcla formatos numéricos. Expórtalo con un único separador decimal y vuelve a intentarlo.",
       "readFailed": "No pudimos leer este archivo. Elige una exportación del extracto en CSV o Excel.",
       "expired": "Esta importación caducó antes de terminar. Empieza de nuevo con el archivo.",
@@ -4755,8 +4756,8 @@
       "openFailed": "No se pudo abrir el navegador. Ve a enablebanking.com en tu navegador.",
       "viewerTitle": "Acceso de solo lectura",
       "viewerNotice": "Tienes acceso de solo lectura a este hogar, así que no puedes añadir una clave bancaria. Pide a un titular o administrador que conecte el banco.",
-      "staleSessionTitle": "Primero, vuelve a iniciar sesión",
-      "staleSessionMessage": "Configurar la clave requiere haber iniciado sesión hace poco. Vuelve a iniciar sesión ahora y WonderMoney te trae de vuelta aquí para empezar.",
+      "staleSessionTitle": "Conectar con Enable Banking",
+      "staleSessionMessage": "Por seguridad, vuelve a iniciar sesión en WonderMoney.",
       "values": {
         "loading": "Cargando los valores que hay que introducir en Enable Banking…",
         "failed": "No se pudieron cargar los valores que hay que introducir en Enable Banking. Revisa tu conexión y vuelve a intentarlo.",
@@ -5057,6 +5058,7 @@
       "network": "Comprueba tu conexión e inténtalo de nuevo.",
       "upload-failed": "No se pudo subir el archivo. Comprueba tu conexión e inténtalo de nuevo.",
       "unmapped-columns": "No se pudieron emparejar automáticamente las columnas de este archivo. Prueba a exportar un CSV estándar, o termina esta importación en la web.",
+      "reader-busy": "Se están leyendo demasiadas hojas de cálculo. Vuelve a intentarlo más tarde.",
       "processing-failed": "No se pudo procesar este archivo. Comprueba que es un extracto de bróker válido.",
       "general": "No se pudo completar la importación. Comprueba tu conexión e inténtalo de nuevo."
     },
@@ -5355,7 +5357,7 @@
     "sankey": {
       "title": "Sankey de flujo de caja",
       "loading": "Cargando los flujos de caja",
-      "total": "{{value}} de entrada total",
+      "total": "{{value}} de gastos totales",
       "source": "Origen",
       "target": "Destino",
       "value": "Valor",
@@ -5673,28 +5675,6 @@
       }
     }
   },
-  "transactionTemplates": {
-    "newTemplate": "Nueva plantilla",
-    "use": "Usar plantilla {{name}}",
-    "longPressHint": "Mantén pulsado para editar o eliminar",
-    "newTitle": "Nueva plantilla",
-    "editTitle": "Editar plantilla",
-    "name": "Nombre",
-    "namePlaceholder": "Compra semanal",
-    "nameRequired": "Ponle un nombre a la plantilla.",
-    "amount": "Importe",
-    "amountInvalid": "Introduce un importe mayor que cero, con hasta 14 dígitos enteros y cuatro decimales.",
-    "optional": "Opcional",
-    "description": "Descripción",
-    "notes": "Notas",
-    "direction": "Sentido",
-    "directionOut": "Dinero que sale",
-    "directionIn": "Dinero que entra",
-    "save": "Guardar",
-    "saving": "Guardando…",
-    "delete": "Eliminar plantilla",
-    "writeError": "No se pudieron guardar los cambios en la plantilla. Inténtalo de nuevo."
-  },
   "creditCardStatement": {
     "title": "Extracto actual",
     "stale": "No se pudo actualizar. Se muestran los extractos cargados anteriormente.",
@@ -5822,6 +5802,7 @@
     "suggestions": {
       "title": "Cuotas detectadas",
       "helper": "Estas transacciones de la tarjeta parecen cuotas de una compra sin plan. Nada cambia hasta que crees uno.",
+      "estimatedSchedule": "{{total}} cuotas de {{amount}} · total estimado",
       "schedule": "{{total}} cuotas de {{amount}}",
       "found_one": "{{count}} encontrada · comprado el {{date}}",
       "found_other": "{{count}} encontradas · comprado el {{date}}",

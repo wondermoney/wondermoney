@@ -130,12 +130,13 @@ export type BalanceSheetType = 'accounts' | 'portfolios' | 'manualAssets' | 'loa
  * `id` is the account, portfolio or loan key when the API sends it, so the row can wear its record's mark.
  * `countedInAccountId` marks a portfolio already inside that account's balance: listed, never added.
  */
-export type BalanceSheetRow = Readonly<{ key: string; label: string; amount: number; id?: number; countedInAccountId?: number; sharePercent?: number }>
+export type BalanceSheetRow = Readonly<{ key: string; label: string; amount: number | null; id?: number; countedInAccountId?: number; sharePercent?: number }>
 
-const totalOf = (rows: readonly BalanceSheetRow[]) => rows.filter((row) => row.countedInAccountId === undefined).reduce((sum, row) => sum + row.amount, 0)
+const totalOf = (rows: readonly BalanceSheetRow[]) => rows.filter((row) => row.countedInAccountId === undefined).reduce((sum, row) => sum + (row.amount ?? 0), 0)
 export type BalanceSheetGroup = Readonly<{ type: BalanceSheetType; rows: readonly BalanceSheetRow[]; total: number }>
 
 export type BalanceSheet = Readonly<{
+  isNetWorthKnown: boolean
   own: readonly BalanceSheetGroup[]
   owe: readonly BalanceSheetGroup[]
   /** Null, as `oweTotal`, when something counts on this side and nothing of it is known. */
@@ -183,15 +184,17 @@ export function balanceSheet(rows: readonly NetWorthRowDto[] | null | undefined,
     key: `${row.type}:${index}`,
     type: row.type,
     label: row.name ?? '',
-    amount: row.balance,
+    // A partly priced portfolio keeps the value of its priced holdings.
+    amount: row.type === 'portfolios' && row.supportedCurrency === false && row.balance === 0 ? null : row.balance,
     id: row.id,
     countedInAccountId: row.countedInAccountId,
     sharePercent: row.sharePercent,
     isLiability: row.type === 'loans' || row.balance < 0,
   }))
   const owned = keyed.filter((row) => !row.isLiability)
-  const owed = keyed.filter((row) => row.isLiability).map((row) => ({ ...row, amount: Math.abs(row.amount) }))
+  const owed = keyed.filter((row) => row.isLiability).map((row) => ({ ...row, amount: row.amount === null ? null : Math.abs(row.amount) }))
   return {
+    isNetWorthKnown: knownTotalOf(keyed, unvalued.assets + unvalued.loans, unvalued.portfolios) !== null,
     own: groupRows(owned),
     owe: groupRows(owed),
     ownTotal: knownTotalOf(owned, unvalued.assets, unvalued.portfolios),

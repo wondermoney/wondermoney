@@ -1,31 +1,16 @@
-# Financial markets — explorer, ticker quote, watchlist (populated first),
-# screener.
 section: financial-markets
 user: docs
 pages:
   - slug: index
     step: overview
-    url: "{web}/en/financial-markets"
-    note: >-
-      Redirects to /en/financial-markets/explorer; capture whatever lands.
-
+    url: '{web}/en/financial-markets/explorer'
   - slug: search-stocks-etfs
     step: ticker-quote
-    url: "{web}/en/financial-markets/explorer?ticker=AAPL.US"
+    url: '{web}/en/financial-markets/explorer?ticker=AAPL.US'
     actions:
-      # The price chart draws itself in.
       - type: eval
-        script: "new Promise((done) => setTimeout(() => done(1), 2500))"
+        script: 'new Promise((done) => setTimeout(() => done(1), 2500))'
   - slug: watchlist
     step: overview
-    url: "{web}/en/financial-markets/watchlist"
-    note: >-
-      The sample data of the docs account already follows three tickers.
-
-  - slug: screener
-    step: overview
-    url: "{web}/en/financial-markets/screener"
-    note: >-
-      First load may 500 once; reload if needed (run the section again or
-      re-capture this page). The capture target is the populated FMP-backed
-      state with 100+ rows.
+    url: '{web}/en/financial-markets/watchlist'
+    note: The sample data of the docs account already follows three tickers.

@@ -431,10 +431,8 @@ export function calculatePeriodMoneyWeightedReturn(start: SnapshotPoint, end: Sn
 
 /**
  * One portfolio's value on each day, for {@link combineReturnSeries}, called in day order: its
- * snapshot's value; 0 before its first snapshot, while it holds nothing, and from a trade after its
- * last snapshot that leaves nothing held (`holdsAfter`; a sale that does not say so counts as the last
- * one); the start snapshot's value carried up to the household's `startDay`; otherwise undefined (a
- * missing snapshot).
+ * snapshot's value, 0 before its first snapshot and while it holds nothing, or the start snapshot's
+ * value carried up to the household's `startDay`. Other missing days have no value.
  */
 function dailyValue(series: ReturnSeries, startDay: string): (day: string) => number | undefined {
   const { snapshots } = series;
@@ -442,7 +440,9 @@ function dailyValue(series: ReturnSeries, startDay: string): (day: string) => nu
   if (!first) return () => 0;
 
   // Latest first.
-  const trades = series.flows.filter(isTrade).map((flow) => ({ day: utcDay(flow.date), isLast: flow.holdsAfter === undefined ? flow.kind === 'SELL' : !flow.holdsAfter })).toSorted((a, b) => b.day.localeCompare(a.day));
+  const trades = series.flows.filter(isTrade)
+    .map(({ date, holdsAfter, kind }) => ({ day: utcDay(date), holdsAfter, kind }))
+    .toSorted((a, b) => b.day.localeCompare(a.day));
   let previous = first;
   let cursor = 1;
   return (day) => {
@@ -456,9 +456,12 @@ function dailyValue(series: ReturnSeries, startDay: string): (day: string) => nu
     // Keep unavailable snapshots in the timeline so they supersede older values.
     if (previous.value === null) return undefined;
     if (previous.day === day || day <= startDay || previous.value === 0) return previous.value;
-    if (next && next.value !== 0) return undefined;
     const latest = trades.find((trade) => trade.day <= day);
-    return latest && latest.day > previous.day && latest.isLast ? 0 : undefined;
+    if (!latest || latest.day <= previous.day) return undefined;
+    // A confirmed exit lasts until the next purchase, even if its snapshot is the next one.
+    if (latest.holdsAfter !== undefined) return latest.holdsAfter ? undefined : 0;
+    // Without holdings data, infer an exit only at the end of the history or before a recorded zero.
+    return latest.kind === 'SELL' && (!next || next.value === 0) ? 0 : undefined;
   };
 }
 

@@ -2,21 +2,19 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
-import { addAccount, addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addPartner, currencyFor, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
-import { demoAccounts, demoPersona } from '@app/database/seeders/demo/demo-fixtures';
-import { ReferenceDataSeeder } from '@app/database/seeders/ReferenceDataSeeder';
+import { demoAccounts, demoCompanion, demoPersona } from '@app/database/seeders/demo/demo-fixtures';
 import { Account } from '@entity/Account';
-import { Appuser } from '@entity/Appuser';
+import { AccountFinancialInstitution } from '@entity/AccountFinancialInstitution';
+import { AccountType } from '@entity/AccountType';
+import { Appuser, AppuserAccountType } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
-import { Tenant } from '@entity/Tenant';
+import { Tenant, TenantType } from '@entity/Tenant';
 import { upsertDemoHouseholdCore } from '@service/demo-data/demo-household-core';
 import { resetDemoHousehold } from '@service/demo-data/demo-household-reset.service';
-import { seedDemoHousehold } from '@service/demo-data/demo-household-seed.service';
 import { reviewPersona } from '@service/review-account/review-account-seed.service';
 import { getRef } from '@utils/em-helpers';
-
-const AS_OF = new Date('2026-11-12T00:00:00.000Z');
 
 describe('resetting the demo household', () => {
   const db = useTestDatabase();
@@ -32,29 +30,44 @@ describe('resetting the demo household', () => {
     return JSON.stringify(rows);
   };
 
-  // Loading the reference data takes a while, so the demo is seeded once and each case walks on from it.
   it('puts back the demo with its two members, and refuses to touch any other household', async () => {
-    await new ReferenceDataSeeder().run(db.em(), {});
-    const regular = await seedHousehold(db.em());
+    // The core upsert needs only these lookups besides the EUR provided by seedHousehold.
+    // The full reference catalogue, stock prices and transaction history belong to the seed test.
+    const setup = db.em();
+    const regular = await seedHousehold(setup);
+    await currencyFor(setup, 'USD');
+    setup.create(AccountType, { description: 'CREDIT_CARD' }, { partial: true });
+    setup.create(AccountFinancialInstitution, { id: 'activo', name: 'Banco ActivoBank' }, { partial: true });
+    setup.create(AccountFinancialInstitution, { id: 'revolut', name: 'Revolut' }, { partial: true });
+    await setup.flush();
+
     // As the review seeder leaves it: a regular account in a household of its own, holding the same samples.
-    const review: Household = await seedHousehold(db.em());
-    await db.em().nativeUpdate(Tenant, { tenantKey: review.tenant.tenantKey }, { name: reviewPersona.householdName });
-    const reviewEm = db.em();
-    await upsertDemoHouseholdCore(
-      reviewEm,
-      await reviewEm.findOneOrFail(Appuser, { appuserKey: review.appuser.appuserKey }),
-      await reviewEm.findOneOrFail(Tenant, { tenantKey: review.tenant.tenantKey }),
-    );
-    await reviewEm.flush();
-    await reviewEm.nativeUpdate(Account, { accountId: demoAccounts.savings.accountId, tenantKey: review.tenant }, { balance: 5 });
+    const review = await seedHousehold(setup);
+    review.tenant.name = reviewPersona.householdName;
+    await upsertDemoHouseholdCore(setup, review.appuser, review.tenant);
+    await setup.flush();
+    await setup.nativeUpdate(Account, { accountId: demoAccounts.savings.accountId, tenantKey: review.tenant }, { balance: 5 });
 
     // No demo yet: the review household holds the demo's samples, and is not taken for it.
     const beforeDemo = await others(0);
     await expect(resetDemoHousehold(db.em())).rejects.toThrow('demo appuser');
     expect(await others(0)).toBe(beforeDemo);
 
-    const { appuserKey, tenantKey } = await seedDemoHousehold({ asOfDate: AS_OF, auth: { ensureUser: () => Promise.resolve({ created: true, id: 'auth-demo' }) }, em: db.em() });
-    expect(await db.em().count(AppuserTenant, { recordActive: true, tenantKey: { tenantKey } })).toBe(2);
+    const demo = await seedHousehold(setup);
+    const companion = await addPartner(setup, demo);
+    setup.assign(demo.appuser, { accountType: AppuserAccountType.DEMO, emailAddress: demoPersona.email });
+    setup.assign(demo.tenant, { name: demoPersona.householdName, tenantType: TenantType.DEMO });
+    setup.assign(companion, {
+      accountType: AppuserAccountType.DEMO,
+      emailAddress: demoCompanion.email,
+      externalUserId: demoCompanion.externalUserId,
+    });
+    await upsertDemoHouseholdCore(setup, demo.appuser, demo.tenant);
+    await setup.flush();
+    const { appuserKey } = demo.appuser;
+    const { tenantKey } = demo.tenant;
+    const members = () => db.em().count(AppuserTenant, { recordActive: true, tenantKey: { tenantKey } });
+    expect(await members()).toBe(2);
     const savings = () => db.em().findOneOrFail(Account, { accountId: demoAccounts.savings.accountId, tenantKey: { tenantKey } });
     const spoil = () => db.em().nativeUpdate(Account, { accountId: demoAccounts.savings.accountId, tenantKey: { tenantKey } }, { accountName: 'Changed' });
     const untouched = await others(tenantKey);
@@ -62,6 +75,7 @@ describe('resetting the demo household', () => {
     await spoil();
     expect(await resetDemoHousehold(db.em())).toMatchObject({ demoAppuser: appuserKey, demoTenant: tenantKey });
     expect((await savings()).accountName).toBe(demoAccounts.savings.accountName);
+    expect(await members()).toBe(2);
     expect(await others(tenantKey)).toBe(untouched);
 
     /** The reset is refused while `change` stands, with nothing written anywhere; then it is undone. */
@@ -122,5 +136,5 @@ describe('resetting the demo household', () => {
       await setTenant({ deletedAt: new Date() });
       return () => db.em().nativeUpdate(Tenant, { tenantKey }, { deletedAt: null });
     });
-  }, 60_000);
+  });
 });

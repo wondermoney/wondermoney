@@ -12,6 +12,7 @@ import { PortfolioSnapshot } from '@entity/PortfolioSnapshot';
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('../stock-split-sync.service', async (importOriginal) => ({ ...(await importOriginal<object>()), syncStockSplitsForAsset: vi.fn() }));
 
+import portfolioHoldingsService from '../portfolio-holdings.service';
 import portfolioSnapshotService from '../portfolio-snapshot.service';
 import portfolioTransactionService from '../portfolio-transaction.service';
 
@@ -40,7 +41,7 @@ describe('portfolio snapshot cost basis method', () => {
       quantity,
       settlementCurrencyId: setup.usd.currencyKey,
       skipMaintenance: true,
-      transactionDate: new Date(`${day}T00:00:00Z`),
+      transactionDate: new Date(day),
       unitPrice,
     }, setup.em);
 
@@ -61,6 +62,51 @@ describe('portfolio snapshot cost basis method', () => {
       await addAssetPrice(DI.em, setup.asset, day, price);
     }
   };
+
+  it.each(['00:00', '12:00'])('uses shares bought later that day for a sale without a time (%s UTC)', async (time) => {
+    const day = '2026-07-17';
+    const portfolioKey = setup.portfolio.portfolioKey;
+    const tenantKey = household.tenant.tenantKey;
+    await trade(FINANCIAL_TRANSACTION_TYPES.BUY, `${day}T14:30:00Z`, 10, 100);
+    await trade(FINANCIAL_TRANSACTION_TYPES.SELL, `${day}T${time}:00Z`, 6, 150);
+    await addAssetPrice(DI.em, setup.asset, day, 150);
+
+    const holdings = await portfolioHoldingsService.getPortfolioHoldings(setup.appuser, portfolioKey, tenantKey);
+    expect(holdings).toMatchObject([{ quantity: 4, realizedGains: 300 }]);
+    const report = await portfolioHoldingsService.getRealizedGainsReport(setup.appuser, { portfolioId: portfolioKey, tenantKey, timeZone: 'Europe/Madrid' });
+    expect(report.disposals).toMatchObject([{ costBasis: 600, realizedGain: 300 }]);
+
+    await portfolioSnapshotService.backfillSnapshotsForPortfolio(portfolioKey, new Date(day), new Date(day));
+    await expect(snapshotOn(day)).resolves.toMatchObject({ costBasis: 400, totalValue: 600 });
+    await expect(trade(FINANCIAL_TRANSACTION_TYPES.SELL, `${day}T${time}:00Z`, 5, 150)).rejects.toThrow('Sell quantity exceeds');
+  });
+
+  it.each([
+    { bought: '23:00', saleDay: '2026-07-17', sold: '12:00', timeZone: 'Europe/Madrid' },
+    { bought: '00:00', saleDay: '2026-07-16', sold: '01:00', timeZone: 'America/New_York' },
+  ])('keeps the replay order when the viewer in $timeZone sees the purchase on a later day', async ({ bought, saleDay, sold, timeZone }) => {
+    const day = '2026-07-17';
+    const portfolioKey = setup.portfolio.portfolioKey;
+    const tenantKey = household.tenant.tenantKey;
+    await addExchangeRate(DI.em, setup.usd, household.currency, '2026-07-16', 1);
+    await trade(FINANCIAL_TRANSACTION_TYPES.BUY, `${day}T${bought}:00Z`, 10, 100);
+    await trade(FINANCIAL_TRANSACTION_TYPES.SELL, `${day}T${sold}:00Z`, 6, 150);
+    await addAssetPrice(DI.em, setup.asset, day, 150);
+
+    const holdings = await portfolioHoldingsService.getPortfolioHoldings(setup.appuser, portfolioKey, tenantKey, { timeZone });
+    expect(holdings).toMatchObject([{ quantity: 4, realizedGains: 300 }]);
+    const report = await portfolioHoldingsService.getRealizedGainsReport(setup.appuser, { portfolioId: portfolioKey, tenantKey, timeZone });
+    expect(report.disposals).toMatchObject([{ costBasis: 600, date: `${saleDay}T00:00:00.000Z`, realizedGain: 300 }]);
+
+    await portfolioSnapshotService.backfillSnapshotsForPortfolio(portfolioKey, new Date(day), new Date(day));
+    await expect(snapshotOn(day)).resolves.toMatchObject({ costBasis: 400, totalValue: 600 });
+  });
+
+  it('refuses a timed sale before a timed purchase, even with an untimed sale on that day', async () => {
+    await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2026-07-17T14:30:00Z', 10, 100);
+    await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2026-07-17T12:00:00Z', 6, 150);
+    await expect(trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2026-07-17T14:00:00Z', 2, 150)).rejects.toThrow('Sell quantity exceeds');
+  });
 
   it('relieves the running average in the daily snapshots under AVERAGE', async () => {
     await DI.em.nativeUpdate(Portfolio, { portfolioKey: setup.portfolio.portfolioKey }, { costBasisMethod: PortfolioCostBasisMethod.AVERAGE });

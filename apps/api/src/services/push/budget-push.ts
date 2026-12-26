@@ -45,7 +45,7 @@ export class BudgetPushNotifier {
       const fresh = new Set(claimed);
       const budgets: PushBudgetCrossing[] = keyed
         .filter((entry) => entry.keys.some((key) => fresh.has(key)))
-        .map(({ fact }) => ({ budgetKey: fact.budgetKey, categoryName: fact.categoryName, month: fact.month, state: fact.state, year: fact.year }));
+        .map(({ fact }) => ({ budgetKey: fact.budgetKey, categoryName: fact.categoryName, isSystemCategory: fact.isSystemCategory, month: fact.month, state: fact.state, year: fact.year }));
       if (budgets.length === 0) return 'no_new_crossings';
       const outcome = await queuePushNotification(appuserKey, { budgets: budgets.slice(0, MAX_BUDGETS_PER_NOTIFICATION), kind: 'budget_alert' }, { em: this.em, enqueue: this.deps.enqueue });
       if (outcome !== 'queued') {

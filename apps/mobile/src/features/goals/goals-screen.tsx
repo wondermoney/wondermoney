@@ -314,12 +314,12 @@ function GoalsEmptyState({ createBlocked, locale, onCreateGoal }: { createBlocke
           </View>
           {samples.map((goal) => (
             <View key={goal.name} style={styles.previewGoal}>
-              <View style={styles.rowTop}>
-                <View style={styles.rowIdentity}>
+              <View style={styles.previewTop}>
+                <View style={styles.previewIdentity}>
                   <Text variant="metaStrong">{goal.name}</Text>
                   <Text tone="muted" variant="label">{t('goals.available')} / {t('goals.target')}</Text>
                 </View>
-                <View style={styles.rowFigure}>
+                <View style={[styles.rowFigure, styles.shrink]}>
                   <Text variant="amount">{money(goal.available)}</Text>
                   <Text tone="muted" variant="amountSmall">{money(goal.target)}</Text>
                 </View>
@@ -392,7 +392,9 @@ const styles = StyleSheet.create({
   empty: { gap: themeTokens.spacing[6] },
   emptyCopy: { gap: themeTokens.spacing[2] },
   preview: { gap: themeTokens.spacing[4] },
-  previewHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
+  previewHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
+  previewTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', columnGap: themeTokens.spacing[3], rowGap: themeTokens.spacing[1] },
+  previewIdentity: { flexShrink: 1, gap: 2 },
   previewGoal: { gap: themeTokens.spacing[2] },
   loading: { flex: 1, padding: themeTokens.layout.screenPadding, gap: themeTokens.spacing[4] },
   skeleton: { height: 72, borderRadius: themeTokens.radius.lg },

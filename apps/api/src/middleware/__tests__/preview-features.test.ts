@@ -1,6 +1,8 @@
 import type { Request } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 
+import { mockReq } from '@app/__tests__/__helpers__/mock-request';
+
 import { mockRes } from '../../__tests__/__helpers__/mock-request';
 import { requirePreviewFeatures } from '../preview-features';
 
@@ -45,6 +47,6 @@ describe('requirePreviewFeatures', () => {
   });
 
   it('is an authentication error, not a 404, when no user is attached', () => {
-    expect(thrownBy({} as Request)).toMatchObject({ status: 401 });
+    expect(thrownBy(Object.assign(mockReq(), {}))).toMatchObject({ status: 401 });
   });
 });

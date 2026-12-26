@@ -71,13 +71,14 @@ export function PortfolioImportTerminalStep({
     (summary?.failedRows ?? 0) > 0;
 
   if (isFailedTerminalStatus) {
+    const readerBusy = summary?.failureClass === "rate_limited";
     return (
       <section aria-live="polite" role="status" className="flex flex-col gap-3 text-center">
         <div className="flex min-h-32 flex-col items-center justify-center gap-2">
           <p className="text-foreground text-sm font-medium leading-6">
-            {t("portfolio-import-terminal-failed")}
+            {t(readerBusy ? "import-reader-busy" : "portfolio-import-terminal-failed")}
           </p>
-          {failureReason ? (
+          {!readerBusy && failureReason ? (
             <p className="text-muted-foreground max-w-2xl text-sm leading-6">
               {t("portfolio-import-terminal-failure-reason", { reason: failureReason })}
             </p>
@@ -88,7 +89,7 @@ export function PortfolioImportTerminalStep({
 
         <div className="flex justify-center">
           <Button type="button" variant="secondary" onClick={onChooseAnotherFile ?? onClose}>
-            {t("portfolio-import-confirm-choose-another-file")}
+            {t(readerBusy ? "try-again" : "portfolio-import-confirm-choose-another-file")}
           </Button>
         </div>
       </section>

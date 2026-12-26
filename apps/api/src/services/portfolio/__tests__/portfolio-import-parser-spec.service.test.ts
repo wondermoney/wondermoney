@@ -1,23 +1,31 @@
 import type { EntityManager } from '@mikro-orm/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Appuser } from '@entity/Appuser';
-import type { PortfolioImportParserSpec } from '@entity/PortfolioImportParserSpec';
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
+import { Appuser } from '@entity/Appuser';
+import { PortfolioImportParserSpec } from '@entity/PortfolioImportParserSpec';
 
 import type { PortfolioImportParserSpecPayload } from '../portfolio-import-parser-spec.service';
 
 const mocked = vi.hoisted(() => {
-  const em = { create: vi.fn(), execute: vi.fn(), find: vi.fn(), findOne: vi.fn(), flush: vi.fn().mockResolvedValue(undefined), getConnection: vi.fn(), getTransactionContext: vi.fn(), persist: vi.fn().mockReturnThis(), transactional: vi.fn() };
+  const em = {
+    create: vi.fn(), execute: vi.fn(), find: vi.fn(), findOne: vi.fn(), flush: vi.fn().mockResolvedValue(undefined), getConnection: vi.fn(),
+    getReference(Entity: new () => object, key: number) {
+      const field = Entity.name === 'FinancialBroker' ? 'financialBrokerKey' : 'tenantKey';
+      return Object.assign(new Entity(), { [field]: key });
+    },
+    getTransactionContext: vi.fn(), persist: vi.fn().mockReturnThis(), transactional: vi.fn(),
+  };
   em.transactional.mockImplementation(async (callback: (nested: typeof em) => Promise<unknown>) => callback(em));
   return { em };
 });
 
 vi.mock('@app/database/di', () => ({ DI: { em: mocked.em } }));
 
-const appuserFixture = { appuserKey: 1 } as unknown as Appuser;
+const appuserFixture = entityFixture(Appuser, { appuserKey: 1 });
 const emMock = mocked.em as unknown as EntityManager;
 // Entity fixtures drive the service through the few fields each method actually reads.
-const specFixture = (value: object): PortfolioImportParserSpec => value as PortfolioImportParserSpec;
+const specFixture = (value: object): PortfolioImportParserSpec => Object.assign(new PortfolioImportParserSpec(), value);
 
 describe('portfolio import parser spec service', () => {
   beforeEach(() => {

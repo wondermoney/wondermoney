@@ -198,7 +198,6 @@ const OTHER_MOUNTS = new Set([
   '/v1/portfolio-import-sessions',
   '/v1/reports',
   '/v1/tag',
-  '/v1/transaction-template',
   '/v1/user',
 ]);
 

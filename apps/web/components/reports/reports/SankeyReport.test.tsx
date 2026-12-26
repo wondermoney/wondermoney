@@ -152,6 +152,21 @@ test("the chart reads out the spending the server worked out from unrounded amou
   assert.equal(state.chartTotal, 120.01);
 });
 
+test("the chart reads out spending even when the period has no income", () => {
+  const spending: SankeyData = {
+    nodes: [
+      { id: "expense-2", label: "Rent", kind: "expense" },
+      { id: "account-3", label: "Main", kind: "account" },
+    ],
+    links: [{ source: "expense-2", target: "account-3", value: 800 }],
+  };
+  state.response = { ...respond(spending, 0), totals: { expenses: 800.01, income: 0 } };
+
+  renderReport();
+
+  assert.equal(state.chartTotal, 800.01);
+});
+
 // "Food" is also a built-in category: the API says which of the two this is (#1916).
 for (const [kind, isSystemCategory, shown] of [
   ["a person's own", false, "Food"],

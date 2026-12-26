@@ -358,7 +358,8 @@ function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onV
   const deltas = [changes.lastMonth, changes.overHistory]
     .filter((change): change is NetWorthChange => change !== null)
     .map((change) => ({ value: change.delta, label: sinceLabel(change) }))
-  const formattedTotal = moneyLabel(data.total, { locale, currency: data.primaryCurrency })
+  const total = data.total !== 0 || sheet.isNetWorthKnown ? data.total : null
+  const formattedTotal = total === null ? t('common.unavailable') : moneyLabel(total, { locale, currency: data.primaryCurrency })
   const deltaReadings = deltas
     .filter((delta) => delta.value !== 0)
     .map((delta) => `${delta.value > 0 && !hidden ? '+' : ''}${moneyLabel(delta.value, { locale, currency: data.primaryCurrency })} ${delta.label}`)
@@ -385,7 +386,7 @@ function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onV
           locale={locale}
           status={status}
           testID="net-worth-total"
-          value={data.total}
+          value={total}
         />
         {data.completeness === 'partial' ? <Text tone="warning" variant="meta">{t('netWorth.completeness.partial')}</Text> : null}
         {(data.unsupportedAccountCount ?? 0) > 0 ? (

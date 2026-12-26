@@ -93,7 +93,7 @@ describe('a repayment the bank brings back', () => {
     const linked = async (id: string, principalAmount: number, interestAmount = 0) => (await link(id, principalAmount, interestAmount).then((answer) => { expect(answer.status).toBe(201); return answer; })).body.repayment.loanRepaymentLinkKey as number;
     const outstanding = async () => (await loanApi.get(url).expect(200)).body.loan.outstandingPrincipal as number;
     const repayments = async () => (await loanApi.get(`${url}/repayments`).expect(200)).body.repayments as { loanRepaymentLinkKey: number; needsReview: boolean }[];
-    const inReview = async () => (await repayments()).filter((row) => row.needsReview).map((row) => row.loanRepaymentLinkKey);
+    const inReview = async () => (await repayments()).filter((row) => row.needsReview).map((row) => row.loanRepaymentLinkKey).sort((a, b) => a - b);
     const save = (key: number, body: object) => loanApi.patch(`${url}/repayments/${key}`).send(body).then((answer) => [answer.status, answer.body.message] as const);
     const listed = async () => {
       const page = await listTransactions({ filters: { excludeNonSpending: true }, householdRole: HouseholdRole.OWNER, limit: 50, scope: 'all-accounts', tenantKey: household.tenant.tenantKey, viewerAppuserKey: household.appuser.appuserKey });
@@ -177,7 +177,7 @@ describe('a repayment the bank brings back', () => {
   it('stays in review when a later sync makes room for it', async () => {
     const { inReview, june, may, outstanding, sync } = await returned();
     await sync({ ...MAY, date: '2026-05-02' }, { ...JUNE, amount: 100 });
-    expect([await outstanding(), (await inReview()).sort((a, b) => a - b)]).toEqual([1000, [may, june]]);
+    expect([await outstanding(), await inReview()]).toEqual([1000, [may, june]]);
   });
 
   /** Run `work` while the database refuses `refused`, every time or only `once`, as a sync that is cut short there. */

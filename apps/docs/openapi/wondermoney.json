@@ -1535,38 +1535,107 @@
       "BudgetSuggestion": {
         "type": "object",
         "properties": {
+          "average": {
+            "type": "number",
+            "description": "Mean spending per complete budget month."
+          },
           "categoryKey": {
             "type": "integer"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "hasEnoughData": {
+            "type": "boolean",
+            "description": "Whether the category had spending in at least two complete months."
           },
           "isSystemCategory": {
             "type": "boolean",
             "description": "Whether the category is built in, so its name is a key to translate. False for one the household made, which is shown as written."
           },
-          "reason": {
-            "type": "string"
+          "median": {
+            "type": "number",
+            "description": "Median spending per complete budget month."
           },
-          "suggestedAmount": {
-            "type": "number"
+          "monthsWithData": {
+            "type": "integer"
+          },
+          "suggested": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Monthly limit rounded up to a multiple of five, or null when there is too little data or the median is zero."
           }
         },
         "required": [
+          "average",
           "categoryKey",
-          "suggestedAmount"
+          "categoryName",
+          "hasEnoughData",
+          "isSystemCategory",
+          "median",
+          "monthsWithData",
+          "suggested"
         ],
         "additionalProperties": {}
       },
       "BudgetSuggestionList": {
         "type": "object",
         "properties": {
-          "suggestions": {
+          "categories": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BudgetSuggestion"
             }
+          },
+          "currencyCode": {
+            "type": "string"
+          },
+          "months": {
+            "anyOf": [
+              {
+                "type": "number",
+                "enum": [
+                  3
+                ]
+              },
+              {
+                "type": "number",
+                "enum": [
+                  6
+                ]
+              },
+              {
+                "type": "number",
+                "enum": [
+                  12
+                ]
+              }
+            ],
+            "description": "Number of complete budget months in the spending window."
+          },
+          "targetMonth": {
+            "type": "object",
+            "properties": {
+              "month": {
+                "type": "integer"
+              },
+              "year": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "month",
+              "year"
+            ]
           }
         },
         "required": [
-          "suggestions"
+          "categories",
+          "currencyCode",
+          "months",
+          "targetMonth"
         ],
         "additionalProperties": {}
       },
@@ -2849,6 +2918,13 @@
       "Earnings": {
         "type": "object",
         "properties": {
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Z]{3}$"
+          },
           "earnings": {
             "type": "array",
             "items": {
@@ -2872,6 +2948,10 @@
                     "number",
                     "null"
                   ]
+                },
+                "periodEnd": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
                 },
                 "revenue": {
                   "type": [
@@ -2911,7 +2991,8 @@
                 "enum": [
                   "eodhd",
                   "stooq",
-                  "coingecko"
+                  "coingecko",
+                  "yahoo"
                 ]
               }
             },
@@ -3133,6 +3214,13 @@
       "Financials": {
         "type": "object",
         "properties": {
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Z]{3}$"
+          },
           "financials": {
             "type": "array",
             "items": {
@@ -3194,7 +3282,8 @@
                 "enum": [
                   "eodhd",
                   "stooq",
-                  "coingecko"
+                  "coingecko",
+                  "yahoo"
                 ]
               }
             },
@@ -3344,7 +3433,8 @@
                 "enum": [
                   "eodhd",
                   "stooq",
-                  "coingecko"
+                  "coingecko",
+                  "yahoo"
                 ]
               }
             },
@@ -4326,7 +4416,8 @@
                 "enum": [
                   "eodhd",
                   "stooq",
-                  "coingecko"
+                  "coingecko",
+                  "yahoo"
                 ]
               }
             },
@@ -4425,7 +4516,8 @@
                 "enum": [
                   "eodhd",
                   "stooq",
-                  "coingecko"
+                  "coingecko",
+                  "yahoo"
                 ]
               }
             },
@@ -6088,7 +6180,8 @@
                 "enum": [
                   "eodhd",
                   "stooq",
-                  "coingecko"
+                  "coingecko",
+                  "yahoo"
                 ]
               }
             },
@@ -6513,7 +6606,8 @@
                 "enum": [
                   "eodhd",
                   "stooq",
-                  "coingecko"
+                  "coingecko",
+                  "yahoo"
                 ]
               }
             },
@@ -7846,7 +7940,8 @@
                 "enum": [
                   "eodhd",
                   "stooq",
-                  "coingecko"
+                  "coingecko",
+                  "yahoo"
                 ]
               }
             },
@@ -21888,6 +21983,16 @@
             "required": false,
             "name": "period",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC."
+            },
+            "required": false,
+            "description": "The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC.",
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -22572,6 +22677,16 @@
             "required": false,
             "name": "memberKeys",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC."
+            },
+            "required": false,
+            "description": "The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC.",
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -22881,6 +22996,16 @@
             },
             "required": false,
             "name": "portfolioId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The viewer's IANA time zone for sales and holding periods. Report dates are calendar days at UTC midnight. Without it, trades keep their stored timestamps and years are UTC."
+            },
+            "required": false,
+            "description": "The viewer's IANA time zone for sales and holding periods. Report dates are calendar days at UTC midnight. Without it, trades keep their stored timestamps and years are UTC.",
+            "name": "timezone",
             "in": "query"
           },
           {
@@ -23577,6 +23702,16 @@
             "required": false,
             "name": "period",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC."
+            },
+            "required": false,
+            "description": "The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC.",
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -23857,6 +23992,16 @@
             "required": true,
             "name": "portfolioId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC."
+            },
+            "required": false,
+            "description": "The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC.",
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -23944,6 +24089,16 @@
             "required": true,
             "name": "portfolioId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC."
+            },
+            "required": false,
+            "description": "The viewer's IANA time zone for trade days. Dates stored at midnight or noon UTC keep their day. Defaults to UTC.",
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {

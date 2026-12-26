@@ -245,7 +245,7 @@ const sharedSchema = z.object({
   CRYPTO_BTC_EXPLORER_URL: cryptoExplorerUrl(CRYPTO_EXPLORER_ENV.bitcoin, 'mempool.space / Esplora API root, such as https://mempool.example.org/api'),
   CRYPTO_ETH_EXPLORER_URL: cryptoExplorerUrl(CRYPTO_EXPLORER_ENV.ethereum, 'Blockscout root, such as https://blockscout.example.org'),
   // The market-data providers to ask, in order (`services/market-data/registry.ts`). Read by the
-  // API and the worker's price jobs; unset means EODHD alone.
+  // API and the worker's price jobs; unset means EODHD for prices and Yahoo Finance for reports.
   MARKET_DATA_PROVIDERS: z.string().superRefine((value, ctx) => {
     const parsed = parseMarketDataProviders(value);
     if (!parsed.ok) ctx.addIssue({ code: 'custom', message: parsed.error });

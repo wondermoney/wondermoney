@@ -42,7 +42,7 @@ interface PortfolioRealizedGainsProps {
 }
 
 /**
- * What each sale made or lost, filtered by (UTC) tax year, with a CSV of the
+ * What each sale made or lost, filtered by the viewer's tax year, with a CSV of the
  * same list. Proceeds are net of the sale's fee and the cost basis is what the
  * portfolio's method relieved, so the sales add up to the dashboard's realized
  * gains.

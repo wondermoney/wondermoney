@@ -5,6 +5,7 @@ import { type AnalyticsEventProperties, ImportFunnel, recordPortfolioImportState
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import type { AiNotUsedReason } from '@/features/imports/ai-not-used-reason'
+import type { ColumnMatchProblem } from '@/features/imports/column-match-notice'
 import { importFailureReason } from '@/features/imports/import-failure-analytics'
 import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
@@ -29,7 +30,7 @@ import { createPortfolioHoldingsEndpoint } from './portfolios-contract'
 import { isPortfolioTradeAffectedQuery, portfolioHoldingsKey } from './query-keys'
 import { conservativePortfolioQueryOptions } from './query-state'
 
-export type PortfolioImportFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'cancelled' | 'network' | 'upload-failed' | 'unmapped-columns' | 'processing-failed' | 'general'
+export type PortfolioImportFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'cancelled' | 'network' | 'upload-failed' | 'unmapped-columns' | 'processing-failed' | 'reader-busy' | 'general'
 
 export type PortfolioImportPhase =
   | { phase: 'idle' }
@@ -42,13 +43,41 @@ export type PortfolioImportPhase =
   | {
       phase: 'failed'
       reason: PortfolioImportFailure
-      /** AI would have matched the columns but was not asked; `retryMatch` asks again on the same upload. */
-      aiNotUsedReason?: AiNotUsedReason
+      failureReason?: string
+      /** Why the columns are still unmatched on this upload. */
+      matchProblem?: ColumnMatchProblem
       /** This is the answer to a `retryMatch`. */
       matchRetried?: boolean
     }
 
 export type PortfolioImportFile = Readonly<{ uri: string; name: string }>
+
+// Older self-hosted servers can include database and parser errors in the summary.
+// Use the translated fallback unless the entire sentence is one we recognise.
+const SAFE_FAILURE_REASONS = new Set([
+  'The uploaded file could not be retrieved. Try again later.',
+  'The import stopped unexpectedly. Try again later.',
+  'The transactions were saved, but the portfolio could not be updated',
+  'The assets could not be matched automatically',
+  'No supported assets were found',
+  'The file has no rows to import',
+  'The file could not be read',
+  'The file could not be read within the import limits',
+  'Unsupported spreadsheet format',
+  'Spreadsheet could not be read within the import limits',
+  'This row could not be imported',
+  'This line could not be saved',
+  'This line has a value that cannot be saved',
+  'This line breaks a rule for saved transactions',
+  'Insufficient quantity to sell',
+  'Sell quantity exceeds available holdings for this portfolio',
+])
+
+function failedImport(preview: PortfolioImportPreviewDto): PortfolioImportPhase {
+  if (preview.summary.failureClass === 'rate_limited') return { phase: 'failed', reason: 'reader-busy' }
+  const failureReason = preview.status === 'failed' ? preview.summary.failureReason : undefined
+  return { phase: 'failed', reason: 'processing-failed', ...(failureReason && SAFE_FAILURE_REASONS.has(failureReason) ? { failureReason } : {}) }
+}
 
 const TERMINAL_FAILURE_STATUSES: ReadonlySet<string> = new Set(['failed', 'cancelled', 'expired'])
 const PARSE_IN_FLIGHT_STATUSES: ReadonlySet<string> = new Set(['waiting_for_upload', 'uploaded', 'parsing'])
@@ -154,11 +183,11 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
     }
   }, [runtime])
 
-  const fail = useCallback((error: unknown, aiNotUsedReason?: AiNotUsedReason) => {
+  const fail = useCallback((error: unknown) => {
     if (error instanceof ApiError) {
       if (error.code === 'mfa-required') blockAccess('mfa-required')
     }
-    setState({ phase: 'failed', reason: classifyFailure(error), aiNotUsedReason })
+    setState({ phase: 'failed', reason: classifyFailure(error) })
   }, [blockAccess])
 
   const acceptSuggestion = useCallback(async (importSessionId: number, columnMapping: PortfolioImportColumnMappingSuggestionDto) => {
@@ -169,7 +198,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
     const preview = await runtime.apiClient.read(createPortfolioImportPreviewEndpoint(importSessionId))
     if (funnelRef.current) recordPortfolioImportState(funnelRef.current, preview)
     if (TERMINAL_FAILURE_STATUSES.has(preview.status)) {
-      setState({ phase: 'failed', reason: 'processing-failed' })
+      setState(failedImport(preview))
       return
     }
     setState({ phase: 'review', preview })
@@ -207,7 +236,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
         return
       }
       if (parsed.status !== 'needs_column_mapping') {
-        setState({ phase: 'failed', reason: 'processing-failed' })
+        setState(failedImport(parsed))
         // A status this build does not know.
         if (!TERMINAL_FAILURE_STATUSES.has(parsed.status)) funnel.failed({ reason: 'unknown' })
         return
@@ -216,7 +245,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
       setState({ phase: 'mapping' })
       const suggestion = await suggestColumnMapping(session.importSessionId)
       if (!suggestion?.columnMapping) {
-        setState({ phase: 'failed', reason: 'unmapped-columns', aiNotUsedReason: suggestion?.aiNotUsedReason })
+        setState({ phase: 'failed', reason: 'unmapped-columns', matchProblem: suggestion?.aiNotUsedReason })
         funnel.failed({ reason: suggestion?.aiNotUsedReason ? UNMATCHED_REASONS[suggestion.aiNotUsedReason] : 'columns_not_found' })
         return
       }
@@ -235,7 +264,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
    */
   const retryMatch = useCallback(async () => {
     const importSessionId = sessionIdRef.current
-    if (importSessionId === null || state.phase !== 'failed' || !state.aiNotUsedReason || retryingMatch.current) return
+    if (importSessionId === null || state.phase !== 'failed' || !state.matchProblem || retryingMatch.current) return
     retryingMatch.current = true
     setState({ phase: 'mapping' })
     try {
@@ -243,11 +272,15 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
       try {
         suggestion = await suggestColumnMapping(importSessionId)
       } catch (error) {
-        fail(error, state.aiNotUsedReason)
+        const failure = classifyFailure(error)
+        if (failure === 'network' || failure === 'general') {
+          setState({ phase: 'failed', reason: 'unmapped-columns', matchProblem: 'match_failed', matchRetried: true })
+        } else if (failure === 'cancelled') setState(state)
+        else fail(error)
         return
       }
       if (!suggestion?.columnMapping) {
-        setState({ phase: 'failed', reason: 'unmapped-columns', aiNotUsedReason: suggestion?.aiNotUsedReason, matchRetried: true })
+        setState({ phase: 'failed', reason: 'unmapped-columns', matchProblem: suggestion?.aiNotUsedReason ?? 'match_failed', matchRetried: true })
         return
       }
       await acceptSuggestion(importSessionId, suggestion.columnMapping)
@@ -275,7 +308,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
         void queryClient.invalidateQueries({ predicate: (query) => isPortfolioTradeAffectedQuery(query.queryKey, runtime.epochId) })
         setState({ phase: 'succeeded', preview: final })
       } else {
-        setState({ phase: 'failed', reason: 'processing-failed' })
+        setState(failedImport(final))
         if (!TERMINAL_FAILURE_STATUSES.has(final.status)) funnelRef.current?.failed({ reason: 'unknown' })
       }
     } catch (error) {
@@ -305,7 +338,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
       const preview = await runtime.apiClient.read(createPortfolioImportPreviewEndpoint(importSessionId))
       if (funnelRef.current) recordPortfolioImportState(funnelRef.current, preview)
       if (TERMINAL_FAILURE_STATUSES.has(preview.status)) {
-        setState({ phase: 'failed', reason: 'processing-failed' })
+        setState(failedImport(preview))
         return
       }
       setState({ phase: 'review', preview })

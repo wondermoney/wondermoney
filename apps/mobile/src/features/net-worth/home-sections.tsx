@@ -363,7 +363,7 @@ function SheetSide({ title, groups, total, currency, locale, liability = false, 
           <Text style={styles.groupHeading} tone="muted" variant="metaStrong">{t(`home.sheet.groups.${group.type}`)}</Text>
           {group.rows.map((row) => {
             const label = sheetRowLabel(row, group.type, t)
-            const formatted = formatMoney(row.amount, { locale, currency })
+            const formatted = row.amount === null ? t('common.unavailable') : formatMoney(row.amount, { locale, currency })
             // Already inside the account's balance: shown, never added to a total.
             const countedIn = row.countedInAccountId === undefined ? null : t('home.sheet.countedIn', { account: accountNames?.get(row.countedInAccountId) ?? '' })
             // One member's figure: their part of an account split between members (read-only here; set on the web).

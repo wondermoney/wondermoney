@@ -13,6 +13,7 @@ import logger from '@utils/logger';
 import { parseRawCsvRowsForLayout } from './portfolio-csv-layout.utils';
 import { portfolioTradeDateProblem } from './portfolio-date-bounds';
 import type { PortfolioImportAssetResolutionResult } from './portfolio-import-asset-resolution.service';
+import { ASSET_FAILURE, STORAGE_FAILURE, uploadFailure } from './portfolio-import-failures';
 import { isPositionsSession } from './portfolio-import-positions';
 import { canConfirm, recomputeImportSessionStatus } from './portfolio-import-session-state';
 
@@ -143,10 +144,9 @@ export default class PortfolioCsvParsePreviewService {
         session.summaryJson = { ...(session.summaryJson ?? {}), blockingRows, canConfirm: canConfirm(session), duplicateRows, importableRows, invalidRows, needsAssetReviewRows, readyRows, skippedRows, status: session.status, totalRows, userSkippedRows };
         await DI.em.persist(session).flush();
         return { blockingRows, duplicateRows, importableRows, invalidRows, needsAssetReviewRows, readyRows, skippedRows, status: session.status, totalRows, userSkippedRows };
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'Unknown error';
+      } catch {
         session.status = PortfolioImportSessionStatus.NEEDS_ASSET_REVIEW;
-        session.summaryJson = { ...(session.summaryJson ?? {}), assetResolutionError: { code: 'ASSET_RESOLUTION_FAILED', message }, blockingRows, canConfirm: canConfirm(session), duplicateRows, importableRows, invalidRows, needsAssetReviewRows, readyRows, skippedRows, status: session.status, totalRows, userSkippedRows };
+        session.summaryJson = { ...(session.summaryJson ?? {}), assetResolutionError: { code: 'ASSET_RESOLUTION_FAILED', message: ASSET_FAILURE }, blockingRows, canConfirm: canConfirm(session), duplicateRows, importableRows, invalidRows, needsAssetReviewRows, readyRows, skippedRows, status: session.status, totalRows, userSkippedRows };
         await DI.em.persist(session).flush();
         return { blockingRows, duplicateRows, importableRows, invalidRows, needsAssetReviewRows, readyRows, skippedRows, status: session.status, totalRows, userSkippedRows };
       }
@@ -159,9 +159,10 @@ export default class PortfolioCsvParsePreviewService {
     try {
       source = await this.getSource(session, deps);
     } catch (error) {
-      const failureReason = error instanceof Error ? error.message : 'CSV object read failed';
+      const failureReason = uploadFailure(error instanceof Error ? error.message : undefined) ?? STORAGE_FAILURE;
+      const readFailure = importReadFailureReason(error, 'storage');
       logger.error({ cause: safeErrorReason(error), importSessionId: session.portfolioImportSessionKey, s3BucketPresent: Boolean(session.s3Bucket), s3KeyPresent: Boolean(session.s3Key) }, 'Portfolio CSV parse preview failed to read upload object');
-      return { readFailure: importReadFailureReason(error, 'storage'), status: PortfolioImportSessionStatus.FAILED, summary: { errorCode: this.errorCodeFor(error), failureReason, readFailure: importReadFailureReason(error, 'storage'), totalRows: 0 } };
+      return { readFailure, status: PortfolioImportSessionStatus.FAILED, summary: { failureReason, readFailure, totalRows: 0 } };
     }
 
     try {
@@ -177,14 +178,9 @@ export default class PortfolioCsvParsePreviewService {
       if (error instanceof SpreadsheetBusyError) throw error;
       const readFailure = importReadFailureReason(error);
       // Past the limits, or not a format the import reads: refused as a CSV past them is when it is read, since mapping its columns cannot help.
-      if (isRefusedUpload(error)) return { readFailure, status: PortfolioImportSessionStatus.FAILED, summary: { errorCode: this.errorCodeFor(error), failureReason: error.message, readFailure, totalRows: 0 } };
-      const errorCode = this.errorCodeFor(error);
-      return { readFailure, status: PortfolioImportSessionStatus.NEEDS_COLUMN_MAPPING, summary: { errorCode, parserError: 'CSV_PARSE_FAILED', totalRows: 0 } };
+      if (isRefusedUpload(error)) return { readFailure, status: PortfolioImportSessionStatus.FAILED, summary: { failureReason: uploadFailure(error.message) ?? 'The file could not be read within the import limits', readFailure, totalRows: 0 } };
+      return { readFailure, status: PortfolioImportSessionStatus.NEEDS_COLUMN_MAPPING, summary: { parserError: 'CSV_PARSE_FAILED', totalRows: 0 } };
     }
-  }
-
-  private errorCodeFor(error: unknown) {
-    return error instanceof Error ? error.message.replace(/\s+/g, '_').toUpperCase() : 'UNKNOWN_ERROR';
   }
 
   private async getSource(session: PortfolioImportSession, deps: ParsePreviewDeps): Promise<Buffer | string> {

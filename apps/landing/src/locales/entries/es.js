@@ -5399,7 +5399,7 @@ self.__WM_TRANSLATIONS__.es = {
         "reached": "Ya alcanzada",
         "rule": "Fuente",
         "ruleProjection": "Fórmula con los {{value}} años del INE ({{period}})",
-        "ruleHeld": "Proyección de {{year}}, mantenida",
+        "ruleHeld": "Edad de {{year}}",
         "confirmBy": "La portaria de {{year}} se publica en diciembre de {{published}}.",
         "pensionLink": "Estima tu pensión de jubilación"
       },
@@ -5413,7 +5413,7 @@ self.__WM_TRANSLATIONS__.es = {
       "guide": {
         "exampleTitle": "Ejemplo",
         "example": "Nacimiento el {{birth}}. En {{previousYear}} la edad normal es {{previousAge}}, que esta persona solo alcanza el {{previousDate}}, así que la edad de {{previousYear}} nunca se aplica. En {{year}} es {{age}} ({{act}}), alcanzada el {{date}}.",
-        "exampleEstimate": "Para quien nació el {{estimateBirth}}, la fecha cae en {{estimateYear}}, un año que ninguna portaria ha fijado todavía. La calculadora mantiene la edad proyectada para {{projectedYear}}, {{estimateAge}}, y muestra el {{estimateDate}} como estimación.",
+        "exampleEstimate": "Para quien nació el {{estimateBirth}}, la fecha cae en {{estimateYear}}, un año que ninguna portaria ha fijado todavía. La calculadora mantiene la edad de {{projectedYear}}, {{estimateAge}}, y muestra el {{estimateDate}} como estimación.",
         "figureBirth": "Fecha de nacimiento",
         "methodTitle": "Cómo se calcula la fecha",
         "formulasLabel": "Fórmula",
@@ -5432,7 +5432,7 @@ self.__WM_TRANSLATIONS__.es = {
         "estimateTerm": "Estimación",
         "estimateBody": "Cada edad se fija por portaria con dos años de antelación, después de que el INE publique la esperanza de vida a los 65 años provisional. La última edad publicada es la de {{lastYear}}. Para {{projectedYear}}, la calculadora aplica la fórmula a los {{value}} años provisionales del INE para {{period}}, lo que da {{projectedAge}}. Los años siguientes mantienen esa edad; en la práctica sigue a la esperanza de vida, así que una fecha en esos años es solo orientativa.",
         "updateTerm": "Actualización anual",
-        "updateBody": "Cada diciembre el Gobierno publica la portaria con la edad de dentro de dos años. Cuando sale, su edad sustituye aquí a la estimación, y la siguiente cifra del INE adelanta la estimación un año. La portaria de {{projectedYear}} se publica en diciembre de {{publishYear}}.",
+        "updateBody": "Cada diciembre el Gobierno publica la portaria con la edad de dentro de dos años. Cuando sale, su edad sustituye aquí a la estimación, y la siguiente cifra del INE adelanta la estimación un año. La portaria de {{nextYear}} se publica en diciembre de {{publishYear}}.",
         "scopeTerm": "Fuera del cálculo",
         "scopeBody": "La edad personal, 4 meses menor por cada año cotizado por encima de 40, pero nunca antes de los 60; la jubilación anticipada y sus penalizaciones; los funcionarios de la CGA y los regímenes especiales. La fecha es cuando alcanzas la edad normal, no una decisión de la Seguridad Social, que exige además 15 años cotizados.",
         "tableTitle": "Edad normal por año",

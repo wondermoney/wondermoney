@@ -8,10 +8,13 @@ const { em, txEm } = vi.hoisted(() => ({
 
 vi.mock('@app/database/di', () => ({ DI: { em } }));
 
+import { pgBossJobWithMetadata } from '@app/__tests__/__helpers__/pgboss-job';
+import { handlePortfolioCsvParsePreviewJob } from '@app/jobs/portfolio-csv-parse-preview.worker';
 import type { Appuser } from '@entity/Appuser';
 import { FinancialBroker } from '@entity/FinancialBroker';
 import { PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
 import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
+import { SpreadsheetBusyError } from '@service/account/csv-upload-boundary.service';
 
 import service from '../portfolio-import-session.service';
 
@@ -139,6 +142,33 @@ describe('portfolio import session service', () => {
     expect(rows[0]?.status).toBe(PortfolioImportRowStatus.VALID);
   });
 
+  async function busyPortfolioRead() {
+    const session = { portfolioImportSessionKey: 456, status: PortfolioImportSessionStatus.PARSING, summaryJson: {} };
+    txEm.findOne.mockResolvedValue(session);
+    const parseImportSession = vi.fn().mockRejectedValueOnce(new SpreadsheetBusyError());
+    const run = (retryCount: number) => handlePortfolioCsvParsePreviewJob(
+      pgBossJobWithMetadata({ correlationId: 'cid', importSessionId: 456 }, { id: 'job-1', retryCount, retryLimit: 3 }),
+      { parsePreviewService: { parseImportSession } },
+    );
+
+    await expect(run(2)).rejects.toBeInstanceOf(SpreadsheetBusyError);
+    expect(session.status).toBe(PortfolioImportSessionStatus.PARSING);
+    return { parseImportSession, run, session };
+  }
+
+  it('lets the queue retry a portfolio read when the spreadsheet reader is busy', async () => {
+    const { parseImportSession, run } = await busyPortfolioRead();
+    parseImportSession.mockResolvedValue({ status: 'needs_column_mapping' });
+    await expect(run(3)).resolves.toMatchObject({ status: 'needs_column_mapping' });
+  });
+
+  it('records a busy portfolio reader only after the last retry', async () => {
+    const { parseImportSession, run, session } = await busyPortfolioRead();
+    parseImportSession.mockRejectedValue(new SpreadsheetBusyError());
+    await expect(run(3)).resolves.toBe(false);
+    expect(session).toMatchObject({ status: 'failed', summaryJson: { readFailure: 'rate_limited' } });
+  });
+
   it('marks a matching in-progress session failed with worker error summary', async () => {
     const session = { portfolioImportSessionKey: 456, status: PortfolioImportSessionStatus.PARSING, summaryJson: { parseCorrelationId: 'cid' } };
     txEm.findOne.mockResolvedValueOnce(session);
@@ -149,7 +179,7 @@ describe('portfolio import session service', () => {
     expect(em.transactional).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({ clear: true }));
     expect(txEm.findOne).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({ deletedAt: undefined, portfolioImportSessionKey: 456 }), expect.objectContaining({ lockMode: LockMode.PESSIMISTIC_WRITE }));
     expect(session.status).toBe(PortfolioImportSessionStatus.FAILED);
-    expect(session.summaryJson).toEqual({ parseCorrelationId: 'cid', parseWorkerError: { code: 'WORKER_FAILED', message: 'parse boom' }, status: PortfolioImportSessionStatus.FAILED });
+    expect(session.summaryJson).toEqual({ parseCorrelationId: 'cid', parseWorkerError: { code: 'WORKER_FAILED', message: 'The import stopped unexpectedly. Try again later.' }, status: PortfolioImportSessionStatus.FAILED });
     expect(txEm.persist).toHaveBeenCalledWith(session);
     expect(em.persist).not.toHaveBeenCalled();
   });

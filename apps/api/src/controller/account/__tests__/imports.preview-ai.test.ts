@@ -121,7 +121,7 @@ describe('account CSV preview with AI hidden', () => {
       return { error: next.mock.calls[0]?.[0] as { code: string; message: string; status: number }, logged };
     };
 
-    it.each([
+    it.each<[string, Error, string, string]>([
       ['too many rows', new CsvLimitError('CSV exceeds max row count of 10000', 'rows'), 'import_file_too_many_rows', 'too_many_rows'],
       ['too many columns', new CsvLimitError('CSV exceeds max column count of 100', 'columns'), 'import_file_too_many_columns', 'too_many_columns'],
       ['a format it does not read', new csv.UnsupportedSpreadsheetError(), 'import_file_unsupported', 'unsupported_file'],

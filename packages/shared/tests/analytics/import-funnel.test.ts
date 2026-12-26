@@ -72,6 +72,7 @@ describe('recordTransactionImportState', () => {
 
   it.each([
     ['columns_not_found', 'columns_not_found'],
+    ['rate_limited', 'rate_limited'],
     ['too_many_rows', 'too_many_rows'],
     ['too_many_columns', 'too_many_columns'],
     ['too_large', 'size_limit'],

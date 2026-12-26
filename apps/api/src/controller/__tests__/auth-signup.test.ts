@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { mockReq } from '@app/__tests__/__helpers__/mock-request';
+
 const mocked = vi.hoisted(() => ({
   consumeInvite: vi.fn(),
   findOne: vi.fn(),
@@ -103,7 +105,7 @@ describe('auth callback signup', () => {
     const response = makeResponse();
 
     await authCallback(
-      { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } } as Parameters<typeof authCallback>[0],
+      Object.assign(mockReq(), { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } }),
       response,
     );
 
@@ -116,7 +118,7 @@ describe('auth callback signup', () => {
     mocked.zParse.mockResolvedValue({ body: { landingSource: 'toolMortgage', locale: 'pt', referrerClass: 'ai_assistant' } });
 
     await authCallback(
-      { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } } as Parameters<typeof authCallback>[0],
+      Object.assign(mockReq(), { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } }),
       makeResponse(),
     );
 
@@ -149,7 +151,7 @@ describe('auth callback signup', () => {
 
   describe('the welcome email', () => {
     const signUp = (response = makeResponse()) => authCallback(
-      { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } } as Parameters<typeof authCallback>[0],
+      Object.assign(mockReq(), { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } }),
       response,
     );
 
@@ -220,7 +222,7 @@ describe('auth callback signup', () => {
       'creates the app user as an admin only when the groups granted it (oidcAdmin=%s)',
       async (oidcAdmin, admin) => {
         await authCallback(
-          { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId, oidcAdmin } } } as Parameters<typeof authCallback>[0],
+          Object.assign(mockReq(), { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId, oidcAdmin } } }),
           makeResponse(),
         );
 
@@ -234,7 +236,7 @@ describe('auth callback signup', () => {
     async (oidcAdmin) => {
       vi.stubEnv('OIDC_ADMIN_GROUPS', '');
       await authCallback(
-        { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId, oidcAdmin } } } as Parameters<typeof authCallback>[0],
+        Object.assign(mockReq(), { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId, oidcAdmin } } }),
         makeResponse(),
       );
 
@@ -248,7 +250,7 @@ describe('auth callback signup', () => {
     mocked.provisionHomeTenant.mockRejectedValueOnce(provisioningError);
 
     const action = authCallback(
-      { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } } as Parameters<typeof authCallback>[0],
+      Object.assign(mockReq(), { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } }),
       makeResponse(),
     );
 
@@ -272,7 +274,7 @@ describe('auth callback signup', () => {
     mocked.provisionHomeTenant.mockRejectedValueOnce(provisioningError);
 
     const action = authCallback(
-      { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } } as Parameters<typeof authCallback>[0],
+      Object.assign(mockReq(), { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } }),
       makeResponse(),
     );
 
@@ -290,7 +292,7 @@ describe('auth callback signup', () => {
     mocked.consumeInvite.mockResolvedValueOnce(invite.tenantKey);
     const response = makeResponse();
 
-    await authCallback({ authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } } as Parameters<typeof authCallback>[0], response);
+    await authCallback(Object.assign(mockReq(), { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } }), response);
 
     expect(mocked.validateInviteForEmail).toHaveBeenCalledWith(expect.anything(), 'invite-token', appuser.emailAddress);
     expect(mocked.recordSignup).toHaveBeenCalledOnce();
@@ -306,7 +308,7 @@ describe('auth callback signup', () => {
     mocked.isAppError.mockReturnValueOnce(true);
 
     await expect(authCallback(
-      { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } } as Parameters<typeof authCallback>[0],
+      Object.assign(mockReq(), { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } }),
       makeResponse(),
     )).rejects.toBe(error);
 
@@ -323,7 +325,7 @@ describe('auth callback signup', () => {
     mocked.isAppError.mockReturnValue(true);
 
     await expect(authCallback(
-      { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } } as Parameters<typeof authCallback>[0],
+      Object.assign(mockReq(), { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } }),
       makeResponse(),
     )).rejects.toMatchObject({ code: ERROR_CODE.HOUSEHOLD_FULL, status: 409 });
     expect(mocked.provisionHomeTenant).not.toHaveBeenCalled();

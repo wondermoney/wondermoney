@@ -237,7 +237,7 @@ export function createFundamentalsEndpoint(symbol: string) {
   })
 }
 
-/** Periodic income statement, same 404 caveat as fundamentals above. */
+/** Annual financials in the reporting currency. */
 export const financialsEntrySchema = z.object({
   grossProfit: z.number().nullable(),
   netIncome: z.number().nullable(),
@@ -247,6 +247,7 @@ export const financialsEntrySchema = z.object({
 })
 
 export const financialsResponseSchema = z.object({
+  currency: z.string().regex(/^[A-Z]{3}$/).nullish(),
   financials: z.array(financialsEntrySchema),
   source: marketSourceSchema,
   symbol: z.string().trim().min(1).max(20),
@@ -262,8 +263,9 @@ export function createFinancialsEndpoint(symbol: string) {
   })
 }
 
-/** Past + scheduled earnings, same 404 caveat as fundamentals above. */
+/** Quarterly EPS in the reporting currency. */
 export const earningsEntrySchema = z.object({
+  periodEnd: isoDateOnlySchema.optional(),
   date: isoDateOnlySchema.nullable(),
   eps: z.number().nullable(),
   epsEstimated: z.number().nullable(),
@@ -272,6 +274,7 @@ export const earningsEntrySchema = z.object({
 })
 
 export const earningsResponseSchema = z.object({
+  currency: z.string().regex(/^[A-Z]{3}$/).nullish(),
   earnings: z.array(earningsEntrySchema),
   source: marketSourceSchema,
   symbol: z.string().trim().min(1).max(20),
