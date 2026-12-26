@@ -5355,7 +5355,7 @@
     "sankey": {
       "title": "Cash flow Sankey",
       "loading": "Loading cash flow flows",
-      "total": "{{value}} total inflow",
+      "total": "{{value}} total spending",
       "source": "Source",
       "target": "Target",
       "value": "Value",

@@ -51,7 +51,7 @@ export type SankeyReportScreenProps = SankeyReportBodyProps & {
 /**
  * Web's `SankeyReport` below `sm`: the chart gives way to "This chart is best
  * viewed on a wider screen." and the table of the same links (Source, Target,
- * Value). The total inflow is mobile's own figure; it sits under the table.
+ * Value). Total spending appears under the table.
  */
 export function SankeyReportBody({ state, currencyCode, exportState, onExport, onRefresh }: SankeyReportBodyProps) {
   const formatMoney = useFormatMoney()

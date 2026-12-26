@@ -5355,7 +5355,7 @@
     "sankey": {
       "title": "Sankey de flujo de caja",
       "loading": "Cargando los flujos de caja",
-      "total": "{{value}} de entrada total",
+      "total": "{{value}} de gastos totales",
       "source": "Origen",
       "target": "Destino",
       "value": "Valor",

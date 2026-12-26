@@ -24,12 +24,11 @@ export function mapSankeyReport(response: { data: SankeyData; totals?: { expense
     value: link.value,
   }))
 
-  const incomeNodeIds = new Set(response.data.nodes.filter((node) => node.kind === 'income').map((node) => node.id))
-  // What income paid for: every expense, when there is income to pay it.
-  const fromIncome = response.data.links.filter((link) => incomeNodeIds.has(link.source))
-  const total = response.totals && fromIncome.length > 0
-    ? response.totals.expenses
-    : fromIncome.reduce((sum, link) => sum + link.value, 0)
+  // The same spending can appear on both sides of the diagram. Older APIs
+  // omit totals, so count just one side, as the web chart does.
+  if (response.totals) return { links, total: response.totals.expenses }
+  const fromIncome = response.data.links.filter((link) => nodeById.get(link.source)?.kind === 'income')
+  const total = (fromIncome.length ? fromIncome : response.data.links).reduce((sum, link) => sum + link.value, 0)
 
   return { links, total }
 }

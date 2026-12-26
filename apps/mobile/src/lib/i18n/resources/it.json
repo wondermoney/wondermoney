@@ -5355,7 +5355,7 @@
     "sankey": {
       "title": "Diagramma Sankey del flusso di cassa",
       "loading": "Caricamento dei flussi di cassa",
-      "total": "{{value}} di entrate totali",
+      "total": "{{value}} di spese totali",
       "source": "Origine",
       "target": "Destinazione",
       "value": "Valore",
