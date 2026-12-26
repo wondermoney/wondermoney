@@ -6,6 +6,7 @@ import { AppuserAccountType } from '@entity/Appuser';
 import { EnableBankingCredentialStatus } from '@entity/EnableBankingCredential';
 import { recordServiceEvent } from '@service/analytics/service-events.service';
 import { type ClaimedEmailRun, claimSentEmail, sendClaimedEmails } from '@service/email/claimed-email-run';
+import { confirmedAddressSql } from '@service/email/confirmed-address';
 import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
 import { supportInbox } from '@service/email/email-transport';
@@ -127,7 +128,7 @@ export function activationNudgeVariant(recipient: Pick<ActivationNudgeRecipient,
 /**
  * The accounts due their activation nudge at `now`: created between an hour and four days
  * earlier, with no setup step in the last hour ({@link ACTIVATION_NUDGE_QUIET_MS}), active and
- * not deleted, with a verified email address, not the demo account, not opted out of tips to get started (nor of every optional email), never nudged before, and a member who can add
+ * not deleted, with a confirmed address where the server asks for one, not the demo account, not opted out of tips to get started (nor of every optional email), never nudged before, and a member who can add
  * an account (not a household viewer) of a household that has not started yet: one with no
  * account, or whose accounts were all added by hand and hold no transaction.
  *
@@ -145,7 +146,7 @@ export function activationNudgeVariant(recipient: Pick<ActivationNudgeRecipient,
  * The worker has no tenant context, so this reads every household; each person's own memberships
  * decide whether they are nudged, never another household's accounts.
  */
-export async function findActivationNudgeRecipients(em: EntityManager, now: Date, limit = ACTIVATION_NUDGE_BATCH_SIZE): Promise<ActivationNudgeRecipient[]> {
+export async function findActivationNudgeRecipients(em: EntityManager, now: Date, limit = ACTIVATION_NUDGE_BATCH_SIZE, env: NodeJS.ProcessEnv = process.env): Promise<ActivationNudgeRecipient[]> {
   const noRecentSetupStep = noSetupStepSince({ appuserKey: '"a"."appuser_key"', tenantKey: '"home"."tenant_key"' }, new Date(now.getTime() - ACTIVATION_NUDGE_QUIET_MS), now);
   return em.getConnection().execute<ActivationNudgeRecipient[]>(
     `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."external_user_id" as "externalUserId",
@@ -157,7 +158,6 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
                    where "x"."appuser_key" = "a"."appuser_key" and "x"."status" = ? and "x"."deleted_at" is null)) as "bankKeyCreatedAt",
             "home"."tenant_key" as "tenantKey", "target"."account_key" as "emptyAccountKey"
        from "appuser" "a"
-       join "better_auth"."user" "u" on "u"."id" = "a"."external_user_id" and "u"."emailVerified" = true
        left join "email_notification_preference" "p" on "p"."appuser_key" = "a"."appuser_key" and "p"."deleted_at" is null
        cross join lateral (
          select min("m"."tenant_key") as "tenant_key" from "appuser_tenant" "m"
@@ -175,6 +175,7 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
         and "a"."account_type" <> ?
         and "a"."marketing_opt_out" is null
         and coalesce("p"."growth_emails_enabled", true)
+        ${confirmedAddressSql(env)}
         and "home"."tenant_key" is not null
         and ${noRecentSetupStep.sql}
         and not exists (
@@ -288,7 +289,7 @@ export async function sendActivationNudges(deps: ActivationNudgeDeps): Promise<A
   const { em } = deps;
   const send = deps.send ?? sendActivationNudgeEmail;
   const mayUseSharedKey = deps.mayUseSharedKey ?? mayUseInstanceEnableBankingCredential;
-  const recipients = await findActivationNudgeRecipients(em, deps.now, deps.limit);
+  const recipients = await findActivationNudgeRecipients(em, deps.now, deps.limit, deps.env);
   const variants = new Map<number, ActivationNudgeVariant>();
 
   return sendClaimedEmails({
