@@ -5399,7 +5399,7 @@ self.__WM_TRANSLATIONS__.it = {
         "reached": "Già raggiunta",
         "rule": "Fonte",
         "ruleProjection": "Formula sui {{value}} anni dell'INE ({{period}})",
-        "ruleHeld": "Proiezione del {{year}}, mantenuta",
+        "ruleHeld": "Età del {{year}}",
         "confirmBy": "La portaria del {{year}} è attesa a dicembre {{published}}.",
         "pensionLink": "Stima la tua pensione di vecchiaia"
       },
@@ -5413,7 +5413,7 @@ self.__WM_TRANSLATIONS__.it = {
       "guide": {
         "exampleTitle": "Esempio",
         "example": "Nascita il {{birth}}. Nel {{previousYear}} l'età normale è {{previousAge}}, che questa persona raggiunge solo il {{previousDate}}, quindi l'età del {{previousYear}} non si applica mai. Nel {{year}} è {{age}} ({{act}}), raggiunta il {{date}}.",
-        "exampleEstimate": "Per chi è nato il {{estimateBirth}}, la data cade nel {{estimateYear}}, un anno che nessuna portaria ha ancora fissato. Il calcolatore mantiene l'età proiettata per il {{projectedYear}}, {{estimateAge}}, e mostra il {{estimateDate}} come stima.",
+        "exampleEstimate": "Per chi è nato il {{estimateBirth}}, la data cade nel {{estimateYear}}, un anno che nessuna portaria ha ancora fissato. Il calcolatore mantiene l'età del {{projectedYear}}, {{estimateAge}}, e mostra il {{estimateDate}} come stima.",
         "figureBirth": "Data di nascita",
         "methodTitle": "Come si calcola la data",
         "formulasLabel": "Formula",
@@ -5432,7 +5432,7 @@ self.__WM_TRANSLATIONS__.it = {
         "estimateTerm": "Stima",
         "estimateBody": "Ogni età è fissata per portaria con due anni di anticipo, dopo che l'INE pubblica la speranza di vita provvisoria a 65 anni. L'ultima età pubblicata è quella del {{lastYear}}. Per il {{projectedYear}} il calcolatore applica la formula ai {{value}} anni provvisori dell'INE per il {{period}}, che danno {{projectedAge}}. Gli anni successivi mantengono questa età; in pratica segue la speranza di vita, quindi una data in quegli anni è solo indicativa.",
         "updateTerm": "Aggiornamento annuale",
-        "updateBody": "Ogni dicembre il governo pubblica la portaria con l'età di due anni dopo. Quando esce, la sua età sostituisce qui la stima, e il dato successivo dell'INE sposta la stima di un anno. La portaria del {{projectedYear}} è attesa a dicembre {{publishYear}}.",
+        "updateBody": "Ogni dicembre il governo pubblica la portaria con l'età di due anni dopo. Quando esce, la sua età sostituisce qui la stima, e il dato successivo dell'INE sposta la stima di un anno. La portaria del {{nextYear}} è attesa a dicembre {{publishYear}}.",
         "scopeTerm": "Non incluso",
         "scopeBody": "L'età personale, più bassa di 4 mesi per ogni anno di contributi oltre i 40, ma mai prima dei 60; la pensione anticipata e le sue penalità; i dipendenti pubblici della CGA e i regimi speciali. La data è quella in cui raggiungi l'età normale, non una decisione della Segurança Social, che richiede anche 15 anni di contributi.",
         "tableTitle": "Età normale per anno",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { LATEST_LIFE_EXPECTANCY, PUBLISHED_RETIREMENT_AGES } from "@/lib/calculators/data/retirementAges"
+import { PUBLISHED_RETIREMENT_AGES } from "@/lib/calculators/data/retirementAges"
 import { RETIREMENT_DATE_EXAMPLE } from "@/lib/calculators/retirementDate"
 import { formatAgeMonths, formatLongDate } from "@/lib/calculators/retirementDateFormat"
 import { SUPPORTED_LANGS } from "@/lib/routes"
@@ -46,11 +46,11 @@ describe("retirement date guide content", () => {
 		expect(guide.values.estimateDate).toBe(formatLongDate(lang, "2037-06-15"))
 	})
 
-	it("lists every published age with its portaria, then the estimate on INE's figure", () => {
+	it("lists every published age with its portaria, without repeating a confirmed projection", () => {
 		const { table } = buildRetirementDateGuide("pt")
-		expect(table.slice(0, -1).map((row) => [row.year, row.act, row.url])).toEqual(
+		expect(table.map((row) => [row.year, row.act, row.url])).toEqual(
 			PUBLISHED_RETIREMENT_AGES.map((row) => [row.year, row.act, row.url]),
 		)
-		expect(table.at(-1)).toEqual({ year: 2028, age: "67 anos", act: null, url: LATEST_LIFE_EXPECTANCY.url })
+		expect(table.at(-1)).toEqual({ year: 2028, age: "67 anos", act: "Portaria n.º 583/2026/1", url: "https://data.dre.pt/eli/port/583/2026/12/23/p/dre/pt/html" })
 	})
 })

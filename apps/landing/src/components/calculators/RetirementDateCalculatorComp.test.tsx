@@ -22,14 +22,18 @@ it("leads with the date, its age and a portaria status, and counts down from tod
   expect(pushGtmEvent).not.toHaveBeenCalled();
 });
 
-it("labels a year without a portaria as an estimate and names its rule", () => {
+it("links 2028 to its portaria and uses that age as an estimate for 2029", () => {
   render(<RetirementDateCalculatorComp locale="en" />);
   fireEvent.change(screen.getByLabelText("Date of birth"), { target: { value: "1961-02-01" } });
   expect(text("retirement-date")).toBe("1 February 2028");
-  expect(text("retirement-status")).toBe("Estimate");
+  expect(text("retirement-status")).toBe("Set by portaria");
   expect(text("retirement-age")).toBe("67 years");
-  expect(screen.getByText("Formula on INE's 20.29 years (2024-2026)")).toBeTruthy();
-  expect(screen.getByText("The portaria for 2028 is due in December 2026.")).toBeTruthy();
+  const act = "https://data.dre.pt/eli/port/583/2026/12/23/p/dre/pt/html";
+  expect(screen.getByRole("link", { name: "Portaria n.º 583/2026/1" }).getAttribute("href")).toBe(act);
+  fireEvent.change(screen.getByLabelText("Date of birth"), { target: { value: "1962-01-01" } });
+  expect(text("retirement-status")).toBe("Estimate");
+  expect(screen.getByRole("link", { name: /2028/ }).getAttribute("href")).toBe(act);
+  expect(screen.getByText("The portaria for 2029 is due in December 2027.")).toBeTruthy();
   expect(pushGtmEvent).toHaveBeenCalledExactlyOnceWith({ event: "tool_used", tool: "retirement_date", page_type: "tools/portugal-retirement-age-calculator" });
 });
 

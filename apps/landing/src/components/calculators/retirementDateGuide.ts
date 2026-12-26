@@ -108,7 +108,8 @@ export function buildRetirementDateGuide(locale: Lang): RetirementDateGuideConte
     lastYear: String(LAST_PUBLISHED_YEAR),
     projectedYear: String(PROJECTED_YEAR),
     projectedAge: age(projected.months),
-    publishYear: String(PROJECTED_YEAR - 2),
+    nextYear: String(LAST_PUBLISHED_YEAR + 1),
+    publishYear: String(LAST_PUBLISHED_YEAR - 1),
     value: decimal(LATEST_LIFE_EXPECTANCY.value),
     period: LATEST_LIFE_EXPECTANCY.period,
     base: decimal(BASE_LIFE_EXPECTANCY.value),
@@ -145,10 +146,12 @@ export function buildRetirementDateGuide(locale: Lang): RetirementDateGuideConte
     id,
   });
 
-  const table: RetirementAgeTableRow[] = [
-    ...PUBLISHED_RETIREMENT_AGES.map((row) => ({ year: row.year, age: age(row.months), act: row.act, url: row.url })),
-    { year: PROJECTED_YEAR, age: age(projected.months), act: null, url: LATEST_LIFE_EXPECTANCY.url },
-  ];
+  const table: RetirementAgeTableRow[] = PUBLISHED_RETIREMENT_AGES.map((row) => ({
+    year: row.year, age: age(row.months), act: row.act, url: row.url,
+  }));
+  if (projected.basis === "projection") {
+    table.push({ year: PROJECTED_YEAR, age: age(projected.months), act: null, url: LATEST_LIFE_EXPECTANCY.url });
+  }
 
   return {
     values,
