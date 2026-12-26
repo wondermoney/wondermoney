@@ -3,7 +3,7 @@ import { resolveBrandName } from "../components/Brand";
 import { LifecycleNudgeLayout } from "../components/LifecycleNudgeLayout";
 import type { TransactionalEmailLanguage } from "../types";
 
-/** The one reminder, about an hour after sign-up, to an account that has not added a financial account yet. */
+/** The first of two reminders, about an hour after sign-up, to an account that has not added a financial account yet. */
 export interface ActivationNudgeEmailProps {
   /** Instance name (the API's `INSTANCE_NAME`); defaults to WonderMoney. */
   brandName?: string;
@@ -42,7 +42,6 @@ interface LanguageCopy {
   import: Step;
   intro: (brand: string) => string;
   manual: Step;
-  once: string;
   preheader: string;
   reply: string;
   subject: (brand: string) => string;
@@ -59,7 +58,6 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     import: { label: "Import a statement", detail: "A CSV or PDF from your bank's website." },
     manual: { label: "Add an account by hand", detail: "For cash, or a bank that isn't supported yet." },
     free: (brand) => `${brand} is free, with no ads and no paid plan, and it's built with the feedback of the people who use it.`,
-    once: "This is the only reminder we'll send about it.",
     reply: "Stuck, or missing something? Reply to this email: we read every message.",
     cta: "Add your first account",
     footer: (brand) => `You're receiving this because you created a ${brand} account and haven't added an account to it yet.`,
@@ -74,7 +72,6 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     import: { label: "Importa um extrato", detail: "Um CSV ou PDF do site do teu banco." },
     manual: { label: "Cria uma conta à mão", detail: "Para dinheiro, ou um banco que ainda não é suportado." },
     free: (brand) => `A ${brand} é gratuita, sem anúncios nem planos pagos, e é feita com as sugestões de quem a usa.`,
-    once: "É o único lembrete que te enviamos sobre isto.",
     reply: "Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.",
     cta: "Adicionar a primeira conta",
     footer: (brand) => `Recebes este email porque criaste uma conta ${brand} e ainda não lhe adicionaste nenhuma conta.`,
@@ -89,7 +86,6 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     import: { label: "Importa un extracto", detail: "Un CSV o PDF de la web de tu banco." },
     manual: { label: "Añade una cuenta a mano", detail: "Para el efectivo, o un banco que todavía no es compatible." },
     free: (brand) => `${brand} es gratuito, sin anuncios ni planes de pago, y se hace con las sugerencias de quienes lo usan.`,
-    once: "Es el único recordatorio que te enviaremos sobre esto.",
     reply: "¿Te has atascado o echas algo en falta? Responde a este correo: leemos todos los mensajes.",
     cta: "Añadir tu primera cuenta",
     footer: (brand) => `Recibes este correo porque creaste una cuenta de ${brand} y todavía no le has añadido ninguna cuenta.`,
@@ -104,7 +100,6 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     import: { label: "Importa un estratto conto", detail: "Un CSV o un PDF dal sito della tua banca." },
     manual: { label: "Aggiungi un conto a mano", detail: "Per i contanti, o una banca non ancora supportata." },
     free: (brand) => `${brand} è gratuito, senza pubblicità né piani a pagamento, e cresce con i suggerimenti di chi lo usa.`,
-    once: "È l'unico promemoria che ti invieremo su questo.",
     reply: "Qualcosa non è chiaro o ti manca qualcosa? Rispondi a questa email: leggiamo ogni messaggio.",
     cta: "Aggiungi il tuo primo conto",
     footer: (brand) => `Ricevi questa email perché hai creato un account ${brand} e non hai ancora aggiunto nessun conto.`,
@@ -117,7 +112,7 @@ export const getActivationNudgeSubject = (props: Pick<ActivationNudgeEmailProps,
 export const getActivationNudgePreheader = (props: Pick<ActivationNudgeEmailProps, "language">) => COPY[props.language].preheader;
 
 /**
- * Sent once, about an hour after sign-up, to an account whose household has no financial account
+ * The first reminder, about an hour after sign-up, to an account whose household has no financial account
  * yet: the three ways to add one, each linking to where it starts in the web app. Notification mail
  * (tips to get started): its unsubscribe turns off that kind only. The sentence inviting a reply
  * appears only when the server has an inbox that reads replies (`replyEnabled`).
@@ -130,7 +125,7 @@ export default function ActivationNudgeEmail(props: ActivationNudgeEmailProps) {
     ...(props.importUrl ? [{ ...t.import, href: campaignUrl(props.importUrl, "activation_first_account") }] : []),
     { ...t.manual, href: campaignUrl(props.manualUrl, "activation_first_account") },
   ];
-  const body = [t.intro(brand), t.free(brand), props.replyEnabled ? `${t.once} ${t.reply}` : t.once];
+  const body = [t.intro(brand), t.free(brand), ...(props.replyEnabled ? [t.reply] : [])];
 
   return (
     <LifecycleNudgeLayout

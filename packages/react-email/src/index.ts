@@ -53,6 +53,11 @@ import HouseholdInviteEmail, {
   getHouseholdInvitePreheader,
   getHouseholdInviteSubject,
 } from "./templates/household-invite.js";
+import LastActivationNudgeEmail, {
+  type LastActivationNudgeEmailProps,
+  getLastActivationNudgePreheader,
+  getLastActivationNudgeSubject,
+} from "./templates/last-activation-nudge.js";
 import PasswordResetEmail, {
   getPasswordResetPreheader,
   getPasswordResetSubject,
@@ -109,6 +114,7 @@ export type { ActivationNudgeEmailProps } from "./templates/activation-nudge.js"
 export type { BankKeyWaitingNudgeEmailProps } from "./templates/bank-key-waiting-nudge.js";
 export type { FirstDataEmailProps } from "./templates/first-data.js";
 export type { FirstTransactionsNudgeEmailProps } from "./templates/first-transactions-nudge.js";
+export type { LastActivationNudgeEmailProps } from "./templates/last-activation-nudge.js";
 export type { SecurityAlertBrowser, SecurityAlertDevice, SecurityAlertEmailProps, SecurityAlertEvent, SecurityAlertOs } from "./types.js";
 export { EMAIL_CAMPAIGNS, type EmailCampaign } from "./campaign-url.js";
 export { getWeeklyInsightsPreheader } from "./weekly-insights-preheader.js";
@@ -200,6 +206,21 @@ export async function renderFirstTransactionsNudgeEmail(
   const output = await renderElement(createElement(FirstTransactionsNudgeEmail, props));
 
   return { subject: getFirstTransactionsNudgeSubject(props), preheader: getFirstTransactionsNudgePreheader(props), ...output };
+}
+
+/** The second and last activation reminder, about three days after sign-up. */
+export async function renderLastActivationNudgeEmail(
+  props: LastActivationNudgeEmailProps,
+): Promise<RenderedEmail> {
+  for (const field of ["ctaUrl", "settingsUrl", "unsubscribeUrl"] as const) {
+    assertWebUrl(field, props[field]);
+  }
+  for (const field of ["addUrl", "connectUrl", "importUrl", "manualUrl"] as const) {
+    if (props[field] !== undefined) assertWebUrl(field, props[field]);
+  }
+  const output = await renderElement(createElement(LastActivationNudgeEmail, props));
+
+  return { subject: getLastActivationNudgeSubject(props), preheader: getLastActivationNudgePreheader(props), ...output };
 }
 
 /** What a person's first bank sync or import brought: counts and a start date, never an amount. */
