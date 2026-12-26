@@ -218,13 +218,16 @@ describe('portfolio dashboard service', () => {
       function setupDollarYear(currentValue: number, rate: null | number) {
         setupYear(currentValue);
         portfolioHoldingsServiceMock.getInvestmentCashFlows.mockResolvedValue(dollarBuys);
-        const { find, findOne } = DI.em as unknown as { find: (...args: unknown[]) => unknown; findOne: (...args: unknown[]) => unknown };
-        const isRate = (entity: unknown) => (entity as undefined | { name?: string })?.name === 'ExchangeRate';
+        const rates = rate == null ? [] : [{ date: day(-30), from: 'USD', overridden: false, rate, to: 'EUR' }];
         Object.assign(DI.em, {
-          find: vi.fn((entity: unknown, ...rest: unknown[]) => (isRate(entity) ? Promise.resolve(rate == null ? [] : [{ date: day(-30), rate }]) : find(entity, ...rest))),
-          findOne: vi.fn((entity: unknown, ...rest: unknown[]) => (isRate(entity) ? Promise.resolve(null) : findOne(entity, ...rest))),
+          getConnection: () => ({ execute: vi.fn().mockResolvedValue(rates) }),
+          getTransactionContext: () => undefined,
         });
       }
+
+      afterEach(() => {
+        portfolioHoldingsServiceMock.getInvestmentCashFlows.mockReset().mockResolvedValue([]);
+      });
 
       it('converts them into the viewer\'s currency at their dates', async () => {
         setupDollarYear(13650, 0.5);
