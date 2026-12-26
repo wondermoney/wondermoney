@@ -1,7 +1,8 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { describe, expect, it } from 'vitest';
+import { Client } from 'pg';
+import { describe, expect, it, vi } from 'vitest';
 
-import { addPartner, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addPartner, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { addExchangeRate } from '@app/__tests__/__helpers__/portfolio-fixtures';
 import type { Appuser } from '@entity/Appuser';
@@ -58,6 +59,31 @@ describe('net-worth history of a household with portfolios in two currencies', (
     await addPortfolio(em, household, partner, usd, monthEnds.map((date) => [date, 500]));
     return { household, partner };
   }
+
+  it('reads the days and closing snapshots, regardless of earlier snapshots and rows within a day', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const day = monthsAgo(1);
+    const earlier = Array.from({ length: 40 }, (_, index): [Date, number] => [new Date(day.getTime() - (index + 2) * 86_400_000), 100 + index]);
+    await addPortfolio(em, household, household.appuser, household.currency, [...earlier, [day, 150]]);
+    await em.getConnection().execute('update "account" set "created_at" = ? where "account_key" = ?', [monthsAgo(6), household.account.accountKey]);
+    for (let hour = 1; hour <= 20; hour++) {
+      await addTransaction(em, household, { amount: 1, appuserCurrencyBalance: hour, date: new Date(day.getTime() + hour * 3_600_000), status: 'BOOKED' });
+    }
+    const query = vi.spyOn(Client.prototype, 'query');
+    try {
+      const history = await new NetWorthService().getNetWorthHistory(household.appuser, { months: 3 });
+      expect(pointAt(history, 2)).toMatchObject({ portfoliosTotal: 100 });
+      expect(pointAt(history, 1)).toMatchObject({ accountsTotal: 20, portfoliosTotal: 150 });
+      expect(history.points.filter((point) => point.date === isoDate(day))).toHaveLength(1);
+      const results = await Promise.all(query.mock.results.map((result) => result.value as Promise<{ rows: unknown[] }>));
+      const sizes = results.map((result) => result.rows.length);
+      expect(Math.max(...sizes)).toBeGreaterThan(0);
+      expect(Math.max(...sizes)).toBeLessThanOrEqual(history.points.length);
+    } finally {
+      query.mockRestore();
+    }
+  });
 
   it('shows both members\' portfolios in euros to the euro owner', async () => {
     const { household } = await mixedHousehold();

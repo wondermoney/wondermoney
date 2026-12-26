@@ -1,3 +1,4 @@
+import { raw } from '@mikro-orm/core';
 import { MAX_REPORT_RANGE_DAYS } from '@wondermoney/shared';
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 import { sql } from 'kysely';
@@ -9,7 +10,6 @@ import { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { Loan } from '@entity/Loan';
 import { Portfolio } from '@entity/Portfolio';
-import { PortfolioSnapshot } from '@entity/PortfolioSnapshot';
 import { Transaction } from '@entity/Transaction';
 import { CHAIN_AMOUNT_SQL } from '@service/account/balance-series.service';
 import { ACCOUNT_BALANCE_POPULATE, accountBalanceIn, loadAccountRates } from '@service/currency/account-balance';
@@ -306,7 +306,7 @@ export class NetWorthService {
     const valuedAccounts = allAccounts.filter((account) => selection.basisPoints(account) > 0 || linkedKeys.has(account.accountKey));
     const [prefetchedBalances, snapshotsByPoint, loanBalances] = await Promise.all([
       prefetchAccountBalancesByPoint(valuedAccounts, appuserTenant.tenantKey, pointDates, calendar),
-      loadPortfolioSnapshotsByPoint(portfolios, historicalPoints),
+      loadPortfolioSnapshotsByPoint(portfolios, historicalPoints, resolveTenantKeyNumber(appuserTenant.tenantKey)),
       // Every recorded event, not only those through the last point: a closed loan counts up to its
       // last one (`loanCountsOn`), which can fall after the window.
       loadLoanHistory(DI.em, historicalPoints.length > 0 ? historicalLoans : [], options?.timeZone),
@@ -580,14 +580,20 @@ async function buildHistoryPointDates(input: { accounts: Account[]; appuser: App
   if (input.accounts.length === 0) return mergeHistoryPointDates(input.basePoints, valuationDates);
 
   // An EXPIRED row never moved money: a balance left on one is no balance, and its date is no point.
-  const transactionDates = await DI.em.find(Transaction, excludeExpired({
-    accountKey: { $in: input.accounts },
-    appuserCurrencyBalance: { $ne: null },
-    deletedAt: undefined,
-    tenantKey: input.tenantKey,
-    transactionDate: { $gte: windowStart, $lt: windowEnd },
-  }), { fields: ['transactionDate'] });
-  return mergeHistoryPointDates(input.basePoints, [...valuationDates, ...transactionDates.map((transaction) => transaction.transactionDate).filter((date): date is Date => date != null)]);
+  // Only the distinct UTC dates enter the timeline. Keep the ORM's household, private-account
+  // and hidden filters without loading a managed transaction for every entry on those days.
+  const dates = DI.em.createQueryBuilder(Transaction, 't')
+    .select(raw("distinct (t.transaction_date at time zone 'UTC')::date as day"))
+    .where(excludeExpired({
+      accountKey: { $in: input.accounts },
+      appuserCurrencyBalance: { $ne: null },
+      deletedAt: undefined,
+      tenantKey: input.tenantKey,
+      transactionDate: { $gte: windowStart, $lt: windowEnd },
+    }));
+  await dates.applyFilters();
+  const transactionDates = await dates.execute<{ day: string }[]>('all', false);
+  return mergeHistoryPointDates(input.basePoints, [...valuationDates, ...transactionDates.map(({ day }) => new Date(day))]);
 }
 
 function buildNetWorthSummary(input: {
@@ -856,26 +862,56 @@ interface HistorySnapshot extends PortfolioSnapshotValue {
  */
 function endOfHistoryDay(date: Date) { return new Date(nextUtcDay(date).getTime() - 1); }
 
-async function loadPortfolioSnapshotsByPoint(portfolios: Portfolio[], pointDates: Date[]): Promise<Map<number, Map<number, HistorySnapshot>>> {
+async function loadPortfolioSnapshotsByPoint(portfolios: Portfolio[], pointDates: Date[], tenantKey: number): Promise<Map<number, Map<number, HistorySnapshot>>> {
   const byPoint = new Map<number, Map<number, HistorySnapshot>>();
   if (portfolios.length === 0 || pointDates.length === 0) return byPoint;
-  const lastPoint = new Date(Math.max(...pointDates.map((pointDate) => pointDate.getTime())));
-
   const ownerCurrency = new Map(portfolios.map((portfolio) => [portfolio.portfolioKey, portfolio.portfolioOwnerAppuserKey.currencyKey.code]));
-  const rows = await DI.em.find(
-    PortfolioSnapshot,
-    { deletedAt: undefined, portfolioKey: { $in: portfolios }, snapshotDate: { $lt: nextUtcDay(lastPoint) } },
-    { orderBy: [{ snapshotDate: 'ASC' }, { portfolioSnapshotKey: 'ASC' }], populate: ['appuserCurrencyKey', 'currencyKey'] },
-  );
-  // A snapshot with no value at all says the portfolio's value is unknown from that day (nothing it
-  // still holds has a price): it supersedes the older ones, so a value sold since is not carried on.
-  const everWorth = new Set<number>();
+  // The latest snapshot on or before each point, using (portfolio_key, snapshot_date).
+  // Keep the snapshot's own day for conversion and keep unpriced rows: an unknown close
+  // supersedes any older price. A zero needs checking only before the first nonzero value,
+  // even when that value falls between points or before this history window.
+  const { rows } = await sql<{
+    currency: string;
+    day: string;
+    is_partly_priced: boolean | null;
+    owner_currency: null | string;
+    owner_value: null | number;
+    portfolio_key: number;
+    suspect: boolean;
+    value: null | number;
+  }>`
+    select distinct p.portfolio_key, s.snapshot_date as day, s.total_value as value,
+           s.appuser_currency_total_value as owner_value, s.is_partly_priced,
+           c.code as currency, oc.code as owner_currency,
+           coalesce(s.appuser_currency_total_value, s.total_value) = 0 and not exists (
+             select 1 from portfolio_snapshot older
+             where older.portfolio_key = p.portfolio_key and older.deleted_at is null
+               and older.snapshot_date < s.snapshot_date
+               and coalesce(older.appuser_currency_total_value, older.total_value) <> 0
+           ) as suspect
+    from portfolio p
+    cross join unnest(${pointDates.map(formatUtcDate)}::date[]) as point(day)
+    cross join lateral (
+      select snapshot_date, total_value, appuser_currency_total_value, is_partly_priced, currency_key, appuser_currency_key
+      from portfolio_snapshot
+      where portfolio_key = p.portfolio_key and deleted_at is null and snapshot_date <= point.day
+      order by snapshot_date desc limit 1
+    ) s
+    join currency c on c.currency_key = s.currency_key
+    left join currency oc on oc.currency_key = s.appuser_currency_key
+    where p.tenant_key = ${tenantKey} and p.portfolio_key = any(${[...ownerCurrency.keys()]}::int[])
+    order by day`.execute(sqlQuery(DI.em));
   const snapshots = rows.map((row) => {
-    const portfolioKey = row.portfolioKey.portfolioKey;
-    const value: HistorySnapshot = { ...storedSnapshotValue(row, ownerCurrency.get(portfolioKey)), isPartlyPriced: row.isPartlyPriced ?? false };
-    if (value.value !== 0) everWorth.add(portfolioKey);
-    const isSuspect = value.currencyCode !== null && !everWorth.has(portfolioKey);
-    return { isSuspect, portfolioKey, time: new Date(row.snapshotDate).getTime(), value };
+    const portfolioKey = row.portfolio_key;
+    const stored = storedSnapshotValue({
+      appuserCurrencyKey: { code: row.owner_currency },
+      appuserCurrencyTotalValue: row.owner_value,
+      currencyKey: { code: row.currency },
+      snapshotDate: row.day,
+      totalValue: row.value,
+    }, ownerCurrency.get(portfolioKey));
+    const value: HistorySnapshot = { ...stored, isPartlyPriced: row.is_partly_priced ?? false };
+    return { isSuspect: row.suspect && value.currencyCode !== null, portfolioKey, time: new Date(row.day).getTime(), value };
   });
 
   // One sweep: points and snapshots both run oldest first, each point keeping the newest so far.
@@ -945,6 +981,9 @@ async function prefetchAccountBalancesByPoint(
   const nextDays = pointDates.map((pointDate) => nextUtcDay(pointDate).toISOString());
   const closes = pointDates.map((pointDate) => calendar.closeOf(pointDate).toISOString());
   const tenant = resolveTenantKeyNumber(tenantKey);
+  // If every point closes by UTC midnight, let PostgreSQL remove both evening
+  // aggregates at plan time instead of compiling them for every history request.
+  const hasEvenings = closes.some((close, i) => close > (nextDays[i] ?? close));
 
   const { rows } = await sql<{ account_key: number; balance: null | number | string; evening: null | number | string; point_date: Date | string }>`
     select p.point_date as point_date, a.account_key as account_key, latest.appuser_currency_balance + coalesce(evening.amount, 0) as balance, evening.amount as evening
@@ -956,7 +995,7 @@ async function prefetchAccountBalancesByPoint(
            select ${CHAIN_AMOUNT_SQL} as amount
            from "transaction" t
            inner join "account" member_account on member_account."account_key" = t."account_key" and member_account."tenant_key" = ${tenant}
-           where p.close > p.next_day
+           where ${hasEvenings} and p.close > p.next_day
              and t."account_key" = a.account_key
              and t."tenant_key" = ${tenant}
              and t."deleted_at" is null
@@ -989,7 +1028,7 @@ async function prefetchAccountBalancesByPoint(
            select ${CHAIN_AMOUNT_SQL} as amount
            from "transaction" t
            inner join "account" member_account on member_account."account_key" = t."account_key" and member_account."tenant_key" = ${tenant}
-           where p.close > p.next_day
+           where ${hasEvenings} and p.close > p.next_day
              and (latest.transaction_date is null or (t.transaction_date, t.transaction_key) > (latest.transaction_date, latest.transaction_key))
              and t."account_key" = a.account_key
              and t."tenant_key" = ${tenant}
