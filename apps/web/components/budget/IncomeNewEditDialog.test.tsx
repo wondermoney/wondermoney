@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { useState } from "react";
@@ -17,6 +17,9 @@ beforeAll(() => {
     unobserve() {}
     disconnect() {}
   };
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.releasePointerCapture ??= () => {};
+  Element.prototype.scrollIntoView ??= () => {};
   window.matchMedia ??= ((query: string) => ({
     matches: true,
     media: query,
@@ -100,6 +103,41 @@ const renderDialog = (
       />
     </NextIntlClientProvider>,
   );
+
+test.each(["untranslated", "translated"])(
+  "the recurrence picker opens and saves with a %s selected label",
+  async (labelState) => {
+    const onNewIncomeCreated = vi.fn();
+    const user = userEvent.setup();
+    renderDialog("en", onNewIncomeCreated);
+
+    const trigger = screen.getByRole("combobox");
+    if (labelState === "translated") {
+      const annualLabel = within(trigger).getByText(enMessages.recurrency_annually);
+      const originalText = annualLabel.firstChild;
+      assert.ok(originalText instanceof Text);
+      // Page translation replaces a text node with nested font elements.
+      const translation = document.createElement("font");
+      const translatedText = document.createElement("font");
+      translatedText.textContent = "Annuellement";
+      translation.append(translatedText);
+      annualLabel.replaceChild(translation, originalText);
+    }
+
+    await user.click(trigger);
+    await user.click(
+      await screen.findByRole("option", { name: enMessages.recurrency_monthly }),
+    );
+    assert.equal(trigger.textContent, enMessages.recurrency_monthly);
+
+    await user.type(screen.getByPlaceholderText(enMessages.name), "Salary");
+    await user.click(
+      screen.getByRole("button", { name: enMessages["add-income"] }),
+    );
+    await vi.waitFor(() => assert.equal(onNewIncomeCreated.mock.calls.length, 1));
+    assert.equal(onNewIncomeCreated.mock.calls[0][0].recurrency, "MONTHLY");
+  },
+);
 
 test.each([
   ["pt", "1.234,56", 1234.56],

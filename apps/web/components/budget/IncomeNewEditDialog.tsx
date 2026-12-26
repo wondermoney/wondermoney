@@ -195,7 +195,9 @@ const IncomeNewEditDialog: React.FC<Props> = ({
                       <SelectGroup>
                         {recurrencyOptions.map((r) => (
                           <SelectItem key={r.value} value={r.value}>
-                            {t(r.label)}
+                            {/* Radix portals this label into the trigger. Keep
+                                the node it removes stable under translation. */}
+                            <span>{t(r.label)}</span>
                           </SelectItem>
                         ))}
                       </SelectGroup>
