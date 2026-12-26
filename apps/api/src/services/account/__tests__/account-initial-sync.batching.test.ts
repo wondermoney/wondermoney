@@ -201,6 +201,73 @@ describe('a bank sync that stores its rows in batches', () => {
     await expect(`${[...results.map((result) => JSON.stringify(result)), await storedRows()].join('\n')}\n`).toMatchFileSnapshot('expected/bank-sync.simplefin.jsonl');
   }, 120_000);
 
+  // Opt in with BANK_SYNC_PROFILE_ROWS=20000 and run this file with
+  // -t 'profiles bank sync memory' --silent=false. Compare heap peaks in fresh
+  // workers. RSS includes the embedded PGlite database and the Vitest harness.
+  // Each phase runs up to the start of the next one, including intervening work.
+  //
+  // Total memory still grows with the provider response and the global transfer
+  // plan. A match can depend on candidates on another account or outside a page.
+  // The balance rebuild also needs a whole-account opening before it writes.
+  const profileRows = Number(process.env['BANK_SYNC_PROFILE_ROWS']);
+  if (profileRows > 0) it('profiles bank sync memory', async () => {
+    const { sync } = await setup('enable_banking');
+    const bayes = await import('@service/transaction/bayes-categorization.service');
+    const rules = await import('@service/rules/rule-application.service');
+    const categories = await import('@service/transaction/new-transaction-categorization');
+    const balances = await import('@service/transaction/balance-chain.service');
+    const transfers = await import('@service/transaction/transfer-matching.service');
+    const loans = await import('@service/loan/loan-balance-guard');
+    const installments = await import('@service/installment/installment-plan.service');
+    let stage = 'fixture';
+    let rss = 0;
+    let heap = 0;
+    const sample = () => {
+      const current = process.memoryUsage();
+      rss = Math.max(rss, current.rss);
+      heap = Math.max(heap, current.heapUsed);
+    };
+    const mib = (bytes: number) => Math.round(bytes / 1024 / 1024);
+    const next = (name: string) => {
+      sample();
+      process.stdout.write(`PROFILE ${stage} rss=${mib(rss)} heap=${mib(heap)} highWater=${mib(process.resourceUsage().maxRSS * 1024)} MiB\n`);
+      stage = name;
+      rss = 0;
+      heap = 0;
+      sample();
+    };
+    const measure = <Args extends unknown[], Result>(name: string, fn: (...args: Args) => Promise<Result>) => async (...args: Args) => {
+      // A spy retaining the previous phase’s manager would keep its whole identity map alive.
+      vi.clearAllMocks();
+      if (stage !== name) next(name);
+      return fn(...args);
+    };
+    const startBayes = measure('Bayes', bayes.applyBayesCategorization);
+    const startRules = measure('rules', rules.applyRulesToNewTransactions);
+    const startCategories = measure('categorize', categories.categorizeNewTransactions);
+    const startBalances = measure('balance', balances.recalculateChainFromAccountBalance);
+    const startTransfers = measure('transfers', transfers.reconcileTransfers);
+    const startLoans = measure('loan reviews', loans.checkSyncReviews);
+    const startInstallments = measure('installments', installments.linkPostedInstallments);
+    vi.spyOn(bayes, 'applyBayesCategorization').mockImplementation(startBayes);
+    vi.spyOn(rules, 'applyRulesToNewTransactions').mockImplementation(startRules);
+    vi.spyOn(categories, 'categorizeNewTransactions').mockImplementation(startCategories);
+    vi.spyOn(balances, 'recalculateChainFromAccountBalance').mockImplementation(startBalances);
+    vi.spyOn(transfers, 'reconcileTransfers').mockImplementation(startTransfers);
+    vi.spyOn(loans, 'checkSyncReviews').mockImplementation(startLoans);
+    vi.spyOn(installments, 'linkPostedInstallments').mockImplementation(startInstallments);
+    const timer = setInterval(sample, 20);
+    try {
+      next('feed and store');
+      const result = await sync({ current: { booked: history(profileRows) } });
+      next('done');
+      expect(result.transactionsCreated).toBe(profileRows);
+      expect(result.accountsFailed).toBe(0);
+    } finally {
+      clearInterval(timer);
+    }
+  }, 600_000);
+
   /** The statements `work` sends, counted by their text without values. */
   async function statementsOf(work: () => Promise<unknown>): Promise<Map<string, number>> {
     const query = vi.spyOn(Client.prototype, 'query');
@@ -248,6 +315,15 @@ describe('a bank sync that stores its rows in batches', () => {
 
   const listed = (amounts: Record<string, string>) => Object.entries(amounts).map(([id, amount]) => spent('Shop 1', amount, { entryReference: id }));
   const amounts = async (): Promise<Record<string, unknown>> => Object.fromEntries((await db.em().find(Transaction, { enableBankingTransactionId: { $ne: null } }, { filters: false, orderBy: { transactionKey: 'asc' } })).map((row) => [String(row.enableBankingTransactionId), row.settlementAmount] as const));
+
+  it('rolls back earlier rule changes when a later batch fails, keeping the bank rows', async () => {
+    const { sync } = await setup('enable_banking');
+    const booked = Array.from({ length: 501 }, (_, i) => spent('Shop 5', `-${i + 1}`, { entryReference: `row-${i}` }));
+    await whileRefusing({ on: 'update', table: 'transaction', when: "new.notes = 'by a rule' and new.settlement_amount = -501" }, async () => {
+      expect(await sync({ current: { booked } })).toMatchObject({ transactionsCreated: booked.length, transactionsFailed: 0 });
+    });
+    expect(await db.em().count(Transaction, { notes: 'by a rule' }, { filters: false })).toBe(0);
+  });
 
   it('leaves out only the refused row of a batch of new ones', async () => {
     const { sync } = await setup('enable_banking');
