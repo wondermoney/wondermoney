@@ -100,7 +100,7 @@ export function NotificationsScreen({
             {saving ? <Text accessibilityRole="alert" tone="muted" variant="label">{t('notifications.saving')}</Text> : null}
             {saveFailure ? <SettingsNotice alert message={t('notifications.saveError')} tone="destructive" /> : null}
 
-            <View style={[styles.list, { borderColor: palette.border }]}>
+            <View>
               {state.rows.map((row, index) => (
                 <StreamToggleRow
                   key={row.stream}
@@ -112,7 +112,7 @@ export function NotificationsScreen({
               ))}
             </View>
 
-            <View style={[styles.list, { borderColor: palette.border }]}>
+            <View>
               <MarketingOptOutRow optedOut={state.marketingOptOut} disabled={saving} onToggle={onToggleMarketingOptOut} />
             </View>
 
@@ -171,7 +171,6 @@ const PUSH_TEST_KEY = { sent: 'notifications.push.testSent', 'no-device': 'notif
 
 function PushSection({ push }: { push: PushSectionState }) {
   const { t } = useTranslation()
-  const palette = usePalette()
   const { preferences } = push
   return (
     <SettingsSection title={t('notifications.push.title')} description={t('notifications.push.description')} testID="push-notifications">
@@ -185,7 +184,7 @@ function PushSection({ push }: { push: PushSectionState }) {
       ) : null}
       {push.failure ? <SettingsNotice alert message={t(PUSH_FAILURE_KEY[push.failure])} tone={push.failure === 'error' ? 'destructive' : 'default'} /> : null}
       {preferences ? (
-        <View style={[styles.list, { borderColor: palette.border }]}>
+        <View>
           {PUSH_CATEGORIES.map((category, index) => {
             const name = t(`notifications.push.${category}.title`)
             const checked = preferences[category]
@@ -238,8 +237,6 @@ function MarketingOptOutRow({ optedOut, disabled, onToggle }: {
   )
 }
 
-// One subtle rounded group per run of switches (the settings list's `SettingsGroup` box), hairlines between rows.
 const styles = StyleSheet.create({
-  list: { borderWidth: 1, borderRadius: themeTokens.radius.xl, paddingHorizontal: themeTokens.spacing[4] },
   statusLine: { gap: themeTokens.spacing[1], marginTop: themeTokens.spacing[1] },
 })

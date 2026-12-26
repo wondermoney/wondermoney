@@ -188,16 +188,18 @@ export function SettingsSubheading({ title, description }: { title: string; desc
 }
 
 /**
- * A run of settings rows in one subtle rounded container with hairlines between
- * them: the settings list's group (the same box as `FormGroup`).
+ * A run of settings rows on the canvas with hairlines between them, as web's settings: no box.
+ * The rows reach the screen's edges, so a pressed row is tinted across, and their text lines up
+ * with the page's.
  */
 export function SettingsGroup({ children, testID }: { children: ReactNode; testID?: string }) {
   const palette = usePalette()
   const rows = (Array.isArray(children) ? children.flat() : [children]).filter(Boolean) as ReactNode[]
   return (
-    <View style={[styles.group, { borderColor: palette.border }]} testID={testID}>
+    <View style={styles.group} testID={testID}>
       {rows.map((row, index) => (
-        <View key={index} style={index > 0 ? { borderTopWidth: 1, borderTopColor: palette.border } : null}>
+        <View key={index}>
+          {index > 0 ? <View style={[styles.hairline, { backgroundColor: palette.border }]} /> : null}
           {row}
         </View>
       ))}
@@ -442,7 +444,8 @@ const styles = StyleSheet.create({
   sectionHead: { gap: themeTokens.spacing[1] },
   subhead: { gap: themeTokens.spacing[1] },
   field: { gap: themeTokens.spacing[2] },
-  group: { borderWidth: 1, borderRadius: themeTokens.radius.xl, overflow: 'hidden' },
+  group: { marginHorizontal: -themeTokens.layout.screenPadding },
+  hairline: { height: 1, marginHorizontal: themeTokens.layout.screenPadding },
   navRow: {
     minHeight: FORM_ROW_HEIGHT,
     flexDirection: 'row',
@@ -451,7 +454,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: themeTokens.spacing[4],
     paddingVertical: themeTokens.spacing[2],
   },
-  rowFocused: { borderWidth: 2, borderRadius: themeTokens.radius.xl },
+  rowFocused: { borderWidth: 2, borderRadius: themeTokens.radius.md },
   navLabel: { flex: 1, minWidth: 0 },
   valueLabel: { flexShrink: 0, maxWidth: '50%' },
   count: {

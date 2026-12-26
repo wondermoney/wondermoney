@@ -57,6 +57,25 @@ export function mapHistoricalPrice(points: readonly HistoricalPricePointDto[]): 
     .sort((left, right) => left.x - right.x)
 }
 
+export type LastClose = Readonly<{ close: number; changePercent: number | null; date: string }>
+
+/** The latest close in a price history and its move from the one before, in percent (web's `selectLastClose`). */
+export function selectLastClose(points: readonly HistoricalPricePointDto[]): LastClose | null {
+  const ordered = points
+    .filter((point): point is HistoricalPricePointDto & { close: number } => point.close !== null)
+    .sort((left, right) => left.date.localeCompare(right.date))
+  const last = ordered.at(-1)
+  if (!last) return null
+  const previous = ordered.at(-2)?.close
+  // From a close of zero there is no percentage to give.
+  return { close: last.close, changePercent: previous ? ((last.close - previous) / previous) * 100 : null, date: last.date }
+}
+
+/** "Dec 24", for the day a last close is from. */
+export function formatCloseDate(date: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`))
+}
+
 export function formatAsOfTimestamp(value: string | null, locale: string, unavailable: string): string {
   if (value === null) return unavailable
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
@@ -136,6 +155,8 @@ export type WatchlistRow = Readonly<{
   logoUrl?: string | null
   quote: QuoteViewModel | null
   quoteStatus: 'loading' | 'loaded' | 'error'
+  /** Stands in for a price the market-data source has no live quote for. */
+  lastClose?: LastClose | null
 }>
 
 export type WatchlistQuoteResult = Readonly<{
@@ -148,13 +169,14 @@ export function buildWatchlistRows(
   symbols: readonly string[],
   quoteResults: readonly WatchlistQuoteResult[],
   logos?: ReadonlyMap<string, string | null>,
+  lastCloses?: readonly (LastClose | null)[],
 ): readonly WatchlistRow[] {
   return symbols.map((symbol, index) => {
     const result = quoteResults[index]
     const logo = logos?.has(symbol) ? { logoUrl: logos.get(symbol) ?? null } : {}
     if (!result || result.isPending) return { symbol, ...logo, quote: null, quoteStatus: 'loading' }
     // A failed refetch can still carry yesterday's cached quote.
-    if (!result.isError && result.data) return { symbol, ...logo, quote: mapQuote(result.data), quoteStatus: 'loaded' }
+    if (!result.isError && result.data) return { symbol, ...logo, quote: mapQuote(result.data), quoteStatus: 'loaded', ...(lastCloses?.[index] ? { lastClose: lastCloses[index] } : {}) }
     return { symbol, ...logo, quote: null, quoteStatus: 'error' }
   })
 }

@@ -7,7 +7,9 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
+import { DateBlock } from '@/components/ui/date-block'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
+import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
 import { ListRow } from '@/components/ui/list-row'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
@@ -15,6 +17,7 @@ import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
 import { Alert, Failure, Header, Loading } from '@/features/loans/loans-screen'
 import { NetWorthChart } from '@/features/net-worth/net-worth-chart'
+import { transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -88,7 +91,8 @@ export function AssetDetailScreen({ state, onBack, onUpdateValue, onRefresh, wal
   const foreign = asset.currency !== asset.userCurrency
   const noRate = !asset.archived && foreign && asset.value !== null && asset.valueInUserCurrency === null
   const change = changeSincePurchase(asset)
-  const percent = (ratio: number) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(ratio)
+  // The plus by hand: some phones' `Intl` ignores `signDisplay`.
+  const percent = (ratio: number) => `${ratio > 0 ? '+' : ''}${new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(ratio)}`
   const points = [...history].sort((a, b) => a.date.localeCompare(b.date))
   const status = asset.archivedAt
     ? { label: t('manualAssetDetail.archivedOn', { date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(asset.archivedAt)) }) }
@@ -109,16 +113,37 @@ export function AssetDetailScreen({ state, onBack, onUpdateValue, onRefresh, wal
               onBack={onBack}
               leading={<EntityMark glyph={kindGlyph(asset.kind)} />}
               figure={(
+                <View style={styles.figure}>
                 <HeadlineFigure
                   currency={asset.currency}
                   label={asset.archived ? t('manualAssetDetail.lastValue') : t('manualAssetDetail.valueToday')}
+                  labelBelow
                   locale={locale}
                   secondary={foreign && asset.valueInUserCurrency !== null ? { value: asset.valueInUserCurrency, currency: asset.userCurrency } : null}
-                  size="md"
                   status={status}
                   testID="asset-value"
                   value={value}
                 />
+                {change ? (
+                  <LeadStats testID="asset-change">
+                    <LeadStat label={t('manualAssetDetail.facts.changeSincePurchase')}>
+                      <View style={styles.change}>
+                        <Amount currency={asset.currency} delta locale={locale} size="amountLarge" value={change.amount} />
+                        {change.ratio === null ? null : <Text tone={change.ratio < 0 ? 'destructive' : change.ratio > 0 ? 'success' : 'muted'} variant="amount">{percent(change.ratio)}</Text>}
+                      </View>
+                    </LeadStat>
+                  </LeadStats>
+                ) : null}
+                {points.length > 1 ? (
+                  <NetWorthChart
+                    accessibilityLabel={t('manualAssetDetail.chartLabel', { from: formatDay(points[0].date, locale), to: formatDay(points[points.length - 1].date, locale) })}
+                    currency={asset.currency}
+                    locale={locale}
+                    points={points}
+                    timeAxis={{ curve: asset.growthRule || isWallet ? 'monotoneX' : 'stepAfter', formatLabel: (date) => formatDay(date, locale) }}
+                  />
+                ) : null}
+                </View>
               )}
             />
             {noRate ? <Text accessibilityRole="alert" tone="muted" variant="meta">{t('manualAssets.unconverted', { count: 1, currencies: currencyList([asset.currency], locale) })}</Text> : null}
@@ -142,18 +167,6 @@ export function AssetDetailScreen({ state, onBack, onUpdateValue, onRefresh, wal
 
           {asset.linkedLoans.length > 0 ? <AssetEquity asset={asset} locale={locale} /> : null}
 
-          {points.length > 1 ? (
-            <Section title={t('manualAssetDetail.historyTitle')} variant="open">
-              <NetWorthChart
-                accessibilityLabel={t('manualAssetDetail.chartLabel', { from: formatDay(points[0].date, locale), to: formatDay(points[points.length - 1].date, locale) })}
-                currency={asset.currency}
-                locale={locale}
-                points={points}
-                timeAxis={{ curve: asset.growthRule || isWallet ? 'monotoneX' : 'stepAfter', formatLabel: (date) => formatDay(date, locale) }}
-              />
-            </Section>
-          ) : null}
-
           {!isWallet ? <Section title={t('manualAssetDetail.valuationsTitle')} variant="open" testID="asset-valuations">
             <View>
               {valuations.map((valuation, index) => (
@@ -161,9 +174,9 @@ export function AssetDetailScreen({ state, onBack, onUpdateValue, onRefresh, wal
                   key={valuation.manualAssetValuationKey}
                   accessibilityLabel={[formatDay(valuation.date, locale), money(valuation.value), valuation.note].filter(Boolean).join(', ')}
                   figure={<Amount currency={asset.currency} locale={locale} size="amountBase" value={valuation.value} />}
-                  meta={[valuation.note]}
+                  leading={<DateBlock date={transactionDisplayDate(`${valuation.date.slice(0, 10)}T00:00:00.000Z`)} withYear />}
                   separated={index > 0}
-                  title={formatDay(valuation.date, locale)}
+                  title={valuation.note ?? t('manualAssetDetail.valuation')}
                 />
               ))}
             </View>
@@ -178,13 +191,6 @@ export function AssetDetailScreen({ state, onBack, onUpdateValue, onRefresh, wal
                   value={asset.purchasePrice !== null && asset.purchaseDate !== null
                     ? t('manualAssetDetail.facts.purchasedValue', { amount: money(asset.purchasePrice), date: formatDay(asset.purchaseDate, locale) })
                     : asset.purchasePrice !== null ? money(asset.purchasePrice) : formatDay(asset.purchaseDate!, locale)}
-                />
-              ) : null}
-              {change ? (
-                <Fact
-                  label={t('manualAssetDetail.facts.changeSincePurchase')}
-                  // A sign, not only a colour.
-                  value={[`${change.amount > 0 ? '+' : ''}${money(change.amount)}`, change.ratio === null ? null : percent(change.ratio)].filter(Boolean).join(' · ')}
                 />
               ) : null}
               {asset.growthRule ? (
@@ -325,6 +331,8 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn, gap: themeTokens.spacing[10] },
   header: { gap: themeTokens.spacing[4] },
+  figure: { paddingTop: themeTokens.spacing[4], gap: themeTokens.spacing[6] },
+  change: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: themeTokens.spacing[2] },
   actions: { flexDirection: 'row', gap: themeTokens.spacing[2] },
   fact: { flexDirection: 'row', justifyContent: 'space-between', gap: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[3], borderBottomWidth: StyleSheet.hairlineWidth },
   firstFact: { paddingTop: 0 },

@@ -22,6 +22,10 @@ jest.mock('./use-ticker-search', () => ({
   useTickerSearch: (_term: string) => mockSearchState,
 }))
 
+jest.mock('./use-ticker-rows', () => ({
+  useTickerRows: (symbols: readonly string[]) => ({ rows: symbols.map((symbol) => ({ symbol, quote: null, quoteStatus: 'loading' })), retryFailed: undefined }),
+}))
+
 jest.mock('./markets-search-screen', () => ({
   MarketsSearchScreen: (props: {
     state: { status: string }

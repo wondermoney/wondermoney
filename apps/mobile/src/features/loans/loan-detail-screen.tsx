@@ -6,24 +6,26 @@ import { Amount } from '@/components/ui/amount'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
+import { DateBlock } from '@/components/ui/date-block'
 import { EntityMark } from '@/components/ui/entity-mark'
 import { FormScrollView, type FormScrollViewRef } from '@/components/ui/form-scroll-view'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { IconButton } from '@/components/ui/icon-button'
+import { LeadProgress } from '@/components/ui/lead-progress'
+import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
 import { ListRow } from '@/components/ui/list-row'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
-import { Stat, StatList, StatValue } from '@/components/ui/stat'
 import { Text } from '@/components/ui/text'
 import { confirmAction } from '@/features/manual-assets/asset-archive'
-import { formatTransactionDate } from '@/lib/dates/transaction-date'
+import { formatTransactionDate, transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import type { LoanProjectionViewModel, LoanRepaymentViewModel, LoanViewModel } from './loans-view-model'
-import { Alert, Failure, formatDate, Header, Loading, LoanProgress } from './loans-screen'
+import { Alert, Failure, formatDate, Header, Loading } from './loans-screen'
 import { LoanRepaymentWorkflow, type CandidateState } from './loan-repayment-workflow'
 import type { FrozenRepaymentWrite } from './loan-repayment-allocation'
 import { classifyLoanWriteFailure, type LoanWriteFailure } from './use-loan-metadata-mutation'
@@ -62,9 +64,8 @@ const reopenFailureKey = (failure: LoanWriteFailure) => {
 /**
  * Web's loan detail (`loans/[loanId]/loan-detail-client.tsx`) at phone width, in the calm
  * structure: "← Loans"; the loan's mark, name and provider with Edit loan as the title row's one
- * glyph; Outstanding principal as the headline figure with the next payment as its status line;
- * Link repayment as the one control, or Reopen loan on a closed or paid-off one, which takes none; Regular payment, Annual rate, Remaining term and Repayment
- * progress as a stat list; then Repayments and Loan assumptions as open sections. Linking (web's
+ * glyph; what is owed as the main figure, its terms and how much is repaid under it; Link
+ * repayment as the one control, or Reopen loan on a closed or paid-off one, which takes none; then Repayments and Loan assumptions as open sections. Linking (web's
  * drawer) sits under Repayments here.
  */
 export function LoanDetailScreen({ state, onBack, onEdit = () => {}, onRefresh, onRetryProjection = onRefresh, reopening = false, onReopen, repaymentWorkflow }: { state: LoanDetailViewState; onBack: () => void; onEdit?: () => void; onRefresh: () => void | Promise<void>; onRetryProjection?: () => void | Promise<void>; reopening?: boolean; onReopen?: () => Promise<void>; repaymentWorkflow?: RepaymentWorkflowProps }) {
@@ -120,11 +121,24 @@ export function LoanDetailScreen({ state, onBack, onEdit = () => {}, onRefresh, 
                   <HeadlineFigure
                     currency={loan.currencyCode}
                     label={t('loans.outstanding')}
+                    labelBelow
                     locale={locale}
-                    size="md"
                     status={loan.nextPaymentDate ? { label: `${t('loans.nextPayment')} ${formatDate(loan.nextPaymentDate, locale)}` } : undefined}
                     value={loan.outstanding}
                   />
+                  <LeadStats>
+                    <LeadStat label={t('loanDetail.regularPayment')}>
+                      <Amount currency={loan.currencyCode} locale={locale} size="amountLarge" value={loan.regularPayment} />
+                      {loan.regularPayment !== null ? <Text tone="muted" variant="label">{t(`loans.frequency.${loan.paymentFrequency}`)}</Text> : null}
+                    </LeadStat>
+                    <LeadStat label={t('loanDetail.annualRate')}>
+                      <Text variant="amountLarge">{loan.annualRatePercent !== null ? percent(loan.annualRatePercent, 2) : '—'}</Text>
+                      {loan.annualRatePercent !== null ? <Text tone="muted" variant="label">{t(`loanDetail.rateType.${loan.rateType}`)}</Text> : null}
+                    </LeadStat>
+                    <LeadStat label={t(remaining?.basis === 'estimate' ? 'loanDetail.remainingTerm' : 'loanDetail.remainingTermContract')} text={remaining ? t('loanDetail.monthCount', { count: remaining.months }) : '—'} />
+                  </LeadStats>
+                  {loan.payoffBeyondContractMonths !== null ? <Text accessibilityRole="alert" testID="loan-payoff-beyond-contract" tone="warning" variant="label">{t('loanDetail.payoffBeyondContract', { count: loan.payoffBeyondContractMonths })}</Text> : null}
+                  <LeadProgress start={t('loanDetail.progressValue', { value: percent(loan.progressPercentage, 2), basis: t(`loanDetail.progressBasis.${loan.progressBasis}`) })} testID="loan-progress" value={loan.meterPercentage} />
                 </View>
               )}
             />
@@ -146,28 +160,6 @@ export function LoanDetailScreen({ state, onBack, onEdit = () => {}, onRefresh, 
               </View>
             ) : null}
           </View>
-
-          <StatList>
-            <Stat label={t('loanDetail.regularPayment')} value={loan.regularPayment} currency={loan.currencyCode} locale={locale} helper={loan.regularPayment !== null ? t(`loans.frequency.${loan.paymentFrequency}`) : undefined} />
-            <Stat label={t('loanDetail.annualRate')} locale={locale} valueNode={<StatValue>{loan.annualRatePercent !== null ? percent(loan.annualRatePercent, 2) : '—'}</StatValue>} helper={loan.annualRatePercent !== null ? t(`loanDetail.rateType.${loan.rateType}`) : undefined} />
-            <Stat
-              label={t(remaining?.basis === 'estimate' ? 'loanDetail.remainingTerm' : 'loanDetail.remainingTermContract')}
-              locale={locale}
-              valueNode={<StatValue>{remaining ? t('loanDetail.monthCount', { count: remaining.months }) : '—'}</StatValue>}
-              helper={loan.payoffBeyondContractMonths !== null ? <Text accessibilityRole="alert" testID="loan-payoff-beyond-contract" tone="warning" variant="label">{t('loanDetail.payoffBeyondContract', { count: loan.payoffBeyondContractMonths })}</Text> : undefined}
-            />
-            <Stat
-              label={t('loanDetail.repaymentProgress')}
-              locale={locale}
-              valueNode={<StatValue>{percent(loan.meterPercentage)}</StatValue>}
-              helper={(
-                <View style={styles.progressHelper}>
-                  <LoanProgress testID="loan-progress" value={loan.meterPercentage} label={t('loans.progressRepaid', { value: Math.round(loan.meterPercentage) })} />
-                  <Text tone="muted" variant="label">{t('loanDetail.progressValue', { value: percent(loan.progressPercentage, 2), basis: t(`loanDetail.progressBasis.${loan.progressBasis}`) })}</Text>
-                </View>
-              )}
-            />
-          </StatList>
 
           {state.projection ? <PayoffSection state={state.projection} currency={loan.currencyCode} locale={locale} onRetry={onRetryProjection} refreshing={state.refreshing} /> : null}
 
@@ -270,12 +262,15 @@ function RepaymentRow({ repayment, currency, locale, separated }: { repayment: L
   const { t } = useTranslation()
   const money = (value: number) => formatMoney(value, { locale, currency })
   const transactionName = repayment.transaction.merchantName ?? repayment.transaction.description
-  const transactionDate = repayment.transaction.date ? formatTransactionDate(repayment.transaction.date, locale) : null
+  // Only when the bank posted it on another day: the row already opens with the payment's.
+  const posted = repayment.transaction.date ? formatTransactionDate(repayment.transaction.date, locale) : null
+  const transactionDate = posted === formatDate(repayment.paymentDate, locale) ? null : posted
   return (
     <ListRow
       badge={repayment.needsReview ? <Text tone="warning" variant="label">{t('loanDetail.needsReview')}</Text> : undefined}
       figure={<Amount currency={currency} locale={locale} size="amount" value={repayment.total} />}
-      meta={[formatDate(repayment.paymentDate, locale), repayment.notes]}
+      leading={<DateBlock date={transactionDisplayDate(`${repayment.paymentDate.slice(0, 10)}T00:00:00.000Z`)} withYear />}
+      meta={[repayment.notes]}
       separated={separated}
       title={transactionName ?? formatDate(repayment.paymentDate, locale)}
     >
@@ -303,10 +298,9 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn, gap: themeTokens.spacing[10] },
   header: { gap: themeTokens.spacing[6] },
-  figure: { paddingTop: themeTokens.spacing[4] },
+  figure: { paddingTop: themeTokens.spacing[4], gap: themeTokens.spacing[6] },
   overflow: { marginRight: -11, marginVertical: -6 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2] },
-  progressHelper: { gap: themeTokens.spacing[2], paddingTop: themeTokens.spacing[1] },
   detailRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[3], borderBottomWidth: 1 },
   firstRow: {},
   detailLabel: { flexShrink: 0, maxWidth: '50%' },

@@ -751,7 +751,6 @@
     }
   },
   "accountForecast": {
-    "title": "Previsione",
     "lowPoint": "Punto più basso nei prossimi {{days}} giorni",
     "unavailable": "Non ci sono ancora abbastanza dati per una previsione su questo conto.",
     "next": "Prossimi pagamenti previsti",
@@ -2126,7 +2125,6 @@
     "editLoan": "Modifica prestito",
     "providerUnavailable": "Fornitore non disponibile",
     "annualRate": "Tasso annuo",
-    "repaymentProgress": "Avanzamento del rimborso",
     "assumptions": "Ipotesi del prestito",
     "lender": "Finanziatore",
     "loanType": "Tipo di prestito",
@@ -2578,7 +2576,6 @@
     "archivedOn": "Archiviato il {{date}}",
     "estimated": "Stimato in base alla variazione annua dalla valutazione del {{date}}",
     "updateValue": "Aggiorna valore",
-    "historyTitle": "Valore nel tempo",
     "chartLabel": "Valore nel tempo, dal {{from}} al {{to}}",
     "valuationsTitle": "Valutazioni",
     "valuationsOnWeb": "Correggi o rimuovi una valutazione in WonderMoney sul web.",
@@ -2616,7 +2613,8 @@
       "noRate": "Impossibile calcolare il valore netto: non c'è ancora un tasso di cambio da {{currencies}} a {{currency}}.",
       "archived": "Un bene archiviato non ha un valore attuale, quindi non ha valore netto.",
       "underwater": "Valore netto negativo: sui suoi prestiti devi più di quanto vale."
-    }
+    },
+    "valuation": "Valutazione"
   },
   "manualAssetCreate": {
     "title": "Aggiungi bene",
@@ -4826,14 +4824,7 @@
     "watchlistLink": "Watchlist",
     "screenerLink": "Screener",
     "emptyTitle": "Nessuno strumento trovato",
-    "exploreTitle": "Esplora un titolo",
-    "exploreDescription": "Cerca un'azione o un ETF per vederne lo storico dei prezzi, i dettagli della società, i fondamentali, i dati finanziari e gli utili.",
-    "previewCompany": "Titolo di esempio",
-    "previewName": "Nome del titolo",
-    "previewChart": "Storico dei prezzi",
-    "previewFundamentals": "Fondamentali",
-    "previewFinancials": "Dati finanziari",
-    "previewEarnings": "Utili"
+    "companies": "Aziende da esplorare"
   },
   "assetDetail": {
     "loading": "Caricamento della quotazione",
@@ -4943,11 +4934,11 @@
       "remove": "Rimuovi dalla watchlist",
       "pending": "Aggiornamento…"
     },
-    "description": "Tieni d'occhio i ticker che ti interessano.",
     "marketDataUnavailable": "Dati di mercato non disponibili",
     "liveQuoteUnavailable": "Prezzo in tempo reale non disponibile",
     "period1d": "1G",
-    "changeDay": "Variazione (giorno)"
+    "changeDay": "Variazione (giorno)",
+    "lastCloseOn": "Ultima chiusura · {{date}}"
   },
   "screener": {
     "title": "Screener",
@@ -5397,14 +5388,11 @@
     "addAccount": "Aggiungi conto",
     "add": "Aggiungi",
     "totalBalance": "Saldo totale",
-    "vsLastPeriod": "rispetto al periodo precedente",
     "balancesUpdated": "Saldi aggiornati {{time}}",
     "balancesStale": "Alcune connessioni richiedono attenzione",
     "totalIncomplete": "Non disponibile: mancano alcuni saldi",
     "inflow": "Entrate",
     "outflow": "Uscite",
-    "savingsRate": "Tasso di risparmio",
-    "netSavingsRate": "Risparmio netto nel periodo, {{rate}} delle entrate",
     "noMetrics": "Nessuna metrica da mostrare",
     "spendingByCategory": "Spese per categoria",
     "emptyCategorySpending": "Le spese per categoria compariranno qui quando avrai spese categorizzate in questo periodo.",
@@ -5447,7 +5435,8 @@
     "changeYtd": "quest'anno",
     "change1y": "nell'ultimo anno",
     "saved": "Risparmio",
-    "balances": "Saldi"
+    "balances": "Saldi",
+    "currentMonth": "Mese corrente"
   },
   "settings": {
     "title": "Impostazioni",
@@ -5758,7 +5747,6 @@
       "accessUnavailable": "Impossibile verificare l’accesso a questa carta. Le modifiche non sono disponibili.",
       "loading": "Caricamento del piano rateale…",
       "descriptor": "Acquistato il {{date}} · {{total}} rate",
-      "totalMeta": "In {{total}} rate",
       "scheduleTitle": "Calendario",
       "scheduled": "Prevista il {{date}}",
       "statementDue": "Estratto conto in scadenza il {{date}}",

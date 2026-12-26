@@ -751,7 +751,6 @@
     }
   },
   "accountForecast": {
-    "title": "Previsão",
     "lowPoint": "Ponto mais baixo nos próximos {{days}} dias",
     "unavailable": "Ainda não há dados suficientes para prever esta conta.",
     "next": "Próximos pagamentos previstos",
@@ -2126,7 +2125,6 @@
     "editLoan": "Editar empréstimo",
     "providerUnavailable": "Fornecedor indisponível",
     "annualRate": "Taxa anual",
-    "repaymentProgress": "Progresso do pagamento",
     "assumptions": "Premissas do empréstimo",
     "lender": "Credor",
     "loanType": "Tipo de empréstimo",
@@ -2578,7 +2576,6 @@
     "archivedOn": "Arquivado a {{date}}",
     "estimated": "Estimado a partir da variação anual desde a avaliação de {{date}}",
     "updateValue": "Atualizar valor",
-    "historyTitle": "Valor ao longo do tempo",
     "chartLabel": "Valor ao longo do tempo, de {{from}} a {{to}}",
     "valuationsTitle": "Avaliações",
     "valuationsOnWeb": "Corrige ou remove uma avaliação no WonderMoney na web.",
@@ -2616,7 +2613,8 @@
       "noRate": "Não é possível calcular o capital próprio: ainda não há taxa de câmbio de {{currencies}} para {{currency}}.",
       "archived": "Um bem arquivado não tem valor hoje, por isso não tem capital próprio.",
       "underwater": "Em negativo: deve-se mais nos empréstimos do que o bem vale."
-    }
+    },
+    "valuation": "Avaliação"
   },
   "manualAssetCreate": {
     "title": "Adicionar bem",
@@ -4826,14 +4824,7 @@
     "watchlistLink": "Lista de seguimento",
     "screenerLink": "Pesquisador",
     "emptyTitle": "Nenhum instrumento encontrado",
-    "exploreTitle": "Explora um ativo",
-    "exploreDescription": "Pesquisa uma ação ou ETF para ver histórico de preços, detalhes da empresa, métricas fundamentais, dados financeiros e resultados.",
-    "previewCompany": "Ativo de exemplo",
-    "previewName": "Nome do Ativo",
-    "previewChart": "Histórico de preços",
-    "previewFundamentals": "Fundamentais",
-    "previewFinancials": "Finanças",
-    "previewEarnings": "Resultados"
+    "companies": "Empresas para explorar"
   },
   "assetDetail": {
     "loading": "A carregar cotação",
@@ -4943,11 +4934,11 @@
       "remove": "Remover da lista de seguimento",
       "pending": "A atualizar…"
     },
-    "description": "Acompanha os ativos que te interessam.",
     "marketDataUnavailable": "Dados de mercado indisponíveis",
     "liveQuoteUnavailable": "Cotação em tempo real indisponível",
     "period1d": "1D",
-    "changeDay": "Alteração (dia)"
+    "changeDay": "Alteração (dia)",
+    "lastCloseOn": "Fecho de {{date}}"
   },
   "screener": {
     "title": "Pesquisador",
@@ -5397,14 +5388,11 @@
     "addAccount": "Adicionar conta",
     "add": "Adicionar",
     "totalBalance": "Saldo total",
-    "vsLastPeriod": "vs período anterior",
     "balancesUpdated": "Saldos atualizados {{time}}",
     "balancesStale": "Algumas ligações precisam de atenção",
     "totalIncomplete": "Indisponível — faltam alguns saldos",
     "inflow": "Entradas",
     "outflow": "Saídas",
-    "savingsRate": "Taxa de poupança",
-    "netSavingsRate": "Poupança líquida neste período, {{rate}} das entradas",
     "noMetrics": "Não há métricas para mostrar",
     "spendingByCategory": "Gastos por categoria",
     "emptyCategorySpending": "Os gastos por categoria aparecem aqui assim que tiveres despesas categorizadas neste período.",
@@ -5447,7 +5435,8 @@
     "changeYtd": "este ano",
     "change1y": "no último ano",
     "saved": "Poupança",
-    "balances": "Saldos"
+    "balances": "Saldos",
+    "currentMonth": "Mês atual"
   },
   "settings": {
     "title": "Definições",
@@ -5758,7 +5747,6 @@
       "accessUnavailable": "Não foi possível verificar o acesso a este cartão. A edição está indisponível.",
       "loading": "A carregar o plano de prestações…",
       "descriptor": "Comprado a {{date}} · {{total}} prestações",
-      "totalMeta": "Em {{total}} prestações",
       "scheduleTitle": "Calendário",
       "scheduled": "Prevista a {{date}}",
       "statementDue": "Extrato vence a {{date}}",

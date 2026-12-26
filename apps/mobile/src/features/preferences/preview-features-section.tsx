@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
-import { FormGroup, FormSwitchRow } from '@/components/ui/form-row'
+import { FormSwitchRow } from '@/components/ui/form-row'
 import { Text } from '@/components/ui/text'
-import { SettingsNotice, SettingsSection } from '@/features/more/settings-ui'
+import { SettingsGroup, SettingsNotice, SettingsSection } from '@/features/more/settings-ui'
 
 import { usePreviewFeatures } from './use-preview-features'
 
@@ -22,7 +22,7 @@ export function PreviewFeaturesSection() {
       description={t('settings.appearance.previewFeatures.description')}
       title={t('settings.appearance.previewFeatures.heading')}
     >
-      <FormGroup>
+      <SettingsGroup>
         <FormSwitchRow
           disabled={disabled}
           hint={t('settings.appearance.previewFeatures.hint')}
@@ -31,7 +31,7 @@ export function PreviewFeaturesSection() {
           testID="preferences-preview-features"
           value={preview.enabled}
         />
-      </FormGroup>
+      </SettingsGroup>
 
       {preview.isLoadError ? (
         <SettingsNotice

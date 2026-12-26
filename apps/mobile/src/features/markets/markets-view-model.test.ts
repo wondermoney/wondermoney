@@ -1,5 +1,6 @@
 import {
   buildWatchlistRows,
+  selectLastClose,
   formatAsOfTimestamp,
   formatDateOnly,
   formatScreenerMarketCap,
@@ -355,5 +356,19 @@ describe('mapEarningsChart', () => {
 
   it('maps an empty list to an empty list', () => {
     expect(mapEarningsChart([])).toEqual([])
+  })
+})
+
+describe('selectLastClose', () => {
+  const point = (date: string, close: number | null) => ({ adjClose: null, close, date, high: null, low: null, open: null, volume: null })
+
+  it('takes the latest day with a close, in whatever order they arrive, and its move from the one before', () => {
+    expect(selectLastClose([point('2026-08-07', 110), point('2026-08-10', null), point('2026-08-06', 100)])).toEqual({ close: 110, changePercent: expect.closeTo(10), date: '2026-08-07' })
+  })
+
+  it('gives no percentage without a close to compare with, or from zero', () => {
+    expect(selectLastClose([point('2026-08-07', 110)])).toEqual({ close: 110, changePercent: null, date: '2026-08-07' })
+    expect(selectLastClose([point('2026-08-06', 0), point('2026-08-07', 110)])?.changePercent).toBeNull()
+    expect(selectLastClose([])).toBeNull()
   })
 })

@@ -7,6 +7,7 @@ import { BackControl } from '@/components/ui/back-control'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
+import { DateBlock } from '@/components/ui/date-block'
 import { accountMark, EntityMark, type EntityMarkSource } from '@/components/ui/entity-mark'
 import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { describeFxState, FxStatusLabel } from '@/components/ui/fx-status-label'
@@ -20,7 +21,7 @@ import { Section } from '@/components/ui/section'
 import { OptionSheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import type { AccountsCompleteness } from '@/components/ui/unconverted-amounts-note'
-import { formatTransactionDate } from '@/lib/dates/transaction-date'
+import { formatTransactionDate, transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -37,7 +38,7 @@ import { type AccountDetailViewModel, balanceAsOfDate, bankUnavailableSinceDate 
 import { CreditCardStatementSection, type CreditCardStatementState } from './credit-card-statement-section'
 import { EmptyAccountActions } from './empty-account-actions'
 import { FirstTransactionsActions } from './first-transactions-actions'
-import { ForecastCard, type AccountForecastState } from './forecast-card'
+import { ForecastLine, ForecastUpcoming, type AccountForecastState } from './forecast-card'
 import type { AccountRecalculationState } from './use-account-recalculation'
 import type { SectionState } from './accounts-screen'
 import { freshnessStatus } from './balances-provenance'
@@ -105,9 +106,9 @@ const LAST_TRANSACTIONS = 5
  * Web's account page (`accounts/[accountId]/account-client.tsx`) at phone
  * width, in the calm structure: "← Accounts", the account's mark and name
  * with its institution beneath and one overflow glyph (edit, import), the
- * Account balance figure with its freshness as the status line, Inflow /
- * Outflow / Savings rate, then Balance growth and Last transactions as open
- * sections. Adding a transaction is the floating "+".
+ * balance with its freshness under it, what came in, went out and was left this
+ * month, the balance line and its expected low point, then the payments to come
+ * and Last transactions as open sections. Adding a transaction is the floating "+".
  */
 export function AccountDetailScreen(props: AccountDetailScreenProps) {
   const { state } = props
@@ -233,14 +234,20 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
                 </>
               ) : undefined}
               label={t('accountsOverview.accountBalance')}
+              labelBelow
               locale={locale}
               secondary={multiCurrency ? { value: data.originalBalance, currency: data.originalCurrencyCode } : null}
-              size="md"
               status={data.source === 'open_banking' ? freshnessStatus(accountFreshness(data), t) : undefined}
               testID="account-balance"
               value={primaryValue}
             />
             {data.metrics ? <MetricsStats currency={data.primaryCurrencyCode} locale={locale} state={data.metrics} testID="account-metrics" /> : null}
+            {data.balance ? (
+              data.balance.status === 'loaded'
+                ? <BalanceGrowthChart completeness={data.balanceCompleteness} currency={data.primaryCurrencyCode} locale={locale} points={data.balance.data} testID="account-balance-chart" />
+                : <SectionMessage loading={data.balance.status === 'loading'} />
+            ) : null}
+            {data.forecast ? <ForecastLine days={30} locale={locale} state={data.forecast} /> : null}
           </View>
 
           {data.creditCardStatement ? (
@@ -257,19 +264,7 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
             />
           ) : null}
 
-          {data.balance ? (
-            <Section title={t('accountsOverview.balanceGrowth')} variant="open">
-              {data.balance.status === 'loaded'
-                ? <BalanceGrowthChart completeness={data.balanceCompleteness} locale={locale} points={data.balance.data} testID="account-balance-chart" />
-                : <SectionMessage loading={data.balance.status === 'loading'} />}
-            </Section>
-          ) : null}
-
-          {data.forecast ? (
-            <Section title={t('accountForecast.title')} variant="open">
-              <ForecastCard days={30} locale={locale} state={data.forecast} />
-            </Section>
-          ) : null}
+          {data.forecast ? <ForecastUpcoming locale={locale} state={data.forecast} /> : null}
 
           <Section
             action={<Button label={t('accountsOverview.viewAll')} onPress={onViewTransactions} size="sm" variant="link" />}
@@ -353,14 +348,16 @@ function RecentRows({ state, locale, manual, fillable, onRetry, onCreateTransact
     <View style={styles.rows}>
       {state.stale ? <Text accessibilityRole="alert" tone="muted" variant="label">{t('recentTransactions.stale')}</Text> : null}
       <List>
-        {state.rows.slice(0, LAST_TRANSACTIONS).map((row, index) => <RecentRow accountMark={openingMark} index={index} key={index} locale={locale} row={row} />)}
+        {state.rows.slice(0, LAST_TRANSACTIONS).map((row, index) => <RecentRow accountMark={openingMark} index={index} key={index} locale={locale} previous={state.rows[index - 1]} row={row} />)}
       </List>
       {openingBalanceOnly && fillable ? <EmptyAccountActions onAdd={onCreateTransaction} onConnectBank={onConnectBank} onImport={onImportTransactions} /> : null}
     </View>
   )
 }
 
-function RecentRow({ row, locale, index, accountMark: openingMark }: { row: RecentTransactionRow; locale: string; index: number; accountMark: EntityMarkSource }) {
+const dayOf = (row: RecentTransactionRow) => row.occurredAt && Number.isFinite(Date.parse(row.occurredAt)) ? transactionDisplayDate(row.occurredAt).toDateString() : null
+
+function RecentRow({ row, previous, locale, index, accountMark: openingMark }: { row: RecentTransactionRow; previous?: RecentTransactionRow; locale: string; index: number; accountMark: EntityMarkSource }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const title = row.kind === 'synthetic-initial-balance'
@@ -369,6 +366,8 @@ function RecentRow({ row, locale, index, accountMark: openingMark }: { row: Rece
   const date = row.occurredAt && Number.isFinite(Date.parse(row.occurredAt))
     ? formatTransactionDate(row.occurredAt, locale)
     : t('recentTransactions.unavailableDate')
+  // One day block opens each day, as in the transactions list.
+  const dayStart = previous === undefined || dayOf(previous) !== dayOf(row)
   const amount = row.amount === null || row.currencyCode === null
     ? t('recentTransactions.unavailableAmount')
     : formatMoney(row.amount, { locale, currency: row.currencyCode })
@@ -377,8 +376,14 @@ function RecentRow({ row, locale, index, accountMark: openingMark }: { row: Rece
       accessibilityLabel={[title, date, amount].join(', ')}
       figure={<Amount currency={row.currencyCode} locale={locale} value={row.currencyCode === null ? null : row.amount} />}
       // The opening balance is the account itself, so it wears the account's mark.
-      leading={<EntityMark {...(row.kind === 'synthetic-initial-balance' ? openingMark : row.mark ?? { glyph: 'tag' })} />}
-      meta={[date]}
+      leading={(
+        <View style={styles.dated}>
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.day}>
+            {dayStart && dayOf(row) ? <DateBlock date={transactionDisplayDate(row.occurredAt!)} /> : null}
+          </View>
+          <EntityMark {...(row.kind === 'synthetic-initial-balance' ? openingMark : row.mark ?? { glyph: 'tag' })} />
+        </View>
+      )}
       separated={index > 0}
       title={title}
     />
@@ -395,6 +400,8 @@ const styles = StyleSheet.create({
   badges: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
   overflow: { marginRight: -11, marginVertical: -6 },
   lead: { gap: themeTokens.spacing[6] },
+  dated: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
+  day: { width: 36 },
   rows: { gap: themeTokens.spacing[2] },
   empty: { alignItems: 'center', gap: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[6] },
   center: { textAlign: 'center' },

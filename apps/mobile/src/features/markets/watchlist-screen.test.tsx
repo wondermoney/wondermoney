@@ -153,6 +153,18 @@ describe('WatchlistScreen', () => {
     expect(within(view.getByTestId('watchlist-row-MSFT')).queryByText('Market data unavailable')).not.toBeOnTheScreen()
   })
 
+  it('shows the last close with its day when the source has no live price', async () => {
+    const { view } = await setup({ state: { status: 'loaded', rows: [{
+      ...rows[0]!,
+      lastClose: { close: 200, changePercent: -1.5, date: '2026-08-07' },
+      quote: { ...loadedQuote, change: null, changePercent: null, price: null },
+    }] } })
+    const row = within(view.getByTestId('watchlist-row-AAPL'))
+    expect(row.getByText('$200.00')).toBeOnTheScreen()
+    expect(row.getByText('-1.50%')).toBeOnTheScreen()
+    expect(row.getByText('Last close · Aug 7')).toBeOnTheScreen()
+  })
+
   it('selects a symbol when its row is pressed', async () => {
     const { view, props } = await setup()
     await fireEvent.press(view.getByRole('button', { name: /^AAPL/ }))

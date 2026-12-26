@@ -132,11 +132,21 @@ describe('AssetDetailScreen', () => {
     expect(view.getByLabelText(/Price, 232\.5/)).toBeOnTheScreen()
   })
 
-  it('shows unavailable for a null price, change, or volume without crashing', async () => {
+  it('says the price is unavailable when there is none, and leaves out what is not known', async () => {
     const { view } = await setup({
       state: { status: 'loaded', data: { ...quote, price: null, change: null, changePercent: null, volume: null } },
     })
-    expect(view.getAllByText('Unavailable').length).toBeGreaterThan(0)
+    expect(view.getByLabelText('Price, Unavailable, Change, Unavailable')).toBeOnTheScreen()
+    expect(view.queryByText('Volume')).toBeNull()
+  })
+
+  it('shows the last close, and says it is one, when there is no live price', async () => {
+    const { view } = await setup({
+      lastClose: { close: 200, changePercent: -1.5, date: '2026-08-07' },
+      state: { status: 'loaded', data: { ...quote, price: null, change: null, changePercent: null } },
+    })
+    expect(view.getByLabelText('Last close · Aug 7, $200.00, Change, -1.5%')).toBeOnTheScreen()
+    expect(view.getByText('Last close · Aug 7')).toBeOnTheScreen()
   })
 
   it('shows a stale banner on refresh-error while keeping loaded data visible', async () => {

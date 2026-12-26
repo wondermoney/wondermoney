@@ -162,8 +162,8 @@ const styles = StyleSheet.create({
   failureTitle: { ...textStyles.title },
   body: { ...textStyles.body },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[3] },
-  // A read-only row: muted 14px label left, mono 14/600 value right, baselines aligned.
+  // A read-only row: muted 14px label left, mono 14 value right, baselines aligned.
   field: { minHeight: themeTokens.touchTarget.minimum, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: themeTokens.spacing[4], rowGap: themeTokens.spacing[1], paddingVertical: themeTokens.spacing[3] },
   fieldLabel: { ...textStyles.meta, flexShrink: 1 },
-  fieldValue: { ...textStyles.amount, fontWeight: '600' as const, textAlign: 'right' },
+  fieldValue: { ...textStyles.amount, textAlign: 'right' },
 })

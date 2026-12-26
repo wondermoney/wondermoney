@@ -409,7 +409,7 @@ export function AccountsScreen({
               </LeadStats>
             ) : null}
             {metrics?.status === 'loaded' ? <UnconvertedAmountsNote completeness={metrics.completeness} testID="account-metrics-unconverted" /> : null}
-            {insights ? <SectionBody state={insights.balance} render={(points) => <BalanceGrowthChart completeness={insights.balanceCompleteness} locale={locale} points={points} testID="accounts-balance-chart" />} /> : null}
+            {insights ? <SectionBody state={insights.balance} render={(points) => <BalanceGrowthChart completeness={insights.balanceCompleteness} currency={insights.balanceCompleteness?.currencyCode ?? currency} locale={locale} points={points} testID="accounts-balance-chart" />} /> : null}
           </View>
 
           <Section

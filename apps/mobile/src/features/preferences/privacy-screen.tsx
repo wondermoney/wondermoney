@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 
-import { FormGroup, FormSwitchRow } from '@/components/ui/form-row'
+import { FormSwitchRow } from '@/components/ui/form-row'
 import { Text } from '@/components/ui/text'
-import { SettingsNotice, SettingsPage, SettingsSection } from '@/features/more/settings-ui'
+import { SettingsGroup, SettingsNotice, SettingsPage, SettingsSection } from '@/features/more/settings-ui'
 import { isAnalyticsInstalled } from '@/lib/telemetry/analytics'
 import { isErrorReportingInstalled } from '@/lib/telemetry/error-reporting'
 
@@ -37,7 +37,7 @@ export function TelemetrySection() {
   return (
     <SettingsSection description={t('settings.privacy.description')} first title={t('settings.privacy.heading')}>
       {showAnalytics || showCrashReports ? (
-        <FormGroup>
+        <SettingsGroup>
           {showAnalytics ? (
             <FormSwitchRow
               disabled={locked}
@@ -58,7 +58,7 @@ export function TelemetrySection() {
               value={telemetry.crashReportsEnabled}
             />
           ) : null}
-        </FormGroup>
+        </SettingsGroup>
       ) : (
         <Text tone="muted" variant="meta">{t('settings.privacy.none')}</Text>
       )}

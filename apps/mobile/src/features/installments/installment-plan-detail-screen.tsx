@@ -7,8 +7,11 @@ import { Amount } from '@/components/ui/amount'
 import { BackControl } from '@/components/ui/back-control'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
+import { DateBlock } from '@/components/ui/date-block'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { IconButton } from '@/components/ui/icon-button'
+import { LeadProgress } from '@/components/ui/lead-progress'
+import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
 import { List, ListRow } from '@/components/ui/list-row'
 import { Notice } from '@/components/ui/notice'
 import { ObjectHeader } from '@/components/ui/page-header'
@@ -16,13 +19,14 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
 import { OptionSheet, Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import { transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 import { FailureState, LoadingState } from '@/features/accounts/screen-states'
 
 import type { InstallmentDto, InstallmentPlanDetailDto } from './installments-contract'
-import { formatPlanDay, InstallmentStatusBadge } from './installment-ui'
+import { formatPlanDay, InstallmentStatusText } from './installment-ui'
 import type { InstallmentLinking } from './use-installment-linking'
 import type { InstallmentWriteFailure } from './use-installment-plan-mutations'
 
@@ -134,34 +138,21 @@ export function InstallmentPlanDetailScreen({ state, backHref, onBack, onRetry, 
               accessibilityLabel={`${t('installments.remaining')}, ${money(plan.remainingAmount)}`}
               currency={plan.currency}
               label={t('installments.remaining')}
+              labelBelow
               locale={locale}
-              size="md"
               testID="installment-plan-remaining"
               value={plan.remainingAmount}
             />
-            <List>
-              <ListRow
-                figure={<Amount currency={plan.currency} locale={locale} value={plan.totalAmount} />}
-                meta={[t('installments.detail.totalMeta', { total: plan.installmentCount })]}
-                title={t('installments.total')}
-              />
-              <ListRow
-                accessibilityLabel={`${t('installments.paid')}, ${money(plan.paidAmount)}, ${t('installments.paidCount', { paid: plan.paidCount, total: plan.installmentCount })}`}
-                figure={<Amount currency={plan.currency} locale={locale} value={plan.paidAmount} />}
-                meta={[t('installments.paidCount', { paid: plan.paidCount, total: plan.installmentCount })]}
-                separated
-                testID="installment-plan-paid"
-                title={t('installments.paid')}
-              />
-              <ListRow
-                accessibilityLabel={`${t('installments.remaining')}, ${money(plan.remainingAmount)}, ${t('installments.remainingCount', { count: plan.remainingCount })}`}
-                figure={<Amount currency={plan.currency} locale={locale} value={plan.remainingAmount} />}
-                meta={[t('installments.remainingCount', { count: plan.remainingCount }), unmatched > 0 ? t('installments.unmatchedCount', { count: unmatched }) : null]}
-                separated
-                testID="installment-plan-remaining-row"
-                title={t('installments.remaining')}
-              />
-            </List>
+            <LeadStats>
+              <LeadStat currency={plan.currency} label={t('installments.total')} locale={locale} value={plan.totalAmount} />
+              <LeadStat currency={plan.currency} label={t('installments.paid')} locale={locale} testID="installment-plan-paid" value={plan.paidAmount} />
+            </LeadStats>
+            <LeadProgress
+              end={[t('installments.remainingCount', { count: plan.remainingCount }), unmatched > 0 ? t('installments.unmatchedCount', { count: unmatched }) : null].filter(Boolean).join(', ')}
+              start={t('installments.paidCount', { paid: plan.paidCount, total: plan.installmentCount })}
+              testID="installment-plan-progress"
+              value={plan.installmentCount > 0 ? (plan.paidCount / plan.installmentCount) * 100 : 0}
+            />
           </View>
 
           <Section title={t('installments.detail.scheduleTitle')} variant="open" testID="installment-plan-schedule">
@@ -304,6 +295,9 @@ function InstallmentLinkSheet({ installment, installmentCount, currency, locale,
   )
 }
 
+/** A plan's calendar day, in local time. */
+const planDay = (value: string) => transactionDisplayDate(`${value.slice(0, 10)}T00:00:00.000Z`)
+
 function InstallmentRow({ row, count, currency, locale, onMore }: { row: InstallmentDto; count: number; currency: string; locale: string; onMore?: () => void }) {
   const { t } = useTranslation()
   const formatMoney = useFormatMoney()
@@ -314,17 +308,22 @@ function InstallmentRow({ row, count, currency, locale, onMore }: { row: Install
   const status = row.status ? t(`installments.status.${row.status}`) : null
   // A paid row shows what the bank charged; a projection what the plan expects.
   const shown = row.status === 'paid' && row.postedAmount != null ? row.postedAmount : row.amount
+  const shownDay = row.status === 'paid' && row.postedDate ? row.postedDate : row.scheduledDate
   return (
     <ListRow
       accessibilityLabel={[title, formatMoney(shown, { locale, currency }), scheduled, due, posted, status].filter(Boolean).join(', ')}
-      badge={<InstallmentStatusBadge status={row.status} testID={`installment-status-${row.installmentNumber}`} />}
       figure={<Amount currency={currency} locale={locale} value={shown} />}
-      meta={[posted ?? scheduled, due]}
+      leading={<View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><DateBlock date={planDay(shownDay)} withYear /></View>}
       moreAccessibilityLabel={t('installments.link.actionsLabel', { number: row.installmentNumber, total: count })}
       onMorePress={onMore}
       testID={`installment-row-${row.installmentNumber}`}
       title={title}
-    />
+    >
+      <View style={styles.rowMeta}>
+        <InstallmentStatusText status={row.status} testID={`installment-status-${row.installmentNumber}`} />
+        {due ? <Text tone="muted" variant="label">{due}</Text> : null}
+      </View>
+    </ListRow>
   )
 }
 
@@ -336,6 +335,7 @@ const styles = StyleSheet.create({
   headerBlock: { gap: themeTokens.spacing[4] },
   overflow: { marginRight: -11, marginVertical: -6 },
   lead: { gap: themeTokens.spacing[6] },
+  rowMeta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: themeTokens.spacing[2] },
   sheetBody: { gap: themeTokens.spacing[4] },
   searching: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
   empty: { gap: themeTokens.spacing[1] },

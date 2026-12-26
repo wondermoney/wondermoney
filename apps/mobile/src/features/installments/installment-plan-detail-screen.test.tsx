@@ -32,15 +32,14 @@ async function renderScreen(props: Partial<InstallmentPlanDetailScreenProps> = {
 const euro = (value: number) => formatCurrency(value, { locale: 'en', currency: 'EUR' })
 
 describe('InstallmentPlanDetailScreen', () => {
-  it('leads with what is still to come, then the total, the paid and the remaining amounts and counts', async () => {
+  it('leads with what is still to come, then the total, the paid amount and how far along the plan is', async () => {
     const { view } = await renderScreen()
     expect(view.getByRole('header', { name: 'Laptop' })).toBeOnTheScreen()
     expect(view.getByText('Purchased Aug 20, 2026 · 4 installments')).toBeOnTheScreen()
     expect(view.getByLabelText(`Remaining, ${euro(25)}`)).toBeOnTheScreen()
-    expect(view.getByLabelText(`Scheduled amount paid, ${euro(50)}, 2 of 4 paid`)).toBeOnTheScreen()
-    expect(view.getByLabelText(`Remaining, ${euro(25)}, 1 installment to come`)).toBeOnTheScreen()
-    expect(view.getByText('1 past installment not matched')).toBeOnTheScreen()
-    expect(view.getByText('In 4 installments')).toBeOnTheScreen()
+    expect(within(view.getByTestId('installment-plan-paid')).getByLabelText(euro(50))).toBeOnTheScreen()
+    expect(view.getByText('2 of 4 paid')).toBeOnTheScreen()
+    expect(view.getByText('1 installment to come, 1 past installment not matched')).toBeOnTheScreen()
   })
 
   it('can refresh a stale plan while keeping the schedule visible', async () => {
