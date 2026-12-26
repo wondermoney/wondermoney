@@ -30,6 +30,7 @@ import { recordOAuthClientConnected } from '@service/analytics/service-events.se
 import { configuredAppleOptions } from '@service/auth/apple-options';
 import { type AccountLanguageLookup, authEmailLanguage, linkInAccountLocale } from '@service/auth/auth-email-language';
 import { BETTER_AUTH_SCHEMA, buildBetterAuthPool } from '@service/auth/better-auth-pool';
+import { confirmEmail } from '@service/auth/confirm-email';
 import { resolveAuthCookieDomain } from '@service/auth/cookie-domain';
 import { resolveAuthCookiePrefix } from '@service/auth/cookie-prefix';
 import { capDemoSessionRefresh, isExpiredDemoSession } from '@service/auth/demo-session';
@@ -366,6 +367,7 @@ const auth = betterAuth({
   // closed or invite the first sign-up through that plugin fails. In better-auth 1.7, magic-link,
   // email-otp, anonymous and phone-number create users outside one: check before adding a plugin.
   plugins: [
+    confirmEmail(FRONTEND_URL),
     // Every way of creating an account (email/password, Google, Apple, OIDC) goes through here,
     // so this is where SIGNUP_MODE is enforced (services/auth/signup-policy.ts).
     signupPolicy({ deps: signupPolicyDeps, oidc: authConfig.oidc }),
