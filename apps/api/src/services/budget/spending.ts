@@ -218,12 +218,17 @@ function buildRowSpendingQuery(db: Kysely<SqlDatabase>, input: BudgetRowsInput, 
     ? ['budget_template_category.budget_template_category_key', 'budget_template_category.year', 'budget_template_category.month']
     : [];
 
+  // A budget's categories share one set of lines. Otherwise PostgreSQL can put the
+  // transaction scan and split calculations inside a loop over every category.
   return db
+    .with((cte) => cte('budget_lines').materialized(), (qb) => qb
+      .selectFrom(categoryLines(input))
+      .select(['transaction_key', 'category_key', 'appuser_settlement_amount', 'counts_as_spending']))
     .selectFrom('budget')
     .innerJoin('budget_template_category', 'budget.budget_key', 'budget_template_category.budget_key')
     .innerJoin('category as child_category', 'budget_template_category.category_key', 'child_category.category_key')
     .leftJoin('category as parent_category', 'child_category.parent_category_category_key', 'parent_category.category_key')
-    .leftJoin(categoryLines(input), 'child_category.category_key', 'category_line.category_key')
+    .leftJoin('budget_lines as category_line', 'child_category.category_key', 'category_line.category_key')
     .leftJoin('transaction', (join) => join.on(budgetTransactionMatch(input)))
     .leftJoin('loan_repayment_link', (join) =>
       join.onRef('loan_repayment_link.transaction_key', '=', 'transaction.transaction_key').on(sql<SqlBool>`${sql.raw(appliedRepaymentSql('loan_repayment_link', 'transaction'))}`))
@@ -266,7 +271,7 @@ function buildRowSpendingQuery(db: Kysely<SqlDatabase>, input: BudgetRowsInput, 
 
 /** The household's category lines (`category-lines.ts`) as the `category_line` table, in the budget's currency before any rate. */
 function categoryLines(input: BudgetRowsInput) {
-  return sql<{ appuser_settlement_amount: null | number; category_key: null | number; transaction_key: number }>`${sql.raw(categoryLinesSql(input.tenantKey, { amountInCurrencyKey: input.currency.currencyKey }))}`.as('category_line');
+  return sql<{ appuser_settlement_amount: null | number; category_key: null | number; counts_as_spending: boolean; transaction_key: number }>`${sql.raw(categoryLinesSql(input.tenantKey, { amountInCurrencyKey: input.currency.currencyKey }))}`.as('category_line');
 }
 
 /**
