@@ -98,23 +98,6 @@ describe('manual transaction screen', () => {
     expect(view.getByRole('button', { name: 'Review transaction' })).toBeEnabled()
   })
 
-  it('keeps a failed template draft open so the same entry can be retried', async () => {
-    const failed = Promise.reject(new Error('Offline'))
-    void failed.catch(() => undefined)
-    const onCreateTemplate = jest.fn().mockReturnValueOnce(failed).mockResolvedValueOnce(undefined)
-    const { view } = await renderScreen({ onCreateTemplate, templatesStatus: 'loaded' })
-    await fireEvent.press(view.getByRole('button', { name: 'New template' }))
-    await fireEvent.changeText(view.getByLabelText('Name'), 'Weekly groceries')
-    await fireEvent.press(view.getByRole('button', { name: 'Save' }))
-
-    expect(await view.findByRole('alert')).toHaveTextContent(/could not save/i)
-    expect(view.getByDisplayValue('Weekly groceries')).toBeOnTheScreen()
-    await fireEvent.press(view.getByRole('button', { name: 'Save' }))
-    expect(onCreateTemplate).toHaveBeenCalledTimes(2)
-    expect(onCreateTemplate).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'Weekly groceries' }))
-    expect(view.queryByDisplayValue('Weekly groceries')).toBeNull()
-  })
-
   it('moves from form to an explicit localized review and submits the frozen payload once', async () => {
     const submit = jest.fn().mockResolvedValue(undefined)
     const { view } = await renderScreen({ onSubmit: submit })
@@ -346,67 +329,5 @@ describe('manual transaction screen', () => {
     await choose(view, i18n.t('transactionCreate.existingMerchant'), 'Cafe')
     expect(view.getByRole('button', { name: i18n.t('transactionCreate.review') }).props.accessibilityState.disabled).toBe(true)
     view.unmount()
-  })
-
-  it('fills the form from a template, dates it today and creates nothing', async () => {
-    const submit = jest.fn().mockResolvedValue(undefined)
-    const savings = { ...account, accountId: 8, accountName: 'Savings' }
-    const template = {
-      transactionTemplateKey: 4,
-      name: 'Weekly groceries',
-      direction: 'out' as const,
-      amount: 12.5,
-      description: 'Market',
-      notes: 'Cash',
-      position: 0,
-      account: { accountKey: 8, accountName: 'Savings' },
-      category: { categoryKey: 4, name: 'Food' },
-      transactionMerchant: { transactionMerchantKey: 9, name: 'Cafe' },
-    }
-    const { view, i18n } = await renderScreen({
-      accounts: [account, savings],
-      onSubmit: submit,
-      templates: [template],
-      templatesStatus: 'loaded',
-    })
-
-    await fireEvent.press(view.getByRole('button', { name: i18n.t('transactionTemplates.use', { name: template.name }) }))
-
-    const now = new Date()
-    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-    expect(view.getByLabelText(i18n.t('transactionCreate.amount')).props.value).toBe('12.5')
-    expect(view.getByLabelText(i18n.t('transactionCreate.date')).props.value).toBe(today)
-    expect(view.getByLabelText(i18n.t('transactionCreate.descriptionOptional')).props.value).toBe('Market')
-    expect(view.getByTestId('transaction-create-notes').props.value).toBe('Cash')
-    expect(view.getByRole('button', { name: `${i18n.t('transactionCreate.account')}, Savings` })).toBeOnTheScreen()
-    expect(view.getByRole('button', { name: `${i18n.t('transactionCreate.type')}, Payment` })).toBeOnTheScreen()
-    expect(submit).not.toHaveBeenCalled()
-    view.unmount()
-  })
-
-  it('saves only the edited fields of a transaction template', async () => {
-    const template = { transactionTemplateKey: 4, name: 'Weekly groceries', direction: 'out' as const, amount: 12.5, description: 'Market', notes: 'Cash', position: 0, account: null, category: null, transactionMerchant: null }
-    const onUpdateTemplate = jest.fn(async () => undefined)
-    const { view, i18n, rerender } = await renderScreen({ templates: [template], templatesStatus: 'loaded', onUpdateTemplate })
-    await fireEvent(view.getByRole('button', { name: i18n.t('transactionTemplates.use', { name: template.name }) }), 'longPress')
-    await fireEvent.changeText(view.getByLabelText('Name'), 'Local market')
-    await rerender({ templates: [{ ...template, amount: 25 }] })
-    await fireEvent.press(view.getByRole('button', { name: 'Save' }))
-    expect(onUpdateTemplate).toHaveBeenCalledWith(4, { name: 'Local market' })
-  })
-
-  it('uses the account currency when a template switches accounts', async () => {
-    const dollars = { ...account, accountId: 8, accountName: 'US account', originalCurrencyCode: 'USD' }
-    const template = { transactionTemplateKey: 4, name: 'US groceries', direction: 'out' as const, amount: 12.5, description: null, notes: null, position: 0, account: { accountKey: 8, accountName: 'US account' }, category: null, transactionMerchant: null }
-    const { view, i18n } = await renderScreen({
-      accounts: [account, dollars],
-      currencies: [...baseProps.currencies, { currencyKey: 152, code: 'USD', description: 'US Dollar' }],
-      templates: [template],
-      templatesStatus: 'loaded',
-    })
-    await choose(view, 'Settlement currency', /EUR/)
-    await fireEvent.press(view.getByRole('button', { name: i18n.t('transactionTemplates.use', { name: template.name }) }))
-
-    expect(view.getByRole('button', { name: 'Settlement currency, USD · US Dollar' })).toBeOnTheScreen()
   })
 })

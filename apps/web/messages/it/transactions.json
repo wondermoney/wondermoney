@@ -169,27 +169,6 @@
       "load": "Non è stato possibile caricare i collegamenti di rimborso."
     }
   },
-  "transactionTemplates": {
-    "menu": "Modelli",
-    "new-template": "Nuovo modello",
-    "new-template-description": "Salva i campi di una voce che inserisci spesso. Quando lo usi, compila il modulo; non crea mai una transazione.",
-    "name": "Nome",
-    "name-placeholder": "Spesa settimanale",
-    "name-required": "Dai un nome al modello.",
-    "direction": "Direzione",
-    "direction-out": "Uscita",
-    "direction-in": "Entrata",
-    "amount": "Importo",
-    "amount-placeholder": "Facoltativo",
-    "amount-invalid": "Inserisci un importo maggiore di zero, con un massimo di 14 cifre intere e quattro decimali.",
-    "description": "Descrizione",
-    "notes": "Note",
-    "created": "Modello salvato",
-    "save-failed": "Non è stato possibile salvare il modello.",
-    "save-as-template": "Salva come modello",
-    "save-as-template-description": "Copia i campi di questa transazione. Quando lo userai, compilerà il modulo di aggiunta; non crea mai una transazione.",
-    "save-as-template-hint": "Rendi questa voce riutilizzabile."
-  },
   "transactionAttachments": {
     "label": "Allegati",
     "description": "Ricevute, fatture e garanzie, conservate insieme a questa transazione.",

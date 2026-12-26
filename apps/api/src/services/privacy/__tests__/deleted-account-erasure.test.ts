@@ -24,7 +24,6 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionAttachment } from '@entity/TransactionAttachment';
 import { TransactionAttachmentUpload } from '@entity/TransactionAttachmentUpload';
 import { TransactionOCRImport, TransactionOCRImportStatus } from '@entity/TransactionOCRImport';
-import { TransactionTemplate, TransactionTemplateDirection } from '@entity/TransactionTemplate';
 import { Watchlist } from '@entity/Watchlist';
 import { deleteWonderMoneyAccount } from '@service/account/account-deletion.service';
 
@@ -114,7 +113,6 @@ describe('erasing what an account deletion left, 30 days on', () => {
     assistant_proposal: 'appuser_key',
     mobile_pairing: 'appuser_key',
     rule_suggestion_dismissal: 'appuser_key',
-    transaction_template: 'owner_appuser_key',
     watchlist: 'appuser_key',
   };
 
@@ -129,7 +127,6 @@ describe('erasing what an account deletion left, 30 days on', () => {
     em.create(AssistantConsent, { ...owned, assistantEnabled: true }, { partial: true });
     em.create(Watchlist, { ...owned, symbol: 'AAPL' }, { partial: true });
     em.create(AppuserAccountPosition, { accountKey: household.account, appuserKey: person, position: 1 }, { partial: true });
-    em.create(TransactionTemplate, { accountKey: household.account, amount: 7, direction: TransactionTemplateDirection.OUT, name: 'Lunch', ownerAppuserKey: person, tenantKey: household.tenant }, { partial: true });
     await em.flush();
   }
 
@@ -253,8 +250,8 @@ describe('erasing what an account deletion left, 30 days on', () => {
     const sharedBefore = await shared();
     expect(Object.keys(await personalRowsLeft(member)).sort()).toEqual(Object.keys(PERSONAL_TABLES).sort());
 
-    // Six tables in each of two households, three with no household.
-    expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 0, households: 0, keptAccounts: 1, rows: 15 });
+    // Five tables in each of two households, three with no household.
+    expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 0, households: 0, keptAccounts: 1, rows: 13 });
 
     expect(await personalRowsLeft(member)).toEqual({});
     expect(await Promise.all(others.map(personalRowsLeft))).toEqual(othersBefore);
@@ -289,7 +286,7 @@ describe('erasing what an account deletion left, 30 days on', () => {
     await personalRowsIn(household, member);
     await personalRowsOf(member);
 
-    expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 0, keptAccounts: 1, rows: 9 });
+    expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 0, keptAccounts: 1, rows: 8 });
     expect(await personalRowsLeft(member)).toEqual({});
     expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 0, keptAccounts: 1, rows: 0 });
   });
@@ -319,7 +316,7 @@ describe('erasing what an account deletion left, 30 days on', () => {
     await deleteAccount(member, daysAgo(31));
     const refusedBefore = await personalRowsLeft(refused.appuser);
 
-    expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 1, keptAccounts: 1, rows: 6 });
+    expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 1, keptAccounts: 1, rows: 5 });
 
     expect(await personalRowsLeft(member)).toEqual({});
     expect(await personalRowsLeft(refused.appuser)).toEqual(refusedBefore);

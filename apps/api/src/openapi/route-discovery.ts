@@ -38,7 +38,6 @@ export const AUTHED_MOUNTS: Record<string, () => Promise<Router>> = {
   '/v1/rule': async () => (await import('@route/rule')).default,
   '/v1/tag': async () => (await import('@route/tag')).default,
   '/v1/transaction-import-sessions': async () => (await import('@route/transaction-import')).default,
-  '/v1/transaction-template': async () => (await import('@route/transaction-template')).default,
   '/v1/user': async () => (await import('@route/user')).default,
 };
 

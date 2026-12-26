@@ -5673,28 +5673,6 @@
       }
     }
   },
-  "transactionTemplates": {
-    "newTemplate": "Nuovo modello",
-    "use": "Usa il modello {{name}}",
-    "longPressHint": "Tieni premuto per modificare o eliminare",
-    "newTitle": "Nuovo modello",
-    "editTitle": "Modifica modello",
-    "name": "Nome",
-    "namePlaceholder": "Spesa settimanale",
-    "nameRequired": "Dai un nome al modello.",
-    "amount": "Importo",
-    "amountInvalid": "Inserisci un importo maggiore di zero, con un massimo di 14 cifre intere e quattro decimali.",
-    "optional": "Facoltativo",
-    "description": "Descrizione",
-    "notes": "Note",
-    "direction": "Direzione",
-    "directionOut": "In uscita",
-    "directionIn": "In entrata",
-    "save": "Salva",
-    "saving": "Salvataggio…",
-    "delete": "Elimina modello",
-    "writeError": "Impossibile salvare le modifiche al modello. Riprova."
-  },
   "creditCardStatement": {
     "title": "Estratto conto attuale",
     "stale": "Impossibile aggiornare. Sono visibili gli estratti conto caricati in precedenza.",

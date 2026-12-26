@@ -755,7 +755,7 @@ describe('household restore', () => {
   describe('older exports', () => {
     /** What the reader makes of `parsed` once the 1.8 files and fields are taken out, as in a 1.7 export. */
     function asVersion17(parsed: ParsedExport): ParsedExport {
-      const newFiles: DataFileName[] = ['credit-cards', 'exchange-rate-overrides', 'installment-plans', 'installments', 'price-overrides', 'transaction-templates'];
+      const newFiles: DataFileName[] = ['credit-cards', 'exchange-rate-overrides', 'installment-plans', 'installments', 'price-overrides'];
       const newFields: Partial<Record<DataFileName, string[]>> = {
         accounts: ['position'], 'budget-categories': ['rolloverEnabled'], budgets: ['rolloverCarriesOverspend'], loans: ['amortizationMethod', 'firstPaymentDate'], portfolios: ['costBasisMethod'],
         transactions: ['installmentNumber', 'installmentPlanId', 'installmentUnlinkedPlanId', 'statementDateOverride', 'transferExchangeRate'],

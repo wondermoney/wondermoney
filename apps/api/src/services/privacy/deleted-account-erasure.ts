@@ -71,7 +71,6 @@ const PERSONAL_ROWS = [{ owner: 'appuser_key', table: 'enable_banking_credential
  */
 const OWN_ROWS = [
   { owner: 'appuser_key', table: 'watchlist' },
-  { owner: 'owner_appuser_key', table: 'transaction_template' },
   { owner: 'appuser_key', table: 'assistant_proposal' },
   { owner: 'appuser_key', table: 'assistant_consent' },
   { owner: 'appuser_key', table: 'api_token' },

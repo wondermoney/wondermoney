@@ -163,7 +163,7 @@ function renderPage(accounts: Account[] = [everyday]) {
       <NextIntlClientProvider
         locale="en"
         messages={messages}
-        // Tags and templates have their own message files, unused here.
+        // Tags have their own message file, unused here.
         onError={() => {}}
         timeZone="UTC"
       >

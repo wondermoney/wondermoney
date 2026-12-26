@@ -60,7 +60,6 @@ import { TenantStatus } from '@entity/TenantStatus';
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionTag } from '@entity/TransactionTag';
-import { TransactionTemplate, TransactionTemplateDirection } from '@entity/TransactionTemplate';
 import { TransactionType } from '@entity/TransactionType';
 import { Watchlist } from '@entity/Watchlist';
 import { writeHouseholdExport } from '@service/data-export/household-export';
@@ -225,11 +224,9 @@ export async function richHousehold(em: EntityManager) {
   dollars.isJoint = true;
   salary.attributedToShared = true;
   groceryRun.attributedAppuserKey = owner.appuser;
-  // The member's own account order, and a saved entry naming a merchant nothing else reaches.
+  // The member's own account order.
   em.create(AppuserAccountPosition, { accountKey: savings, appuserKey: owner.appuser, position: 0 }, { partial: true });
   em.create(AppuserAccountPosition, { accountKey: current, appuserKey: owner.appuser, position: 1 }, { partial: true });
-  const bakery = await addMerchant(em, owner, 'Bakery');
-  em.create(TransactionTemplate, { accountKey: current, amount: 2.5, categoryKey: organic, description: 'Morning bread', direction: TransactionTemplateDirection.OUT, name: 'Bread', notes: 'daily', ownerAppuserKey: owner.appuser, position: 0, tenantKey: owner.tenant, transactionMerchantKey: bakery }, { partial: true });
   // The household's own dollar rate for a day the feed missed.
   em.create(ExchangeRateOverride, { createdByAppuserKey: owner.appuser, date: new Date('2026-02-06T00:00:00Z'), fromCurrency: usd, rate: 0.9166, tenantKey: owner.tenant, toCurrency: eur }, { partial: true });
   await em.flush();
@@ -285,7 +282,7 @@ export function dataFiles(bytes: Uint8Array): Record<string, Record<string, unkn
 }
 
 /** Tables a restore writes, with the column that says which household a row is in. */
-const TENANT_TABLES = ['account', 'budget', 'category', 'credit_card_detail', 'exchange_rate_override', 'exchange_rate_override_audit_log', 'expense_group', 'expense_group_expense', 'expense_group_member', 'expense_group_settlement', 'financial_asset_price_override', 'financial_transaction', 'goal', 'goal_account_link', 'goal_activity', 'goal_transaction_funding', 'installment', 'installment_plan', 'loan', 'loan_adjustment', 'loan_rate_period', 'loan_repayment_link', 'manual_asset', 'manual_asset_valuation', 'crypto_wallet_address', 'crypto_wallet_token', 'portfolio', 'recurring_series', 'rule', 'tag', 'tenant_category_setting', 'transaction', 'transaction_merchant', 'transaction_reimbursement', 'transaction_split', 'transaction_tag', 'transaction_template', 'watchlist'] as const;
+const TENANT_TABLES = ['account', 'budget', 'category', 'credit_card_detail', 'exchange_rate_override', 'exchange_rate_override_audit_log', 'expense_group', 'expense_group_expense', 'expense_group_member', 'expense_group_settlement', 'financial_asset_price_override', 'financial_transaction', 'goal', 'goal_account_link', 'goal_activity', 'goal_transaction_funding', 'installment', 'installment_plan', 'loan', 'loan_adjustment', 'loan_rate_period', 'loan_repayment_link', 'manual_asset', 'manual_asset_valuation', 'crypto_wallet_address', 'crypto_wallet_token', 'portfolio', 'recurring_series', 'rule', 'tag', 'tenant_category_setting', 'transaction', 'transaction_merchant', 'transaction_reimbursement', 'transaction_split', 'transaction_tag', 'watchlist'] as const;
 
 /** How many rows of each household table belong to `tenantKey`. */
 export async function householdRowCounts(em: EntityManager, tenantKey: number): Promise<Record<string, number>> {
