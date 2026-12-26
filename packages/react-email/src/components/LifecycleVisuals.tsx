@@ -11,7 +11,7 @@ export function StepFlow({ steps }: { steps: StepItem[] }) {
   return (
     <Section aria-label={steps.map((step) => step.label).join(". ")}>
       {steps.map((step, index) => (
-        <Row key={step.label} className={index < steps.length - 1 ? "mb-[10px]" : ""}>
+        <Row key={index} className={index < steps.length - 1 ? "mb-[10px]" : ""}>
           <Column style={{ verticalAlign: "top", width: "30px" }}>
             <Text className="m-0 h-[22px] w-[22px] rounded-[6px] bg-[#ede9fe] text-center font-mono text-[11px] font-semibold leading-[22px] text-[#6d28d9]">
               {index + 1}
