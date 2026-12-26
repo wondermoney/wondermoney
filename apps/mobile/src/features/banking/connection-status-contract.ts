@@ -111,15 +111,21 @@ export const isValidBankConnectionId = (connectionId: number): boolean => (
  * `DELETE /v1/banking/requisition/:requisitionId`; despite the legacy name, the
  * parameter is the Enable Banking connection key (`unlinkRequisition` resolves
  * an `EnableBankingConnection` by it). Web's `useDeleteRequisition` uses the
- * same route. Both answer 200 with no body the app reads.
+ * same route.
+ *
+ * `reportConsent` asks the Enable Banking route whether the consent may still be open because only
+ * the person can end it. A server from before that parameter, and the SimpleFIN route, answer 200
+ * without a JSON body.
  */
+export const bankDisconnectResultSchema = z.union([z.undefined(), z.object({ consentMayRemainOpen: z.boolean() })])
+
 export function createDisconnectBankConnectionEndpoint(connectionId: number, provider: BankConnectionProvider = 'EnableBanking') {
   if (!isValidBankConnectionId(connectionId)) throw new Error('A positive safe connection id is required.')
   return writeEndpoint({
     method: 'DELETE',
     path: provider === 'SimpleFIN'
       ? `/v1/banking/simplefin/connections/${connectionId}`
-      : `/v1/banking/requisition/${connectionId}`,
-    schema: z.undefined(),
+      : `/v1/banking/requisition/${connectionId}?reportConsent=true`,
+    schema: bankDisconnectResultSchema,
   })
 }

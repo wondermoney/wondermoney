@@ -7,6 +7,8 @@ export const externalDestinations = {
   whatsNew: 'https://wondermoney.canny.io/changelog',
   // Where a person creates the one-time setup token Connect with SimpleFIN asks for.
   simplefinBridge: 'https://bridge.simplefin.org/',
+  // Where a person ends a bank consent WonderMoney could not end itself.
+  bankConsents: 'https://enablebanking.com/data-sharing-consents/',
 } as const
 
 /** The self-hosting guide in each docs language (the docs site always prefixes the locale). */

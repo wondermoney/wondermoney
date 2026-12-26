@@ -20,6 +20,25 @@ const ERROR_MESSAGE_MAX_CHARS = 300;
 /** The bank's own failure, relayed: its message is the bank's text, not Enable Banking's. */
 const BANK_RELAYED_CODES = new Set(['ASPSP_ERROR']);
 
+/**
+ * A restricted application with no linked account ("No allowed accounts added to the application"),
+ * whatever the HTTP status, as `enable-banking-application-check.ts` reads it too.
+ */
+const APPLICATION_NOT_ACTIVATED_CODES = new Set(['NO_ACCOUNTS_ADDED']);
+
+/**
+ * Enable Banking's `ErrorCode` list (https://enablebanking.com/docs/api/reference/#errorcode) has no
+ * code for an application that is no longer active, and the answer it sends carries none: a 403
+ * whose message is "Application is not active". So that 403 is matched on its message.
+ */
+const APPLICATION_INACTIVE_MESSAGE = /\bapplication is not active\b/i;
+
+/**
+ * The codes that say a session no longer exists or has ended, so there is nothing left to end.
+ * `WRONG_SESSION_STATUS` is left out: it doesn't say which status the session has.
+ */
+const SESSION_OVER_CODES = new Set(['CLOSED_SESSION', 'EXPIRED_SESSION', 'REVOKED_SESSION', 'SESSION_DOES_NOT_EXIST']);
+
 const CALL_FAILURE = Symbol('enableBankingCallFailure');
 
 /**
@@ -42,6 +61,17 @@ export function enableBankingErrorOf(error: unknown): EnableBankingErrorInfo | u
   if (!error || typeof error !== 'object') return undefined;
   const info = (error as { enableBankingError?: unknown }).enableBankingError;
   return info && typeof info === 'object' ? info : undefined;
+}
+
+/** The household's own Enable Banking application is not (or no longer) active. */
+export function isEnableBankingApplicationInactive(status: unknown, info: EnableBankingErrorInfo | undefined): boolean {
+  if (info?.code && APPLICATION_NOT_ACTIVATED_CODES.has(info.code)) return true;
+  return status === 403 && APPLICATION_INACTIVE_MESSAGE.test(info?.message ?? '');
+}
+
+/** Enable Banking says the session has already ended ({@link SESSION_OVER_CODES}). */
+export function isEnableBankingSessionOver(info: EnableBankingErrorInfo | undefined): boolean {
+  return Boolean(info?.code && SESSION_OVER_CODES.has(info.code));
 }
 
 export function readEnableBankingError(status: number | undefined, data: unknown): EnableBankingErrorInfo {

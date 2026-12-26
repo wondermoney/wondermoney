@@ -4527,6 +4527,11 @@
         "confirmTitle": "¿Desconectar {{institution}}?",
         "confirmMessage": "Esto detiene la sincronización futura desde {{institution}}. Tus transacciones y saldos existentes permanecen en tu cuenta.",
         "confirmAction": "Desconectar",
+        "consentOpen": {
+          "title": "El consentimiento del banco puede seguir abierto",
+          "message": "El banco está desconectado y WonderMoney ya no lo sincroniza. No pudimos cerrar el consentimiento, porque tu aplicación de Enable Banking está inactiva o se eliminó su clave. Puedes cerrarlo en Enable Banking o en tu banco.",
+          "action": "Ver consentimientos"
+        },
         "failures": {
           "demo": "Esta acción no está disponible en el modo de demostración.",
           "read-only": "$t(common.householdReadOnly)",
