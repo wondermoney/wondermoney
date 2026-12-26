@@ -24,6 +24,7 @@ import {
   type HoldingBatch,
   type HoldingDisposal,
   type HoldingReplayResult,
+  holdingsAfterTrades,
   type HoldingTimelineItem,
   type HoldingTransactionTimelineItem,
   type PortfolioAsset,
@@ -793,10 +794,13 @@ class PortfolioHoldingsService {
    * ({@link viewerSourceAmount}), so the two agree for every member. Each flow carries its
    * currency (`currencyCode`) for the reader to convert into the viewer's. With `tenantKey`, the
    * household's flows, otherwise the viewer's own; with `portfolioKey`, only those portfolios'.
+   * `withHoldings` adds to each trade whether its portfolio still held anything after it
+   * (`holdsAfter`), which daily returns need.
    */
-  async getInvestmentCashFlows(viewer: Appuser, tenantKey?: number, portfolioKey?: PortfolioSelection): Promise<InvestmentCashFlow[]> {
+  async getInvestmentCashFlows(viewer: Appuser, tenantKey?: number, portfolioKey?: PortfolioSelection, { withHoldings = false } = {}): Promise<InvestmentCashFlow[]> {
     const appuserKey = viewer.appuserKey;
-    const { transactionRows } = await this.getPortfolioTransactionRows(appuserKey, portfolioKey, tenantKey);
+    const { splitRows, transactionRows } = await this.getPortfolioTransactionRows(appuserKey, portfolioKey, tenantKey);
+    const holdings = withHoldings ? holdingsAfterTrades(this.buildTimelineFromRows(transactionRows, splitRows)) : null;
     const dividend = viewerSourceAmount(viewer.currencyKey.currencyKey);
     const dividendRows = (await sqlQuery(DI.em)
       .selectFrom('financial_transaction as ft')
@@ -825,16 +829,17 @@ class PortfolioHoldingsService {
     for (const row of transactionRows) {
       const date = new Date(String(row['transaction_date']));
       const fee = Number(row['fee_accounting_amount'] ?? 0);
+      const holds = holdings && { holdsAfter: holdings.get(Number(row['portfolio_key']))?.get(date.toISOString().slice(0, 10)) };
       if (Number(row['financial_transaction_type_key']) === FINANCIAL_TRANSACTION_TYPES.BUY) {
         const converted = row['appuser_unit_amount'] != null;
         const unitAmount = converted ? row['appuser_unit_amount'] : row['settlement_unit_amount'];
         const currencyCode = codeOf(converted ? row['appuser_currency_code'] : row['settlement_currency_code']);
-        flows.push({ amount: buyCashFlowAmount(Number(row['quantity']), Number(unitAmount), fee), currencyCode, date, kind: 'BUY' });
+        flows.push({ amount: buyCashFlowAmount(Number(row['quantity']), Number(unitAmount), fee), currencyCode, date, kind: 'BUY', ...holds });
       } else {
         const converted = row['appuser_settlement_amount'] != null;
         const proceeds = saleProceedsAmount(row);
         const currencyCode = codeOf(converted ? row['appuser_currency_code'] : row['settlement_currency_code']);
-        flows.push({ amount: saleCashFlowAmount(proceeds, fee), currencyCode, date, kind: 'SELL' });
+        flows.push({ amount: saleCashFlowAmount(proceeds, fee), currencyCode, date, kind: 'SELL', ...holds });
       }
     }
     // A dividend in the currency of the amount it is read at, for the reader to convert or report

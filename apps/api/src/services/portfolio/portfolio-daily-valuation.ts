@@ -12,15 +12,13 @@ import {
   type HoldingReplay,
   type HoldingTimelineItem,
   type HoldingTransactionTimelineItem,
+  OPEN_QUANTITY,
   type PortfolioAsset,
   sortHoldingTimeline,
 } from '@service/portfolio/portfolio-holdings.utils';
 import { big, roundDisplay } from '@utils/money';
 
 const DAY_MS = 86_400_000;
-
-/** Units left below this are the residue of split and average arithmetic, not a holding. */
-const OPEN_QUANTITY = 1e-9;
 
 export interface PortfolioValuationInput extends ValuedPortfolio {
   /** The currency `timeline` is in, and the worth is given in. */

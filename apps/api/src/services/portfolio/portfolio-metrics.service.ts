@@ -18,7 +18,7 @@ import {
   MIN_METRICS_HISTORY_SNAPSHOTS,
   type PortfolioValueSnapshot,
 } from './portfolio-metrics.utils';
-import { combineValuedReturnSeriesFrom, loadCashFlowsInViewerCurrency, type PeriodCashFlow, resolveViewerCurrency, snapshotSeriesInViewerCurrency } from './portfolio-period-performance';
+import { combineValuedReturnSeriesFrom, isWholeSnapshot, loadCashFlowsInViewerCurrency, loadLastWholePoints, type PeriodCashFlow, periodFlowsSince, resolveViewerCurrency, snapshotSeriesInViewerCurrency } from './portfolio-period-performance';
 import portfolioSnapshotService from './portfolio-snapshot.service';
 
 type MetricsHistoryStatus = 'empty' | 'insufficient_history' | 'ready';
@@ -46,7 +46,7 @@ interface PortfolioMetricsReadiness {
 
 /** The household's daily value and the trades in it, for the risk metrics. */
 interface RiskHistory {
-  /** The days with a snapshot. */
+  /** The days with a snapshot of everything held. */
   days: number;
   /** Null when the history cannot be measured. */
   flows: InvestmentCashFlow[] | null;
@@ -108,12 +108,13 @@ class PortfolioMetricsService {
    * The household's daily portfolio value in the viewer's currency, for the risk metrics. Each
    * snapshot is read in the currency it was stored in and converted at the rate in force at the end
    * of its day. `days` counts the days with a snapshot, converted or not; a zero stored for want of a
-   * price is none.
+   * price is none, and neither is a day on which only some holdings had one.
    *
    * `flows` are the buys and sales behind `snapshots`, or null when the series cannot be measured: a
    * snapshot or a trade has no rate. A portfolio with no value on a day is carried at its last one, or
-   * left out with its trades when it never had one (`combineValuedReturnSeries`): counted at nothing, it
-   * would read as a loss.
+   * left out with its trades when it never had one, also before `fromDate` (`combineValuedReturnSeries`): counted at nothing, it
+   * would read as a loss. Risk is measured between consecutive days, so the last day only some holdings
+   * had a value is carried too: what changed meanwhile counts on the whole day after it.
    *
    * `tradesOf` loads the recorded buys and sales of one portfolio.
    */
@@ -155,32 +156,52 @@ class PortfolioMetricsService {
       .orderBy('ps.snapshot_date', 'asc')
       .execute()) as { currency_code: null | string; is_partly_priced: boolean | null; portfolio_key: number; snapshot_day: string; total_value: null | number | string }[];
 
-    const stored = await portfolioSnapshotService.withoutRecordedZeros(rows.map((row) => ({
+    const recorded = await portfolioSnapshotService.withoutRecordedZeros(rows.map((row) => ({
       currencyCode: row.total_value == null ? null : row.currency_code,
       date: row.snapshot_day,
       isPartlyPriced: row.is_partly_priced,
       portfolioKey: row.portfolio_key,
       value: row.total_value == null ? 0 : Number(row.total_value),
     })));
+    const stored = recorded.filter(isWholeSnapshot);
     const days = new Set(stored.map((snapshot) => snapshot.date));
+    const whole = new Set(stored.map(({ date, portfolioKey }) => `${portfolioKey}:${date}`));
+    const dayAfter = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+    const carriedDays = new Set(recorded.filter((snapshot) => !isWholeSnapshot(snapshot) && whole.has(`${snapshot.portfolioKey}:${dayAfter(snapshot.date)}`)).map(({ date }) => date));
     const first = stored[0];
     const last = stored.at(-1);
     if (!first || !last) return NO_RISK_HISTORY;
     const window = { from: new Date(`${first.date}T00:00:00Z`), to: new Date(`${last.date}T23:59:59.999Z`) };
-    const values = [...await snapshotSeriesInViewerCurrency(stored, viewerCurrency, window, { isRounded: false })];
-    // Too few days for any risk metric, or a value that is not known.
-    if (days.size < MIN_METRICS_HISTORY_SNAPSHOTS || values.some(([, points]) => points.some((point) => point.value === null))) return { days: days.size, flows: null, snapshots: [] };
     const since = new Date(`${first.date}T00:00:00Z`);
-    const series = await Promise.all(values.map(async ([portfolioKey, points]) => {
-      const trades = await loadCashFlowsInViewerCurrency(await tradesOf(portfolioKey), viewerCurrency, since);
+    const values = await snapshotSeriesInViewerCurrency(stored, viewerCurrency, window, { isRounded: false });
+    // One with no whole value on the first day opens at what it is carried at from before the period.
+    // Every portfolio counts, also one with no row in the period.
+    const unopened = fromDate ? [...portfolios ?? await this.portfolioKeysInScope(appuser, tenantKey)].filter((portfolioKey) => !whole.has(`${portfolioKey}:${first.date}`)) : [];
+    const lastWhole = await loadLastWholePoints(unopened, since, viewerCurrency, tenantKey, { isRounded: false });
+    for (const [portfolioKey, point] of lastWhole) values.set(portfolioKey, [point, ...values.get(portfolioKey) ?? []]);
+    // Too few days for any risk metric, or a value that is not known.
+    if (days.size < MIN_METRICS_HISTORY_SNAPSHOTS || [...values.values()].some((points) => points.some((point) => point.value === null))) return { days: days.size, flows: null, snapshots: [] };
+    const series = await Promise.all([...values].map(async ([portfolioKey, points]) => {
+      const trades = await loadCashFlowsInViewerCurrency(await tradesOf(portfolioKey), viewerCurrency, periodFlowsSince(since, lastWhole.get(portfolioKey) ?? null));
       return { flows: trades, snapshots: points };
     }));
-    const combined = combineValuedReturnSeriesFrom(series, first.date);
+    const combined = combineValuedReturnSeriesFrom(series, first.date, carriedDays);
     return {
       days: days.size,
       flows: knownFlows(combined.flows),
-      snapshots: combined.snapshots.flatMap(({ day, value }) => (value !== null && days.has(day) ? [{ day, totalValue: value }] : [])),
+      snapshots: combined.snapshots.flatMap(({ day, value }) => (value !== null && (days.has(day) || carriedDays.has(day)) ? [{ day, totalValue: value }] : [])),
     };
+  }
+
+  /** The household's portfolios, or without a tenant (the worker) the user's own: those `getPortfolioSnapshots` reads. */
+  private async portfolioKeysInScope(appuser: Appuser, tenantKey?: number): Promise<number[]> {
+    const rows = (await sqlQuery(DI.em)
+      .selectFrom('portfolio as p')
+      .select('p.portfolio_key')
+      .where((eb) => (tenantKey == null ? eb('p.portfolio_owner_appuser_key', '=', appuser.appuserKey) : eb('p.tenant_key', '=', tenantKey)))
+      .where('p.deleted_at', 'is', null)
+      .execute()) as { portfolio_key: number }[];
+    return rows.map((row) => row.portfolio_key);
   }
 
   /**
@@ -232,7 +253,7 @@ class PortfolioMetricsService {
     const trades = new Map<number, Promise<InvestmentCashFlow[]>>();
     const tradesOf = (portfolioKey: number) => {
       const loaded = trades.get(portfolioKey)
-        ?? portfolioHoldingsService.getInvestmentCashFlows(appuser, tenantKey, portfolioKey).then((flows) => flows.filter((flow) => flow.kind !== 'DIVIDEND'));
+        ?? portfolioHoldingsService.getInvestmentCashFlows(appuser, tenantKey, portfolioKey, { withHoldings: true }).then((flows) => flows.filter((flow) => flow.kind !== 'DIVIDEND'));
       trades.set(portfolioKey, loaded);
       return loaded;
     };
