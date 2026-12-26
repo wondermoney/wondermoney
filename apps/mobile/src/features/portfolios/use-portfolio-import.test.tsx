@@ -216,6 +216,7 @@ describe('usePortfolioImport', () => {
       .mockResolvedValueOnce(blocked)
       .mockResolvedValueOnce(blocked)
       .mockRejectedValueOnce(new ApiError('network'))
+      .mockResolvedValueOnce({ ...blocked, aiNotUsedReason: undefined })
       .mockResolvedValueOnce(suggestion)
       .mockResolvedValueOnce(confirmMapping)
     mockUpload.mockResolvedValue(undefined)
@@ -224,13 +225,17 @@ describe('usePortfolioImport', () => {
     const { client, wrapper } = setup()
     const hook = await renderHook(() => usePortfolioImport(7, noWait), { wrapper })
     await act(async () => { await hook.result.current.start(file) })
-    expect(hook.result.current.state).toEqual({ phase: 'failed', reason: 'unmapped-columns', aiNotUsedReason: 'email_verification_required' })
+    expect(hook.result.current.state).toEqual({ phase: 'failed', reason: 'unmapped-columns', matchProblem: 'email_verification_required' })
 
     // Still unverified, then offline: neither gives up the upload.
     await act(async () => { await hook.result.current.retryMatch() })
-    expect(hook.result.current.state).toEqual({ phase: 'failed', reason: 'unmapped-columns', aiNotUsedReason: 'email_verification_required', matchRetried: true })
+    expect(hook.result.current.state).toEqual({ phase: 'failed', reason: 'unmapped-columns', matchProblem: 'email_verification_required', matchRetried: true })
     await act(async () => { await hook.result.current.retryMatch() })
-    expect(hook.result.current.state).toEqual({ phase: 'failed', reason: 'network', aiNotUsedReason: 'email_verification_required' })
+    expect(hook.result.current.state).toEqual({ phase: 'failed', reason: 'unmapped-columns', matchProblem: 'match_failed', matchRetried: true })
+
+    // A successful HTTP response with no match can be retried on the same session too.
+    await act(async () => { await hook.result.current.retryMatch() })
+    expect(hook.result.current.state).toEqual({ phase: 'failed', reason: 'unmapped-columns', matchProblem: 'match_failed', matchRetried: true })
 
     await act(async () => { await hook.result.current.retryMatch() })
     expect(hook.result.current.state).toEqual({ phase: 'review', preview: readyPreview })

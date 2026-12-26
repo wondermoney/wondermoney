@@ -5,6 +5,7 @@ import { type AnalyticsEventProperties, ImportFunnel, recordPortfolioImportState
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import type { AiNotUsedReason } from '@/features/imports/ai-not-used-reason'
+import type { ColumnMatchProblem } from '@/features/imports/column-match-notice'
 import { importFailureReason } from '@/features/imports/import-failure-analytics'
 import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
@@ -42,8 +43,8 @@ export type PortfolioImportPhase =
   | {
       phase: 'failed'
       reason: PortfolioImportFailure
-      /** AI would have matched the columns but was not asked; `retryMatch` asks again on the same upload. */
-      aiNotUsedReason?: AiNotUsedReason
+      /** Why the columns are still unmatched on this upload. */
+      matchProblem?: ColumnMatchProblem
       /** This is the answer to a `retryMatch`. */
       matchRetried?: boolean
     }
@@ -154,11 +155,11 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
     }
   }, [runtime])
 
-  const fail = useCallback((error: unknown, aiNotUsedReason?: AiNotUsedReason) => {
+  const fail = useCallback((error: unknown) => {
     if (error instanceof ApiError) {
       if (error.code === 'mfa-required') blockAccess('mfa-required')
     }
-    setState({ phase: 'failed', reason: classifyFailure(error), aiNotUsedReason })
+    setState({ phase: 'failed', reason: classifyFailure(error) })
   }, [blockAccess])
 
   const acceptSuggestion = useCallback(async (importSessionId: number, columnMapping: PortfolioImportColumnMappingSuggestionDto) => {
@@ -216,7 +217,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
       setState({ phase: 'mapping' })
       const suggestion = await suggestColumnMapping(session.importSessionId)
       if (!suggestion?.columnMapping) {
-        setState({ phase: 'failed', reason: 'unmapped-columns', aiNotUsedReason: suggestion?.aiNotUsedReason })
+        setState({ phase: 'failed', reason: 'unmapped-columns', matchProblem: suggestion?.aiNotUsedReason })
         funnel.failed({ reason: suggestion?.aiNotUsedReason ? UNMATCHED_REASONS[suggestion.aiNotUsedReason] : 'columns_not_found' })
         return
       }
@@ -235,7 +236,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
    */
   const retryMatch = useCallback(async () => {
     const importSessionId = sessionIdRef.current
-    if (importSessionId === null || state.phase !== 'failed' || !state.aiNotUsedReason || retryingMatch.current) return
+    if (importSessionId === null || state.phase !== 'failed' || !state.matchProblem || retryingMatch.current) return
     retryingMatch.current = true
     setState({ phase: 'mapping' })
     try {
@@ -243,11 +244,15 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
       try {
         suggestion = await suggestColumnMapping(importSessionId)
       } catch (error) {
-        fail(error, state.aiNotUsedReason)
+        const failure = classifyFailure(error)
+        if (failure === 'network' || failure === 'general') {
+          setState({ phase: 'failed', reason: 'unmapped-columns', matchProblem: 'match_failed', matchRetried: true })
+        } else if (failure === 'cancelled') setState(state)
+        else fail(error)
         return
       }
       if (!suggestion?.columnMapping) {
-        setState({ phase: 'failed', reason: 'unmapped-columns', aiNotUsedReason: suggestion?.aiNotUsedReason, matchRetried: true })
+        setState({ phase: 'failed', reason: 'unmapped-columns', matchProblem: suggestion?.aiNotUsedReason ?? 'match_failed', matchRetried: true })
         return
       }
       await acceptSuggestion(importSessionId, suggestion.columnMapping)
