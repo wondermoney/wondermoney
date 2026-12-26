@@ -20,9 +20,12 @@ import { loadLoanBalances, loadLoanHistory, type LoanBalances } from '@service/l
 import { calculateOutstandingPrincipalWithAdjustments } from '@service/loan/loan-calculation.service';
 import { LoanStatus } from '@service/loan/loan-types';
 import { assetValueFor, currentAssetValueFor, loadAssetRates, type LoadedManualAsset, loadVisibleManualAssets, manualAssetRatePairs } from '@service/manual-asset/manual-asset.service';
+import { hasKnownValue, knownSummaryTotals } from '@service/net-worth/known-summary-totals';
+import { markRecordedZeroMonths, type RecordedPoint } from '@service/net-worth/recorded-zero-months';
 import { portfolioCountedInAccount, type PortfolioLinkFields, shouldSuggestPortfolioLink } from '@service/portfolio/portfolio-account-link';
 import { type PortfolioSnapshotValue, snapshotInViewerCurrency, historyRatePairs as snapshotRatePairs, storedSnapshotValue } from '@service/portfolio/portfolio-history-currency';
 import portfolioHoldingsService from '@service/portfolio/portfolio-holdings.service';
+import portfolioSnapshotService from '@service/portfolio/portfolio-snapshot.service';
 import { transactionCalendarDay } from '@service/transaction/transaction-date-range';
 import { excludeExpired, notExpiredTransactionSql, postedTransactionSql } from '@service/transaction/transaction-status';
 import { accountNameOrNull } from '@utils/account-name';
@@ -42,7 +45,10 @@ export interface NetWorthHistoryLoanLike {
 
 /**
  * Every total counts what could be valued, as today's net worth does; `isComplete` is false when
- * something counted that day could not be. A total is null when nothing it counts is known.
+ * something counted that day could not be. A total is null when nothing it counts is known, except
+ * that `totalNetWorth` stays at zero where a portfolio's recorded zero is all there is: versions before
+ * 1.38 wrote zero for one that never had a price. In a month that closes on such a zero, `isComplete`
+ * speaks for the month rather than the day ({@link markRecordedZeroMonths}).
  */
 export interface NetWorthHistoryPoint {
   accountsTotal: null | number;
@@ -53,6 +59,8 @@ export interface NetWorthHistoryPoint {
   manualAssetsTotal: null | number;
   portfoliosTotal: null | number;
   totalNetWorth: null | number;
+  /** The kinds with nothing to count that day: their total is zero for want of items, not a value known to be zero. */
+  uncounted: NetWorthRowType[];
 }
 
 export interface NetWorthHistoryPortfolioSnapshotLike {
@@ -72,6 +80,8 @@ export interface NetWorthHistorySummary {
 }
 
 export type NetWorthRowType = 'accounts' | 'loans' | 'manualAssets' | 'portfolios';
+
+const NET_WORTH_KINDS: readonly NetWorthRowType[] = ['accounts', 'loans', 'manualAssets', 'portfolios'];
 
 export interface NetWorthSummary {
   /**
@@ -314,7 +324,7 @@ export class NetWorthService {
       ? await this.getNetWorth(appuser, { members: options?.members })
       : undefined;
 
-    const pointSummaries = await Promise.all(pointDates.map(async (pointDate) => {
+    const recordedPoints = await Promise.all(pointDates.map(async (pointDate): Promise<RecordedPoint<NetWorthHistoryPoint>> => {
       const isCurrentPoint = isCurrentHistoryPoint(pointDate, today);
       const accountValues = accountValuesAt(relevantAccountsAt(valuedAccounts, pointDate, calendar), toViewer, pointDate, isCurrentPoint, prefetchedBalances.get(pointDate.getTime()));
       // A member's history takes their part of each converted balance, by today's shares at every point.
@@ -322,26 +332,31 @@ export class NetWorthService {
         .filter(([account]) => selection.basisPoints(account) > 0)
         .map(([account, value]) => value == null ? null : Money.toNumber(selection.part(account, Money.of(value, currencyCode)))));
       if (isCurrentPoint && currentSummary) {
-        return currentNetWorthHistoryPoint(currentSummary, formatUtcDate(pointDate), accountTotals.isComplete);
+        return { closesOnRecordedZero: false, point: currentNetWorthHistoryPoint(currentSummary, formatUtcDate(pointDate), accountTotals.isComplete) };
       }
       const portfolioTotals = calculatePortfoliosHistoryTotal(portfolios, toViewer, pointDate, snapshotsByPoint.get(pointDate.getTime()) ?? new Map(), accountValues);
       const manualAssetTotals = calculateManualAssetsHistoryTotal(manualAssets, currencyCode, rates, pointDate);
       const loanTotals = calculateLoansHistoryTotal(historicalLoans, currencyCode, pointDate, loanBalances, rates);
-      const kinds = [accountTotals, portfolioTotals, manualAssetTotals, loanTotals];
+      const totals: Record<NetWorthRowType, KnownTotal> = { accounts: accountTotals, loans: loanTotals, manualAssets: manualAssetTotals, portfolios: portfolioTotals };
+      const kinds = Object.values(totals);
       const isComplete = kinds.every((kind) => kind.isComplete);
 
-      return {
+      const point = {
         accountsTotal: accountTotals.total,
         date: formatUtcDate(pointDate),
         isComplete,
         loansTotal: loanTotals.total,
         manualAssetsTotal: manualAssetTotals.total,
         portfoliosTotal: portfolioTotals.total,
-        totalNetWorth: isComplete || kinds.some((kind) => kind.hasKnown)
+        totalNetWorth: isComplete || portfolioTotals.hasRecordedZero || kinds.some((kind) => kind.hasKnown)
           ? subtractMoney(sumMoney([accountTotals.total, portfolioTotals.total, manualAssetTotals.total]), loanTotals.total ?? 0)
           : null,
+        uncounted: NET_WORTH_KINDS.filter((kind) => totals[kind].isEmpty),
       };
+      const isOnlyRecordedZero = portfolioTotals.isCompleteAsRecorded && kinds.every((kind) => kind === portfolioTotals || kind.isComplete);
+      return { closesOnRecordedZero: portfolioTotals.hasRecordedZero && isOnlyRecordedZero, point };
     }));
+    const pointSummaries = markRecordedZeroMonths(recordedPoints);
 
     return { currencyCode, granularity: 'monthly', points: pointSummaries, readiness: calculateHistoryReadiness(pointSummaries) };
   }
@@ -470,17 +485,16 @@ export function currentNetWorthHistoryPoint(summary: NetWorthSummary, date: stri
     && summary.unsupportedCurrencies.loans === 0
     && summary.unsupportedCurrencies.manualAssets === 0
     && summary.unsupportedCurrencies.portfolios === 0;
-  // Only a portfolio has a row when it could not be valued; one valued in part is worth something.
-  const countedRows = summary.rows.filter((row) => row.countedInAccountId == null).length;
-  const hasKnown = countedRows > summary.unsupportedCurrencies.portfolios || summary.assets.portfolios !== 0;
+  const totals = knownSummaryTotals(summary);
   return {
-    accountsTotal: summary.assets.accounts,
+    accountsTotal: totals.accounts,
     date,
     isComplete,
-    loansTotal: summary.liabilities.loans,
-    manualAssetsTotal: summary.assets.manualAssets,
-    portfoliosTotal: summary.assets.portfolios,
-    totalNetWorth: isComplete || hasKnown ? summary.totalNetWorth : null,
+    loansTotal: totals.loans,
+    manualAssetsTotal: totals.manualAssets,
+    portfoliosTotal: totals.portfolios,
+    totalNetWorth: isComplete || hasKnownValue(summary) ? summary.totalNetWorth : null,
+    uncounted: NET_WORTH_KINDS.filter((kind) => totals[kind] !== null && !summary.rows.some((row) => row.type === kind && row.countedInAccountId == null)),
   };
 }
 
@@ -618,6 +632,8 @@ interface KnownTotal {
   hasKnown: boolean;
   /** Whether every item counted has one. */
   isComplete: boolean;
+  /** Whether there is nothing to count. */
+  isEmpty: boolean;
   /** The known values added up: zero when nothing counts, null when something does and none is known. */
   total: null | number;
 }
@@ -626,7 +642,7 @@ interface KnownTotal {
 function knownTotal(values: (null | number)[]): KnownTotal {
   const known = values.filter((value) => value != null);
   const isComplete = known.length === values.length;
-  return { hasKnown: known.length > 0, isComplete, total: isComplete || known.length > 0 ? sumMoney(known) : null };
+  return { hasKnown: known.length > 0, isComplete, isEmpty: values.length === 0, total: isComplete || known.length > 0 ? sumMoney(known) : null };
 }
 
 /**
@@ -709,17 +725,25 @@ function calculateManualAssetsHistoryTotal(manualAssets: LoadedManualAsset[], vi
  * counts on its own, or it would be in neither, and the point is incomplete: the account can be another
  * member's, whose part the portfolio moves to once the balance is known. `accountValues` holds only
  * accounts the viewer can see, so the mark says nothing of a hidden one.
+ *
+ * `hasRecordedZero` says that a portfolio left out is recorded at zero ({@link HistorySnapshot}), and
+ * `isCompleteAsRecorded` that nothing else is missing.
  */
-function calculatePortfoliosHistoryTotal(portfolios: Portfolio[], toViewer: HistoryBalanceConverter, pointDate: Date, latestByPortfolio: Map<number, PortfolioSnapshotValue>, accountValues: ReadonlyMap<Account, null | number>): KnownTotal {
+function calculatePortfoliosHistoryTotal(portfolios: Portfolio[], toViewer: HistoryBalanceConverter, pointDate: Date, latestByPortfolio: Map<number, HistorySnapshot>, accountValues: ReadonlyMap<Account, null | number>): KnownTotal & { hasRecordedZero: boolean; isCompleteAsRecorded: boolean } {
   const accountKeys = (isKnown: boolean) => new Set([...accountValues].filter(([, value]) => (value != null) === isKnown).map(([account]) => account.accountKey));
   const [countedAccountKeys, unknownAccountKeys] = [accountKeys(true), accountKeys(false)];
   const relevantPortfolios = portfolios.filter((portfolio) => pointDate.getTime() >= startOfUtcDay(portfolio.createdAt).getTime()
     && portfolioCountedInAccount(portfolio, countedAccountKeys) == null);
-  const totals = knownTotal(relevantPortfolios.map((portfolio) => {
-    const snapshot = latestByPortfolio.get(portfolio.portfolioKey);
-    return snapshot ? toViewer.portfolioSnapshot(snapshot) : null;
-  }));
-  return { ...totals, isComplete: totals.isComplete && relevantPortfolios.every((portfolio) => portfolioCountedInAccount(portfolio, unknownAccountKeys) == null) };
+  const snapshots = relevantPortfolios.map((portfolio) => latestByPortfolio.get(portfolio.portfolioKey));
+  const recorded = snapshots.map((snapshot) => snapshot ? toViewer.portfolioSnapshot(snapshot) : null);
+  const totals = knownTotal(recorded.map((value, index) => snapshots[index]?.isRecordedZero ? null : value));
+  const areAccountsKnown = relevantPortfolios.every((portfolio) => portfolioCountedInAccount(portfolio, unknownAccountKeys) == null);
+  return {
+    ...totals,
+    hasRecordedZero: snapshots.some((snapshot) => snapshot?.isRecordedZero),
+    isComplete: totals.isComplete && areAccountsKnown,
+    isCompleteAsRecorded: recorded.every((value) => value != null) && areAccountsKnown,
+  };
 }
 
 function clamp(value: number, min: number, max: number) { return Math.min(max, Math.max(min, value)); }
@@ -795,14 +819,24 @@ function historyRatePairs(accounts: Account[], viewerCurrency: string): Currency
   return pairs;
 }
 
+/** A snapshot as the history reads it. */
+interface HistorySnapshot extends PortfolioSnapshotValue {
+  /** Stored at zero for want of a price: its value is unknown, and the stored zero stands in the net worth. */
+  isRecordedZero?: boolean;
+}
+
 /**
  * Each portfolio's latest snapshot on or before each point, keyed by point time
  * then portfolio key, in the currency it was stored in. Snapshots are read once for every point.
+ *
+ * Versions before 1.38 stored zero for holdings that never had a price. A zero before any day with a
+ * worth may be one: the trades and prices tell it from an empty or sold-out portfolio's and from a
+ * holding priced at zero.
  */
 function endOfHistoryDay(date: Date) { return new Date(nextUtcDay(date).getTime() - 1); }
 
-async function loadPortfolioSnapshotsByPoint(portfolios: Portfolio[], pointDates: Date[]): Promise<Map<number, Map<number, PortfolioSnapshotValue>>> {
-  const byPoint = new Map<number, Map<number, PortfolioSnapshotValue>>();
+async function loadPortfolioSnapshotsByPoint(portfolios: Portfolio[], pointDates: Date[]): Promise<Map<number, Map<number, HistorySnapshot>>> {
+  const byPoint = new Map<number, Map<number, HistorySnapshot>>();
   if (portfolios.length === 0 || pointDates.length === 0) return byPoint;
   const lastPoint = new Date(Math.max(...pointDates.map((pointDate) => pointDate.getTime())));
 
@@ -814,16 +848,33 @@ async function loadPortfolioSnapshotsByPoint(portfolios: Portfolio[], pointDates
   );
   // A snapshot with no value at all says the portfolio's value is unknown from that day (nothing it
   // still holds has a price): it supersedes the older ones, so a value sold since is not carried on.
-  const snapshots = rows
-    .map((row) => ({ portfolioKey: row.portfolioKey.portfolioKey, time: new Date(row.snapshotDate).getTime(), value: storedSnapshotValue(row, ownerCurrency.get(row.portfolioKey.portfolioKey)) }));
+  const everWorth = new Set<number>();
+  const snapshots = rows.map((row) => {
+    const portfolioKey = row.portfolioKey.portfolioKey;
+    const value: HistorySnapshot = storedSnapshotValue(row, ownerCurrency.get(portfolioKey));
+    if (value.value !== 0) everWorth.add(portfolioKey);
+    const isSuspect = value.currencyCode !== null && !everWorth.has(portfolioKey);
+    return { isSuspect, portfolioKey, time: new Date(row.snapshotDate).getTime(), value };
+  });
 
   // One sweep: points and snapshots both run oldest first, each point keeping the newest so far.
-  const latest = new Map<number, PortfolioSnapshotValue>();
+  const latest = new Map<number, HistorySnapshot>();
+  const suspects = new Map<Portfolio, Set<HistorySnapshot>>();
+  const isSuspect = new Set(snapshots.filter((snapshot) => snapshot.isSuspect).map((snapshot) => snapshot.value));
   let next = 0;
   for (const pointDate of pointDates.toSorted((a, b) => a.getTime() - b.getTime())) {
     const cutoff = nextUtcDay(pointDate).getTime();
     for (let snapshot = snapshots[next]; snapshot && snapshot.time < cutoff; snapshot = snapshots[++next]) latest.set(snapshot.portfolioKey, snapshot.value);
     byPoint.set(pointDate.getTime(), new Map(latest));
+    for (const portfolio of portfolios) {
+      const value = latest.get(portfolio.portfolioKey);
+      if (value && isSuspect.has(value)) suspects.set(portfolio, (suspects.get(portfolio) ?? new Set()).add(value));
+    }
+  }
+
+  const unknownDays = await portfolioSnapshotService.daysWithoutKnownZero(new Map([...suspects].map(([portfolio, values]) => [portfolio, [...values].map((value) => value.date)])));
+  for (const [{ portfolioKey }, values] of suspects) {
+    for (const value of values) value.isRecordedZero = unknownDays.get(portfolioKey)?.has(value.date);
   }
   return byPoint;
 }

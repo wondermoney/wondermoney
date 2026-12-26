@@ -862,7 +862,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/net-worth/history': {
     tag: 'Net worth',
     summary: 'Get net worth history',
-    description: 'Each point counts what could be valued on its day. `isComplete` is false when something counted could not be, and a total is null when nothing it counts is known.',
+    description: 'Each point counts what could be valued on its day. `isComplete` is false when something counted could not be, and a total is null when nothing it counts is known (`totalNetWorth` stays 0 where a portfolio recorded at 0 before it ever had a price is all there is). A month that closes on such a zero has `isComplete` false on all its points.',
     request: netWorthHistoryQuerySchema,
     response: netWorthHistorySchema,
   },
@@ -1195,14 +1195,14 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/reports/net-worth-history': {
     tag: 'Reports',
     summary: 'Report net worth history',
-    description: 'One row per month: its last day known in full, else its last known in part. `isComplete` is false on a month that ends with something that could not be valued; such months are left out unless `includeIncomplete` is true. A month in which nothing is known has no row.',
+    description: 'One row per month: its last day known in full, else its last known in part. `isComplete` is false on a month that ends with something that could not be valued; such months are left out unless `includeIncomplete` is true. A month in which nothing is known has no row. `unknownTotals` names the totals of `breakdown` (`assets`, `liabilities`) of which nothing is known: each is sent as 0, which is not its value.',
     request: netWorthHistoryReportQuerySchema,
     response: reportSchema,
   },
   'GET /v1/reports/net-worth-history.csv': {
     tag: 'Reports',
     summary: 'Export net worth history as CSV',
-    description: 'One row per month. `isComplete` is `false` on a month that ends with something that could not be valued.',
+    description: 'One row per month. `isComplete` is `false` on a month that ends with something that could not be valued. The cell of a total of assets or of liabilities of which nothing is known is empty.',
     request: reportsQuerySchema,
     response: csvFileSchema,
     contentType: 'text/csv',

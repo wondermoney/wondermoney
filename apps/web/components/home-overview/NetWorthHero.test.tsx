@@ -283,3 +283,19 @@ test("a first price is no gain over a month it was added in, nor over one with n
     cleanup();
   }
 });
+
+test("loans of which none could be converted read as a dash, not as nothing owed", () => {
+  state.netWorth = {
+    netWorth: 100,
+    currencyCode: "EUR",
+    rows: [{ key: "accounts:1", label: "Current", amount: 100 }],
+    unconverted: { count: 1, currencies: ["JPY"] },
+    unvalued: { assets: 0, loans: 1, portfolios: 0 },
+  };
+  renderHero();
+
+  assert.equal(
+    screen.getByText("You owe").nextElementSibling?.textContent,
+    "—",
+  );
+});

@@ -252,6 +252,39 @@ class PortfolioSnapshotService {
   }
 
   /**
+   * Of each portfolio's days (`yyyy-MM-dd`), those on which its trades and prices don't bear out a
+   * value of zero: something was held, and what was held was not priced at nothing. By portfolio key.
+   *
+   * The portfolios are one household's, with their owners' currencies loaded. Those whose owners share
+   * a currency are read together.
+   */
+  async daysWithoutKnownZero(daysByPortfolio: ReadonlyMap<Portfolio, string[]>, em: EntityManager = DI.em): Promise<Map<number, Set<string>>> {
+    const unknown = new Map<number, Set<string>>();
+    const { default: portfolioHoldingsService } = await import('./portfolio-holdings.service');
+    for (const portfolios of Map.groupBy(daysByPortfolio.keys(), (portfolio) => portfolio.portfolioOwnerAppuserKey.currencyKey.currencyKey).values()) {
+      const [first] = portfolios;
+      const days = portfolios.flatMap((portfolio) => daysByPortfolio.get(portfolio) ?? []).toSorted();
+      const [from, to] = [days[0], days.at(-1)];
+      if (!first || from === undefined || to === undefined) continue;
+      const { code, currencyKey } = first.portfolioOwnerAppuserKey.currencyKey;
+      const timelines = await portfolioHoldingsService.getPortfolioTimelines(portfolios, { code, currencyKey }, em);
+      // One that never traded was empty.
+      const traded = portfolios.flatMap((portfolio) => {
+        const timeline = timelines.get(portfolio.portfolioKey);
+        return timeline ? [{ method: portfolio.costBasisMethod, portfolio, timeline }] : [];
+      });
+      const valuations = await PortfolioValuation.loadEach(em, { currencyCode: code, from: startOfUtcDay(from), portfolios: traded, tenantKey: first.tenantKey.tenantKey, to: startOfUtcDay(to) });
+      for (const [index, { portfolio }] of traded.entries()) {
+        unknown.set(portfolio.portfolioKey, new Set((daysByPortfolio.get(portfolio) ?? []).toSorted().filter((day) => {
+          const worth = valuations[index]?.worthOn(startOfUtcDay(day));
+          return worth && worth.unvalued + worth.valued > 0 && (worth.valued === 0 || worth.totalValue !== 0);
+        })));
+      }
+    }
+    return unknown;
+  }
+
+  /**
    * Waits for the portfolio's snapshot lock and holds it until `tx`'s transaction ends. Every
    * write of a portfolio's snapshots takes it before reading the trades it values.
    */

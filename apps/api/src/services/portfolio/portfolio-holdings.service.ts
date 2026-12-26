@@ -640,8 +640,18 @@ class PortfolioHoldingsService {
    * daily history values each day from it, so it agrees with the holdings.
    */
   async getPortfolioTimeline(portfolio: Portfolio, currency: ViewerCurrency, em: EntityManager): Promise<HoldingTimelineItem[]> {
-    const { splitRows, transactionRows } = await this.getPortfolioTransactionRows(portfolio.portfolioOwnerAppuserKey.appuserKey, portfolio.portfolioKey, portfolio.tenantKey.tenantKey, em, currency);
-    return this.buildTimelineFromRows(transactionRows, splitRows);
+    return (await this.getPortfolioTimelines([portfolio], currency, em)).get(portfolio.portfolioKey) ?? [];
+  }
+
+  /** {@link getPortfolioTimeline} of several portfolios of one household, by portfolio key. One with no trades has none. */
+  async getPortfolioTimelines(portfolios: readonly Portfolio[], currency: ViewerCurrency, em: EntityManager): Promise<Map<number, HoldingTimelineItem[]>> {
+    const [first] = portfolios;
+    if (!first) return new Map();
+    const { splitRows, transactionRows } = await this.getPortfolioTransactionRows(first.portfolioOwnerAppuserKey.appuserKey, portfolios.map((portfolio) => portfolio.portfolioKey), first.tenantKey.tenantKey, em, currency);
+    return new Map([...Map.groupBy(transactionRows, (row) => Number(row['portfolio_key']))].map(([portfolioKey, rows]) => {
+      const assetKeys = new Set(rows.map((row) => Number(row['financial_asset_key'])));
+      return [portfolioKey, this.buildTimelineFromRows(rows, splitRows.filter((row) => assetKeys.has(Number(row['financial_asset_key']))))];
+    }));
   }
 
   private async getInvalidHoldings(appuserKey: number, currency: string, portfolioId?: number): Promise<PortfolioHolding[]> {

@@ -50,6 +50,11 @@ describe('net-worth history report view model', () => {
     expect(mapNetWorthHistoryReport({ data: [] }).latestBreakdown).toBeNull()
   })
 
+  it('has no figure for a total of which nothing is known', () => {
+    const latest = { ...point('2026-07-01', -300, 0, 300), isComplete: false, unknownTotals: ['assets'] }
+    expect(mapNetWorthHistoryReport({ data: [latest] }).latestBreakdown).toEqual({ assets: null, liabilities: 300 })
+  })
+
   it('keeps every month of a range longer than a year', () => {
     const months = Array.from({ length: 25 }, (_, index) => new Date(Date.UTC(2024, 11 + index, 1)).toISOString().slice(0, 10))
     const result = mapNetWorthHistoryReport({ data: months.map((date, index) => point(date, index)) })
