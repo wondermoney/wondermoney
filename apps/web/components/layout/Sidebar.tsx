@@ -17,7 +17,6 @@ import {
   NAVIGATION_GROUPS,
   type NavigationItem,
 } from "./navigation";
-import PrivacyModeToggle from "./PrivacyModeToggle";
 import { useVisibleNavigation } from "./useVisibleNavigation";
 
 const rowClass =
@@ -165,6 +164,8 @@ export default function Sidebar() {
         </Link>
         <Link
           href={instanceConfig.docsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
           className={cn(rowClass, idleRowClass)}
         >
           <HelpCircleIcon
@@ -174,7 +175,6 @@ export default function Sidebar() {
           />
           {t("help")}
         </Link>
-        <PrivacyModeToggle variant="row" />
         <div className="mt-2">
           <AccountMenu placement="sidebar" />
         </div>

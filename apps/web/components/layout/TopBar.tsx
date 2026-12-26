@@ -90,7 +90,7 @@ export default function TopBar() {
               {t("command-palette.shortcut")}
             </span>
           </button>
-          <PrivacyModeToggle variant="icon" />
+          <PrivacyModeToggle />
           <AccountMenu placement="bar" />
         </div>
       </div>
