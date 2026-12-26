@@ -80,6 +80,10 @@ Quando um total deixa de fora valores que não conseguiu converter, di-lo:
 
 As taxas são atualizadas automaticamente nos dias úteis. Se a fonte não abranger uma moeda ou data, o aviso identifica o que ficou de fora; não precisas de introduzir uma taxa manualmente na web.
 
+## Totais e arredondamento
+
+Um valor convertido pode ter frações de cêntimo. Os relatórios de fluxo de caixa, de despesa por categoria e Sankey calculam cada total a partir desses valores exatos e arredondam-no uma só vez, por isso mostram o mesmo total para as mesmas transações. As linhas são arredondadas uma a uma, por isso juntas podem somar um cêntimo ou alguns a mais ou a menos do que o total. Três categorias de 0,014 mostram 0,01 cada uma, enquanto o seu total, 0,042, mostra 0,04. **Outros** na despesa por categoria e o total de todos os portefólios na performance do portefólio funcionam da mesma forma.
+
 ## Quando as etiquetas desaparecem
 
 As taxas são obtidas todos os dias úteis. Depois de cada atualização, o WonderMoney volta a converter os valores estimados e não convertidos, e converte o saldo de cada conta noutra moeda à taxa mais recente. Uma etiqueta desaparece quando existir uma taxa para a data do valor.

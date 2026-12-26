@@ -20,10 +20,10 @@ export interface AggregationSuppressedResult {
   diagnostics: AggregationDiagnostics;
   facts: [];
   period: LisbonBudgetPeriod | LisbonWeeklyPeriod;
-  reason: 'inactive_membership' | 'no_uniquely_categorized_transactions' | 'no_useful_sections';
+  reason: 'inactive_membership' | 'no_useful_sections';
   status: 'suppressed';
   tenantKey: number;
-  weeklyComponents?: WeeklySignedComponents;
+  weeklyComponents?: WeeklySpendingComponents;
 }
 
 export interface BudgetAggregationResult {
@@ -114,20 +114,6 @@ export interface BudgetThresholdFact {
 
 export type BudgetThresholdState = 'at_limit' | 'near' | 'over';
 
-export interface MonthlyAggregationResult {
-  appuserKey: number;
-  diagnostics: AggregationDiagnostics;
-  facts: MonthlyInsightFacts;
-  period: LisbonBudgetPeriod;
-  status: 'ok';
-  tenantKey: number;
-}
-
-export interface MonthlyInsightFacts {
-  monthTotal: string;
-  topCategory: WeeklyTopCategory;
-}
-
 export interface MonthlyStoryAggregationResult {
   appuserKey: number;
   diagnostics: AggregationDiagnostics;
@@ -162,12 +148,21 @@ export type MonthlyStoryInsufficientReason = 'insufficient_history' | 'zero_acti
 
 export interface MonthlyStoryInsufficientResult {
   appuserKey: number;
+  /** The month's own figures, when it has any: what there is to tell before months can be compared. */
+  month?: MonthlyStoryMonthFacts;
   monthsAvailable: number;
   monthsNeeded: 3;
   period: LisbonBudgetPeriod;
   reason: MonthlyStoryInsufficientReason;
   status: 'insufficient_data';
   tenantKey: number;
+}
+
+export interface MonthlyStoryMonthFacts {
+  incomeSubject: string;
+  spendingSubject: string;
+  /** The categories most was spent in, largest first. */
+  topCategories: { amount: string; displayName: string }[];
 }
 
 export interface MonthlyStoryRecurringChange {
@@ -216,6 +211,11 @@ export interface TransactionAggregationRow {
   categoryName: null | string;
   /** False for a line in a category that is not spending (its flag or its parent's is off). */
   countsAsSpending?: boolean | null;
+  /**
+   * Whether the reports count the transaction (`hasSpendingLineSql`): false when its category is not
+   * spending, deleted since or not, and when it is split only among people outside the household.
+   */
+  hasSpendingLine?: boolean;
   /** The signed amount (money out is negative), net of reimbursements, in the member's currency; null when it cannot be converted. */
   effectiveAmount: null | string;
   /** This category line's share of `effectiveAmount` (the whole of it for an unsplit transaction). */
@@ -244,7 +244,7 @@ export interface WeeklyAggregationResult {
   status: 'ok';
   suppressedBudgets: SuppressedBudget[];
   tenantKey: number;
-  weeklyComponents: WeeklySignedComponents;
+  weeklyComponents: WeeklySpendingComponents;
 }
 
 export interface WeeklyInsightFacts {
@@ -255,15 +255,16 @@ export interface WeeklyInsightFacts {
   isoWeek: number;
   isoWeekYear: number;
   subjectWeekTotal: string;
-  topCategory: WeeklyTopCategory;
+  /** The category most was spent in; null when no spending of the week has a category. */
+  topCategory: null | WeeklyTopCategory;
 }
 
-export interface WeeklySignedComponents {
+/** One household's part of a weekly summary: what was spent, which the money that came in does not lower. */
+export interface WeeklySpendingComponents {
   activeBudgetStatus: 'near' | 'over' | 'within_plan' | null;
   categoryTotals: WeeklyTopCategory[];
-  comparisonSignedTotal: null | string;
-  hasSubjectTransactions: boolean;
-  subjectSignedTotal: string;
+  comparisonSpending: string;
+  subjectSpending: string;
 }
 
 export interface WeeklyTopCategory {

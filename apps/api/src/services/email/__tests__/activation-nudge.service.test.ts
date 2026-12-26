@@ -90,7 +90,7 @@ describe('the activation nudge', () => {
     });
   const nudgeRow = (appuser: Appuser) => db.em().fork().findOne(SentEmail, { appuser: { appuserKey: appuser.appuserKey }, emailType: ACTIVATION_NUDGE_EMAIL_TYPE });
 
-  it('goes once to an account with no financial account two days after it signed up', async () => {
+  it('goes once to an account with no financial account an hour after it signed up', async () => {
     const { appuser } = await newcomer(db.em());
     const provider = acceptingProvider();
 
@@ -115,18 +115,40 @@ describe('the activation nudge', () => {
     expect(provider.sent[0]?.language).toBe(SupportedLanguages.ES);
   });
 
-  it('waits two days after sign-up, and lets an account that has been here longer go', async () => {
+  it('waits an hour after sign-up, then goes, and lets an account that has been here for days go', async () => {
     const em = db.em();
-    await newcomer(em, 1.5);
+    const fresh = await newcomer(em, 0.5 / 24);
     await newcomer(em, 4.5);
     const provider = acceptingProvider();
 
     await run(provider.send);
-
     expect(provider.sent).toEqual([]);
+
+    await run(provider.send, new Date(NOW.getTime() + DAY_MS / 24));
+    expect(provider.sent.map((input) => input.appuserKey)).toEqual([fresh.appuser.appuserKey]);
   });
 
-  it('catches up the next day with an account a missed run left out', async () => {
+  it('leaves someone in the middle of setting up alone until an hour after their last step', async () => {
+    const em = db.em();
+    const settingUpKey = await newcomer(em, 2 / 24);
+    const key = await bankKey(em, settingUpKey.appuser, 0.25 / 24);
+    await em.getConnection().execute('update "enable_banking_credential" set "updated_at" = "created_at" where "enable_banking_credential_key" = ?', [key.enableBankingCredentialKey]);
+    const addingAccount = await seedHousehold(em);
+    await signedUp(em, addingAccount.appuser, 2 / 24);
+    await em.getConnection().execute('update "account" set "created_at" = ? where "account_key" = ?', [new Date(NOW.getTime() - DAY_MS / 96), addingAccount.account.accountKey]);
+    const idle = await newcomer(em, 2 / 24);
+    const provider = acceptingProvider();
+
+    await run(provider.send);
+    expect(provider.sent.map((input) => input.appuserKey)).toEqual([idle.appuser.appuserKey]);
+
+    await run(provider.send, new Date(NOW.getTime() + DAY_MS / 24));
+    expect(provider.sent.slice(1).map((input) => [input.appuserKey, input.variant.kind]).toSorted()).toEqual([
+      [settingUpKey.appuser.appuserKey, 'bank_key_waiting'], [addingAccount.appuser.appuserKey, 'first_transactions'],
+    ].toSorted());
+  });
+
+  it('catches up days later with an account a missed run left out', async () => {
     const { appuser } = await newcomer(db.em(), 3.5);
     const provider = acceptingProvider();
 
@@ -610,7 +632,7 @@ describe('the activation nudge', () => {
     expect(await nudgeRow(appuser)).toMatchObject({ providerOutcome: 'unknown', status: 'unknown' });
   });
 
-  describe('the daily job', () => {
+  describe('the job', () => {
     it('sends with no setting to turn it on', async () => {
       const { appuser } = await newcomer(db.em());
       const provider = acceptingProvider();
@@ -682,7 +704,7 @@ describe('the activation nudge email', () => {
     expect(message.to).toEqual({ email: 'ana@example.test', name: 'Ana' });
     expect(message.headers).toEqual(unsubscribe.headers);
     expect(message.idempotencyKey).toBe('activation-nudge:v1:7');
-    for (const start of ['connect', 'import', 'manual']) expect(message.html).toMatch(new RegExp(`href="[^"]*/pt\\?start=${start}"`));
+    for (const start of ['connect', 'import', 'manual']) expect(message.html).toMatch(new RegExp(`href="[^"]*/pt\\?start=${start}&amp;utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=activation_first_account"`));
     expect(message.html).toContain(unsubscribe.url);
     expect(message.text).toContain('Olá Ana');
   });
@@ -708,7 +730,7 @@ describe('the activation nudge email', () => {
     expect(unsubscribeFor).toHaveBeenCalledWith(7, EmailCategory.GROWTH, SupportedLanguages.PT);
     expect(message.idempotencyKey).toBe('activation-nudge:v1:7');
     expect(message.headers).toEqual(unsubscribe.headers);
-    expect(message.html).toMatch(/href="[^"]*\/pt\?bankKeyStep=activate"/);
+    expect(message.html).toMatch(/href="[^"]*\/pt\?bankKeyStep=resume&amp;utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=activation_bank_key_waiting"/);
     expect(message.html).not.toContain('start=manual');
     expect(message.text).toContain('5 de dezembro de 2026');
   });
@@ -723,7 +745,7 @@ describe('the activation nudge email', () => {
     expect(unsubscribeFor).toHaveBeenCalledWith(7, EmailCategory.GROWTH, SupportedLanguages.PT);
     expect(message.idempotencyKey).toBe('activation-nudge:v1:7');
     expect(message.headers).toEqual(unsubscribe.headers);
-    for (const start of ['add', 'import']) expect(message.html).toMatch(new RegExp(`href="[^"]*/pt/accounts/42\\?start=${start}"`));
+    for (const start of ['add', 'import']) expect(message.html).toMatch(new RegExp(`href="[^"]*/pt/accounts/42\\?start=${start}&amp;utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=activation_first_transactions"`));
     expect(message.html).not.toContain('start=manual');
     expect(message.text).toContain('Olá Ana');
   });
@@ -735,6 +757,6 @@ describe('the activation nudge email', () => {
 
     const message = lastMessage();
     expect(message.html).not.toContain('start=import');
-    expect(message.html).toMatch(/href="[^"]*\/en\/accounts\/42\?start=add"/);
+    expect(message.html).toMatch(/href="[^"]*\/en\/accounts\/42\?start=add&amp;utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=activation_first_transactions"/);
   });
 });

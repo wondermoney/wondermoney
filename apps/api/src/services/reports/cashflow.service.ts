@@ -4,10 +4,10 @@ import { rateScope } from '@service/currency/exchange-rate';
 import { CATEGORY_LINE_POPULATE } from '@service/transaction/category-lines';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
 import { transactionCalendarDay } from '@service/transaction/transaction-date-range';
-import { addMoney, sumMoney } from '@utils/money';
+import { addMoney, subtractMoney, sumMoney } from '@utils/money';
 import { savingsRateNumber } from '@utils/savings-rate';
 
-import { round2, toCsv } from './csv';
+import { formatAmount, roundAmount, toCsv } from './csv';
 import { loadLoanRepaymentLinks, loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type TransactionReportResult } from './report-currency';
 import { buildTransactionWhere, type ReportServiceInput, reportSpendingLines } from './report-filters';
 import { getMonthStartIso, resolveReportTimeZone } from './report-months';
@@ -33,6 +33,8 @@ import { getMonthStartIso, resolveReportTimeZone } from './report-months';
  */
 
 export interface CashflowRow {
+  /** Income less expenses before either is rounded, to work out an average from; not in the CSV. */
+  exactNet: number;
   expenses: number;
   income: number;
   month: string;
@@ -44,15 +46,22 @@ export interface CashflowRow {
   savingsRate: null | number;
 }
 
+/** The period's totals; `net` is `income - expenses` before either is rounded. */
+export interface CashflowTotals {
+  expenses: number;
+  income: number;
+  net: number;
+}
+
 const CATEGORY_POPULATE = [...CATEGORY_LINE_POPULATE, ...REPORT_CURRENCY_POPULATE] as const;
 
-export function buildCashflowCsv(rows: CashflowRow[]): string {
+export function buildCashflowCsv(rows: CashflowRow[], currency: string): string {
   const header = ['month', 'income', 'expenses', 'net'];
   const body = rows.map((row) => [
     row.month,
-    row.income.toFixed(2),
-    row.expenses.toFixed(2),
-    row.net.toFixed(2),
+    formatAmount(row.income, currency),
+    formatAmount(row.expenses, currency),
+    formatAmount(row.net, currency),
   ]);
   return toCsv(header, body);
 }
@@ -64,10 +73,11 @@ export function buildCashflowCsv(rows: CashflowRow[]): string {
  * export and the chart are the same numbers by construction.
  */
 export async function getCashflowCsv(input: ReportServiceInput): Promise<string> {
-  return buildCashflowCsv((await getCashflowReport(input)).data);
+  const { completeness, data } = await getCashflowReport(input);
+  return buildCashflowCsv(data, completeness.currencyCode);
 }
 
-export async function getCashflowReport(input: ReportServiceInput): Promise<TransactionReportResult<CashflowRow[]>> {
+export async function getCashflowReport(input: ReportServiceInput): Promise<TransactionReportResult<CashflowRow[], CashflowTotals>> {
   const { filters, tenant, user } = input;
 
   const transactions = await DI.em.find(Transaction, buildTransactionWhere(filters, tenant, user), {
@@ -106,15 +116,22 @@ export async function getCashflowReport(input: ReportServiceInput): Promise<Tran
   const data = [...monthlyTotals.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([monthKey, totals]) => {
-      const income = round2(totals.income);
-      const expenses = round2(totals.expenses);
+      const income = roundAmount(totals.income, amounts.currencyCode);
+      const expenses = roundAmount(totals.expenses, amounts.currencyCode);
       return {
+        exactNet: subtractMoney(totals.income, totals.expenses),
         expenses,
         income,
         month: getMonthStartIso(monthKey),
-        net: round2(income - expenses),
+        net: roundAmount(income - expenses, amounts.currencyCode),
         savingsRate: savingsRateNumber(income, expenses),
       };
     });
-  return amounts.transactionReport(data);
+  const income = sumMoney([...monthlyTotals.values()].map((totals) => totals.income));
+  const expenses = sumMoney([...monthlyTotals.values()].map((totals) => totals.expenses));
+  return amounts.transactionReport(data, {
+    expenses: roundAmount(expenses, amounts.currencyCode),
+    income: roundAmount(income, amounts.currencyCode),
+    net: roundAmount(subtractMoney(income, expenses), amounts.currencyCode),
+  });
 }

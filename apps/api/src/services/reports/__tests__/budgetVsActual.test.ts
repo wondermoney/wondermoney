@@ -27,7 +27,7 @@ describe('buildBudgetVsActualCsv', () => {
   it('emits the contract column order with 2-decimal amounts', () => {
     const csv = buildBudgetVsActualCsv([
       { actual: 300, budgeted: 300, categoryKey: '10', color: '#f3f3f3', name: 'Food', percentUsed: 100, variance: 0 },
-    ]);
+    ], 'EUR');
 
     expect(csv).toBe('﻿categoryKey,name,color,budgeted,actual,variance,percentUsed\n10,Food,#f3f3f3,300.00,300.00,0.00,100.00\n');
   });

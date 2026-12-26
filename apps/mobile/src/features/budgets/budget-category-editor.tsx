@@ -7,6 +7,7 @@ import { budgetCategoryWriteSchema, type BudgetCategoryWrite, type BudgetRecurre
 import { occurrencesPerYear, type BudgetCategoryChildViewModel } from './budgets-view-model'
 import { classifyBudgetCategoryWriteFailure, type BudgetCategoryWriteFailure } from './use-budget-category-mutation'
 import { FormSwitchRow } from '@/components/ui/form-row'
+import { useReadingNote } from '@/components/ui/use-reading-note'
 import { parseNumberInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens, type Palette } from '@/theme/tokens'
@@ -34,6 +35,7 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
   const formatMoney = useFormatMoney()
   const initialAmount = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 }).format(child.rawAmount)
   const [amountInput, setAmountInput] = useState(initialAmount)
+  const readingNote = useReadingNote({ value: amountInput, keyboardType: 'decimal-pad' })
   const [recurrence, setRecurrence] = useState<BudgetRecurrence | null>(child.recurrence)
   const [scope, setScope] = useState<BudgetCategoryScope>('month')
   const [rolloverEnabled, setRolloverEnabled] = useState(child.rolloverEnabled)
@@ -87,6 +89,7 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
     {failure ? <Text accessibilityRole="alert" style={[styles.alert, { color: palette.foreground, borderColor: palette.destructive }]}>{t(`budgetCategory.failures.${failure}`)}</Text> : null}
     <Text style={[styles.label, { color: palette.foreground }]}>{t('budgetCategory.amount')}</Text>
     <TextInput accessibilityLabel={t('budgetCategory.amount')} accessibilityHint={t('budgetCategory.amountHint')} editable={!pending} keyboardType="decimal-pad" value={amountInput} onChangeText={setAmountInput} style={[styles.input, { color: palette.foreground, borderColor: palette.border, backgroundColor: palette.background }]} />
+    {readingNote ? <Text accessibilityLiveRegion="polite" style={[styles.helper, { color: palette.mutedForeground }]}>{readingNote}</Text> : null}
     {suggested !== null ? (
       <View style={[styles.suggestion, { borderColor: palette.border, backgroundColor: palette.background }]}>
         <Text style={[styles.helper, { color: palette.mutedForeground }]}>{t('budgetCategory.suggestionLabel', { amount: suggestionText(suggested) })}</Text>

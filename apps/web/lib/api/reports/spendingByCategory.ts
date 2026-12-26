@@ -12,6 +12,7 @@ import type {
   ReportFormat,
   ReportResponse,
   SpendingByCategoryRow,
+  SpendingByCategoryTotals,
 } from "./types";
 
 export interface GetSpendingByCategoryRequest extends ReportFilters {
@@ -33,15 +34,15 @@ export async function getSpendingByCategory(
 export async function getSpendingByCategory(
   params?: GetSpendingByCategoryRequest,
   apiClient?: AxiosInstance,
-): Promise<ReportResponse<SpendingByCategoryRow[]>>;
+): Promise<ReportResponse<SpendingByCategoryRow[], SpendingByCategoryTotals>>;
 export async function getSpendingByCategory(
   params: GetSpendingByCategoryRequest = {},
   apiClient: AxiosInstance = api,
-): Promise<ReportResponse<SpendingByCategoryRow[]> | Blob> {
+): Promise<ReportResponse<SpendingByCategoryRow[], SpendingByCategoryTotals> | Blob> {
   const { format, ...filters } = params;
   const isCsv = format === "csv";
   const { data } = await apiClient.get<
-    ReportResponse<SpendingByCategoryRow[]> | Blob
+    ReportResponse<SpendingByCategoryRow[], SpendingByCategoryTotals> | Blob
   >(
     isCsv
       ? "/v1/reports/spending-by-category.csv"
@@ -58,11 +59,11 @@ export async function getSpendingByCategory(
 }
 
 export default function useSpendingByCategory<
-  R = ReportResponse<SpendingByCategoryRow[]>,
+  R = ReportResponse<SpendingByCategoryRow[], SpendingByCategoryTotals>,
 >(
   params: ReportFilters = {},
   options?: Omit<
-    UseQueryOptions<ReportResponse<SpendingByCategoryRow[]>, Error, R>,
+    UseQueryOptions<ReportResponse<SpendingByCategoryRow[], SpendingByCategoryTotals>, Error, R>,
     "queryKey" | "queryFn"
   >,
 ) {

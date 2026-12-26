@@ -30,6 +30,7 @@ function run(command: string, args: string[], cwd = packageRoot): string {
 try {
   const distFiles = (await readdir(resolve(packageRoot, "dist"))).sort();
   assert.deepEqual(distFiles, [
+    "campaign-url.d.ts",
     "index.d.ts",
     "index.js",
     "types.d.ts",
@@ -51,6 +52,7 @@ try {
   assert.deepEqual(packedFiles, [
     "LICENSE",
     "README.md",
+    "dist/campaign-url.d.ts",
     "dist/index.d.ts",
     "dist/index.js",
     "dist/types.d.ts",

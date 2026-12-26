@@ -11,7 +11,8 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => mockUseProductRuntime(),
 }))
 jest.mock('expo-linking', () => ({
-  useLinkingURL: () => null,
+  addEventListener: () => ({ remove: () => undefined }),
+  getLinkingURL: () => null,
 }))
 jest.mock('expo-router', () => {
   const ReactModule = jest.requireActual<typeof React>('react')
@@ -24,7 +25,7 @@ jest.mock('expo-router', () => {
     return guard ? <>{children}</> : null
   }
   Stack.Screen = ({ name }: { name: string }) => ReactModule.createElement(Native.Text, null, name)
-  const useRouter = () => ({ replace: jest.fn(), canGoBack: () => true, back: jest.fn(), push: jest.fn() })
+  const useRouter = () => ({ navigate: jest.fn(), replace: jest.fn(), canGoBack: () => true, back: jest.fn(), push: jest.fn() })
   return { Stack, useRouter, usePathname: () => mockPathname(), useSegments: () => [mockPathname().slice(1)] }
 })
 const mockPathname = jest.fn(() => '/sign-in')

@@ -176,7 +176,9 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
   }, [onRefresh])
 
   const loaded = state.status === 'loaded' || state.status === 'refresh-error' ? state.data : null
-  const currency = loaded?.primaryCurrency ?? 'EUR'
+  // Null until the net worth names it: the sections below load on their own, and an amount without
+  // a currency beats one in the wrong currency.
+  const currency = loaded?.primaryCurrency ?? null
   const sheet = loaded ? balanceSheet(loaded.rows) : null
   const hasSheet = sheet !== null && (sheet.own.length > 0 || sheet.owe.length > 0)
 
@@ -194,10 +196,10 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
         state={sections.creditCards}
       />
     ) : null,
-    'balance-sheet': sheet && hasSheet ? (
+    'balance-sheet': loaded && sheet && hasSheet ? (
       <BalanceSheetSection
         accountMarks={sections.accountMarks}
-        currency={currency}
+        currency={loaded.primaryCurrency}
         locale={locale}
         notice={sections.portfolioLink && props.onLinkPortfolio ? (
           <PortfolioLinkSuggestion model={sections.portfolioLink} onDismiss={() => props.onDismissPortfolioLink?.()} onSave={props.onLinkPortfolio} />

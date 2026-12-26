@@ -1,3 +1,5 @@
+import { exactSum } from '@wondermoney/shared/decimal'
+
 import type { CashflowPoint, ReportFilters } from './reports-contract'
 
 export type CashflowSeriesPoint = Readonly<{ x: number; income: number | null; expenses: number | null; net: number | null }>
@@ -19,11 +21,11 @@ const TRAILING_MONTHS = 3
 function computeTrailingNetAverage(points: readonly CashflowPoint[]): number {
   if (points.length === 0) return 0
   const last = points.slice(-TRAILING_MONTHS)
-  return last.reduce((sum, point) => sum + point.net, 0) / last.length
+  return exactSum(last.map((point) => point.exactNet ?? point.net)) / last.length
 }
 
 export function mapCashflowReport(
-  response: { data: readonly CashflowPoint[] },
+  response: { data: readonly CashflowPoint[]; totals?: CashflowReportViewModel['totals'] },
   range?: Pick<ReportFilters, 'fromDate' | 'toDate'>,
   now: Date = new Date(),
 ): CashflowReportViewModel {
@@ -68,7 +70,10 @@ export function mapCashflowReport(
     points,
     months,
     trailingNetAverage: computeTrailingNetAverage(inPeriod),
-    totals: { income: sum('income'), expenses: sum('expenses'), net: sum('net') },
+    // The server's totals count every month it sent, so they stand only when none is left out here.
+    totals: response.totals && inPeriod.length === response.data.length
+      ? response.totals
+      : { income: sum('income'), expenses: sum('expenses'), net: sum('net') },
     partialMonths,
   }
 }

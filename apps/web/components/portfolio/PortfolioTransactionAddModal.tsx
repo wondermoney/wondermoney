@@ -789,7 +789,7 @@ const PortfolioTransactionAddModal: React.FC<
                 <FormLabel>{t("notes")}</FormLabel>
                 <FormControl>
                   <Textarea
-                    placeholder="e.g. bought right before earnings"
+                    placeholder={t("portfolio-transaction-notes-placeholder")}
                     {...field}
                   />
                 </FormControl>

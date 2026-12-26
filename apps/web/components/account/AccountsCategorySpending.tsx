@@ -17,7 +17,7 @@ import {
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import useTransactionsCategorySpending from "@/lib/api/account/useTransactionsCategorySpending";
 import { useMemberFilter } from "@/lib/household/useMemberFilter";
-import { getCategoryTranslationKey } from "@/lib/utils/categories";
+import { getCategoryLabel } from "@/lib/utils/categories";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
 interface AccountsCategorySpendingProps {
@@ -95,7 +95,7 @@ export default function AccountsCategorySpending({
                       <span className="flex items-center gap-3">
                         <CategoryTile category={cat} index={index} />
                         <span className="text-foreground font-medium">
-                          {t(getCategoryTranslationKey(cat.name))}
+                          {getCategoryLabel(t, cat)}
                         </span>
                       </span>
                     </TableCell>

@@ -2,6 +2,14 @@
   "loading": "Loading",
   "error": "Could not load the app",
   "retry": "Retry",
+  "startup": {
+    "unreachable": "The server at {{host}} can't be reached. Check your connection, then try again."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This link doesn't open anything in the app.",
+    "home": "Go home"
+  },
   "common": {
     "back": "Back",
     "selectDate": "Select a date",
@@ -17,6 +25,7 @@
     "preview": "Preview",
     "unavailable": "Not available",
     "expressionResult": "Expression result: {{amount}}",
+    "readAsThousands": "Read as {{amount}}. Type a comma for decimals.",
     "mixedCurrencies_one": "{{count}} currency",
     "mixedCurrencies_other": "{{count}} currencies",
     "relativeTime": {
@@ -156,6 +165,10 @@
       "submitting": "Updating",
       "success": "Password updated. Sign in with your new password"
     },
+    "linkElsewhere": {
+      "title": "Link opened on another server",
+      "body": "To open it on {{host}}, tap the link again while the app is open."
+    },
     "join": {
       "validating": "Checking your invitation…",
       "greetingNamed": "{{name}} invited you to their household",
@@ -163,6 +176,8 @@
       "emailLockedHint": "Signing up with {{email}}",
       "invalidTitle": "This invitation isn't valid",
       "invalidBody": "This invitation link is invalid, has already been used, or has expired.",
+      "unavailableTitle": "Couldn't check this invitation",
+      "unavailableBody": "The server can't be reached. Check your connection, then try again.",
       "continueWithoutInvite": "Create an account anyway",
       "backToSignIn": "Back to sign in"
     },
@@ -4246,7 +4261,7 @@
     },
     "growth": {
       "title": "Tips to get started",
-      "description": "Get one email a couple of days after you sign up, if you haven't added an account yet, with the ways to add your first one.",
+      "description": "Get one email about an hour after you sign up, if you haven't added an account yet, with the ways to add your first one.",
       "detail": "Sent once, never again."
     },
     "marketingOptOut": {
@@ -4304,7 +4319,16 @@
       "sendingTest": "Sending…",
       "testSent": "Test notification sent. It should arrive in a few seconds.",
       "testNoDevice": "Turn on a push notification first, so this phone is registered.",
-      "testError": "The test notification could not be sent. Try again."
+      "testError": "The test notification could not be sent. Try again.",
+      "offer": {
+        "title": "Get bank connection alerts on this phone?",
+        "message": "WonderMoney can notify you when a bank connection is about to expire, was ended by the bank, or keeps failing to sync.",
+        "turnOn": "Turn on",
+        "notNow": "Not now",
+        "settings": "Other notifications",
+        "enabledTitle": "Bank connection alerts are on",
+        "enabledMessage": "You can turn them off at any time in the notification settings."
+      }
     }
   },
   "onboarding": {
@@ -4735,6 +4759,10 @@
         "createReturn": "Create the application in Enable Banking, then return here and continue to activation. Keep this setup open to copy the values and certificate.",
         "activateReturn": "Finish linking your own account in Enable Banking to activate the application. Then return to WonderMoney, continue to Application ID, and paste the ID from the application's page.",
         "resume": "You can close this setup and reopen Connect a bank to continue. A saved certificate stays available until its expiry."
+      },
+      "import": {
+        "action": "Import a statement instead",
+        "hint": "No bank key needed: upload a file exported from your bank. You can connect a bank later."
       },
       "manual": {
         "action": "Add an account manually instead",
@@ -5787,8 +5815,8 @@
       "remainder": "Takes the rounding",
       "range": "Installments {{from}} to {{to}} of {{total}}",
       "errors": {
-        "total": "Enter an amount above zero with at most two decimals.",
-        "minimum-per-installment": "The total must allow at least one cent per installment.",
+        "total": "Enter an amount above zero. The smallest unit is {{amount}}.",
+        "minimum-per-installment": "The total must allow at least {{amount}} per installment.",
         "count": "Enter a number from {{min}} to {{max}}.",
         "countLinks": "A detected transaction is installment {{number}}, so the plan needs at least that many."
       }

@@ -15,7 +15,7 @@ You created an Enable Banking key to connect your bank, and it's waiting for act
 
 Activate the application
 
-In Enable Banking's Control Panel, choose "Activate by linking accounts" and link one of your own bank accounts.
+If you haven't created it yet, the setup has every value to copy. Then, in Enable Banking's Control Panel, choose "Activate by linking accounts" and link one of your own bank accounts.
 
 2
 
@@ -27,7 +27,7 @@ The key waits until 22 December 2026. After that, you start again with a new cer
 
 This is the only reminder we'll send about it. Stuck, or missing something? Reply to this email: we read every message.
 
-Continue the setup https://app.wonder.money/en?bankKeyStep=activate
+Continue the setup https://app.wonder.money/en?bankKeyStep=resume&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
 
 You're receiving this because you created a WonderMoney account and haven't connected your bank to it yet.
 
@@ -52,7 +52,7 @@ Criaste uma chave da Enable Banking para ligar o teu banco, e ela está à esper
 
 Ativa a aplicação
 
-No Painel de Controlo da Enable Banking, escolhe "Activate by linking accounts" e liga uma das tuas contas bancárias.
+Se ainda não a criaste, a configuração tem todos os valores para copiar. Depois, no Painel de Controlo da Enable Banking, escolhe "Activate by linking accounts" e liga uma das tuas contas bancárias.
 
 2
 
@@ -64,7 +64,7 @@ A chave espera até 22 de dezembro de 2026. Depois disso, recomeças com um novo
 
 É o único lembrete que te enviamos sobre isto. Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.
 
-Continuar a configuração https://app.wonder.money/en?bankKeyStep=activate
+Continuar a configuração https://app.wonder.money/en?bankKeyStep=resume&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
 
 Recebes este email porque criaste uma conta WonderMoney e ainda não lhe ligaste o teu banco.
 
@@ -89,7 +89,7 @@ Creaste una clave de Enable Banking para conectar tu banco, y está esperando la
 
 Activa la aplicación
 
-En el Panel de Control de Enable Banking, elige "Activate by linking accounts" y vincula una de tus cuentas bancarias.
+Si todavía no la has creado, la configuración tiene todos los valores para copiar. Después, en el Panel de Control de Enable Banking, elige "Activate by linking accounts" y vincula una de tus cuentas bancarias.
 
 2
 
@@ -101,7 +101,7 @@ La clave espera hasta el 22 de diciembre de 2026. Después, empiezas de nuevo co
 
 Es el único recordatorio que te enviaremos sobre esto. ¿Te has atascado o echas algo en falta? Responde a este correo: leemos todos los mensajes.
 
-Continuar la configuración https://app.wonder.money/en?bankKeyStep=activate
+Continuar la configuración https://app.wonder.money/en?bankKeyStep=resume&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
 
 Recibes este correo porque creaste una cuenta de WonderMoney y todavía no le has conectado tu banco.
 
@@ -126,7 +126,7 @@ Hai creato una chiave Enable Banking per collegare la tua banca, ed è in attesa
 
 Attiva l'applicazione
 
-Nel pannello di controllo di Enable Banking, scegli "Activate by linking accounts" e collega uno dei tuoi conti bancari.
+Se non l'hai ancora creata, la configurazione ha tutti i valori da copiare. Poi, nel pannello di controllo di Enable Banking, scegli "Activate by linking accounts" e collega uno dei tuoi conti bancari.
 
 2
 
@@ -138,7 +138,7 @@ La chiave resta in attesa fino al 22 dicembre 2026. Dopo, ricominci con un nuovo
 
 È l'unico promemoria che ti invieremo su questo. Qualcosa non è chiaro o ti manca qualcosa? Rispondi a questa email: leggiamo ogni messaggio.
 
-Continua la configurazione https://app.wonder.money/en?bankKeyStep=activate
+Continua la configurazione https://app.wonder.money/en?bankKeyStep=resume&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
 
 Ricevi questa email perché hai creato un account WonderMoney e non hai ancora collegato la tua banca.
 

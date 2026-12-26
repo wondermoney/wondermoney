@@ -5,15 +5,16 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
-import type { ReportResponse, SankeyData } from "@/lib/api/reports/types";
+import type { ReportResponse, SankeyData, SankeyTotals } from "@/lib/api/reports/types";
 
 import commonMessages from "../../../messages/en/common.json";
 import reportsMessages from "../../../messages/en/reports.json";
 import { SankeyReport } from "./SankeyReport";
 
 const state = vi.hoisted(() => ({
-  response: undefined as ReportResponse<SankeyData> | undefined,
+  response: undefined as ReportResponse<SankeyData, SankeyTotals> | undefined,
   chartCurrency: undefined as string | undefined,
+  chartTotal: undefined as number | undefined,
 }));
 
 vi.mock("@/lib/api/reports/sankey", () => ({
@@ -53,8 +54,9 @@ vi.mock("@/components/reports/filters/useReportFilters", () => ({
 }));
 // The chart itself is not under test, and its layout needs a real DOM.
 vi.mock("@/components/reports/sankey/SankeyChart", () => ({
-  SankeyChart: ({ currencyKey }: { currencyKey?: string }) => {
+  SankeyChart: ({ currencyKey, total }: { currencyKey?: string; total?: number }) => {
     state.chartCurrency = currencyKey;
+    state.chartTotal = total;
     return null;
   },
 }));
@@ -73,7 +75,7 @@ function respond(
   data: SankeyData,
   unconvertedTransactions: number,
   currencyCode = "EUR",
-): ReportResponse<SankeyData> {
+): ReportResponse<SankeyData, SankeyTotals> {
   return {
     completeness: {
       currencyCode,
@@ -98,6 +100,7 @@ afterEach(() => {
   cleanup();
   state.response = undefined;
   state.chartCurrency = undefined;
+  state.chartTotal = undefined;
 });
 
 test("the Sankey report says how many transactions its flows leave out", () => {
@@ -126,4 +129,12 @@ test("the flows carry the currency the report names, not the household's first a
   renderReport();
 
   assert.equal(state.chartCurrency, "USD");
+});
+
+test("the chart reads out the spending the server worked out from unrounded amounts", () => {
+  state.response = { ...respond(salaryToGroceries, 0), totals: { expenses: 120.01, income: 200 } };
+
+  renderReport();
+
+  assert.equal(state.chartTotal, 120.01);
 });

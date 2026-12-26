@@ -5,14 +5,14 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
-import type { CashflowPoint, ReportResponse } from "@/lib/api/reports/types";
+import type { CashflowPoint, CashflowTotals, ReportResponse } from "@/lib/api/reports/types";
 
 import commonMessages from "../../../messages/en/common.json";
 import reportsMessages from "../../../messages/en/reports.json";
 import { CashflowReport } from "./CashflowReport";
 
 const state = vi.hoisted(() => ({
-  response: undefined as ReportResponse<CashflowPoint[]> | undefined,
+  response: undefined as ReportResponse<CashflowPoint[], CashflowTotals> | undefined,
   period: { fromDate: "2026-07-01T00:00:00.000Z", toDate: "2026-07-31T23:59:59.000Z" },
   isPlaceholderData: false,
 }));
@@ -51,7 +51,8 @@ function respond(
   data: CashflowPoint[],
   unconvertedTransactions: number,
   currencyCode = "EUR",
-): ReportResponse<CashflowPoint[]> {
+  totals?: CashflowTotals,
+): ReportResponse<CashflowPoint[], CashflowTotals> {
   return {
     completeness: {
       currencyCode,
@@ -59,6 +60,7 @@ function respond(
       unconvertedTransactions,
     },
     data,
+    totals,
     filters: {},
     generatedAt: "2026-08-01T00:00:00.000Z",
   };
@@ -156,4 +158,25 @@ test("opens with what the period left, in less out, across its months", () => {
   assert.match(text, /Income€1,500\.00/);
   assert.match(text, /Expenses€1,200\.00/);
   assert.match(text, /Average, last 3 months€150\.00/);
+});
+
+test("states the totals the server worked out, unless a month they count is not shown", () => {
+  const months = [
+    { month: "2025-04-01T00:00:00.000Z", income: 100.04, expenses: 0.04, net: 100 },
+    { month: "2025-05-01T00:00:00.000Z", income: 100.04, expenses: 0.01, net: 100.03 },
+  ];
+  const totals = { income: 200.09, expenses: 0.06, net: 200.04 };
+  state.period = {
+    fromDate: new Date(2025, 3, 1).toISOString(),
+    toDate: new Date(2025, 4, 31, 23, 59, 59, 999).toISOString(),
+  };
+  state.response = respond(months, 0, "EUR", totals);
+  renderReport();
+  const text = () => screen.getByTestId("cashflow-report").textContent ?? "";
+  assert.match(text(), /€200\.04.*Income€200\.09.*Expenses€0\.06/);
+
+  cleanup();
+  state.period = { ...state.period, fromDate: new Date(2025, 4, 1).toISOString() };
+  renderReport();
+  assert.match(text(), /Income€100\.04.*Expenses€0\.01/);
 });

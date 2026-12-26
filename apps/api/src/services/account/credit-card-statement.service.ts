@@ -7,7 +7,7 @@ import { Transaction } from '@entity/Transaction';
 import { CHAIN_ACCOUNT_AMOUNT_FIELDS, chainAccountAmount } from '@service/transaction/balance-chain.service';
 import { excludeExpired } from '@service/transaction/transaction-status';
 import { BadRequestError, NotFoundError } from '@utils/errors';
-import { roundDisplay } from '@utils/money';
+import { DISPLAY_SCALE, displayScale, toNumber } from '@utils/money';
 
 import { type CreditCardCycle, isInStatement, statementForDate, type StatementPeriod, statementsBetween, toCalendarDate, utcDayNumber } from './credit-card-cycle';
 
@@ -52,6 +52,8 @@ export interface CreditCardStatement extends StatementTotals {
 export interface CreditCardStatementsInput {
   accountKey: number;
   creditLimit: null | number | undefined;
+  /** The card's currency: a statement is counted in its decimals. */
+  currency: string;
   cycle: CreditCardCycle;
   from: Date;
   to: Date;
@@ -80,8 +82,11 @@ function statementDateOf(row: StatementTransaction): Date | null {
   return row.statementDateOverride ?? row.transactionDate ?? null;
 }
 
-/** Charges, payments and balance for one statement, from the rows that belong to it. */
-export function summarizeStatement(rows: readonly StatementTransaction[], period: StatementPeriod): StatementTotals {
+/**
+ * Charges, payments and balance for one statement, from the rows that belong to it, in `scale`
+ * decimals: cents, or fils for a card in dinars.
+ */
+export function summarizeStatement(rows: readonly StatementTransaction[], period: StatementPeriod, scale: number = DISPLAY_SCALE): StatementTotals {
   let charges = 0;
   let payments = 0;
   for (const row of rows) {
@@ -91,7 +96,7 @@ export function summarizeStatement(rows: readonly StatementTransaction[], period
     if (amount < 0) charges += -amount;
     else payments += amount;
   }
-  return { balance: roundDisplay(charges - payments), charges: roundDisplay(charges), payments: roundDisplay(payments) };
+  return { balance: toNumber(charges - payments, scale), charges: toNumber(charges, scale), payments: toNumber(payments, scale) };
 }
 
 /**
@@ -100,7 +105,7 @@ export function summarizeStatement(rows: readonly StatementTransaction[], period
  * later rows pay the closed statement down. Rows dated after `today` are ignored: a future-dated
  * payment has not been made yet.
  */
-export function paymentsSinceClose(rows: readonly StatementTransaction[], period: StatementPeriod, today: Date): number {
+export function paymentsSinceClose(rows: readonly StatementTransaction[], period: StatementPeriod, today: Date, scale: number = DISPLAY_SCALE): number {
   const closeDay = utcDayNumber(period.periodEnd);
   const todayDay = utcDayNumber(today);
   let paid = 0;
@@ -112,12 +117,12 @@ export function paymentsSinceClose(rows: readonly StatementTransaction[], period
     const amount = row.amount ?? 0;
     if (amount > 0) paid += amount;
   }
-  return roundDisplay(paid);
+  return toNumber(paid, scale);
 }
 
 /** Allocate credits once, with overpayments carrying forward to the next statement. */
-export function allocateStatementPayments(periods: readonly StatementPeriod[], rows: readonly StatementTransaction[], today: Date): number[] {
-  const balances = periods.map((period) => summarizeStatement(rows, period).charges);
+export function allocateStatementPayments(periods: readonly StatementPeriod[], rows: readonly StatementTransaction[], today: Date, scale: number = DISPLAY_SCALE): number[] {
+  const balances = periods.map((period) => summarizeStatement(rows, period, scale).charges);
   const allocated = periods.map(() => 0);
   const todayDay = utcDayNumber(today);
   const payments = rows.flatMap((row) => {
@@ -132,9 +137,9 @@ export function allocateStatementPayments(periods: readonly StatementPeriod[], r
       const balance = balances[index] ?? 0;
       if (balance <= 0) continue;
       const applied = Math.min(remaining, balance);
-      balances[index] = roundDisplay(balance - applied);
-      allocated[index] = roundDisplay((allocated[index] ?? 0) + applied);
-      remaining = roundDisplay(remaining - applied);
+      balances[index] = toNumber(balance - applied, scale);
+      allocated[index] = toNumber((allocated[index] ?? 0) + applied, scale);
+      remaining = toNumber(remaining - applied, scale);
     }
   }
   return allocated;
@@ -150,12 +155,13 @@ export function statementStatus(input: {
   dueDate: Date;
   paidSinceClose: number;
   periodEnd: Date;
+  scale?: number;
   today: Date;
   totals: StatementTotals;
 }): StatementStatus {
   const todayDay = utcDayNumber(input.today);
   if (todayDay <= utcDayNumber(input.periodEnd)) return 'open';
-  const outstanding = roundDisplay(input.totals.balance - input.paidSinceClose);
+  const outstanding = toNumber(input.totals.balance - input.paidSinceClose, input.scale ?? DISPLAY_SCALE);
   if (outstanding <= 0) return 'paid';
   return todayDay > utcDayNumber(input.dueDate) ? 'overdue' : 'closed';
 }
@@ -166,29 +172,29 @@ function earliestStatementDate(rows: readonly StatementTransaction[]): Date | un
 }
 
 /** The statement a card is in today, with its totals and the credit still available. */
-export function currentStatement(rows: readonly StatementTransaction[], cycle: CreditCardCycle, creditLimit: null | number | undefined, today: Date): CreditCardStatement {
+export function currentStatement(rows: readonly StatementTransaction[], cycle: CreditCardCycle, creditLimit: null | number | undefined, today: Date, scale: number = DISPLAY_SCALE): CreditCardStatement {
   const period = statementForDate(cycle, today);
   const earliest = earliestStatementDate(rows);
   const periods = statementsBetween(cycle, earliest && earliest.getTime() < period.periodStart.getTime() ? earliest : period.periodStart, today);
-  const allocated = allocateStatementPayments(periods, rows, today);
+  const allocated = allocateStatementPayments(periods, rows, today, scale);
   const index = periods.findIndex((candidate) => utcDayNumber(candidate.periodEnd) === utcDayNumber(period.periodEnd));
-  return toStatement(period, rows, creditLimit, today, allocated[index] ?? 0);
+  return toStatement(period, rows, creditLimit, today, allocated[index] ?? 0, scale);
 }
 
 /** `allocated`: what `allocateStatementPayments` put against this statement. */
-function toStatement(period: StatementPeriod, rows: readonly StatementTransaction[], creditLimit: null | number | undefined, today: Date, allocated: number): CreditCardStatement {
-  const totals = summarizeStatement(rows, period);
-  const balance = roundDisplay(Math.max(0, totals.charges - allocated));
+function toStatement(period: StatementPeriod, rows: readonly StatementTransaction[], creditLimit: null | number | undefined, today: Date, allocated: number, scale: number): CreditCardStatement {
+  const totals = summarizeStatement(rows, period, scale);
+  const balance = toNumber(Math.max(0, totals.charges - allocated), scale);
   const statusTotals = { ...totals, balance: totals.charges };
   return {
     ...totals,
-    availableCredit: creditLimit == null ? null : roundDisplay(creditLimit - balance),
+    availableCredit: creditLimit == null ? null : toNumber(creditLimit - balance, scale),
     balance,
     dueDate: toCalendarDate(period.dueDate),
     isCurrent: isInStatement(period, today),
     periodEnd: toCalendarDate(period.periodEnd),
     periodStart: toCalendarDate(period.periodStart),
-    status: statementStatus({ dueDate: period.dueDate, paidSinceClose: allocated, periodEnd: period.periodEnd, today, totals: statusTotals }),
+    status: statementStatus({ dueDate: period.dueDate, paidSinceClose: allocated, periodEnd: period.periodEnd, scale, today, totals: statusTotals }),
   };
 }
 
@@ -216,6 +222,7 @@ export async function getCreditCardStatements(em: EntityManager, input: CreditCa
 export interface CreditCardHistoryCard {
   accountKey: number;
   creditLimit: null | number | undefined;
+  currency: string;
   cycle: CreditCardCycle;
 }
 
@@ -278,11 +285,12 @@ async function loadStatementRowsByAccount(em: EntityManager, where: FilterQuery<
 function statementsFromRows(rows: readonly StatementTransaction[], input: Omit<CreditCardStatementsInput, 'accountKey'> & { today: Date }): CreditCardStatement[] {
   const earliest = earliestStatementDate(rows);
   const periods = statementsBetween(input.cycle, earliest && earliest.getTime() < input.from.getTime() ? earliest : input.from, input.to);
-  const allocated = allocateStatementPayments(periods, rows, input.today);
+  const scale = displayScale(input.currency);
+  const allocated = allocateStatementPayments(periods, rows, input.today, scale);
   return periods
     .map((period, index) => ({ index, period }))
     .filter(({ period }) => utcDayNumber(period.periodEnd) >= utcDayNumber(input.from) && utcDayNumber(period.periodStart) <= utcDayNumber(input.to))
-    .map(({ index, period }) => toStatement(period, rows, input.creditLimit, input.today, allocated[index] ?? 0));
+    .map(({ index, period }) => toStatement(period, rows, input.creditLimit, input.today, allocated[index] ?? 0, scale));
 }
 
 /** The wire shape of a card's settings, shared by the PUT response and the account DTO. */
@@ -297,7 +305,7 @@ export function mapCreditCardDetail(detail: CreditCardDetail) {
 
 /** The account, scoped to the caller's tenant, or a 404 — another household's id is invisible. */
 export async function findTenantCardAccount(em: EntityManager, accountKey: number, tenantKey: number): Promise<Account> {
-  const account = await em.findOne(Account, { accountKey, deletedAt: undefined, tenantKey: { tenantKey } });
+  const account = await em.findOne(Account, { accountKey, deletedAt: undefined, tenantKey: { tenantKey } }, { populate: ['currencyKey'] });
   if (!account) throw new NotFoundError(`Account not found: ${accountKey}`);
   return account;
 }
@@ -310,6 +318,7 @@ export interface CreditCardStatementDetail extends CreditCardStatement {
 export interface CreditCardStatementDetailInput {
   accountKey: number;
   creditLimit: null | number | undefined;
+  currency: string;
   cycle: CreditCardCycle;
   /** The statement's close day as `YYYY-MM-DD`; the period end is what names a statement. */
   statementDate: string;
@@ -346,6 +355,7 @@ export async function getCreditCardStatementDetail(em: EntityManager, input: Cre
   const [statement] = await getCreditCardStatements(em, {
     accountKey: input.accountKey,
     creditLimit: input.creditLimit,
+    currency: input.currency,
     cycle: input.cycle,
     from: period.periodEnd,
     to: period.periodEnd,

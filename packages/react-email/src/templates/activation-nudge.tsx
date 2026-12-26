@@ -1,8 +1,9 @@
+import { campaignUrl } from "../campaign-url";
 import { resolveBrandName } from "../components/Brand";
 import { LifecycleNudgeLayout } from "../components/LifecycleNudgeLayout";
 import type { TransactionalEmailLanguage } from "../types";
 
-/** The one reminder, two days after sign-up, to an account that has not added a financial account yet. */
+/** The one reminder, about an hour after sign-up, to an account that has not added a financial account yet. */
 export interface ActivationNudgeEmailProps {
   /** Instance name (the API's `INSTANCE_NAME`); defaults to WonderMoney. */
   brandName?: string;
@@ -53,7 +54,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     subject: (brand) => `Add your first account to ${brand}`,
     preheader: "Three ways to start. Pick whichever suits you.",
     heading: "Just your first account to go",
-    intro: (brand) => `You created your ${brand} account a couple of days ago. Everything starts with your first account: once it's in, you'll see your balances, spending and budgets. Pick whichever way suits you:`,
+    intro: (brand) => `Your ${brand} account is ready. Everything starts with your first account: once it's in, you'll see your balances, spending and budgets. Pick whichever way suits you:`,
     connect: { label: "Connect your bank", detail: "Transactions arrive on their own, every day." },
     import: { label: "Import a statement", detail: "A CSV or PDF from your bank's website." },
     manual: { label: "Add an account by hand", detail: "For cash, or a bank that isn't supported yet." },
@@ -68,7 +69,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     subject: (brand) => `Adiciona a tua primeira conta à ${brand}`,
     preheader: "Três formas de começar. Escolhe a que te der mais jeito.",
     heading: "Falta só a tua primeira conta",
-    intro: (brand) => `Criaste a tua conta na ${brand} há uns dias. Tudo começa pela primeira conta: assim que a adicionares, vês os teus saldos, gastos e orçamentos. Escolhe a forma que te der mais jeito:`,
+    intro: (brand) => `A tua conta na ${brand} está pronta. Tudo começa pela primeira conta: assim que a adicionares, vês os teus saldos, gastos e orçamentos. Escolhe a forma que te der mais jeito:`,
     connect: { label: "Liga o teu banco", detail: "Os movimentos chegam sozinhos, todos os dias." },
     import: { label: "Importa um extrato", detail: "Um CSV ou PDF do site do teu banco." },
     manual: { label: "Cria uma conta à mão", detail: "Para dinheiro, ou um banco que ainda não é suportado." },
@@ -83,7 +84,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     subject: (brand) => `Añade tu primera cuenta a ${brand}`,
     preheader: "Tres formas de empezar. Elige la que mejor te venga.",
     heading: "Solo falta tu primera cuenta",
-    intro: (brand) => `Creaste tu cuenta de ${brand} hace un par de días. Todo empieza por la primera cuenta: en cuanto la añadas, verás tus saldos, tus gastos y tus presupuestos. Elige la forma que mejor te venga:`,
+    intro: (brand) => `Tu cuenta de ${brand} está lista. Todo empieza por la primera cuenta: en cuanto la añadas, verás tus saldos, tus gastos y tus presupuestos. Elige la forma que mejor te venga:`,
     connect: { label: "Conecta tu banco", detail: "Los movimientos llegan solos, cada día." },
     import: { label: "Importa un extracto", detail: "Un CSV o PDF de la web de tu banco." },
     manual: { label: "Añade una cuenta a mano", detail: "Para el efectivo, o un banco que todavía no es compatible." },
@@ -98,7 +99,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     subject: (brand) => `Aggiungi il tuo primo conto a ${brand}`,
     preheader: "Tre modi per iniziare. Scegli quello che preferisci.",
     heading: "Manca solo il tuo primo conto",
-    intro: (brand) => `Hai creato il tuo account ${brand} un paio di giorni fa. Tutto parte dal primo conto: appena lo aggiungi, vedrai saldi, spese e budget. Scegli il modo che preferisci:`,
+    intro: (brand) => `Il tuo account ${brand} è pronto. Tutto parte dal primo conto: appena lo aggiungi, vedrai saldi, spese e budget. Scegli il modo che preferisci:`,
     connect: { label: "Collega la tua banca", detail: "I movimenti arrivano da soli, ogni giorno." },
     import: { label: "Importa un estratto conto", detail: "Un CSV o un PDF dal sito della tua banca." },
     manual: { label: "Aggiungi un conto a mano", detail: "Per i contanti, o una banca non ancora supportata." },
@@ -116,7 +117,7 @@ export const getActivationNudgeSubject = (props: Pick<ActivationNudgeEmailProps,
 export const getActivationNudgePreheader = (props: Pick<ActivationNudgeEmailProps, "language">) => COPY[props.language].preheader;
 
 /**
- * Sent once, about two days after sign-up, to an account whose household has no financial account
+ * Sent once, about an hour after sign-up, to an account whose household has no financial account
  * yet: the three ways to add one, each linking to where it starts in the web app. Notification mail
  * (tips to get started): its unsubscribe turns off that kind only. The sentence inviting a reply
  * appears only when the server has an inbox that reads replies (`replyEnabled`).
@@ -125,9 +126,9 @@ export default function ActivationNudgeEmail(props: ActivationNudgeEmailProps) {
   const t = COPY[props.language];
   const brand = resolveBrandName(props.brandName);
   const steps = [
-    { ...t.connect, href: props.connectUrl },
-    ...(props.importUrl ? [{ ...t.import, href: props.importUrl }] : []),
-    { ...t.manual, href: props.manualUrl },
+    { ...t.connect, href: campaignUrl(props.connectUrl, "activation_first_account") },
+    ...(props.importUrl ? [{ ...t.import, href: campaignUrl(props.importUrl, "activation_first_account") }] : []),
+    { ...t.manual, href: campaignUrl(props.manualUrl, "activation_first_account") },
   ];
   const body = [t.intro(brand), t.free(brand), props.replyEnabled ? `${t.once} ${t.reply}` : t.once];
 
@@ -140,7 +141,7 @@ export default function ActivationNudgeEmail(props: ActivationNudgeEmailProps) {
       body={body}
       steps={steps}
       ctaLabel={t.cta}
-      ctaUrl={props.ctaUrl}
+      ctaUrl={campaignUrl(props.ctaUrl, "activation_first_account")}
       footer={{ kind: "notification", reason: t.footer(brand), settingsUrl: props.settingsUrl, unsubscribeLabel: t.unsubscribe, unsubscribeUrl: props.unsubscribeUrl }}
       brandName={brand}
     />

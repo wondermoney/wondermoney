@@ -11,6 +11,8 @@ import { BudgetsScreen } from './budgets-screen'
 import { mapBudget, mapBudgetYear } from './budgets-view-model'
 import { budgetFixture, budgetYearFixture, childRow, fixtureT, parentRow, rolloverChildRow } from './test-fixtures'
 
+jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { accounts: [], currencyCode: 'EUR' }, isPending: false }) }))
+
 const renderWithI18n = async (node: React.ReactElement, locale = 'en') => {
   const i18n = await initMobileI18n(locale)
   return render(<I18nextProvider i18n={i18n}>{node}</I18nextProvider>)

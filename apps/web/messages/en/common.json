@@ -852,6 +852,7 @@
   "signup-recaptcha-rejected": "The security check didn't let this sign-up through. Try again. If it keeps failing, refresh the page.",
   "signup-recaptcha-unavailable": "The security check isn't responding right now. Try again in a moment.",
   "toast-login-error": "Error logging in. Please, try again later.",
+  "toast-login-invalid-credentials": "Email or password is incorrect.",
   "auth-code-error-title": "We couldn't complete your sign in",
   "auth-code-error-description": "The sign-in link or provider callback could not be verified. Please try signing in again.",
   "auth-code-error-cookie-instructions": "If this keeps happening, clear your {instanceName} cookies, then try signing in again.",
@@ -1169,6 +1170,7 @@
   "transaction-notes-placeholder": "Anything else worth noting",
   "exchange-rate-placeholder": "e.g. 1.0850",
   "account-name-placeholder": "e.g. Everyday account",
+  "portfolio-transaction-notes-placeholder": "e.g. bought right before earnings",
   "portfolio-placeholder": "Choose a portfolio",
   "broker-placeholder": "Choose a broker (optional)",
   "notes": "Notes",
@@ -1309,7 +1311,6 @@
   "portfolio-holdings-empty-feature-2": "Asset allocation breakdown across your portfolios",
   "portfolio-holdings-empty-feature-3": "Risk assessment with diversification insights",
   "portfolio-holdings-empty-feature-4": "Holdings consolidated across multiple brokers",
-  "portfolio-holdings-empty-create-first": "Create your first portfolio",
   "portfolio-holdings-empty-preview-title": "Your Holdings",
   "portfolio-holdings-empty-preview-total-pnl": "Total P&L",
   "empty-accounts": "Ready to track your finances?",
@@ -2103,6 +2104,7 @@
     "spent": "Spent"
   },
   "portfolio-overview": {
+    "full-table": "Full table",
     "count": "{count, plural, one {in # portfolio} other {in # portfolios}}",
     "since-invested": "since you invested",
     "gain-unknown": "The gain can't be worked out yet",
@@ -2110,7 +2112,6 @@
     "realized": "From sales",
     "asset": "Asset",
     "price-change": "Price, {period}",
-    "total-gain": "Total gain",
     "other": "Other",
     "share-of-total": "{share} of the total",
     "portfolios": "Portfolios",
@@ -2330,6 +2331,7 @@
     "debt-link-facility": "Link a debt account (optional)",
     "debt-link-facility-placeholder": "Choose a debt to prefill",
     "debt-name-placeholder": "e.g. Visa card, Car loan",
+    "debt-default-name": "Debt payoff",
     "debt-current-balance": "Current balance",
     "debt-current-balance-placeholder": "12,000",
     "debt-interest-rate": "Interest rate (APR)",
@@ -2526,7 +2528,7 @@
     },
     "tipsToGetStarted": {
       "title": "Tips to get started",
-      "description": "One email a couple of days after you sign up, if you haven't added an account yet, with the ways to add your first one.",
+      "description": "One email about an hour after you sign up, if you haven't added an account yet, with the ways to add your first one.",
       "detail": "Sent once, never again."
     },
     "marketingOptOut": {
@@ -2920,6 +2922,10 @@
         "activateReturn": "Finish linking your own account in Enable Banking to activate the application. Then return to WonderMoney, continue to Application ID, and paste the ID from the application's page.",
         "applicationIdReturn": "Return from Enable Banking with the application ID. Paste it here to finish setup, then choose your bank in WonderMoney.",
         "resume": "You can close this setup and reopen Connect a bank to continue. A saved certificate stays available until its expiry."
+      },
+      "import": {
+        "action": "Import a statement instead",
+        "hint": "No bank key needed: upload a file exported from your bank. You can connect a bank later."
       },
       "manual": {
         "action": "Add an account manually instead",
@@ -3393,7 +3399,7 @@
     "total-amount": "Total amount",
     "amount-positive": "Enter an amount greater than zero.",
     "amount-limit": "The total cannot exceed {amount}.",
-    "minimum-per-installment": "The total must allow at least one cent per installment.",
+    "minimum-per-installment": "The total must allow at least {amount} per installment.",
     "count-links": "A detected transaction is installment {number}, so the plan needs at least that many.",
     "installment-count": "Number of installments",
     "installment-count-range": "Enter a whole number from 2 to 120.",

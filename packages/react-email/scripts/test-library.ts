@@ -25,7 +25,12 @@ import {
   type MonthlyStoryDataSufficientProps,
   type MonthlyStoryInsufficientDataProps,
   type WeeklyInsightsProps,
+  type EmailCampaign,
 } from "../src/index";
+
+/** An optional email's link as its HTML carries it: the link, its own query kept, with the campaign. */
+const marked = (url: string, campaign: EmailCampaign) =>
+  `href="${url}${url.includes("?") ? "&amp;" : "?"}utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=${campaign}"`;
 
 const urls = {
   ctaUrl: "https://app.wonder.money/pt/budgets?source=custom",
@@ -73,7 +78,7 @@ for (const [state, expectedSubject] of subjectCases) {
 }
 
 const budgetRendered = await renderBudgetThresholdAlert(budgetProps([budgetItem("over")]));
-assert.match(budgetRendered.html, /utm_source=mailjet/);
+assert.match(budgetRendered.html, /utm_source=wondermoney/);
 assert.match(budgetRendered.html, /next=%2Fpt%2Fbudgets/);
 for (const url of [urls.settingsUrl, urls.privacyUrl, urls.unsubscribeUrl]) {
   assert.ok(budgetRendered.html.includes(url.replaceAll("&", "&amp;")));
@@ -127,6 +132,21 @@ assert.equal(
   weeklyWithBudget.preheader,
   getWeeklyInsightsPreheader({ status: "near" }),
 );
+// A week whose spending has no category: no top category row, and an inbox preview that promises none.
+for (const language of ["en", "pt", "es", "it"] as const) {
+  for (const budgetSummary of [undefined, { status: "near" as const }]) {
+    const named = await renderWeeklyInsights({ ...weeklyProps, language, budgetSummary });
+    const uncategorized = await renderWeeklyInsights({ ...weeklyProps, language, budgetSummary, topCategoryDisplay: undefined, formattedTopCategoryAmount: undefined });
+    assert.notEqual(uncategorized.preheader, named.preheader);
+    assert.doesNotMatch(uncategorized.preheader, /categor/i);
+    // With no category and no budget to show, the body mentions neither; the footer never does.
+    if (!budgetSummary) assert.doesNotMatch(uncategorized.text, /categor|budget|orçament|presupuest/i);
+    assert.ok(uncategorized.html.includes(uncategorized.preheader));
+    assert.ok(uncategorized.text.includes(weeklyProps.formattedTotalSpending));
+    assert.ok(named.text.includes("€9,87"));
+    assert.ok(!uncategorized.text.includes("€9,87"));
+  }
+}
 for (const url of [weeklyProps.settingsUrl, weeklyProps.privacyUrl, weeklyProps.unsubscribeUrl]) {
   assert.ok(weeklyRendered.html.includes(url.replaceAll("&", "&amp;")));
 }
@@ -171,7 +191,7 @@ assert.ok(monthlyStoryRendered.subject.trim());
 assert.ok(monthlyStoryRendered.preheader.trim());
 assert.ok(monthlyStoryRendered.html.trim());
 assert.ok(monthlyStoryRendered.text.trim());
-assert.match(monthlyStoryRendered.html, /utm_source=mailjet/);
+assert.match(monthlyStoryRendered.html, /utm_source=wondermoney/);
 assert.match(monthlyStoryRendered.html, /next=%2Fpt%2Freports/);
 assert.ok(
   monthlyStoryRendered.text.includes("Perto do orçamento") && monthlyStoryRendered.text.includes("Estás perto dos limites do orçamento este mês."),
@@ -230,12 +250,13 @@ assert.ok(monthlyStoryInsufficientRendered.html.trim());
 assert.ok(monthlyStoryInsufficientRendered.text.trim());
 assert.match(monthlyStoryInsufficientRendered.preheader, /2/);
 
-const monthlyStoryZeroActivityRendered = await renderMonthlyStory({
+const firstMonthRendered = await renderMonthlyStory({
   ...monthlyStoryInsufficientProps,
-  reason: "zero_activity",
-  formattedIncomeSubject: "0,00 €",
+  month: { formattedIncome: "1200,00 €", formattedSpending: "830,00 €", topCategories: [{ categoryName: "CategoriaExclusiva", formattedAmount: "312,40 €" }] },
 });
-assert.ok(monthlyStoryZeroActivityRendered.html.includes("0,00"), "monthly-story zero-activity metrics panel missing");
+for (const fragment of ["1200,00 €", "830,00 €", "CategoriaExclusiva", "312,40 €"]) assert.ok(firstMonthRendered.text.includes(fragment), `first monthly story missing: ${fragment}`);
+assert.ok(firstMonthRendered.subject.includes(monthlyStoryInsufficientProps.monthLabel), "the first monthly story's subject names the month");
+assert.ok(!firstMonthRendered.text.includes("vs. habitual"), "the first monthly story must not label its figures as compared");
 
 for (const previewValue of ["Marta", "July 2026", "EXAMPLE"]) {
   assert.ok(!monthlyStoryRendered.html.includes(previewValue), `monthly-story preview value leaked: ${previewValue}`);
@@ -289,7 +310,7 @@ for (const invalidUrl of ["/pt/budgets", "ftp://app.wonder.money/pt/budgets", "j
 }
 
 // Account and lifecycle notices: each language has its own subject and copy, the button and the
-// footer links are the ones passed, and nothing carries campaign tracking.
+// footer links are the ones passed, and only the bank recovery, the optional one, names a campaign.
 const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?token=NUDGE";
 {
   const subjects = new Set<string>();
@@ -304,7 +325,8 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
     for (const [name, email] of [["welcome", welcome], ["data-export-ready", exportReady], ["bank-recovery", recovery], ["api-token-expiry", token], ["account-shared", shared]] as const) {
       assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(email.html), `${name} must declare ${language}`);
       assert.ok(email.html.includes(`app.wonder.money/${language}/`), `${name} button must open /${language}`);
-      assert.ok(!/utm_/i.test(email.html), `${name} must not carry campaign tracking`);
+      if (name === "bank-recovery") assert.ok(email.html.includes(marked(`https://app.wonder.money/${language}/accounts`, "bank_recovery")), `bank-recovery must name its campaign in ${language}`);
+      else assert.ok(!/utm_/i.test(email.html), `${name} must not carry campaign tracking`);
       subjects.add(email.subject);
     }
     for (const [name, email] of [["welcome", welcome], ["data-export-ready", exportReady], ["api-token-expiry", token], ["account-shared", shared]] as const) {
@@ -379,13 +401,12 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
     assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(nudge.html), `activation-nudge must declare ${language}`);
     assert.ok(nudge.text.includes(greeting), `activation-nudge greeting missing for ${language}`);
     for (const start of ["connect", "import", "manual"]) {
-      assert.ok(nudge.html.includes(`href="${app}?start=${start}"`), `activation-nudge must link ${start} in ${language}`);
+      assert.ok(nudge.html.includes(marked(`${app}?start=${start}`, "activation_first_account")), `activation-nudge must link ${start} in ${language}`);
     }
-    assert.ok(nudge.html.includes(`href="${app}"`), `activation-nudge button must open the app in ${language}`);
+    assert.ok(nudge.html.includes(marked(app, "activation_first_account")), `activation-nudge button must open the app in ${language}`);
     assert.ok(!noImport.html.includes("start=import") && noImport.html.includes("start=manual"), `activation-nudge drops only the import step without imports (${language})`);
     assert.ok(nudge.html.includes(unsubscribeUrl) && nudge.html.includes("tab=notifications"), `activation-nudge must carry its unsubscribe and settings links in ${language}`);
     assert.ok(nudge.text.length < replying.text.length, `activation-nudge invites a reply only when replies are read (${language})`);
-    assert.ok(!/utm_/i.test(nudge.html), `activation-nudge must not carry campaign tracking (${language})`);
   }
   assert.equal(subjects.size, 4, "activation-nudge needs its own subject in each language");
   await assert.rejects(
@@ -402,18 +423,17 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
   const lapseDays = { en: "22 December 2026", pt: "22 de dezembro de 2026", es: "22 de diciembre de 2026", it: "22 dicembre 2026" } as const;
   for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"]] as const) {
     const app = `https://app.wonder.money/${language}`;
-    const props = { language, firstName: "Ada", ctaUrl: `${app}?bankKeyStep=activate`, keyExpiresAt: "2026-12-22T09:30:00.000Z", settingsUrl: `${app}/settings?tab=notifications`, unsubscribeUrl };
+    const props = { language, firstName: "Ada", ctaUrl: `${app}?bankKeyStep=resume`, keyExpiresAt: "2026-12-22T09:30:00.000Z", settingsUrl: `${app}/settings?tab=notifications`, unsubscribeUrl };
     const nudge = await renderBankKeyWaitingNudgeEmail(props);
     const replying = await renderBankKeyWaitingNudgeEmail({ ...props, replyEnabled: true });
     subjects.add(nudge.subject);
     assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(nudge.html), `bank-key-waiting-nudge must declare ${language}`);
     assert.ok(nudge.text.includes(greeting), `bank-key-waiting-nudge greeting missing for ${language}`);
-    assert.ok(nudge.html.includes(`href="${app}?bankKeyStep=activate"`), `bank-key-waiting-nudge button must open the activate step in ${language}`);
+    assert.ok(nudge.html.includes(marked(`${app}?bankKeyStep=resume`, "activation_bank_key_waiting")), `bank-key-waiting-nudge button must open the setup where they left off in ${language}`);
     assert.ok(nudge.text.includes(lapseDays[language]), `bank-key-waiting-nudge must say when the key lapses in ${language}`);
     assert.ok(!nudge.html.includes("start=manual"), `bank-key-waiting-nudge speaks only of the waiting key (${language})`);
     assert.ok(nudge.html.includes(unsubscribeUrl) && nudge.html.includes("tab=notifications"), `bank-key-waiting-nudge must carry its unsubscribe and settings links in ${language}`);
     assert.ok(nudge.text.length < replying.text.length, `bank-key-waiting-nudge invites a reply only when replies are read (${language})`);
-    assert.ok(!/utm_/i.test(nudge.html), `bank-key-waiting-nudge must not carry campaign tracking (${language})`);
   }
   assert.equal(subjects.size, 4, "bank-key-waiting-nudge needs its own subject in each language");
   await assert.rejects(
@@ -439,14 +459,13 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
     assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(nudge.html), `first-transactions-nudge must declare ${language}`);
     assert.ok(nudge.text.includes(greeting), `first-transactions-nudge greeting missing for ${language}`);
     for (const start of ["add", "import"]) {
-      assert.ok(nudge.html.includes(`href="${account}?start=${start}"`), `first-transactions-nudge must link ${start} in ${language}`);
+      assert.ok(nudge.html.includes(marked(`${account}?start=${start}`, "activation_first_transactions")), `first-transactions-nudge must link ${start} in ${language}`);
     }
-    assert.ok(nudge.html.includes(`href="${account}"`), `first-transactions-nudge button must open the account in ${language}`);
+    assert.ok(nudge.html.includes(marked(account, "activation_first_transactions")), `first-transactions-nudge button must open the account in ${language}`);
     assert.ok(!noImport.html.includes("start=import") && noImport.html.includes("start=add"), `first-transactions-nudge drops only the import step without imports (${language})`);
     assert.ok(!nudge.html.includes("start=manual"), `first-transactions-nudge speaks only of the account's transactions (${language})`);
     assert.ok(nudge.html.includes(unsubscribeUrl) && nudge.html.includes("tab=notifications"), `first-transactions-nudge must carry its unsubscribe and settings links in ${language}`);
     assert.ok(nudge.text.length < replying.text.length, `first-transactions-nudge invites a reply only when replies are read (${language})`);
-    assert.ok(!/utm_/i.test(nudge.html), `first-transactions-nudge must not carry campaign tracking (${language})`);
   }
   assert.equal(subjects.size, 4, "first-transactions-nudge needs its own subject in each language");
   await assert.rejects(
@@ -473,7 +492,7 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
       assert.ok(alert.html.includes("tab=notifications"), `bank-sync-alert ${kind} settings link missing for ${language}`);
       if (kind.startsWith("consent_expiring")) assert.ok(alert.text.includes("14 November"), `bank-sync-alert ${kind} missing expiry date`);
       if (kind === "sync_failing") assert.ok(alert.text.includes("2 November"), "bank-sync-alert sync_failing missing failing-since date");
-      assert.ok(!/utm_/i.test(alert.html), "bank-sync-alert must not carry campaign tracking");
+      assert.ok(alert.html.includes(marked("https://app.wonder.money/en/settings?tab=connections", "bank_connection_alert")), "bank-sync-alert must name its campaign");
       subjects.add(alert.subject);
     }
   }
@@ -499,7 +518,7 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
 }
 
 // A credit-card payment reminder: the account, the amount and the due date reach both languages,
-// the CTA opens the statements, and no campaign tracking rides along.
+// the CTA opens the statements, and the link names its campaign.
 {
   for (const language of ["en", "pt", "es", "it"] as const) {
     const reminder = await renderCreditCardDueReminderEmail({
@@ -513,7 +532,7 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
     assert.ok(reminder.text.includes("25 November"), `credit-card-due-reminder body missing due date for ${language}`);
     assert.ok(reminder.html.includes("tab=statements"), `credit-card-due-reminder statement link missing for ${language}`);
     assert.ok(reminder.html.includes("tab=notifications"), `credit-card-due-reminder settings link missing for ${language}`);
-    assert.ok(!/utm_/i.test(reminder.html), "credit-card-due-reminder must not carry campaign tracking");
+    assert.ok(reminder.html.includes(marked("https://app.wonder.money/en/accounts/12?tab=statements", "card_payment_reminder")), "credit-card-due-reminder must name its campaign");
   }
   // A card with no name is "the card", in the email's own language.
   for (const [language, word] of [["en", "card"], ["pt", "cartão"], ["es", "tarjeta"], ["it", "carta"]] as const) {
@@ -607,7 +626,8 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
   ];
   for (const email of selfHosted) {
     assert.ok(email.text.includes(brandName), "self-hosted email must name the instance");
-    assert.ok(!/Wonder\.?money|Radix Catch/i.test(email.text), "self-hosted email must not carry the hosted brand");
+    // The links' `utm_source` names the software on every instance; nothing the reader is told does.
+    assert.ok(!/Wonder\.?money|Radix Catch/i.test(email.text.replaceAll("utm_source=wondermoney", "")), "self-hosted email must not carry the hosted brand");
     assert.ok(!email.html.includes("app.wonder.money/logo.png"), "self-hosted email must not load the hosted logo");
   }
   assert.ok(selfHosted[0].subject.includes(brandName), "welcome subject must name the instance");

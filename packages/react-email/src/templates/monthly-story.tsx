@@ -1,8 +1,8 @@
 import { Column, Hr, Row, Section, Text } from "react-email";
 
 import { LifecycleEmailLayout } from "../../emails/components/LifecycleEmail";
+import { campaignUrl } from "../campaign-url";
 import { resolveBrandName } from "../components/Brand";
-import { buildCampaignUrl } from "../../emails/lib/urls";
 import { ComparisonBar, DeltaPillRow, MetricsPanel, StatusPanel } from "../components/LifecycleVisuals";
 import type { MonthlyStoryDataSufficientProps, MonthlyStoryInsufficientDataProps, MonthlyStoryProps, TransactionalEmailLanguage } from "../types";
 
@@ -13,6 +13,12 @@ export const COPY = {
     heading: "Your money story this month",
     insufficientHeading: "Building your money story",
     insufficientBody: (monthsNeeded: number) => `We need ${monthsNeeded} more month${monthsNeeded === 1 ? "" : "s"} of history before we can compare this month to your usual. Once we have it, your story will start showing up here.`,
+    monthHeading: "Your month in numbers",
+    monthLine: ({ formattedIncome, formattedSpending, monthLabel }: { formattedIncome: string; formattedSpending: string; monthLabel: string }) => `${formattedIncome} came in and ${formattedSpending} went out in ${monthLabel}.`,
+    monthComparedLater: "Once there are three earlier months to compare with, this email also shows what changed from your usual.",
+    monthIncome: "Income",
+    monthSpending: "Spending",
+    monthTopCategories: "Your biggest categories",
     zeroActivityBody: "We didn't find any transactions for this month, so there's nothing to compare yet. If this looks wrong, check that your accounts are still connected.",
     income: "Income vs. usual",
     spending: "Spending vs. usual",
@@ -30,7 +36,7 @@ export const COPY = {
     savingsRate: "Savings rate",
     netWorth: "Net worth",
     ctaLabel: "See your reports",
-    footer: (brand: string) => `You're receiving this because you turned on the monthly money story in ${brand}.`,
+    footer: (brand: string) => `You're receiving this because the monthly money story is on in ${brand}.`,
     unsubscribe: "Unsubscribe from the monthly story",
     dataContext: "Based on the transactions currently available.",
   },
@@ -38,6 +44,12 @@ export const COPY = {
     heading: "A tua história financeira deste mês",
     insufficientHeading: "A construir a tua história financeira",
     insufficientBody: (monthsNeeded: number) => `Precisamos de mais ${monthsNeeded} ${monthsNeeded === 1 ? "mês" : "meses"} de histórico antes de podermos comparar este mês com o teu habitual. Assim que tivermos, a tua história vai começar a aparecer aqui.`,
+    monthHeading: "O teu mês em números",
+    monthLine: ({ formattedIncome, formattedSpending, monthLabel }: { formattedIncome: string; formattedSpending: string; monthLabel: string }) => `Em ${monthLabel} entraram ${formattedIncome} e saíram ${formattedSpending}.`,
+    monthComparedLater: "Quando houver três meses anteriores para comparar, este email mostra também o que mudou face ao teu habitual.",
+    monthIncome: "Rendimento",
+    monthSpending: "Gastos",
+    monthTopCategories: "As tuas maiores categorias",
     zeroActivityBody: "Não encontrámos transações para este mês, por isso ainda não há nada para comparar. Se isto não fizer sentido, confirma se as tuas contas continuam ligadas.",
     income: "Rendimento vs. habitual",
     spending: "Gastos vs. habitual",
@@ -55,7 +67,7 @@ export const COPY = {
     savingsRate: "Taxa de poupança",
     netWorth: "Património",
     ctaLabel: "Ver os teus relatórios",
-    footer: (brand: string) => `Recebeste este email porque ativaste a história financeira mensal na ${brand}.`,
+    footer: (brand: string) => `Recebeste este email porque a história financeira mensal está ativa na ${brand}.`,
     unsubscribe: "Deixar de receber a história financeira mensal",
     dataContext: "Com base nas transações atualmente disponíveis.",
   },
@@ -63,6 +75,12 @@ export const COPY = {
     heading: "Tu resumen financiero del mes",
     insufficientHeading: "Preparando tu resumen financiero",
     insufficientBody: (monthsNeeded: number) => `Necesitamos ${monthsNeeded} ${monthsNeeded === 1 ? "mes" : "meses"} más de historial antes de poder comparar este mes con lo habitual. Cuando lo tengamos, tu resumen empezará a aparecer aquí.`,
+    monthHeading: "Tu mes en cifras",
+    monthLine: ({ formattedIncome, formattedSpending, monthLabel }: { formattedIncome: string; formattedSpending: string; monthLabel: string }) => `En ${monthLabel} entraron ${formattedIncome} y salieron ${formattedSpending}.`,
+    monthComparedLater: "Cuando haya tres meses anteriores con los que comparar, este correo también mostrará qué cambió respecto a lo habitual.",
+    monthIncome: "Ingresos",
+    monthSpending: "Gastos",
+    monthTopCategories: "Tus mayores categorías",
     zeroActivityBody: "No encontramos transacciones de este mes, así que todavía no hay nada que comparar. Si no te parece correcto, comprueba que tus cuentas siguen conectadas.",
     income: "Ingresos vs. lo habitual",
     spending: "Gastos vs. lo habitual",
@@ -80,7 +98,7 @@ export const COPY = {
     savingsRate: "Tasa de ahorro",
     netWorth: "Patrimonio neto",
     ctaLabel: "Ver tus informes",
-    footer: (brand: string) => `Recibes este correo porque activaste el resumen mensual en ${brand}.`,
+    footer: (brand: string) => `Recibes este correo porque el resumen mensual está activado en ${brand}.`,
     unsubscribe: "Dejar de recibir el resumen mensual",
     dataContext: "Según las transacciones disponibles actualmente.",
   },
@@ -88,6 +106,12 @@ export const COPY = {
     heading: "La tua storia finanziaria del mese",
     insufficientHeading: "Stiamo preparando la tua storia finanziaria",
     insufficientBody: (monthsNeeded: number) => `Ci servono ancora ${monthsNeeded} ${monthsNeeded === 1 ? "mese" : "mesi"} di storico prima di poter confrontare questo mese con il tuo solito andamento. Quando avremo abbastanza dati, la tua storia inizierà ad apparire qui.`,
+    monthHeading: "Il tuo mese in numeri",
+    monthLine: ({ formattedIncome, formattedSpending, monthLabel }: { formattedIncome: string; formattedSpending: string; monthLabel: string }) => `Nel mese di ${monthLabel} sono entrati ${formattedIncome} e usciti ${formattedSpending}.`,
+    monthComparedLater: "Quando ci saranno tre mesi precedenti con cui fare il confronto, questa email mostrerà anche cosa è cambiato rispetto al solito.",
+    monthIncome: "Entrate",
+    monthSpending: "Spese",
+    monthTopCategories: "Le tue categorie principali",
     zeroActivityBody: "Non abbiamo trovato transazioni per questo mese, quindi non c'è ancora nulla da confrontare. Se ti sembra strano, verifica che i tuoi conti siano ancora collegati.",
     income: "Entrate rispetto al solito",
     spending: "Spese rispetto al solito",
@@ -105,20 +129,24 @@ export const COPY = {
     savingsRate: "Tasso di risparmio",
     netWorth: "Patrimonio netto",
     ctaLabel: "Vedi i tuoi report",
-    footer: (brand: string) => `Ricevi questa email perché hai attivato la storia finanziaria mensile su ${brand}.`,
+    footer: (brand: string) => `Ricevi questa email perché la storia finanziaria mensile è attiva su ${brand}.`,
     unsubscribe: "Annulla l'iscrizione alla storia finanziaria mensile",
     dataContext: "In base alle transazioni attualmente disponibili.",
   },
 } as const satisfies Record<TransactionalEmailLanguage, unknown>;
 
-export function getMonthlyStorySubject(props: Pick<MonthlyStoryProps, "language" | "monthLabel" | "status">) {
+export function getMonthlyStorySubject(props: Pick<MonthlyStoryProps, "language" | "monthLabel" | "status"> & { month?: MonthlyStoryInsufficientDataProps["month"] }) {
   const t = COPY[props.language];
-  return props.status === "sufficient" ? `${t.heading}: ${props.monthLabel}` : t.insufficientHeading;
+  if (props.status === "sufficient") return `${t.heading}: ${props.monthLabel}`;
+  return props.month ? `${t.monthHeading}: ${props.monthLabel}` : t.insufficientHeading;
 }
 
 export function getMonthlyStoryPreheader(props: MonthlyStoryProps) {
   const t = COPY[props.language];
-  if (props.status === "insufficient") return props.reason === "zero_activity" ? t.zeroActivityBody : t.insufficientBody(props.monthsNeeded);
+  if (props.status === "insufficient") {
+    if (props.month) return t.monthLine({ ...props.month, monthLabel: props.monthLabel });
+    return props.reason === "zero_activity" ? t.zeroActivityBody : t.insufficientBody(props.monthsNeeded);
+  }
   return props.narrativeSentences[0] ?? t.heading;
 }
 
@@ -149,7 +177,7 @@ function metricDetail(metric: { detail?: string; formattedBaseline?: string }, p
 function SufficientBody({ language, appLocale = language, ...props }: MonthlyStoryDataSufficientProps) {
   const t = COPY[language];
   const brand = resolveBrandName(props.brandName);
-  const trackedCtaUrl = buildCampaignUrl({ destinationUrl: props.ctaUrl, nextPath: `/${appLocale}/reports`, utmSource: "mailjet", utmMedium: "email", utmCampaign: "monthly_story", utmContent: "monthly_story" });
+  const trackedCtaUrl = campaignUrl(props.ctaUrl, "monthly_story", `/${appLocale}/reports`);
   const [incomeBaselineWidth, incomeSubjectWidth] = widthPercent(parseFormattedAmount(props.formattedIncomeBaseline, language), parseFormattedAmount(props.formattedIncomeSubject, language));
   const [spendingBaselineWidth, spendingSubjectWidth] = widthPercent(parseFormattedAmount(props.formattedSpendingBaseline, language), parseFormattedAmount(props.formattedSpendingSubject, language));
 
@@ -222,22 +250,27 @@ function SufficientBody({ language, appLocale = language, ...props }: MonthlySto
 function InsufficientBody({ language, appLocale = language, ...props }: MonthlyStoryInsufficientDataProps) {
   const t = COPY[language];
   const brand = resolveBrandName(props.brandName);
-  const trackedCtaUrl = buildCampaignUrl({ destinationUrl: props.ctaUrl, nextPath: `/${appLocale}/reports`, utmSource: "mailjet", utmMedium: "email", utmCampaign: "monthly_story", utmContent: "monthly_story_insufficient" });
-  const body = props.reason === "zero_activity" ? t.zeroActivityBody : t.insufficientBody(props.monthsNeeded);
+  const trackedCtaUrl = campaignUrl(props.ctaUrl, "monthly_story", `/${appLocale}/reports`);
+  const opening = getMonthlyStoryPreheader({ language, ...props, status: "insufficient" });
+  const { month } = props;
 
   return (
     <LifecycleEmailLayout
       language={language}
-      preview={getMonthlyStoryPreheader({ language, ...props, status: "insufficient" })}
+      preview={opening}
       firstName={props.firstName}
-      heading={t.insufficientHeading}
-      intro={body}
+      heading={month ? t.monthHeading : t.insufficientHeading}
+      intro={month ? `${opening} ${t.monthComparedLater}` : opening}
       visual={
-        props.formattedIncomeSubject || props.formattedSpendingSubject ? (
-          <MetricsPanel
-            title={props.monthLabel}
-            metrics={[props.formattedIncomeSubject ? { label: t.income, value: props.formattedIncomeSubject } : null, props.formattedSpendingSubject ? { label: t.spending, value: props.formattedSpendingSubject } : null].filter((metric): metric is NonNullable<typeof metric> => metric != null)}
-          />
+        month ? (
+          <Section>
+            <MetricsPanel title={props.monthLabel} metrics={[{ label: t.monthIncome, value: month.formattedIncome }, { label: t.monthSpending, value: month.formattedSpending }]} />
+            {month.topCategories.length > 0 ? (
+              <Section className="mt-[14px]">
+                <MetricsPanel title={t.monthTopCategories} metrics={month.topCategories.map((category) => ({ label: category.categoryName, value: category.formattedAmount }))} />
+              </Section>
+            ) : null}
+          </Section>
         ) : undefined
       }
       ctaLabel={t.ctaLabel}

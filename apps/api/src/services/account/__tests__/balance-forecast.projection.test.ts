@@ -34,6 +34,28 @@ describe('projectBalanceForecast', () => {
     expect(forecast.total?.lowPoint?.balance).toBe(0.02);
   });
 
+  it.each([
+    { bill: 100, code: 'JPY', left: 900, opening: 1001 },
+    { bill: 100.45, code: 'EUR', left: 900.23, opening: 1000.68 },
+    { bill: 100.446, code: 'KWD', left: 900.232, opening: 1000.678 },
+  ])('states $code balances and bills in the decimals of the currency, rounded once', ({ bill, code, left, opening }) => {
+    const forecast = projectBalanceForecast({ accounts: [account({ balance: 1000.6777, currency: code })], days: 30, from, occurrences: [occurrence({ amount: 100.4456, currency: code })] });
+
+    for (const series of [forecast.accounts[0], forecast.total]) {
+      expect(series).toMatchObject({ lowPoint: { balance: left, date: '2026-03-06' }, openingBalance: opening, projected: [{ amount: bill }] });
+      expect(series?.points.at(-1)?.balance).toBe(left);
+    }
+  });
+
+  it.each([['JPY', 33], ['EUR', 33.33], ['KWD', 33.333]])('names an upcoming %s installment at its own amount', (currency, amount) => {
+    const forecast = projectBalanceForecast({
+      accounts: [account({ currency })], days: 30, from,
+      installments: [{ accountKey: 1, amount, currency, date: day('2026-03-06'), installmentCount: 3, installmentNumber: 1, installmentPlanKey: 5, name: 'Sofa' }],
+      occurrences: [],
+    });
+    expect(forecast.accounts[0]?.projectedInstallments).toEqual([expect.objectContaining({ amount, currency })]);
+  });
+
   it('returns one point per day, applies an occurrence on its day and finds the low point', () => {
     const forecast = projectBalanceForecast({ accounts: [account()], days: 30, from, occurrences: [occurrence()] });
 

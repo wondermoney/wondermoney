@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, TextInput, useColorScheme, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
+import { useReadingNote } from '@/components/ui/use-reading-note'
 import { formatTransactionDate } from '@/lib/dates/transaction-date'
 import { formatNumberInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
@@ -153,7 +154,10 @@ function AllocationSummary({ write, money, palette }: { write: FrozenRepaymentWr
   return <View style={styles.summary}><Summary label={t('loanDetail.principal')} value={money(write.allocation.principalAmount)} palette={palette} /><Summary label={t('loanDetail.interest')} value={money(write.allocation.interestAmount)} palette={palette} /><Summary label={t('loanDetail.fee')} value={money(write.allocation.feeAmount)} palette={palette} /><Summary label={t('loanRepayment.total')} value={money(write.allocation.totalPaymentAmount)} palette={palette} /></View>
 }
 function Summary({ label, value, palette }: { label: string; value: string; palette: Palette }) { return <View style={styles.grow}><Text style={[styles.small, { color: palette.mutedForeground }]}>{label}</Text><Text style={[styles.data, { color: palette.foreground }]}>{value}</Text></View> }
-function AmountField({ label, value, onChange, palette }: { label: string; value: string; onChange: (value: string) => void; palette: Palette }) { return <View style={styles.field}><Text style={[styles.small, { color: palette.foreground }]}>{label}</Text><TextInput accessibilityLabel={label} keyboardType="decimal-pad" value={value} onChangeText={onChange} style={[styles.input, { color: palette.foreground, borderColor: palette.input }]} /></View> }
+function AmountField({ label, value, onChange, palette }: { label: string; value: string; onChange: (value: string) => void; palette: Palette }) {
+  const readingNote = useReadingNote({ value, keyboardType: 'decimal-pad' })
+  return <View style={styles.field}><Text style={[styles.small, { color: palette.foreground }]}>{label}</Text><TextInput accessibilityLabel={label} keyboardType="decimal-pad" value={value} onChangeText={onChange} style={[styles.input, { color: palette.foreground, borderColor: palette.input }]} />{readingNote ? <Text accessibilityLiveRegion="polite" style={[styles.small, { color: palette.mutedForeground }]}>{readingNote}</Text> : null}</View>
+}
 function Action({ label, onPress, primary = false, disabled = false, busy = false }: { label: string; onPress: () => void | Promise<unknown>; palette: Palette; primary?: boolean; disabled?: boolean; busy?: boolean }) { return <Button disabled={disabled} label={label} loading={busy} onPress={async () => { await onPress() }} variant={primary ? 'primary' : 'secondary'} /> }
 
 const styles = StyleSheet.create({

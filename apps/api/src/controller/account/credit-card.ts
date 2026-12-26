@@ -71,6 +71,7 @@ export async function getCreditCardStatementsHandler(req: Request, res: Response
   const statements = await getCreditCardStatements(DI.em, {
     accountKey: account.accountKey,
     creditLimit: detail.creditLimit,
+    currency: account.currencyKey.code,
     cycle: { paymentDueDay: detail.paymentDueDay, statementCloseDay: detail.statementCloseDay },
     from,
     to,
@@ -97,6 +98,7 @@ export async function getCreditCardStatementDetailHandler(req: Request, res: Res
   const statement = await getCreditCardStatementDetail(DI.em, {
     accountKey: account.accountKey,
     creditLimit: detail.creditLimit,
+    currency: account.currencyKey.code,
     cycle: { paymentDueDay: detail.paymentDueDay, statementCloseDay: detail.statementCloseDay },
     statementDate,
   });

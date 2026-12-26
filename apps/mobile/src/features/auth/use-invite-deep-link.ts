@@ -8,6 +8,7 @@ import { setPendingInviteToken } from '@/lib/auth/invite-token-store'
 import { setJoinInviteToken } from '@/lib/auth/join-invite-token-store'
 
 import { useLeavingGuardedScreen } from './use-leaving-guarded-screen'
+import { type TappedLink, useTappedLink } from './use-tapped-link'
 
 /** Where the join screen for a signed-in person lives (`app/(app)/settings/household/join`). */
 export const HOUSEHOLD_JOIN_HREF = '/settings/household/join'
@@ -23,33 +24,33 @@ export const HOUSEHOLD_JOIN_HREF = '/settings/household/join'
  * the providers, which would hand the old server's token to the new one.
  */
 export function useInviteDeepLink(): void {
-  const url = Linking.useLinkingURL()
+  const link = useTappedLink()
   const router = useRouter()
   const { routeState } = useProductRuntime()
-  const handledUrl = useRef<string | null>(null)
+  const handledLink = useRef<TappedLink | null>(null)
   const status = routeState.status
   const leaving = useLeavingGuardedScreen()
 
   useEffect(() => {
-    if (!url || leaving) return
-    if (url === handledUrl.current) return
+    if (!link || leaving) return
+    if (link === handledLink.current) return
 
-    const result = parseInviteDeepLink(url)
+    const result = parseInviteDeepLink(link.url)
     if (result.type === 'none') return
 
     if (status === 'signed-out') {
-      handledUrl.current = url
+      handledLink.current = link
       Linking.clearInitialURL()
       setPendingInviteToken(result.token)
       router.replace('/sign-up')
       return
     }
     if (status === 'authenticated') {
-      handledUrl.current = url
+      handledLink.current = link
       Linking.clearInitialURL()
       setJoinInviteToken(result.token)
       router.replace(HOUSEHOLD_JOIN_HREF as Href)
     }
     // activating, deactivating, mfa-required, sign-out-failed: decide once it settles.
-  }, [url, router, status, leaving])
+  }, [link, router, status, leaving])
 }

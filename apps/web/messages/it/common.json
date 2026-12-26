@@ -852,6 +852,7 @@
   "signup-recaptcha-rejected": "Il controllo di sicurezza non ha consentito questa registrazione. Riprova. Se continua a non funzionare, aggiorna la pagina.",
   "signup-recaptcha-unavailable": "Il controllo di sicurezza non risponde in questo momento. Riprova tra poco.",
   "toast-login-error": "Errore durante l'accesso. Riprova più tardi.",
+  "toast-login-invalid-credentials": "L'email o la password non sono corrette.",
   "auth-code-error-title": "Non siamo riusciti a completare l'accesso",
   "auth-code-error-description": "Non è stato possibile verificare il link di accesso o la risposta del provider. Prova ad accedere di nuovo.",
   "auth-code-error-cookie-instructions": "Se continua a succedere, cancella i cookie di {instanceName} e prova ad accedere di nuovo.",
@@ -1169,6 +1170,7 @@
   "transaction-notes-placeholder": "Altro da annotare",
   "exchange-rate-placeholder": "es. 1,0850",
   "account-name-placeholder": "es. Conto corrente",
+  "portfolio-transaction-notes-placeholder": "es. comprato prima dei risultati",
   "portfolio-placeholder": "Scegli un portafoglio",
   "broker-placeholder": "Scegli un broker (facoltativo)",
   "notes": "Note",
@@ -1309,7 +1311,6 @@
   "portfolio-holdings-empty-feature-2": "Ripartizione dell'allocazione degli asset tra i tuoi portafogli",
   "portfolio-holdings-empty-feature-3": "Valutazione del rischio con indicazioni sulla diversificazione",
   "portfolio-holdings-empty-feature-4": "Posizioni consolidate da più broker",
-  "portfolio-holdings-empty-create-first": "Crea il tuo primo portafoglio",
   "portfolio-holdings-empty-preview-title": "Le tue posizioni",
   "portfolio-holdings-empty-preview-total-pnl": "Utile/perdita totale",
   "empty-accounts": "Vuoi tenere sotto controllo le tue finanze?",
@@ -2103,6 +2104,7 @@
     "spent": "Speso"
   },
   "portfolio-overview": {
+    "full-table": "Tabella completa",
     "count": "{count, plural, one {in # portafoglio} other {in # portafogli}}",
     "since-invested": "da quando hai investito",
     "gain-unknown": "Il guadagno non è ancora calcolabile",
@@ -2110,7 +2112,6 @@
     "realized": "Realizzato",
     "asset": "Titolo",
     "price-change": "Prezzo, {period}",
-    "total-gain": "Guadagno totale",
     "other": "Altro",
     "share-of-total": "{share} del totale",
     "portfolios": "Portafogli",
@@ -2330,6 +2331,7 @@
     "debt-link-facility": "Collega un conto di debito (facoltativo)",
     "debt-link-facility-placeholder": "Scegli un debito per precompilare",
     "debt-name-placeholder": "es. Carta Visa, Prestito auto",
+    "debt-default-name": "Estinzione del debito",
     "debt-current-balance": "Saldo attuale",
     "debt-current-balance-placeholder": "12.000",
     "debt-interest-rate": "Tasso di interesse (TAEG)",
@@ -2526,7 +2528,7 @@
     },
     "tipsToGetStarted": {
       "title": "Consigli per iniziare",
-      "description": "Un'email un paio di giorni dopo la registrazione, se non hai ancora aggiunto nessun conto, con i modi per aggiungere il primo.",
+      "description": "Un'email circa un'ora dopo la registrazione, se non hai ancora aggiunto nessun conto, con i modi per aggiungere il primo.",
       "detail": "Inviata una sola volta."
     },
     "marketingOptOut": {
@@ -2920,6 +2922,10 @@
         "activateReturn": "Completa il collegamento del tuo conto su Enable Banking per attivare l'applicazione. Poi torna su WonderMoney, continua con ID applicazione e incolla l'ID dalla pagina dell'applicazione.",
         "applicationIdReturn": "Torna da Enable Banking con l'ID applicazione. Incollalo qui per completare la configurazione, poi scegli la tua banca su WonderMoney.",
         "resume": "Puoi chiudere questa configurazione e riaprire Collega una banca per continuare. Un certificato salvato resta disponibile fino alla scadenza."
+      },
+      "import": {
+        "action": "Importa un estratto conto",
+        "hint": "Non serve una chiave bancaria: carica un file esportato dalla tua banca. Puoi collegare una banca in seguito."
       },
       "manual": {
         "action": "Aggiungi un conto manualmente",
@@ -3393,7 +3399,7 @@
     "total-amount": "Importo totale",
     "amount-positive": "Inserisci un importo maggiore di zero.",
     "amount-limit": "Il totale non può superare {amount}.",
-    "minimum-per-installment": "Il totale deve consentire almeno un centesimo per rata.",
+    "minimum-per-installment": "Il totale deve consentire almeno {amount} per rata.",
     "count-links": "Una transazione rilevata corrisponde alla rata {number}. Il piano deve includere almeno quel numero di rate.",
     "installment-count": "Numero di rate",
     "installment-count-range": "Inserisci un numero intero da 2 a 120.",

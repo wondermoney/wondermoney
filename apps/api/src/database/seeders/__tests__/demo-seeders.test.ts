@@ -22,6 +22,7 @@ function createEm() {
       created.push(data);
       return data;
     },
+    find: vi.fn().mockResolvedValue([]),
     flush: vi.fn().mockResolvedValue(undefined),
     persist: vi.fn().mockImplementation((entities: unknown[]) => {
       created.push(...entities);

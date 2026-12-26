@@ -41,12 +41,12 @@ import { Input } from "../ui/input";
 import { DemoSignInButton } from "./DemoSignInButton";
 import { OidcSignInButton } from "./OidcSignInButton";
 
-const formSchema = z.object({
-  email: z.email("Invalid email"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-});
+// The length of a new password is sign-up's rule. Here a short one is only a wrong password, and
+// the server answers it like any other. An empty one is stopped by the field's `required`.
+const createFormSchema = (t: (key: string) => string) =>
+  z.object({ email: z.email(t("invalid-email")), password: z.string() });
 
-type FormSchema = z.infer<typeof formSchema>;
+type FormSchema = z.infer<ReturnType<typeof createFormSchema>>;
 
 // better-auth's twoFactorClient rewrites a pending-2FA sign-in response to
 // `{ twoFactorRedirect: true, twoFactorMethods }` instead of the normal
@@ -91,7 +91,7 @@ export default function LoginForm({
   // checks the address's format: it never asks the server whether the account exists.
   const [step, setStep] = useState<"email" | "password">("email");
   const form = useForm({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(createFormSchema(t)),
     defaultValues: { email: "", password: "" },
   });
   const params = useParams();
@@ -162,7 +162,15 @@ export default function LoginForm({
     });
 
     if (loginError) {
-      toast.error(t("toast-login-error"));
+      // better-auth gives this one code to a wrong password, an address with no account and an
+      // account without a password, so the message can't tell them apart either.
+      toast.error(
+        t(
+          loginError.code === "INVALID_EMAIL_OR_PASSWORD"
+            ? "toast-login-invalid-credentials"
+            : "toast-login-error",
+        ),
+      );
       return;
     }
 

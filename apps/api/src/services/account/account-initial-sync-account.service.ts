@@ -94,14 +94,23 @@ interface AccountBalanceResponseLike { balances?: { balanceAmount?: { amount?: s
  */
 const BALANCE_TYPE_PREFERENCE = ['closingBooked', 'interimBooked', 'openingBooked', 'expected', 'interimAvailable', 'forwardAvailable', 'nonInvoiced'] as const;
 
+/** A balance the bank gave in this run, with its value in the owner's currency, as stored then. */
+export type BankBalance = Pick<Account, 'appuserCurrencyBalance' | 'balance' | 'fxStatus' | 'refreshedAt'>;
+
 interface Deps {
   backgroundOperationService?: typeof backgroundOperationService;
+  /**
+   * Filled with each balance the bank gave, by account key, for the transaction phase to end its
+   * chains on. Not in the result, which is stored as the run's progress: amounts stay out of it.
+   */
+  bankBalances?: Map<number, BankBalance>;
   em?: {
     create<T>(entityClass: new (...args: never[]) => T, data: Partial<T>): T;
     find<T>(entityClass: new (...args: never[]) => T, where: Record<string, unknown>, options?: Record<string, unknown>): Promise<T[]>;
     findOne<T>(entityClass: new (...args: never[]) => T, where: Record<string, unknown>, options?: Record<string, unknown>): Promise<null | T>;
     findOneOrFail<T>(entityClass: new (...args: never[]) => T, where: Record<string, unknown>): Promise<T>;
     persist(entity: unknown): { flush(): Promise<void> };
+    refresh?<T extends object>(entity: T, options?: { filters?: false }): Promise<null | T>;
   };
   logger?: Pick<typeof logger, 'error' | 'info' | 'warn'>;
   /**
@@ -113,6 +122,10 @@ interface Deps {
   reportAccountFailure?: AccountFailureReporter;
   /** Epoch ms after which no further account is started (`runBankSyncPhases`). */
   deadlineAt?: number;
+}
+
+export function bankBalanceOf({ appuserCurrencyBalance, balance, fxStatus, refreshedAt }: BankBalance): BankBalance {
+  return { appuserCurrencyBalance, balance, fxStatus, refreshedAt };
 }
 
 /**
@@ -231,8 +244,8 @@ class AccountInitialSyncAccountService {
         log.warn({ accountsLeft: rest.length, requisitionId }, 'Account initial sync stopped: the run reached its deadline');
         break;
       }
-      // The balance fields as they were before this account's update, put back if it fails (below).
-      const balanceBefore: { account: Account; fields: Pick<Account, BalanceField> }[] = [];
+      // The fields as they were before this account's update, put back if it fails (below).
+      const accountsBefore: { account: Account; fields: Pick<Account, SyncedAccountField> }[] = [];
       try {
       const existingDeleted = await em.findOne(Account, { accountId, ...household, deletedAt: { $ne: null } });
       if (existingDeleted && !(await isReconnectedSinceDeletion(em, existingDeleted, connection))) {
@@ -301,7 +314,7 @@ class AccountInitialSyncAccountService {
       }
       // A new account belongs to the connection's household; an existing one is already in it.
       const account = existingActive ?? em.create(Account, { accountId, tenantKey: tenant.tenantKey });
-      balanceBefore.push({ account, fields: pickBalanceFields(account) });
+      accountsBefore.push({ account, fields: pickSyncedFields(account) });
       const wasExisting = Boolean(existingActive);
       // The bank's own figure replaces one the last sync derived from the chain.
       let replacesDerivedBalance = balance !== undefined && account.balanceDerivedAt != null;
@@ -344,12 +357,13 @@ class AccountInitialSyncAccountService {
       let createdHere = !wasExisting;
       try {
         await em.persist(account).flush();
+        if (balanceRefreshed) deps.bankBalances?.set(account.accountKey, bankBalanceOf(account));
       } catch (error) {
         if (!isUniqueConstraintError(error)) throw error;
         createdHere = false;
         const reloaded = await em.findOne(Account, { accountId, ...household, deletedAt: undefined });
         if (!reloaded) throw error;
-        balanceBefore.push({ account: reloaded, fields: pickBalanceFields(reloaded) });
+        accountsBefore.push({ account: reloaded, fields: pickSyncedFields(reloaded) });
         // The row stored is the reloaded one, so whether a derived balance is replaced is its to say.
         replacesDerivedBalance = balanceRefreshed && reloaded.balanceDerivedAt != null;
         reloaded.accountName = account.accountName;
@@ -368,9 +382,10 @@ class AccountInitialSyncAccountService {
         reloaded.bankConnectionKey = account.bankConnectionKey;
         reloaded.holderName = account.holderName;
         await em.persist(reloaded).flush();
+        if (balanceRefreshed) deps.bankBalances?.set(reloaded.accountKey, bankBalanceOf(reloaded));
       }
       // Stored: nothing to put back any more, and putting it back would undo the write.
-      balanceBefore.length = 0;
+      accountsBefore.length = 0;
 
       // A new bank-linked account (SimpleFIN's arrive here; Enable Banking's usually already exist).
       if (createdHere && 'upsert' in em) {
@@ -380,10 +395,14 @@ class AccountInitialSyncAccountService {
       if (!balanceRefreshed) balanceUnavailableAccountIds.push(accountId);
       if (replacesDerivedBalance) derivedBalanceReplacedAccountIds.push(accountId);
       } catch (error) {
-        // The phases share one entity manager. An account whose update failed after its new balance
-        // was set, but before it was flushed, would otherwise carry that balance into the
-        // transaction phase (and its flushes) as though it had been stored.
-        for (const { account: touched, fields } of balanceBefore) Object.assign(touched, fields);
+        // The accounts and the phases share one entity manager. An account whose update failed would
+        // otherwise carry it into the next account's flush, and the transaction phase's, which would
+        // fail the same way or store it as though this account had synced.
+        for (const { account: touched, fields } of accountsBefore) {
+          Object.assign(touched, fields);
+          // What the flush itself touched (`updatedAt`). Best-effort: the values above are already undone.
+          if (touched.accountKey) await em.refresh?.(touched, { filters: false }).catch((failure: unknown) => { log.warn({ accountId, error: sanitizeError(failure) }, 'Reading an account again after its update failed did not work'); });
+        }
         failedAccountIds.push(accountId);
         if (isProviderRejection(error)) rejectedCount += 1;
         const outage = phaseOutageCodeOf(error);
@@ -496,8 +515,12 @@ function balanceReferenceDate(balances: { referenceDate?: string }[]): Date | un
   return date && !Number.isNaN(date.getTime()) ? date : undefined;
 }
 
-/** The fields the account phase writes from a provider balance. */
-type BalanceField = 'appuserCurrencyBalance' | 'balance' | 'balanceDerivedAt' | 'balanceIncludesPending' | 'fxStatus' | 'openingBalance' | 'openingBalanceDate' | 'refreshedAt';
+/** The fields the account phase writes on an account. */
+const SYNCED_ACCOUNT_FIELDS = [
+  'accountFinancialInstitutionKey', 'accountId', 'accountName', 'accountNumber', 'accountOwnerAppuserKey', 'accountTypeKey', 'appuserCurrencyBalance', 'balance', 'balanceDerivedAt',
+  'balanceIncludesPending', 'bankConnectionKey', 'currencyKey', 'deletedAt', 'fxStatus', 'holderName', 'openingBalance', 'openingBalanceDate', 'refreshedAt',
+] as const satisfies readonly (keyof Account)[];
+type SyncedAccountField = (typeof SYNCED_ACCOUNT_FIELDS)[number];
 
 function getAppuserKey(appuserKey?: unknown): number {
   if (typeof appuserKey === 'number') return appuserKey;
@@ -530,17 +553,8 @@ function isUniqueConstraintError(error: unknown) {
   return false;
 }
 
-function pickBalanceFields(account: Account): Pick<Account, BalanceField> {
-  return {
-    appuserCurrencyBalance: account.appuserCurrencyBalance,
-    balance: account.balance,
-    balanceDerivedAt: account.balanceDerivedAt,
-    balanceIncludesPending: account.balanceIncludesPending,
-    fxStatus: account.fxStatus,
-    openingBalance: account.openingBalance,
-    openingBalanceDate: account.openingBalanceDate,
-    refreshedAt: account.refreshedAt,
-  };
+function pickSyncedFields(account: Account): Pick<Account, SyncedAccountField> {
+  return Object.fromEntries(SYNCED_ACCOUNT_FIELDS.map((field) => [field, account[field]])) as Pick<Account, SyncedAccountField>;
 }
 
 /** The balance in the owner's currency at today's rate; with no rate, none (`missing`), never the raw one. */

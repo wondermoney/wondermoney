@@ -64,6 +64,23 @@ describe('dashboard cash flow and unconverted rows', () => {
     expect(body.completeness).toEqual({ currencyCode: 'EUR', isComplete: false, unconvertedCurrencies: ['JPY', 'USD'], unconvertedTransactions: 2 });
   });
 
+  it.each([
+    { code: 'JPY', month: { amount: 667, expenses: 333, income: 1000 } },
+    { code: 'EUR', month: { amount: 667.12, expenses: 333.33, income: 1000.46 } },
+    { code: 'KWD', month: { amount: 667.123, expenses: 333.334, income: 1000.457 } },
+  ])('states $code amounts in the decimals of the currency, by month and by day', async ({ code, month }) => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const currency = await currencyFor(em, code);
+    household.appuser.currencyKey = currency;
+    household.account.currencyKey = currency;
+    // Four decimals, as a converted amount is stored.
+    for (const amount of [1000.4567, -333.3335]) await addTransaction(em, household, { account: household.account, amount, currency, date: thisMonth(), status: 'BOOKED' });
+
+    expect((await cashflowFor(household)).cashflow).toEqual([expect.objectContaining(month)]);
+    expect((await cashflowFor(household, household.appuser, { groupBy: 'day' })).cashflow).toEqual([expect.objectContaining(month)]);
+  });
+
   it('names how its rows are grouped', async () => {
     const household = await seedHousehold(db.em());
 

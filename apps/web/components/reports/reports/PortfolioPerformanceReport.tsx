@@ -160,7 +160,7 @@ export function PortfolioPerformanceReport() {
 
   const rows = data?.data ?? [];
   const sortedRows = [...rows].sort(sortByAbsoluteChangeDesc);
-  const totals = totalPortfolioPerformance(rows);
+  const totals = data?.totals ?? totalPortfolioPerformance(rows);
   const unknownLabel = t("unknownValue");
   // Contributions and dividends are unknown only when a trade or payout has no exchange rate.
   const noRateLabel = t("noExchangeRate");

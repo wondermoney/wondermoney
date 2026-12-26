@@ -80,6 +80,10 @@ Cuando un total deja fuera importes que no pudo convertir, lo indica:
 
 Los tipos se actualizan automáticamente los días laborables. Si la fuente no cubre una moneda o fecha, el aviso identifica lo que se ha excluido; no necesitas introducir un tipo manualmente en la web.
 
+## Totales y redondeo
+
+Un importe convertido puede tener fracciones de céntimo. Los informes de flujo de caja, de gasto por categoría y Sankey calculan cada total a partir de esos importes exactos y lo redondean una sola vez, así que muestran el mismo total para las mismas transacciones. Las filas se redondean una a una, por lo que juntas pueden sumar un céntimo o unos pocos más o menos que el total. Tres categorías de 0,014 muestran 0,01 cada una, mientras que su total, 0,042, muestra 0,04. **Otros** en el gasto por categoría y el total de todas las carteras en el rendimiento de la cartera funcionan igual.
+
 ## Cuándo desaparecen las etiquetas
 
 Los tipos de cambio se obtienen cada día laborable. Tras cada actualización, WonderMoney vuelve a convertir los importes estimados y sin convertir, y convierte el saldo de cada cuenta en otra moneda al tipo más reciente. Una etiqueta desaparece cuando existe un tipo de cambio para la fecha del importe.

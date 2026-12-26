@@ -46,6 +46,12 @@ describe('createFetchTransport', () => {
     expect(() => createFetchTransport({ baseUrl: 'http://api.example.test:3001' })).toThrow('Invalid API base URL.')
   })
 
+  it('sends no empty Authorization for someone signed out, which Android refuses to send at all', async () => {
+    const fetchImpl = jest.fn(async () => response('{}'))
+    await createFetchTransport({ baseUrl: 'https://api.example.test', fetchImpl }).request(request({ headers: {} }))
+    expect(Object.keys(requestInit(fetchImpl).headers as object)).toEqual(['Accept'])
+  })
+
   it('preserves the query and sends the exact safe request init', async () => {
     const fetchImpl = jest.fn(async () => response('{"ok":true}'))
     const transport = createFetchTransport({ baseUrl: 'https://api.example.test/', fetchImpl })

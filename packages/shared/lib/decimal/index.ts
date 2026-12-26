@@ -235,3 +235,29 @@ export function numberToPlainDecimal(value: number): string {
   if (point >= digits.length) return sign + digits.padEnd(point, '0');
   return `${sign}${digits.slice(0, point)}.${digits.slice(point)}`;
 }
+
+/**
+ * The size of `value` in whole smallest amounts of `decimals` decimals (cents at two, whole yen at
+ * none), rounded half up from its decimal digits. Multiplying 10.075 by 100 first would yield
+ * 1007.4999… and a cent less.
+ */
+export function roundedUnits(value: number, decimals: number): number {
+  const [whole = '', fraction = ''] = numberToPlainDecimal(Math.abs(value)).split('.');
+  const units = Number(whole + fraction.slice(0, decimals).padEnd(decimals, '0'));
+  return (fraction[decimals] ?? '0') >= '5' ? units + 1 : units;
+}
+
+/** The decimals the API keeps amounts in before it rounds them to a currency's own. */
+const STORED_DECIMALS = 4;
+
+/**
+ * The sum of amounts the API sends unrounded, without the drift of adding floats, for a total that
+ * is then rounded once. Adding amounts already rounded can leave it a few cents off.
+ */
+export function exactSum(values: readonly number[]): number {
+  const units = values.reduce(
+    (sum, value) => sum + Math.sign(value) * roundedUnits(value, STORED_DECIMALS),
+    0
+  );
+  return units / 10 ** STORED_DECIMALS;
+}

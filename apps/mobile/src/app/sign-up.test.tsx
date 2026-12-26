@@ -1,4 +1,4 @@
-import { act, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
@@ -18,6 +18,7 @@ let capturedInvalidProps: Record<string, unknown> | null = null
 let capturedSocialProps: Record<string, unknown> | null = null
 let capturedSsoProps: Record<string, unknown> | null = null
 
+const mockActivation: { error: 'provision-failed' | null } = { error: null }
 const mockSearchParams: { via?: string } = {}
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockSearchParams,
@@ -26,7 +27,7 @@ jest.mock('expo-router', () => ({
 }))
 
 jest.mock('@/components/providers/product-runtime-provider', () => ({
-  useProductRuntime: () => ({ signUp: mockSignUp, validateHouseholdInvite: mockValidateHouseholdInvite }),
+  useProductRuntime: () => ({ activationError: mockActivation.error, signUp: mockSignUp, validateHouseholdInvite: mockValidateHouseholdInvite }),
 }))
 
 jest.mock('@/features/auth/sign-up-screen', () => ({
@@ -83,6 +84,7 @@ async function renderRoute() {
 describe('SignUpRoute', () => {
   beforeEach(() => {
     delete mockSearchParams.via
+    mockActivation.error = null
     mockReplace.mockClear()
     mockSignUp.mockReset()
     mockValidateHouseholdInvite.mockReset()
@@ -131,6 +133,14 @@ describe('SignUpRoute', () => {
     expect(capturedSignUpProps).toBeNull()
   })
 
+  it('says when the account check after a sign-up failed, as sign-in does', async () => {
+    await renderRoute()
+    expect(capturedSignUpProps?.notice).toBeUndefined()
+    mockActivation.error = 'provision-failed'
+    await renderRoute()
+    expect(capturedSignUpProps?.notice).toBe("We couldn't finish setting up your account. Try again")
+  })
+
   it('renders a normal, unlocked sign-up form when there is no pending invite', async () => {
     await renderRoute()
     expect(capturedSignUpProps).not.toBeNull()
@@ -174,6 +184,26 @@ describe('SignUpRoute', () => {
 
     await waitFor(() => expect(capturedInvalidProps).not.toBeNull())
     expect(capturedSignUpProps).toBeNull()
+  })
+
+  it('says an unanswered invite check can be tried again, and keeps the invite for it', async () => {
+    setPendingInviteToken('tok-1')
+    mockValidateHouseholdInvite.mockResolvedValueOnce({ status: 'unavailable' })
+    mockValidateHouseholdInvite.mockResolvedValue({
+      status: 'valid',
+      invite: { email: 'partner@example.com', expiresAt: '2024-01-08T00:00:00.000Z', inviterName: 'Alex' },
+    })
+
+    const view = await renderRoute()
+    expect(await view.findByText(/server can't be reached/)).toBeOnTheScreen()
+    expect(capturedInvalidProps).toBeNull()
+    expect(capturedSignUpProps).toBeNull()
+
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+
+    await waitFor(() => expect(capturedSignUpProps?.initialEmail).toBe('partner@example.com'))
+    expect(mockValidateHouseholdInvite).toHaveBeenCalledTimes(2)
+    expect(mockValidateHouseholdInvite).toHaveBeenLastCalledWith('tok-1')
   })
 
   it('re-arms the invite token store right before calling signUp so activation can consume it', async () => {

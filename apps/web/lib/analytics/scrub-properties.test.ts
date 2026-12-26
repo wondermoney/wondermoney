@@ -31,7 +31,7 @@ describe("web analytics property scrub", () => {
     });
   });
 
-  it("leaves PostHog's own properties alone, but for the page's address", () => {
+  it("leaves PostHog's own properties alone, but for the page's address and its campaign parameters", () => {
     const posthogOwn = {
       $host: "app.example.com",
       $session_id: "s1",
@@ -56,6 +56,10 @@ describe("web analytics property scrub", () => {
         $session_entry_referring_domain: "bank.example",
         $session_entry_host: "app.example.com",
         $prev_pageview_pathname: "/en/accounts/123",
+        $session_entry_utm_campaign: "budget_alert",
+        $session_entry_gclid: "click-1",
+        utm_source: "wondermoney",
+        utm_campaign: "any text a link holds",
       }),
       posthogOwn,
     );

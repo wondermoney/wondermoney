@@ -60,11 +60,12 @@ describe('getCashflowReport', () => {
     expect(res.json).toHaveBeenCalledWith({
       completeness: { currencyCode: 'EUR', isComplete: true, unconvertedCurrencies: [], unconvertedTransactions: 0 },
       data: [
-        { expenses: 300, income: 1000, month: '2026-01-01T00:00:00.000Z', net: 700, savingsRate: 0.7 },
-        { expenses: 800, income: 2000, month: '2026-02-01T00:00:00.000Z', net: 1200, savingsRate: 0.6 },
+        { exactNet: 700, expenses: 300, income: 1000, month: '2026-01-01T00:00:00.000Z', net: 700, savingsRate: 0.7 },
+        { exactNet: 1200, expenses: 800, income: 2000, month: '2026-02-01T00:00:00.000Z', net: 1200, savingsRate: 0.6 },
       ],
       filters: expect.any(Object),
       generatedAt: expect.any(String),
+      totals: { expenses: 1100, income: 3000, net: 1900 },
     });
   });
 
@@ -72,6 +73,6 @@ describe('getCashflowReport', () => {
     const res = makeResponse();
     await getCashflowReport(makeRequest(), res);
 
-    expect(res.json).toHaveBeenCalledWith({ completeness: expect.objectContaining({ isComplete: true }), data: [], filters: expect.any(Object), generatedAt: expect.any(String) });
+    expect(res.json).toHaveBeenCalledWith({ completeness: expect.objectContaining({ isComplete: true }), data: [], filters: expect.any(Object), generatedAt: expect.any(String), totals: { expenses: 0, income: 0, net: 0 } });
   });
 });

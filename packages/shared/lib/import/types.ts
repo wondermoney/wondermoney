@@ -65,11 +65,18 @@ export type ImportSessionStatus = (typeof IMPORT_SESSION_STATUSES)[number];
  *   told apart by description.
  * - `reference`: a statement's entry number, which a bank may start again in its next file. Rows
  *   are told apart by date and amount.
+ * - `line`: a statement line whose file has no id that is surely the bank's. `id` is the same for
+ *   every line that says the same (day, amount, description), and `ownId` also says which of
+ *   them it is.
  */
 export interface SharedImportIdentity {
-  basis: 'date-amount' | 'reference';
+  basis: 'date-amount' | 'line' | 'reference';
   id: string;
+  /** A `line`'s id by the small plain number the file gives it, which may only count the file's rows. */
+  numberId?: string;
   ownId: string;
+  /** Set by the import on a `line`: the file's numbers only count its rows, and started again. */
+  renumbered?: boolean;
 }
 
 /** One transaction as the file states it, whatever the format. */

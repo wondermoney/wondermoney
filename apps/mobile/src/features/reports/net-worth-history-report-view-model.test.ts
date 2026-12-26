@@ -63,3 +63,8 @@ it('keeps a five-cent movement on 100 at the tenth-percent rounding boundary', (
   const result = mapNetWorthHistoryReport({ data: [point('2026-06-01', 100), point('2026-07-01', 100.05)] })
   expect(result.trend).toEqual({ delta: 0.05, percent: 0.1 })
 })
+
+it('states a dinar trend to the fils', () => {
+  const data = [point('2026-06-01', 100.001), point('2026-07-01', 100.004)]
+  expect(mapNetWorthHistoryReport({ currencyCode: 'KWD', data }).trend).toMatchObject({ delta: 0.003 })
+})

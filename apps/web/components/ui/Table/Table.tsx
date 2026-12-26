@@ -41,6 +41,7 @@ import {
   type Row,
   type Table as TableType,
 } from "./features";
+import { useOverflowsX } from "./useOverflowsX";
 import { usePaginationReset, useUrlPagination } from "./useUrlPagination";
 
 const EMPTY_SORTING: SortingState = [];
@@ -71,6 +72,7 @@ interface DataTableProps<TData extends RowData> {
   withColumnVisibility?: boolean;
   withSelectRow?: boolean;
   withMultiSelectRow?: boolean;
+  /** Says, and fades the edge, when the table is wider than its box. */
   withScrollAffordance?: boolean;
   scrollAffordanceLabel?: string;
   defaultExpanded?: boolean;
@@ -124,6 +126,12 @@ export function Table<TData extends RowData>({
   const t = useTranslations();
   const affordanceLabel =
     scrollAffordanceLabel ?? t("scroll-horizontally-hint");
+
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const { overflows, moreToRight } = useOverflowsX(
+    scrollerRef,
+    withScrollAffordance,
+  );
 
   const [sorting, setSorting] = useState<SortingState>([]);
   const [expanded, setExpanded] = useState<ExpandedState>(
@@ -253,135 +261,140 @@ export function Table<TData extends RowData>({
           </DropdownMenu>
         </div>
       )}
-      {withScrollAffordance && (
-        <p className="text-muted-foreground mb-2 block text-xs md:hidden">
-          {affordanceLabel}
-        </p>
+      {overflows && (
+        <p className="text-muted-foreground mb-2 text-xs">{affordanceLabel}</p>
       )}
-      <div className="relative max-w-full">
-        <div className="block overflow-x-auto overflow-y-hidden">
-          <SimpleTable
-            className={cn(
-              // The ledger's outer cells sit on the page margin, under the rule.
-              isLedger &&
-                "lg:[&_td]:px-4 [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 lg:[&_th]:px-4 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0",
-            )}
+      <div className="max-w-full">
+        <div className="relative">
+          <div
+            ref={scrollerRef}
+            className="block overflow-x-auto overflow-y-hidden"
           >
-            <TableHeader
+            <SimpleTable
               className={cn(
-                { "sticky z-10": sticky },
+                // The ledger's outer cells sit on the page margin, under the rule.
                 isLedger &&
-                  "bg-background",
+                  "lg:[&_td]:px-4 [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 lg:[&_th]:px-4 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0",
               )}
             >
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => {
-                    return (
-                      <TableHead key={header.id}>
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext(),
-                            )}
-                      </TableHead>
-                    );
-                  })}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody className={cn(meta?.getBodyClasses?.() ?? "")}>
-              {table.getRowModel().rows?.length ? (
-                table.getRowModel().rows.map((row) => (
-                  <TableRow
-                    key={row.id}
-                    data-state={row.getIsSelected() && "selected"}
-                    onClick={(event) => {
-                      if (!onRowClick) return;
-                      // A row click must never fire from a control inside the
-                      // row. Without this, adding row-click-to-inspect broke
-                      // the inline category editor: clicking "Edit category"
-                      // opened the row's drawer instead of the category
-                      // popover, because the button's click bubbled to the
-                      // <tr>. Checkboxes, action menus and links are the same
-                      // shape.
-                      const target = event.target as HTMLElement;
-                      if (
-                        target.closest(
-                          'button, a, input, select, textarea, label, [role="checkbox"], [role="combobox"], [role="menuitem"]',
-                        )
-                      ) {
-                        return;
-                      }
-                      onRowClick(row);
-                    }}
-                    className={cn({
-                      "cursor-pointer": !!onRowClick,
-                      ...(meta?.getRowClasses?.(row) ?? {}),
-                    })}
-                    style={meta?.getRowStyles?.(row)}
-                  >
-                    {row.getVisibleCells().map((cell) => {
-                      const w = cell.column.getSize();
+              <TableHeader
+                className={cn(
+                  { "sticky z-10": sticky },
+                  isLedger && "bg-background",
+                )}
+              >
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <TableRow key={headerGroup.id}>
+                    {headerGroup.headers.map((header) => {
                       return (
-                        <TableCell
-                          key={cell.id}
-                          style={{
-                            // we need this to unset the default width of 150px
-                            width: w !== 150 ? w : "auto",
-                          }}
-                        >
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext(),
-                          )}
-                        </TableCell>
-                      );
-                    })}
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={columns.length} className="p-0!">
-                    <TableEmptyState />
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-            {hasFooter && (
-              <TableFooter>
-                {table.getFooterGroups().map((footerGroup) => (
-                  <TableRow key={footerGroup.id}>
-                    {footerGroup.headers.map((footer) => {
-                      return (
-                        <TableCell key={footer.id}>
-                          {footer.isPlaceholder
+                        <TableHead key={header.id}>
+                          {header.isPlaceholder
                             ? null
                             : flexRender(
-                                footer.column.columnDef.footer,
-                                footer.getContext(),
+                                header.column.columnDef.header,
+                                header.getContext(),
                               )}
-                        </TableCell>
+                        </TableHead>
                       );
                     })}
                   </TableRow>
                 ))}
-              </TableFooter>
-            )}
-          </SimpleTable>
+              </TableHeader>
+              <TableBody className={cn(meta?.getBodyClasses?.() ?? "")}>
+                {table.getRowModel().rows?.length ? (
+                  table.getRowModel().rows.map((row) => (
+                    <TableRow
+                      key={row.id}
+                      data-state={row.getIsSelected() && "selected"}
+                      onClick={(event) => {
+                        if (!onRowClick) return;
+                        // A row click must never fire from a control inside the
+                        // row. Without this, adding row-click-to-inspect broke
+                        // the inline category editor: clicking "Edit category"
+                        // opened the row's drawer instead of the category
+                        // popover, because the button's click bubbled to the
+                        // <tr>. Checkboxes, action menus and links are the same
+                        // shape.
+                        const target = event.target as HTMLElement;
+                        if (
+                          target.closest(
+                            'button, a, input, select, textarea, label, [role="checkbox"], [role="combobox"], [role="menuitem"]',
+                          )
+                        ) {
+                          return;
+                        }
+                        onRowClick(row);
+                      }}
+                      className={cn({
+                        "cursor-pointer": !!onRowClick,
+                        ...(meta?.getRowClasses?.(row) ?? {}),
+                      })}
+                      style={meta?.getRowStyles?.(row)}
+                    >
+                      {row.getVisibleCells().map((cell) => {
+                        const w = cell.column.getSize();
+                        return (
+                          <TableCell
+                            key={cell.id}
+                            style={{
+                              // we need this to unset the default width of 150px
+                              width: w !== 150 ? w : "auto",
+                            }}
+                          >
+                            {flexRender(
+                              cell.column.columnDef.cell,
+                              cell.getContext(),
+                            )}
+                          </TableCell>
+                        );
+                      })}
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={columns.length} className="p-0!">
+                      <TableEmptyState />
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+              {hasFooter && (
+                <TableFooter>
+                  {table.getFooterGroups().map((footerGroup) => (
+                    <TableRow key={footerGroup.id}>
+                      {footerGroup.headers.map((footer) => {
+                        return (
+                          <TableCell key={footer.id}>
+                            {footer.isPlaceholder
+                              ? null
+                              : flexRender(
+                                  footer.column.columnDef.footer,
+                                  footer.getContext(),
+                                )}
+                          </TableCell>
+                        );
+                      })}
+                    </TableRow>
+                  ))}
+                </TableFooter>
+              )}
+            </SimpleTable>
+          </div>
+          {moreToRight && (
+            <div
+              aria-hidden="true"
+              data-testid="table-scroll-fade"
+              className="from-background pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-linear-to-l to-transparent"
+            />
+          )}
         </div>
-        {withScrollAffordance && (
-          <div
-            aria-hidden="true"
-            className="from-background pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-linear-to-l to-transparent md:hidden"
-          />
-        )}
         {(footerActions || withPagination) && (
           <div
             className={cn(
               "flex items-center justify-between p-2",
-              isLedger ? "border-border border-t px-0" : "border-border border-t",
+              isLedger
+                ? "border-border border-t px-0"
+                : "border-border border-t",
             )}
           >
             {footerActions && <>{footerActions}</>}

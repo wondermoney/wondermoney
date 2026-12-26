@@ -1,4 +1,5 @@
 import { TransactionalEmailLayout } from "../../emails/components/TransactionalEmail";
+import { campaignUrl } from "../campaign-url";
 import { resolveBrandName } from "../components/Brand";
 import type { CreditCardDueReminderEmailProps } from "../types";
 
@@ -95,7 +96,7 @@ export default function CreditCardDueReminderEmail(props: CreditCardDueReminderE
       heading={t.heading}
       intro={t.intro(accountNameOf(props), props.amountDue, props.periodLabel, props.dueDate)}
       ctaLabel={t.cta}
-      ctaUrl={props.statementUrl}
+      ctaUrl={campaignUrl(props.statementUrl, "card_payment_reminder")}
       footer={{ kind: "notification", reason: t.footer(brand), settingsUrl: props.settingsUrl, unsubscribeLabel: t.unsubscribe, unsubscribeUrl: props.unsubscribeUrl }}
       brandName={brand}
     />

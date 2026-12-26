@@ -5,7 +5,7 @@ vi.mock('../../../app.js', async () => ({ DI: (await import('@app/database/di'))
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 
-import { addAccount, addOwnership, addPartner, addShare, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addOwnership, addPartner, addShare, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import type { Account } from '@entity/Account';
 import type { Appuser } from '@entity/Appuser';
@@ -69,6 +69,44 @@ describe('credit card summaries for Home', () => {
       // The payment after the close went to the older statement first: 70 of its 100 is still due.
       unpaid: { balance: 70, dueDate: '2026-03-10', statementCount: 1, status: 'overdue' },
     });
+  });
+
+  it.each([
+    { amount: 33, code: 'JPY', total: 66 },
+    { amount: 33.33, code: 'EUR', total: 66.66 },
+    { amount: 33.333, code: 'KWD', total: 66.666 },
+  ])('adds the open statement’s installments up in the decimals of a $code card', async ({ amount, code, total }) => {
+    const em = db.em();
+    const owner = await seedHousehold(em);
+    const visa = await card(em, owner, { currency: await currencyFor(em, code) });
+    await plan(em, owner, visa, [['2026-03-01', amount], ['2026-03-20', amount]]);
+
+    const [summary] = await summaries(owner.appuser, owner);
+
+    expect(summary?.installments).toEqual({ amount: total, count: 2 });
+  });
+
+  it.each([
+    { code: 'JPY', first: 33, second: 34 },
+    { code: 'EUR', first: 33.33, second: 33.34 },
+    { code: 'KWD', first: 33.333, second: 33.334 },
+  ])('counts a $code card’s statements in its decimals, down to the last payment', async ({ code, first, second }) => {
+    const em = db.em();
+    const owner = await seedHousehold(em);
+    const currency = await currencyFor(em, code);
+    const visa = await card(em, owner, { currency });
+    const row = (amount: number, day: string) => addTransaction(em, owner, { account: visa, amount, currency, date: at(day), status: 'BOOKED' });
+    await row(-first, '2026-01-28');
+    await row(-second, '2026-02-10');
+    await row(first, '2026-03-01');
+
+    expect((await summaries(owner.appuser, owner))[0]?.unpaid).toMatchObject({ balance: second, statementCount: 1 });
+
+    await row(second, '2026-03-05');
+    await row(-first, '2026-03-12');
+    const [summary] = await summaries(owner.appuser, owner);
+    expect(summary?.unpaid).toBeNull();
+    expect(summary?.openStatement).toMatchObject({ balance: first, charges: first });
   });
 
   it('reports what an older statement still owes when the last closed one charged nothing', async () => {
@@ -234,7 +272,7 @@ describe('credit card summaries for Home', () => {
     const cycle = { paymentDueDay: 10, statementCloseDay: 25 };
 
     const histories = await getCreditCardStatementHistories(db.em(), {
-      cards: [own, theirs].map((account) => ({ accountKey: account.accountKey, creditLimit: null, cycle })),
+      cards: [own, theirs].map((account) => ({ accountKey: account.accountKey, creditLimit: null, currency: 'EUR', cycle })),
       tenantKey: owner.tenant.tenantKey,
       today: TODAY,
     });

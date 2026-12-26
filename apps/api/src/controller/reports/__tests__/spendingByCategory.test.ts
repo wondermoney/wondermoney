@@ -71,6 +71,7 @@ describe('getSpendingByCategoryReport', () => {
       ],
       filters: expect.any(Object),
       generatedAt: expect.any(String),
+      totals: { totalAmount: 100 },
     });
   });
 
@@ -78,6 +79,6 @@ describe('getSpendingByCategoryReport', () => {
     const res = makeResponse();
     await getSpendingByCategoryReport(makeRequest(), res);
 
-    expect(res.json).toHaveBeenCalledWith({ completeness: expect.objectContaining({ isComplete: true }), data: [], filters: expect.any(Object), generatedAt: expect.any(String) });
+    expect(res.json).toHaveBeenCalledWith({ completeness: expect.objectContaining({ isComplete: true }), data: [], filters: expect.any(Object), generatedAt: expect.any(String), totals: { totalAmount: 0 } });
   });
 });

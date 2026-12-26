@@ -19,6 +19,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Divider, Section } from '@/components/ui/section'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import { useReadingNote } from '@/components/ui/use-reading-note'
 import { ApiError } from '@/lib/api/errors'
 import { formatNumberInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
@@ -491,6 +492,7 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
 function Field({ label, hint, value, onChange, editable, money = false, maxLength, invalid = false }: { label: string; hint?: string; value: string; onChange: (value: string) => void; editable: boolean; money?: boolean; maxLength?: number; invalid?: boolean }) {
   const palette = usePalette()
   const [focused, setFocused] = useState(false)
+  const readingNote = useReadingNote({ value, keyboardType: money ? 'decimal-pad' : 'default' })
   return (
     <View style={styles.field}>
       <Text variant="metaStrong">{label}</Text>
@@ -512,6 +514,7 @@ function Field({ label, hint, value, onChange, editable, money = false, maxLengt
         ]}
         value={value}
       />
+      {readingNote ? <Text accessibilityLiveRegion="polite" tone="muted" variant="meta">{readingNote}</Text> : null}
       {hint ? <Text tone="muted" variant="label">{hint}</Text> : null}
     </View>
   )

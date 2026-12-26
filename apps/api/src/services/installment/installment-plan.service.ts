@@ -1,4 +1,6 @@
 import { type EntityManager, type FilterQuery, LockMode, type RequiredEntityData } from '@mikro-orm/core';
+import { currencyDecimals } from '@wondermoney/shared';
+import { Big } from 'big.js';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
@@ -15,11 +17,11 @@ import { lockAccounts } from '@service/transaction/transaction-lock';
 import { isExpiredStatusName, isPendingStatusName, isPostedStatusName, onlyPosted } from '@service/transaction/transaction-status';
 import { accountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
-import { addMoney, DISPLAY_SCALE, roundDisplay, subtractMoney, sumMoney, toNumber } from '@utils/money';
+import { addMoney, big, displayScale, subtractMoney, sumMoney, toNumber } from '@utils/money';
 
 import { normalizeInstallmentStem, parseInstallmentMarker } from './installment-description';
 import { buildInstallmentSchedule, type InstallmentDates, installmentStatus, type InstallmentStatus, rescheduleInstallments, startOfUtcDay } from './installment-schedule';
-import { canSplitInstallments, splitInstallmentAmounts, totalInCents } from './installment-split';
+import { canSplitInstallments, isInstallmentCharge, splitInstallmentAmounts, totalInCents } from './installment-split';
 import { buildInstallmentSuggestions, type InstallmentSuggestion } from './installment-suggestions';
 
 /**
@@ -131,15 +133,18 @@ interface PostedRow {
   transactionKey: number;
 }
 
-/** A total as the plan stores it: rounded once to the cent, half away from zero (`installment-split.ts`). */
-const roundCents = (amount: number) => totalInCents(amount) / 100;
+/** A total as the plan stores it: rounded once to its currency's cent, half away from zero (`installment-split.ts`). */
+const roundCents = (amount: number, decimals: number) => totalInCents(amount, decimals) / 10 ** decimals;
 
-/** A total that cannot give every installment a cent is refused, never stored. */
-function assertSplittable(totalAmount: number, installmentCount: number): void {
-  if (!canSplitInstallments(totalAmount, installmentCount)) {
-    throw new BadRequestError(`A total of ${totalAmount} cannot be split into ${installmentCount} installments of at least one cent`);
+/** A total that cannot give every installment a cent of its currency is refused, never stored. */
+function assertSplittable(totalAmount: number, installmentCount: number, decimals: number): void {
+  if (!canSplitInstallments(totalAmount, installmentCount, decimals)) {
+    throw new BadRequestError(`A total of ${totalAmount} cannot be split into ${installmentCount} installments of at least ${(10 ** -decimals).toFixed(decimals)}`);
   }
 }
+
+/** The decimals of the currency a plan's card is in. Populate `accountKey.currencyKey` first. */
+const decimalsOf = (plan: InstallmentPlan) => currencyDecimals(plan.accountKey.currencyKey.code);
 
 async function cycleFor(em: EntityManager, accountKey: number): Promise<CreditCardCycle | null> {
   const detail = await em.findOne(CreditCardDetail, { accountKey: { accountKey }, deletedAt: null }, { refresh: true });
@@ -173,12 +178,12 @@ async function loadPostedRows(em: EntityManager, planKeys: number[]): Promise<Ma
   return byPlan;
 }
 
-function toInstallmentDto(row: Installment, posted: PostedRow | undefined, today: Date): InstallmentDto {
+function toInstallmentDto(row: Installment, posted: PostedRow | undefined, scale: number, today: Date): InstallmentDto {
   return {
     amount: toNumber(row.amount),
     dueDate: row.dueDate ? toCalendarDate(row.dueDate) : null,
     installmentNumber: row.installmentNumber,
-    postedAmount: posted ? roundDisplay(Math.abs(posted.amount)) : null,
+    postedAmount: posted ? toNumber(Math.abs(posted.amount), scale) : null,
     postedDate: posted?.date ? toCalendarDate(posted.date) : null,
     scheduledDate: toCalendarDate(row.scheduledDate),
     statementDate: row.statementDate ? toCalendarDate(row.statementDate) : null,
@@ -201,8 +206,9 @@ export async function describePlans(em: EntityManager, plans: InstallmentPlan[],
   }
 
   return plans.map((plan) => {
+    const scale = displayScale(plan.accountKey.currencyKey.code);
     const postedByNumber = new Map((posted.get(plan.installmentPlanKey) ?? []).map((row) => [row.installmentNumber, row]));
-    const installments = (scheduleByPlan.get(plan.installmentPlanKey) ?? []).map((row) => toInstallmentDto(row, postedByNumber.get(row.installmentNumber), today));
+    const installments = (scheduleByPlan.get(plan.installmentPlanKey) ?? []).map((row) => toInstallmentDto(row, postedByNumber.get(row.installmentNumber), scale, today));
     const paid = installments.filter((row) => row.status === 'paid');
     const upcoming = installments.filter((row) => row.status === 'upcoming');
     return {
@@ -215,10 +221,10 @@ export async function describePlans(em: EntityManager, plans: InstallmentPlan[],
       installmentPlanKey: plan.installmentPlanKey,
       installments,
       nextInstallment: upcoming[0] ?? null,
-      paidAmount: sumMoney(paid.map((row) => row.amount), DISPLAY_SCALE),
+      paidAmount: sumMoney(paid.map((row) => row.amount), scale),
       paidCount: paid.length,
       purchaseDate: toCalendarDate(plan.purchaseDate),
-      remainingAmount: sumMoney(upcoming.map((row) => row.amount), DISPLAY_SCALE),
+      remainingAmount: sumMoney(upcoming.map((row) => row.amount), scale),
       remainingCount: upcoming.length,
       totalAmount: toNumber(plan.totalAmount),
       unmatchedCount: installments.filter((row) => row.status === 'unmatched').length,
@@ -279,7 +285,8 @@ async function findCategoryOrFail(em: EntityManager, categoryKey: number, tenant
 export async function createInstallmentPlan(em: EntityManager, input: CreateInstallmentPlanInput, context: InstallmentPlanContext): Promise<InstallmentPlan> {
   const account = await findAccountOrFail(em, input.accountKey, context.tenantKey);
   const category = input.categoryKey == null ? null : await findCategoryOrFail(em, input.categoryKey, context.tenantKey);
-  assertSplittable(input.totalAmount, input.installmentCount);
+  const decimals = currencyDecimals(account.currencyKey.code);
+  assertSplittable(input.totalAmount, input.installmentCount, decimals);
   const links = input.links ?? [];
   if (new Set(links.map((link) => link.installmentNumber)).size !== links.length) throw new BadRequestError('Each installment can be linked once');
   if (new Set(links.map((link) => link.transactionKey)).size !== links.length) throw new BadRequestError('Each transaction can pay one installment');
@@ -294,7 +301,7 @@ export async function createInstallmentPlan(em: EntityManager, input: CreateInst
       installmentCount: input.installmentCount,
       purchaseDate: startOfUtcDay(input.purchaseDate),
       tenantKey: context.tenant,
-      totalAmount: roundCents(input.totalAmount),
+      totalAmount: roundCents(input.totalAmount, decimals),
     }, { partial: true });
     await tx.flush();
     await writeSchedule(tx, plan);
@@ -322,12 +329,17 @@ export async function updateInstallmentPlan(em: EntityManager, plan: Installment
     if (count < plan.installmentCount) {
       await releaseUnfundedLinks(tx, plan, { installmentNumber: { $gt: count } });
     }
-    const totalAmount = input.totalAmount ?? toNumber(plan.totalAmount);
-    assertSplittable(totalAmount, count);
+    const stored = toNumber(plan.totalAmount);
+    const decimals = decimalsOf(plan);
+    // A total that isn't edited stays as stored: a yen plan made in hundredths moves no amount when
+    // only its date changes.
+    let totalAmount = stored;
+    if (input.totalAmount !== undefined && input.totalAmount !== stored) totalAmount = roundCents(input.totalAmount, decimals);
+    if (count !== plan.installmentCount || totalAmount !== stored) assertSplittable(input.totalAmount ?? stored, count, decimals);
     await reviseSchedule(tx, plan, {
       installmentCount: count,
       purchaseDate: startOfUtcDay(input.purchaseDate ?? plan.purchaseDate),
-      totalAmount: roundCents(totalAmount),
+      totalAmount,
     }, today);
     await linkPostedInstallments(tx, { planKeys: [plan.installmentPlanKey], tenantKey: context.tenantKey });
   });
@@ -396,10 +408,13 @@ async function reviseSchedule(em: EntityManager, plan: InstallmentPlan, to: { in
     const open = Array.from({ length: to.installmentCount }, (_, index) => index + 1).filter((number) => !keptNumbers.has(number));
     const keptAmount = sumMoney(kept.map((row) => row.amount));
     const left = subtractMoney(to.totalAmount, keptAmount);
-    if (open.length === 0 ? left !== 0 : !canSplitInstallments(left, open.length)) {
+    const decimals = decimalsOf(plan);
+    // Kept installments of a yen plan made in hundredths can leave part of a yen, which counts for no installment.
+    const whole = big(left).round(decimals, Big.roundDown).toNumber();
+    if (open.length === 0 ? left !== 0 : !canSplitInstallments(whole, open.length, decimals)) {
       throw new BadRequestError(`The paid installments and those on closed statements already add up to ${keptAmount}, which leaves ${left} of the total for ${open.length} open installments`);
     }
-    const shares = open.length === 0 ? [] : splitInstallmentAmounts(left, open.length);
+    const shares = open.length === 0 ? [] : splitInstallmentAmounts(left, open.length, decimals);
     for (const [index, number] of open.entries()) amounts.set(number, shares[index] ?? 0);
   }
 
@@ -431,7 +446,7 @@ function isSettled(row: Installment, paid: ReadonlySet<number>, today: Date): bo
 async function writeSchedule(em: EntityManager, plan: InstallmentPlan): Promise<void> {
   await em.nativeDelete(Installment, { installmentPlanKey: { installmentPlanKey: plan.installmentPlanKey } }, { filters: false });
   const cycle = await cycleFor(em, plan.accountKey.accountKey);
-  for (const row of buildInstallmentSchedule({ cycle, installmentCount: plan.installmentCount, purchaseDate: plan.purchaseDate, totalAmount: toNumber(plan.totalAmount) })) {
+  for (const row of buildInstallmentSchedule({ cycle, decimals: decimalsOf(plan), installmentCount: plan.installmentCount, purchaseDate: plan.purchaseDate, totalAmount: toNumber(plan.totalAmount) })) {
     em.create(Installment, { ...row, installmentPlanKey: plan, tenantKey: plan.tenantKey }, { partial: true });
   }
   await em.flush();
@@ -557,7 +572,7 @@ export async function listCommitments(em: EntityManager, input: { accountKey?: n
       remainingAmount: 0,
       remainingCount: 0,
     };
-    entry.remainingAmount = addMoney(entry.remainingAmount, plan.remainingAmount, DISPLAY_SCALE);
+    entry.remainingAmount = addMoney(entry.remainingAmount, plan.remainingAmount, displayScale(plan.currency));
     entry.remainingCount += plan.remainingCount;
     if (plan.remainingCount > 0) entry.activePlanCount += 1;
     const next = plan.nextInstallment;
@@ -599,7 +614,7 @@ export async function listSuggestions(em: EntityManager, input: { accountKey?: n
   const suggestions = buildInstallmentSuggestions(rows.flatMap((row) => {
     const amount = fundedSettlementAmount(row);
     return row.accountKey && row.transactionDate && amount != null && amount < 0 && row.description
-      ? [{ accountKey: row.accountKey.accountKey, amount, description: row.description, transactionDate: row.transactionDate, transactionKey: row.transactionKey }]
+      ? [{ accountKey: row.accountKey.accountKey, amount, currency: row.accountKey.currencyKey.code, description: row.description, transactionDate: row.transactionDate, transactionKey: row.transactionKey }]
       : [];
   }));
   return suggestions.map((suggestion) => {
@@ -616,10 +631,12 @@ export async function listSuggestions(em: EntityManager, input: { accountKey?: n
  * A row is linked only when it is a posted charge (pending and EXPIRED rows wait or never link, as
  * for a link by hand) on the plan's card whose description names the
  * installment (`PARC 03/12`: number 3 of a 12-installment plan), whose amount is that installment's
- * within a cent per installment (banks put the rounding on different installments), and whose date
+ * or one the bank's own rounding can make of it (`isInstallmentCharge`), and whose date
  * is within the plan's schedule give or take two months (some banks date every installment on the
  * purchase day). When two plans fit, the purchase name in the description must pick one; when it
- * cannot, the row is left for the user to link. A row a member unlinked from a plan by hand is never
+ * cannot, the row is left for the user to link. When several charges could pay one installment, those
+ * whose purchase name matches the plan's come first, then those of exactly its amount, whatever their
+ * dates. A row a member unlinked from a plan by hand is never
  * linked to that plan again (`Transaction.installmentUnlinkedPlanKey`).
  *
  * Every run looks at all the unlinked charges in the plans' windows, not only new ones, so a pending
@@ -641,7 +658,7 @@ async function matchPostedInstallments(em: EntityManager, input: { accountKeys?:
   const cards = new Set((await em.find(InstallmentPlan, where)).map((plan) => plan.accountKey.accountKey));
   await lockAccounts(em, input.tenantKey, [...cards]);
   // Read again under the locks. A plan on a card that had none a moment ago waits for the next run.
-  const plans = (await em.find(InstallmentPlan, where, { refresh: true })).filter((plan) => cards.has(plan.accountKey.accountKey));
+  const plans = (await em.find(InstallmentPlan, where, { populate: ['accountKey.currencyKey'], refresh: true })).filter((plan) => cards.has(plan.accountKey.accountKey));
   if (plans.length === 0) return 0;
 
   const planKeys = plans.map((plan) => plan.installmentPlanKey);
@@ -687,41 +704,57 @@ async function matchPostedInstallments(em: EntityManager, input: { accountKeys?:
     { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionDate: 'asc', transactionKey: 'asc' } },
   );
 
-  let linked = 0;
-  for (const candidate of candidates) {
+  const charges = candidates.flatMap((candidate) => {
     const marker = parseInstallmentMarker(candidate.description);
     const amount = fundedSettlementAmount(candidate);
-    if (!marker || !candidate.transactionDate || amount == null || amount >= 0) continue;
-    const amountCents = totalInCents(-amount);
-    const time = candidate.transactionDate.getTime();
-    const fitting = plans.filter((plan) => {
-      if (plan.accountKey.accountKey !== candidate.accountKey?.accountKey) return false;
-      if (candidate.installmentUnlinkedPlanKey?.installmentPlanKey === plan.installmentPlanKey) return false;
-      if (plan.installmentCount !== marker.installmentCount) return false;
-      if (taken.has(`${plan.installmentPlanKey}:${marker.installmentNumber}`)) return false;
-      const row = rowsByPlan.get(plan.installmentPlanKey)?.get(marker.installmentNumber);
-      if (!row) return false;
-      if (Math.abs(totalInCents(row.amount) - amountCents) > plan.installmentCount) return false;
-      const window = windows.get(plan.installmentPlanKey);
-      return window !== undefined && time >= window.from && time < window.to;
-    });
-    const stem = normalizeInstallmentStem(marker.stem);
-    const chosen = fitting.length > 1 && stem
-      ? fitting.filter((plan) => {
-          const name = normalizeInstallmentStem(plan.description);
-          return name.length > 0 && (name.includes(stem) || stem.includes(name));
-        })
-      : fitting;
-    const plan = chosen.length === 1 ? chosen[0] : undefined;
-    if (!plan) continue;
-    const slot = `${plan.installmentPlanKey}:${marker.installmentNumber}`;
-    const previousKey = unfunded.get(slot);
-    if (previousKey !== undefined && !await releaseUnfundedLinks(em, plan, { installmentNumber: marker.installmentNumber, transactionKey: previousKey })) continue;
-    candidate.installmentPlanKey = plan;
-    candidate.installmentNumber = marker.installmentNumber;
-    taken.add(slot);
-    linked += 1;
-  }
+    return marker && candidate.transactionDate && amount != null && amount < 0 ? [{ amount: -amount, candidate, marker, time: candidate.transactionDate.getTime() }] : [];
+  });
+
+  const isNamed = (plan: InstallmentPlan, stem: string) => {
+    const name = normalizeInstallmentStem(plan.description);
+    return stem.length > 0 && name.length > 0 && (name.includes(stem) || stem.includes(name));
+  };
+  /** Links the charges that fit one plan and match it at `worst` or better: 0 its name and the exact amount, 1 its name, 2 the exact amount, 3 neither. */
+  const linkFitting = async (worst: number): Promise<number> => {
+    let linked = 0;
+    for (const { amount, candidate, marker, time } of charges) {
+      if (candidate.installmentPlanKey) continue;
+      const fitting = plans.filter((plan) => {
+        if (plan.accountKey.accountKey !== candidate.accountKey?.accountKey) return false;
+        if (candidate.installmentUnlinkedPlanKey?.installmentPlanKey === plan.installmentPlanKey) return false;
+        if (plan.installmentCount !== marker.installmentCount) return false;
+        if (taken.has(`${plan.installmentPlanKey}:${marker.installmentNumber}`)) return false;
+        const row = rowsByPlan.get(plan.installmentPlanKey)?.get(marker.installmentNumber);
+        if (!row) return false;
+        const isPart = isInstallmentCharge({
+          charge: amount, count: plan.installmentCount, decimals: decimalsOf(plan), number: marker.installmentNumber, scheduled: toNumber(row.amount), total: toNumber(plan.totalAmount),
+        });
+        if (!isPart) return false;
+        const window = windows.get(plan.installmentPlanKey);
+        return window !== undefined && time >= window.from && time < window.to;
+      });
+      const stem = normalizeInstallmentStem(marker.stem);
+      const chosen = fitting.length > 1 && stem
+        ? fitting.filter((plan) => isNamed(plan, stem))
+        : fitting;
+      const plan = chosen.length === 1 ? chosen[0] : undefined;
+      if (!plan) continue;
+      // Exact in the currency's own smallest amounts, checked once the plan is chosen: an exact amount never outweighs the purchase name.
+      const scheduled = rowsByPlan.get(plan.installmentPlanKey)?.get(marker.installmentNumber)?.amount ?? 0;
+      const exact = totalInCents(scheduled, decimalsOf(plan)) === totalInCents(amount, decimalsOf(plan));
+      if ((isNamed(plan, stem) ? 0 : 2) + (exact ? 0 : 1) > worst) continue;
+      const slot = `${plan.installmentPlanKey}:${marker.installmentNumber}`;
+      const previousKey = unfunded.get(slot);
+      if (previousKey !== undefined && !await releaseUnfundedLinks(em, plan, { installmentNumber: marker.installmentNumber, transactionKey: previousKey })) continue;
+      candidate.installmentPlanKey = plan;
+      candidate.installmentNumber = marker.installmentNumber;
+      taken.add(slot);
+      linked += 1;
+    }
+    return linked;
+  };
+  let linked = 0;
+  for (const worst of [0, 1, 2, 3]) linked += await linkFitting(worst);
   if (linked > 0) await em.flush();
   return linked;
 }

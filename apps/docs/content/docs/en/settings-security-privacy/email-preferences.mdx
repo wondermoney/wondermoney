@@ -7,10 +7,10 @@ The email preference center controls which emails WonderMoney sends to your acco
 
 <DocsImage
   src="/images/docs/settings-security-privacy/email-preferences-notifications.png"
-  alt="Email notification preferences listing the unsubscribe-from-all-marketing switch and each email category with its on/off switch."
-  caption="The email preference center lists every email category with its own switch plus a master unsubscribe control."
+  alt="Email notification preferences with the Pause all optional emails switch and each email category with its on/off switch."
+  caption="The email preference center lists every email category with its own switch, plus a master switch that pauses them all."
   width={1112}
-  height={914}
+  height={1264}
 />
 
 ## Email categories
@@ -18,12 +18,12 @@ The email preference center controls which emails WonderMoney sends to your acco
 Each email category covers a set of related messages. You can enable or disable every category independently.
 
 - **Budget alerts** send one aggregated email when a budget category reaches 80% or 100% of its planned amount. They cover every budget you can see: the household's budgets, whoever created them, and your personal ones. At most one budget email is sent each day.
-- **Weekly insights** send a summary of the previous complete week on Mondays.
-- **Monthly money story** sends a summary of the month that just ended on the 1st of each month, at 09:00 Lisbon time: your income and spending compared with your usual, the categories that changed the most, new or changed recurring payments, budget pressure, and your savings rate and net worth. It is not sent for a month with no transactions you can see in the household (hidden transactions and transfers between accounts do not count). Until there are three months of history to compare with, it says how many more months it needs. If the server has an AI provider set up, a model rephrases its opening sentences with the same facts; with **Settings > Privacy > Hide AI features** on, they stay plain sentences. At most one email is sent each month.
+- **Weekly insights** send a summary of the previous complete week on Mondays. Its spending counts transactions without a category and pending ones too.
+- **Monthly money story** sends a summary of the month that just ended on the 1st of each month, at 09:00 Lisbon time: your income and spending compared with your usual, the categories that changed the most, new or changed recurring payments, budget pressure, and your savings rate and net worth. It is not sent for a month with no transactions you can see in the household (hidden transactions and transfers between accounts do not count). Until there are three earlier months to compare with, it tells the month itself: what came in, what went out and your biggest categories. Income and spending count transactions without a category and pending ones too. If the server has an AI provider set up, a model rephrases its opening sentences with the same facts; with **Settings > Privacy > Hide AI features** on, they stay plain sentences. At most one email is sent each month.
 - **Account recovery emails** send one email when a bank connection you started did not finish, with a button to try again.
 - **Bank connection alerts** tell you when a bank connection needs you. You get one email about 7 days and another within the last day before a bank's access ends, one when the bank ends access early, and one when a bank has failed to sync for more than 2 days for a reason that needs you, such as a rejected consent or Enable Banking key. Temporary problems, like the bank being briefly unavailable or limiting requests, do not send an email. Each alert is sent once per connection, and only to the household member who connected the bank.
 - **Card payment reminders** send an email a few days before a closed credit card statement is due, if it still has a balance to pay. At most one email is sent per statement.
-- **Tips to get started** sends one email a couple of days after you sign up, if your household has no account yet, with the three ways to add your first one: connect your bank, import a statement or add an account by hand. If you have started connecting your bank and your Enable Banking key is still waiting for activation, the email speaks of that instead: what is left to do, the day the key lapses, and a link that opens the setup at its activate step. If your household has accounts, all of them added by hand and none with a transaction yet, the email speaks of adding the first transactions instead: import a statement (on a server that can import files) or add a transaction, each opening the account's page. A household with a bank-linked account, an account that holds an investment portfolio, or any transaction gets no such email. It is sent once, never again.
+- **Tips to get started** sends one email about an hour after you sign up, once you've stopped setting up, if your household has no account yet, with the three ways to add your first one: connect your bank, import a statement or add an account by hand. If you have started connecting your bank and your Enable Banking key is still waiting for activation, the email speaks of that instead: what is left to do, the day the key lapses, and a link that opens the setup where you left off. If your household has accounts, all of them added by hand and none with a transaction yet, the email speaks of adding the first transactions instead: import a statement (on a server that can import files) or add a transaction, each opening the account's page. A household with a bank-linked account, an account that holds an investment portfolio, or any transaction gets no such email. It is sent once, never again.
 
 Budget alerts, weekly insights and the monthly money story count the same transactions as the reports: every transaction you can see in the household, whoever added or categorized it, and never a hidden one or another member's private account they have not shared with you.
 
@@ -82,6 +82,8 @@ If you do not see the email preference center, check that you are signed in to t
 ## Push notifications in the mobile app
 
 The mobile app can also show budget alerts, card payment reminders and bank connection alerts as push notifications. In **More > Settings > Notifications**, under **Push notifications**, each one is off until you turn it on, and the phone asks for permission the first time. **Send test notification** checks that the phone receives them.
+
+The app also offers bank connection alerts once on each phone, after you connect a bank. **Turn on** asks the phone for permission and turns on that category only; **Not now** dismisses the offer for good on that phone. The app does not offer them if you already have a push category on or the phone has refused permission. If you refuse, nothing is turned on: allow notifications for WonderMoney in the phone's settings, then turn on the category you want in **Notifications**.
 
 Push notifications never show amounts or merchants: open the app to see the figures. They belong to your account, separate from the email categories above, and reach each phone where you allowed notifications. If you run your own server, see [Push notifications](/en/docs/self-hosting/mobile-app#push-notifications).
 

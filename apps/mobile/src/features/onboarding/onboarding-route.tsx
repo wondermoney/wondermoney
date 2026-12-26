@@ -1,5 +1,5 @@
 import { type Href, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { wasIntroCompleted } from '@/lib/auth/first-run-intro'
@@ -8,6 +8,7 @@ import { useConfirmedFeature } from '@/lib/server/use-instance'
 
 import { parseAccountOrigin } from './onboarding-account-origin'
 import { onboardingBankConnectHref } from './onboarding-bank-connect'
+import { keepOnboardingProgress, type OnboardingProgress, readOnboardingProgress } from './onboarding-progress'
 import { OnboardingScreen } from './onboarding-screen'
 import { classifyCompleteOnboardingFailure, useCompleteOnboarding } from './use-complete-onboarding'
 import { useHasWritableAccount } from './use-has-writable-account'
@@ -38,6 +39,12 @@ export function OnboardingRoute() {
   const [outcome, setOutcome] = useState<Outcome>('idle')
   // Welcome, goals and privacy were already shown before sign-up (app/welcome.tsx).
   const [afterIntro] = useState(wasIntroCompleted)
+  const principalId = runtime?.principalId
+  // Read once: afterwards the screen is ahead of it.
+  const [progress] = useState(() => (principalId ? readOnboardingProgress(principalId) : undefined))
+  const keepProgress = useCallback((next: OnboardingProgress) => {
+    if (principalId) keepOnboardingProgress(principalId, next)
+  }, [principalId])
   const hasLeft = useRef(false)
   // Where leaving goes when a choice here named it (the import); otherwise back, or Home.
   const leaveTo = useRef<Href | null>(null)
@@ -94,6 +101,8 @@ export function OnboardingRoute() {
       onGoalsChosen={saveGoals}
       accountGoals={accountGoals}
       introGoals={introGoals}
+      progress={progress}
+      onProgress={keepProgress}
       onRetry={() => { void bootstrap.refetch() }}
       onConnectBank={async () => {
         if (state.status !== 'loaded') return

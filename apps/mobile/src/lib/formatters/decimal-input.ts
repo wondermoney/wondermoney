@@ -47,6 +47,15 @@ export function parseAmountInput(value: string, locale: string, currency: string
 }
 
 /**
+ * "1.500" typed where decimals take a comma is 1500; this is that reading, for the field to show,
+ * or `null` for anything a person can't mistake. A sum shows its result instead.
+ */
+export function loneStopThousands(value: string, locale: string): string | null {
+  if (decimalSeparatorForLocale(locale) !== ',' || !/^[+\-\u2212]?[1-9]\d{0,2}\.\d{3}$/.test(value.trim())) return null
+  return parseDecimal(value, { locale })
+}
+
+/**
  * The result an amount field shows as its quiet "= 15,55" hint while the text is an
  * expression, or `null` when it is a plain number (which needs no hint) or not readable.
  */

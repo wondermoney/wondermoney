@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 
-import { addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Account } from '@entity/Account';
 import { AccountType } from '@entity/AccountType';
@@ -302,5 +302,23 @@ describe('a transaction statement override', () => {
     await call(updateTransaction, request({ body: { statementDateOverride: null }, params: { transactionId: String(charge.transactionKey) }, tenant: household.tenant, user: household.appuser }));
     stored = await db.em().findOneOrFail(Transaction, { transactionKey: charge.transactionKey });
     expect(stored.statementDateOverride).toBeNull();
+  });
+});
+
+describe('credit card statements in a currency with three decimals', () => {
+  it('states the amounts to the fils in the list and in the detail', async () => {
+    const em = db.em();
+    const household = await seedCardHousehold();
+    await em.nativeUpdate(Account, { accountKey: household.account.accountKey }, { currencyKey: await currencyFor(em, 'KWD') });
+    await saveSettings(household, { creditLimit: 1000, paymentDueDay: 10, statementCloseDay: 31 });
+    await addTransaction(em, household, { amount: -33.334, date: utc('2026-01-05'), status: 'BOOKED' });
+    const asked = { tenant: household.tenant, user: household.appuser };
+    const accountId = String(household.account.accountKey);
+
+    const list = await call(getCreditCardStatementsHandler, request({ params: { accountId }, query: { from: '2026-01-01', to: '2026-01-31' }, ...asked }));
+    const detail = await call(getCreditCardStatementDetailHandler, request({ params: { accountId, statementDate: '2026-01-31' }, ...asked }));
+
+    expect(list.body).toMatchObject({ statements: [{ balance: 33.334, charges: 33.334 }] });
+    expect(detail.body).toMatchObject({ statement: { balance: 33.334, charges: 33.334 } });
   });
 });

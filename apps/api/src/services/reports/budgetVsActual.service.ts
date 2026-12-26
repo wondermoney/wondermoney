@@ -11,7 +11,7 @@ import { rateScope } from '@service/currency/exchange-rate';
 import { parseMemberFilter } from '@service/household/member-attribution';
 import { addMoney, subtractMoney } from '@utils/money';
 
-import { reportPercentage, round2, toCsv } from './csv';
+import { formatAmount, reportPercentage, roundAmount, toCsv } from './csv';
 import { completenessFromCounts, loadReportCurrencyAmounts, loadViewerCurrencyAmounts, type ReportResult, type UnconvertedCount } from './report-currency';
 import type { ReportServiceInput } from './report-filters';
 import { resolveReportTimeZone } from './report-months';
@@ -28,15 +28,15 @@ export interface BudgetVsActualRow {
   variance: number;
 }
 
-export function buildBudgetVsActualCsv(rows: BudgetVsActualRow[]): string {
+export function buildBudgetVsActualCsv(rows: BudgetVsActualRow[], currency: string): string {
   const header = ['categoryKey', 'name', 'color', 'budgeted', 'actual', 'variance', 'percentUsed'];
   const body = rows.map((row) => [
     row.categoryKey,
     row.name,
     row.color,
-    row.budgeted.toFixed(2),
-    row.actual.toFixed(2),
-    row.variance.toFixed(2),
+    formatAmount(row.budgeted, currency),
+    formatAmount(row.actual, currency),
+    formatAmount(row.variance, currency),
     row.percentUsed.toFixed(2),
   ]);
   return toCsv(header, body);
@@ -152,8 +152,8 @@ export async function getBudgetVsActualReport(input: ReportServiceInput): Promis
 
   const data = [...byCategory.entries()]
     .map(([categoryKey, totals]) => {
-      const actual = round2(totals.actual);
-      const budgeted = round2(totals.budgeted);
+      const actual = roundAmount(totals.actual, budget.currencyKey.code);
+      const budgeted = roundAmount(totals.budgeted, budget.currencyKey.code);
       return {
         actual,
         budgeted,

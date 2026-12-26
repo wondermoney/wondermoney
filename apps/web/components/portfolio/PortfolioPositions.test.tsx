@@ -9,6 +9,7 @@ import { afterEach, test, vi } from "vitest";
 import type { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
 
 import messages from "../../messages/en/common.json";
+import PortfolioHoldingsTable from "./PortfolioHoldingsTable";
 import PortfolioPositions from "./PortfolioPositions";
 
 vi.mock("next/navigation", async (importOriginal) => ({
@@ -62,7 +63,14 @@ const holding = (
     unrealizedGainsPercentage: 25,
   }) as unknown as PortfolioHolding;
 
-function renderPositions(props: { error?: unknown; onRetry?: () => void } = {}) {
+function renderPositions(
+  props: {
+    error?: unknown;
+    holdings?: PortfolioHolding[];
+    onRetry?: () => void;
+    portfolioId?: number;
+  } = {},
+) {
   render(
     <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
       <PortfolioPositions
@@ -114,4 +122,42 @@ test("holdings that failed to load are an error to retry, not an empty portfolio
     .setup()
     .click(screen.getByRole("button", { name: messages.retry }));
   assert.equal(onRetry.mock.calls.length, 1);
+});
+
+test("a portfolio's holdings link to the full table, which has the columns this one leaves out", () => {
+  renderPositions({ portfolioId: 7 });
+
+  assert.equal(
+    screen
+      .getByRole("link", { name: messages["portfolio-overview"]["full-table"] })
+      .getAttribute("href"),
+    "/en/portfolio/7/holdings",
+  );
+});
+
+test("the full table is one portfolio's, so the overview of all of them has no link to it", () => {
+  renderPositions();
+  assert.equal(screen.queryByRole("link"), null);
+});
+
+test("with nothing held there is no full table to open", () => {
+  renderPositions({ holdings: [], portfolioId: 7 });
+  assert.equal(screen.queryByRole("link"), null);
+});
+
+test("the section and the full table name the same figures alike, and sign a gain", () => {
+  const headings = () =>
+    screen.getAllByRole("columnheader").map((head) => head.textContent);
+  renderPositions({ portfolioId: 7 });
+  const section = headings().filter((name) => !name?.startsWith("Price, "));
+  cleanup();
+
+  render(
+    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+      <PortfolioHoldingsTable transactions={[holding("BIG", 2, 800)]} />
+    </NextIntlClientProvider>,
+  );
+  const full = headings();
+  for (const name of section) assert.ok(full.includes(name), `${name} in ${full.join()}`);
+  assert.ok(screen.getAllByRole("row")[1].textContent?.includes("+€50.00"));
 });

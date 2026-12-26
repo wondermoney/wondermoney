@@ -107,6 +107,16 @@ describe('transactions member attribution', () => {
     expect(onSetSpentBy).toHaveBeenLastCalledWith(42, null)
   })
 
+  it('closes the picker when a "Spent by" is refused, and says why on the row it covered', async () => {
+    const { view, onSetSpentBy } = await renderScreen({ members: household() })
+    onSetSpentBy.mockResolvedValue('demo')
+    await openSpentBy(view, 'Corner shop')
+    expect(view.getByTestId('spent-by-sheet')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('radio', { name: 'Shared' }))
+    expect(await view.findByText(/Demo profiles are read-only/)).toBeOnTheScreen()
+    expect(view.queryByTestId('spent-by-sheet')).not.toBeOnTheScreen()
+  })
+
   it('offers no "Spent by" on an account shared with the viewer to view only', async () => {
     const { view } = await renderScreen({ members: household(), readOnlyAccountIds: new Set([7]) })
     await fireEvent.press(view.getByRole('button', { name: 'Actions for Corner shop' }))

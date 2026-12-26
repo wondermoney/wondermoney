@@ -169,7 +169,7 @@ describe('buildMonthComparisonCsv', () => {
         { base: 900, categoryKey: '11', color: '#222222', compare: 0, delta: 900, deltaPct: null, name: 'Rent' },
       ],
       compare: { expenses: 300, income: 900, month: '2026-07', net: 600, savingsRate: 0.6667 },
-    });
+    }, 'EUR');
 
     expect(csv).toBe(
       '\uFEFF# totals\nmonth,income,expenses,net,savingsRate\n2026-08,1000.00,400.00,600.00,0.60\n2026-07,900.00,300.00,600.00,0.67\n\n# categories\ncategoryKey,name,color,base,compare,delta,deltaPct\n10,Food,#f3f3f3,150.00,100.00,50.00,50.00\n11,Rent,#222222,900.00,0.00,900.00,\n',
@@ -201,6 +201,6 @@ describe('getMonthComparisonCsv', () => {
     const { data } = await getMonthComparisonReport(input, months);
     const csv = await getMonthComparisonCsv(input, months);
 
-    expect(csv).toBe(buildMonthComparisonCsv(data));
+    expect(csv).toBe(buildMonthComparisonCsv(data, 'EUR'));
   });
 });

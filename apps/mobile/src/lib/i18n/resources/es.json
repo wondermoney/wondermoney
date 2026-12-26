@@ -2,6 +2,14 @@
   "loading": "Cargando",
   "error": "No se pudo cargar la aplicación",
   "retry": "Reintentar",
+  "startup": {
+    "unreachable": "No se puede conectar con el servidor {{host}}. Comprueba tu conexión e inténtalo de nuevo."
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "body": "Este enlace no abre nada en la aplicación.",
+    "home": "Ir al inicio"
+  },
   "common": {
     "back": "Atrás",
     "selectDate": "Seleccionar fecha",
@@ -17,6 +25,7 @@
     "preview": "Vista previa",
     "unavailable": "No disponible",
     "expressionResult": "Resultado de la expresión: {{amount}}",
+    "readAsThousands": "Se lee como {{amount}}. Usa la coma para los decimales.",
     "mixedCurrencies_one": "{{count}} moneda",
     "mixedCurrencies_other": "{{count}} monedas",
     "relativeTime": {
@@ -156,6 +165,10 @@
       "submitting": "Actualizando",
       "success": "Contraseña actualizada. Inicia sesión con tu nueva contraseña"
     },
+    "linkElsewhere": {
+      "title": "Enlace abierto en otro servidor",
+      "body": "Para abrirlo en {{host}}, vuelve a tocar el enlace con la app abierta."
+    },
     "join": {
       "validating": "Comprobando tu invitación…",
       "greetingNamed": "{{name}} te invitó a su hogar",
@@ -163,6 +176,8 @@
       "emailLockedHint": "Registrándote con {{email}}",
       "invalidTitle": "Esta invitación no es válida",
       "invalidBody": "Este enlace de invitación no es válido, ya se ha usado o ha caducado.",
+      "unavailableTitle": "No se pudo comprobar esta invitación",
+      "unavailableBody": "No se puede conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.",
       "continueWithoutInvite": "Crear una cuenta de todos modos",
       "backToSignIn": "Volver a iniciar sesión"
     },
@@ -4246,7 +4261,7 @@
     },
     "growth": {
       "title": "Consejos para empezar",
-      "description": "Recibe un correo un par de días después de registrarte, si todavía no has añadido ninguna cuenta, con las formas de añadir la primera.",
+      "description": "Recibe un correo alrededor de una hora después de registrarte, si todavía no has añadido ninguna cuenta, con las formas de añadir la primera.",
       "detail": "Se envía una sola vez."
     },
     "marketingOptOut": {
@@ -4304,7 +4319,16 @@
       "sendingTest": "Enviando…",
       "testSent": "Notificación de prueba enviada. Debería llegar en unos segundos.",
       "testNoDevice": "Activa primero una notificación push para registrar este teléfono.",
-      "testError": "No se pudo enviar la notificación de prueba. Inténtalo de nuevo."
+      "testError": "No se pudo enviar la notificación de prueba. Inténtalo de nuevo.",
+      "offer": {
+        "title": "¿Recibir alertas de conexiones bancarias en este teléfono?",
+        "message": "WonderMoney puede avisarte cuando una conexión bancaria esté a punto de caducar, el banco la haya cerrado o siga sin sincronizarse.",
+        "turnOn": "Activar",
+        "notNow": "Ahora no",
+        "settings": "Otras notificaciones",
+        "enabledTitle": "Las alertas de conexiones bancarias están activadas",
+        "enabledMessage": "Puedes desactivarlas cuando quieras en los ajustes de notificaciones."
+      }
     }
   },
   "onboarding": {
@@ -4735,6 +4759,10 @@
         "createReturn": "Crea la aplicación en Enable Banking, luego vuelve aquí y continúa a la activación. Mantén esta configuración abierta para copiar los valores y el certificado.",
         "activateReturn": "Termina de vincular tu propia cuenta en Enable Banking para activar la aplicación. Después vuelve a WonderMoney, continúa a ID de la aplicación y pega el ID de la página de la aplicación.",
         "resume": "Puedes cerrar esta configuración y volver a abrir Conectar un banco para continuar. Un certificado guardado sigue disponible hasta que caduque."
+      },
+      "import": {
+        "action": "Importar un extracto",
+        "hint": "No necesitas clave bancaria: sube un archivo exportado de tu banco. Puedes conectar un banco más adelante."
       },
       "manual": {
         "action": "Añadir una cuenta manualmente",
@@ -5787,10 +5815,10 @@
       "remainder": "Lleva el redondeo",
       "range": "Cuotas {{from}} a {{to}} de {{total}}",
       "errors": {
-        "total": "Introduce un importe mayor que cero con dos decimales como máximo.",
+        "total": "Introduce un importe mayor que cero. La unidad mínima es {{amount}}.",
         "count": "Introduce un número del {{min}} al {{max}}.",
         "countLinks": "Una transacción detectada es la cuota {{number}}, así que el plan necesita al menos esas cuotas.",
-        "minimum-per-installment": "El importe total debe permitir al menos un céntimo por cuota."
+        "minimum-per-installment": "El importe total debe permitir al menos {{amount}} por cuota."
       }
     },
     "suggestions": {

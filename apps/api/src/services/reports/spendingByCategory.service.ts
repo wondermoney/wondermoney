@@ -5,13 +5,15 @@ import { CATEGORY_LINE_POPULATE } from '@service/transaction/category-lines';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
 import { addMoney, sumMoney } from '@utils/money';
 
-import { reportPercentage, round2, toCsv } from './csv';
+import { formatAmount, reportPercentage, roundAmount, toCsv } from './csv';
 import { isMoneyOut, loadLoanRepaymentLinks, loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type TransactionReportResult } from './report-currency';
 import { buildTransactionWhere, type ReportServiceInput, reportSpendingLines } from './report-filters';
 
 export interface SpendingByCategoryRow {
   categoryKey: string;
   color: string;
+  /** `totalAmount` before rounding, to add categories up from; not in the CSV. */
+  exactAmount: number;
   name: string;
   parentKey: null | string;
   percentOfTotal: number;
@@ -19,24 +21,29 @@ export interface SpendingByCategoryRow {
   transactionCount: number;
 }
 
+/** What the period spent, over every category. */
+export interface SpendingByCategoryTotals {
+  totalAmount: number;
+}
+
 const UNCATEGORIZED_COLOR = '#000000';
 const UNCATEGORIZED_KEY = '-1';
 
-export function buildSpendingByCategoryCsv(rows: SpendingByCategoryRow[]): string {
+export function buildSpendingByCategoryCsv(rows: SpendingByCategoryRow[], currency: string): string {
   const header = ['categoryKey', 'parentKey', 'name', 'color', 'totalAmount', 'transactionCount', 'percentOfTotal'];
   const body = rows.map((row) => [
     row.categoryKey,
     row.parentKey,
     row.name,
     row.color,
-    row.totalAmount.toFixed(2),
+    formatAmount(row.totalAmount, currency),
     row.transactionCount,
     row.percentOfTotal.toFixed(2),
   ]);
   return toCsv(header, body);
 }
 
-export async function getSpendingByCategoryReport(input: ReportServiceInput): Promise<TransactionReportResult<SpendingByCategoryRow[]>> {
+export async function getSpendingByCategoryReport(input: ReportServiceInput): Promise<TransactionReportResult<SpendingByCategoryRow[], SpendingByCategoryTotals>> {
   const { filters, tenant, user } = input;
 
   const transactions = await DI.em.find(Transaction, buildTransactionWhere(filters, tenant, user), {
@@ -47,7 +54,7 @@ export async function getSpendingByCategoryReport(input: ReportServiceInput): Pr
   const spendingFlags = await loadCategorySpendingFlags(DI.em, tenant.tenantKey);
   const categoryKeys = filters.categoryKeys;
 
-  const byCategory = new Map<string, SpendingByCategoryRow>();
+  const byCategory = new Map<string, Omit<SpendingByCategoryRow, 'exactAmount'>>();
   for (const transaction of transactions) {
     // A row none of whose lines the total would count (only in categories that are not spending,
     // or outside the category filter) is neither added nor counted as left out.
@@ -89,10 +96,11 @@ export async function getSpendingByCategoryReport(input: ReportServiceInput): Pr
   return amounts.transactionReport(rows.map((row) => ({
     categoryKey: row.categoryKey,
     color: row.color,
+    exactAmount: row.totalAmount,
     name: row.name,
     parentKey: row.parentKey,
     percentOfTotal: grandTotal > 0 ? reportPercentage(row.totalAmount, grandTotal) : 0,
-    totalAmount: round2(row.totalAmount),
+    totalAmount: roundAmount(row.totalAmount, amounts.currencyCode),
     transactionCount: row.transactionCount,
-  })));
+  })), { totalAmount: roundAmount(grandTotal, amounts.currencyCode) });
 }

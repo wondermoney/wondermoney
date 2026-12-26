@@ -4,8 +4,10 @@ import { calendarDateRange, isInTransactionDateRange } from '@service/transactio
 import { savingsRatePercent } from '@utils/savings-rate';
 
 import {
+  type ClassifiedTransactions,
   classifyBudgetThreshold,
   classifyTransactions,
+  classifyWithTotals,
   createDiagnostics,
   floorMoney,
   money,
@@ -17,10 +19,10 @@ import type {
   BudgetAggregationResult,
   BudgetAllocationRow,
   BudgetRemainingResult,
-  MonthlyAggregationResult,
   MonthlyStoryAggregationResult,
   MonthlyStoryCategoryDelta,
   MonthlyStoryInsufficientResult,
+  MonthlyStoryMonthFacts,
   TenantAggregationInput,
   TenantAggregationRepository,
   WeeklyAggregationResult,
@@ -29,6 +31,9 @@ import { availableForAllocation, buildBudgetPressure, classifyAvailableThreshold
 import type { BudgetRowSpending } from './spending';
 import { MikroOrmTenantAggregationRepository } from './tenant-aggregation.repository';
 import { partitionByEligibility, uniqueAllocations } from './tenant-budget-eligibility';
+
+/** How many categories the story names for a month it cannot compare yet. */
+const STORY_TOP_CATEGORIES = 3;
 
 export class TenantFinancialAggregationService {
   constructor(private readonly repository: TenantAggregationRepository = new MikroOrmTenantAggregationRepository()) {}
@@ -114,33 +119,6 @@ export class TenantFinancialAggregationService {
     };
   }
 
-  /** Whole-month total spend + top category, the monthly analog of `aggregateWeeklyInsights`'s subject-week facts. */
-  async aggregateMonthlyInsights(input: TenantAggregationInput): Promise<AggregationSuppressedResult | MonthlyAggregationResult> {
-    const period = getLisbonBudgetPeriod(input.scheduledFor);
-    const diagnostics = createDiagnostics();
-    if (!(await this.repository.hasActiveMembership(input.appuserKey, input.tenantKey))) {
-      return { appuserKey: input.appuserKey, diagnostics, facts: [], period, reason: 'inactive_membership', status: 'suppressed', tenantKey: input.tenantKey };
-    }
-
-    const rows = await this.repository.loadTransactions(input.appuserKey, input.tenantKey, period.monthRange, LISBON_TIME_ZONE);
-    const transactions = classifyTransactions(rows, input.tenantKey, diagnostics);
-    if (transactions.length === 0) {
-      return { appuserKey: input.appuserKey, diagnostics, facts: [], period, reason: 'no_uniquely_categorized_transactions', status: 'suppressed', tenantKey: input.tenantKey };
-    }
-
-    const monthTotal = floorMoney(transactions.reduce((sum, transaction) => sum.plus(transaction.amount), new Big(0)));
-    const topCategory = topCategoryFor(transactions);
-
-    return {
-      appuserKey: input.appuserKey,
-      diagnostics,
-      facts: { monthTotal: money(monthTotal), topCategory },
-      period,
-      status: 'ok',
-      tenantKey: input.tenantKey,
-    };
-  }
-
   /**
    * Monthly Money Story: income/spending vs. a 3-month trailing average,
    * category deltas ranked by absolute € delta, savings rate. Net worth and recurring
@@ -178,10 +156,15 @@ export class TenantFinancialAggregationService {
       ...baselinePeriods.map((period) => this.repository.loadTransactions(input.appuserKey, input.tenantKey, period.monthRange, LISBON_TIME_ZONE)),
     ]);
 
+    const diagnostics = createDiagnostics();
+    const subject = classifyWithTotals(subjectRows, input.tenantKey, diagnostics);
+    const subjectTotals = storyMonthTotals(subject);
+
     const monthsAvailable = baselineRowSets.filter((rows) => rows.length > 0).length;
     if (monthsAvailable < 3) {
       return {
         appuserKey: input.appuserKey,
+        ...(subject.amounts.length > 0 ? { month: storyMonthFacts(subjectTotals) } : {}),
         monthsAvailable,
         monthsNeeded: 3,
         period: subjectPeriod,
@@ -191,9 +174,7 @@ export class TenantFinancialAggregationService {
       };
     }
 
-    const diagnostics = createDiagnostics();
-    const subjectTransactions = classifyTransactions(subjectRows, input.tenantKey, diagnostics);
-    if (subjectTransactions.length === 0) {
+    if (subject.amounts.length === 0) {
       return {
         appuserKey: input.appuserKey,
         monthsAvailable,
@@ -204,34 +185,7 @@ export class TenantFinancialAggregationService {
         tenantKey: input.tenantKey,
       };
     }
-    const baselineTransactionSets = baselineRowSets.map((rows) =>
-      classifyTransactions(rows, input.tenantKey, diagnostics),
-    );
-
-    const monthTotals = (transactions: ReturnType<typeof classifyTransactions>) => {
-      const income = floorMoney(
-        transactions
-          .filter((transaction) => transaction.amount.lt(0))
-          .reduce((sum, transaction) => sum.plus(transaction.amount.neg()), new Big(0)),
-      );
-      const spending = floorMoney(
-        transactions
-          .filter((transaction) => transaction.amount.gt(0))
-          .reduce((sum, transaction) => sum.plus(transaction.amount), new Big(0)),
-      );
-      const byCategory = new Map<number, { amount: Big; displayName: string }>();
-      for (const transaction of transactions.filter((transaction) => transaction.amount.gt(0))) {
-        const current = byCategory.get(transaction.categoryKey);
-        byCategory.set(transaction.categoryKey, {
-          amount: (current?.amount ?? new Big(0)).plus(transaction.amount),
-          displayName: current?.displayName ?? transaction.categoryName,
-        });
-      }
-      return { byCategory, income, spending };
-    };
-
-    const subjectTotals = monthTotals(subjectTransactions);
-    const baselineTotalsSets = baselineTransactionSets.map(monthTotals);
+    const baselineTotalsSets = baselineRowSets.map((rows) => storyMonthTotals(classifyWithTotals(rows, input.tenantKey, diagnostics)));
     const average = (values: Big[]) => values.reduce((sum, value) => sum.plus(value), new Big(0)).div(values.length || 1);
     const incomeBaseline = average(baselineTotalsSets.map((totals) => totals.income));
     const spendingBaseline = average(baselineTotalsSets.map((totals) => totals.spending));
@@ -325,20 +279,16 @@ export class TenantFinancialAggregationService {
       this.repository.loadTransactions(input.appuserKey, input.tenantKey, { end: period.subjectWeek.end, start: period.comparisonWeek.start }, LISBON_TIME_ZONE),
       this.repository.loadBudgetSpending(allocations.rows, { ...input, before: period.scheduledFor }),
     ]);
-    const transactions = classifyTransactions(rows, input.tenantKey, diagnostics);
-    const subject = transactions.filter((transaction) => inRange(transaction.transactionDate, period.subjectWeek));
-    const comparison = transactions.filter((transaction) => inRange(transaction.transactionDate, period.comparisonWeek));
-
-    const subjectSignedTotal = subject.reduce((sum, transaction) => sum.plus(transaction.amount), new Big(0));
-    const subjectTotal = floorMoney(subjectSignedTotal);
-    const comparisonSignedTotal = comparison.reduce((sum, transaction) => sum.plus(transaction.amount), new Big(0));
-    const comparisonTotal = floorMoney(comparison.reduce((sum, transaction) => sum.plus(transaction.amount), new Big(0)));
-    const topCategory = subject.length ? topCategoryFor(subject) : { amount: '0', categoryKey: 0, displayName: '' };
+    const weekOf = (range: { end: Date; start: Date }) => weekSpending(classifyWithTotals(
+      rows.filter((row) => row.transactionDate != null && inRange(row.transactionDate, range)),
+      input.tenantKey,
+      diagnostics,
+    ));
+    const subject = weekOf(period.subjectWeek);
+    const comparison = weekOf(period.comparisonWeek);
     const activeStatus = activeBudgetStatus(allocations.rows, spending);
-    const comparisonAvailable = comparison.length > 0 && comparisonTotal.gt(0);
-    const weeklyComponents = { activeBudgetStatus: activeStatus, categoryTotals: signedCategoryTotalsFor(subject), comparisonSignedTotal: comparisonAvailable ? money(comparisonSignedTotal) : null, hasSubjectTransactions: subject.length > 0, subjectSignedTotal: money(subjectSignedTotal) };
-    if (subject.length === 0) return { appuserKey: input.appuserKey, diagnostics, facts: [], period, reason: 'no_uniquely_categorized_transactions', status: 'suppressed', tenantKey: input.tenantKey, weeklyComponents };
-    if (subjectTotal.eq(0) && topCategory.amount === '0') {
+    const weeklyComponents = { activeBudgetStatus: activeStatus, categoryTotals: subject.categoryTotals, comparisonSpending: money(comparison.total), subjectSpending: money(subject.total) };
+    if (subject.total.eq(0)) {
       return { appuserKey: input.appuserKey, diagnostics, facts: [], period, reason: 'no_useful_sections', status: 'suppressed', tenantKey: input.tenantKey, weeklyComponents };
     }
 
@@ -347,15 +297,15 @@ export class TenantFinancialAggregationService {
       diagnostics,
       facts: {
         activeBudgetStatus: activeStatus,
-        categoryTotals: categoryTotalsFor(subject),
-        comparisonPercentage: comparisonAvailable
-          ? subjectTotal.minus(comparisonTotal).times(100).div(comparisonTotal).toFixed(2)
+        categoryTotals: subject.categoryTotals,
+        comparisonPercentage: comparison.total.gt(0)
+          ? subject.total.minus(comparison.total).times(100).div(comparison.total).toFixed(2)
           : null,
-        comparisonWeekTotal: comparisonAvailable ? money(comparisonTotal) : null,
+        comparisonWeekTotal: comparison.total.gt(0) ? money(comparison.total) : null,
         isoWeek: period.isoWeek,
         isoWeekYear: period.isoWeekYear,
-        subjectWeekTotal: money(subjectTotal),
-        topCategory,
+        subjectWeekTotal: money(subject.total),
+        topCategory: subject.categoryTotals[0] ?? null,
       },
       period,
       status: 'ok',
@@ -421,15 +371,52 @@ function localDay(period: LisbonBudgetPeriod): Date {
   return new Date(`${period.localDate}T00:00:00.000Z`);
 }
 
-function signedCategoryTotalsFor(transactions: ReturnType<typeof classifyTransactions>) {
-  const totals = new Map<number, { amount: Big; categoryKey: number; displayName: string }>();
-  for (const transaction of transactions) {
-    const current = totals.get(transaction.categoryKey);
-    totals.set(transaction.categoryKey, { amount: (current?.amount ?? new Big(0)).plus(transaction.amount), categoryKey: transaction.categoryKey, displayName: transaction.parentCategoryName ? `${transaction.parentCategoryName} / ${transaction.categoryName}` : transaction.categoryName });
-  }
-  return [...totals.values()].map((value) => ({ amount: money(value.amount), categoryKey: value.categoryKey, displayName: value.displayName }));
+/** The money out among `amounts` (positive is money out): what came in takes nothing off it. */
+function moneyOut(amounts: Big[]): Big {
+  return amounts.filter((amount) => amount.gt(0)).reduce((sum, amount) => sum.plus(amount), new Big(0));
 }
 
-function topCategoryFor(transactions: ReturnType<typeof classifyTransactions>) {
-  return categoryTotalsFor(transactions)[0]!;
+/** The figures a story tells of a month that has no earlier ones to be compared with. */
+function storyMonthFacts(totals: ReturnType<typeof storyMonthTotals>): MonthlyStoryMonthFacts {
+  return {
+    incomeSubject: money(totals.income),
+    spendingSubject: money(totals.spending),
+    topCategories: [...totals.byCategory.values()]
+      .sort((left, right) => right.amount.cmp(left.amount) || left.displayName.localeCompare(right.displayName))
+      .slice(0, STORY_TOP_CATEGORIES)
+      .map(({ amount, displayName }) => ({ amount: money(amount), displayName })),
+  };
+}
+
+/**
+ * One month as the monthly story tells it. Income and spending count every transaction the cash
+ * flow report counts, uncategorized ones included, and pending ones, which the report leaves out
+ * unless asked; only the category rows need a category.
+ */
+function storyMonthTotals({ amounts, categorized }: ClassifiedTransactions) {
+  const byCategory = new Map<number, { amount: Big; displayName: string }>();
+  for (const transaction of categorized.filter(({ amount }) => amount.gt(0))) {
+    const current = byCategory.get(transaction.categoryKey);
+    byCategory.set(transaction.categoryKey, {
+      amount: (current?.amount ?? new Big(0)).plus(transaction.amount),
+      displayName: current?.displayName ?? transaction.categoryName,
+    });
+  }
+  return {
+    byCategory,
+    income: moneyOut(amounts.map((amount) => amount.neg())),
+    spending: moneyOut(amounts),
+  };
+}
+
+/**
+ * One week as the weekly summary tells it: what the cash flow report counts as expenses,
+ * uncategorized transactions included, and pending ones, which the report leaves out unless asked.
+ * The categories, largest first, are those of the categorized spending only.
+ */
+function weekSpending({ amounts, categorized }: ClassifiedTransactions) {
+  return {
+    categoryTotals: categoryTotalsFor(categorized.filter(({ amount }) => amount.gt(0))),
+    total: moneyOut(amounts),
+  };
 }

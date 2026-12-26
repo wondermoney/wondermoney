@@ -8,7 +8,7 @@ import { paddedPageColumn } from '@/components/ui/content-column'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
-import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { FullScreenSafeAreaView } from '@/components/ui/screen-safe-area'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Text } from '@/components/ui/text'
 import { splitTotalUnits, unitsToNumber } from '@/features/transactions/transactions-split-view-model'
@@ -164,7 +164,7 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
 
   return (
     <Modal animationType="slide" onRequestClose={() => { if (!pending) onClose() }} presentationStyle="fullScreen" visible>
-      <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
+      <FullScreenSafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
         <FormBar
           closeDisabled={pending}
           closeLabel={t('expenseGroups.split.close')}
@@ -310,7 +310,7 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
 
           {error ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{error}</Text> : null}
         </FormScrollView>
-      </SafeAreaView>
+      </FullScreenSafeAreaView>
     </Modal>
   )
 }

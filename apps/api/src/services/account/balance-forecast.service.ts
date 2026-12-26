@@ -1,4 +1,5 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
+import { currencyDecimals } from '@wondermoney/shared';
 
 import { Account } from '@entity/Account';
 import { RecurringSeries } from '@entity/RecurringSeries';
@@ -10,7 +11,7 @@ import { buildRecurringSchedule, expectedDateSettledBy, type RecurringScheduleSe
 import { loadPaidRecurringOccurrences, type PaidRecurringOccurrence, RECURRING_MATCH_MARGIN_MS } from '@service/recurring/recurring-schedule.service';
 import { RecurringAmountType, RecurringSeriesStatus } from '@service/recurring/recurring-types';
 import { loadUnsettledPendingBills } from '@service/recurring/unsettled-pending-bills.service';
-import { big, convertMoney, roundDisplay, sumMoney, toNumber } from '@utils/money';
+import { big, convertMoney, displayScale, sumMoney, toNumber } from '@utils/money';
 
 const DAY_MS = 86_400_000;
 
@@ -424,6 +425,7 @@ function buildSeries(input: {
     };
   }
 
+  const decimals = currencyDecimals(input.currency);
   const amountsByDay = new Map<number, ReturnType<typeof big>>();
   const addAmount = (index: number, amount: number) => {
     amountsByDay.set(index, (amountsByDay.get(index) ?? big(0)).plus(big(amount)));
@@ -436,7 +438,7 @@ function buildSeries(input: {
     addAmount(index, occurrence.amount);
     projected.push({
       accountKey: occurrence.accountKey,
-      amount: roundDisplay(occurrence.amount),
+      amount: toNumber(occurrence.amount, decimals),
       currency: occurrence.currency,
       date: key,
       name: occurrence.name,
@@ -452,7 +454,7 @@ function buildSeries(input: {
     addAmount(index, installment.amount);
     projectedInstallments.push({
       accountKey: installment.accountKey,
-      amount: roundDisplay(installment.amount),
+      amount: toNumber(installment.amount, displayScale(installment.currency)),
       currency: installment.currency,
       date: key,
       installmentCount: installment.installmentCount,
@@ -465,7 +467,7 @@ function buildSeries(input: {
   let balance = big(input.openingBalance);
   const points = input.dayKeys.map((date, index) => {
     balance = balance.minus(amountsByDay.get(index) ?? 0);
-    return { balance: roundDisplay(balance), date };
+    return { balance: toNumber(balance, decimals), date };
   });
   const lowPoint = points.reduce<BalanceForecastPoint | null>(
     (lowest, point) => (lowest == null || point.balance < lowest.balance ? point : lowest),
@@ -478,7 +480,7 @@ function buildSeries(input: {
     complete: input.complete,
     currency: input.currency,
     lowPoint,
-    openingBalance: roundDisplay(input.openingBalance),
+    openingBalance: toNumber(input.openingBalance, decimals),
     points,
     projected,
     projectedInstallments,

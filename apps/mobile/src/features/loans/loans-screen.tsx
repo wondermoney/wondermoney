@@ -72,7 +72,7 @@ export function LoansScreen({ state, overview = null, onOpenLoan, onRefresh, onC
                 <Text accessibilityRole="header" variant="section">{t('loans.emptyTitle')}</Text>
                 <Text tone="muted" variant="meta">{t('loans.emptyMessage')}</Text>
               </View>
-              <LoanPreview locale={locale} currency={overview?.currency ?? 'EUR'} />
+              <LoanPreview locale={locale} currency={overview ? overview.currency ?? 'EUR' : null} />
               <Button icon="plus" label={t('loans.add')} onPress={onCreateLoan} style={styles.hug} />
             </View>
           ) : (
@@ -182,9 +182,11 @@ export function LoanProgress({ value, label, testID }: { value: number; label: s
   )
 }
 
-/** Web's empty-state preview: a sample loan on a background step (No-Nesting rule). */
-function LoanPreview({ locale, currency }: { locale: string; currency: string }) {
-  const formatMoney = useFormatMoney()
+/**
+ * Web's empty-state preview: a sample loan on a background step (No-Nesting rule). `currency`
+ * null: the overview, which names the person's currency, has not arrived.
+ */
+function LoanPreview({ locale, currency }: { locale: string; currency: string | null }) {
   const { t } = useTranslation()
   const palette = usePalette()
   return (
@@ -204,7 +206,7 @@ function LoanPreview({ locale, currency }: { locale: string; currency: string })
       <View style={styles.previewMetrics}>
         <View style={[styles.previewMetric, { backgroundColor: palette.background }]}>
           <Text tone="muted" variant="meta">{t('loans.outstanding')}</Text>
-          <Text variant="amount">{formatMoney(0, { locale, currency })}</Text>
+          <Amount currency={currency} locale={locale} value={currency === null ? null : 0} />
         </View>
         <View style={[styles.previewMetric, { backgroundColor: palette.background }]}>
           <Text tone="muted" variant="meta">{t('loans.remainingTerm')}</Text>

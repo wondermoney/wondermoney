@@ -9,23 +9,23 @@ Hi Marta,
 
 JUST YOUR FIRST ACCOUNT TO GO
 
-You created your WonderMoney account a couple of days ago. Everything starts with your first account: once it's in, you'll see your balances, spending and budgets. Pick whichever way suits you:
+Your WonderMoney account is ready. Everything starts with your first account: once it's in, you'll see your balances, spending and budgets. Pick whichever way suits you:
 
 1
 
-Connect your bank https://app.wonder.money/en?start=connect
+Connect your bank https://app.wonder.money/en?start=connect&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
 
 Transactions arrive on their own, every day.
 
 2
 
-Import a statement https://app.wonder.money/en?start=import
+Import a statement https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
 
 A CSV or PDF from your bank's website.
 
 3
 
-Add an account by hand https://app.wonder.money/en?start=manual
+Add an account by hand https://app.wonder.money/en?start=manual&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
 
 For cash, or a bank that isn't supported yet.
 
@@ -33,7 +33,7 @@ WonderMoney is free, with no ads and no paid plan, and it's built with the feedb
 
 This is the only reminder we'll send about it. Stuck, or missing something? Reply to this email: we read every message.
 
-Add your first account https://app.wonder.money/en
+Add your first account https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
 
 You're receiving this because you created a WonderMoney account and haven't added an account to it yet.
 
@@ -52,23 +52,23 @@ Olá Marta,
 
 FALTA SÓ A TUA PRIMEIRA CONTA
 
-Criaste a tua conta na WonderMoney há uns dias. Tudo começa pela primeira conta: assim que a adicionares, vês os teus saldos, gastos e orçamentos. Escolhe a forma que te der mais jeito:
+A tua conta na WonderMoney está pronta. Tudo começa pela primeira conta: assim que a adicionares, vês os teus saldos, gastos e orçamentos. Escolhe a forma que te der mais jeito:
 
 1
 
-Liga o teu banco https://app.wonder.money/en?start=connect
+Liga o teu banco https://app.wonder.money/en?start=connect&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
 
 Os movimentos chegam sozinhos, todos os dias.
 
 2
 
-Importa um extrato https://app.wonder.money/en?start=import
+Importa um extrato https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
 
 Um CSV ou PDF do site do teu banco.
 
 3
 
-Cria uma conta à mão https://app.wonder.money/en?start=manual
+Cria uma conta à mão https://app.wonder.money/en?start=manual&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
 
 Para dinheiro, ou um banco que ainda não é suportado.
 
@@ -76,7 +76,7 @@ A WonderMoney é gratuita, sem anúncios nem planos pagos, e é feita com as sug
 
 É o único lembrete que te enviamos sobre isto. Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.
 
-Adicionar a primeira conta https://app.wonder.money/en
+Adicionar a primeira conta https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
 
 Recebes este email porque criaste uma conta WonderMoney e ainda não lhe adicionaste nenhuma conta.
 
@@ -95,23 +95,23 @@ Hola Marta,
 
 SOLO FALTA TU PRIMERA CUENTA
 
-Creaste tu cuenta de WonderMoney hace un par de días. Todo empieza por la primera cuenta: en cuanto la añadas, verás tus saldos, tus gastos y tus presupuestos. Elige la forma que mejor te venga:
+Tu cuenta de WonderMoney está lista. Todo empieza por la primera cuenta: en cuanto la añadas, verás tus saldos, tus gastos y tus presupuestos. Elige la forma que mejor te venga:
 
 1
 
-Conecta tu banco https://app.wonder.money/en?start=connect
+Conecta tu banco https://app.wonder.money/en?start=connect&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
 
 Los movimientos llegan solos, cada día.
 
 2
 
-Importa un extracto https://app.wonder.money/en?start=import
+Importa un extracto https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
 
 Un CSV o PDF de la web de tu banco.
 
 3
 
-Añade una cuenta a mano https://app.wonder.money/en?start=manual
+Añade una cuenta a mano https://app.wonder.money/en?start=manual&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
 
 Para el efectivo, o un banco que todavía no es compatible.
 
@@ -119,7 +119,7 @@ WonderMoney es gratuito, sin anuncios ni planes de pago, y se hace con las suger
 
 Es el único recordatorio que te enviaremos sobre esto. ¿Te has atascado o echas algo en falta? Responde a este correo: leemos todos los mensajes.
 
-Añadir tu primera cuenta https://app.wonder.money/en
+Añadir tu primera cuenta https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
 
 Recibes este correo porque creaste una cuenta de WonderMoney y todavía no le has añadido ninguna cuenta.
 
@@ -138,23 +138,23 @@ Ciao Marta,
 
 MANCA SOLO IL TUO PRIMO CONTO
 
-Hai creato il tuo account WonderMoney un paio di giorni fa. Tutto parte dal primo conto: appena lo aggiungi, vedrai saldi, spese e budget. Scegli il modo che preferisci:
+Il tuo account WonderMoney è pronto. Tutto parte dal primo conto: appena lo aggiungi, vedrai saldi, spese e budget. Scegli il modo che preferisci:
 
 1
 
-Collega la tua banca https://app.wonder.money/en?start=connect
+Collega la tua banca https://app.wonder.money/en?start=connect&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
 
 I movimenti arrivano da soli, ogni giorno.
 
 2
 
-Importa un estratto conto https://app.wonder.money/en?start=import
+Importa un estratto conto https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
 
 Un CSV o un PDF dal sito della tua banca.
 
 3
 
-Aggiungi un conto a mano https://app.wonder.money/en?start=manual
+Aggiungi un conto a mano https://app.wonder.money/en?start=manual&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
 
 Per i contanti, o una banca non ancora supportata.
 
@@ -162,7 +162,7 @@ WonderMoney è gratuito, senza pubblicità né piani a pagamento, e cresce con i
 
 È l'unico promemoria che ti invieremo su questo. Qualcosa non è chiaro o ti manca qualcosa? Rispondi a questa email: leggiamo ogni messaggio.
 
-Aggiungi il tuo primo conto https://app.wonder.money/en
+Aggiungi il tuo primo conto https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
 
 Ricevi questa email perché hai creato un account WonderMoney e non hai ancora aggiunto nessun conto.
 

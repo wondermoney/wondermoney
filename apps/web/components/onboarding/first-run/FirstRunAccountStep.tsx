@@ -401,6 +401,7 @@ export default function FirstRunAccountStep() {
           setManualFrom("list");
           setMode("manual");
         }}
+        onChooseImport={() => setImportOpen(true)}
       />
     </>
   );

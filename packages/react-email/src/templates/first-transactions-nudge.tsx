@@ -1,10 +1,11 @@
+import { campaignUrl } from "../campaign-url";
 import { resolveBrandName } from "../components/Brand";
 import { LifecycleNudgeLayout } from "../components/LifecycleNudgeLayout";
 import type { TransactionalEmailLanguage } from "../types";
 
 /**
  * The activation nudge for a household whose accounts are all added by hand and still empty: the
- * one reminder, two days after sign-up, with the ways to put the first transactions in.
+ * one reminder, about an hour after sign-up, with the ways to put the first transactions in.
  */
 export interface FirstTransactionsNudgeEmailProps {
   /** Absolute link that opens the empty account and starts adding a transaction there. */
@@ -117,8 +118,8 @@ export default function FirstTransactionsNudgeEmail(props: FirstTransactionsNudg
   const t = COPY[props.language];
   const brand = resolveBrandName(props.brandName);
   const steps = [
-    ...(props.importUrl ? [{ ...t.import, href: props.importUrl }] : []),
-    { ...t.add, href: props.addUrl },
+    ...(props.importUrl ? [{ ...t.import, href: campaignUrl(props.importUrl, "activation_first_transactions") }] : []),
+    { ...t.add, href: campaignUrl(props.addUrl, "activation_first_transactions") },
   ];
   const body = [t.intro(brand), props.replyEnabled ? `${t.once} ${t.reply}` : t.once];
 
@@ -131,7 +132,7 @@ export default function FirstTransactionsNudgeEmail(props: FirstTransactionsNudg
       body={body}
       steps={steps}
       ctaLabel={t.cta}
-      ctaUrl={props.ctaUrl}
+      ctaUrl={campaignUrl(props.ctaUrl, "activation_first_transactions")}
       footer={{ kind: "notification", reason: t.footer(brand), settingsUrl: props.settingsUrl, unsubscribeLabel: t.unsubscribe, unsubscribeUrl: props.unsubscribeUrl }}
       brandName={brand}
     />

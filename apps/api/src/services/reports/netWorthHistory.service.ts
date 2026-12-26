@@ -3,7 +3,7 @@ import netWorthService, { type NetWorthHistoryPoint } from '@service/net-worth/n
 import { sumMoney } from '@utils/money';
 import type { ReportFilters } from '@validators/reports';
 
-import { round2, toCsv } from './csv';
+import { formatAmount, roundAmount, toCsv } from './csv';
 import type { ReportServiceInput } from './report-filters';
 import { getMonthKey, isSupportedTimeZone, resolveReportTimeZone } from './report-months';
 
@@ -38,9 +38,9 @@ export function buildNetWorthHistoryCsv({ currencyCode, data }: NetWorthHistoryR
   const header = ['date', 'netWorth', 'assets', 'liabilities', 'currency', 'isComplete'];
   const body = data.map((row) => [
     row.date,
-    row.netWorth.toFixed(2),
-    row.breakdown.assets.toFixed(2),
-    row.breakdown.liabilities.toFixed(2),
+    formatAmount(row.netWorth, currencyCode),
+    formatAmount(row.breakdown.assets, currencyCode),
+    formatAmount(row.breakdown.liabilities, currencyCode),
     currencyCode,
     String(row.isComplete),
   ]);
@@ -76,7 +76,7 @@ export async function getNetWorthHistoryReport(input: NetWorthHistoryReportInput
   const periodPoints = summary.points
     .filter((point) => fromMonthKey === null || point.date.slice(0, 7) >= fromMonthKey);
 
-  return { currencyCode: summary.currencyCode, data: closingPointPerMonth(periodPoints).map(summarizeClosingPoint) };
+  return { currencyCode: summary.currencyCode, data: closingPointPerMonth(periodPoints).map((point) => summarizeClosingPoint(point, summary.currencyCode)) };
 }
 
 function monthStartOf(date: string): Date {
@@ -101,16 +101,16 @@ function monthNumber(monthKey: string): number {
   return year * 12 + month;
 }
 
-function summarizeClosingPoint(point: NetWorthHistoryPoint): NetWorthHistoryRow {
+function summarizeClosingPoint(point: NetWorthHistoryPoint, currency: string): NetWorthHistoryRow {
   const assets = sumMoney([point.accountsTotal, point.portfoliosTotal, point.manualAssetsTotal]);
   return {
     breakdown: {
-      assets: round2(assets),
-      liabilities: round2(point.loansTotal ?? 0),
+      assets: roundAmount(assets, currency),
+      liabilities: roundAmount(point.loansTotal ?? 0, currency),
     },
     date: monthStartOf(point.date).toISOString(),
     isComplete: point.isComplete,
-    netWorth: round2(point.totalNetWorth ?? 0),
+    netWorth: roundAmount(point.totalNetWorth ?? 0, currency),
   };
 }
 

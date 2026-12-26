@@ -17,7 +17,7 @@ const installmentCount = positiveIntId
 const installmentNumber = positiveIntId
   .pipe(z.number().max(MAX_INSTALLMENT_COUNT))
   .describe(`The installment's number, from 1 to ${MAX_INSTALLMENT_COUNT}.`);
-/** A positive purchase total; stored rounded to cents. */
+/** A positive purchase total; stored rounded to cents, or to the smallest amount of the card's currency. */
 const totalAmount = finiteAmount.pipe(z.number().positive().max(MAX_TOTAL_AMOUNT));
 const description = z.string().trim().min(1).max(255);
 

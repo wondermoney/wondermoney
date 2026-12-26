@@ -3,11 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
-import { addAccount, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { setTenantContext } from '@app/database/filters/tenant-filter';
 import type { Account } from '@entity/Account';
 import { CreditCardDetail } from '@entity/CreditCardDetail';
+import { Installment } from '@entity/Installment';
 import { InstallmentPlan } from '@entity/InstallmentPlan';
 import { Transaction } from '@entity/Transaction';
 import { linkInstallmentsAfterImport } from '@service/account/account-statement-transaction';
@@ -94,6 +95,217 @@ describe('installment plans', () => {
     await expect(plan(em, owner, { count: 2, total: 0.004 })).rejects.toMatchObject({ status: 400 });
     const created = await plan(em, owner, { count: 2, total: 0.02 });
     await expect(updateInstallmentPlan(em, created, { installmentCount: 3 }, context)).rejects.toMatchObject({ status: 400 });
+  });
+
+  describe('in a currency without two decimals', () => {
+    async function card(code: string) {
+      const { em, owner } = await household();
+      const account = await addAccount(em, owner, { currency: await currencyFor(em, code), name: `${code} card` });
+      return { account, context: { tenant: owner.tenant, tenantKey: owner.tenant.tenantKey, user: owner.appuser }, em, owner };
+    }
+    const amountsOf = async (em: EntityManager, planned: InstallmentPlan) => (await describePlan(em, planned, utc('2026-01-01'))).installments.map((row) => row.amount);
+
+    /** A plan as it was stored when every currency was split in hundredths. */
+    async function inHundredths(code: string, total: number, amounts: number[]) {
+      const at = await card(code);
+      const planned = await plan(at.em, at.owner, { account: at.account, count: amounts.length, total: 1000 });
+      await at.em.nativeUpdate(InstallmentPlan, { installmentPlanKey: planned.installmentPlanKey }, { totalAmount: total });
+      for (const [index, amount] of amounts.entries()) {
+        await at.em.nativeUpdate(Installment, { installmentNumber: index + 1, installmentPlanKey: planned }, { amount });
+      }
+      at.em.clear();
+      const stored = await at.em.findOneOrFail(InstallmentPlan, { installmentPlanKey: planned.installmentPlanKey }, { populate: ['accountKey', 'accountKey.currencyKey', 'categoryKey'] });
+      return { ...at, planned: stored };
+    }
+
+    it.each([
+      { amounts: [33, 33, 34], code: 'JPY', entered: 99.5, total: 100 },
+      { amounts: [33.33, 33.33, 33.34], code: 'EUR', entered: 99.995, total: 100 },
+      { amounts: [33.333, 33.333, 33.334], code: 'KWD', entered: 99.9995, total: 100 },
+    ])('stores and splits a $code total in its smallest amounts', async ({ amounts, code, entered, total }) => {
+      const { account, em, owner } = await card(code);
+
+      const described = await describePlan(em, await plan(em, owner, { account, count: 3, total: entered }), utc('2026-01-01'));
+
+      expect(described.installments.map((row) => row.amount)).toEqual(amounts);
+      expect(described).toMatchObject({ remainingAmount: total, totalAmount: total });
+    });
+
+    it('refuses a yen total with less than a yen for each installment, and takes one with a fils each', async () => {
+      const yen = await card('JPY');
+      await expect(plan(yen.em, yen.owner, { account: yen.account, count: 6, total: 5 })).rejects.toMatchObject({ status: 400 });
+
+      const dinar = await addAccount(yen.em, yen.owner, { currency: await currencyFor(yen.em, 'KWD'), name: 'Dinar card' });
+      await expect(amountsOf(yen.em, await plan(yen.em, yen.owner, { account: dinar, count: 6, total: 0.007 }))).resolves.toEqual([0.001, 0.001, 0.001, 0.001, 0.001, 0.002]);
+    });
+
+    it('says how much of a dinar plan is paid, posted and still to come to the fils', async () => {
+      const { account, em, owner } = await card('KWD');
+      await charge(em, owner, 'LOJAS X PARC 01/03', -33.333, '2026-01-10', account);
+      const planned = await plan(em, owner, { account });
+
+      const described = await describePlan(em, planned, utc('2026-01-20'));
+
+      expect(described).toMatchObject({ paidAmount: 33.333, remainingAmount: 66.667 });
+      expect(described.installments[0]).toMatchObject({ postedAmount: 33.333, status: 'paid' });
+      const [commitment] = await listCommitments(em, { tenantKey: owner.tenant.tenantKey, today: utc('2026-01-20') });
+      expect(commitment).toMatchObject({ remainingAmount: 66.667 });
+    });
+
+    it('leaves the installments of an older yen plan as stored when its total and number are not edited', async () => {
+      const older = [33.5, 33.5, 33.51];
+      const { context, em, planned } = await inHundredths('JPY', 100.51, older);
+
+      await updateInstallmentPlan(em, planned, { purchaseDate: new Date('2026-01-12T00:00:00.000Z') }, context, utc('2026-01-12'));
+      await updateInstallmentPlan(em, planned, { description: 'Lojas Y', installmentCount: 3, totalAmount: 100.51 }, context, utc('2026-01-12'));
+
+      await expect(amountsOf(em, planned)).resolves.toEqual(older);
+      expect(planned.totalAmount).toBe(100.51);
+    });
+
+    it('moves the date of an older yen plan with less than a yen for each installment', async () => {
+      const older = [...Array<number>(11).fill(0.41), 0.49];
+      const { context, em, planned } = await inHundredths('JPY', 5, older);
+
+      await updateInstallmentPlan(em, planned, { purchaseDate: new Date('2026-01-12T00:00:00.000Z') }, context, utc('2026-01-12'));
+
+      await expect(amountsOf(em, planned)).resolves.toEqual(older);
+      await expect(updateInstallmentPlan(em, planned, { installmentCount: 11 }, context, utc('2026-01-12'))).rejects.toMatchObject({ status: 400 });
+    });
+
+    it('splits what is left of an edited older yen plan in whole yen, around the paid ones, to the exact total', async () => {
+      const { account, context, em, owner, planned } = await inHundredths('JPY', 100, [33.33, 33.33, 33.34]);
+      await linkInstallment(em, planned, 1, (await charge(em, owner, 'Loja', -33, '2026-01-11', account)).transactionKey);
+
+      await updateInstallmentPlan(em, planned, { totalAmount: 200 }, context, utc('2026-01-12'));
+
+      await expect(amountsOf(em, planned)).resolves.toEqual([33.33, 83, 83.67]);
+    });
+
+    it('refuses an edit that leaves an older yen plan less than a yen for each open installment', async () => {
+      const { account, context, em, owner, planned } = await inHundredths('JPY', 100, [33.33, 33.33, 33.34]);
+      await linkInstallment(em, planned, 1, (await charge(em, owner, 'Loja', -33, '2026-01-11', account)).transactionKey);
+
+      await expect(updateInstallmentPlan(em, planned, { totalAmount: 35 }, context, utc('2026-01-12'))).rejects.toMatchObject({ status: 400 });
+    });
+
+    it.each([
+      { code: 'JPY', plans: [33, 33, 34], posted: [34, 33, 33] },
+      { code: 'KWD', plans: [33.33, 33.33, 33.34], posted: [33.333, 33.333, 33.334] },
+    ])('links the $code installments a bank posted, with its rounding on another one or an older split', async ({ code, plans, posted }) => {
+      const { account, em, owner } = await inHundredths(code, 100, plans);
+      for (const [index, amount] of posted.entries()) await charge(em, owner, `LOJAS X PARC 0${index + 1}/03`, -amount, `2026-0${index + 1}-10`, account);
+
+      await expect(linkPostedInstallments(em, { tenantKey: owner.tenant.tenantKey })).resolves.toBe(3);
+    });
+
+    // Each row: a plan of `count` parts, the charges posted for one of its installments in date order, and which of them it links.
+    it.each([
+      { charges: [1008, 1000], code: 'JPY', count: 12, linked: 1, name: 'the exact charge, not an earlier one 8 yen off', number: 2, total: 12_000 },
+      { charges: [1008], code: 'JPY', count: 12, linked: null, name: 'nothing 8 yen off an even split', number: 2, total: 12_000 },
+      { charges: [1001], code: 'JPY', count: 12, linked: 0, name: 'the bank rounding by a yen', number: 2, total: 12_000 },
+      { charges: [1002], code: 'JPY', count: 12, linked: null, name: 'nothing two yen off an even split', number: 2, total: 12_000 },
+      { charges: [1007], code: 'JPY', count: 12, linked: 0, name: 'a remainder the bank put on the first one', number: 1, total: 12_007 },
+      { charges: [1009], code: 'JPY', count: 12, linked: null, name: 'nothing past the remainder and a yen', number: 1, total: 12_007 },
+      { charges: [129], code: 'JPY', count: 120, linked: null, name: 'nothing that is many times a small installment', number: 1, total: 1199 },
+      { charges: [9], code: 'JPY', count: 120, linked: 0, name: 'the exact charge of a small installment', number: 1, total: 1199 },
+      { charges: [10.08, 10], code: 'EUR', count: 12, linked: 1, name: 'the exact charge, not an earlier one 8 cents off', number: 2, total: 120 },
+      { charges: [10.12], code: 'EUR', count: 12, linked: 0, name: 'a charge a cent per installment off', number: 2, total: 120 },
+      { charges: [10.13], code: 'EUR', count: 12, linked: null, name: 'nothing further off', number: 2, total: 120 },
+      { charges: [10.004, 10], code: 'KWD', count: 12, linked: 1, name: 'the exact charge, not an earlier one 4 fils off', number: 2, total: 120 },
+      { charges: [10.12], code: 'KWD', count: 12, linked: 0, name: 'a charge ten fils per installment off', number: 2, total: 120 },
+      { charges: [10.13], code: 'KWD', count: 12, linked: null, name: 'nothing further off', number: 2, total: 120 },
+    ])('links $name ($code)', async ({ charges, code, count, linked, number, total }) => {
+      const { account, em, owner } = await card(code);
+      const planned = await plan(em, owner, { account, count, total });
+      const posted: Transaction[] = [];
+      for (const [index, amount] of charges.entries()) posted.push(await charge(em, owner, `LOJAS X PARC ${number}/${count}`, -amount, `2026-02-0${index + 1}`, account));
+
+      await linkPostedInstallments(em, { tenantKey: owner.tenant.tenantKey });
+
+      const described = await describePlan(em, planned, utc('2026-02-20'));
+      expect(described.installments[number - 1]?.transactionKey).toBe(linked === null ? null : posted[linked]?.transactionKey);
+    });
+
+    it.each([
+      { code: 'JPY', exact: 1666, near: 1667, total: 20_000 },
+      { code: 'EUR', exact: 8.33, near: 8.34, total: 100 },
+    ])('links the near charge of the plan\'s own shop before the exact one of another ($code)', async ({ code, exact, near, total }) => {
+      const { account, em, owner } = await card(code);
+      const planned = await plan(em, owner, { account, count: 12, description: 'Loja A', total });
+      const other = await charge(em, owner, 'LOJA B PARC 02/12', -exact, '2026-02-01', account);
+      const own = await charge(em, owner, 'LOJA A PARC 02/12', -near, '2026-02-05', account);
+
+      await linkPostedInstallments(em, { tenantKey: owner.tenant.tenantKey });
+
+      expect((await describePlan(em, planned, utc('2026-02-20'))).installments[1]?.transactionKey).toBe(own.transactionKey);
+      expect(other.installmentPlanKey ?? null).toBeNull();
+    });
+
+    it('still prefers the exact charge among those of the plan\'s own shop', async () => {
+      const { account, em, owner } = await card('JPY');
+      const planned = await plan(em, owner, { account, count: 12, description: 'Loja A', total: 20_000 });
+      await charge(em, owner, 'LOJA A PARC 02/12', -1667, '2026-02-01', account);
+      const exact = await charge(em, owner, 'LOJA A PARC 02/12', -1666, '2026-02-05', account);
+
+      await linkPostedInstallments(em, { tenantKey: owner.tenant.tenantKey });
+
+      expect((await describePlan(em, planned, utc('2026-02-20'))).installments[1]?.transactionKey).toBe(exact.transactionKey);
+    });
+
+    it.each([
+      { code: 'JPY', count: 12, first: 1667, last: 1663, name: 'every part rounded up and a lower last one', regular: 1667, total: 20_000 },
+      { code: 'EUR', count: 12, first: 8.34, last: 8.26, name: 'every part rounded up and a lower last one', regular: 8.34, total: 100 },
+      { code: 'JPY', count: 36, first: 170, last: 138, name: 'the remainder on the first one', regular: 138, total: 5000 },
+      { code: 'EUR', count: 36, first: 1.7, last: 1.38, name: 'the remainder on the first one', regular: 1.38, total: 50 },
+    ])('links every $code charge of a bank with $name', async ({ code, count, first, last, regular, total }) => {
+      const { account, em, owner } = await card(code);
+      await plan(em, owner, { account, count, total });
+      const amounts = Array.from({ length: count }, (_, index) => index === 0 ? first : index === count - 1 ? last : regular);
+      expect(amounts.reduce((sum, amount) => sum + amount, 0)).toBeCloseTo(total, 6);
+      for (const [index, amount] of amounts.entries()) await charge(em, owner, `LOJAS X PARC ${index + 1}/${count}`, -amount, '2026-02-01', account);
+
+      await expect(linkPostedInstallments(em, { tenantKey: owner.tenant.tenantKey })).resolves.toBe(count);
+    });
+
+    it('links the other charges when an old plan is too small for its currency to split', async () => {
+      const { account, em, owner } = await inHundredths('JPY', 11.6, [...Array<number>(11).fill(0.96), 1.04]);
+      await charge(em, owner, 'LOJAS X PARC 02/12', -5, '2026-02-01', account);
+      await plan(em, owner, { account, count: 3, description: 'Sofa', total: 3000 });
+      await charge(em, owner, 'SOFA PARC 01/3', -1000, '2026-02-01', account);
+
+      await expect(linkPostedInstallments(em, { tenantKey: owner.tenant.tenantKey })).resolves.toBe(1);
+    });
+
+    it('takes the remainder on the first or last yen installment only', async () => {
+      const { account, em, owner } = await card('JPY');
+      await plan(em, owner, { account, count: 12, total: 12_008 });
+      await charge(em, owner, 'LOJA B PARC 02/12', -1008, '2026-02-01', account);
+
+      await expect(linkPostedInstallments(em, { tenantKey: owner.tenant.tenantKey })).resolves.toBe(0);
+    });
+
+    it('lets the purchase name choose between two plans before an exact amount does', async () => {
+      const { account, em, owner } = await card('EUR');
+      const exact = await plan(em, owner, { account, description: 'Loja A', total: 30 });
+      const named = await plan(em, owner, { account, description: 'Loja B', total: 30.03 });
+      await charge(em, owner, 'LOJA B PARC 02/03', -10, '2026-02-10', account);
+
+      await linkPostedInstallments(em, { tenantKey: owner.tenant.tenantKey });
+
+      expect((await describePlan(em, exact, utc('2026-02-20'))).paidCount).toBe(0);
+      expect((await describePlan(em, named, utc('2026-02-20'))).paidCount).toBe(1);
+    });
+
+    it.each([
+      { code: 'JPY', installmentAmount: 33, posted: [33, 33, 34], totalAmount: 100 },
+      { code: 'KWD', installmentAmount: 33.333, posted: [33.333, 33.333, 33.334], totalAmount: 100 },
+    ])('suggests one $code plan with the amounts as posted', async ({ code, installmentAmount, posted, totalAmount }) => {
+      const { account, em, owner } = await card(code);
+      for (const [index, amount] of posted.entries()) await charge(em, owner, `LOJAS X PARC 0${index + 1}/03`, -amount, `2026-0${index + 1}-10`, account);
+
+      await expect(listSuggestions(em, { tenantKey: owner.tenant.tenantKey, today: utc('2026-03-20') })).resolves.toEqual([expect.objectContaining({ currency: code, installmentAmount, totalAmount })]);
+    });
   });
 
   it('links a posted bank installment to its schedule row as paid, without a second row', async () => {

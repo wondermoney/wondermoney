@@ -1,3 +1,4 @@
+import { currencyDecimals } from '@wondermoney/shared';
 import { Big } from 'big.js';
 
 import { IS_PRODUCTION_LIKE } from '@config/env';
@@ -40,6 +41,12 @@ const MONEY_SCALE = 4;
 
 /** Scale for values presented to a user (and for the 2dp budget/income columns). */
 export const DISPLAY_SCALE = 2;
+
+/**
+ * The decimals an amount of `currency` is answered with: its own (three for KWD), two at least, so an
+ * older yen amount stored in hundredths is never moved on its way out.
+ */
+export const displayScale = (currency: string): number => Math.max(DISPLAY_SCALE, currencyDecimals(currency));
 
 type Numeric = Big | null | number | string | undefined;
 

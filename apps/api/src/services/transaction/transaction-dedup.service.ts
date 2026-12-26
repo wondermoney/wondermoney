@@ -5,6 +5,7 @@ import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
+import { roundMoney } from '@utils/money';
 
 import { signTransactionAmount } from './transaction-direction';
 import { excludeExpired, isExpiredStatusName } from './transaction-status';
@@ -222,6 +223,53 @@ export async function findTransactionsSharingIds(em: Pick<EntityManager, 'find'>
     const id = [transaction.nordigenInternalTransactionId, fingerprint].find(isWanted);
     return id === undefined ? [] : [{ id, transaction }];
   });
+}
+
+/** What says which statement line a transaction is; its other fields stay unread, as a file has thousands. */
+const LINE_FIELDS = ['descriptionDirty', 'enableBankingTransactionId', 'externalTransactionId', 'internalTransactionId', 'nordigenInternalTransactionId', 'originalAmount', 'originalCurrencyKey', 'settlementAmount', 'settlementCurrencyKey', 'transactionDate', 'transactionStatusKey.name', 'uneditedSettlementAmount'] as const;
+
+/**
+ * For a statement import (`statement-line-ids.ts`): every live transaction of the account under one
+ * of `ids`, oldest first. Hidden and expired rows count as they do in
+ * {@link findImportedTransactionIds}. One query per call.
+ */
+export async function findTransactionsUnderLineIds(em: Pick<EntityManager, 'find'>, accountKey: number, ids: readonly string[]): Promise<SharedIdHolder[]> {
+  const wanted = new Set(ids);
+  const rows = await em.find(
+    Transaction,
+    { $or: [excludeExpired({ internalTransactionId: { $in: [...wanted] } }), { nordigenInternalTransactionId: { $in: [...wanted] } }], accountKey, deletedAt: undefined } as FilterQuery<Transaction>,
+    { fields: LINE_FIELDS, filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['transactionStatusKey'] },
+  ) as unknown as Transaction[];
+  return rows.flatMap((transaction) => {
+    const fingerprint = isExpiredStatusName(transaction.transactionStatusKey?.name) ? undefined : transaction.internalTransactionId;
+    const id = [transaction.nordigenInternalTransactionId, fingerprint].find((candidate) => Boolean(candidate) && wanted.has(candidate!));
+    return id ? [{ id, transaction }] : [];
+  });
+}
+
+/** Amounts a query names; past them it reads every line of the days. */
+const MOST_AMOUNTS = 1000;
+
+/**
+ * For a statement import: the live transactions of the account dated from `from` to before `to`
+ * that a statement import stored under a short reference (`ref:12`), oldest first, those with one
+ * of `amounts` at least. One query per call.
+ */
+export async function findStatementLines(em: Pick<EntityManager, 'find'>, accountKey: number, { amounts, from, to }: { amounts: readonly number[]; from: Date; to: Date }): Promise<SharedIdHolder[]> {
+  const cents = [...new Set(amounts.map((amount) => roundMoney(amount, 2)))];
+  const amountIn = (sql: (alias: string) => string) => ({ [raw((alias) => `round((${sql(alias)})::numeric, 2)`)]: { $in: cents } });
+  const rows = await em.find(
+    Transaction,
+    excludeExpired({
+      accountKey,
+      deletedAt: undefined,
+      nordigenInternalTransactionId: { $re: '^ref:.{1,20}$' },
+      transactionDate: { $gte: from, $lt: to },
+      ...(cents.length <= MOST_AMOUNTS ? { $or: [amountIn((alias) => `coalesce("${alias}".unedited_settlement_amount, "${alias}".settlement_amount)`), amountIn((alias) => `"${alias}".original_amount`)] } : {}),
+    } as FilterQuery<Transaction>),
+    { fields: LINE_FIELDS, filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['transactionStatusKey'] },
+  ) as unknown as Transaction[];
+  return rows.map((transaction) => ({ id: transaction.nordigenInternalTransactionId!, transaction }));
 }
 
 /**

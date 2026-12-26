@@ -13,7 +13,7 @@ function BankKeyWaitingNudgePreview(props: BankKeyWaitingNudgeEmailProps) {
 BankKeyWaitingNudgePreview.PreviewProps = {
   language: "en",
   firstName: "Marta",
-  ctaUrl: "https://app.wonder.money/en?bankKeyStep=activate",
+  ctaUrl: "https://app.wonder.money/en?bankKeyStep=resume",
   keyExpiresAt: "2026-12-22T09:30:00.000Z",
   replyEnabled: true,
   settingsUrl: "https://app.wonder.money/en/settings?tab=notifications",

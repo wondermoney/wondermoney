@@ -7,6 +7,7 @@ import { afterEach, test, vi } from "vitest";
 
 import type {
   PortfolioPerformanceRow,
+  PortfolioPerformanceTotals,
   ReportResponse,
 } from "@/lib/api/reports/types";
 
@@ -17,6 +18,7 @@ import { PortfolioPerformanceReport } from "./PortfolioPerformanceReport";
 const state = vi.hoisted(() => ({
   currencyCode: "EUR" as string | undefined,
   rows: [] as PortfolioPerformanceRow[],
+  totals: undefined as PortfolioPerformanceTotals | undefined,
 }));
 
 vi.mock("@/lib/api/reports/portfolioPerformance", () => ({
@@ -26,7 +28,8 @@ vi.mock("@/lib/api/reports/portfolioPerformance", () => ({
       data: state.rows,
       filters: {},
       generatedAt: "2026-11-01T00:00:00.000Z",
-    } as unknown as ReportResponse<PortfolioPerformanceRow[]>,
+      totals: state.totals,
+    } as unknown as ReportResponse<PortfolioPerformanceRow[], PortfolioPerformanceTotals>,
     error: null,
     isLoading: false,
     refetch: () => {},
@@ -93,6 +96,7 @@ function columnIndex(header: string) {
 afterEach(() => {
   cleanup();
   state.rows = [];
+  state.totals = undefined;
   state.currencyCode = "EUR";
 });
 
@@ -194,6 +198,26 @@ test("the household total leaves the end value unknown, and says why, when a por
     assert.ok(within(cell).getByText("—"));
     assert.ok(cell.querySelector(`[aria-label="${copy.noCurrentPrice}"]`));
   }
+});
+
+test("the household total is the one the server worked out from unrounded amounts", () => {
+  state.rows = [row(), row({ portfolioKey: "8", name: "Other" })];
+  state.totals = {
+    startValue: 2000.01,
+    netContributions: 1000,
+    change: 239.98,
+    changePercent: 8,
+    dividends: 0,
+    endValue: 3239.99,
+    isComplete: true,
+  };
+
+  renderReport();
+
+  const total = cellsOf(copy.total);
+  assert.match(total[columnIndex(copy.startValue)].textContent ?? "", /2,000\.01/);
+  assert.match(total[columnIndex(copy.change)].textContent ?? "", /239\.98/);
+  assert.match(total[columnIndex(copy.endValue)].textContent ?? "", /3,239\.99/);
 });
 
 test("the household total does not invent a combined rate", () => {

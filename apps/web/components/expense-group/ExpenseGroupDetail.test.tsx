@@ -73,6 +73,7 @@ const trip: ExpenseGroup = {
 let group: ExpenseGroup;
 let settlements: GroupSettlement[];
 let balances: CurrencyBalances[];
+let expenses: unknown[];
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -80,6 +81,7 @@ beforeEach(() => {
   group = trip;
   settlements = [];
   balances = [];
+  expenses = [];
   apiMock.get.mockImplementation(async (url: string) => {
     switch (url) {
       case "/v1/expense-groups/4":
@@ -87,7 +89,7 @@ beforeEach(() => {
       case "/v1/expense-groups/4/balances":
         return { data: { currencies: balances } };
       case "/v1/expense-groups/4/shares":
-        return { data: { expenses: [] } };
+        return { data: { expenses } };
       case "/v1/expense-groups/4/settlements":
         return { data: { settlements } };
       case "/v1/account/currencies":
@@ -96,6 +98,20 @@ beforeEach(() => {
             currencies: [
               { currencyKey: 1, code: "EUR", description: "Euro" },
               { currencyKey: 2, code: "USD", description: "US dollar" },
+            ],
+          },
+        };
+      case "/v1/category":
+        return {
+          data: {
+            categories: [
+              {
+                categoryKey: 3,
+                name: "WELLNESS",
+                isSystemCategory: true,
+                bgColor: "#99f6e4",
+                childCategory: [],
+              },
             ],
           },
         };
@@ -229,3 +245,20 @@ test.each([
     );
   },
 );
+
+test("an expense in a built-in main category shows that category's tile", async () => {
+  expenses = [
+    {
+      expenseGroupExpenseKey: 1,
+      categoryKey: 3,
+      currencyCode: "EUR",
+      paidByMemberKey: 1,
+      shares: [],
+      transaction: { description: "Pharmacy", settlementAmount: -20 },
+    },
+  ];
+  renderDetail();
+
+  const row = (await screen.findByText("Pharmacy")).closest("li")!;
+  await waitFor(() => assert.ok(row.querySelector(".category-tile")));
+});

@@ -1,33 +1,49 @@
 # monthly-story-insufficient: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
 
 ## en
-Subject: Building your money story
-Preheader: We need 2 more months of history before we can compare this month to your usual. Once we have it, your story will start showing up here.
+Subject: Your month in numbers: July 2026
+Preheader: €2,400.00 came in and €1,830.00 went out in July 2026.
 
 Hi Marta,
 
 
-BUILDING YOUR MONEY STORY
+YOUR MONTH IN NUMBERS
 
-We need 2 more months of history before we can compare this month to your usual. Once we have it, your story will start showing up here.
+€2,400.00 came in and €1,830.00 went out in July 2026. Once there are three earlier months to compare with, this email also shows what changed from your usual.
 
 July 2026
 
 ----------------------------------------
 
-Income vs. usual
+Income
 
 €2,400.00
 
-Spending vs. usual
+Spending
 
 €1,830.00
 
+Your biggest categories
+
+----------------------------------------
+
+Rent
+
+€850.00
+
+Groceries
+
+€312.40
+
+Restaurants
+
+€148.20
+
 Based on the transactions currently available.
 
-See your reports https://app.wonder.money/en/reports?utm_source=mailjet&utm_medium=email&utm_campaign=monthly_story&utm_content=monthly_story_insufficient&next=%2Fen%2Freports
+See your reports https://app.wonder.money/en/reports?utm_source=wondermoney&utm_medium=email&utm_campaign=monthly_story&next=%2Fen%2Freports
 
-You're receiving this because you turned on the monthly money story in WonderMoney.
+You're receiving this because the monthly money story is on in WonderMoney.
 
 Unsubscribe from the monthly story https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
 
@@ -36,33 +52,49 @@ Unsubscribe from the monthly story https://app.wonder.money/en/unsubscribe?token
 WonderMoney · Radix Catch, Lda. · Portugal
 
 ## pt
-Subject: A construir a tua história financeira
-Preheader: Precisamos de mais 2 meses de histórico antes de podermos comparar este mês com o teu habitual. Assim que tivermos, a tua história vai começar a aparecer aqui.
+Subject: O teu mês em números: July 2026
+Preheader: Em July 2026 entraram €2,400.00 e saíram €1,830.00.
 
 Olá Marta,
 
 
-A CONSTRUIR A TUA HISTÓRIA FINANCEIRA
+O TEU MÊS EM NÚMEROS
 
-Precisamos de mais 2 meses de histórico antes de podermos comparar este mês com o teu habitual. Assim que tivermos, a tua história vai começar a aparecer aqui.
+Em July 2026 entraram €2,400.00 e saíram €1,830.00. Quando houver três meses anteriores para comparar, este email mostra também o que mudou face ao teu habitual.
 
 July 2026
 
 ----------------------------------------
 
-Rendimento vs. habitual
+Rendimento
 
 €2,400.00
 
-Gastos vs. habitual
+Gastos
 
 €1,830.00
 
+As tuas maiores categorias
+
+----------------------------------------
+
+Rent
+
+€850.00
+
+Groceries
+
+€312.40
+
+Restaurants
+
+€148.20
+
 Com base nas transações atualmente disponíveis.
 
-Ver os teus relatórios https://app.wonder.money/en/reports?utm_source=mailjet&utm_medium=email&utm_campaign=monthly_story&utm_content=monthly_story_insufficient&next=%2Fpt%2Freports
+Ver os teus relatórios https://app.wonder.money/en/reports?utm_source=wondermoney&utm_medium=email&utm_campaign=monthly_story&next=%2Fpt%2Freports
 
-Recebeste este email porque ativaste a história financeira mensal na WonderMoney.
+Recebeste este email porque a história financeira mensal está ativa na WonderMoney.
 
 Deixar de receber a história financeira mensal https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications · Privacidade https://docs.wonder.money/en/about/privacy-policy
 
@@ -71,33 +103,49 @@ Deixar de receber a história financeira mensal https://app.wonder.money/en/unsu
 WonderMoney · Radix Catch, Lda. · Portugal
 
 ## es
-Subject: Preparando tu resumen financiero
-Preheader: Necesitamos 2 meses más de historial antes de poder comparar este mes con lo habitual. Cuando lo tengamos, tu resumen empezará a aparecer aquí.
+Subject: Tu mes en cifras: July 2026
+Preheader: En July 2026 entraron €2,400.00 y salieron €1,830.00.
 
 Hola Marta,
 
 
-PREPARANDO TU RESUMEN FINANCIERO
+TU MES EN CIFRAS
 
-Necesitamos 2 meses más de historial antes de poder comparar este mes con lo habitual. Cuando lo tengamos, tu resumen empezará a aparecer aquí.
+En July 2026 entraron €2,400.00 y salieron €1,830.00. Cuando haya tres meses anteriores con los que comparar, este correo también mostrará qué cambió respecto a lo habitual.
 
 July 2026
 
 ----------------------------------------
 
-Ingresos vs. lo habitual
+Ingresos
 
 €2,400.00
 
-Gastos vs. lo habitual
+Gastos
 
 €1,830.00
 
+Tus mayores categorías
+
+----------------------------------------
+
+Rent
+
+€850.00
+
+Groceries
+
+€312.40
+
+Restaurants
+
+€148.20
+
 Según las transacciones disponibles actualmente.
 
-Ver tus informes https://app.wonder.money/en/reports?utm_source=mailjet&utm_medium=email&utm_campaign=monthly_story&utm_content=monthly_story_insufficient&next=%2Fes%2Freports
+Ver tus informes https://app.wonder.money/en/reports?utm_source=wondermoney&utm_medium=email&utm_campaign=monthly_story&next=%2Fes%2Freports
 
-Recibes este correo porque activaste el resumen mensual en WonderMoney.
+Recibes este correo porque el resumen mensual está activado en WonderMoney.
 
 Dejar de recibir el resumen mensual https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications · Privacidad https://docs.wonder.money/en/about/privacy-policy
 
@@ -106,33 +154,49 @@ Dejar de recibir el resumen mensual https://app.wonder.money/en/unsubscribe?toke
 WonderMoney · Radix Catch, Lda. · Portugal
 
 ## it
-Subject: Stiamo preparando la tua storia finanziaria
-Preheader: Ci servono ancora 2 mesi di storico prima di poter confrontare questo mese con il tuo solito andamento. Quando avremo abbastanza dati, la tua storia inizierà ad apparire qui.
+Subject: Il tuo mese in numeri: July 2026
+Preheader: Nel mese di July 2026 sono entrati €2,400.00 e usciti €1,830.00.
 
 Ciao Marta,
 
 
-STIAMO PREPARANDO LA TUA STORIA FINANZIARIA
+IL TUO MESE IN NUMERI
 
-Ci servono ancora 2 mesi di storico prima di poter confrontare questo mese con il tuo solito andamento. Quando avremo abbastanza dati, la tua storia inizierà ad apparire qui.
+Nel mese di July 2026 sono entrati €2,400.00 e usciti €1,830.00. Quando ci saranno tre mesi precedenti con cui fare il confronto, questa email mostrerà anche cosa è cambiato rispetto al solito.
 
 July 2026
 
 ----------------------------------------
 
-Entrate rispetto al solito
+Entrate
 
 €2,400.00
 
-Spese rispetto al solito
+Spese
 
 €1,830.00
 
+Le tue categorie principali
+
+----------------------------------------
+
+Rent
+
+€850.00
+
+Groceries
+
+€312.40
+
+Restaurants
+
+€148.20
+
 In base alle transazioni attualmente disponibili.
 
-Vedi i tuoi report https://app.wonder.money/en/reports?utm_source=mailjet&utm_medium=email&utm_campaign=monthly_story&utm_content=monthly_story_insufficient&next=%2Fit%2Freports
+Vedi i tuoi report https://app.wonder.money/en/reports?utm_source=wondermoney&utm_medium=email&utm_campaign=monthly_story&next=%2Fit%2Freports
 
-Ricevi questa email perché hai attivato la storia finanziaria mensile su WonderMoney.
+Ricevi questa email perché la storia finanziaria mensile è attiva su WonderMoney.
 
 Annulla l'iscrizione alla storia finanziaria mensile https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
 

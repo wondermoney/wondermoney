@@ -26,7 +26,7 @@ const weekly = (tenantKey: number, overrides: Partial<WeeklyAggregationResult['f
   status: 'ok',
   suppressedBudgets: [],
   tenantKey,
-  weeklyComponents: { activeBudgetStatus: overrides.activeBudgetStatus ?? 'within_plan', categoryTotals: overrides.categoryTotals ?? [{ amount: '10', categoryKey: tenantKey, displayName: `Category ${tenantKey}` }], comparisonSignedTotal: overrides.comparisonWeekTotal === null ? null : (overrides.comparisonWeekTotal ?? '5'), hasSubjectTransactions: true, subjectSignedTotal: overrides.subjectWeekTotal ?? '10' },
+  weeklyComponents: { activeBudgetStatus: overrides.activeBudgetStatus ?? 'within_plan', categoryTotals: overrides.categoryTotals ?? [{ amount: '10', categoryKey: tenantKey, displayName: `Category ${tenantKey}` }], comparisonSpending: overrides.comparisonWeekTotal ?? '5', subjectSpending: overrides.subjectWeekTotal ?? '10' },
 });
 
 describe('financial email per-user fan-in', () => {
@@ -48,22 +48,28 @@ describe('financial email per-user fan-in', () => {
     expect(combined).toMatchObject({ facts: { activeBudgetStatus: 'over', comparisonWeekTotal: '10', subjectWeekTotal: '20', topCategory: { categoryKey: 4, displayName: 'Winner' } }, status: 'ok' });
   });
 
-  it('omits comparison unless every successful tenant is comparable and rejects period mismatch', () => {
-    expect(combineWeeklyResults([weekly(1), weekly(2, { comparisonWeekTotal: null })])).toMatchObject({ facts: { comparisonPercentage: null, comparisonWeekTotal: null }, status: 'ok' });
+  it('compares with what the households spent the week before, one with none included, and rejects period mismatch', () => {
+    expect(combineWeeklyResults([weekly(1), weekly(2, { comparisonWeekTotal: '0' })])).toMatchObject({ facts: { comparisonPercentage: '300.00', comparisonWeekTotal: '5' }, status: 'ok' });
+    expect(combineWeeklyResults([weekly(1, { comparisonWeekTotal: '0' }), weekly(2, { comparisonWeekTotal: '0' })])).toMatchObject({ facts: { comparisonPercentage: null, comparisonWeekTotal: null }, status: 'ok' });
     const mismatched = weekly(2);
     mismatched.period.isoWeek = 29;
     expect(combineWeeklyResults([weekly(1), mismatched])).toEqual({ reason: 'period_mismatch', status: 'suppressed' });
   });
 
-  it('combines signed cross-tenant refunds before global floor and includes no-subject budget severity', () => {
-    const expense = weekly(1);
-    expense.weeklyComponents = { activeBudgetStatus: 'within_plan', categoryTotals: [{ amount: '100', categoryKey: 5, displayName: 'Shared' }], comparisonSignedTotal: '40', hasSubjectTransactions: true, subjectSignedTotal: '100' };
-    const refund = weekly(2);
-    refund.weeklyComponents = { activeBudgetStatus: 'over', categoryTotals: [{ amount: '-40', categoryKey: 5, displayName: 'Shared' }], comparisonSignedTotal: '10', hasSubjectTransactions: false, subjectSignedTotal: '-40' };
-    expect(combineWeeklyResults([expense, refund])).toMatchObject({ facts: { activeBudgetStatus: 'over', comparisonWeekTotal: '50', subjectWeekTotal: '60', topCategory: { amount: '60', categoryKey: 5 } }, status: 'ok' });
-    refund.weeklyComponents.subjectSignedTotal = '-200';
-    refund.weeklyComponents.categoryTotals = [{ amount: '-200', categoryKey: 5, displayName: 'Shared' }];
-    expect(combineWeeklyResults([expense, refund])).toEqual({ reason: 'no_useful_sections', status: 'suppressed' });
+  it('adds the spending of every household, and includes the budget severity of one with none', () => {
+    const spender = weekly(1);
+    spender.weeklyComponents = { activeBudgetStatus: 'within_plan', categoryTotals: [{ amount: '60', categoryKey: 5, displayName: 'Shared' }], comparisonSpending: '40', subjectSpending: '100' };
+    const other = weekly(2);
+    other.weeklyComponents = { activeBudgetStatus: null, categoryTotals: [{ amount: '30', categoryKey: 5, displayName: 'Shared' }], comparisonSpending: '10', subjectSpending: '50' };
+    expect(combineWeeklyResults([spender, other])).toMatchObject({ facts: { activeBudgetStatus: 'within_plan', comparisonPercentage: '200.00', comparisonWeekTotal: '50', subjectWeekTotal: '150', topCategory: { amount: '90', categoryKey: 5 } }, status: 'ok' });
+    other.weeklyComponents = { activeBudgetStatus: 'over', categoryTotals: [], comparisonSpending: '10', subjectSpending: '0' };
+    expect(combineWeeklyResults([spender, other])).toMatchObject({ facts: { activeBudgetStatus: 'over', subjectWeekTotal: '100', topCategory: { amount: '60' } }, status: 'ok' });
+  });
+
+  it('sends the total of a week without a category, and nothing for a week without spending', () => {
+    const uncategorized = weekly(1, { categoryTotals: [] });
+    expect(combineWeeklyResults([uncategorized])).toMatchObject({ facts: { subjectWeekTotal: '10', topCategory: null }, status: 'ok' });
+    expect(combineWeeklyResults([weekly(1, { categoryTotals: [], subjectWeekTotal: '0' })])).toEqual({ reason: 'no_useful_sections', status: 'suppressed' });
   });
 
   it('distinguishes missing tenant components from no useful global content', () => {
@@ -296,6 +302,8 @@ describe('financial email per-user fan-in', () => {
       const insufficient = { appuserKey: 7, monthsAvailable: 1, monthsNeeded: 3, period: monthlyPeriod, reason: 'insufficient_history', status: 'insufficient_data', tenantKey: 2 } satisfies MonthlyStoryInsufficientResult;
       expect(combineMonthlyStoryResults([insufficient, ok])).toBe(ok);
       expect(combineMonthlyStoryResults([insufficient])).toBe(insufficient);
+      const withFigures = { ...insufficient, month: { incomeSubject: '1200', spendingSubject: '830', topCategories: [] }, tenantKey: 2 };
+      expect(combineMonthlyStoryResults([insufficient, withFigures])).toBe(withFigures);
       expect(() => combineMonthlyStoryResults([])).toThrow('combineMonthlyStoryResults requires at least one tenant result');
     });
   });

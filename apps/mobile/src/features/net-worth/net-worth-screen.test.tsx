@@ -277,7 +277,8 @@ describe('NetWorthScreen (Home)', () => {
       { id: 7, name: 'Household', href: '/budgets/7/2026/11', year: 2026, month: 11, period: { firstDay: '2026-11-01', lastDay: '2026-11-30' }, onRetry: jest.fn(), state: { status: 'loaded', data: { currency: 'EUR', summary: { planned: 1000, spent: 400, left: 600, isOverspent: false, overPlanCount: 2 } } } },
       { id: 8, name: 'Holidays', href: '/budgets/8/2026/11', year: 2026, month: 11, period: { firstDay: '2026-11-01', lastDay: '2026-11-30' }, onRetry: jest.fn(), state: { status: 'error' } },
     ]
-    const { view, props } = await renderScreen({}, { month: { status: 'loaded', data: rows } })
+    // Budget months turn on UTC days, as the API's do, whatever the phone's zone.
+    const { view, props } = await renderScreen({ today: new Date('2026-11-05T12:00:00.000Z') }, { month: { status: 'loaded', data: rows } })
     expect(view.getByText('25 days of November to go')).toBeOnTheScreen()
     expect(view.getByText('left to spend')).toBeOnTheScreen()
     expect(view.getByLabelText('Household: €400.00 spent of €1,000.00 planned')).toBeOnTheScreen()
@@ -535,6 +536,27 @@ describe('NetWorthScreen (Home)', () => {
 
     const done = await renderScreen({}, { setup: { account: true, transactions: true, budget: true, portfolio: true } })
     expect(done.view.queryByText('Finish setting up your dashboard')).toBeNull()
+  })
+
+  it.each([
+    ['JPY', '¥250,000', 'Nov, ¥410,000'],
+    ['KWD', 'KWD 250,000.000', 'Nov, KWD 410,000'],
+    ['EUR', '€250,000.00', 'Nov, €410,000'],
+  ])('shows the cash flow in its own currency, %s, before the net worth has loaded', async (currencyCode, spending, bar) => {
+    const cashflow = (completeness?: { currencyCode: string }): Partial<HomeSections> => ({ cashflow: { status: 'loaded', data: {
+      zero: 0,
+      bars: [{ date: '2026-11-01T00:00:00.000Z', amount: 410_000, width: 100 }],
+      completeness,
+      summary: { income: 660_000, spending: 250_000, savingsRate: 0.62, comparison: null, incomeDelta: null, spendingDelta: null, savingsRateDelta: null },
+    } } })
+    const { view } = await renderScreen({ state: { status: 'loading' } }, cashflow({ currencyCode }))
+    expect(view.getByLabelText(bar)).toBeOnTheScreen()
+    expect(view.getByLabelText(spending)).toBeOnTheScreen()
+    await view.unmount()
+    // An older server names no currency there: the figures stand alone until the net worth names it.
+    const older = await renderScreen({ state: { status: 'loading' } }, cashflow())
+    expect(older.view.getByLabelText('Nov, 410,000')).toBeOnTheScreen()
+    expect(renderedText(older.view.toJSON())).not.toMatch(/€/)
   })
 
   it('fails one section at a time', async () => {

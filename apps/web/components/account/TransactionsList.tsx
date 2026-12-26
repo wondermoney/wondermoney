@@ -11,7 +11,7 @@ import { CategoryTile } from "@/components/ui/CategoryTile";
 import { DateBlock } from "@/components/ui/DateBlock";
 import type { Transaction } from "@/lib/api/account/useTransactions";
 import { cn } from "@/lib/utils";
-import { getCategoryTranslationKey } from "@/lib/utils/categories";
+import { getCategoryLabel } from "@/lib/utils/categories";
 import { transactionDisplayDate } from "@/lib/utils/transaction-date";
 
 /**
@@ -51,7 +51,7 @@ export default function TransactionsList({
               </div>
               <p className="text-muted-foreground truncate text-xs">
                 {category
-                  ? t(getCategoryTranslationKey(category.name))
+                  ? getCategoryLabel(t, category)
                   : t("uncategorized")}
               </p>
             </div>

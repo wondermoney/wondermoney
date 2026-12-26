@@ -1,7 +1,7 @@
 import type { Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 
-import { csvEscape, formatAmount, round2, sendCsv, toCsv } from '../csv';
+import { csvEscape, formatAmount, round2, roundAmount, sendCsv, toCsv } from '../csv';
 
 describe('round2', () => {
   it('rounds to two decimals', () => {
@@ -11,10 +11,20 @@ describe('round2', () => {
   });
 });
 
+describe('roundAmount', () => {
+  it.each([['JPY', 1.5, 2], ['EUR', 1.005, 1.01], ['KWD', 1.0005, 1.001], ['KWD', -33.3335, -33.334]])('rounds %s %d to %d', (currency, value, rounded) => {
+    expect(roundAmount(value, currency)).toBe(rounded);
+  });
+});
+
 describe('formatAmount', () => {
+  it('writes the decimals of the currency', () => {
+    expect([formatAmount(1234, 'JPY'), formatAmount(1234.5, 'KWD')]).toEqual(['1234', '1234.500']);
+  });
+
   it('formats numbers as 2-decimal fixed point', () => {
-    expect(formatAmount(1234.5)).toBe('1234.50');
-    expect(formatAmount(0)).toBe('0.00');
+    expect(formatAmount(1234.5, 'EUR')).toBe('1234.50');
+    expect(formatAmount(0, 'EUR')).toBe('0.00');
   });
 });
 
@@ -53,7 +63,7 @@ describe('csvEscape', () => {
     });
 
     it('leaves negative amounts untouched so the numeric round-trip still holds', () => {
-      expect(csvEscape(formatAmount(-12.3))).toBe('-12.30');
+      expect(csvEscape(formatAmount(-12.3, 'EUR'))).toBe('-12.30');
       expect(csvEscape(-5)).toBe('-5');
       expect(csvEscape('-0.01')).toBe('-0.01');
     });

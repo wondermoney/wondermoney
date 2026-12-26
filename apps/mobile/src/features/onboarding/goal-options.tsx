@@ -114,9 +114,12 @@ export function toneColor(palette: Palette, tone: Tone): string {
  * device or an earlier pass), or else the intro's answer this person may see (`introGoals`,
  * `useIntroOnboardingGoals`). Showing them saves nothing: Continue saves only goals the account
  * does not already hold.
+ *
+ * `keptTicks` are the ticks made before the app lock covered the journey; the third value is what
+ * to keep, null while nothing was ticked (`onboarding-progress.ts`).
  */
-export function useGoalsDraft(accountGoals?: readonly string[], introGoals: readonly OnboardingGoal[] = []): readonly [OnboardingGoal[], (goal: OnboardingGoal) => void] {
-  const [picked, setPicked] = useState<OnboardingGoal[] | null>(null)
+export function useGoalsDraft(accountGoals?: readonly string[], introGoals: readonly OnboardingGoal[] = [], keptTicks: readonly OnboardingGoal[] | null = null): readonly [OnboardingGoal[], (goal: OnboardingGoal) => void, OnboardingGoal[] | null] {
+  const [picked, setPicked] = useState<OnboardingGoal[] | null>(() => (keptTicks ? [...keptTicks] : null))
   const held = useMemo(() => normalizeOnboardingGoals(accountGoals), [accountGoals])
   const fallback = useMemo(() => normalizeOnboardingGoals(introGoals), [introGoals])
   const seed = held.length > 0 ? held : fallback
@@ -124,7 +127,7 @@ export function useGoalsDraft(accountGoals?: readonly string[], introGoals: read
   const toggle = (goal: OnboardingGoal) => {
     setPicked((current) => toggleOnboardingGoal(current ?? seed, goal))
   }
-  return [goals, toggle] as const
+  return [goals, toggle, picked] as const
 }
 
 /** The signed-out intro: the goals kept on the phone and a toggle that saves each change there. */

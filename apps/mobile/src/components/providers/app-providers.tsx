@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next'
 import { Platform, View } from 'react-native'
 
 import { BootstrapScreen } from '@/features/bootstrap/bootstrap-screen'
+import { StartupErrorScreen } from '@/features/bootstrap/startup-error-screen'
 import type { SessionLifecycleState } from '@/lib/auth/session-lifecycle'
 import { initMobileI18n } from '@/lib/i18n'
 import { createQueryClient, wireQueryClientToDeviceState } from '@/lib/query/query-client'
@@ -153,7 +154,7 @@ export function AppProviders<Session>({
   if (lifecycleState.status === 'loading') {
     bootstrap = <BootstrapScreen status="loading" {...bootstrapLabels} />
   } else if (lifecycleState.status === 'recoverable-error') {
-    bootstrap = <BootstrapScreen status="recoverable-error" onRetry={retry} {...bootstrapLabels} />
+    bootstrap = <StartupErrorScreen onRetry={retry} />
   } else if (lifecycleState.status === 'disposed') {
     bootstrap = <BootstrapScreen status="loading" {...bootstrapLabels} />
   }

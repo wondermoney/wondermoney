@@ -11,7 +11,7 @@ TIME TO RENEW YOUR BANK CONNECTION
 
 WonderMoney can read Example Bank until 16 November. After that, new transactions and balances stop syncing. Reconnecting takes a minute and keeps your accounts and history.
 
-Reconnect your bank https://app.wonder.money/en/settings?tab=connections
+Reconnect your bank https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
 
 You're receiving this because a bank is connected to your WonderMoney account.
 
@@ -32,7 +32,7 @@ ESTÁ NA HORA DE RENOVAR A LIGAÇÃO AO BANCO
 
 A WonderMoney pode ler o Example Bank até 16 November. Depois disso, as novas transações e saldos deixam de sincronizar. Voltar a ligar demora um minuto e mantém as tuas contas e o histórico.
 
-Voltar a ligar o banco https://app.wonder.money/en/settings?tab=connections
+Voltar a ligar o banco https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
 
 Recebes este email porque tens um banco ligado à tua conta WonderMoney.
 
@@ -53,7 +53,7 @@ ES HORA DE RENOVAR LA CONEXIÓN CON TU BANCO
 
 WonderMoney puede leer Example Bank hasta el 16 November. Después, las nuevas transacciones y los saldos dejarán de sincronizarse. Volver a conectar lleva un minuto y conserva tus cuentas y tu historial.
 
-Volver a conectar el banco https://app.wonder.money/en/settings?tab=connections
+Volver a conectar el banco https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
 
 Recibes este correo porque tienes un banco conectado a tu cuenta de WonderMoney.
 
@@ -74,7 +74,7 @@ Ciao Marta,
 
 WonderMoney può leggere i dati di Example Bank fino al 16 November. Dopo quella data, nuove transazioni e saldi non verranno più sincronizzati. Ricollegare la banca richiede un minuto e mantiene i tuoi conti e lo storico.
 
-Ricollega la tua banca https://app.wonder.money/en/settings?tab=connections
+Ricollega la tua banca https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
 
 Ricevi questa email perché hai una banca collegata al tuo account WonderMoney.
 

@@ -1,8 +1,8 @@
 import { Column, Hr, Row, Section, Text } from "react-email";
 
 import { LifecycleEmailLayout } from "../../emails/components/LifecycleEmail";
+import { campaignUrl } from "../campaign-url";
 import { resolveBrandName } from "../components/Brand";
-import { buildCampaignUrl } from "../../emails/lib/urls";
 import type { BudgetThresholdAlertProps, BudgetThresholdItem, TransactionalEmailLanguage } from "../types";
 
 export type { BudgetThresholdAlertProps, BudgetThresholdItem } from "../types";
@@ -226,10 +226,6 @@ export default function BudgetThresholdAlert({
   settingsUrl,
   privacyUrl,
   unsubscribeUrl,
-  utmSource = "mailjet",
-  utmMedium = "email",
-  utmCampaign = "budget_threshold_alert",
-  utmContent = "daily_aggregated_thresholds",
   brandName,
 }: BudgetThresholdAlertProps) {
   if (items.length === 0) {
@@ -252,14 +248,7 @@ export default function BudgetThresholdAlert({
     )
     .map(({ item }) => item);
   const adaptivePreheader = getBudgetThresholdPreheader(items, language);
-  const trackedCtaUrl = buildCampaignUrl({
-    destinationUrl: ctaUrl,
-    nextPath: `/${appLocale}/budgets`,
-    utmSource,
-    utmMedium,
-    utmCampaign,
-    utmContent,
-  });
+  const trackedCtaUrl = campaignUrl(ctaUrl, "budget_alert", `/${appLocale}/budgets`);
 
   return (
     <LifecycleEmailLayout

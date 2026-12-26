@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/popover";
 import { PreviewBadge } from "@/components/ui/PreviewBadge";
 import { Separator } from "@/components/ui/separator";
+import { sampleAmount } from "@/lib/preview/useSampleMoney";
 import { cn } from "@/lib/utils";
 import { normalizeFinancialLocale } from "@/lib/utils/formatCurrency";
 import { useFormatCurrency, useFormatCurrencyForScreenReader } from "@/lib/utils/useFormatCurrency";
@@ -20,6 +21,8 @@ import { useFormatCurrency, useFormatCurrencyForScreenReader } from "@/lib/utils
 import { RecurringStatusBadge } from "./RecurringStatusBadge";
 
 interface RecurringNoAccountsEmptyStateProps {
+  /** The viewer's currency for the sample payments; EUR until it is known. */
+  currencyCode?: string;
   onAddAccount: () => void;
   referenceTime: number;
 }
@@ -112,6 +115,7 @@ export function RecurringPaymentsPreview({
   });
   const sampleRecurringItems = sampleRecurringItemDefinitions.map((item) => ({
     ...item,
+    amount: sampleAmount(item.amount, currencyCode),
     due: new Date(referenceTime + item.dueAfterDays * DAY_IN_MILLISECONDS),
   }));
   const monthlyImpact = sampleRecurringItems.reduce(
@@ -234,6 +238,7 @@ export function RecurringPaymentsPreview({
 }
 
 export function RecurringNoAccountsEmptyState({
+  currencyCode,
   onAddAccount,
   referenceTime,
 }: RecurringNoAccountsEmptyStateProps) {
@@ -251,7 +256,7 @@ export function RecurringNoAccountsEmptyState({
       </div>
 
       <RecurringPaymentsPreview
-        currencyCode="EUR"
+        currencyCode={currencyCode}
         referenceTime={referenceTime}
       />
 

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import type { EntityManager } from '@mikro-orm/postgresql';
+import { currencyDecimals } from '@wondermoney/shared';
 import { type Kysely, sql } from 'kysely';
 
 import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
@@ -11,6 +12,7 @@ import { FxStatus } from '@entity/Transaction';
 import { classifyWalletInput } from '@service/crypto-wallet/address';
 import { FX_STALE_AFTER_DAYS } from '@service/currency/exchange-rate';
 import { buildInstallmentSchedule } from '@service/installment/installment-schedule';
+import { drawableDecimals } from '@service/installment/installment-split';
 import { namesAMerchant, ruleActionsSchema, ruleConditionsSchema } from '@service/rules/rule-schema';
 import { type ChainRow, isSettledStatusName, NOT_COUNTED, openingFromTail } from '@service/transaction/balance-chain.service';
 import { isAmountAtRate } from '@service/transaction/foreign-settlement.service';
@@ -965,11 +967,14 @@ class HouseholdRestore {
     const exported = new Map<number, DataRows['installments']>();
     for (const row of this.rows.installments) exported.set(row.planId, [...(exported.get(row.planId) ?? []), row]);
     const cycles = new Map(this.rows['credit-cards'].map((row) => [row.accountId, { paymentDueDay: row.paymentDueDay, statementCloseDay: row.statementCloseDay }]));
+    const currencies = new Map(this.rows.accounts.map((row) => [row.id, row.currency]));
     const values = list.flatMap((plan) => {
+      const total = Number(plan.totalAmount);
+      const decimals = drawableDecimals(total, plan.installmentCount, currencyDecimals(currencies.get(plan.accountId) ?? ''));
       const schedule = exported.get(plan.id) ?? [];
       const rows = schedule.length === plan.installmentCount
         ? schedule.map((row) => ({ amount: row.amount, due_date: row.dueDate, installment_number: row.installmentNumber, scheduled_date: row.scheduledDate, statement_date: row.statementDate }))
-        : buildInstallmentSchedule({ cycle: cycles.get(plan.accountId) ?? null, installmentCount: plan.installmentCount, purchaseDate: new Date(`${plan.purchaseDate}T00:00:00.000Z`), totalAmount: Number(plan.totalAmount) })
+        : buildInstallmentSchedule({ cycle: cycles.get(plan.accountId) ?? null, decimals, installmentCount: plan.installmentCount, purchaseDate: new Date(`${plan.purchaseDate}T00:00:00.000Z`), totalAmount: total })
           .map((row) => ({ amount: String(row.amount), due_date: calendarDay(row.dueDate), installment_number: row.installmentNumber, scheduled_date: calendarDay(row.scheduledDate)!, statement_date: calendarDay(row.statementDate) }));
       return rows.map((row) => ({ ...row, installment_plan_key: this.plans.get(plan.id), tenant_key: this.target.tenantKey, ...this.stamp() }));
     });

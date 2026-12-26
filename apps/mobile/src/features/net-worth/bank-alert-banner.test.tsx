@@ -52,7 +52,7 @@ describe('BankAlertBanner', () => {
   })
 
   it('says since when a failing bank has not updated', async () => {
-    const { view } = await renderBanner(banner(alert({ kind: 'sync_failing', failingSince: '2026-11-05T12:00:00.000Z' })))
+    const { view } = await renderBanner(banner(alert({ kind: 'sync_failing', failingSince: new Date(2026, 10, 5, 12).toISOString() })))
     expect(view.getByText("Banco X hasn't updated since Nov 5")).toBeOnTheScreen()
     const undated = await renderBanner(banner(alert({ kind: 'sync_failing', failingSince: 'garbage' })))
     expect(undated.view.getByText("Banco X hasn't updated recently")).toBeOnTheScreen()
@@ -82,7 +82,7 @@ describe('BankAlertBanner', () => {
   })
 
   it('does not offer a reconnect when the fix is at Enable Banking', async () => {
-    const { view, onNavigate } = await renderBanner(banner(alert({ kind: 'sync_failing', action: 'fix-provider-application', failingSince: '2026-11-05T12:00:00.000Z' })))
+    const { view, onNavigate } = await renderBanner(banner(alert({ kind: 'sync_failing', action: 'fix-provider-application', failingSince: new Date(2026, 10, 5, 12).toISOString() })))
     expect(view.queryByRole('button', { name: 'Reconnect' })).toBeNull()
     await fireEvent.press(view.getByRole('button', { name: 'View connections' }))
     expect(onNavigate).toHaveBeenCalledWith('/more/banking')

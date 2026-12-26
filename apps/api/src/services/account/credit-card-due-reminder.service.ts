@@ -129,6 +129,7 @@ export async function sendCreditCardDueReminders(input: SendCreditCardDueReminde
     const statements = await getCreditCardStatements(input.em, {
       accountKey: account.accountKey,
       creditLimit: card.creditLimit,
+      currency: account.currencyKey.code,
       cycle,
       from: new Date(input.now.getTime() - WINDOW_DAYS * MS_PER_DAY),
       to: input.now,

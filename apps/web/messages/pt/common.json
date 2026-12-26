@@ -856,6 +856,7 @@
   "signup-recaptcha-rejected": "A verificação de segurança não deixou passar este registo. Tenta novamente. Se continuar a falhar, atualiza a página.",
   "signup-recaptcha-unavailable": "A verificação de segurança não está a responder neste momento. Tenta novamente daqui a pouco.",
   "toast-login-error": "Erro a iniciar sessão. Por favor, tenta mais tarde.",
+  "toast-login-invalid-credentials": "O email ou a palavra-passe estão incorretos.",
   "auth-code-error-title": "Não foi possível concluir o início de sessão",
   "auth-code-error-description": "Não foi possível validar a ligação de início de sessão ou o retorno do fornecedor. Tenta iniciar sessão novamente.",
   "auth-code-error-cookie-instructions": "Se isto continuar a acontecer, limpa os cookies de {instanceName} e tenta iniciar sessão novamente.",
@@ -1269,6 +1270,7 @@
   "transaction-notes-placeholder": "Algo mais que valha a pena registar",
   "exchange-rate-placeholder": "Ex.: 1,0850",
   "account-name-placeholder": "Ex.: Conta à ordem",
+  "portfolio-transaction-notes-placeholder": "Ex.: comprado antes dos resultados",
   "portfolio-placeholder": "Escolhe um portefólio",
   "broker-placeholder": "Escolhe uma corretora (opcional)",
   "notes": "Notas",
@@ -1408,7 +1410,6 @@
   "portfolio-holdings-empty-feature-2": "Distribuição de alocação de ativos nos teus portefólios",
   "portfolio-holdings-empty-feature-3": "Indicadores de risco e diversificação",
   "portfolio-holdings-empty-feature-4": "Posições consolidadas de múltiplas corretoras",
-  "portfolio-holdings-empty-create-first": "Cria o teu primeiro portefólio",
   "portfolio-holdings-empty-preview-title": "As Tuas Posições",
   "portfolio-holdings-empty-preview-total-pnl": "P&L Total",
   "empty-accounts": "Pronto para acompanhar as tuas finanças?",
@@ -2103,6 +2104,7 @@
     "spent": "Gasto"
   },
   "portfolio-overview": {
+    "full-table": "Tabela completa",
     "count": "{count, plural, one {em # portefólio} other {em # portefólios}}",
     "since-invested": "desde que investiste",
     "gain-unknown": "Ainda não é possível calcular o ganho",
@@ -2110,7 +2112,6 @@
     "realized": "Realizado",
     "asset": "Ativo",
     "price-change": "Preço, {period}",
-    "total-gain": "Ganho total",
     "other": "Outros",
     "share-of-total": "{share} do total",
     "portfolios": "Portefólios",
@@ -2330,6 +2331,7 @@
     "debt-link-facility": "Associar uma conta de dívida (opcional)",
     "debt-link-facility-placeholder": "Escolhe uma dívida para preencher",
     "debt-name-placeholder": "ex.: Cartão Visa, Crédito automóvel",
+    "debt-default-name": "Pagamento da dívida",
     "debt-current-balance": "Saldo atual",
     "debt-current-balance-placeholder": "12.000",
     "debt-interest-rate": "Taxa de juro (TAEG)",
@@ -2526,7 +2528,7 @@
     },
     "tipsToGetStarted": {
       "title": "Dicas para começar",
-      "description": "Um email uns dias depois de criares a conta, se ainda não tiveres adicionado nenhuma conta, com as formas de adicionar a primeira.",
+      "description": "Um email cerca de uma hora depois de criares a conta, se ainda não tiveres adicionado nenhuma conta, com as formas de adicionar a primeira.",
       "detail": "Enviado uma única vez."
     },
     "marketingOptOut": {
@@ -2920,6 +2922,10 @@
         "activateReturn": "Conclui a ligação da tua própria conta na Enable Banking para ativares a aplicação. Depois volta ao WonderMoney, avança para ID da aplicação e cola o ID da página da aplicação.",
         "applicationIdReturn": "Volta da Enable Banking com o ID da aplicação. Cola-o aqui para concluíres a configuração e depois escolhe o teu banco no WonderMoney.",
         "resume": "Podes fechar esta configuração e voltar a abrir Ligar um banco para continuar. Um certificado guardado mantém-se disponível até expirar."
+      },
+      "import": {
+        "action": "Importar um extrato",
+        "hint": "Não precisas de chave bancária: carrega um ficheiro exportado do teu banco. Podes ligar um banco mais tarde."
       },
       "manual": {
         "action": "Adicionar uma conta manualmente",
@@ -3393,7 +3399,7 @@
     "total-amount": "Valor total",
     "amount-positive": "Introduz um valor superior a zero.",
     "amount-limit": "O total não pode exceder {amount}.",
-    "minimum-per-installment": "O total tem de permitir pelo menos um cêntimo por prestação.",
+    "minimum-per-installment": "O total tem de permitir pelo menos {amount} por prestação.",
     "count-links": "Uma transação detetada corresponde à prestação {number}. O plano precisa de incluir pelo menos esse número de prestações.",
     "installment-count": "Número de prestações",
     "installment-count-range": "Introduz um número inteiro de 2 a 120.",

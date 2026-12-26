@@ -47,9 +47,11 @@ describe('a personal budget in alerts, emails and insights', () => {
 
     const thresholds = await service.aggregateBudgetThresholds(input(home, owner));
     const remaining = await service.aggregateBudgetRemaining(input(home, owner));
+    const weekly = await service.aggregateWeeklyInsights(input(home, owner));
 
     expect(thresholds.facts).toEqual([expect.objectContaining({ amountBudgeted: '100', amountSpent: '95', month: 11, year: 2026 })]);
     expect(remaining).toMatchObject({ facts: { spent: '95', totalBudgeted: '100' }, status: 'ok' });
+    expect(weekly).toMatchObject({ facts: { activeBudgetStatus: 'near', subjectWeekTotal: '95' }, status: 'ok' });
   });
 
   it('alerts no other member, the household owner and an admin included', async () => {
@@ -58,11 +60,11 @@ describe('a personal budget in alerts, emails and insights', () => {
     for (const member of [home.appuser, admin]) {
       const thresholds = await service.aggregateBudgetThresholds(input(home, member));
       const remaining = await service.aggregateBudgetRemaining(input(home, member));
-      const pressure = await service.aggregateMonthlyInsights(input(home, member));
+      const weekly = await service.aggregateWeeklyInsights(input(home, member));
 
       expect(thresholds.facts).toEqual([]);
       expect(remaining.status).not.toBe('ok');
-      expect(JSON.stringify(pressure)).not.toContain('Mine');
+      expect(weekly).toMatchObject({ facts: { activeBudgetStatus: null, subjectWeekTotal: '95' }, status: 'ok' });
     }
   });
 

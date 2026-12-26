@@ -49,7 +49,7 @@ export interface ReportFilters {
 export type ReportFormat = "json" | "csv";
 
 /** Generic report response envelope. */
-export interface ReportResponse<T> {
+export interface ReportResponse<T, Totals = never> {
   /**
    * Whether every row could be valued in the viewer's currency. Rows in a
    * currency with no exchange rate are left out of `data` and counted here.
@@ -64,6 +64,12 @@ export interface ReportResponse<T> {
    */
   currencyCode?: string;
   data: T;
+  /**
+   * The period's totals, each worked out from the amounts before rounding, so
+   * reports over the same transactions state the same one; the rounded rows of
+   * `data` can add up to slightly more or less. Older servers do not send it.
+   */
+  totals?: Totals;
   generatedAt: string;
   filters: ReportFilters;
 }
@@ -75,6 +81,8 @@ export interface SpendingByCategoryRow {
   name: string;
   color: string;
   totalAmount: number;
+  /** `totalAmount` before rounding, to add categories up from. Older servers do not send it. */
+  exactAmount?: number;
   transactionCount: number;
   percentOfTotal: number;
 }
@@ -85,8 +93,28 @@ export interface CashflowPoint {
   income: number;
   expenses: number;
   net: number;
+  /** `net` before rounding, to average months from. Older servers do not send it. */
+  exactNet?: number;
   /** `(income - expenses) / income`; null when the month has no income. */
   savingsRate?: number | null;
+}
+
+/** The period's totals in `GET /v1/reports/cashflow`. */
+export interface CashflowTotals {
+  income: number;
+  expenses: number;
+  net: number;
+}
+
+/** The period's total in `GET /v1/reports/spending-by-category`. */
+export interface SpendingByCategoryTotals {
+  totalAmount: number;
+}
+
+/** The period's totals in `GET /v1/reports/sankey`. */
+export interface SankeyTotals {
+  income: number;
+  expenses: number;
 }
 
 /** One month's totals in `GET /v1/reports/month-comparison`. */
@@ -232,4 +260,21 @@ export interface PortfolioPerformanceRow {
    * out and the change and returns are null. Absent from older APIs.
    */
   isComplete?: boolean;
+}
+
+/**
+ * Every portfolio as one, in `GET /v1/reports/portfolio-performance`. `change` is worked out from the
+ * totals, as each row's is.
+ */
+export interface PortfolioPerformanceTotals {
+  startValue: number | null;
+  /** Null when any portfolio's is unknown, as for every total here: a partial sum would mislead. */
+  netContributions: number | null;
+  change: number | null;
+  changePercent: number | null;
+  dividends: number | null;
+  /** Null too when a portfolio's end value leaves out a holding with no current price. */
+  endValue: number | null;
+  /** False when any portfolio's end value leaves out a holding with no current price. */
+  isComplete: boolean;
 }

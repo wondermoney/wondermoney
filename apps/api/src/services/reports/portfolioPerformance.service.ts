@@ -8,17 +8,20 @@ import {
   findSnapshotPointOnOrBefore,
   loadCashFlowsInViewerCurrency,
   loadPortfolioSnapshotValues,
-  measurePortfolioPeriod,
   type PeriodEnd,
+  type PeriodFigures,
+  periodFigures,
   periodFlowsSince,
   periodReturnSeries,
   periodReturnsOf,
   resolveViewerCurrency,
   snapshotSeriesInViewerCurrency,
+  statePeriod,
+  sumPeriodFigures,
   utcDay,
 } from '@service/portfolio/portfolio-period-performance';
 
-import { toCsv } from './csv';
+import { formatAmount, toCsv } from './csv';
 import type { ReportServiceInput } from './report-filters';
 
 /**
@@ -83,21 +86,22 @@ const CSV_HEADER = [
 /** Mirrors `buildTransactionWhere`'s default window, so an unbounded request stays bounded. */
 const REPORT_DEFAULT_WINDOW_MONTHS = 24;
 
-const optionalAmount = (value: null | number) => (value == null ? '' : value.toFixed(2));
+const optionalAmount = (value: null | number, currency: string) => (value == null ? '' : formatAmount(value, currency));
+const optionalPercentage = (value: null | number) => (value == null ? '' : value.toFixed(2));
 
 export function buildPortfolioPerformanceCsv(rows: PortfolioPerformanceRow[]): string {
   const body = rows.map((row) => [
     row.portfolioKey,
     row.name,
     row.currency,
-    optionalAmount(row.startValue),
-    optionalAmount(row.netContributions),
-    optionalAmount(row.change),
-    optionalAmount(row.changePercent),
-    optionalAmount(row.dividends),
-    optionalAmount(row.endValue),
-    optionalAmount(row.timeWeightedReturn),
-    optionalAmount(row.moneyWeightedReturn),
+    optionalAmount(row.startValue, row.currency),
+    optionalAmount(row.netContributions, row.currency),
+    optionalAmount(row.change, row.currency),
+    optionalPercentage(row.changePercent),
+    optionalAmount(row.dividends, row.currency),
+    optionalAmount(row.endValue, row.currency),
+    optionalPercentage(row.timeWeightedReturn),
+    optionalPercentage(row.moneyWeightedReturn),
     String(row.moneyWeightedReturnAnnualized),
     String(row.missingSnapshotDates.length),
     String(row.isComplete),
@@ -109,7 +113,16 @@ export function buildPortfolioPerformanceCsv(rows: PortfolioPerformanceRow[]): s
 export interface PortfolioPerformanceReport {
   currencyCode: string;
   data: PortfolioPerformanceRow[];
+  totals: PortfolioPerformanceTotals;
 }
+
+/**
+ * The household's row: every portfolio as one. Each amount is summed before it is rounded, so the
+ * rows can add up to slightly more or less; the change is worked out from the totals, as each row's
+ * is. An amount one portfolio does not know is null, and so are `endValue` and the change when
+ * `isComplete` is false: a partial sum would mislead.
+ */
+export type PortfolioPerformanceTotals = Pick<PortfolioPerformanceRow, 'change' | 'changePercent' | 'dividends' | 'endValue' | 'isComplete' | 'netContributions' | 'startValue'>;
 
 export async function getPortfolioPerformanceReport(input: ReportServiceInput, now: Date = new Date()): Promise<PortfolioPerformanceReport> {
   const { tenant, user } = input;
@@ -126,7 +139,7 @@ export async function getPortfolioPerformanceReport(input: ReportServiceInput, n
     { deletedAt: undefined, tenantKey: { tenantKey: tenant.tenantKey } },
     { orderBy: { name: 'ASC' } },
   ), parseMemberFilter(input.filters.memberKeys));
-  if (portfolios.length === 0) return { currencyCode: currency, data: [] };
+  if (portfolios.length === 0) return { currencyCode: currency, data: [], totals: totalsOf([], true, currency) };
 
   const portfolioKeys = portfolios.map((portfolio) => portfolio.portfolioKey);
   const liveValues = endIsLive ? await portfolioHoldingsService.getPortfolioValues(user, portfolioKeys, tenant.tenantKey) : null;
@@ -139,6 +152,7 @@ export async function getPortfolioPerformanceReport(input: ReportServiceInput, n
   );
 
   const rows: PortfolioPerformanceRow[] = [];
+  const figures: PeriodFigures[] = [];
   for (const portfolio of portfolios) {
     const recorded = await portfolioHoldingsService.getInvestmentCashFlows(user, tenant.tenantKey, portfolio.portfolioKey);
     const startSnapshot = await findSnapshotPointOnOrBefore(portfolio.portfolioKey, fromDate, currency);
@@ -151,12 +165,14 @@ export async function getPortfolioPerformanceReport(input: ReportServiceInput, n
     // A live value missing a holding is no end to measure a change or a return against.
     const isComplete = live?.isComplete ?? true;
 
-    const measure = measurePortfolioPeriod({ end, flows, fromDate, startSnapshot });
+    const exact = periodFigures({ end, flows, fromDate, startSnapshot });
+    const measure = statePeriod(exact, currency);
     const returns = periodReturnsOf([periodReturnSeries({ end, flows, fromDate, now, snapshots: snapshots.get(portfolio.portfolioKey) ?? [], startSnapshot })]);
 
     // Nothing held, nothing traded: a portfolio that did not exist yet in this period.
     if (measure.startValue === 0 && measure.endValue === 0 && !measure.hadActivity) continue;
 
+    figures.push(exact);
     rows.push({
       change: isComplete ? measure.change : null,
       changePercent: isComplete ? measure.changePercent : null,
@@ -174,11 +190,17 @@ export async function getPortfolioPerformanceReport(input: ReportServiceInput, n
       timeWeightedReturn: isComplete ? returns.timeWeighted : null,
     });
   }
-  return { currencyCode: currency, data: rows };
+  return { currencyCode: currency, data: rows, totals: totalsOf(figures, rows.every((row) => row.isComplete), currency) };
 }
 
 function resolvePeriod(input: ReportServiceInput, now: Date): { fromDate: Date; toDate: Date } {
   const toDate = input.filters.toDate ? new Date(input.filters.toDate) : now;
   if (input.filters.fromDate) return { fromDate: new Date(input.filters.fromDate), toDate };
   return { fromDate: subMonths(toDate, REPORT_DEFAULT_WINDOW_MONTHS), toDate };
+}
+
+function totalsOf(figures: PeriodFigures[], isComplete: boolean, currency: string): PortfolioPerformanceTotals {
+  const sum = sumPeriodFigures(figures);
+  const { change, changePercent, dividends, endValue, netContributions, startValue } = statePeriod({ ...sum, endValue: isComplete ? sum.endValue : null }, currency);
+  return { change, changePercent, dividends, endValue, isComplete, netContributions, startValue };
 }

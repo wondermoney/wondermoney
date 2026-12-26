@@ -72,17 +72,23 @@ function reportResponseSchema<T extends z.ZodTypeAny>(dataSchema: T) {
   })
 }
 
+/** One of a period's `totals`, rounded once from the amounts themselves. Older APIs do not send them. */
+const reportAmount = z.number().finite()
+
 export const spendingByCategoryRowSchema = z.object({
   categoryKey: z.string(),
   parentKey: z.string().nullable(),
   name: z.string(),
   color: z.string(),
   totalAmount: z.number().finite(),
+  /** `totalAmount` before rounding, to add categories up from. Older APIs do not send it. */
+  exactAmount: z.number().finite().optional(),
   transactionCount: z.number().int().nonnegative(),
   percentOfTotal: z.number().finite(),
 })
 
 const spendingByCategoryResponseSchema = reportResponseSchema(z.array(spendingByCategoryRowSchema))
+  .extend({ totals: z.object({ totalAmount: reportAmount }).optional() })
 export type SpendingByCategoryRow = z.infer<typeof spendingByCategoryRowSchema>
 
 export const cashflowPointSchema = z.object({
@@ -90,11 +96,14 @@ export const cashflowPointSchema = z.object({
   income: z.number().finite(),
   expenses: z.number().finite(),
   net: z.number().finite(),
+  /** `net` before rounding, to average months from. Older APIs do not send it. */
+  exactNet: z.number().finite().optional(),
   // `(income - expenses) / income`; null when the month has no income.
   savingsRate: z.number().finite().nullish(),
 })
 
 const cashflowResponseSchema = reportResponseSchema(z.array(cashflowPointSchema))
+  .extend({ totals: z.object({ income: reportAmount, expenses: reportAmount, net: reportAmount }).optional() })
 export type CashflowPoint = z.infer<typeof cashflowPointSchema>
 
 const sankeyNodeSchema = z.object({
@@ -118,6 +127,7 @@ export const sankeyDataSchema = z.object({
 })
 
 const sankeyResponseSchema = reportResponseSchema(sankeyDataSchema)
+  .extend({ totals: z.object({ income: reportAmount, expenses: reportAmount }).optional() })
 export type SankeyData = z.infer<typeof sankeyDataSchema>
 
 export const reportNetWorthPointSchema = z.object({
@@ -179,7 +189,23 @@ export const portfolioPerformanceReportRowSchema = z.object({
   isComplete: z.boolean().optional(),
 })
 
+/** Every portfolio as one, added up before rounding. Older APIs do not send it. */
+const portfolioPerformanceTotalsSchema = z.object({
+  startValue: reportAmount.nullable(),
+  /** Null when any portfolio's is unknown, as for every total here: a partial sum would mislead. */
+  netContributions: reportAmount.nullable(),
+  change: reportAmount.nullable(),
+  changePercent: z.number().finite().nullable(),
+  dividends: reportAmount.nullable(),
+  /** Null too when a portfolio's end value leaves out a holding with no current price. */
+  endValue: reportAmount.nullable(),
+  /** False when any portfolio's end value leaves out a holding with no current price. */
+  isComplete: z.boolean(),
+})
+export type PortfolioPerformanceTotals = Readonly<z.infer<typeof portfolioPerformanceTotalsSchema>>
+
 const portfolioPerformanceReportResponseSchema = reportResponseSchema(z.array(portfolioPerformanceReportRowSchema))
+  .extend({ totals: portfolioPerformanceTotalsSchema.optional() })
 export type PortfolioPerformanceReportRow = z.infer<typeof portfolioPerformanceReportRowSchema>
 
 /** One month's totals in the month-comparison report. */

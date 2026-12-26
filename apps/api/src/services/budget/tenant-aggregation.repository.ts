@@ -7,7 +7,7 @@ import { rateScope } from '@service/currency/exchange-rate';
 import { transactionAttributionSql } from '@service/household/member-attribution';
 import { appliedRepaymentSql } from '@service/loan/loan-repayment-validity';
 import { amountInCurrencySql, loadDailyRates, needsRateSql, transactionDaySql } from '@service/reports/report-currency';
-import { categoryLinesSql } from '@service/transaction/category-lines';
+import { categoryLinesSql, hasSpendingLineSql } from '@service/transaction/category-lines';
 import { netOfReimbursementsSql, reimbursedAmountsSql } from '@service/transaction/reimbursement-sql';
 import { calendarDateRange } from '@service/transaction/transaction-date-range';
 import { transactionScopeSql } from '@service/transaction/transaction-scope';
@@ -190,7 +190,7 @@ export class MikroOrmTenantAggregationRepository implements TenantAggregationRep
          -- One row per category line: a split transaction's lines, or an unsplit one's assignment.
          line."appuser_transaction_category_key" as "assignmentKey", line."transaction_split_key" as "splitKey",
          line."appuser_settlement_amount"::text as "lineAmount", false as "assignmentDeleted",
-         line."counts_as_spending" as "countsAsSpending",
+         line."counts_as_spending" as "countsAsSpending", ${hasSpendingLineSql('tx', tenantKey)} as "hasSpendingLine",
          category."category_key" as "categoryKey", category."name" as "categoryName",
          (category."deleted_at" is not null) as "categoryDeleted",
          parent."category_key" as "parentCategoryKey", parent."name" as "parentCategoryName",

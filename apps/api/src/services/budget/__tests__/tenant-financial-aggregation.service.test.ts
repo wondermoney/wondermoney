@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { savingsRatePercent } from '@utils/savings-rate';
 
+import { classifyWithTotals, createDiagnostics } from '../aggregation-classifier';
 import { getLisbonBudgetPeriod } from '../aggregation-periods';
 import type { BudgetAllocationRow, TransactionAggregationRow } from '../aggregation-types';
 import { TenantFinancialAggregationService } from '../tenant-financial-aggregation.service';
@@ -92,7 +93,7 @@ describe('TenantFinancialAggregationService', () => {
     await expect(service.aggregateBudgetThresholds(input)).resolves.toMatchObject({ facts: [], suppressedBudgets: [] });
   });
 
-  it('uses distinct transactions, excludes transfers/missing amounts/ambiguous assignments, and preserves diagnostics', async () => {
+  it('uses distinct transactions, excludes transfers/missing amounts, names no ambiguous category, and preserves diagnostics', async () => {
     loadTransactions.mockResolvedValue([
       transaction({ transactionKey: 1, transactionType: 'TRANSFER_OUT' }),
       transaction({ effectiveAmount: null, transactionKey: 2 }),
@@ -101,7 +102,7 @@ describe('TenantFinancialAggregationService', () => {
       transaction({ assignmentKey: 401, effectiveAmount: '-80', transactionKey: 4 }),
       transaction({ assignmentKey: 401, effectiveAmount: '-80', transactionKey: 4 }),
     ]);
-    const result = await service.aggregateMonthlyInsights(input);
+    const result = await service.aggregateWeeklyInsights(input);
     expect(result).toMatchObject({
       diagnostics: {
         ambiguousCategoryAssignments: 1,
@@ -109,38 +110,27 @@ describe('TenantFinancialAggregationService', () => {
         excludedTransfers: 1,
         missingConvertedAmounts: 1,
       },
-      facts: { monthTotal: '80' },
+      // Both the ambiguous 80 and the duplicated 80 count once; only the second has one category.
+      facts: { subjectWeekTotal: '160', topCategory: { amount: '80', categoryKey: 10 } },
     });
   });
 
-  it('applies signed refunds and floors a refund greater than expense at zero', async () => {
-    loadTransactions.mockResolvedValue([
-      transaction({ effectiveAmount: '-50', transactionKey: 1 }),
-      transaction({ effectiveAmount: '60', transactionKey: 2 }),
-    ]);
-    await expect(service.aggregateMonthlyInsights(input)).resolves.toMatchObject({ facts: { monthTotal: '0' } });
-
-    loadTransactions.mockResolvedValue([
-      transaction({ effectiveAmount: '-100', transactionKey: 1 }),
-      transaction({ effectiveAmount: '20', transactionKey: 2 }),
-    ]);
-    await expect(service.aggregateMonthlyInsights(input)).resolves.toMatchObject({ facts: { monthTotal: '80' } });
-  });
-
-  it('does not count soft-deleted category assignments', async () => {
+  it('reads a soft-deleted category assignment as no category', async () => {
     loadTransactions.mockResolvedValue([transaction({ assignmentDeleted: true })]);
-    await expect(service.aggregateMonthlyInsights(input)).resolves.toMatchObject({
+    await expect(service.aggregateWeeklyInsights(input)).resolves.toMatchObject({
       diagnostics: { uncategorizedTransactions: 1 },
-      facts: [],
+      facts: { subjectWeekTotal: '80', topCategory: null },
     });
   });
 
-  it('fails closed and diagnoses an invalid transaction timestamp', async () => {
-    loadTransactions.mockResolvedValue([transaction({ transactionDate: null })]);
-    await expect(service.aggregateMonthlyInsights(input)).resolves.toMatchObject({
-      diagnostics: { invalidTransactionDates: 1 },
-      facts: [],
-    });
+  it('leaves out and diagnoses an invalid transaction timestamp', async () => {
+    const undated = transaction({ transactionDate: null });
+    const diagnostics = createDiagnostics();
+    expect(classifyWithTotals([undated], 11, diagnostics)).toEqual({ amounts: [], categorized: [] });
+    expect(diagnostics.invalidTransactionDates).toBe(1);
+
+    loadTransactions.mockResolvedValue([undated]);
+    await expect(service.aggregateWeeklyInsights(input)).resolves.toMatchObject({ facts: [], status: 'suppressed' });
   });
 
   it('excludes loan principal and includes only interest plus fee', async () => {
@@ -153,8 +143,8 @@ describe('TenantFinancialAggregationService', () => {
         loanLinkTenantKey: 11,
       }),
     ]);
-    await expect(service.aggregateMonthlyInsights(input)).resolves.toMatchObject({
-      facts: { monthTotal: '12' },
+    await expect(service.aggregateWeeklyInsights(input)).resolves.toMatchObject({
+      facts: { subjectWeekTotal: '12' },
     });
   });
 
@@ -206,9 +196,9 @@ describe('TenantFinancialAggregationService', () => {
     const first = transaction({ loanCostAmount: '5', loanLinkDeleted: false, loanLinkKey: 1, loanLinkTenantKey: 11 });
     const second = transaction({ loanCostAmount: '5', loanLinkDeleted: false, loanLinkKey: 2, loanLinkTenantKey: 11 });
     loadTransactions.mockResolvedValue([first, first, second, second]);
-    await expect(service.aggregateMonthlyInsights(input)).resolves.toMatchObject({ facts: { monthTotal: '10' } });
+    await expect(service.aggregateWeeklyInsights(input)).resolves.toMatchObject({ facts: { subjectWeekTotal: '10' } });
     loadTransactions.mockResolvedValue([first, transaction({ ...second, loanLinkTenantKey: 99 })]);
-    await expect(service.aggregateMonthlyInsights(input)).resolves.toMatchObject({ diagnostics: { invalidLoanLinks: 1 }, facts: [] });
+    await expect(service.aggregateWeeklyInsights(input)).resolves.toMatchObject({ diagnostics: { invalidLoanLinks: 1 }, facts: [] });
   });
 
   it('returns weekly deterministic facts, tie-breaks top category, omits zero comparison, and reports budget status', async () => {
@@ -231,47 +221,52 @@ describe('TenantFinancialAggregationService', () => {
     });
   });
 
-  it('suppresses weekly output without a uniquely categorized subject transaction', async () => {
+  it('gives a week with no category its total and comparison, and names no top category', async () => {
+    const uncategorized = { assignmentKey: null, categoryKey: null, categoryName: null, parentCategoryKey: null, parentCategoryName: null };
+    const lastWeek = { transactionDate: new Date('2026-07-01T12:00:00Z') };
     loadTransactions.mockResolvedValue([
-      transaction({ assignmentKey: 1, categoryKey: 10 }),
-      transaction({ assignmentKey: 2, categoryKey: 20 }),
+      transaction({ ...uncategorized, effectiveAmount: '-30', transactionKey: 1 }),
+      transaction({ ...uncategorized, effectiveAmount: '1500', transactionKey: 2 }),
+      transaction({ ...uncategorized, ...lastWeek, effectiveAmount: '-20', transactionKey: 3 }),
+      transaction({ ...uncategorized, ...lastWeek, effectiveAmount: '1500', transactionKey: 4 }),
     ]);
     await expect(service.aggregateWeeklyInsights(input)).resolves.toMatchObject({
-      reason: 'no_uniquely_categorized_transactions',
-      status: 'suppressed',
+      facts: { comparisonPercentage: '50.00', comparisonWeekTotal: '20', subjectWeekTotal: '30', topCategory: null },
+      status: 'ok',
     });
   });
 
-  it('suppresses refund-only weekly output with no useful positive section', async () => {
+  it('counts the week\'s spending whole, whatever came in, in its total and its top category', async () => {
+    loadTransactions.mockResolvedValue([
+      transaction({ effectiveAmount: '-100', transactionKey: 1 }),
+      transaction({ effectiveAmount: '40', transactionKey: 2 }),
+      transaction({ categoryKey: 20, categoryName: 'Salary', effectiveAmount: '1500', transactionKey: 3 }),
+    ]);
+    await expect(service.aggregateWeeklyInsights(input)).resolves.toMatchObject({
+      facts: { subjectWeekTotal: '100', topCategory: { amount: '100', categoryKey: 10 } },
+      status: 'ok',
+    });
+  });
+
+  it('sends nothing for a week with no transactions', async () => {
+    loadTransactions.mockResolvedValue([transaction({ transactionDate: new Date('2026-07-01T12:00:00Z') })]);
+    await expect(service.aggregateWeeklyInsights(input)).resolves.toMatchObject({ reason: 'no_useful_sections', status: 'suppressed' });
+  });
+
+  it('sends nothing for a week with money in and no spending', async () => {
     loadTransactions.mockResolvedValue([transaction({ effectiveAmount: '50' })]);
     await expect(service.aggregateWeeklyInsights(input)).resolves.toMatchObject({ reason: 'no_useful_sections', status: 'suppressed' });
   });
 
-  describe('aggregateMonthlyInsights', () => {
-    it('requires an active membership', async () => {
-      hasActiveMembership.mockResolvedValue(false);
-      await expect(service.aggregateMonthlyInsights(input)).resolves.toMatchObject({ reason: 'inactive_membership', status: 'suppressed' });
-      expect(loadTransactions).not.toHaveBeenCalled();
-    });
+  it('requires an active membership for the weekly summary', async () => {
+    hasActiveMembership.mockResolvedValue(false);
+    await expect(service.aggregateWeeklyInsights(input)).resolves.toMatchObject({ reason: 'inactive_membership', status: 'suppressed' });
+    expect(loadTransactions).not.toHaveBeenCalled();
+  });
 
-    it('totals month spend and picks the top category', async () => {
-      loadTransactions.mockResolvedValue([
-        transaction({ categoryKey: 20, categoryName: 'Transport', effectiveAmount: '-30', transactionKey: 1 }),
-        transaction({ effectiveAmount: '-80', transactionKey: 2 }),
-      ]);
-      await expect(service.aggregateMonthlyInsights(input)).resolves.toMatchObject({
-        facts: { monthTotal: '110', topCategory: { amount: '80', categoryKey: 10, displayName: 'Food / Groceries' } },
-        status: 'ok',
-      });
-    });
-
-    it('suppresses with no uniquely categorized transactions', async () => {
-      loadTransactions.mockResolvedValue([transaction({ transactionType: 'TRANSFER_OUT' })]);
-      await expect(service.aggregateMonthlyInsights(input)).resolves.toMatchObject({
-        reason: 'no_uniquely_categorized_transactions',
-        status: 'suppressed',
-      });
-    });
+  it('sends nothing for a week that holds only transfers', async () => {
+    loadTransactions.mockResolvedValue([transaction({ transactionType: 'TRANSFER_OUT' })]);
+    await expect(service.aggregateWeeklyInsights(input)).resolves.toMatchObject({ reason: 'no_useful_sections', status: 'suppressed' });
   });
 
   describe('aggregateBudgetRemaining', () => {
@@ -344,6 +339,48 @@ describe('TenantFinancialAggregationService', () => {
         reason: 'insufficient_history',
         status: 'insufficient_data',
       });
+    });
+
+    it('gives the month itself, its three largest spending categories first, when history is too short to compare', async () => {
+      const spend = (transactionKey: number, categoryKey: number, categoryName: string, effectiveAmount: string) =>
+        transaction({ assignmentKey: transactionKey, categoryKey, categoryName, effectiveAmount, transactionKey });
+      loadTransactions.mockImplementation((_appuserKey, _tenantKey, range) =>
+        range.start.getTime() === subjectRange.start.getTime()
+          ? [
+              transaction({ categoryKey: 1, categoryName: 'Salary', effectiveAmount: '2000', transactionKey: 1 }),
+              spend(2, 2, 'Groceries', '-100'),
+              spend(3, 3, 'Rent', '-700'),
+              spend(4, 4, 'Fuel', '-50'),
+              spend(5, 2, 'Groceries', '-20'),
+              spend(6, 5, 'Coffee', '-5'),
+              transaction({ assignmentKey: null, categoryKey: null, categoryName: null, effectiveAmount: '-30', transactionKey: 7 }),
+            ]
+          : [],
+      );
+
+      await expect(service.aggregateMonthlyStory(input)).resolves.toMatchObject({
+        month: {
+          incomeSubject: '2000',
+          spendingSubject: '905',
+          topCategories: [
+            { amount: '700', displayName: 'Rent' },
+            { amount: '120', displayName: 'Groceries' },
+            { amount: '50', displayName: 'Fuel' },
+          ],
+        },
+        reason: 'insufficient_history',
+      });
+    });
+
+    it('gives no figures for a month that holds only transfers and what other people owe', async () => {
+      loadTransactions.mockImplementation((_appuserKey, _tenantKey, range) =>
+        range.start.getTime() === subjectRange.start.getTime()
+          ? [transaction({ transactionType: 'TRANSFER_OUT' }), transaction({ assignmentKey: null, categoryKey: null, effectiveAmount: '0', hasSpendingLine: false, transactionKey: 51 })]
+          : [],
+      );
+      const story = await service.aggregateMonthlyStory(input);
+      expect(story).toMatchObject({ reason: 'insufficient_history' });
+      expect(story).not.toHaveProperty('month');
     });
 
     it('reports zero_activity when the subject month has no classified transactions but baseline months do', async () => {

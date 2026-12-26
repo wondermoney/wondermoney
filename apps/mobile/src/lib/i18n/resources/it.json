@@ -2,6 +2,14 @@
   "loading": "Caricamento",
   "error": "Impossibile caricare l'app",
   "retry": "Riprova",
+  "startup": {
+    "unreachable": "Impossibile raggiungere il server {{host}}. Controlla la connessione e riprova."
+  },
+  "notFound": {
+    "title": "Pagina non trovata",
+    "body": "Questo link non apre nulla nell'app.",
+    "home": "Vai alla home"
+  },
   "common": {
     "back": "Indietro",
     "selectDate": "Seleziona una data",
@@ -17,6 +25,7 @@
     "preview": "Anteprima",
     "unavailable": "Non disponibile",
     "expressionResult": "Risultato dell'espressione: {{amount}}",
+    "readAsThousands": "Letto come {{amount}}. Usa la virgola per i decimali.",
     "mixedCurrencies_one": "{{count}} valuta",
     "mixedCurrencies_other": "{{count}} valute",
     "relativeTime": {
@@ -156,6 +165,10 @@
       "submitting": "Aggiornamento in corso",
       "success": "Password aggiornata. Accedi con la nuova password"
     },
+    "linkElsewhere": {
+      "title": "Link aperto su un altro server",
+      "body": "Per aprirlo su {{host}}, tocca di nuovo il link con l'app aperta."
+    },
     "join": {
       "validating": "Verifica dell'invito in corso…",
       "greetingNamed": "{{name}} ti invita a unirti alla sua famiglia",
@@ -163,6 +176,8 @@
       "emailLockedHint": "Registrazione con {{email}}",
       "invalidTitle": "Questo invito non è valido",
       "invalidBody": "Questo link di invito non è valido, è già stato usato o è scaduto.",
+      "unavailableTitle": "Impossibile verificare questo invito",
+      "unavailableBody": "Impossibile raggiungere il server. Controlla la connessione e riprova.",
       "continueWithoutInvite": "Crea comunque un account",
       "backToSignIn": "Torna all'accesso"
     },
@@ -4246,7 +4261,7 @@
     },
     "growth": {
       "title": "Consigli per iniziare",
-      "description": "Ricevi un'email un paio di giorni dopo la registrazione, se non hai ancora aggiunto nessun conto, con i modi per aggiungere il primo.",
+      "description": "Ricevi un'email circa un'ora dopo la registrazione, se non hai ancora aggiunto nessun conto, con i modi per aggiungere il primo.",
       "detail": "Inviata una sola volta."
     },
     "marketingOptOut": {
@@ -4304,7 +4319,16 @@
       "sendingTest": "Invio in corso…",
       "testSent": "Notifica di prova inviata. Dovrebbe arrivare tra pochi secondi.",
       "testNoDevice": "Attiva prima una notifica push, così questo telefono viene registrato.",
-      "testError": "Non è stato possibile inviare la notifica di prova. Riprova."
+      "testError": "Non è stato possibile inviare la notifica di prova. Riprova.",
+      "offer": {
+        "title": "Vuoi ricevere avvisi sulle connessioni bancarie su questo telefono?",
+        "message": "WonderMoney può avvisarti quando una connessione bancaria sta per scadere, è stata chiusa dalla banca o continua a non sincronizzarsi.",
+        "turnOn": "Attiva",
+        "notNow": "Non ora",
+        "settings": "Altre notifiche",
+        "enabledTitle": "Gli avvisi sulle connessioni bancarie sono attivi",
+        "enabledMessage": "Puoi disattivarli quando vuoi nelle impostazioni delle notifiche."
+      }
     }
   },
   "onboarding": {
@@ -4735,6 +4759,10 @@
         "createReturn": "Crea l'applicazione su Enable Banking, poi torna qui e continua con l'attivazione. Tieni aperta questa configurazione per copiare i valori e il certificato.",
         "activateReturn": "Completa il collegamento del tuo conto su Enable Banking per attivare l'applicazione. Poi torna su WonderMoney, continua con ID applicazione e incolla l'ID dalla pagina dell'applicazione.",
         "resume": "Puoi chiudere questa configurazione e riaprire Collega una banca per continuare. Un certificato salvato resta disponibile fino alla scadenza."
+      },
+      "import": {
+        "action": "Importa un estratto conto",
+        "hint": "Non serve una chiave bancaria: carica un file esportato dalla tua banca. Puoi collegare una banca in seguito."
       },
       "manual": {
         "action": "Aggiungi un conto manualmente",
@@ -5787,10 +5815,10 @@
       "remainder": "Assorbe l'arrotondamento",
       "range": "Rate da {{from}} a {{to}} di {{total}}",
       "errors": {
-        "total": "Inserisci un importo maggiore di zero con al massimo due decimali.",
+        "total": "Inserisci un importo maggiore di zero. L'unità minima è {{amount}}.",
         "count": "Inserisci un numero da {{min}} a {{max}}.",
         "countLinks": "Una transazione rilevata è la rata {{number}}, quindi il piano deve averne almeno altrettante.",
-        "minimum-per-installment": "Il totale deve consentire almeno un centesimo per rata."
+        "minimum-per-installment": "Il totale deve consentire almeno {{amount}} per rata."
       }
     },
     "suggestions": {

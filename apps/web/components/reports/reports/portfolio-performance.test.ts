@@ -59,6 +59,15 @@ test("totals the household and recomputes the percentage from the totals", () =>
   });
 });
 
+test.each([
+  ["JPY", 33, 66],
+  ["EUR", 33.33, 66.66],
+  ["KWD", 33.333, 66.666],
+])("adds %s portfolios up in their decimals", (currency, change, total) => {
+  const rows = [row({ currency, change }), row({ currency, change, portfolioKey: "8" })];
+  assert.equal(totalPortfolioPerformance(rows).change, total);
+});
+
 test("leaves the end value unknown when a portfolio leaves out a holding with no current price", () => {
   const totals = totalPortfolioPerformance([
     row({ isComplete: true }),

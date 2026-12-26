@@ -13,7 +13,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text as UiText } from '@/components/ui/text'
 import { FormNotice } from '@/features/transactions/form-field'
 import { toWireDecimalInput } from '@/lib/formatters/decimal-input'
-import { useFormatMoney } from '@/lib/formatters/money-display'
+import { formatMoneyForDisplay, useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -24,6 +24,8 @@ import type { CreateBudgetFailure } from './use-create-budget'
 type Candidate = Readonly<{ id: number; name: string }>
 
 export type BudgetCreateScreenProps = Readonly<{
+  /** The currency the budget will be created in; `null` while it is not known, and no symbol shows. */
+  currency: string | null
   pending: boolean
   failure: CreateBudgetFailure | null
   candidates: readonly Candidate[] | null
@@ -36,7 +38,7 @@ export type BudgetCreateScreenProps = Readonly<{
 const recurrences: BudgetRecurrence[] = ['MONTHLY', 'MONTHLY_14', 'QUARTERLY', 'BI_ANNUALLY', 'ANNUALLY']
 const newIncome = (id: number): EditableIncome => ({ id: String(id), name: '', amount: '', isRecurrent: true, recurrency: 'MONTHLY' })
 
-export function BudgetCreateScreen({ pending, failure, candidates, reconciliationFailed, onBack, onSubmit, onCreateAnother }: BudgetCreateScreenProps) {
+export function BudgetCreateScreen({ currency, pending, failure, candidates, reconciliationFailed, onBack, onSubmit, onCreateAnother }: BudgetCreateScreenProps) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -61,7 +63,10 @@ export function BudgetCreateScreen({ pending, failure, candidates, reconciliatio
   // moment it's fixed.
   const invalidHousehold = invalidHouseholdFields(household, dependents)
   const invalidIncomes = invalidIncomeFields(household, dependents, wireIncomes)
-  const money = (value: number) => formatMoney(value, { locale, currency: 'EUR' })
+  // Without a currency, as many decimals as any has, so nothing typed is rounded away.
+  const money = (value: number) => formatMoney(value, { locale, currency, ...(currency ? null : { maximumFractionDigits: 3 }) })
+  // Zero as the currency writes it ("¥0", "0,00 €"): the field's symbol and decimals. Nothing to hide in privacy mode.
+  const amountPlaceholder = formatMoneyForDisplay(0, { locale, currency }, false)
   const updateIncome = (id: string, patch: Partial<EditableIncome>) => setIncomes((current) => current.map((income) => income.id === id ? { ...income, ...patch } : income))
   const addIncome = () => { setIncomes((current) => [...current, newIncome(nextId)]); setNextId((value) => value + 1) }
   const stepValid = step <= 1 ? invalidHousehold.size === 0 : invalidIncomes.size === 0
@@ -113,7 +118,7 @@ export function BudgetCreateScreen({ pending, failure, candidates, reconciliatio
     {step === 2 ? <View style={styles.step}>
       <StepHeading title={t('budgetCreate.incomeStep.question')} description={t('budgetCreate.incomeStep.description')} />
       <UiText tone="muted" variant="meta">{t('budgetCreate.income.helper')}</UiText>
-      {incomes.map((income, index) => <IncomeEditor key={income.id} income={income} index={index} disabled={pending} invalidFields={invalidIncomes.get(income.id) ?? new Set()} onChange={(patch) => updateIncome(income.id, patch)} onRemove={() => setIncomes((current) => current.filter((item) => item.id !== income.id))} />)}
+      {incomes.map((income, index) => <IncomeEditor key={income.id} amountPlaceholder={amountPlaceholder} income={income} index={index} disabled={pending} invalidFields={invalidIncomes.get(income.id) ?? new Set()} onChange={(patch) => updateIncome(income.id, patch)} onRemove={() => setIncomes((current) => current.filter((item) => item.id !== income.id))} />)}
       <View style={styles.actions}><Button disabled={pending} icon="plus" label={t('budgetCreate.income.add')} onPress={addIncome} variant="outline" /></View>
     </View> : null}
     {step === 3 ? <View style={styles.step}>
@@ -194,7 +199,7 @@ function CounterButton({ glyph, label, disabled, onPress }: { glyph: 'minus' | '
 const ONE_TIME = 'ONE_TIME'
 type IncomeCadence = BudgetRecurrence | typeof ONE_TIME
 
-function IncomeEditor({ income, index, disabled, invalidFields, onChange, onRemove }: { income: EditableIncome; index: number; disabled: boolean; invalidFields: ReadonlySet<IncomeField>; onChange: (patch: Partial<EditableIncome>) => void; onRemove: () => void }) {
+function IncomeEditor({ amountPlaceholder, income, index, disabled, invalidFields, onChange, onRemove }: { amountPlaceholder: string; income: EditableIncome; index: number; disabled: boolean; invalidFields: ReadonlySet<IncomeField>; onChange: (patch: Partial<EditableIncome>) => void; onRemove: () => void }) {
   const { t } = useTranslation()
   // A row nobody has typed into only keeps ✓ disabled; once it has content,
   // whatever is still wrong in it says so under its field.
@@ -206,7 +211,7 @@ function IncomeEditor({ income, index, disabled, invalidFields, onChange, onRemo
     <UiText accessibilityRole="header" variant="bodyStrong">{t('budgetCreate.income.row', { number: index + 1 })}</UiText>
     <FormGroup>
       <FormTextRow key="name" accessibilityLabel={t('budgetCreate.income.name')} editable={!disabled} error={nameError} label={t('budgetCreate.income.name')} maxLength={100} onChangeText={(name) => onChange({ name })} value={income.name} />
-      <FormTextRow key="amount" accessibilityLabel={t('budgetCreate.income.amount')} editable={!disabled} error={amountError} keyboardType="decimal-pad" label={t('budgetCreate.income.amount')} onChangeText={(amount) => onChange({ amount })} placeholder="0.00" value={income.amount} />
+      <FormTextRow key="amount" accessibilityLabel={t('budgetCreate.income.amount')} editable={!disabled} error={amountError} keyboardType="decimal-pad" label={t('budgetCreate.income.amount')} onChangeText={(amount) => onChange({ amount })} placeholder={amountPlaceholder} value={income.amount} />
       <FormSelectRow<IncomeCadence>
         key="recurrence"
         disabled={disabled}

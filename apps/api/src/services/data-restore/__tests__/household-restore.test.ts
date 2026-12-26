@@ -495,6 +495,34 @@ describe('household restore', () => {
       // The same schedule the app draws for the plan on that card.
       expect((await planRows(target.tenant.tenantKey))[0]!['schedule']).toBe((await planRows(owner.tenant.tenantKey))[0]!['schedule']);
     });
+
+    it.each([
+      { amounts: ['33.0000', '33.0000', '34.0000'], currency: 'JPY', total: '100.0000' },
+      { amounts: ['33.3300', '33.3300', '33.3400'], currency: 'EUR', total: '100.0000' },
+      { amounts: ['33.3330', '33.3330', '33.3340'], currency: 'KWD', total: '100.0000' },
+      // Yen plans of an export made when every currency was split in hundredths.
+      { amounts: ['33.0000', '33.0000', '34.5100'], currency: 'JPY', total: '100.5100' },
+      { amounts: ['0.6600', '0.6600', '0.6800'], currency: 'JPY', total: '2.0000' },
+    ])('draws a missing $currency schedule of $total in its currency, and restores one that is there as stored', async ({ amounts, currency, total }) => {
+      const { owner } = await richHousehold(db.em());
+      await currencyFor(db.em(), currency);
+      const parsed = await parsedExportOf(scopeOf(owner));
+      const [plan] = parsed.rows['installment-plans'];
+      parsed.rows.accounts.find((row) => row.id === plan!.accountId)!.currency = currency;
+      plan!.totalAmount = total;
+      const stored = ['33.3300', '33.3300', '33.8500'];
+      const scheduleAmounts = async (tenantKey: number) => String((await planRows(tenantKey))[0]!['schedule']).split(',').map((row) => /=([\d.]+)@/u.exec(row)?.[1]);
+
+      const whole = await emptyHousehold(db.em());
+      parsed.rows.installments.forEach((row, index) => { row.amount = stored[index]!; });
+      await restore(scopeOf(whole), parsed);
+      await expect(scheduleAmounts(whole.tenant.tenantKey)).resolves.toEqual(stored);
+
+      const missing = await emptyHousehold(db.em());
+      parsed.rows.installments = [];
+      await restore(scopeOf(missing), parsed);
+      await expect(scheduleAmounts(missing.tenant.tenantKey)).resolves.toEqual(amounts);
+    });
   });
 
   describe('the opening balance', () => {

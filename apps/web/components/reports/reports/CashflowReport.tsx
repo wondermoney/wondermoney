@@ -68,16 +68,21 @@ export function CashflowReport() {
   );
 
   const totals = useMemo(
-    () =>
-      chartData.reduce(
+    () => {
+      // The server's totals are rounded once, from the amounts themselves. They count every row it
+      // sent, so they stand only while the chart keeps every row; an older server sends none.
+      const plotted = chartData.filter((point) => point.hasData).length;
+      if (data?.totals && plotted === data.data.length) return data.totals;
+      return chartData.reduce(
         (sum, point) => ({
           income: sum.income + (point.income ?? 0),
           expenses: sum.expenses + (point.expenses ?? 0),
           net: sum.net + (point.net ?? 0),
         }),
         { income: 0, expenses: 0, net: 0 },
-      ),
-    [chartData],
+      );
+    },
+    [chartData, data],
   );
 
   const partialMonths = useMemo(() => partialCashflowMonths(chartData), [chartData]);

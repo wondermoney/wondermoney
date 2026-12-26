@@ -13,8 +13,15 @@ MonthlyStoryInsufficientPreview.PreviewProps = {
   monthsAvailable: 1,
   monthsNeeded: 2,
   reason: "insufficient_history",
-  formattedIncomeSubject: "€2,400.00",
-  formattedSpendingSubject: "€1,830.00",
+  month: {
+    formattedIncome: "€2,400.00",
+    formattedSpending: "€1,830.00",
+    topCategories: [
+      { categoryName: "Rent", formattedAmount: "€850.00" },
+      { categoryName: "Groceries", formattedAmount: "€312.40" },
+      { categoryName: "Restaurants", formattedAmount: "€148.20" },
+    ],
+  },
   ctaUrl: "https://app.wonder.money/en/reports",
   settingsUrl: "https://app.wonder.money/en/settings?tab=notifications",
   privacyUrl: "https://docs.wonder.money/en/about/privacy-policy",

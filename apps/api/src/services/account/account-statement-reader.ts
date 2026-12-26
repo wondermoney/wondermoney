@@ -5,6 +5,7 @@ import { parse } from 'csv-parse/sync';
 
 import { CsvLimitError, DEFAULT_CSV_UPLOAD_LIMITS, isSpreadsheetUpload, parseSpreadsheetRows } from '@service/account/csv-upload-boundary.service';
 import { big } from '@utils/money';
+import { isSmallNumber } from '@utils/small-number';
 
 import type { StatementColumnField, StatementColumns, StatementDateFormat, StatementMapping } from './account-statement-mapping.schema';
 
@@ -29,6 +30,8 @@ export interface StatementRow {
   description: string;
   /** Stable across imports of the same line, so a re-import or an overlapping export skips it. */
   internalTransactionId: string;
+  /** Set when the file gives no id that is surely the bank's: none, or only small numbers. */
+  sharedIdentity?: transactionImport.SharedImportIdentity;
   /** The file's own row number, 1-based, as a spreadsheet shows it. */
   sourceRow: number;
 }
@@ -569,6 +572,8 @@ export function applyStatementMapping(grid: StatementGrid, mapping: StatementMap
     .filter((row) => parseStatementDate(cellText(row[columns.date]), mapping.dateFormat))
     .map((row) => cellText(row[referenceColumn]));
   const referencesUnique = references !== undefined && references.length > 0 && references.every(Boolean) && new Set(references).size === references.length;
+  // Only small numbers may be a count of the rows; one id that is not shows the column is the bank's.
+  const mayBeCount = references?.every(isSmallNumber) ?? false;
   const occurrences = new Map<string, number>();
   const amountColumns = columns.amount === undefined ? [columns.debit, columns.credit] : [columns.amount];
   const lone = columns.amount === undefined ? loneMoneyColumn(columns) : undefined;
@@ -595,12 +600,15 @@ export function applyStatementMapping(grid: StatementGrid, mapping: StatementMap
     const fingerprint = `${date.toISOString().slice(0, 10)}|${amount.toFixed(2)}|${description.toLowerCase()}`;
     const occurrence = occurrences.get(fingerprint) ?? 0;
     occurrences.set(fingerprint, occurrence + 1);
+    const referenceId = reference ? `ref:${reference.slice(0, 200)}` : undefined;
+    const ownId = `stmt:${hashOf(`${fingerprint}|${occurrence}`)}`;
     rows.push({
       amount,
       currency: /^[A-Z]{3}$/.test(currencyCell) ? currencyCell : undefined,
       date,
       description: description.slice(0, 500),
-      internalTransactionId: reference ? `ref:${reference.slice(0, 200)}` : `stmt:${createHash('sha256').update(`${fingerprint}|${occurrence}`).digest('base64url').slice(0, 32)}`,
+      internalTransactionId: referenceId ?? ownId,
+      ...(!referenceId || mayBeCount ? { sharedIdentity: { basis: 'line' as const, id: `line:${hashOf(fingerprint)}`, ...(referenceId ? { numberId: referenceId } : {}), ownId } } : {}),
       sourceRow,
     });
   }
@@ -608,6 +616,8 @@ export function applyStatementMapping(grid: StatementGrid, mapping: StatementMap
   const invalid = incomplete.filter(({ listed, row }) => listed || row <= lastTransactionRow).map(({ reason, row }) => ({ reason, row }));
   return { invalid, rows };
 }
+
+const hashOf = (text: string) => createHash('sha256').update(text).digest('base64url').slice(0, 32);
 
 /** A blank or a single dash states no amount: an unused debit or credit column, or a closing line. */
 function isAmountPlaceholder(cell: StatementCell): boolean {

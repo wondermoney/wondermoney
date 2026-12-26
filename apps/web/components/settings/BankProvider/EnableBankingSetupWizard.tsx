@@ -18,6 +18,9 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 
 import AccountAddOfflineModal from "@/components/account/AccountCreateOfflineModal";
+import StatementImportFlow, {
+  useStatementImportAvailable,
+} from "@/components/account/StatementImportFlow";
 import { Alert } from "@/components/ui/Alert";
 import {
   AlertDialog,
@@ -34,8 +37,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/Label";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
+import { useRouter } from "@/i18n/navigation";
+import { writableAccounts } from "@/lib/account/account-access";
+import { createdAccountHref } from "@/lib/account/offline-account-success";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
 import { track } from "@/lib/analytics/track";
+import useAccounts from "@/lib/api/account/useAccounts";
 import { API_ERROR_CODE, getApiErrorCode } from "@/lib/api/errors";
 import { useEnableBankingSetup } from "@/lib/api/instance/useInstance";
 import useEnableBankingCredential, {
@@ -118,6 +125,8 @@ interface Props {
   onChooseBank: () => void;
   /** First run can use its own manual form; other entries reuse the account dialog. */
   onChooseManual?: () => void;
+  /** As `onChooseManual`, for "Import a statement": a caller with its own import flow opens it. */
+  onChooseImport?: () => void;
   /**
    * The step a link asked for (`?bankKeyStep=`), in place of the one this browser remembers. The
    * server's pending key still decides, as it does for a remembered step (`resolveResumeStep`).
@@ -148,6 +157,7 @@ export default function EnableBankingSetupWizard({
   onOpenChange,
   onChooseBank,
   onChooseManual,
+  onChooseImport,
   requestedStep = null,
 }: Props) {
   const t = useTranslations("bankProvider.wizard");
@@ -199,6 +209,8 @@ export default function EnableBankingSetupWizard({
   const [copyFailedField, setCopyFailedField] = useState<string | null>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
+  const importAvailable = useStatementImportAvailable();
+  const [importOpen, setImportOpen] = useState(false);
   // Replacing a waiting certificate is confirmed first: the one already uploaded stops working.
   const [replaceOpen, setReplaceOpen] = useState(false);
   // A refusal of a just-created key, retried on its own for a few minutes (#1591): the run, and
@@ -1084,6 +1096,30 @@ export default function EnableBankingSetupWizard({
                 <Text variant="mutedText" className="text-sm">
                   {t("handoff.resume")}
                 </Text>
+                {importAvailable ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="min-h-11 self-start"
+                      disabled={
+                        createCertificate.isPending ||
+                        activate.isPending ||
+                        retrying
+                      }
+                      onClick={() => {
+                        handleOpenChange(false);
+                        if (onChooseImport) onChooseImport();
+                        else setImportOpen(true);
+                      }}
+                    >
+                      {t("import.action")}
+                    </Button>
+                    <Text variant="mutedText" className="text-xs">
+                      {t("import.hint")}
+                    </Text>
+                  </>
+                ) : null}
                 <Button
                   type="button"
                   variant="ghost"
@@ -1124,6 +1160,9 @@ export default function EnableBankingSetupWizard({
         : null}
       {manualOpen ? (
         <ManualAccountFallback onClose={() => setManualOpen(false)} />
+      ) : null}
+      {importOpen ? (
+        <StatementImportFallback onClose={() => setImportOpen(false)} />
       ) : null}
       <AlertDialog
         open={replaceOpen}
@@ -1189,6 +1228,30 @@ function ManualAccountFallback({ onClose }: { onClose: () => void }) {
       isOpen
       closeModal={onClose}
       onSuccess={openCreatedAccount}
+    />
+  );
+}
+
+/**
+ * The import, mounted only after it is chosen. A statement goes into an account: with none to
+ * write to, the manual form comes first and the import opens on the new account's own page, since
+ * the place that opened the wizard (an empty state) may be gone once there is an account.
+ */
+function StatementImportFallback({ onClose }: { onClose: () => void }) {
+  const router = useRouter();
+  const { data, isSuccess } = useAccounts();
+  if (!isSuccess) return null;
+  if (writableAccounts(data?.accounts ?? []).length > 0) {
+    return <StatementImportFlow open onClose={onClose} onImported={onClose} />;
+  }
+  return (
+    <AccountAddOfflineModal
+      isOpen
+      quickAdd
+      closeModal={onClose}
+      onSuccess={(account) => {
+        if (account) router.push(`${createdAccountHref(account)}?start=import`);
+      }}
     />
   );
 }

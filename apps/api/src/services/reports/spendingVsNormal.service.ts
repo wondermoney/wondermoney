@@ -9,7 +9,7 @@ import { compareSpendingToNormal, type SpendingComparison } from '@service/insig
 import type { SpendingBaselineMonth, SpendingVsNormalInput } from '@service/insights/insights.types';
 import { isInTransactionDateRange, type TransactionDateRange } from '@service/transaction/transaction-date-range';
 
-import { round2 } from './csv';
+import { roundAmount } from './csv';
 import type { ReportCompleteness, ReportResult } from './report-currency';
 import type { ReportServiceInput } from './report-filters';
 import { monthRange, resolveReportTimeZone } from './report-months';
@@ -200,7 +200,7 @@ export class SpendingVsNormalReportService {
 
     return {
       completeness: completeness(user.currencyKey.code, diagnostics.missingConvertedAmounts),
-      data: { month: monthKey, rows: ordered.map((comparison) => toRow(comparison, baselineAvailable)) },
+      data: { month: monthKey, rows: ordered.map((comparison) => toRow(comparison, baselineAvailable, user.currencyKey.code)) },
     };
   }
 }
@@ -244,10 +244,10 @@ function numberFilter(keys: readonly string[] | undefined): number[] | undefined
   return keys.map(Number);
 }
 
-function toRow(comparison: SpendingComparison, baselineAvailable: boolean): SpendingVsNormalRow {
-  const total = round2(Number(comparison.currentAmount));
+function toRow(comparison: SpendingComparison, baselineAvailable: boolean, currency: string): SpendingVsNormalRow {
+  const total = roundAmount(Number(comparison.currentAmount), currency);
   const normal =
-    baselineAvailable && comparison.baselineAmount.gt(0) ? round2(Number(comparison.baselineAmount)) : null;
+    baselineAvailable && comparison.baselineAmount.gt(0) ? roundAmount(Number(comparison.baselineAmount), currency) : null;
   // A normal below the insight's materiality floor cannot carry a percentage: a handful of euros
   // swings it by hundreds of percent, so the row is neutral, exactly as #108 suppresses it.
   const ratio =

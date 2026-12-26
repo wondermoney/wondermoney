@@ -93,9 +93,9 @@ Net worth
 
 Based on the transactions currently available.
 
-See your reports https://app.wonder.money/en/reports?utm_source=mailjet&utm_medium=email&utm_campaign=monthly_story&utm_content=monthly_story&next=%2Fen%2Freports
+See your reports https://app.wonder.money/en/reports?utm_source=wondermoney&utm_medium=email&utm_campaign=monthly_story&next=%2Fen%2Freports
 
-You're receiving this because you turned on the monthly money story in WonderMoney.
+You're receiving this because the monthly money story is on in WonderMoney.
 
 Unsubscribe from the monthly story https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
 
@@ -196,9 +196,9 @@ Património
 
 Com base nas transações atualmente disponíveis.
 
-Ver os teus relatórios https://app.wonder.money/en/reports?utm_source=mailjet&utm_medium=email&utm_campaign=monthly_story&utm_content=monthly_story&next=%2Fpt%2Freports
+Ver os teus relatórios https://app.wonder.money/en/reports?utm_source=wondermoney&utm_medium=email&utm_campaign=monthly_story&next=%2Fpt%2Freports
 
-Recebeste este email porque ativaste a história financeira mensal na WonderMoney.
+Recebeste este email porque a história financeira mensal está ativa na WonderMoney.
 
 Deixar de receber a história financeira mensal https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications · Privacidade https://docs.wonder.money/en/about/privacy-policy
 
@@ -299,9 +299,9 @@ Patrimonio neto
 
 Según las transacciones disponibles actualmente.
 
-Ver tus informes https://app.wonder.money/en/reports?utm_source=mailjet&utm_medium=email&utm_campaign=monthly_story&utm_content=monthly_story&next=%2Fes%2Freports
+Ver tus informes https://app.wonder.money/en/reports?utm_source=wondermoney&utm_medium=email&utm_campaign=monthly_story&next=%2Fes%2Freports
 
-Recibes este correo porque activaste el resumen mensual en WonderMoney.
+Recibes este correo porque el resumen mensual está activado en WonderMoney.
 
 Dejar de recibir el resumen mensual https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications · Privacidad https://docs.wonder.money/en/about/privacy-policy
 
@@ -402,9 +402,9 @@ Patrimonio netto
 
 In base alle transazioni attualmente disponibili.
 
-Vedi i tuoi report https://app.wonder.money/en/reports?utm_source=mailjet&utm_medium=email&utm_campaign=monthly_story&utm_content=monthly_story&next=%2Fit%2Freports
+Vedi i tuoi report https://app.wonder.money/en/reports?utm_source=wondermoney&utm_medium=email&utm_campaign=monthly_story&next=%2Fit%2Freports
 
-Ricevi questa email perché hai attivato la storia finanziaria mensile su WonderMoney.
+Ricevi questa email perché la storia finanziaria mensile è attiva su WonderMoney.
 
 Annulla l'iscrizione alla storia finanziaria mensile https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
 

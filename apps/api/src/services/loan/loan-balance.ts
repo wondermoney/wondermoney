@@ -4,6 +4,7 @@ import type { Loan } from '@entity/Loan';
 import { LoanAdjustment } from '@entity/LoanAdjustment';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import type { Transaction } from '@entity/Transaction';
+import { transactionCalendarDay } from '@service/transaction/transaction-date-range';
 import { notExpiredTransactionSql } from '@service/transaction/transaction-status';
 
 import { calculateOutstandingPrincipalWithAdjustments } from './loan-calculation.service';
@@ -18,9 +19,18 @@ export interface LoanBalances {
   outstandingPrincipal(loan: LoanOpening, asOfDate: Date, excludedLinkKey?: number): number;
 }
 
+interface LoadedRepayment {
+  amount: number;
+  /** The day it counts from, on the calendar the balances were loaded for. */
+  day: Date;
+  /** Its UTC day, which places it among the adjustments whichever calendar `day` is on. */
+  effectiveDate: Date;
+  linkKey: number;
+}
+
 interface LoanHistory {
   adjustments: LoanAdjustment[];
-  repayments: { amount: number; effectiveDate: Date; linkKey: number }[];
+  repayments: LoadedRepayment[];
 }
 
 /** What a balance is replayed from, besides the recorded repayments and adjustments. */
@@ -48,9 +58,10 @@ export function liveLoanRepaymentWhere({ appliedOnly = false, throughDate }: { a
   } satisfies FilterQuery<LoanRepaymentLink>;
 }
 
-export function repaymentDateOf(repayment: Pick<LoanRepaymentLink, 'paymentDate'>, transaction: Pick<Transaction, 'transactionDate'>): Date {
+/** The day of a repayment, as its UTC midnight: its transaction's, on the calendar of `timeZone`. */
+export function repaymentDateOf(repayment: Pick<LoanRepaymentLink, 'paymentDate'>, transaction: Pick<Transaction, 'transactionDate'>, timeZone = 'UTC'): Date {
   const date = transaction.transactionDate;
-  return date ? new Date(date.toISOString().slice(0, 10)) : repayment.paymentDate;
+  return date ? new Date(transactionCalendarDay(date, timeZone)) : repayment.paymentDate;
 }
 
 /**
@@ -58,7 +69,26 @@ export function repaymentDateOf(repayment: Pick<LoanRepaymentLink, 'paymentDate'
  * or every recorded repayment and adjustment without it. Read as stored, past the rows this unit
  * of work already holds, so a caller can compare the balances before and after a change.
  */
-export async function loadLoanBalances(em: EntityManager, loans: readonly Loan[], throughDate?: Date): Promise<LoanBalances> {
+export function loadLoanBalances(em: EntityManager, loans: readonly Loan[], throughDate?: Date): Promise<LoanBalances> {
+  return loadBalances(em, loans, { throughDate });
+}
+
+/**
+ * {@link loadLoanBalances} with every recorded event, for the balances on past days of the calendar
+ * of `timeZone` (UTC without one): each repayment counts from the day its payment leaves the account
+ * there. Only that day moves. The replay order stays that of the UTC days, so once every event is
+ * past the balance is the one shown today.
+ */
+export function loadLoanHistory(em: EntityManager, loans: readonly Loan[], timeZone: string | undefined): Promise<LoanBalances> {
+  return loadBalances(em, loans, { timeZone });
+}
+
+export async function outstandingPrincipalsOn(em: EntityManager, loans: readonly Loan[], asOfDate: Date): Promise<Map<number, number>> {
+  const balances = await loadLoanBalances(em, loans, asOfDate);
+  return new Map(loans.map((loan) => [loan.loanKey, balances.outstandingPrincipal(loan, asOfDate)]));
+}
+
+async function loadBalances(em: EntityManager, loans: readonly Loan[], { throughDate, timeZone }: { throughDate?: Date | undefined; timeZone?: string | undefined }): Promise<LoanBalances> {
   const histories = new Map<number, LoanHistory>();
   for (const loan of loans) histories.set(loan.loanKey, { adjustments: [], repayments: [] });
   if (loans.length > 0) {
@@ -79,6 +109,7 @@ export async function loadLoanBalances(em: EntityManager, loans: readonly Loan[]
     for (const repayment of repayments) {
       histories.get(repayment.loanKey.loanKey)?.repayments.push({
         amount: repayment.principalAmount,
+        day: repaymentDateOf(repayment, repayment.transactionKey, timeZone),
         effectiveDate: repaymentDateOf(repayment, repayment.transactionKey),
         linkKey: repayment.loanRepaymentLinkKey,
       });
@@ -86,7 +117,7 @@ export async function loadLoanBalances(em: EntityManager, loans: readonly Loan[]
   }
   const eventDates = (loan: LoanOpening) => {
     const history = histories.get(loan.loanKey);
-    return [...(history?.adjustments ?? []), ...(history?.repayments ?? [])].map((event) => event.effectiveDate);
+    return [...(history?.adjustments ?? []).map((adjustment) => adjustment.effectiveDate), ...(history?.repayments ?? []).map((repayment) => repayment.day)];
   };
   return {
     eventDates,
@@ -97,19 +128,11 @@ export async function loadLoanBalances(em: EntityManager, loans: readonly Loan[]
     outstandingPrincipal(loan, asOfDate, excludedLinkKey) {
       const history = histories.get(loan.loanKey);
       return calculateOutstandingPrincipalWithAdjustments({
-        adjustments: history?.adjustments,
-        asOfDate,
+        adjustments: history?.adjustments.filter((adjustment) => adjustment.effectiveDate <= asOfDate),
         openingBalanceDate: loan.openingBalanceDate,
         openingPrincipalBalance: loan.openingPrincipalBalance,
-        principalRepayments: excludedLinkKey === undefined
-          ? history?.repayments
-          : history?.repayments.filter((repayment) => repayment.linkKey !== excludedLinkKey),
+        principalRepayments: history?.repayments.filter((repayment) => repayment.day <= asOfDate && repayment.linkKey !== excludedLinkKey),
       });
     },
   };
-}
-
-export async function outstandingPrincipalsOn(em: EntityManager, loans: readonly Loan[], asOfDate: Date): Promise<Map<number, number>> {
-  const balances = await loadLoanBalances(em, loans, asOfDate);
-  return new Map(loans.map((loan) => [loan.loanKey, balances.outstandingPrincipal(loan, asOfDate)]));
 }

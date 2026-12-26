@@ -11,7 +11,7 @@ YOUR CARD PAYMENT IS DUE SOON
 
 Your Gold Card statement for 1 October – 31 October is closed with €428.30 still to pay. The payment is due by 25 November. Paying before then avoids interest and late fees.
 
-View statement https://app.wonder.money/en/accounts/12?tab=statements
+View statement https://app.wonder.money/en/accounts/12?tab=statements&utm_source=wondermoney&utm_medium=email&utm_campaign=card_payment_reminder
 
 You're receiving this because you set a statement cycle on a card in WonderMoney.
 
@@ -32,7 +32,7 @@ O PAGAMENTO DO TEU CARTÃO ESTÁ A CHEGAR
 
 O extrato do Gold Card de 1 October – 31 October fechou com €428.30 por pagar. O pagamento vence até 25 November. Pagar antes dessa data evita juros e comissões de atraso.
 
-Ver extrato https://app.wonder.money/en/accounts/12?tab=statements
+Ver extrato https://app.wonder.money/en/accounts/12?tab=statements&utm_source=wondermoney&utm_medium=email&utm_campaign=card_payment_reminder
 
 Recebes este email porque definiste um ciclo de extrato num cartão na WonderMoney.
 
@@ -53,7 +53,7 @@ EL PAGO DE TU TARJETA VENCE PRONTO
 
 El extracto de Gold Card de 1 October – 31 October está cerrado y quedan €428.30 por pagar. El pago vence el 25 November. Pagar antes puede evitar intereses y recargos por demora.
 
-Ver extracto https://app.wonder.money/en/accounts/12?tab=statements
+Ver extracto https://app.wonder.money/en/accounts/12?tab=statements&utm_source=wondermoney&utm_medium=email&utm_campaign=card_payment_reminder
 
 Recibes este correo porque configuraste un ciclo de extracto para una tarjeta en WonderMoney.
 
@@ -74,7 +74,7 @@ IL PAGAMENTO DELLA TUA CARTA SCADE A BREVE
 
 L'estratto conto di Gold Card per 1 October – 31 October si è chiuso con €428.30 ancora da pagare. Il pagamento scade il 25 November. Pagare prima di quella data ti evita interessi e penali di ritardo.
 
-Vedi l'estratto conto https://app.wonder.money/en/accounts/12?tab=statements
+Vedi l'estratto conto https://app.wonder.money/en/accounts/12?tab=statements&utm_source=wondermoney&utm_medium=email&utm_campaign=card_payment_reminder
 
 Ricevi questa email perché hai impostato un ciclo di estratto conto per una carta su WonderMoney.
 

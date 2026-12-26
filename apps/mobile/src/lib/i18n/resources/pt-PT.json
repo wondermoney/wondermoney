@@ -2,6 +2,14 @@
   "loading": "A carregar",
   "error": "Não foi possível carregar a aplicação",
   "retry": "Tentar novamente",
+  "startup": {
+    "unreachable": "Não é possível ligar ao servidor {{host}}. Verifica a tua ligação e tenta novamente."
+  },
+  "notFound": {
+    "title": "Página não encontrada",
+    "body": "Esta ligação não abre nada na aplicação.",
+    "home": "Ir para o início"
+  },
   "common": {
     "back": "Voltar",
     "selectDate": "Selecionar data",
@@ -17,6 +25,7 @@
     "preview": "Pré-visualização",
     "unavailable": "Indisponível",
     "expressionResult": "Resultado da expressão: {{amount}}",
+    "readAsThousands": "Lido como {{amount}}. Usa a vírgula para os decimais.",
     "mixedCurrencies_one": "{{count}} moeda",
     "mixedCurrencies_other": "{{count}} moedas",
     "relativeTime": {
@@ -156,6 +165,10 @@
       "submitting": "A atualizar",
       "success": "Palavra-passe atualizada. Inicia sessão com a nova palavra-passe"
     },
+    "linkElsewhere": {
+      "title": "Link aberto noutro servidor",
+      "body": "Para o abrires em {{host}}, toca de novo no link com a app aberta."
+    },
     "join": {
       "validating": "A verificar o teu convite…",
       "greetingNamed": "{{name}} convidou-te para o seu agregado familiar",
@@ -163,6 +176,8 @@
       "emailLockedHint": "A criar conta com {{email}}",
       "invalidTitle": "Este convite não é válido",
       "invalidBody": "Este link de convite é inválido, já foi utilizado ou expirou.",
+      "unavailableTitle": "Não foi possível verificar este convite",
+      "unavailableBody": "Não é possível ligar ao servidor. Verifica a tua ligação e tenta novamente.",
       "continueWithoutInvite": "Criar conta mesmo assim",
       "backToSignIn": "Voltar a iniciar sessão"
     },
@@ -4246,7 +4261,7 @@
     },
     "growth": {
       "title": "Dicas para começar",
-      "description": "Recebe um email uns dias depois de criares a conta, se ainda não tiveres adicionado nenhuma conta, com as formas de adicionar a primeira.",
+      "description": "Recebe um email cerca de uma hora depois de criares a conta, se ainda não tiveres adicionado nenhuma conta, com as formas de adicionar a primeira.",
       "detail": "Enviado uma única vez."
     },
     "marketingOptOut": {
@@ -4304,7 +4319,16 @@
       "sendingTest": "A enviar…",
       "testSent": "Notificação de teste enviada. Deve chegar dentro de alguns segundos.",
       "testNoDevice": "Liga primeiro uma notificação push, para registar este telemóvel.",
-      "testError": "Não foi possível enviar a notificação de teste. Tenta novamente."
+      "testError": "Não foi possível enviar a notificação de teste. Tenta novamente.",
+      "offer": {
+        "title": "Receber alertas de ligações bancárias neste telemóvel?",
+        "message": "O WonderMoney pode avisar-te quando uma ligação bancária estiver prestes a expirar, for terminada pelo banco ou continuar sem sincronizar.",
+        "turnOn": "Ligar",
+        "notNow": "Agora não",
+        "settings": "Outras notificações",
+        "enabledTitle": "Os alertas de ligações bancárias estão ligados",
+        "enabledMessage": "Podes desligá-los quando quiseres nas definições de notificações."
+      }
     }
   },
   "onboarding": {
@@ -4735,6 +4759,10 @@
         "createReturn": "Cria a aplicação na Enable Banking, depois volta aqui e avança para a ativação. Mantém esta configuração aberta para copiares os valores e o certificado.",
         "activateReturn": "Conclui a ligação da tua própria conta na Enable Banking para ativares a aplicação. Depois volta ao WonderMoney, avança para ID da aplicação e cola o ID da página da aplicação.",
         "resume": "Podes fechar esta configuração e voltar a abrir Ligar um banco para continuar. Um certificado guardado mantém-se disponível até expirar."
+      },
+      "import": {
+        "action": "Importar um extrato",
+        "hint": "Não precisas de chave bancária: carrega um ficheiro exportado do teu banco. Podes ligar um banco mais tarde."
       },
       "manual": {
         "action": "Adicionar uma conta manualmente",
@@ -5787,10 +5815,10 @@
       "remainder": "Fica com o arredondamento",
       "range": "Prestações {{from}} a {{to}} de {{total}}",
       "errors": {
-        "total": "Introduz um valor acima de zero com duas casas decimais no máximo.",
+        "total": "Introduz um valor acima de zero. A unidade mínima é {{amount}}.",
         "count": "Introduz um número de {{min}} a {{max}}.",
         "countLinks": "Uma transação detetada é a prestação {{number}}, por isso o plano precisa de pelo menos essas prestações.",
-        "minimum-per-installment": "O total deve permitir pelo menos um cêntimo por prestação."
+        "minimum-per-installment": "O total deve permitir pelo menos {{amount}} por prestação."
       }
     },
     "suggestions": {

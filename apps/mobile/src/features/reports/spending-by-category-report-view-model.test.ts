@@ -12,6 +12,14 @@ describe('spending-by-category report view model', () => {
     expect(result.bars.find((b) => b.key === 'a')?.widthPercent).toBe(50)
   })
 
+  it('states and compares the totals the API worked out from unrounded amounts', () => {
+    const current = { data: [row('a', 0.01), row('b', 0.01)], totals: { totalAmount: 0.03 } }
+    const prior = { data: [row('a', 0.01)], totals: { totalAmount: 0.02 } }
+    const result = mapSpendingByCategoryReport(current, prior, 'Other')
+    expect(result.total).toBe(0.03)
+    expect(result.trend?.delta).toBeCloseTo(0.01, 6)
+  })
+
   it('folds categories beyond the top 12 into a single Other bucket', () => {
     const rows = Array.from({ length: 14 }, (_, i) => row(`cat-${i}`, 14 - i))
     const result = mapSpendingByCategoryReport({ data: rows }, undefined, 'Other')
@@ -19,6 +27,19 @@ describe('spending-by-category report view model', () => {
     const other = result.bars.find((b) => b.key === '__other__')
     expect(other?.name).toBe('Other')
     expect(other?.amount).toBe(1 + 2) // the 13th and 14th smallest, folded
+  })
+
+  it.each([
+    { currencyCode: 'JPY', unit: 1 },
+    { currencyCode: 'EUR', unit: 0.01 },
+    { currencyCode: 'KWD', unit: 0.001 },
+  ])('adds the rest up in $currencyCode before rounding', ({ currencyCode, unit }) => {
+    const completeness = { currencyCode, isComplete: true, unconvertedTransactions: 0 }
+    const top = Array.from({ length: 12 }, (_, i) => row(`cat-${i}`, 100))
+    const rest = (units: number, totalAmount: number) => [1, 2].map((i) => ({ ...row(`rest-${i}`, totalAmount), exactAmount: Number((units * unit).toFixed(4)) }))
+    const otherOf = (rows: ReturnType<typeof rest>) => mapSpendingByCategoryReport({ data: [...top, ...rows], completeness }, undefined, 'Other').bars[12]?.amount
+    expect(otherOf(rest(1.4, unit))).toBe(3 * unit)
+    expect(otherOf(rest(0.2, 0))).toBeUndefined()
   })
 
   it('omits the Other bucket entirely when there is nothing beyond the top 12', () => {

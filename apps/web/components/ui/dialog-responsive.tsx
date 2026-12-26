@@ -1,6 +1,7 @@
 "use client";
 
 import { useControllableState } from "@radix-ui/react-use-controllable-state";
+import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -61,6 +62,7 @@ export function DrawerDialog({
   visuallyHiddenHeader = false,
   children,
 }: React.PropsWithChildren<Props>) {
+  const t = useTranslations();
   const [open, setOpen] = useControllableState({
     prop: controlledOpen,
     onChange: (newOpen) => {
@@ -138,7 +140,7 @@ export function DrawerDialog({
             <DialogFooter>
               <DialogClose asChild>
                 <Button type="button" variant="secondary">
-                  Close
+                  {t("close")}
                 </Button>
               </DialogClose>
             </DialogFooter>
@@ -181,7 +183,7 @@ export function DrawerDialog({
           <DrawerFooter>
             <DrawerClose asChild>
               <Button type="button" variant="secondary">
-                Close
+                {t("close")}
               </Button>
             </DrawerClose>
           </DrawerFooter>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { splitInstallmentAmounts } from '../installment-split';
+import { canSplitInstallments, drawableDecimals, isInstallmentCharge, splitInstallmentAmounts } from '../installment-split';
 
 const centsOf = (amounts: number[]) => amounts.reduce((sum, amount) => sum + Math.round(amount * 100), 0);
 
@@ -31,8 +31,42 @@ describe('splitting a purchase into installments', () => {
     }
   });
 
-  it('rounds the total to cents before splitting', () => {
-    expect(splitInstallmentAmounts(10.005, 2)).toEqual([5, 5.01]);
+  it.each([
+    { count: 3, currency: 'JPY', decimals: 0, expected: [3333, 3333, 3334], total: 10_000 },
+    { count: 12, currency: 'JPY', decimals: 0, expected: [...Array<number>(11).fill(8), 12], total: 100 },
+    { count: 3, currency: 'EUR', decimals: 2, expected: [33.33, 33.33, 33.34], total: 100 },
+    { count: 3, currency: 'KWD', decimals: 3, expected: [33.333, 33.333, 33.334], total: 100 },
+    { count: 2, currency: 'KWD', decimals: 3, expected: [0.617, 0.618], total: 1.235 },
+  ])('splits $total $currency into $count in its smallest amounts', ({ count, decimals, expected, total }) => {
+    expect(splitInstallmentAmounts(total, count, decimals)).toEqual(expected);
+  });
+
+  it('keeps the last installment exact when the total holds part of a smallest amount', () => {
+    // A yen plan made when every currency was split in hundredths.
+    expect(splitInstallmentAmounts(100.51, 3, 0)).toEqual([33, 33, 34.51]);
+  });
+
+  it('needs a smallest amount for every installment', () => {
+    expect(canSplitInstallments(5, 6, 0)).toBe(false);
+    expect(canSplitInstallments(6, 6, 0)).toBe(true);
+    expect(canSplitInstallments(0.006, 6, 3)).toBe(true);
+    expect(() => splitInstallmentAmounts(5, 6, 0)).toThrow(RangeError);
+  });
+
+  it('draws a stored yen plan too small for whole yen in hundredths', () => {
+    expect(drawableDecimals(5, 12, 0)).toBe(2);
+    expect(drawableDecimals(12, 12, 0)).toBe(0);
+    expect(drawableDecimals(0.012, 12, 3)).toBe(3);
+    expect(drawableDecimals(100, 12, 2)).toBe(2);
+  });
+
+  it('answers whether a charge fits a plan its currency cannot split, rather than throwing', () => {
+    // 11.6 rounds to 12 yen, a yen each, but only hundredths split it.
+    const old = { count: 12, decimals: 0, number: 2, scheduled: 0.96, total: 11.6 };
+    expect(isInstallmentCharge({ ...old, charge: 5 })).toBe(false);
+    expect(isInstallmentCharge({ ...old, charge: 1 })).toBe(true);
+    expect(isInstallmentCharge({ ...old, charge: 5, scheduled: 0, total: 0.05 })).toBe(false);
+    expect(isInstallmentCharge({ ...old, charge: 5, scheduled: 0, total: 0.116 })).toBe(false);
   });
 
   it('rejects a count it cannot split into', () => {

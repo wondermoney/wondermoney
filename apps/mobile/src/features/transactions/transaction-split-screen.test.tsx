@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Alert } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
+import { UnderTopBarProvider } from '@/components/ui/screen-safe-area'
 import { initMobileI18n } from '@/lib/i18n'
 
 import { TransactionSplitScreen, type TransactionSplitScreenProps } from './transaction-split-screen'
@@ -54,6 +55,19 @@ async function renderScreen(overrides: Partial<TransactionSplitScreenProps> = {}
 }
 
 describe('split editor', () => {
+  it('keeps its bar clear of the status bar over the list, whose own top bar did that', async () => {
+    const i18n = await initMobileI18n('en')
+    const view = await render(
+      <I18nextProvider i18n={i18n}>
+        <UnderTopBarProvider active>
+          <TransactionSplitScreen categories={categories} locale="en" onClose={jest.fn()} onSave={jest.fn()} transaction={debitRow()} />
+        </UnderTopBarProvider>
+      </I18nextProvider>,
+    )
+    const [safeArea] = view.getByTestId('native-split-modal').children as unknown as { props: { edges: object } }[]
+    expect(safeArea!.props.edges).toMatchObject({ top: 'additive' })
+  })
+
   it('starts a new split with the row’s category and the whole amount, and saves only when the lines balance', async () => {
     const { view, props } = await renderScreen()
     expect(view.getByRole('header', { name: 'Split transaction' })).toBeOnTheScreen()

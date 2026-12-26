@@ -58,6 +58,22 @@ WITH
       AND t.created_at <= c.as_of
     GROUP BY a.appuser_key
   ),
+  first_trades AS (
+    SELECT c.appuser_key, min(f.created_at) AS first_trade_at
+    FROM cohort AS c
+    INNER JOIN portfolio AS p ON p.portfolio_owner_appuser_key = c.appuser_key
+    INNER JOIN tenant AS h ON h.tenant_key = p.tenant_key
+    INNER JOIN financial_transaction AS f
+      ON f.portfolio_key = p.portfolio_key AND f.tenant_key = p.tenant_key
+    WHERE p.deleted_at IS NULL
+      AND h.tenant_type = 'regular'
+      AND h.record_active
+      AND h.deleted_at IS NULL
+      AND f.deleted_at IS NULL
+      AND f.created_at >= c.signed_up_at
+      AND f.created_at <= c.as_of
+    GROUP BY c.appuser_key
+  ),
   milestones AS (
     SELECT
       c.*,
@@ -65,10 +81,13 @@ WITH
       c.onboarding_completed_at >= c.signed_up_at
         AND c.onboarding_completed_at <= c.as_of AS completed_onboarding,
       a.first_account_at,
-      t.first_transaction_at
+      t.first_transaction_at,
+      -- LEAST ignores NULLs: whichever arrived first, or NULL when neither did.
+      least(t.first_transaction_at, f.first_trade_at) AS activated_at
     FROM cohort AS c
     LEFT JOIN first_accounts AS a ON a.appuser_key = c.appuser_key
     LEFT JOIN first_transactions AS t ON t.appuser_key = c.appuser_key
+    LEFT JOIN first_trades AS f ON f.appuser_key = c.appuser_key
   )
 SELECT
   count(*) AS signups,
@@ -88,7 +107,13 @@ SELECT
     / nullif(count(*) FILTER (WHERE eligible_24h), 0), 2) AS first_account_24h_percent,
   round(100.0 * count(*) FILTER (WHERE eligible_24h
     AND first_transaction_at < signed_up_at + INTERVAL '24 hours')
-    / nullif(count(*) FILTER (WHERE eligible_24h), 0), 2) AS first_transaction_24h_percent
+    / nullif(count(*) FILTER (WHERE eligible_24h), 0), 2) AS first_transaction_24h_percent,
+  count(*) FILTER (WHERE activated_at IS NOT NULL) AS activated,
+  count(*) FILTER (WHERE eligible_24h
+    AND activated_at < signed_up_at + INTERVAL '24 hours') AS activated_within_24h,
+  round(100.0 * count(*) FILTER (WHERE eligible_24h
+    AND activated_at < signed_up_at + INTERVAL '24 hours')
+    / nullif(count(*) FILTER (WHERE eligible_24h), 0), 2) AS activated_24h_percent
 FROM milestones;
 
 COMMIT;

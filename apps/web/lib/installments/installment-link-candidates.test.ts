@@ -52,7 +52,7 @@ describe("linkCandidates", () => {
       editedSettlementAmount: -80,
     };
     assert.deepEqual(
-      linkCandidates([edited, staleMatch], installment()).map(
+      linkCandidates([edited, staleMatch], installment(), "EUR").map(
         ({ row, amount }) => [row.transactionKey, amount],
       ),
       [[1, 100]],
@@ -70,9 +70,9 @@ describe("linkCandidates", () => {
       editedSettlementAmount: -100,
       uneditedSettlementAmount: 100,
     };
-    assert.deepEqual(linkCandidates([corrected, reversed], installment()), []);
+    assert.deepEqual(linkCandidates([corrected, reversed], installment(), "EUR"), []);
     assert.deepEqual(
-      linkCandidates([corrected, reversed], installment(), {
+      linkCandidates([corrected, reversed], installment(), "EUR", {
         showAllAmounts: true,
       }).map(({ row, amount }) => [row.transactionKey, amount]),
       [[1, 60]],
@@ -83,7 +83,7 @@ describe("linkCandidates", () => {
     vi.stubEnv("TZ", "America/New_York");
     try {
       const late = { ...row(1, "2026-11-05", -100), transactionDate: "2026-11-06T04:30:00.000Z" };
-      assert.equal(linkCandidates([late], installment())[0]?.dayDistance, 31);
+      assert.equal(linkCandidates([late], installment(), "EUR")[0]?.dayDistance, 31);
     } finally {
       vi.unstubAllEnvs();
     }
@@ -101,10 +101,10 @@ describe("linkCandidates", () => {
     ];
     const scheduled = installment({ amount: 103.88 });
     assert.deepEqual(
-      linkCandidates(rows, scheduled).map(({ row }) => row.transactionKey),
+      linkCandidates(rows, scheduled, "EUR").map(({ row }) => row.transactionKey),
       [3],
     );
-    const payments = linkCandidates(rows, scheduled, {
+    const payments = linkCandidates(rows, scheduled, "EUR", {
       includePositivePayments: true,
     });
     assert.deepEqual(
@@ -118,7 +118,7 @@ describe("linkCandidates", () => {
       ],
     );
     assert.deepEqual(
-      linkCandidates(rows, scheduled, {
+      linkCandidates(rows, scheduled, "EUR", {
         includePositivePayments: true,
         showAllAmounts: true,
       }).map(({ row }) => row.transactionKey),
@@ -137,7 +137,7 @@ describe("linkCandidates", () => {
       row(8, "2026-10-05", -100, { installment: { installmentNumber: 1 } }),
       row(-1, "2026-10-05", -100), // a synthetic opening-balance row
     ];
-    const keys = linkCandidates(rows, installment()).map(
+    const keys = linkCandidates(rows, installment(), "EUR").map(
       (candidate) => candidate.row.transactionKey,
     );
     assert.deepEqual(keys, [2, 3, 1]);
@@ -145,7 +145,7 @@ describe("linkCandidates", () => {
 
   test("with other amounts on, shows every charge in the window, and by how much each differs", () => {
     const rows = [row(4, "2026-10-05", -150), row(2, "2026-10-06", -100)];
-    const candidates = linkCandidates(rows, installment(), {
+    const candidates = linkCandidates(rows, installment(), "EUR", {
       showAllAmounts: true,
     });
     assert.deepEqual(
@@ -168,12 +168,25 @@ describe("linkCandidates", () => {
     const close = linkCandidates(
       [row(1, "2026-10-05", -4.99), row(2, "2026-10-05", -5.01)],
       installment({ amount: 4 }),
+      "EUR",
     );
     assert.deepEqual(
       close.map((candidate) => candidate.row.transactionKey),
       [1],
     );
   });
+});
+
+test("a dinar charge is compared to the fils", () => {
+  const dinar = installment({ amount: 33.333 });
+  assert.deepEqual(
+    linkCandidates([row(1, "2026-10-05", -33.334), row(2, "2026-10-05", -33.333)], dinar, "KWD").map(
+      ({ amount, amountDifference }) => [amount, amountDifference],
+    ),
+    [[33.333, 0], [33.334, 0.001]],
+  );
+  const yen = installment({ amount: 33 });
+  assert.equal(closeness(row(1, "2026-10-05", -34), yen, "JPY").amountDifference, 1);
 });
 
 test("the search window is a month either side of the scheduled day, on the local calendar", () => {
@@ -278,6 +291,7 @@ test("a payment at a half cent matches the rounded installment exactly", () => {
   const match = closeness(
     row(1, "2026-10-05", -10.075),
     installment({ amount: 10.08 }),
+    "EUR",
   );
   assert.equal(match.amount, 10.08);
   assert.equal(match.amountDifference, 0);

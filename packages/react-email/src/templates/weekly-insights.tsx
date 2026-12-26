@@ -1,8 +1,8 @@
 import { Column, Hr, Row, Section, Text } from "react-email";
 
 import { LifecycleEmailLayout } from "../../emails/components/LifecycleEmail";
+import { campaignUrl } from "../campaign-url";
 import { resolveBrandName } from "../components/Brand";
-import { buildCampaignUrl } from "../../emails/lib/urls";
 import { INTL_LOCALE, toDate } from "../format";
 import type { TransactionalEmailLanguage, WeeklyBudgetSummary, WeeklyInsightsProps } from "../types";
 import { getWeeklyInsightsPreheader } from "../weekly-insights-preheader";
@@ -30,6 +30,7 @@ export const COPY = {
     footer: (brand: string) => `You're receiving this summary because you turned on weekly insights in ${brand}.`,
     unsubscribe: "Unsubscribe from weekly insights",
     bodyParagraph: "In the full summary you can review the transactions included and see the detail of the categories and budgets shown.",
+    bodyParagraphTotalOnly: "In the full summary you can review the transactions included.",
     dataContext: "Based on the transactions currently available.",
     comparison: "Compared to the previous week",
     above: (percent: string) => `${percent} above`,
@@ -55,6 +56,7 @@ export const COPY = {
     footer: (brand: string) => `Recebeste este resumo porque ativaste os insights semanais na ${brand}.`,
     unsubscribe: "Deixar de receber o resumo semanal",
     bodyParagraph: "No resumo completo podes rever as transações incluídas e consultar o detalhe das categorias e dos orçamentos apresentados.",
+    bodyParagraphTotalOnly: "No resumo completo podes rever as transações incluídas.",
     dataContext: "Com base nas transações atualmente disponíveis.",
     comparison: "Comparação com a semana anterior",
     above: (percent: string) => `${percent} acima`,
@@ -80,6 +82,7 @@ export const COPY = {
     footer: (brand: string) => `Recibes este resumen porque activaste el resumen semanal en ${brand}.`,
     unsubscribe: "Dejar de recibir el resumen semanal",
     bodyParagraph: "En el resumen completo puedes revisar las transacciones incluidas y ver el detalle de las categorías y los presupuestos que aparecen.",
+    bodyParagraphTotalOnly: "En el resumen completo puedes revisar las transacciones incluidas.",
     dataContext: "Según las transacciones disponibles actualmente.",
     comparison: "Comparado con la semana anterior",
     above: (percent: string) => `${percent} por encima`,
@@ -106,6 +109,7 @@ export const COPY = {
     footer: (brand: string) => `Ricevi questo riepilogo perché hai attivato il riepilogo settimanale su ${brand}.`,
     unsubscribe: "Annulla l'iscrizione al riepilogo settimanale",
     bodyParagraph: "Nel riepilogo completo puoi controllare le transazioni incluse e vedere il dettaglio delle categorie e dei budget mostrati.",
+    bodyParagraphTotalOnly: "Nel riepilogo completo puoi controllare le transazioni incluse.",
     dataContext: "In base alle transazioni attualmente disponibili.",
     comparison: "Rispetto alla settimana precedente",
     above: (percent: string) => `${percent} sopra`,
@@ -203,25 +207,14 @@ export default function WeeklyInsights({
   settingsUrl,
   privacyUrl,
   unsubscribeUrl,
-  utmSource = "mailjet",
-  utmMedium = "email",
-  utmCampaign = "weekly_insights",
-  utmContent = "completed_lisbon_week",
   brandName,
 }: WeeklyInsightsProps) {
   const t = COPY[language];
   const brand = resolveBrandName(brandName);
-  const preheader = getWeeklyInsightsPreheader(budgetSummary, language);
+  const preheader = getWeeklyInsightsPreheader(budgetSummary, language, Boolean(topCategoryDisplay));
   const weekDateRange = formatWeekRange(week, language);
   const comparisonDetail = comparisonDetailFor(previousWeekChangePercent, language);
-  const trackedCtaUrl = buildCampaignUrl({
-    destinationUrl: ctaUrl,
-    nextPath: `/${appLocale}`,
-    utmSource,
-    utmMedium,
-    utmCampaign,
-    utmContent,
-  });
+  const trackedCtaUrl = campaignUrl(ctaUrl, "weekly_insights", `/${appLocale}`);
   return (
     <LifecycleEmailLayout
       language={language}
@@ -236,12 +229,16 @@ export default function WeeklyInsights({
             value={formattedTotalSpending}
             detail={comparisonDetail}
           />
-          <Hr className="my-[15px] border-[#e5e7eb]" />
-          <InsightRow
-            label={t.topCategory}
-            value={formattedTopCategoryAmount}
-            detail={topCategoryDisplay}
-          />
+          {topCategoryDisplay && formattedTopCategoryAmount ? (
+            <>
+              <Hr className="my-[15px] border-[#e5e7eb]" />
+              <InsightRow
+                label={t.topCategory}
+                value={formattedTopCategoryAmount}
+                detail={topCategoryDisplay}
+              />
+            </>
+          ) : null}
           {budgetSummary ? (
             <>
               <Hr className="my-[15px] border-[#e5e7eb]" />
@@ -261,7 +258,7 @@ export default function WeeklyInsights({
       brandName={brand}
     >
       <p className="m-0">{t.dataContext}</p>
-      <p className="m-0 mt-[10px]">{t.bodyParagraph}</p>
+      <p className="m-0 mt-[10px]">{topCategoryDisplay || budgetSummary ? t.bodyParagraph : t.bodyParagraphTotalOnly}</p>
     </LifecycleEmailLayout>
   );
 }
