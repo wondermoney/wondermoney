@@ -45,6 +45,7 @@ type Props<TData extends object = object> = {
   keys: string[];
   config: ChartConfig;
   className?: string;
+  xMinTickGap?: number;
   xFormatter?: (value: unknown) => string;
   yFormatter?: (value: number) => string;
   tooltipFormatter?: React.ComponentProps<
@@ -83,6 +84,7 @@ export function BarChartBase<TData extends object = object>({
   config,
   className,
   xFormatter,
+  xMinTickGap = chartXAxisProps.minTickGap,
   yFormatter: yFormatterProp,
   tooltipFormatter,
   tooltipValueFormatter,
@@ -181,6 +183,7 @@ export function BarChartBase<TData extends object = object>({
               }
             : {
                 dataKey: xKey,
+                minTickGap: xMinTickGap,
                 tickFormatter: (value: unknown) =>
                   xFormatter?.(value) ?? String(value),
               })}

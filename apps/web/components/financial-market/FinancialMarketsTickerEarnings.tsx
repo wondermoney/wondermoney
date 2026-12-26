@@ -27,14 +27,17 @@ const FinancialMarketsTickerEarnings: React.FC<
   const t = useTranslations();
   const { data, isLoading, isError, error } = useTickerEarnings(ticker, {
     select: (data) => ({
+      currency: data.currency ?? "USD",
       companyEarnings: (data?.companyEarnings ?? [])
         .slice()
         .reverse()
         .slice(0, 6)
         .map((d) => {
-          const dateInPrevQuarter = subQuarters(parseISO(d.date), 1);
-          const quarterStr = `Q${getQuarter(dateInPrevQuarter)}`;
-          const yearStr = dateInPrevQuarter.getFullYear().toString().slice(2);
+          const quarter = d.periodEnd
+            ? parseISO(d.periodEnd)
+            : subQuarters(parseISO(d.date), 1);
+          const quarterStr = `Q${getQuarter(quarter)}`;
+          const yearStr = quarter.getFullYear().toString().slice(2);
           return { ...d, date: `${quarterStr} ${yearStr}` };
         }),
     }),
@@ -62,13 +65,13 @@ const FinancialMarketsTickerEarnings: React.FC<
   if (isLoading) {
     return (
       <MarketPanel>
-<div className="flex min-h-50 items-center justify-center"><Spinner /></div>
-</MarketPanel>
+        <div className="flex min-h-50 items-center justify-center">
+          <Spinner />
+        </div>
+      </MarketPanel>
     );
   }
 
-  // Not an outage: this capability is outside the current market-data plan and
-  // the API says so with a 404.
   if (isMarketDataNotCovered(error)) {
     return <MarketDataNotCovered title={t("earnings")} />;
   }
@@ -101,24 +104,25 @@ const FinancialMarketsTickerEarnings: React.FC<
   const minValue = knownValues.length ? Math.min(0, ...knownValues) : 0;
   const maxValue = knownValues.length ? Math.max(0, ...knownValues) : 0;
 
-  const renderTooltip: EarningsTooltipContent = ({ active, label, payload }) => {
+  const renderTooltip: EarningsTooltipContent = ({ active, payload }) => {
     if (!active || !payload?.length) return null;
 
     const row = payload[0].payload as {
+      date: string;
       actual?: number;
       expected?: number;
     };
 
     return (
       <div className="border-border/50 bg-background min-w-[10rem] rounded-lg border px-3 py-2 text-xs shadow-lg">
-        <div className="mb-2 font-medium">{String(label)}</div>
+        <div className="mb-2 font-medium">{row.date}</div>
         <div className="grid gap-1.5">
           <div className="flex items-center justify-between gap-4">
             <span className="text-muted-foreground">{t("actual")}</span>
             <span className="font-mono font-medium tabular-nums">
               {row.actual == null
                 ? t("unavailable")
-                : formatCurrency(row.actual, "USD")}
+                : formatCurrency(row.actual, data.currency)}
             </span>
           </div>
           <div className="flex items-center justify-between gap-4">
@@ -126,7 +130,7 @@ const FinancialMarketsTickerEarnings: React.FC<
             <span className="font-mono font-medium tabular-nums">
               {row.expected == null
                 ? t("unavailable")
-                : formatCurrency(row.expected, "USD")}
+                : formatCurrency(row.expected, data.currency)}
             </span>
           </div>
         </div>
@@ -136,18 +140,16 @@ const FinancialMarketsTickerEarnings: React.FC<
 
   return (
     <MarketPanel title={t("earnings")}>
-      <div className="flex h-[300px] w-full items-center justify-center">
-        <ScatterChartBase
-          data={chartData}
-          xKey="date"
-          series={[{ key: "actual" }, { key: "expected" }]}
-          config={chartConfig}
-          className="h-[300px]"
-          yDomain={[minValue, maxValue]}
-          yFormatter={(value) => formatCurrency(value, "USD")}
-          tooltipContent={renderTooltip}
-        />
-      </div>
+      <ScatterChartBase
+        data={chartData}
+        xKey="date"
+        series={[{ key: "actual" }, { key: "expected" }]}
+        config={chartConfig}
+        className="h-[300px] md:h-[300px]"
+        yDomain={[minValue, maxValue]}
+        yFormatter={(value) => formatCurrency(value, data.currency)}
+        tooltipContent={renderTooltip}
+      />
     </MarketPanel>
   );
 };

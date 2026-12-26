@@ -5,7 +5,7 @@ import './zod-openapi';
 
 import { z } from 'zod';
 
-import { MARKET_DATA_PROVIDER_IDS } from '@config/market-data-providers';
+import { PRICE_PROVIDER_IDS } from '@config/market-data-providers';
 import { BUDGET_VISIBILITIES } from '@service/budget/budget-visibility';
 import { Recurrency } from '@utils/budget';
 import {
@@ -1077,7 +1077,7 @@ export const holdingSchema = open('Holding', {
 
 const priceSource = z.enum(['manual', 'market']);
 /** The market-data provider of a market price; null for a manual price or one stored before sources were recorded. */
-const priceProvider = z.enum(MARKET_DATA_PROVIDER_IDS).nullable();
+const priceProvider = z.enum(PRICE_PROVIDER_IDS).nullable();
 
 export const assetPriceHistorySchema = open('AssetPriceHistory', {
   currency: nullableString,

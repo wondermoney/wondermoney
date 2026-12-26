@@ -36,15 +36,7 @@ export async function getText(provider: MarketDataProviderId, url: string, accep
   }
 }
 
-function retryAfterSeconds(header: null | string): number | undefined {
-  if (!header) return undefined;
-  const seconds = Number(header);
-  if (Number.isFinite(seconds) && seconds >= 0) return Math.ceil(seconds);
-  const at = Date.parse(header);
-  return Number.isNaN(at) ? undefined : Math.max(0, Math.ceil((at - Date.now()) / 1000));
-}
-
-function statusError(provider: MarketDataProviderId, response: Response): MarketDataProviderError {
+export function statusError(provider: MarketDataProviderId, response: Response): MarketDataProviderError {
   const { status } = response;
   const message = `HTTP ${status}`;
   if (status === 404) return new MarketDataProviderError(provider, 'not_found', message, status);
@@ -52,6 +44,14 @@ function statusError(provider: MarketDataProviderId, response: Response): Market
   if (status === 401 || status === 403) return new MarketDataProviderError(provider, 'auth_error', message, status);
   if (status >= 500) return new MarketDataProviderError(provider, 'server_error', message, status);
   return new MarketDataProviderError(provider, 'client_error', message, status);
+}
+
+function retryAfterSeconds(header: null | string): number | undefined {
+  if (!header) return undefined;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds) && seconds >= 0) return Math.ceil(seconds);
+  const at = Date.parse(header);
+  return Number.isNaN(at) ? undefined : Math.max(0, Math.ceil((at - Date.now()) / 1000));
 }
 
 /** `YYYY-MM-DD` of a Unix-millisecond instant, in UTC. */

@@ -7,6 +7,7 @@ import { MarketPanel } from "@/components/financial-market/MarketPanel";
 import type { ChartConfig } from "@/components/ui/chart";
 import {
   BarChartBase,
+  niceTicks,
   useChartFormatters,
 } from "@/components/ui/charts";
 import { Spinner } from "@/components/ui/Spinner";
@@ -26,7 +27,9 @@ const FinancialMarketsTickerFinancials: React.FC<
   const { formatCompactCurrency } = useChartFormatters();
   const { data, isLoading, isError, error } = useTickerFinancials(ticker, {
     select: (data) => ({
-      companyFinancials: data?.companyFinancials?.slice().reverse().slice(0, 5) ?? [],
+      currency: data.currency ?? "USD",
+      companyFinancials:
+        data?.companyFinancials?.slice().reverse().slice(0, 5) ?? [],
     }),
   });
   const formatCurrency = useFormatCurrency();
@@ -34,13 +37,13 @@ const FinancialMarketsTickerFinancials: React.FC<
   if (isLoading) {
     return (
       <MarketPanel>
-<div className="flex min-h-50 items-center justify-center"><Spinner /></div>
-</MarketPanel>
+        <div className="flex min-h-50 items-center justify-center">
+          <Spinner />
+        </div>
+      </MarketPanel>
     );
   }
 
-  // Not an outage: this capability is outside the current market-data plan and
-  // the API says so with a 404.
   if (isMarketDataNotCovered(error)) {
     return <MarketDataNotCovered title={t("financials")} />;
   }
@@ -74,26 +77,29 @@ const FinancialMarketsTickerFinancials: React.FC<
 
   const interval = data.companyFinancials.reduce(
     (acc, item) => ({
-      minValue: Math.min(acc.minValue, item.netIncome, item.revenue),
-      maxValue: Math.max(acc.maxValue, item.netIncome, item.revenue),
+      minValue: Math.min(acc.minValue, item.netIncome ?? 0, item.revenue ?? 0),
+      maxValue: Math.max(acc.maxValue, item.netIncome ?? 0, item.revenue ?? 0),
     }),
     { minValue: 0, maxValue: 0 },
   );
 
   return (
     <MarketPanel title={t("financials")}>
-      <div className="flex h-[300px] w-full items-center justify-center">
-        <BarChartBase
-          data={data.companyFinancials}
-          xKey="calendarYear"
-          keys={["revenue", "netIncome"]}
-          config={chartConfig}
-          className="h-[300px]"
-          yDomain={[interval.minValue, interval.maxValue]}
-          yFormatter={(value) => formatCompactCurrency(value, "USD")}
-          tooltipValueFormatter={(value) => formatCurrency(Number(value), "USD")}
-        />
-      </div>
+      <BarChartBase
+        data={data.companyFinancials}
+        xKey="calendarYear"
+        keys={["revenue", "netIncome"]}
+        config={chartConfig}
+        className="h-[300px] md:h-[300px]"
+        xMinTickGap={8}
+        yTicks={niceTicks(interval.minValue, interval.maxValue)}
+        yFormatter={(value) => formatCompactCurrency(value, data.currency)}
+        tooltipValueFormatter={(value) =>
+          value == null
+            ? t("unavailable")
+            : formatCurrency(Number(value), data.currency)
+        }
+      />
     </MarketPanel>
   );
 };

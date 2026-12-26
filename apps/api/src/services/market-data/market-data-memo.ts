@@ -1,3 +1,4 @@
+import { loadCompanyReport, type SavedReport } from './company-reports';
 import type { DateRange, DividendEvent, MarketDataProviderId, MarketQuote, SecurityMatch } from './providers/types';
 import { marketData, type MarketDataAnswer, type MarketDataRegistry } from './registry';
 
@@ -40,6 +41,7 @@ interface Memos {
   dividends: AnswerMemo<MarketDataAnswer<DividendEvent[]>>;
   listings: AnswerMemo<MarketDataAnswer<SecurityMatch[]>>;
   quotes: AnswerMemo<MarketDataAnswer<MarketQuote>>;
+  reports: AnswerMemo<SavedReport>;
 }
 
 /** A bounded, expiring memo of async answers that shares one in-flight load per key. */
@@ -93,6 +95,8 @@ function createMemos(registry: MarketDataRegistry): Memos {
     dividends: new AnswerMemo(2000, () => DIVIDENDS_TTL_MS),
     listings: new AnswerMemo(1000, (answer) => (answer.value.length > 0 && answer.provider === primarySearchProvider(registry) ? LISTING_TTL_MS : EMPTY_LISTING_TTL_MS)),
     quotes: new AnswerMemo(500, () => QUOTE_TTL_MS),
+    // PostgreSQL owns freshness. Only coalesce concurrent requests in this process.
+    reports: new AnswerMemo(0, () => 0),
   };
 }
 
@@ -140,6 +144,13 @@ export function latestQuote(symbol: string): Promise<MarketDataAnswer<MarketQuot
 export function dividendsInRange(symbol: string, range: Required<DateRange>): Promise<MarketDataAnswer<DividendEvent[]>> {
   const registry = marketData();
   return memosOf(registry).dividends.get(`${symbol}\n${range.from}\n${range.to}`, () => registry.dividends(symbol, range));
+}
+
+/* Both charts on a ticker page read one report, including on simultaneous first loads. */
+export function companyReports(symbol: string): Promise<SavedReport> {
+  const registry = marketData();
+  const key = symbol.trim().toUpperCase();
+  return memosOf(registry).reports.get(key, () => loadCompanyReport(key));
 }
 
 /** Forget every memo (tests). */

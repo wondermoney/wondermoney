@@ -66,7 +66,7 @@ router.get('/ticker/:ticker/info', marketDataLimiter, cacheJson(marketCache, HOU
 router.get('/ticker/:ticker/historical-price', marketDataLimiter, cacheJson(marketCache, 12 * HOUR, historicalPriceKey), getHistoricalPrice);
 router.get('/ticker/:ticker/historical-dividend', marketDataLimiter, cacheJson(marketCache, 3 * DAY, byTicker('historical-dividend', getHistoricalDividendRequestSchema)), getHistoricalDividend);
 router.get('/ticker/:ticker/quote', marketDataLimiter, cacheJson(marketCache, HOUR, byTicker('quote', getQuoteRequestSchema)), getQuote);
-// Not covered by the current market-data plan: these answer 404 and have nothing to cache.
+// Both read the same per-symbol cache in companyReports.
 router.get('/ticker/:ticker/financials', marketDataLimiter, getFinancials);
 router.get('/ticker/:ticker/earnings', marketDataLimiter, getEarnings);
 router.get('/ticker/:ticker/fundamentals', marketDataLimiter, getFundamentals);

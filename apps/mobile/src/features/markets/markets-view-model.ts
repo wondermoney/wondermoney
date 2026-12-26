@@ -98,45 +98,44 @@ export const mapFundamentals = (dto: FundamentalsResponseDto): FundamentalsViewM
 
 /** Last 5 reporting periods, reversed then sliced, mirroring the web client's selector. */
 export type FinancialsChartPoint = Readonly<{
+  currency?: string
   period: string
   revenue: number | null
   netIncome: number | null
 }>
 
-export function mapFinancialsChart(entries: readonly FinancialsEntryDto[]): readonly FinancialsChartPoint[] {
+export function mapFinancialsChart(entries: readonly FinancialsEntryDto[], currency?: string | null): readonly FinancialsChartPoint[] {
   return entries.slice().reverse().slice(0, 5).map((entry) => ({
+    currency: currency ?? undefined,
     period: entry.period ?? '',
     revenue: entry.revenue,
     netIncome: entry.netIncome,
   }))
 }
 
-/**
- * Last 6 quarters, reversed then sliced, mirroring the web client's selector. The
- * earnings `date` is the report date, which typically lands one quarter after the quarter it
- * covers, so the label shifts back 3 months before reading the quarter/year — same rule as the
- * web client's `subQuarters(date, 1)`, reimplemented without a date-fns dependency (mobile has
- * none, see report-date-presets.ts).
- */
+// Prefer the actual period end. Older servers only supplied the announcement date.
 export type EarningsChartPoint = Readonly<{
+  currency?: string
   quarter: string
   actual: number | null
   estimated: number | null
 }>
 
-function quarterLabel(date: string): string {
-  const parsed = new Date(`${date}T00:00:00Z`)
+function quarterLabel({ date, periodEnd }: EarningsEntryDto): string {
+  if (!periodEnd && !date) return '-'
+  const parsed = new Date(`${periodEnd ?? date}T00:00:00Z`)
   if (Number.isNaN(parsed.getTime())) return ''
-  const shiftedMonth = parsed.getUTCMonth() - 3
+  const shiftedMonth = parsed.getUTCMonth() - (periodEnd ? 0 : 3)
   const shifted = new Date(Date.UTC(parsed.getUTCFullYear(), shiftedMonth, 1))
   const quarter = Math.floor(shifted.getUTCMonth() / 3) + 1
   const yearSuffix = String(shifted.getUTCFullYear()).slice(-2)
   return `Q${quarter} ${yearSuffix}`
 }
 
-export function mapEarningsChart(entries: readonly EarningsEntryDto[]): readonly EarningsChartPoint[] {
+export function mapEarningsChart(entries: readonly EarningsEntryDto[], currency?: string | null): readonly EarningsChartPoint[] {
   return entries.slice().reverse().slice(0, 6).map((entry) => ({
-    quarter: entry.date ? quarterLabel(entry.date) : '-',
+    currency: currency ?? undefined,
+    quarter: quarterLabel(entry),
     actual: entry.eps,
     estimated: entry.epsEstimated,
   }))

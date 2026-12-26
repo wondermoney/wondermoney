@@ -350,6 +350,11 @@ describe('mapEarningsChart', () => {
     expect(mapEarningsChart([{ date: '2025-01-15', eps: 1, epsEstimated: 1, revenue: 1, revenueEstimated: 1 }])[0]?.quarter).toBe('Q4 24')
   })
 
+  it('uses the reporting currency and the period end when the announcement is undated', () => {
+    const rows = [{ date: null, periodEnd: '2025-03-31', eps: 0, epsEstimated: -1, revenue: null, revenueEstimated: null }]
+    expect(mapEarningsChart(rows, 'EUR')).toEqual([{ quarter: 'Q1 25', actual: 0, estimated: -1, currency: 'EUR' }])
+  })
+
   it('labels a null date with a dash rather than throwing', () => {
     expect(mapEarningsChart([{ date: null, eps: 1, epsEstimated: 1, revenue: 1, revenueEstimated: 1 }])[0]?.quarter).toBe('-')
   })

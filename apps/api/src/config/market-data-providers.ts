@@ -3,15 +3,16 @@
  * boot-time configuration check (`configuration.ts`) and the registry
  * (`services/market-data/registry.ts`) read the variable the same way.
  *
- * Unset or empty means EODHD alone, which is how every install ran before the registry existed.
+ * The default is EODHD for prices and Yahoo Finance for annual results and quarterly EPS.
  * The free providers (Stooq, CoinGecko) run only when an operator lists them: their terms of use
  * are the operator's to accept.
  */
-export const MARKET_DATA_PROVIDER_IDS = ['eodhd', 'stooq', 'coingecko'] as const;
+export const PRICE_PROVIDER_IDS = ['eodhd', 'stooq', 'coingecko'] as const;
+export const MARKET_DATA_PROVIDER_IDS = [...PRICE_PROVIDER_IDS, 'yahoo'] as const;
 
 export type MarketDataProviderId = (typeof MARKET_DATA_PROVIDER_IDS)[number];
 
-export const DEFAULT_MARKET_DATA_PROVIDERS: readonly MarketDataProviderId[] = ['eodhd'];
+export const DEFAULT_MARKET_DATA_PROVIDERS: readonly MarketDataProviderId[] = ['eodhd', 'yahoo'];
 
 export type MarketDataProvidersParse =
   | { error: string; ok: false }

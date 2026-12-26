@@ -160,18 +160,18 @@ describe('the server registry, from MARKET_DATA_PROVIDERS', () => {
     vi.unstubAllEnvs();
   });
 
-  it('uses EODHD alone by default and never builds the free providers', async () => {
+  it('defaults to EODHD prices and Yahoo Finance reports without the opt-in providers', async () => {
     vi.stubEnv('MARKET_DATA_PROVIDERS', undefined);
     vi.stubEnv('EODHD_API_KEY', 'key');
     eodhdClient.getQuote.mockResolvedValue({ ...quote(150), code: 'AAPL' });
 
     const registry = marketData();
 
-    expect(registry.providers.map((provider) => provider.id)).toEqual(['eodhd']);
+    expect(registry.providers.map((provider) => provider.id)).toEqual(['eodhd', 'yahoo']);
     await expect(registry.quote('AAPL')).resolves.toMatchObject({ provider: 'eodhd', value: { close: 150 } });
     expect(eodhdClient.getQuote).toHaveBeenCalledWith('AAPL');
     expect(isMarketDataEnabled()).toBe(true);
-    expect(marketDataFeatures()).toEqual({ marketDataCapabilities: ['search', 'quote', 'dailyHistory', 'dividends', 'splits'], marketDataProviders: ['eodhd'] });
+    expect(marketDataFeatures()).toEqual({ marketDataCapabilities: ['search', 'quote', 'dailyHistory', 'dividends', 'splits', 'reports'], marketDataProviders: ['eodhd', 'yahoo'] });
     expect(factories.stooq).not.toHaveBeenCalled();
     expect(factories.coingecko).not.toHaveBeenCalled();
   });

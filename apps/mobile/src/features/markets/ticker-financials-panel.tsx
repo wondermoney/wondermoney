@@ -20,13 +20,10 @@ export type TickerFinancialsPanelProps = Readonly<{
   palette: Palette
 }>
 
-/** Revenue/net income are provider figures reported in USD regardless of the ticker's trading currency, matching the web client. */
-const STATEMENT_CURRENCY = 'USD'
-
 function FinancialsSummaryRow({ point, locale, unavailable, palette }: { point: FinancialsChartPoint; locale: string; unavailable: string; palette: Palette }) {
   const { t } = useTranslation()
   const formatCompactMoney = useFormatCompactMoney()
-  const compactAmountText = (value: number) => formatCompactMoney(value, { locale, currency: STATEMENT_CURRENCY })
+  const compactAmountText = (value: number) => formatCompactMoney(value, { locale, currency: point.currency ?? 'USD' })
   const revenueText = point.revenue === null ? unavailable : compactAmountText(point.revenue)
   const netIncomeText = point.netIncome === null ? unavailable : compactAmountText(point.netIncome)
   return (

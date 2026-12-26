@@ -5,7 +5,7 @@ import { sql } from 'kysely';
 
 import { DI } from '@app/database/di';
 import { anyOf, sqlQuery, toDate } from '@app/database/sql';
-import { isMarketDataProviderId, type MarketDataProviderId } from '@config/market-data-providers';
+import { type MarketDataProviderId, PRICE_PROVIDER_IDS } from '@config/market-data-providers';
 import { FinancialAsset } from '@entity/FinancialAsset';
 import { FinancialAssetPrice } from '@entity/FinancialAssetPrice';
 import { isMarketDataNotFound } from '@service/market-data/errors';
@@ -32,7 +32,7 @@ interface PriceRow {
 }
 
 /** The provider recorded on a stored price, when it is one this server knows. */
-export const priceProvider = (source: unknown): MarketDataProviderId | null => (isMarketDataProviderId(source) ? source : null);
+export const priceProvider = (source: unknown): MarketDataProviderId | null => (PRICE_PROVIDER_IDS.find((id) => id === source) ?? null);
 
 /** `YYYY-MM-DD` of a stored price date, in UTC. */
 export const priceDay = (date: Date | string): string => toDate(date).toISOString().slice(0, 10);

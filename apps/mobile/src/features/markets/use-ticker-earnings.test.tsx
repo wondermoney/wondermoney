@@ -13,10 +13,11 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
 }))
 
 const response = {
+  currency: 'USD',
   earnings: [
-    { date: '2025-07-31', eps: 1.64, epsEstimated: 1.6, revenue: 94_036_000_000, revenueEstimated: 89_500_000_000 },
+    { date: '2025-07-31', eps: 1.64, epsEstimated: 1.6, periodEnd: '2025-06-30', revenue: null, revenueEstimated: null },
   ],
-  source: { asOf: '2026-08-10T10:00:00.000Z', provider: 'eodhd' },
+  source: { asOf: '2026-08-10T10:00:00.000Z', provider: 'yahoo' },
   symbol: 'AAPL',
 }
 
@@ -29,7 +30,7 @@ const setup = () => {
 describe('useTickerEarnings', () => {
   beforeEach(() => { mockRead.mockReset(); mockBlockAccess.mockReset() })
 
-  it('loads through the exact endpoint and isolated key, cached for the API\'s 3-day window', async () => {
+  it('loads through the exact endpoint and isolated key, fresh for five minutes on the device', async () => {
     mockRead.mockResolvedValue(response)
     const { client, wrapper } = setup()
     const hook = await renderHook(() => useTickerEarnings('AAPL'), { wrapper })
@@ -37,7 +38,7 @@ describe('useTickerEarnings', () => {
     expect(mockRead).toHaveBeenCalledWith(expect.objectContaining({ method: 'GET', path: '/v1/financial-markets/ticker/AAPL/earnings' }))
     expect(client.getQueryData(['markets', 7, 'earnings', 'AAPL'])).toEqual(response)
     expect(client.getQueryCache().find({ queryKey: ['markets', 7, 'earnings', 'AAPL'] })?.options).toMatchObject({
-      staleTime: 3 * 24 * 60 * 60 * 1000,
+      staleTime: 5 * 60 * 1000,
       retry: false,
       refetchOnReconnect: false,
       refetchOnWindowFocus: false,

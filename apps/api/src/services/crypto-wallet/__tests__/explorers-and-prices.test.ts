@@ -82,7 +82,7 @@ describe('token prices from the market-data registry', () => {
     const registry = createMarketDataRegistry(['coingecko'], { coingecko: () => provider((symbol) => {
       asked.push(symbol);
       return Promise.resolve(quote(symbol === 'ETH-USD.CC' ? 3000 : null));
-    }), eodhd: () => provider(() => Promise.reject(new Error('unused'))), stooq: () => provider(() => Promise.reject(new Error('unused'))) });
+    }) });
     const prices = registryTokenPrices(registry);
 
     expect(await prices.usd('eth')).toBe(3000);
@@ -92,8 +92,8 @@ describe('token prices from the market-data registry', () => {
   });
 
   it('has no price, never zero, when the provider fails, is not set up, or the symbol is not one', async () => {
-    const failing = createMarketDataRegistry(['coingecko'], { coingecko: () => provider(() => Promise.reject(new Error('HTTP 500'))), eodhd: () => provider(() => Promise.reject(new Error('unused'))), stooq: () => provider(() => Promise.reject(new Error('unused'))) });
-    const disabled = createMarketDataRegistry(['coingecko'], { coingecko: () => provider(() => Promise.reject(new FeatureDisabledError('Prices'))), eodhd: () => provider(() => Promise.reject(new Error('unused'))), stooq: () => provider(() => Promise.reject(new Error('unused'))) });
+    const failing = createMarketDataRegistry(['coingecko'], { coingecko: () => provider(() => Promise.reject(new Error('HTTP 500'))) });
+    const disabled = createMarketDataRegistry(['coingecko'], { coingecko: () => provider(() => Promise.reject(new FeatureDisabledError('Prices'))) });
 
     expect(await registryTokenPrices(failing).usd('BTC')).toBeNull();
     expect(await registryTokenPrices(disabled).usd('BTC')).toBeNull();
