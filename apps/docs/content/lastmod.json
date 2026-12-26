@@ -1,7 +1,7 @@
 {
   "app/(legal)/about/accessibility-statement/page.mdx": {"date":"2026-10-13","sha256":"3e07ec1e8295cac12bc057e32b5ae7c8f1ee47ef5ab5ebb5aca8cedb1b95da3f"},
-  "app/(legal)/about/cookie-policy/page.mdx": {"date":"2026-11-30","sha256":"4ba9df77c2a8c403515eccc544977becb5760a8dd7de48dc468c7194e1592e85"},
-  "app/(legal)/about/privacy-policy/page.mdx": {"date":"2026-12-26","sha256":"904b48c66392f580aaaeb17839c30c394c0befb7e52f0900be550c278127d142"},
+  "app/(legal)/about/cookie-policy/page.mdx": {"date":"2026-12-26","sha256":"3d6a88fe769c8b5a9f584718c2e693e170cd1472845f2f70ba3cf8e69d2005ba"},
+  "app/(legal)/about/privacy-policy/page.mdx": {"date":"2026-12-26","sha256":"0224e0d9188728bb2f9c91a43bc6f04ef43caddce63def97f95a5b61b821a76f"},
   "app/(legal)/about/refund-cancellation-policy/page.mdx": {"date":"2026-10-13","sha256":"9685dde57f4806354b87f5abe81546f7c66b4f8ac9fa9494b455bf9775f97fd0"},
   "app/(legal)/about/terms-of-service/page.mdx": {"date":"2026-12-06","sha256":"9108e98e338ca53f9cc2ae2e1e2ddaaf145733099f912cd4f4789a27568e167e"},
   "app/(legal-es)/es/about/accessibility-statement/page.mdx": {"date":"2026-10-13","sha256":"cc8a58ac08ec462aaff3aa5a83afe2ed5e298e2374012de1bf0c27ff82e46fd0"},

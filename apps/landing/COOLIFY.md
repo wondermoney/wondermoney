@@ -3,7 +3,9 @@
 Build from the repository root with apps/landing/Dockerfile. The default build
 uses committed daily snapshots and sends no IndexNow notifications. A production
 build sets the LANDING_DAILY_SNAPSHOTS build argument to 1; each source still keeps
-its validated committed fallback when a fetch fails.
+its validated committed fallback when a fetch fails. `PUBLIC_VERCEL_ENV` sets the
+`environment` tag on analytics events: `production` by default, and the workflow passes
+`preview` (reported as `staging`) for any build that is neither from main nor promoted.
 
 The image uses Node 26 and the frozen pnpm lockfile. ASTRO_ADAPTER=node selects the
 standalone Node adapter only in this build. nginx serves port 8080, proxies to the loopback Node server, and retains
