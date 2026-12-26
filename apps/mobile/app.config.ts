@@ -2,7 +2,7 @@ import { parseEnv } from '@expo/env'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ExpoConfig } from 'expo/config'
-import { type ConfigPlugin, withGradleProperties, withProjectBuildGradle } from 'expo/config-plugins'
+import { type ConfigPlugin, withGradleProperties, withMainActivity, withProjectBuildGradle } from 'expo/config-plugins'
 
 // JSON, not the sibling .ts module: Expo's config loader transpiles app.config.ts alone
 // and cannot resolve a TypeScript import. See src/lib/auth/google-oauth-clients.ts.
@@ -257,4 +257,36 @@ const config: ExpoConfig = {
   },
 }
 
-export default withNativeJobPool(withReleaseGradleProperties(config))
+// Expo Router reads Activity.intent on Android, while the invite and recovery hooks read
+// expo-linking’s last URL. Keep both in step before either can start reading links.
+const withAndroidLinks: ConfigPlugin = (expoConfig) =>
+  withMainActivity(expoConfig, (mod) => {
+    const source = mod.modResults.contents
+    if (source.includes('private fun Intent.fromHistory()')) return mod
+    const onCreate = 'override fun onCreate(savedInstanceState: Bundle?) {'
+    if (mod.modResults.language !== 'kt' || !source.includes(onCreate) || source.includes('override fun onNewIntent(')) {
+      throw new Error('Review Android link handling against the new Expo MainActivity template')
+    }
+    mod.modResults.contents = source
+      .replace('import android.os.Build', 'import android.content.Intent\nimport android.os.Build\nimport expo.modules.linking.ExpoLinkingModule')
+      .replace(onCreate, `private fun Intent.fromHistory() = flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+
+  override fun onNewIntent(intent: Intent) {
+    if (intent.fromHistory()) return
+    if (intent.action == Intent.ACTION_VIEW && intent.data != null) {
+      // Expo's delegate drops new intents until loadAppReady. Save the latest URL
+      // before dispatch, without emitting a second event once listeners are ready.
+      setIntent(intent)
+      ExpoLinkingModule.initialURL = intent.data
+    }
+    super.onNewIntent(intent)
+  }
+
+  ${onCreate}
+    // Recents can replay the original VIEW intent even after process death.
+    if (intent.fromHistory()) setIntent(Intent(Intent.ACTION_MAIN))
+    ExpoLinkingModule.initialURL = intent.data`)
+    return mod
+  })
+
+export default withAndroidLinks(withNativeJobPool(withReleaseGradleProperties(config)))

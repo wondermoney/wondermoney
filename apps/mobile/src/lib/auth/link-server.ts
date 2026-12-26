@@ -9,7 +9,7 @@ import { parseRecoveryDeepLink } from './parse-recovery-deep-link'
 /*
  * Which server each invite and password-reset link belongs to. A link names no server, so it is
  * bound to the one in use when the app first sees it. The record outlives the app: reopened from
- * Recents, Android starts it with the same link again, by then perhaps on another server, which
+ * Recents, older Android builds could start it with the same link again on another server, which
  * must never see the first one's token. Only a digest of the token is kept.
  */
 
@@ -72,7 +72,7 @@ export async function bindTokenToServer(token: string, server: string, sighting:
 
 /**
  * Whether a link of another server is refused for the first time since it was tapped. Android
- * replays it at every start for as long as the app stays in Recents, so it is said once.
+ * can replay it from Recents on older builds, so it is said once.
  */
 export async function isFirstRefusal(token: string): Promise<boolean> {
   try {
