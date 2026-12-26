@@ -179,7 +179,7 @@ const crossingMonthOver = (column: string) => `coalesce(
  * except a budget crossing still in its month (see {@link crossingMonthOver}). That row keeps only
  * the user key, its key, its status and its times. The welcome email's row (`welcome:v1`) goes too:
  * it guards the sign-up that created the account, and no later sign-in sends a welcome. So does the
- * activation nudge's (`activation-nudge:v1`): the nudge goes only in an account's first four days.
+ * activation nudge's (`activation-nudge:v2`, `v1` before it): the nudge goes only in an account's first four days.
  * The last reminder's (`activation-nudge-last:v1`) too: it goes only within five days of the first.
  * And the first-data email's (`first-data:v1`): `appuser.first_data_email_from` keeps it to one.
  */

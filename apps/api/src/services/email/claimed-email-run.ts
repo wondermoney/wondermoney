@@ -50,14 +50,17 @@ export interface EmailClaim {
   sentEmailKey: number;
 }
 
-/** Claims an email by its `sent_email` row alone: null when the person already has one of this type. */
-export async function claimSentEmail(em: EntityManager, appuserKey: number, emailType: string): Promise<EmailClaim | null> {
+/**
+ * Claims an email by its `sent_email` row alone: null when the person already has one of this type,
+ * or when `stillDue` (SQL on the person `a`), if given, no longer holds.
+ */
+export async function claimSentEmail(em: EntityManager, appuserKey: number, emailType: string, stillDue: { params: unknown[]; sql: string } = { params: [], sql: 'true' }): Promise<EmailClaim | null> {
   const connection = em.getConnection();
   const claimed = await connection.execute<{ sentEmailKey: number }>(
     `insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at")
-     values (?, ?, now(), 'sending', 1, now(), now())
+     select "a"."appuser_key", ?, now(), 'sending', 1, now(), now() from "appuser" "a" where "a"."appuser_key" = ? and ${stillDue.sql}
      on conflict ("appuser_appuser_key", "email_type") do nothing returning "sent_email_key" as "sentEmailKey"`,
-    [appuserKey, emailType],
+    [emailType, appuserKey, ...stillDue.params],
     'get',
   ) as undefined | { sentEmailKey: number };
   if (!claimed) return null;

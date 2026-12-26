@@ -3,6 +3,7 @@ import { renderLastActivationNudgeEmail } from '@wondermoney/react-email';
 
 import { instanceName } from '@config/instance-name';
 import { AppuserAccountType } from '@entity/Appuser';
+import { visibleAccountToPersonSql } from '@service/account/account-visibility-sql';
 import { ACTIVATION_NUDGE_EMAIL_TYPE } from '@service/email/activation-nudge.service';
 import { type ClaimedEmailRun, claimSentEmail, sendClaimedEmails } from '@service/email/claimed-email-run';
 import { confirmedAddressSql } from '@service/email/confirmed-address';
@@ -10,7 +11,7 @@ import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/ema
 import { EmailCategory } from '@service/email/email-preferences';
 import { supportInbox } from '@service/email/email-transport';
 import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
-import { noSetupStepSince } from '@service/email/setup-activity';
+import { noArrivalInProgress, noSetupStepSince } from '@service/email/setup-activity';
 import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
 import { FRONTEND_URL } from '@utils/constants';
 
@@ -77,9 +78,47 @@ export interface LastActivationNudgeRecipient {
  * - `own_account`: the page of an open account of theirs, which imports a statement or adds a transaction;
  * - `first_account`: home, which offers the ways to add a first account;
  * - `another_account`: the accounts page's add dialog, for someone who sees only accounts they do
- *   not own (or closed ones), where home offers none of those ways.
+ *   not own (or closed ones), all of them empty, where home offers none of those ways. No link
+ *   starts an import there, so the email offers none.
  */
 export type LastActivationNudgeStart = { accountKey: number; kind: 'own_account' } | { kind: 'another_account' } | { kind: 'first_account' };
+
+/**
+ * SQL: nothing has arrived for the person `a`, nor is about to at `now`.
+ *
+ * - No data of their own, which is the activation measure's (`docs/analytics/activation-reporting.md`):
+ *   transactions on accounts they own or in portfolios they own. Any row counts here, a pending or
+ *   deleted one too: someone who removed their data knows the way in.
+ * - No transaction or trade they can see in their household, whoever it belongs to: they may have
+ *   imported it into another member's account, and what they see is not empty either way. By the
+ *   visibility rule (`account-access.ts`; every member sees every portfolio), so data on a private
+ *   account that is not shared with them changes nothing, and the email cannot give it away.
+ * - No sync or import of theirs queued or running.
+ */
+function nothingArrived(now: Date): { params: unknown[]; sql: string } {
+  const nothingInProgress = noArrivalInProgress(now);
+  return {
+    params: nothingInProgress.params,
+    sql: `not exists (
+          select 1 from "account" "acc" join "transaction" "t" on "t"."account_key" = "acc"."account_key"
+           where "acc"."account_owner_appuser_key" = "a"."appuser_key")
+        and not exists (
+          select 1 from "portfolio" "pf" join "financial_transaction" "f" on "f"."portfolio_key" = "pf"."portfolio_key"
+           where "pf"."portfolio_owner_appuser_key" = "a"."appuser_key")
+        and not exists (
+          select 1 from "appuser_tenant" "m"
+            join "account" "acc" on "acc"."tenant_key" = "m"."tenant_key" and "acc"."deleted_at" is null
+            join "transaction" "t" on "t"."account_key" = "acc"."account_key" and "t"."deleted_at" is null
+           where "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null
+             and ${visibleAccountToPersonSql('acc', 'm')})
+        and not exists (
+          select 1 from "appuser_tenant" "m"
+            join "portfolio" "pf" on "pf"."tenant_key" = "m"."tenant_key" and "pf"."deleted_at" is null
+            join "financial_transaction" "f" on "f"."portfolio_key" = "pf"."portfolio_key" and "f"."deleted_at" is null
+           where "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null)
+        and ${nothingInProgress.sql}`,
+  };
+}
 
 /**
  * The people due the last reminder at `now`: created at least three days earlier, sent the first
@@ -87,18 +126,16 @@ export type LastActivationNudgeStart = { accountKey: number; kind: 'own_account'
  * answer never came, does not count), active and not deleted, not the demo account, not opted out of
  * tips to get started (nor of every optional email), with a confirmed address where the server asks
  * for one, a member who can add an account (not a household viewer), with no setup step or import
- * worked on in the last hour, never sent it before, and with no data of their own.
+ * worked on in the last hour, never sent it before, and with no data ({@link nothingArrived}).
  *
- * Their own data is the activation measure's (`docs/analytics/activation-reporting.md`):
- * transactions on accounts they own or in portfolios they own, never another member's. Any row
- * counts here, though, a pending or deleted one too: the email says nothing has arrived, and
- * someone who removed their data knows the way in.
+ * First reminders that said they were the only one have a key of their own, and lead to none.
  *
  * The worker has no tenant context, so this reads every household; ownership and membership keep
  * the account a link opens, and what decides the links, to what the person sees in their own.
  */
 export async function findLastActivationNudgeRecipients(em: EntityManager, now: Date, limit = LAST_ACTIVATION_NUDGE_BATCH_SIZE, env: NodeJS.ProcessEnv = process.env): Promise<LastActivationNudgeRecipient[]> {
   const ago = (ms: number) => new Date(now.getTime() - ms);
+  const noData = nothingArrived(now);
   const quietSince = ago(LAST_ACTIVATION_NUDGE_QUIET_MS);
   const noRecentSetupStep = noSetupStepSince({ appuserKey: '"a"."appuser_key"', tenantKey: '"home"."tenant_key"' }, quietSince, now);
   return em.getConnection().execute<LastActivationNudgeRecipient[]>(
@@ -107,9 +144,7 @@ export async function findLastActivationNudgeRecipients(em: EntityManager, now: 
             exists (
               select 1 from "account" "v"
                where "v"."tenant_key" = "home"."tenant_key" and "v"."deleted_at" is null
-                 and ("v"."is_private" = false or "v"."account_owner_appuser_key" = "a"."appuser_key" or exists (
-                   select 1 from "account_share" "vs"
-                    where "vs"."account_key" = "v"."account_key" and "vs"."appuser_key" = "a"."appuser_key" and "vs"."deleted_at" is null))) as "seesAccounts"
+                 and ${visibleAccountToPersonSql('v', 'a')}) as "seesAccounts"
        from "appuser" "a"
        join "sent_email" "first" on "first"."appuser_appuser_key" = "a"."appuser_key" and "first"."email_type" = ? and "first"."status" = 'sent'
         and "first"."sent_at" <= ? and "first"."sent_at" > ?
@@ -133,12 +168,7 @@ export async function findLastActivationNudgeRecipients(em: EntityManager, now: 
           select 1 from "transaction_import_session" "i" where "i"."appuser_key" = "a"."appuser_key" and "i"."updated_at" > ? and "i"."updated_at" <= ?)
         and not exists (
           select 1 from "portfolio_import_session" "i" where "i"."appuser_key" = "a"."appuser_key" and "i"."updated_at" > ? and "i"."updated_at" <= ?)
-        and not exists (
-          select 1 from "account" "acc" join "transaction" "t" on "t"."account_key" = "acc"."account_key"
-           where "acc"."account_owner_appuser_key" = "a"."appuser_key")
-        and not exists (
-          select 1 from "portfolio" "pf" join "financial_transaction" "f" on "f"."portfolio_key" = "pf"."portfolio_key"
-           where "pf"."portfolio_owner_appuser_key" = "a"."appuser_key")
+        and ${noData.sql}
         and not exists (
           select 1 from "sent_email" "s" where "s"."appuser_appuser_key" = "a"."appuser_key" and "s"."email_type" = ?)
       order by "first"."sent_at", "a"."appuser_key"
@@ -146,7 +176,7 @@ export async function findLastActivationNudgeRecipients(em: EntityManager, now: 
     [
       ACTIVATION_NUDGE_EMAIL_TYPE, ago(LAST_ACTIVATION_NUDGE_GAP_MS), ago(LAST_ACTIVATION_NUDGE_UNTIL_MS),
       ago(LAST_ACTIVATION_NUDGE_AFTER_MS), AppuserAccountType.DEMO,
-      ...noRecentSetupStep.params, quietSince, now, quietSince, now, LAST_ACTIVATION_NUDGE_EMAIL_TYPE, limit,
+      ...noRecentSetupStep.params, quietSince, now, quietSince, now, ...noData.params, LAST_ACTIVATION_NUDGE_EMAIL_TYPE, limit,
     ],
   );
 }
@@ -156,7 +186,7 @@ function startLinks(start: LastActivationNudgeStart, home: string, importAvailab
   switch (start.kind) {
     case 'another_account': {
       const add = `${home}/accounts?add=true`;
-      return { connectUrl: add, ctaUrl: add, ...(importAvailable ? { importUrl: add } : {}), manualUrl: add };
+      return { connectUrl: add, ctaUrl: add, manualUrl: add };
     }
     case 'first_account': {
       const importUrl = `${home}?start=import`;
@@ -172,7 +202,7 @@ function startLinks(start: LastActivationNudgeStart, home: string, importAvailab
 
 /**
  * Renders and sends one last reminder. It leads with importing a statement where the server takes
- * files, each link opening where that starts for this person ({@link LastActivationNudgeStart}). A
+ * files and a link can start that, each link opening where that starts for this person ({@link LastActivationNudgeStart}). A
  * notification (tips to get started): it carries that category's unsubscribe, in the footer and as
  * the one-click `List-Unsubscribe`. With a support inbox it asks what stopped them, and replies go there.
  */
@@ -204,12 +234,15 @@ export async function sendLastActivationNudgeEmail(
   });
 }
 
-/** One run of the last reminder: everyone due it gets it, once ({@link sendClaimedEmails} has what each outcome does). */
+/**
+ * One run of the last reminder: everyone due it gets it, once ({@link sendClaimedEmails} has what each
+ * outcome does). A run can take minutes, so each claim checks again that nothing has arrived.
+ */
 export async function sendLastActivationNudges(deps: LastActivationNudgeDeps): Promise<ClaimedEmailRun> {
   const { em } = deps;
   const send = deps.send ?? sendLastActivationNudgeEmail;
   return sendClaimedEmails({
-    claim: (recipient) => claimSentEmail(em, recipient.appuserKey, LAST_ACTIVATION_NUDGE_EMAIL_TYPE),
+    claim: (recipient) => claimSentEmail(em, recipient.appuserKey, LAST_ACTIVATION_NUDGE_EMAIL_TYPE, nothingArrived(deps.now)),
     em,
     label: 'Last activation nudge',
     recipients: await findLastActivationNudgeRecipients(em, deps.now, deps.limit, deps.env),

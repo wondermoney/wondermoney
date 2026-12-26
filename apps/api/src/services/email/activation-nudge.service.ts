@@ -20,7 +20,12 @@ import { FRONTEND_URL } from '@utils/constants';
  * The first reminder's `sent_email` key: one row per account, so it goes once. The second and last
  * one (`last-activation-nudge.service.ts`) reads that row to know that this one went, and when.
  */
-export const ACTIVATION_NUDGE_EMAIL_TYPE = 'activation-nudge:v1';
+export const ACTIVATION_NUDGE_EMAIL_TYPE = 'activation-nudge:v2';
+/**
+ * The key of the first reminders that said they were the only one. Someone who got one gets no other
+ * reminder, of either kind.
+ */
+const ONLY_ACTIVATION_NUDGE_EMAIL_TYPE = 'activation-nudge:v1';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -185,13 +190,13 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
             join "account" "acc" on "acc"."tenant_key" = "m"."tenant_key" and "acc"."deleted_at" is null
            where "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null))
         and not exists (
-          select 1 from "sent_email" "s" where "s"."appuser_appuser_key" = "a"."appuser_key" and "s"."email_type" = ?)
+          select 1 from "sent_email" "s" where "s"."appuser_appuser_key" = "a"."appuser_key" and "s"."email_type" in (?, ?))
       order by "a"."created_at", "a"."appuser_key"
       limit ?`,
     [
       EnableBankingCredentialStatus.PENDING, new Date(now.getTime() - PENDING_ENABLE_BANKING_CREDENTIAL_TTL_MS), EnableBankingCredentialStatus.ACTIVE,
       new Date(now.getTime() - ACTIVATION_NUDGE_AFTER_MS), new Date(now.getTime() - ACTIVATION_NUDGE_UNTIL_MS), AppuserAccountType.DEMO,
-      ...noRecentSetupStep.params, ACTIVATION_NUDGE_EMAIL_TYPE, limit,
+      ...noRecentSetupStep.params, ACTIVATION_NUDGE_EMAIL_TYPE, ONLY_ACTIVATION_NUDGE_EMAIL_TYPE, limit,
     ],
   );
 }

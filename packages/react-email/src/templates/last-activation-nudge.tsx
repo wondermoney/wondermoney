@@ -6,7 +6,7 @@ import { COPY as FIRST_ACCOUNT_COPY } from "./activation-nudge";
 import { COPY as FIRST_TRANSACTIONS_COPY } from "./first-transactions-nudge";
 
 /**
- * The second and last activation reminder, about three days after sign-up, to someone whose own
+ * The second and last activation reminder, about three days after sign-up, to someone whose
  * data still has not arrived. A way in with no link is left out.
  */
 export interface LastActivationNudgeEmailProps {
@@ -19,7 +19,7 @@ export interface LastActivationNudgeEmailProps {
   /** Absolute link for the button: where the import starts when there is one, else where they can start. */
   ctaUrl: string;
   firstName?: string;
-  /** Absolute link that starts a statement import, which the email then leads with; omitted when the server cannot import files. */
+  /** Absolute link that starts a statement import, which the email then leads with; omitted when no link can start one (a server that cannot import files). */
   importUrl?: string;
   language: TransactionalEmailLanguage;
   /** Absolute link that starts adding an account by hand. */
@@ -54,22 +54,22 @@ interface LanguageCopy {
 
 export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   en: {
-    subject: (brand) => `Your own transactions aren't in ${brand} yet`,
+    subject: (brand) => `Your transactions aren't in ${brand} yet`,
     withImport: {
       preheader: "A statement from your bank is enough to start.",
       heading: "Start with a bank statement",
-      intro: (brand) => `None of your own transactions are in ${brand} yet. You don't need to connect your bank to start: download a statement from its website and import it.`,
+      intro: (brand) => `None of your transactions are in ${brand} yet. You don't need to connect your bank to start: download a statement from its website and import it.`,
       cta: "Import a statement",
     },
     noImport: {
       preheader: "A few are enough to see where your money goes.",
       heading: "Bring in your first transactions",
-      intro: (brand) => `None of your own transactions are in ${brand} yet. Once a few are in, you'll see where your money goes.`,
+      intro: (brand) => `None of your transactions are in ${brand} yet. Once a few are in, you'll see where your money goes.`,
       cta: "Get started",
     },
     last: "This is the last reminder we'll send about it.",
     reply: "What stopped you? Reply to this email and tell us: we read every message.",
-    footer: (brand) => `You're receiving this because you created a ${brand} account and none of your own transactions are in it yet.`,
+    footer: (brand) => `You're receiving this because you created a ${brand} account and none of your transactions are in it yet.`,
   },
   pt: {
     subject: (brand) => `As tuas transações ainda não estão no ${brand}`,

@@ -11,10 +11,10 @@ import logger from '@utils/logger';
 
 /**
  * One activation nudge run: the first reminder (`sendActivationNudges`), then the second and last
- * (`sendLastActivationNudges`). It sends nothing with no email provider
- * configured: a reminder written to the API log is not one, and the accounts are left for a run
- * that can send. A run that stopped at a provider or setup problem fails the job, so pg-boss
- * retries it.
+ * (`sendLastActivationNudges`), whether or not the first got to its end: mailboxes that refuse one
+ * must not hold up the other. It sends nothing with no email provider configured: a reminder written
+ * to the API log is not one, and the accounts are left for a run that can send. When either stopped
+ * at a sign of a provider or setup problem the job fails, so pg-boss retries it.
  */
 export async function handleActivationNudgeJob(deps: {
   em?: EntityManager;
@@ -35,14 +35,13 @@ export async function handleActivationNudgeJob(deps: {
     em: deps.em ?? DI.em,
     env,
     importAvailable: resolveStorageConfig(env) !== null,
-    now: deps.now ?? new Date(),
     ...(deps.spacingMs === undefined ? {} : { spacingMs: deps.spacingMs }),
   };
-  const first = await sendActivationNudges({ ...shared, ...(deps.send ? { send: deps.send } : {}) });
+  const first = await sendActivationNudges({ ...shared, now: deps.now ?? new Date(), ...(deps.send ? { send: deps.send } : {}) });
   log.info({ ...first, queue: ACTIVATION_NUDGE_QUEUE }, 'Activation nudge run finished');
-  if (first.stopped) throw new Error('Activation nudge run stopped at a sign of a provider or setup problem');
-  const last = await sendLastActivationNudges({ ...shared, ...(deps.sendLast ? { send: deps.sendLast } : {}) });
+  // Its own time: the first can take minutes.
+  const last = await sendLastActivationNudges({ ...shared, now: deps.now ?? new Date(), ...(deps.sendLast ? { send: deps.sendLast } : {}) });
   log.info({ ...last, queue: ACTIVATION_NUDGE_QUEUE }, 'Last activation nudge run finished');
-  if (last.stopped) throw new Error('Last activation nudge run stopped at a sign of a provider or setup problem');
+  if (first.stopped || last.stopped) throw new Error('Activation nudge run stopped at a sign of a provider or setup problem');
   return { first, last };
 }

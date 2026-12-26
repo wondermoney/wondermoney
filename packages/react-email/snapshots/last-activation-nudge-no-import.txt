@@ -1,7 +1,7 @@
 # last-activation-nudge-no-import: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
 
 ## en
-Subject: Your own transactions aren't in WonderMoney yet
+Subject: Your transactions aren't in WonderMoney yet
 Preheader: A few are enough to see where your money goes.
 
 Hi Marta,
@@ -9,7 +9,7 @@ Hi Marta,
 
 BRING IN YOUR FIRST TRANSACTIONS
 
-None of your own transactions are in WonderMoney yet. Once a few are in, you'll see where your money goes.
+None of your transactions are in WonderMoney yet. Once a few are in, you'll see where your money goes.
 
 1
 
@@ -21,7 +21,7 @@ This is the last reminder we'll send about it.
 
 Get started https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
 
-You're receiving this because you created a WonderMoney account and none of your own transactions are in it yet.
+You're receiving this because you created a WonderMoney account and none of your transactions are in it yet.
 
 Unsubscribe from tips to get started https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
 

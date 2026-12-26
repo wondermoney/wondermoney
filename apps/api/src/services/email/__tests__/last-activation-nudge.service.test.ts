@@ -5,12 +5,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { addAccount, addPartner, addShare, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { ACCOUNT_INITIAL_SYNC_QUEUE } from '@app/jobs/account-initial-sync.queue';
 import { handleActivationNudgeJob } from '@app/jobs/activation-nudge.worker';
 import { type Appuser, AppuserAccountType, SupportedLanguages } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
 import { SentEmail } from '@entity/SentEmail';
-import { ACTIVATION_NUDGE_EMAIL_TYPE } from '@service/email/activation-nudge.service';
+import { sendActivationNudges } from '@service/email/activation-nudge.service';
 import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
 import { LAST_ACTIVATION_NUDGE_EMAIL_TYPE, type LastActivationNudgeEmailInput, sendLastActivationNudgeEmail, sendLastActivationNudges } from '@service/email/last-activation-nudge.service';
@@ -47,14 +48,14 @@ describe('the last activation reminder', () => {
   const run = (send: Send, now = NOW, env: NodeJS.ProcessEnv = {}) => sendLastActivationNudges({ em: db.em(), env, importAvailable: true, now, send, spacingMs: 0 });
 
   /** `appuser` signed up `signedUpAgo` before {@link NOW} and was sent the first reminder an hour later, unless told otherwise. */
-  async function reminded(appuser: Appuser, { firstAgo, signedUpAgo = 3.5 * DAY_MS, status = 'sent', verified = true }: { firstAgo?: null | number; signedUpAgo?: number; status?: string; verified?: boolean } = {}): Promise<void> {
+  async function reminded(appuser: Appuser, { firstAgo, firstType = 'activation-nudge:v2', signedUpAgo = 3.5 * DAY_MS, status = 'sent', verified = true }: { firstAgo?: null | number; firstType?: string; signedUpAgo?: number; status?: string; verified?: boolean } = {}): Promise<void> {
     await sql('update "appuser" set "created_at" = ? where "appuser_key" = ?', [ago(signedUpAgo), appuser.appuserKey]);
     await sql('insert into "better_auth"."user" ("id", "name", "email", "emailVerified") values (?, ?, ?, ?)', [appuser.externalUserId, '', appuser.emailAddress, verified]);
     if (firstAgo === null) return;
     const at = ago(firstAgo ?? signedUpAgo - HOUR_MS);
     await sql(
       `insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at") values (?, ?, ?, ?, 1, ?, ?)`,
-      [appuser.appuserKey, ACTIVATION_NUDGE_EMAIL_TYPE, at, status, at, at],
+      [appuser.appuserKey, firstType, at, status, at, at],
     );
   }
 
@@ -176,21 +177,114 @@ describe('the last activation reminder', () => {
     expect(provider.sent).toEqual([]);
   });
 
-  it("does not take another person's data for theirs, in the household or outside it", async () => {
-    const em = db.em();
-    const home = await newcomer(em);
+  /** An account of a new partner's in `home`, settled a day ago. */
+  async function partnersAccount(em: EntityManager, home: Household, isPrivate = false) {
     const partner = await addPartner(em, home);
-    const partners = await addAccount(em, home, { owner: partner });
-    await sql('update "account" set "created_at" = ? where "account_key" = ?', [ago(DAY_MS), partners.accountKey]);
-    await addTransaction(em, home, { account: partners, amount: -12, appuser: partner, date: NOW, status: 'BOOKED' });
-    await trade(home, partner);
-    const elsewhere = await seedHousehold(em);
-    await addTransaction(em, elsewhere, { amount: -12, date: NOW, status: 'BOOKED' });
+    const account = await addAccount(em, home, { isPrivate, owner: partner });
+    await sql('update "account" set "created_at" = ? where "account_key" = ?', [ago(DAY_MS), account.accountKey]);
+    return { account, partner };
+  }
+
+  it('skips someone who can see a transaction or a trade in their household, whoever it belongs to', async () => {
+    const em = db.em();
+    // Ana imported a statement into Rui's shared account, which the first reminder opened for her.
+    const imported = await newcomer(em);
+    const ruis = await partnersAccount(em, imported);
+    await addTransaction(em, imported, { account: ruis.account, amount: -12, date: NOW, status: 'BOOKED' });
+    const lent = await newcomer(em);
+    const lender = await partnersAccount(em, lent, true);
+    await addShare(em, lent, lender.account, lent.appuser);
+    await addTransaction(em, lent, { account: lender.account, amount: -12, appuser: lender.partner, date: NOW, status: 'PENDING' });
+    const investing = await newcomer(em);
+    await trade(investing, await addPartner(em, investing));
     const provider = acceptingProvider();
 
     await run(provider.send);
 
-    expect(provider.recipients()).toEqual([home.appuser.appuserKey]);
+    expect(provider.sent).toEqual([]);
+  });
+
+  it("treats someone beside a private account they cannot see, and another household's data, as if neither were there", async () => {
+    const em = db.em();
+    const alone = await newcomer(em);
+    const beside = await newcomer(em);
+    const hidden = await partnersAccount(em, beside, true);
+    await addTransaction(em, beside, { account: hidden.account, amount: -12, appuser: hidden.partner, date: NOW, status: 'BOOKED' });
+    // Sharing it with a third member, or a share since taken back, shows this person nothing.
+    await addShare(em, beside, hidden.account, await addPartner(em, beside));
+    (await addShare(em, beside, hidden.account, beside.appuser)).deletedAt = NOW;
+    await em.flush();
+    const elsewhere = await seedHousehold(em);
+    await addTransaction(em, elsewhere, { amount: -12, date: NOW, status: 'BOOKED' });
+    await trade(elsewhere, elsewhere.appuser);
+    const provider = acceptingProvider();
+
+    await run(provider.send);
+
+    const told = (household: Household) => provider.sent.filter((input) => input.appuserKey === household.appuser.appuserKey).map(({ importAvailable, start }) => ({ importAvailable, start }));
+    expect(told(beside)).toEqual([{ importAvailable: true, start: { kind: 'first_account' } }]);
+    expect(told(beside)).toEqual(told(alone));
+    expect(provider.sent).toHaveLength(2);
+  });
+
+  it('never follows a first reminder that said it was the only one, nor repeats that one', async () => {
+    const em = db.em();
+    await newcomer(em, { firstType: 'activation-nudge:v1' });
+    // Still young enough for the first reminder.
+    await newcomer(em, { firstType: 'activation-nudge:v1', signedUpAgo: 2 * DAY_MS });
+    const provider = acceptingProvider();
+    const first = vi.fn(() => Promise.resolve<RenderedEmailOutcome>({ providerMessageIds: ['m'], type: 'accepted' }));
+
+    for (let day = 0; day <= 6; day += 1) {
+      await sendActivationNudges({ em: db.em(), env: {}, importAvailable: true, now: after(day * DAY_MS), send: first, spacingMs: 0 });
+      await run(provider.send, after(day * DAY_MS));
+    }
+
+    expect(first).not.toHaveBeenCalled();
+    expect(provider.sent).toEqual([]);
+  });
+
+  it('follows a first reminder sent with the new wording', async () => {
+    const { appuser } = await newcomer(db.em(), { firstAgo: null, signedUpAgo: 2 * DAY_MS });
+    const provider = acceptingProvider();
+    await sendActivationNudges({ em: db.em(), env: {}, importAvailable: true, now: NOW, send: () => Promise.resolve({ providerMessageIds: ['m'], type: 'accepted' }), spacingMs: 0 });
+    await sql('update "sent_email" set "sent_at" = ?', [NOW]);
+
+    await run(provider.send, after(2 * DAY_MS));
+
+    expect(provider.recipients()).toEqual([appuser.appuserKey]);
+  });
+
+  it.each(['account.initial-sync', 'transaction-import'])('waits while a sync or import of theirs is queued or running (%s)', async (operationType) => {
+    const { appuser } = await withEmptyAccount(db.em());
+    await sql(
+      `insert into "background_operation" ("appuser_key", "attempt_count", "correlation_id", "operation_type", "queue_provider", "resource_id", "retryable", "status", "created_at", "updated_at")
+       values (?, 1, ?, ?, 'pg-boss', 'resource', true, 'queued', ?, ?)`,
+      [appuser.appuserKey, randomUUID(), operationType === 'account.initial-sync' ? ACCOUNT_INITIAL_SYNC_QUEUE : operationType, ago(2 * HOUR_MS), ago(2 * HOUR_MS)],
+    );
+    const provider = acceptingProvider();
+
+    await run(provider.send);
+    expect(provider.sent).toEqual([]);
+
+    await sql(`update "background_operation" set "status" = 'succeeded'`);
+    await run(provider.send);
+    expect(provider.recipients()).toEqual([appuser.appuserKey]);
+  });
+
+  it('skips someone whose data arrives while the run is sending to others', async () => {
+    const em = db.em();
+    const before = await withEmptyAccount(em, { signedUpAgo: 3.6 * DAY_MS });
+    const arriving = await withEmptyAccount(em);
+    const provider = acceptingProvider();
+
+    await run(async (input) => {
+      await addTransaction(em, arriving, { amount: -12, date: NOW, status: 'BOOKED' });
+      return provider.send(input);
+    });
+
+    expect(provider.recipients()).toEqual([before.appuser.appuserKey]);
+    expect(await db.em().fork().count(SentEmail, { emailType: LAST_ACTIVATION_NUDGE_EMAIL_TYPE })).toBe(1);
   });
 
   it('opens where the person can start: their own open account, home, or adding an account', async () => {
@@ -282,6 +376,41 @@ describe('the last activation reminder', () => {
     expect(await job(provider.send)).toMatchObject({ last: { due: 1, sent: 1 } });
     expect(provider.recipients()).toEqual([appuser.appuserKey]);
   });
+
+  it('still sends the last reminder when the first one had to stop, then fails the job', async () => {
+    const em = db.em();
+    const { appuser } = await newcomer(em);
+    for (let i = 0; i < 3; i += 1) await newcomer(em, { firstAgo: null, signedUpAgo: DAY_MS });
+    const provider = acceptingProvider();
+
+    await expect(handleActivationNudgeJob({
+      em: db.em(), env: { SMTP_HOST: 'smtp.example.test' }, logger: { info: vi.fn() }, now: NOW,
+      send: () => Promise.resolve({ errorCode: 'smtp_552', retryable: false, type: 'rejected' }), sendLast: provider.send, spacingMs: 0,
+    })).rejects.toThrow(/stopped/);
+
+    expect(provider.recipients()).toEqual([appuser.appuserKey]);
+  });
+
+  it('reads the clock again for the last reminder, after the first one has been sent', async () => {
+    const { appuser } = await newcomer(db.em(), { signedUpAgo: 3 * DAY_MS - HOUR_MS });
+    await newcomer(db.em(), { firstAgo: null, signedUpAgo: DAY_MS });
+    const provider = acceptingProvider();
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    try {
+      await handleActivationNudgeJob({
+        em: db.em(), env: { SMTP_HOST: 'smtp.example.test' }, logger: { info: vi.fn() },
+        send: () => {
+          vi.setSystemTime(after(HOUR_MS));
+          return Promise.resolve({ providerMessageIds: ['m'], type: 'accepted' });
+        },
+        sendLast: provider.send, spacingMs: 0,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(provider.recipients()).toEqual([appuser.appuserKey]);
+  });
 });
 
 describe('the last activation reminder email', () => {
@@ -302,12 +431,18 @@ describe('the last activation reminder email', () => {
   it('leads with the import where the server takes files, wherever the person starts', async () => {
     expect((await send()).links).toEqual(['?start=import', '?start=connect', '?start=manual', '?start=import']);
     expect((await send({ start: { accountKey: 42, kind: 'own_account' } })).links).toEqual(['/accounts/42?start=import', '/accounts/42?start=add', '/accounts/42?start=import']);
-    expect(new Set((await send({ start: { kind: 'another_account' } })).links)).toEqual(new Set(['/accounts?add=true']));
   });
 
   it('leaves the import out where the server takes no files', async () => {
     expect((await send({ importAvailable: false })).links).toEqual(['?start=connect', '?start=manual', '']);
     expect((await send({ importAvailable: false, start: { accountKey: 42, kind: 'own_account' } })).links).toEqual(['/accounts/42?start=add', '/accounts/42']);
+  });
+
+  it('offers no import to someone who sees only accounts of others, where its link could not start one', async () => {
+    const start = { kind: 'another_account' } as const;
+    const { links, message } = await send({ start });
+    expect(new Set(links)).toEqual(new Set(['/accounts?add=true']));
+    expect(message.text).toBe((await send({ importAvailable: false, start })).message.text);
   });
 
   it('carries the unsubscribe for tips to get started, and invites a reply only with a support inbox', async () => {

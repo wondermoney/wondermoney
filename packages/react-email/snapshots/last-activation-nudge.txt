@@ -1,7 +1,7 @@
 # last-activation-nudge: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
 
 ## en
-Subject: Your own transactions aren't in WonderMoney yet
+Subject: Your transactions aren't in WonderMoney yet
 Preheader: A statement from your bank is enough to start.
 
 Hi Marta,
@@ -9,7 +9,7 @@ Hi Marta,
 
 START WITH A BANK STATEMENT
 
-None of your own transactions are in WonderMoney yet. You don't need to connect your bank to start: download a statement from its website and import it.
+None of your transactions are in WonderMoney yet. You don't need to connect your bank to start: download a statement from its website and import it.
 
 1
 
@@ -33,7 +33,7 @@ This is the last reminder we'll send about it. What stopped you? Reply to this e
 
 Import a statement https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
 
-You're receiving this because you created a WonderMoney account and none of your own transactions are in it yet.
+You're receiving this because you created a WonderMoney account and none of your transactions are in it yet.
 
 Unsubscribe from tips to get started https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
 
