@@ -5,6 +5,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { createLoanProjectionEndpoint, isValidLoanId } from './loans-contract'
 import { loanProjectionKey } from './query-keys'
 import { useGuardedQuery } from '@/lib/api/use-guarded-query'
+import { onDeviceCalendar } from '@/lib/dates/transaction-date'
 
 export function useLoanProjection(loanId: number | null) {
   const { runtime } = useProductRuntime()
@@ -12,7 +13,7 @@ export function useLoanProjection(loanId: number | null) {
   const valid = loanId !== null && isValidLoanId(loanId)
   return { ...useGuardedQuery(useQuery({
     queryKey: loanProjectionKey(runtime.epochId, loanId ?? 0),
-    queryFn: () => runtime.apiClient.read(createLoanProjectionEndpoint(loanId!)),
+    queryFn: () => runtime.apiClient.read(onDeviceCalendar(createLoanProjectionEndpoint(loanId!))),
     enabled: valid,
     retry: false,
     refetchOnReconnect: false,

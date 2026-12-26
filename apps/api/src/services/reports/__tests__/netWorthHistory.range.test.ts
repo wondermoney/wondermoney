@@ -217,14 +217,25 @@ describe('net worth history report months on the viewer\'s calendar', () => {
     });
   });
 
-  it('closes before a 1 September booking whose amount is not known, never on a balance that holds it', async () => {
+  it('leaves out a 1 September booking whose amount is not known and keeps the evening of 31 August', async () => {
     const { add, rows } = await household();
     await add('2026-08-31T00:00:00Z', 900);
     const unknown = await add('2026-09-01T00:00:00Z', 500);
-    await add('2026-09-01T01:00:00Z', 400);
-    await db.em().getConnection().execute('update "transaction" set "appuser_settlement_amount" = null, "fx_status" = \'missing\' where "transaction_key" = ?', [unknown.transactionKey]);
+    // 31 August, 22:00 and 23:00 in São Paulo.
+    const evening = await add('2026-09-01T01:00:00Z', 400, { amount: -100 });
+    await add('2026-09-01T02:00:00Z', 380, { amount: -20 });
+    // 1 September, 01:00 there.
+    await add('2026-09-01T04:00:00Z', 330, { amount: -50 });
+    const other = await household();
+    await other.add('2026-09-01T01:00:00Z', 7, { amount: -3 });
+    const forgetAmount = (transactionKey: number) => db.em().getConnection().execute('update "transaction" set "appuser_settlement_amount" = null, "fx_status" = \'missing\' where "transaction_key" = ?', [transactionKey]);
+    await forgetAmount(unknown.transactionKey);
 
-    expect(await rows({ timezone: 'America/Sao_Paulo', ...monthRange('2026-08', 'America/Sao_Paulo') })).toEqual([['2026-08', 900]]);
+    const august = { timezone: 'America/Sao_Paulo', ...monthRange('2026-08', 'America/Sao_Paulo') };
+    expect(await rows(august)).toEqual([['2026-08', 780]]);
+    // An evening amount that is not known either cannot be counted: never a balance that holds the booking.
+    await forgetAmount(evening.transactionKey);
+    expect(await rows(august)).toEqual([['2026-08', 900]]);
   });
 
   it('closes on the household\'s own rows, whatever another household holds on the same days', async () => {

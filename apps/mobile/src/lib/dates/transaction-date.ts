@@ -139,3 +139,14 @@ export function deviceTimeZone(): string | undefined {
     return undefined
   }
 }
+
+/**
+ * `endpoint` with the device's time zone, for a request about loans, net worth or an asset a loan is
+ * secured against. The API reads the days of a loan's repayments on the calendar it names, so all of
+ * them send it, or two screens could show two balances for one loan.
+ */
+export function onDeviceCalendar<Endpoint extends Readonly<{ path: string }>>(endpoint: Endpoint): Endpoint {
+  const timeZone = deviceTimeZone()
+  if (!timeZone) return endpoint
+  return { ...endpoint, path: `${endpoint.path}${endpoint.path.includes('?') ? '&' : '?'}timezone=${encodeURIComponent(timeZone)}` }
+}

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
 import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
+import { inTimeZone } from '@/test/time-zone'
 
 import { classifyRepaymentWriteFailure, useLoanRepaymentMutation } from './use-loan-repayment-mutation'
 
@@ -22,6 +23,8 @@ const setup = async () => {
 }
 
 describe('useLoanRepaymentMutation', () => {
+  inTimeZone('Pacific/Tongatapu')
+
   it('a principal payment updates the collateral equity, payoff projection and spending reports', async () => {
     const { client, hook } = await setup()
     const affected = [
@@ -55,9 +58,9 @@ describe('useLoanRepaymentMutation', () => {
     await act(async () => { await hook.result.current.mutateAsync(link) })
     await act(async () => { await hook.result.current.mutateAsync({ type: 'edit', loanId: 7, repaymentLinkId: 21, allocation }) })
     await act(async () => { await hook.result.current.mutateAsync({ type: 'unlink', loanId: 7, repaymentLinkId: 21 }) })
-    expect(mockWrite.mock.calls[0]).toEqual([expect.objectContaining({ method: 'POST', path: '/v1/loan/7/repayments/link?transactionKey=82' }), expect.objectContaining({ body: allocation })])
-    expect(mockWrite.mock.calls[1]).toEqual([expect.objectContaining({ method: 'PATCH', path: '/v1/loan/7/repayments/21' }), expect.objectContaining({ body: allocation })])
-    expect(mockWrite.mock.calls[2][0]).toMatchObject({ method: 'DELETE', path: '/v1/loan/7/repayments/21' })
+    expect(mockWrite.mock.calls[0]).toEqual([expect.objectContaining({ method: 'POST', path: '/v1/loan/7/repayments/link?transactionKey=82&timezone=Pacific%2FTongatapu' }), expect.objectContaining({ body: allocation })])
+    expect(mockWrite.mock.calls[1]).toEqual([expect.objectContaining({ method: 'PATCH', path: '/v1/loan/7/repayments/21?timezone=Pacific%2FTongatapu' }), expect.objectContaining({ body: allocation })])
+    expect(mockWrite.mock.calls[2][0]).toMatchObject({ method: 'DELETE', path: '/v1/loan/7/repayments/21?timezone=Pacific%2FTongatapu' })
     expect(mockWrite.mock.calls[2][1]).not.toHaveProperty('body')
     expect(invalidatedKeys(client, [...affected, ...unaffected])).toEqual(affected)
     await hook.unmount(); client.clear()

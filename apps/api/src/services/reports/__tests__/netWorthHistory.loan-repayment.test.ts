@@ -69,7 +69,12 @@ describe('net worth history around a loan repayment at a month\'s end', () => {
     }
     await em.flush();
     return {
-      currentLoans: async () => (await new NetWorthService().getNetWorth(seeded.appuser)).liabilities.loans,
+      /** A booking in a currency with no rate: its amount is not known, and no balance is stored on it. */
+      currentLoans: async (timeZone?: string) => (await new NetWorthService().getNetWorth(seeded.appuser, { timeZone })).liabilities.loans,
+      spend: async (date: string) => {
+        const booking = await addTransaction(em, seeded, { amount: -70, date: new Date(date), status: 'BOOKED' });
+        await em.getConnection().execute('update "transaction" set "appuser_settlement_amount" = null, "fx_status" = \'missing\' where "transaction_key" = ?', [booking.transactionKey]);
+      },
       /** Each month from `first` to `last` as [month, assets, loans, net worth]. */
       months: async (timezone: string | undefined, first: string, last: string) => {
         const filters = { fromDate: monthRange(first, timezone ?? 'UTC').fromDate, timezone, toDate: monthRange(last, timezone ?? 'UTC').toDate };
@@ -150,6 +155,32 @@ describe('net worth history around a loan repayment at a month\'s end', () => {
 
     const loans = (await months(timezone, '2026-07', '2026-08')).map(([, , owed]) => owed);
 
-    expect(loans).toEqual([july, await currentLoans()]);
+    expect(loans).toEqual([july, await currentLoans(timezone)]);
+  });
+
+  it.each([
+    ['Pacific/Honolulu', '2026-08-01T10:00:00Z'],
+    ['UTC', '2026-08-01T00:00:00Z'],
+    ['Europe/Lisbon', '2026-07-31T23:00:00Z'],
+    ['Pacific/Tongatapu', '2026-07-31T11:00:00Z'],
+  ])('takes a repayment made on the loan\'s first day off the loan and the account in August, in %s', async (timezone, date) => {
+    const { currentLoans, months } = await household({ openedOn: '2026-08-01', repayments: [{ date, principal: 400 }] });
+
+    expect(await months(timezone, '2026-07', '2026-08')).toEqual([['2026-07', 50_000, 0, 50_000], ['2026-08', 49_600, 9600, 40_000]]);
+    expect(await currentLoans(timezone)).toBe(9600);
+  });
+
+  it('keeps the months of a request that names no time zone as they were', async () => {
+    const { currentLoans, months } = await household({ openedOn: '2026-08-01', repayments: [{ date: '2026-07-31T23:00:00Z', principal: 400 }] });
+
+    expect(await months(undefined, '2026-07', '2026-08')).toEqual([['2026-07', 49_600, 0, 49_600], ['2026-08', 49_600, 10_000, 39_600]]);
+    expect(await currentLoans()).toBe(10_000);
+  });
+
+  it('counts an evening repayment west of UTC on the account too when the next day\'s booking has no known amount', async () => {
+    const { months, spend } = await household({ repayments: [{ date: '2026-07-10T00:00:00Z', principal: 100 }, { date: '2026-08-01T06:00:00Z', principal: 400 }] });
+    await spend('2026-08-01T00:00:00Z');
+
+    expect((await months('Pacific/Honolulu', '2026-07', '2026-07'))).toEqual([['2026-07', 49_500, 9500, 40_000]]);
   });
 });

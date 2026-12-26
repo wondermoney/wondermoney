@@ -22,6 +22,7 @@ import portfolioDashboardService from '@service/portfolio/portfolio-dashboard.se
 import portfolioHoldingsService from '@service/portfolio/portfolio-holdings.service';
 import { loadRecurringSchedule } from '@service/recurring/recurring-schedule.service';
 import { loadViewerCurrencyAmounts } from '@service/reports/report-currency';
+import { REPORT_DEFAULT_TIME_ZONE } from '@service/reports/report-months';
 import { loadViewerSpendingLines } from '@service/reports/spending-lines';
 import { CATEGORY_LINE_POPULATE, hasLineInCategories } from '@service/transaction/category-lines';
 import { transactionCalendarDay } from '@service/transaction/transaction-date-range';
@@ -108,7 +109,7 @@ export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition<never>[] = [
 
   defineTool('get_account_balance_summary', 'Balance of each bank account the person can see and their total, in their base currency. Use for "how much money do I have?". No parameters are needed.', z.object({ period: periodSchema.optional() }), async (_input, context) =>
     withViewer(context, async (viewer) => {
-      const summary = await netWorthService.getNetWorth(viewer.appuser);
+      const summary = await netWorthService.getNetWorth(viewer.appuser, { timeZone: REPORT_DEFAULT_TIME_ZONE });
       const accounts = summary.rows
         .filter((row) => row.type === 'accounts')
         .map((row) => ({ balance: row.balance, currency: summary.currencyCode, name: row.name }));
@@ -204,7 +205,7 @@ export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition<never>[] = [
 
   defineTool('get_net_worth_summary', 'Current net worth: assets (accounts, manual assets, portfolios), liabilities (loans) and the total, in the base currency. Use for "what am I worth?". No parameters are needed.', z.object({ period: periodSchema.optional() }), async (_input, context) =>
     withViewer(context, async (viewer) => {
-      const summary = await netWorthService.getNetWorth(viewer.appuser);
+      const summary = await netWorthService.getNetWorth(viewer.appuser, { timeZone: REPORT_DEFAULT_TIME_ZONE });
       // What is not known at all is null, never a zero the model would state as a fact.
       const { loans, ...assets } = knownSummaryTotals(summary);
       return result(

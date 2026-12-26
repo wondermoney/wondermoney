@@ -36,11 +36,15 @@ import {
   type MemberFilter,
   memberKeysFor,
 } from "@/lib/household/member-attribution";
-import { comparableMonths, isWholeMonth } from "@/lib/reports/incomplete-months";
+import {
+  comparableMonths,
+  isWholeMonth,
+} from "@/lib/reports/incomplete-months";
 import {
   monthlyNetWorthPoints,
   netWorthAxisLabels,
 } from "@/lib/reports/net-worth-labels";
+import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 /** The page's one h1, with how fresh the figures under it are. */
@@ -115,7 +119,11 @@ export function NetWorthHero({
   const today = useMemo(() => new Date(), []);
   const netWorth = useNetWorth(undefined, member);
   const memberKeys = memberKeysFor(member);
-  const history = useNetWorthHistory(memberKeys ? { memberKeys } : {});
+  const history = useNetWorthHistory({
+    ...(memberKeys ? { memberKeys } : {}),
+    // Its months close where the net worth report's do.
+    ...viewerTimeZoneParams(),
+  });
 
   const points = useMemo(
     () => (history.data ? monthlyNetWorthPoints(history.data.data) : []),

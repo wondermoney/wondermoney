@@ -63,7 +63,7 @@ test("net worth asks for one member, or Shared, by `member`", async () => {
 
   assert.deepEqual(
     sent.map((request) => request.params),
-    [{ member: "4" }, { member: "shared" }, undefined],
+    [{ member: "4" }, { member: "shared" }, {}],
   );
 });
 

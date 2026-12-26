@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useGuardedQuery } from '@/lib/api/use-guarded-query'
+import { onDeviceCalendar } from '@/lib/dates/transaction-date'
 
 import { createManualAssetEndpoint, isValidManualAssetId, manualAssetsEndpoint } from './manual-assets-contract'
 import { manualAssetKey, manualAssetsKey } from './query-keys'
@@ -11,7 +12,7 @@ export function useManualAssets() {
   if (!runtime) throw new Error('useManualAssets requires an authenticated runtime')
   return useGuardedQuery(useQuery({
     queryKey: manualAssetsKey(runtime.epochId),
-    queryFn: () => runtime.apiClient.read(manualAssetsEndpoint),
+    queryFn: () => runtime.apiClient.read(onDeviceCalendar(manualAssetsEndpoint)),
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
@@ -24,7 +25,7 @@ export function useManualAsset(assetId: number | null) {
   const valid = assetId !== null && isValidManualAssetId(assetId)
   return { ...useGuardedQuery(useQuery({
     queryKey: manualAssetKey(runtime.epochId, assetId ?? 0),
-    queryFn: () => runtime.apiClient.read(createManualAssetEndpoint(assetId!)),
+    queryFn: () => runtime.apiClient.read(onDeviceCalendar(createManualAssetEndpoint(assetId!))),
     enabled: valid,
     retry: false,
     refetchOnReconnect: false,

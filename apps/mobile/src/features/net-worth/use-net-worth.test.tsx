@@ -3,8 +3,10 @@ import { renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { inTimeZone } from '@/test/time-zone'
 
 import { useNetWorth } from './use-net-worth'
+import { useNetWorthHistory } from './use-net-worth-history'
 
 const mockRead = jest.fn()
 const mockBlockAccess = jest.fn()
@@ -19,6 +21,26 @@ describe('useNetWorth', () => {
   beforeEach(() => {
     mockRead.mockReset()
     mockBlockAccess.mockReset()
+  })
+
+  describe.each(['Pacific/Honolulu', 'UTC', 'Europe/Lisbon', 'Pacific/Tongatapu'])('on a phone in %s', (zone) => {
+    inTimeZone(zone)
+
+    it('asks for net worth and its trend on the phone\'s calendar', async () => {
+      mockRead.mockResolvedValue({})
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      const now = await renderHook(() => useNetWorth('shared'), { wrapper })
+      const trend = await renderHook(() => useNetWorthHistory(12), { wrapper })
+      await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(2))
+
+      const timezone = encodeURIComponent(zone)
+      expect(mockRead.mock.calls.map(([endpoint]) => endpoint.path)).toEqual([
+        `/v1/net-worth?member=shared&timezone=${timezone}`,
+        `/v1/net-worth/history?granularity=monthly&months=12&timezone=${timezone}`,
+      ])
+      await now.unmount(); await trend.unmount(); client.clear()
+    })
   })
 
   it('uses the epoch-isolated endpoint with retry disabled', async () => {
