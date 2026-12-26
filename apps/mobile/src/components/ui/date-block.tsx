@@ -24,7 +24,8 @@ export function DateBlock({ date, tone = 'default', withYear = false, testID }: 
     >
       <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={styles.day} tone={overdue ? 'destructive' : 'default'} variant="heading">{date.getDate()}</Text>
       <Text maxFontSizeMultiplier={1.3} numberOfLines={1} tone={overdue ? 'destructive' : 'muted'} variant="label">
-        {new Intl.DateTimeFormat(locale, { month: 'short', ...(withYear ? { year: 'numeric' } : {}) }).format(date)}
+        {/* Put together by hand, as web does: asked for both, pt-PT answers "10/2026". */}
+        {`${new Intl.DateTimeFormat(locale, { month: 'short' }).format(date)}${withYear ? ` ${date.getFullYear()}` : ''}`}
       </Text>
     </View>
   )
