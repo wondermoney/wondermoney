@@ -18,16 +18,16 @@ export function LeadStats({ children, note, testID }: { children: React.ReactNod
  * One of them: money by `value` and `currency`, a figure that is already text (a date, a
  * percentage) as `text`, read as one with its label, or anything else as `children`.
  */
-export function LeadStat({ label, text, children, testID, ...money }: { label: string; testID?: string } & (
-  | { children: React.ReactNode; text?: never; value?: never; currency?: never; locale?: never }
-  | { text: string; children?: never; value?: never; currency?: never; locale?: never }
-  | { children?: never; text?: never; value: number | null; currency: string | null; locale: string }
+export function LeadStat({ label, text, tone, children, testID, ...money }: { label: string; testID?: string } & (
+  | { children: React.ReactNode; text?: never; tone?: never; value?: never; currency?: never; locale?: never }
+  | { text: string; tone?: 'default' | 'muted' | 'success' | 'destructive'; children?: never; value?: never; currency?: never; locale?: never }
+  | { children?: never; text?: never; tone?: never; value: number | null; currency: string | null; locale: string }
 )) {
   return (
     <View accessibilityLabel={text === undefined ? undefined : `${label}, ${text}`} accessible={text !== undefined} style={styles.stat} testID={testID}>
       <Text tone="muted" variant="meta">{label}</Text>
       {text !== undefined
-        ? <Text variant="amountLarge">{text}</Text>
+        ? <Text tone={tone} variant="amountLarge">{text}</Text>
         : children ?? <Amount currency={money.currency} locale={money.locale ?? 'en'} size="amountLarge" value={money.value ?? null} />}
     </View>
   )

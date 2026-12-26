@@ -198,7 +198,7 @@ export function ConnectionsScreen({ state, justStarted, connectionResult, refres
               <Text tone="muted" variant="meta">{t('banking.connections.emptyMessage')}</Text>
             </View>
           ) : (
-            <View style={[styles.list, { borderColor: palette.border }]}>
+            <View>
               {state.rows.map((row, index) => (
                 <ConnectionRow
                   key={row.connectionId !== null ? `${row.provider}-${row.connectionId}` : `${row.provider}-${row.expiresAt ?? index}`}
@@ -405,7 +405,6 @@ const styles = StyleSheet.create({
   notice: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[4], gap: themeTokens.spacing[2], alignItems: 'flex-start' },
   empty: { gap: themeTokens.spacing[1] },
   simplefin: { gap: themeTokens.spacing[1] },
-  list: { borderTopWidth: 1, borderBottomWidth: 1 },
   row: { paddingVertical: themeTokens.spacing[3], gap: themeTokens.spacing[2] },
   rowSummary: { gap: 2 },
   rowTitle: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: themeTokens.spacing[2] },

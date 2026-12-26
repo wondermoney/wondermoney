@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 
-import { FormGroup, FormSwitchRow } from '@/components/ui/form-row'
+import { FormSwitchRow } from '@/components/ui/form-row'
 import { Text } from '@/components/ui/text'
-import { SettingsNotice, SettingsSection } from '@/features/more/settings-ui'
+import { SettingsGroup, SettingsNotice, SettingsSection } from '@/features/more/settings-ui'
 
 import { useAiHidden } from './use-ai-hidden'
 
@@ -21,7 +21,7 @@ export function AiHiddenSection() {
       description={t('settings.ai.description')}
       title={t('settings.ai.heading')}
     >
-      <FormGroup>
+      <SettingsGroup>
         <FormSwitchRow
           disabled={disabled}
           hint={t('settings.ai.hint')}
@@ -30,7 +30,7 @@ export function AiHiddenSection() {
           testID="preferences-ai-hidden"
           value={ai.hidden}
         />
-      </FormGroup>
+      </SettingsGroup>
 
       {ai.isLoadError ? (
         <SettingsNotice alert message={t('settings.ai.loadError')} tone="destructive" />

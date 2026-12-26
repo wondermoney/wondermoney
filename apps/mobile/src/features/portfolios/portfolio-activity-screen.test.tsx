@@ -252,7 +252,8 @@ describe('portfolio activity and analytics presentation', () => {
       it('shows and opens on 19 July, and is not moved by saving something else', async () => {
         const onEditTransaction = jest.fn().mockResolvedValue(undefined)
         const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [{ ...transaction, timestamp }] }} aggregate={false} filters={{}} {...callbacks} onEditTransaction={onEditTransaction} />)
-        expect(view.getByText(/Jul 19, 2026/)).toBeOnTheScreen()
+        expect(view.getByTestId('portfolio-activity-row').props.accessibilityLabel).toContain('Jul 19, 2026')
+        expect(view.getByText('19', { includeHiddenElements: true })).toBeOnTheScreen()
         await openRowMenu(view, 'Edit')
         expect(view.getByLabelText('Transaction date').props.value).toBe('2026-07-19')
         await fireEvent.changeText(view.getByLabelText('Quantity'), '5')

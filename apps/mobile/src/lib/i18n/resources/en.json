@@ -4824,14 +4824,7 @@
     "watchlistLink": "Watchlist",
     "screenerLink": "Screener",
     "emptyTitle": "No instrument found",
-    "exploreTitle": "Explore an asset",
-    "exploreDescription": "Search for a stock or ETF to view price history, company details, fundamentals, financials, and earnings.",
-    "previewCompany": "Sample asset",
-    "previewName": "Asset Name",
-    "previewChart": "Price history",
-    "previewFundamentals": "Fundamentals",
-    "previewFinancials": "Financials",
-    "previewEarnings": "Earnings"
+    "companies": "Companies to explore"
   },
   "assetDetail": {
     "loading": "Loading quote",
@@ -4941,11 +4934,11 @@
       "remove": "Remove from watchlist",
       "pending": "Updating…"
     },
-    "description": "Keep an eye on the tickers you care about.",
     "marketDataUnavailable": "Market data unavailable",
     "liveQuoteUnavailable": "Live price not available",
     "period1d": "1D",
-    "changeDay": "Change (day)"
+    "changeDay": "Change (day)",
+    "lastCloseOn": "Last close · {{date}}"
   },
   "screener": {
     "title": "Screener",

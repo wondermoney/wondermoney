@@ -127,7 +127,7 @@ function CategoryRow({ category, meta, onEdit, onToggle, editBlocked, toggleBloc
 }
 
 const styles = StyleSheet.create({
-  groups: { gap: themeTokens.spacing[3] },
+  groups: { gap: themeTokens.spacing[6] },
   row: { paddingHorizontal: themeTokens.spacing[4] },
   // Subcategories indent past the parent's mark so the hierarchy reads at a glance.
   childRow: { paddingLeft: themeTokens.spacing[4] + themeTokens.mark.md + themeTokens.spacing[3], paddingRight: themeTokens.spacing[4] },

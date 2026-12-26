@@ -4824,14 +4824,7 @@
     "watchlistLink": "Lista de seguimiento",
     "screenerLink": "Buscador",
     "emptyTitle": "No se encontró ningún instrumento",
-    "exploreTitle": "Explora un activo",
-    "exploreDescription": "Busca una acción o ETF para ver histórico de precios, detalles de la empresa, fundamentales, finanzas y resultados.",
-    "previewCompany": "Activo de ejemplo",
-    "previewName": "Nombre del Activo",
-    "previewChart": "Histórico de precios",
-    "previewFundamentals": "Fundamentales",
-    "previewFinancials": "Finanzas",
-    "previewEarnings": "Resultados"
+    "companies": "Empresas para explorar"
   },
   "assetDetail": {
     "loading": "Cargando cotización",
@@ -4941,11 +4934,11 @@
       "remove": "Quitar de la lista de seguimiento",
       "pending": "Actualizando…"
     },
-    "description": "Sigue de cerca los activos que te interesan.",
     "marketDataUnavailable": "Datos de mercado no disponibles",
     "liveQuoteUnavailable": "Cotización en tiempo real no disponible",
     "period1d": "1D",
-    "changeDay": "Cambio (día)"
+    "changeDay": "Cambio (día)",
+    "lastCloseOn": "Cierre del {{date}}"
   },
   "screener": {
     "title": "Buscador",

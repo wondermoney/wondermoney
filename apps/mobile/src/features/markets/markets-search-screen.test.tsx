@@ -33,19 +33,20 @@ describe('MarketsSearchScreen', () => {
     expect(view.toJSON()).toBeNull()
   })
 
-  it('shows web\'s Explorer intro, search field and sample preview when idle', async () => {
-    const { view } = await setup()
+  const companies = [{ name: 'Example Corp', row: { symbol: 'EXMP.US', quote: null, quoteStatus: 'error' as const } }]
+
+  it('opens on the search field and companies to start from, each opening its page', async () => {
+    const { view, props } = await setup({ companies })
     expect(view.getByRole('header', { name: 'Explorer' })).toBeOnTheScreen()
-    expect(view.getByRole('header', { name: 'Explore an asset' })).toBeOnTheScreen()
     expect(view.getByPlaceholderText('Search for a ticker or company name, e.g. AAPL or Microsoft')).toBeOnTheScreen()
-    expect(view.getByTestId('explorer-preview')).toBeOnTheScreen()
-    expect(view.getByText('Sample asset')).toBeOnTheScreen()
-    expect(view.getByText('Price history')).toBeOnTheScreen()
+    expect(view.getByRole('header', { name: 'Companies to explore' })).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'EXMP.US, Example Corp, Market data unavailable' }))
+    expect(props.onSelectSymbol).toHaveBeenCalledWith('EXMP.US')
   })
 
-  it('drops the sample preview once there are results', async () => {
-    const { view } = await setup({ state: { status: 'loaded', rows }, query: 'a' })
-    expect(view.queryByTestId('explorer-preview')).not.toBeOnTheScreen()
+  it('drops the companies once there are results', async () => {
+    const { view } = await setup({ companies, state: { status: 'loaded', rows }, query: 'a' })
+    expect(view.queryByTestId('explorer-companies')).not.toBeOnTheScreen()
   })
 
   it('shows a loading state', async () => {

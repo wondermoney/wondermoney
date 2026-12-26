@@ -8,6 +8,7 @@ import { BackControl } from '@/components/ui/back-control'
 import { pageColumn } from '@/components/ui/content-column'
 import { assetMark, EntityMark } from '@/components/ui/entity-mark'
 import { Button } from '@/components/ui/button'
+import { DateBlock } from '@/components/ui/date-block'
 import { DateField } from '@/components/ui/date-field'
 import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { FormGroup, FormTextRow } from '@/components/ui/form-row'
@@ -119,7 +120,7 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
               {groups.map((group, index) => (
                 <View key={group.key}>
                   <ListGroupHeading first={index === 0} title={group.title} variant="heading" />
-                  {group.rows.map((row, rowIndex) => <ActivityRow key={row.id} portfolioId={portfolioId} row={row} locale={locale} palette={palette} separated={rowIndex > 0} onDelete={!aggregate ? onDeleteTransaction : undefined} onEdit={!aggregate ? onEditTransaction : undefined} />)}
+                  {group.rows.map((row, rowIndex) => <ActivityRow key={row.id} portfolioId={portfolioId} row={row} locale={locale} palette={palette} dayStart={rowIndex === 0 || dayOf(group.rows[rowIndex - 1]!) !== dayOf(row)} aggregate={aggregate} separated={rowIndex > 0} onDelete={!aggregate ? onDeleteTransaction : undefined} onEdit={!aggregate ? onEditTransaction : undefined} />)}
                 </View>
               ))}
             </View>
@@ -156,7 +157,10 @@ function groupByMonth(rows: readonly PortfolioActivityRow[], locale: string) {
   return [...groups.values()].sort((a, b) => b.key - a.key)
 }
 
-function ActivityRow({ portfolioId, row, locale, palette, separated, onDelete, onEdit }: { portfolioId: number | null; row: PortfolioActivityRow; locale: string; palette: Palette; separated: boolean; onDelete?: (transactionKey: number) => Promise<void>; onEdit?: (transactionKey: number, draft: PortfolioTransactionEditDraft) => Promise<void> }) {
+/** The row's calendar day on this device: its date stands beside the first row of each. */
+const dayOf = (row: PortfolioActivityRow) => (row.timestamp ? tradeCalendarDay(row.timestamp) : null)
+
+function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggregate, separated, onDelete, onEdit }: { portfolioId: number | null; row: PortfolioActivityRow; locale: string; palette: Palette; /** The first row of its day, which shows the date. */ dayStart: boolean; aggregate: boolean; separated: boolean; onDelete?: (transactionKey: number) => Promise<void>; onEdit?: (transactionKey: number, draft: PortfolioTransactionEditDraft) => Promise<void> }) {
   const formatMoney = useFormatMoney()
   const formatQuantity = useFormatQuantity()
   const { t } = useTranslation()
@@ -195,7 +199,6 @@ function ActivityRow({ portfolioId, row, locale, palette, separated, onDelete, o
     )
   }
 
-  const dateLabel = row.timestamp === null ? t('portfolioActivity.unavailable') : formatTradeDate(row.timestamp, locale)
   const title = row.cashCurrency ?? row.ticker ?? identity
   // Edit and delete sit behind the row's "…", as on the account ledger.
   const menu = [
@@ -205,17 +208,23 @@ function ActivityRow({ portfolioId, row, locale, palette, separated, onDelete, o
   const runMenu = (value: 'edit' | 'delete') => (value === 'edit' ? setEditing(true) : deleteTransaction())
   return (
     <View style={[styles.row, separated && { borderTopWidth: 1, borderTopColor: palette.border }]}>
-      {/* Web's row at phone width: the asset, its type and date beneath; the settlement amount
-          right with the quantity under it. */}
+      {/* The day, the asset and what was done beneath it; the settlement amount right with the
+          quantity under it. The portfolio is named only where rows of several are mixed. */}
       <ListRow
         testID="portfolio-activity-row"
         accessibilityLabel={label}
-        density="comfortable"
         onMorePress={menu.length > 0 ? () => setMenuOpen(true) : undefined}
         moreAccessibilityLabel={t('transactions.rowActions', { name: title })}
-        leading={<EntityMark {...(row.cashCurrency ? { glyph: 'coins' as const } : assetMark(row.ticker, row.logoUrl))} />}
+        leading={(
+          <View style={styles.dated}>
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.day}>
+              {dayStart && row.timestamp ? <DateBlock date={tradeDisplayDate(row.timestamp)} /> : null}
+            </View>
+            <EntityMark {...(row.cashCurrency ? { glyph: 'coins' as const } : assetMark(row.ticker, row.logoUrl))} />
+          </View>
+        )}
         title={title}
-        meta={[[type, dateLabel].join(' · '), row.cashCurrency ? identity : row.name, row.portfolioName ? t('portfolioActivity.portfolioContext', { name: row.portfolioName }) : null]}
+        meta={[type, aggregate ? row.portfolioName : null]}
         figure={amount ? <UiText align="right" variant="amount">{amount}</UiText> : row.currency ? <UiText align="right" tone="muted" variant="amount">{row.currency}</UiText> : undefined}
         figureMeta={quantity ? <UiText align="right" tone="muted" variant="amountSmall">{t('portfolioActivity.quantityValue', { value: quantity })}</UiText> : undefined}
       >
@@ -338,7 +347,9 @@ const styles = StyleSheet.create({
   title: { ...textStyles.title }, body: { ...textStyles.body },
   // The ledger: months under a 20/600 heading with space above, hairlines between rows, no rules.
   list: { width: '100%' },
-  row: { gap: themeTokens.spacing[2], paddingBottom: themeTokens.spacing[1] },
+  row: { gap: themeTokens.spacing[2] },
+  dated: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
+  day: { width: 36 },
   editForm: { width: '100%', gap: themeTokens.spacing[3], paddingBottom: themeTokens.spacing[3] },
   empty: { width: '100%', gap: themeTokens.spacing[2] },
   emptyAction: { alignItems: 'flex-start' },
