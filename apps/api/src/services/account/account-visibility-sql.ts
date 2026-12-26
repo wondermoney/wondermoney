@@ -19,8 +19,19 @@ function tableAlias(alias: string): string {
  * integer, and `alias` is a table alias written by the caller, never input.
  */
 export function visibleAccountSql(alias: string, appuserKey: number): string {
+  return visibleTo(alias, integer(appuserKey, 'appuserKey'));
+}
+
+/**
+ * {@link visibleAccountSql} for the person in the row aliased `personAlias` (an `appuser` or an
+ * `appuser_tenant`), for a query that reads many people at once.
+ */
+export function visibleAccountToPersonSql(alias: string, personAlias: string): string {
+  return visibleTo(alias, `${tableAlias(personAlias)}."appuser_key"`);
+}
+
+function visibleTo(alias: string, viewer: string): string {
   const account = tableAlias(alias);
-  const viewer = integer(appuserKey, 'appuserKey');
   return `(${account}."is_private" = false or ${account}."account_owner_appuser_key" = ${viewer} or exists (select 1 from "account_share" visible_share where visible_share."account_key" = ${account}."account_key" and visible_share."appuser_key" = ${viewer} and visible_share."deleted_at" is null))`;
 }
 

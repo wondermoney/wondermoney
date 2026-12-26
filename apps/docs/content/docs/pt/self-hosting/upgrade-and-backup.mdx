@@ -16,6 +16,29 @@ Uma instalação feita com o script de instalação já fica fixada: o script de
 
 Para veres que versão está a correr numa instância, abre o menu da conta na aplicação web (ou **Mais** na aplicação móvel): mostra a versão da aplicação web e a do servidor, com o commit de cada uma. `GET /v1/instance` também devolve `version` e `commit`.
 
+### Antes de atualizar para o Postgres 18
+
+A base de dados incluída usa agora o Postgres 18; antes era o 16. O Postgres 18 não consegue abrir uma base de dados criada pelo 16, por isso, depois da primeira atualização para um ficheiro compose com `postgres:18-alpine`, o contentor do postgres para com um erro até moveres os dados. Move-os uma única vez, com um dump e um restauro:
+
+```sh
+# 1. Antes de atualizar, na versão que usas agora: faz o dump da base de dados
+docker compose exec -T postgres pg_dump -U wondermoney -Fc wondermoney > wondermoney-pg16.dump
+
+# 2. Atualiza (./install.sh --dir ., ou o novo docker-compose.yml) e para tudo
+docker compose down
+
+# 3. Apaga o volume antigo da base de dados: o nome acaba em _postgres-data
+docker volume ls --filter name=postgres-data
+docker volume rm <name>_postgres-data
+
+# 4. Arranca a nova base de dados, carrega o dump e arranca o resto
+docker compose up -d --wait postgres
+docker compose exec -T postgres pg_restore -U wondermoney -d wondermoney --no-owner --exit-on-error < wondermoney-pg16.dump
+docker compose up -d
+```
+
+Usa o teu próprio `POSTGRES_USER` e `POSTGRES_DB` se os mudaste no `.env`. O passo 3 apaga o volume antigo de vez, por isso guarda o dump até a aplicação mostrar os teus dados. Com as cópias de segurança agendadas ligadas, `docker compose run --rm backup now` antes de atualizar e `docker compose run --rm backup restore latest --yes` em vez da linha do `pg_restore` fazem o mesmo, ficheiros incluídos.
+
 ### Antes de atualizar para a 1.33
 
 O WonderMoney 1.33 exige que cada comerciante pertença a um agregado familiar. Corre primeiro o comando `split-shared-merchants` na 1.31 ou na 1.32, como descreve "Dar a cada agregado familiar os seus próprios comerciantes" em [Estado da sincronização bancária](/pt/docs/self-hosting/bank-sync-health). Enquanto não correr, a API da 1.33 não arranca e não altera nenhum dos teus dados; volta à 1.32, corre-o e atualiza de novo.

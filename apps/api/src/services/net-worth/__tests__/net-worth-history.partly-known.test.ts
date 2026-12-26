@@ -102,6 +102,52 @@ describe('net worth history of a household known only in part', () => {
     expect(points.at(-1)).toMatchObject({ isComplete: false, loansTotal: 1000, totalNetWorth: 2000 });
   });
 
+  describe('totals of loans and of assets in the report', () => {
+    const reportOf = async (seeded: Household) => {
+      const { data } = await getNetWorthHistoryReport({ filters: { fromDate: monthsAgo(3).toISOString() }, tenant: seeded.tenant, user: seeded.appuser } as Parameters<typeof getNetWorthHistoryReport>[0]);
+      return data.map(({ breakdown, isComplete, netWorth }) => ({ ...breakdown, isComplete, netWorth }));
+    };
+    const addLoan = async (seeded: Household, code: string, openingPrincipalBalance: number) => {
+      const em = db.em();
+      em.create(Loan, {
+        currencyKey: await currencyFor(em, code), includeInNetWorth: true, name: code, openingBalanceDate: monthsAgo(6), openingPrincipalBalance, ownerAppuserKey: seeded.appuser,
+        paymentFrequency: LoanPaymentFrequency.MONTHLY, rateType: LoanRateType.FIXED, status: LoanStatus.ACTIVE, tenantKey: seeded.tenant, type: LoanType.AUTO_LOAN,
+      }, { partial: true });
+      await em.flush();
+    };
+    /** The account cannot be valued at any point, today included. */
+    const makeUnknown = async ({ account }: Household) => {
+      const jpy = await currencyFor(db.em(), 'JPY');
+      await db.em().getConnection().execute('update "account" set "currency_key" = ?, "appuser_currency_balance" = null, "opening_balance" = null, "opening_balance_date" = null, "fx_status" = ? where "account_key" = ?', [jpy.currencyKey, 'missing', account.accountKey]);
+    };
+
+    it('leaves loans of which none can be converted unknown, today included', async () => {
+      const seeded = await household();
+      await addLoan(seeded, 'JPY', 900_000);
+
+      expect(await reportOf(seeded)).toEqual(Array(4).fill({ assets: 3000, isComplete: false, liabilities: null, netWorth: 3000 }));
+      const { points } = await historyOf(seeded);
+      expect(points.map((point) => point.loansTotal)).toEqual(points.map(() => null));
+    });
+
+    it('leaves assets of which none has a known value unknown, beside a known loan', async () => {
+      const seeded = await household();
+      await makeUnknown(seeded);
+      await addLoan(seeded, 'EUR', 1000);
+
+      expect(await reportOf(seeded)).toEqual(Array(4).fill({ assets: null, isComplete: false, liabilities: 1000, netWorth: -1000 }));
+    });
+
+    it('keeps a zero that is really zero: no loans, and an account at zero beside an unknown one', async () => {
+      const seeded = await household(0);
+      const second = await addAccount(db.em(), seeded, { balance: 1000, name: 'Yen' });
+      await open(second, null);
+      await makeUnknown({ ...seeded, account: second });
+
+      expect(await reportOf(seeded)).toEqual(Array(4).fill({ assets: 0, isComplete: false, liabilities: 0, netWorth: 0 }));
+    });
+  });
+
   it('has no total where nothing counted is known, today included', async () => {
     const seeded = await household();
     await db.em().getConnection().execute('update "account" set "deleted_at" = now() where "account_key" = ?', [seeded.account.accountKey]);

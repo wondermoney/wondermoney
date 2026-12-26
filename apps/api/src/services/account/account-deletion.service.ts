@@ -30,10 +30,12 @@ interface Account {
   externalUserId: string;
   firstName?: string;
   lastName?: string;
+  lastUsedOn?: null | string;
   marketingOptIn?: Date | null;
   marketingOptOut?: Date | null;
   mobileNumber?: null | string;
   mobileNumberPrefix?: null | string;
+  quietEmailAt?: Date | null;
   recordActive: boolean;
   signInDevicesBaselinedAt?: Date | null;
   signupCountry?: null | string;
@@ -165,6 +167,8 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     appuser.marketingOptOut = now;
     appuser.recordActive = false;
     appuser.lastName = 'User';
+    appuser.lastUsedOn = null;
+    appuser.quietEmailAt = null;
     appuser.signInDevicesBaselinedAt = null;
     appuser.signupCountry = null;
 

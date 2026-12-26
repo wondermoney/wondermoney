@@ -1,21 +1,18 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { renderFirstDataEmail } from '@wondermoney/react-email';
 
-import { ACCOUNT_AUTO_SYNC_REQUISITION_OPERATION_TYPE } from '@app/jobs/account-auto-sync.queue';
-import { ACCOUNT_INITIAL_SYNC_QUEUE } from '@app/jobs/account-initial-sync.queue';
 import { instanceName } from '@config/instance-name';
 import { AppuserAccountType } from '@entity/Appuser';
-import { BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
 import { TenantType } from '@entity/Tenant';
 import { TransactionImportSessionStatus } from '@entity/TransactionImportSession';
-import { aiRequiresVerifiedEmail } from '@service/auth/email-verification-policy';
 import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
+import { confirmedAddressSql } from '@service/email/confirmed-address';
 import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
 import { supportInbox } from '@service/email/email-transport';
 import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
-import { noSetupStepSince } from '@service/email/setup-activity';
+import { noArrivalInProgress, noSetupStepSince } from '@service/email/setup-activity';
 import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
 import { FRONTEND_URL } from '@utils/constants';
 
@@ -33,17 +30,10 @@ export const FIRST_DATA_QUIET_MS = HOUR_MS;
 export const FIRST_DATA_UNTIL_MS = 4 * DAY_MS;
 /** At most this many a run; any left over go in the next one. */
 export const FIRST_DATA_BATCH_SIZE = 300;
-/** A sync or import still marked in progress after this long has stopped without saying so, and holds nothing up. */
-const IN_PROGRESS_MS = DAY_MS;
 /** The web app's lists of all accounts', one portfolio's and all portfolios' transactions open on the last 60 days. */
 const LIST_REACH_MS = 60 * DAY_MS;
 /** Several accounts lead to their shared list only when it will still reach the newest weeks from now: the newest one's account page always does. */
 const ACCOUNTS_LIST_MS = 30 * DAY_MS;
-/**
- * The syncs and imports a person's data arrives through (`background_operation.operation_type`). The
- * last is `TRANSACTION_IMPORT_OPERATION`, spelled out: its module loads the whole import service.
- */
-const ARRIVAL_OPERATIONS = [ACCOUNT_INITIAL_SYNC_QUEUE, ACCOUNT_AUTO_SYNC_REQUISITION_OPERATION_TYPE, 'transaction-import'];
 /** The languages the template is written in; any other account language reads English. */
 const COPY_LOCALES = ['en', 'pt', 'es', 'it'] as const;
 
@@ -97,9 +87,6 @@ type RecipientRow = Omit<FirstDataRecipient, 'arrival' | 'from'> & Pick<FirstDat
 const BROUGHT_IN_SQL = `("t"."enable_banking_transaction_id" is not null or "t"."nordigen_internal_transaction_id" is not null
   or exists (select 1 from "transaction_import_row" "r" where "r"."imported_transaction_key" = "t"."transaction_key"))`;
 
-/** SQL: the login behind the person `a` has confirmed its address. */
-const CONFIRMED_ADDRESS_SQL = 'and exists (select 1 from "better_auth"."user" "u" where "u"."id" = "a"."external_user_id" and "u"."emailVerified" = true)';
-
 /** SQL: household `alias` is a real one the person `a` belongs to now, so they see their accounts and portfolios in it. */
 const inOwnHouseholdSql = (alias: string) => `exists (
   select 1 from "appuser_tenant" "m" join "tenant" "h" on "h"."tenant_key" = "m"."tenant_key"
@@ -136,7 +123,7 @@ export async function closePassedFirstDataEmails(em: EntityManager, now: Date): 
  * The people due the first-data email at `now`: active, not the demo account, not opted out of tips
  * to get started (nor of every optional email), never sent it, and whose first bank sync or import
  * brought transactions in the last days ({@link closePassedFirstDataEmails} runs first and leaves
- * only those). On a server that asks people to confirm their address (`aiRequiresVerifiedEmail`),
+ * only those). On a server that asks people to confirm their address ({@link confirmedAddressSql}),
  * only to a confirmed one: a name, counts and dates should not reach somebody else's mailbox. Someone
  * who confirms before {@link FIRST_DATA_UNTIL_MS} is up still gets it.
  *
@@ -151,8 +138,9 @@ export async function closePassedFirstDataEmails(em: EntityManager, now: Date): 
  *   another member's private account never adds to the counts.
  *
  * Each waits while a sync or import of theirs is in progress, until {@link FIRST_DATA_QUIET_MS} after
- * the last row arrived, and while they are still using the app. The server keeps no record of
- * mere browsing, so that is what it does record, from the web and the mobile app alike: a setup
+ * the last row arrived, and while they are still using the app. Of mere browsing the server keeps
+ * only the day (`appuser.last_used_on`), so that is what it does record to the hour, from the web and
+ * the mobile app alike: a setup
  * step ({@link noSetupStepSince}), a bank connection started, an import worked on, a transaction
  * edited, a sign-in or a session renewed, or the phone's push registration refreshed.
  *
@@ -162,6 +150,7 @@ export async function closePassedFirstDataEmails(em: EntityManager, now: Date): 
 export async function findFirstDataRecipients(em: EntityManager, now: Date, limit = FIRST_DATA_BATCH_SIZE, env: NodeJS.ProcessEnv = process.env): Promise<FirstDataRecipient[]> {
   const quietSince = new Date(now.getTime() - FIRST_DATA_QUIET_MS);
   const noRecentSetupStep = noSetupStepSince({ appuserKey: '"a"."appuser_key"', tenantKey: '"mine"."tenant_key"' }, quietSince, now);
+  const nothingInProgress = noArrivalInProgress(now);
   const rows = await em.getConnection().execute<RecipientRow[]>(
     `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."first_name" as "firstName", "a"."language",
             "a"."first_data_email_from" as "from",
@@ -206,13 +195,10 @@ export async function findFirstDataRecipients(em: EntityManager, now: Date, limi
       where "a"."first_data_email_from" is not null
         and "a"."deleted_at" is null and "a"."record_active" = true and "a"."account_type" <> ?
         and "a"."marketing_opt_out" is null
-        ${aiRequiresVerifiedEmail(env) ? CONFIRMED_ADDRESS_SQL : ''}
+        ${confirmedAddressSql(env)}
         and coalesce("p"."growth_emails_enabled", true)
         and greatest("cash"."arrived_at", "trades"."arrived_at") <= ?
-        and not exists (
-          select 1 from "background_operation" "o"
-           where "o"."appuser_key" = "a"."appuser_key" and "o"."operation_type" in (${ARRIVAL_OPERATIONS.map(() => '?').join(', ')})
-             and "o"."status" in (?, ?) and "o"."updated_at" > ?)
+        and ${nothingInProgress.sql}
         and not exists (
           select 1 from "appuser_tenant" "mine"
            where "mine"."appuser_key" = "a"."appuser_key" and "mine"."record_active" = true and "mine"."deleted_at" is null
@@ -236,7 +222,7 @@ export async function findFirstDataRecipients(em: EntityManager, now: Date, limi
       now, TenantType.REGULAR, TransactionImportSessionStatus.SUCCEEDED, TransactionImportSessionStatus.PARTIAL,
       now, TenantType.REGULAR, PortfolioImportSessionStatus.SUCCEEDED, PortfolioImportSessionStatus.PARTIAL,
       AppuserAccountType.DEMO, quietSince,
-      ...ARRIVAL_OPERATIONS, BackgroundOperationStatus.QUEUED, BackgroundOperationStatus.RUNNING, new Date(now.getTime() - IN_PROGRESS_MS),
+      ...nothingInProgress.params,
       ...noRecentSetupStep.params, quietSince, now,
       quietSince, now, quietSince, now, quietSince, now, quietSince, now, quietSince, now, limit,
     ],

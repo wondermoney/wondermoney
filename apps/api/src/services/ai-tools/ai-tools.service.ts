@@ -16,6 +16,7 @@ import { MikroOrmTenantAggregationRepository } from '@service/budget/tenant-aggr
 import { rateScope } from '@service/currency/exchange-rate';
 import { GoalService } from '@service/goal/goal.service';
 import { InsightsService } from '@service/insights/insights.service';
+import { hasKnownValue, knownSummaryTotals } from '@service/net-worth/known-summary-totals';
 import netWorthService from '@service/net-worth/net-worth.service';
 import portfolioDashboardService from '@service/portfolio/portfolio-dashboard.service';
 import portfolioHoldingsService from '@service/portfolio/portfolio-holdings.service';
@@ -112,7 +113,7 @@ export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition<never>[] = [
         .filter((row) => row.type === 'accounts')
         .map((row) => ({ balance: row.balance, currency: summary.currencyCode, name: row.name }));
       return result(
-        { accounts, currency: summary.currencyCode, total: summary.assets.accounts },
+        { accounts, currency: summary.currencyCode, total: knownSummaryTotals(summary).accounts },
         { granularity: 'account_balances', period: 'current', recordCount: accounts.length },
       );
     }, () => emptyResult({ accounts: [], currency: context.currency, total: 0 }, 'account_balances'))),
@@ -204,13 +205,15 @@ export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition<never>[] = [
   defineTool('get_net_worth_summary', 'Current net worth: assets (accounts, manual assets, portfolios), liabilities (loans) and the total, in the base currency. Use for "what am I worth?". No parameters are needed.', z.object({ period: periodSchema.optional() }), async (_input, context) =>
     withViewer(context, async (viewer) => {
       const summary = await netWorthService.getNetWorth(viewer.appuser);
+      // What is not known at all is null, never a zero the model would state as a fact.
+      const { loans, ...assets } = knownSummaryTotals(summary);
       return result(
         {
-          assets: summary.assets,
+          assets,
           currency: summary.currencyCode,
           isComplete: summary.isComplete,
-          liabilities: summary.liabilities,
-          netWorth: summary.totalNetWorth,
+          liabilities: { loans },
+          netWorth: summary.isComplete || hasKnownValue(summary) ? summary.totalNetWorth : null,
         },
         { granularity: 'net_worth', period: 'current', recordCount: summary.rows.length },
       );

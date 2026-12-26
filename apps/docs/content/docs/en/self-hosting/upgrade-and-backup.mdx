@@ -16,6 +16,29 @@ An install made with the install script is already pinned: the script sets `WM_V
 
 To check which version an instance runs, open the account menu in the web app (or **More** in the mobile app): it shows the web app's version and the server's, with the commit each was built from. `GET /v1/instance` also reports `version` and `commit`.
 
+### Before upgrading to Postgres 18
+
+The bundled database now runs Postgres 18; it was 16. Postgres 18 can't open a database that 16 created, so after the first update to a compose file with `postgres:18-alpine` the postgres container stops with an error until the data is moved over. Move it once, with a dump and a restore:
+
+```sh
+# 1. Before updating, on the release you run now: dump the database
+docker compose exec -T postgres pg_dump -U wondermoney -Fc wondermoney > wondermoney-pg16.dump
+
+# 2. Update (./install.sh --dir ., or the new docker-compose.yml), then stop everything
+docker compose down
+
+# 3. Remove the old database volume: its name ends in _postgres-data
+docker volume ls --filter name=postgres-data
+docker volume rm <name>_postgres-data
+
+# 4. Start the new database, load the dump, then start the rest
+docker compose up -d --wait postgres
+docker compose exec -T postgres pg_restore -U wondermoney -d wondermoney --no-owner --exit-on-error < wondermoney-pg16.dump
+docker compose up -d
+```
+
+Use your own `POSTGRES_USER` and `POSTGRES_DB` if you changed them in `.env`. Step 3 deletes the old volume for good, so keep the dump until the app shows your data. With scheduled backups turned on, `docker compose run --rm backup now` before updating and `docker compose run --rm backup restore latest --yes` in place of the `pg_restore` line do the same, files included.
+
 ### Before upgrading to 1.33
 
 WonderMoney 1.33 requires every merchant to belong to a household. Run the `split-shared-merchants` command on 1.31 or 1.32 first, as "Give each household its own merchants" in [Bank sync health](/en/docs/self-hosting/bank-sync-health) describes. Until it has run, the 1.33 API doesn't start and changes none of your data; go back to 1.32, run it, and upgrade again.

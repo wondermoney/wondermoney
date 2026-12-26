@@ -37,14 +37,14 @@ x-api-env: &api-env
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-wondermoney}
       POSTGRES_USER: ${POSTGRES_USER:-wondermoney}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./generate-env.sh first}
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
       interval: 5s
@@ -248,7 +248,7 @@ services:
   # It gets the database login, never the rest of .env. README.md, "Back up".
   backup:
     profiles: [backup]
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     restart: unless-stopped
     # A real PID 1, so `docker compose stop` ends the scheduler at once.
     init: true

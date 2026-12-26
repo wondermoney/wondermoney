@@ -4,6 +4,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { DI } from '@app/database/di';
 import { EmailCategory } from '@service/email/email-preferences';
+import { forgetLastUsed } from '@service/user/last-used';
 import { BadRequestError, InternalServerError } from '@utils/errors';
 
 /**
@@ -169,7 +170,7 @@ export class EmailGlobalOptOutService {
     await this.em.transactional(async (tx) => {
       if (!(await this.lockAppuser(tx, appuserKey))) return;
       await tx.getConnection().execute(
-        'update "appuser" set "marketing_opt_out" = coalesce("marketing_opt_out", ?) where "appuser_key" = ?',
+        'update "appuser" set "marketing_opt_out" = coalesce("marketing_opt_out", ?), "last_used_on" = null where "appuser_key" = ?',
         [this.now(), appuserKey],
         'run',
         tx.getTransactionContext(),
@@ -190,6 +191,7 @@ export class EmailGlobalOptOutService {
         'run',
         tx.getTransactionContext(),
       );
+      if (category === EmailCategory.GROWTH) await forgetLastUsed(tx, appuserKey);
     });
   }
 

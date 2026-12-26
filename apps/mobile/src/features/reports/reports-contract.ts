@@ -141,6 +141,8 @@ export const reportNetWorthPointSchema = z.object({
     assets: z.number().finite(),
     liabilities: z.number().finite(),
   }),
+  /** The totals of `breakdown` of which nothing is known (`assets`, `liabilities`), each sent as 0; older APIs send none. */
+  unknownTotals: z.array(z.string()).optional().catch(undefined),
 })
 
 const netWorthHistoryReportResponseSchema = reportResponseSchema(z.array(reportNetWorthPointSchema))

@@ -23,7 +23,7 @@ stack and waits up to three minutes for the API. It asks for the web app and the
 
 | Flag | What it does |
 |---|---|
-| `--version 1.39.0` | Install a specific release instead of the latest |
+| `--version 1.40.0` | Install a specific release instead of the latest |
 | `--dir /srv/wondermoney` | Where to install (default `./wondermoney`) |
 | `--yes` | No questions: default addresses, and upgrade an existing install |
 | `--app-url`, `--api-url` | The addresses the web app and the API are served at |
@@ -47,8 +47,8 @@ sh install.sh
 Or do the same steps by hand, from the release tag:
 
 ```sh
-# v1.39.0 here: the release you want
-git clone --depth 1 --branch v1.39.0 https://github.com/wondermoney/wondermoney.git
+# v1.40.0 here: the release you want
+git clone --depth 1 --branch v1.40.0 https://github.com/wondermoney/wondermoney.git
 cd wondermoney/apps/api/deploy/selfhost
 ./generate-env.sh        # writes .env with fresh secrets (refuses to overwrite an existing one)
 docker compose up -d
@@ -225,6 +225,35 @@ installer leaves a copy of itself in the directory. The API applies any new data
 when it starts. To stay on a release, set `WM_VERSION` (e.g. `WM_VERSION=1.4`) instead of
 `latest`. To pull the images from a mirror or a registry holding your own builds, set
 `WM_IMAGE_REGISTRY` (`ghcr.io/wondermoney` when empty).
+
+### Moving to Postgres 18
+
+The bundled database now runs Postgres 18; it was 16. Postgres 18 can't open a database that 16
+created, so after the first update to a compose file with `postgres:18-alpine` the postgres
+container stops with an error until the data is moved over. Move it once, with a dump and a
+restore:
+
+```sh
+# 1. Before updating, on the release you run now: dump the database
+docker compose exec -T postgres pg_dump -U wondermoney -Fc wondermoney > wondermoney-pg16.dump
+
+# 2. Update (./install.sh --dir ., or the new docker-compose.yml), then stop everything
+docker compose down
+
+# 3. Remove the old database volume: its name ends in _postgres-data
+docker volume ls --filter name=postgres-data
+docker volume rm <name>_postgres-data
+
+# 4. Start the new database, load the dump, then start the rest
+docker compose up -d --wait postgres
+docker compose exec -T postgres pg_restore -U wondermoney -d wondermoney --no-owner --exit-on-error < wondermoney-pg16.dump
+docker compose up -d
+```
+
+Use your own `POSTGRES_USER` and `POSTGRES_DB` if you changed them in `.env`. Step 3 deletes the
+old volume for good, so keep the dump until the app shows your data. With the `backup` profile,
+`docker compose run --rm backup now` before updating and `docker compose run --rm backup restore
+latest --yes` in place of the `pg_restore` line do the same, files included.
 
 ## Monitor
 

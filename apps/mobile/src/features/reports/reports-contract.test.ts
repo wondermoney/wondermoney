@@ -83,7 +83,7 @@ describe('reports contract', () => {
     const endpoint = createNetWorthHistoryReportEndpoint(baseFilters)
     expect(new URLSearchParams(endpoint.path.split('?')[1]).get('includeIncomplete')).toBe('true')
     const month = { date: '2026-08-01', netWorth: 1, breakdown: { assets: 1, liabilities: 0 } }
-    const data = [{ ...month, isComplete: false }, month]
+    const data = [{ ...month, isComplete: false, unknownTotals: ['liabilities'] }, month]
     expect(endpoint.schema.parse({ data, generatedAt: '2026-08-11T00:00:00.000Z', filters: {} }).data).toEqual(data)
   })
 

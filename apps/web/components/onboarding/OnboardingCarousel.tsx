@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import * as React from "react";
 
@@ -12,11 +12,11 @@ import {
   CarouselContent,
   CarouselItem,
 } from "@/components/ui/carousel";
+import { PreviewBadge } from "@/components/ui/PreviewBadge";
 import { cn } from "@/lib/utils";
 
 export type OnboardingSlide = {
-  img?: string;
-  preview?: ReactNode;
+  preview: ReactNode;
   content: string;
 };
 
@@ -33,6 +33,7 @@ export function OnboardingCarousel({
   nextLabel,
   completeLabel,
 }: OnboardingCarouselProps) {
+  const t = useTranslations("onboarding");
   const [api, setApi] = React.useState<CarouselApi>();
   // Read the slide position straight from Embla, re-reading when it moves.
   const subscribe = React.useCallback(
@@ -76,20 +77,11 @@ export function OnboardingCarousel({
             <CarouselItem key={index}>
               <Card className="h-full">
                 <CardContent className="flex flex-col items-center justify-center p-6">
-                  {slide.preview ? (
-                    <div className="mb-4 max-h-70 w-full overflow-y-auto rounded-md">
-                      {slide.preview}
-                    </div>
-                  ) : slide.img ? (
-                    <div className="bg-muted/10 relative mb-4 flex h-50 w-full items-center justify-center rounded-md">
-                      <Image
-                        src={slide.img}
-                        alt=""
-                        fill
-                        style={{ objectFit: "contain" }}
-                      />
-                    </div>
-                  ) : null}
+                  {/* The amounts are in the reader's own currency: say they are made up. */}
+                  <PreviewBadge className="mb-2 self-end" />
+                  <div className="mb-4 max-h-70 w-full overflow-y-auto rounded-md">
+                    {slide.preview}
+                  </div>
                   <p className="text-muted-foreground mt-2 text-center">
                     {slide.content}
                   </p>
@@ -100,25 +92,32 @@ export function OnboardingCarousel({
         </CarouselContent>
       </Carousel>
 
-      <div className="mt-4 flex justify-center gap-2">
+      {/* The buttons' own height is the space above and below the dots. */}
+      <div className="mb-1 flex justify-center">
         {Array.from({ length: count }).map((_, index) => (
           <button
             key={index}
             type="button"
-            className={cn(
-              "h-2 w-2 rounded-full transition-colors",
-              index === current ? "bg-primary" : "bg-muted",
-            )}
+            aria-label={t("slide", { number: index + 1, count })}
+            aria-current={index === current}
+            className="focus-visible:ring-ring flex size-11 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-hidden focus-visible:ring-inset"
             onClick={() => api?.scrollTo(index)}
-          />
+          >
+            {/* Told apart by width too, not only by colour. */}
+            <span
+              aria-hidden="true"
+              className={cn(
+                "h-2 rounded-full",
+                index === current ? "bg-primary w-4" : "bg-input w-2",
+              )}
+            />
+          </button>
         ))}
       </div>
 
-      <div className="mt-4">
-        <Button onClick={handleNext} className="w-full">
-          {isLastSlide ? completeLabel : nextLabel}
-        </Button>
-      </div>
+      <Button onClick={handleNext} className="w-full">
+        {isLastSlide ? completeLabel : nextLabel}
+      </Button>
     </div>
   );
 }

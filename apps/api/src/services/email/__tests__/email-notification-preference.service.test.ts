@@ -251,7 +251,7 @@ describe('EmailNotificationPreferenceService', () => {
 
     await service.patchForAppuser(7, { marketingOptOut: true });
 
-    expect(execute).toHaveBeenCalledTimes(3);
+    expect(execute).toHaveBeenCalledTimes(4);
     expect(execute.mock.calls.some(([sql]) => String(sql).startsWith('insert into "email_notification_preference"'))).toBe(false);
     expect(execute.mock.calls.some(([sql]) => String(sql).includes('from "email_notification_preference"'))).toBe(true);
   });

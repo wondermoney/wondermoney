@@ -4259,8 +4259,8 @@
     },
     "growth": {
       "title": "Consejos para empezar",
-      "description": "Recibe algunos correos después de registrarte: cómo añadir tu primera cuenta o tus primeras transacciones, si aún no lo has hecho, y lo que ha traído tu primera sincronización bancaria o importación.",
-      "detail": "Cada uno se envía una sola vez."
+      "description": "Recibe algunos correos: cómo añadir tu primera cuenta o tus primeras transacciones, si aún no lo has hecho, lo que ha traído tu primera sincronización bancaria o importación, y las novedades de tus cuentas si llevas unas semanas sin usar la aplicación.",
+      "detail": "Cada uno se envía una sola vez, excepto el último, que llega como máximo una vez cada seis meses."
     },
     "marketingOptOut": {
       "title": "Cancelar la suscripción a todos los correos de marketing",

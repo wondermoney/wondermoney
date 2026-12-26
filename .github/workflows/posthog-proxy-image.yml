@@ -6,7 +6,10 @@ on:
     paths:
       - 'apps/posthog-proxy/**'
       - '.github/workflows/posthog-proxy-image.yml'
+      - '.github/scripts/coolify-deploy.sh'
+      - '.github/scripts/wait-for-ci.sh'
   pull_request:
+    branches-ignore: [main]
     paths:
       - 'apps/posthog-proxy/**'
       - '.github/workflows/posthog-proxy-image.yml'
@@ -17,40 +20,84 @@ permissions:
 
 concurrency:
   group: posthog-proxy-image-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   image:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: read
       packages: write
     outputs:
-      tag: build-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+      tag: ${{ steps.publish.outputs.tag }}
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: docker/setup-buildx-action@v4.4.1
-      - uses: docker/login-action@v4.8.0
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build the candidate image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/posthog-proxy/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: posthog-proxy-smoke:${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=posthog-proxy
+          cache-to: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'type=gha,scope=posthog-proxy,mode=min,ignore-error=true' || '' }}
+      - name: Verify the packaged runtime
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          docker run --rm "posthog-proxy-smoke:$SOURCE_SHA" \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          name="posthog-proxy-smoke-${GITHUB_RUN_ID}"
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$name" -p 127.0.0.1::8080 "posthog-proxy-smoke:$SOURCE_SHA"
+          port=$(docker port "$name" 8080/tcp | cut -d: -f2)
+          for _ in $(seq 1 30); do
+            if [ "$(curl -fsS "http://127.0.0.1:${port}/healthz" 2>/dev/null || true)" = "ok" ]; then
+              robots=$(curl -fsS "http://127.0.0.1:${port}/robots.txt")
+              grep -q 'Disallow: /' <<<"$robots"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs "$name"
+          exit 1
+      - name: Wait for CI to pass on this commit
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        timeout-minutes: 40
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/wait-for-ci.sh
+      - uses: docker/login-action@v4
         if: github.event_name != 'pull_request'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and publish the commit image
-        uses: docker/build-push-action@v7.4.0
-        with:
-          context: .
-          file: apps/posthog-proxy/Dockerfile
-          platforms: linux/amd64
-          push: ${{ github.event_name != 'pull_request' }}
-          tags: |
-            ghcr.io/${{ github.repository_owner }}/posthog-proxy:sha-${{ github.sha }}
-            ghcr.io/${{ github.repository_owner }}/posthog-proxy:build-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-            ${{ github.ref == 'refs/heads/main' && format('ghcr.io/{0}:main', format('{0}/posthog-proxy', github.repository_owner)) || '' }}
-          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
-          cache-from: type=gha,scope=posthog-proxy
-          cache-to: type=gha,scope=posthog-proxy,mode=max
+      - name: Publish the verified image
+        id: publish
+        if: github.event_name != 'pull_request'
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          REGISTRY_IMAGE: ghcr.io/${{ github.repository_owner }}/posthog-proxy
+          PUBLISH_MAIN: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          set -euo pipefail
+          tag="build-${SOURCE_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          docker tag "posthog-proxy-smoke:$SOURCE_SHA" "$REGISTRY_IMAGE:$tag"
+          docker push "$REGISTRY_IMAGE:$tag"
+          docker tag "posthog-proxy-smoke:$SOURCE_SHA" "$REGISTRY_IMAGE:sha-${SOURCE_SHA}"
+          docker push "$REGISTRY_IMAGE:sha-${SOURCE_SHA}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ "$PUBLISH_MAIN" = "true" ]; then
+            docker tag "posthog-proxy-smoke:$SOURCE_SHA" "$REGISTRY_IMAGE:main"
+            docker push "$REGISTRY_IMAGE:main"
+          fi
 
   # Runs the image built above in production. The job does nothing until the repository variable
   # COOLIFY_PRD_POSTHOG_PROXY_UUID holds the Coolify application's UUID.
@@ -65,7 +112,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Deploy via Coolify

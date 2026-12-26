@@ -13,12 +13,12 @@ With the bundled Postgres:
 
 ```sh
 helm install wondermoney oci://ghcr.io/wondermoney/charts/wondermoney \
-  --version 1.39.0 \
+  --version 1.40.0 \
   --namespace wondermoney --create-namespace \
   --set postgresql.enabled=true
 ```
 
-Chart 1.39.0 runs the 1.39.0 images; `image.tag` picks others. On the first start, the API creates the database and loads the reference data, which takes a minute or two. Without an Ingress, reach it with a port forward:
+Chart 1.40.0 runs the 1.40.0 images; `image.tag` picks others. On the first start, the API creates the database and loads the reference data, which takes a minute or two. Without an Ingress, reach it with a port forward:
 
 ```sh
 kubectl -n wondermoney port-forward svc/wondermoney-web 3000:3000 &
@@ -34,7 +34,7 @@ Then open http://localhost:3000: a new server opens on its setup page. The first
 To see every setting:
 
 ```sh
-helm show values oci://ghcr.io/wondermoney/charts/wondermoney --version 1.39.0
+helm show values oci://ghcr.io/wondermoney/charts/wondermoney --version 1.40.0
 ```
 
 ## Your own Postgres
@@ -135,10 +135,23 @@ helm test wondermoney -n wondermoney --logs
 
 ```sh
 helm upgrade wondermoney oci://ghcr.io/wondermoney/charts/wondermoney \
-  --version 1.39.0 -n wondermoney --reuse-values
+  --version 1.40.0 -n wondermoney --reuse-values
 ```
 
 The API applies new database migrations when it starts, and the generated secrets stay as they are.
+
+### The bundled Postgres and Postgres 18
+
+The bundled Postgres (`postgresql.enabled`) now runs Postgres 18; it was 16. Postgres 18 can't open a database that 16 created. To upgrade WonderMoney and keep 16 for now, add `--set postgresql.image.tag=16-alpine`. To move the data once: dump it, remove the old volume, upgrade, then load the dump with the restore steps under "Back up" below.
+
+```sh
+kubectl -n wondermoney exec wondermoney-postgresql-0 -- \
+  pg_dump -U wondermoney -Fc wondermoney > wondermoney-pg16.dump
+kubectl -n wondermoney scale statefulset wondermoney-postgresql --replicas 0
+kubectl -n wondermoney delete pvc data-wondermoney-postgresql-0
+```
+
+Deleting the PVC deletes the old data for good, so keep the dump until the app shows your data.
 
 ## Back up
 

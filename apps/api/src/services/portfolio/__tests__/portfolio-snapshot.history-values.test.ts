@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { addAssetPrice, addExchangeRate, type PortfolioSetup, seedPortfolio } from '@app/__tests__/__helpers__/portfolio-fixtures';
 import { FINANCIAL_TRANSACTION_TYPES as T } from '@app/constants/financial-transaction-types';
@@ -22,6 +22,7 @@ vi.mock('../asset-price.service', async (importOriginal) => {
 });
 
 import { NetWorthService } from '@service/net-worth/net-worth.service';
+import { getNetWorthHistoryReport } from '@service/reports/netWorthHistory.service';
 
 import { SAVINGS_CERTIFICATE_TYPE_NAME } from '../certificado-aforro-holdings.service';
 import portfolioDashboardService from '../portfolio-dashboard.service';
@@ -362,13 +363,116 @@ describe('rebuilt portfolio history', () => {
         await expect(nightlyOn('2026-12-18')).resolves.toEqual([0, 0, 0, 0]);
       });
 
-      it('is unknown in net worth, not worth nothing, also after zeros written before', async () => {
+      /** As the nightly update wrote these days before it told no value from no worth; the cost it always kept. */
+      const writtenAsZero = (...days: string[]) => db.em().getConnection().execute(`update portfolio_snapshot set total_value = 0, appuser_currency_total_value = 0, cost_basis = 400, appuser_currency_cost_basis = 400 where snapshot_date in (${days.map(() => '?').join(', ')})`, days);
+
+      it('is unknown in net worth, not worth nothing, also on days written as zero', async () => {
         await buyUnlisted();
         for (const day of ['2026-09-30', '2026-10-31', '2026-11-30']) await nightlyOn(day);
-        // As the nightly update wrote September before it told the two apart.
-        await db.em().getConnection().execute("update portfolio_snapshot set total_value = 0, appuser_currency_total_value = 0 where snapshot_date = '2026-09-30'");
+        await writtenAsZero('2026-09-30');
         const points = await netWorthPoints();
-        expect([points.get('2026-09-30'), points.get('2026-10-31'), points.get('2026-11-30')]).toEqual([0, { known: null }, { known: null }]);
+        expect([points.get('2026-09-30'), points.get('2026-10-31'), points.get('2026-11-30')]).toEqual([{ known: null }, { known: null }, { known: null }]);
+        // Neither the row nor the month's total changes: the month is only marked.
+        expect(figures((await rows()).get('2026-09-30'))).toEqual([0, 400, 0, 400]);
+        const { data } = await getNetWorthHistoryReport({ filters: { fromDate: '2026-09-01T00:00:00Z' }, tenant: household.tenant, user: setup.appuser } as Parameters<typeof getNetWorthHistoryReport>[0]);
+        expect(data[0]).toEqual({ breakdown: { assets: null, liabilities: 0 }, date: '2026-09-01T00:00:00.000Z', isComplete: false, netWorth: 0 });
+      });
+
+      describe('in a month that closes on a zero written before', () => {
+        const report = async (fromDate: string) => {
+          const { data } = await getNetWorthHistoryReport({ filters: { fromDate: `${fromDate}T00:00:00Z` }, tenant: household.tenant, user: setup.appuser } as Parameters<typeof getNetWorthHistoryReport>[0]);
+          return data.map((row) => [row.date.slice(0, 7), row.netWorth, row.isComplete]);
+        };
+        /** Closes months from the plain history, as the installed mobile apps do. */
+        const inApp = async (from: string) => {
+          const { points } = await new NetWorthService().getNetWorthHistory(setup.appuser, { months: 8 });
+          const byMonth = Map.groupBy(points.filter((point) => point.date >= from), (point) => point.date.slice(0, 7));
+          return [...byMonth].map(([month, days]) => [month, (days.findLast((point) => point.isComplete) ?? days.findLast((point) => point.totalNetWorth !== null))?.totalNetWorth, days.at(-1)?.isComplete]);
+        };
+        const balances = async (...steps: [string, number][]) => {
+          await db.em().getConnection().execute('update "account" set deleted_at = null, created_at = ?, opening_balance = 3000, opening_balance_date = ?, appuser_currency_balance = 3000 where account_key = ?', [at('2026-01-01'), at('2026-01-01'), household.account.accountKey]);
+          for (const [day, appuserCurrencyBalance] of steps) await addTransaction(db.em(), household, { amount: 10, appuserCurrencyBalance, date: at(day), status: 'BOOKED' });
+        };
+        const startPortfolio = (day: string) => db.em().getConnection().execute('update "portfolio" set "created_at" = ?', [at(day)]);
+        const writeZeros = async (...days: string[]) => {
+          for (const day of days) await nightlyOn(day);
+          await writtenAsZero(...days);
+        };
+
+        it('keeps the closing net worth when the first purchase was in that month', async () => {
+          await balances(['2026-09-05', 3000], ['2026-09-25', 5000], ['2026-10-05', 5200]);
+          await startPortfolio('2026-09-10');
+          await trade(T.BUY, '2026-09-10', 5, 100, await unlisted());
+          await writeZeros('2026-09-10', '2026-09-25', '2026-09-30', '2026-10-05', '2026-10-31');
+          expect((await report('2026-08-01')).slice(0, 3)).toEqual([['2026-08', 3000, true], ['2026-09', 5000, false], ['2026-10', 5200, false]]);
+          expect((await inApp('2026-08-01')).slice(0, 3)).toEqual([['2026-08', 3000, true], ['2026-09', 5000, false], ['2026-10', 5200, false]]);
+        });
+
+        it('keeps it when the portfolio was empty until then', async () => {
+          await balances(['2026-09-05', 3000], ['2026-09-10', 2600], ['2026-09-25', 5000]);
+          for (const day of ['2026-08-31', '2026-09-05']) await nightlyOn(day);
+          await trade(T.BUY, '2026-09-10', 5, 100, await unlisted());
+          await writeZeros('2026-09-10', '2026-09-25', '2026-09-30');
+          for (const months of [await report('2026-08-01'), await inApp('2026-08-01')]) {
+            expect(months.slice(0, 2)).toEqual([['2026-08', 3000, true], ['2026-09', 5000, false]]);
+          }
+        });
+
+        it('keeps it when something else has no value at the end of the month', async () => {
+          await balances(['2026-09-05', 3000], ['2026-09-25', 5000], ['2026-09-29', 4000]);
+          await startPortfolio('2026-09-10');
+          await trade(T.BUY, '2026-09-10', 5, 100, await unlisted());
+          await writeZeros('2026-09-10', '2026-09-25', '2026-09-29', '2026-09-30');
+          const aoa = setup.em.create(Currency, { code: 'AOA', num: '973' }, { partial: true });
+          await setup.em.flush();
+          const foreign = await addAccount(db.em(), household, { currency: aoa });
+          await db.em().getConnection().execute('update "account" set created_at = ?, opening_balance = 100, opening_balance_date = ?, appuser_currency_balance = null where account_key = ?', [at('2026-09-28'), at('2026-09-28'), foreign.accountKey]);
+          for (const months of [await report('2026-09-01'), await inApp('2026-09-01')]) expect(months[0]).toEqual(['2026-09', 5000, false]);
+        });
+
+        it('closes the month of the first price on the priced total, with no change into it', async () => {
+          await balances(['2026-10-05', 5000]);
+          const asset = await unlisted();
+          await trade(T.BUY, '2026-08-20', 5, 100, asset);
+          await writeZeros('2026-09-30', '2026-10-05');
+          await addAssetPrice(setup.em, asset, '2026-10-20', 100);
+          for (const day of ['2026-10-31', '2026-11-30', '2026-12-19']) await nightlyOn(day);
+          for (const months of [await report('2026-09-01'), await inApp('2026-09-01')]) {
+            expect(months).toEqual([['2026-09', 3000, false], ['2026-10', 5400, true], ['2026-11', 5400, true], ['2026-12', 3400, true]]);
+          }
+        });
+      });
+
+      it('marks a zero written for units received at no cost', async () => {
+        await buyUnlisted();
+        await db.em().getConnection().execute('update financial_transaction set settlement_amount = 0, appuser_settlement_amount = 0');
+        await nightlyOn('2026-09-30');
+        await db.em().getConnection().execute('update portfolio_snapshot set total_value = 0, appuser_currency_total_value = 0, cost_basis = 0, appuser_currency_cost_basis = 0');
+        expect((await netWorthPoints()).get('2026-09-30')).toEqual({ known: null });
+      });
+
+      it('marks the days written as zero, and none from the first price on', async () => {
+        const asset = await buyUnlisted();
+        for (const day of ['2026-09-30', '2026-10-31']) await nightlyOn(day);
+        await writtenAsZero('2026-09-30', '2026-10-31');
+        await addAssetPrice(setup.em, asset, '2026-11-10', 100);
+        await nightlyOn('2026-11-30');
+        const points = await netWorthPoints();
+        expect([points.get('2026-09-30'), points.get('2026-10-31'), points.get('2026-11-30')]).toEqual([{ known: null }, { known: null }, 400]);
+      });
+
+      it('does not mark a zero of an empty portfolio, a sold-out one or a holding priced at zero', async () => {
+        await nightlyOn('2026-07-31');
+        const asset = await buyUnlisted();
+        await trade(T.SELL, '2026-09-10', 5, 100, asset);
+        await nightlyOn('2026-09-30');
+        const worthless = await newAsset('GONE', eur);
+        await trade(T.BUY, '2026-10-05', 5, 100, worthless);
+        await addAssetPrice(setup.em, worthless, '2026-10-05', 0);
+        await nightlyOn('2026-10-31');
+        expect(figures((await rows()).get('2026-10-31'))).toEqual([0, 500, 0, 500]);
+        const points = await netWorthPoints();
+        expect([points.get('2026-07-31'), points.get('2026-09-30'), points.get('2026-10-31')]).toEqual([0, 0, 0]);
       });
 
       it('leaves its unknown days out of the chart, and does not call the first price a gain', async () => {

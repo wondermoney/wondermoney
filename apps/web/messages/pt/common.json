@@ -2527,8 +2527,8 @@
     },
     "tipsToGetStarted": {
       "title": "Dicas para começar",
-      "description": "Alguns emails depois de criares a conta: como adicionar a primeira conta ou as primeiras transações, se ainda não o fizeste, e o que trouxe a tua primeira sincronização bancária ou importação.",
-      "detail": "Cada um é enviado uma única vez."
+      "description": "Alguns emails: como adicionar a primeira conta ou as primeiras transações, se ainda não o fizeste, o que trouxe a tua primeira sincronização bancária ou importação, e o que há de novo nas tuas contas se não usares a aplicação durante algumas semanas.",
+      "detail": "Cada um é enviado uma única vez, exceto o último, que chega no máximo uma vez a cada seis meses."
     },
     "marketingOptOut": {
       "title": "Pausar todos os emails opcionais",

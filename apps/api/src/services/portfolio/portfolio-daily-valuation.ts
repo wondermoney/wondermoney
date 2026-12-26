@@ -22,14 +22,17 @@ const DAY_MS = 86_400_000;
 /** Units left below this are the residue of split and average arithmetic, not a holding. */
 const OPEN_QUANTITY = 1e-9;
 
-export interface PortfolioValuationInput {
+export interface PortfolioValuationInput extends ValuedPortfolio {
   /** The currency `timeline` is in, and the worth is given in. */
   currencyCode: string;
   from: Date;
-  method: PortfolioCostBasisMethod;
   tenantKey: number;
-  timeline: HoldingTimelineItem[];
   to: Date;
+}
+
+export interface ValuedPortfolio {
+  method: PortfolioCostBasisMethod;
+  timeline: HoldingTimelineItem[];
 }
 
 /** What a portfolio is worth in one currency at the close of a day. */
@@ -74,25 +77,27 @@ interface Position {
 export class PortfolioValuation {
   private constructor(private readonly currencyCode: string, private readonly positions: Position[], private readonly rates: RateTable) {}
 
-  static async load(em: EntityManager, { currencyCode, from, method, tenantKey, timeline, to }: PortfolioValuationInput): Promise<PortfolioValuation> {
-    const byAsset = new Map<number, HoldingTimelineItem[]>();
-    for (const item of sortHoldingTimeline(timeline)) {
-      const items = byAsset.get(item.financial_asset_key);
-      if (items) items.push(item);
-      else byAsset.set(item.financial_asset_key, [item]);
-    }
-    const trades = timeline.filter(isTrade);
+  static async load(em: EntityManager, { method, timeline, ...input }: PortfolioValuationInput): Promise<PortfolioValuation> {
+    const [valuation] = await PortfolioValuation.loadEach(em, { ...input, portfolios: [{ method, timeline }] });
+    if (!valuation) throw new Error('No valuation loaded for the portfolio');
+    return valuation;
+  }
+
+  /** One valuation for each of a household's `portfolios`, in their order, from one read of the prices and rates. */
+  static async loadEach(em: EntityManager, { currencyCode, from, portfolios, tenantKey, to }: Omit<PortfolioValuationInput, keyof ValuedPortfolio> & { portfolios: readonly ValuedPortfolio[] }): Promise<PortfolioValuation[]> {
+    const assetsOf = portfolios.map(({ timeline }) => Map.groupBy(sortHoldingTimeline(timeline), (item) => item.financial_asset_key));
+    const trades = portfolios.flatMap(({ timeline }) => timeline.filter(isTrade));
     const certificateLots = trades.filter((trade) => trade.financial_asset_type_name === SAVINGS_CERTIFICATE_TYPE_NAME && Number(trade.financial_transaction_type_key) === FINANCIAL_TRANSACTION_TYPES.BUY);
     const terms = certificateLots.length > 0 ? await loadCertificateTerms(certificateLots, em) : null;
-    const prices = await loadPrices(em, [...byAsset.keys()], { from, to }, tenantKey);
+    const prices = await loadPrices(em, [...new Set(assetsOf.flatMap((byAsset) => [...byAsset.keys()]))], { from, to }, tenantKey);
 
-    const positions = [...byAsset].flatMap(([assetKey, items]) => {
+    const positionsOf = portfolios.map(({ method }, index) => [...assetsOf[index] ?? []].flatMap(([assetKey, items]) => {
       const trade = items.find(isTrade);
       return trade ? [newPosition(trade, items, { method, prices: prices.get(assetKey) ?? [], terms, to })] : [];
-    });
-    const pairs = positions.flatMap(({ currencyCode: code }) => (code ? [{ from: code, to: currencyCode }] : []));
+    }));
+    const pairs = positionsOf.flat().flatMap(({ currencyCode: code }) => (code ? [{ from: code, to: currencyCode }] : []));
     const rates = await loadRateTable(em, pairs, { from: endOf(from), to: endOf(to) }, FEED_RATES_ONLY);
-    return new PortfolioValuation(currencyCode, positions, rates);
+    return positionsOf.map((positions) => new PortfolioValuation(currencyCode, positions, rates));
   }
 
   /** The worth at the close of `day`; called in day order. */

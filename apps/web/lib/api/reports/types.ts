@@ -212,6 +212,8 @@ export interface NetWorthPoint {
     assets: number;
     liabilities: number;
   };
+  /** The totals of `breakdown` of which nothing is known, each sent as 0; absent from older APIs. */
+  unknownTotals?: Array<"assets" | "liabilities">;
 }
 
 /** Row shape for `GET /v1/reports/budget-vs-actual`. */

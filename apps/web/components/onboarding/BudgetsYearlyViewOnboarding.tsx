@@ -10,153 +10,67 @@ import { useUser } from "@/lib/auth/user-context";
 import { DrawerDialog } from "../ui/dialog-responsive";
 import { LearningTip } from "../ui/learning-tip";
 import { OnboardingCarousel } from "./OnboardingCarousel";
+import {
+  TourPanel,
+  TourPlan,
+  TourStats,
+  useRoundSampleMoney,
+} from "./tour-parts";
+
+/** One example year, the same on every slide: 27,600 planned and 19,980 spent. */
+const SAMPLE_YEAR = [
+  { category: "HOUSING", planned: 18000, spent: 14400 },
+  { category: "FOOD", planned: 6000, spent: 3900 },
+  { category: "TRANSPORTATION", planned: 2400, spent: 960 },
+  { category: "ENTERTAINMENT", planned: 1200, spent: 720 },
+];
 
 function YearlyStatsPreview() {
-  const stats = [
-    { label: "Income planned", value: "€36,000", color: "" },
-    { label: "Expenses planned", value: "€24,000", color: "" },
-    { label: "Yearly result", value: "€12,000", color: "text-success-text" },
-  ];
+  const t = useTranslations();
+  const money = useRoundSampleMoney();
 
   return (
-    <div className="grid grid-cols-3 gap-2">
-      {stats.map((stat) => (
-        <div
-          key={stat.label}
-          className="border-border bg-card rounded-lg border p-4"
-        >
-          <p className="text-muted-foreground text-[10px]">{stat.label}</p>
-          <p className={`mt-1 font-mono text-xl font-semibold ${stat.color}`}>
-            {stat.value}
-          </p>
-        </div>
-      ))}
-    </div>
+    <TourPanel>
+      <TourStats
+        stats={[
+          { label: t("total-income-planned"), value: money(36000) },
+          { label: t("budgetPage.planned"), value: money(27600) },
+          { label: t("yearly-result-planned"), value: money(8400) },
+        ]}
+      />
+    </TourPanel>
   );
 }
 
 function YearlyCategoryTablePreview() {
-  const categories = [
-    { name: "Housing", budgeted: "€18,000", spent: "€14,400", pct: 80 },
-    { name: "Food & Dining", budgeted: "€6,000", spent: "€3,900", pct: 65 },
-    { name: "Transport", budgeted: "€2,400", spent: "€960", pct: 40 },
-    { name: "Entertainment", budgeted: "€1,200", spent: "€720", pct: 60 },
-  ];
-
   return (
-    <div className="border-border bg-card rounded-lg border">
-      <div className="border-border text-muted-foreground grid grid-cols-4 gap-2 border-b px-4 py-2 text-[10px] font-medium">
-        <span>Category</span>
-        <span className="text-right">Budgeted</span>
-        <span className="text-right">Spent</span>
-        <span className="text-right">Progress</span>
-      </div>
-      <div className="divide-border divide-y">
-        {categories.map((cat) => (
-          <div
-            key={cat.name}
-            className="grid grid-cols-4 items-center gap-2 px-4 py-2.5"
-          >
-            <span className="text-sm">{cat.name}</span>
-            <span className="text-muted-foreground text-right font-mono text-xs">
-              {cat.budgeted}
-            </span>
-            <span className="text-right font-mono text-xs font-medium">
-              {cat.spent}
-            </span>
-            <div className="flex items-center justify-end gap-2">
-              <div className="bg-muted h-1.5 w-12 overflow-hidden rounded-full">
-                <div
-                  className="bg-primary h-full rounded-full"
-                  style={{ width: `${cat.pct}%` }}
-                />
-              </div>
-              <span className="text-muted-foreground text-[10px]">
-                {cat.pct}%
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="border-border border-t px-4 py-2.5">
-        <div className="grid grid-cols-4 items-center gap-2">
-          <span className="text-sm font-medium">Total</span>
-          <span className="text-muted-foreground text-right font-mono text-xs font-medium">
-            €27,600
-          </span>
-          <span className="text-right font-mono text-xs font-semibold">
-            €19,980
-          </span>
-          <div className="flex items-center justify-end gap-2">
-            <div className="bg-muted h-1.5 w-12 overflow-hidden rounded-full">
-              <div
-                className="bg-primary h-full rounded-full"
-                style={{ width: "72%" }}
-              />
-            </div>
-            <span className="text-muted-foreground text-[10px]">72%</span>
-          </div>
-        </div>
-      </div>
-    </div>
+    <TourPanel>
+      <TourPlan rows={SAMPLE_YEAR} />
+    </TourPanel>
   );
 }
 
 function YearlyYTDPreview() {
+  const t = useTranslations();
+  const money = useRoundSampleMoney();
   const rows = [
-    {
-      label: "Year to date",
-      spent: "€3,350",
-      budgeted: "€4,400",
-      remaining: "€1,050",
-      pct: 76,
-    },
-    {
-      label: "Full year",
-      spent: "€3,350",
-      budgeted: "€27,600",
-      remaining: "€24,250",
-      pct: 12,
-    },
+    { label: t("year-to-date"), spent: 19980, budgeted: 20700 },
+    { label: t("full-year"), spent: 19980, budgeted: 27600 },
   ];
 
   return (
-    <div className="border-border bg-card rounded-lg border">
-      <div className="border-border text-muted-foreground grid grid-cols-5 gap-2 border-b px-4 py-2 text-[10px] font-medium">
-        <span>Period</span>
-        <span className="text-right">Spent</span>
-        <span className="text-right">Budgeted</span>
-        <span className="text-right">Remaining</span>
-        <span className="text-right">Progress</span>
-      </div>
-      <div className="divide-border divide-y">
-        {rows.map((row) => (
-          <div
-            key={row.label}
-            className="grid grid-cols-5 items-center gap-2 px-4 py-3"
-          >
-            <span className="text-sm font-medium">{row.label}</span>
-            <span className="text-right font-mono text-xs">{row.spent}</span>
-            <span className="text-muted-foreground text-right font-mono text-xs">
-              {row.budgeted}
-            </span>
-            <span className="text-success-text text-right font-mono text-xs font-medium">
-              {row.remaining}
-            </span>
-            <div className="flex items-center justify-end gap-2">
-              <div className="bg-muted h-1.5 w-10 overflow-hidden rounded-full">
-                <div
-                  className="bg-primary h-full rounded-full"
-                  style={{ width: `${row.pct}%` }}
-                />
-              </div>
-              <span className="text-muted-foreground text-[10px]">
-                {row.pct}%
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
+    <div className="space-y-3">
+      {rows.map((row) => (
+        <TourPanel key={row.label} title={row.label}>
+          <TourStats
+            stats={[
+              { label: t("spent"), value: money(row.spent) },
+              { label: t("budgeted"), value: money(row.budgeted) },
+              { label: t("remaining"), value: money(row.budgeted - row.spent) },
+            ]}
+          />
+        </TourPanel>
+      ))}
     </div>
   );
 }

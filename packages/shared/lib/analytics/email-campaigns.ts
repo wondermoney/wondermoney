@@ -12,6 +12,7 @@ export const ANALYTICS_EMAIL_CAMPAIGNS = [
   'activation_bank_key_waiting',
   'activation_first_account',
   'activation_first_transactions',
+  'activation_last_reminder',
   'bank_connection_alert',
   'bank_recovery',
   'budget_alert',
@@ -19,6 +20,7 @@ export const ANALYTICS_EMAIL_CAMPAIGNS = [
   'first_data',
   'monthly_story',
   'weekly_insights',
+  'while_away',
 ] as const;
 
 export type AnalyticsEmailCampaign = (typeof ANALYTICS_EMAIL_CAMPAIGNS)[number];

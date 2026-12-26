@@ -216,6 +216,13 @@ import {
   scheduleQueueDepthMonitorJob,
 } from '@app/jobs/queue-depth-monitor.queue';
 import { handleQueueDepthMonitorJob } from '@app/jobs/queue-depth-monitor.worker';
+import {
+  ensureQuietEmailQueue,
+  QUIET_EMAIL_CRON,
+  QUIET_EMAIL_QUEUE,
+  scheduleQuietEmailJob,
+  unscheduleQuietEmailJob,
+} from '@app/jobs/quiet-email.queue';
 import { removeRetiredQueues } from '@app/jobs/retired-queues';
 import { ensureRuleApplyQueue, RULE_APPLY_QUEUE, type RuleApplyPayload } from '@app/jobs/rule-apply.queue';
 import {
@@ -425,6 +432,7 @@ export const createWorker = (deps: WorkerDeps = {}) => {
     await ensureCreditCardDueReminderQueue(boss);
     await ensureActivationNudgeQueue(boss);
     await ensureFirstDataEmailQueue(boss);
+    await ensureQuietEmailQueue(boss);
     await ensurePushSendQueue(boss);
     await ensureTransactionEnrichmentGptQueue(boss);
     await ensureQueueDepthMonitorQueue(boss);
@@ -482,6 +490,8 @@ export const createWorker = (deps: WorkerDeps = {}) => {
       if (isEmailConfigured()) await scheduleActivationNudgeJob(boss);
       await unscheduleFirstDataEmailJob(boss);
       if (isEmailConfigured()) await scheduleFirstDataEmailJob(boss);
+      await unscheduleQuietEmailJob(boss);
+      if (isEmailConfigured()) await scheduleQuietEmailJob(boss, FINANCIAL_EMAIL_TIME_ZONE);
       await unscheduleBudgetEmails(boss);
       await unscheduleWeeklyEmails(boss);
       await scheduleBudgetEmails(boss);
@@ -915,6 +925,14 @@ export const createWorker = (deps: WorkerDeps = {}) => {
         async () => {
           const { handleFirstDataEmailJob } = await import('@app/jobs/first-data-email.worker');
           await runInRequestContext(() => handleFirstDataEmailJob({ logger: log }));
+        },
+      ));
+      await boss.work(QUIET_EMAIL_QUEUE, workCronJobs<Job<unknown>>(
+        QUIET_EMAIL_QUEUE,
+        { checkinMarginMinutes: 120, maxRuntimeMinutes: 30, monitorSlug: QUIET_EMAIL_QUEUE, schedule: QUIET_EMAIL_CRON, timezone: FINANCIAL_EMAIL_TIME_ZONE },
+        async () => {
+          const { handleQuietEmailJob } = await import('@app/jobs/quiet-email.worker');
+          await runInRequestContext(() => handleQuietEmailJob({ logger: log }));
         },
       ));
     }
