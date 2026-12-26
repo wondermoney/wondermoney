@@ -174,8 +174,8 @@ const STARTED_BY_LIVE_ACCOUNT = 'exists (select 1 from appuser a where a.appuser
 
 /**
  * Expired reviews in which every line of an account repeated, that may still hold back an import
- * reminder: the lines and the file go as with any other, and so does all the session says of the
- * file. `updated_at` stays, as when the person last worked on it.
+ * reminder: the lines and the file go as with any other, and so does what the session tells of the
+ * file, but its format and the path it was stored at. `updated_at` stays, as when the person last worked on it.
  */
 const REVIEWED: Step = {
   apply: async (tx, sessions, now) => {
