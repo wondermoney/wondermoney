@@ -69,6 +69,11 @@ describe('TenantFinancialAggregationService', () => {
     spend(80);
   });
 
+  it('passes the allocated category flag through to budget alerts', async () => {
+    loadBudgetAllocations.mockResolvedValue([allocation({ isSystemCategory: true })]);
+    await expect(service.aggregateBudgetThresholds(input)).resolves.toMatchObject({ facts: [{ isSystemCategory: true }] });
+  });
+
   it('requires an active undeleted membership before loading tenant facts', async () => {
     hasActiveMembership.mockResolvedValue(false);
     await expect(service.aggregateBudgetThresholds(input)).resolves.toMatchObject({ reason: 'inactive_membership', status: 'suppressed' });
@@ -205,7 +210,7 @@ describe('TenantFinancialAggregationService', () => {
     loadBudgetAllocations.mockResolvedValue([allocation({ amountBudgeted: '10' })]);
     loadTransactions.mockResolvedValue([
       transaction({ categoryKey: 20, categoryName: 'Transport', effectiveAmount: '-12', transactionKey: 1 }),
-      transaction({ categoryKey: 10, effectiveAmount: '-12', transactionKey: 2 }),
+      transaction({ categoryKey: 10, effectiveAmount: '-12', isSystemCategory: false, parentIsSystemCategory: true, transactionKey: 2 }),
       transaction({ categoryKey: 20, categoryName: 'Transport', effectiveAmount: '0', transactionDate: new Date('2026-07-01T12:00:00Z'), transactionKey: 3 }),
     ]);
 
@@ -215,7 +220,7 @@ describe('TenantFinancialAggregationService', () => {
         comparisonPercentage: null,
         comparisonWeekTotal: null,
         subjectWeekTotal: '24',
-        topCategory: { amount: '12', categoryKey: 10, displayName: 'Food / Groceries' },
+        topCategory: { amount: '12', categoryKey: 10, displayName: 'Groceries', isSystemCategory: false, parentCategoryName: 'Food', parentIsSystemCategory: true },
       },
       status: 'ok',
     });
@@ -343,7 +348,7 @@ describe('TenantFinancialAggregationService', () => {
 
     it('gives the month itself, its three largest spending categories first, when history is too short to compare', async () => {
       const spend = (transactionKey: number, categoryKey: number, categoryName: string, effectiveAmount: string) =>
-        transaction({ assignmentKey: transactionKey, categoryKey, categoryName, effectiveAmount, transactionKey });
+        transaction({ assignmentKey: transactionKey, categoryKey, categoryName, effectiveAmount, isSystemCategory: true, transactionKey });
       loadTransactions.mockImplementation((_appuserKey, _tenantKey, range) =>
         range.start.getTime() === subjectRange.start.getTime()
           ? [
@@ -364,7 +369,7 @@ describe('TenantFinancialAggregationService', () => {
           spendingSubject: '905',
           topCategories: [
             { amount: '700', displayName: 'Rent' },
-            { amount: '120', displayName: 'Groceries' },
+            { amount: '120', displayName: 'Groceries', isSystemCategory: true },
             { amount: '50', displayName: 'Fuel' },
           ],
         },
@@ -423,7 +428,7 @@ describe('TenantFinancialAggregationService', () => {
         range.start.getTime() === subjectRange.start.getTime()
           ? [
               transaction({ categoryKey: 10, effectiveAmount: '-550', transactionKey: 1 }), // category A: baseline 500 -> subject 550, delta 50 (10%)
-              transaction({ categoryKey: 20, categoryName: 'Transport', effectiveAmount: '-60', transactionKey: 2 }), // category B: baseline 20 -> subject 60, delta 40 (200%)
+              transaction({ categoryKey: 20, categoryName: 'Transport', effectiveAmount: '-60', isSystemCategory: true, transactionKey: 2 }), // category B: baseline 20 -> subject 60, delta 40 (200%)
             ]
           : [
               transaction({ categoryKey: 10, effectiveAmount: '-500', transactionKey: 1 }),
@@ -435,7 +440,7 @@ describe('TenantFinancialAggregationService', () => {
           // category A (delta 50) ranks above category B (delta 40) despite B's much larger percentage swing
           categoryDeltas: [
             { baselineAmount: '500', categoryKey: 10, subjectAmount: '550' },
-            { baselineAmount: '20', categoryKey: 20, subjectAmount: '60' },
+            { baselineAmount: '20', categoryKey: 20, isSystemCategory: true, subjectAmount: '60' },
           ],
         },
         status: 'ok',

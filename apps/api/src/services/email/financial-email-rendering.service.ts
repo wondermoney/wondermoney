@@ -4,7 +4,8 @@ import type { BudgetThresholdItem } from '@wondermoney/react-email';
 import { FINANCIAL_EMAIL_TIME_ZONE } from '@app/jobs/financial-emails.queue';
 import { instanceName } from '@config/instance-name';
 import type { SupportedLanguages } from '@entity/Appuser';
-import type { BudgetThresholdFact, MonthlyStoryFacts, MonthlyStoryMonthFacts, WeeklyInsightFacts } from '@service/budget/aggregation-types';
+import type { BudgetThresholdFact, MonthlyStoryFacts, MonthlyStoryMonthFacts, WeeklyInsightFacts, WeeklyTopCategory } from '@service/budget/aggregation-types';
+import { categoryLabel } from '@service/budget/category-label';
 import type { RenderedEmailInput, RenderedEmailOutcome } from '@service/email/email';
 import { EmailGlobalOptOutService } from '@service/email/email-global-opt-out.service';
 import { EmailCategory } from '@service/email/email-preferences';
@@ -62,7 +63,7 @@ export class FinancialEmailRenderingService {
       items: input.facts.map((fact): BudgetThresholdItem => {
         const values = {
           budgetName: fact.budgetName,
-          categoryName: fact.categoryName,
+          categoryName: categoryLabel(fact.categoryName, fact.isSystemCategory, lang),
           formattedBudgeted: formatMoney(fact.amountBudgeted, fact.currencyCode, locale),
           formattedPercentageUsed: formatPercentage(fact.actualPercentage, locale),
           formattedRemainingOrOver: formatMoney(fact.remainingOrOverAmount, fact.currencyCode, locale),
@@ -93,7 +94,7 @@ export class FinancialEmailRenderingService {
       brandName: instanceName(),
       budgetPressure,
       categoryDeltas: input.facts.categoryDeltas.map((delta) => ({
-        categoryName: delta.displayName,
+        categoryName: categoryLabel(delta.displayName, delta.isSystemCategory, lang),
         direction: delta.direction,
         formattedBaselineAmount: formatMoney(delta.baselineAmount, input.currencyCode, locale),
         formattedDelta: formatMoney(String(Math.abs(Number(delta.subjectAmount) - Number(delta.baselineAmount))), input.currencyCode, locale),
@@ -145,7 +146,7 @@ export class FinancialEmailRenderingService {
       ...(input.facts.comparisonPercentage != null && input.facts.comparisonWeekTotal != null ? { previousWeekChangePercent: Number(input.facts.comparisonPercentage) } : {}),
       privacyUrl: privacyPolicyUrl(link),
       settingsUrl: `${frontendUrl}/${link}/settings?tab=notifications`,
-      ...(input.facts.topCategory ? { formattedTopCategoryAmount: formatMoney(input.facts.topCategory.amount, input.currencyCode, locale), topCategoryDisplay: input.facts.topCategory.displayName } : {}),
+      ...(input.facts.topCategory ? { formattedTopCategoryAmount: formatMoney(input.facts.topCategory.amount, input.currencyCode, locale), topCategoryDisplay: weeklyCategoryLabel(input.facts.topCategory, lang) } : {}),
       unsubscribeUrl: unsubscribe.url,
       week: { end: input.subjectWeek.end, start: input.subjectWeek.start, timeZone: FINANCIAL_EMAIL_TIME_ZONE },
     });
@@ -172,7 +173,7 @@ export class FinancialEmailRenderingService {
         ? {
             formattedIncome: formatMoney(input.month.incomeSubject, input.currencyCode, locale),
             formattedSpending: formatMoney(input.month.spendingSubject, input.currencyCode, locale),
-            topCategories: input.month.topCategories.map((category) => ({ categoryName: category.displayName, formattedAmount: formatMoney(category.amount, input.currencyCode, locale) })),
+            topCategories: input.month.topCategories.map((category) => ({ categoryName: categoryLabel(category.displayName, category.isSystemCategory, lang), formattedAmount: formatMoney(category.amount, input.currencyCode, locale) })),
           }
         : undefined,
       monthLabel: input.monthLabel,
@@ -215,4 +216,11 @@ function renderedInput(recipient: string, rendered: { html: string; preheader?: 
     text: rendered.text,
     to: { email: recipient },
   };
+}
+
+function weeklyCategoryLabel(category: WeeklyTopCategory, language: CopyLang): string {
+  const name = categoryLabel(category.displayName, category.isSystemCategory, language);
+  if (!category.parentCategoryName) return name;
+  const parent = categoryLabel(category.parentCategoryName, category.parentIsSystemCategory, language);
+  return `${parent} / ${name}`;
 }

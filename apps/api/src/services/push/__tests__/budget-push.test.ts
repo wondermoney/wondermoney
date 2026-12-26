@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { parsePushSendPayload } from '@app/jobs/push-send.queue';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
 import { PushDevice, PushDevicePlatform } from '@entity/PushDevice';
 import type { BudgetThresholdFact } from '@service/budget/aggregation-types';
@@ -61,6 +62,20 @@ describe('budget alerts as push', () => {
     } as unknown as Enqueue;
     return { enqueue, sent };
   }
+
+  it.each([true, false, undefined])('translates only built-in categories at send time (system flag %s)', async (isSystemCategory) => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    await pushReady(em, household);
+    const { enqueue, sent } = queue();
+    await new BudgetPushNotifier({ em, enqueue }).notify(household.appuser.appuserKey, [{ ...fact(), categoryName: 'GROCERIES', isSystemCategory }]);
+    // Round-trip through JSON as a queued job does, including older jobs with no flag.
+    const job = parsePushSendPayload(JSON.parse(JSON.stringify(sent[0])));
+    if (job.type !== 'send') throw new Error('expected a push send job');
+    for (const [language, translated] of [['en', 'Groceries'], ['es', 'Supermercado'], ['it', 'Spesa alimentare'], ['pt', 'Mercearia']] as const) {
+      expect(renderPush(job.notification, language).body).toContain(isSystemCategory ? translated : 'GROCERIES');
+    }
+  });
 
   it('puts no amount in the notification, in any language', async () => {
     const em = db.em();

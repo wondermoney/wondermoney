@@ -44,6 +44,13 @@ describe('installed React Email package rendering', () => {
     vi.unstubAllEnvs();
   });
 
+  it('keeps household category names even when they match a translated budget category', async () => {
+    const facts = [true, false].map((isSystemCategory) => ({ ...budgetFact, categoryName: 'GROCERIES', isSystemCategory }));
+    const rendered = await rendering.renderBudget({ appuserKey: 7, facts, language: SupportedLanguages.PT, recipient: 'user@example.com' });
+    expect(rendered.text).toContain('GROCERIES');
+    expect(rendered.text).toContain('Mercearia');
+  });
+
   it('renders production budget props with escaping, tracking and unsubscribe headers', async () => {
     const rendered = await rendering.renderBudget({ appuserKey: 7, facts: [budgetFact], firstName: 'João', language: SupportedLanguages.PT, recipient: 'user@example.com' });
     expect(rendered.subject).toBe('Há categorias que atingiram o valor definido');
@@ -133,13 +140,14 @@ describe('installed React Email package rendering', () => {
   it('renders the weekly summary for a Spanish account in Spanish, week range and comparison included', async () => {
     const weekly = (subjectWeek: { end: Date; start: Date }) => rendering.renderWeekly({
       appuserKey: 7, currencyCode: 'EUR',
-      facts: { activeBudgetStatus: 'near', comparisonPercentage: '-12.5', comparisonWeekTotal: '80', isoWeek: 29, isoWeekYear: 2026, subjectWeekTotal: '1820', topCategory: { amount: '50', categoryKey: 4, displayName: 'Supermercado' } },
+      facts: { activeBudgetStatus: 'near', comparisonPercentage: '-12.5', comparisonWeekTotal: '80', isoWeek: 29, isoWeekYear: 2026, subjectWeekTotal: '1820', topCategory: { amount: '50', categoryKey: 4, displayName: 'Home / GROCERIES', isSystemCategory: false, parentCategoryName: 'FOOD', parentIsSystemCategory: true } },
       language: SupportedLanguages.ES,
       recipient: 'user@example.com',
       subjectWeek,
     });
     const spanish = await weekly({ end: new Date('2026-07-12T23:00:00Z'), start: new Date('2026-07-05T23:00:00Z') });
 
+    expect(spanish.text).toContain('Alimentación / Home / GROCERIES');
     expect(spanish.subject).toBe('Tu resumen financiero semanal');
     expect(spanish.preheader).toBe('Gastos, categoría principal y estado de los presupuestos de la semana completa.');
     expect(spanish.text).toContain('Semana completa del 6 al 12 de julio de 2026.');
@@ -161,7 +169,7 @@ describe('installed React Email package rendering', () => {
       currencyCode: 'EUR',
       facts: {
         budgetPressure: 'over',
-        categoryDeltas: [{ baselineAmount: '100', categoryKey: 4, direction: 'increase', displayName: 'Restaurantes', percentOfBaseline: '420.00', subjectAmount: '520' }],
+        categoryDeltas: [{ baselineAmount: '100', categoryKey: 4, direction: 'increase', displayName: 'GROCERIES', isSystemCategory: true, percentOfBaseline: '420.00', subjectAmount: '520' }],
         incomeBaseline: '2000',
         incomeSubject: '2000',
         recurringChanges: [],
@@ -177,6 +185,7 @@ describe('installed React Email package rendering', () => {
       netWorth: { subject: '50100', tone: 'positive' },
       recipient: 'lucia@example.com',
     });
+    expect(story.text).toContain('Supermercado');
     expect(story.subject).toBe('Tu resumen financiero del mes: julio de 2026');
     expect(story.preheader).toBe('En julio de 2026 gastaste 420.00 € más de lo habitual: 1820.00 € en total.');
     for (const fragment of ['Hola Lucía,', 'Ingresos vs. lo habitual', 'Gastos vs. lo habitual', '1820,00\u00a0€', 'Lo que más cambió', 'Por encima del presupuesto', 'Superaste el presupuesto en una o más categorías este mes.', 'Tasa de ahorro', 'antes 28%', 'Patrimonio neto', '50.100,00\u00a0€', 'Ver tus informes']) {
@@ -186,7 +195,7 @@ describe('installed React Email package rendering', () => {
     expect(story.html).toContain('https://docs.wonder.money/es/about/privacy-policy');
     expect(story.html).not.toContain('/en/');
 
-    const thin = await rendering.renderMonthlyStoryInsufficient({ appuserKey: 7, currencyCode: 'EUR', language: SupportedLanguages.ES, month: firstMonth, monthLabel: 'julio de 2026', monthsAvailable: 1, monthsNeeded: 2, reason: 'insufficient_history', recipient: 'user@example.com' });
+    const thin = await rendering.renderMonthlyStoryInsufficient({ appuserKey: 7, currencyCode: 'EUR', language: SupportedLanguages.ES, month: { ...firstMonth, topCategories: [{ amount: '312.4', displayName: 'GROCERIES', isSystemCategory: true }] }, monthLabel: 'julio de 2026', monthsAvailable: 1, monthsNeeded: 2, reason: 'insufficient_history', recipient: 'user@example.com' });
     expect(thin.subject).toContain('julio de 2026');
     expect(thin.text).toContain('Supermercado');
     expect(thin.text).toContain('830,50\u00a0€');

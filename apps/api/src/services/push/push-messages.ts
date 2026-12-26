@@ -1,5 +1,6 @@
 import { SupportedLanguages } from '@entity/Appuser';
 import { BankSyncAlertEventType } from '@entity/BankSyncAlertDelivery';
+import { categoryLabel } from '@service/budget/category-label';
 
 import type { PushCategory } from './push-preference.service';
 
@@ -13,8 +14,8 @@ import type { PushCategory } from './push-preference.service';
  */
 export interface PushBudgetCrossing {
   budgetKey: number;
-  /** The budgeted category's name, as the household named it. */
   categoryName: string;
+  isSystemCategory?: boolean;
   month: number;
   state: 'at_limit' | 'near' | 'over';
   year: number;
@@ -187,7 +188,7 @@ export function renderPush(notification: PushNotification, language: PushLanguag
       const [first, ...rest] = notification.budgets;
       const sameMonthOfOneBudget = first !== undefined && rest.every((crossing) => crossing.budgetKey === first.budgetKey && crossing.year === first.year && crossing.month === first.month);
       const url = first && sameMonthOfOneBudget ? `/budgets/${first.budgetKey}/${first.year}/${first.month}` : '/budgets';
-      const body = first && rest.length === 0 ? copy.budget.one[first.state](shortName(first.categoryName)) : copy.budget.many(notification.budgets.length);
+      const body = first && rest.length === 0 ? copy.budget.one[first.state](shortName(categoryLabel(first.categoryName, first.isSystemCategory, language))) : copy.budget.many(notification.budgets.length);
       return { body, data: { url }, title: copy.budget.title };
     }
     case 'credit_card_due':

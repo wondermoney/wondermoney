@@ -10,7 +10,7 @@ import { Loan } from '@entity/Loan';
 import { Portfolio } from '@entity/Portfolio';
 import { isAiHidden } from '@service/ai/ai-availability';
 import { type InstantRange, LISBON_TIME_ZONE, type LisbonWeeklyPeriod, monthlyStorySubjectPeriod } from '@service/budget/aggregation-periods';
-import type { AggregationSuppressedResult, BudgetAggregationResult, MonthlyStoryAggregationResult, MonthlyStoryFacts, MonthlyStoryInsufficientResult, WeeklyAggregationResult, WeeklyInsightFacts } from '@service/budget/aggregation-types';
+import type { AggregationSuppressedResult, BudgetAggregationResult, MonthlyStoryAggregationResult, MonthlyStoryFacts, MonthlyStoryInsufficientResult, WeeklyAggregationResult, WeeklyInsightFacts, WeeklyTopCategory } from '@service/budget/aggregation-types';
 import { householdsWithStoryActivity } from '@service/budget/monthly-story-activity';
 import { NARRATIVE_LANGUAGES, type NarrativeLanguage, type NetWorthDriverInput } from '@service/budget/monthly-story-narrative-skeleton';
 import { MonthlyStoryNarrativeService } from '@service/budget/monthly-story-narrative.service';
@@ -237,10 +237,10 @@ export function combineWeeklyResults(results: (AggregationSuppressedResult | Wee
   if (components.length !== expectedMemberships) return { reason: 'no_facts', status: 'suppressed' } as const;
   const subjectTotal = components.reduce((sum, component) => sum.plus(component.subjectSpending), new Big(0));
   const comparisonTotal = components.reduce((sum, component) => sum.plus(component.comparisonSpending), new Big(0));
-  const categories = new Map<number, { amount: Big; categoryKey: number; displayName: string }>();
+  const categories = new Map<number, Omit<WeeklyTopCategory, 'amount'> & { amount: Big }>();
   for (const component of components) for (const category of component.categoryTotals) {
     const current = categories.get(category.categoryKey);
-    categories.set(category.categoryKey, { amount: (current?.amount ?? new Big(0)).plus(category.amount), categoryKey: category.categoryKey, displayName: category.displayName });
+    categories.set(category.categoryKey, { ...category, amount: (current?.amount ?? new Big(0)).plus(category.amount) });
   }
   const top = [...categories.values()].sort((a, b) => b.amount.cmp(a.amount) || a.categoryKey - b.categoryKey)[0];
   if (subjectTotal.eq(0)) return { reason: 'no_useful_sections', status: 'suppressed' } as const;
@@ -252,7 +252,7 @@ export function combineWeeklyResults(results: (AggregationSuppressedResult | Wee
     isoWeek: firstPeriod.isoWeek,
     isoWeekYear: firstPeriod.isoWeekYear,
     subjectWeekTotal: subjectTotal.toString(),
-    topCategory: top ? { amount: top.amount.toString(), categoryKey: top.categoryKey, displayName: top.displayName } : null,
+    topCategory: top ? { ...top, amount: top.amount.toString() } : null,
   };
   return { facts, status: 'ok', subjectWeek: firstPeriod.subjectWeek } as const;
 }
