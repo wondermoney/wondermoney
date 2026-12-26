@@ -56,6 +56,8 @@ About three days after sign-up, the same worker sends a second and last reminder
 
 The same worker also emails each person once, after their first bank sync or import brings transactions, with how many arrived and since when, never an amount. Only data that arrives after the server was updated to the version with this email counts, so nobody who already had data gets it. It is under **Tips to get started** too. With `AI_REQUIRES_VERIFIED_EMAIL=true`, which the worker must have as well as the API, it goes only to a verified address: someone who verifies theirs within four days of the first transactions still gets it. Without that setting, the address does not need to be verified.
 
+Once a day, at 14:30 Lisbon time, the same worker emails up to 100 people whose own accounts have new transactions and who last used the server 21 to 35 days earlier, at most once every six months each. The API records the day each person last uses it (unless they turned off these tips or every optional email) from the version with this email on, so the first of these emails goes about three weeks after you update, and people who have not come back since the update get none. This one is under **Tips to get started** too, and with `AI_REQUIRES_VERIFIED_EMAIL=true` it goes only to a verified address.
+
 ## File storage
 
 CSV imports and receipt copies need S3-compatible storage. To use the bundled store ([SeaweedFS](https://github.com/seaweedfs/seaweedfs)), set these in `.env` and run `docker compose up -d`:

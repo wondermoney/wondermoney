@@ -46,6 +46,7 @@ import {
   renderLastActivationNudgeEmail,
   renderMonthlyStory,
   renderPasswordResetEmail,
+  renderQuietEmail,
   renderSecurityAlertEmail,
   renderWeeklyInsights,
   renderWelcomeEmail,
@@ -83,6 +84,7 @@ const RENDERERS: Record<string, (props: any) => Promise<RenderedEmail>> = {
   "last-activation-nudge": renderLastActivationNudgeEmail,
   "monthly-story": renderMonthlyStory,
   "password-reset": renderPasswordResetEmail,
+  quiet: renderQuietEmail,
   "security-alert": renderSecurityAlertEmail,
   "weekly-insights": renderWeeklyInsights,
   welcome: renderWelcomeEmail,
@@ -100,6 +102,7 @@ const CAMPAIGNS: Record<string, EmailCampaign> = {
   "first-transactions-nudge": "activation_first_transactions",
   "last-activation-nudge": "activation_last_reminder",
   "monthly-story": "monthly_story",
+  quiet: "while_away",
   "weekly-insights": "weekly_insights",
 };
 

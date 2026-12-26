@@ -4259,8 +4259,8 @@
     },
     "growth": {
       "title": "Consigli per iniziare",
-      "description": "Ricevi alcune email dopo la registrazione: come aggiungere il primo conto o le prime transazioni, se non l'hai ancora fatto, e cosa ha portato la tua prima sincronizzazione bancaria o importazione.",
-      "detail": "Ognuna viene inviata una sola volta."
+      "description": "Ricevi alcune email: come aggiungere il primo conto o le prime transazioni, se non l'hai ancora fatto, cosa ha portato la tua prima sincronizzazione bancaria o importazione, e le novità nei tuoi conti se non usi l'app da qualche settimana.",
+      "detail": "Ognuna viene inviata una sola volta, tranne l'ultima, che arriva al massimo una volta ogni sei mesi."
     },
     "marketingOptOut": {
       "title": "Annulla l'iscrizione a tutte le email di marketing",

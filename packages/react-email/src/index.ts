@@ -81,6 +81,11 @@ import WelcomeEmail, {
   getWelcomePreheader,
   getWelcomeSubject,
 } from "./templates/welcome.js";
+import QuietEmail, {
+  type QuietEmailProps,
+  getQuietPreheader,
+  getQuietSubject,
+} from "./templates/quiet.js";
 import SecurityAlertEmail, {
   getSecurityAlertPreheader,
   getSecurityAlertSubject,
@@ -115,6 +120,7 @@ export type { BankKeyWaitingNudgeEmailProps } from "./templates/bank-key-waiting
 export type { FirstDataEmailProps } from "./templates/first-data.js";
 export type { FirstTransactionsNudgeEmailProps } from "./templates/first-transactions-nudge.js";
 export type { LastActivationNudgeEmailProps } from "./templates/last-activation-nudge.js";
+export type { QuietEmailProps } from "./templates/quiet.js";
 export type { SecurityAlertBrowser, SecurityAlertDevice, SecurityAlertEmailProps, SecurityAlertEvent, SecurityAlertOs } from "./types.js";
 export { EMAIL_CAMPAIGNS, type EmailCampaign } from "./campaign-url.js";
 export { getWeeklyInsightsPreheader } from "./weekly-insights-preheader.js";
@@ -236,6 +242,21 @@ export async function renderFirstDataEmail(
   const output = await renderElement(createElement(FirstDataEmail, props));
 
   return { subject: getFirstDataSubject(props), preheader: getFirstDataPreheader(props), ...output };
+}
+
+/** What is new in the accounts of someone who has not used the app for some weeks: counts, never an amount. */
+export async function renderQuietEmail(
+  props: QuietEmailProps,
+): Promise<RenderedEmail> {
+  for (const field of ["ctaUrl", "settingsUrl", "unsubscribeUrl"] as const) {
+    assertWebUrl(field, props[field]);
+  }
+  if (props.transactions < 1 || props.accounts < 1) {
+    throw new TypeError("transactions and accounts must be at least 1: with nothing new, there is nothing to say");
+  }
+  const output = await renderElement(createElement(QuietEmail, props));
+
+  return { subject: getQuietSubject(props), preheader: getQuietPreheader(props), ...output };
 }
 
 export async function renderBudgetThresholdAlert(

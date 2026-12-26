@@ -2700,6 +2700,23 @@
           "enumItems": [],
           "mappedType": "string"
         },
+        "last_used_on": {
+          "name": "last_used_on",
+          "type": "date",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "date"
+        },
         "marketing_opt_in": {
           "name": "marketing_opt_in",
           "type": "timestamptz(6)",
@@ -2835,6 +2852,23 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "json"
+        },
+        "quiet_email_at": {
+          "name": "quiet_email_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
         },
         "record_active": {
           "name": "record_active",

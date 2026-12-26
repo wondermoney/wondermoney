@@ -15,6 +15,7 @@ export const EMAIL_CAMPAIGNS = [
   "first_data",
   "monthly_story",
   "weekly_insights",
+  "while_away",
 ] as const;
 
 export type EmailCampaign = (typeof EMAIL_CAMPAIGNS)[number];

@@ -56,6 +56,8 @@ Unos tres días después del registro, el mismo worker envía un segundo y últi
 
 El mismo worker envía también un correo a cada persona, una única vez, después de que su primera sincronización bancaria o importación traiga transacciones, con cuántas han llegado y desde cuándo, nunca un importe. Solo cuentan los datos que llegan después de actualizar el servidor a la versión con este correo, así que nadie que ya tuviera datos lo recibe. También está en **Consejos para empezar**. Con `AI_REQUIRES_VERIFIED_EMAIL=true`, que debe estar definida en el worker y en la API, solo se envía a una dirección verificada: quien verifique la suya en los cuatro días siguientes a las primeras transacciones todavía lo recibe. Sin ese ajuste, la dirección no necesita estar verificada.
 
+Una vez al día, a las 14:30 de Lisboa, el mismo worker envía un correo a un máximo de 100 personas cuyas propias cuentas tienen transacciones nuevas y que usaron el servidor por última vez entre 21 y 35 días antes, como máximo una vez cada seis meses por persona. La API registra el día en que cada persona la usa por última vez (salvo el de quien desactivó estos consejos o todos los correos opcionales) a partir de la versión con este correo, así que el primero de estos correos se envía unas tres semanas después de actualizar, y quien no haya vuelto desde la actualización no recibe ninguno. También está en **Consejos para empezar** y, con `AI_REQUIRES_VERIFIED_EMAIL=true`, solo se envía a una dirección verificada.
+
 ## Almacenamiento de archivos
 
 Las importaciones CSV y las copias de recibos necesitan almacenamiento compatible con S3. Para usar el almacenamiento incluido ([SeaweedFS](https://github.com/seaweedfs/seaweedfs)), define estos valores en `.env` y ejecuta `docker compose up -d`:

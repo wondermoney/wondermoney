@@ -5,6 +5,7 @@ import { DI } from '@app/database/di';
 import { Appuser, SupportedLanguages } from '@entity/Appuser';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
 import { canSendOptionalEmail, categoryEnabled, EmailCategory } from '@service/email/email-preferences';
+import { forgetLastUsed } from '@service/user/last-used';
 import { BadRequestError, NotFoundError } from '@utils/errors';
 
 export const EMAIL_NOTIFICATION_PREFERENCE_ERROR = {
@@ -186,6 +187,8 @@ export class EmailNotificationPreferenceService {
       if (patch.marketingOptOut !== undefined) {
         await tx.getConnection().execute('update "appuser" set "marketing_opt_out" = ? where "appuser_key" = ?', [marketingOptOut, appuserKey], 'run', tx.getTransactionContext());
       }
+
+      if (patch.marketingOptOut === true || patch.growthEmailsEnabled === false) await forgetLastUsed(tx, appuserKey);
 
       const lockedAppuser = { ...appuser, marketingOptOut };
       if (categoryFields.length === 0) {

@@ -457,11 +457,13 @@ class HouseholdRestore {
     // The reader already parsed it with `userPreferencesSchema` (`restore-format.ts`), which reports
     // a bad value with its file and row; parsing again here could only throw a bare ZodError.
     const stored = document === null ? null : JSON.stringify(document);
+    const flags = preferences.emailNotifications;
+    // Turning tips to get started off forgets the last day of use, as in the settings (`services/user/last-used.ts`).
     await sql`
       update appuser set currency_key = coalesce(${currencyKey}, currency_key), language = coalesce(${language && LANGUAGES.has(language) ? language : null}, language),
-        preferences = coalesce(${stored}::jsonb, preferences), updated_at = ${this.now}
+        preferences = coalesce(${stored}::jsonb, preferences),
+        last_used_on = case when ${flags.growthEmails === false} then null else last_used_on end, updated_at = ${this.now}
       where appuser_key = ${this.target.appuserKey}`.execute(this.db);
-    const flags = preferences.emailNotifications;
     const values = {
       account_recovery_enabled: flags.accountRecovery ?? true,
       bank_sync_alerts_enabled: flags.bankSyncAlerts ?? true,

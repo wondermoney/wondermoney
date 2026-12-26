@@ -20,6 +20,7 @@ export const ANALYTICS_EMAIL_CAMPAIGNS = [
   'first_data',
   'monthly_story',
   'weekly_insights',
+  'while_away',
 ] as const;
 
 export type AnalyticsEmailCampaign = (typeof ANALYTICS_EMAIL_CAMPAIGNS)[number];

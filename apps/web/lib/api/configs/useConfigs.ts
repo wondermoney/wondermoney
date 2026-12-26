@@ -45,7 +45,6 @@ export default function useConfigs<R = GetConfigsResponse>(
     queryKey: ["configs"],
     queryFn: () => getConfigs(),
     refetchInterval: ONE_DAY_IN_MS,
-    refetchIntervalInBackground: true,
     staleTime: ONE_DAY_IN_MS,
     gcTime: ONE_DAY_IN_MS,
     ...options,
