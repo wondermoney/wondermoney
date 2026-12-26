@@ -329,8 +329,9 @@ function netContributionsByDay(flows: PeriodCashFlow[]): Map<string, null | numb
  * unless there was a trade or a dividend on a day with a value missing.
  */
 function openReturnSeries(portfolios: (ReturnSeries & { startSnapshot: null | SnapshotPoint })[], fromDate: Date, firstDay: string): ReturnSeries {
+  if (portfolios.length === 0) return { flows: [], snapshots: [] };
   const opened = portfolios.map(({ flows, snapshots, startSnapshot }) => {
-    const last = snapshots.at(-1);
+    const last = snapshots.at(-1) ?? startSnapshot;
     return last ? periodReturnSeries({ end: { kind: 'snapshot', ...last }, flows, fromDate, snapshots, startSnapshot }) : { flows, snapshots };
   });
   const fromFirstDay = () => combineValuedReturnSeriesFrom(opened.map(({ snapshots }, index) => ({ flows: portfolios[index]?.flows ?? [], snapshots })), firstDay);
@@ -745,9 +746,11 @@ export class PortfolioDashboardService {
       [portfolioKey, await loadCashFlowsInViewerCurrency(recordedFlows[index] ?? [], viewerCurrency, periodFlowsSince(periodStartDay, startSnapshots[index] ?? null))] as const)));
     const valuesByPortfolio = await snapshotSeriesInViewerCurrency(snapshots, viewerCurrency, window);
     const startByPortfolio = new Map(portfolioIds.map((portfolioKey, index) => [portfolioKey, startSnapshots[index] ?? null]));
-    const combined = openReturnSeries([...valuesByPortfolio].map(([portfolioKey, points]) => ({
+    // One with a value before the period but none in it keeps its weight.
+    const charted = new Set([...valuesByPortfolio.keys(), ...portfolioIds.filter((portfolioKey) => startByPortfolio.get(portfolioKey)?.value != null)]);
+    const combined = openReturnSeries([...charted].map((portfolioKey) => ({
       flows: flowsByPortfolio.get(portfolioKey) ?? [],
-      snapshots: points,
+      snapshots: valuesByPortfolio.get(portfolioKey) ?? [],
       startSnapshot: startByPortfolio.get(portfolioKey) ?? null,
     })), periodStartDay, firstDay);
     const days = new Set(dataPoints.map((point) => point.date));

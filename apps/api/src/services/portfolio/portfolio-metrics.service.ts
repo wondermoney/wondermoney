@@ -18,7 +18,7 @@ import {
   MIN_METRICS_HISTORY_SNAPSHOTS,
   type PortfolioValueSnapshot,
 } from './portfolio-metrics.utils';
-import { combineValuedReturnSeriesFrom, loadCashFlowsInViewerCurrency, type PeriodCashFlow, resolveViewerCurrency, snapshotSeriesInViewerCurrency } from './portfolio-period-performance';
+import { combineValuedReturnSeriesFrom, isWholeSnapshot, loadCashFlowsInViewerCurrency, type PeriodCashFlow, resolveViewerCurrency, snapshotSeriesInViewerCurrency } from './portfolio-period-performance';
 import portfolioSnapshotService from './portfolio-snapshot.service';
 
 type MetricsHistoryStatus = 'empty' | 'insufficient_history' | 'ready';
@@ -46,7 +46,7 @@ interface PortfolioMetricsReadiness {
 
 /** The household's daily value and the trades in it, for the risk metrics. */
 interface RiskHistory {
-  /** The days with a snapshot. */
+  /** The days with a snapshot of everything held. */
   days: number;
   /** Null when the history cannot be measured. */
   flows: InvestmentCashFlow[] | null;
@@ -108,12 +108,13 @@ class PortfolioMetricsService {
    * The household's daily portfolio value in the viewer's currency, for the risk metrics. Each
    * snapshot is read in the currency it was stored in and converted at the rate in force at the end
    * of its day. `days` counts the days with a snapshot, converted or not; a zero stored for want of a
-   * price is none.
+   * price is none, and neither is a day on which only some holdings had one.
    *
    * `flows` are the buys and sales behind `snapshots`, or null when the series cannot be measured: a
    * snapshot or a trade has no rate. A portfolio with no value on a day is carried at its last one, or
    * left out with its trades when it never had one (`combineValuedReturnSeries`): counted at nothing, it
-   * would read as a loss.
+   * would read as a loss. Risk is measured between consecutive days, so the last day only some holdings
+   * had a value is carried too: what changed meanwhile counts on the whole day after it.
    *
    * `tradesOf` loads the recorded buys and sales of one portfolio.
    */
@@ -155,14 +156,18 @@ class PortfolioMetricsService {
       .orderBy('ps.snapshot_date', 'asc')
       .execute()) as { currency_code: null | string; is_partly_priced: boolean | null; portfolio_key: number; snapshot_day: string; total_value: null | number | string }[];
 
-    const stored = await portfolioSnapshotService.withoutRecordedZeros(rows.map((row) => ({
+    const recorded = await portfolioSnapshotService.withoutRecordedZeros(rows.map((row) => ({
       currencyCode: row.total_value == null ? null : row.currency_code,
       date: row.snapshot_day,
       isPartlyPriced: row.is_partly_priced,
       portfolioKey: row.portfolio_key,
       value: row.total_value == null ? 0 : Number(row.total_value),
     })));
+    const stored = recorded.filter(isWholeSnapshot);
     const days = new Set(stored.map((snapshot) => snapshot.date));
+    const whole = new Set(stored.map(({ date, portfolioKey }) => `${portfolioKey}:${date}`));
+    const dayAfter = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+    const carriedDays = new Set(recorded.filter((snapshot) => !isWholeSnapshot(snapshot) && whole.has(`${snapshot.portfolioKey}:${dayAfter(snapshot.date)}`)).map(({ date }) => date));
     const first = stored[0];
     const last = stored.at(-1);
     if (!first || !last) return NO_RISK_HISTORY;
@@ -175,11 +180,11 @@ class PortfolioMetricsService {
       const trades = await loadCashFlowsInViewerCurrency(await tradesOf(portfolioKey), viewerCurrency, since);
       return { flows: trades, snapshots: points };
     }));
-    const combined = combineValuedReturnSeriesFrom(series, first.date);
+    const combined = combineValuedReturnSeriesFrom(series, first.date, carriedDays);
     return {
       days: days.size,
       flows: knownFlows(combined.flows),
-      snapshots: combined.snapshots.flatMap(({ day, value }) => (value !== null && days.has(day) ? [{ day, totalValue: value }] : [])),
+      snapshots: combined.snapshots.flatMap(({ day, value }) => (value !== null && (days.has(day) || carriedDays.has(day)) ? [{ day, totalValue: value }] : [])),
     };
   }
 
