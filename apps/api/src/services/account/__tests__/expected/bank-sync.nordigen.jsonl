@@ -1,0 +1,475 @@
+{"accountsFailed":1,"accountsProcessed":1,"accountsTotal":2,"appuserKey":1,"failedAccountIds":["current"],"requisitionId":"sess-1","requisitionKey":1,"status":"partial","transactionsCategorized":10,"transactionsCreated":119,"transactionsFailed":4,"transactionsFetched":124,"transactionsSkipped":0}
+{"accountsFailed":0,"accountsProcessed":2,"accountsTotal":2,"appuserKey":1,"failedAccountIds":[],"requisitionId":"sess-1","requisitionKey":1,"status":"completed","transactionsCategorized":20,"transactionsCreated":42,"transactionsFailed":0,"transactionsFetched":156,"transactionsSkipped":2}
+{"date":"2026-03-19","merchant":"Fuel","row":0,"balance":1820,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Fuel","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzguMQ==","nordigenInternalTransactionId":"fuel-booked","settlementAmount":-38.1}
+{"date":"2026-03-17","merchant":"Held","row":1,"status":"PENDING","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Held","internalTransactionId":"MTc3MzcwNTYwMDAwMC0tNw==","nordigenInternalTransactionId":"nordigen:693e79cb5e","settlementAmount":-7}
+{"date":"2026-03-01","merchant":"Gone","row":2,"status":"EXPIRED","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Gone","internalTransactionId":"MTc3MjMyMzIwMDAwMC0tOQ==","nordigenInternalTransactionId":"gone","settlementAmount":-9}
+{"date":"2026-03-10","merchant":"Coffee","row":3,"balance":1863.8,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Coffee","internalTransactionId":"MTc3MzEwMDgwMDAwMC0tMS4y","nordigenInternalTransactionId":"nordigen:35083d69b8","settlementAmount":-1.2}
+{"date":"2026-01-10","deleted":true,"merchant":"Payee 0","row":4,"balance":3471.4694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 0","externalTransactionId":"tid-0","internalTransactionId":"MTc2ODAwMzIwMDAwMC0tNS4yNQ==","nordigenInternalTransactionId":"tid-0","settlementAmount":-5.25}
+{"date":"2026-01-10","merchant":"Shop 1","row":5,"balance":4372.3694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 1","editedSettlementAmount":-2,"internalTransactionId":"MTc2ODAwMzIwMDAwMC0tNi4yNQ==","nordigenInternalTransactionId":"ref-1","originalAmount":-6.25,"settlementAmount":-2,"uneditedSettlementAmount":-6.25}
+{"date":"2026-01-10","deleted":true,"merchant":"Shop 2","row":6,"balance":3457.9694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 2","internalTransactionId":"MTc2ODAwMzIwMDAwMC0tNy4yNQ==","nordigenInternalTransactionId":"ref-2","settlementAmount":-7.25}
+{"date":"2026-01-10","merchant":"Shop 3","row":7,"type":"DEPOSIT","balance":4380.6194,"categorizationConfidence":"low","categorizationReason":"stats_tie","description":"Shop 3","internalTransactionId":"MTc2ODAwMzIwMDAwMC04LjI1","nordigenInternalTransactionId":"ref-3","settlementAmount":8.25}
+{"date":"2026-01-10","merchant":"Card payment 4","row":8,"balance":4371.3694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 4","hidden":true,"internalTransactionId":"MTc2ODAwMzIwMDAwMC0tOS4yNQ==","nordigenInternalTransactionId":"nordigen:4f22d3c0ef","settlementAmount":-9.25}
+{"date":"2026-01-11","merchant":"The Fifth Shop","row":9,"balance":4361.1194,"bankMerchantName":"SHÓP 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"My words","descriptionDirty":"Card payment 5","internalTransactionId":"MTc2ODA4OTYwMDAwMC0tMTAuMjU=","nordigenInternalTransactionId":"ref-5","notes":"by a rule","settlementAmount":-10.25}
+{"date":"2026-01-11","merchant":"Payee 6","original":"GBP","row":10,"balance":4349.8694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 6","internalTransactionId":"MTc2ODA4OTYwMDAwMC0tMTEuMjU=","nordigenInternalTransactionId":"ref-6","originalAmount":16,"settlementAmount":-11.25,"settlementExchangeRate":1.25}
+{"date":"2026-01-11","merchant":"Shop 7","original":"USD","row":11,"settlement":"USD","appuserCurrencyExchangeRate":0.8,"appuserSettlementAmount":-9.8,"balance":4340.0694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 7","externalTransactionId":"tid-7","internalTransactionId":"MTc2ODA4OTYwMDAwMC0tMTIuMjU=","nordigenInternalTransactionId":"tid-7","settlementAmount":-12.25,"settlementBasis":"none"}
+{"date":"2026-01-11","merchant":"Shop 8","row":12,"balance":4326.8194,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 8","internalTransactionId":"MTc2ODA4OTYwMDAwMC0tMTMuMjU=","nordigenInternalTransactionId":"nordigen:7bfa095b06","settlementAmount":-13.25}
+{"date":"2026-01-11","merchant":"Shop 0","row":13,"balance":4312.5694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 0","internalTransactionId":"MTc2ODA4OTYwMDAwMC0tMTQuMjU=","nordigenInternalTransactionId":"ref-9","settlementAmount":-14.25}
+{"date":"2026-01-12","merchant":"Shop 1","row":14,"balance":4272.2694,"categorizationConfidence":"high","categorizationReason":"user_edit","description":"Card payment 10","internalTransactionId":"MTc2ODE3NjAwMDAwMC0tMzAuNQ==","nordigenInternalTransactionId":"ref-10","settlementAmount":-30.5}
+{"date":"2026-01-12","merchant":"Shop 2","row":15,"balance":4256.0194,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 11","internalTransactionId":"MTc2ODE3NjAwMDAwMC0tMTYuMjU=","nordigenInternalTransactionId":"ref-11","settlementAmount":-16.25}
+{"date":"2026-01-12","merchant":"Payee 12","row":16,"balance":4238.7694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 12","internalTransactionId":"MTc2ODE3NjAwMDAwMC0tMTcuMjU=","nordigenInternalTransactionId":"nordigen:4e6fa5cf3b","settlementAmount":-17.25}
+{"date":"2026-01-12","merchant":"Shop 4","row":17,"type":"DEPOSIT","balance":4257.0194,"categorizationConfidence":"high","categorizationReason":"rule:1","description":"Card payment 13","internalTransactionId":"MTc2ODE3NjAwMDAwMC0xOC4yNQ==","nordigenInternalTransactionId":"ref-13","settlementAmount":18.25}
+{"date":"2026-01-12","merchant":"The Fifth Shop","row":18,"balance":4237.7694,"bankMerchantName":"Shop 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 14","externalTransactionId":"tid-14","internalTransactionId":"MTc2ODE3NjAwMDAwMC0tMTkuMjU=","nordigenInternalTransactionId":"tid-14","notes":"by a rule","settlementAmount":-19.25}
+{"date":"2026-01-13","merchant":"Shop 6","row":19,"balance":4217.5194,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 6","internalTransactionId":"MTc2ODI2MjQwMDAwMC0tMjAuMjU=","nordigenInternalTransactionId":"ref-15","settlementAmount":-20.25}
+{"date":"2026-01-13","merchant":"Shop 7","row":20,"balance":4196.2694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 16","internalTransactionId":"MTc2ODI2MjQwMDAwMC0tMjEuMjU=","nordigenInternalTransactionId":"nordigen:5f6760473f","settlementAmount":-21.25}
+{"date":"2026-01-13","merchant":"Shop 8","row":21,"balance":4174.0194,"bankMerchantName":"SHÓP 8","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 17","internalTransactionId":"MTc2ODI2MjQwMDAwMC0tMjIuMjU=","nordigenInternalTransactionId":"ref-17","settlementAmount":-22.25}
+{"date":"2026-01-13","merchant":"Payee 18","row":22,"balance":4150.7694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 18","internalTransactionId":"MTc2ODI2MjQwMDAwMC0tMjMuMjU=","nordigenInternalTransactionId":"ref-18","settlementAmount":-23.25}
+{"date":"2026-01-13","merchant":"Shop 1","original":"GBP","row":23,"balance":4126.5194,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 19","internalTransactionId":"MTc2ODI2MjQwMDAwMC0tMjQuMjU=","nordigenInternalTransactionId":"ref-19","originalAmount":29,"settlementAmount":-24.25,"settlementExchangeRate":1.25}
+{"date":"2026-01-14","merchant":"Shop 2","row":24,"balance":4101.2694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 20","internalTransactionId":"MTc2ODM0ODgwMDAwMC0tMjUuMjU=","nordigenInternalTransactionId":"nordigen:20a303525c","settlementAmount":-25.25}
+{"date":"2026-01-14","merchant":"Shop 3","row":25,"balance":4075.0194,"categorizationConfidence":"low","categorizationReason":"stats_tie","description":"Shop 3","externalTransactionId":"tid-21","internalTransactionId":"MTc2ODM0ODgwMDAwMC0tMjYuMjU=","nordigenInternalTransactionId":"tid-21","settlementAmount":-26.25}
+{"date":"2026-01-14","merchant":"Shop 4","row":26,"balance":4047.7694,"categorizationConfidence":"high","categorizationReason":"rule:1","description":"Card payment 22","internalTransactionId":"MTc2ODM0ODgwMDAwMC0tMjcuMjU=","nordigenInternalTransactionId":"ref-22","settlementAmount":-27.25}
+{"date":"2026-01-14","merchant":"The Fifth Shop","row":27,"type":"DEPOSIT","balance":4076.0194,"bankMerchantName":"Shop 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 23","internalTransactionId":"MTc2ODM0ODgwMDAwMC0yOC4yNQ==","nordigenInternalTransactionId":"ref-23","notes":"by a rule","settlementAmount":28.25}
+{"date":"2026-01-14","merchant":"Payee 24","row":28,"balance":4046.7694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 24","internalTransactionId":"MTc2ODM0ODgwMDAwMC0tMjkuMjU=","nordigenInternalTransactionId":"nordigen:ca0b4b9913","settlementAmount":-29.25}
+{"date":"2026-01-15","merchant":"Shop 7","row":29,"balance":3995.2694,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 25","internalTransactionId":"MTc2ODQzNTIwMDAwMC0tMzAuMjU=","nordigenInternalTransactionId":"ref-25","settlementAmount":-30.25}
+{"date":"2026-01-15","merchant":"Card payment 26","row":30,"balance":3964.0194,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 26","internalTransactionId":"MTc2ODQzNTIwMDAwMC0tMzEuMjU=","nordigenInternalTransactionId":"ref-26","settlementAmount":-31.25}
+{"date":"2026-01-15","merchant":"Shop 0","original":"USD","row":31,"settlement":"USD","appuserCurrencyExchangeRate":0.807,"appuserSettlementAmount":-26.0258,"balance":3937.9936,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 0","internalTransactionId":"MTc2ODQzNTIwMDAwMC0tMzIuMjU=","nordigenInternalTransactionId":"ref-27","settlementAmount":-32.25,"settlementBasis":"none"}
+{"date":"2026-01-15","merchant":"Shop 1","row":32,"balance":3904.7436,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 28","externalTransactionId":"tid-28","internalTransactionId":"MTc2ODQzNTIwMDAwMC0tMzMuMjU=","nordigenInternalTransactionId":"tid-28","settlementAmount":-33.25}
+{"date":"2026-01-15","merchant":"Shop 2","row":33,"balance":3870.4936,"bankMerchantName":"SHÓP 2","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 29","internalTransactionId":"MTc2ODQzNTIwMDAwMC0tMzQuMjU=","nordigenInternalTransactionId":"ref-29","settlementAmount":-34.25}
+{"date":"2026-01-16","merchant":"Payee 30","row":34,"balance":3835.2436,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 30","internalTransactionId":"MTc2ODUyMTYwMDAwMC0tMzUuMjU=","nordigenInternalTransactionId":"ref-30","settlementAmount":-35.25}
+{"date":"2026-01-16","merchant":"Shop 4","row":35,"balance":3798.9936,"categorizationConfidence":"high","categorizationReason":"rule:1","description":"Card payment 31","internalTransactionId":"MTc2ODUyMTYwMDAwMC0tMzYuMjU=","nordigenInternalTransactionId":"ref-31","settlementAmount":-36.25}
+{"date":"2026-01-16","merchant":"The Fifth Shop","original":"GBP","row":36,"balance":3761.7436,"bankMerchantName":"Shop 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 32","internalTransactionId":"MTc2ODUyMTYwMDAwMC0tMzcuMjU=","nordigenInternalTransactionId":"nordigen:35ca8162d8","notes":"by a rule","originalAmount":42,"settlementAmount":-37.25,"settlementExchangeRate":1.25}
+{"date":"2026-01-16","merchant":"Shop 6","row":37,"type":"DEPOSIT","balance":3799.9936,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 6","internalTransactionId":"MTc2ODUyMTYwMDAwMC0zOC4yNQ==","nordigenInternalTransactionId":"ref-33","settlementAmount":38.25}
+{"date":"2026-01-16","merchant":"Shop 7","row":38,"balance":3760.7436,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 34","internalTransactionId":"MTc2ODUyMTYwMDAwMC0tMzkuMjU=","nordigenInternalTransactionId":"ref-34","settlementAmount":-39.25}
+{"date":"2026-01-17","merchant":"Shop 8","row":39,"balance":3720.4936,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 35","externalTransactionId":"tid-35","internalTransactionId":"MTc2ODYwODAwMDAwMC0tNDAuMjU=","nordigenInternalTransactionId":"tid-35","settlementAmount":-40.25}
+{"date":"2026-01-17","merchant":"Payee 36","row":40,"balance":3679.2436,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 36","internalTransactionId":"MTc2ODYwODAwMDAwMC0tNDEuMjU=","nordigenInternalTransactionId":"nordigen:838fc3eea0","settlementAmount":-41.25}
+{"date":"2026-01-17","merchant":"Card payment 37","row":41,"balance":3673.9936,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 37","internalTransactionId":"MTc2ODYwODAwMDAwMC0tNS4yNQ==","nordigenInternalTransactionId":"ref-37","settlementAmount":-5.25}
+{"date":"2026-01-17","merchant":"Shop 2","row":42,"balance":3667.7436,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 38","internalTransactionId":"MTc2ODYwODAwMDAwMC0tNi4yNQ==","nordigenInternalTransactionId":"ref-38","settlementAmount":-6.25}
+{"date":"2026-01-17","merchant":"Shop 3","row":43,"balance":3660.4936,"categorizationConfidence":"low","categorizationReason":"stats_tie","description":"Shop 3","internalTransactionId":"MTc2ODYwODAwMDAwMC0tNy4yNQ==","nordigenInternalTransactionId":"ref-39","settlementAmount":-7.25}
+{"date":"2026-01-18","merchant":"Shop 4","row":44,"balance":3652.2436,"categorizationConfidence":"high","categorizationReason":"rule:1","description":"Card payment 40","internalTransactionId":"MTc2ODY5NDQwMDAwMC0tOC4yNQ==","nordigenInternalTransactionId":"nordigen:3c3a715ba7","settlementAmount":-8.25}
+{"date":"2026-01-18","merchant":"The Fifth Shop","row":45,"balance":3642.9936,"bankMerchantName":"SHÓP 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 41","internalTransactionId":"MTc2ODY5NDQwMDAwMC0tOS4yNQ==","nordigenInternalTransactionId":"ref-41","notes":"by a rule","settlementAmount":-9.25}
+{"date":"2026-01-18","merchant":"Payee 42","row":46,"balance":3632.7436,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 42","externalTransactionId":"tid-42","internalTransactionId":"MTc2ODY5NDQwMDAwMC0tMTAuMjU=","nordigenInternalTransactionId":"tid-42","settlementAmount":-10.25}
+{"date":"2026-01-18","merchant":"Shop 7","row":47,"type":"DEPOSIT","balance":3643.9936,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 43","internalTransactionId":"MTc2ODY5NDQwMDAwMC0xMS4yNQ==","nordigenInternalTransactionId":"ref-43","settlementAmount":11.25}
+{"date":"2026-01-18","merchant":"Shop 8","row":48,"balance":3631.7436,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 44","internalTransactionId":"MTc2ODY5NDQwMDAwMC0tMTIuMjU=","nordigenInternalTransactionId":"nordigen:556a410809","settlementAmount":-12.25}
+{"date":"2026-01-19","merchant":"Shop 0","original":"GBP","row":49,"balance":3618.4936,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 0","internalTransactionId":"MTc2ODc4MDgwMDAwMC0tMTMuMjU=","nordigenInternalTransactionId":"ref-45","originalAmount":55,"settlementAmount":-13.25,"settlementExchangeRate":1.25}
+{"date":"2026-01-19","merchant":"Shop 1","row":50,"balance":3604.2436,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 46","internalTransactionId":"MTc2ODc4MDgwMDAwMC0tMTQuMjU=","nordigenInternalTransactionId":"ref-46","settlementAmount":-14.25}
+{"date":"2026-01-19","merchant":"Shop 2","original":"USD","row":51,"settlement":"USD","appuserCurrencyExchangeRate":0.814,"appuserSettlementAmount":-12.4135,"balance":3591.8301,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 47","internalTransactionId":"MTc2ODc4MDgwMDAwMC0tMTUuMjU=","nordigenInternalTransactionId":"ref-47","settlementAmount":-15.25,"settlementBasis":"none"}
+{"date":"2026-01-19","merchant":"Payee 48","row":52,"balance":3575.5801,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 48","internalTransactionId":"MTc2ODc4MDgwMDAwMC0tMTYuMjU=","nordigenInternalTransactionId":"nordigen:46859160e5","settlementAmount":-16.25}
+{"date":"2026-01-19","merchant":"Shop 4","row":53,"balance":3558.3301,"categorizationConfidence":"high","categorizationReason":"rule:1","description":"Card payment 49","externalTransactionId":"tid-49","internalTransactionId":"MTc2ODc4MDgwMDAwMC0tMTcuMjU=","nordigenInternalTransactionId":"tid-49","settlementAmount":-17.25}
+{"date":"2026-01-20","merchant":"The Fifth Shop","row":54,"balance":3540.0801,"bankMerchantName":"Shop 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 50","internalTransactionId":"MTc2ODg2NzIwMDAwMC0tMTguMjU=","nordigenInternalTransactionId":"ref-50","notes":"by a rule","settlementAmount":-18.25}
+{"date":"2026-01-20","merchant":"Shop 6","row":55,"balance":3520.8301,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 6","internalTransactionId":"MTc2ODg2NzIwMDAwMC0tMTkuMjU=","nordigenInternalTransactionId":"ref-51","settlementAmount":-19.25}
+{"date":"2026-01-20","merchant":"Shop 7","row":56,"balance":3500.5801,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 52","internalTransactionId":"MTc2ODg2NzIwMDAwMC0tMjAuMjU=","nordigenInternalTransactionId":"nordigen:ad83d102e4","settlementAmount":-20.25}
+{"date":"2026-01-20","merchant":"Shop 8","row":57,"type":"DEPOSIT","balance":3521.8301,"bankMerchantName":"SHÓP 8","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 53","internalTransactionId":"MTc2ODg2NzIwMDAwMC0yMS4yNQ==","nordigenInternalTransactionId":"ref-53","settlementAmount":21.25}
+{"date":"2026-01-20","merchant":"Payee 54","row":58,"balance":3499.5801,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 54","internalTransactionId":"MTc2ODg2NzIwMDAwMC0tMjIuMjU=","nordigenInternalTransactionId":"ref-54","settlementAmount":-22.25}
+{"date":"2026-01-21","merchant":"Shop 1","row":59,"balance":3476.3301,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 55","internalTransactionId":"MTc2ODk1MzYwMDAwMC0tMjMuMjU=","nordigenInternalTransactionId":"ref-55","settlementAmount":-23.25}
+{"date":"2026-01-21","merchant":"Shop 2","row":60,"balance":3452.0801,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 56","externalTransactionId":"tid-56","internalTransactionId":"MTc2ODk1MzYwMDAwMC0tMjQuMjU=","nordigenInternalTransactionId":"tid-56","settlementAmount":-24.25}
+{"date":"2026-01-21","merchant":"Shop 3","row":61,"balance":3426.8301,"categorizationConfidence":"low","categorizationReason":"stats_tie","description":"Shop 3","internalTransactionId":"MTc2ODk1MzYwMDAwMC0tMjUuMjU=","nordigenInternalTransactionId":"ref-57","settlementAmount":-25.25}
+{"date":"2026-01-21","merchant":"Shop 4","original":"GBP","row":62,"balance":3400.5801,"categorizationConfidence":"high","categorizationReason":"rule:1","description":"Card payment 58","internalTransactionId":"MTc2ODk1MzYwMDAwMC0tMjYuMjU=","nordigenInternalTransactionId":"ref-58","originalAmount":68,"settlementAmount":-26.25,"settlementExchangeRate":1.25}
+{"date":"2026-01-21","merchant":"Card payment 59","row":63,"balance":3373.3301,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 59","internalTransactionId":"MTc2ODk1MzYwMDAwMC0tMjcuMjU=","nordigenInternalTransactionId":"ref-59","settlementAmount":-27.25}
+{"date":"2026-03-10","merchant":"Coffee","row":64,"balance":1862.6,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Coffee","internalTransactionId":"MTc3MzEwMDgwMDAwMC0tMS4y","nordigenInternalTransactionId":"nordigen:35083d69b8:1","settlementAmount":-1.2}
+{"date":"2026-03-10","merchant":"Listed twice","row":65,"balance":1859.3,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Listed twice","internalTransactionId":"MTc3MzEwMDgwMDAwMC0tMy4z","nordigenInternalTransactionId":"repeated","settlementAmount":-3.3}
+{"date":"2026-03-01","merchant":"Rent","row":66,"balance":1865,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Rent","internalTransactionId":"MTc3MjMyMzIwMDAwMC0tNTEw","nordigenInternalTransactionId":"rent","settlementAmount":-510}
+{"date":"2026-01-22","merchant":"Payee 60","row":67,"balance":3345.0801,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 60","internalTransactionId":"MTc2OTA0MDAwMDAwMC0tMjguMjU=","nordigenInternalTransactionId":"nordigen:cf15e43f09","settlementAmount":-28.25}
+{"date":"2026-01-22","merchant":"Shop 7","row":68,"balance":3315.8301,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 61","internalTransactionId":"MTc2OTA0MDAwMDAwMC0tMjkuMjU=","nordigenInternalTransactionId":"ref-61","settlementAmount":-29.25}
+{"date":"2026-01-22","merchant":"Shop 8","row":69,"balance":3285.5801,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 62","internalTransactionId":"MTc2OTA0MDAwMDAwMC0tMzAuMjU=","nordigenInternalTransactionId":"ref-62","settlementAmount":-30.25}
+{"date":"2026-01-22","merchant":"Shop 0","row":70,"type":"DEPOSIT","balance":3316.8301,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 0","externalTransactionId":"tid-63","internalTransactionId":"MTc2OTA0MDAwMDAwMC0zMS4yNQ==","nordigenInternalTransactionId":"tid-63","settlementAmount":31.25}
+{"date":"2026-01-22","merchant":"Shop 1","row":71,"balance":3284.5801,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 64","internalTransactionId":"MTc2OTA0MDAwMDAwMC0tMzIuMjU=","nordigenInternalTransactionId":"nordigen:77249f9ae5","settlementAmount":-32.25}
+{"date":"2026-01-23","merchant":"Shop 2","row":72,"balance":3251.3301,"bankMerchantName":"SHÓP 2","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 65","internalTransactionId":"MTc2OTEyNjQwMDAwMC0tMzMuMjU=","nordigenInternalTransactionId":"ref-65","settlementAmount":-33.25}
+{"date":"2026-01-23","merchant":"Payee 66","row":73,"balance":3217.0801,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 66","internalTransactionId":"MTc2OTEyNjQwMDAwMC0tMzQuMjU=","nordigenInternalTransactionId":"ref-66","settlementAmount":-34.25}
+{"date":"2026-01-23","merchant":"Shop 4","original":"USD","row":74,"settlement":"USD","appuserCurrencyExchangeRate":0.814,"appuserSettlementAmount":-28.6935,"balance":3188.3866,"categorizationConfidence":"high","categorizationReason":"rule:1","description":"Card payment 67","internalTransactionId":"MTc2OTEyNjQwMDAwMC0tMzUuMjU=","nordigenInternalTransactionId":"ref-67","settlementAmount":-35.25,"settlementBasis":"none"}
+{"date":"2026-01-23","merchant":"The Fifth Shop","row":75,"balance":3152.1366,"bankMerchantName":"Shop 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 68","internalTransactionId":"MTc2OTEyNjQwMDAwMC0tMzYuMjU=","nordigenInternalTransactionId":"nordigen:53f8e62689","notes":"by a rule","settlementAmount":-36.25}
+{"date":"2026-01-23","merchant":"Shop 6","row":76,"balance":3114.8866,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 6","internalTransactionId":"MTc2OTEyNjQwMDAwMC0tMzcuMjU=","nordigenInternalTransactionId":"ref-69","settlementAmount":-37.25}
+{"date":"2026-01-24","merchant":"Card payment 70","row":77,"balance":3076.6366,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 70","externalTransactionId":"tid-70","internalTransactionId":"MTc2OTIxMjgwMDAwMC0tMzguMjU=","nordigenInternalTransactionId":"tid-70","settlementAmount":-38.25}
+{"date":"2026-01-24","merchant":"Shop 8","original":"GBP","row":78,"balance":3037.3866,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 71","internalTransactionId":"MTc2OTIxMjgwMDAwMC0tMzkuMjU=","nordigenInternalTransactionId":"ref-71","originalAmount":81,"settlementAmount":-39.25,"settlementExchangeRate":1.25}
+{"date":"2026-01-24","merchant":"Payee 72","row":79,"balance":2997.1366,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 72","internalTransactionId":"MTc2OTIxMjgwMDAwMC0tNDAuMjU=","nordigenInternalTransactionId":"nordigen:534ce32899","settlementAmount":-40.25}
+{"date":"2026-01-24","merchant":"Shop 1","row":80,"type":"DEPOSIT","balance":3038.3866,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 73","internalTransactionId":"MTc2OTIxMjgwMDAwMC00MS4yNQ==","nordigenInternalTransactionId":"ref-73","settlementAmount":41.25}
+{"date":"2026-01-24","merchant":"Shop 2","row":81,"balance":3033.1366,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 74","internalTransactionId":"MTc2OTIxMjgwMDAwMC0tNS4yNQ==","nordigenInternalTransactionId":"ref-74","settlementAmount":-5.25}
+{"date":"2026-01-25","merchant":"Shop 3","row":82,"balance":3026.8866,"categorizationConfidence":"low","categorizationReason":"stats_tie","description":"Shop 3","internalTransactionId":"MTc2OTI5OTIwMDAwMC0tNi4yNQ==","nordigenInternalTransactionId":"ref-75","settlementAmount":-6.25}
+{"date":"2026-01-25","merchant":"Shop 4","row":83,"balance":3019.6366,"categorizationConfidence":"high","categorizationReason":"rule:1","description":"Card payment 76","internalTransactionId":"MTc2OTI5OTIwMDAwMC0tNy4yNQ==","nordigenInternalTransactionId":"nordigen:7b4763bd96","settlementAmount":-7.25}
+{"date":"2026-01-25","merchant":"The Fifth Shop","row":84,"balance":3011.3866,"bankMerchantName":"SHÓP 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 77","externalTransactionId":"tid-77","internalTransactionId":"MTc2OTI5OTIwMDAwMC0tOC4yNQ==","nordigenInternalTransactionId":"tid-77","notes":"by a rule","settlementAmount":-8.25}
+{"date":"2026-01-25","merchant":"Payee 78","row":85,"balance":3002.1366,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 78","internalTransactionId":"MTc2OTI5OTIwMDAwMC0tOS4yNQ==","nordigenInternalTransactionId":"ref-78","settlementAmount":-9.25}
+{"date":"2026-01-25","merchant":"Shop 7","row":86,"balance":2991.8866,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 79","internalTransactionId":"MTc2OTI5OTIwMDAwMC0tMTAuMjU=","nordigenInternalTransactionId":"ref-79","settlementAmount":-10.25}
+{"date":"2026-01-26","merchant":"Shop 8","row":87,"balance":2980.6366,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 80","internalTransactionId":"MTc2OTM4NTYwMDAwMC0tMTEuMjU=","nordigenInternalTransactionId":"nordigen:140847912b","settlementAmount":-11.25}
+{"date":"2026-01-26","merchant":"Shop 0","row":88,"balance":2968.3866,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 0","internalTransactionId":"MTc2OTM4NTYwMDAwMC0tMTIuMjU=","nordigenInternalTransactionId":"ref-81","settlementAmount":-12.25}
+{"date":"2026-01-26","merchant":"Shop 1","row":89,"balance":2955.1366,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 82","internalTransactionId":"MTc2OTM4NTYwMDAwMC0tMTMuMjU=","nordigenInternalTransactionId":"ref-82","settlementAmount":-13.25}
+{"date":"2026-01-26","merchant":"Shop 2","row":90,"type":"DEPOSIT","balance":2969.3866,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 83","internalTransactionId":"MTc2OTM4NTYwMDAwMC0xNC4yNQ==","nordigenInternalTransactionId":"ref-83","settlementAmount":14.25}
+{"date":"2026-01-26","merchant":"Payee 84","original":"GBP","row":91,"balance":2954.1366,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 84","externalTransactionId":"tid-84","internalTransactionId":"MTc2OTM4NTYwMDAwMC0tMTUuMjU=","nordigenInternalTransactionId":"tid-84","originalAmount":94,"settlementAmount":-15.25,"settlementExchangeRate":1.25}
+{"date":"2026-01-27","merchant":"Shop 4","row":92,"balance":2937.8866,"categorizationConfidence":"high","categorizationReason":"rule:1","description":"Card payment 85","internalTransactionId":"MTc2OTQ3MjAwMDAwMC0tMTYuMjU=","nordigenInternalTransactionId":"ref-85","settlementAmount":-16.25}
+{"date":"2026-01-27","merchant":"The Fifth Shop","row":93,"balance":2920.6366,"bankMerchantName":"Shop 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 86","internalTransactionId":"MTc2OTQ3MjAwMDAwMC0tMTcuMjU=","nordigenInternalTransactionId":"ref-86","notes":"by a rule","settlementAmount":-17.25}
+{"date":"2026-01-27","merchant":"Shop 6","original":"USD","row":94,"settlement":"USD","appuserCurrencyExchangeRate":0.821,"appuserSettlementAmount":-14.9833,"balance":2905.6533,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 6","internalTransactionId":"MTc2OTQ3MjAwMDAwMC0tMTguMjU=","nordigenInternalTransactionId":"ref-87","settlementAmount":-18.25,"settlementBasis":"none"}
+{"date":"2026-01-27","merchant":"Shop 7","row":95,"balance":2886.4033,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 88","internalTransactionId":"MTc2OTQ3MjAwMDAwMC0tMTkuMjU=","nordigenInternalTransactionId":"nordigen:a106b6d578","settlementAmount":-19.25}
+{"date":"2026-01-27","merchant":"Shop 8","row":96,"balance":2866.1533,"bankMerchantName":"SHÓP 8","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 89","internalTransactionId":"MTc2OTQ3MjAwMDAwMC0tMjAuMjU=","nordigenInternalTransactionId":"ref-89","settlementAmount":-20.25}
+{"date":"2026-01-28","merchant":"Payee 90","row":97,"balance":2844.9033,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 90","internalTransactionId":"MTc2OTU1ODQwMDAwMC0tMjEuMjU=","nordigenInternalTransactionId":"ref-90","settlementAmount":-21.25}
+{"date":"2026-01-28","merchant":"Shop 1","row":98,"balance":2822.6533,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 91","externalTransactionId":"tid-91","internalTransactionId":"MTc2OTU1ODQwMDAwMC0tMjIuMjU=","nordigenInternalTransactionId":"tid-91","settlementAmount":-22.25}
+{"date":"2026-01-28","merchant":"Card payment 92","row":99,"balance":2799.4033,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 92","internalTransactionId":"MTc2OTU1ODQwMDAwMC0tMjMuMjU=","nordigenInternalTransactionId":"nordigen:212c8d7b6f","settlementAmount":-23.25}
+{"date":"2026-01-28","merchant":"Shop 3","row":100,"type":"DEPOSIT","balance":2823.6533,"categorizationConfidence":"low","categorizationReason":"stats_tie","description":"Shop 3","internalTransactionId":"MTc2OTU1ODQwMDAwMC0yNC4yNQ==","nordigenInternalTransactionId":"ref-93","settlementAmount":24.25}
+{"date":"2026-01-28","merchant":"Shop 4","row":101,"balance":2798.4033,"categorizationConfidence":"high","categorizationReason":"rule:1","description":"Card payment 94","internalTransactionId":"MTc2OTU1ODQwMDAwMC0tMjUuMjU=","nordigenInternalTransactionId":"ref-94","settlementAmount":-25.25}
+{"date":"2026-01-29","merchant":"The Fifth Shop","row":102,"balance":2772.1533,"bankMerchantName":"Shop 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 95","internalTransactionId":"MTc2OTY0NDgwMDAwMC0tMjYuMjU=","nordigenInternalTransactionId":"ref-95","notes":"by a rule","settlementAmount":-26.25}
+{"date":"2026-01-29","merchant":"Payee 96","row":103,"balance":2744.9033,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 96","internalTransactionId":"MTc2OTY0NDgwMDAwMC0tMjcuMjU=","nordigenInternalTransactionId":"nordigen:2b9b3d80f7","settlementAmount":-27.25}
+{"date":"2026-01-29","merchant":"Shop 7","original":"GBP","row":104,"balance":2716.6533,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 97","internalTransactionId":"MTc2OTY0NDgwMDAwMC0tMjguMjU=","nordigenInternalTransactionId":"ref-97","originalAmount":107,"settlementAmount":-28.25,"settlementExchangeRate":1.25}
+{"date":"2026-01-29","merchant":"Shop 8","row":105,"balance":2687.4033,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 98","externalTransactionId":"tid-98","internalTransactionId":"MTc2OTY0NDgwMDAwMC0tMjkuMjU=","nordigenInternalTransactionId":"tid-98","settlementAmount":-29.25}
+{"date":"2026-01-29","merchant":"Shop 0","row":106,"balance":2657.1533,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 0","internalTransactionId":"MTc2OTY0NDgwMDAwMC0tMzAuMjU=","nordigenInternalTransactionId":"ref-99","settlementAmount":-30.25}
+{"date":"2026-01-30","merchant":"Shop 1","row":107,"balance":2625.9033,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 100","internalTransactionId":"MTc2OTczMTIwMDAwMC0tMzEuMjU=","nordigenInternalTransactionId":"nordigen:6080255c4c","settlementAmount":-31.25}
+{"date":"2026-01-30","merchant":"Shop 2","row":108,"balance":2593.6533,"bankMerchantName":"SHÓP 2","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 101","internalTransactionId":"MTc2OTczMTIwMDAwMC0tMzIuMjU=","nordigenInternalTransactionId":"ref-101","settlementAmount":-32.25}
+{"date":"2026-01-30","merchant":"Payee 102","row":109,"balance":2560.4033,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 102","internalTransactionId":"MTc2OTczMTIwMDAwMC0tMzMuMjU=","nordigenInternalTransactionId":"ref-102","settlementAmount":-33.25}
+{"date":"2026-01-30","merchant":"Card payment 103","row":110,"type":"DEPOSIT","balance":2594.6533,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 103","internalTransactionId":"MTc2OTczMTIwMDAwMC0zNC4yNQ==","nordigenInternalTransactionId":"ref-103","settlementAmount":34.25}
+{"date":"2026-01-30","merchant":"The Fifth Shop","row":111,"balance":2559.4033,"bankMerchantName":"Shop 5","categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 104","internalTransactionId":"MTc2OTczMTIwMDAwMC0tMzUuMjU=","nordigenInternalTransactionId":"nordigen:2e6e61140a","notes":"by a rule","settlementAmount":-35.25}
+{"date":"2026-01-31","merchant":"Shop 6","row":112,"balance":2523.1533,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Shop 6","externalTransactionId":"tid-105","internalTransactionId":"MTc2OTgxNzYwMDAwMC0tMzYuMjU=","nordigenInternalTransactionId":"tid-105","settlementAmount":-36.25}
+{"date":"2026-01-31","merchant":"Shop 7","row":113,"balance":2485.9033,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 106","internalTransactionId":"MTc2OTgxNzYwMDAwMC0tMzcuMjU=","nordigenInternalTransactionId":"ref-106","settlementAmount":-37.25}
+{"date":"2026-01-31","merchant":"Shop 8","original":"USD","row":114,"settlement":"USD","appuserCurrencyExchangeRate":0.821,"appuserSettlementAmount":-31.4033,"balance":2454.5,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 107","internalTransactionId":"MTc2OTgxNzYwMDAwMC0tMzguMjU=","nordigenInternalTransactionId":"ref-107","settlementAmount":-38.25,"settlementBasis":"none"}
+{"date":"2026-01-31","merchant":"Payee 108","row":115,"balance":2415.25,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Payee 108","internalTransactionId":"MTc2OTgxNzYwMDAwMC0tMzkuMjU=","nordigenInternalTransactionId":"nordigen:1874e0347f","settlementAmount":-39.25}
+{"date":"2026-01-31","merchant":"Shop 1","row":116,"balance":2375,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Card payment 109","internalTransactionId":"MTc2OTgxNzYwMDAwMC0tNDAuMjU=","nordigenInternalTransactionId":"ref-109","settlementAmount":-40.25}
+{"date":"2026-03-10","merchant":"Coffee","row":117,"balance":1858.1,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"Coffee","internalTransactionId":"MTc3MzEwMDgwMDAwMC0tMS4y","nordigenInternalTransactionId":"nordigen:35083d69b8:2","settlementAmount":-1.2}
+{"account":"savings","date":"2026-03-01","merchant":"From current","row":118,"type":"DEPOSIT","balance":1000,"categorizationConfidence":"none","categorizationReason":"merchant_no_mapping","description":"From current","internalTransactionId":"MTc3MjMyMzIwMDAwMC01MDA=","nordigenInternalTransactionId":"rent-in","settlementAmount":500}
+{"date":"2026-03-02","row":119,"status":"none","type":"card_payment","bankMerchantName":"none","description":"Transaction 10","descriptionDirty":"none","fxStatus":"none","internalTransactionId":"internal-10","settlementAmount":-77,"settlementBasis":"none"}
+{"date":"2026-03-19","merchant":"Payee 300","row":120,"balance":1819,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 300","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMQ==","nordigenInternalTransactionId":"nordigen:8e7eba320a","settlementAmount":-1}
+{"date":"2026-03-19","merchant":"Shop 1","row":121,"balance":1817,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMg==","nordigenInternalTransactionId":"later-1","reviewed":true,"settlementAmount":-2}
+{"date":"2026-03-19","merchant":"Payee 302","row":122,"balance":1814,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 302","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMw==","nordigenInternalTransactionId":"later-2","settlementAmount":-3}
+{"date":"2026-03-19","merchant":"Shop 1","row":123,"balance":1810,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tNA==","nordigenInternalTransactionId":"nordigen:1dab2fc201","reviewed":true,"settlementAmount":-4}
+{"date":"2026-03-19","merchant":"Payee 304","row":124,"balance":1805,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 304","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tNQ==","nordigenInternalTransactionId":"later-4","settlementAmount":-5}
+{"date":"2026-03-19","merchant":"Shop 1","row":125,"balance":1799,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tNg==","nordigenInternalTransactionId":"later-5","reviewed":true,"settlementAmount":-6}
+{"date":"2026-03-19","merchant":"Payee 306","row":126,"balance":1792,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 306","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tNw==","nordigenInternalTransactionId":"nordigen:b93b62afaa","settlementAmount":-7}
+{"date":"2026-03-19","merchant":"Shop 1","row":127,"balance":1784,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tOA==","nordigenInternalTransactionId":"later-7","reviewed":true,"settlementAmount":-8}
+{"date":"2026-03-19","merchant":"Payee 308","row":128,"balance":1775,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 308","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tOQ==","nordigenInternalTransactionId":"later-8","settlementAmount":-9}
+{"date":"2026-03-19","merchant":"Shop 1","row":129,"balance":1765,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMTA=","nordigenInternalTransactionId":"nordigen:9e368165ac","reviewed":true,"settlementAmount":-10}
+{"date":"2026-03-19","merchant":"Payee 310","row":130,"balance":1754,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 310","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMTE=","nordigenInternalTransactionId":"later-10","settlementAmount":-11}
+{"date":"2026-03-19","merchant":"Shop 1","row":131,"balance":1742,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMTI=","nordigenInternalTransactionId":"later-11","reviewed":true,"settlementAmount":-12}
+{"date":"2026-03-19","merchant":"Payee 312","row":132,"balance":1729,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 312","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMTM=","nordigenInternalTransactionId":"nordigen:2a18d9b150","settlementAmount":-13}
+{"date":"2026-03-19","merchant":"Shop 1","row":133,"balance":1715,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMTQ=","nordigenInternalTransactionId":"later-13","reviewed":true,"settlementAmount":-14}
+{"date":"2026-01-11","merchant":"Shop 7","original":"USD","row":134,"settlement":"USD","appuserCurrencyExchangeRate":0.8,"appuserSettlementAmount":-9.8,"balance":4302.7694,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Card payment 7","externalTransactionId":"tid-moved","internalTransactionId":"MTc2ODA4OTYwMDAwMC0tMTIuMjU=","nordigenInternalTransactionId":"tid-moved","settlementAmount":-12.25,"settlementBasis":"none"}
+{"date":"2026-01-14","merchant":"Shop 7","row":135,"balance":4025.5194,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Card payment 16","internalTransactionId":"MTc2ODM0ODgwMDAwMC0tMjEuMjU=","nordigenInternalTransactionId":"nordigen:3b528879cc","settlementAmount":-21.25}
+{"date":"2026-03-19","merchant":"Payee 314","row":136,"balance":1700,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 314","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMTU=","nordigenInternalTransactionId":"later-14","settlementAmount":-15}
+{"date":"2026-03-19","merchant":"Shop 1","row":137,"balance":1684,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMTY=","nordigenInternalTransactionId":"nordigen:f55aad57ba","reviewed":true,"settlementAmount":-16}
+{"date":"2026-03-19","merchant":"Payee 316","row":138,"balance":1667,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 316","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMTc=","nordigenInternalTransactionId":"later-16","settlementAmount":-17}
+{"date":"2026-03-19","merchant":"Shop 1","row":139,"balance":1649,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMTg=","nordigenInternalTransactionId":"later-17","reviewed":true,"settlementAmount":-18}
+{"date":"2026-03-19","merchant":"Payee 318","row":140,"balance":1630,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 318","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMTk=","nordigenInternalTransactionId":"nordigen:813661dfa7","settlementAmount":-19}
+{"date":"2026-03-19","merchant":"Shop 1","row":141,"balance":1610,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMjA=","nordigenInternalTransactionId":"later-19","reviewed":true,"settlementAmount":-20}
+{"date":"2026-03-19","merchant":"Payee 320","row":142,"balance":1589,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 320","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMjE=","nordigenInternalTransactionId":"later-20","settlementAmount":-21}
+{"date":"2026-03-19","merchant":"Shop 1","row":143,"balance":1567,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMjI=","nordigenInternalTransactionId":"nordigen:0a07bfb578","reviewed":true,"settlementAmount":-22}
+{"date":"2026-03-19","merchant":"Payee 322","row":144,"balance":1544,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 322","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMjM=","nordigenInternalTransactionId":"later-22","settlementAmount":-23}
+{"date":"2026-03-19","merchant":"Shop 1","row":145,"balance":1520,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMjQ=","nordigenInternalTransactionId":"later-23","reviewed":true,"settlementAmount":-24}
+{"date":"2026-03-19","merchant":"Payee 324","row":146,"balance":1495,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 324","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMjU=","nordigenInternalTransactionId":"nordigen:40f5a6ccd7","settlementAmount":-25}
+{"date":"2026-03-19","merchant":"Shop 1","row":147,"balance":1469,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMjY=","nordigenInternalTransactionId":"later-25","reviewed":true,"settlementAmount":-26}
+{"date":"2026-03-19","merchant":"Payee 326","row":148,"balance":1442,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 326","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMjc=","nordigenInternalTransactionId":"later-26","settlementAmount":-27}
+{"date":"2026-03-19","merchant":"Shop 1","row":149,"balance":1414,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMjg=","nordigenInternalTransactionId":"nordigen:aa9e3a1ae6","reviewed":true,"settlementAmount":-28}
+{"date":"2026-03-19","merchant":"Payee 328","row":150,"balance":1385,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 328","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMjk=","nordigenInternalTransactionId":"later-28","settlementAmount":-29}
+{"date":"2026-03-19","merchant":"Shop 1","row":151,"balance":1355,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzA=","nordigenInternalTransactionId":"later-29","reviewed":true,"settlementAmount":-30}
+{"date":"2026-03-19","merchant":"Payee 330","row":152,"balance":1324,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 330","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzE=","nordigenInternalTransactionId":"nordigen:8c893dceb7","settlementAmount":-31}
+{"date":"2026-03-19","merchant":"Shop 1","row":153,"balance":1292,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzI=","nordigenInternalTransactionId":"later-31","reviewed":true,"settlementAmount":-32}
+{"date":"2026-03-19","merchant":"Payee 332","row":154,"balance":1259,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 332","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzM=","nordigenInternalTransactionId":"later-32","settlementAmount":-33}
+{"date":"2026-03-19","merchant":"Shop 1","row":155,"balance":1225,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzQ=","nordigenInternalTransactionId":"nordigen:c8544a9863","reviewed":true,"settlementAmount":-34}
+{"date":"2026-03-19","merchant":"Payee 334","row":156,"balance":1190,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 334","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzU=","nordigenInternalTransactionId":"later-34","settlementAmount":-35}
+{"date":"2026-03-19","merchant":"Shop 1","row":157,"balance":1154,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzY=","nordigenInternalTransactionId":"later-35","reviewed":true,"settlementAmount":-36}
+{"date":"2026-03-19","merchant":"Payee 336","row":158,"balance":1117,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 336","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzc=","nordigenInternalTransactionId":"nordigen:019b581275","settlementAmount":-37}
+{"date":"2026-03-19","merchant":"Shop 1","row":159,"balance":1079,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzg=","nordigenInternalTransactionId":"later-37","reviewed":true,"settlementAmount":-38}
+{"date":"2026-03-19","merchant":"Payee 338","row":160,"balance":1040,"categorizationConfidence":"medium","categorizationReason":"bayes_suggested","description":"Payee 338","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzk=","nordigenInternalTransactionId":"later-38","settlementAmount":-39}
+{"date":"2026-03-19","merchant":"Shop 1","row":161,"balance":1000,"categorizationConfidence":"high","categorizationReason":"user_mapping","description":"Shop 1","internalTransactionId":"MTc3Mzg3ODQwMDAwMC0tNDA=","nordigenInternalTransactionId":"nordigen:916268d307","reviewed":true,"settlementAmount":-40}
+{"category":"Fun","row":10,"source":"manual"}
+{"category":"Home","row":11,"source":"manual"}
+{"category":"Home","row":12,"source":"manual"}
+{"category":"Food","row":14,"source":"user"}
+{"category":"Fun","row":16,"source":"manual"}
+{"category":"Fun","row":17,"source":"rule"}
+{"category":"Home","row":20,"source":"manual"}
+{"category":"Fun","row":22,"source":"manual"}
+{"category":"Fun","row":26,"source":"rule"}
+{"category":"Fun","row":28,"source":"manual"}
+{"category":"Home","row":29,"source":"manual"}
+{"category":"Fun","row":34,"source":"manual"}
+{"category":"Fun","row":35,"source":"rule"}
+{"category":"Home","row":38,"source":"manual"}
+{"category":"Home","row":39,"source":"manual"}
+{"category":"Fun","row":40,"source":"manual"}
+{"category":"Fun","row":44,"source":"rule"}
+{"category":"Fun","row":46,"source":"manual"}
+{"category":"Home","row":47,"source":"manual"}
+{"category":"Home","row":48,"source":"manual"}
+{"category":"Fun","row":52,"source":"manual"}
+{"category":"Fun","row":53,"source":"rule"}
+{"category":"Home","row":56,"source":"manual"}
+{"category":"Fun","row":58,"source":"manual"}
+{"category":"Fun","row":62,"source":"rule"}
+{"category":"Fun","row":67,"source":"manual"}
+{"category":"Home","row":68,"source":"manual"}
+{"category":"Home","row":69,"source":"manual"}
+{"category":"Fun","row":73,"source":"manual"}
+{"category":"Fun","row":74,"source":"rule"}
+{"category":"Home","row":78,"source":"manual"}
+{"category":"Fun","row":79,"source":"manual"}
+{"category":"Fun","row":83,"source":"rule"}
+{"category":"Fun","row":85,"source":"manual"}
+{"category":"Home","row":86,"source":"manual"}
+{"category":"Home","row":87,"source":"manual"}
+{"category":"Fun","row":91,"source":"manual"}
+{"category":"Fun","row":92,"source":"rule"}
+{"category":"Home","row":95,"source":"manual"}
+{"category":"Fun","row":97,"source":"manual"}
+{"category":"Fun","row":101,"source":"rule"}
+{"category":"Fun","row":103,"source":"manual"}
+{"category":"Home","row":104,"source":"manual"}
+{"category":"Home","row":105,"source":"manual"}
+{"category":"Fun","row":109,"source":"manual"}
+{"category":"Home","row":113,"source":"manual"}
+{"category":"Home","row":114,"source":"manual"}
+{"category":"Fun","row":115,"source":"manual"}
+{"category":"Fun","row":120,"source":"deterministic"}
+{"category":"Food","row":121,"source":"deterministic"}
+{"category":"Fun","row":122,"source":"deterministic"}
+{"category":"Food","row":123,"source":"deterministic"}
+{"category":"Fun","row":124,"source":"deterministic"}
+{"category":"Food","row":125,"source":"deterministic"}
+{"category":"Fun","row":126,"source":"deterministic"}
+{"category":"Food","row":127,"source":"deterministic"}
+{"category":"Fun","row":128,"source":"deterministic"}
+{"category":"Food","row":129,"source":"deterministic"}
+{"category":"Fun","row":130,"source":"deterministic"}
+{"category":"Food","row":131,"source":"deterministic"}
+{"category":"Fun","row":132,"source":"deterministic"}
+{"category":"Food","row":133,"source":"deterministic"}
+{"category":"Home","row":134,"source":"deterministic"}
+{"category":"Home","row":135,"source":"deterministic"}
+{"category":"Fun","row":136,"source":"deterministic"}
+{"category":"Food","row":137,"source":"deterministic"}
+{"category":"Fun","row":138,"source":"deterministic"}
+{"category":"Food","row":139,"source":"deterministic"}
+{"category":"Fun","row":140,"source":"deterministic"}
+{"category":"Food","row":141,"source":"deterministic"}
+{"category":"Fun","row":142,"source":"deterministic"}
+{"category":"Food","row":143,"source":"deterministic"}
+{"category":"Fun","row":144,"source":"deterministic"}
+{"category":"Food","row":145,"source":"deterministic"}
+{"category":"Fun","row":146,"source":"deterministic"}
+{"category":"Food","row":147,"source":"deterministic"}
+{"category":"Fun","row":148,"source":"deterministic"}
+{"category":"Food","row":149,"source":"deterministic"}
+{"category":"Fun","row":150,"source":"deterministic"}
+{"category":"Food","row":151,"source":"deterministic"}
+{"category":"Fun","row":152,"source":"deterministic"}
+{"category":"Food","row":153,"source":"deterministic"}
+{"category":"Fun","row":154,"source":"deterministic"}
+{"category":"Food","row":155,"source":"deterministic"}
+{"category":"Fun","row":156,"source":"deterministic"}
+{"category":"Food","row":157,"source":"deterministic"}
+{"category":"Fun","row":158,"source":"deterministic"}
+{"category":"Food","row":159,"source":"deterministic"}
+{"category":"Fun","row":160,"source":"deterministic"}
+{"category":"Food","row":161,"source":"deterministic"}
+{"row":17,"tag":1}
+{"row":26,"tag":1}
+{"row":35,"tag":1}
+{"row":44,"tag":1}
+{"row":53,"tag":1}
+{"row":62,"tag":1}
+{"row":74,"tag":1}
+{"row":83,"tag":1}
+{"row":92,"tag":1}
+{"row":101,"tag":1}
+{"amount":-20,"row":14,"split":0}
+{"amount":-10.5,"row":14,"split":1}
+{"changes":{"amountDifference":1.9,"matchPass":"loose","settlementAmount":{"to":-38.1,"from":-40},"transactionStatusKey":{"to":"BOOKED","from":"PENDING"}},"event":"pending_promoted","row":0,"source":"pending-reconciliation"}
+{"changes":{"incomingInternalTransactionId":"MTc3Mzg3ODQwMDAwMC0tMzguMQ==","incomingNordigenInternalTransactionId":"fuel-booked","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":0,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc3MzcwNTYwMDAwMC0tNw==","incomingNordigenInternalTransactionId":"nordigen:693e79cb5e","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":1,"source":"account-initial-sync"}
+{"changes":{"transactionStatusKey":{"to":"EXPIRED","from":"PENDING"}},"event":"pending_expired","row":2,"source":"pending-expiry"}
+{"changes":{"incomingInternalTransactionId":"MTc3MzEwMDgwMDAwMC0tMS4y","incomingNordigenInternalTransactionId":"nordigen:35083d69b8","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":3,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODAwMzIwMDAwMC0tNi4yNQ==","incomingNordigenInternalTransactionId":"ref-1","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":5,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODAwMzIwMDAwMC04LjI1","incomingNordigenInternalTransactionId":"ref-3","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":7,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODAwMzIwMDAwMC0tOS4yNQ==","incomingNordigenInternalTransactionId":"nordigen:4f22d3c0ef","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":8,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":9,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODA4OTYwMDAwMC0tMTAuMjU=","incomingNordigenInternalTransactionId":"ref-5","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":9,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODA4OTYwMDAwMC0tMTEuMjU=","incomingNordigenInternalTransactionId":"ref-6","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":10,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODA4OTYwMDAwMC0tMTMuMjU=","incomingNordigenInternalTransactionId":"nordigen:7bfa095b06","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":12,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODA4OTYwMDAwMC0tMTQuMjU=","incomingNordigenInternalTransactionId":"ref-9","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":13,"source":"account-initial-sync"}
+{"actor":"user","changes":{"categoryKey":1,"reviewed":{"to":true,"from":false},"splits":{"to":[{"amount":-10,"categoryKey":1},{"amount":-5.25,"categoryKey":2}],"from":[]}},"event":"user_edit","row":14,"source":"transaction-splits"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODE3NjAwMDAwMC0tMzAuNQ==","incomingNordigenInternalTransactionId":"ref-10","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":14,"source":"account-initial-sync"}
+{"changes":{"reviewed":{"to":false,"from":true},"splits":{"to":[{"amount":-20,"categoryKey":1},{"amount":-10.5,"categoryKey":2}],"from":[{"amount":-10,"categoryKey":1},{"amount":-5.25,"categoryKey":2}]}},"event":"system_edit","row":14,"source":"transaction-splits-rescale"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODE3NjAwMDAwMC0tMTYuMjU=","incomingNordigenInternalTransactionId":"ref-11","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":15,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODE3NjAwMDAwMC0tMTcuMjU=","incomingNordigenInternalTransactionId":"nordigen:4e6fa5cf3b","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":16,"source":"account-initial-sync"}
+{"actor":"system","changes":{"categoryKey":3,"ruleKeys":[1],"tagKeys":{"to":[1],"from":[]}},"event":"categorized","row":17,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODE3NjAwMDAwMC0xOC4yNQ==","incomingNordigenInternalTransactionId":"ref-13","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":17,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":18,"source":"rule"}
+{"changes":{"incomingExternalTransactionId":"tid-14","incomingInternalTransactionId":"MTc2ODE3NjAwMDAwMC0tMTkuMjU=","incomingNordigenInternalTransactionId":"tid-14","matchedOn":"externalTransactionId"},"event":"dedup_skipped","row":18,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODI2MjQwMDAwMC0tMjAuMjU=","incomingNordigenInternalTransactionId":"ref-15","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":19,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODI2MjQwMDAwMC0tMjIuMjU=","incomingNordigenInternalTransactionId":"ref-17","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":21,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODI2MjQwMDAwMC0tMjMuMjU=","incomingNordigenInternalTransactionId":"ref-18","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":22,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODI2MjQwMDAwMC0tMjQuMjU=","incomingNordigenInternalTransactionId":"ref-19","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":23,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODM0ODgwMDAwMC0tMjUuMjU=","incomingNordigenInternalTransactionId":"nordigen:20a303525c","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":24,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-21","incomingInternalTransactionId":"MTc2ODM0ODgwMDAwMC0tMjYuMjU=","incomingNordigenInternalTransactionId":"tid-21","matchedOn":"externalTransactionId"},"event":"dedup_skipped","row":25,"source":"account-initial-sync"}
+{"actor":"system","changes":{"categoryKey":3,"ruleKeys":[1],"tagKeys":{"to":[1],"from":[]}},"event":"categorized","row":26,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODM0ODgwMDAwMC0tMjcuMjU=","incomingNordigenInternalTransactionId":"ref-22","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":26,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":27,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODM0ODgwMDAwMC0yOC4yNQ==","incomingNordigenInternalTransactionId":"ref-23","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":27,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODM0ODgwMDAwMC0tMjkuMjU=","incomingNordigenInternalTransactionId":"nordigen:ca0b4b9913","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":28,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODQzNTIwMDAwMC0tMzAuMjU=","incomingNordigenInternalTransactionId":"ref-25","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":29,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODQzNTIwMDAwMC0tMzEuMjU=","incomingNordigenInternalTransactionId":"ref-26","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":30,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODQzNTIwMDAwMC0tMzIuMjU=","incomingNordigenInternalTransactionId":"ref-27","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":31,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-28","incomingInternalTransactionId":"MTc2ODQzNTIwMDAwMC0tMzMuMjU=","incomingNordigenInternalTransactionId":"tid-28","matchedOn":"externalTransactionId"},"event":"dedup_skipped","row":32,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODQzNTIwMDAwMC0tMzQuMjU=","incomingNordigenInternalTransactionId":"ref-29","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":33,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODUyMTYwMDAwMC0tMzUuMjU=","incomingNordigenInternalTransactionId":"ref-30","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":34,"source":"account-initial-sync"}
+{"actor":"system","changes":{"categoryKey":3,"ruleKeys":[1],"tagKeys":{"to":[1],"from":[]}},"event":"categorized","row":35,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODUyMTYwMDAwMC0tMzYuMjU=","incomingNordigenInternalTransactionId":"ref-31","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":35,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":36,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODUyMTYwMDAwMC0tMzcuMjU=","incomingNordigenInternalTransactionId":"nordigen:35ca8162d8","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":36,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODUyMTYwMDAwMC0zOC4yNQ==","incomingNordigenInternalTransactionId":"ref-33","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":37,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODUyMTYwMDAwMC0tMzkuMjU=","incomingNordigenInternalTransactionId":"ref-34","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":38,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-35","incomingInternalTransactionId":"MTc2ODYwODAwMDAwMC0tNDAuMjU=","incomingNordigenInternalTransactionId":"tid-35","matchedOn":"externalTransactionId"},"event":"dedup_skipped","row":39,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODYwODAwMDAwMC0tNDEuMjU=","incomingNordigenInternalTransactionId":"nordigen:838fc3eea0","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":40,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODYwODAwMDAwMC0tNS4yNQ==","incomingNordigenInternalTransactionId":"ref-37","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":41,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODYwODAwMDAwMC0tNi4yNQ==","incomingNordigenInternalTransactionId":"ref-38","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":42,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODYwODAwMDAwMC0tNy4yNQ==","incomingNordigenInternalTransactionId":"ref-39","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":43,"source":"account-initial-sync"}
+{"actor":"system","changes":{"categoryKey":3,"ruleKeys":[1],"tagKeys":{"to":[1],"from":[]}},"event":"categorized","row":44,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODY5NDQwMDAwMC0tOC4yNQ==","incomingNordigenInternalTransactionId":"nordigen:3c3a715ba7","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":44,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":45,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODY5NDQwMDAwMC0tOS4yNQ==","incomingNordigenInternalTransactionId":"ref-41","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":45,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-42","incomingInternalTransactionId":"MTc2ODY5NDQwMDAwMC0tMTAuMjU=","incomingNordigenInternalTransactionId":"tid-42","matchedOn":"externalTransactionId"},"event":"dedup_skipped","row":46,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODY5NDQwMDAwMC0xMS4yNQ==","incomingNordigenInternalTransactionId":"ref-43","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":47,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODY5NDQwMDAwMC0tMTIuMjU=","incomingNordigenInternalTransactionId":"nordigen:556a410809","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":48,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODc4MDgwMDAwMC0tMTMuMjU=","incomingNordigenInternalTransactionId":"ref-45","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":49,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODc4MDgwMDAwMC0tMTQuMjU=","incomingNordigenInternalTransactionId":"ref-46","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":50,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODc4MDgwMDAwMC0tMTUuMjU=","incomingNordigenInternalTransactionId":"ref-47","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":51,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODc4MDgwMDAwMC0tMTYuMjU=","incomingNordigenInternalTransactionId":"nordigen:46859160e5","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":52,"source":"account-initial-sync"}
+{"actor":"system","changes":{"categoryKey":3,"ruleKeys":[1],"tagKeys":{"to":[1],"from":[]}},"event":"categorized","row":53,"source":"rule"}
+{"changes":{"incomingExternalTransactionId":"tid-49","incomingInternalTransactionId":"MTc2ODc4MDgwMDAwMC0tMTcuMjU=","incomingNordigenInternalTransactionId":"tid-49","matchedOn":"externalTransactionId"},"event":"dedup_skipped","row":53,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":54,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODg2NzIwMDAwMC0tMTguMjU=","incomingNordigenInternalTransactionId":"ref-50","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":54,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODg2NzIwMDAwMC0tMTkuMjU=","incomingNordigenInternalTransactionId":"ref-51","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":55,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODg2NzIwMDAwMC0tMjAuMjU=","incomingNordigenInternalTransactionId":"nordigen:ad83d102e4","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":56,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODg2NzIwMDAwMC0yMS4yNQ==","incomingNordigenInternalTransactionId":"ref-53","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":57,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODg2NzIwMDAwMC0tMjIuMjU=","incomingNordigenInternalTransactionId":"ref-54","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":58,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODk1MzYwMDAwMC0tMjMuMjU=","incomingNordigenInternalTransactionId":"ref-55","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":59,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-56","incomingInternalTransactionId":"MTc2ODk1MzYwMDAwMC0tMjQuMjU=","incomingNordigenInternalTransactionId":"tid-56","matchedOn":"externalTransactionId"},"event":"dedup_skipped","row":60,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODk1MzYwMDAwMC0tMjUuMjU=","incomingNordigenInternalTransactionId":"ref-57","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":61,"source":"account-initial-sync"}
+{"actor":"system","changes":{"categoryKey":3,"ruleKeys":[1],"tagKeys":{"to":[1],"from":[]}},"event":"categorized","row":62,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODk1MzYwMDAwMC0tMjYuMjU=","incomingNordigenInternalTransactionId":"ref-58","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":62,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2ODk1MzYwMDAwMC0tMjcuMjU=","incomingNordigenInternalTransactionId":"ref-59","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":63,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc3MzEwMDgwMDAwMC0tMS4y","incomingNordigenInternalTransactionId":"nordigen:35083d69b8:1","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":64,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc3MzEwMDgwMDAwMC0tMy4z","incomingNordigenInternalTransactionId":"repeated","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":65,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc3MzEwMDgwMDAwMC0tMy4z","incomingNordigenInternalTransactionId":"repeated","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":65,"source":"account-initial-sync"}
+{"changes":{"transactionTypeKey":{"to":"TRANSFER_OUT","from":"PAYMENT"}},"event":"system_edit","row":66,"source":"transfer-matching"}
+{"changes":{"incomingInternalTransactionId":"MTc3MjMyMzIwMDAwMC0tNTEw","incomingNordigenInternalTransactionId":"rent","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":66,"source":"account-initial-sync"}
+{"changes":{"transactionTypeKey":{"to":"PAYMENT","from":"TRANSFER_OUT"}},"event":"system_edit","row":66,"source":"transfer-matching"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTA0MDAwMDAwMC0tMjguMjU=","incomingNordigenInternalTransactionId":"nordigen:cf15e43f09","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":67,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTA0MDAwMDAwMC0tMjkuMjU=","incomingNordigenInternalTransactionId":"ref-61","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":68,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTA0MDAwMDAwMC0tMzAuMjU=","incomingNordigenInternalTransactionId":"ref-62","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":69,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-63","incomingInternalTransactionId":"MTc2OTA0MDAwMDAwMC0zMS4yNQ==","incomingNordigenInternalTransactionId":"tid-63","matchedOn":"externalTransactionId"},"event":"dedup_skipped","row":70,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTA0MDAwMDAwMC0tMzIuMjU=","incomingNordigenInternalTransactionId":"nordigen:77249f9ae5","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":71,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTEyNjQwMDAwMC0tMzMuMjU=","incomingNordigenInternalTransactionId":"ref-65","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":72,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTEyNjQwMDAwMC0tMzQuMjU=","incomingNordigenInternalTransactionId":"ref-66","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":73,"source":"account-initial-sync"}
+{"actor":"system","changes":{"categoryKey":3,"ruleKeys":[1],"tagKeys":{"to":[1],"from":[]}},"event":"categorized","row":74,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTEyNjQwMDAwMC0tMzUuMjU=","incomingNordigenInternalTransactionId":"ref-67","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":74,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":75,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTEyNjQwMDAwMC0tMzYuMjU=","incomingNordigenInternalTransactionId":"nordigen:53f8e62689","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":75,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTEyNjQwMDAwMC0tMzcuMjU=","incomingNordigenInternalTransactionId":"ref-69","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":76,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-70","incomingInternalTransactionId":"MTc2OTIxMjgwMDAwMC0tMzguMjU=","incomingNordigenInternalTransactionId":"tid-70","matchedOn":"externalTransactionId"},"event":"dedup_skipped","row":77,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTIxMjgwMDAwMC0tMzkuMjU=","incomingNordigenInternalTransactionId":"ref-71","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":78,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTIxMjgwMDAwMC0tNDAuMjU=","incomingNordigenInternalTransactionId":"nordigen:534ce32899","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":79,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTIxMjgwMDAwMC00MS4yNQ==","incomingNordigenInternalTransactionId":"ref-73","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":80,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTIxMjgwMDAwMC0tNS4yNQ==","incomingNordigenInternalTransactionId":"ref-74","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":81,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTI5OTIwMDAwMC0tNi4yNQ==","incomingNordigenInternalTransactionId":"ref-75","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":82,"source":"account-initial-sync"}
+{"actor":"system","changes":{"categoryKey":3,"ruleKeys":[1],"tagKeys":{"to":[1],"from":[]}},"event":"categorized","row":83,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTI5OTIwMDAwMC0tNy4yNQ==","incomingNordigenInternalTransactionId":"nordigen:7b4763bd96","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":83,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":84,"source":"rule"}
+{"changes":{"incomingExternalTransactionId":"tid-77","incomingInternalTransactionId":"MTc2OTI5OTIwMDAwMC0tOC4yNQ==","incomingNordigenInternalTransactionId":"tid-77","matchedOn":"externalTransactionId"},"event":"dedup_skipped","row":84,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTI5OTIwMDAwMC0tOS4yNQ==","incomingNordigenInternalTransactionId":"ref-78","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":85,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTI5OTIwMDAwMC0tMTAuMjU=","incomingNordigenInternalTransactionId":"ref-79","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":86,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTM4NTYwMDAwMC0tMTEuMjU=","incomingNordigenInternalTransactionId":"nordigen:140847912b","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":87,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTM4NTYwMDAwMC0tMTIuMjU=","incomingNordigenInternalTransactionId":"ref-81","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":88,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTM4NTYwMDAwMC0tMTMuMjU=","incomingNordigenInternalTransactionId":"ref-82","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":89,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTM4NTYwMDAwMC0xNC4yNQ==","incomingNordigenInternalTransactionId":"ref-83","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":90,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-84","incomingInternalTransactionId":"MTc2OTM4NTYwMDAwMC0tMTUuMjU=","incomingNordigenInternalTransactionId":"tid-84","matchedOn":"externalTransactionId"},"event":"dedup_skipped","row":91,"source":"account-initial-sync"}
+{"actor":"system","changes":{"categoryKey":3,"ruleKeys":[1],"tagKeys":{"to":[1],"from":[]}},"event":"categorized","row":92,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTQ3MjAwMDAwMC0tMTYuMjU=","incomingNordigenInternalTransactionId":"ref-85","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":92,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":93,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTQ3MjAwMDAwMC0tMTcuMjU=","incomingNordigenInternalTransactionId":"ref-86","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":93,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTQ3MjAwMDAwMC0tMTguMjU=","incomingNordigenInternalTransactionId":"ref-87","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":94,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTQ3MjAwMDAwMC0tMTkuMjU=","incomingNordigenInternalTransactionId":"nordigen:a106b6d578","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":95,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTQ3MjAwMDAwMC0tMjAuMjU=","incomingNordigenInternalTransactionId":"ref-89","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":96,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTU1ODQwMDAwMC0tMjEuMjU=","incomingNordigenInternalTransactionId":"ref-90","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":97,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-91","incomingInternalTransactionId":"MTc2OTU1ODQwMDAwMC0tMjIuMjU=","incomingNordigenInternalTransactionId":"tid-91","matchedOn":"externalTransactionId"},"event":"dedup_skipped","row":98,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTU1ODQwMDAwMC0tMjMuMjU=","incomingNordigenInternalTransactionId":"nordigen:212c8d7b6f","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":99,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTU1ODQwMDAwMC0yNC4yNQ==","incomingNordigenInternalTransactionId":"ref-93","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":100,"source":"account-initial-sync"}
+{"actor":"system","changes":{"categoryKey":3,"ruleKeys":[1],"tagKeys":{"to":[1],"from":[]}},"event":"categorized","row":101,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTU1ODQwMDAwMC0tMjUuMjU=","incomingNordigenInternalTransactionId":"ref-94","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":101,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":102,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTY0NDgwMDAwMC0tMjYuMjU=","incomingNordigenInternalTransactionId":"ref-95","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":102,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTY0NDgwMDAwMC0tMjcuMjU=","incomingNordigenInternalTransactionId":"nordigen:2b9b3d80f7","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":103,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTY0NDgwMDAwMC0tMjguMjU=","incomingNordigenInternalTransactionId":"ref-97","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":104,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-98","incomingInternalTransactionId":"MTc2OTY0NDgwMDAwMC0tMjkuMjU=","incomingNordigenInternalTransactionId":"tid-98","matchedOn":"externalTransactionId"},"event":"dedup_skipped","row":105,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTY0NDgwMDAwMC0tMzAuMjU=","incomingNordigenInternalTransactionId":"ref-99","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":106,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTczMTIwMDAwMC0tMzEuMjU=","incomingNordigenInternalTransactionId":"nordigen:6080255c4c","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":107,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTczMTIwMDAwMC0tMzIuMjU=","incomingNordigenInternalTransactionId":"ref-101","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":108,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTczMTIwMDAwMC0tMzMuMjU=","incomingNordigenInternalTransactionId":"ref-102","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":109,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTczMTIwMDAwMC0zNC4yNQ==","incomingNordigenInternalTransactionId":"ref-103","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":110,"source":"account-initial-sync"}
+{"actor":"system","changes":{"notes":"by a rule","ruleKeys":[2],"transactionMerchantKey":{"to":42,"from":10}},"event":"system_edit","row":111,"source":"rule"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTczMTIwMDAwMC0tMzUuMjU=","incomingNordigenInternalTransactionId":"nordigen:2e6e61140a","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":111,"source":"account-initial-sync"}
+{"changes":{"incomingExternalTransactionId":"tid-105","incomingInternalTransactionId":"MTc2OTgxNzYwMDAwMC0tMzYuMjU=","incomingNordigenInternalTransactionId":"tid-105","matchedOn":"externalTransactionId"},"event":"dedup_skipped","row":112,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTgxNzYwMDAwMC0tMzcuMjU=","incomingNordigenInternalTransactionId":"ref-106","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":113,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTgxNzYwMDAwMC0tMzguMjU=","incomingNordigenInternalTransactionId":"ref-107","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":114,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTgxNzYwMDAwMC0tMzkuMjU=","incomingNordigenInternalTransactionId":"nordigen:1874e0347f","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":115,"source":"account-initial-sync"}
+{"changes":{"incomingInternalTransactionId":"MTc2OTgxNzYwMDAwMC0tNDAuMjU=","incomingNordigenInternalTransactionId":"ref-109","matchedOn":"nordigenInternalTransactionId"},"event":"dedup_skipped","row":116,"source":"account-initial-sync"}
+{"changes":{"reason":"occurrence_missing_from_fetch"},"event":"dedup_skipped","row":117,"source":"account-initial-sync:occurrence-missing"}
+{"changes":{"transactionTypeKey":{"to":"TRANSFER_IN","from":"DEPOSIT"}},"event":"system_edit","row":118,"source":"transfer-matching"}
+{"changes":{"transactionTypeKey":{"to":"DEPOSIT","from":"TRANSFER_IN"}},"event":"system_edit","row":118,"source":"transfer-matching"}
+{"merchant":"Shop 1","normalized":"shop 1"}
+{"merchant":"Shop 2","normalized":"shop 2"}
+{"merchant":"Shop 3","normalized":"shop 3"}
+{"merchant":"Fuel","normalized":"fuel"}
+{"merchant":"Held","normalized":"held"}
+{"merchant":"Gone","normalized":"gone"}
+{"merchant":"Coffee","normalized":"coffee"}
+{"merchant":"Payee 0","normalized":"payee 0"}
+{"merchant":"Card payment 4","normalized":"card payment 4"}
+{"merchant":"SHÓP 5","normalized":"shop 5"}
+{"merchant":"Payee 6","normalized":"payee 6"}
+{"merchant":"Shop 7","normalized":"shop 7"}
+{"merchant":"Shop 8","normalized":"shop 8"}
+{"merchant":"Shop 0","normalized":"shop 0"}
+{"merchant":"Payee 12","normalized":"payee 12"}
+{"merchant":"Shop 4","normalized":"shop 4"}
+{"merchant":"Shop 6","normalized":"shop 6"}
+{"merchant":"Payee 18","normalized":"payee 18"}
+{"merchant":"Payee 24","normalized":"payee 24"}
+{"merchant":"Card payment 26","normalized":"card payment 26"}
+{"merchant":"Payee 30","normalized":"payee 30"}
+{"merchant":"Payee 36","normalized":"payee 36"}
+{"merchant":"Card payment 37","normalized":"card payment 37"}
+{"merchant":"Payee 42","normalized":"payee 42"}
+{"merchant":"Payee 48","normalized":"payee 48"}
+{"merchant":"Payee 54","normalized":"payee 54"}
+{"merchant":"Card payment 59","normalized":"card payment 59"}
+{"merchant":"Listed twice","normalized":"listed twice"}
+{"merchant":"Rent","normalized":"rent"}
+{"merchant":"Payee 60","normalized":"payee 60"}
+{"merchant":"Payee 66","normalized":"payee 66"}
+{"merchant":"Card payment 70","normalized":"card payment 70"}
+{"merchant":"Payee 72","normalized":"payee 72"}
+{"merchant":"Payee 78","normalized":"payee 78"}
+{"merchant":"Payee 84","normalized":"payee 84"}
+{"merchant":"Payee 90","normalized":"payee 90"}
+{"merchant":"Card payment 92","normalized":"card payment 92"}
+{"merchant":"Payee 96","normalized":"payee 96"}
+{"merchant":"Payee 102","normalized":"payee 102"}
+{"merchant":"Card payment 103","normalized":"card payment 103"}
+{"merchant":"Payee 108","normalized":"payee 108"}
+{"merchant":"The Fifth Shop","normalized":"the fifth shop"}
+{"merchant":"From current","normalized":"from current"}
+{"merchant":"Payee 300","normalized":"payee 300"}
+{"merchant":"Payee 302","normalized":"payee 302"}
+{"merchant":"Payee 304","normalized":"payee 304"}
+{"merchant":"Payee 306","normalized":"payee 306"}
+{"merchant":"Payee 308","normalized":"payee 308"}
+{"merchant":"Payee 310","normalized":"payee 310"}
+{"merchant":"Payee 312","normalized":"payee 312"}
+{"merchant":"Payee 314","normalized":"payee 314"}
+{"merchant":"Payee 316","normalized":"payee 316"}
+{"merchant":"Payee 318","normalized":"payee 318"}
+{"merchant":"Payee 320","normalized":"payee 320"}
+{"merchant":"Payee 322","normalized":"payee 322"}
+{"merchant":"Payee 324","normalized":"payee 324"}
+{"merchant":"Payee 326","normalized":"payee 326"}
+{"merchant":"Payee 328","normalized":"payee 328"}
+{"merchant":"Payee 330","normalized":"payee 330"}
+{"merchant":"Payee 332","normalized":"payee 332"}
+{"merchant":"Payee 334","normalized":"payee 334"}
+{"merchant":"Payee 336","normalized":"payee 336"}
+{"merchant":"Payee 338","normalized":"payee 338"}
+{"account":"Current account","balance":1000}
+{"account":"current","balance":1000}
+{"account":"savings","balance":1000}

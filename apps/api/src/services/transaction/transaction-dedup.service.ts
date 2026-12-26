@@ -90,7 +90,7 @@ export type MatchedOn = 'enableBankingTransactionId' | 'externalTransactionId' |
  * one of them; if none of the provider ids equal the stored row, the match was the internal
  * fingerprint.
  */
-function matchedBranch(existing: Transaction, criteria: DedupCriteria): MatchedOn {
+export function matchedBranch(existing: Transaction, criteria: DedupCriteria): MatchedOn {
   if (criteria.externalTransactionId && existing.externalTransactionId === criteria.externalTransactionId) return 'externalTransactionId';
   if (criteria.nordigenInternalTransactionId && existing.nordigenInternalTransactionId === criteria.nordigenInternalTransactionId) return 'nordigenInternalTransactionId';
   if (criteria.enableBankingTransactionId && existing.enableBankingTransactionId === criteria.enableBankingTransactionId) return 'enableBankingTransactionId';

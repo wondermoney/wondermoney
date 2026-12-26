@@ -32,7 +32,7 @@ export interface DeterministicCategorizationResult {
   source?: 'merchant' | 'stats_default' | 'stats_top_count' | 'user_mapping';
 }
 
-interface EntityManagerLike {
+export interface EntityManagerLike {
   find<T>(entityClass: new (...args: never[]) => T, where: Record<string, unknown>): Promise<T[]>;
   findOne<T>(entityClass: new (...args: never[]) => T, where: Record<string, unknown>): Promise<null | T>;
   persist(entity: unknown): { flush(): Promise<void> };
@@ -41,18 +41,17 @@ interface EntityManagerLike {
 class TransactionDeterministicCategorizationService {
   async categorizeTransactionDeterministically(
     { appuser, transaction }: { appuser: Appuser; transaction: Transaction },
-    { em }: { em: EntityManagerLike },
+    { em, merchantsNamed }: { em: EntityManagerLike; /** The household's live merchants of this name, for a caller that has read them all (`merchantsByText`). */ merchantsNamed?: (text: string) => TransactionMerchant[] },
   ): Promise<DeterministicCategorizationResult> {
     if (!isEnabled(process.env['TRANSACTION_DETERMINISTIC_CATEGORIZATION_ENABLED'])) return { assigned: false, reason: 'disabled' };
     const existing = await em.findOne(AppuserTransactionCategory, { appuserKey: appuser, deletedAt: undefined, transactionKey: transaction });
     if (existing) return { assigned: false, reason: 'already_categorized' };
 
-    const text = normalizeText(transaction.description ?? transaction.descriptionDirty);
-    if (!isSafeText(text)) return { assigned: false, reason: 'unsafe_text' };
+    const text = learnedTextOf(transaction);
+    if (!text || !isSafeText(text)) return { assigned: false, reason: 'unsafe_text' };
     if (!transaction.tenantKey) return { assigned: false, reason: 'merchant_no_mapping' };
 
-    const merchants = await em.find(TransactionMerchant, { deletedAt: undefined, tenantKey: transaction.tenantKey });
-    const matchedMerchant = merchants.filter((merchant) => normalizeText(merchant.name) === text);
+    const matchedMerchant = merchantsNamed ? merchantsNamed(text) : (await em.find(TransactionMerchant, { deletedAt: undefined, tenantKey: transaction.tenantKey })).filter((merchant) => normalizeText(merchant.name) === text);
     if (matchedMerchant.length > 1) return { assigned: false, reason: 'merchant_ambiguous' };
 
     const merchant = matchedMerchant[0];
@@ -100,6 +99,19 @@ export function learnedMappingRecognises(description: null | string | undefined,
   if (!isEnabled(process.env['TRANSACTION_DETERMINISTIC_CATEGORIZATION_ENABLED'])) return false;
   const text = normalizeText(description);
   return isSafeText(text) && text === normalizeText(merchantName);
+}
+
+/** The text of a transaction learned categorization compares with a merchant's name. */
+export function learnedTextOf(transaction: Pick<Transaction, 'description' | 'descriptionDirty'>): string | undefined { return normalizeText(transaction.description ?? transaction.descriptionDirty); }
+
+/** Merchants by the text learned categorization compares a description with. */
+export function merchantsByText(merchants: readonly TransactionMerchant[]): Map<string, TransactionMerchant[]> {
+  const byText = new Map<string, TransactionMerchant[]>();
+  for (const merchant of merchants) {
+    const text = normalizeText(merchant.name);
+    if (text) byText.set(text, [...byText.get(text) ?? [], merchant]);
+  }
+  return byText;
 }
 
 function isEnabled(value: unknown): boolean {

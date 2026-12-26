@@ -218,8 +218,8 @@ describe('a write the database refuses during a bank sync', () => {
     expect(result.failedAccountIds).toEqual([]);
     expect(await stored('y')).toMatchObject({ balance: 1000, settlementAmount: -40 });
     await nextWrite(shared);
-    // The category is a write of its own, which stands when only the other one is refused.
-    const left = [refused.table === 'transaction' ? 1 : 0, null, false];
+    // The two are one write: a category never stands without what says how sure it is.
+    const left = [0, null, false];
     expect(await categorized('a')).toEqual(left);
     expect(await categorized('x')).toEqual(once ? [1, 'user_mapping', true] : left);
 

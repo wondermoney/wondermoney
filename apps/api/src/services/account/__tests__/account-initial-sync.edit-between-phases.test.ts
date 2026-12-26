@@ -187,4 +187,17 @@ describe('an amount edited between the balance and the transactions of a bank sy
     } });
     expect(await balances()).toEqual([[520, 520], [500, 500], [500, 500]]);
   });
+
+  it.each(['detached from', 'moved off'])('ends the rows of an account %s the connection meanwhile on the balance it holds, when the bank gave none', async (change) => {
+    const { balances, em, household, run, settled, stored, write } = await setup('EUR');
+    await settled();
+    await run(null, [OLD, NEW], { whileFetching: async () => {
+      const other = em.create(BankConnection, { appuserKey: household.appuser, bankConnectionKey: 9002, externalId: 'other-session', provider: 'enable_banking', status: BankConnectionStatus.LINKED, tenantKey: household.tenant }, { partial: true });
+      await em.flush();
+      const connections = change === 'moved off' ? { bankConnectionKey: other } : { bankConnectionKey: null, enableBankingConnectionKey: null };
+      await write({ appuserCurrencyBalance: 500, balance: 500, openingBalance: 1000, ...connections });
+    } });
+    expect(await balances()).toEqual([[520, 520], [500, 500], [500, 500]]);
+    expect((await stored()).balanceDerivedAt).toBeNull();
+  });
 });
