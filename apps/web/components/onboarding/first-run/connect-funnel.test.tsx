@@ -119,8 +119,9 @@ afterEach(() => {
 
 const captured = () => h.capture.mock.calls.map(([name]) => name as string);
 
-function renderStep(step: React.ReactNode) {
+function renderStep(step: React.ReactNode, currencyCode?: string) {
   const client = queryClientWithInstance();
+  if (currencyCode) client.setQueryData(["accounts"], { accounts: [], currencyCode });
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
       {step}
@@ -216,6 +217,18 @@ test("the sync step says the import is running until the connection reports it d
     </NextIntlClientProvider>,
   );
   screen.getByText(syncing.succeeded);
+});
+
+test("the sync step's example amounts wait for the person's currency, then use it", () => {
+  h.params = new URLSearchParams({ bankConnection: "success" });
+  h.connections = connection("processing");
+  const { container, unmount } = renderStep(<FirstRunSyncStep />);
+  assert.doesNotMatch(container.textContent ?? "", /[€$]/);
+  unmount();
+
+  const known = renderStep(<FirstRunSyncStep />, "USD").container;
+  assert.match(known.textContent ?? "", /\$16,090.*\$42,680/);
+  assert.doesNotMatch(known.textContent ?? "", /€/);
 });
 
 test("a connection that broke after linking is shown as trouble, not success", () => {

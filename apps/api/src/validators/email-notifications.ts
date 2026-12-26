@@ -8,6 +8,7 @@ export const patchEmailNotificationPreferencesSchema = z.object({
       budgetAlertsEnabled: z.boolean().optional(),
       creditCardDueRemindersEnabled: z.boolean().optional(),
       growthEmailsEnabled: z.boolean().optional(),
+      importRemindersEnabled: z.boolean().optional(),
       marketingOptOut: z.boolean().optional(),
       monthlyStoryEnabled: z.boolean().optional(),
       weeklyInsightsEnabled: z.boolean().optional(),

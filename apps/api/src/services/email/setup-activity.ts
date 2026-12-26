@@ -1,3 +1,26 @@
+import { ACCOUNT_AUTO_SYNC_REQUISITION_OPERATION_TYPE } from '@app/jobs/account-auto-sync.queue';
+import { ACCOUNT_INITIAL_SYNC_QUEUE } from '@app/jobs/account-initial-sync.queue';
+import { BackgroundOperationStatus } from '@entity/BackgroundOperation';
+
+/** A sync or import still marked in progress after this long has stopped without saying so, and holds nothing up. */
+const IN_PROGRESS_MS = 24 * 60 * 60 * 1000;
+/**
+ * The syncs and imports a person's data arrives through (`background_operation.operation_type`). The
+ * last is `TRANSACTION_IMPORT_OPERATION`, spelled out: its module loads the whole import service.
+ */
+const ARRIVAL_OPERATIONS = [ACCOUNT_INITIAL_SYNC_QUEUE, ACCOUNT_AUTO_SYNC_REQUISITION_OPERATION_TYPE, 'transaction-import'];
+
+/** SQL: no sync or import of the person `a`'s is queued or running at `now`. */
+export function noArrivalInProgress(now: Date): { params: unknown[]; sql: string } {
+  return {
+    params: [...ARRIVAL_OPERATIONS, BackgroundOperationStatus.QUEUED, BackgroundOperationStatus.RUNNING, new Date(now.getTime() - IN_PROGRESS_MS)],
+    sql: `not exists (
+          select 1 from "background_operation" "o"
+           where "o"."appuser_key" = "a"."appuser_key" and "o"."operation_type" in (${ARRIVAL_OPERATIONS.map(() => '?').join(', ')})
+             and "o"."status" in (?, ?) and "o"."updated_at" > ?)`,
+  };
+}
+
 /** The columns of the surrounding query that name the person and their household. Written by the caller, never input. */
 export interface SetupActivityScope {
   appuserKey: string;

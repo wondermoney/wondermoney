@@ -100,9 +100,10 @@ jobs:
             DBIP_CACHE_MONTH=${{ steps.dbip-month.outputs.month }}
           labels: ${{ steps.meta.outputs.labels }}
           outputs: type=image,name=ghcr.io/${{ github.repository_owner }}/${{ matrix.image }},push-by-digest=true,name-canonical=true,push=${{ inputs.dry-run != true }}
-          # One cache per platform: two jobs writing one scope would each replace the other's.
+          # One cache per platform, mode=min so release builds do not dump 6+ GB of intermediate
+          # builder stages into the repository's 10 GB Actions cache quota.
           cache-from: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=min,scope=${{ matrix.image }}-${{ matrix.arch }},ignore-error=true
       - name: Keep the digest for the publish job
         if: inputs.dry-run != true
         env:
@@ -186,6 +187,7 @@ jobs:
     needs: publish
     if: github.repository == 'wondermoney/wondermoney' || github.repository == vars.DEPLOY_REPO
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -218,7 +220,7 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=wondermoney-aio
-          cache-to: type=gha,mode=max,scope=wondermoney-aio
+          cache-to: type=gha,mode=min,scope=wondermoney-aio,ignore-error=true
 
   # The one-line installer, attached to the release with its checksum, so
   # https://github.com/wondermoney/wondermoney/releases/latest/download/install.sh always serves

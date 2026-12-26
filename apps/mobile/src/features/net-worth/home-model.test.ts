@@ -103,6 +103,14 @@ describe('home model', () => {
     expect(sheet.own[1]).toEqual({ type: 'portfolios', total: 0, rows: [{ key: 'portfolios:1', label: 'Shares', amount: 8000, id: 7, countedInAccountId: 5 }] })
   })
 
+  it('has no total for a side of which nothing is known, and zero for one with nothing in it', () => {
+    const unpriced = { type: 'portfolios', name: 'Shares', balance: 0 } as const
+    expect(balanceSheet([unpriced], { assets: 1, loans: 0, portfolios: 1 })).toMatchObject({ ownTotal: null, oweTotal: 0 })
+    expect(balanceSheet([{ type: 'accounts', name: 'Checking', balance: 100 }], { assets: 0, loans: 2, portfolios: 0 })).toMatchObject({ ownTotal: 100, oweTotal: null })
+    // An account known to hold nothing is something known.
+    expect(balanceSheet([{ type: 'accounts', name: 'Checking', balance: 0 }, unpriced], { assets: 1, loans: 0, portfolios: 1 }).ownTotal).toBe(0)
+  })
+
   it("carries a member's share of a split account on either side", () => {
     const sheet = balanceSheet([
       { type: 'accounts', id: 5, name: 'House fund', balance: 600, sharePercent: 60 },

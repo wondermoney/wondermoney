@@ -4257,10 +4257,15 @@
       "description": "Ricevi un'email qualche giorno prima della scadenza di un estratto conto chiuso della carta di credito, se c'è ancora un saldo da pagare.",
       "detail": "Al massimo un'email per estratto conto."
     },
+    "importReminders": {
+      "title": "Promemoria di importazione",
+      "description": "Ricevi un'email nei primi giorni del mese se un conto che aggiorni importando gli estratti conto non ha ancora il mese appena finito.",
+      "detail": "Al massimo un'email al mese. Si fermano dopo due senza nessuna importazione."
+    },
     "growth": {
       "title": "Consigli per iniziare",
-      "description": "Ricevi alcune email dopo la registrazione: come aggiungere il primo conto o le prime transazioni, se non l'hai ancora fatto, e cosa ha portato la tua prima sincronizzazione bancaria o importazione.",
-      "detail": "Ognuna viene inviata una sola volta."
+      "description": "Ricevi alcune email: come aggiungere il primo conto o le prime transazioni, se non l'hai ancora fatto, cosa ha portato la tua prima sincronizzazione bancaria o importazione, e le novità nei tuoi conti se non usi l'app da qualche settimana.",
+      "detail": "Ognuna viene inviata una sola volta, tranne l'ultima, che arriva al massimo una volta ogni sei mesi."
     },
     "marketingOptOut": {
       "title": "Annulla l'iscrizione a tutte le email di marketing",
@@ -4522,6 +4527,11 @@
         "confirmTitle": "Scollegare {{institution}}?",
         "confirmMessage": "Interrompe le sincronizzazioni future da {{institution}}. Le transazioni e i saldi esistenti restano nel tuo account.",
         "confirmAction": "Scollega",
+        "consentOpen": {
+          "title": "Il consenso della banca potrebbe essere ancora attivo",
+          "message": "La banca è scollegata e WonderMoney non la sincronizza più. Non siamo riusciti a revocare il consenso, perché la tua applicazione Enable Banking non è attiva o la sua chiave è stata rimossa. Puoi revocarlo su Enable Banking o presso la tua banca.",
+          "action": "Vedi i consensi"
+        },
         "failures": {
           "demo": "Questa azione non è disponibile in modalità demo.",
           "read-only": "$t(common.householdReadOnly)",

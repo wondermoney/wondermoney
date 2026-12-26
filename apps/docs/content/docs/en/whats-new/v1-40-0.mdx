@@ -1,0 +1,38 @@
+---
+title: WonderMoney 1.40.0
+description: The new design reaches settings, detail pages and markets, and the first sync of a large bank account is much faster.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.40.0)
+
+## Upgrading
+
+One migration, applied when the API starts. It only adds a column and an index, so no backup is needed. There are no new settings.
+
+If you set `AI_REQUIRES_VERIFIED_EMAIL`, set it on the worker as well as the API. The new email about your first transactions reads it there, and without it also goes to addresses nobody has confirmed.
+
+## New
+
+- **One email when your first transactions arrive,** from a bank or a file. It says how many and where, never an amount. It is sent once ever and belongs to "Tips to get started".
+
+## Improved
+
+- **The new design reaches the rest of the web app:** settings, accounts, assets, loans, goals, installment plans, portfolio transactions, holdings and markets. The main figure comes first, and dates are easier to scan.
+- **Markets and the watchlist** show the last closing price and its date when there is no live price.
+- **An account's page** shows this month's money in and out, without a percentage against the month before.
+- **The first sync of a bank with many transactions** is much faster.
+
+## Fixes
+
+- **Forms:** password, sign-up, two-factor, budget income, loan and repayment forms show their checks in your language.
+- **Categories:** one you made keeps the name you gave it, even when a built-in one has the same name.
+- **Imports:** in a file with small-number ids, unclear matches are listed as possible duplicates, and a total row is no longer selected.
+- **Bank key setup:** each step opens at its top.
+
+## Mobile app
+
+The new design reaches the app with version 1.0.24 for iOS and Android: detail pages, portfolio transactions, markets, More and settings.
+
+## Thanks to
+
+- @nip10

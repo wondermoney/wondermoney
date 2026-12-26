@@ -7,6 +7,9 @@ import {
   renderBankKeyWaitingNudgeEmail,
   renderFirstDataEmail,
   renderFirstTransactionsNudgeEmail,
+  renderImportReminderEmail,
+  renderLastActivationNudgeEmail,
+  renderQuietEmail,
   renderApiTokenExpiryEmail,
   renderBankRecoveryEmail,
   renderBankSyncAlertEmail,
@@ -475,6 +478,24 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
   );
 }
 
+// The last reminder: it leads with the statement import only when there is a link for it, shows only
+// the ways in it was given, and asks what stopped them only when replies are read.
+for (const language of ["en", "pt", "es", "it"] as const) {
+  const app = `https://app.wonder.money/${language}`;
+  const importUrl = `${app}?start=import`;
+  const shared = { language, connectUrl: `${app}?start=connect`, manualUrl: `${app}?start=manual`, settingsUrl: `${app}/settings?tab=notifications`, unsubscribeUrl };
+  const withImport = await renderLastActivationNudgeEmail({ ...shared, ctaUrl: importUrl, importUrl });
+  const noImport = await renderLastActivationNudgeEmail({ ...shared, ctaUrl: app });
+  const replying = await renderLastActivationNudgeEmail({ ...shared, ctaUrl: app, replyEnabled: true });
+  const first = withImport.html.match(/href="[^"]*utm_[^"]*"/)?.[0];
+  assert.equal(first, marked(importUrl, "activation_last_reminder"), `last-activation-nudge must lead with the import in ${language}`);
+  assert.equal(withImport.html.split(marked(importUrl, "activation_last_reminder")).length - 1, 2, `last-activation-nudge's button must start the import in ${language}`);
+  assert.ok(!noImport.html.includes("start=import") && noImport.html.includes("start=connect") && noImport.html.includes("start=manual"), `last-activation-nudge drops only the import without imports (${language})`);
+  assert.ok(!noImport.html.includes("start=add"), `last-activation-nudge leaves out a way in with no link (${language})`);
+  assert.ok(noImport.html.includes(unsubscribeUrl) && noImport.html.includes("tab=notifications"), `last-activation-nudge must carry its unsubscribe and settings links in ${language}`);
+  assert.ok(noImport.text.length < replying.text.length, `last-activation-nudge asks what stopped them only when replies are read (${language})`);
+}
+
 // The first-data email: in every language its own subject for accounts and portfolios, how many
 // transactions and places and since when, one button, the reply sentence only when replies are
 // read, and never an amount.
@@ -505,6 +526,54 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
   const empty = { language: "en", arrivedIn: "accounts", ctaUrl: "https://a.test/", places: 0, settingsUrl: "https://a.test/", since: new Date(), transactions: 0, unsubscribeUrl } as const;
   await assert.rejects(renderFirstDataEmail(empty), /at least 1/);
   await assert.rejects(renderFirstDataEmail({ ...empty, ctaUrl: "javascript:alert(1)", places: 1, transactions: 1 }), /must be an absolute http\(s\) URL/);
+}
+
+// The quiet email: in every language its own subject, how many transactions and accounts, one button,
+// how often it goes, the reply sentence only when replies are read, and never an amount.
+{
+  const subjects = new Set<string>();
+  for (const [language, count] of [["en", "1,234"], ["pt", "1234"], ["es", "1234"], ["it", "1234"]] as const) {
+    const ctaUrl = `https://app.wonder.money/${language}/accounts/transactions`;
+    const props = { language, accounts: 3, ctaUrl, settingsUrl: `https://app.wonder.money/${language}/settings?tab=notifications`, transactions: 1234, unsubscribeUrl } as const;
+    const email = await renderQuietEmail(props);
+    const single = await renderQuietEmail({ ...props, accounts: 1, transactions: 1 });
+    const replying = await renderQuietEmail({ ...props, replyEnabled: true });
+    subjects.add(email.subject);
+    assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(email.html), `quiet must declare ${language}`);
+    assert.ok(email.text.includes(count) && /\b3\b/.test(email.text), `quiet must say how many transactions and accounts in ${language}`);
+    const plural = { en: "transactions have", pt: "chegaram", es: "han llegado", it: "sono arrivate" }[language];
+    assert.ok(email.text.includes(plural) && !single.text.includes(plural), `quiet must agree with a single transaction in ${language}`);
+    assert.equal(email.html.split(marked(ctaUrl, "while_away")).length - 1, 1, `quiet has one button in ${language}`);
+    assert.ok(email.html.includes(unsubscribeUrl) && email.html.includes("tab=notifications"), `quiet must carry its unsubscribe and settings links in ${language}`);
+    assert.ok(email.text.length < replying.text.length, `quiet invites a reply only when replies are read (${language})`);
+    assert.ok(!/[€$£]/.test(email.text), `quiet must not carry an amount (${language})`);
+  }
+  assert.equal(subjects.size, 4, "quiet needs its own subject in each language");
+  await assert.rejects(renderQuietEmail({ language: "en", accounts: 0, ctaUrl: "https://a.test/", settingsUrl: "https://a.test/", transactions: 0, unsubscribeUrl }), /at least 1/);
+}
+
+// The import reminder: in every language the month, each account by name with a link to its own
+// import (a single one as the button), no name where a locked phone shows it, and never an amount.
+{
+  const months = { en: "December", pt: "dezembro", es: "diciembre", it: "dicembre" } as const;
+  for (const language of ["en", "pt", "es", "it"] as const) {
+    const link = (key: number) => `https://app.wonder.money/${language}/accounts/${key}?start=import`;
+    const props = { language, month: "2026-12-01", settingsUrl: `https://app.wonder.money/${language}/settings?tab=notifications`, unsubscribeUrl } as const;
+    const single = await renderImportReminderEmail({ ...props, accounts: [{ importUrl: link(1), name: "Joint <account>" }] });
+    const both = await renderImportReminderEmail({ ...props, accounts: [{ importUrl: link(1), name: "Everyday" }, { importUrl: link(2), name: "Everyday" }, { importUrl: link(3) }] });
+    const unnamed = await renderImportReminderEmail({ ...props, accounts: [{ importUrl: link(1), name: " " }] });
+    assert.ok(unnamed.text.includes(months[language]) && !/["“”«»]/.test(unnamed.text), `import-reminder quotes no name when the account has none (${language})`);
+    assert.ok(single.subject.includes(months[language]) && single.text.includes(months[language]), `import-reminder names the month in ${language}`);
+    assert.ok(single.text.includes("Joint <account>") && !single.html.includes("<account>"), `import-reminder names its account, escaped, in ${language}`);
+    for (const email of [single, both]) assert.ok(!/Joint|Everyday/.test(`${email.subject}${email.preheader}`), `import-reminder keeps names out of the subject and preheader (${language})`);
+    for (const [email, keys] of [[single, [1]], [both, [1, 2, 3]]] as const) {
+      assert.equal(email.html.split("utm_campaign=import_reminder").length - 1, keys.length, `import-reminder has one link per account in ${language}`);
+      for (const key of keys) assert.ok(email.html.includes(marked(link(key), "import_reminder")), `import-reminder opens the import of account ${key} in ${language}`);
+      assert.ok(email.html.includes(unsubscribeUrl) && email.html.includes("tab=notifications"), `import-reminder must carry its unsubscribe and settings links in ${language}`);
+      assert.ok(!/[€$£]/.test(email.text), `import-reminder must not carry an amount (${language})`);
+    }
+  }
+  await assert.rejects(renderImportReminderEmail({ language: "en", accounts: [], month: "2026-12-01", settingsUrl: "https://a.test/", unsubscribeUrl }), /at least one/);
 }
 
 // Bank sync alerts: every kind renders in every language with the bank, its date and both links.
@@ -810,6 +879,8 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
     ["tips to get started", await renderActivationNudgeEmail({ language: "en", ctaUrl: "https://a.test/", connectUrl: "https://a.test/", manualUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
     ["tips to get started", await renderBankKeyWaitingNudgeEmail({ language: "en", ctaUrl: "https://a.test/", keyExpiresAt: new Date(), settingsUrl, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
     ["tips to get started", await renderFirstDataEmail({ language: "en", arrivedIn: "accounts", ctaUrl: "https://a.test/", places: 1, settingsUrl, since: new Date(), transactions: 3, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
+    ["tips to get started", await renderQuietEmail({ language: "en", accounts: 1, ctaUrl: "https://a.test/", settingsUrl, transactions: 3, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
+    ["import reminders", await renderImportReminderEmail({ language: "en", accounts: [{ importUrl: "https://a.test/" }], month: "2026-12-01", settingsUrl, unsubscribeUrl: own("IMPORT_REMINDERS") }), own("IMPORT_REMINDERS")],
     ["tips to get started", await renderFirstTransactionsNudgeEmail({ language: "en", addUrl: "https://a.test/", ctaUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
   ] as const;
   for (const [kind, email, url] of notifications) {

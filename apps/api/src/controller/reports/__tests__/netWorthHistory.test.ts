@@ -51,8 +51,8 @@ describe('getNetWorthHistoryReport', () => {
     expect(res.json).toHaveBeenCalledWith({
       currencyCode: 'EUR',
       data: [
-        { breakdown: { assets: 1000, liabilities: 0 }, date: '2026-06-01T00:00:00.000Z', isComplete: true, netWorth: 1000 },
-        { breakdown: { assets: 1600, liabilities: 100 }, date: '2026-07-01T00:00:00.000Z', isComplete: true, netWorth: 1500 },
+        { breakdown: { assets: 1000, liabilities: 0 }, date: '2026-06-01T00:00:00.000Z', isComplete: true, netWorth: 1000, unknownTotals: [] },
+        { breakdown: { assets: 1600, liabilities: 100 }, date: '2026-07-01T00:00:00.000Z', isComplete: true, netWorth: 1500, unknownTotals: [] },
       ],
       filters: expect.any(Object),
       generatedAt: expect.any(String),
@@ -113,7 +113,7 @@ describe('getNetWorthHistoryReport', () => {
         currencyCode: 'EUR',
         points: [
           { accountsTotal: 800, date: '2026-06-30', isComplete: true, loansTotal: 0, portfoliosTotal: 200, totalNetWorth: 1000 },
-          { accountsTotal: 900, date: '2026-07-31', isComplete: false, loansTotal: 0, portfoliosTotal: null, totalNetWorth: 900 },
+          { accountsTotal: 900, date: '2026-07-31', isComplete: false, loansTotal: 0, portfoliosTotal: null, totalNetWorth: 900, uncounted: [] },
         ],
       });
     });
@@ -137,6 +137,33 @@ describe('getNetWorthHistoryReport', () => {
       const res = { send: vi.fn(), setHeader: vi.fn() };
       await getNetWorthHistoryReportCsv(makeRequest(), res as unknown as Response);
       expect(res.send.mock.calls[0]![0]).toContain('2026-07-01T00:00:00.000Z,900.00,900.00,0.00,EUR,false');
+    });
+  });
+
+  describe('a total of which nothing is known', () => {
+    beforeEach(() => {
+      mocks.getNetWorthHistory.mockResolvedValue({
+        currencyCode: 'EUR',
+        points: [{ accountsTotal: null, date: '2026-06-30', isComplete: false, loansTotal: 50, manualAssetsTotal: 0, portfoliosTotal: null, totalNetWorth: -50, uncounted: ['manualAssets'] },
+          { accountsTotal: 900, date: '2026-07-31', isComplete: false, loansTotal: null, manualAssetsTotal: 0, portfoliosTotal: 0, totalNetWorth: 900, uncounted: ['manualAssets', 'portfolios'] }],
+      });
+    });
+
+    it('stays a number for installed apps, and is named beside them', async () => {
+      const res = makeResponse();
+      await getNetWorthHistoryReport(makeRequest({ includeIncomplete: true }), res);
+      const { data } = (res.json as ReturnType<typeof vi.fn>).mock.calls[0]![0] as { data: { breakdown: object; unknownTotals: string[] }[] };
+      expect(data.map(({ breakdown, unknownTotals }) => ({ breakdown, unknownTotals }))).toEqual([
+        { breakdown: { assets: 0, liabilities: 50 }, unknownTotals: ['assets'] },
+        { breakdown: { assets: 900, liabilities: 0 }, unknownTotals: ['liabilities'] },
+      ]);
+    });
+
+    it('is an empty cell in the CSV', async () => {
+      const res = { send: vi.fn(), setHeader: vi.fn() };
+      await getNetWorthHistoryReportCsv(makeRequest(), res as unknown as Response);
+      expect(res.send.mock.calls[0]![0]).toContain('2026-06-01T00:00:00.000Z,-50.00,,50.00,EUR,false');
+      expect(res.send.mock.calls[0]![0]).toContain('2026-07-01T00:00:00.000Z,900.00,900.00,,EUR,false');
     });
   });
 

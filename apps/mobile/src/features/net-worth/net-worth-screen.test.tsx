@@ -105,6 +105,13 @@ describe('NetWorthScreen (Home)', () => {
     expect(view.getByLabelText('Net worth at the close of each month, July 2026 to October 2026')).toBeOnTheScreen()
   })
 
+  it('reads loans of which none could be converted as not available, never as nothing owed', async () => {
+    const { view } = await renderScreen({ state: { status: 'loaded', data: { ...data, completeness: 'partial', rows: [{ type: 'accounts', name: 'Main account', balance: 1500 }], unsupportedLoanCount: 1 } } })
+    expect(view.getByLabelText('You owe, Not available')).toBeOnTheScreen()
+    expect(view.getByLabelText('You own, €1,500.00')).toBeOnTheScreen()
+    expect(view.queryByText('€0.00')).toBeNull()
+  })
+
   it('names the months in the chart that are known only in part, once', async () => {
     const months = [
       { date: '2026-08-31', isComplete: true, value: 1000 },

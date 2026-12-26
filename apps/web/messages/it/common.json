@@ -1425,6 +1425,9 @@
   "delete-budget-confirmation": "Vuoi davvero eliminare il budget <strong>{budgetName}</strong>? Questa azione è irreversibile.",
   "account-unsync-confirmation": "Questa azione rimuoverà la connessione di questo conto. Non potremo più elaborare nuovi dati, ma potrai continuare a usare quelli esistenti.",
   "account-unsync-note": "I conti e le transazioni già importati restano in WonderMoney.",
+  "account-unsync-consent-title": "Il consenso della banca potrebbe essere ancora attivo",
+  "account-unsync-consent-description": "La banca è scollegata e WonderMoney non la sincronizza più. Non siamo riusciti a revocare il consenso, perché la tua applicazione Enable Banking non è attiva o la sua chiave è stata rimossa. Puoi revocarlo su Enable Banking o presso la tua banca.",
+  "account-unsync-consent-action": "Vedi i consensi",
   "enter-password": "Inserisci la password",
   "pick-date": "Scegli una data",
   "transaction-date": "Data della transazione",
@@ -2525,10 +2528,15 @@
       "description": "Un'email qualche giorno prima della scadenza di un estratto conto chiuso della carta di credito, se c'è ancora un saldo da pagare.",
       "detail": "Al massimo un'email per estratto conto."
     },
+    "importReminders": {
+      "title": "Promemoria di importazione",
+      "description": "Un'email nei primi giorni del mese se un conto che aggiorni importando gli estratti conto non ha ancora il mese appena finito.",
+      "detail": "Al massimo un'email al mese. Si fermano dopo due senza nessuna importazione."
+    },
     "tipsToGetStarted": {
       "title": "Consigli per iniziare",
-      "description": "Alcune email dopo la registrazione: come aggiungere il primo conto o le prime transazioni, se non l'hai ancora fatto, e cosa ha portato la tua prima sincronizzazione bancaria o importazione.",
-      "detail": "Ognuna viene inviata una sola volta."
+      "description": "Alcune email: come aggiungere il primo conto o le prime transazioni, se non l'hai ancora fatto, cosa ha portato la tua prima sincronizzazione bancaria o importazione, e le novità nei tuoi conti se non usi l'app da qualche settimana.",
+      "detail": "Ognuna viene inviata una sola volta, tranne l'ultima, che arriva al massimo una volta ogni sei mesi."
     },
     "marketingOptOut": {
       "title": "Sospendi tutte le email facoltative",

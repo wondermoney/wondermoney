@@ -2,6 +2,7 @@ import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
 import type { MemberFilter } from "@/lib/household/member-attribution";
+import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
 
 import api from "../api";
 
@@ -70,6 +71,8 @@ export interface NetWorth {
    * currencies with no exchange rate among them.
    */
   unconverted?: { count: number; currencies: string[] };
+  /** The same count by side, to tell a side of which nothing is known from one at 0. */
+  unvalued?: { assets: number; loans: number; portfolios: number };
   suggestPortfolioLink?: boolean;
 }
 
@@ -87,10 +90,12 @@ export async function getNetWorth(
   apiClient: AxiosInstance = api,
   member: MemberFilter = null,
 ): Promise<GetNetWorthResponse> {
-  const { data } = await apiClient.get<RawNetWorthSummary>(
-    "/v1/net-worth",
-    member === null ? undefined : { params: { member: String(member) } },
-  );
+  const { data } = await apiClient.get<RawNetWorthSummary>("/v1/net-worth", {
+    params: {
+      ...(member === null ? {} : { member: String(member) }),
+      ...viewerTimeZoneParams(),
+    },
+  });
   return {
     netWorth: {
       assetsTotal:
@@ -129,6 +134,14 @@ export async function getNetWorth(
           (data.unsupportedCurrencies.manualAssets ?? 0),
         currencies: data.unconvertedCurrencies ?? [],
       },
+      unvalued: {
+        assets:
+          (data.unsupportedCurrencies.accounts ?? 0) +
+          data.unsupportedCurrencies.portfolios +
+          (data.unsupportedCurrencies.manualAssets ?? 0),
+        loans: data.unsupportedCurrencies.loans,
+        portfolios: data.unsupportedCurrencies.portfolios,
+      },
     },
   };
 }
@@ -142,7 +155,11 @@ export default function useNetWorth<R = GetNetWorthResponse>(
 ) {
   return useQuery({
     // The household's keeps the plain key, so its cache and invalidation are as before.
-    queryKey: member === null ? ["net-worth"] : ["net-worth", { member }],
+    queryKey: [
+      "net-worth",
+      ...(member === null ? [] : [{ member }]),
+      viewerTimeZoneParams(),
+    ],
     queryFn: () => getNetWorth(undefined, member),
     ...options,
   });

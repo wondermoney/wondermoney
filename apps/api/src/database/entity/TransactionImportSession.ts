@@ -46,7 +46,8 @@ export interface StatementExtraction {
  * categories, which category each of its categories goes to), and its rows
  * (`TransactionImportRow`). Nothing reaches `transaction` until it is committed. Seven days after a
  * commit the daily sweep deletes its rows and file and keeps only a summary: the file's name, the
- * status, the dates and the row counts (`rowCounts`, `detailsDeletedAt`).
+ * status, the dates, the row counts and the accounts its lines reached (`rowCounts`,
+ * `reachedAccounts`, `detailsDeletedAt`).
  *
  * Owner-scoped: only the member who started it sees it, not their partner (the filter, and an
  * explicit `appuserKey` in every query the service builds). Its rows carry no tenant of their own
@@ -89,7 +90,10 @@ export class TransactionImportSession extends Base {
   @Property({ length: 255, nullable: true })
   correlationId?: string;
 
-  /** When the sweep deleted the committed session's rows and file; only the summary is left. */
+  /**
+   * When the sweep deleted the rows and file of a committed session, whose summary is left, or of an
+   * expired review (`cancelled`), of which only `reachedAccounts` is left, for a few weeks at most.
+   */
   @Property({ columnType: 'timestamptz', nullable: true })
   detailsDeletedAt?: Date;
 
@@ -118,6 +122,16 @@ export class TransactionImportSession extends Base {
 
   @Property({ length: 36 })
   publicId!: string;
+
+  /**
+   * `accountKey` → the newest day (`yyyy-mm-dd`, or null) of the lines that reached it, kept when the
+   * lines are deleted (`services/transaction-import/reached-accounts.ts`): by the sweep, and by a
+   * cancel, or once it expires, for the accounts in which every line repeated. Unset while the lines
+   * are there, once no import reminder reads it (`purgeReachedAccounts`), and when the person's
+   * account is deleted.
+   */
+  @Property({ columnType: 'jsonb', nullable: true, type: 'json' })
+  reachedAccounts?: null | Record<string, null | string>;
 
   @OneToMany({ cascade: [], entity: () => TransactionImportRow, mappedBy: 'transactionImportSessionKey' })
   rows = new Collection<TransactionImportRow>(this);

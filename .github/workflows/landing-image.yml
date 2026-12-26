@@ -12,11 +12,23 @@ on:
       - 'pnpm-workspace.yaml'
       - '.pnpmfile.cjs'
       - '.github/workflows/landing-image.yml'
+      - '.github/scripts/coolify-deploy.sh'
+      - '.github/scripts/wait-for-ci.sh'
+  # Skip the release PR (develop -> main) and content-only PRs: ci.yml already runs `astro build`
+  # for apps/landing, so only build the container on PRs that change packaging inputs.
   pull_request:
+    branches-ignore: [main]
     paths:
-      - 'apps/landing/**'
-      - 'packages/indexnow/**'
-      - 'packages/shared/**'
+      - 'apps/landing/Dockerfile'
+      - 'apps/landing/Dockerfile.dockerignore'
+      - 'apps/landing/docker/**'
+      - 'apps/landing/astro.config.*'
+      - 'apps/landing/scripts/build-portable-server.mjs'
+      - 'apps/landing/scripts/package-server.mjs'
+      - 'apps/landing/scripts/check-container.mjs'
+      - 'apps/landing/package.json'
+      - 'packages/indexnow/package.json'
+      - 'packages/shared/package.json'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
@@ -40,7 +52,7 @@ permissions:
 
 concurrency:
   group: landing-image-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Schedules run on the default branch (develop), but the daily refresh rebuilds released code and
@@ -63,21 +75,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
+      actions: read
       contents: read
       packages: write
     outputs:
       tag: ${{ steps.publish.outputs.tag }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
       - name: Identify the checked-out source
         id: source
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-node@v7.2.0
+      - uses: actions/setup-node@v7
         with:
-          node-version: 26.13.1
-      - uses: docker/setup-buildx-action@v4.4.1
+          node-version-file: .nvmrc
+      - uses: docker/setup-buildx-action@v4
       - name: Build the candidate image
-        uses: docker/build-push-action@v7.4.0
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: apps/landing/Dockerfile
@@ -88,10 +101,18 @@ jobs:
             LANDING_DAILY_SNAPSHOTS=${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || inputs.refresh_daily) && '1' || '0' }}
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
           cache-from: type=gha,scope=landing
-          cache-to: type=gha,scope=landing,mode=max
+          # Only pushes to main write BuildKit cache, with mode=min: PR mode=max blobs (>1.2 GB
+          # each) exhaust the repository's 10 GB Actions cache quota and evict CI caches.
+          cache-to: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'type=gha,scope=landing,mode=min,ignore-error=true' || '' }}
       - name: Check HTTP policy cache and process lifecycle
         run: node apps/landing/scripts/check-container.mjs landing-smoke:${{ steps.source.outputs.sha }}
-      - uses: docker/login-action@v4.8.0
+      - name: Wait for CI to pass on this commit
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        timeout-minutes: 40
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/wait-for-ci.sh
+      - uses: docker/login-action@v4
         if: github.event_name != 'pull_request'
         with:
           registry: ghcr.io
@@ -131,15 +152,15 @@ jobs:
     env:
       SITEMAP_URL: https://wonder.money/sitemap-index.xml
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       # Search engines hear about the pages this deploy changes (packages/indexnow/deploy.ts).
       # None of its steps can fail the deploy.
-      - uses: actions/setup-node@v7.2.0
+      - uses: actions/setup-node@v7
         continue-on-error: true
         with:
-          node-version: 26.13.1
+          node-version-file: .nvmrc
       - name: Keep the live sitemap
         continue-on-error: true
         run: node packages/indexnow/deploy.ts save "$SITEMAP_URL" "$RUNNER_TEMP/sitemap.json"

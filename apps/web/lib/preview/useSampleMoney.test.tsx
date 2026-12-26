@@ -103,8 +103,8 @@ test.each([
   [
     "accounts transactions",
     <AccountsTransactionsEmptyState key="a" onAddAccount={noop} onAddTransaction={noop} />,
-    ["-$85.40", "+$3,200.00", "$2,364.60"],
-    ["-¥8,540", "+¥320,000", "¥236,460"],
+    ["-$42.30", "+$3,200.00", "$3,280.50"],
+    ["-¥4,230", "+¥320,000", "¥328,050"],
   ],
   [
     "goals",

@@ -52,6 +52,7 @@ import { importedAccountName } from './imported-account-name';
 import { findLikelyDuplicateCandidates } from './likely-duplicate-candidates';
 import { type LikelyDuplicateRow, matchLikelyDuplicates } from './likely-duplicate-match';
 import { type OpenPdf, PdfStatementError, readPdfStatement, type ReadStatementPage } from './pdf-statement/pdf-statement-reader';
+import { reviewedReach } from './reached-accounts';
 import { settleSharedIds, type SharedIdOutcome, type SharedIdRow } from './shared-import-ids';
 import { statementImportAdapter, StatementUnreadableError, toStatementLine } from './statement-import-adapter';
 import type { DecideForFile } from './statement-line-ids';
@@ -257,7 +258,7 @@ interface ClassifiedRow {
   /** Matched to a transaction under the row's own id (`shared-import-ids.ts`), not by likeness alone. */
   bySharedId?: boolean;
   externalId?: string;
-  /** Sums up the file rather than being a payment: left out unless the person includes it. */
+  /** Sums up the file, or may, rather than being a payment: left out unless the person includes it. */
   isSummary?: boolean;
   matched: null | number;
   renumbered?: boolean;
@@ -522,7 +523,8 @@ export class TransactionImportService {
   }
 
   /**
-   * Close a session that is waiting for the person; its rows are deleted. A PDF statement can also
+   * Close a session that is waiting for the person; its rows are deleted, and which accounts they
+   * only repeated is kept for the import reminder (`reachedAccounts`). A PDF statement can also
    * be cancelled while it is being read: the job stops after the page it is on, and the PDF goes.
    */
   async cancel(scope: TransactionImportScope, id: string): Promise<TransactionImportSessionView> {
@@ -533,6 +535,7 @@ export class TransactionImportService {
     const stoppable = view.status === 'parsing' && (view.canRetry || session.format === 'pdf');
     if (!['expired', 'failed', 'needs_mapping', 'ready', 'waiting_for_upload'].includes(view.status) && !stoppable) throw new ConflictError('This import cannot be cancelled now');
     await this.changeSession(session, async (tx) => {
+      if (session.status === SESSION_STATUS.READY || session.status === SESSION_STATUS.NEEDS_MAPPING) session.reachedAccounts = await reviewedReach(tx, session.transactionImportSessionKey);
       session.status = SESSION_STATUS.CANCELLED;
       await tx.nativeDelete(TransactionImportRow, { transactionImportSessionKey: bySession(session.transactionImportSessionKey) });
     });
@@ -862,9 +865,18 @@ export class TransactionImportService {
    * none when several could be it), else `new` (also while its account is not chosen yet). A
    * transaction an id matched is not a candidate for another row's likely match. A row whose id
    * other transactions may have too comes back with the `externalId` it is known by
-   * (`shared-import-ids.ts`).
+   * (`shared-import-ids.ts`). Rows that may be a total (`mayBeTotal`) are looked up apart, so they
+   * take no transaction another row matches.
    */
   private async classify(scope: TransactionImportScope, rows: { normalized?: null | transactionImport.NormalizedImportRow; sourceRow: number; target: null | number }[], { em = this.em, oneStep }: { em?: EntityManager; oneStep: boolean }): Promise<Map<number, ClassifiedRow>> {
+    const mayBeTotal = rows.filter((row) => row.normalized?.mayBeTotal);
+    if (mayBeTotal.length === 0) return this.classifyTogether(scope, rows, { em, oneStep });
+    const outcome = await this.classifyTogether(scope, rows.filter((row) => !row.normalized?.mayBeTotal), { em, oneStep });
+    for (const [sourceRow, found] of await this.classifyTogether(scope, mayBeTotal, { em, oneStep })) outcome.set(sourceRow, { ...found, isSummary: true });
+    return outcome;
+  }
+
+  private async classifyTogether(scope: TransactionImportScope, rows: { normalized?: null | transactionImport.NormalizedImportRow; sourceRow: number; target: null | number }[], { em, oneStep }: { em: EntityManager; oneStep: boolean }): Promise<Map<number, ClassifiedRow>> {
     const existing = new Map<number, Map<string, number>>();
     const byAccount = new Map<number, string[]>();
     for (const row of rows) if (row.normalized && !row.normalized.sharedIdentity && row.target !== null && row.normalized.externalId) byAccount.set(row.target, [...(byAccount.get(row.target) ?? []), row.normalized.externalId]);
@@ -1441,7 +1453,8 @@ export class TransactionImportService {
     const session = /^[0-9a-f-]{36}$/i.test(id)
       ? await this.em.findOne(TransactionImportSession, { appuserKey: { appuserKey: scope.appuserKey }, deletedAt: null, publicId: id, tenantKey: { tenantKey: scope.tenantKey } }, { filters: { [TENANT_FILTER]: false }, refresh: true })
       : null;
-    if (!session) throw new NotFoundError('Import not found');
+    // One that expired is gone for the person, also while the sweep keeps which accounts it repeated.
+    if (!session || (session.status === SESSION_STATUS.CANCELLED && session.detailsDeletedAt)) throw new NotFoundError('Import not found');
     return session;
   }
 

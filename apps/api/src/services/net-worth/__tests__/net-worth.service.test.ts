@@ -184,6 +184,7 @@ describe('NetWorthService history: today is the live net worth', () => {
       manualAssetsTotal: 0,
       portfoliosTotal: summary.assets.portfolios,
       totalNetWorth: summary.totalNetWorth,
+      uncounted: ['manualAssets'],
     });
     expect(latest?.portfoliosTotal).toBe(14989.14);
   });
@@ -199,6 +200,7 @@ describe('NetWorthService history: today is the live net worth', () => {
       manualAssetsTotal: 0,
       portfoliosTotal: 14286.16,
       totalNetWorth: 137306.01,
+      uncounted: ['manualAssets'],
     });
   });
 

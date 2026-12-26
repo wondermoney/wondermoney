@@ -6,7 +6,8 @@ import { Amount } from "@/components/ui/Amount";
 import { cn } from "@/lib/utils";
 
 interface ReportAmountProps {
-  value: number;
+  /** `null` when it is not known: an em-dash, never 0. */
+  value: number | null;
   currencyKey?: string;
   className?: string;
 }

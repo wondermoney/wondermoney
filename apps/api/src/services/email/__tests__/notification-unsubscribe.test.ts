@@ -22,12 +22,19 @@ import marketingRoutes from '@route/marketing';
 import { createCreditCardDueReminderEmailChannel } from '@service/account/credit-card-due-reminder-email.channel';
 import { createBankSyncAlertEmailChannel } from '@service/bank-sync-alerts/bank-sync-alert-email.channel';
 import type { BankRecoveryService, SendBankRecoveryClaimInput } from '@service/bank-sync/bank-recovery.service';
-import { type RenderedEmailInput, sendBankRecoveryEmail } from '@service/email/email';
+import { type RenderedEmailInput, sendBankRecoveryEmail, sendRenderedEmail } from '@service/email/email';
 import { EmailGlobalOptOutService, emailGlobalOptOutService } from '@service/email/email-global-opt-out.service';
 import { EmailNotificationPreferenceService, type EmailNotificationPreferenceState } from '@service/email/email-notification-preference.service';
 import { EmailCategory } from '@service/email/email-preferences';
 import { FinancialEmailRenderingService } from '@service/email/financial-email-rendering.service';
+import { sendImportReminderEmail } from '@service/email/import-reminder.service';
 import { BACKEND_URL, FRONTEND_URL } from '@utils/constants';
+
+// The senders that take no transport of their own hand their message to this one.
+vi.mock('@service/email/email', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@service/email/email')>(),
+  sendRenderedEmail: vi.fn(),
+}));
 
 /**
  * Every notification email unsubscribes from its own kind only. Its footer opens the web app's
@@ -137,6 +144,19 @@ const KINDS: { category: EmailCategory; language: SupportedLanguages; name: stri
     toggle: 'creditCardDueReminders',
   },
   {
+    category: EmailCategory.IMPORT_REMINDERS,
+    language: SupportedLanguages.IT,
+    name: 'import reminder',
+    send: async (appuser) => {
+      vi.mocked(sendRenderedEmail).mockClear();
+      await sendImportReminderEmail({ accounts: [{ accountKey: 1, name: 'Savings' }], appuserKey: appuser.appuserKey, emailAddress: appuser.emailAddress, language: appuser.language, month: '2026-12-01' });
+      const input = vi.mocked(sendRenderedEmail).mock.calls[0]?.[0];
+      if (!input) throw new Error('nothing was sent');
+      return fromRendered(input);
+    },
+    toggle: 'importReminders',
+  },
+  {
     category: EmailCategory.ACCOUNT_RECOVERY,
     language: SupportedLanguages.IT,
     name: 'bank recovery nudge',
@@ -159,7 +179,7 @@ const KINDS: { category: EmailCategory; language: SupportedLanguages; name: stri
   },
 ];
 
-const TOGGLES: Toggle[] = ['accountRecovery', 'bankSyncAlerts', 'budgetAlerts', 'creditCardDueReminders', 'growth', 'monthlyStory', 'weeklyInsights'];
+const TOGGLES: Toggle[] = ['accountRecovery', 'bankSyncAlerts', 'budgetAlerts', 'creditCardDueReminders', 'growth', 'importReminders', 'monthlyStory', 'weeklyInsights'];
 
 function optOutApp() {
   const app = express();

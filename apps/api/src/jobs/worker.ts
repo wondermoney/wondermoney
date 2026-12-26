@@ -168,6 +168,13 @@ import {
   HISTORICAL_ASSET_PRICE_BACKFILL_QUEUE,
 } from '@app/jobs/historical-asset-price-backfill.queue';
 import {
+  ensureImportReminderQueue,
+  IMPORT_REMINDER_CRON,
+  IMPORT_REMINDER_QUEUE,
+  scheduleImportReminderJob,
+  unscheduleImportReminderJob,
+} from '@app/jobs/import-reminder.queue';
+import {
   ensureInstanceHeartbeatQueue,
   INSTANCE_HEARTBEAT_QUEUE,
   scheduleInstanceHeartbeatJob,
@@ -216,6 +223,13 @@ import {
   scheduleQueueDepthMonitorJob,
 } from '@app/jobs/queue-depth-monitor.queue';
 import { handleQueueDepthMonitorJob } from '@app/jobs/queue-depth-monitor.worker';
+import {
+  ensureQuietEmailQueue,
+  QUIET_EMAIL_CRON,
+  QUIET_EMAIL_QUEUE,
+  scheduleQuietEmailJob,
+  unscheduleQuietEmailJob,
+} from '@app/jobs/quiet-email.queue';
 import { removeRetiredQueues } from '@app/jobs/retired-queues';
 import { ensureRuleApplyQueue, RULE_APPLY_QUEUE, type RuleApplyPayload } from '@app/jobs/rule-apply.queue';
 import {
@@ -425,6 +439,8 @@ export const createWorker = (deps: WorkerDeps = {}) => {
     await ensureCreditCardDueReminderQueue(boss);
     await ensureActivationNudgeQueue(boss);
     await ensureFirstDataEmailQueue(boss);
+    await ensureQuietEmailQueue(boss);
+    await ensureImportReminderQueue(boss);
     await ensurePushSendQueue(boss);
     await ensureTransactionEnrichmentGptQueue(boss);
     await ensureQueueDepthMonitorQueue(boss);
@@ -482,6 +498,10 @@ export const createWorker = (deps: WorkerDeps = {}) => {
       if (isEmailConfigured()) await scheduleActivationNudgeJob(boss);
       await unscheduleFirstDataEmailJob(boss);
       if (isEmailConfigured()) await scheduleFirstDataEmailJob(boss);
+      await unscheduleQuietEmailJob(boss);
+      if (isEmailConfigured()) await scheduleQuietEmailJob(boss, FINANCIAL_EMAIL_TIME_ZONE);
+      await unscheduleImportReminderJob(boss);
+      if (isEmailConfigured()) await scheduleImportReminderJob(boss, FINANCIAL_EMAIL_TIME_ZONE);
       await unscheduleBudgetEmails(boss);
       await unscheduleWeeklyEmails(boss);
       await scheduleBudgetEmails(boss);
@@ -915,6 +935,22 @@ export const createWorker = (deps: WorkerDeps = {}) => {
         async () => {
           const { handleFirstDataEmailJob } = await import('@app/jobs/first-data-email.worker');
           await runInRequestContext(() => handleFirstDataEmailJob({ logger: log }));
+        },
+      ));
+      await boss.work(QUIET_EMAIL_QUEUE, workCronJobs<Job<unknown>>(
+        QUIET_EMAIL_QUEUE,
+        { checkinMarginMinutes: 120, maxRuntimeMinutes: 30, monitorSlug: QUIET_EMAIL_QUEUE, schedule: QUIET_EMAIL_CRON, timezone: FINANCIAL_EMAIL_TIME_ZONE },
+        async () => {
+          const { handleQuietEmailJob } = await import('@app/jobs/quiet-email.worker');
+          await runInRequestContext(() => handleQuietEmailJob({ logger: log }));
+        },
+      ));
+      await boss.work(IMPORT_REMINDER_QUEUE, workCronJobs<Job<unknown>>(
+        IMPORT_REMINDER_QUEUE,
+        { checkinMarginMinutes: 120, maxRuntimeMinutes: 30, monitorSlug: IMPORT_REMINDER_QUEUE, schedule: IMPORT_REMINDER_CRON, timezone: FINANCIAL_EMAIL_TIME_ZONE },
+        async () => {
+          const { handleImportReminderJob } = await import('@app/jobs/import-reminder.worker');
+          await runInRequestContext(() => handleImportReminderJob({ logger: log }));
         },
       ));
     }

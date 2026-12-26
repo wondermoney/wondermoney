@@ -239,7 +239,7 @@ describe('enableBankingCallback', () => {
       await enableBankingCallback(createReq({ code: 'code-123', state: 'state-1' }), res);
 
       expect(changeToLinked).not.toHaveBeenCalled();
-      expect(changeToNoAccountsShared).toHaveBeenCalledWith(expect.objectContaining({ enableBankingConnectionKey: 42 }), 'session-abc');
+      expect(changeToNoAccountsShared).toHaveBeenCalledWith(expect.objectContaining({ enableBankingConnectionKey: 42 }), 'session-abc', new Date('2027-06-01T00:00:00.000Z'));
       expect(revokeDeletedEnableBankingSession).toHaveBeenCalled();
       expect(createInitialEnableBankingAccounts).not.toHaveBeenCalled();
       expect(enqueue).not.toHaveBeenCalled();

@@ -9,30 +9,41 @@ vi.mock('@service/net-worth/net-worth.service', () => ({ default: historyService
 
 import { getNetWorthHistoryReport, type NetWorthHistoryRow } from '../netWorthHistory.service';
 
+/** What a month has of one kind of item: its known balance, `null` when none of them has one, `'none'` when there are none. */
+type Balance = 'none' | null | number;
+
 interface ClosingPoint {
-  accounts: null | number;
-  loans: null | number;
-  manualAssets: null | number;
+  accounts: Balance;
+  loans: Balance;
+  manualAssets: Balance;
   month: string;
-  portfolios: null | number;
+  portfolios: Balance;
 }
 
 const DECIMAL_ASSETS = 'reported assets round once after adding all asset balances';
+const UNKNOWN_TOTAL = 'a total of which nothing is known is unknown, not zero';
 const input = {
   filters: { includePending: false, includeTransfers: false, timezone: 'UTC' },
   tenant: { tenantKey: 123 },
   user: { appuserKey: 1 },
 } as ReportServiceInput;
 
-const assets = ({ accounts, manualAssets, portfolios }: ClosingPoint): number =>
-  (accounts ?? 0) + (manualAssets ?? 0) + (portfolios ?? 0);
+const ticksOf = (balance: Balance): number => typeof balance === 'number' ? balance : 0;
+const assetBalances = ({ accounts, manualAssets, portfolios }: ClosingPoint): Balance[] => [accounts, manualAssets, portfolios];
+const assets = (history: ClosingPoint): number => assetBalances(history).reduce<number>((sum, balance) => sum + ticksOf(balance), 0);
+/** Something counts and none of it has a known balance. With nothing to count, the total is a known zero. */
+const isUnknown = (balances: Balance[]): boolean => balances.includes(null) && !balances.some((balance) => typeof balance === 'number');
 /** A kind of item with no known value leaves the closing incomplete. */
-const isValued = ({ accounts, loans, manualAssets, portfolios }: ClosingPoint): boolean =>
-  [accounts, loans, manualAssets, portfolios].every((ticks) => ticks !== null);
-const amount = (ticks: null | number): null | number => ticks === null ? null : ticks / 10_000;
+const isValued = (history: ClosingPoint): boolean => ![...assetBalances(history), history.loans].includes(null);
+const amount = (balance: Balance): null | number => balance === null ? null : ticksOf(balance) / 10_000;
 const date = (month: string): string => `${month}-01T00:00:00.000Z`;
 const reportAmount = (ticks: number): number =>
   Math.sign(ticks) * Math.floor((Math.abs(ticks) + 50) / 100) / 100 + 0;
+const unsigned = (value: null | number): null | number => value === null ? null : value + 0;
+/** Which totals of each row are unknown; a driver error has no rows. */
+const unknownTotals = (rows: unknown): unknown => Array.isArray(rows)
+  ? (rows as NetWorthHistoryRow[]).map(({ breakdown }) => ({ assets: breakdown.assets === null, liabilities: breakdown.liabilities === null }))
+  : rows;
 const point = (fields: Partial<ClosingPoint> = {}): ClosingPoint => ({
   accounts: 20_100,
   loans: 0,
@@ -41,6 +52,9 @@ const point = (fields: Partial<ClosingPoint> = {}): ClosingPoint => ({
   portfolios: 700,
   ...fields,
 });
+
+const balance = (known: fc.Arbitrary<number>): fc.Arbitrary<Balance> =>
+  fc.oneof({ arbitrary: known, weight: 4 }, { arbitrary: fc.constant(null), weight: 1 }, { arbitrary: fc.constant('none' as const), weight: 1 });
 
 oracleProperty<ClosingPoint, NetWorthHistoryRow[]>({
   calibrations: [
@@ -52,9 +66,29 @@ oracleProperty<ClosingPoint, NetWorthHistoryRow[]>({
       law: DECIMAL_ASSETS,
       name: 'binary addition moves an exact halfway cent down',
     },
+    {
+      corrupt: (trace) => trace.map((item) => item.checkpoint === 'monthly row'
+        ? { ...item, value: [{ breakdown: { assets: 0, liabilities: 5 }, date: date('2026-08'), isComplete: false, netWorth: -5 }] }
+        : item),
+      history: { constructed: 'no asset has a known balance' },
+      law: UNKNOWN_TOTAL,
+      name: 'reports assets of which nothing is known as zero',
+    },
+    {
+      corrupt: (trace) => trace.map((item) => item.checkpoint === 'monthly row'
+        ? { ...item, value: [{ breakdown: { assets: 2.15, liabilities: 0 }, date: date('2026-08'), isComplete: false, netWorth: 2.15 }] }
+        : item),
+      history: { constructed: 'no loan has a known balance' },
+      law: UNKNOWN_TOTAL,
+      name: 'reports loans of which nothing is known as zero',
+    },
   ],
-  check: (_history, seen, expected) =>
-    differs('monthly row', DECIMAL_ASSETS, seen.find((item) => item.checkpoint === 'monthly row')?.value, expected) ?? pass,
+  check: (_history, seen, expected) => {
+    const rows = seen.find((item) => item.checkpoint === 'monthly row')?.value;
+    return differs('monthly row', UNKNOWN_TOTAL, unknownTotals(rows), unknownTotals(expected))
+      ?? differs('monthly row', DECIMAL_ASSETS, rows, expected)
+      ?? pass;
+  },
   driver: async (history, observe) => {
     const { accounts, loans, manualAssets, month, portfolios } = history;
     historyService.getNetWorthHistory.mockResolvedValue({
@@ -65,7 +99,8 @@ oracleProperty<ClosingPoint, NetWorthHistoryRow[]>({
         loansTotal: amount(loans),
         manualAssetsTotal: amount(manualAssets),
         portfoliosTotal: amount(portfolios),
-        totalNetWorth: amount(assets(history) - (loans ?? 0)),
+        totalNetWorth: amount(assets(history) - ticksOf(loans)),
+        uncounted: Object.entries({ accounts, loans, manualAssets, portfolios }).filter(([, balance]) => balance === 'none').map(([kind]) => kind),
       }],
     });
     try {
@@ -73,7 +108,7 @@ oracleProperty<ClosingPoint, NetWorthHistoryRow[]>({
       // The report's JSON representation writes either sign of zero as zero.
       observe('monthly row', rows.map((row) => ({
         ...row,
-        breakdown: { assets: row.breakdown.assets + 0, liabilities: row.breakdown.liabilities + 0 },
+        breakdown: { assets: unsigned(row.breakdown.assets), liabilities: unsigned(row.breakdown.liabilities) },
         netWorth: row.netWorth + 0,
       })));
     } catch (error) {
@@ -82,35 +117,46 @@ oracleProperty<ClosingPoint, NetWorthHistoryRow[]>({
   },
   histories: {
     arbitrary: fc.record({
-      accounts: fc.option(fc.integer({ max: 1_000_000_000, min: -100_000 })),
-      loans: fc.option(fc.nat(1_000_000_000)),
-      manualAssets: fc.option(fc.nat(1_000_000_000)),
+      accounts: balance(fc.integer({ max: 1_000_000_000, min: -100_000 })),
+      loans: balance(fc.nat(1_000_000_000)),
+      manualAssets: balance(fc.nat(1_000_000_000)),
       month: fc.constantFrom('2025-12', '2026-01', '2026-08'),
-      portfolios: fc.option(fc.nat(1_000_000_000)),
+      portfolios: balance(fc.nat(1_000_000_000)),
       // With nothing known at all the month has no closing.
-    }).filter(({ accounts, loans, manualAssets, portfolios }) => [accounts, loans, manualAssets, portfolios].some((ticks) => ticks !== null)),
+    }).filter((history) => [...assetBalances(history), history.loans].some((ticks) => ticks !== null)),
     constructed: [
       { build: () => point(), enters: ['halfway asset subtotal'], name: 'three assets add up to a halfway cent' },
       { build: () => point({ accounts: -20_100, manualAssets: null, portfolios: 50 }), enters: ['halfway asset subtotal'], name: 'overdrawn accounts can leave a negative asset subtotal' },
       { build: () => point({ accounts: 0, loans: 0, manualAssets: 0, portfolios: 0 }), enters: ['between asset ties'], name: 'unused sources contribute no value' },
       { build: () => point({ accounts: 10_049, loans: 51, manualAssets: 0, portfolios: 0 }), enters: ['between asset ties'], name: 'net worth is rounded from its own closing balance' },
+      { build: () => point({ accounts: null, loans: 50_000, manualAssets: 'none', portfolios: null }), enters: ['assets unknown', 'between asset ties'], name: 'no asset has a known balance' },
+      { build: () => point({ accounts: null, loans: 'none', manualAssets: 0, portfolios: 'none' }), enters: ['between asset ties'], name: 'an asset known to be worth nothing makes the total known' },
+      { build: () => point({ loans: null }), enters: ['halfway asset subtotal', 'liabilities unknown'], name: 'no loan has a known balance' },
+      { build: () => point({ accounts: 'none', loans: 'none', manualAssets: 'none', portfolios: 'none' }), enters: ['between asset ties'], name: 'with nothing to count both totals are a known zero' },
     ],
     fixedSeeds: [1, 2, 3],
     runs: 32,
-    states: ['between asset ties', 'halfway asset subtotal'],
+    states: ['assets unknown', 'between asset ties', 'halfway asset subtotal', 'liabilities unknown'],
   },
   id: 'net worth report adds asset balances in decimal',
   law: {
-    authority: 'net-worth.service.ts defines assets as accounts, portfolios and manually valued assets at the ledger scale. The shared report rounding contract in csv.ts rounds ties away from zero.',
-    limits: 'Monthly closings valued in the report currency at four decimal places. A source with no balance contributes zero.',
-    statement: 'Add account, portfolio and manual asset balances at ledger precision before rounding the asset subtotal to cents. Round liabilities and net worth from their own ledger balances.',
+    authority: 'net-worth.service.ts defines assets as accounts, portfolios and manually valued assets at the ledger scale. The shared report rounding contract in csv.ts rounds ties away from zero. Issue #1851, the maintainer\'s decision there (2026-12-26): a total of which nothing is known is reported as unknown, not zero.',
+    limits: 'Monthly closings valued in the report currency at four decimal places. A kind of asset with no known balance adds nothing to the known ones.',
+    statement: 'Add account, portfolio and manual asset balances at ledger precision before rounding the asset subtotal to cents. Round liabilities and net worth from their own ledger balances. A total of assets or of liabilities that counts something, none of it with a known balance, is unknown; one with nothing to count is zero.',
   },
   model: (history) => [{
-    breakdown: { assets: reportAmount(assets(history)), liabilities: reportAmount(history.loans ?? 0) },
+    breakdown: {
+      assets: isUnknown(assetBalances(history)) ? null : reportAmount(assets(history)),
+      liabilities: isUnknown([history.loans]) ? null : reportAmount(ticksOf(history.loans)),
+    },
     date: date(history.month),
     isComplete: isValued(history),
-    netWorth: reportAmount(assets(history) - (history.loans ?? 0)),
+    netWorth: reportAmount(assets(history) - ticksOf(history.loans)),
   }],
   owns: ['src/services/reports/netWorthHistory.service.ts#summarizeClosingPoint'],
-  reached: (history) => [Math.abs(assets(history)) % 100 === 50 ? 'halfway asset subtotal' : 'between asset ties'],
+  reached: (history) => [
+    Math.abs(assets(history)) % 100 === 50 ? 'halfway asset subtotal' : 'between asset ties',
+    ...(isUnknown(assetBalances(history)) ? ['assets unknown' as const] : []),
+    ...(isUnknown([history.loans]) ? ['liabilities unknown' as const] : []),
+  ],
 });

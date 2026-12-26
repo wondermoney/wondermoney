@@ -4257,10 +4257,15 @@
       "description": "Get an email a few days before a closed credit card statement is due, if it still has a balance to pay.",
       "detail": "At most one email per statement."
     },
+    "importReminders": {
+      "title": "Import reminders",
+      "description": "Get an email in the first days of a month if an account you keep by importing statements doesn't have the month that ended.",
+      "detail": "At most one email a month. They stop after two with no import."
+    },
     "growth": {
       "title": "Tips to get started",
-      "description": "Get a few emails after you sign up: how to add your first account or transactions if you haven't yet, and what your first bank sync or import brought in.",
-      "detail": "Each one is sent once."
+      "description": "Get a few emails: how to add your first account or transactions if you haven't yet, what your first bank sync or import brought in, and what's new in your accounts if you haven't used the app for a few weeks.",
+      "detail": "Each one is sent once, except the last, which comes at most once every six months."
     },
     "marketingOptOut": {
       "title": "Unsubscribe from all marketing emails",
@@ -4522,6 +4527,11 @@
         "confirmTitle": "Disconnect {{institution}}?",
         "confirmMessage": "This stops future syncing from {{institution}}. Your existing transactions and balances stay on your account.",
         "confirmAction": "Disconnect",
+        "consentOpen": {
+          "title": "Your bank consent may still be open",
+          "message": "The bank is disconnected and WonderMoney no longer syncs it. We couldn't end the consent, because your Enable Banking application is inactive or its key was removed. You can end it at Enable Banking or at your bank.",
+          "action": "Review consents"
+        },
         "failures": {
           "demo": "This action is unavailable in demo mode.",
           "read-only": "$t(common.householdReadOnly)",

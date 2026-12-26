@@ -718,6 +718,30 @@ describe('staged transaction import', () => {
     });
   });
 
+  it('keeps which account a cancelled file repeated, and nothing of one that had anything new', async () => {
+    const ctx = setup();
+    const reached = async (id: string) => (await db.em().fork().findOneOrFail(TransactionImportSession, { publicId: id }, { filters: false })).reachedAccounts;
+    const first = await staged(ctx, statement(lines.slice(0, 2)));
+    await commitAndRun(ctx, first.session.id);
+    const repeating = await staged(ctx, statement(lines.slice(0, 2)));
+    const withNew = await staged(ctx, statement(lines.slice(0, 3)));
+
+    await ctx.service().cancel(ownerScope(), repeating.session.id);
+    await ctx.service().cancel(ownerScope(), withNew.session.id);
+
+    expect(await reached(repeating.session.id)).toEqual({ [household.account.accountKey]: '2026-09-05' });
+    expect(await reached(withNew.session.id)).toBeNull();
+  });
+
+  it('no longer finds a cancelled import once only the accounts it repeated are left', async () => {
+    const ctx = setup();
+    const view = await staged(ctx, statement(lines.slice(0, 2)));
+    await ctx.service().cancel(ownerScope(), view.session.id);
+    await db.em().nativeUpdate(TransactionImportSession, { publicId: view.session.id }, { detailsDeletedAt: new Date() }, { filters: false });
+
+    await expect(ctx.service().get(ownerScope(), view.session.id, {})).rejects.toBeInstanceOf(NotFoundError);
+  });
+
   it('cancels a session that is waiting for the person, and it can no longer be committed', async () => {
     const ctx = setup();
     const view = await staged(ctx, statement(lines.slice(0, 2)));

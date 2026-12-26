@@ -5,6 +5,7 @@ import {
   buildNetWorthHistoryCsv,
   getNetWorthHistoryReport as getNetWorthHistoryReportData,
   type NetWorthHistoryReportInput,
+  toReportRow,
 } from '@service/reports/netWorthHistory.service';
 import { zParse } from '@validators/parser';
 import { netWorthHistoryReportQuerySchema, type ReportFilters, reportsQuerySchema } from '@validators/reports';
@@ -14,7 +15,7 @@ export async function getNetWorthHistoryReport(req: Request, res: Response) {
   if (!req.user || !req.tenant) throw new Error('User not found');
   const { query: { includeIncomplete, ...filters } } = await zParse(netWorthHistoryReportQuerySchema, req);
   const { currencyCode, data } = await getNetWorthHistoryReportData({ filters: requestedFilters(req, filters), tenant: req.tenant, user: req.user });
-  return res.json({ currencyCode, data: includeIncomplete ? data : data.filter((row) => row.isComplete), filters, generatedAt: new Date().toISOString() });
+  return res.json({ currencyCode, data: (includeIncomplete ? data : data.filter((row) => row.isComplete)).map(toReportRow), filters, generatedAt: new Date().toISOString() });
 }
 
 /** Every month, each saying in its own column whether it is complete. */

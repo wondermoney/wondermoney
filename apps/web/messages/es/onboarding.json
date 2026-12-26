@@ -247,57 +247,6 @@
         "openBankingLimited": "Fuente: Open Banking Limited, diciembre de 2025"
       },
       "preview": {
-        "welcome": {
-          "cashLabel": "Dinero seguido",
-          "cashValue": "€8.420",
-          "netWorthLabel": "Patrimonio neto",
-          "budgetLabel": "Presupuesto usado",
-          "budgetValue": "64%"
-        },
-        "goals": {
-          "selectedLabel": "Foco de la configuración",
-          "goalOne": "Entender adónde va el dinero cada mes",
-          "goalTwo": "Seguir el patrimonio neto a medida que cambia"
-        },
-        "privacy": {
-          "canView": "Ver solo saldos y transacciones",
-          "cannotMove": "No puede mover dinero ni hacer pagos",
-          "revoke": "El acceso puede revocarse en cualquier momento"
-        },
-        "syncValue": {
-          "balancesLabel": "Los saldos empiezan a sincronizarse",
-          "transactionsLabel": "Las transacciones recientes empiezan a aparecer",
-          "netWorthSyncLabel": "El patrimonio neto se vuelve medible",
-          "budgetSyncLabel": "Progreso del presupuesto"
-        },
-        "completion": {
-          "profileStarted": "Perfil financiero iniciado",
-          "dashboardNext": "Tu panel se vuelve más claro a medida que se sincronizan datos reales"
-        },
-        "common": {
-          "previewLabel": "Datos de vista previa",
-          "transactionLabel": "Transacción reciente",
-          "transactionValue": "€128,40 • Supermercado",
-          "portfolioLabel": "Asignación de cartera",
-          "portfolioValue": "52% acciones",
-          "deltaValue": "+4,2%",
-          "categories": {
-            "housing": "Vivienda",
-            "food": "Comida y bebida",
-            "transport": "Transporte",
-            "other": "Otros"
-          }
-        },
-        "account": {
-          "sectionLabel": "Cuentas",
-          "currentAccountLabel": "Cuenta corriente",
-          "currentAccountValue": "€4.820",
-          "savingsLabel": "Ahorros",
-          "savingsValue": "€12.450",
-          "creditCardLabel": "Tarjeta de crédito",
-          "creditCardValue": "-€1.180",
-          "totalLabel": "Saldo total"
-        },
         "exampleCaption": "Cifras de ejemplo. Las tuyas aparecen cuando tu banco termine de sincronizar.",
         "exampleValue": "Ejemplo: {value}"
       },
@@ -327,36 +276,28 @@
         "connectInstead": "Conectar un banco en su lugar"
       }
     },
-    "dashboard": {
-      "triggerLabel": "Ayuda",
-      "title": "Te damos la bienvenida a tu panel",
-      "description": "Este es tu panel principal: tu punto de referencia para ver tu vida financiera de forma clara y completa, todo en un mismo lugar.",
-      "content1": "Consulta tu patrimonio neto en todas tus cuentas de un vistazo.",
-      "content2": "Sigue la salud de tu presupuesto y las categorías con más gasto a medida que se actualizan los datos.",
-      "content3": "Conecta una cuenta bancaria para llenar tu panel con transacciones reales."
-    },
     "accounts": {
       "triggerLabel": "Ayuda",
       "title": "Te damos la bienvenida a tus cuentas",
       "description": "Este es tu resumen de cuentas, donde puedes controlar todas tus cuentas financieras en un solo lugar.",
-      "content1": "Consulta el saldo total y todas las cuentas conectadas con indicadores de tendencia.",
-      "content2": "Sigue entradas, salidas y tasa de ahorro con la evolución del saldo a lo largo del tiempo.",
+      "content1": "Consulta el saldo total, cuánto ha cambiado y cada una de tus cuentas.",
+      "content2": "Sigue lo que entró, lo que salió y lo que ahorraste, con la evolución del saldo.",
       "content3": "Explora las categorías de gasto y el detalle de cada transacción."
     },
     "transactions": {
       "triggerLabel": "Ayuda",
       "title": "Te damos la bienvenida a tus transacciones",
-      "description": "Sigue todos los movimientos financieros de tus cuentas conectadas en una vista ordenada.",
+      "description": "Sigue todos los movimientos financieros de todas tus cuentas en una vista ordenada.",
       "content1": "Cada ingreso, compra y transferencia aparece con su categoría y su importe.",
       "content2": "Filtra por fecha, cuenta o categoría para encontrar cualquier transacción rápidamente.",
-      "content3": "Añade transacciones manualmente o impórtalas desde un CSV bancario."
+      "content3": "Añade transacciones manualmente o importa un archivo de tu banco."
     },
     "budgets-monthly": {
       "triggerLabel": "Ayuda",
       "title": "Te damos la bienvenida a tu presupuesto mensual",
       "description": "Mantente al día con tus objetivos de gasto y controla fácilmente tu progreso durante el mes.",
       "content1": "Consulta de un vistazo el gasto frente al presupuesto de cada categoría.",
-      "content2": "El gasto se actualiza automáticamente a partir de tus transacciones bancarias vinculadas.",
+      "content2": "El gasto se actualiza solo a partir de las transacciones de las cuentas del presupuesto.",
       "content3": "Compara el progreso de este mes con tu plan anual completo."
     },
     "budgets-yearly": {
@@ -366,6 +307,21 @@
       "content1": "Sigue tus ingresos anuales, tus gastos y el ahorro previsto.",
       "content2": "Controla el avance del gasto en cada categoría frente al presupuesto anual.",
       "content3": "Compara el rendimiento acumulado del año con tu plan anual completo."
-    }
+    },
+    "samples": {
+      "accounts": {
+        "checking": "Cuenta corriente",
+        "savings": "Ahorros",
+        "credit-card": "Tarjeta de crédito"
+      },
+      "merchants": {
+        "supermarket": "Tienda de barrio",
+        "music": "Música en streaming",
+        "employer": "Empresa",
+        "shop": "Tienda online",
+        "taxi": "Taxi"
+      }
+    },
+    "slide": "Diapositiva {number} de {count}"
   }
 }

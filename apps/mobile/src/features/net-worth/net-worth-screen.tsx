@@ -50,7 +50,7 @@ import {
   type SetupSteps,
 } from './home-sections'
 import { CashflowSection, TimelineSection, type LatestView, type TimelineView, type UpcomingState } from './home-cashflow'
-import { balanceSheet, formatMonthName, netWorthChanges, type CashflowView, type NetWorthChange, type NoAccountsCardModel, type ResolvedHistoryPoint, type BankKeyWaitingCardModel } from './home-model'
+import { balanceSheet, formatMonthName, netWorthChanges, type CashflowView, type NetWorthChange, type NoAccountsCardModel, type ResolvedHistoryPoint, type BankKeyWaitingCardModel, type UnvaluedCounts } from './home-model'
 import type { NetWorthRowDto } from './net-worth-contract'
 import { IncompleteMonthsNote } from './incomplete-months-note'
 import { NetWorthChart } from './net-worth-chart'
@@ -179,7 +179,7 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
   // Null until the net worth names it: the sections below load on their own, and an amount without
   // a currency beats one in the wrong currency.
   const currency = loaded?.primaryCurrency ?? null
-  const sheet = loaded ? balanceSheet(loaded.rows) : null
+  const sheet = loaded ? balanceSheet(loaded.rows, unvaluedIn(loaded)) : null
   const hasSheet = sheet !== null && (sheet.own.length > 0 || sheet.owe.length > 0)
 
   // One node per configurable section; the layout decides which render, and in
@@ -344,7 +344,9 @@ function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onV
     )
   }
 
-  const sheet = balanceSheet(data.rows)
+  const sheet = balanceSheet(data.rows, unvaluedIn(data))
+  const totalReading = (label: string, value: number | null) =>
+    `${label}, ${value === null ? t('common.unavailable') : moneyLabel(value, { locale, currency: data.primaryCurrency })}`
   const points = sections.history.status === 'loaded' ? sections.history.data : []
   const changes = netWorthChanges(data.completeness === 'partial' ? [] : points, data.total, today)
   const sinceLabel = (change: NetWorthChange) => {
@@ -402,11 +404,11 @@ function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onV
           <Text tone="muted" variant="meta" testID="net-worth-unconverted-currencies">{t('netWorth.unconvertedCurrencies', { currencies: formatCurrencyList(data.unconvertedCurrencies, locale) })}</Text>
         ) : null}
         <View style={[styles.ownOwe, largeText && styles.ownOweStacked]}>
-          <View accessible accessibilityLabel={`${t('home.sheet.own')}, ${moneyLabel(sheet.ownTotal, { locale, currency: data.primaryCurrency })}`} style={largeText ? styles.ownOweLine : styles.ownOweItem}>
+          <View accessible accessibilityLabel={totalReading(t('home.sheet.own'), sheet.ownTotal)} style={largeText ? styles.ownOweLine : styles.ownOweItem}>
             <Text tone="muted" variant="meta">{t('home.sheet.own')}</Text>
             <Amount currency={data.primaryCurrency} locale={locale} size="amountLarge" value={sheet.ownTotal} />
           </View>
-          <View accessible accessibilityLabel={`${t('home.sheet.owe')}, ${moneyLabel(sheet.oweTotal, { locale, currency: data.primaryCurrency })}`} style={largeText ? styles.ownOweLine : styles.ownOweItem}>
+          <View accessible accessibilityLabel={totalReading(t('home.sheet.owe'), sheet.oweTotal)} style={largeText ? styles.ownOweLine : styles.ownOweItem}>
             <Text tone="muted" variant="meta">{t('home.sheet.owe')}</Text>
             <Amount currency={data.primaryCurrency} locale={locale} size="amountLarge" value={sheet.oweTotal} />
           </View>
@@ -453,6 +455,14 @@ function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onV
       </View>
     </View>
   )
+}
+
+function unvaluedIn(data: NetWorthData): UnvaluedCounts {
+  return {
+    assets: (data.unsupportedAccountCount ?? 0) + data.unsupportedPortfolioCount + (data.unsupportedManualAssetCount ?? 0),
+    loans: data.unsupportedLoanCount,
+    portfolios: data.unsupportedPortfolioCount,
+  }
 }
 
 type ChartRange = '3m' | '6m' | '1y'

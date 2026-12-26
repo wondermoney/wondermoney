@@ -274,7 +274,7 @@ describe('net worth with manually valued assets', () => {
 
       const history = await new NetWorthService().getNetWorthHistory(seeded.appuser, { months: 2 });
 
-      expect(history.points.at(-1)).toMatchObject({ isComplete: false, manualAssetsTotal: 0, totalNetWorth: 1000 });
+      expect(history.points.at(-1)).toMatchObject({ isComplete: false, manualAssetsTotal: null, totalNetWorth: 1000 });
     });
 
     it('keeps an archived asset in the history before it was archived', async () => {

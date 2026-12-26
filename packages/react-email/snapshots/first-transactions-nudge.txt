@@ -23,7 +23,7 @@ Add a transaction https://app.wonder.money/en/accounts/42?start=add&utm_source=w
 
 Type one in by hand, in a few seconds.
 
-This is the only reminder we'll send about it. Stuck, or missing something? Reply to this email: we read every message.
+Stuck, or missing something? Reply to this email: we read every message.
 
 Open your account https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
@@ -58,7 +58,7 @@ Adiciona uma transação https://app.wonder.money/en/accounts/42?start=add&utm_s
 
 Escreve-a à mão, em poucos segundos.
 
-É o único lembrete que te enviamos sobre isto. Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.
+Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.
 
 Abrir a conta https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
@@ -93,7 +93,7 @@ Añade una transacción https://app.wonder.money/en/accounts/42?start=add&utm_so
 
 Escríbela a mano, en pocos segundos.
 
-Es el único recordatorio que te enviaremos sobre esto. ¿Te has atascado o echas algo en falta? Responde a este correo: leemos todos los mensajes.
+¿Te has atascado o echas algo en falta? Responde a este correo: leemos todos los mensajes.
 
 Abrir la cuenta https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
@@ -128,7 +128,7 @@ Aggiungi una transazione https://app.wonder.money/en/accounts/42?start=add&utm_s
 
 Scrivila a mano, in pochi secondi.
 
-È l'unico promemoria che ti invieremo su questo. Qualcosa non è chiaro o ti manca qualcosa? Rispondi a questa email: leggiamo ogni messaggio.
+Qualcosa non è chiaro o ti manca qualcosa? Rispondi a questa email: leggiamo ogni messaggio.
 
 Apri il conto https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 

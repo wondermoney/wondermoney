@@ -1,5 +1,6 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
+import { Alert } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
@@ -307,6 +308,16 @@ describe('ConnectionsRoute', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Disconnect' }))
     expect(mockMutateAsync).toHaveBeenCalledWith({ connectionId: 42, provider: 'EnableBanking' })
     expect(view.getByTestId('disconnectFailure')).toHaveTextContent('none')
+  })
+
+  it.each([[true, 1], [false, 0]])('points to where the consent can be ended only when it may stay open (%s)', async (consentMayRemainOpen, alerts) => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
+    mockMutateAsync.mockResolvedValue({ consentMayRemainOpen })
+    const view = await render(<ConnectionsRoute />)
+    await fireEvent.press(view.getByRole('button', { name: 'Disconnect' }))
+    await waitFor(() => expect(mockMutateAsync).toHaveBeenCalled())
+    expect(alert).toHaveBeenCalledTimes(alerts)
+    alert.mockRestore()
   })
 
   it('surfaces a classified failure when the disconnect mutation rejects', async () => {

@@ -73,6 +73,7 @@ export const importFileNameInput = z.string().max(2048);
 
 /**
  * The viewer's IANA time zone, sent where the API needs their calendar: a date range, so that a bank
- * booking (a date with no time) matches by the viewer's calendar day (`services/transaction/transaction-date-range.ts`).
+ * booking (a date with no time) matches by the viewer's calendar day (`services/transaction/transaction-date-range.ts`),
+ * and the days of a loan's repayments (`services/loan/loan-balance.ts`).
  */
 export const viewerTimeZone = z.string().refine(isSupportedTimeZone, { message: 'timezone must be a valid IANA time zone name, e.g. Europe/Lisbon' }).optional();

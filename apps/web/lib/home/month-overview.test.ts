@@ -19,9 +19,9 @@ import {
   upcomingLoanPayments,
 } from "./month-overview";
 
-const close = (actual: number, expected: number, message?: string) =>
+const close = (actual: number | null, expected: number, message?: string) =>
   assert.ok(
-    Math.abs(actual - expected) < 1e-9,
+    actual !== null && Math.abs(actual - expected) < 1e-9,
     `${message ?? "value"}: expected ${expected}, got ${actual}`,
   );
 
@@ -301,7 +301,7 @@ test("the balance sheet totals what is owned and owed, and they net to net worth
   close(sheet.ownTotal, 7753.0386, "own");
   close(sheet.oweTotal, 153650, "owe");
   close(
-    sheet.ownTotal - sheet.oweTotal,
+    (sheet.ownTotal ?? NaN) - (sheet.oweTotal ?? NaN),
     demoNetWorth.netWorth,
     "nets to net worth",
   );
@@ -631,4 +631,30 @@ test("month bars share one scale, with a short month below the line and this mon
       ["2026-12", 25, true],
     ],
   );
+});
+
+test("a side of which nothing is known has no total, and a side with nothing in it is zero", () => {
+  const unpriced = { key: "portfolios:1", label: "Shares", amount: 0 };
+  const sheet = balanceSheet({
+    netWorth: 0,
+    rows: [unpriced],
+    unvalued: { assets: 1, loans: 0, portfolios: 1 },
+  });
+  assert.deepEqual([sheet.ownTotal, sheet.oweTotal], [null, 0]);
+  assert.equal(sheet.own[0]?.total, null);
+
+  const onlyLoans = balanceSheet({
+    netWorth: 100,
+    rows: [{ key: "accounts:1", label: "Current", amount: 100 }],
+    unvalued: { assets: 0, loans: 2, portfolios: 0 },
+  });
+  assert.deepEqual([onlyLoans.ownTotal, onlyLoans.oweTotal], [100, null]);
+
+  // An account known to hold nothing is something known.
+  const zero = balanceSheet({
+    netWorth: 0,
+    rows: [{ key: "accounts:1", label: "Current", amount: 0 }, unpriced],
+    unvalued: { assets: 1, loans: 0, portfolios: 1 },
+  });
+  assert.equal(zero.ownTotal, 0);
 });

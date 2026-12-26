@@ -174,3 +174,21 @@ test("names a month known only in part, and withholds the change into and out of
     cleanup();
   }
 });
+
+test("a total of which nothing is known is a dash, not zero", () => {
+  state.response = respondWith([
+    {
+      ...july,
+      isComplete: false,
+      breakdown: { assets: 0, liabilities: 50 },
+      unknownTotals: ["assets"],
+    },
+  ]);
+  renderReport();
+
+  const figure = (label: string) =>
+    screen.getByText(label).nextElementSibling?.textContent;
+  const { assets, liabilities } = reportsMessages.reports.reports.netWorthHistory;
+  assert.equal(figure(assets), "—");
+  assert.equal(figure(liabilities), "€50.00");
+});

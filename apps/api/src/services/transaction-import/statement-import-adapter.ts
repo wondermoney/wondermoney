@@ -45,7 +45,7 @@ export const statementImportAdapter: transactionImport.ImportAdapter<StatementAd
       throw new StatementUnreadableError('unreadable', { cause: error });
     }
     if (detection.bankRows) {
-      return { rows: detection.bankRows.map((row, index) => withSharedIdentity(fromLine(bankLine(row), index + 1), row.sharedIdentity)), sourceAccounts: [], warnings: [] };
+      return { rows: detection.bankRows.map((row, index) => bankImportRow(row, index + 1)), sourceAccounts: [], warnings: [] };
     }
     if (!detection.applied) throw new StatementUnreadableError('columns_not_found');
     const rows = [
@@ -55,6 +55,12 @@ export const statementImportAdapter: transactionImport.ImportAdapter<StatementAd
     return { rows, sourceAccounts: [], warnings: [] };
   },
 };
+
+/** A bank parser's row as an import row, with what the parser alone knows of it. */
+function bankImportRow(row: NativeBankRow, sourceRow: number): transactionImport.ParsedImportRow {
+  const parsed = withSharedIdentity(fromLine(bankLine(row), sourceRow), row.sharedIdentity);
+  return parsed.normalized && row.mayBeTotal ? { ...parsed, normalized: { ...parsed.normalized, mayBeTotal: true } } : parsed;
+}
 
 /** A bank parser's row as a statement line; the parsers also carry the charged amount and currency. */
 function bankLine(row: NativeBankRow): StatementLine {

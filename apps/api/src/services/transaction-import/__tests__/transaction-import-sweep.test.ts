@@ -2,11 +2,13 @@ import { randomUUID } from 'node:crypto';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { Appuser } from '@entity/Appuser';
 import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { TransactionImportRow, TransactionImportRowDecision, TransactionImportRowStatus } from '@entity/TransactionImportRow';
 import { TransactionImportSession, TransactionImportSessionStatus } from '@entity/TransactionImportSession';
+import { purgeReachedAccounts } from '@service/privacy/retention-purge.service';
 
 import { sweepTransactionImportSessions } from '../transaction-import-sweep';
 
@@ -168,6 +170,93 @@ describe('the daily sweep of expired imports', () => {
     expect(await rowsOf(broken)).toBe(0);
   });
 
+  describe('expired reviews in which every line repeats', () => {
+    // Reviewed on 28 October, and expired before the days November's reminders go have passed.
+    const november = new Date('2026-11-05T03:30:00Z');
+    const reviewedAt = new Date('2026-10-28T12:00:00Z');
+
+    async function review(household: Household, input: { reachedAccounts?: Record<string, null | string>; rows?: TransactionImportRowStatus[]; status: TransactionImportSessionStatus }) {
+      const session = await addSession(household, { expiresAt: new Date('2026-11-04T12:00:00Z'), rows: 0, status: input.status });
+      const em = db.em();
+      for (const [index, status] of (input.rows ?? []).entries()) {
+        em.create(TransactionImportRow, { normalized: { date: '2026-10-27', description: 'PRIVATE SHOP' } as TransactionImportRow['normalized'], raw: {}, sourceRow: index, status, targetAccountKey: household.account, transactionImportSessionKey: session }, { partial: true });
+      }
+      await em.flush();
+      await db.em().nativeUpdate(TransactionImportSession, { transactionImportSessionKey: session.transactionImportSessionKey }, {
+        fileName: 'private.csv', options: { bank: 'private' }, updatedAt: reviewedAt, warnings: [{ code: 'skipped_lines', detail: 'PRIVATE' }],
+        ...(input.reachedAccounts ? { reachedAccounts: input.reachedAccounts } : {}),
+      });
+      return session;
+    }
+
+    it('keep only the accounts and their newest days, until the days a reminder may go have passed', async () => {
+      const household = await seedHousehold(db.em());
+      const reachedAccounts = { [household.account.accountKey]: '2026-10-27' };
+      const open = await review(household, { rows: [TransactionImportRowStatus.DUPLICATE, TransactionImportRowStatus.POSSIBLE_DUPLICATE], status: TransactionImportSessionStatus.READY });
+      const cancelled = await review(household, { reachedAccounts, status: TransactionImportSessionStatus.CANCELLED });
+      const withNew = await review(household, { rows: [TransactionImportRowStatus.DUPLICATE, TransactionImportRowStatus.NEW], status: TransactionImportSessionStatus.READY });
+
+      const files = storage();
+      expect(await sweepTransactionImportSessions({ em: db.em(), now: november, storage: files })).toMatchObject({ files: 3, rows: 4, sessions: 3 });
+
+      expect(files.deleted.sort()).toEqual([open, cancelled, withNew].map((session) => `csv/${session.s3Key}`).sort());
+      expect(await remaining()).toEqual(new Set([open, cancelled].map((session) => session.transactionImportSessionKey)));
+      for (const session of [open, cancelled]) {
+        expect(await rowsOf(session)).toBe(0);
+        expect(await db.em().fork().findOneOrFail(TransactionImportSession, { transactionImportSessionKey: session.transactionImportSessionKey }, { filters: false })).toMatchObject({
+          accountKey: null, detailsDeletedAt: november, fileName: null, options: null, reachedAccounts, status: TransactionImportSessionStatus.CANCELLED, updatedAt: reviewedAt, warnings: null,
+        });
+      }
+
+      // Neither the next sweeps nor the purge touch them before the 9th; then they go.
+      expect(await sweepTransactionImportSessions({ em: db.em(), now: new Date('2026-11-08T03:30:00Z'), storage: storage() })).toMatchObject({ files: 0, sessions: 0 });
+      expect(await purgeReachedAccounts(db.em(), new Date('2026-11-08T23:00:00Z'))).toMatchObject({ reviews: { deleted: 0 } });
+      expect(await purgeReachedAccounts(db.em(), now)).toMatchObject({ reviews: { deleted: 2, more: false } });
+      expect(await remaining()).toEqual(new Set());
+    });
+
+    it('are deleted whole when they expire after those days', async () => {
+      const household = await seedHousehold(db.em());
+      await review(household, { rows: [TransactionImportRowStatus.DUPLICATE], status: TransactionImportSessionStatus.READY });
+
+      expect(await sweepTransactionImportSessions({ em: db.em(), now, storage: storage() })).toMatchObject({ sessions: 1 });
+      expect(await remaining()).toEqual(new Set());
+    });
+  });
+
+  it('forgets which accounts an import reached three months after it, and keeps its summary', async () => {
+    const [ours, theirs] = [await seedHousehold(db.em()), await seedHousehold(db.em())];
+    const at = { [ours.tenant.tenantKey]: new Date('2026-08-09T03:29:00Z'), [theirs.tenant.tenantKey]: new Date('2026-08-09T03:31:00Z') };
+    const [old, recent] = await Promise.all([ours, theirs].map((household) => addSession(household, { committedAt: at[household.tenant.tenantKey], expiresAt: daysAgo(80), rows: 0, status: TransactionImportSessionStatus.SUCCEEDED })));
+    await db.em().nativeUpdate(TransactionImportSession, {}, { detailsDeletedAt: daysAgo(80), reachedAccounts: { 1: '2026-08-01' } }, { filters: false });
+
+    expect(await purgeReachedAccounts(db.em(), now)).toEqual({ imports: { cleared: 1, more: false }, reviews: { deleted: 0, more: false } });
+
+    const reached = async (session?: TransactionImportSession) => (await db.em().fork().findOneOrFail(TransactionImportSession, { transactionImportSessionKey: session?.transactionImportSessionKey }, { filters: false })).reachedAccounts;
+    expect(await reached(old)).toBeNull();
+    expect(await reached(recent)).toEqual({ 1: '2026-08-01' });
+  });
+
+  it('forgets which accounts the imports of a deleted account reached, however recent', async () => {
+    const [gone, stays] = [await seedHousehold(db.em()), await seedHousehold(db.em())];
+    const add = async (household: Household, status: TransactionImportSessionStatus) => {
+      const session = await addSession(household, { ...(status === TransactionImportSessionStatus.SUCCEEDED ? { committedAt: daysAgo(1) } : {}), expiresAt: daysAgo(-6), rows: 0, status });
+      return session.transactionImportSessionKey;
+    };
+    const theirs = [await add(gone, TransactionImportSessionStatus.SUCCEEDED), await add(gone, TransactionImportSessionStatus.CANCELLED)];
+    const others = [await add(stays, TransactionImportSessionStatus.SUCCEEDED), await add(stays, TransactionImportSessionStatus.CANCELLED)];
+    // Written by a sweep or a cancel at the moment of the deletion, which did not see it.
+    await db.em().nativeUpdate(TransactionImportSession, {}, { reachedAccounts: { 1: '2026-11-01' } }, { filters: false });
+    await db.em().nativeUpdate(Appuser, { appuserKey: gone.appuser.appuserKey }, { deletedAt: daysAgo(0) }, { filters: false });
+
+    expect(await purgeReachedAccounts(db.em(), now)).toEqual({ imports: { cleared: 2, more: false }, reviews: { deleted: 0, more: false } });
+
+    const stored = await db.em().fork().find(TransactionImportSession, {}, { filters: false });
+    const holding = stored.filter((session) => session.reachedAccounts).map((session) => session.transactionImportSessionKey);
+    expect(new Set(holding)).toEqual(new Set(others));
+    expect(stored).toHaveLength(theirs.length + others.length);
+  });
+
   describe('committed sessions', () => {
     const summaryOf = async (session: TransactionImportSession) => {
       const stored = await db.em().findOneOrFail(TransactionImportSession, { transactionImportSessionKey: session.transactionImportSessionKey }, { filters: false });
@@ -214,6 +303,32 @@ describe('the daily sweep of expired imports', () => {
 
       // A second run finds nothing more to do.
       expect(await sweepTransactionImportSessions({ em: db.em(), now, storage: storage() })).toMatchObject({ cleared: 0, files: 0, rows: 0, sessions: 0 });
+    });
+
+    it('keeps, per account of its household, the newest day its lines reached, or the account it was started on', async () => {
+      const household = await seedHousehold(db.em());
+      const other = await addAccount(db.em(), household);
+      const session = await addSession(household, { committedAt: daysAgo(8), expiresAt: daysAgo(1), rows: 0, status: TransactionImportSessionStatus.SUCCEEDED });
+      const empty = await addSession(household, { committedAt: daysAgo(8), expiresAt: daysAgo(1), rows: 0, status: TransactionImportSessionStatus.SUCCEEDED });
+      const lines: [typeof other, Date | string, TransactionImportRowStatus][] = [
+        [household.account, daysAgo(20), TransactionImportRowStatus.IMPORTED],
+        [household.account, daysAgo(12), TransactionImportRowStatus.SKIPPED],
+        // Not a day the import can speak for: refused, still to come when it was made, or no date.
+        [household.account, daysAgo(9), TransactionImportRowStatus.FAILED],
+        [household.account, daysAgo(3), TransactionImportRowStatus.IMPORTED],
+        [other, 'soon', TransactionImportRowStatus.IMPORTED],
+      ];
+      const em = db.em();
+      for (const [index, [account, date, status]] of lines.entries()) {
+        em.create(TransactionImportRow, { normalized: { date: typeof date === 'string' ? date : date.toISOString().slice(0, 10) } as TransactionImportRow['normalized'], raw: {}, sourceRow: index, status, targetAccountKey: account, transactionImportSessionKey: session }, { partial: true });
+      }
+      await em.flush();
+
+      await sweepTransactionImportSessions({ em: db.em(), now, storage: storage() });
+
+      const reached = async (key: number) => (await db.em().fork().findOneOrFail(TransactionImportSession, { transactionImportSessionKey: key }, { filters: false })).reachedAccounts;
+      expect(await reached(session.transactionImportSessionKey)).toEqual({ [household.account.accountKey]: daysAgo(12).toISOString().slice(0, 10), [other.accountKey]: null });
+      expect(await reached(empty.transactionImportSessionKey)).toEqual({ [household.account.accountKey]: null });
     });
 
     it('judges a session committed before the commit time was recorded by when it last changed', async () => {

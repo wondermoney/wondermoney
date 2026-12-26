@@ -7,7 +7,7 @@ fullnameOverride: ""
 
 image:
   # Every image's tag, unless a component sets its own. Empty: the chart's appVersion, which a
-  # published chart sets to its release (1.39.0 for chart 1.39.0).
+  # published chart sets to its release (1.40.0 for chart 1.40.0).
   tag: ""
   # Empty: Kubernetes' default, Always for `latest` and IfNotPresent for a release tag.
   pullPolicy: ""
@@ -221,7 +221,7 @@ existingSecret: ""
 generatedSecrets:
   enabled: true
 
-# Your own Postgres (the compose install runs 16). Ignored with `postgresql.enabled`.
+# Your own Postgres (16 or newer; new compose installs run 18). Ignored with `postgresql.enabled`.
 database:
   # A connection string, which wins over the fields below: for TLS, add ?sslmode=require.
   url: ""
@@ -242,6 +242,9 @@ postgresql:
   enabled: false
   image:
     repository: postgres
+    # 16, which existing installs keep. 18-alpine runs Postgres 18 on the same volume (the chart
+    # sets PGDATA), but only after moving the data: 18 can't open a database 16 created (the
+    # docs page, "The bundled Postgres and Postgres 18").
     tag: 16-alpine
   auth:
     database: wondermoney

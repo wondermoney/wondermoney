@@ -53,8 +53,11 @@ vi.mock("@/lib/api/user/useCompleteVersionedOnboarding", () => ({
 vi.mock("@/components/rules/RulePresetOffer", () => ({
   RulePresetOffer: () => null,
 }));
-vi.mock("@/lib/utils/useFormatCurrency", () => ({
-  useFormatCurrency: () => (value: number) => String(value),
+vi.mock("@/lib/api/account/useAccounts", () => ({
+  default: () => ({
+    data: { accounts: [], currencyCode: "USD" },
+    isPending: false,
+  }),
 }));
 vi.mock("@/lib/api/user/useDataRestore", () => ({
   useDataRestoreOverview: () => ({ data: undefined }),
@@ -172,6 +175,13 @@ test("without a kept manual account, the completion offers only the dashboard", 
     footer.queryByRole("button", { name: copy.connectInstead }),
     null,
   );
+});
+
+test("the example amounts are in the reader's currency", () => {
+  const { container } = arriveOnCompletion({ accountStep: "connected" });
+
+  assert.match(container.textContent ?? "", /\$16,090/);
+  assert.doesNotMatch(container.textContent ?? "", /€/);
 });
 
 test("a restore completes onboarding and counts it once", () => {

@@ -1,5 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
+
 import api from "../api";
 import { invalidateAfterLoanChange } from "./loanInvalidation";
 import type { UpdateLoanRepaymentRequest } from "./types";
@@ -19,9 +21,13 @@ const useUpdateLoanRepayment = () => {
       repaymentLinkId,
       payload,
     }: UpdateLoanRepaymentMutationRequest) =>
-      api.patch(`/v1/loan/${loanId}/repayments/${repaymentLinkId}`, payload),
+      api.patch(`/v1/loan/${loanId}/repayments/${repaymentLinkId}`, payload, {
+        params: viewerTimeZoneParams(),
+      }),
     onSuccess: (_data, variables) =>
-      invalidateAfterLoanChange(queryClient, variables.loanId, { repaymentChanged: true }),
+      invalidateAfterLoanChange(queryClient, variables.loanId, {
+        repaymentChanged: true,
+      }),
   });
 };
 

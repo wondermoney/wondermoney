@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { ManualAssetKind } from '@service/manual-asset/manual-asset-types';
-import { finiteAmount, positiveIntId } from '@validators/shared';
+import { finiteAmount, positiveIntId, viewerTimeZone } from '@validators/shared';
 
 const DAY_MS = 86_400_000;
 /** What `numeric(18, 4)` holds comfortably, and far more than any asset is worth. */
@@ -61,6 +61,11 @@ export const updateManualAssetSchema = z.object({
 });
 
 export const manualAssetParamsSchema = z.object({ params: assetParams });
+
+/** On any asset request: the calendar the balance of a linked loan is read on. */
+export const manualAssetViewerSchema = z.object({ query: z.object({ timezone: viewerTimeZone }) });
+/** {@link manualAssetParamsSchema} with it, as one asset's request is documented. */
+export const manualAssetRequestSchema = manualAssetParamsSchema.extend(manualAssetViewerSchema.shape);
 
 /** At most this many assets in one file. */
 export const MAX_IMPORTED_MANUAL_ASSETS = 500;

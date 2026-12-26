@@ -5970,6 +5970,19 @@
               "number",
               "null"
             ]
+          },
+          "uncounted": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "accounts",
+                "loans",
+                "manualAssets",
+                "portfolios"
+              ]
+            },
+            "description": "The kinds with nothing to count that day: their total is 0 for want of items, not a value known to be 0."
           }
         },
         "required": [
@@ -5979,7 +5992,8 @@
           "loansTotal",
           "manualAssetsTotal",
           "portfoliosTotal",
-          "totalNetWorth"
+          "totalNetWorth",
+          "uncounted"
         ],
         "additionalProperties": {}
       },
@@ -19599,6 +19613,16 @@
         "x-required-scopes": [
           "read"
         ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful response.",
@@ -19667,6 +19691,16 @@
         ],
         "x-required-scopes": [
           "read"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
+          }
         ],
         "responses": {
           "200": {
@@ -19763,6 +19797,14 @@
             "required": true,
             "name": "loanId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -19985,6 +20027,14 @@
             },
             "required": false,
             "name": "startDate",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
             "in": "query"
           }
         ],
@@ -20274,6 +20324,14 @@
             "description": "Inclusive start time. A date without a time starts at UTC midnight.",
             "name": "startDate",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -20361,6 +20419,14 @@
             "required": true,
             "name": "loanId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -20448,6 +20514,14 @@
             "required": true,
             "name": "loanId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -20535,6 +20609,14 @@
             "required": true,
             "name": "loanId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -20605,6 +20687,16 @@
         ],
         "x-required-scopes": [
           "read"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
+          }
         ],
         "responses": {
           "200": {
@@ -20691,6 +20783,14 @@
             "required": true,
             "name": "manualAssetId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -21049,6 +21149,14 @@
             "required": false,
             "name": "member",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -21107,7 +21215,7 @@
     },
     "/v1/net-worth/history": {
       "get": {
-        "description": "**Required scope:** `read`.\n\nEach point counts what could be valued on its day. `isComplete` is false when something counted could not be, and a total is null when nothing it counts is known.",
+        "description": "**Required scope:** `read`.\n\nEach point counts what could be valued on its day. `isComplete` is false when something counted could not be, and a total is null when nothing it counts is known (`totalNetWorth` stays 0 where a portfolio recorded at 0 before it ever had a price is all there is). A month that closes on such a zero, or on a day on which only some of a portfolio's holdings had a price, has `isComplete` false on all its points. A point can say `isComplete` true while `portfoliosTotal` is null, when a later day of its month is the incomplete one.",
         "security": [
           {
             "bearerAuth": []
@@ -21151,6 +21259,14 @@
             },
             "required": false,
             "name": "months",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
             "in": "query"
           },
           {
@@ -26278,7 +26394,7 @@
     },
     "/v1/reports/net-worth-history": {
       "get": {
-        "description": "**Required scope:** `read`.\n\nOne row per month: its last day known in full, else its last known in part. `isComplete` is false on a month that ends with something that could not be valued; such months are left out unless `includeIncomplete` is true. A month in which nothing is known has no row.",
+        "description": "**Required scope:** `read`.\n\nOne row per month: its last day known in full, else its last known in part. `isComplete` is false on a month that ends with something that could not be valued; such months are left out unless `includeIncomplete` is true. A month in which nothing is known has no row. `unknownTotals` names the totals of `breakdown` (`assets`, `liabilities`) of which nothing is known: each is sent as 0, which is not its value.",
         "security": [
           {
             "bearerAuth": []
@@ -26540,7 +26656,7 @@
     },
     "/v1/reports/net-worth-history.csv": {
       "get": {
-        "description": "**Required scope:** `read`.\n\nOne row per month. `isComplete` is `false` on a month that ends with something that could not be valued.",
+        "description": "**Required scope:** `read`.\n\nOne row per month. `isComplete` is `false` on a month that ends with something that could not be valued. The cell of a total of assets or of liabilities of which nothing is known is empty.",
         "security": [
           {
             "bearerAuth": []

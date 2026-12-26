@@ -94,6 +94,15 @@ export class Appuser extends Base {
   @Property({ length: 255, nullable: true })
   lastName?: string;
 
+  /**
+   * The last day (UTC) the person used the web app, the mobile app or the API, written at most once
+   * a day (`services/user/last-used.ts`). Null when none is known: never recorded, or longer ago than
+   * the quiet email looks back, when the retention purge clears it, or tips to get started or every
+   * optional email is off, when no day is kept. Null never means quiet.
+   */
+  @Property({ columnType: 'date', hidden: true, nullable: true })
+  lastUsedOn?: null | string;
+
   @Property({ columnType: 'timestamptz', nullable: true })
   marketingOptIn?: Date;
 
@@ -143,6 +152,14 @@ export class Appuser extends Base {
    */
   @Property({ columnType: 'jsonb', default: '{}', hidden: true, type: 'json' })
   preferences: Record<string, unknown> = {};
+
+  /**
+   * When the quiet email (`services/email/quiet-email.service.ts`) last went, which keeps it to one
+   * in six months: its `sent_email` row is gone after 30 days. The retention purge clears it once
+   * the six months are over.
+   */
+  @Property({ columnType: 'timestamptz', hidden: true, nullable: true })
+  quietEmailAt?: Date | null;
 
   @Property()
   recordActive = true;

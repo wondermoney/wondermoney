@@ -247,57 +247,6 @@
         "openBankingLimited": "Source: Open Banking Limited, December 2025"
       },
       "preview": {
-        "welcome": {
-          "cashLabel": "Cash tracked",
-          "cashValue": "€8,420",
-          "netWorthLabel": "Net worth",
-          "budgetLabel": "Budget used",
-          "budgetValue": "64%"
-        },
-        "goals": {
-          "selectedLabel": "Setup focus",
-          "goalOne": "Understand where money goes each month",
-          "goalTwo": "Track net worth as it changes"
-        },
-        "privacy": {
-          "canView": "View balances and transactions only",
-          "cannotMove": "Cannot move money or make payments",
-          "revoke": "Access can be revoked anytime"
-        },
-        "syncValue": {
-          "balancesLabel": "Balances begin to sync",
-          "transactionsLabel": "Recent transactions start appearing",
-          "netWorthSyncLabel": "Net worth becomes measurable",
-          "budgetSyncLabel": "Budget progress"
-        },
-        "completion": {
-          "profileStarted": "Financial profile started",
-          "dashboardNext": "Your dashboard gets clearer as real data syncs"
-        },
-        "common": {
-          "previewLabel": "Preview data",
-          "transactionLabel": "Recent transaction",
-          "transactionValue": "€128.40 • Grocery",
-          "portfolioLabel": "Portfolio allocation",
-          "portfolioValue": "52% equities",
-          "deltaValue": "+4.2%",
-          "categories": {
-            "housing": "Housing",
-            "food": "Food & drinks",
-            "transport": "Transport",
-            "other": "Other"
-          }
-        },
-        "account": {
-          "sectionLabel": "Accounts",
-          "currentAccountLabel": "Current account",
-          "currentAccountValue": "€4,820",
-          "savingsLabel": "Savings",
-          "savingsValue": "€12,450",
-          "creditCardLabel": "Credit card",
-          "creditCardValue": "-€1,180",
-          "totalLabel": "Total balance"
-        },
         "exampleCaption": "Example figures. Yours appear once your bank has synced.",
         "exampleValue": "Example: {value}"
       },
@@ -327,36 +276,28 @@
         "connectInstead": "Connect a bank instead"
       }
     },
-    "dashboard": {
-      "triggerLabel": "Help",
-      "title": "Welcome to your dashboard",
-      "description": "This is your main dashboard: your future go-to spot for a clear overview of your financial life, all in one place.",
-      "content1": "See your net worth across all accounts at a glance.",
-      "content2": "Track budget health and top spending categories as your data refreshes.",
-      "content3": "Connect a bank account to populate your dashboard with real transactions."
-    },
     "accounts": {
       "triggerLabel": "Help",
       "title": "Welcome to your accounts",
       "description": "This is your Accounts Overview where you can monitor all your financial accounts in one place.",
-      "content1": "View total balance and all connected accounts with trend indicators.",
-      "content2": "Track inflows, outflows, and savings rate with balance growth over time.",
+      "content1": "See your total balance, how it changed, and each of your accounts.",
+      "content2": "Follow what came in, what went out and what you saved, with your balance over time.",
       "content3": "Dive into spending categories and individual transaction details."
     },
     "transactions": {
       "triggerLabel": "Help",
       "title": "Welcome to your transactions",
-      "description": "Track every financial movement across all your connected accounts in one organized view.",
+      "description": "Track every financial movement across all your accounts in one organized view.",
       "content1": "Every deposit, purchase, and transfer is listed with category and amount.",
       "content2": "Filter by date, account, or category to find any transaction quickly.",
-      "content3": "Add transactions manually or import them from a bank statement CSV."
+      "content3": "Add transactions manually or import a file from your bank."
     },
     "budgets-monthly": {
       "triggerLabel": "Help",
       "title": "Welcome to your monthly budget",
       "description": "Stay on track with your spending goals and easily monitor your progress throughout the month.",
       "content1": "See spending vs. budget goals for each category at a glance.",
-      "content2": "Spending is auto-updated from your linked bank transactions.",
+      "content2": "Spending updates by itself from the transactions in the budget's accounts.",
       "content3": "Compare this month's progress against your full-year plan."
     },
     "budgets-yearly": {
@@ -366,6 +307,21 @@
       "content1": "Track your annual income, expenses, and projected savings.",
       "content2": "Monitor spending progress in each category against the yearly budget.",
       "content3": "Compare year-to-date performance against your full annual plan."
-    }
+    },
+    "samples": {
+      "accounts": {
+        "checking": "Current account",
+        "savings": "Savings",
+        "credit-card": "Credit card"
+      },
+      "merchants": {
+        "supermarket": "Supermarket",
+        "music": "Music streaming",
+        "employer": "Employer",
+        "shop": "Online shop",
+        "taxi": "Taxi"
+      }
+    },
+    "slide": "Slide {number} of {count}"
   }
 }

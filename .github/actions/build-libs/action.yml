@@ -1,0 +1,31 @@
+name: Build workspace libraries
+description: >-
+  Builds @wondermoney/shared and @wondermoney/react-email using a small dedicated Turbo cache so
+  the API jobs do not recompile both libraries from scratch on every shard.
+inputs:
+  node-version:
+    description: Resolved Node version from setup-workspace, for the cache key.
+    required: true
+  save:
+    description: "'true' to save the cache on a miss (set on one job only to avoid write races)."
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - id: cache
+      uses: actions/cache/restore@v6
+      with:
+        path: .turbo/cache-libs
+        key: turbo-libs-${{ runner.os }}-node${{ inputs.node-version }}-${{ hashFiles('packages/shared/**', 'packages/react-email/**', 'pnpm-lock.yaml', 'turbo.json') }}
+        restore-keys: turbo-libs-${{ runner.os }}-node${{ inputs.node-version }}-
+    - shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        TURBO_CACHE_DIR: ${{ github.workspace }}/.turbo/cache-libs
+      run: pnpm turbo run build:lib --filter=@wondermoney/shared --filter=@wondermoney/react-email
+    - if: steps.cache.outputs.cache-hit != 'true' && inputs.save == 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: .turbo/cache-libs
+        key: ${{ steps.cache.outputs.cache-primary-key }}

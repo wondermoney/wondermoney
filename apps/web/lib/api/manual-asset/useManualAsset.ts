@@ -1,6 +1,8 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
+import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
+
 import api from "../api";
 import type { GetManualAssetResponse } from "./types";
 
@@ -10,6 +12,7 @@ export async function getManualAsset(
 ): Promise<GetManualAssetResponse> {
   const { data } = await apiClient.get<GetManualAssetResponse>(
     `/v1/manual-assets/${manualAssetId}`,
+    { params: viewerTimeZoneParams() },
   );
   return data;
 }
@@ -22,7 +25,7 @@ export default function useManualAsset<R = GetManualAssetResponse>(
   >,
 ) {
   return useQuery({
-    queryKey: ["manual-asset", String(manualAssetId)],
+    queryKey: ["manual-asset", String(manualAssetId), viewerTimeZoneParams()],
     queryFn: () => getManualAsset(manualAssetId),
     ...options,
   });

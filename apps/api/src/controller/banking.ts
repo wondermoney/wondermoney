@@ -17,7 +17,7 @@ import { toHttpError } from '@service/bank-providers/http-errors';
 import { ENABLE_BANKING_PROVIDER_ID, requireBankProvider } from '@service/bank-providers/registry';
 import { BankSyncStatusService } from '@service/bank-sync/bank-sync-status.service';
 import { forgetConnectionLinks } from '@service/enable-banking/account-standby.service';
-import { revokeDeletedEnableBankingSession } from '@service/enable-banking/enable-banking-revocation';
+import { revokeDeletedEnableBankingSession, type SessionRevocation } from '@service/enable-banking/enable-banking-revocation';
 import { householdCan } from '@service/household/household-permissions';
 import { ENABLE_BANKING_CALLBACK_URL } from '@utils/constants';
 import { ERROR_CODE, ForbiddenError, InternalServerError, NotFoundError } from '@utils/errors';
@@ -109,12 +109,21 @@ function isOwnRefusal(error: unknown): boolean {
  *
  * Stop local sync first, then DELETE the provider session. A failed remote deletion remains
  * on the removed row for the background revocation sweep (and a repeated disconnect) to retry.
+ *
+ * With `?reportConsent=true` the answer is `{ consentMayRemainOpen }`: true when WonderMoney has no
+ * way to end the consent (the person's Enable Banking application is inactive or its key is gone),
+ * so the client can point them to where they can. Without it the answer is a bare 200, which
+ * released mobile apps require.
  */
 export async function unlinkRequisition(req: Request, res: Response, next: NextFunction) {
   const user = authedUser(req);
   const {
     params: { requisitionId },
+    query,
   } = await zParse(unlinkRequisitionRequestSchema, req);
+  const answer = (revocation: SessionRevocation) => query?.reportConsent
+    ? res.json({ consentMayRemainOpen: revocation === 'blocked' })
+    : res.sendStatus(200);
   if (!req.tenant || !Number.isInteger(req.tenant.tenantKey) || req.tenant.tenantKey <= 0) {
     throw new InternalServerError('Authenticated tenant is required to unlink a requisition');
   }
@@ -146,8 +155,7 @@ export async function unlinkRequisition(req: Request, res: Response, next: NextF
       tenantKey: req.tenant,
     }, { populate: ['bankConnectionKey', 'enableBankingCredentialKey'] });
     if (existingConnection?.deletedAt) {
-      await revokeDeletedEnableBankingSession(DI.em, existingConnection);
-      return res.sendStatus(200);
+      return answer(await revokeDeletedEnableBankingSession(DI.em, existingConnection));
     }
     next(new NotFoundError(`Connection ${requisitionId} not found`));
     return;
@@ -163,8 +171,6 @@ export async function unlinkRequisition(req: Request, res: Response, next: NextF
   await DI.em.persist(connection).flush();
   // What the connection held back or served goes with it: its offers carry the bank's IBAN.
   await forgetConnectionLinks(DI.em, [connection.enableBankingConnectionKey]);
-  await revokeDeletedEnableBankingSession(DI.em, connection);
-
-  return res.sendStatus(200);
+  return answer(await revokeDeletedEnableBankingSession(DI.em, connection));
 }
 

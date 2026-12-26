@@ -28,7 +28,7 @@ Numa instância alojada por ti, as importações também precisam de [armazename
 3. Adiciona o ficheiro (até 5 MB). O WonderMoney lê-o logo e mostra quantas transações encontrou, as datas que abrangem e as primeiras linhas. Um ficheiro OFX/QFX, QIF ou CAMT.053 não tem colunas para pré-visualizar: vai diretamente para a revisão.
 4. Confirma as linhas. Se uma coluna estiver errada, abre **Ajustar colunas** e escolhe a certa, ou muda o formato da data, o formato dos números, ou se as despesas aparecem com valor positivo (como em alguns extratos de cartão de crédito). A pré-visualização atualiza-se à medida que alteras.
 5. Escolhe **Rever transações**. O WonderMoney lê todas as linhas do ficheiro e mostra-as, sem importar nada ainda:
-   - **Novas**: ainda não estão na conta. Estão incluídas.
+   - **Novas**: ainda não estão na conta. Estão incluídas, exceto uma última linha que possa ser um total ou um saldo em vez de uma transação: fica por marcar, a não ser que a incluas.
    - **Já na conta**: a mesma transação já foi importada, deste ficheiro ou de um extrato que se sobrepõe. São ignoradas.
    - **Possível duplicado**: nada no ficheiro a identifica como uma transação que já está na conta, mas a conta tem uma com o mesmo valor com poucos dias de diferença. São ignoradas, a não ser que as incluas. Vê [Possíveis duplicados](#possíveis-duplicados).
    - **Não foi possível ler**: uma linha cuja data ou valor não se conseguiu ler, com o motivo. Nunca são importadas.

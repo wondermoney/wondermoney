@@ -335,7 +335,7 @@ function sheetRowLabel(row: BalanceSheetRow, type: BalanceSheetGroup['type'], t:
 function SheetSide({ title, groups, total, currency, locale, liability = false, accountMarks, accountNames, portfolioMarks }: {
   title: string
   groups: readonly BalanceSheetGroup[]
-  total: number
+  total: number | null
   currency: string
   locale: string
   liability?: boolean
@@ -355,7 +355,8 @@ function SheetSide({ title, groups, total, currency, locale, liability = false, 
   return (
     <View>
       <Text accessibilityRole="header" style={styles.sideTitle} variant="bodyStrong">{title}</Text>
-      {groups.length === 0 ? (
+      {/* With an unknown total there is something here, only without a value. */}
+      {groups.length === 0 ? total === null ? null : (
         <Text style={styles.sideEmpty} tone="muted" variant="meta">{t('home.sheet.sideEmpty')}</Text>
       ) : groups.map((group) => (
         <View key={group.type}>

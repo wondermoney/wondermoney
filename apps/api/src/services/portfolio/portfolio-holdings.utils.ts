@@ -343,6 +343,49 @@ export function sortHoldingTimeline(items: readonly HoldingTimelineItem[]): Hold
   });
 }
 
+/** Units left below this are the residue of split and average arithmetic, not a holding. */
+export const OPEN_QUANTITY = 1e-9;
+
+/** The share of what was bought that a sale of all of it can leave, its units rounded by a broker or a split. */
+const ROUNDING_SHARE = 1e-6;
+
+/**
+ * Whether each portfolio still held anything at the end of each UTC day (`YYYY-MM-DD`) it traded on,
+ * by portfolio key. An oversold position counts for nothing, as in the daily valuation.
+ */
+export function holdingsAfterTrades(items: readonly HoldingTimelineItem[]): Map<number, Map<string, boolean>> {
+  const trades = items.filter((item) => item.itemType === 'TRANSACTION');
+  return new Map([...Map.groupBy(trades, (trade) => trade.portfolio_key)].map(([portfolioKey, own]) => {
+    const assets = new Set(own.map((trade) => trade.financial_asset_key));
+    const splits = items.filter((item) => item.itemType === 'SPLIT' && assets.has(item.financial_asset_key));
+    // The units left are the same under every cost basis method.
+    const replays = new Map([...assets].map((assetKey) => [assetKey, createHoldingReplay()]));
+    const held = new Set<number>();
+    // Units bought since nothing was held, in units after the splits so far.
+    const bought = new Map<number, number>();
+    const heldAfter = new Map<string, boolean>();
+    for (const item of sortHoldingTimeline([...splits, ...own])) {
+      const replay = replays.get(item.financial_asset_key);
+      replay?.apply(item);
+      const boughtBefore = bought.get(item.financial_asset_key) ?? 0;
+      if (item.itemType === 'SPLIT') {
+        const { denominator, numerator } = normalizeSplitRatio(item);
+        if (isFinitePositiveRatio(numerator, denominator)) bought.set(item.financial_asset_key, boughtBefore * Number(numerator) / Number(denominator));
+        continue;
+      }
+      const total = boughtBefore + (Number(item.financial_transaction_type_key) === FINANCIAL_TRANSACTION_TYPES.BUY ? Math.abs(Number(item.quantity)) : 0);
+      const { openBatches, oversoldByPortfolioAsset } = replay?.result() ?? { openBatches: [], oversoldByPortfolioAsset: new Map() };
+      const left = openBatches.reduce((sum, batch) => sum + (batch.remaining_batch ?? 0), 0);
+      const isHeld = oversoldByPortfolioAsset.size === 0 && left > Math.max(OPEN_QUANTITY, total * ROUNDING_SHARE);
+      bought.set(item.financial_asset_key, isHeld ? total : 0);
+      if (isHeld) held.add(item.financial_asset_key);
+      else held.delete(item.financial_asset_key);
+      heldAfter.set(toDateKey(item.transaction_date), held.size > 0);
+    }
+    return [portfolioKey, heldAfter];
+  }));
+}
+
 /** A {@link replayHoldingTimeline} taken item by item, in {@link sortHoldingTimeline} order. */
 export interface HoldingReplay {
   apply(item: HoldingTimelineItem): void;

@@ -75,6 +75,7 @@ describe('AssistantToolsService integration shape', () => {
       liabilities: { loans: 0 },
       rows: [],
       totalNetWorth: 0,
+      unsupportedCurrencies: { accounts: 0, loans: 0, manualAssets: 0, portfolios: 0 },
     });
     mocked.services.portfolioDashboard.mockResolvedValue({
       portfolios: [],

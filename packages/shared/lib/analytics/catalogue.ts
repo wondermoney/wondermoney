@@ -439,7 +439,7 @@ export const ANALYTICS_EVENTS = {
   },
   activation_email_sent: {
     description:
-      'The one activation nudge was sent: an email, about an hour after sign-up (two days, before the release that moved it), to a person whose household had not started yet (no account, or only accounts added by hand with no transaction). Once per person, so activation can be compared for people who got it.',
+      'The first of the two activation reminders was sent (the last one records no event): an email, about an hour after sign-up (two days, before the release that moved it), to a person whose household had not started yet (no account, or only accounts added by hand with no transaction). Once per person, so activation can be compared for people who got it.',
     surfaces: ['server'],
     tier: 'service',
     question: 'activation',

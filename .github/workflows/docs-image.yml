@@ -11,10 +11,18 @@ on:
       - 'pnpm-workspace.yaml'
       - '.pnpmfile.cjs'
       - '.github/workflows/docs-image.yml'
+      - '.github/scripts/coolify-deploy.sh'
+      - '.github/scripts/wait-for-ci.sh'
+  # Skip the release PR (develop -> main) and content-only PRs: ci.yml already runs `next build`
+  # for apps/docs, so only build the container on PRs that change packaging inputs.
   pull_request:
+    branches-ignore: [main]
     paths:
-      - 'apps/docs/**'
-      - 'packages/indexnow/**'
+      - 'apps/docs/Dockerfile'
+      - 'apps/docs/Dockerfile.dockerignore'
+      - 'apps/docs/next.config.*'
+      - 'apps/docs/package.json'
+      - 'packages/indexnow/package.json'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
@@ -36,13 +44,14 @@ permissions:
 
 concurrency:
   group: docs-image-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   image:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
+      actions: read
       contents: read
       packages: write
     outputs:
@@ -56,7 +65,7 @@ jobs:
           for value in "$SOURCE_COMMIT" "$CONTAINER_PATCH"; do
             [[ -z "$value" || "$value" =~ ^[0-9a-f]{40}$ ]] || exit 1
           done
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.source_commit || github.ref }}
       - name: Apply the reviewed container patch
@@ -69,9 +78,9 @@ jobs:
       - name: Identify the checked-out source
         id: source
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - uses: docker/setup-buildx-action@v4.4.1
+      - uses: docker/setup-buildx-action@v4
       - name: Build the candidate
-        uses: docker/build-push-action@v7.4.0
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: apps/docs/Dockerfile
@@ -84,7 +93,9 @@ jobs:
             org.opencontainers.image.revision=${{ steps.source.outputs.sha }}
             io.wondermoney.container-patch=${{ inputs.container_patch }}
           cache-from: type=gha,scope=docs
-          cache-to: type=gha,scope=docs,mode=max
+          # Only pushes to main write BuildKit cache, with mode=min: PR mode=max blobs (>1.2 GB
+          # each) exhaust the repository's 10 GB Actions cache quota and evict CI caches.
+          cache-to: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'type=gha,scope=docs,mode=min,ignore-error=true' || '' }}
       - name: Verify the packaged runtime
         env:
           SOURCE_SHA: ${{ steps.source.outputs.sha }}
@@ -103,7 +114,15 @@ jobs:
           done
           docker logs "$name"
           exit 1
-      - uses: docker/login-action@v4.8.0
+      - name: Wait for CI to pass on this commit
+        if: >-
+          github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+          && inputs.source_commit == '' && inputs.container_patch == ''
+        timeout-minutes: 40
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/wait-for-ci.sh
+      - uses: docker/login-action@v4
         if: github.event_name != 'pull_request'
         with:
           registry: ghcr.io
@@ -144,15 +163,15 @@ jobs:
     env:
       SITEMAP_URL: https://docs.wonder.money/sitemap.xml
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       # Search engines hear about the pages this deploy changes (packages/indexnow/deploy.ts).
       # None of its steps can fail the deploy.
-      - uses: actions/setup-node@v7.2.0
+      - uses: actions/setup-node@v7
         continue-on-error: true
         with:
-          node-version: 26.13.1
+          node-version-file: .nvmrc
       - name: Keep the live sitemap
         continue-on-error: true
         run: node packages/indexnow/deploy.ts save "$SITEMAP_URL" "$RUNNER_TEMP/sitemap.json"

@@ -280,6 +280,8 @@ describe('budget forecast', () => {
       return queries;
     };
 
+    // The day's first request also records the day of use.
+    await forecast(household, budget, '?months=3');
     const three = await count(3);
     expect(three).toBeGreaterThan(0);
     expect(await count(12)).toBe(three);

@@ -5,7 +5,7 @@ import type { TransactionalEmailLanguage } from "../types";
 
 /**
  * The activation nudge for a household whose accounts are all added by hand and still empty: the
- * one reminder, about an hour after sign-up, with the ways to put the first transactions in.
+ * first of two reminders, about an hour after sign-up, with the ways to put the first transactions in.
  */
 export interface FirstTransactionsNudgeEmailProps {
   /** Absolute link that opens the empty account and starts adding a transaction there. */
@@ -41,7 +41,6 @@ interface LanguageCopy {
   heading: string;
   import: Step;
   intro: (brand: string) => string;
-  once: string;
   preheader: string;
   reply: string;
   subject: string;
@@ -56,7 +55,6 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     intro: (brand) => `You have an account in ${brand} with no transactions yet. Once a few are in, your spending, budgets and reports take shape. Pick whichever way suits you:`,
     import: { label: "Import a statement", detail: "A CSV or PDF from your bank's website brings in many at once." },
     add: { label: "Add a transaction", detail: "Type one in by hand, in a few seconds." },
-    once: "This is the only reminder we'll send about it.",
     reply: "Stuck, or missing something? Reply to this email: we read every message.",
     cta: "Open your account",
     footer: (brand) => `You're receiving this because you created a ${brand} account and haven't added a transaction to it yet.`,
@@ -69,7 +67,6 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     intro: (brand) => `Tens uma conta no ${brand} ainda sem transações. Assim que tiver algumas, os teus gastos, orçamentos e relatórios ganham forma. Escolhe a forma que te der mais jeito:`,
     import: { label: "Importa um extrato", detail: "Um CSV ou PDF do site do teu banco traz muitas de uma vez." },
     add: { label: "Adiciona uma transação", detail: "Escreve-a à mão, em poucos segundos." },
-    once: "É o único lembrete que te enviamos sobre isto.",
     reply: "Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.",
     cta: "Abrir a conta",
     footer: (brand) => `Recebes este email porque criaste uma conta ${brand} e ainda não lhe adicionaste nenhuma transação.`,
@@ -82,7 +79,6 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     intro: (brand) => `Tienes una cuenta en ${brand} que todavía no tiene transacciones. En cuanto tenga unas pocas, tus gastos, presupuestos e informes toman forma. Elige la forma que mejor te venga:`,
     import: { label: "Importa un extracto", detail: "Un CSV o PDF de la web de tu banco trae muchas de una vez." },
     add: { label: "Añade una transacción", detail: "Escríbela a mano, en pocos segundos." },
-    once: "Es el único recordatorio que te enviaremos sobre esto.",
     reply: "¿Te has atascado o echas algo en falta? Responde a este correo: leemos todos los mensajes.",
     cta: "Abrir la cuenta",
     footer: (brand) => `Recibes este correo porque creaste una cuenta de ${brand} y todavía no le has añadido ninguna transacción.`,
@@ -95,7 +91,6 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     intro: (brand) => `Hai un conto su ${brand} che non ha ancora transazioni. Appena ne aggiungi qualcuna, spese, budget e report prendono forma. Scegli il modo che preferisci:`,
     import: { label: "Importa un estratto conto", detail: "Un CSV o un PDF dal sito della tua banca ne porta molte in una volta." },
     add: { label: "Aggiungi una transazione", detail: "Scrivila a mano, in pochi secondi." },
-    once: "È l'unico promemoria che ti invieremo su questo.",
     reply: "Qualcosa non è chiaro o ti manca qualcosa? Rispondi a questa email: leggiamo ogni messaggio.",
     cta: "Apri il conto",
     footer: (brand) => `Ricevi questa email perché hai creato un account ${brand} e non hai ancora aggiunto nessuna transazione.`,
@@ -121,7 +116,7 @@ export default function FirstTransactionsNudgeEmail(props: FirstTransactionsNudg
     ...(props.importUrl ? [{ ...t.import, href: campaignUrl(props.importUrl, "activation_first_transactions") }] : []),
     { ...t.add, href: campaignUrl(props.addUrl, "activation_first_transactions") },
   ];
-  const body = [t.intro(brand), props.replyEnabled ? `${t.once} ${t.reply}` : t.once];
+  const body = [t.intro(brand), ...(props.replyEnabled ? [t.reply] : [])];
 
   return (
     <LifecycleNudgeLayout

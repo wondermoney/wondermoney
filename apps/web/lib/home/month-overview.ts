@@ -168,18 +168,34 @@ const counted = (row: BalanceSheetRow) => row.countedInAccountId === undefined;
 export const totalOf = (rows: BalanceSheetRow[]) =>
   rows.filter(counted).reduce((sum, row) => sum + row.amount, 0);
 
+/**
+ * The rows' total, or null when `unvalued` items count and nothing is known. Of those only a
+ * portfolio keeps a row, at 0, so `unvaluedPortfolios` rows say nothing.
+ */
+function knownTotalOf(
+  rows: BalanceSheetRow[],
+  unvalued: number,
+  unvaluedPortfolios = 0,
+): number | null {
+  const total = totalOf(rows);
+  const known = rows.filter(counted).length - unvaluedPortfolios;
+  return unvalued > 0 && known <= 0 && total === 0 ? null : total;
+}
+
 export interface BalanceSheetGroup {
   type: BalanceSheetType;
   rows: BalanceSheetRow[];
-  total: number;
+  /** Null when none of its rows could be valued. */
+  total: number | null;
 }
 
 export interface BalanceSheet {
   own: BalanceSheetGroup[];
   owe: BalanceSheetGroup[];
-  ownTotal: number;
+  /** Null, as `oweTotal`, when something counts on this side and nothing of it is known. */
+  ownTotal: number | null;
   /** Positive: what is owed, not a negative balance. */
-  oweTotal: number;
+  oweTotal: number | null;
 }
 
 const GROUP_ORDER: BalanceSheetType[] = [
@@ -200,6 +216,7 @@ function rowType(key: string): BalanceSheetType {
 function groupRows(
   rows: BalanceSheetRow[],
   accountOrder: number[],
+  unvaluedPortfolios = 0,
 ): BalanceSheetGroup[] {
   return GROUP_ORDER.flatMap((type) => {
     const members = rows.filter((row) => rowType(row.key) === type);
@@ -208,7 +225,10 @@ function groupRows(
       {
         type,
         rows: type === "accounts" ? inAccountOrder(members, accountOrder) : members,
-        total: totalOf(members),
+        total:
+          type === "portfolios"
+            ? knownTotalOf(members, unvaluedPortfolios, unvaluedPortfolios)
+            : totalOf(members),
       },
     ];
   });
@@ -263,11 +283,12 @@ export function balanceSheet(
       ...(sharePercent === undefined ? {} : { sharePercent }),
     }));
 
-  const ownTotal = totalOf(owned);
-  const oweTotal = totalOf(owed);
+  const unvalued = netWorth.unvalued ?? { assets: 0, loans: 0, portfolios: 0 };
+  const ownTotal = knownTotalOf(owned, unvalued.assets, unvalued.portfolios);
+  const oweTotal = knownTotalOf(owed, unvalued.loans);
 
   return {
-    own: groupRows(owned, accountOrder),
+    own: groupRows(owned, accountOrder, unvalued.portfolios),
     owe: groupRows(owed, accountOrder),
     ownTotal,
     oweTotal,

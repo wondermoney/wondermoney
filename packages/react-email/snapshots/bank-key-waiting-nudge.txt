@@ -25,7 +25,7 @@ Back in WonderMoney; then you choose your bank.
 
 The key waits until 22 December 2026. After that, you start again with a new certificate. It's easiest on a computer, with Enable Banking and the setup side by side.
 
-This is the only reminder we'll send about it. Stuck, or missing something? Reply to this email: we read every message.
+Stuck, or missing something? Reply to this email: we read every message.
 
 Continue the setup https://app.wonder.money/en?bankKeyStep=resume&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
 
@@ -62,7 +62,7 @@ De volta ao WonderMoney; depois escolhes o teu banco.
 
 A chave espera até 22 de dezembro de 2026. Depois disso, recomeças com um novo certificado. É mais fácil num computador, com a Enable Banking e a configuração lado a lado.
 
-É o único lembrete que te enviamos sobre isto. Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.
+Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.
 
 Continuar a configuração https://app.wonder.money/en?bankKeyStep=resume&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
 
@@ -99,7 +99,7 @@ De vuelta en WonderMoney; después eliges tu banco.
 
 La clave espera hasta el 22 de diciembre de 2026. Después, empiezas de nuevo con un certificado nuevo. Es más fácil en un ordenador, con Enable Banking y la configuración una al lado de la otra.
 
-Es el único recordatorio que te enviaremos sobre esto. ¿Te has atascado o echas algo en falta? Responde a este correo: leemos todos los mensajes.
+¿Te has atascado o echas algo en falta? Responde a este correo: leemos todos los mensajes.
 
 Continuar la configuración https://app.wonder.money/en?bankKeyStep=resume&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
 
@@ -136,7 +136,7 @@ Di nuovo su WonderMoney; poi scegli la tua banca.
 
 La chiave resta in attesa fino al 22 dicembre 2026. Dopo, ricominci con un nuovo certificato. È più semplice da un computer, con Enable Banking e la configurazione affiancati.
 
-È l'unico promemoria che ti invieremo su questo. Qualcosa non è chiaro o ti manca qualcosa? Rispondi a questa email: leggiamo ogni messaggio.
+Qualcosa non è chiaro o ti manca qualcosa? Rispondi a questa email: leggiamo ogni messaggio.
 
 Continua la configurazione https://app.wonder.money/en?bankKeyStep=resume&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
 

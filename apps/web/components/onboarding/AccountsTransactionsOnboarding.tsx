@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Upload } from "lucide-react";
+import { Download, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
@@ -11,135 +11,59 @@ import { useUser } from "@/lib/auth/user-context";
 import { DrawerDialog } from "../ui/dialog-responsive";
 import { LearningTip } from "../ui/learning-tip";
 import { OnboardingCarousel } from "./OnboardingCarousel";
-
-const SAMPLE_TRANSACTIONS = [
-  {
-    merchant: "Lidl",
-    category: "Groceries",
-    date: "Feb 15",
-    amount: "-€42.30",
-    color: "bg-info text-info-foreground",
-  },
-  {
-    merchant: "Spotify",
-    category: "Subscriptions",
-    date: "Feb 14",
-    amount: "-€9.99",
-    color: "bg-primary text-primary-foreground",
-  },
-  {
-    merchant: "Salary",
-    category: "Income",
-    date: "Feb 1",
-    amount: "+€3,200",
-    color: "bg-success text-success-foreground",
-  },
-  {
-    merchant: "Amazon",
-    category: "Shopping",
-    date: "Jan 30",
-    amount: "-€65.00",
-    color: "bg-warning text-warning-foreground",
-  },
-  {
-    merchant: "Uber",
-    category: "Transport",
-    date: "Jan 28",
-    amount: "-€12.50",
-    color: "bg-warning text-warning-foreground",
-  },
-];
-
-function TransactionRow({ tx }: { tx: (typeof SAMPLE_TRANSACTIONS)[number] }) {
-  return (
-    <div className="flex items-center justify-between py-2.5">
-      <div className="flex items-center gap-3">
-        <div
-          className={`h-7 w-7 flex-shrink-0 rounded-full ${tx.color} flex items-center justify-center`}
-        >
-          <span className="text-[10px] font-bold">{tx.merchant[0]}</span>
-        </div>
-        <div>
-          <p className="text-sm font-medium">{tx.merchant}</p>
-          <p className="text-muted-foreground text-xs">
-            {tx.date} &middot; {tx.category}
-          </p>
-        </div>
-      </div>
-      <span
-        className={`font-mono text-sm font-medium ${tx.amount.startsWith("+") ? "text-success-text" : ""}`}
-      >
-        {tx.amount}
-      </span>
-    </div>
-  );
-}
+import { TourPanel, TourTransactions } from "./tour-parts";
 
 function TransactionListPreview() {
   return (
-    <div className="border-border bg-card rounded-lg border p-4">
-      <div className="divide-border divide-y">
-        {SAMPLE_TRANSACTIONS.map((tx) => (
-          <TransactionRow key={tx.merchant} tx={tx} />
-        ))}
-      </div>
-    </div>
+    <TourPanel>
+      <TourTransactions />
+    </TourPanel>
   );
 }
 
 function FilteredTransactionsPreview() {
-  const filters = ["Date range", "Account", "Category"];
-  const filtered = SAMPLE_TRANSACTIONS.slice(0, 3);
+  const t = useTranslations();
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        {filters.map((f) => (
+        {(["date", "account", "category"] as const).map((filter) => (
           <span
-            key={f}
+            key={filter}
             className="border-border text-muted-foreground rounded-full border px-3 py-1 text-xs"
           >
-            {f}
+            {t(filter)}
           </span>
         ))}
       </div>
-      <div className="border-border bg-card rounded-lg border p-4">
-        <div className="divide-border divide-y">
-          {filtered.map((tx) => (
-            <TransactionRow key={tx.merchant} tx={tx} />
-          ))}
-        </div>
-      </div>
+      <TourPanel>
+        <TourTransactions limit={3} />
+      </TourPanel>
     </div>
   );
 }
 
 function ImportActionsPreview() {
-  const recent = SAMPLE_TRANSACTIONS.slice(0, 2);
+  const t = useTranslations();
 
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
-        <div className="border-border bg-card flex flex-col items-center gap-2 rounded-lg border p-4">
-          <div className="bg-primary/10 flex h-8 w-8 items-center justify-center rounded-full">
-            <Plus className="text-primary h-4 w-4" />
-          </div>
-          <span className="text-xs font-medium">Add transaction</span>
-        </div>
-        <div className="border-border bg-card flex flex-col items-center gap-2 rounded-lg border p-4">
-          <div className="bg-primary/10 flex h-8 w-8 items-center justify-center rounded-full">
-            <Upload className="text-primary h-4 w-4" />
-          </div>
-          <span className="text-xs font-medium">Import CSV</span>
-        </div>
+        {[
+          { icon: Plus, label: t("add-transaction") },
+          { icon: Download, label: t("import-transactions") },
+        ].map(({ icon: Icon, label }) => (
+          <TourPanel key={label} className="flex flex-col items-center gap-2">
+            <div className="bg-primary/10 flex h-8 w-8 items-center justify-center rounded-full">
+              <Icon className="text-primary h-4 w-4" />
+            </div>
+            <span className="text-center text-xs font-medium">{label}</span>
+          </TourPanel>
+        ))}
       </div>
-      <div className="border-border bg-card rounded-lg border p-4">
-        <div className="divide-border divide-y">
-          {recent.map((tx) => (
-            <TransactionRow key={tx.merchant} tx={tx} />
-          ))}
-        </div>
-      </div>
+      <TourPanel>
+        <TourTransactions limit={2} />
+      </TourPanel>
     </div>
   );
 }

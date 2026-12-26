@@ -766,7 +766,7 @@ describe('household restore', () => {
         rows[name] = rows[name].map((row) => DATA_FILES[name].parse(Object.fromEntries(Object.entries(row).filter(([key]) => !fields.includes(key)))) as Record<string, unknown>);
       }
       rows.preferences = rows.preferences.map((row) => {
-        const { bankSyncAlerts: _bank, creditCardDueReminders: _card, ...emailNotifications } = row['emailNotifications'] as Record<string, unknown>;
+        const { bankSyncAlerts: _bank, creditCardDueReminders: _card, importReminders: _import, ...emailNotifications } = row['emailNotifications'] as Record<string, unknown>;
         return DATA_FILES.preferences.parse({ ...row, emailNotifications });
       });
       return { ...parsed, manifest: { ...parsed.manifest, formatVersion: '1.7' }, rows: rows as unknown as ParsedExport['rows'] };
@@ -904,6 +904,22 @@ describe('household restore', () => {
       expect(appuser.currencyKey.code).toBe('EUR');
       const [preference] = await db.em().getConnection().execute<{ budget_alerts_enabled: boolean; weekly_insights_enabled: boolean }[]>('select budget_alerts_enabled, weekly_insights_enabled from email_notification_preference where appuser_key = ?', [target.appuser.appuserKey]);
       expect(preference).toEqual({ budget_alerts_enabled: false, weekly_insights_enabled: false });
+    });
+
+    it('forgets the last day of use only when it turns tips to get started off', async () => {
+      const { owner } = await richHousehold(db.em());
+      const dayAfterRestoring = async (growthEmails: boolean) => {
+        const target = await emptyHousehold(db.em());
+        await db.em().getConnection().execute('update appuser set last_used_on = ? where appuser_key = ?', ['2026-12-20', target.appuser.appuserKey]);
+        const parsed = await parsedExportOf(scopeOf(owner));
+        for (const row of parsed.rows.preferences) row.emailNotifications.growthEmails = growthEmails;
+        await restore(scopeOf(target), parsed);
+        const [row] = await db.em().getConnection().execute<{ day: null | string }[]>('select last_used_on::text as day from appuser where appuser_key = ?', [target.appuser.appuserKey]);
+        return row?.day;
+      };
+
+      expect(await dayAfterRestoring(true)).toBe('2026-12-20');
+      expect(await dayAfterRestoring(false)).toBeNull();
     });
 
     describe('app preferences', () => {

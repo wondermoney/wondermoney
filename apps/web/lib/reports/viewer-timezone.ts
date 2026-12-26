@@ -90,3 +90,13 @@ export function resolveViewerTimeZone(): string | undefined {
     return undefined;
   }
 }
+
+/**
+ * The `timezone` parameter for a request about loans, net worth or an asset a loan is secured
+ * against. The API reads the days of a loan's repayments on the calendar it names, so all of them
+ * send it, or two screens could show two balances for one loan. Empty where it is not known.
+ */
+export function viewerTimeZoneParams(): { timezone?: string } {
+  const timezone = resolveViewerTimeZone();
+  return timezone ? { timezone } : {};
+}

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { addAccount, addCategory, addPartner, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addCategory, addPartner, addTransaction, currencyFor, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { Budget } from '@entity/Budget';
@@ -125,6 +125,17 @@ describe('shared read-only tools', () => {
       tenantKey: a.tenant.tenantKey,
     });
     expect(partnerView.data).toMatchObject({ netWorth: 2400 });
+  });
+
+  it('gives no figure for a kind of which nothing is known, and zero for one with nothing in it', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const jpy = await currencyFor(em, 'JPY');
+    await em.getConnection().execute('update "account" set "currency_key" = ?, "appuser_currency_balance" = null, "balance" = 1000 where "tenant_key" = ?', [jpy.currencyKey, household.tenant.tenantKey]);
+
+    const { data } = await runTool('get_net_worth_summary', {}, contextFor(household));
+    expect(data).toMatchObject({ assets: { accounts: null, manualAssets: 0, portfolios: 0 }, isComplete: false, liabilities: { loans: 0 }, netWorth: null });
+    expect((await runTool('get_account_balance_summary', {}, contextFor(household))).data).toMatchObject({ accounts: [], total: null });
   });
 
   it('summarizes cashflow over the caller\'s visible accounts', async () => {

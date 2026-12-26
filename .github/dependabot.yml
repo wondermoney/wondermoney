@@ -105,15 +105,21 @@ updates:
         patterns: ['*']
         update-types: [major]
 
-  # Bumps the pinned base-image tags and digests within the Node major.
+  # Bumps the pinned base-image tags and digests within the Node major (and Caddy/SeaweedFS).
   - package-ecosystem: docker
-    directories: ['/apps/api', '/apps/web']
+    directories:
+      - '/apps/api'
+      - '/apps/web'
+      - '/apps/docs'
+      - '/apps/landing'
+      - '/apps/posthog-proxy'
+      - '/deploy/aio'
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
     cooldown:
       default-days: 7
-    # Both Dockerfiles share the Node base image: one pull request bumps them together.
+    # All Dockerfiles share the same Node base image: one pull request bumps them together.
     groups:
       docker-images:
         applies-to: version-updates

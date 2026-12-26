@@ -5,8 +5,8 @@ import { formatLongDate } from "../format";
 import type { EmailDate, TransactionalEmailLanguage } from "../types";
 
 /**
- * The activation nudge for someone whose Enable Banking key waits for activation: the one
- * reminder, about an hour after sign-up, to an account that has not added a financial account yet and
+ * The activation nudge for someone whose Enable Banking key waits for activation: the first
+ * of two reminders, about an hour after sign-up, to an account that has not added a financial account yet and
  * generated a bank key it has not activated.
  */
 export interface BankKeyWaitingNudgeEmailProps {
@@ -42,7 +42,6 @@ interface LanguageCopy {
   heading: string;
   intro: string;
   lapses: (date: string) => string;
-  once: string;
   paste: (brand: string) => Step;
   preheader: string;
   reply: string;
@@ -60,7 +59,6 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     paste: (brand) => ({ label: "Paste the application ID", detail: `Back in ${brand}; then you choose your bank.` }),
     lapses: (date) => `The key waits until ${date}. After that, you start again with a new certificate.`,
     computer: "It's easiest on a computer, with Enable Banking and the setup side by side.",
-    once: "This is the only reminder we'll send about it.",
     reply: "Stuck, or missing something? Reply to this email: we read every message.",
     cta: "Continue the setup",
     footer: (brand) => `You're receiving this because you created a ${brand} account and haven't connected your bank to it yet.`,
@@ -75,7 +73,6 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     paste: (brand) => ({ label: "Cola o ID da aplicação", detail: `De volta ao ${brand}; depois escolhes o teu banco.` }),
     lapses: (date) => `A chave espera até ${date}. Depois disso, recomeças com um novo certificado.`,
     computer: "É mais fácil num computador, com a Enable Banking e a configuração lado a lado.",
-    once: "É o único lembrete que te enviamos sobre isto.",
     reply: "Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.",
     cta: "Continuar a configuração",
     footer: (brand) => `Recebes este email porque criaste uma conta ${brand} e ainda não lhe ligaste o teu banco.`,
@@ -90,7 +87,6 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     paste: (brand) => ({ label: "Pega el ID de la aplicación", detail: `De vuelta en ${brand}; después eliges tu banco.` }),
     lapses: (date) => `La clave espera hasta el ${date}. Después, empiezas de nuevo con un certificado nuevo.`,
     computer: "Es más fácil en un ordenador, con Enable Banking y la configuración una al lado de la otra.",
-    once: "Es el único recordatorio que te enviaremos sobre esto.",
     reply: "¿Te has atascado o echas algo en falta? Responde a este correo: leemos todos los mensajes.",
     cta: "Continuar la configuración",
     footer: (brand) => `Recibes este correo porque creaste una cuenta de ${brand} y todavía no le has conectado tu banco.`,
@@ -105,7 +101,6 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     paste: (brand) => ({ label: "Incolla l'ID dell'applicazione", detail: `Di nuovo su ${brand}; poi scegli la tua banca.` }),
     lapses: (date) => `La chiave resta in attesa fino al ${date}. Dopo, ricominci con un nuovo certificato.`,
     computer: "È più semplice da un computer, con Enable Banking e la configurazione affiancati.",
-    once: "È l'unico promemoria che ti invieremo su questo.",
     reply: "Qualcosa non è chiaro o ti manca qualcosa? Rispondi a questa email: leggiamo ogni messaggio.",
     cta: "Continua la configurazione",
     footer: (brand) => `Ricevi questa email perché hai creato un account ${brand} e non hai ancora collegato la tua banca.`,
@@ -128,7 +123,7 @@ export default function BankKeyWaitingNudgeEmail(props: BankKeyWaitingNudgeEmail
   const brand = resolveBrandName(props.brandName);
   const steps = [t.activate, t.paste(brand)];
   const lapses = t.lapses(formatLongDate(props.keyExpiresAt, props.language));
-  const body = [t.intro, `${lapses} ${t.computer}`, props.replyEnabled ? `${t.once} ${t.reply}` : t.once];
+  const body = [t.intro, `${lapses} ${t.computer}`, ...(props.replyEnabled ? [t.reply] : [])];
 
   return (
     <LifecycleNudgeLayout

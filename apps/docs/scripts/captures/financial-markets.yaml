@@ -11,39 +11,16 @@ pages:
 
   - slug: search-stocks-etfs
     step: ticker-quote
-    url: "{web}/en/financial-markets/explorer?ticker=AAPL"
+    url: "{web}/en/financial-markets/explorer?ticker=AAPL.US"
+    actions:
+      # The price chart draws itself in.
+      - type: eval
+        script: "new Promise((done) => setTimeout(() => done(1), 2500))"
   - slug: watchlist
     step: overview
     url: "{web}/en/financial-markets/watchlist"
-    actions:
-      - type: open
-        url: "{web}/en/financial-markets/explorer?ticker=AAPL"
-      - type: click-role
-        name: "Add to watchlist"
-        locales:
-          pt: "Adicionar à watchlist"
-          es: "Añadir a la watchlist"
-      - type: open
-        url: "{web}/en/financial-markets/explorer?ticker=GOOGL"
-      - type: click-role
-        name: "Add to watchlist"
-        locales:
-          pt: "Adicionar à watchlist"
-          es: "Añadir a la watchlist"
-      - type: open
-        url: "{web}/en/financial-markets/explorer?ticker=MSFT"
-      - type: click-role
-        name: "Add to watchlist"
-        locales:
-          pt: "Adicionar à watchlist"
-          es: "Añadir a la watchlist"
-      - type: open
-        url: "{web}/en/financial-markets/watchlist"
     note: >-
-      The watchlist starts empty; this page populates it with three tickers via
-      the explorer's star / "Add to watchlist" button before capturing the
-      watchlist itself. If the button is an icon-only star, it may not expose a
-      matching accessible name — adjust the name or use click-ref on the star.
+      The sample data of the docs account already follows three tickers.
 
   - slug: screener
     step: overview

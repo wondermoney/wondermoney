@@ -93,7 +93,11 @@ export function NetWorthHistoryReport() {
     return periodTrend(latest.netWorth, previous.netWorth);
   }, [monthly]);
 
-  const latestBreakdown = data?.data.at(-1)?.breakdown;
+  const latest = data?.data.at(-1);
+  const latestTotal = (total: "assets" | "liabilities") =>
+    !latest || latest.unknownTotals?.includes(total)
+      ? null
+      : latest.breakdown[total];
 
   return (
     <ReportCard
@@ -155,17 +159,17 @@ export function NetWorthHistoryReport() {
             )}
           />
           <IncompleteMonthsNote points={monthly} />
-          {latestBreakdown ? (
+          {latest ? (
             <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-4">
               <LeadStat label={t("assets")}>
                 <ReportAmount
-                  value={latestBreakdown.assets}
+                  value={latestTotal("assets")}
                   currencyKey={currencyKey}
                 />
               </LeadStat>
               <LeadStat label={t("liabilities")}>
                 <ReportAmount
-                  value={latestBreakdown.liabilities}
+                  value={latestTotal("liabilities")}
                   currencyKey={currencyKey}
                 />
               </LeadStat>

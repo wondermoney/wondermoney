@@ -1546,6 +1546,9 @@
   "delete-budget-confirmation": "¿Seguro que quieres eliminar tu presupuesto <strong>{budgetName}</strong>? Esta acción es irreversible.",
   "account-unsync-confirmation": "Esta acción eliminará la conexión de esta cuenta. No podremos procesar más datos, pero podrás seguir usando los ya existentes.",
   "account-unsync-note": "Las cuentas y las transacciones ya importadas se quedan en WonderMoney.",
+  "account-unsync-consent-title": "El consentimiento del banco puede seguir abierto",
+  "account-unsync-consent-description": "El banco está desconectado y WonderMoney ya no lo sincroniza. No pudimos cerrar el consentimiento, porque tu aplicación de Enable Banking está inactiva o se eliminó su clave. Puedes cerrarlo en Enable Banking o en tu banco.",
+  "account-unsync-consent-action": "Ver consentimientos",
   "enter-password": "Introduce la contraseña",
   "pick-date": "Elegir fecha",
   "transaction-date": "Fecha de la transacción",
@@ -2525,10 +2528,15 @@
       "description": "Un email unos días antes del vencimiento de un extracto de tarjeta de crédito cerrado, si aún tiene saldo pendiente.",
       "detail": "Como máximo un email por extracto."
     },
+    "importReminders": {
+      "title": "Recordatorios de importación",
+      "description": "Un correo en los primeros días del mes si una cuenta que mantienes importando extractos todavía no tiene el mes que terminó.",
+      "detail": "Como máximo un correo al mes. Se detienen tras dos sin ninguna importación."
+    },
     "tipsToGetStarted": {
       "title": "Consejos para empezar",
-      "description": "Algunos correos después de registrarte: cómo añadir tu primera cuenta o tus primeras transacciones, si aún no lo has hecho, y lo que ha traído tu primera sincronización bancaria o importación.",
-      "detail": "Cada uno se envía una sola vez."
+      "description": "Algunos correos: cómo añadir tu primera cuenta o tus primeras transacciones, si aún no lo has hecho, lo que ha traído tu primera sincronización bancaria o importación, y las novedades de tus cuentas si llevas unas semanas sin usar la aplicación.",
+      "detail": "Cada uno se envía una sola vez, excepto el último, que llega como máximo una vez cada seis meses."
     },
     "marketingOptOut": {
       "title": "Pausar todos los correos opcionales",

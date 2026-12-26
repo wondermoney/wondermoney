@@ -4257,10 +4257,15 @@
       "description": "Recibe un correo unos días antes del vencimiento de un extracto de tarjeta de crédito cerrado, si aún tiene saldo pendiente.",
       "detail": "Como máximo un correo por extracto."
     },
+    "importReminders": {
+      "title": "Recordatorios de importación",
+      "description": "Recibe un correo en los primeros días del mes si una cuenta que mantienes importando extractos todavía no tiene el mes que terminó.",
+      "detail": "Como máximo un correo al mes. Se detienen tras dos sin ninguna importación."
+    },
     "growth": {
       "title": "Consejos para empezar",
-      "description": "Recibe algunos correos después de registrarte: cómo añadir tu primera cuenta o tus primeras transacciones, si aún no lo has hecho, y lo que ha traído tu primera sincronización bancaria o importación.",
-      "detail": "Cada uno se envía una sola vez."
+      "description": "Recibe algunos correos: cómo añadir tu primera cuenta o tus primeras transacciones, si aún no lo has hecho, lo que ha traído tu primera sincronización bancaria o importación, y las novedades de tus cuentas si llevas unas semanas sin usar la aplicación.",
+      "detail": "Cada uno se envía una sola vez, excepto el último, que llega como máximo una vez cada seis meses."
     },
     "marketingOptOut": {
       "title": "Cancelar la suscripción a todos los correos de marketing",
@@ -4522,6 +4527,11 @@
         "confirmTitle": "¿Desconectar {{institution}}?",
         "confirmMessage": "Esto detiene la sincronización futura desde {{institution}}. Tus transacciones y saldos existentes permanecen en tu cuenta.",
         "confirmAction": "Desconectar",
+        "consentOpen": {
+          "title": "El consentimiento del banco puede seguir abierto",
+          "message": "El banco está desconectado y WonderMoney ya no lo sincroniza. No pudimos cerrar el consentimiento, porque tu aplicación de Enable Banking está inactiva o se eliminó su clave. Puedes cerrarlo en Enable Banking o en tu banco.",
+          "action": "Ver consentimientos"
+        },
         "failures": {
           "demo": "Esta acción no está disponible en el modo de demostración.",
           "read-only": "$t(common.householdReadOnly)",

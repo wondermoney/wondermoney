@@ -2,10 +2,14 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import type { Logger } from 'pino';
 
 import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
+import { TransactionImportSessionStatus } from '@entity/TransactionImportSession';
 import { CREDIT_CARD_STATEMENT_WINDOW_DAYS } from '@service/account/credit-card-due-reminder.service';
 import { ImportSessionCounts, logUncommittedImportsDeleted } from '@service/analytics/import-diagnostics';
 import { loadConnectionHealth } from '@service/bank-sync-alerts/bank-sync-alert-health.repository';
 import { decideBankSyncAlert } from '@service/bank-sync-alerts/bank-sync-alert-policy';
+import { IMPORTED_WITHIN, reviewsReadFrom } from '@service/email/import-reminder-window';
+import { QUIET_EMAIL_EVERY, QUIET_UNTIL_DAYS } from '@service/email/quiet-email-window';
+import { importedAtSql } from '@service/transaction-import/reached-accounts';
 
 import { eraseDeletedAccounts } from './deleted-account-erasure';
 import { retentionCutoff } from './retention-period';
@@ -24,6 +28,9 @@ import { storageKeyFromUrl } from './row-erasure';
  * | `enableBankingKeys` | a retired Enable Banking key | it was removed, or its account deleted, and its last connection ended |
  * | `assistantAuditLog` | assistant and MCP audit log rows | they were written |
  * | `sentEmails` | sent email records | the last send attempt |
+ * | `quietPeople` | the day an account was last used, and when its quiet email went | (not 30 days) they can no longer decide a quiet email |
+ * | `importReminders` | which accounts an import reminder named, and when | (not 30 days) it can no longer decide one: three months |
+ * | `reachedAccounts` | which accounts a statement import reached, and the newest day in each | (not 30 days) an import reminder no longer reads it: three months after the import, or the 9th after a file was reviewed and not imported; at once for a deleted account |
  * | `signInDevices` | the kinds of device an account signed in from | the device was last seen |
  * | `pushClaims` | push notification dedupe rows | they were written |
  * | `bankSyncAlerts` | bank sync alert deliveries | the delivery last changed |
@@ -102,6 +109,9 @@ export async function runRetentionPurge(input: RetentionPurgeInput): Promise<Ret
     ['enableBankingKeys', () => purgeRetiredEnableBankingKeys(em, now, limits)],
     ['assistantAuditLog', () => purgeAssistantAuditLog(em, now, limits)],
     ['sentEmails', () => purgeSentEmails(em, now, limits)],
+    ['quietPeople', () => clearQuietEmailDates(em, now)],
+    ['importReminders', () => purgeImportReminders(em, now, limits)],
+    ['reachedAccounts', () => purgeReachedAccounts(em, now, limits)],
     ['signInDevices', () => purgeSignInDevices(em, now, limits)],
     ['pushClaims', () => purgePushNotificationClaims(em, now, limits)],
     ['bankSyncAlerts', () => purgeBankSyncAlertDeliveries(em, now)],
@@ -179,11 +189,70 @@ const crossingMonthOver = (column: string) => `coalesce(
  * except a budget crossing still in its month (see {@link crossingMonthOver}). That row keeps only
  * the user key, its key, its status and its times. The welcome email's row (`welcome:v1`) goes too:
  * it guards the sign-up that created the account, and no later sign-in sends a welcome. So does the
- * activation nudge's (`activation-nudge:v1`): the nudge goes only in an account's first four days.
- * And the first-data email's (`first-data:v1`): `appuser.first_data_email_from` keeps it to one.
+ * activation nudge's (`activation-nudge:v2`, `v1` before it): the nudge goes only in an account's first four days.
+ * The last reminder's (`activation-nudge-last:v1`) too: it goes only within five days of the first.
+ * And the first-data email's (`first-data:v1`): `appuser.first_data_email_from` keeps it to one. The
+ * quiet email's (`quiet:v1`) too: `appuser.quiet_email_at` keeps it to one in six months.
+ * An import reminder's (`import-reminder:<yyyy-mm>`) names its month, which goes on for days, not weeks.
  */
 export function purgeSentEmails(em: EntityManager, now: Date, limits: Limits = defaultLimits()): Promise<BatchedDelete> {
   return deleteInBatches(em, 'sent_email', 'sent_email_key', `t.updated_at < ? and ${crossingMonthOver('email_type')}`, [retentionCutoff(now), now], limits);
+}
+
+/**
+ * The two dates the quiet email goes by, on the account itself, each cleared once it can no longer
+ * decide one: the last day of use past the days it looks back, when the person was last sent it
+ * past its six months. Someone who comes back has the day recorded again.
+ */
+export async function clearQuietEmailDates(em: EntityManager, now: Date): Promise<{ emailed: number; lastUsed: number }> {
+  const connection = em.getConnection();
+  const lastUsed = affected(await connection.execute(
+    'update appuser set last_used_on = null where last_used_on < ?::date',
+    [new Date(now.getTime() - QUIET_UNTIL_DAYS * DAY_MS).toISOString().slice(0, 10)],
+    'run',
+  ));
+  const emailed = affected(await connection.execute(
+    `update appuser set quiet_email_at = null where quiet_email_at <= ?::timestamptz - interval '${QUIET_EMAIL_EVERY}'`,
+    [now],
+    'run',
+  ));
+  return { emailed, lastUsed };
+}
+
+/**
+ * What the import reminders go by (`import_reminder`), once a reminder is as old as the last import
+ * may be: an account reminded about again has been imported into since, which answers this one.
+ */
+export function purgeImportReminders(em: EntityManager, now: Date, limits: Limits = defaultLimits()): Promise<BatchedDelete> {
+  return deleteInBatches(em, 'import_reminder', 'import_reminder_key', `t.reminded_at < ?::timestamptz - interval '${IMPORTED_WITHIN}'`, [now], limits);
+}
+
+/**
+ * Which accounts a statement import reached and the newest day in each
+ * (`transaction_import_session.reached_accounts`), once no import reminder reads it. An import's go
+ * three months after it, and its summary stays. A file reviewed and not imported has nothing else
+ * left once it expired (`transaction-import-sweep.ts`), so its session goes. Those of a deleted
+ * account go whatever their age: its deletion clears them, but cannot see one that a sweep or a
+ * cancel is writing at that moment.
+ */
+export async function purgeReachedAccounts(em: EntityManager, now: Date, limits: Limits = defaultLimits()): Promise<{ imports: { cleared: number; more: boolean }; reviews: BatchedDelete }> {
+  const imports = { cleared: 0, more: true };
+  for (let batch = 0; imports.more && batch < limits.maxBatches; batch += 1) {
+    const cleared = affected(await em.getConnection().execute(
+      `update transaction_import_session set reached_accounts = null where transaction_import_session_key in (
+         select s.transaction_import_session_key from transaction_import_session s
+          where s.reached_accounts is not null and (
+            (s.status in (?, ?) and ${importedAtSql('s')} <= ?::timestamptz - interval '${IMPORTED_WITHIN}')
+            or exists (select 1 from appuser a where a.appuser_key = s.appuser_key and a.deleted_at is not null))
+          order by s.transaction_import_session_key limit ?)`,
+      [TransactionImportSessionStatus.SUCCEEDED, TransactionImportSessionStatus.PARTIAL, now, limits.batchSize],
+      'run',
+    ));
+    imports.cleared += cleared;
+    imports.more = cleared === limits.batchSize;
+  }
+  const reviews = await deleteInBatches(em, 'transaction_import_session', 'transaction_import_session_key', 't.status = ? and t.details_deleted_at is not null and t.updated_at < ?', [TransactionImportSessionStatus.CANCELLED, reviewsReadFrom(now)], limits);
+  return { imports, reviews };
 }
 
 /**

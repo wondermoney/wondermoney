@@ -86,7 +86,7 @@ describe('EmailGlobalOptOutService', () => {
     it('applies a category token by disabling only that category flag', async () => {
       await service.applyOptOut(service.generateCategoryToken(42, EmailCategory.GROWTH));
 
-      expect(execute).toHaveBeenCalledTimes(2);
+      expect(execute).toHaveBeenCalledTimes(3);
       expect(execute.mock.calls[0]?.[0]).toContain('for update');
       const updateSql = execute.mock.calls[1]?.[0] as string;
       expect(updateSql).toContain('"growth_emails_enabled"');

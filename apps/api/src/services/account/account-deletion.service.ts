@@ -6,6 +6,7 @@ import { AppuserAccountType } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { AssistantConsent } from '@entity/AssistantConsent';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
+import { ImportReminder } from '@entity/ImportReminder';
 import { NordigenRequisition } from '@entity/NordigenRequisition';
 import { PushDevice } from '@entity/PushDevice';
 import { PushNotificationClaim } from '@entity/PushNotificationClaim';
@@ -30,10 +31,12 @@ interface Account {
   externalUserId: string;
   firstName?: string;
   lastName?: string;
+  lastUsedOn?: null | string;
   marketingOptIn?: Date | null;
   marketingOptOut?: Date | null;
   mobileNumber?: null | string;
   mobileNumberPrefix?: null | string;
+  quietEmailAt?: Date | null;
   recordActive: boolean;
   signInDevicesBaselinedAt?: Date | null;
   signupCountry?: null | string;
@@ -125,6 +128,10 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     await txEm.nativeDelete(PushNotificationClaim, { appuserKey: appuser });
     // The devices it signed in from go with its sign-in record.
     await txEm.nativeDelete(SignInDevice, { appuserKey: appuser });
+    await txEm.nativeDelete(ImportReminder, { appuserKey: appuser });
+    // Which accounts their imports reached is for their reminders alone, in every household; the rest
+    // of an import's summary stays with the household. Its last change stays the import's.
+    await txEm.getConnection().execute('update "transaction_import_session" set "reached_accounts" = null where "appuser_key" = ? and "reached_accounts" is not null', [appuser.appuserKey], 'run', txEm.getTransactionContext());
     // Attachment uploads they were issued and never confirmed, in every household: nothing can
     // confirm them now, and one left in a household they had left would keep the erasure of their
     // record from going ahead. Their files go once the deletion is saved.
@@ -165,6 +172,8 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     appuser.marketingOptOut = now;
     appuser.recordActive = false;
     appuser.lastName = 'User';
+    appuser.lastUsedOn = null;
+    appuser.quietEmailAt = null;
     appuser.signInDevicesBaselinedAt = null;
     appuser.signupCountry = null;
 

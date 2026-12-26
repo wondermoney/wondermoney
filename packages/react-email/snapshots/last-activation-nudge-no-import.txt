@@ -1,0 +1,117 @@
+# last-activation-nudge-no-import: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Your transactions aren't in WonderMoney yet
+Preheader: A few are enough to see where your money goes.
+
+Hi Marta,
+
+
+BRING IN YOUR FIRST TRANSACTIONS
+
+None of your transactions are in WonderMoney yet. Once a few are in, you'll see where your money goes.
+
+1
+
+Add a transaction https://app.wonder.money/en/accounts/42?start=add&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Type one in by hand, in a few seconds.
+
+This is the last reminder we'll send about it.
+
+Get started https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+You're receiving this because you created a WonderMoney account and none of your transactions are in it yet.
+
+Unsubscribe from tips to get started https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: As tuas transações ainda não estão no WonderMoney
+Preheader: Bastam algumas para veres para onde vai o teu dinheiro.
+
+Olá Marta,
+
+
+TRAZ AS TUAS PRIMEIRAS TRANSAÇÕES
+
+Ainda não há transações tuas no WonderMoney. Assim que houver algumas, vês para onde vai o teu dinheiro.
+
+1
+
+Adiciona uma transação https://app.wonder.money/en/accounts/42?start=add&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Escreve-a à mão, em poucos segundos.
+
+É o último lembrete que te enviamos sobre isto.
+
+Começar https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Recebes este email porque criaste uma conta WonderMoney e ainda não tens lá transações tuas.
+
+Deixar de receber dicas para começar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Tus transacciones todavía no están en WonderMoney
+Preheader: Bastan unas pocas para ver adónde va tu dinero.
+
+Hola Marta,
+
+
+TRAE TUS PRIMERAS TRANSACCIONES
+
+Todavía no hay transacciones tuyas en WonderMoney. En cuanto haya unas pocas, verás adónde va tu dinero.
+
+1
+
+Añade una transacción https://app.wonder.money/en/accounts/42?start=add&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Escríbela a mano, en pocos segundos.
+
+Es el último recordatorio que te enviaremos sobre esto.
+
+Empezar https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Recibes este correo porque creaste una cuenta de WonderMoney y todavía no tiene transacciones tuyas.
+
+Dejar de recibir consejos para empezar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Le tue transazioni non sono ancora su WonderMoney
+Preheader: Ne bastano poche per vedere dove vanno i tuoi soldi.
+
+Ciao Marta,
+
+
+PORTA QUI LE TUE PRIME TRANSAZIONI
+
+Su WonderMoney non ci sono ancora transazioni tue. Appena ce ne sarà qualcuna, vedrai dove vanno i tuoi soldi.
+
+1
+
+Aggiungi una transazione https://app.wonder.money/en/accounts/42?start=add&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Scrivila a mano, in pochi secondi.
+
+È l'ultimo promemoria che ti invieremo su questo.
+
+Inizia https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Ricevi questa email perché hai creato un account WonderMoney e non contiene ancora transazioni tue.
+
+Annulla l'iscrizione ai consigli per iniziare https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

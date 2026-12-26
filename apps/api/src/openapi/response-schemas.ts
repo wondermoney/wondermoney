@@ -1024,6 +1024,7 @@ export const netWorthHistoryPointSchema = open('NetWorthHistoryPoint', {
   manualAssetsTotal: nullableNumber,
   portfoliosTotal: nullableNumber,
   totalNetWorth: nullableNumber,
+  uncounted: z.array(z.enum(['accounts', 'loans', 'manualAssets', 'portfolios'])).describe('The kinds with nothing to count that day: their total is 0 for want of items, not a value known to be 0.'),
 });
 
 export const netWorthHistorySchema = open('NetWorthHistory', {

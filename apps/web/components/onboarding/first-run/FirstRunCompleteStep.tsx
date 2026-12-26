@@ -14,8 +14,8 @@ import {
   getFirstRunState,
   markFirstRunCompleted,
 } from "@/lib/onboarding/firstRunOnboarding";
+import { useSampleMoney } from "@/lib/preview/useSampleMoney";
 import { cn } from "@/lib/utils";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 import { EXAMPLE_FIGURES } from "./exampleFigures";
 import { useFirstRunOnboardingFooter } from "./FirstRunOnboardingRouteShell";
@@ -31,10 +31,10 @@ const CONNECT_INSTEAD_HREF = "/accounts?add=true";
 
 export default function FirstRunCompleteStep() {
   const t = useTranslations("onboarding.firstRun");
-  const formatCurrency = useFormatCurrency();
+  const formatSample = useSampleMoney();
   const example = (value: number) =>
     t("preview.exampleValue", {
-      value: formatCurrency(value, "EUR", { maximumFractionDigits: 0 }),
+      value: formatSample(value, { maximumFractionDigits: 0 }),
     });
   const user = useUser();
   const setFooter = useFirstRunOnboardingFooter();

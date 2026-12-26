@@ -130,13 +130,14 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * 1.23 changed no field. `amount` in `data/budget-incomes.json` can have more than two decimals, in a
  * currency that has them (KWD). In `csv/holdings.csv`, `current_price` has the decimals the market quotes instead
  * of two, and under 0.1 at least four significant digits. No number is written with an exponent.
+ * 1.24 added `importReminders` to the email notifications in `data/preferences.json`.
  *
  * Since every live merchant has a household (wondermoney/wondermoney#1509), an export writes
  * `global: false` for each merchant, and a restore gives a `global: true` merchant of an older export
  * to the household as its own, like any other. The format did not change, so the version did not
  * either.
  */
-export const EXPORT_FORMAT_VERSION = '1.23';
+export const EXPORT_FORMAT_VERSION = '1.24';
 
 export interface ExportManifest {
   appVersion: string;

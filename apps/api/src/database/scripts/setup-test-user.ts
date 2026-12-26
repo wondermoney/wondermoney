@@ -509,12 +509,16 @@ async function main() {
         // Calculate total value from pre-loaded price data
         let totalValue = 0;
         let costBasis = 0;
+        let isPartlyPriced = false;
 
         for (const [symbol, holding] of Object.entries(holdings)) {
           if (holding.quantity <= 0) continue;
 
           const symbolPrices = pricesBySymbol[symbol];
-          if (!symbolPrices) continue;
+          if (!symbolPrices) {
+            isPartlyPriced = true;
+            continue;
+          }
 
           let price: null | number = null;
           for (let i = symbolPrices.length - 1; i >= 0; i--) {
@@ -527,6 +531,8 @@ async function main() {
           if (price !== null) {
             totalValue += holding.quantity * price * EXCHANGE_RATE_USD_TO_EUR;
             costBasis += holding.totalCost;
+          } else {
+            isPartlyPriced = true;
           }
         }
 
@@ -537,6 +543,7 @@ async function main() {
           snapshot.snapshotDate = snapshotDate;
           snapshot.totalValue = Math.round(totalValue * 100) / 100;
           snapshot.costBasis = Math.round(costBasis * 100) / 100;
+          snapshot.isPartlyPriced = isPartlyPriced;
           emSnap.persist(snapshot);
           snapshotsCreated++;
         }

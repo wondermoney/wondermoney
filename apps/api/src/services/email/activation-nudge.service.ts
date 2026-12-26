@@ -6,6 +6,7 @@ import { AppuserAccountType } from '@entity/Appuser';
 import { EnableBankingCredentialStatus } from '@entity/EnableBankingCredential';
 import { recordServiceEvent } from '@service/analytics/service-events.service';
 import { type ClaimedEmailRun, claimSentEmail, sendClaimedEmails } from '@service/email/claimed-email-run';
+import { confirmedAddressSql } from '@service/email/confirmed-address';
 import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
 import { supportInbox } from '@service/email/email-transport';
@@ -16,8 +17,16 @@ import { mayUseInstanceEnableBankingCredential } from '@service/enable-banking/i
 import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
 import { FRONTEND_URL } from '@utils/constants';
 
-/** The nudge's `sent_email` key: one row per account, so it goes once. */
-export const ACTIVATION_NUDGE_EMAIL_TYPE = 'activation-nudge:v1';
+/**
+ * The first reminder's `sent_email` key: one row per account, so it goes once. The second and last
+ * one (`last-activation-nudge.service.ts`) reads that row to know that this one went, and when.
+ */
+export const ACTIVATION_NUDGE_EMAIL_TYPE = 'activation-nudge:v2';
+/**
+ * The key of the first reminders that said they were the only one. Someone who got one gets no other
+ * reminder, of either kind.
+ */
+const ONLY_ACTIVATION_NUDGE_EMAIL_TYPE = 'activation-nudge:v1';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -88,7 +97,7 @@ export interface ActivationNudgeRecipient {
 export type ActivationNudgeRun = ClaimedEmailRun;
 
 /**
- * What the one nudge speaks of. Each account gets one of them, once, under the same
+ * What this nudge speaks of. Each account gets one of them, once, under the same
  * `sent_email` row, schedule and opt-outs; {@link activationNudgeVariant} picks it.
  *
  * - `first_account`: the three ways to add a first account.
@@ -119,7 +128,7 @@ export function activationNudgeVariant(recipient: Pick<ActivationNudgeRecipient,
 /**
  * The accounts due their activation nudge at `now`: created between an hour and four days
  * earlier, with no setup step in the last hour ({@link ACTIVATION_NUDGE_QUIET_MS}), active and
- * not deleted, with a verified email address, not the demo account, not opted out of tips to get started (nor of every optional email), never nudged before, and a member who can add
+ * not deleted, with a confirmed address where the server asks for one, not the demo account, not opted out of tips to get started (nor of every optional email), never nudged before, and a member who can add
  * an account (not a household viewer) of a household that has not started yet: one with no
  * account, or whose accounts were all added by hand and hold no transaction.
  *
@@ -137,7 +146,7 @@ export function activationNudgeVariant(recipient: Pick<ActivationNudgeRecipient,
  * The worker has no tenant context, so this reads every household; each person's own memberships
  * decide whether they are nudged, never another household's accounts.
  */
-export async function findActivationNudgeRecipients(em: EntityManager, now: Date, limit = ACTIVATION_NUDGE_BATCH_SIZE): Promise<ActivationNudgeRecipient[]> {
+export async function findActivationNudgeRecipients(em: EntityManager, now: Date, limit = ACTIVATION_NUDGE_BATCH_SIZE, env: NodeJS.ProcessEnv = process.env): Promise<ActivationNudgeRecipient[]> {
   const noRecentSetupStep = noSetupStepSince({ appuserKey: '"a"."appuser_key"', tenantKey: '"home"."tenant_key"' }, new Date(now.getTime() - ACTIVATION_NUDGE_QUIET_MS), now);
   return em.getConnection().execute<ActivationNudgeRecipient[]>(
     `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."external_user_id" as "externalUserId",
@@ -149,7 +158,6 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
                    where "x"."appuser_key" = "a"."appuser_key" and "x"."status" = ? and "x"."deleted_at" is null)) as "bankKeyCreatedAt",
             "home"."tenant_key" as "tenantKey", "target"."account_key" as "emptyAccountKey"
        from "appuser" "a"
-       join "better_auth"."user" "u" on "u"."id" = "a"."external_user_id" and "u"."emailVerified" = true
        left join "email_notification_preference" "p" on "p"."appuser_key" = "a"."appuser_key" and "p"."deleted_at" is null
        cross join lateral (
          select min("m"."tenant_key") as "tenant_key" from "appuser_tenant" "m"
@@ -167,6 +175,7 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
         and "a"."account_type" <> ?
         and "a"."marketing_opt_out" is null
         and coalesce("p"."growth_emails_enabled", true)
+        ${confirmedAddressSql(env)}
         and "home"."tenant_key" is not null
         and ${noRecentSetupStep.sql}
         and not exists (
@@ -182,13 +191,13 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
             join "account" "acc" on "acc"."tenant_key" = "m"."tenant_key" and "acc"."deleted_at" is null
            where "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null))
         and not exists (
-          select 1 from "sent_email" "s" where "s"."appuser_appuser_key" = "a"."appuser_key" and "s"."email_type" = ?)
+          select 1 from "sent_email" "s" where "s"."appuser_appuser_key" = "a"."appuser_key" and "s"."email_type" in (?, ?))
       order by "a"."created_at", "a"."appuser_key"
       limit ?`,
     [
       EnableBankingCredentialStatus.PENDING, new Date(now.getTime() - PENDING_ENABLE_BANKING_CREDENTIAL_TTL_MS), EnableBankingCredentialStatus.ACTIVE,
       new Date(now.getTime() - ACTIVATION_NUDGE_AFTER_MS), new Date(now.getTime() - ACTIVATION_NUDGE_UNTIL_MS), AppuserAccountType.DEMO,
-      ...noRecentSetupStep.params, ACTIVATION_NUDGE_EMAIL_TYPE, limit,
+      ...noRecentSetupStep.params, ACTIVATION_NUDGE_EMAIL_TYPE, ONLY_ACTIVATION_NUDGE_EMAIL_TYPE, limit,
     ],
   );
 }
@@ -280,7 +289,7 @@ export async function sendActivationNudges(deps: ActivationNudgeDeps): Promise<A
   const { em } = deps;
   const send = deps.send ?? sendActivationNudgeEmail;
   const mayUseSharedKey = deps.mayUseSharedKey ?? mayUseInstanceEnableBankingCredential;
-  const recipients = await findActivationNudgeRecipients(em, deps.now, deps.limit);
+  const recipients = await findActivationNudgeRecipients(em, deps.now, deps.limit, deps.env);
   const variants = new Map<number, ActivationNudgeVariant>();
 
   return sendClaimedEmails({

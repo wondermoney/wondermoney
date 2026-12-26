@@ -1,4 +1,4 @@
-import type { Transaction, TransactionsParserResult } from './types';
+import type { BankRow, TransactionsParserResult } from './types';
 
 /** Characters of a description that go into an id, which is stored in 255 with the shared id before it. */
 const ID_TEXT_LENGTH = 150;
@@ -19,7 +19,7 @@ export function bankRowText(description: string | null | undefined): string {
  * them the account holds depends on the files imported before: the import settles it against the
  * stored transactions (the API's `shared-import-ids.ts`).
  */
-export function tellRepeatedRowsApart(rows: Omit<Transaction, 'sharedIdentity'>[]): TransactionsParserResult {
+export function tellRepeatedRowsApart(rows: BankRow[]): TransactionsParserResult {
   const shared = new Set<string>();
   const repeats = new Map<string, number>();
   return rows.map((row) => {
