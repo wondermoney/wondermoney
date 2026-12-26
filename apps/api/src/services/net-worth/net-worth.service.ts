@@ -29,7 +29,7 @@ import portfolioSnapshotService from '@service/portfolio/portfolio-snapshot.serv
 import { transactionCalendarDay } from '@service/transaction/transaction-date-range';
 import { excludeExpired, notExpiredTransactionSql, postedTransactionSql } from '@service/transaction/transaction-status';
 import { accountNameOrNull } from '@utils/account-name';
-import { addMoney, Money, subtractMoney, sumMoney } from '@utils/money';
+import { addMoney, big, Money, subtractMoney, sumMoney } from '@utils/money';
 
 export interface NetWorthHistoryAccountLike {
   appuserCurrencyBalance?: null | number;
@@ -155,7 +155,7 @@ interface MemberSelection {
 }
 
 export class NetWorthService {
-  async getNetWorth(appuser: Appuser, options: NetWorthOptions = {}): Promise<NetWorthSummary> {
+  async getNetWorth(appuser: Appuser, options: NetWorthOptions & { timeZone?: string } = {}): Promise<NetWorthSummary> {
     const currencyCode = await this.resolveCurrencyCode(appuser);
     const appuserTenant = await DI.em.getRepository(AppuserTenant).getAppuserTenantByAppuser(appuser);
     if (!appuserTenant) {
@@ -183,7 +183,7 @@ export class NetWorthService {
 
     const scope = rateScope(resolveTenantKeyNumber(appuserTenant.tenantKey));
     const [loanBalances, loanRates] = await Promise.all([
-      loadLoanBalances(DI.em, loans, asOf),
+      loadLoanBalances(DI.em, loans, { throughDate: asOf, timeZone: options.timeZone }),
       loadRateTable(DI.em, loanRatePairs(loans, currencyCode), { from: asOf, to: asOf }, scope),
     ]);
     const unconvertedCurrencies = new Set<string>();
@@ -321,7 +321,7 @@ export class NetWorthService {
     // Today's point is the figure Home shows: `getNetWorth` values portfolios live, while
     // snapshots lag (yesterday's misses today's trades). Earlier points stay on snapshots.
     const currentSummary = pointDates.some((pointDate) => isCurrentHistoryPoint(pointDate, today))
-      ? await this.getNetWorth(appuser, { members: options?.members })
+      ? await this.getNetWorth(appuser, { members: options?.members, timeZone: options?.timeZone })
       : undefined;
 
     const recordedPoints = await Promise.all(pointDates.map(async (pointDate): Promise<RecordedPoint<NetWorthHistoryPoint>> => {
@@ -645,16 +645,24 @@ function knownTotal(values: (null | number)[]): KnownTotal {
   return { hasKnown: known.length > 0, isComplete, isEmpty: values.length === 0, total: isComplete || known.length > 0 ? sumMoney(known) : null };
 }
 
+/** Where an account closes: its newest balance, or without one the evening's amounts to add to its opening balance. */
+interface AccountClose { balance: null | number; evening: number }
+
 /**
  * The value at one point of each account that counts at it, in the viewer's currency. Each is worth its
  * newest balance-carrying row on or before the point (`rowBalances`); an account with no such row is worth its
- * opening balance, once the point reaches the date it was recorded. One with neither, or whose balance
+ * opening balance, with the evening amounts no balance holds ({@link prefetchAccountBalancesByPoint}), once the point reaches the date it was recorded. One with neither, or whose balance
  * cannot be converted at the point's rate, is null: never added at face value.
  */
-function accountValuesAt(accounts: Account[], toViewer: HistoryBalanceConverter, pointDate: Date, isCurrentPoint: boolean, rowBalances?: Map<number, number>): Map<Account, null | number> {
+function accountValuesAt(accounts: Account[], toViewer: HistoryBalanceConverter, pointDate: Date, isCurrentPoint: boolean, rowBalances?: Map<number, AccountClose>): Map<Account, null | number> {
   return new Map(accounts.map((account) => {
-    const balance = isCurrentPoint ? account.appuserCurrencyBalance : rowBalances?.get(account.accountKey);
-    return [account, balance == null && !isCurrentPoint ? toViewer.openingBalance(account, pointDate) : toViewer.runningBalance(account, balance, pointDate)];
+    if (isCurrentPoint) return [account, toViewer.runningBalance(account, account.appuserCurrencyBalance, pointDate)];
+    const close = rowBalances?.get(account.accountKey);
+    if (close?.balance != null) return [account, toViewer.runningBalance(account, close.balance, pointDate)];
+    const opening = toViewer.openingBalance(account, pointDate);
+    if (opening == null || !close?.evening) return [account, opening];
+    const evening = toViewer.runningBalance(account, close.evening, pointDate);
+    return [account, evening == null ? null : big(opening).plus(evening).toNumber()];
   }));
 }
 
@@ -899,20 +907,21 @@ function nextUtcDay(date: Date) { return new Date(Date.UTC(date.getUTCFullYear()
  * A point closes at the end of its day on the viewer's calendar. West of UTC that is after the next
  * day's bookings, which are stored at its UTC midnight, so the running balance of an evening entry
  * includes them: their amounts (`CHAIN_AMOUNT_SQL`) come off it, as the balance charts leave them out
- * (`balance-series.service.ts`). When one of those amounts is not known the account closes on its
- * newest balance before them.
+ * (`balance-series.service.ts`). When one of those amounts is not known, the evening's balances are
+ * not either: the account closes on its newest balance before them plus the evening's own amounts,
+ * or on that balance alone when one of these is not known as well.
  *
- * Returns `Map<pointDateMs, Map<accountKey, balance>>`. A missing inner entry means the
- * account had no balance-carrying row at that point; the caller then falls back to its opening
- * balance.
+ * Returns `Map<pointDateMs, Map<accountKey, close>>`. A null balance means the account had no
+ * balance-carrying row at that point; the caller then falls back to its opening balance, plus those
+ * evening amounts.
  */
 async function prefetchAccountBalancesByPoint(
   accounts: Account[],
   tenantKey: AppuserTenant['tenantKey'],
   pointDates: Date[],
   calendar: HistoryCalendar,
-): Promise<Map<number, Map<number, number>>> {
-  const byPoint = new Map<number, Map<number, number>>();
+): Promise<Map<number, Map<number, AccountClose>>> {
+  const byPoint = new Map<number, Map<number, AccountClose>>();
   for (const pointDate of pointDates) byPoint.set(pointDate.getTime(), new Map());
   if (accounts.length === 0 || pointDates.length === 0) return byPoint;
 
@@ -922,8 +931,8 @@ async function prefetchAccountBalancesByPoint(
   const closes = pointDates.map((pointDate) => calendar.closeOf(pointDate).toISOString());
   const tenant = resolveTenantKeyNumber(tenantKey);
 
-  const { rows } = await sql<{ account_key: number; balance: null | number | string; point_date: Date | string }>`
-    select p.point_date as point_date, a.account_key as account_key, latest.appuser_currency_balance as balance
+  const { rows } = await sql<{ account_key: number; balance: null | number | string; evening: number | string; point_date: Date | string }>`
+    select p.point_date as point_date, a.account_key as account_key, latest.appuser_currency_balance as balance, evening.amount as evening
     from unnest(${points}::timestamptz[], ${nextDays}::timestamptz[], ${closes}::timestamptz[]) as p(point_date, next_day, close)
     cross join unnest(${accountKeys}::int[]) as a(account_key)
     cross join lateral (
@@ -940,8 +949,23 @@ async function prefetchAccountBalancesByPoint(
              and t."transaction_date" = p.next_day
          ) booking
        ) next_day_bookings
+    cross join lateral (
+         select case when bool_or(entry.amount is null) then 0 else coalesce(sum(entry.amount), 0) end as amount
+         from (
+           select ${CHAIN_AMOUNT_SQL} as amount
+           from "transaction" t
+           inner join "account" member_account on member_account."account_key" = t."account_key" and member_account."tenant_key" = ${tenant}
+           where next_day_bookings.unknown
+             and t."account_key" = a.account_key
+             and t."tenant_key" = ${tenant}
+             and t."deleted_at" is null
+             and ${sql.raw(postedTransactionSql('t'))}
+             and t."transaction_date" > p.next_day
+             and t."transaction_date" < p.close
+         ) entry
+       ) evening
     left join lateral (
-         select t."appuser_currency_balance" - case when t."transaction_date" > p.next_day then next_day_bookings.amount else 0 end as appuser_currency_balance
+         select t."appuser_currency_balance" + evening.amount - case when t."transaction_date" > p.next_day then next_day_bookings.amount else 0 end as appuser_currency_balance
          from "transaction" t
          where t."account_key" = a.account_key
            and t."tenant_key" = ${tenant}
@@ -956,8 +980,7 @@ async function prefetchAccountBalancesByPoint(
        ) latest on true`.execute(sqlQuery(DI.em));
 
   for (const row of rows) {
-    if (row.balance == null) continue;
-    byPoint.get(new Date(row.point_date).getTime())?.set(row.account_key, Number(row.balance));
+    byPoint.get(new Date(row.point_date).getTime())?.set(row.account_key, { balance: row.balance == null ? null : Number(row.balance), evening: Number(row.evening) });
   }
   return byPoint;
 }

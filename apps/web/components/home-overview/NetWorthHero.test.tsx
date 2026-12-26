@@ -22,6 +22,7 @@ const state = vi.hoisted(() => ({
   netWorth: { netWorth: 0, rows: [] } as NetWorth,
   history: [] as NetWorthPoint[],
   historyError: null as Error | null,
+  historyFilters: undefined as unknown,
 }));
 
 vi.mock("@/i18n/navigation", () => ({
@@ -63,14 +64,17 @@ vi.mock("@/lib/api/net-worth/useNetWorth", () => ({
   }),
 }));
 vi.mock("@/lib/api/reports/netWorthHistory", () => ({
-  default: () => ({
-    data: state.historyError
-      ? undefined
-      : { data: state.history, filters: {}, generatedAt: "" },
-    error: state.historyError,
-    isPending: false,
-    refetch: () => {},
-  }),
+  default: (filters: unknown) => {
+    state.historyFilters = filters;
+    return {
+      data: state.historyError
+        ? undefined
+        : { data: state.history, filters: {}, generatedAt: "" },
+      error: state.historyError,
+      isPending: false,
+      refetch: () => {},
+    };
+  },
 }));
 
 const messages = { ...commonMessages, ...homeMessages, ...navigationMessages };
@@ -123,6 +127,24 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
 });
+
+test.each(["Pacific/Honolulu", "UTC", "Europe/Lisbon", "Pacific/Tongatapu"])(
+  "the chart closes its months on the calendar of %s",
+  (zone) => {
+    const previous = process.env.TZ;
+    process.env.TZ = zone;
+    try {
+      renderHero({ member: "shared" });
+      assert.deepEqual(state.historyFilters, {
+        memberKeys: ["shared"],
+        timezone: zone,
+      });
+    } finally {
+      if (previous === undefined) delete process.env.TZ;
+      else process.env.TZ = previous;
+    }
+  },
+);
 
 test("net worth is the page's one h1, with its figure, its signed changes and both sides", () => {
   const { container } = renderHero();
@@ -254,7 +276,12 @@ test("a month known only in part is drawn and named once, and no change is measu
   );
   assert.deepEqual(
     screen.getAllByTestId("tooltip").map((tooltip) => tooltip.textContent),
-    ["€100,000.00", "€110,000.00 · incomplete", "€116,134.06 · incomplete", "€136,134.06"],
+    [
+      "€100,000.00",
+      "€110,000.00 · incomplete",
+      "€116,134.06 · incomplete",
+      "€136,134.06",
+    ],
   );
   assert.match(
     screen.getByRole("note").textContent ?? "",

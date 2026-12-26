@@ -1,6 +1,8 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
+import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
+
 import api from "../api";
 import { loanKeys } from "./keys";
 import type { LoanListItem } from "./types";
@@ -12,7 +14,9 @@ export interface GetLoansResponse {
 async function getLoans(
   apiClient: AxiosInstance = api,
 ): Promise<GetLoansResponse> {
-  const { data } = await apiClient.get<GetLoansResponse>("/v1/loan");
+  const { data } = await apiClient.get<GetLoansResponse>("/v1/loan", {
+    params: viewerTimeZoneParams(),
+  });
   return data;
 }
 
@@ -23,7 +27,7 @@ export default function useLoans<R = GetLoansResponse>(
   >,
 ) {
   return useQuery({
-    queryKey: loanKeys.all,
+    queryKey: [...loanKeys.all, viewerTimeZoneParams()],
     queryFn: () => getLoans(),
     ...options,
   });

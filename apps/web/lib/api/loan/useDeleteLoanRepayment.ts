@@ -1,5 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
+
 import api from "../api";
 import { invalidateAfterLoanChange } from "./loanInvalidation";
 
@@ -16,9 +18,13 @@ const useDeleteLoanRepayment = () => {
       loanId,
       repaymentLinkId,
     }: DeleteLoanRepaymentMutationRequest) =>
-      api.delete(`/v1/loan/${loanId}/repayments/${repaymentLinkId}`),
+      api.delete(`/v1/loan/${loanId}/repayments/${repaymentLinkId}`, {
+        params: viewerTimeZoneParams(),
+      }),
     onSuccess: (_data, variables) =>
-      invalidateAfterLoanChange(queryClient, variables.loanId, { repaymentChanged: true }),
+      invalidateAfterLoanChange(queryClient, variables.loanId, {
+        repaymentChanged: true,
+      }),
   });
 };
 

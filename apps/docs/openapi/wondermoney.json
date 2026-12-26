@@ -19613,6 +19613,16 @@
         "x-required-scopes": [
           "read"
         ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful response.",
@@ -19681,6 +19691,16 @@
         ],
         "x-required-scopes": [
           "read"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
+          }
         ],
         "responses": {
           "200": {
@@ -19777,6 +19797,14 @@
             "required": true,
             "name": "loanId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -19999,6 +20027,14 @@
             },
             "required": false,
             "name": "startDate",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
             "in": "query"
           }
         ],
@@ -20288,6 +20324,14 @@
             "description": "Inclusive start time. A date without a time starts at UTC midnight.",
             "name": "startDate",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -20375,6 +20419,14 @@
             "required": true,
             "name": "loanId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -20462,6 +20514,14 @@
             "required": true,
             "name": "loanId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -20549,6 +20609,14 @@
             "required": true,
             "name": "loanId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -20619,6 +20687,16 @@
         ],
         "x-required-scopes": [
           "read"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
+          }
         ],
         "responses": {
           "200": {
@@ -20705,6 +20783,14 @@
             "required": true,
             "name": "manualAssetId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -21063,6 +21149,14 @@
             "required": false,
             "name": "member",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -21165,6 +21259,14 @@
             },
             "required": false,
             "name": "months",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
             "in": "query"
           },
           {

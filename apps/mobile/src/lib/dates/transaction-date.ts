@@ -108,6 +108,9 @@ export function localDayRange(fromDay: string, toDay: string): Readonly<{ fromDa
   return Object.freeze({ fromDate: from.toISOString(), toDate: to.toISOString() })
 }
 
+/** A named IANA zone (`Europe/Lisbon`, `UTC`, `Etc/GMT+1`), as web accepts it: not an offset. */
+const ZONE_NAME = /^[A-Za-z][A-Za-z0-9_-]*(?:\/[A-Za-z0-9_+-]+)*$/
+
 /** `value` when it is a time zone this device knows, else `undefined`: a link can carry anything. */
 export function supportedTimeZone(value: string | undefined): string | undefined {
   if (!value) return undefined
@@ -130,12 +133,31 @@ export function rangeBoundDay(bound: string, timeZone: string | undefined): stri
 /**
  * The device's IANA time zone, the calendar ranges are picked in. Sent with a range so the API
  * counts a date-only booking on the same calendar days. `undefined` when the runtime cannot name
- * one: the API then compares every row as an instant.
+ * one, or answers with an offset (`GMT+01:00`), which the API refuses: it then compares every row
+ * as an instant.
  */
 export function deviceTimeZone(): string | undefined {
   try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined
+    const { timeZone } = Intl.DateTimeFormat().resolvedOptions()
+    return ZONE_NAME.test(timeZone) ? supportedTimeZone(timeZone) : undefined
   } catch {
     return undefined
   }
+}
+
+/**
+ * `endpoint` with the device's time zone, for a request about loans, net worth or an asset a loan is
+ * secured against. The API reads the days of a loan's repayments on the calendar it names, so all of
+ * them send it, or two screens could show two balances for one loan.
+ */
+export function onDeviceCalendar<Endpoint extends Readonly<{ path: string }>>(endpoint: Endpoint): Endpoint {
+  const timeZone = deviceTimeZone()
+  if (!timeZone) return endpoint
+  return { ...endpoint, path: `${endpoint.path}${endpoint.path.includes('?') ? '&' : '?'}timezone=${encodeURIComponent(timeZone)}` }
+}
+
+/** `queryKey` of an {@link onDeviceCalendar} answer: another zone's is another answer. A prefix still finds it. */
+export function deviceCalendarKey(queryKey: readonly unknown[]): readonly unknown[] {
+  const timeZone = deviceTimeZone()
+  return timeZone ? [...queryKey, { timeZone }] : queryKey
 }
