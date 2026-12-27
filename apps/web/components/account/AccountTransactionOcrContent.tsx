@@ -61,7 +61,7 @@ const AccountTransactionOcrContent: React.FC<
   const t = useTranslations();
   const notifyIfRateLimited = useRateLimitToast();
   const formSchema = useMemo(() => createFormSchema(t), [t]);
-  const methods = useForm({
+  const methods = useForm<FormSchema>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       files: [],
