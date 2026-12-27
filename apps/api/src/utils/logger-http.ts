@@ -5,6 +5,7 @@ import pino from 'pino';
 import pinoHttp from 'pino-http';
 
 import { sanitizeErrorParams, sanitizeErrorQuery, sanitizeErrorUrl } from './error-sanitizer';
+import { startHttpTiming, withHttpTiming } from './http-timing';
 import logger from './logger';
 
 function sanitizeQuery(query: unknown): unknown {
@@ -26,6 +27,9 @@ const httpLogger = pinoHttp({
   customErrorMessage(req: IncomingMessage, res: ServerResponse, err: Error) {
     return `${req.method} ${sanitizeErrorUrl(req.url ?? '')} ${res.statusCode}: ${err.message}`;
   },
+  customErrorObject(req, _res, _err, fields: object) {
+    return withHttpTiming(req, fields);
+  },
   customLogLevel(_req: IncomingMessage, res: ServerResponse, err?: Error) {
     if (err) return 'error';
     if (!res.statusCode) return 'info';
@@ -36,11 +40,15 @@ const httpLogger = pinoHttp({
     return 'info';
   },
   customReceivedMessage(req: IncomingMessage) {
+    startHttpTiming(req);
     return `${req.method} ${sanitizeErrorUrl(req.url ?? '')}`;
   },
   customSuccessMessage(req: IncomingMessage, res: ServerResponse, responseTime: number) {
     if (res.statusCode === 404) return 'resource not found';
     return `${req.method} ${sanitizeErrorUrl(req.url ?? '')} ${res.statusCode} ${responseTime}ms`;
+  },
+  customSuccessObject(req, _res, fields: object) {
+    return withHttpTiming(req, fields);
   },
   genReqId(req: IncomingMessage, res: ServerResponse) {
     const existingID = req.headers['x-request-id'];
