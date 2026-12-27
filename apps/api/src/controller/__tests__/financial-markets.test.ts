@@ -553,6 +553,40 @@ describe('financial-markets controller (stable DTOs)', () => {
       expect(eodhdMocks.search).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['XETRA', 'DUAL.XETRA', 'EUR'],
+      ['US', 'DUAL', 'USD'],
+    ])('opens and prices the selected %s ETF even when another market comes first', async (exchange, symbol, currency) => {
+      const { getCompanyInformation, searchTicker } = await import('../financial-markets');
+      const listings = [
+        { Code: 'DUAL', Currency: 'USD', Exchange: 'US', Name: 'Income ETF', Type: 'ETF' },
+        { Code: 'DUAL', Currency: 'EUR', Exchange: 'XETRA', Name: 'World ETF', Type: 'ETF' },
+      ];
+      eodhdMocks.search.mockResolvedValue(exchange === 'US' ? listings.reverse() : listings);
+      eodhdMocks.getQuote.mockResolvedValue({ close: 27 });
+      const search = fakeRes();
+      await searchTicker({ query: { searchTerm: 'DUAL' } } as unknown as Request, search.res);
+      const { results } = search.json.mock.calls[0]?.[0] as { results: { exchange: string; name: string; symbol: string }[] };
+      const selected = results.find((row) => row.exchange === exchange);
+      expect(selected?.symbol).toBe(symbol);
+
+      const detail = fakeRes();
+      await getCompanyInformation({ params: { ticker: selected?.symbol } } as unknown as Request, detail.res);
+      expect(detail.json.mock.calls[0]?.[0]).toMatchObject({
+        companyInformation: { currency, exchange, name: selected?.name, price: 27, symbol },
+      });
+      expect(eodhdMocks.getQuote).toHaveBeenCalledWith(symbol);
+    });
+
+    it('does not substitute a different exchange when the selected listing disappears', async () => {
+      const { getCompanyInformation } = await import('../financial-markets');
+      eodhdMocks.search.mockResolvedValue([{ Code: 'DUAL', Currency: 'USD', Exchange: 'US', Name: 'Income ETF', Type: 'ETF' }]);
+      const { json, res } = fakeRes();
+      await getCompanyInformation({ params: { ticker: 'DUAL.XETRA' } } as unknown as Request, res);
+      expect(eodhdMocks.search).toHaveBeenCalledWith('DUAL', { exchange: 'XETRA' });
+      expect(json).toHaveBeenCalledWith({ companyInformation: null });
+    });
+
     it('returns mapped results from a single EODHD search call', async () => {
       const { searchTicker } = await import('../financial-markets');
       eodhdMocks.search.mockResolvedValue([

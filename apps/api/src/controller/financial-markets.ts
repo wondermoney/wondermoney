@@ -28,6 +28,7 @@ import {
 import { zParse } from '@app/validators/parser';
 import type { MarketDataProviderId } from '@config/market-data-providers';
 import { handleMarketDataError } from '@service/market-data/errors';
+import { findListing, listingSymbol, matchingListings } from '@service/market-data/listing';
 import { companyReports, latestQuote, symbolListings } from '@service/market-data/market-data-memo';
 import { marketData } from '@service/market-data/registry';
 import { FeatureDisabledError, NotFoundError } from '@utils/errors';
@@ -44,9 +45,8 @@ export async function getCompanyInformation(req: Request, res: Response) {
   try {
     // The same kept search the quote reads its listing currency from.
     const { value: results } = await symbolListings(ticker)
-    // search() is a fuzzy/fielded lookup — take the first exact symbol match,
-    // falling back to the first result so a near-miss ticker still resolves.
-    const profile = results.find((row) => readSymbol(row.Code) === readSymbol(ticker)) ?? results[0]
+    // Only legacy bare searches allow a fuzzy match. Never substitute another exchange.
+    const profile = findListing(results, ticker) ?? (ticker.includes('.') ? undefined : results[0])
     if (!profile) {
       return res.json({ companyInformation: null })
     }
@@ -73,7 +73,7 @@ export async function getCompanyInformation(req: Request, res: Response) {
       name: stringValue(profile.Name),
       price,
       sector: null,
-      symbol: readSymbol(profile.Code),
+      symbol: listingSymbol(profile),
       website: null,
     }
     return res.json({ companyInformation: companyInformationResponseSchema.parse(dto) })
@@ -243,7 +243,7 @@ export async function searchTicker(req: Request, res: Response) {
         currency: upperCurrency(row.Currency),
         exchange: stringValue(row.Exchange),
         name: stringValue(row.Name),
-        symbol: readSymbol(row.Code),
+        symbol: listingSymbol(row),
         // EODHD's search results carry an instrument type (e.g. "Common Stock",
         // "ETF"); the DTO field is a nullable string.
         type: stringValue(row.Type),
@@ -311,17 +311,9 @@ function ignoreDisabled(error: unknown): null {
  * symbol for a week (`symbolListings`), so only a symbol's first quote asks for it.
  */
 async function listingCurrency(ticker: string): Promise<null | string> {
-  const symbol = readSymbol(ticker)
-  const dot = symbol.lastIndexOf('.')
-  const code = dot > 0 ? symbol.slice(0, dot) : symbol
-  const exchange = dot > 0 ? symbol.slice(dot + 1) : null
   try {
-    const { value: results } = await symbolListings(symbol)
-    const currencies = new Set(
-      results
-        .filter((row) => readSymbol(row.Code) === code && (exchange === null || readSymbol(row.Exchange) === exchange))
-        .map((row) => upperCurrency(row.Currency)),
-    )
+    const { value: results } = await symbolListings(ticker)
+    const currencies = new Set(matchingListings(results, ticker).map((row) => upperCurrency(row.Currency)))
     const [only] = currencies
     return currencies.size === 1 ? only ?? null : null
   } catch (error) {
