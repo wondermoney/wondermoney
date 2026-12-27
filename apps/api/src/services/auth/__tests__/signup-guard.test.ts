@@ -60,11 +60,11 @@ const APP = { 'expo-origin': 'wondermoney://' };
 
 describe('sign-up guard', () => {
   let store: VerificationStore;
-  let context: SignupGuardContext & { logger: { error: () => void } };
+  let context: SignupGuardContext & { baseURL: string; logger: { error: () => void } };
 
   beforeEach(() => {
     store = memoryStore();
-    context = { internalAdapter: store, logger: { error: vi.fn() }, options: { basePath: '/api/auth' } };
+    context = { baseURL: 'https://api.example.test/api/auth', internalAdapter: store, logger: { error: vi.fn() }, options: { basePath: '/api/auth' } };
   });
 
   afterEach(() => {

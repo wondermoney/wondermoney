@@ -10,7 +10,7 @@ export default defineConfig({
     // The root tsconfig sets `jsx: "preserve"` because Next compiles the app,
     // so the transform for `.test.tsx` files has to be named here instead of
     // inherited.
-    jsx: "automatic",
+    jsx: { runtime: "automatic" },
   },
   resolve: {
     // No alias into another app's source: turbo's cache key for these tests
