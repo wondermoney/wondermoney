@@ -77,7 +77,8 @@ export function InspectorDrawer({
             <div className="flex flex-wrap gap-2 pt-1">{actions}</div>
           ) : null}
         </SheetHeader>
-        <div className="flex-1 overflow-y-auto">{children}</div>
+        {/* The padding leaves room for a field's focus ring, which the scroll area would cut. */}
+        <div className="-mx-1 flex-1 overflow-y-auto px-1">{children}</div>
       </SheetContent>
     </Sheet>
   );

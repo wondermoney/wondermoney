@@ -87,6 +87,17 @@ Um intervalo de datas abrange dias inteiros no teu fuso horário. Os bancos cost
 
 Os períodos da página de contas também seguem o teu calendário: **1 mês** começa no mesmo dia do mês anterior, e **Ano até à data** a 1 de janeiro, no teu fuso horário. Nos pagamentos recorrentes, **Último pagamento** e **Próximo previsto** mostram uma data de movimento como essa mesma data, e um pagamento previsto para uma data de movimento fica em **Próximos** durante todo esse dia.
 
+## Saldo inicial
+
+As transações de uma conta terminam com uma linha **Saldo inicial**, abaixo da transação mais antiga: o que a conta tinha antes dela. O saldo inicial mais todas as transações liquidadas é o saldo da conta.
+
+A linha aparece quando o intervalo de datas chega à transação mais antiga da conta e não há outro filtro ativo, na página de transações da própria conta e quando a lista de todas as contas está filtrada por uma só. Não é uma transação. Nunca conta como receita nem como despesa, e nenhum relatório, total, categoria ou exportação a inclui.
+
+- **Numa conta ligada ao banco**, o saldo inicial é calculado a partir do saldo que o teu banco indica, menos as tuas transações. Não o podes editar. Quando importas transações mais antigas, recua no tempo e muda, e o saldo da conta continua a ser o que o teu banco indica. Numa conta que passou do GoCardless para o Enable Banking, as transações anteriores à mudança mantêm os saldos registados nessa altura. Se faltarem dias por volta da mudança, o saldo inicial e as transações podem não somar exatamente o saldo da conta.
+- **Numa conta manual ou importada**, podes corrigi-lo. Abre a linha, introduz o saldo e escolhe **Guardar** (na aplicação móvel, **Guardar alterações**). O WonderMoney recalcula então o saldo depois de cada transação e o da conta. Quem só pode ver a conta não o pode alterar.
+
+Não adiciones um saldo inicial como transação numa conta ligada ao banco. O saldo do banco já inclui esse dinheiro, por isso a transação contaria como uma receita que nunca tiveste, e o saldo inicial desceria o mesmo valor.
+
 ## Totais
 
 Num pagamento de empréstimo associado na web, passa o cursor, coloca o foco ou toca no ícone de informação junto ao montante para ver o nome do empréstimo e a parte que conta como despesa.

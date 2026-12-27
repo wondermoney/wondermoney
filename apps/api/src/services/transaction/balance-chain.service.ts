@@ -92,6 +92,9 @@ const CHAIN_ORDER_BY = {
   transactionKey: QueryOrder.ASC,
 } as const;
 
+/** The chain is physical, so hidden rows count here too. */
+const CHAIN_FIND_OPTIONS = { filters: { [HIDDEN_FILTER]: false }, orderBy: CHAIN_ORDER_BY };
+
 export interface ChainBalance {
   /** Null once a row in the chain has no amount in the user's currency (`FxStatus.MISSING`). */
   appuserCurrencyBalance: null | number;
@@ -321,21 +324,29 @@ export async function loadChainRows(
   extraWhere: Record<string, unknown> = {},
   { settling = null }: { settling?: null | number } = {},
 ): Promise<Transaction[]> {
-  return em.find(
-    Transaction,
-    {
-      accountKey: account,
-      deletedAt: null,
-      transactionStatusKey: { name: { $in: [...SETTLED_TRANSACTION_STATUSES] } },
-      ...extraWhere,
-      [notAwaitingSettlement(settling)]: true,
-    },
-    {
-      // The chain is physical, so hidden rows count here too.
-      filters: { [HIDDEN_FILTER]: false },
-      orderBy: CHAIN_ORDER_BY,
-    },
-  );
+  return em.find(Transaction, chainWhere(account, extraWhere, settling), CHAIN_FIND_OPTIONS);
+}
+
+/** The account's oldest chain row, which its opening balance comes before; undefined when it has none. */
+export async function loadOldestChainRow(em: ChainEntityManager, account: Account): Promise<Transaction | undefined> {
+  const [oldest] = await em.find(Transaction, chainWhere(account, { transactionDate: { $ne: null } }, null), { ...CHAIN_FIND_OPTIONS, limit: 1, populate: ['appuserCurrencyKey'] });
+  return oldest;
+}
+
+/** What the account held before `oldest`, its oldest chain row; null when that row has no stored balance. */
+export function openingBefore(oldest: ChainRow): ChainBalance | null {
+  if (oldest.balance == null) return null;
+  return openingFromTail([oldest], { appuserCurrencyBalance: storedAppuserBalance(oldest, oldest.balance), balance: oldest.balance });
+}
+
+function chainWhere(account: Account, extraWhere: Record<string, unknown>, settling: null | number): Record<string, unknown> {
+  return {
+    accountKey: account,
+    deletedAt: null,
+    transactionStatusKey: { name: { $in: [...SETTLED_TRANSACTION_STATUSES] } },
+    ...extraWhere,
+    [notAwaitingSettlement(settling)]: true,
+  };
 }
 
 /**

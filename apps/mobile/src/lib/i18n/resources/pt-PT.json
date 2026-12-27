@@ -757,6 +757,12 @@
     "notCounted": "Não conta nos relatórios",
     "nextInstallments": "Próximas prestações"
   },
+  "openingBalance": {
+    "bankHint": "É calculado a partir do saldo que o teu banco indica, para que este valor e as tuas transações somem esse saldo. Muda quando importas transações mais antigas. Não conta como receita nem como despesa, por isso não precisas de o adicionar como transação.",
+    "manualHint": "O que a conta tinha antes da primeira transação. Não conta como receita nem como despesa.",
+    "saved": "Saldo inicial guardado.",
+    "rebuildFailed": "O saldo inicial foi guardado, mas não foi possível recalcular os saldos da conta. Tenta de novo daqui a uns minutos."
+  },
   "accountRecalculate": {
     "action": "Recalcular saldos",
     "confirmTitle": "Recalcular os saldos?",
@@ -966,7 +972,7 @@
     "bulkActions": "Ações para as transações selecionadas",
     "selectedCount_one": "1 transação selecionada",
     "selectedCount_other": "{{count}} transações selecionadas",
-    "selectionScope": "Só podes selecionar transações desta lista. Os saldos iniciais não podem ser alterados.",
+    "selectionScope": "Só podes selecionar transações desta lista, não saldos iniciais.",
     "reviewSelected": "Rever selecionadas",
     "chooseCategory": "Escolher categoria",
     "hideSelected": "Ocultar selecionadas",

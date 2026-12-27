@@ -383,8 +383,9 @@ const fxStatusSchema = z.enum(['exact', 'missing', 'provisional']);
 /**
  * One row of the transaction list (`GET /v1/account/transaction`, `GET /v1/account/{accountId}/transaction`).
  *
- * A manual account with no transaction yet shows as one opening-balance row: its `transactionKey`
- * is the account's key negated, it has no `transactionTypeKey`, merchant or categorization, and
+ * A manual account with no transaction yet shows as one opening-balance row, and one account's list
+ * ends on one, holding what the account had before its oldest transaction. Its `transactionKey` is
+ * the account's key negated, it has no `transactionTypeKey`, merchant or categorization, and
  * its `accountKey.accountFinancialInstitutionKey` is null rather than absent.
  */
 export const transactionSchema = open('Transaction', {
@@ -401,7 +402,7 @@ export const transactionSchema = open('Transaction', {
   attachmentCount: z.number().int(),
   attribution: transactionAttributionSchema,
   balance: nullableNumber.openapi({ description: 'The running balance after this row, in the account\u2019s currency.' }),
-  bankSynced: z.boolean().openapi({ description: 'The bank sent it, so it cannot be deleted.' }),
+  bankSynced: z.boolean().openapi({ description: 'The bank sent it, so it cannot be deleted. On an opening-balance row, it was worked out from the bank\u2019s balance.' }),
   categorizationConfidence: z.enum(['high', 'low', 'medium', 'none']).nullable().optional(),
   categorizationReason: nullableString.optional(),
   dateEditable: z.boolean(),

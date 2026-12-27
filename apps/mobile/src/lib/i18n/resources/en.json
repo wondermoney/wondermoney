@@ -757,6 +757,12 @@
     "notCounted": "Not counted in reports",
     "nextInstallments": "Next installments"
   },
+  "openingBalance": {
+    "bankHint": "Worked out from the balance your bank reports, so that this figure and your transactions add up to it. It changes when you import older transactions. It isn't counted as income or spending, so there's no need to add it as a transaction.",
+    "manualHint": "What the account held before its first transaction. It isn't counted as income or spending.",
+    "saved": "Opening balance saved.",
+    "rebuildFailed": "The opening balance was saved, but the account's balances could not be recalculated. Try again in a few minutes."
+  },
   "accountRecalculate": {
     "action": "Recalculate balances",
     "confirmTitle": "Recalculate balances?",
@@ -966,7 +972,7 @@
     "bulkActions": "Actions for selected transactions",
     "selectedCount_one": "1 transaction selected",
     "selectedCount_other": "{{count}} transactions selected",
-    "selectionScope": "Only transactions in this list can be selected. Opening balances can't be changed.",
+    "selectionScope": "Only transactions in this list can be selected, not opening balances.",
     "reviewSelected": "Review selected",
     "chooseCategory": "Choose category",
     "hideSelected": "Hide selected",
@@ -1266,7 +1272,7 @@
     "unavailableName": "Unnamed transaction",
     "unavailableDate": "Date unavailable",
     "unavailableAmount": "Amount unavailable",
-    "initialBalance": "Initial balance",
+    "initialBalance": "Opening balance",
     "credit": "Credit",
     "debit": "Debit"
   },

@@ -9,7 +9,7 @@ export const isTransferType = (type: string | null | undefined): boolean => (
 )
 
 /**
- * A transaction row's lead mark. The opening "Initial balance" row is the
+ * A transaction row's lead mark. The opening balance row is the
  * account itself, so it shows the institution's logo (a bank glyph without
  * one); a transfer is the arrows; otherwise the category in its own colours,
  * and a muted tag when the row has no category yet.

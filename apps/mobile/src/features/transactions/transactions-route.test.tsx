@@ -44,6 +44,7 @@ jest.mock('./use-delete-transactions', () => ({
   ...jest.requireActual('./use-delete-transactions'),
   useDeleteTransactions: () => ({ bulk: { mutateAsync: mockBulkDeleteAsync, isPending: false }, single: { mutateAsync: mockDeleteOneAsync, isPending: false } }),
 }))
+jest.mock('@/features/accounts/use-opening-balance', () => ({ useOpeningBalance: () => jest.fn() }))
 jest.mock('./use-edit-transaction-amount', () => ({ useEditTransactionAmount: () => ({ mutateAsync: mockMutateAmountAsync, isPending: false }) }))
 jest.mock('./use-edit-transaction-transfer', () => ({ useEditTransactionTransfer: () => ({ mutateAsync: mockMutateTransferAsync, isPending: false }) }))
 jest.mock('./use-edit-transaction-attribution', () => ({ useEditTransactionAttribution: () => ({ mutateAsync: jest.fn(), isPending: false }) }))

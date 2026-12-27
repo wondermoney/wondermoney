@@ -66,7 +66,10 @@ export type TransactionViewModel = Readonly<{
   dateEditable?: boolean
   recurring: TransactionDto['recurringSeries']
   repayment: TransactionDto['loanRepayment']
+  /** An account's opening balance, not a transaction: what it held before its oldest one. */
   synthetic: boolean
+  /** An opening balance the person may correct: the API says no bank decides it (an older one says nothing). */
+  openingBalanceEditable?: boolean
   /** The row's lead mark: category, transfer arrows, or the institution on the opening row. */
   mark?: EntityMarkSource
   /** The merchant's avatar, shown with the row's details; null when it has none. */
@@ -80,8 +83,8 @@ export type TransactionViewModel = Readonly<{
 
 /**
  * Keeps the server's order, as web does: the API sorts by date and key, newest
- * first, with the synthetic "Initial balance" rows at their account's creation
- * date.
+ * first. An opening balance comes below its account's oldest transaction, or at
+ * the creation date of an account with none.
  */
 export function mapTransactions(input: { transactions: readonly TransactionDto[] }): TransactionViewModel[] {
   return input.transactions.map((transaction) => {
@@ -151,6 +154,7 @@ export function mapTransactions(input: { transactions: readonly TransactionDto[]
       recurring: transaction.recurringSeries,
       repayment: transaction.loanRepayment,
       synthetic: transaction.transactionKey < 0,
+      ...(transaction.transactionKey < 0 && transaction.bankSynced === false ? { openingBalanceEditable: true } : {}),
       mark: transactionMark({
         synthetic: transaction.transactionKey < 0,
         type,

@@ -20,6 +20,12 @@ export function createStartAccountRecalculationEndpoint(accountId: number) {
   })
 }
 
+/** Changes what a manual account opened on. The API stores it, then rebuilds the balances from it in the same operation. */
+export function createSetOpeningBalanceEndpoint(accountId: number) {
+  if (!isValidAccountId(accountId)) throw new Error('A positive safe account id is required.')
+  return writeEndpoint({ method: 'PATCH', path: `/v1/account/${accountId}`, schema: startResponseSchema })
+}
+
 const operationResponseSchema = z.object({
   progress: z.record(z.string(), z.unknown()).nullable().optional(),
   status: z.string().min(1),

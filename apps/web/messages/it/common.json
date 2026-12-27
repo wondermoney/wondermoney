@@ -3152,6 +3152,13 @@
   "budget-period-start-day": "Il mese inizia il giorno",
   "budget-period-start-day-help": "Il giorno 1 segue il calendario. Un giorno successivo, come quello dello stipendio, diventa l'inizio di ogni mese del budget: con 25, novembre va dal 25 ottobre al 24 novembre.",
   "budget-period-start-day-option": "Giorno {day}",
+  "openingBalance": {
+    "details": "Informazioni sul saldo iniziale",
+    "bank-hint": "È ricavato dal saldo indicato dalla tua banca, in modo che questa cifra e le tue transazioni diano quel saldo. Cambia quando importi transazioni più vecchie. Non conta come entrata né come spesa, quindi non serve aggiungerlo come transazione.",
+    "manual-hint": "Quanto c'era sul conto prima della prima transazione. Non conta come entrata né come spesa.",
+    "saved": "Saldo iniziale salvato. I saldi del conto sono in fase di ricalcolo.",
+    "save-error": "Non è stato possibile salvare il saldo iniziale. Riprova."
+  },
   "accountRecalculate": {
     "menu-item": "Ricalcola saldi",
     "title": "Ricalcolare i saldi di {name}?",

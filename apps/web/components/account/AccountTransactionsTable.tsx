@@ -2,6 +2,7 @@
 import {
   Filter,
   Info,
+  Landmark,
   MoreHorizontal,
   Paperclip,
   Pencil,
@@ -34,13 +35,16 @@ import {
   type Table as TableType,
 } from "@/components/ui/Table/features";
 import { useRouter } from "@/i18n/navigation";
+import { accountAccessErrorKey } from "@/lib/account/access-error-messages";
 import { dayBreaks, distinctMerchant, monthBreaks } from "@/lib/account/ledger";
+import { isOpeningBalance } from "@/lib/account/real-transactions";
 import { effectiveAmount } from "@/lib/account/transaction-reimbursement";
 import {
   isTransferType,
   transferDestinationName,
 } from "@/lib/account/transaction-transfer";
 import { useEditTransactionCategory } from "@/lib/api/account/useEditTransaction";
+import { useSetOpeningBalance } from "@/lib/api/account/useSetOpeningBalance";
 import {
   type Transaction,
   type TransactionListFilter,
@@ -48,7 +52,10 @@ import {
 } from "@/lib/api/account/useTransactions";
 import { isSplitTransaction } from "@/lib/api/account/useTransactionSplits";
 import type { Category } from "@/lib/api/category/useCategories";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import {
+  isDemoReadOnlyError,
+  isHouseholdReadOnlyError,
+} from "@/lib/api/errors";
 import useTags from "@/lib/api/tag/useTags";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
 import { transactionFxView } from "@/lib/fx/fx-status";
@@ -106,6 +113,7 @@ import {
   type FundGoalTransactionRequest,
 } from "./AccountTransactionEditSheet";
 import { LedgerDateCell, LedgerMonthLabel } from "./LedgerCells";
+import { OpeningBalanceDetails } from "./OpeningBalanceDetails";
 import { TransactionAmount, transactionDisplayAmount } from "./TransactionAmount";
 import { TransactionLoanRepaymentInfo } from "./TransactionLoanRepaymentInfo";
 import {
@@ -197,8 +205,9 @@ interface AccountTransactionTableProps {
   readOnlyAccountKeys?: ReadonlySet<number>;
 }
 
-/** Money in is green, beside its plus; money out stays plain. */
+/** Money in is green, beside its plus; money out, and an opening balance, stay plain. */
 const moneyInClass = (transaction: Transaction) =>
+  !isOpeningBalance(transaction) &&
   (transactionDisplayAmount(transaction).value ?? 0) > 0
     ? "text-success-text"
     : "text-foreground";
@@ -243,9 +252,11 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
       const [resetPagination, setResetPagination] = useState(false);
       const isDesktop = useBreakpoint("md");
       const isLedger = layout === "ledger";
-      // A row on an account shared to view only: shown, never changed.
+      // A row on an account shared to view only is shown, never changed; an opening balance is not
+      // a transaction, and has its own details.
       const canEditRow = useCallback(
         (transaction: Transaction) =>
+          !isOpeningBalance(transaction) &&
           !readOnlyAccountKeys.has(transaction.accountKey.accountKey),
         [readOnlyAccountKeys],
       );
@@ -459,6 +470,38 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
        */
       const [inspectedTransaction, setInspectedTransaction] =
         useState<Transaction | null>(null);
+      const inspectsOpeningBalance =
+        inspectedTransaction !== null && isOpeningBalance(inspectedTransaction);
+
+      const { mutateAsync: setOpeningBalance } = useSetOpeningBalance({
+        onRebuildFailed: useCallback(
+          () => toast.error(t("accountRecalculate.failed")),
+          [t],
+        ),
+      });
+      const saveOpeningBalance = async (
+        accountKey: number,
+        openingBalance: number,
+      ) => {
+        try {
+          await setOpeningBalance({ accountKey, openingBalance });
+        } catch (error) {
+          if (isDemoReadOnlyError(error)) {
+            toast.error(t("demo-read-only-title"), {
+              description: t("demo-read-only-description"),
+            });
+          } else if (
+            // A viewer's or a view-only member's refusal has its own toast (HouseholdReadOnlyNotifier).
+            !accountAccessErrorKey(error) &&
+            !isHouseholdReadOnlyError(error)
+          ) {
+            toast.error(t("openingBalance.save-error"));
+          }
+          throw error;
+        }
+        toast.success(t("openingBalance.saved"));
+        setInspectedTransaction(null);
+      };
 
       /*
        * A reimbursement badge opens the transaction at the other end of its link, in the same
@@ -549,18 +592,15 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
               >
                 <Pencil className="text-muted-foreground size-4" /> {t("edit")}
               </DropdownMenuItem>
-              {/* The synthetic "Initial balance" rows (negative keys) are not transactions. */}
-              {transaction.transactionKey > 0 ? (
-                <DropdownMenuItem
-                  className="text-destructive-text flex items-center gap-2"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openDeleteTransactionModal(transaction);
-                  }}
-                >
-                  <Trash2 className="size-4" /> {t("transactionBulk.delete")}
-                </DropdownMenuItem>
-              ) : null}
+              <DropdownMenuItem
+                className="text-destructive-text flex items-center gap-2"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openDeleteTransactionModal(transaction);
+                }}
+              >
+                <Trash2 className="size-4" /> {t("transactionBulk.delete")}
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         ),
@@ -634,6 +674,9 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                       {isLedger ? (
                         isSplitTransaction(transaction) ? (
                           <IconTile icon={Split} />
+                        ) : isOpeningBalance(transaction) ? (
+                          // The account itself, as on mobile: not an uncategorized row.
+                          <IconTile icon={Landmark} />
                         ) : (
                           <CategoryTile category={firstCategory} />
                         )
@@ -648,9 +691,11 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                               />
                             ) : null}
                             <p className="text-foreground min-w-0 truncate text-sm font-medium">
-                              {transaction.transactionMerchantKey?.name ??
-                                transaction.description ??
-                                "—"}
+                              {isOpeningBalance(transaction)
+                                ? t("initial-balance")
+                                : (transaction.transactionMerchantKey?.name ??
+                                  transaction.description ??
+                                  "—")}
                             </p>
                             <InstallmentBadge
                               installment={transaction.installment}
@@ -658,7 +703,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                           </div>
                           <TransactionAmount
                             transaction={transaction}
-                            signed={isLedger}
+                            signed={isLedger && !isOpeningBalance(transaction)}
                             className={cn(
                               "shrink-0 font-mono text-sm leading-tight",
                               isLedger
@@ -672,6 +717,18 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                               triggerClassName="relative -mt-1 flex size-8 shrink-0 p-0 after:absolute after:-inset-2 after:content-['']"
                             />
                           )}
+                          {isOpeningBalance(transaction) ? (
+                            <Button
+                              variant="ghost"
+                              aria-label={t("openingBalance.details")}
+                              className="relative -mt-1 flex size-8 shrink-0 p-0 after:absolute after:-inset-2 after:content-['']"
+                              onClick={() =>
+                                setInspectedTransaction(transaction)
+                              }
+                            >
+                              <Info className="size-4" aria-hidden="true" />
+                            </Button>
+                          ) : null}
                         </div>
 
                         <div className="min-w-0">
@@ -828,7 +885,9 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
             // keeps a Merchant column of its own.
             header: isLedger ? t("merchant") : t("description"),
             cell: (info) => {
-              const description = info.getValue();
+              const description = isOpeningBalance(info.row.original)
+                ? t("initial-balance")
+                : info.getValue();
               const recurringSeries = info.row.original.recurringSeries;
               const recurringBadge =
                 recurringSeries &&
@@ -1152,11 +1211,10 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                   <TagChipList tags={info.row.original.tags} />
                 </div>
               ) : (
-                // Same structure as the editable states, so all three of this
-                // column's cases share one left edge — the reserved icon slot
-                // is what keeps the label in place when there is no icon.
-                <div className="flex items-center text-sm">
-                  <CategoryCellContent label="—" />
+                // An opening balance has no category to give it, so there is no
+                // "uncategorized" mark. The empty slot keeps the column's left edge.
+                <div className="text-muted-foreground flex items-center gap-2 text-sm">
+                  <span aria-hidden className="size-6 shrink-0" />—
                 </div>
               ),
           }),
@@ -1185,7 +1243,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                     )}
                     <TransactionAmount
                       transaction={info.row.original}
-                      signed={isLedger}
+                      signed={isLedger && !isOpeningBalance(info.row.original)}
                       className={cn(
                         "font-mono text-sm whitespace-nowrap",
                         isLedger
@@ -1952,7 +2010,9 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
             onOpenChange={(open) => {
               if (!open) setInspectedTransaction(null);
             }}
-            objectType={t("transaction")}
+            objectType={t(
+              inspectsOpeningBalance ? "initial-balance" : "transaction",
+            )}
             // A transaction has no name, so its amount is its identity — the
             // one place § 9's value-as-title genuinely applies.
             title={
@@ -1979,6 +2039,8 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                     {inspectedTransaction.transactionMerchantKey.name}
                   </span>
                 </span>
+              ) : inspectsOpeningBalance ? (
+                (inspectedTransaction?.accountKey.accountName ?? t("unknown"))
               ) : (
                 (inspectedTransaction?.description ?? undefined)
               )
@@ -2010,7 +2072,25 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
               ) : null
             }
           >
-            {inspectedTransaction ? (
+            {inspectedTransaction && inspectsOpeningBalance ? (
+              <OpeningBalanceDetails
+                transaction={inspectedTransaction}
+                // Only what the API says no bank decides; an older one says nothing.
+                canEdit={
+                  inspectedTransaction.bankSynced === false &&
+                  !readOnlyAccountKeys.has(
+                    inspectedTransaction.accountKey.accountKey,
+                  )
+                }
+                onSave={(openingBalance) =>
+                  saveOpeningBalance(
+                    inspectedTransaction.accountKey.accountKey,
+                    openingBalance,
+                  )
+                }
+              />
+            ) : null}
+            {inspectedTransaction && !inspectsOpeningBalance ? (
               <PropertyList
                 items={[
                   {
