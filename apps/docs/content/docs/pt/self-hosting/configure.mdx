@@ -238,6 +238,8 @@ A conta de demonstração nunca conta. A própria Enable Banking também aplica 
 
 Define `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` (de um cliente OAuth no Google Cloud, com `<API_URL>/api/auth/callback/google` como URI de redirecionamento autorizado) para mostrares "Continuar com Google" nas páginas de início de sessão e de registo. Sem os dois, o botão fica escondido.
 
+Para o botão funcionar também na aplicação para iOS e Android, define ainda `GOOGLE_NATIVE_AUDIENCE` na API com o ID de cliente Google incluído na aplicação que os teus utilizadores usam. Na aplicação publicada é `451087586190-68nm12njce2tf8bbcn3ktcssj1pido3p.apps.googleusercontent.com`; numa aplicação compilada por ti, é o `webClientId` com que a compilaste. Aceita um único ID de cliente; qualquer outra coisa impede a API de arrancar. Sem ele, a aplicação indica que o início de sessão não está disponível, a menos que tenha sido compilada com o teu `GOOGLE_CLIENT_ID`.
+
 ## Iniciar sessão com a Apple
 
 O início de sessão com a Apple funciona apenas na aplicação para iOS; a aplicação web não tem botão da Apple. A aplicação para iOS mostra o botão em todos os servidores, por isso, até configurares isto, quem tocar nele no teu servidor é informado de que o início de sessão não está disponível.
