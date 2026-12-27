@@ -17,6 +17,19 @@ Una importación de archivo añade una comprobación más: una fila con el mismo
 
 Un pago con tarjeta pendiente se empareja automáticamente con su versión confirmada cuando el banco lo confirma, así que los dos no deberían permanecer separados. Si el banco deja de listar un pago pendiente sin confirmarlo, este se marca como caducado cuando tiene más de 7 días y sale de la lista, en lugar de quedarse como registro pendiente.
 
+## Una transacción que registraste y la copia del banco
+
+Cuando registras un pago a mano o a partir de un recibo en una cuenta conectada al banco, el banco suele enviar el mismo pago más tarde. WonderMoney marca tu transacción como **Posible duplicado** cuando la del banco está en la misma cuenta, en la misma divisa, tiene exactamente el mismo importe y como mucho 3 días de diferencia. Funciona sea cual sea la que llegó primero, y también con un pago aún pendiente. Nada se une sin tu confirmación.
+
+La marca aparece en la transacción, en la lista, y esta cuenta como pendiente de revisión, aunque ya la hubieras revisado. Ábrela para comparar las dos:
+
+- **Es el mismo** conserva la transacción que registraste, con la fecha y el importe del banco. Tu categoría, descripción, comercio, notas, etiquetas, archivos adjuntos y divisiones se mantienen, y los datos del banco completan lo que dejaste vacío. La copia del banco se elimina y no vuelve en la siguiente sincronización. La fecha que escribiste queda en el registro de auditoría de la transacción. No se puede deshacer.
+- **Conservar los dos** deja las dos como pagos separados. WonderMoney no vuelve a sugerir esa pareja.
+
+Cuando WonderMoney no sugiere nada, por ejemplo porque los importes son distintos o porque importaste la transacción de un archivo, ábrela y elige **Vincular con una transacción del banco**. La lista muestra las transacciones del banco de los 30 días anteriores y posteriores, en el mismo sentido y en la misma divisa; busca para llegar más lejos. Los importes y las fechas pueden ser distintos, y se conservan los del banco.
+
+Si la transacción del banco está vinculada a un pago de préstamo, un reembolso, un grupo de gastos, un plan de cuotas o un objetivo, WonderMoney indica qué vínculo debes quitar antes. Vincularlas no cambia el saldo actual de la cuenta, y necesitas poder editar la cuenta para vincular sus transacciones.
+
 ## Antes de empezar
 
 Confirma la cuenta, el intervalo de fechas y los filtros de categoría antes de buscar en profundidad. Si la conexión bancaria está desactualizada, actualízala primero.
@@ -25,7 +38,7 @@ Confirma la cuenta, el intervalo de fechas y los filtros de categoría antes de 
 
 1. Comprueba si la transacción está pendiente, confirmada, caducada o si sigue fuera del intervalo de fechas seleccionado.
 2. Revisa si otra cuenta importó el mismo pago.
-3. Compara las entradas manuales con las importadas.
+3. Compara las entradas manuales con las importadas. Si el banco envió un pago que ya habías registrado, vincula los dos en lugar de eliminar el tuyo.
 4. Elimina el duplicado cuando el origen esté claro. Una transacción que vino de tu banco no se puede eliminar, porque el banco la volvería a enviar: ocúltala para sacarla de las listas y los totales.
 
 <DocsImage

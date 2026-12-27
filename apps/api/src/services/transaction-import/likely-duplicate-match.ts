@@ -105,21 +105,34 @@ function closer(a: Pairing, b: Pairing): number {
   return bySimilarity !== 0 ? bySimilarity : a.days - b.days;
 }
 
-/** Each row's outcome, by its `sourceRow`. `claimed` are transactions already taken (by exact matches). */
-export function matchLikelyDuplicates(rows: readonly LikelyDuplicateRow[], candidates: readonly LikelyDuplicateCandidate[], options: { claimed?: Iterable<number>; windowDays?: number } = {}): Map<number, LikelyDuplicateOutcome> {
+/**
+ * Each row's outcome, by its `sourceRow`. `claimed` are transactions already taken (by exact matches),
+ * `excluded` the pairs a person said are not the same transaction.
+ */
+export function matchLikelyDuplicates(rows: readonly LikelyDuplicateRow[], candidates: readonly LikelyDuplicateCandidate[], options: { claimed?: Iterable<number>; excluded?: (sourceRow: number, transactionKey: number) => boolean; windowDays?: number } = {}): Map<number, LikelyDuplicateOutcome> {
   const windowDays = options.windowDays ?? LIKELY_DUPLICATE_WINDOW_DAYS;
   const claimed = new Set(options.claimed ?? []);
   const outcome = new Map<number, LikelyDuplicateOutcome>();
   const pairings = new Map<number, Pairing[]>();
 
+  // By currency and amount, so a long history costs a row only the candidates of its own amount.
+  const byAmount = new Map<string, LikelyDuplicateCandidate[]>();
+  for (const candidate of candidates) {
+    for (const amount of new Set(candidate.amounts.map(cents))) {
+      const key = `${candidate.currency ?? ''}:${amount}`;
+      const same = byAmount.get(key);
+      if (same) same.push(candidate);
+      else byAmount.set(key, [candidate]);
+    }
+  }
+
   const ordered = [...rows].sort((a, b) => a.sourceRow - b.sourceRow);
   for (const row of ordered) {
-    const rowCents = cents(row.amount);
     const rowDay = dayOf(row.date);
     const found: Pairing[] = [];
-    for (const candidate of candidates) {
-      if (candidate.date === null || candidate.currency !== row.currency) continue;
-      if (!candidate.amounts.some((amount) => cents(amount) === rowCents)) continue;
+    for (const candidate of byAmount.get(`${row.currency}:${cents(row.amount)}`) ?? []) {
+      if (candidate.date === null) continue;
+      if (options.excluded?.(row.sourceRow, candidate.transactionKey)) continue;
       const days = Math.abs(dayOf(candidate.date) - rowDay);
       if (days > windowDays) continue;
       found.push({ days, similarity: merchantSimilarity(row.name, candidate.name), transactionKey: candidate.transactionKey });

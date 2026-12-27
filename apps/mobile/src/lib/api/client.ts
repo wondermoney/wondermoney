@@ -14,7 +14,7 @@ import {
   type SessionOperationScope,
 } from '../auth/session-operation-scope'
 import { describeContractDrift, type ContractDrift } from './contract-drift'
-import { ApiError } from './errors'
+import { ApiError, MATCH_LINKS } from './errors'
 import type { WriteDispatchState } from './errors'
 import {
   parseCommonErrorEnvelope,
@@ -196,10 +196,14 @@ const mapHttpFailure = (response: HttpResponse, options?: { keepsBadRequestMessa
   const index = envelope?.details?.addressIndex
   const indexValue = typeof index === 'string' && /^\d{1,6}$/.test(index) ? Number(index) : index
   const addressIndex = typeof indexValue === 'number' && Number.isSafeInteger(indexValue) && indexValue >= 0 ? indexValue : undefined
+  // A refused match names what the bank's transaction is linked to, by kinds from a fixed list.
+  const sentLinks = envelope?.details?.links
+  const matchLinks = typeof sentLinks === 'string' ? MATCH_LINKS.filter((link) => sentLinks.split(',').includes(link)) : []
   if (serverCode === undefined && addressIndex === undefined) throw new ApiError('http', response.status)
   throw new ApiError('http', response.status, {
     ...(serverCode === undefined ? {} : { serverCode }),
     ...(addressIndex === undefined ? {} : { addressIndex }),
+    ...(matchLinks.length === 0 ? {} : { matchLinks }),
   })
 }
 

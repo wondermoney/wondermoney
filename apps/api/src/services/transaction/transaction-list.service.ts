@@ -22,6 +22,7 @@ import { completenessFromCounts } from '@service/reports/report-currency';
 import { compareTags, type TagDto, toTagDto } from '@service/tag/tag.service';
 import { awaitsAccountAmount, isBankLinkedAccount, loadOldestChainRow, openingBefore } from '@service/transaction/balance-chain.service';
 import { type CategorySpendingFlags, loadCategorySpendingFlags } from '@service/transaction/category-spending';
+import { describeMatchSuggestions, findMatchSuggestions, type MatchSuggestionDto } from '@service/transaction/match-suggestion.service';
 import { toMerchantDto } from '@service/transaction/merchant-logo';
 import { canEditTransactionDate } from '@service/transaction/transaction-date-edit.service';
 import { isBankSyncedTransaction } from '@service/transaction/transaction-deletion.service';
@@ -86,6 +87,7 @@ export interface TransactionRecurringSeriesDto {
  */
 type TransactionRow = Omit<ReturnType<typeof toTransactionRow>, 'appuserCurrencyKey' | 'settlementCurrencyKey'> & {
   appuserCurrencyKey: Pick<Currency, 'code'>;
+  matchSuggestion: MatchSuggestionDto | null;
   settlementCurrencyKey: Pick<Currency, 'code'>;
 };
 
@@ -102,7 +104,10 @@ export async function listTransactions(request: TransactionListRequest) {
     return { hasMore: false, limit, nextCursor: null, total: 0, ...totals, transactions: [] };
   }
 
-  const filters: TransactionFilterInput = scope === 'all-accounts' ? request.filters : { ...request.filters, accountKeys: [scope.accountKey] };
+  const requested: TransactionFilterInput = scope === 'all-accounts' ? request.filters : { ...request.filters, accountKeys: [scope.accountKey] };
+  // Read once for the page: which rows the review filter adds, and what each row is suggested to match.
+  const suggestions = await findMatchSuggestions(DI.em, transactionViewer, requested.accountKeys);
+  const filters: TransactionFilterInput = { ...requested, suggestedKeys: [...suggestions.keys()] };
   const findOptions = request.filters.includeHidden ? { filters: { [HIDDEN_FILTER]: false } } : {};
   const position = parseTransactionCursor(cursor);
   const filterWhere = buildTransactionWhere(filters, transactionViewer);
@@ -131,6 +136,7 @@ export async function listTransactions(request: TransactionListRequest) {
 
   const loanRepayments = await loadLoanRepayments(transactions);
   const attachmentCounts = await loadAttachmentCounts(transactions);
+  const matches = await describeMatchSuggestions(DI.em, tenantKey, suggestions, transactions.map((transaction) => transaction.transactionKey));
   // Refunds linked to expenses, either side; only links whose other side the viewer can see.
   const reimbursements = await loadReimbursementLinks(DI.em, { appuserKey: viewerAppuserKey, tenantKey }, transactions);
   const sharedAccountKeys = await loadSharedAccountKeys(DI.em, { appuserKey: viewerAppuserKey, tenantKey });
@@ -143,6 +149,8 @@ export async function listTransactions(request: TransactionListRequest) {
       ...(fx[index] ?? UNKNOWN_FX),
       // The ledger shows a paperclip only when there is something behind it.
       attachmentCount: attachmentCounts.get(transaction.transactionKey) ?? 0,
+      // The bank's transaction this entry may be the same payment as; only for who may change the account.
+      matchSuggestion: matches.get(transaction.transactionKey) ?? null,
       reimbursements: reimbursements.get(transaction.transactionKey) ?? [],
     };
     const loanRepayment = summarizeLoanRepayments(transaction, loanRepayments.get(transaction.transactionKey) ?? [], viewer);
@@ -320,11 +328,13 @@ export function toTransactionCategoryDtos(transaction: Transaction, spendingFlag
  * `appuserTransactionCategories` is the largest line's category; clients show the lines instead.
  * An outgoing transfer carries where it went, when the user said so.
  */
-function toTransactionRow(transaction: Transaction, viewerAppuserKey: number, sharedAccountKeys: ReadonlySet<number>, spendingFlags: CategorySpendingFlags, members: ReadonlyMap<number, string>): Omit<ReturnType<typeof pickTransactionRow>, 'splits'> & { attribution: TransactionAttributionDto; bankSynced: boolean; dateEditable: boolean; splits: SplitLineDto[]; tags: TagDto[]; transferDestination: null | TransferDestinationDto } {
+function toTransactionRow(transaction: Transaction, viewerAppuserKey: number, sharedAccountKeys: ReadonlySet<number>, spendingFlags: CategorySpendingFlags, members: ReadonlyMap<number, string>): Omit<ReturnType<typeof pickTransactionRow>, 'splits'> & { attribution: TransactionAttributionDto; bankMatchable: boolean; bankSynced: boolean; dateEditable: boolean; splits: SplitLineDto[]; tags: TagDto[]; transferDestination: null | TransferDestinationDto } {
   return {
     ...pickTransactionRow(transaction, spendingFlags),
     // Who the money is attributed to ("Spent by"), for the member badge and the editor (`member-attribution.ts`).
     attribution: transactionAttributionDto(transaction, members),
+    // Entered or imported on an account a bank feeds, so it may be the bank's transaction too (`transaction-match.service.ts`).
+    bankMatchable: transaction.accountKey !== undefined && isBankLinkedAccount(transaction.accountKey) && !isBankSyncedTransaction(transaction),
     // The bank sent it, so it cannot be deleted (`transaction-deletion.service.ts`): a client says so before asking.
     bankSynced: isBankSyncedTransaction(transaction),
     dateEditable: canEditTransactionDate(transaction),
@@ -549,11 +559,13 @@ function initialBalanceRow(account: Account, opening: { appuserCurrencyBalance: 
     attachmentCount: 0,
     attribution: { ...accountAttributionDto(account, members), overridden: false },
     balance: opening.balance,
+    bankMatchable: false,
     bankSynced: isBankLinkedAccount(account),
     dateEditable: false,
     description: 'Initial balance',
     descriptionDirty: 'Initial balance',
     hidden: false,
+    matchSuggestion: null,
     reimbursements: [],
     reviewed: true,
     settlementAmount: opening.balance,

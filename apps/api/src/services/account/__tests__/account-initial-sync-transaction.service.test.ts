@@ -80,6 +80,9 @@ function createEm(overrides: Partial<{ accounts: unknown[]; chainRows: unknown[]
       if (name === 'Currency') return Object.hasOwn(overrides, 'currency') ? overrides.currency : { code: 'EUR', currencyKey: 1 };
       if (name === 'TransactionStatus') return Object.hasOwn(overrides, 'status') ? overrides.status : { name: String(where['name']), transactionStatusKey: 1 };
       if (name === 'TransactionType') return Object.hasOwn(overrides, 'type') ? overrides.type : { name: String(where['name']), transactionTypeKey: 1 };
+      // A pending looked up by the bank's id it is stored under, else the row the test gives.
+      const pending = name === 'Transaction' && (overrides.pendings ?? []).find((row) => ['enableBankingTransactionId', 'nordigenInternalTransactionId'].some((column) => where[column] !== undefined && where[column] === (row as Record<string, unknown>)[column]));
+      if (pending) return pending;
       if (name === 'Transaction') return Object.hasOwn(overrides, 'existing') ? overrides.existing : null;
       if (name === 'TransactionMerchant') return merchants.get(String(where['normalizedName'])) ?? null;
       return null;

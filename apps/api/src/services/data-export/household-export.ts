@@ -365,6 +365,7 @@ class HouseholdExport {
       { format: 'json', path: 'data/transaction-splits.json', rows: () => this.transactionSplits() },
       { format: 'json', path: 'data/expense-group-expenses.json', rows: () => this.expenseGroupExpenses() },
       { format: 'json', path: 'data/expense-group-settlements.json', rows: () => this.expenseGroupSettlements() },
+      { format: 'json', path: 'data/transaction-match-dismissals.json', rows: () => this.transactionMatchDismissals() },
       { format: 'json', path: 'data/transaction-reimbursements.json', rows: () => this.transactionReimbursements() },
       { format: 'json', path: 'data/transaction-tags.json', rows: () => this.transactionTags() },
       { format: 'json', path: 'data/installment-plans.json', rows: () => this.installmentPlans() },
@@ -748,6 +749,21 @@ class HouseholdExport {
         toMemberId,
         transactionId: this.transactions.get(row['transaction_key']),
       };
+    }
+  }
+
+  /** The pairs a person kept as two payments, when both are in the export. */
+  private async* transactionMatchDismissals() {
+    const rows = paged(this.db, (after) => sql`
+      select d.transaction_match_dismissal_key as k, d.entered_transaction_key, d.bank_transaction_key, ${sql.raw(tsx('d.created_at'))} as created_at
+      from transaction_match_dismissal d
+      join "transaction" e on e.transaction_key = d.entered_transaction_key
+      join "transaction" b on b.transaction_key = d.bank_transaction_key
+      where d.deleted_at is null and d.tenant_key = ${this.scope.tenantKey} and ${this.visibleTransaction('e')} and ${this.visibleTransaction('b')} ${limit(after, 'd.transaction_match_dismissal_key')}`);
+    let id = 0;
+    for await (const row of rows) {
+      id += 1;
+      yield { bankTransactionId: this.transactions.get(row['bank_transaction_key']), createdAt: str(row['created_at']), enteredTransactionId: this.transactions.get(row['entered_transaction_key']), id };
     }
   }
 

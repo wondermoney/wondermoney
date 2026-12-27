@@ -1,4 +1,5 @@
-import { type EntityManager, type Populate, QueryOrder } from '@mikro-orm/core';
+import { type Populate, QueryOrder } from '@mikro-orm/core';
+import type { EntityManager } from '@mikro-orm/postgresql';
 import type { z } from 'zod';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
@@ -8,7 +9,7 @@ import { Transaction } from '@entity/Transaction';
 import { BadRequestError, ERROR_CODE, NotFoundError } from '@utils/errors';
 import { BULK_TRANSACTION_LIMIT, type getTransactionsRequestSchema } from '@validators/account';
 
-import { buildTransactionWhere, type TransactionFilterInput } from './transaction-total.service';
+import { buildTransactionWhere, type TransactionFilterInput, withMatchSuggestions } from './transaction-total.service';
 
 /** The list's filters as `getTransactionsRequestSchema` parses them, without its paging. */
 export type TransactionListFilter = Omit<z.infer<typeof getTransactionsRequestSchema>['query'], 'cursor' | 'includeEmptyAccounts' | 'limit'>;
@@ -53,8 +54,9 @@ export async function loadTransactionSelection<Hint extends string = never>(
 ): Promise<Transaction[]> {
   if (selection.transactionIds !== undefined) return loadTransactionsById(em, viewer, selection.transactionIds, options);
 
-  const input = toTransactionFilterInput(selection.filter);
-  const where = buildTransactionWhere(input, { householdRole: viewer.householdRole, tenantKey: viewer.tenant.tenantKey, viewerAppuserKey: viewer.viewerAppuserKey });
+  const scope = { householdRole: viewer.householdRole, tenantKey: viewer.tenant.tenantKey, viewerAppuserKey: viewer.viewerAppuserKey };
+  const input = await withMatchSuggestions(em, toTransactionFilterInput(selection.filter), scope);
+  const where = buildTransactionWhere(input, scope);
   const transactions = await em.find(Transaction, where, {
     ...(input.includeHidden ? { filters: { [HIDDEN_FILTER]: false } } : {}),
     // One past the cap, so a selection that is too large is known without counting it first.

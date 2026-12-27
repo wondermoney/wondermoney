@@ -169,6 +169,53 @@
       "load": "Não foi possível carregar as associações de reembolso."
     }
   },
+  "transactionMatch": {
+    "badge": "Possível duplicado",
+    "badge-label": "Possível duplicado de {name}. Comparar os dois",
+    "action": "Associar a uma transação do banco",
+    "title": "É o mesmo pagamento?",
+    "description": "Se for, fica só um, para contar uma vez.",
+    "entered": "O que registaste",
+    "bank": "Do teu banco",
+    "bank-pending": "Do teu banco, pendente",
+    "pending": "Pendente",
+    "keeps": "Ficas com o que registaste, com a data ({date}) e o montante (<amount></amount>) do banco. A tua categoria, descrição, comerciante, notas, etiquetas, anexos e divisões mantêm-se.",
+    "no-undo": "Não é possível anular.",
+    "match": "É o mesmo",
+    "keep-both": "Manter os dois",
+    "back": "Voltar",
+    "choose-title": "Associar a uma transação do banco",
+    "choose-description": "Escolhe a transação do banco que corresponde a este pagamento.",
+    "search-label": "Pesquisar transações do banco",
+    "search-placeholder": "Pesquisar por descrição ou comerciante",
+    "empty": "Não há transações do banco a menos de 30 dias desta. Pesquisa para procurar mais longe.",
+    "empty-search": "Nenhuma transação do banco corresponde a “{search}”.",
+    "matched": "Associadas. Agora conta uma vez.",
+    "kept-both": "Mantiveste os dois.",
+    "compare": "Comparar",
+    "compare-label": "Comparar {name} com a transação do banco",
+    "review-title": "Possíveis duplicados",
+    "review-description": "Registaste estas transações e o teu banco enviou uma parecida. Indica se cada uma é o mesmo pagamento.",
+    "review-count": "{count, plural, =1 {<figure>#</figure> possível duplicado} other {<figure>#</figure> possíveis duplicados}}",
+    "review-bank": "Do teu banco: {name}, {date}",
+    "activity": "Associada à transação do banco",
+    "activity-date": "Tinhas registado {date}",
+    "links": {
+      "loan_repayment": "um pagamento de empréstimo",
+      "reimbursement": "um reembolso",
+      "expense_group": "um grupo de despesas",
+      "installment": "um plano de prestações",
+      "goal": "um objetivo"
+    },
+    "errors": {
+      "linked": "A transação do banco está ligada a {links}. Remove primeiro essa ligação e depois associa-as.",
+      "not-possible": "Não é possível associar estas duas. Uma delas pode ter mudado.",
+      "failed": "Não foi possível guardar a tua resposta. Tenta novamente.",
+      "load": "Não foi possível carregar as transações do banco.",
+      "pending": "O banco ainda não confirmou este pagamento, e o que registaste paga uma prestação. Associa-os quando estiver confirmado.",
+      "loan-repayment": "A data ou o montante do banco não é compatível com o pagamento de empréstimo ligado ao que registaste. Ajusta primeiro esse pagamento e depois associa-os."
+    }
+  },
   "transactionAttachments": {
     "label": "Anexos",
     "description": "Recibos, faturas e garantias, guardados com esta transação.",

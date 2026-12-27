@@ -10,6 +10,7 @@ import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-sch
 import { deviceTimeZone } from '@/lib/dates/transaction-date'
 
 import { reimbursementLinkSchema } from './reimbursements-contract'
+import { matchTransactionSchema } from './transaction-match-contract'
 
 const money = z.number().finite()
 const currency = z.object({ code: z.string().regex(/^[A-Z]{3}$/) })
@@ -129,6 +130,10 @@ const transactionBaseShape = {
   // Optional: a server from before them omits the field, and the row reads as unlinked. A
   // malformed list reads as none rather than failing the whole ledger.
   reimbursements: z.array(reimbursementLinkSchema).optional().catch([]),
+  // Entered or imported on an account a bank feeds, so it may be matched with the bank's transaction,
+  // and the one the API suggests. Optional: an older API omits both; a malformed value reads as none.
+  bankMatchable: z.boolean().optional().catch(false),
+  matchSuggestion: matchTransactionSchema.nullable().optional().catch(null),
   // Who the money is attributed to ("Spent by"). Optional: an older API omits it, and a malformed
   // value reads as none rather than failing the ledger.
   attribution: transactionAttributionSchema.nullable().optional().catch(null),

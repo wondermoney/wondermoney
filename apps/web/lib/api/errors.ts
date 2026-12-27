@@ -173,6 +173,12 @@ export const API_ERROR_CODE = {
   TRANSACTION_IN_EXPENSE_GROUP: "transaction_in_expense_group",
   /** Deleting a transaction the bank sent (409); hide it instead. A bulk delete skips such rows. */
   TRANSACTION_BANK_SYNCED: "transaction_bank_synced",
+  /** Matching an entry with a bank transaction linked elsewhere (409); `details.links` says to what. */
+  TRANSACTION_MATCH_LINKED: "transaction_match_linked",
+  /** The transaction is still pending at the bank, and an installment is only paid by a posted one (409). */
+  TRANSACTION_PENDING: "transaction_pending",
+  /** Two transactions that cannot be one: another currency, direction, or neither from the bank (409). */
+  TRANSACTION_MATCH_NOT_POSSIBLE: "transaction_match_not_possible",
   /** A bulk change whose filter matches more than 5,000 transactions (400). */
   BULK_SELECTION_TOO_LARGE: "bulk_selection_too_large",
   /** A loan repayment already splits principal from interest, so it cannot be split (409). */
@@ -328,6 +334,13 @@ export function getPortfolioLinkHolderName(error: unknown): string | undefined {
     { linkedBy?: unknown } | undefined;
   const name = details?.linkedBy;
   return typeof name === "string" && name.trim().length > 0 ? name : undefined;
+}
+
+/** What the bank's transaction of a refused match is linked to (`details.links`, comma-separated). */
+export function getTransactionMatchLinks(error: unknown): string[] {
+  const details = (error as ApiErrorResponse | undefined)?.response?.data
+    ?.details as { links?: unknown } | undefined;
+  return typeof details?.links === "string" ? details.links.split(",") : [];
 }
 
 /**

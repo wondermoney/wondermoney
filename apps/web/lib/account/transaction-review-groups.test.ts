@@ -260,3 +260,31 @@ test("confirmed transfer legs do not ask for income or expense categories", () =
   );
   assert.equal(buckets.totalUnreviewed, 1);
 });
+
+test("an entry with a possible match is answered first, even once reviewed, and counted once", () => {
+  const matchSuggestion = {
+    transactionKey: 90,
+    description: "CARD 1234",
+    merchantName: null,
+    pending: false,
+    settlementAmount: -12,
+    settlementCurrencyKey: { code: "EUR" },
+    transactionDate: "2026-06-02T00:00:00.000Z",
+  };
+  const buckets = getTransactionReviewBuckets([
+    transaction({ transactionKey: 1, matchSuggestion, reviewed: true }),
+    transaction({ transactionKey: 2, matchSuggestion }),
+    transaction({ transactionKey: 3 }),
+    transaction({ transactionKey: 4, reviewed: true }),
+  ]);
+
+  assert.deepEqual(
+    buckets.possibleMatches.map((row) => row.transactionKey),
+    [1, 2],
+  );
+  assert.deepEqual(
+    buckets.needsCategory.map((row) => row.transactionKey),
+    [3],
+  );
+  assert.equal(buckets.totalUnreviewed, 3);
+});

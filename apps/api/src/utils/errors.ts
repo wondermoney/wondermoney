@@ -221,6 +221,18 @@ export const ERROR_CODE = {
    * when every selected row is one.
    */
   TRANSACTION_BANK_SYNCED: 'transaction_bank_synced',
+  /**
+   * Matching a typed or imported transaction with the bank's copy (409): the two cannot be one. They
+   * are on different accounts, in different currencies or directions, one is not from the bank or the
+   * other is, the account has no bank connection, or one is gone. Nothing changed.
+   */
+  TRANSACTION_MATCH_NOT_POSSIBLE: 'transaction_match_not_possible',
+  /**
+   * Matching (409): the bank's copy is linked to something that cannot move to the other transaction.
+   * `details.links` names what to unlink first, separated by commas: `loan_repayment`,
+   * `reimbursement`, `expense_group`, `installment`, `goal`. Nothing changed.
+   */
+  TRANSACTION_MATCH_LINKED: 'transaction_match_linked',
   /** A bulk change or delete whose filter or id list selects more than 5,000 transactions (400). Narrow the filter. */
   BULK_SELECTION_TOO_LARGE: 'bulk_selection_too_large',
   /** Connecting SimpleFIN: the pasted value is not a SimpleFIN setup token (400). */
@@ -409,8 +421,9 @@ export class BadRequestError extends ApplicationError {
 }
 
 export class ConflictError extends ApplicationError {
-  constructor(message?: string, code: ErrorCode = ERROR_CODE.CONFLICT) {
+  constructor(message?: string, code: ErrorCode = ERROR_CODE.CONFLICT, details?: Record<string, string>) {
     super(message, StatusCodes.CONFLICT, code);
+    if (details) this.details = details;
     logger.warn({ error: this }, `ConflictError: ${message}`);
   }
 }

@@ -10,7 +10,9 @@ const cellVariants = cva(
   // a tight column and across a loose one". The vertical padding stays at 2
   // (rows land near 36px, tighter than the reference's ~52px, which is the
   // direction we want); the horizontal gutter widens so columns stop crowding.
-  "px-3 py-2 align-middle lg:px-6 [&:has([role=checkbox])]:pr-0 [&:has(button:not([data-state]))]:p-0",
+  // A cell that is a control loses its padding; a button inside the cell's text
+  // (a badge) carries `data-inline`, so its row keeps the column's edge.
+  "px-3 py-2 align-middle lg:px-6 [&:has([role=checkbox])]:pr-0 [&:has(button:not([data-state],[data-inline]))]:p-0",
   {
     variants: {
       variant: {

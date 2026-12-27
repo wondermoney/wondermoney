@@ -1,0 +1,152 @@
+// @vitest-environment jsdom
+import assert from "node:assert/strict";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { NextIntlClientProvider } from "next-intl";
+import { afterEach, beforeEach, test, vi } from "vitest";
+
+import type { MatchTransaction } from "@/lib/api/account/useTransactionMatch";
+import type { Transaction } from "@/lib/api/account/useTransactions";
+
+import enCommon from "../../messages/en/common.json";
+import enTransactions from "../../messages/en/transactions.json";
+import { TransactionMatchDialog } from "./TransactionMatchDialog";
+
+const apiMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+vi.mock("@/lib/api/api", () => ({ default: apiMock }));
+const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast: toastMock }));
+
+const copy = enTransactions.transactionMatch;
+
+const bank = (
+  transactionKey: number,
+  overrides: Partial<MatchTransaction> = {},
+): MatchTransaction => ({
+  transactionKey,
+  description: "CARD 1234 SHOP",
+  merchantName: "Shop",
+  pending: false,
+  settlementAmount: -20,
+  settlementCurrencyKey: { code: "EUR" },
+  transactionDate: "2026-10-04T00:00:00.000Z",
+  ...overrides,
+});
+
+const entry = {
+  transactionKey: 7,
+  description: "Dinner supplies",
+  settlementAmount: -21,
+  settlementCurrencyKey: { code: "EUR" },
+  transactionDate: "2026-10-02T00:00:00.000Z",
+  matchSuggestion: bank(8),
+} as unknown as Transaction;
+
+beforeEach(() => {
+  apiMock.get.mockReset().mockResolvedValue({ data: { candidates: [] } });
+  apiMock.post.mockReset().mockResolvedValue({ data: { transactionKey: 7 } });
+  toastMock.success.mockReset();
+  window.matchMedia = ((query: string) => ({
+    addEventListener: () => undefined,
+    addListener: () => undefined,
+    matches: true,
+    media: query,
+    removeEventListener: () => undefined,
+    removeListener: () => undefined,
+  })) as unknown as typeof window.matchMedia;
+});
+afterEach(cleanup);
+
+function open(mode: "choose" | "compare") {
+  const onClose = vi.fn();
+  render(
+    <NextIntlClientProvider
+      locale="en"
+      messages={{ ...enCommon, ...enTransactions }}
+      timeZone="UTC"
+    >
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <TransactionMatchDialog
+          transaction={entry}
+          mode={mode}
+          onClose={onClose}
+        />
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
+  );
+  return onClose;
+}
+
+test("shows both transactions and which date and amount stay, then matches them", async () => {
+  const onClose = open("compare");
+
+  const entered = screen.getByRole("region", { name: copy.entered });
+  const fromBank = screen.getByRole("region", { name: copy.bank });
+  assert.match(entered.textContent ?? "", /Dinner supplies.*Oct 2, 2026.*21\.00/);
+  assert.match(fromBank.textContent ?? "", /Shop.*CARD 1234 SHOP.*Oct 4, 2026.*20\.00/);
+  assert.match(
+    screen.getByText(/You keep your entry/).textContent ?? "",
+    /Oct 4, 2026.*20\.00/,
+  );
+
+  await userEvent.click(screen.getByRole("button", { name: copy.match }));
+
+  await waitFor(() => assert.equal(onClose.mock.calls.length, 1));
+  assert.deepEqual(apiMock.post.mock.calls, [
+    ["/v1/account/transaction/7/match", { bankTransactionId: 8 }],
+  ]);
+});
+
+test("keeps both without matching", async () => {
+  const onClose = open("compare");
+  await userEvent.click(screen.getByRole("button", { name: copy["keep-both"] }));
+  await waitFor(() => assert.equal(onClose.mock.calls.length, 1));
+  assert.deepEqual(apiMock.post.mock.calls, [
+    ["/v1/account/transaction/7/match/dismiss", { bankTransactionId: 8 }],
+  ]);
+});
+
+test("says what to unlink when the bank's transaction is linked, and stays open", async () => {
+  apiMock.post.mockRejectedValue({
+    isAxiosError: true,
+    response: {
+      status: 409,
+      data: {
+        code: "transaction_match_linked",
+        details: { links: "loan_repayment,goal" },
+      },
+    },
+  });
+  const onClose = open("compare");
+  await userEvent.click(screen.getByRole("button", { name: copy.match }));
+  assert.match(
+    (await screen.findByRole("alert")).textContent ?? "",
+    /a loan repayment and a goal/,
+  );
+  assert.equal(onClose.mock.calls.length, 0);
+});
+
+test("matches with a bank transaction chosen by hand, after comparing the two", async () => {
+  apiMock.get.mockResolvedValue({
+    data: {
+      candidates: [
+        bank(9, { merchantName: "Other shop", settlementAmount: -24 }),
+      ],
+    },
+  });
+  open("choose");
+  await userEvent.click(await screen.findByRole("button", { name: /Other shop/ }));
+  assert.equal(apiMock.post.mock.calls.length, 0);
+  assert.ok(screen.getByRole("region", { name: copy.bank }));
+  assert.equal(screen.queryByRole("button", { name: copy["keep-both"] }), null);
+  await userEvent.click(screen.getByRole("button", { name: copy.match }));
+  await waitFor(() =>
+    assert.deepEqual(apiMock.post.mock.calls, [
+      ["/v1/account/transaction/7/match", { bankTransactionId: 9 }],
+    ]),
+  );
+});

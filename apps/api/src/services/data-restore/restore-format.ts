@@ -234,6 +234,8 @@ const transaction = z.object({
   .refine((row) => !(row.attributedToShared === true && row.attributedMemberId != null), { message: 'a member or Shared, not both', path: ['attributedToShared'] });
 
 const transactionCategory = z.object({ categoryId: id, memberId: ref, source: z.enum(['deterministic', 'manual', 'openai', 'rule', 'user']), transactionId: id });
+/** A transaction entered by hand and one from the bank that a person kept as two payments. */
+const transactionMatchDismissal = z.object({ bankTransactionId: id, createdAt: optionalTimestamp, enteredTransactionId: id, id });
 /** A refund linked to the expense it offsets (1.6); `amount` is positive, in the expense's currency. */
 const transactionReimbursement = z.object({ amount: decimal.refine((value) => Number(value) > 0, 'a positive amount'), createdAt: optionalTimestamp, expenseTransactionId: id, id, reimbursementTransactionId: id });
 /** `memberId` (1.11): the expense group member whose share the line is. */
@@ -558,6 +560,7 @@ export const DATA_FILES = {
   'rules': rule,
   'tags': tag,
   'transaction-categories': transactionCategory,
+  'transaction-match-dismissals': transactionMatchDismissal,
   'transaction-reimbursements': transactionReimbursement,
   'transaction-splits': transactionSplit,
   'transaction-tags': transactionTag,
@@ -605,6 +608,8 @@ export const REFERENCES: readonly { field: string; file: DataFileName; target: D
   { field: 'categoryId', file: 'transaction-categories', target: 'categories' },
   { field: 'memberId', file: 'transaction-categories', target: 'members' },
   { field: 'transactionId', file: 'transaction-categories', target: 'transactions' },
+  { field: 'bankTransactionId', file: 'transaction-match-dismissals', target: 'transactions' },
+  { field: 'enteredTransactionId', file: 'transaction-match-dismissals', target: 'transactions' },
   { field: 'expenseTransactionId', file: 'transaction-reimbursements', target: 'transactions' },
   { field: 'reimbursementTransactionId', file: 'transaction-reimbursements', target: 'transactions' },
   { field: 'categoryId', file: 'transaction-splits', target: 'categories' },

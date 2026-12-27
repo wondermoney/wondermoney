@@ -5,6 +5,7 @@ import type { TagDto } from '@/features/tags/tags-contract'
 import { type FxState, resolveFxState } from '@/lib/api/fx-status'
 
 import type { ReimbursementLinkDto } from './reimbursements-contract'
+import type { MatchTransactionDto } from './transaction-match-contract'
 import { transactionMark, transactionMerchantAvatar } from './transaction-mark'
 import { isTransferType, type TransactionDto, type TransactionInstallmentDto, type TransactionSplitLineDto } from './transactions-contract'
 
@@ -57,6 +58,10 @@ export type TransactionViewModel = Readonly<{
   installment: TransactionInstallmentDto | null
   /** Refund-to-expense links on the row, either role; empty when none (or an older server). */
   reimbursements: readonly ReimbursementLinkDto[]
+  /** Entered or imported on an account a bank feeds: a person may match it with the bank's transaction. */
+  bankMatchable?: boolean
+  /** The bank's transaction this entry may be the same payment as. */
+  matchSuggestion?: MatchTransactionDto | null
   /** Who the money is attributed to ("Spent by"); null when the server did not say. */
   attribution?: TransactionAttributionDto | null
   reviewed: boolean
@@ -146,6 +151,8 @@ export function mapTransactions(input: { transactions: readonly TransactionDto[]
       isSplit: (transaction.splits?.length ?? 0) > 0,
       installment: transaction.installment ?? null,
       reimbursements: transaction.reimbursements ?? [],
+      ...(transaction.bankMatchable === true ? { bankMatchable: true } : {}),
+      ...(transaction.matchSuggestion ? { matchSuggestion: transaction.matchSuggestion } : {}),
       attribution: transaction.attribution ?? null,
       reviewed: transaction.reviewed,
       hidden: transaction.hidden ?? false,
