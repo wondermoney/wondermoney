@@ -245,7 +245,8 @@ describe('adding a transaction to an account the caller may write to', () => {
       expect(response.status).toBe(201);
       const list = await http.as(household.appuser).get(`/v1/account/${household.account.accountKey}/transaction`);
       expect(list.status).toBe(200);
-      const rows = (list.body as { transactions: { appuserTransactionCategories: { categoryKey: number }[] }[] }).transactions;
+      // The account's opening balance is listed below its transactions, under a negative key.
+      const rows = (list.body as { transactions: { appuserTransactionCategories: { categoryKey: number }[]; transactionKey: number }[] }).transactions.filter((row) => row.transactionKey > 0);
       expect(rows.map((row) => row.appuserTransactionCategories.map((category) => category.categoryKey))).toEqual([[groceries.categoryKey]]);
     });
 

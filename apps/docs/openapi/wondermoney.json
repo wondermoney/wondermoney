@@ -8057,7 +8057,7 @@
           },
           "bankSynced": {
             "type": "boolean",
-            "description": "The bank sent it, so it cannot be deleted."
+            "description": "The bank sent it, so it cannot be deleted. On an opening-balance row, it was worked out from the bank’s balance."
           },
           "categorizationConfidence": {
             "type": [
