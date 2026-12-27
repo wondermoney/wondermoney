@@ -1,16 +1,22 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import {
+  type QueryClient,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { invalidateAccounts } from "@/lib/utils/queryInvalidation";
 
 import api from "../api";
 import { isTerminalBackgroundOperationStatus } from "../background-operation/backgroundOperation";
-import { useBackgroundOperation } from "../background-operation/useBackgroundOperation";
+import type { BackgroundOperationResponse } from "../background-operation/useBackgroundOperation";
+
+const POLL_INTERVAL_MS = 2000;
+const MAX_POLLS = 60;
 
 /**
  * Changes what a manual account opened on. The API answers once it is stored and rebuilds the
  * account's running balances in the background: this follows that run and then refreshes everything
- * the account feeds. Keep it mounted where the figures show, not in the form, which closes first.
+ * the account feeds. It is followed outside the component, so leaving the page does not stop it.
  */
 export function useSetOpeningBalance({
   onRebuildFailed,
@@ -18,19 +24,6 @@ export function useSetOpeningBalance({
   onRebuildFailed: () => void;
 }) {
   const queryClient = useQueryClient();
-  const [operationId, setOperationId] = useState<string>();
-  const { data, isError } = useBackgroundOperation(operationId);
-  const status = data?.status;
-  const handled = useRef<string>(undefined);
-
-  useEffect(() => {
-    if (!operationId || handled.current === operationId) return;
-    const finished = isTerminalBackgroundOperationStatus(status);
-    if (!finished && !isError) return;
-    handled.current = operationId;
-    void invalidateAccounts(queryClient);
-    if (finished && status !== "succeeded") onRebuildFailed();
-  }, [isError, onRebuildFailed, operationId, queryClient, status]);
 
   return useMutation({
     mutationFn: async ({
@@ -46,6 +39,37 @@ export function useSetOpeningBalance({
       );
       return response.data.operationId;
     },
-    onSuccess: setOperationId,
+    // Not returned: the save is done, and the form need not wait for the rebuild.
+    onSuccess: (operationId) => {
+      void rebuildStatus(queryClient, operationId).then((status) => {
+        void invalidateAccounts(queryClient);
+        if (status && status !== "succeeded") onRebuildFailed();
+      });
+    },
   });
+}
+
+/** How the rebuild ended; undefined when that could not be read, or it is still going after two minutes. */
+async function rebuildStatus(
+  queryClient: QueryClient,
+  operationId: string,
+): Promise<string | undefined> {
+  for (let poll = 0; poll < MAX_POLLS; poll++) {
+    const operation = await queryClient
+      .fetchQuery({
+        queryKey: ["background-operation", operationId],
+        queryFn: () =>
+          api
+            .get<BackgroundOperationResponse>(`/v1/operations/${operationId}`)
+            .then((response) => response.data),
+        retry: 3,
+        staleTime: 0,
+      })
+      .catch(() => null);
+    if (!operation) return undefined;
+    if (isTerminalBackgroundOperationStatus(operation.status))
+      return operation.status;
+    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+  }
+  return undefined;
 }

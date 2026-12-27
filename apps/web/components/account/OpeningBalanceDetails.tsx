@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -15,6 +15,7 @@ import {
   FormMessage,
 } from "@/components/ui/Form";
 import type { Transaction } from "@/lib/api/account/useTransactions";
+import { usePrivacyMode } from "@/lib/privacy/usePrivacyMode";
 import { formatLocaleNumberInput, zLocaleNumber } from "@/lib/utils/number";
 
 import { Button } from "../ui/button";
@@ -26,7 +27,8 @@ const MAX_OPENING_BALANCE = 999_999_999_999;
 /**
  * What the inspector says about an account's opening balance: where the figure comes from and, on
  * a manual account the person can change, the field to correct it. `onSave` rejects when the
- * change was refused, after saying why; what was typed then stays.
+ * change was refused, after saying why; what was typed then stays. With amounts hidden the field
+ * waits for "Edit", since it holds the figure.
  */
 export function OpeningBalanceDetails({
   transaction,
@@ -62,6 +64,8 @@ export function OpeningBalanceDetails({
     },
   });
   const { isDirty, isSubmitting } = form.formState;
+  const { hidden: amountsHidden } = usePrivacyMode();
+  const [editing, setEditing] = useState(false);
 
   return (
     <div className="space-y-6">
@@ -72,7 +76,12 @@ export function OpeningBalanceDetails({
             : "openingBalance.manual-hint",
         )}
       </p>
-      {canEdit ? (
+      {canEdit && amountsHidden && !editing ? (
+        <Button variant="outline" onClick={() => setEditing(true)}>
+          {t("edit")}
+        </Button>
+      ) : null}
+      {canEdit && (!amountsHidden || editing) ? (
         <Form {...form}>
           <form
             className="space-y-4"

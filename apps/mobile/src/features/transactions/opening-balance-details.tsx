@@ -7,6 +7,7 @@ import { expressionKeyboard } from '@/components/ui/expression-keyboard'
 import { Text } from '@/components/ui/text'
 import type { OpeningBalanceResult } from '@/features/accounts/use-opening-balance'
 import { amountExpressionResult, formatNumberInput, parseAmountInput } from '@/lib/formatters/decimal-input'
+import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens } from '@/theme/tokens'
 
 import { FormNotice, TextField } from './form-field'
@@ -20,7 +21,8 @@ export type SaveOpeningBalance = (accountId: number, openingBalance: number) => 
 /**
  * What an account's opening balance row opens on, as web's `OpeningBalanceDetails`: where the
  * figure comes from and, given `onSave`, the field to correct it. What was typed stays when a
- * change is refused.
+ * change is refused. With amounts hidden the field shows only while the person edits it, since it
+ * holds the figure.
  */
 export function OpeningBalanceDetails({ item, locale, onSave }: { item: TransactionViewModel; locale: string; onSave?: SaveOpeningBalance }) {
   const { t } = useTranslation()
@@ -30,6 +32,9 @@ export function OpeningBalanceDetails({ item, locale, onSave }: { item: Transact
   const [stored, setStored] = useState(item.balance)
   const [result, setResult] = useState<OpeningBalanceResult | null>(null)
   const [saving, setSaving] = useState(false)
+  const { hidden: amountsHidden } = usePrivacyMode()
+  const [editing, setEditing] = useState(false)
+  const fieldShown = !amountsHidden || editing
 
   const wire = parseAmountInput(draft, locale, currency)
   const value = wire === null || Math.abs(Number(wire)) > MAX_OPENING_BALANCE ? null : Number(wire)
@@ -42,7 +47,10 @@ export function OpeningBalanceDetails({ item, locale, onSave }: { item: Transact
     setResult(null)
     try {
       const outcome = await onSave(item.accountId, value)
-      if (outcome === 'success') setStored(value)
+      if (outcome === 'success') {
+        setStored(value)
+        setEditing(false)
+      }
       setResult(outcome)
     } finally {
       setSaving(false)
@@ -54,22 +62,26 @@ export function OpeningBalanceDetails({ item, locale, onSave }: { item: Transact
       <Text tone="muted" variant="meta">{t(item.bankSynced ? 'openingBalance.bankHint' : 'openingBalance.manualHint')}</Text>
       {onSave ? (
         <>
-          <TextField
-            {...expressionKeyboard}
-            editable={!saving}
-            hint={expression === null ? null : `= ${formatNumberInput(expression, locale)}`}
-            invalid={invalid}
-            label={t('recentTransactions.initialBalance')}
-            onBlur={() => { if (expression !== null) setDraft(formatNumberInput(expression, locale)) }}
-            onChangeText={(text) => { setDraft(text); setResult(null) }}
-            value={draft}
-          />
+          {fieldShown ? (
+            <TextField
+              {...expressionKeyboard}
+              editable={!saving}
+              hint={expression === null ? null : `= ${formatNumberInput(expression, locale)}`}
+              invalid={invalid}
+              label={t('recentTransactions.initialBalance')}
+              onBlur={() => { if (expression !== null) setDraft(formatNumberInput(expression, locale)) }}
+              onChangeText={(text) => { setDraft(text); setResult(null) }}
+              value={draft}
+            />
+          ) : null}
           {invalid ? <FormNotice tone="destructive">{t('transactions.editAmountInvalid')}</FormNotice> : null}
           {result === 'success' ? <FormNotice>{t('openingBalance.saved')}</FormNotice> : null}
           {result === 'rebuild-failed' ? <FormNotice tone="destructive">{t('openingBalance.rebuildFailed')}</FormNotice> : null}
           {result !== null && result !== 'success' && result !== 'rebuild-failed' ? <FormNotice tone="destructive">{t(`accountEdit.failures.${result}`)}</FormNotice> : null}
           <View style={styles.actions}>
-            <Button disabled={saving || value === null || value === stored} label={saving ? t('transactions.updating') : t('transactions.saveChanges')} onPress={() => { void save() }} />
+            {fieldShown
+              ? <Button disabled={saving || value === null || value === stored} label={saving ? t('transactions.updating') : t('transactions.saveChanges')} onPress={() => { void save() }} />
+              : <Button label={t('transactions.editAmount')} onPress={() => { setEditing(true) }} variant="outline" />}
           </View>
         </>
       ) : null}

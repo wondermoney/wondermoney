@@ -7,6 +7,10 @@ import { transactionFixture } from './test-fixtures'
 import { TransactionsScreen } from './transactions-screen'
 import { mapTransactions } from './transactions-view-model'
 
+let mockAmountsHidden = false
+jest.mock('@/lib/privacy/privacy-mode', () => ({
+  usePrivacyMode: () => ({ hidden: mockAmountsHidden, setHidden: jest.fn(), toggle: jest.fn() }),
+}))
 jest.mock('./transaction-attachments-section', () => ({ TransactionAttachmentsSection: () => null }))
 
 /** What the account held before the fixture's purchase; the API names it in English. */
@@ -53,6 +57,8 @@ async function renderRow(overrides: Partial<typeof opening> = {}, props: Partial
 const openRow = async (view: Awaited<ReturnType<typeof renderRow>>['view']) => { await fireEvent.press(view.getByRole('button', { name: /^Opening balance,/ })) }
 
 describe("an account's opening balance in its ledger", () => {
+  beforeEach(() => { mockAmountsHidden = false })
+
   it("is named in the person's language, and is not money in", async () => {
     const { view } = await renderRow({}, {}, 'pt-PT')
     expect(view.getByText('Saldo inicial')).toBeOnTheScreen()
@@ -99,6 +105,19 @@ describe("an account's opening balance in its ledger", () => {
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(save).toHaveBeenCalledWith(7, -250.5))
     expect(await view.findByText('Opening balance saved.')).toBeOnTheScreen()
+  })
+
+  it('stays hidden with amounts hidden, except while the person edits it', async () => {
+    mockAmountsHidden = true
+    const { view } = await renderRow()
+    await openRow(view)
+    expect(view.queryByLabelText('Opening balance')).not.toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
+    expect(view.getByLabelText('Opening balance').props.value).toBe('100')
+    await fireEvent.changeText(view.getByLabelText('Opening balance'), '75')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(await view.findByText('Opening balance saved.')).toBeOnTheScreen()
+    expect(view.queryByLabelText('Opening balance')).not.toBeOnTheScreen()
   })
 
   it('keeps what was typed and says why when it was not saved, or its balances were not rebuilt', async () => {

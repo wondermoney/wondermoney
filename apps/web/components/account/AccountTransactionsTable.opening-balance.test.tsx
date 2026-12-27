@@ -21,6 +21,10 @@ import {
 } from "vitest";
 
 import type { Transaction } from "@/lib/api/account/useTransactions";
+import {
+  setStoredPrivacyMode,
+  WithPrivacyMode,
+} from "@/lib/privacy/privacy-test-utils";
 
 import commonMessages from "../../messages/en/common.json";
 import transactionsMessages from "../../messages/en/transactions.json";
@@ -126,13 +130,19 @@ function renderTable(
   {
     locale = "en",
     readOnly = false,
-  }: { locale?: "en" | "pt"; readOnly?: boolean } = {},
+    amountsHidden = false,
+  }: {
+    locale?: "en" | "pt";
+    readOnly?: boolean;
+    amountsHidden?: boolean;
+  } = {},
 ) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   const invalidate = vi.spyOn(client, "invalidateQueries");
-  render(
+  setStoredPrivacyMode(amountsHidden);
+  const { unmount } = render(
     <QueryClientProvider client={client}>
       <NextIntlClientProvider
         locale={locale}
@@ -142,21 +152,23 @@ function renderTable(
             : { ...commonMessages, ...transactionsMessages }
         }
       >
-        <AccountTransactionsTable
-          layout="ledger"
-          transactions={[groceries, row]}
-          categories={[]}
-          withAccountFilter={false}
-          withFilters={false}
-          withPagination={false}
-          withSelectRow
-          withMultiSelectRow
-          readOnlyAccountKeys={new Set(readOnly ? [3] : [])}
-        />
+        <WithPrivacyMode hidden={amountsHidden}>
+          <AccountTransactionsTable
+            layout="ledger"
+            transactions={[groceries, row]}
+            categories={[]}
+            withAccountFilter={false}
+            withFilters={false}
+            withPagination={false}
+            withSelectRow
+            withMultiSelectRow
+            readOnlyAccountKeys={new Set(readOnly ? [3] : [])}
+          />
+        </WithPrivacyMode>
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
-  return { invalidate };
+  return { invalidate, unmount };
 }
 
 /** The desktop table's opening-balance row (the phone list renders it too). */
@@ -228,6 +240,37 @@ describe("the opening balance under an account's transactions", () => {
       ),
     );
     expect(state.toastError).not.toHaveBeenCalled();
+  });
+
+  test("refreshes the lists even when the person leaves the page before the balances are rebuilt", async () => {
+    state.operationStatus = "running";
+    const user = userEvent.setup();
+    const { invalidate, unmount } = renderTable(opening());
+    const drawer = openInspector();
+    await user.clear(drawer.getByRole("textbox"));
+    await user.type(drawer.getByRole("textbox"), "50");
+    await user.click(drawer.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(state.toastSuccess).toHaveBeenCalled());
+    unmount();
+    expect(invalidate).not.toHaveBeenCalled();
+
+    state.operationStatus = "succeeded";
+    await waitFor(
+      () =>
+        expect(invalidate).toHaveBeenCalledWith(
+          expect.objectContaining({ queryKey: ["accounts"] }),
+        ),
+      { timeout: 4000 },
+    );
+  });
+
+  test("stays hidden with amounts hidden, until the person chooses to edit it", async () => {
+    const user = userEvent.setup();
+    renderTable(opening(), { amountsHidden: true });
+    const drawer = openInspector();
+    expect(drawer.queryByRole("textbox")).toBeNull();
+    await user.click(drawer.getByRole("button", { name: "Edit" }));
+    expect((drawer.getByRole("textbox") as HTMLInputElement).value).toBe("100");
   });
 
   test("says so when the balances could not be rebuilt", async () => {
