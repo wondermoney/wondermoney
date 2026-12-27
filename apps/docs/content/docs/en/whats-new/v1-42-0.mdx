@@ -1,0 +1,25 @@
+---
+title: WonderMoney 1.42.0
+description: Match a payment you entered with the bank's copy of it, see an account's opening balance, and sign in with Google in the app.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.42.0)
+
+## Upgrading
+
+One migration, applied when the API starts. It only adds a table and an index, so no backup is needed. There are no new required settings.
+
+If your server offers Google sign-in and people use the iOS or Android app, set `GOOGLE_NATIVE_AUDIENCE`: see [Google sign-in](/en/docs/self-hosting/configure#google-sign-in).
+
+## New
+
+- **Match an entry with the bank's transaction.** When you enter a payment and the bank sends it later, WonderMoney marks it **Possible match**. **Same payment** joins the two and keeps your category, notes and splits; **Keep both** leaves two payments. You can also choose the bank's transaction yourself. See [An entry you added and the bank's copy](/en/docs/accounts-transactions/missing-duplicate-transactions#an-entry-you-added-and-the-banks-copy).
+- **Opening balance.** An account's transactions end with what it held before the oldest one. On manual and imported accounts you can correct it there, without adding a transaction that counts as income. See [Opening balance](/en/docs/accounts-transactions/understand-transactions#opening-balance).
+
+## Fixes
+
+- **Google sign-in in the app:** "Continue with Google" on iOS and Android no longer fails when the server uses a different Google client from the app's.
+
+## Thanks to
+
+- @nip10
