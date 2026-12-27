@@ -878,6 +878,7 @@
     },
     "creditCardTitle": "Conta de cartão de crédito",
     "creditCardHelper": "Acompanha o ciclo do extrato deste cartão: quando fecha, quando vence e quanto crédito resta.",
+    "creditCardDates": "As próximas sincronizações mudam a data das transações recentes para o dia de cada compra, até onde o teu banco permitir: normalmente cerca de 3 meses.",
     "statementCloseDay": "O extrato fecha a (1–31)",
     "paymentDueDay": "O pagamento vence a (1–31)",
     "creditLimit": "Limite de crédito",

@@ -38,6 +38,7 @@ export function AccountEditRoute() {
         isOwnedByViewer: detail.data.account.isOwnedByViewer,
         ...(detail.data.account.isJoint === undefined ? {} : { isJoint: detail.data.account.isJoint }),
         creditCard: detail.data.account.creditCard ?? null,
+        cardChangesDates: detail.data.account.source === 'open_banking' && detail.data.account.accountType !== 'CREDIT_CARD',
         myAccess: detail.data.account.myAccess,
       },
       refreshing: detail.isRefreshing,

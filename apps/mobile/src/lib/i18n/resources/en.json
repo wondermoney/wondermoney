@@ -878,6 +878,7 @@
     },
     "creditCardTitle": "Credit card account",
     "creditCardHelper": "Track this card's statement cycle: when it closes, when it is due and how much credit is left.",
+    "creditCardDates": "The next syncs change the date of recent transactions to the day of each purchase, as far back as your bank allows: usually about 3 months.",
     "statementCloseDay": "Statement closes on (1–31)",
     "paymentDueDay": "Payment due on (1–31)",
     "creditLimit": "Credit limit",

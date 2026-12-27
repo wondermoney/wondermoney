@@ -6,7 +6,7 @@ import { pageColumn } from '@/components/ui/content-column'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Button } from '@/components/ui/button'
 import { FormBar } from '@/components/ui/form-bar'
-import { FormGroup, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
+import { FormGroup, FormRowNote, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text as UiText } from '@/components/ui/text'
@@ -46,6 +46,8 @@ export type AccountEditModel = Readonly<{
   isJoint?: boolean
   /** The card's cycle and limit, or null when the account is not a credit card. */
   creditCard?: CreditCardSettingsDto | null
+  /** Bank-connected and not a card yet: turning the card on changes the dates of its transactions. */
+  cardChangesDates?: boolean
   /** The caller's access. `read`: the account's details can't change; only its sharing shows. */
   myAccess?: AccountAccess
 }>
@@ -354,16 +356,18 @@ function AccountEditForm({ model, stale, onBack, onRetry, onSaveAccount, onSaveC
           </FormGroup>
           {sharingSection}
           <FormGroup>
-            <FormSwitchRow
-              key="credit-card"
-              accessibilityHint={t('accountEdit.creditCardHelper')}
-              accessibilityLabel={t('accountEdit.creditCardTitle')}
-              disabled={locked || Boolean(model.creditCard)}
-              hint={t('accountEdit.creditCardHelper')}
-              label={t('accountEdit.creditCardTitle')}
-              onValueChange={setCardEnabled}
-              value={cardEnabled}
-            />
+            <View key="credit-card">
+              <FormSwitchRow
+                accessibilityHint={t('accountEdit.creditCardHelper')}
+                accessibilityLabel={t('accountEdit.creditCardTitle')}
+                disabled={locked || Boolean(model.creditCard)}
+                hint={t('accountEdit.creditCardHelper')}
+                label={t('accountEdit.creditCardTitle')}
+                onValueChange={setCardEnabled}
+                value={cardEnabled}
+              />
+              {cardEnabled && model.cardChangesDates && !model.creditCard ? <FormRowNote live>{t('accountEdit.creditCardDates')}</FormRowNote> : null}
+            </View>
             {cardEnabled ? (
               <>
                 <FormTextRow
