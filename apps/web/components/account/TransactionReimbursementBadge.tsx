@@ -93,6 +93,7 @@ export function TransactionReimbursementBadge({
   return (
     <button
       type="button"
+      data-inline
       aria-label={
         single
           ? t("badge-open-label", {

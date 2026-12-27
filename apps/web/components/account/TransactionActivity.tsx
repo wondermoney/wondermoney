@@ -22,6 +22,8 @@ import useTransactionHistory, {
   type TransactionHistoryEntry,
 } from "@/lib/api/account/useTransactionHistory";
 import { getDateFnsLocale } from "@/lib/utils/dateFnsLocale";
+import { transactionDisplayDate } from "@/lib/utils/transaction-date";
+import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
 
 const EVENT_CONFIG: Record<
   TransactionAuditEventType,
@@ -114,9 +116,17 @@ export default function TransactionActivity({
 function ActivityRow({ entry }: { entry: TransactionHistoryEntry }) {
   const t = useTranslations();
   const locale = useLocale();
+  const formatShortDate = useFormatShortDate();
   const config = EVENT_CONFIG[entry.eventType];
   const Icon = config?.icon ?? CircleAlert;
-  const label = config ? t(config.labelKey) : entry.eventType;
+  const matched = entry.source === "transaction-match";
+  const label = matched
+    ? t("transactionMatch.activity")
+    : config
+      ? t(config.labelKey)
+      : entry.eventType;
+  // The date typed by hand, which the bank's replaced.
+  const enteredDate = matched && entry.changes?.transactionDate?.from;
 
   return (
     <li className="flex items-start gap-2.5 text-sm">
@@ -130,6 +140,15 @@ function ActivityRow({ entry }: { entry: TransactionHistoryEntry }) {
             {actorLabel(entry, t, locale)}
           </span>
         </p>
+        {typeof enteredDate === "string" ? (
+          <p className="text-muted-foreground text-xs">
+            {t("transactionMatch.activity-date", {
+              date: formatShortDate(transactionDisplayDate(enteredDate), {
+                alwaysShowYear: true,
+              }),
+            })}
+          </p>
+        ) : null}
         <time
           dateTime={entry.createdAt}
           className="text-muted-foreground text-xs"

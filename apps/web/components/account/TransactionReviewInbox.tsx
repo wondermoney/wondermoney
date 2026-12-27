@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
 import { PageHeader } from "@/components/layout/PageHeader";
 import { MerchantAvatar } from "@/components/merchant/MerchantAvatar";
@@ -15,6 +15,8 @@ import {
 import type { Transaction } from "@/lib/api/account/useTransactions";
 import type { Category } from "@/lib/api/category/useCategories";
 
+import { TransactionMatchDialog } from "./TransactionMatchDialog";
+import { TransactionMatchReviewRow } from "./TransactionMatchReviewRow";
 import TransactionReviewEmptyState from "./TransactionReviewEmptyState";
 import TransactionReviewRow from "./TransactionReviewRow";
 import { useTransactionReviewActions } from "./useTransactionReviewActions";
@@ -58,6 +60,7 @@ export default function TransactionReviewInbox({
   );
   const { approveTransactions, categorizeTransactions, isTransactionPending } =
     useTransactionReviewActions();
+  const [comparing, setComparing] = useState<Transaction | null>(null);
   const hasPendingSuggested = buckets.suggestedCategory.some((transaction) =>
     isTransactionPending(transaction),
   );
@@ -102,6 +105,14 @@ export default function TransactionReviewInbox({
         </p>
         {hasMore ? null : (
           <ul className="text-muted-foreground flex flex-wrap gap-x-8 gap-y-4 text-sm">
+            {buckets.possibleMatches.length > 0 ? (
+              <li>
+                {t.rich("transactionMatch.review-count", {
+                  count: buckets.possibleMatches.length,
+                  figure,
+                })}
+              </li>
+            ) : null}
             <li>
               {t.rich("transaction-review-needs-category-count", {
                 count: buckets.needsCategory.length,
@@ -117,6 +128,32 @@ export default function TransactionReviewInbox({
           </ul>
         )}
       </div>
+
+      {buckets.possibleMatches.length > 0 && (
+        <Section
+          id="review-possible-matches"
+          title={t("transactionMatch.review-title")}
+        >
+          <p className="text-muted-foreground -mt-4 mb-4 max-w-prose text-sm">
+            {t("transactionMatch.review-description")}
+          </p>
+          <ul className="divide-border border-border divide-y border-y">
+            {buckets.possibleMatches.map((transaction) => (
+              <li key={transaction.transactionKey}>
+                <TransactionMatchReviewRow
+                  transaction={transaction}
+                  onCompare={() => setComparing(transaction)}
+                />
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+      <TransactionMatchDialog
+        transaction={comparing}
+        mode="compare"
+        onClose={() => setComparing(null)}
+      />
 
       {buckets.needsCategory.length > 0 && (
         <Section

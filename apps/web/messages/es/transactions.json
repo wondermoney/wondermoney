@@ -169,6 +169,53 @@
       "load": "No se pudieron cargar los vínculos de reembolso."
     }
   },
+  "transactionMatch": {
+    "badge": "Posible duplicado",
+    "badge-label": "Posible duplicado de {name}. Comparar los dos",
+    "action": "Vincular con una transacción del banco",
+    "title": "¿Es el mismo pago?",
+    "description": "Si lo es, quédate con uno para que cuente una sola vez.",
+    "entered": "Lo que registraste",
+    "bank": "De tu banco",
+    "bank-pending": "De tu banco, pendiente",
+    "pending": "Pendiente",
+    "keeps": "Te quedas con lo que registraste, con la fecha ({date}) y el importe (<amount></amount>) del banco. Tu categoría, descripción, comercio, notas, etiquetas, archivos adjuntos y divisiones se mantienen.",
+    "no-undo": "No se puede deshacer.",
+    "match": "Es el mismo",
+    "keep-both": "Conservar los dos",
+    "back": "Volver",
+    "choose-title": "Vincular con una transacción del banco",
+    "choose-description": "Elige la transacción del banco que corresponde a este pago.",
+    "search-label": "Buscar transacciones del banco",
+    "search-placeholder": "Buscar por descripción o comercio",
+    "empty": "No hay transacciones del banco a menos de 30 días de esta. Busca para llegar más lejos.",
+    "empty-search": "Ninguna transacción del banco coincide con “{search}”.",
+    "matched": "Vinculadas. Ahora cuenta una sola vez.",
+    "kept-both": "Has conservado los dos.",
+    "compare": "Comparar",
+    "compare-label": "Comparar {name} con la transacción del banco",
+    "review-title": "Posibles duplicados",
+    "review-description": "Registraste estas transacciones y tu banco envió una parecida. Indica si cada una es el mismo pago.",
+    "review-count": "{count, plural, =1 {<figure>#</figure> posible duplicado} other {<figure>#</figure> posibles duplicados}}",
+    "review-bank": "De tu banco: {name}, {date}",
+    "activity": "Vinculada con la transacción del banco",
+    "activity-date": "Habías registrado {date}",
+    "links": {
+      "loan_repayment": "un pago de préstamo",
+      "reimbursement": "un reembolso",
+      "expense_group": "un grupo de gastos",
+      "installment": "un plan de cuotas",
+      "goal": "un objetivo"
+    },
+    "errors": {
+      "linked": "La transacción del banco está vinculada a {links}. Quita antes ese vínculo y vuelve a intentarlo.",
+      "not-possible": "Estas dos no se pueden vincular. Puede que una haya cambiado.",
+      "failed": "No se pudo guardar tu respuesta. Inténtalo de nuevo.",
+      "load": "No se pudieron cargar las transacciones del banco.",
+      "pending": "El banco aún no ha confirmado este pago, y lo que registraste paga una cuota. Vincúlalos cuando esté confirmado.",
+      "loan-repayment": "La fecha o el importe del banco no encaja con el pago de préstamo vinculado a lo que registraste. Ajusta antes ese pago y vuelve a intentarlo."
+    }
+  },
   "transactionAttachments": {
     "label": "Adjuntos",
     "description": "Recibos, facturas y garantías, guardados con esta transacción.",

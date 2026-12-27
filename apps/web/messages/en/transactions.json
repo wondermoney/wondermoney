@@ -169,6 +169,53 @@
       "load": "The reimbursement links could not be loaded."
     }
   },
+  "transactionMatch": {
+    "badge": "Possible match",
+    "badge-label": "Possible match with {name}. Compare the two",
+    "action": "Match with a bank transaction",
+    "title": "Is this the same payment?",
+    "description": "If it is, keep one so it counts once.",
+    "entered": "Your entry",
+    "bank": "From your bank",
+    "bank-pending": "From your bank, pending",
+    "pending": "Pending",
+    "keeps": "You keep your entry, with the bank’s date ({date}) and amount (<amount></amount>). Your category, description, merchant, notes, tags, attachments and splits stay.",
+    "no-undo": "This can’t be undone.",
+    "match": "Same payment",
+    "keep-both": "Keep both",
+    "back": "Back",
+    "choose-title": "Match with a bank transaction",
+    "choose-description": "Choose the bank transaction that is this payment.",
+    "search-label": "Search bank transactions",
+    "search-placeholder": "Search by description or merchant",
+    "empty": "No bank transactions within 30 days of this one. Search to look further.",
+    "empty-search": "No bank transactions match “{search}”.",
+    "matched": "Matched. It now counts once.",
+    "kept-both": "Kept both.",
+    "compare": "Compare",
+    "compare-label": "Compare {name} with the bank’s transaction",
+    "review-title": "Possible matches",
+    "review-description": "You entered these, and your bank sent a similar transaction. Say whether each is the same payment.",
+    "review-count": "{count, plural, =1 {<figure>#</figure> possible match} other {<figure>#</figure> possible matches}}",
+    "review-bank": "From your bank: {name}, {date}",
+    "activity": "Matched with the bank’s transaction",
+    "activity-date": "You had entered {date}",
+    "links": {
+      "loan_repayment": "a loan repayment",
+      "reimbursement": "a reimbursement",
+      "expense_group": "an expense group",
+      "installment": "an installment plan",
+      "goal": "a goal"
+    },
+    "errors": {
+      "linked": "The bank’s transaction is linked to {links}. Remove that link first, then match them.",
+      "not-possible": "These two can’t be matched. One of them may have changed.",
+      "failed": "Couldn’t save your answer. Try again.",
+      "load": "Couldn’t load the bank transactions.",
+      "pending": "The bank hasn’t posted this payment yet, and your entry pays an installment. Match them once it’s posted.",
+      "loan-repayment": "The bank’s date or amount doesn’t fit the loan repayment linked to your entry. Adjust the repayment first, then match them."
+    }
+  },
   "transactionAttachments": {
     "label": "Attachments",
     "description": "Receipts, invoices and warranties, kept with this transaction.",

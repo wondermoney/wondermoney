@@ -19,6 +19,7 @@ import {
 } from "../date-range";
 import type { TransactionInstallment } from "../installment-plans/types";
 import type { Tag } from "../tag/useTags";
+import type { MatchTransaction } from "./useTransactionMatch";
 import type { TransactionMerchant } from "./useTransactionMerchants";
 import type { ReimbursementLink } from "./useTransactionReimbursements";
 import type { TransactionSplitLine } from "./useTransactionSplits";
@@ -113,6 +114,16 @@ export interface Transaction extends FxFields {
    */
   bankSynced?: boolean;
   dateEditable?: boolean;
+  /**
+   * Entered or imported on an account a bank feeds, so a person may match it with the bank's
+   * transaction. Optional because an older API does not send it.
+   */
+  bankMatchable?: boolean;
+  /**
+   * The bank's transaction this entry may be the same payment as, when the viewer can change the
+   * account. Null or absent when there is none.
+   */
+  matchSuggestion?: MatchTransaction | null;
   categorizationConfidence?: "high" | "medium" | "low" | "none" | null;
   categorizationReason?: string | null;
   /**

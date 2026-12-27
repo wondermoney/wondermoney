@@ -1,5 +1,6 @@
 "use client";
 import {
+  Copy,
   Filter,
   Info,
   Landmark,
@@ -38,6 +39,7 @@ import { useRouter } from "@/i18n/navigation";
 import { accountAccessErrorKey } from "@/lib/account/access-error-messages";
 import { dayBreaks, distinctMerchant, monthBreaks } from "@/lib/account/ledger";
 import { isOpeningBalance } from "@/lib/account/real-transactions";
+import { needsReview } from "@/lib/account/transaction-match";
 import { effectiveAmount } from "@/lib/account/transaction-reimbursement";
 import {
   isTransferType,
@@ -116,6 +118,8 @@ import { LedgerDateCell, LedgerMonthLabel } from "./LedgerCells";
 import { OpeningBalanceDetails } from "./OpeningBalanceDetails";
 import { TransactionAmount, transactionDisplayAmount } from "./TransactionAmount";
 import { TransactionLoanRepaymentInfo } from "./TransactionLoanRepaymentInfo";
+import { TransactionMatchBadge } from "./TransactionMatchBadge";
+import { TransactionMatchDialog } from "./TransactionMatchDialog";
 import {
   TransactionReimbursementBadge,
   TransactionReimbursementLinksList,
@@ -297,6 +301,20 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
         setTransactionData(null);
       };
 
+      // An entry beside the bank's transaction: its suggestion, or one chosen by hand.
+      const [matching, setMatching] = useState<{
+        mode: "choose" | "compare";
+        transaction: Transaction;
+      } | null>(null);
+      const openMatch = useCallback(
+        (transaction: Transaction) =>
+          setMatching({
+            mode: transaction.matchSuggestion ? "compare" : "choose",
+            transaction,
+          }),
+        [],
+      );
+
       // Account filter
       const [accountKeysFilter, setAccountKeysFilter] = useState<string[]>([]);
 
@@ -369,7 +387,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
         // Filter by transaction categories
         if (showUnreviewedOnly && !isTransactionCategoryFilterDirty) {
           _filteredTransactions = _filteredTransactions.filter(
-            (transaction) => !transaction.reviewed,
+            needsReview,
           );
         } else if (transactionCategoryKeysFilter.length > 0) {
           _filteredTransactions = _filteredTransactions.filter(
@@ -410,7 +428,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
         }
         if (needsReviewFilter) {
           _filteredTransactions = _filteredTransactions.filter(
-            (transaction) => !transaction.reviewed,
+            needsReview,
           );
         }
         if (tagKeysFilter.length > 0) {
@@ -592,6 +610,18 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
               >
                 <Pencil className="text-muted-foreground size-4" /> {t("edit")}
               </DropdownMenuItem>
+              {transaction.bankMatchable ? (
+                <DropdownMenuItem
+                  className="flex items-center gap-2"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openMatch(transaction);
+                  }}
+                >
+                  <Copy className="text-muted-foreground size-4" />{" "}
+                  {t("transactionMatch.action")}
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuItem
                 className="text-destructive-text flex items-center gap-2"
                 onClick={(e) => {
@@ -604,7 +634,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
             </DropdownMenuContent>
           </DropdownMenu>
         ),
-        [t, openEditTransactionModal, openDeleteTransactionModal],
+        [t, openEditTransactionModal, openDeleteTransactionModal, openMatch],
       );
 
       const MobileTransactionsList = () => {
@@ -763,6 +793,12 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                           <TagChipList
                             tags={transaction.tags}
                             className="mt-1"
+                          />
+                          <TransactionMatchBadge
+                            transaction={transaction}
+                            // A 20px chip with a 44px hit area, the touch floor.
+                            className="relative mt-1 mr-1 after:absolute after:-inset-3 after:content-['']"
+                            onCompare={() => openMatch(transaction)}
                           />
                           <TransactionReimbursementBadge
                             transaction={transaction}
@@ -995,6 +1031,11 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                         {/* One installment of a card plan: "3/12", linking to the plan. */}
                         <InstallmentBadge
                           installment={info.row.original.installment}
+                        />
+                        {/* Maybe entered twice, by hand and by the bank: opens the two side by side. */}
+                        <TransactionMatchBadge
+                          transaction={info.row.original}
+                          onCompare={() => openMatch(info.row.original)}
                         />
                         {/* Reimbursed, or a reimbursement: opens the other side. */}
                         <TransactionReimbursementBadge
@@ -1320,6 +1361,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
           withAccountFilter,
           withAccountName,
           openLinkedTransaction,
+          openMatch,
           canEditRow,
           showMembers,
         ],
@@ -2058,6 +2100,19 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                     <Pencil className="mr-2 size-3.5" />
                     {t("edit")}
                   </Button>
+                  {inspectedTransaction.bankMatchable ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        openMatch(inspectedTransaction);
+                        setInspectedTransaction(null);
+                      }}
+                    >
+                      <Copy className="mr-2 size-3.5" />
+                      {t("transactionMatch.action")}
+                    </Button>
+                  ) : null}
                   {/* A charge on a card with plans that pays no installment yet. */}
                   <TransactionInstallmentLinkAction
                     key={inspectedTransaction.transactionKey}
@@ -2274,6 +2329,11 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
               />
             </>
           )}
+          <TransactionMatchDialog
+            transaction={matching?.transaction ?? null}
+            mode={matching?.mode ?? "compare"}
+            onClose={() => setMatching(null)}
+          />
           {fundGoalTransaction && (
             <FundTransactionFromGoalDialog
               currencyCode={fundGoalTransaction.currencyCode}
