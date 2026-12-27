@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { Client } from 'pg';
+import { describe, expect, it, vi } from 'vitest';
 
 import { addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
@@ -12,6 +13,32 @@ import { NetWorthService } from '../net-worth.service';
  */
 describe('net-worth history and transaction status', () => {
   const db = useTestDatabase();
+
+  it('checks the tenant as a filter while taking the latest booking in account order', async () => {
+    const em = db.em();
+    const ours = await seedHousehold(em);
+    const other = await seedHousehold(em);
+    await em.getConnection().execute('update "account" set "created_at" = ? where "account_key" = ?', ['2026-01-01', ours.account.accountKey]);
+    const entry = { account: ours.account, amount: -10, date: new Date('2026-03-20'), status: 'BOOKED' } as const;
+    await addTransaction(em, ours, { ...entry, appuserCurrencyBalance: 100 });
+    await addTransaction(em, ours, { ...entry, appuserCurrencyBalance: 90 });
+    await addTransaction(em, ours, { ...entry, appuserCurrencyBalance: 80, status: 'EXPIRED' });
+    // Even an inconsistent row pointing at our account belongs to a different tenant.
+    await addTransaction(em, other, { ...entry, appuserCurrencyBalance: 500 });
+
+    const query = vi.spyOn(Client.prototype, 'query');
+    try {
+      const history = await new NetWorthService().getNetWorthHistory(ours.appuser, { months: 3, toDate: new Date('2026-03-31') });
+      expect(history.points.find((point) => point.date === '2026-03-31')).toMatchObject({ accountsTotal: 90 });
+
+      // The order and filter shape let Postgres stop at the first qualifying account entry.
+      const calls = query.mock.calls as unknown as [string | { text: string }][];
+      const prefetch = calls.map(([sent]) => typeof sent === 'string' ? sent : sent.text).find((text) => text.includes('next_day_bookings'));
+      expect(prefetch).toMatch(/and \(t\."tenant_key" = \$\d+\) is true/i);
+    } finally {
+      query.mockRestore();
+    }
+  });
 
   it('ignores a running balance left on an expired row', async () => {
     const em = db.em();

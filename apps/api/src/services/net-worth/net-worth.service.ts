@@ -1008,7 +1008,9 @@ async function prefetchAccountBalancesByPoint(
                 t."appuser_currency_balance" - case when t."transaction_date" > p.next_day then next_day_bookings.amount else 0 end as appuser_currency_balance
          from "transaction" t
          where t."account_key" = a.account_key
-           and t."tenant_key" = ${tenant}
+           -- Keep tenant equality as a filter on the ordered account scan. Otherwise PostgreSQL
+           -- can intersect tenant and account bitmaps and sort the full history at every close.
+           and (t."tenant_key" = ${tenant}) is true
            and t."deleted_at" is null
            and t."appuser_currency_balance" is not null
            and ${sql.raw(notExpiredTransactionSql('t'))}
