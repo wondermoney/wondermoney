@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type ReactNode, useMemo } from "react";
+import type { ReactNode } from "react";
 
 import TransactionsList from "@/components/account/TransactionsList";
 import { buttonVariants } from "@/components/ui/button";
@@ -17,7 +17,6 @@ import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNoti
 import useAccountsCashflow from "@/lib/api/account/useAccountsCashflow";
 import useCreditCardSummaries from "@/lib/api/account/useCreditCardSummaries";
 import useTransactionReviewSummary from "@/lib/api/account/useTransactionReviewSummary";
-import useTransactions from "@/lib/api/account/useTransactions";
 import useLoans from "@/lib/api/loan/useLoans";
 import useRecurringOccurrences from "@/lib/api/recurring/useRecurringOccurrences";
 import {
@@ -27,18 +26,14 @@ import {
   timelineDays,
   upcomingPayments,
 } from "@/lib/home/timeline";
-import {
-  type MemberFilter,
-  memberKeysFor,
-} from "@/lib/household/member-attribution";
+import type { MemberFilter } from "@/lib/household/member-attribution";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 import { CashflowTimeline, TimelineKey } from "./CashflowTimeline";
 import { UpcomingSection } from "./UpcomingSection";
+import { useHomeLatestTransactions } from "./useHomeTransactions";
 
 const SHOWN = 6;
-/** More than are shown, for the loans the last days' transactions repaid. */
-const READ = 50;
 
 /**
  * The review inbox at a glance, above the latest transactions: how many rows are
@@ -96,15 +91,8 @@ export function LatestTransactionsSection({
 } = {}) {
   const t = useTranslations("homeOverview.latest");
   const tTimeline = useTranslations("homeOverview.timeline");
-  const today = useMemo(() => new Date(), []);
-  const memberKeys = memberKeysFor(member);
+  const { latest, memberKeys, today } = useHomeLatestTransactions(member);
   const household = !memberKeys;
-  const latest = useTransactions({
-    limit: READ,
-    // "Up to today": a transaction dated ahead is not in it yet.
-    toDate: today,
-    ...(memberKeys ? { memberKeys } : {}),
-  });
 
   const back = household ? DAYS_BACK : DAYS_BACK + DAYS_AHEAD;
   const ahead = household ? DAYS_AHEAD : 0;
