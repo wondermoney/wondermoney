@@ -523,6 +523,21 @@ export async function derivedBalanceFromChain(em: ChainEntityManager, account: A
   return toNumber(rows.reduce((sum, row) => sum.plus(big(chainAccountAmount(row))), big(opening.balance)));
 }
 
+/** What the account held before its rows of `from` on, read off the first of them with a stored balance; null when none has one. */
+export async function chainOpeningAt(em: ChainEntityManager, account: Account, from: Date): Promise<ChainBalance | null> {
+  return openingFromFirstStoredBalance(await loadChainRows(em, account, { transactionDate: { $gte: from } }));
+}
+
+/**
+ * Rebuild the balances of the rows of `from` on, whose order changed, over the `opening` read before it
+ * did ({@link chainOpeningAt}). The same rows in another order end on the same balance, and the rows
+ * before them are left as they are.
+ */
+export async function rebuildChainAt(em: ChainEntityManager, account: Account, from: Date, opening: ChainBalance): Promise<void> {
+  accumulateChain(await loadChainRows(em, account, { transactionDate: { $gte: from } }), opening);
+  await em.flush();
+}
+
 /** Whether two balances differ at the money columns' scale, compared exactly. */
 export function balancesDiffer(a: number, b: number): boolean {
   return !moneyEquals(a, b);

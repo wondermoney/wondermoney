@@ -109,6 +109,7 @@ export default function AccountsList({
     isOwner: boolean;
     isJoint: boolean;
     creditCard: Account["creditCard"];
+    cardChangesDates: boolean;
   }>({
     name: null,
     accountName: null,
@@ -116,6 +117,7 @@ export default function AccountsList({
     isOwner: false,
     isJoint: false,
     creditCard: null,
+    cardChangesDates: false,
   });
   const [editAccModalIsOpen, setEditAccModalIsOpen] = useState(false);
   const [deleteAccModalIsOpen, setDeleteAccModalIsOpen] = useState(false);
@@ -197,6 +199,9 @@ export default function AccountsList({
         isOwner: account.myAccess === "owner",
         isJoint: account.isJoint === true,
         creditCard: account.creditCard ?? null,
+        cardChangesDates:
+          account.source === "open_banking" &&
+          account.accountType !== "CREDIT_CARD",
       });
       setEditAccModalIsOpen(true);
     },
@@ -233,6 +238,9 @@ export default function AccountsList({
         isOwner: account.myAccess === "owner",
         isJoint: account.isJoint === true,
         creditCard: account.creditCard ?? null,
+        cardChangesDates:
+          account.source === "open_banking" &&
+          account.accountType !== "CREDIT_CARD",
       });
       setDeleteAccModalIsOpen(true);
     },
@@ -651,6 +659,7 @@ export default function AccountsList({
             isOwner={accountData.isOwner}
             isJoint={accountData.isJoint}
             creditCard={accountData.creditCard}
+            cardChangesDates={accountData.cardChangesDates}
             onOpenChange={(open) => {
               if (!open) {
                 setEditAccModalIsOpen(false);
@@ -661,6 +670,7 @@ export default function AccountsList({
                   isOwner: false,
                   isJoint: false,
                   creditCard: null,
+                  cardChangesDates: false,
                 });
               }
             }}
@@ -676,6 +686,7 @@ export default function AccountsList({
                 isOwner: false,
                 isJoint: false,
                 creditCard: null,
+                cardChangesDates: false,
               });
             }}
             accountName={accountData.name}

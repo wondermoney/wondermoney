@@ -273,6 +273,7 @@
   "account-update-error": "No se pudo guardar la cuenta. Inténtalo de nuevo.",
   "credit-card-account": "Cuenta de tarjeta de crédito",
   "credit-card-account-description": "Sigue el ciclo del extracto de esta tarjeta: cuándo cierra, cuándo vence y cuánto crédito queda.",
+  "credit-card-account-dates": "Las próximas sincronizaciones cambian la fecha de las transacciones recientes al día de cada compra, hasta donde lo permita tu banco: normalmente unos 3 meses.",
   "credit-card-close-day": "El extracto cierra el",
   "credit-card-due-day": "El pago vence el",
   "credit-card-close-day-description": "Ambos días van del 1 al 31. Un día posterior al final de un mes más corto usa su último día.",
