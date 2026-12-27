@@ -93,7 +93,8 @@ const createFormSchema = (
     applyToFollowingMonths: z.boolean().optional().default(true),
   });
 
-type FormSchema = z.infer<ReturnType<typeof createFormSchema>>;
+type FormInput = z.input<ReturnType<typeof createFormSchema>>;
+type FormSchema = z.output<ReturnType<typeof createFormSchema>>;
 
 export function BudgetCategoryEditSheet({
   budgetKey,
@@ -108,7 +109,7 @@ export function BudgetCategoryEditSheet({
   const t = useTranslations();
   const locale = useLocale();
   const formSchema = createFormSchema(t, locale);
-  const form = useForm({
+  const form = useForm<FormInput, undefined, FormSchema>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       // The API can return a monthly amount derived from an annual/quarterly
