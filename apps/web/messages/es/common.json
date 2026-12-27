@@ -3152,6 +3152,13 @@
   "budget-period-start-day": "El mes empieza el día",
   "budget-period-start-day-help": "El día 1 sigue el calendario. Un día posterior, como el día de cobro, pasa a ser el inicio de cada mes del presupuesto: con 25, noviembre va del 25 de octubre al 24 de noviembre.",
   "budget-period-start-day-option": "Día {day}",
+  "openingBalance": {
+    "details": "Acerca del saldo inicial",
+    "bank-hint": "Se calcula a partir del saldo que indica tu banco, para que esta cifra y tus transacciones sumen ese saldo. Cambia cuando importas transacciones más antiguas. No cuenta como ingreso ni como gasto, así que no hace falta añadirlo como transacción.",
+    "manual-hint": "Lo que había en la cuenta antes de su primera transacción. No cuenta como ingreso ni como gasto.",
+    "saved": "Saldo inicial guardado. Se están recalculando los saldos de la cuenta.",
+    "save-error": "No se pudo guardar el saldo inicial. Inténtalo de nuevo."
+  },
   "accountRecalculate": {
     "menu-item": "Recalcular saldos",
     "title": "¿Recalcular los saldos de {name}?",

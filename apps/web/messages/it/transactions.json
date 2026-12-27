@@ -169,6 +169,53 @@
       "load": "Non è stato possibile caricare i collegamenti di rimborso."
     }
   },
+  "transactionMatch": {
+    "badge": "Possibile doppione",
+    "badge-label": "Possibile doppione di {name}. Confronta i due",
+    "action": "Abbina a una transazione della banca",
+    "title": "È lo stesso pagamento?",
+    "description": "Se lo è, tienine uno solo, così conta una volta.",
+    "entered": "Inserita da te",
+    "bank": "Dalla tua banca",
+    "bank-pending": "Dalla tua banca, in sospeso",
+    "pending": "In sospeso",
+    "keeps": "Tieni la transazione che hai inserito, con la data ({date}) e l’importo (<amount></amount>) della banca. Categoria, descrizione, commerciante, note, etichette, allegati e suddivisioni restano i tuoi.",
+    "no-undo": "Non si può annullare.",
+    "match": "È lo stesso",
+    "keep-both": "Tieni entrambe",
+    "back": "Indietro",
+    "choose-title": "Abbina a una transazione della banca",
+    "choose-description": "Scegli la transazione della banca che corrisponde a questo pagamento.",
+    "search-label": "Cerca tra le transazioni della banca",
+    "search-placeholder": "Cerca per descrizione o commerciante",
+    "empty": "Nessuna transazione della banca entro 30 giorni da questa. Cerca per andare più indietro.",
+    "empty-search": "Nessuna transazione della banca corrisponde a “{search}”.",
+    "matched": "Abbinate. Ora conta una volta sola.",
+    "kept-both": "Hai tenuto entrambe.",
+    "compare": "Confronta",
+    "compare-label": "Confronta {name} con la transazione della banca",
+    "review-title": "Possibili doppioni",
+    "review-description": "Hai inserito queste transazioni e la tua banca ne ha inviata una simile. Indica se si tratta dello stesso pagamento.",
+    "review-count": "{count, plural, =1 {<figure>#</figure> possibile doppione} other {<figure>#</figure> possibili doppioni}}",
+    "review-bank": "Dalla tua banca: {name}, {date}",
+    "activity": "Abbinata alla transazione della banca",
+    "activity-date": "Avevi inserito {date}",
+    "links": {
+      "loan_repayment": "una rata di un prestito",
+      "reimbursement": "un rimborso",
+      "expense_group": "un gruppo di spese",
+      "installment": "un piano a rate",
+      "goal": "un obiettivo"
+    },
+    "errors": {
+      "linked": "La transazione della banca è collegata a {links}. Rimuovi prima il collegamento, poi abbinale.",
+      "not-possible": "Queste due non si possono abbinare. Una potrebbe essere cambiata.",
+      "failed": "Non è stato possibile salvare la risposta. Riprova.",
+      "load": "Non è stato possibile caricare le transazioni della banca.",
+      "pending": "La banca non ha ancora contabilizzato questo pagamento, e quello inserito da te paga una rata. Abbinali quando sarà contabilizzato.",
+      "loan-repayment": "La data o l’importo della banca non è compatibile con la rata del prestito collegata alla tua transazione. Modifica prima quella rata, poi abbinale."
+    }
+  },
   "transactionAttachments": {
     "label": "Allegati",
     "description": "Ricevute, fatture e garanzie, conservate insieme a questa transazione.",

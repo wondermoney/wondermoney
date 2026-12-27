@@ -20,8 +20,9 @@ import { liveLoanLinkWhere } from '@service/loan/loan-link';
 import { repaymentApplies } from '@service/loan/loan-repayment-validity';
 import { completenessFromCounts } from '@service/reports/report-currency';
 import { compareTags, type TagDto, toTagDto } from '@service/tag/tag.service';
-import { awaitsAccountAmount } from '@service/transaction/balance-chain.service';
+import { awaitsAccountAmount, isBankLinkedAccount, loadOldestChainRow, openingBefore } from '@service/transaction/balance-chain.service';
 import { type CategorySpendingFlags, loadCategorySpendingFlags } from '@service/transaction/category-spending';
+import { describeMatchSuggestions, findMatchSuggestions, type MatchSuggestionDto } from '@service/transaction/match-suggestion.service';
 import { toMerchantDto } from '@service/transaction/merchant-logo';
 import { canEditTransactionDate } from '@service/transaction/transaction-date-edit.service';
 import { isBankSyncedTransaction } from '@service/transaction/transaction-deletion.service';
@@ -75,7 +76,8 @@ export interface TransactionRecurringSeriesDto {
  *
  * Offline accounts with no transaction at all get a synthetic "Initial balance" row so the client
  * can show their balance at all (see `syntheticOpeningBalanceRows`). It sits at the account's
- * creation date in the same order, on whichever page that date falls.
+ * creation date in the same order, on whichever page that date falls. One account's own list also
+ * ends on what the account held before its oldest transaction (`openingBalanceRow`).
  *
  * `total` is counted on the first page only: a paginating client already has it, and re-counting
  * the largest table on every page is waste. Later pages answer `total: null`, and `hasMore`
@@ -85,6 +87,7 @@ export interface TransactionRecurringSeriesDto {
  */
 type TransactionRow = Omit<ReturnType<typeof toTransactionRow>, 'appuserCurrencyKey' | 'settlementCurrencyKey'> & {
   appuserCurrencyKey: Pick<Currency, 'code'>;
+  matchSuggestion: MatchSuggestionDto | null;
   settlementCurrencyKey: Pick<Currency, 'code'>;
 };
 
@@ -101,7 +104,10 @@ export async function listTransactions(request: TransactionListRequest) {
     return { hasMore: false, limit, nextCursor: null, total: 0, ...totals, transactions: [] };
   }
 
-  const filters: TransactionFilterInput = scope === 'all-accounts' ? request.filters : { ...request.filters, accountKeys: [scope.accountKey] };
+  const requested: TransactionFilterInput = scope === 'all-accounts' ? request.filters : { ...request.filters, accountKeys: [scope.accountKey] };
+  // Read once for the page: which rows the review filter adds, and what each row is suggested to match.
+  const suggestions = await findMatchSuggestions(DI.em, transactionViewer, requested.accountKeys);
+  const filters: TransactionFilterInput = { ...requested, suggestedKeys: [...suggestions.keys()] };
   const findOptions = request.filters.includeHidden ? { filters: { [HIDDEN_FILTER]: false } } : {};
   const position = parseTransactionCursor(cursor);
   const filterWhere = buildTransactionWhere(filters, transactionViewer);
@@ -130,6 +136,7 @@ export async function listTransactions(request: TransactionListRequest) {
 
   const loanRepayments = await loadLoanRepayments(transactions);
   const attachmentCounts = await loadAttachmentCounts(transactions);
+  const matches = await describeMatchSuggestions(DI.em, tenantKey, suggestions, transactions.map((transaction) => transaction.transactionKey));
   // Refunds linked to expenses, either side; only links whose other side the viewer can see.
   const reimbursements = await loadReimbursementLinks(DI.em, { appuserKey: viewerAppuserKey, tenantKey }, transactions);
   const sharedAccountKeys = await loadSharedAccountKeys(DI.em, { appuserKey: viewerAppuserKey, tenantKey });
@@ -142,6 +149,8 @@ export async function listTransactions(request: TransactionListRequest) {
       ...(fx[index] ?? UNKNOWN_FX),
       // The ledger shows a paperclip only when there is something behind it.
       attachmentCount: attachmentCounts.get(transaction.transactionKey) ?? 0,
+      // The bank's transaction this entry may be the same payment as; only for who may change the account.
+      matchSuggestion: matches.get(transaction.transactionKey) ?? null,
       reimbursements: reimbursements.get(transaction.transactionKey) ?? [],
     };
     const loanRepayment = summarizeLoanRepayments(transaction, loanRepayments.get(transaction.transactionKey) ?? [], viewer);
@@ -157,11 +166,14 @@ export async function listTransactions(request: TransactionListRequest) {
   // An undated cursor is past every date, so past every opening row too.
   const pageSyntheticRows = position?.at === null ? [] : syntheticRows.filter((row) => onThisPage(row.transactionDate, position?.at ?? undefined, nextCursor ? lastRow?.transactionDate : undefined));
 
+  const opening = await openingBalanceRow(accounts, filters, transactionViewer, members);
+  const openingOnPage = opening !== null && comesAfter(opening.oldest, position) && (!nextCursor || !lastRow || !comesAfter(opening.oldest, positionOf(lastRow)));
+
   const recurringSeries = await loadRecurringSeries(transactions, tenantKey);
   const installments = await loadInstallments(transactions);
   // Newest first, an opening row after any real row of the same instant: it came before them. A
   // row with no date goes after every dated one, before 1970 too.
-  const page = orderBy([...rows, ...pageSyntheticRows], [(row) => row.transactionDate?.getTime() ?? Number.NEGATIVE_INFINITY, (row) => ((row.transactionKey ?? 0) < 0 ? 0 : 1)], ['desc', 'desc']).map(
+  const page = orderBy([...rows, ...pageSyntheticRows, ...(openingOnPage ? [opening.row] : [])], [(row) => row.transactionDate?.getTime() ?? Number.NEGATIVE_INFINITY, (row) => ((row.transactionKey ?? 0) < 0 ? 0 : 1)], ['desc', 'desc']).map(
     (row) => ({ ...row, installment: installments.get(row.transactionKey) ?? null, recurringSeries: recurringSeries.get(row.transactionKey) ?? null }),
   );
 
@@ -170,9 +182,11 @@ export async function listTransactions(request: TransactionListRequest) {
 
   return {
     completeness: listTotal?.completeness ?? null,
-    // `total` counts synthetic rows too, so compare it against everything on the page. From page
-    // two there is no total and the cursor is the authority on whether another page exists.
-    hasMore: total === null ? nextCursor !== null : total > page.length,
+    // `total` counts the rows of empty accounts too, so compare it against everything on the page
+    // but the opening balance, which it leaves out: "select all matching" shows it as the number of
+    // transactions. From page two there is no total and the cursor is the authority on whether
+    // another page exists.
+    hasMore: total === null ? nextCursor !== null : (opening !== null && !openingOnPage) || total > page.length - (openingOnPage ? 1 : 0),
     limit,
     moneyIn: listTotal?.moneyIn ?? null,
     moneyOut: listTotal?.moneyOut ?? null,
@@ -314,11 +328,13 @@ export function toTransactionCategoryDtos(transaction: Transaction, spendingFlag
  * `appuserTransactionCategories` is the largest line's category; clients show the lines instead.
  * An outgoing transfer carries where it went, when the user said so.
  */
-function toTransactionRow(transaction: Transaction, viewerAppuserKey: number, sharedAccountKeys: ReadonlySet<number>, spendingFlags: CategorySpendingFlags, members: ReadonlyMap<number, string>): Omit<ReturnType<typeof pickTransactionRow>, 'splits'> & { attribution: TransactionAttributionDto; bankSynced: boolean; dateEditable: boolean; splits: SplitLineDto[]; tags: TagDto[]; transferDestination: null | TransferDestinationDto } {
+function toTransactionRow(transaction: Transaction, viewerAppuserKey: number, sharedAccountKeys: ReadonlySet<number>, spendingFlags: CategorySpendingFlags, members: ReadonlyMap<number, string>): Omit<ReturnType<typeof pickTransactionRow>, 'splits'> & { attribution: TransactionAttributionDto; bankMatchable: boolean; bankSynced: boolean; dateEditable: boolean; splits: SplitLineDto[]; tags: TagDto[]; transferDestination: null | TransferDestinationDto } {
   return {
     ...pickTransactionRow(transaction, spendingFlags),
     // Who the money is attributed to ("Spent by"), for the member badge and the editor (`member-attribution.ts`).
     attribution: transactionAttributionDto(transaction, members),
+    // Entered or imported on an account a bank feeds, so it may be the bank's transaction too (`transaction-match.service.ts`).
+    bankMatchable: transaction.accountKey !== undefined && isBankLinkedAccount(transaction.accountKey) && !isBankSyncedTransaction(transaction),
     // The bank sent it, so it cannot be deleted (`transaction-deletion.service.ts`): a client says so before asking.
     bankSynced: isBankSyncedTransaction(transaction),
     dateEditable: canEditTransactionDate(transaction),
@@ -382,28 +398,6 @@ function summarizeLoanRepayments(transaction: Transaction, links: LoanRepaymentL
 }
 
 /**
- * "Initial balance" rows for offline (non-bank-linked) accounts with no transaction at all. Their
- * balance has never moved, so the row carries it, dated when the account was created.
- *
- * They are not transactions, but the client renders and counts them, so the filters have to treat
- * them the way the client would:
- *
- *   type      — no `transactionTypeKey`, so any type filter excludes them.
- *   category  — no categories, so a named-category filter excludes them but `__uncategorized__`
- *               *matches* them. That asymmetry is deliberate.
- *   reviewed  — stamped `reviewed: true`, so the needs-review filter excludes them.
- *   tag       — no tags, so any tag filter excludes them.
- *   scope     — not a transaction, so a report's scope (statuses, transfers, spending, direction,
- *               merchant, member currency) excludes them.
- *   account   — they carry an `accountKey`, so the account filter narrows rather than excludes.
- *   date      — dated at the account's creation, so a date range excludes them like a real row.
- *
- * `confidence` is not in this list: it is a server-side filter that never saw these rows.
- *
- * Each page emits only the rows whose date falls within it (`onThisPage`), and the key is the
- * account's, negated, so a client that sees one twice can de-duplicate it.
- */
-/**
  * The installment each posted row pays ("3/12"), for the list's badge. The plan is read through the
  * tenant filter, so only a plan the viewer can see names one; a row of a deleted plan has none.
  */
@@ -449,6 +443,28 @@ async function loadRecurringSeries(transactions: Transaction[], tenantKey: numbe
   return bySeries;
 }
 
+/**
+ * "Initial balance" rows for offline (non-bank-linked) accounts with no transaction at all. Their
+ * balance has never moved, so the row carries it, dated when the account was created.
+ *
+ * They are not transactions, but the client renders and counts them, so the filters have to treat
+ * them the way the client would:
+ *
+ *   type      — no `transactionTypeKey`, so any type filter excludes them.
+ *   category  — no categories, so a named-category filter excludes them but `__uncategorized__`
+ *               *matches* them. That asymmetry is deliberate.
+ *   reviewed  — stamped `reviewed: true`, so the needs-review filter excludes them.
+ *   tag       — no tags, so any tag filter excludes them.
+ *   scope     — not a transaction, so a report's scope (statuses, transfers, spending, direction,
+ *               merchant, member currency) excludes them.
+ *   account   — they carry an `accountKey`, so the account filter narrows rather than excludes.
+ *   date      — dated at the account's creation, so a date range excludes them like a real row.
+ *
+ * `confidence` is not in this list: it is a server-side filter that never saw these rows.
+ *
+ * Each page emits only the rows whose date falls within it (`onThisPage`), and the key is the
+ * account's, negated, so a client that sees one twice can de-duplicate it.
+ */
 async function syntheticOpeningBalanceRows(accounts: Account[], filters: TransactionFilterInput, viewerCurrencyCode: string, scope: RateScope, members: ReadonlyMap<number, string>): Promise<(FxDisplay & TransactionRow)[]> {
   const { accountKeys, categoryKeys, fromDate, merchantSearch, tagKeys, toDate, transactionTypes, unreviewedOnly } = filters;
   const namedCategoriesOnly = categoryKeys !== undefined && categoryKeys.keys.length > 0 && !categoryKeys.includeUncategorized;
@@ -477,38 +493,89 @@ async function syntheticOpeningBalanceRows(accounts: Account[], filters: Transac
     opened.map((account) => ({ converted: account.appuserCurrencyBalance, date: new Date(), from: account.currencyKey, status: account.fxStatus, to: account.accountOwnerAppuserKey?.currencyKey })),
     scope,
   );
-  return opened
-    .map((account, index) => ({
-      ...(fx[index] ?? UNKNOWN_FX),
-      // The institution's logo is the opening row's mark, as on the account's real rows.
-      accountKey: {
-        accountFinancialInstitutionKey: account.accountFinancialInstitutionKey ? { logoUrl: account.accountFinancialInstitutionKey.logoUrl ?? null } : null,
-        accountKey: account.accountKey,
-        accountName: accountNameOrNull(account.accountName),
-        currencyKey: { code: account.currencyKey.code },
-      } as unknown as Account,
-      appuserCurrencyBalance: account.appuserCurrencyBalance,
-      appuserCurrencyKey: { code: viewerCurrencyCode },
-      appuserSettlementAmount: account.appuserCurrencyBalance,
-      appuserTransactionCategories: [],
-      attachmentCount: 0,
-      attribution: { ...accountAttributionDto(account, members), overridden: false },
-      balance: account.balance,
-      bankSynced: false,
-      dateEditable: false,
-      description: 'Initial balance',
-      descriptionDirty: 'This is a fake transaction to reflect the initial balance of the account',
-      hidden: false,
-      reimbursements: [],
-      reviewed: true,
-      settlementAmount: account.balance,
-      settlementCurrencyKey: { code: account.currencyKey.code },
-      splits: [],
-      tags: [],
-      transactionDate: account.createdAt,
-      transactionKey: -account.accountKey,
-      transferDestination: null,
-    }));
+  return opened.map((account, index) => ({
+    ...(fx[index] ?? UNKNOWN_FX),
+    ...initialBalanceRow(account, { appuserCurrencyBalance: account.appuserCurrencyBalance, appuserCurrencyCode: viewerCurrencyCode, balance: account.balance, date: account.createdAt }, members),
+  }));
+}
+
+/**
+ * What one account held before its oldest settled transaction, as the last row of its own list:
+ * null on a list of several accounts, or when that transaction carries no balance. On a bank account
+ * the figure is worked out from the bank's balance (`bankSynced`), so importing older rows moves it.
+ *
+ * It goes with the oldest transaction (`oldest`, a hidden one included: its money moved): it is
+ * listed right after that row's place, on the same page, while the date range reaches it. Any other
+ * filter leaves it out, since the balance is not the start of what such a list shows.
+ */
+async function openingBalanceRow(accounts: Account[], filters: TransactionFilterInput, viewer: TransactionViewer, members: ReadonlyMap<number, string>): Promise<null | { oldest: TransactionCursor; row: FxDisplay & TransactionRow }> {
+  const [accountKey, ...others] = filters.accountKeys ?? [];
+  const account = accounts.find((candidate) => candidate.accountKey === accountKey);
+  if (!account || others.length > 0 || narrowsRows(filters)) return null;
+
+  const oldest = await loadOldestChainRow(DI.em, account);
+  const opening = oldest && openingBefore(oldest);
+  if (!oldest?.transactionDate || !opening) return null;
+
+  const { fromDate, timeZone, toDate } = filters;
+  if (fromDate ?? toDate) {
+    const inRange = buildTransactionWhere({ fromDate, includeHidden: true, timeZone, toDate }, viewer);
+    if ((await DI.em.count(Transaction, { $and: [inRange, { transactionKey: oldest.transactionKey }] }, { filters: { [HIDDEN_FILTER]: false } })) === 0) return null;
+  }
+
+  const status = opening.appuserCurrencyBalance === null ? FxStatus.MISSING : oldest.fxStatus;
+  const [fx] = await describeFx(DI.em, [{ converted: opening.appuserCurrencyBalance, date: oldest.transactionDate, from: account.currencyKey, status, to: oldest.appuserCurrencyKey }], rateScope(viewer.tenantKey));
+  return {
+    oldest: positionOf(oldest),
+    row: {
+      ...(fx ?? UNKNOWN_FX),
+      ...initialBalanceRow(account, { ...opening, appuserCurrencyCode: oldest.appuserCurrencyKey?.code ?? account.currencyKey.code, date: oldest.transactionDate }, members),
+    },
+  };
+}
+
+/** Whether a list is narrowed by more than its account and its dates. */
+function narrowsRows(filters: TransactionFilterInput): boolean {
+  const { categoryKeys, confidence, merchantSearch, tagKeys, transactionTypes, unreviewedOnly } = filters;
+  return confidence !== undefined || merchantSearch !== undefined || unreviewedOnly === true || hasReportScope(filters)
+    || (categoryKeys !== undefined && (categoryKeys.includeUncategorized || categoryKeys.keys.length > 0))
+    || (tagKeys?.length ?? 0) > 0 || (transactionTypes?.length ?? 0) > 0;
+}
+
+/** A balance an account started from, shaped as a row: no transaction, under the account's key negated. */
+function initialBalanceRow(account: Account, opening: { appuserCurrencyBalance: null | number | undefined; appuserCurrencyCode: string; balance: number | undefined; date: Date }, members: ReadonlyMap<number, string>) {
+  return {
+    // The institution's logo is the opening row's mark, as on the account's real rows.
+    accountKey: {
+      accountFinancialInstitutionKey: account.accountFinancialInstitutionKey ? { logoUrl: account.accountFinancialInstitutionKey.logoUrl ?? null } : null,
+      accountKey: account.accountKey,
+      accountName: accountNameOrNull(account.accountName),
+      currencyKey: { code: account.currencyKey.code },
+    } as unknown as Account,
+    appuserCurrencyBalance: opening.appuserCurrencyBalance ?? null,
+    appuserCurrencyKey: { code: opening.appuserCurrencyCode },
+    appuserSettlementAmount: opening.appuserCurrencyBalance ?? null,
+    appuserTransactionCategories: [],
+    attachmentCount: 0,
+    attribution: { ...accountAttributionDto(account, members), overridden: false },
+    balance: opening.balance,
+    bankMatchable: false,
+    bankSynced: isBankLinkedAccount(account),
+    dateEditable: false,
+    description: 'Initial balance',
+    descriptionDirty: 'Initial balance',
+    hidden: false,
+    matchSuggestion: null,
+    reimbursements: [],
+    reviewed: true,
+    settlementAmount: opening.balance,
+    settlementCurrencyKey: { code: account.currencyKey.code },
+    splits: [],
+    tags: [],
+    transactionDate: opening.date,
+    transactionKey: -account.accountKey,
+    transferDestination: null,
+  };
 }
 
 /** The page spans `[its last row's date, the cursor's date)`; the first page has no upper end and the last no lower one. */
@@ -521,6 +588,19 @@ function onThisPage(date: Date | undefined, before: Date | undefined, from: Date
 interface TransactionCursor {
   at: Date | null;
   key: number;
+}
+
+/** Where a row stands in the list's order. */
+function positionOf(transaction: Transaction): TransactionCursor {
+  return { at: transaction.transactionDate ?? null, key: transaction.transactionKey };
+}
+
+/** Whether a dated row comes after `position` in the list: older, or the same instant with a smaller key. */
+function comesAfter(row: TransactionCursor, position: null | TransactionCursor): boolean {
+  if (position === null) return true;
+  if (row.at === null || position.at === null) return false;
+  const difference = row.at.getTime() - position.at.getTime();
+  return difference < 0 || (difference === 0 && row.key < position.key);
 }
 
 /** The cursor's date part for a row with no date. */

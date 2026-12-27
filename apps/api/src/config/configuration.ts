@@ -175,6 +175,7 @@ const authSchema = z.object({
   BETTER_AUTH_URL: httpUrl('Better Auth base URL').optional(),
   GOOGLE_CLIENT_ID: z.string().trim().optional(),
   GOOGLE_CLIENT_SECRET: z.string().trim().optional(),
+  GOOGLE_NATIVE_AUDIENCE: z.string().trim().optional(),
   // Single sign-on through an OpenID Connect provider (`services/auth/oidc.ts`). The issuer,
   // client id and secret turn it on together; every other OIDC_* key needs them (`oidcIssues`).
   OIDC_ADMIN_GROUPS: z.string().trim().optional(),
@@ -393,6 +394,7 @@ function buildAuth(parsed: z.infer<typeof authSchema>) {
     cookieDomain: parsed.AUTH_COOKIE_DOMAIN ?? null,
     googleClientId: parsed.GOOGLE_CLIENT_ID ?? null,
     googleClientSecret: parsed.GOOGLE_CLIENT_SECRET ?? null,
+    googleNativeAudience: parsed.GOOGLE_NATIVE_AUDIENCE ?? null,
     oidc: buildOidc(parsed),
   };
 }

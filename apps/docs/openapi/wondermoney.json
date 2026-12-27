@@ -8057,7 +8057,7 @@
           },
           "bankSynced": {
             "type": "boolean",
-            "description": "The bank sent it, so it cannot be deleted."
+            "description": "The bank sent it, so it cannot be deleted. On an opening-balance row, it was worked out from the bank’s balance."
           },
           "categorizationConfidence": {
             "type": [
@@ -8077,6 +8077,10 @@
               "string",
               "null"
             ]
+          },
+          "bankMatchable": {
+            "type": "boolean",
+            "description": "Entered or imported on an account a bank feeds, so a person may match it with the bank’s transaction."
           },
           "dateEditable": {
             "type": "boolean"
@@ -8256,6 +8260,69 @@
               "type"
             ]
           },
+          "matchSuggestion": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "merchantName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "pending": {
+                "type": "boolean",
+                "description": "The bank has not posted it yet."
+              },
+              "settlementAmount": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "settlementCurrencyKey": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code"
+                ]
+              },
+              "transactionDate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "transactionKey": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "description",
+              "merchantName",
+              "pending",
+              "settlementAmount",
+              "settlementCurrencyKey",
+              "transactionDate",
+              "transactionKey"
+            ],
+            "description": "On a transaction entered by hand: the bank’s transaction that may be the same payment, for a caller who can change the account. The row is listed with `unreviewedOnly` until a person answers."
+          },
           "reimbursements": {
             "type": "array",
             "items": {
@@ -8341,6 +8408,7 @@
           "attribution",
           "balance",
           "bankSynced",
+          "bankMatchable",
           "dateEditable",
           "description",
           "descriptionDirty",
@@ -8349,6 +8417,7 @@
           "hidden",
           "installment",
           "recurringSeries",
+          "matchSuggestion",
           "reimbursements",
           "reviewed",
           "settlementAmount",
@@ -11848,6 +11917,187 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TransactionHistoryList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing, malformed or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token does not carry a scope this operation accepts, or, on a write, the token belongs to a household viewer, who has read-only access (`household_read_only`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request did not match the endpoint’s validator.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A rate limit was exceeded. Honour the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/account/transaction/{transactionId}/match/candidates": {
+      "get": {
+        "description": "**Required scope:** any of `read`, `write`.\n\nThose of the same account, currency and direction: the same amount first, then the closest date. At most 30 days away, unless `search` is given. Matching itself is done in the app: it removes one of the two for good, so an API token cannot.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List the bank transactions an entered transaction may be matched with",
+        "tags": [
+          "Transactions"
+        ],
+        "x-required-scopes": [
+          "read",
+          "write"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9]\\d*$"
+                }
+              ]
+            },
+            "required": true,
+            "name": "transactionId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+$"
+                }
+              ],
+              "default": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "search",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "candidates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "description": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "merchantName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "pending": {
+                            "type": "boolean",
+                            "description": "The bank has not posted it yet."
+                          },
+                          "settlementAmount": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "settlementCurrencyKey": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "code"
+                            ]
+                          },
+                          "transactionDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "transactionKey": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "description",
+                          "merchantName",
+                          "pending",
+                          "settlementAmount",
+                          "settlementCurrencyKey",
+                          "transactionDate",
+                          "transactionKey"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "candidates"
+                  ]
                 }
               }
             }

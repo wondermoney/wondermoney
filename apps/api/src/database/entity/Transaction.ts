@@ -81,6 +81,12 @@ export enum SettlementBasis {
   expression: 'CREATE INDEX transaction_installment_unlinked_plan_index ON "transaction" (installment_unlinked_plan_key) WHERE installment_unlinked_plan_key IS NOT NULL',
   name: 'transaction_installment_unlinked_plan_index',
 })
+// The entries a person may have typed, for the bank's copy to be looked up beside them (`match-suggestion.service.ts`).
+@Index({
+  expression:
+    'CREATE INDEX transaction_entered_by_hand_index ON "transaction" (tenant_key, account_key, transaction_date) WHERE deleted_at IS NULL AND enable_banking_transaction_id IS NULL AND nordigen_internal_transaction_id IS NULL AND external_transaction_id IS NULL AND description_dirty IS NULL',
+  name: 'transaction_entered_by_hand_index',
+})
 @Unique({ properties: ['transactionKey', 'internalTransactionId'] })
 @Unique({ properties: ['accountKey', 'nordigenInternalTransactionId'] })
 @Unique({ properties: ['accountKey', 'enableBankingTransactionId'] })

@@ -757,6 +757,12 @@
     "notCounted": "No cuenta en los informes",
     "nextInstallments": "Próximas cuotas"
   },
+  "openingBalance": {
+    "bankHint": "Se calcula a partir del saldo que indica tu banco, para que esta cifra y tus transacciones sumen ese saldo. Cambia cuando importas transacciones más antiguas. No cuenta como ingreso ni como gasto, así que no hace falta añadirlo como transacción.",
+    "manualHint": "Lo que había en la cuenta antes de su primera transacción. No cuenta como ingreso ni como gasto.",
+    "saved": "Saldo inicial guardado.",
+    "rebuildFailed": "El saldo inicial se guardó, pero no se pudieron recalcular los saldos de la cuenta. Vuelve a intentarlo en unos minutos."
+  },
   "accountRecalculate": {
     "action": "Recalcular saldos",
     "confirmTitle": "¿Recalcular los saldos?",
@@ -966,7 +972,7 @@
     "bulkActions": "Acciones para las transacciones seleccionadas",
     "selectedCount_one": "1 transacción seleccionada",
     "selectedCount_other": "{{count}} transacciones seleccionadas",
-    "selectionScope": "Solo puedes seleccionar transacciones de esta lista. Los saldos iniciales no se pueden cambiar.",
+    "selectionScope": "Solo puedes seleccionar transacciones de esta lista, no saldos iniciales.",
     "reviewSelected": "Revisar seleccionadas",
     "chooseCategory": "Elegir categoría",
     "hideSelected": "Ocultar seleccionadas",
@@ -1150,6 +1156,50 @@
         "cancelled": "El cambio se canceló porque tu sesión cambió. No se ha cambiado nada.",
         "network": "La solicitud tuvo un resultado de red incierto. Revisa la transacción antes de volver a intentarlo.",
         "error": "No se pudo guardar el cambio. Inténtalo de nuevo."
+      }
+    },
+    "match": {
+      "badge": "Posible duplicado",
+      "action": "Vincular con una transacción del banco",
+      "compare": "Comparar con la del banco",
+      "close": "Cerrar",
+      "title": "¿Es el mismo pago?",
+      "description": "Si lo es, quédate con uno para que cuente una sola vez.",
+      "entered": "Lo que registraste",
+      "bank": "De tu banco",
+      "bankPending": "De tu banco, pendiente",
+      "pending": "Pendiente",
+      "keeps": "Te quedas con lo que registraste, con la fecha ({{date}}) y el importe ({{amount}}) del banco. Tu categoría, descripción, comercio, notas, etiquetas, archivos adjuntos y divisiones se mantienen.",
+      "noUndo": "No se puede deshacer.",
+      "match": "Es el mismo",
+      "keepBoth": "Conservar los dos",
+      "back": "Elegir otra",
+      "chooseTitle": "Vincular con el banco",
+      "chooseDescription": "Elige la transacción del banco que corresponde a este pago.",
+      "searchLabel": "Buscar transacciones del banco",
+      "searchPlaceholder": "Comercio o descripción",
+      "empty": "No hay transacciones del banco a menos de 30 días de esta. Busca para llegar más lejos.",
+      "emptySearch": "Ninguna transacción del banco coincide con “{{search}}”.",
+      "loadError": "No se pudieron cargar las transacciones del banco.",
+      "links": {
+        "loan_repayment": "un pago de préstamo",
+        "reimbursement": "un reembolso",
+        "expense_group": "un grupo de gastos",
+        "installment": "un plan de cuotas",
+        "goal": "un objetivo"
+      },
+      "errors": {
+        "linked": "La transacción del banco está vinculada a: {{links}}. Quita antes ese vínculo y vuelve a intentarlo.",
+        "not-possible": "Estas dos no se pueden vincular. Puede que una haya cambiado.",
+        "demo": "Los perfiles de demostración son de solo lectura. No se ha cambiado nada.",
+        "read-only": "$t(common.householdReadOnly)",
+        "account-read-only": "$t(common.accountReadOnly)",
+        "mfa": "Se requiere autenticación multifactor. No se ha cambiado nada.",
+        "cancelled": "El cambio se canceló porque tu sesión cambió. No se ha cambiado nada.",
+        "network": "La solicitud tuvo un resultado de red incierto. Revisa la transacción antes de volver a intentarlo.",
+        "error": "No se pudo guardar el cambio. Inténtalo de nuevo.",
+        "pending": "El banco aún no ha confirmado este pago, y lo que registraste paga una cuota. Vincúlalos cuando esté confirmado.",
+        "loan-repayment": "La fecha o el importe del banco no encaja con el pago de préstamo vinculado a lo que registraste. Ajusta antes ese pago y vuelve a intentarlo."
       }
     },
     "transfer": {

@@ -1,5 +1,5 @@
 import type { FilterQuery } from '@mikro-orm/core';
-import type { QBFilterQuery } from '@mikro-orm/postgresql';
+import type { EntityManager, QBFilterQuery } from '@mikro-orm/postgresql';
 
 import { DI } from '@app/database/di';
 import { HIDDEN_FILTER, liveSplitCond } from '@app/database/filters/tenant-filter';
@@ -8,6 +8,7 @@ import { CategorizationConfidence, Transaction } from '@entity/Transaction';
 import type { MemberFilter } from '@service/household/member-attribution';
 import type { ReportCompleteness } from '@service/reports/report-currency';
 
+import { findMatchSuggestions } from './match-suggestion.service';
 import { normalizeMerchantName } from './merchant-normalization';
 import { type TransactionScope, transactionScopeWhere, type TransactionStatusName } from './transaction-scope';
 import { getTransactionTotals } from './transaction-totals';
@@ -72,6 +73,8 @@ export interface TransactionFilterInput {
   toDate?: Date;
   /** `TransactionType.name` values, e.g. `credit` / `debit`. */
   transactionTypes?: string[];
+  /** The entries with a suggested match (`match-suggestion.service.ts`), which `unreviewedOnly` lists too. Filled by {@link withMatchSuggestions}. */
+  suggestedKeys?: readonly number[];
   /** The review inbox: rows not yet reviewed that the viewer may change (`TransactionScope.writableOnly`). */
   unreviewedOnly?: boolean;
 }
@@ -91,11 +94,11 @@ export interface TransactionViewer {
  * inbox: it is neither listed nor counted. Pending and status-less rows stay.
  */
 export function buildTransactionWhere(filters: TransactionFilterInput, viewer: Pick<TransactionViewer, 'householdRole' | 'tenantKey' | 'viewerAppuserKey'>): FilterQuery<Transaction> {
-  const { categoryKeys, confidence, merchantSearch, tagKeys, transactionTypes, unreviewedOnly } = filters;
+  const { categoryKeys, confidence, merchantSearch, suggestedKeys = [], tagKeys, transactionTypes, unreviewedOnly } = filters;
 
-  return {
+  const where = {
     ...transactionScopeWhere(listScope(filters, viewer)),
-    ...(unreviewedOnly ? { reviewed: false } : {}),
+    ...(unreviewedOnly && suggestedKeys.length === 0 ? { reviewed: false } : {}),
     ...(confidence ? { categorizationConfidence: confidence } : {}),
     ...(transactionTypes && transactionTypes.length > 0
       ? { transactionTypeKey: { name: { $in: transactionTypes } } }
@@ -104,6 +107,8 @@ export function buildTransactionWhere(filters: TransactionFilterInput, viewer: P
     ...buildTagWhere(tagKeys),
     ...buildMerchantSearchWhere(merchantSearch),
   };
+  // Apart, since the category filter is an `$or` of its own.
+  return unreviewedOnly && suggestedKeys.length > 0 ? { $and: [where, { $or: [{ reviewed: false }, { transactionKey: { $in: [...suggestedKeys] } }] }] } : where;
 }
 
 export function listScope(filters: TransactionFilterInput, viewer: Pick<TransactionViewer, 'householdRole' | 'tenantKey' | 'viewerAppuserKey'>): TransactionScope {
@@ -124,6 +129,15 @@ export function listScope(filters: TransactionFilterInput, viewer: Pick<Transact
     // What is left to review is what the member can change: a row they may only view is not theirs to review.
     writableOnly: filters.unreviewedOnly === true,
   };
+}
+
+/**
+ * The filters with what `unreviewedOnly` also lists: an entry that may be the bank's transaction waits
+ * for an answer like an unreviewed row, even one already reviewed. Read every time, as the suggestions are.
+ */
+export async function withMatchSuggestions(em: EntityManager, filters: TransactionFilterInput, viewer: Pick<TransactionViewer, 'householdRole' | 'tenantKey' | 'viewerAppuserKey'>): Promise<TransactionFilterInput> {
+  if (filters.unreviewedOnly !== true || filters.suggestedKeys) return filters;
+  return { ...filters, suggestedKeys: [...(await findMatchSuggestions(em, viewer, filters.accountKeys)).keys()] };
 }
 
 /**
@@ -230,7 +244,8 @@ export interface TransactionListTotal {
  * only its lines in the filtered categories, and with `excludeNonSpending` only its spending lines,
  * and a loan repayment only its interest and fees, as the report the list is opened from counts it.
  */
-export async function getTransactionTotal(filters: TransactionFilterInput, viewer: TransactionViewer): Promise<TransactionListTotal> {
+export async function getTransactionTotal(requested: TransactionFilterInput, viewer: TransactionViewer): Promise<TransactionListTotal> {
+  const filters = await withMatchSuggestions(DI.em, requested, viewer);
   const listed = DI.em.createQueryBuilder(Transaction, 'listed').select('listed.transactionKey').where(buildTransactionWhere(filters, viewer) as QBFilterQuery<Transaction, 'listed'>);
   await listed.applyFilters(filters.includeHidden === true ? { [HIDDEN_FILTER]: false } : {});
   const totals = await getTransactionTotals(DI.em, {

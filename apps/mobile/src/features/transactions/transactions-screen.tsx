@@ -57,6 +57,7 @@ import { usePalette } from '@/theme/use-palette'
 import { canSplitWithGroup, groupShareOf } from '@/features/expense-groups/expense-groups-view-model'
 
 import { FormNotice, TextField } from './form-field'
+import { OpeningBalanceDetails, type SaveOpeningBalance } from './opening-balance-details'
 import type { LinkedTransactionDto, ReimbursementLinkDto } from './reimbursements-contract'
 import { canMarkAsReimbursement, isReducedReimbursementLink, linkedSide, linkedTitle, reimbursementBadge, reimbursementLinkAmount, reimbursementRoleOf, unlinkDescriptionKey, type ReimbursementFailure } from './reimbursements-view-model'
 import { SelectField } from './select-field'
@@ -171,6 +172,8 @@ type Props = Readonly<{
   onRemoveSplit?: (transactionId: number) => Promise<ReviewResult>
   /** Open the installment plan a row belongs to. Omitted, the action is not offered. */
   onOpenInstallmentPlan?: (transaction: TransactionViewModel) => void
+  /** Compare an entry with the bank's transaction, or choose one. Omitted, the action is not offered. */
+  onMatchBank?: (transaction: TransactionViewModel) => void
   /** Open "Mark as reimbursement" for an incoming row. Omitted, the action is not offered. */
   onMarkReimbursement?: (transaction: TransactionViewModel) => void
   /**
@@ -199,6 +202,8 @@ type Props = Readonly<{
   accountAttributions?: ReadonlyMap<number, AccountAttributionDto>
   /** Set a row's "Spent by" (null: back to its account's default). Omitted, it is not offered. */
   onSetSpentBy?: (transactionId: number, value: SpentByValue) => Promise<ReviewResult>
+  /** Corrects what a manual account opened on. Omitted, an opening balance is only shown. */
+  onSaveOpeningBalance?: SaveOpeningBalance
 }>
 
 const NO_READ_ONLY_ACCOUNTS: ReadonlySet<number> = new Set()
@@ -269,6 +274,7 @@ function TransactionsContent({
   onOpenInstallmentPlan,
   onSaveSplit,
   onRemoveSplit,
+  onMatchBank,
   onMarkReimbursement,
   onSplitWithGroup,
   onUnlinkReimbursement,
@@ -278,6 +284,7 @@ function TransactionsContent({
   members = NO_HOUSEHOLD_MEMBERS,
   accountAttributions,
   onSetSpentBy,
+  onSaveOpeningBalance,
   filtersOpen,
   onFiltersOpenChange: setFiltersOpen,
 }: Props & Readonly<{ filtersOpen: boolean; onFiltersOpenChange: (open: boolean) => void }>) {
@@ -483,10 +490,12 @@ function TransactionsContent({
   // limit when the server did not say whether more exist.
   const serverHasMore = hasMore ?? loaded.filter((row) => !row.synthetic).length >= requestLimit
   // Counted as web counts: the server's `total` and the rows on the page, the
-  // synthetic "Initial balance" rows included (web lists them as rows too).
+  // opening balances of accounts with no transaction included (web lists them as rows too). The
+  // one below an account's oldest transaction is on the page but not in `total`, so `total` is
+  // also the count once every row is loaded.
   const countLine = total !== null && total > loaded.length
     ? t('transactions.resultShowing', { shown: loaded.length, total })
-    : t('transactions.resultCount', { count: loaded.length })
+    : t('transactions.resultCount', { count: total ?? loaded.length })
   const loadedIds = new Set(loaded.filter(isWritable).map((row) => row.id))
   const selected = [...selectedIds].filter((id) => loadedIds.has(id)).sort((left, right) => left - right)
   const selectedRows = loaded.filter((row) => selectedIds.has(row.id))
@@ -801,6 +810,7 @@ function TransactionsContent({
       onOpenInstallmentPlan={onOpenInstallmentPlan}
       onSplit={openSplit}
       canSplit={Boolean(onSaveSplit) && categories.status === 'loaded'}
+      onMatchBank={onMatchBank}
       onMarkReimbursement={onMarkReimbursement}
       onSplitWithGroup={onSplitWithGroup}
       onUnlinkReimbursement={onUnlinkReimbursement ? confirmUnlink : undefined}
@@ -810,6 +820,7 @@ function TransactionsContent({
       unlinkError={unlinkError?.transactionId === item.id ? unlinkError.message : null}
       members={members}
       onSpentBy={canSetSpentBy ? openSpentBy : undefined}
+      onSaveOpeningBalance={onSaveOpeningBalance}
       palette={palette}
       locale={locale}
     />
@@ -1357,6 +1368,8 @@ type TransactionRowProps = Readonly<{
   onSplit?: (id: number) => void
   /** Whether the Split action is offered at all (the route provides a handler). */
   canSplit: boolean
+  /** Compares an entry with the bank's transaction; offered only on `bankMatchable` rows. */
+  onMatchBank?: (item: TransactionViewModel) => void
   /** Opens "Mark as reimbursement"; offered only on ordinary money in. */
   onMarkReimbursement?: (item: TransactionViewModel) => void
   /** Opens "Split with group", or a shared row's shares. */
@@ -1373,6 +1386,7 @@ type TransactionRowProps = Readonly<{
   members: HouseholdMembersModel
   /** Opens "Spent by" for this row. Omitted, it is not offered. */
   onSpentBy?: (id: number) => void
+  onSaveOpeningBalance?: SaveOpeningBalance
   palette: Palette
   locale: string
 }>
@@ -1411,6 +1425,7 @@ const TransactionRow = memo(function TransactionRow({
   onOpenInstallmentPlan,
   onSplit,
   canSplit,
+  onMatchBank,
   onMarkReimbursement,
   onSplitWithGroup,
   onUnlinkReimbursement,
@@ -1420,6 +1435,7 @@ const TransactionRow = memo(function TransactionRow({
   unlinkError,
   members,
   onSpentBy,
+  onSaveOpeningBalance,
   palette,
   locale,
 }: TransactionRowProps) {
@@ -1430,9 +1446,11 @@ const TransactionRow = memo(function TransactionRow({
   const shownValue = item.fx.status === 'missing' ? item.fx.amount : item.amount
   const shownCurrency = item.fx.status === 'missing' ? item.fx.currency : item.currency
   const amount = formatAvailableMoney(shownValue, shownCurrency, locale, t, amountsHidden)
-  const signedAmount = shownValue !== null && shownValue > 0 ? `+${amount}` : amount
+  // An opening balance is what was there, not money in: no plus, no colour, no direction.
+  const isMoneyIn = !item.synthetic && shownValue !== null && shownValue > 0
+  const signedAmount = isMoneyIn ? `+${amount}` : amount
   const fxCopy = describeFxState(item.fx, t, locale)
-  const direction = t(`transactions.${item.direction === 'unknown' ? 'amount' : item.direction}`)
+  const direction = item.synthetic ? null : t(`transactions.${item.direction === 'unknown' ? 'amount' : item.direction}`)
   const fullDate = formatTransactionDate(item.date, locale)
   // The quiet "= 15,55" under the amount while the draft is an expression.
   const amountExpressionHint = editing
@@ -1441,7 +1459,7 @@ const TransactionRow = memo(function TransactionRow({
         return result === null ? null : `= ${formatNumberInput(result, locale)}`
       })()
     : null
-  const title = item.title ?? t('transactions.unnamed')
+  const title = item.synthetic ? t('recentTransactions.initialBalance') : item.title ?? t('transactions.unnamed')
   const account = item.accountName ?? t('transactions.accountUnavailable')
   const stored = isSelectable(item)
   const editable = stored && !readOnly
@@ -1454,6 +1472,7 @@ const TransactionRow = memo(function TransactionRow({
     : item.isSplit ? t('transactions.split.summary', { count: splitCategoryCount(item.splits) }) : null
   const installment = item.installment ? installmentLabel(item.installment) : null
   const categoryLabel = item.category ? translateCategoryName(item.category, t, item.categoryIsSystem) : null
+  const matchLabel = item.matchSuggestion ? t('transactions.match.badge') : null
   const badgeKind = reimbursementBadge(item)
   const badgeLabel = badgeKind ? t(`transactions.reimbursement.badges.${badgeKind}`) : null
   const hasExpiredLink = item.reimbursements.some((link) => link.expired)
@@ -1462,7 +1481,7 @@ const TransactionRow = memo(function TransactionRow({
   const memberMark = attributionMark(item.attribution, members)
   const memberName = memberMark ? attributionName(memberMark, t) : null
   const figure = shownValue !== null && shownCurrency !== null
-    ? <Amount currency={shownCurrency} delta={shownValue > 0} locale={locale} size="amountBase" value={shownValue} />
+    ? <Amount currency={shownCurrency} delta={isMoneyIn} locale={locale} size="amountBase" value={shownValue} />
     : <Text variant="amountBase">{amount}</Text>
 
   return (
@@ -1470,7 +1489,7 @@ const TransactionRow = memo(function TransactionRow({
     <View style={[!monthStart && { borderTopWidth: 1, borderTopColor: palette.border }, item.hidden && styles.hiddenRow]}>
       {monthStart ? <ListGroupHeading first={isFirst} title={formatMonth(item.date, locale)} variant="heading" /> : null}
       <ListRow
-        accessibilityLabel={[title, installment, account, signedAmount, direction, fullDate, splitLabel, badgeLabel, memberName ? `${t('memberAttribution.spentBy')}: ${memberName}` : null, fxCopy ? `${fxCopy.label}. ${fxCopy.hint}` : null].filter(Boolean).join(', ')}
+        accessibilityLabel={[title, installment, account, signedAmount, direction, fullDate, splitLabel, matchLabel, badgeLabel, memberName ? `${t('memberAttribution.spentBy')}: ${memberName}` : null, fxCopy ? `${fxCopy.label}. ${fxCopy.hint}` : null].filter(Boolean).join(', ')}
         badge={(
           <>
             <InstallmentBadge installment={item.installment} />
@@ -1501,10 +1520,12 @@ const TransactionRow = memo(function TransactionRow({
           </View>
         )}
         moreAccessibilityLabel={t('transactions.rowActions', { name: title })}
-        onMorePress={() => onOpenMenu(item.id)}
+        onMorePress={item.synthetic ? undefined : () => onOpenMenu(item.id)}
         // While selecting, the row is the checkbox's larger target; it never
         // opens details then, and a locked selection ignores it.
         onPress={() => { if (!selecting) onToggleExpand(item.id); else if (selectable && !scopeLocked) onToggleSelect(item.id) }}
+        // With no "…" button, its width stays free so the amounts keep one right edge.
+        style={item.synthetic ? styles.withoutMenu : undefined}
         title={title}
       >
         {showAccount || memberMark ? (
@@ -1514,8 +1535,10 @@ const TransactionRow = memo(function TransactionRow({
           </View>
         ) : null}
         {splitLabel ?? categoryLabel ? <Text numberOfLines={1} tone="muted" variant="meta">{splitLabel ?? categoryLabel}</Text> : null}
-        {!item.reviewed || item.hidden || fxCopy ? (
+        {matchLabel || !item.reviewed || item.hidden || fxCopy ? (
           <View style={styles.statusLine}>
+            {/* Here and not beside the title, where it would leave a few letters of the merchant's name. */}
+            {matchLabel ? <Text style={styles.statusText} testID="transaction-match" tone="warning" variant="meta">{matchLabel}</Text> : null}
             {!item.reviewed ? <Text style={styles.statusText} tone="warning" variant="meta">{t('transactions.needsReview')}</Text> : null}
             {item.hidden ? <Text style={styles.statusText} tone="muted" variant="meta">{t('transactions.hidden')}</Text> : null}
             <FxStatusLabel locale={locale} state={item.fx} testID="transaction-fx-status" />
@@ -1523,7 +1546,12 @@ const TransactionRow = memo(function TransactionRow({
         ) : null}
         <TagChips tags={item.tags} />
       </ListRow>
-      {expanded ? (
+      {expanded && item.synthetic ? (
+        <View style={[styles.details, { backgroundColor: palette.muted }]}>
+          <OpeningBalanceDetails item={item} locale={locale} onSave={item.openingBalanceEditable && !readOnly ? onSaveOpeningBalance : undefined} />
+        </View>
+      ) : null}
+      {expanded && !item.synthetic ? (
         <View style={[styles.details, { backgroundColor: palette.muted }]}>
           {item.merchantAvatar ? (
             <View style={styles.merchant}>
@@ -1675,6 +1703,16 @@ const TransactionRow = memo(function TransactionRow({
             </View>
           ) : (
             <View style={styles.inlineActions}>
+              {editable && onMatchBank && item.bankMatchable ? (
+                <UiButton
+                  disabled={mutationPending}
+                  icon="link"
+                  label={t(item.matchSuggestion ? 'transactions.match.compare' : 'transactions.match.action')}
+                  onPress={() => onMatchBank(item)}
+                  size="sm"
+                  variant={item.matchSuggestion ? undefined : 'secondary'}
+                />
+              ) : null}
               {editable && !item.reviewed ? (
                 <UiButton
                   disabled={mutationPending || reviewing}
@@ -1798,6 +1836,8 @@ const styles = StyleSheet.create({
   dateCell: { flexGrow: 1, flexBasis: 140 },
   dated: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   day: { width: 36 },
+  // The list row's "…" button and the gap before it.
+  withoutMenu: { paddingRight: 32 + themeTokens.spacing[3] },
   accountLine: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
   shrink: { flexShrink: 1 },
   merchant: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },

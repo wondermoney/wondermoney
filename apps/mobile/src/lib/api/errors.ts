@@ -17,6 +17,10 @@ export type ApiErrorCode =
 
 export type WriteDispatchState = 'pre-dispatch' | 'post-dispatch'
 
+/** What can keep the bank's transaction from being matched (`transaction_match_linked`). */
+export const MATCH_LINKS = ['loan_repayment', 'reimbursement', 'expense_group', 'installment', 'goal'] as const
+export type MatchLink = (typeof MATCH_LINKS)[number]
+
 export type ApiErrorOptions = Readonly<{
   writeDispatchState?: WriteDispatchState
   /** `portfolio-link-held` only: the display name of the member who holds the link. */
@@ -25,6 +29,8 @@ export type ApiErrorOptions = Readonly<{
   serverMessage?: string
   /** `http` 4xx only: the API's machine-readable `code` (`reimbursement_amount_exceeded`). */
   serverCode?: string
+  /** `http` only: `details.links`, what the bank's transaction of a refused match is linked to. */
+  matchLinks?: readonly MatchLink[]
   /** `http` only: `details.addressIndex`, which address of a crypto wallet write the error is about. */
   addressIndex?: number
   /** `invalid-response` only: the route template and schema paths of the response that failed (`contract-drift.ts`). */
@@ -71,6 +77,8 @@ export class ApiError extends Error {
    * `linkedBy`, so equality checks and serialized reports see the same error as before.
    */
   readonly serverCode?: string
+  /** `http` only: what the bank's transaction of a refused match is linked to (`details.links`), from a fixed list of kinds. */
+  readonly matchLinks?: readonly MatchLink[]
   /** `http` only: the index of the crypto wallet address a 400 is about (`details.addressIndex`). */
   readonly addressIndex?: number
   /**
@@ -90,6 +98,7 @@ export class ApiError extends Error {
     if (options?.linkedBy !== undefined) Object.defineProperty(this, 'linkedBy', { value: options.linkedBy, enumerable: false, configurable: true })
     if (options?.serverMessage !== undefined) Object.defineProperty(this, 'serverMessage', { value: options.serverMessage, enumerable: false, configurable: true })
     if (options?.serverCode !== undefined) Object.defineProperty(this, 'serverCode', { value: options.serverCode, enumerable: false, configurable: true })
+    if (options?.matchLinks !== undefined) Object.defineProperty(this, 'matchLinks', { value: options.matchLinks, enumerable: false, configurable: true })
     if (options?.addressIndex !== undefined) Object.defineProperty(this, 'addressIndex', { value: options.addressIndex, enumerable: false, configurable: true })
     if (drift !== undefined) Object.defineProperty(this, 'contractDrift', { value: drift, enumerable: false, configurable: true })
   }

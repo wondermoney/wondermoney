@@ -41,6 +41,11 @@ export const transactionAttachmentsKey = (epochId: number, transactionId: number
   [...transactionsRootKey(epochId), 'attachments', transactionId] as const
 )
 
+/** The bank's transactions an entry may be matched with; under the transactions root, so a list change refreshes it. */
+export const matchCandidatesKey = (epochId: number, transactionId: number, search: string) => (
+  [...transactionsRootKey(epochId), 'match-candidates', transactionId, search] as const
+)
+
 /** One transaction's reimbursement links; under the transactions root, so a list change refreshes it. */
 export const transactionReimbursementsKey = (epochId: number, transactionId: number) => (
   [...transactionsRootKey(epochId), 'reimbursements', transactionId] as const

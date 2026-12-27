@@ -30,7 +30,7 @@ describe('RecentTransactionsSection', () => {
     expect(view.getByRole('header', { name: 'Recent transactions' })).toBeOnTheScreen()
     expect(view.getByLabelText(/Blue Bottle,.*€12\.50, Debit/)).toBeOnTheScreen()
     expect(view.getByLabelText(/Refund,.*€20\.00, Credit/)).toBeOnTheScreen()
-    expect(view.getByLabelText(/Initial balance,.*€100\.00/)).toBeOnTheScreen()
+    expect(view.getByLabelText(/Opening balance,.*€100\.00/)).toBeOnTheScreen()
   })
 
   describe.each(['America/New_York', 'Asia/Tokyo'])('for a viewer in %s', (zone) => {

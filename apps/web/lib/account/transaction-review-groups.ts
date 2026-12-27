@@ -3,6 +3,8 @@ import type { Transaction } from "@/lib/api/account/useTransactions";
 import { isTransferType } from "./transaction-transfer";
 
 export interface TransactionReviewBuckets {
+  /** Entries the bank may have sent too. One is answered here before it is categorized or approved. */
+  possibleMatches: Transaction[];
   needsCategory: Transaction[];
   suggestedCategory: Transaction[];
   totalUnreviewed: number;
@@ -28,9 +30,13 @@ function needsCategoryRank(transaction: Transaction): number {
 export function getTransactionReviewBuckets(
   transactions: Transaction[],
 ): TransactionReviewBuckets {
+  const possibleMatches = transactions.filter(
+    (transaction) => transaction.matchSuggestion != null,
+  );
   const unreviewed = transactions.filter(
     (transaction) =>
       !transaction.reviewed &&
+      transaction.matchSuggestion == null &&
       !isTransferType(transaction.transactionTypeKey?.name),
   );
 
@@ -45,11 +51,12 @@ export function getTransactionReviewBuckets(
     .map((entry) => entry.transaction);
 
   return {
+    possibleMatches,
     needsCategory,
     suggestedCategory: unreviewed.filter((transaction) =>
       hasTransactionCategory(transaction),
     ),
-    totalUnreviewed: unreviewed.length,
+    totalUnreviewed: possibleMatches.length + unreviewed.length,
   };
 }
 

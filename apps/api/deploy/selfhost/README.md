@@ -90,7 +90,7 @@ Everything lives in `.env`; it is commented section by section. After editing it
 | Crypto wallets valued from public addresses | `CRYPTO_BTC_EXPLORER_URL` (a mempool or Esplora API), `CRYPTO_ETH_EXPLORER_URL` (a Blockscout instance), and crypto prices through `MARKET_DATA_PROVIDERS` |
 | A contact form and a support address in the app | `SUPPORT_EMAIL` (and optionally reCAPTCHA keys) |
 | The in-app "Share Feedback" form, emailed to you | `SUPPORT_EMAIL` plus email (SMTP or Resend) |
-| "Continue with Google" | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| "Continue with Google" | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_NATIVE_AUDIENCE` for the iOS and Android app |
 | Sign in with Apple in the iOS app | `APPLE_NATIVE_AUDIENCE`: the app's bundle ID (`money.wonder.app` for the published app). The web app has no Apple button |
 | "Sign in with <name>" through your own identity provider (OIDC) | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` (see the single sign-on guide) |
 | Bank sync | nothing on the server: each user adds their own Enable Banking key in Settings. Or your own Enable Banking application for your household: `ENABLE_BANKING_APP_ID` and `ENABLE_BANKING_PRIVATE_KEY_FILE` (see `.env`) |

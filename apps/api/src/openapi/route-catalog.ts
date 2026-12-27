@@ -104,6 +104,7 @@ import { monthComparisonQuerySchema, netWorthHistoryReportQuerySchema, reportsQu
 import { listRulePresetsRequestSchema, rulePresetParamsRequestSchema } from '@validators/rule-preset';
 import { setTransactionTagsRequestSchema } from '@validators/tag';
 import { getTransactionImportSchema } from '@validators/transaction-import';
+import { matchCandidatesRequestSchema } from '@validators/transaction-match';
 import { getReimbursementSuggestionsRequestSchema, getTransactionReimbursementsRequestSchema, linkReimbursementRequestSchema } from '@validators/transaction-reimbursement';
 import { setTransactionSplitsRequestSchema } from '@validators/transaction-split';
 
@@ -204,6 +205,7 @@ import {
   transactionHistoryEntrySchema,
   transactionMerchantSchema,
   transactionPageSchema,
+  matchCandidatesSchema,
   transactionReimbursementsSchema,
   transactionReviewSummarySchema,
   valuationSchema,
@@ -456,6 +458,13 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     summary: 'List a transaction’s attachments',
     request: listAttachmentsRequestSchema,
     response: listResponse('AttachmentList', 'attachments', attachmentSchema),
+  },
+  'GET /v1/account/transaction/:transactionId/match/candidates': {
+    tag: 'Transactions',
+    summary: 'List the bank transactions an entered transaction may be matched with',
+    description: 'Those of the same account, currency and direction: the same amount first, then the closest date. At most 30 days away, unless `search` is given. Matching itself is done in the app: it removes one of the two for good, so an API token cannot.',
+    request: matchCandidatesRequestSchema,
+    response: matchCandidatesSchema,
   },
   'GET /v1/account/transaction/:transactionId/reimbursements': {
     tag: 'Transactions',

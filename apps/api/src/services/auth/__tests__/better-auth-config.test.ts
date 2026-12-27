@@ -13,6 +13,7 @@ const emptyAuth = {
   cookieDomain: null,
   googleClientId: null,
   googleClientSecret: null,
+  googleNativeAudience: null,
   oidc: null,
 };
 
@@ -38,6 +39,7 @@ describe('loadAuthConfiguration', () => {
       cookieDomain: '.wonder.money',
       googleClientId: 'google-client',
       googleClientSecret: 'google-secret',
+      googleNativeAudience: null,
       oidc: null,
     });
     expect(Object.isFrozen(auth)).toBe(true);

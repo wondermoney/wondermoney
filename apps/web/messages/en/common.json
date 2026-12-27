@@ -87,7 +87,7 @@
   "invalid-taxid": "Invalid tax id",
   "invalid-exchange-rate": "Invalid exchange rate",
   "invalid-notes": "Invalid notes",
-  "invalid-initial-balance": "Invalid initial balance",
+  "invalid-initial-balance": "Invalid opening balance",
   "invalid-financial-institution": "Invalid financial institution",
   "invalid-date": "Invalid date",
   "invalid-merchant": "Invalid merchant",
@@ -1156,7 +1156,7 @@
   "deposit": "Deposit",
   "withdrawal": "Withdrawal",
   "settings": "Settings",
-  "initial-balance": "Initial balance",
+  "initial-balance": "Opening balance",
   "financial-institution": "Financial institution",
   "create-offline-account": "Create account",
   "original-amount": "Original amount",
@@ -3152,6 +3152,13 @@
   "budget-period-start-day": "Month starts on day",
   "budget-period-start-day-help": "Day 1 follows the calendar. A later day, such as payday, starts each budget month on it: with 25, November runs from 25 October to 24 November.",
   "budget-period-start-day-option": "Day {day}",
+  "openingBalance": {
+    "details": "About the opening balance",
+    "bank-hint": "Worked out from the balance your bank reports, so that this figure and your transactions add up to it. It changes when you import older transactions. It isn't counted as income or spending, so there's no need to add it as a transaction.",
+    "manual-hint": "What the account held before its first transaction. It isn't counted as income or spending.",
+    "saved": "Opening balance saved. The account's balances are being recalculated.",
+    "save-error": "The opening balance could not be saved. Try again."
+  },
   "accountRecalculate": {
     "menu-item": "Recalculate balances",
     "title": "Recalculate balances for {name}?",

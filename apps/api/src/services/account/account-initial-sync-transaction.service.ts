@@ -45,7 +45,7 @@ import { applyBayesCategorization, prepareBayesCategorization } from '@service/t
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { categorizeNewTransactions } from '@service/transaction/new-transaction-categorization';
 import { daysSince, DEFAULT_PENDING_GRACE_DAYS, logDryRunExpirations, oldestPendingDate, planPendingExpirations, wasAskedAbout } from '@service/transaction/pending-expiry.service';
-import { counterpartyFromText, DEFAULT_DATE_WINDOW_DAYS, namedInText, namesAgree } from '@service/transaction/pending-posted-match.service';
+import { counterpartyFromText, DEFAULT_DATE_WINDOW_DAYS, namedInText, namesAgree, PROMOTION_SOURCE } from '@service/transaction/pending-posted-match.service';
 import { bankMerchantNameOf, bankSettlementAmountOf, type BookedMatchable, getReconciliationMode, isDatedAfter, logDryRunPromotions, type PendingMatchable, pendingMatchableOf, type PlannedPromotion, planPromotions } from '@service/transaction/pending-reconciliation.service';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { lockTransactionRows, withAccountsLocked } from '@service/transaction/transaction-lock';
@@ -954,8 +954,9 @@ class AccountInitialSyncTransactionService {
         const from = stored.transactionStatusKey?.name;
         if (from === expiredStatus.name) continue;
         const balanceBefore = stored.balance ?? null;
-        await writeIsolated(em, stored, { ...NO_RUNNING_BALANCE, transactionStatusKey: expiredStatus } as unknown as Partial<Transaction>);
-        await TransactionAuditService.log(em, { accountKey: account.accountKey, actorType: TransactionAuditActorType.SYNC, appuserKey: getAppuserKey(stored.appuserKey), changes: { balance: { from: balanceBefore, to: null }, reason: { from: null, to: `provider_status:${row.providerStatus ?? 'unknown'}` }, transactionStatusKey: { from: from ?? null, to: expiredStatus.name } }, eventType: TransactionAuditEventType.SYSTEM_EDIT, source: 'enable-banking-voided', tenantKey: stored.tenantKey?.tenantKey ?? 0, transactionKey: stored.transactionKey });
+        const written = await writeHeld(em, account, stored, { ...NO_RUNNING_BALANCE, transactionStatusKey: expiredStatus } as unknown as Partial<Transaction>);
+        if (!written) continue;
+        await TransactionAuditService.log(em, { accountKey: account.accountKey, actorType: TransactionAuditActorType.SYNC, appuserKey: getAppuserKey(stored.appuserKey), changes: { balance: { from: balanceBefore, to: null }, reason: { from: null, to: `provider_status:${row.providerStatus ?? 'unknown'}` }, transactionStatusKey: { from: from ?? null, to: expiredStatus.name } }, eventType: TransactionAuditEventType.SYSTEM_EDIT, source: 'enable-banking-voided', tenantKey: stored.tenantKey?.tenantKey ?? 0, transactionKey: written.transactionKey });
       } catch (error) { logger.warn({ error: sanitizeError(error) }, 'Retracting a voided transaction failed'); }
     }
   }
@@ -1053,21 +1054,24 @@ class AccountInitialSyncTransactionService {
       try {
         if (ghost) {
           if (!statuses.expired) continue;
-          await writeIsolated(em, pending, { transactionStatusKey: statuses.expired });
-          handled.add(pendingKey);
-          await TransactionAuditService.log(em, { accountKey: account.accountKey, actorType: TransactionAuditActorType.SYNC, appuserKey: getAppuserKey(pending.appuserKey), changes: { reason: { from: null, to: 'booked_row_already_stored' }, transactionStatusKey: { from: 'PENDING', to: 'EXPIRED' } }, eventType: TransactionAuditEventType.PENDING_EXPIRED, source: 'pending-reconciliation', tenantKey: pending.tenantKey?.tenantKey ?? 0, transactionKey: pendingKey });
+          const written = await writeHeld(em, account, pending, { transactionStatusKey: statuses.expired });
+          if (!written) continue;
+          handled.add(written.transactionKey);
+          await TransactionAuditService.log(em, { accountKey: account.accountKey, actorType: TransactionAuditActorType.SYNC, appuserKey: getAppuserKey(pending.appuserKey), changes: { reason: { from: null, to: 'booked_row_already_stored' }, transactionStatusKey: { from: 'PENDING', to: 'EXPIRED' } }, eventType: TransactionAuditEventType.PENDING_EXPIRED, source: 'pending-reconciliation', tenantKey: pending.tenantKey?.tenantKey ?? 0, transactionKey: written.transactionKey });
           continue;
         }
         // Promote into the provider-matching column only — see `persistTransaction`'s
         // identical column split.
         const pendingId = pending.enableBankingTransactionId;
         const bookedId = enableBankingTransactionIdFor(accountId, row, { card });
-        await writeIsolated(em, pending, enableBanking
+        const written = await writeHeld(em, account, pending, enableBanking
           ? { enableBankingEntryReference: nonEmpty(tx.entryReference), enableBankingTransactionId: bookedId }
           : { nordigenInternalTransactionId: tx.internalTransactionId ?? tx.transactionId ?? tx.entryReference ?? buildStableId(accountId, row, 'nordigen', { card }) });
-        handled.add(pendingKey);
-        fetchContext?.promoted.add(pendingKey);
-        if (pendingId) fetchContext?.promotedFrom.set(pendingId, pendingKey);
+        if (!written) continue;
+        const key = written.transactionKey;
+        handled.add(key);
+        fetchContext?.promoted.add(key);
+        if (pendingId) fetchContext?.promotedFrom.set(pendingId, key);
         const bookedAmount = Number(tx.transactionAmount?.amount ?? tx.amount);
         const changes: Record<string, { from: unknown; to: unknown }> = {
           amountDifference: { from: null, to: amountDifference },
@@ -1078,7 +1082,7 @@ class AccountInitialSyncTransactionService {
         // lists it beside its booked version (`earlierPromotionsOf`).
         if (enableBanking && pendingId && pendingId !== bookedId) changes['incomingEnableBankingTransactionId'] = { from: pendingId, to: bookedId };
         if (matchPass === 'loose' && Number.isFinite(bookedAmount)) changes['settlementAmount'] = { from: bankSettlementAmountOf(pending), to: bookedAmount };
-        await TransactionAuditService.log(em, { accountKey: account.accountKey, actorType: TransactionAuditActorType.SYNC, appuserKey: getAppuserKey(tenant.appuserKey), changes, eventType: TransactionAuditEventType.PENDING_PROMOTED, source: PROMOTION_SOURCE, tenantKey: pending.tenantKey?.tenantKey ?? 0, transactionKey: pendingKey });
+        await TransactionAuditService.log(em, { accountKey: account.accountKey, actorType: TransactionAuditActorType.SYNC, appuserKey: getAppuserKey(tenant.appuserKey), changes, eventType: TransactionAuditEventType.PENDING_PROMOTED, source: PROMOTION_SOURCE, tenantKey: pending.tenantKey?.tenantKey ?? 0, transactionKey: key });
       } catch (error) { logger.warn({ error: sanitizeError(error), transactionKey: pendingKey }, 'Pending promotion failed'); }
     }
     return handled;
@@ -1137,8 +1141,9 @@ class AccountInitialSyncTransactionService {
       for (const key of keys) {
         const pending = pendingByKey.get(key);
         if (!pending) continue;
-        await writeIsolated(em, pending, { transactionStatusKey: expiredStatus });
-        await TransactionAuditService.log(em, { accountKey: account.accountKey, actorType: TransactionAuditActorType.SYNC, appuserKey: pending.appuserKey?.appuserKey ?? 0, changes: { transactionStatusKey: { from: 'PENDING', to: 'EXPIRED' } }, eventType: TransactionAuditEventType.PENDING_EXPIRED, source: 'pending-expiry', tenantKey: pending.tenantKey?.tenantKey ?? 0, transactionKey: key });
+        const written = await writeHeld(em, account, pending, { transactionStatusKey: expiredStatus });
+        if (!written) continue;
+        await TransactionAuditService.log(em, { accountKey: account.accountKey, actorType: TransactionAuditActorType.SYNC, appuserKey: pending.appuserKey?.appuserKey ?? 0, changes: { transactionStatusKey: { from: 'PENDING', to: 'EXPIRED' } }, eventType: TransactionAuditEventType.PENDING_EXPIRED, source: 'pending-expiry', tenantKey: pending.tenantKey?.tenantKey ?? 0, transactionKey: written.transactionKey });
       }
     } catch (error) { logger.warn({ error: sanitizeError(error) }, 'Pending expiry failed'); }
   }
@@ -1528,9 +1533,6 @@ async function newFetchContext(em: EntityManager, account: Account, identity: St
   };
 }
 
-/** The audit `source` of a promotion `applyPromotions` applied (not a dry run's). */
-const PROMOTION_SOURCE = 'pending-reconciliation';
-
 /**
  * The ids an id-less row's content is stored under, or an Enable Banking row's `entry_reference`: its
  * own (`enableBankingTransactionIdFor`), its other hash (`otherSchemeStableId`) and its account's
@@ -1607,6 +1609,28 @@ function lookupIdsOf(identity: StableIdentity, row: BankSyncTransaction, enableB
   if (enableBanking) return [...contentIdsOf(identity, row, card), legacyEnableBankingTransactionIdFor(identity.id, row, { card })];
   const own = row.internalTransactionId ?? row.transactionId ?? row.entryReference ?? buildStableId(identity.id, row, 'nordigen', { card });
   return [own, otherSchemeStableId(identity.id, row, 'nordigen', { card }), nonEmpty(row.transactionId)].filter((id): id is string => id !== undefined);
+}
+
+/**
+ * Write what the bank says about `row`, read earlier in this sync, to the row that holds its id now.
+ * Mostly that is `row` itself; a person may have matched it meanwhile with an entry of theirs, which
+ * then took the id (`transaction-match.service.ts`), and writing to the row they left would put the id
+ * back on it. The account is locked while it looks, as the match locks it. Returns the row written, or
+ * null when none holds the id any more.
+ */
+async function writeHeld(em: EntityManager, account: Account, row: Transaction, changes: Partial<Transaction>): Promise<null | Transaction> {
+  const tenantKey = primaryKeyOf(row.tenantKey) ?? primaryKeyOf(account.tenantKey);
+  if (tenantKey === undefined) throw new Error('A synced transaction has no household');
+  let written: null | Transaction = row;
+  await writeIsolated(em, row, changes, (write) => withAccountsLocked(em, tenantKey, [account.accountKey], async (tx) => {
+    const column = row.enableBankingTransactionId == null ? 'nordigenInternalTransactionId' : 'enableBankingTransactionId';
+    const id = row[column];
+    const holder = id == null ? null : await tx.findOne(Transaction, { accountKey: { accountKey: account.accountKey }, [column]: id }, { disableIdentityMap: true, fields: ['transactionKey'], filters: false });
+    if (id == null || holder?.transactionKey === row.transactionKey) return write(tx);
+    written = holder && await tx.findOneOrFail(Transaction, { transactionKey: holder.transactionKey }, { filters: false });
+    if (written) await tx.persist(Object.assign(written, changes)).flush();
+  }));
+  return written;
 }
 
 /** The currency of this code, read once in a sync. */

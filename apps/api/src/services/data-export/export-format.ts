@@ -135,13 +135,15 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * restore of an older export ignores the file.
  * 1.26 writes the viewer's trade day in `csv/portfolio-transactions.csv`. The JSON backup
  * keeps the original timestamp for restore.
+ * 1.27 added `data/transaction-match-dismissals.json`: the pairs of a transaction entered by hand and
+ * one from the bank that a person kept as two payments.
  *
  * Since every live merchant has a household (wondermoney/wondermoney#1509), an export writes
  * `global: false` for each merchant, and a restore gives a `global: true` merchant of an older export
  * to the household as its own, like any other. The format did not change, so the version did not
  * either.
  */
-export const EXPORT_FORMAT_VERSION = '1.26';
+export const EXPORT_FORMAT_VERSION = '1.27';
 
 export interface ExportManifest {
   appVersion: string;

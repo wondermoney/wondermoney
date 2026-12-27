@@ -14,8 +14,6 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionAttachment } from '@entity/TransactionAttachment';
 import { TransactionAttachmentUpload } from '@entity/TransactionAttachmentUpload';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
-import { TransactionEnrichment } from '@entity/TransactionEnrichment';
-import { TransactionImportRow } from '@entity/TransactionImportRow';
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionStatus } from '@entity/TransactionStatus';
@@ -28,6 +26,7 @@ import { chainAccountAmount, chainAppuserAmount, recalculateChainFromAccountBala
 import { contentBase, type DuplicateCandidate, type DuplicateIdKind, type DuplicateMerge, type DuplicateReviewReason, type DuplicateShape, idKindOf, planDuplicateRepair, type ReconnectEvidence, type ReconnectWindow, SEEN_TOGETHER_MS } from './enable-banking-duplicate-plan';
 import { TransactionAuditService } from './transaction-audit.service';
 import { lockTransactionRows } from './transaction-lock';
+import { moveCategoryIfMissing, repointToKept } from './transaction-merge';
 import { reconcileTransfers } from './transfer-matching.service';
 
 /**
@@ -116,20 +115,6 @@ export interface HouseholdDuplicateReport {
 interface AccountResult {
   groups: DuplicateGroupReport[];
   review: DuplicateReviewReport[];
-}
-
-interface MovedCategoryUndo {
-  appuserTransactionCategoryKeys: number[];
-  categoryKey: null | number;
-  donorTransactionKey: number;
-  previousConfidence: null | string;
-  previousProcessed: boolean;
-  previousReason: null | string;
-}
-
-interface RepointedUndo {
-  enrichments: null | { donorTransactionKey: number; keys: number[] };
-  importRows: { importRowKey: number; transactionKey: number }[];
 }
 
 const SETTLED_OR_PENDING = ['BOOKED', 'PENDING'] as const;
@@ -506,63 +491,6 @@ function markRemoved(merges: DuplicateMerge[], byKey: Map<number, Transaction>, 
 
 function numOrNull(value: null | number | undefined): null | number {
   return value == null ? null : toNumber(value);
-}
-
-/**
- * What points at a removed copy without being a person's link moves to the kept row: an import row
- * that matched it (so the import still says the line is already there), and its enrichment when the
- * kept row has none. Returns the moved keys and their previous owners so the merge can be undone.
- */
-async function repointToKept(em: EntityManager, keep: Transaction, copies: Transaction[]): Promise<RepointedUndo> {
-  const removed = copies.filter((row) => row !== keep);
-  if (removed.length === 0) return { enrichments: null, importRows: [] };
-  const imports = await em.find(TransactionImportRow, { matchedTransactionKey: { $in: removed } }, { filters: false });
-  const importRows: { importRowKey: number; transactionKey: number }[] = [];
-  for (const row of imports) {
-    const previousKey = row.matchedTransactionKey?.transactionKey;
-    if (previousKey !== undefined) importRows.push({ importRowKey: row.transactionImportRowKey, transactionKey: previousKey });
-    row.matchedTransactionKey = keep;
-  }
-  const enrichments = await em.find(TransactionEnrichment, { deletedAt: null, transactionKey: { $in: [keep, ...removed] } }, { filters: false });
-  if (enrichments.some((enrichment) => enrichment.transactionKey.transactionKey === keep.transactionKey)) return { enrichments: null, importRows };
-  const donor = removed.find((row) => enrichments.some((enrichment) => enrichment.transactionKey.transactionKey === row.transactionKey));
-  if (!donor) return { enrichments: null, importRows };
-  const movedEnrichmentKeys: number[] = [];
-  for (const enrichment of enrichments) {
-    if (enrichment.transactionKey.transactionKey === donor.transactionKey) {
-      movedEnrichmentKeys.push(enrichment.transactionEnrichmentKey);
-      enrichment.transactionKey = keep;
-    }
-  }
-  return {
-    enrichments: movedEnrichmentKeys.length > 0 ? { donorTransactionKey: donor.transactionKey, keys: movedEnrichmentKeys } : null,
-    importRows,
-  };
-}
-
-/** When `keep` has no category and a copy has one (the identity row first), that category moves onto it. Returns undo metadata. */
-async function moveCategoryIfMissing(em: EntityManager, keep: Transaction, copies: Transaction[]): Promise<MovedCategoryUndo | null> {
-  const categories = await em.find(AppuserTransactionCategory, { deletedAt: null, transactionKey: { $in: [keep, ...copies] } }, { filters: false });
-  const of = (row: Transaction) => categories.filter((category) => category.transactionKey.transactionKey === row.transactionKey);
-  if (of(keep).length > 0) return null;
-  const donor = copies.find((row) => row !== keep && of(row).length > 0);
-  if (!donor) return null;
-  const moving = of(donor);
-  const previousConfidence = keep.categorizationConfidence ?? null;
-  const previousReason = keep.categorizationReason ?? null;
-  const previousProcessed = keep.processed;
-  for (const category of moving) category.transactionKey = keep;
-  keep.categorizationConfidence = donor.categorizationConfidence;
-  keep.categorizationReason = donor.categorizationReason;
-  keep.processed = donor.processed;
-  return {
-    appuserTransactionCategoryKeys: moving.map((category) => category.appuserTransactionCategoryKey),
-    categoryKey: moving[0]?.categoryKey.categoryKey ?? null,
-    donorTransactionKey: donor.transactionKey,
-    previousConfidence,
-    previousProcessed,
-    previousReason,
-  };
 }
 
 /**

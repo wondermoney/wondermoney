@@ -30,6 +30,9 @@ import { normalizeMerchantForMatch } from './merchant-normalization';
  * `ambiguous` rather than guess (mirrors the categorization service's ambiguity handling).
  */
 
+/** The audit `source` of a promotion a sync applied (not a dry run's). */
+export const PROMOTION_SOURCE = 'pending-reconciliation';
+
 export interface MatchableTransaction {
   counterparty?: null | string;
   currencyCode: string;

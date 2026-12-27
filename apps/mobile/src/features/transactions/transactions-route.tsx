@@ -18,6 +18,7 @@ import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { canWriteAccount, readOnlyAccountKeys } from '@/features/accounts/account-access'
 import { parseAccountId } from '@/features/accounts/accounts-contract'
 import { useAccounts } from '@/features/accounts/use-accounts'
+import { useOpeningBalance } from '@/features/accounts/use-opening-balance'
 import { SplitWithGroupScreen } from '@/features/expense-groups/split-with-group-screen'
 import { useGroupAccess } from '@/features/expense-groups/use-group-access'
 import { useTranslation } from 'react-i18next'
@@ -26,11 +27,12 @@ import { localCalendarDay, localDayRange } from '@/lib/dates/transaction-date'
 
 import type { LinkedTransactionDto } from './reimbursements-contract'
 import { classifyReimbursementFailure } from './reimbursements-view-model'
+import { TransactionMatchScreen } from './transaction-match-screen'
 import { TransactionReimbursementScreen } from './transaction-reimbursement-screen'
 import type { TransactionFilters, TransactionSplitLineRequest, TransferEditDraft } from './transactions-contract'
 import { firstParam, focusParam, initialFilters, type TransactionsRouteParams } from './transactions-link'
 import { type BulkDeleteOutcome, type BulkScope, type DeleteOneResult, TransactionsScreen, type ReviewResult, type TransactionsFreshness, type TransactionsViewState, type UnlinkReimbursementResult } from './transactions-screen'
-import { mapTransactions } from './transactions-view-model'
+import { mapTransactions, type TransactionViewModel } from './transactions-view-model'
 import { hasRealTransaction } from './real-transactions'
 import { useEditTransactionAmount } from './use-edit-transaction-amount'
 import { useEditTransactionAttribution } from './use-edit-transaction-attribution'
@@ -108,12 +110,15 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const mutation = useTransactionBulkActions()
   const deletion = useDeleteTransactions()
   const amountMutation = useEditTransactionAmount()
+  const saveOpeningBalance = useOpeningBalance()
   const transferMutation = useEditTransactionTransfer()
   const attributionMutation = useEditTransactionAttribution()
   const setSplits = useSetTransactionSplits()
   const removeSplits = useRemoveTransactionSplits()
   const unlinkReimbursement = useUnlinkReimbursement()
   const [reimburseId, setReimburseId] = useState<number | null>(null)
+  // The row itself, not its key: once matched or kept it can leave the list while the screen closes.
+  const [matchRow, setMatchRow] = useState<TransactionViewModel | null>(null)
   const [groupShareId, setGroupShareId] = useState<number | null>(null)
   const groupAccess = useGroupAccess()
   const [focusTransactionId] = useState(() => focusParam(params))
@@ -316,6 +321,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     onCreateRule={(row) => setRuleSeed(seedRuleFromTransaction({ merchant: row.merchant, description: row.description, categoryId: row.categoryId }))}
     onSaveSplit={runSaveSplit}
     onRemoveSplit={runRemoveSplit}
+    onMatchBank={setMatchRow}
     onMarkReimbursement={(row) => setReimburseId(row.id)}
     onSplitWithGroup={groupAccess.canWrite ? (row) => setGroupShareId(row.id) : undefined}
     onUnlinkReimbursement={runUnlinkReimbursement}
@@ -324,6 +330,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     readOnlyAccountIds={readOnlyAccountIds}
     members={members}
     accountAttributions={accountAttributions}
+    onSaveOpeningBalance={saveOpeningBalance}
     onSetSpentBy={members.multiMember && !members.readOnly ? runSetSpentBy : undefined}
   />
   {reimburseRow ? (
@@ -331,6 +338,13 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
       locale={i18n.resolvedLanguage ?? i18n.language ?? 'en'}
       onClose={() => setReimburseId(null)}
       transaction={reimburseRow}
+    />
+  ) : null}
+  {matchRow ? (
+    <TransactionMatchScreen
+      locale={i18n.resolvedLanguage ?? i18n.language ?? 'en'}
+      onClose={() => setMatchRow(null)}
+      transaction={matchRow}
     />
   ) : null}
   {groupShareRow ? (

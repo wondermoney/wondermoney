@@ -87,6 +87,17 @@ A date range covers whole days in your time zone. Banks usually send a booking d
 
 The accounts page's periods follow your calendar too: **1 Month** starts on the same day of the previous month, and **Year to Date** on 1 January, in your time zone. On recurring payments, **Last paid** and **Next expected** show a booking date as that same date, and a payment expected on a booking date stays under **Upcoming** for the whole of that day.
 
+## Opening balance
+
+One account's transactions end with an **Opening balance** row, below the oldest transaction: what the account held before it. The opening balance plus every posted transaction is the account's balance.
+
+The row appears when the date range reaches the account's oldest transaction and no other filter is on, on the account's own transactions page and when the list of all accounts is filtered to one. It is not a transaction. It never counts as income or spending, and no report, total, category or export includes it.
+
+- **On a bank-connected account** the opening balance is worked out from the balance your bank reports, less your transactions. You cannot edit it. When you import older transactions, it moves back in time and changes, and the account's balance stays the one your bank reports. On an account moved from GoCardless to Enable Banking, the transactions from before the move keep the balances recorded then. If days are missing around the move, the opening balance and the transactions may not add up exactly to the account's balance.
+- **On a manual or imported account** you can correct it. Open the row, enter the balance and choose **Save** (in the mobile app, **Save changes**). WonderMoney then recalculates the balance after each transaction, and the account's own. Someone who can only view the account cannot change it.
+
+Don't add an opening balance as a transaction on a bank-connected account. The bank's balance already includes that money, so the transaction would count as income you never had, and the opening balance would drop by the same amount.
+
 ## Totals
 
 For a linked loan repayment on the web, hover over, focus or tap the info icon beside its amount to see the loan name and the part counted as spending.
@@ -139,6 +150,7 @@ Look for uncategorized items, duplicate entries, and transactions that belong to
 - A pending card payment has not yet been matched to its posted version.
 - A pending transaction shows as expired because the bank never confirmed it.
 - Imported data is missing a recent payment.
+- A payment you entered by hand also arrived from the bank. [Match the two](/en/docs/accounts-transactions/missing-duplicate-transactions#an-entry-you-added-and-the-banks-copy) to keep one.
 - A manual correction was entered twice.
 - The date range hides the transaction you are looking for.
 

@@ -17,6 +17,19 @@ A file import adds one more check: a row with the same amount as a transaction a
 
 A pending card payment is matched to its posted version automatically when the bank confirms it, so the two should not remain separate. If the bank stops listing a pending payment without confirming it, the payment is marked expired once it is more than 7 days old, and it leaves the list instead of lingering as a pending record.
 
+## An entry you added and the bank's copy
+
+When you add a payment by hand or from a receipt on a bank-connected account, the bank usually sends the same payment later. WonderMoney marks your entry **Possible match** when the bank's transaction is on the same account, in the same currency, for exactly the same amount and at most 3 days apart. It works whichever came first, and with a payment that is still pending. Nothing is merged until you say so.
+
+The mark shows on the entry in the transactions list, and the entry counts as needing review, even if you had already reviewed it. Open it to compare the two:
+
+- **Same payment** keeps your entry, with the bank's date and amount. Your category, description, merchant, notes, tags, attachments and splits stay, and the bank's details fill in what you left empty. The bank's copy is removed and does not come back at the next sync. The date you typed stays in the entry's audit log. This can't be undone.
+- **Keep both** leaves the two as separate payments. WonderMoney does not suggest that pair again.
+
+When WonderMoney suggests nothing, for example because the amounts differ or you imported the entry from a file, open the entry and choose **Match with a bank transaction**. It lists the bank's transactions from the 30 days around the entry, in the same direction and currency; search to look further. The amounts and dates may differ, and the bank's are kept.
+
+If the bank's transaction is linked to a loan repayment, a reimbursement, an expense group, an installment plan or a goal, WonderMoney says which link to remove first. A match does not change the account's balance today, and you need to be able to edit the account to match its transactions.
+
 ## Before you start
 
 Confirm the account, date range, and category filters before looking deeper. If the bank connection is stale, refresh it first.
@@ -25,7 +38,7 @@ Confirm the account, date range, and category filters before looking deeper. If 
 
 1. Check whether the transaction is pending, posted, expired, or still outside the selected date range.
 2. Review whether another account imported the same payment.
-3. Compare manual entries with imported entries.
+3. Compare manual entries with imported entries. If the bank sent a payment you had already entered, match the two instead of deleting your entry.
 4. Delete the duplicate when the source is clear. A transaction that came from your bank can't be deleted, because the bank would send it again: hide it instead to keep it out of lists and totals.
 
 <DocsImage

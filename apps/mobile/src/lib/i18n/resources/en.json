@@ -757,6 +757,12 @@
     "notCounted": "Not counted in reports",
     "nextInstallments": "Next installments"
   },
+  "openingBalance": {
+    "bankHint": "Worked out from the balance your bank reports, so that this figure and your transactions add up to it. It changes when you import older transactions. It isn't counted as income or spending, so there's no need to add it as a transaction.",
+    "manualHint": "What the account held before its first transaction. It isn't counted as income or spending.",
+    "saved": "Opening balance saved.",
+    "rebuildFailed": "The opening balance was saved, but the account's balances could not be recalculated. Try again in a few minutes."
+  },
   "accountRecalculate": {
     "action": "Recalculate balances",
     "confirmTitle": "Recalculate balances?",
@@ -966,7 +972,7 @@
     "bulkActions": "Actions for selected transactions",
     "selectedCount_one": "1 transaction selected",
     "selectedCount_other": "{{count}} transactions selected",
-    "selectionScope": "Only transactions in this list can be selected. Opening balances can't be changed.",
+    "selectionScope": "Only transactions in this list can be selected, not opening balances.",
     "reviewSelected": "Review selected",
     "chooseCategory": "Choose category",
     "hideSelected": "Hide selected",
@@ -1152,6 +1158,50 @@
         "error": "The change could not be saved. Try again."
       }
     },
+    "match": {
+      "badge": "Possible match",
+      "action": "Match with a bank transaction",
+      "compare": "Compare with the bank’s",
+      "close": "Close",
+      "title": "Same payment?",
+      "description": "If it is, keep one so it counts once.",
+      "entered": "Your entry",
+      "bank": "From your bank",
+      "bankPending": "From your bank, pending",
+      "pending": "Pending",
+      "keeps": "You keep your entry, with the bank’s date ({{date}}) and amount ({{amount}}). Your category, description, merchant, notes, tags, attachments and splits stay.",
+      "noUndo": "This can’t be undone.",
+      "match": "Same payment",
+      "keepBoth": "Keep both",
+      "back": "Choose another",
+      "chooseTitle": "Match with the bank",
+      "chooseDescription": "Choose the bank transaction that is this payment.",
+      "searchLabel": "Search bank transactions",
+      "searchPlaceholder": "Merchant or description",
+      "empty": "No bank transactions within 30 days of this one. Search to look further.",
+      "emptySearch": "No bank transactions match “{{search}}”.",
+      "loadError": "The bank transactions could not be loaded.",
+      "links": {
+        "loan_repayment": "a loan repayment",
+        "reimbursement": "a reimbursement",
+        "expense_group": "an expense group",
+        "installment": "an installment plan",
+        "goal": "a goal"
+      },
+      "errors": {
+        "linked": "The bank’s transaction is linked to: {{links}}. Remove that link first, then match them.",
+        "not-possible": "These two can’t be matched. One of them may have changed.",
+        "demo": "Demo profiles are read-only. Nothing was changed.",
+        "read-only": "$t(common.householdReadOnly)",
+        "account-read-only": "$t(common.accountReadOnly)",
+        "mfa": "Multi-factor authentication is required. Nothing was changed.",
+        "cancelled": "The change was cancelled because your session changed. Nothing was changed.",
+        "network": "The request had an uncertain network result. Check the transaction before trying again.",
+        "error": "The change could not be saved. Try again.",
+        "pending": "The bank hasn’t posted this payment yet, and your entry pays an installment. Match them once it’s posted.",
+        "loan-repayment": "The bank’s date or amount doesn’t fit the loan repayment linked to your entry. Adjust the repayment first, then match them."
+      }
+    },
     "transfer": {
       "mark": "Mark as transfer",
       "unmark": "Not a transfer",
@@ -1266,7 +1316,7 @@
     "unavailableName": "Unnamed transaction",
     "unavailableDate": "Date unavailable",
     "unavailableAmount": "Amount unavailable",
-    "initialBalance": "Initial balance",
+    "initialBalance": "Opening balance",
     "credit": "Credit",
     "debit": "Debit"
   },

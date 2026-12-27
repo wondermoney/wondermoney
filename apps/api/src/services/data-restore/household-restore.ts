@@ -353,6 +353,7 @@ class HouseholdRestore {
     await this.expenseGroups();
     await this.transactionSplits();
     await this.expenseGroupActivity();
+    await this.transactionMatchDismissals();
     await this.transactionReimbursements();
     await this.transactionTags();
     await this.ruleRows();
@@ -1174,6 +1175,19 @@ class HouseholdRestore {
       ...this.stamp(row.createdAt),
     })));
     this.count('expense-group-settlements', settlements.length);
+  }
+
+  /** The pairs a person kept as two payments, so they are not suggested as one again. */
+  private async transactionMatchDismissals(): Promise<void> {
+    const values = this.rows['transaction-match-dismissals'].map((row) => ({
+      bank_transaction_key: this.transactions.get(row.bankTransactionId),
+      dismissed_by_appuser_key: this.target.appuserKey,
+      entered_transaction_key: this.transactions.get(row.enteredTransactionId),
+      tenant_key: this.target.tenantKey,
+      ...this.stamp(row.createdAt),
+    }));
+    await insertRows(this.db, 'transaction_match_dismissal', values);
+    this.count('transaction-match-dismissals', values.length);
   }
 
   /** Reimbursement links, made by the restoring member. The export kept only live links whose sides it holds. */

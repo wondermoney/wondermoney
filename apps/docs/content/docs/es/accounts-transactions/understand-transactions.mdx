@@ -87,6 +87,17 @@ Un intervalo de fechas abarca días completos en tu zona horaria. Los bancos sue
 
 Los periodos de la página de cuentas también siguen tu calendario: **1 mes** empieza el mismo día del mes anterior, y **Año en curso** el 1 de enero, en tu zona horaria. En los pagos recurrentes, **Último pago** y **Próximo previsto** muestran una fecha de apunte como esa misma fecha, y un pago previsto para una fecha de apunte sigue en **Próximos** durante todo ese día.
 
+## Saldo inicial
+
+Las transacciones de una cuenta terminan con una fila **Saldo inicial**, debajo de la transacción más antigua: lo que había en la cuenta antes de ella. El saldo inicial más todas las transacciones liquidadas es el saldo de la cuenta.
+
+La fila aparece cuando el intervalo de fechas llega a la transacción más antigua de la cuenta y no hay ningún otro filtro activo, en la página de transacciones de la propia cuenta y cuando la lista de todas las cuentas está filtrada por una sola. No es una transacción. Nunca cuenta como ingreso ni como gasto, y ningún informe, total, categoría o exportación la incluye.
+
+- **En una cuenta conectada al banco**, el saldo inicial se calcula a partir del saldo que indica tu banco, menos tus transacciones. No puedes editarlo. Cuando importas transacciones más antiguas, retrocede en el tiempo y cambia, y el saldo de la cuenta sigue siendo el que indica tu banco. En una cuenta que pasó de GoCardless a Enable Banking, las transacciones anteriores al cambio conservan los saldos registrados entonces. Si faltan días en torno al cambio, el saldo inicial y las transacciones pueden no sumar exactamente el saldo de la cuenta.
+- **En una cuenta manual o importada**, puedes corregirlo. Abre la fila, introduce el saldo y elige **Guardar** (en la aplicación móvil, **Guardar cambios**). WonderMoney recalcula entonces el saldo después de cada transacción y el de la cuenta. Quien solo puede ver la cuenta no puede cambiarlo.
+
+No añadas un saldo inicial como transacción en una cuenta conectada al banco. El saldo del banco ya incluye ese dinero, así que la transacción contaría como un ingreso que nunca tuviste, y el saldo inicial bajaría en el mismo importe.
+
 ## Totales
 
 Para un pago de préstamo vinculado en la web, pasa el cursor, enfoca o toca el icono de información junto al importe para ver el nombre del préstamo y la parte que cuenta como gasto.
@@ -139,6 +150,7 @@ Busca elementos sin categoría, entradas duplicadas y transacciones que pertenez
 - Un pago con tarjeta pendiente aún no se ha emparejado con su versión confirmada.
 - Una transacción pendiente aparece como caducada porque el banco nunca la confirmó.
 - A los datos importados les falta un pago reciente.
+- Un pago que registraste a mano también llegó del banco. [Vincula los dos](/es/docs/accounts-transactions/missing-duplicate-transactions#una-transacción-que-registraste-y-la-copia-del-banco) para quedarte con uno.
 - Se introdujo dos veces una corrección manual.
 - El intervalo de fechas oculta la transacción que buscas.
 
