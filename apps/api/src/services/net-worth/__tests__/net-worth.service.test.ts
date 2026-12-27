@@ -4,8 +4,15 @@ import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
 import { kyselyDouble } from '@app/__tests__/__helpers__/kysely-double';
 import { Appuser } from '@entity/Appuser';
 import { Currency } from '@entity/Currency';
+import * as transactionDates from '@service/transaction/transaction-date-range';
 
 const emMocks = vi.hoisted(() => ({
+  createQueryBuilder: () => ({
+    applyFilters: vi.fn(),
+    execute: vi.fn().mockResolvedValue([]),
+    select: vi.fn().mockReturnThis(),
+    where: vi.fn().mockReturnThis(),
+  }),
   find: vi.fn(),
   getKysely: vi.fn(),
   getRepository: vi.fn(),
@@ -148,21 +155,21 @@ describe('NetWorthService history: today is the live net worth', () => {
     const loan = { currencyKey: { code: 'EUR' }, loanKey: 7, name: 'Crédito habitação', openingBalanceDate: aYearAgo, openingPrincipalBalance: 168382.33, status: 'ACTIVE' };
     const snapshots = [
       // Last month's close, and yesterday's snapshot, which misses today's buy.
-      { appuserCurrencyKey: { code: 'EUR' }, appuserCurrencyTotalValue: 14286.16, portfolioKey: { portfolioKey: 7 }, portfolioSnapshotKey: 1, snapshotDate: lastMonthEnd },
-      { appuserCurrencyKey: { code: 'EUR' }, appuserCurrencyTotalValue: 14592.53, portfolioKey: { portfolioKey: 7 }, portfolioSnapshotKey: 2, snapshotDate: yesterday },
+      { day: iso(lastMonthEnd), owner_currency: 'EUR', owner_value: 14286.16, portfolio_key: 7 },
+      { day: iso(yesterday), owner_currency: 'EUR', owner_value: 14592.53, portfolio_key: 7 },
     ];
-    emMocks.find.mockImplementation((entity: { name?: string }, where: { snapshotDate?: { $lt: Date } }) => {
+    emMocks.find.mockImplementation((entity: { name?: string }) => {
       switch (entity.name) {
         case 'Account': return Promise.resolve([account]);
         case 'Loan': return Promise.resolve([loan]);
         case 'Portfolio': return Promise.resolve([portfolio]);
-        case 'PortfolioSnapshot': return Promise.resolve(snapshots.filter((snapshot) => snapshot.snapshotDate < (where.snapshotDate?.$lt ?? new Date(8.64e15))));
         default: return Promise.resolve([]);
       }
     });
     // The account's running balance at every past point (the prefetch's lateral join).
     emMocks.getKysely.mockReturnValue(kyselyDouble((query) => {
       const bounds = (query.parameters[0] ?? []) as string[];
+      if (query.sql.includes('portfolio_snapshot')) return snapshots.filter((snapshot) => bounds.some((day) => day >= snapshot.day));
       return bounds.map((bound) => ({ account_key: 6, balance: 291402.18, evening: 0, point_date: bound }));
     }).db);
     portfolioValuesMock.mockResolvedValue(new Map([[7, { isComplete: true, value: 14989.14 }]]));
@@ -189,6 +196,31 @@ describe('NetWorthService history: today is the live net worth', () => {
       uncounted: ['manualAssets'],
     });
     expect(latest?.portfoliosTotal).toBe(14989.14);
+  });
+
+  it('loads the visible sources once even when the trend ends with a live valuation', async () => {
+    const history = await new NetWorthService().getNetWorthHistory(seedHousehold(), { months: 6, timeZone: 'Europe/Lisbon' });
+    expect(history.points.at(-1)?.totalNetWorth).toBe(136530.67);
+    expect(portfolioValuesMock).toHaveBeenCalledTimes(1);
+    expect(emMocks.populate).toHaveBeenCalledTimes(1);
+    for (const name of ['Account', 'Loan', 'Portfolio', 'ManualAsset']) {
+      expect(emMocks.find.mock.calls.filter(([entity]) => entity.name === name)).toHaveLength(1);
+    }
+  });
+
+  it('resolves an account creation date once per calendar, even across many points', async () => {
+    const day = vi.spyOn(transactionDates, 'transactionCalendarDay');
+    try {
+      const service = new NetWorthService();
+      const appuser = seedHousehold();
+      for (const timeZone of ['Europe/Lisbon', 'America/New_York']) {
+        const history = await service.getNetWorthHistory(appuser, { months: 6, startAtFirstItem: true, timeZone });
+        expect(history.points).toHaveLength(6);
+        expect(day.mock.calls.filter(([date, zone]) => date === aYearAgo && zone === timeZone)).toHaveLength(1);
+      }
+    } finally {
+      day.mockRestore();
+    }
   });
 
   it('keeps an earlier point on its snapshot', async () => {

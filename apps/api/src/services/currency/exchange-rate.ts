@@ -159,6 +159,8 @@ export interface ResolvingRateTable extends RateTable {
   resolve(from: string, to: string, date: Date): null | ResolvedRate;
 }
 
+type WindowRate = CurrencyPair & { date: Date | string; overridden: boolean; rate: number | string };
+
 /**
  * Load every rate for `pairs` dated inside `window`, plus the last one before it (a transaction on
  * the window's first day takes the previous business day's rate), from the feed and from the
@@ -169,25 +171,13 @@ export async function loadRateTable(em: EntityManager, pairs: CurrencyPair[], wi
   const distinct = new Map<string, CurrencyPair>();
   for (const pair of pairs) if (pair.from !== pair.to) distinct.set(pairKey(pair.from, pair.to), pair);
 
-  await Promise.all([...distinct.entries()].map(async ([key, pair]) => {
-    const where = { fromCurrency: { code: pair.from }, toCurrency: { code: pair.to } };
-    const [inWindow, before, overrides] = await Promise.all([
-      em.find(ExchangeRate, { ...where, date: { $gte: window.from, $lte: window.to } }, { orderBy: { date: 'asc' } }),
-      em.findOne(ExchangeRate, { ...where, date: { $lt: window.from } }, { orderBy: { date: 'desc' } }),
-      scope.tenantKey == null ? [] : loadOverrides(em, pair, window, scope.tenantKey),
-    ]);
-    // One timeline: an override replaces the feed rate of its own day.
-    const byTime = new Map<number, DatedRate>();
-    for (const row of before ? [before, ...inWindow] : inWindow) {
-      const rate = datedRate(row, 'ecb');
-      byTime.set(rate.time, rate);
-    }
-    for (const row of overrides) {
-      const rate = datedRate(row, 'override');
-      byTime.set(rate.time, rate);
-    }
-    byPair.set(key, [...byTime.values()].sort((a, b) => a.time - b.time));
-  }));
+  const rows = await readRateWindow(em, [...distinct.values()], window, scope);
+  for (const row of rows) {
+    const key = pairKey(row.from, row.to);
+    const rates = byPair.get(key) ?? [];
+    rates.push({ rate: Number(row.rate), source: row.overridden ? 'override' : 'ecb', time: new Date(row.date).getTime() });
+    byPair.set(key, rates);
+  }
 
   const resolve = (from: string, to: string, date: Date): null | ResolvedRate => {
     if (from === to) return { rate: 1, rateDate: date, source: 'same-currency', status: FxStatus.EXACT };
@@ -223,17 +213,47 @@ function latestOnOrBefore(rates: DatedRate[], time: number): DatedRate | undefin
   return found;
 }
 
-/** The household's live overrides for `pair` inside `window`, plus the last one before it. */
-async function loadOverrides(em: EntityManager, pair: CurrencyPair, window: { from: Date; to: Date }, tenantKey: number): Promise<ExchangeRateOverride[]> {
-  // Filters off: the explicit tenant below is the scope, request or worker alike.
-  const where = { deletedAt: null, fromCurrency: { code: pair.from }, tenantKey: { tenantKey }, toCurrency: { code: pair.to } };
-  const [inWindow, before] = await Promise.all([
-    em.find(ExchangeRateOverride, { ...where, date: { $gte: window.from, $lte: window.to } }, { filters: false, orderBy: { date: 'asc' } }),
-    em.findOne(ExchangeRateOverride, { ...where, date: { $lt: window.from } }, { filters: false, orderBy: { date: 'desc' } }),
-  ]);
-  return before ? [before, ...inWindow] : inWindow;
-}
-
 function pairKey(from: string, to: string) {
   return `${from}>${to}`;
+}
+
+/**
+ * Resolve the keys first. Joining on currency codes in the same query as ORDER BY date DESC
+ * LIMIT 1 made Postgres sort thousands of older rates per pair. LATERAL lets it step back once
+ * in the pair/date index and scan just the window. A null tenant matches no overrides.
+ * DISTINCT ON keeps the override on a tie, in date order for the binary search in latestOnOrBefore.
+ */
+async function readRateWindow(em: EntityManager, requested: CurrencyPair[], window: { from: Date; to: Date }, scope: RateScope): Promise<WindowRate[]> {
+  if (requested.length === 0) return [];
+  return await em.getConnection().execute(
+    `select distinct on (f.code, t.code, r.date)
+       f.code as "from", t.code as "to", r.date, r.rate, r.overridden
+     from unnest(array[?]::text[], array[?]::text[]) as requested(from_code, to_code)
+     join currency f on f.code = requested.from_code
+     join currency t on t.code = requested.to_code
+     cross join (select ?::timestamptz as start_at, ?::timestamptz as end_at, ?::integer as household) as scope
+     cross join lateral (
+       (select date, rate, false as overridden from exchange_rate
+        where from_currency_key = f.currency_key and to_currency_key = t.currency_key
+          and date < scope.start_at order by date desc limit 1)
+       union all
+       select date, rate, false from exchange_rate
+       where from_currency_key = f.currency_key and to_currency_key = t.currency_key
+         and date between scope.start_at and scope.end_at
+       union all
+       (select date, rate, true from exchange_rate_override
+        where tenant_key = scope.household and deleted_at is null
+          and from_currency_key = f.currency_key and to_currency_key = t.currency_key
+          and date < scope.start_at order by date desc limit 1)
+       union all
+       select date, rate, true from exchange_rate_override
+       where tenant_key = scope.household and deleted_at is null
+         and from_currency_key = f.currency_key and to_currency_key = t.currency_key
+         and date between scope.start_at and scope.end_at
+     ) r
+     order by f.code, t.code, r.date, r.overridden desc`,
+    [requested.map((pair) => pair.from), requested.map((pair) => pair.to), window.from, window.to, scope.tenantKey],
+    'all',
+    em.getTransactionContext(),
+  ) as WindowRate[];
 }

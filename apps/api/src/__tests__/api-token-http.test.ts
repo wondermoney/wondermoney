@@ -139,20 +139,22 @@ describe('personal API tokens over HTTP', () => {
     expect(response.status).toBe(401);
   });
 
-  it('sees the same private accounts as the user: the token does not bypass privacy', async () => {
+  it.each(['session', 'read', 'write'] as const)('respects private accounts with %s access', async (access) => {
     await addAccount(em, household, { name: 'Shared account' });
     await addAccount(em, household, { isPrivate: true, name: 'Partner private', owner: partner });
 
-    const ownerToken = await tokenFor(['read']);
-    const partnerToken = await tokenFor(['read'], partner);
+    const accountsFor = async (user: Household['appuser']) => {
+      const client = access === 'session' ? accountHttp.as(user) : accountHttp.asToken(await tokenFor([access], user));
+      return client.get('/v1/account');
+    };
 
-    const ownerView = await accountHttp.asToken(ownerToken).get('/v1/account');
+    const ownerView = await accountsFor(household.appuser);
     expect(ownerView.status).toBe(200);
     const ownerNames = ownerView.body.accounts.map((account: { accountName: string }) => account.accountName);
     expect(ownerNames).toContain('Shared account');
     expect(ownerNames).not.toContain('Partner private');
 
-    const partnerView = await accountHttp.asToken(partnerToken).get('/v1/account');
+    const partnerView = await accountsFor(partner);
     expect(partnerView.status).toBe(200);
     const partnerNames = partnerView.body.accounts.map((account: { accountName: string }) => account.accountName);
     expect(partnerNames).toEqual(expect.arrayContaining(['Partner private', 'Shared account']));

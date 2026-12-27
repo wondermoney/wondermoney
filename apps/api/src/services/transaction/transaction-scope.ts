@@ -121,7 +121,6 @@ export function transactionScopeSql(alias: string, scope: TransactionScope): Sql
   const params: unknown[] = [];
 
   const account = [
-    `scope_account."account_key" = ${row}."account_key"`,
     `scope_account."tenant_key" = ${tenantKey}`,
     'scope_account."deleted_at" is null',
     visibleAccountSql('scope_account', Number(viewer)),
@@ -129,10 +128,16 @@ export function transactionScopeSql(alias: string, scope: TransactionScope): Sql
     ...(scope.members ? [memberFilterSql(transactionAttributionSql(alias, 'scope_account', scope.tenantKey), scope.members)] : []),
     ...(scope.writableOnly ? [scope.viewerHouseholdRole === HouseholdRole.VIEWER ? 'false' : writableAccountSql('scope_account', Number(viewer))] : []),
   ];
+  // Only member attribution needs the transaction itself. Otherwise let Postgres
+  // plan the visible accounts once. Costing the lookup per row can trigger JIT
+  // compilation on every list total and review summary for a large household.
+  const allowedAccount = scope.members
+    ? `exists (select 1 from "account" scope_account where scope_account."account_key" = ${row}."account_key" and ${account.join(' and ')})`
+    : `${row}."account_key" in (select scope_account."account_key" from "account" scope_account where ${account.join(' and ')})`;
   const conditions = [
     `${row}."tenant_key" = ${tenantKey}`,
     `${row}."deleted_at" is null`,
-    `exists (select 1 from "account" scope_account where ${account.join(' and ')})`,
+    allowedAccount,
   ];
 
   if (scope.statuses === 'not-expired') conditions.push(notExpiredTransactionSql(alias));

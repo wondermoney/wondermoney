@@ -53,13 +53,14 @@ interface TxRow { amount?: string; bookingDate: string; creditDebitIndicator?: s
  * and the lookup by content (which finds no row here) carries both. `chainRows` therefore stands in
  * for the rows already stored on the account when the rebuild runs.
  */
-function createEm(overrides: Partial<{ accounts: unknown[]; chainRows: unknown[]; currency: unknown; exchangeRate: unknown; existing: unknown; pendings: unknown[]; persistRejects: unknown[]; status: unknown; tenant: unknown; type: unknown }> = {}) {
+function createEm(overrides: Partial<{ accounts: unknown[]; chainRows: unknown[]; currency: unknown; exchangeRate: null | { date: Date; from: string; rate: number; to: string }; existing: unknown; pendings: unknown[]; persistRejects: unknown[]; status: unknown; tenant: unknown; type: unknown }> = {}) {
   const flush = vi.fn();
   for (const rejection of overrides.persistRejects ?? []) flush.mockRejectedValueOnce(rejection);
   flush.mockResolvedValue(undefined);
   // The household merchants the sync inserts (`findOrCreateHouseholdMerchant`), by normalized name.
   const merchants = new Map<string, { name: string; normalizedName: string; transactionMerchantKey: number }>();
   const execute = vi.fn((query: string, params: unknown[] = []) => {
+    if (query.includes('from exchange_rate') && overrides.exchangeRate) return Promise.resolve([{ ...overrides.exchangeRate, overridden: false }]);
     if (query.includes('insert into "transaction_merchant"')) {
       for (let index = 0; index < params.length; index += 3) {
         const [name, normalizedName] = params.slice(index, index + 2) as [string, string];
@@ -77,7 +78,6 @@ function createEm(overrides: Partial<{ accounts: unknown[]; chainRows: unknown[]
       const name = (entity as { name?: string }).name;
       if (name === 'AppuserTenant') return Object.hasOwn(overrides, 'tenant') ? overrides.tenant : tenant;
       if (name === 'Currency') return Object.hasOwn(overrides, 'currency') ? overrides.currency : { code: 'EUR', currencyKey: 1 };
-      if (name === 'ExchangeRate') return Object.hasOwn(overrides, 'exchangeRate') ? overrides.exchangeRate : null;
       if (name === 'TransactionStatus') return Object.hasOwn(overrides, 'status') ? overrides.status : { name: String(where['name']), transactionStatusKey: 1 };
       if (name === 'TransactionType') return Object.hasOwn(overrides, 'type') ? overrides.type : { name: String(where['name']), transactionTypeKey: 1 };
       if (name === 'Transaction') return Object.hasOwn(overrides, 'existing') ? overrides.existing : null;
@@ -209,7 +209,7 @@ describe('account initial sync transaction service', () => {
 
   it('converts a kept edited amount into the user currency at the sync rate', async () => {
     const existing = { accountKey: { accountKey: 11 }, appuserKey: tenant.appuserKey, appuserSettlementAmount: -14.66, editedSettlementAmount: -40, enableBankingTransactionId: 'tx-fx-edit', settlementAmount: -12.75, transactionKey: 97 };
-    const em = createEm({ currency: { code: 'GBP', currencyKey: 2 }, exchangeRate: { date: new Date('2025-12-31'), rate: 1.15 }, existing });
+    const em = createEm({ currency: { code: 'GBP', currencyKey: 2 }, exchangeRate: { date: new Date('2025-12-31'), from: 'GBP', rate: 1.15, to: 'EUR' }, existing });
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '-12.75', bookingDate: '2026-01-03', currency: 'GBP', transactionId: 'tx-fx-edit' }], pending: [] }, 'acc-2': { booked: [], pending: [] } }) });
     const updated = em.persist.mock.calls[0]?.[0] as Record<string, unknown>;
     expect(updated).toMatchObject({ appuserSettlementAmount: -46, editedSettlementAmount: -40, settlementAmount: -40 });
@@ -291,7 +291,7 @@ describe('account initial sync transaction service', () => {
   // order, so per-batch balances make cross-batch chains irreconcilable. The persist loop writes
   // the row; a single whole-account rebuild afterwards owns `balance` / `appuserCurrencyBalance`.
   it('never writes a per-batch balance onto a persisted row', async () => {
-    const em = createEm({ accounts: [{ accountId: 'acc-1', accountKey: 11, appuserCurrencyBalance: 20, balance: 20 }, { accountId: 'acc-2', accountKey: 12 }], currency: { code: 'EUR', currencyKey: 1 }, exchangeRate: { date: new Date('2025-12-31'), rate: 1.2 } });
+    const em = createEm({ accounts: [{ accountId: 'acc-1', accountKey: 11, appuserCurrencyBalance: 20, balance: 20 }, { accountId: 'acc-2', accountKey: 12 }], currency: { code: 'EUR', currencyKey: 1 }, exchangeRate: { date: new Date('2025-12-31'), from: 'EUR', rate: 1.2, to: 'USD' } });
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR', transactionId: 'b1' }, { amount: '5', bookingDate: '2026-01-02', currency: 'EUR', transactionId: 'b2' }], pending: [{ amount: '2', bookingDate: '2026-01-03', currency: 'EUR', transactionId: 'p1' }] }, 'acc-2': { booked: [], pending: [] } }) });
     const calls = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.map(([, data]) => data);
     expect(calls).toHaveLength(3);
@@ -399,12 +399,11 @@ describe('account initial sync transaction service', () => {
     expect(created).toMatchObject({ appuserCurrencyExchangeRate: undefined, appuserCurrencyKey: { code: 'USD', currencyKey: 2 }, appuserSettlementAmount: null, fxStatus: 'missing' });
   });
 
-  it('queries exchange rates without deletedAt filtering', async () => {
-    const em = createEm({ currency: { code: 'EUR', currencyKey: 1 }, exchangeRate: { date: new Date('2025-12-31'), rate: 1.2 }, tenant: { appuserKey: { appuserKey: 9, currencyKey: { code: 'USD', currencyKey: 2 } }, tenantKey: { tenantKey: 3 } } });
+  it('requests the settlement-to-user currency pair for the syncing household', async () => {
+    const em = createEm({ currency: { code: 'EUR', currencyKey: 1 }, exchangeRate: { date: new Date('2025-12-31'), from: 'EUR', rate: 1.2, to: 'USD' }, tenant: { appuserKey: { appuserKey: 9, currencyKey: { code: 'USD', currencyKey: 2 } }, tenantKey: { tenantKey: 3 } } });
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR', transactionId: 'fx-3' }], pending: [] }, 'acc-2': { booked: [], pending: [] } }) });
-    const exchangeCalls = [...em.findOne.mock.calls, ...em.find.mock.calls].filter((call) => (call[0] as { name?: string }).name === 'ExchangeRate');
-    expect(exchangeCalls.length).toBeGreaterThan(0);
-    for (const [, where] of exchangeCalls) expect(where).not.toHaveProperty('deletedAt');
+    const exchangeCalls = em.getConnection().execute.mock.calls.filter(([sql]) => sql.includes('from exchange_rate'));
+    expect(exchangeCalls.map(([, params]) => params)).toEqual([[['EUR'], ['USD'], expect.any(Date), expect.any(Date), 3]]);
   });
 
   it('categorizes created transactions when enabled', async () => {
@@ -822,7 +821,7 @@ describe('account initial sync transaction service', () => {
   });
 
   it('converts appuser settlement amounts for different currencies when exchange rate exists', async () => {
-    const em = createEm({ currency: { code: 'EUR', currencyKey: 1 }, exchangeRate: { date: new Date('2025-12-31'), rate: 1.2 }, tenant: { appuserKey: { appuserKey: 9, currencyKey: { code: 'USD', currencyKey: 2 } }, tenantKey: { tenantKey: 3 } } });
+    const em = createEm({ currency: { code: 'EUR', currencyKey: 1 }, exchangeRate: { date: new Date('2025-12-31'), from: 'EUR', rate: 1.2, to: 'USD' }, tenant: { appuserKey: { appuserKey: 9, currencyKey: { code: 'USD', currencyKey: 2 } }, tenantKey: { tenantKey: 3 } } });
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR', transactionId: 'fx-1' }], pending: [] }, 'acc-2': { booked: [], pending: [] } }) });
     const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls[0]?.[1];
     expect(created).toMatchObject({ appuserCurrencyExchangeRate: 1.2, appuserSettlementAmount: 12 });
@@ -911,7 +910,7 @@ describe('Enable Banking amounts through the real adapter', () => {
   });
 
   it('converts a debit into the user currency with its sign', async () => {
-    const em = createEm({ accounts: oneAccount, exchangeRate: { date: new Date('2025-12-31'), rate: 1.2 }, tenant: { appuserKey: { appuserKey: 9, currencyKey: { code: 'USD', currencyKey: 2 } }, tenantKey: { tenantKey: 3 } } });
+    const em = createEm({ accounts: oneAccount, exchangeRate: { date: new Date('2025-12-31'), from: 'EUR', rate: 1.2, to: 'USD' }, tenant: { appuserKey: { appuserKey: 9, currencyKey: { code: 'USD', currencyKey: 2 } }, tenantKey: { tenantKey: 3 } } });
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: enableBankingAdapter([debit]) });
     expect(createdRows(em)[0]).toMatchObject({ appuserSettlementAmount: -15, settlementAmount: -12.5 });
   });

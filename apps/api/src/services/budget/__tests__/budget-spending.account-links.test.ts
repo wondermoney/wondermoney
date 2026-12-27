@@ -1,16 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { addCategory, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addBudget, budgetRows } from '@app/__tests__/__helpers__/budget-fixtures';
+import { addAccount, addCategory, addPartner, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Account } from '@entity/Account';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
+import { TransactionSplit } from '@entity/TransactionSplit';
 import { Recurrency } from '@utils/budget';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
 import { withRollover } from '../budget-rollover.service';
-import { getBudgetSpending } from '../spending';
+import { getBudgetRowSpending, getBudgetSpending } from '../spending';
 
 /*
  * A budget category's spending is the sum of its transactions, however many accounts the
@@ -18,6 +20,41 @@ import { getBudgetSpending } from '../spending';
  */
 describe('monthly budget spending and linked accounts', () => {
   const db = useTestDatabase();
+
+  it('shares split lines across budget rows without counting private or excluded spending', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const privateAccount = await addAccount(em, household, { isPrivate: true, owner: await addPartner(em, household) });
+    const accounts = [household.account, privateAccount];
+    const home = await addCategory(em, household, 'Home');
+    const repairs = await addCategory(em, household, 'Repairs', home);
+    const decor = await addCategory(em, household, 'Decor', home);
+    const savings = await addCategory(em, household, 'Savings', home);
+    savings.countsAsSpending = false;
+    const { budget } = await addBudget(em, household, {
+      lines: [repairs, decor, savings].map((category) => ({ accounts, amount: 100, category, months: [7], year: 2026 })),
+    });
+    const booked = { date: new Date('2026-07-14'), status: 'BOOKED' } as const;
+    const split = await addTransaction(em, household, { ...booked, amount: -90, category: repairs });
+    const line = { tenantKey: household.tenant, transactionKey: split };
+    em.create(TransactionSplit, { ...line, amount: -50, categoryKey: repairs, position: 0 }, { partial: true });
+    em.create(TransactionSplit, { ...line, amount: -40, categoryKey: decor, position: 1 }, { partial: true });
+    await addTransaction(em, household, { ...booked, account: privateAccount, amount: -70, category: decor });
+    await addTransaction(em, household, { ...booked, amount: -80, category: savings });
+    await addTransaction(em, household, { ...booked, amount: -15, category: decor });
+
+    const rows = await budgetRows(em, budget.budgetKey);
+    const input = {
+      accountKeys: accounts.map((account) => account.accountKey), currency: household.currency, periodStartDay: 1,
+      templateKeys: rows.map((row) => row.budgetTemplateCategoryKey), tenantKey: household.tenant.tenantKey, viewerAppuserKey: household.appuser.appuserKey,
+    };
+    const { categories } = await getBudgetSpending({ ...input, period: 'monthly' });
+    const spending = await getBudgetRowSpending(input, em);
+    expect(Object.fromEntries(categories.map((row) => [row.category_key, row.category_amount]))).toEqual({
+      [decor.categoryKey]: 55, [home.categoryKey]: 105, [repairs.categoryKey]: 50, [savings.categoryKey]: 0,
+    });
+    expect(rows.map((row) => spending.get(row.budgetTemplateCategoryKey)?.spent)).toEqual([50, 55, 0]);
+  });
 
   it.each([1, 2, 3])('counts a transaction once when a budget row is linked to %i account(s)', async (accountCount) => {
     const em = db.em();
