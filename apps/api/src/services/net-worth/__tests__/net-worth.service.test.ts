@@ -4,6 +4,7 @@ import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
 import { kyselyDouble } from '@app/__tests__/__helpers__/kysely-double';
 import { Appuser } from '@entity/Appuser';
 import { Currency } from '@entity/Currency';
+import * as transactionDates from '@service/transaction/transaction-date-range';
 
 const emMocks = vi.hoisted(() => ({
   createQueryBuilder: () => ({
@@ -195,6 +196,31 @@ describe('NetWorthService history: today is the live net worth', () => {
       uncounted: ['manualAssets'],
     });
     expect(latest?.portfoliosTotal).toBe(14989.14);
+  });
+
+  it('loads the visible sources once even when the trend ends with a live valuation', async () => {
+    const history = await new NetWorthService().getNetWorthHistory(seedHousehold(), { months: 6, timeZone: 'Europe/Lisbon' });
+    expect(history.points.at(-1)?.totalNetWorth).toBe(136530.67);
+    expect(portfolioValuesMock).toHaveBeenCalledTimes(1);
+    expect(emMocks.populate).toHaveBeenCalledTimes(1);
+    for (const name of ['Account', 'Loan', 'Portfolio', 'ManualAsset']) {
+      expect(emMocks.find.mock.calls.filter(([entity]) => entity.name === name)).toHaveLength(1);
+    }
+  });
+
+  it('resolves an account creation date once per calendar, even across many points', async () => {
+    const day = vi.spyOn(transactionDates, 'transactionCalendarDay');
+    try {
+      const service = new NetWorthService();
+      const appuser = seedHousehold();
+      for (const timeZone of ['Europe/Lisbon', 'America/New_York']) {
+        const history = await service.getNetWorthHistory(appuser, { months: 6, startAtFirstItem: true, timeZone });
+        expect(history.points).toHaveLength(6);
+        expect(day.mock.calls.filter(([date, zone]) => date === aYearAgo && zone === timeZone)).toHaveLength(1);
+      }
+    } finally {
+      day.mockRestore();
+    }
   });
 
   it('keeps an earlier point on its snapshot', async () => {

@@ -88,7 +88,9 @@ jobs:
           platforms: linux/amd64
           load: true
           tags: docs-smoke:${{ steps.source.outputs.sha }}
-          build-args: GIT_COMMIT_SHA=${{ steps.source.outputs.sha }}
+          build-args: |
+            GIT_COMMIT_SHA=${{ steps.source.outputs.sha }}
+            NEXT_PUBLIC_VERCEL_ENV=${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ steps.source.outputs.sha }}

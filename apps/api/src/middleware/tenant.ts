@@ -2,7 +2,6 @@ import type { NextFunction, Request, Response } from 'express';
 
 import { DI } from '@app/app';
 import { setTenantContext } from '@app/database/filters/tenant-filter';
-import { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { authedUser } from '@middleware/authed-context';
 import { ERROR } from '@utils/constants';
@@ -10,19 +9,10 @@ import { BadRequestError } from '@utils/errors';
 import logger from '@utils/logger';
 
 async function getTenantForRequest(req: Request) {
-  const user = authedUser(req);
-  const appuser = await DI.em.getRepository(Appuser).getUserById(user.appuserKey);
-  if (!appuser) {
-    logger.error(`Appuser not found for appuserKey: ${user.appuserKey}`);
-    throw new BadRequestError(ERROR.AUTH.INVALID_USER);
-  }
-
-  // A personal API token arrives with its household already set (`requireAuth`); a session
-  // resolves the one active membership. Either way the membership carries the caller's role.
-  const currentTenant = req.tenant;
-  const appuserTenant = currentTenant
-    ? await DI.em.getRepository(AppuserTenant).findOne({ appuserKey: appuser, recordActive: true, tenantKey: currentTenant })
-    : await DI.em.getRepository(AppuserTenant).getAppuserTenantByAppuser(appuser);
+  // The membership query rechecks that the user loaded by getUser is still active and
+  // not deleted. A personal API token must also match its original household.
+  const appuser = authedUser(req);
+  const appuserTenant = await DI.em.getRepository(AppuserTenant).getAppuserTenantByAppuser(appuser, req.tenant);
   if (!appuserTenant) {
     logger.error(`Tenant not found for appuserKey: ${appuser.appuserKey}`);
     throw new BadRequestError(ERROR.AUTH.INVALID_USER);
@@ -30,7 +20,6 @@ async function getTenantForRequest(req: Request) {
 
   req.tenant = appuserTenant.tenantKey;
   req.householdRole = appuserTenant.role;
-  return { appuser, tenant: appuserTenant.tenantKey };
 }
 
 /**

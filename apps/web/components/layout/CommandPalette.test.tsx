@@ -200,6 +200,19 @@ function typeInPalette(value: string) {
   return input;
 }
 
+test("the shell waits for the first open to fetch palette data and mount its forms", () => {
+  const client = seededClient();
+  renderPalette(client);
+
+  assert.equal(client.isFetching(), 0);
+  assert.equal(offlineAccountDialog.props, null);
+
+  fireEvent.click(screen.getByTestId("trigger"));
+  assert.ok(screen.getByRole("dialog"));
+  assert.ok(client.isFetching() > 0);
+  assert.ok(offlineAccountDialog.props);
+});
+
 test("Cmd+K opens the palette as a labelled, modal dialog focused on its search input", () => {
   const { onError } = renderPalette();
   assert.equal(screen.queryByRole("dialog"), null);

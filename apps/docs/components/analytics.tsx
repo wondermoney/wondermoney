@@ -59,7 +59,8 @@ export function applyDocsAnalyticsChoice(enabled: boolean): void {
         ui_host: POSTHOG_UI_HOST,
         // Next.js routes client-side, so a page view per history change.
         capture_pageview: 'history_change',
-        capture_pageleave: false,
+        // Time on page and bounce rate need the matching page-leave event.
+        capture_pageleave: true,
         autocapture: false,
         disable_session_recording: true,
         disable_surveys: true,

@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 
 import { InternalServerError } from '@utils/errors';
+import { markTenantReady } from '@utils/http-timing';
 import logger from '@utils/logger';
 
 /**
@@ -19,5 +20,6 @@ export function assertTenantResolved(req: Request, _res: Response, next: NextFun
     next(new InternalServerError('Tenant scope not resolved'));
     return;
   }
+  if (req.user && req.tenant) markTenantReady(req);
   next();
 }
