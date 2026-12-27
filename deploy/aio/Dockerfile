@@ -20,8 +20,12 @@ FROM ${WM_IMAGE_REGISTRY}/wondermoney-api:${WM_VERSION}
 USER root
 
 # Postgres 16 as in the compose install (contrib for pg_trgm), Caddy as the one front door,
-# su-exec to run everything as PUID:PGID, tini as PID 1.
-RUN apk add --no-cache bash caddy postgresql16 postgresql16-client postgresql16-contrib su-exec tini
+# su-exec to run everything as PUID:PGID, tini as PID 1. The Node image's Alpine (3.25) no longer
+# packages Postgres 16, and 17 or 18 can't open the data in an existing /config, so Postgres comes
+# from 3.24, the last release that has it.
+RUN apk add --no-cache bash caddy su-exec tini \
+  && apk add --no-cache --repository=https://dl-cdn.alpinelinux.org/alpine/v3.24/community \
+    postgresql16 postgresql16-client postgresql16-contrib
 
 # The web app's standalone server and its start script, which writes the NEXT_PUBLIC_* values in.
 COPY --from=web /app /app
