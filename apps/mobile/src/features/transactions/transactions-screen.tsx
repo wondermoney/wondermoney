@@ -172,6 +172,8 @@ type Props = Readonly<{
   onRemoveSplit?: (transactionId: number) => Promise<ReviewResult>
   /** Open the installment plan a row belongs to. Omitted, the action is not offered. */
   onOpenInstallmentPlan?: (transaction: TransactionViewModel) => void
+  /** Compare an entry with the bank's transaction, or choose one. Omitted, the action is not offered. */
+  onMatchBank?: (transaction: TransactionViewModel) => void
   /** Open "Mark as reimbursement" for an incoming row. Omitted, the action is not offered. */
   onMarkReimbursement?: (transaction: TransactionViewModel) => void
   /**
@@ -272,6 +274,7 @@ function TransactionsContent({
   onOpenInstallmentPlan,
   onSaveSplit,
   onRemoveSplit,
+  onMatchBank,
   onMarkReimbursement,
   onSplitWithGroup,
   onUnlinkReimbursement,
@@ -807,6 +810,7 @@ function TransactionsContent({
       onOpenInstallmentPlan={onOpenInstallmentPlan}
       onSplit={openSplit}
       canSplit={Boolean(onSaveSplit) && categories.status === 'loaded'}
+      onMatchBank={onMatchBank}
       onMarkReimbursement={onMarkReimbursement}
       onSplitWithGroup={onSplitWithGroup}
       onUnlinkReimbursement={onUnlinkReimbursement ? confirmUnlink : undefined}
@@ -1364,6 +1368,8 @@ type TransactionRowProps = Readonly<{
   onSplit?: (id: number) => void
   /** Whether the Split action is offered at all (the route provides a handler). */
   canSplit: boolean
+  /** Compares an entry with the bank's transaction; offered only on `bankMatchable` rows. */
+  onMatchBank?: (item: TransactionViewModel) => void
   /** Opens "Mark as reimbursement"; offered only on ordinary money in. */
   onMarkReimbursement?: (item: TransactionViewModel) => void
   /** Opens "Split with group", or a shared row's shares. */
@@ -1419,6 +1425,7 @@ const TransactionRow = memo(function TransactionRow({
   onOpenInstallmentPlan,
   onSplit,
   canSplit,
+  onMatchBank,
   onMarkReimbursement,
   onSplitWithGroup,
   onUnlinkReimbursement,
@@ -1465,6 +1472,7 @@ const TransactionRow = memo(function TransactionRow({
     : item.isSplit ? t('transactions.split.summary', { count: splitCategoryCount(item.splits) }) : null
   const installment = item.installment ? installmentLabel(item.installment) : null
   const categoryLabel = item.category ? translateCategoryName(item.category, t, item.categoryIsSystem) : null
+  const matchLabel = item.matchSuggestion ? t('transactions.match.badge') : null
   const badgeKind = reimbursementBadge(item)
   const badgeLabel = badgeKind ? t(`transactions.reimbursement.badges.${badgeKind}`) : null
   const hasExpiredLink = item.reimbursements.some((link) => link.expired)
@@ -1481,7 +1489,7 @@ const TransactionRow = memo(function TransactionRow({
     <View style={[!monthStart && { borderTopWidth: 1, borderTopColor: palette.border }, item.hidden && styles.hiddenRow]}>
       {monthStart ? <ListGroupHeading first={isFirst} title={formatMonth(item.date, locale)} variant="heading" /> : null}
       <ListRow
-        accessibilityLabel={[title, installment, account, signedAmount, direction, fullDate, splitLabel, badgeLabel, memberName ? `${t('memberAttribution.spentBy')}: ${memberName}` : null, fxCopy ? `${fxCopy.label}. ${fxCopy.hint}` : null].filter(Boolean).join(', ')}
+        accessibilityLabel={[title, installment, account, signedAmount, direction, fullDate, splitLabel, matchLabel, badgeLabel, memberName ? `${t('memberAttribution.spentBy')}: ${memberName}` : null, fxCopy ? `${fxCopy.label}. ${fxCopy.hint}` : null].filter(Boolean).join(', ')}
         badge={(
           <>
             <InstallmentBadge installment={item.installment} />
@@ -1527,8 +1535,10 @@ const TransactionRow = memo(function TransactionRow({
           </View>
         ) : null}
         {splitLabel ?? categoryLabel ? <Text numberOfLines={1} tone="muted" variant="meta">{splitLabel ?? categoryLabel}</Text> : null}
-        {!item.reviewed || item.hidden || fxCopy ? (
+        {matchLabel || !item.reviewed || item.hidden || fxCopy ? (
           <View style={styles.statusLine}>
+            {/* Here and not beside the title, where it would leave a few letters of the merchant's name. */}
+            {matchLabel ? <Text style={styles.statusText} testID="transaction-match" tone="warning" variant="meta">{matchLabel}</Text> : null}
             {!item.reviewed ? <Text style={styles.statusText} tone="warning" variant="meta">{t('transactions.needsReview')}</Text> : null}
             {item.hidden ? <Text style={styles.statusText} tone="muted" variant="meta">{t('transactions.hidden')}</Text> : null}
             <FxStatusLabel locale={locale} state={item.fx} testID="transaction-fx-status" />
@@ -1693,6 +1703,16 @@ const TransactionRow = memo(function TransactionRow({
             </View>
           ) : (
             <View style={styles.inlineActions}>
+              {editable && onMatchBank && item.bankMatchable ? (
+                <UiButton
+                  disabled={mutationPending}
+                  icon="link"
+                  label={t(item.matchSuggestion ? 'transactions.match.compare' : 'transactions.match.action')}
+                  onPress={() => onMatchBank(item)}
+                  size="sm"
+                  variant={item.matchSuggestion ? undefined : 'secondary'}
+                />
+              ) : null}
               {editable && !item.reviewed ? (
                 <UiButton
                   disabled={mutationPending || reviewing}

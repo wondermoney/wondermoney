@@ -1158,6 +1158,50 @@
         "error": "Não foi possível guardar a alteração. Tenta novamente."
       }
     },
+    "match": {
+      "badge": "Possível duplicado",
+      "action": "Associar a uma transação do banco",
+      "compare": "Comparar com a do banco",
+      "close": "Fechar",
+      "title": "Mesmo pagamento?",
+      "description": "Se for, fica só um, para contar uma vez.",
+      "entered": "O que registaste",
+      "bank": "Do teu banco",
+      "bankPending": "Do teu banco, pendente",
+      "pending": "Pendente",
+      "keeps": "Ficas com o que registaste, com a data ({{date}}) e o montante ({{amount}}) do banco. A tua categoria, descrição, comerciante, notas, etiquetas, anexos e divisões mantêm-se.",
+      "noUndo": "Não é possível anular.",
+      "match": "É o mesmo",
+      "keepBoth": "Manter os dois",
+      "back": "Escolher outra",
+      "chooseTitle": "Associar ao banco",
+      "chooseDescription": "Escolhe a transação do banco que corresponde a este pagamento.",
+      "searchLabel": "Pesquisar transações do banco",
+      "searchPlaceholder": "Comerciante ou descrição",
+      "empty": "Não há transações do banco a menos de 30 dias desta. Pesquisa para procurar mais longe.",
+      "emptySearch": "Nenhuma transação do banco corresponde a “{{search}}”.",
+      "loadError": "Não foi possível carregar as transações do banco.",
+      "links": {
+        "loan_repayment": "um pagamento de empréstimo",
+        "reimbursement": "um reembolso",
+        "expense_group": "um grupo de despesas",
+        "installment": "um plano de prestações",
+        "goal": "um objetivo"
+      },
+      "errors": {
+        "linked": "A transação do banco está ligada a: {{links}}. Remove primeiro essa ligação e depois associa-as.",
+        "not-possible": "Não é possível associar estas duas. Uma delas pode ter mudado.",
+        "demo": "Os perfis de demonstração são só de leitura. Nada foi alterado.",
+        "read-only": "$t(common.householdReadOnly)",
+        "account-read-only": "$t(common.accountReadOnly)",
+        "mfa": "É necessária autenticação multifator. Nada foi alterado.",
+        "cancelled": "A alteração foi cancelada porque a tua sessão mudou. Nada foi alterado.",
+        "network": "O pedido teve um resultado de rede incerto. Verifica a transação antes de tentares novamente.",
+        "error": "Não foi possível guardar a alteração. Tenta novamente.",
+        "pending": "O banco ainda não confirmou este pagamento, e o que registaste paga uma prestação. Associa-os quando estiver confirmado.",
+        "loan-repayment": "A data ou o montante do banco não é compatível com o pagamento de empréstimo ligado ao que registaste. Ajusta primeiro esse pagamento e depois associa-os."
+      }
+    },
     "transfer": {
       "mark": "Marcar como transferência",
       "unmark": "Não é uma transferência",

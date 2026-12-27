@@ -1158,6 +1158,50 @@
         "error": "Impossibile salvare la modifica. Riprova."
       }
     },
+    "match": {
+      "badge": "Possibile doppione",
+      "action": "Abbina a una transazione della banca",
+      "compare": "Confronta con quella della banca",
+      "close": "Chiudi",
+      "title": "Stesso pagamento?",
+      "description": "Se lo è, tienine uno solo, così conta una volta.",
+      "entered": "Inserita da te",
+      "bank": "Dalla tua banca",
+      "bankPending": "Dalla tua banca, in sospeso",
+      "pending": "In sospeso",
+      "keeps": "Tieni la transazione che hai inserito, con la data ({{date}}) e l’importo ({{amount}}) della banca. Categoria, descrizione, commerciante, note, etichette, allegati e suddivisioni restano i tuoi.",
+      "noUndo": "Non si può annullare.",
+      "match": "È lo stesso",
+      "keepBoth": "Tieni entrambe",
+      "back": "Scegli un’altra",
+      "chooseTitle": "Abbina alla banca",
+      "chooseDescription": "Scegli la transazione della banca che corrisponde a questo pagamento.",
+      "searchLabel": "Cerca tra le transazioni della banca",
+      "searchPlaceholder": "Commerciante o descrizione",
+      "empty": "Nessuna transazione della banca entro 30 giorni da questa. Cerca per andare più indietro.",
+      "emptySearch": "Nessuna transazione della banca corrisponde a “{{search}}”.",
+      "loadError": "Non è stato possibile caricare le transazioni della banca.",
+      "links": {
+        "loan_repayment": "una rata di un prestito",
+        "reimbursement": "un rimborso",
+        "expense_group": "un gruppo di spese",
+        "installment": "un piano a rate",
+        "goal": "un obiettivo"
+      },
+      "errors": {
+        "linked": "La transazione della banca è collegata a: {{links}}. Rimuovi prima il collegamento, poi abbinale.",
+        "not-possible": "Queste due non si possono abbinare. Una potrebbe essere cambiata.",
+        "demo": "I profili demo sono in sola lettura. Non è stato modificato nulla.",
+        "read-only": "$t(common.householdReadOnly)",
+        "account-read-only": "$t(common.accountReadOnly)",
+        "mfa": "È richiesta l'autenticazione a più fattori. Non è stato modificato nulla.",
+        "cancelled": "La modifica è stata annullata perché la tua sessione è cambiata. Non è stato modificato nulla.",
+        "network": "L'esito della richiesta di rete è incerto. Controlla la transazione prima di riprovare.",
+        "error": "Impossibile salvare la modifica. Riprova.",
+        "pending": "La banca non ha ancora contabilizzato questo pagamento, e quello inserito da te paga una rata. Abbinali quando sarà contabilizzato.",
+        "loan-repayment": "La data o l’importo della banca non è compatibile con la rata del prestito collegata alla tua transazione. Modifica prima quella rata, poi abbinale."
+      }
+    },
     "transfer": {
       "mark": "Segna come trasferimento",
       "unmark": "Non è un trasferimento",
