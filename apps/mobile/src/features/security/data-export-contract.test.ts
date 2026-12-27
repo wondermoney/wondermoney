@@ -26,11 +26,11 @@ describe('dataExportPasswordProblem', () => {
 
 describe('startDataExportBody', () => {
   it('sends no password field for an unprotected export', () => {
-    expect(startDataExportBody(undefined)).toEqual({})
+    expect(startDataExportBody(undefined, 'Europe/Madrid')).toEqual({ timezone: 'Europe/Madrid' })
   })
 
   it('sends the password as typed', () => {
-    expect(startDataExportBody(' sixteen chars ok ')).toEqual({ password: ' sixteen chars ok ' })
+    expect(startDataExportBody(' sixteen chars ok ', 'UTC')).toEqual({ password: ' sixteen chars ok ', timezone: 'UTC' })
   })
 })
 

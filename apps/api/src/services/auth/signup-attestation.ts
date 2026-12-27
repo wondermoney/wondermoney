@@ -117,5 +117,5 @@ export async function verifyAttestationSubmission(
 export async function consumeAttestationToken(store: VerificationStore, token: string, email: string): Promise<boolean> {
   if (!isAttestationToken(token)) return false;
   const pass = await store.consumeVerificationValue(`${PASS_PREFIX}${token}`);
-  return pass !== null && pass.value === emailDigest(email);
+  return pass?.value === emailDigest(email);
 }

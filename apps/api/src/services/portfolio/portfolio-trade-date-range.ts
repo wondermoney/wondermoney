@@ -1,4 +1,6 @@
 import { raw } from '@mikro-orm/core';
+import { isTradeCalendarDay } from '@wondermoney/shared';
+import { formatInTimeZone } from 'date-fns-tz';
 
 import { boundsOf, type DateRangeBound, type DateRangeBounds, tradeDateRangeSql, type TransactionDateRange } from '@service/transaction/transaction-date-range';
 
@@ -10,6 +12,11 @@ import { boundsOf, type DateRangeBound, type DateRangeBounds, tradeDateRangeSql,
  * A client released before the lists took a time zone sends the range's ends alone. They are the
  * first and last instants of days on its calendar, so the times they fall at usually say which days.
  */
+
+/** The day the trade list shows. Older clients without a time zone keep the UTC day. */
+export function tradeCalendarDay(instant: Date, timeZone?: string): string {
+  return !timeZone || isTradeCalendarDay(instant) ? instant.toISOString().slice(0, 10) : formatInTimeZone(instant, timeZone, 'yyyy-MM-dd');
+}
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;

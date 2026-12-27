@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { amountsCompletenessSchema } from '@/lib/api/completeness'
 import { ApiError } from '@/lib/api/errors'
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
-import { deviceTimeZone, localCalendarDay } from '@/lib/dates/transaction-date'
+import { deviceTimeZone, localCalendarDay, onDeviceCalendar } from '@/lib/dates/transaction-date'
 
 import { PORTFOLIO_ACCOUNT_BALANCE_MODES } from './portfolio-account-link'
 
@@ -473,14 +473,14 @@ export async function readDashboard<T>(read: () => Promise<T>, readLegacy: () =>
  */
 const withMember = (path: string, member?: string) => (member === undefined ? path : `${path}${path.includes('?') ? '&' : '?'}${new URLSearchParams({ memberKeys: member }).toString()}`)
 
-export const createAggregatePortfolioDashboardEndpoint = (period: PortfolioPerformancePeriod = 'YTD', member?: string, include = DASHBOARD_INCLUDE) => readEndpoint({
+export const createAggregatePortfolioDashboardEndpoint = (period: PortfolioPerformancePeriod = 'YTD', member?: string, include = DASHBOARD_INCLUDE) => onDeviceCalendar(readEndpoint({
   method: 'GET' as const, path: withMember(`/v1/portfolio/dashboard?period=${period}&${include}`, member), schema: aggregateDashboardResponseSchema,
-})
+}))
 export const aggregatePortfolioDashboardEndpoint = createAggregatePortfolioDashboardEndpoint('YTD')
 export const createPortfolioAllocationAggregateEndpoint = (member?: string) => readEndpoint({ method: 'GET' as const, path: withMember('/v1/portfolio/allocation', member), schema: portfolioAllocationResponseSchema })
 export const portfolioAllocationEndpoint = createPortfolioAllocationAggregateEndpoint()
 // Every holding across the household's portfolios (web's "All Holdings").
-export const createAggregatePortfolioHoldingsEndpoint = (member?: string) => readEndpoint({ method: 'GET' as const, path: withMember('/v1/portfolio/holdings', member), schema: portfolioHoldingsResponseSchema })
+export const createAggregatePortfolioHoldingsEndpoint = (member?: string) => onDeviceCalendar(readEndpoint({ method: 'GET' as const, path: withMember('/v1/portfolio/holdings', member), schema: portfolioHoldingsResponseSchema }))
 export const aggregatePortfolioHoldingsEndpoint = createAggregatePortfolioHoldingsEndpoint()
 export const createAggregateDividendIncomeEndpoint = (member?: string) => readEndpoint({ method: 'GET' as const, path: withMember('/v1/portfolio/dividend-income', member), schema: portfolioDividendIncomeResponseSchema })
 export const portfolioDividendIncomeEndpoint = createAggregateDividendIncomeEndpoint()
@@ -568,14 +568,14 @@ export const createPortfolioSettingsEndpoint = (id: number) => writeEndpoint({
 export const createDeletePortfolioEndpoint = (id: number) => writeEndpoint({
   method: 'DELETE' as const, path: portfolioPath(id), schema: z.undefined(), successStatuses: [204],
 })
-export const createPortfolioDashboardEndpoint = (id: number, period: PortfolioPerformancePeriod = 'YTD', include = DASHBOARD_INCLUDE) => readEndpoint({
+export const createPortfolioDashboardEndpoint = (id: number, period: PortfolioPerformancePeriod = 'YTD', include = DASHBOARD_INCLUDE) => onDeviceCalendar(readEndpoint({
   method: 'GET' as const,
   path: `${portfolioPath(id, '/dashboard')}?period=${period}&${include}`,
   schema: individualDashboardResponseSchema,
-})
-export const createPortfolioHoldingsEndpoint = (id: number) => readEndpoint({
+}))
+export const createPortfolioHoldingsEndpoint = (id: number) => onDeviceCalendar(readEndpoint({
   method: 'GET' as const, path: portfolioPath(id, '/holdings'), schema: portfolioHoldingsResponseSchema,
-})
+}))
 // Same response shape as the aggregate portfolioDividendIncomeEndpoint above, scoped to
 // one portfolio via the same /v1/portfolio/{id}/... path family as holdings/dashboard/activity.
 export const createPortfolioDividendIncomeEndpoint = (id: number) => readEndpoint({

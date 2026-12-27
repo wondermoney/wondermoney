@@ -83,6 +83,26 @@ describe('installment plan suggestions', () => {
         .toEqual([[low, low], [high, high]]);
     });
 
+    it.each([
+      { currency: 'JPY', expected: 5000, high: 417, low: 416 },
+      { currency: 'EUR', expected: 50.03, high: 4.17, low: 4.16 },
+      { currency: 'KWD', expected: 5.003, high: 0.417, low: 0.416 },
+    ])('suggests a distributed remainder in $currency', ({ currency, expected, high, low }) => {
+      const rows = Array.from({ length: 12 }, (_, index) => ({
+        ...row(`SHOP PARC ${index + 1}/12`, index < 8 ? -high : -low, '2026-01-10'),
+        currency,
+      }));
+      expect(buildInstallmentSuggestions(rows)).toMatchObject([{ installmentAmount: high, totalAmount: expected }]);
+    });
+
+    it('fills only the missing yen installments with the most common amount', () => {
+      const rows = [417, 417, 417, 416].map((amount, index) => ({
+        ...row(`SHOP PARC ${index + 1}/12`, -amount, '2026-01-10'),
+        currency: 'JPY',
+      }));
+      expect(buildInstallmentSuggestions(rows)).toMatchObject([{ installmentAmount: 417, totalAmount: 5003 }]);
+    });
+
     it('does not take yen amounts apart by more than a rounding as one purchase', () => {
       expect(posted('JPY', [['2/12', 1000, '2026-02-10'], ['3/12', 1008, '2026-03-10']])).toEqual([[1000], [1008]]);
       expect(posted('JPY', [['1/12', 1008, '2026-01-10'], ['2/12', 1000, '2026-02-10'], ['12/12', 1008, '2026-03-10']])).toHaveLength(2);

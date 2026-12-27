@@ -2,6 +2,10 @@ import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 import { vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
+import { Appuser } from '@entity/Appuser';
+import { Tenant } from '@entity/Tenant';
+
 import type { ReportServiceInput } from '../report-filters';
 
 const historyService = vi.hoisted(() => ({ getNetWorthHistory: vi.fn() }));
@@ -24,8 +28,8 @@ interface Point {
 const CLOSING_VALUE = 'each month closes on its latest complete valuation, else on its latest known total, and is complete only when its last valuation is';
 const input = {
   filters: { includePending: false, includeTransfers: false, timezone: 'UTC' },
-  tenant: { tenantKey: 123 },
-  user: { appuserKey: 1 },
+  tenant: entityFixture(Tenant, { tenantKey: 123 }),
+  user: entityFixture(Appuser, { appuserKey: 1 }),
 } as ReportServiceInput;
 const point = (day: number, status: Point['status'], value: number): Point => ({ day, status, value });
 const asDate = (day: number) => new Date(Date.UTC(2026, 3, day));

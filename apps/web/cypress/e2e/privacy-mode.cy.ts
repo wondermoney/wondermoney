@@ -105,22 +105,23 @@ privacyDescribe("Privacy mode", () => {
     cy.contains(SEEDED_PATTERN, { timeout: 60_000 }).should("exist");
   });
 
-  it("one click hides amounts and the choice survives a reload", () => {
+  it("hides amounts from Appearance and remembers the choice after a reload", () => {
     cy.clearCookie("wm-privacy-mode");
-    cy.visit("/en/accounts", {
+    cy.visit("/en/settings?tab=appearance", {
       onBeforeLoad(win) {
         win.localStorage.setItem(...firstRunState(userId));
       },
     });
-    cy.contains(SEEDED_PATTERN, { timeout: 60_000 }).should("exist");
-    cy.contains("button", "Hide amounts").click();
+    cy.contains("label", "Hide amounts", { timeout: 60_000 }).click();
     cy.getCookie("wm-privacy-mode").its("value").should("eq", "1");
     cy.reload();
-    cy.contains("button", "Show amounts", { timeout: 60_000 }).should(
+    cy.get("#hide-amounts", { timeout: 60_000 }).should(
       "have.attr",
-      "aria-pressed",
+      "aria-checked",
       "true",
     );
+    cy.visit("/en/accounts");
+    cy.contains("•••••", { timeout: 60_000 }).should("exist");
     cy.get("body").invoke("text").should("not.match", SEEDED_PATTERN);
   });
 

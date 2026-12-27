@@ -23,7 +23,7 @@ stack and waits up to three minutes for the API. It asks for the web app and the
 
 | Flag | What it does |
 |---|---|
-| `--version 1.39.0` | Install a specific release instead of the latest |
+| `--version 1.41.0` | Install a specific release instead of the latest |
 | `--dir /srv/wondermoney` | Where to install (default `./wondermoney`) |
 | `--yes` | No questions: default addresses, and upgrade an existing install |
 | `--app-url`, `--api-url` | The addresses the web app and the API are served at |
@@ -47,8 +47,8 @@ sh install.sh
 Or do the same steps by hand, from the release tag:
 
 ```sh
-# v1.39.0 here: the release you want
-git clone --depth 1 --branch v1.39.0 https://github.com/wondermoney/wondermoney.git
+# v1.41.0 here: the release you want
+git clone --depth 1 --branch v1.41.0 https://github.com/wondermoney/wondermoney.git
 cd wondermoney/apps/api/deploy/selfhost
 ./generate-env.sh        # writes .env with fresh secrets (refuses to overwrite an existing one)
 docker compose up -d
@@ -86,6 +86,7 @@ Everything lives in `.env`; it is commented section by section. After editing it
 | CSV imports and receipt copies | an S3-compatible bucket, or the bundled store: `COMPOSE_PROFILES=storage` plus the values in `.env`'s file storage section |
 | Receipt scanning, smart categorisation, CSV column mapping, the assistant | `AI_BASE_URL`, `AI_MODEL` (any OpenAI-compatible endpoint, including Ollama), or `AI_PROVIDER=anthropic` with `ANTHROPIC_API_KEY` and `AI_MODEL`, or Azure OpenAI with the `AZURE_OPENAI_*` settings (see `.env`) |
 | Ticker search and live prices | `EODHD_API_KEY`, or the free Stooq and CoinGecko providers for prices through `MARKET_DATA_PROVIDERS` |
+| Company financials and earnings | Yahoo Finance by default. Set `MARKET_DATA_PROVIDERS=eodhd` to disable it. Yahoo requires permission for automated access and restricts redistribution. |
 | Crypto wallets valued from public addresses | `CRYPTO_BTC_EXPLORER_URL` (a mempool or Esplora API), `CRYPTO_ETH_EXPLORER_URL` (a Blockscout instance), and crypto prices through `MARKET_DATA_PROVIDERS` |
 | A contact form and a support address in the app | `SUPPORT_EMAIL` (and optionally reCAPTCHA keys) |
 | The in-app "Share Feedback" form, emailed to you | `SUPPORT_EMAIL` plus email (SMTP or Resend) |
@@ -221,10 +222,72 @@ docker compose up -d
 ```
 
 `./install.sh --dir .` does the same for the latest release and pins `WM_VERSION` to it; the
-installer leaves a copy of itself in the directory. The API applies any new database migrations
+installer leaves that release's `install.sh` in the directory. The API applies any new database migrations
 when it starts. To stay on a release, set `WM_VERSION` (e.g. `WM_VERSION=1.4`) instead of
 `latest`. To pull the images from a mirror or a registry holding your own builds, set
 `WM_IMAGE_REGISTRY` (`ghcr.io/wondermoney` when empty).
+
+### Postgres 16 and 18
+
+Existing installs keep Postgres 16, which is supported until November 2028. Moving to Postgres 18
+is optional. `docker-compose.yml` runs 16 unless `.env` selects 18 with these two lines:
+
+```sh
+POSTGRES_IMAGE_TAG=18-alpine
+POSTGRES_DATA_PATH=/var/lib/postgresql
+```
+
+New installs get both lines from `.env.example`, so they start on 18. An update never adds them to
+an existing `.env`, because Postgres 18 can't open a database that 16 created: set them only when
+you move the data, as below. An install that already runs 18 from the development branch needs
+both lines too. The installer checks that `.env` and the database agree, and stops before it
+changes anything when they don't.
+
+### Move to Postgres 18
+
+Update first, as usual (it stays on 16), then:
+
+```sh
+# 1. Stop the app (the database keeps running), dump the database, and check the dump
+docker compose stop web worker api
+docker compose exec -T postgres pg_dump -U wondermoney -Fc wondermoney > wondermoney-pg16.dump
+docker compose exec -T postgres pg_restore -f /dev/null < wondermoney-pg16.dump && echo "dump ok" || echo "DUMP FAILED: stop here"
+```
+
+Go on only if it printed `dump ok`:
+
+```sh
+# 2. Stop everything and remove the old database volume: its name ends in _postgres-data
+docker compose down
+docker volume ls --filter name=postgres-data
+docker volume rm <name>_postgres-data
+
+# 3. Select Postgres 18 in .env
+printf '\nPOSTGRES_IMAGE_TAG=18-alpine\nPOSTGRES_DATA_PATH=/var/lib/postgresql\n' >> .env
+
+# 4. Start the new database, load the dump, then start the rest
+docker compose up -d --wait postgres
+docker compose exec -T postgres pg_restore -U wondermoney -d wondermoney --no-owner --exit-on-error < wondermoney-pg16.dump
+docker compose up -d
+```
+
+Use your own `POSTGRES_USER` and `POSTGRES_DB` if you changed them in `.env`. Stopping the app
+first keeps anything from being written after the dump, and the check reads the whole dump back.
+Step 2 deletes the old volume for good, so keep the dump until the app shows your data. With the
+`backup` profile, `docker compose run --rm backup now` in place of the dump and check lines (it
+checks its own dump, and doesn't start the app again) and `docker compose run --rm backup restore
+latest --yes` in place of the `pg_restore` line do the same, files included.
+
+### The database doesn't start after changing versions
+
+If the postgres container stops with an error about data from another version (`docker compose
+logs postgres`), `.env` and the database volume disagree. The data is untouched. Running the
+installer again says which case it is:
+
+- `.env` has the two lines, and the volume still holds the Postgres 16 database: remove them, run
+  `docker compose up -d`, and the install is back on 16. Then move the data as above.
+- The volume holds a Postgres 18 database, and `.env` doesn't have the lines: add them, and run
+  `docker compose up -d`.
 
 ## Monitor
 

@@ -6,12 +6,13 @@ import { isMarketDataNotFound } from './errors';
 import { createCoinGeckoProvider } from './providers/coingecko.provider';
 import { createEodhdProvider } from './providers/eodhd.provider';
 import { createStooqProvider } from './providers/stooq.provider';
-import type { DailyBar, DateRange, DividendEvent, MarketDataCapability, MarketDataProvider, MarketQuote, SecurityMatch, SplitEvent } from './providers/types';
+import type { CompanyReports, DailyBar, DateRange, DividendEvent, MarketDataCapability, MarketDataProvider, MarketQuote, SecurityMatch, SplitEvent } from './providers/types';
 import { MARKET_DATA_CAPABILITIES } from './providers/types';
+import { createYahooProvider } from './providers/yahoo.provider';
 
 /**
  * The market-data registry: one place every price, search and corporate-action lookup goes
- * through, over the providers `MARKET_DATA_PROVIDERS` lists, in its order (EODHD alone by default).
+ * through, over the providers `MARKET_DATA_PROVIDERS` lists, in its order (EODHD and Yahoo Finance by default).
  *
  * Each call goes to the first provider that has the capability and covers the symbol. When that
  * provider fails or has nothing for the symbol, the next one is asked, and so on down the list.
@@ -32,6 +33,7 @@ export const MARKET_DATA_PROVIDER_FACTORIES: Readonly<Record<MarketDataProviderI
   coingecko: () => createCoinGeckoProvider(),
   eodhd: () => createEodhdProvider(),
   stooq: () => createStooqProvider(),
+  yahoo: () => createYahooProvider(),
 };
 
 export interface MarketDataAnswer<T> {
@@ -54,6 +56,7 @@ export interface MarketDataRegistry {
   has(capability: MarketDataCapability): boolean;
   readonly providers: readonly MarketDataProvider[];
   quote(symbol: string): Promise<MarketDataAnswer<MarketQuote>>;
+  reports(symbol: string): Promise<MarketDataAnswer<CompanyReports>>;
   search(query: string): Promise<MarketDataAnswer<SecurityMatch[]>>;
   splits(symbol: string, range?: DateRange): Promise<MarketDataAnswer<SplitEvent[]>>;
 }
@@ -62,6 +65,7 @@ const CAPABILITY_FEATURE: Record<MarketDataCapability, string> = {
   dailyHistory: 'Market data price history',
   dividends: 'Market data dividends',
   quote: 'Market data prices',
+  reports: 'Company reports',
   search: 'Market data search',
   splits: 'Market data splits',
 };
@@ -75,7 +79,7 @@ const hasNoPrice = (quote: MarketQuote | undefined) => {
 };
 
 /** Build a registry over `ids`, in order. Only the listed providers are ever constructed. */
-export function createMarketDataRegistry(ids: readonly MarketDataProviderId[], factories: Readonly<Record<MarketDataProviderId, () => MarketDataProvider>> = MARKET_DATA_PROVIDER_FACTORIES): MarketDataRegistry {
+export function createMarketDataRegistry<TId extends MarketDataProviderId>(ids: readonly TId[], factories: Readonly<Record<TId, () => MarketDataProvider>> = MARKET_DATA_PROVIDER_FACTORIES): MarketDataRegistry {
   const providers = ids.map((id) => factories[id]());
 
   async function ask<T>(capability: MarketDataCapability, symbol: null | string, call: (provider: MarketDataProvider) => Promise<T>, isEmpty: (value: T) => boolean): Promise<MarketDataAnswer<T>> {
@@ -128,6 +132,10 @@ export function createMarketDataRegistry(ids: readonly MarketDataProviderId[], f
     has: (capability) => providers.some((provider) => provider.capabilities.includes(capability) && provider.isConfigured()),
     providers,
     quote: (symbol) => ask('quote', symbol, async (provider) => await provider.quote?.(symbol), hasNoPrice) as Promise<MarketDataAnswer<MarketQuote>>,
+    reports: (symbol) => ask('reports', symbol, async (provider) => {
+      if (!provider.reports) throw new FeatureDisabledError(CAPABILITY_FEATURE.reports);
+      return provider.reports(symbol);
+    }, (value) => !value.earnings.length && !value.financials.length),
     search: (query) => ask('search', null, async (provider) => asList<SecurityMatch>(await provider.search?.(query)), isEmptyList),
     splits: (symbol, range) => ask('splits', symbol, async (provider) => asList<SplitEvent>(await provider.splits?.(symbol, range)), isEmptyList),
   };
@@ -153,7 +161,7 @@ export function marketData(): MarketDataRegistry {
  * Financial Markets module and live portfolio pricing are off and the scheduled price jobs skip.
  */
 export function isMarketDataEnabled(): boolean {
-  return marketData().providers.some((provider) => provider.isConfigured());
+  return marketData().has('quote');
 }
 
 /** The listed providers, in order, for the health and admin surfaces. */
@@ -177,7 +185,7 @@ export function marketDataFeatures(): { marketDataCapabilities: MarketDataCapabi
 
 /** A provider's display name, for the places that show where a price came from. */
 export function marketDataProviderLabel(id: MarketDataProviderId): string {
-  return { coingecko: 'CoinGecko', eodhd: 'EODHD', stooq: 'Stooq' }[id];
+  return { coingecko: 'CoinGecko', eodhd: 'EODHD', stooq: 'Stooq', yahoo: 'Yahoo Finance' }[id];
 }
 
 function describe(error: unknown): Record<string, unknown> {

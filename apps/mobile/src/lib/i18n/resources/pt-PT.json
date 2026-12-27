@@ -1452,6 +1452,7 @@
       "stalled": "A importação parou antes de terminar. Tenta outra vez para continuar onde parou; nada é importado duas vezes.",
       "accessLost": "Já não podes importar para esta conta, por isso nada foi importado.",
       "accessLostPartway": "Já não podes importar para esta conta, por isso o resto do ficheiro não foi importado.",
+      "readerBusy": "Há demasiadas folhas de cálculo a ser lidas neste momento. Tenta novamente mais tarde.",
       "mixedNumberFormats": "O ficheiro mistura formatos numéricos. Exporta-o com um único separador decimal e tenta novamente.",
       "readFailed": "Não conseguimos ler este ficheiro. Escolhe uma exportação do extrato em CSV ou Excel.",
       "expired": "Esta importação expirou antes de terminar. Começa outra vez com o ficheiro.",
@@ -4257,10 +4258,15 @@
       "description": "Recebe um email alguns dias antes do vencimento de um extrato de cartão de crédito fechado, se ainda tiveres saldo por pagar.",
       "detail": "No máximo um email por extrato."
     },
+    "importReminders": {
+      "title": "Lembretes de importação",
+      "description": "Recebe um email nos primeiros dias do mês se uma conta que manténs com a importação de extratos ainda não tiver o mês que terminou.",
+      "detail": "No máximo um email por mês. Param depois de dois sem nenhuma importação."
+    },
     "growth": {
       "title": "Dicas para começar",
-      "description": "Recebe alguns emails depois de criares a conta: como adicionar a primeira conta ou as primeiras transações, se ainda não o fizeste, e o que trouxe a tua primeira sincronização bancária ou importação.",
-      "detail": "Cada um é enviado uma única vez."
+      "description": "Recebe alguns emails: como adicionar a primeira conta ou as primeiras transações, se ainda não o fizeste, o que trouxe a tua primeira sincronização bancária ou importação, e o que há de novo nas tuas contas se não usares a aplicação durante algumas semanas.",
+      "detail": "Cada um é enviado uma única vez, exceto o último, que chega no máximo uma vez a cada seis meses."
     },
     "marketingOptOut": {
       "title": "Cancelar subscrição de todos os emails de marketing",
@@ -4522,6 +4528,11 @@
         "confirmTitle": "Desligar {{institution}}?",
         "confirmMessage": "Isto interrompe a sincronização futura a partir de {{institution}}. As tuas transações e saldos existentes mantêm-se na tua conta.",
         "confirmAction": "Desligar",
+        "consentOpen": {
+          "title": "O consentimento no banco pode continuar aberto",
+          "message": "O banco foi desligado e o WonderMoney já não o sincroniza. Não conseguimos encerrar o consentimento, porque a tua aplicação da Enable Banking está inativa ou a chave foi removida. Podes encerrá-lo na Enable Banking ou no teu banco.",
+          "action": "Ver consentimentos"
+        },
         "failures": {
           "demo": "Esta ação não está disponível no modo de demonstração.",
           "read-only": "$t(common.householdReadOnly)",
@@ -4745,8 +4756,8 @@
       "openFailed": "Não foi possível abrir o navegador. Vai a enablebanking.com no teu navegador.",
       "viewerTitle": "Acesso só de leitura",
       "viewerNotice": "Tens acesso só de leitura a este agregado, por isso não podes adicionar uma chave bancária. Pede a um titular ou administrador que ligue o banco.",
-      "staleSessionTitle": "Primeiro, inicia sessão novamente",
-      "staleSessionMessage": "Configurar a chave exige uma sessão iniciada há pouco. Inicia sessão novamente agora e o WonderMoney traz-te de volta aqui para começares.",
+      "staleSessionTitle": "Ligar à Enable Banking",
+      "staleSessionMessage": "Por segurança, inicia sessão novamente no WonderMoney.",
       "values": {
         "loading": "A carregar os valores a introduzir na Enable Banking…",
         "failed": "Não foi possível carregar os valores a introduzir na Enable Banking. Verifica a tua ligação e tenta novamente.",
@@ -5047,6 +5058,7 @@
       "network": "Verifica a tua ligação e tenta novamente.",
       "upload-failed": "Não foi possível carregar o ficheiro. Verifica a tua ligação e tenta novamente.",
       "unmapped-columns": "Não foi possível associar automaticamente as colunas deste ficheiro. Experimenta exportar um CSV padrão ou termina esta importação na web.",
+      "reader-busy": "Há demasiadas folhas de cálculo a ser lidas neste momento. Tenta novamente mais tarde.",
       "processing-failed": "Não foi possível processar este ficheiro. Verifica se é um extrato de corretor válido.",
       "general": "Não foi possível concluir a importação. Verifica a tua ligação e tenta novamente."
     },
@@ -5345,7 +5357,7 @@
     "sankey": {
       "title": "Sankey de fluxo de caixa",
       "loading": "A carregar os fluxos de caixa",
-      "total": "{{value}} de entrada total",
+      "total": "{{value}} de despesas totais",
       "source": "Origem",
       "target": "Destino",
       "value": "Valor",
@@ -5663,28 +5675,6 @@
       }
     }
   },
-  "transactionTemplates": {
-    "newTemplate": "Novo modelo",
-    "use": "Usar modelo {{name}}",
-    "longPressHint": "Prime sem soltar para editar ou eliminar",
-    "newTitle": "Novo modelo",
-    "editTitle": "Editar modelo",
-    "name": "Nome",
-    "namePlaceholder": "Compras semanais",
-    "nameRequired": "Dá um nome ao modelo.",
-    "amount": "Montante",
-    "amountInvalid": "Introduz um montante maior do que zero, com até 14 algarismos inteiros e quatro casas decimais.",
-    "optional": "Opcional",
-    "description": "Descrição",
-    "notes": "Notas",
-    "direction": "Sentido",
-    "directionOut": "Dinheiro a sair",
-    "directionIn": "Dinheiro a entrar",
-    "save": "Guardar",
-    "saving": "A guardar…",
-    "delete": "Eliminar modelo",
-    "writeError": "Não foi possível guardar as alterações ao modelo. Tenta novamente."
-  },
   "creditCardStatement": {
     "title": "Extrato atual",
     "stale": "Não foi possível atualizar. Estão visíveis os extratos carregados anteriormente.",
@@ -5812,6 +5802,7 @@
     "suggestions": {
       "title": "Prestações detetadas",
       "helper": "Estas transações do cartão parecem prestações de uma compra sem plano. Nada muda até criares um.",
+      "estimatedSchedule": "{{total}} prestações de {{amount}} · total estimado",
       "schedule": "{{total}} prestações de {{amount}}",
       "found_one": "{{count}} encontrada · comprado a {{date}}",
       "found_other": "{{count}} encontradas · comprado a {{date}}",

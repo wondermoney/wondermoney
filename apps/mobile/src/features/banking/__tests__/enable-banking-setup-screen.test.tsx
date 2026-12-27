@@ -96,8 +96,11 @@ describe('EnableBankingSetupScreen', () => {
   })
 
   it('offers to sign in again before step 1 when the session is too old to finish', async () => {
-    const { view, props } = await setup({ gate: 'sign-in-again' })
-    expect(view.getByText('Sign in again first')).toBeOnTheScreen()
+    const { view, props } = await setup({ gate: 'sign-in-again', onChooseManual: jest.fn(), onChooseImport: jest.fn() })
+    expect(view.getByText('Connect to Enable Banking')).toBeOnTheScreen()
+    expect(view.queryByText(/A saved certificate stays available/)).not.toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Add an account manually instead' })).not.toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Import a statement instead' })).not.toBeOnTheScreen()
     expect(view.queryByText('Step 1 of 5')).not.toBeOnTheScreen()
     await press(view, 'Sign in again')
     expect(props.onSignInAgain).toHaveBeenCalledTimes(1)
@@ -423,13 +426,8 @@ describe('manual setup escape', () => {
     },
   )
 
-  it('is available before reauthentication and hidden for a household viewer', async () => {
-    const onChooseManual = jest.fn()
-    const { view } = await setup({ gate: 'sign-in-again', onChooseManual })
-    await press(view, 'Add an account manually instead')
-    expect(onChooseManual).toHaveBeenCalledTimes(1)
-    await view.unmount()
-    const viewer = await setup({ gate: 'read-only', onChooseManual })
+  it('is hidden for a household viewer', async () => {
+    const viewer = await setup({ gate: 'read-only', onChooseManual: jest.fn() })
     expect(viewer.view.queryByRole('button', { name: 'Add an account manually instead' })).not.toBeOnTheScreen()
   })
 

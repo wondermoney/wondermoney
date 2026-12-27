@@ -17,6 +17,15 @@ const baseFacts = () => ({
 const LANGUAGES: NarrativeLanguage[] = ['en', 'pt', 'es', 'it'];
 
 describe('buildNarrativeSkeleton', () => {
+  it('uses the same translated names as the monthly category table', () => {
+    const categoryDeltas = [true, false].map((isSystemCategory, categoryKey) => ({
+      baselineAmount: '100', categoryKey, direction: 'increase' as const, displayName: 'GROCERIES', isSystemCategory, percentOfBaseline: '100', subjectAmount: '200',
+    }));
+    const text = buildNarrativeSkeleton({ ...baseFacts(), categoryDeltas, spendingSubject: '1600' }, null, 'julho', 'pt', 'EUR').sentences.join(' ');
+    expect(text).toContain('GROCERIES');
+    expect(text).toContain('Mercearia');
+  });
+
   describe.each(LANGUAGES)('language=%s', (language) => {
     it('selects at most 4 drivers even when more facts are significant', () => {
       const facts = {

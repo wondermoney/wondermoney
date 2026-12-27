@@ -21,9 +21,11 @@ import { aggregatePortfolioKeys, aggregatePortfolioScope } from './portfolio-mem
 import {
   calculateTimeWeightedReturn,
   combinePeriodMeasures,
-  combineReturnSeries,
+  combineValuedReturnSeries,
+  combineValuedReturnSeriesFrom,
   findSnapshotPointOnOrBefore,
   loadCashFlowsInViewerCurrency,
+  loadLastWholePoints,
   loadPortfolioSnapshotValues,
   measurePortfolioPeriod,
   type MeasurePortfolioPeriodInput,
@@ -72,6 +74,8 @@ export interface DashboardOptions {
   includeFeeConversion?: boolean;
   /** `include=periodReturns`: the period's time- and money-weighted returns (`summary.periodReturns`). */
   includePeriodReturns?: boolean;
+  /** Calendar for trade dates in holdings and realized gains. */
+  timeZone?: string;
 }
 
 type BenchmarkStatus = 'missing_benchmark_data' | 'ready' | 'waiting_for_portfolio_history';
@@ -321,18 +325,28 @@ function netContributionsByDay(flows: PeriodCashFlow[]): Map<string, null | numb
  * figure, so as of its last snapshot the chart shows the same return: at each one's snapshot
  * before the period, or at 0 before its first buy. When the return up to `firstDay` is unknown
  * (something held that no snapshot values, or a trade with no amount in the viewer's currency),
- * the chart opens at the close of `firstDay` instead.
+ * the chart opens at the close of `firstDay` instead, or on the first day after it with a value.
+ *
+ * One `isOpenedInGap` has only part of its value at the start. Its `startSnapshot` is then the last of
+ * all of it, from before the period, and it is carried from there: the line opens on the period's own
+ * start day, so what changed before it is not shown.
+ *
+ * A portfolio with no value on a day is carried (`combineValuedReturnSeries`), so one that is never
+ * priced does not end the line. The chart then ends on the period's figure whenever that is known,
+ * unless there was a trade or a dividend on a day with a value missing.
  */
-function openReturnSeries(portfolios: (ReturnSeries & { startSnapshot: null | SnapshotPoint })[], fromDate: Date, firstDay: string): ReturnSeries {
+function openReturnSeries(portfolios: (ReturnSeries & { isOpenedInGap: boolean; startSnapshot: null | SnapshotPoint })[], fromDate: Date, firstDay: string): ReturnSeries {
+  if (portfolios.length === 0) return { flows: [], snapshots: [] };
   const opened = portfolios.map(({ flows, snapshots, startSnapshot }) => {
-    const last = snapshots.at(-1);
+    const last = snapshots.at(-1) ?? startSnapshot;
     return last ? periodReturnSeries({ end: { kind: 'snapshot', ...last }, flows, fromDate, snapshots, startSnapshot }) : { flows, snapshots };
   });
-  if (opened.some(({ snapshots }) => snapshots[0]?.value == null)) return combineReturnSeries(portfolios, firstDay);
-  const startDay = opened.reduce((latest, { snapshots }) => ((snapshots[0]?.day ?? '') > latest ? snapshots[0]?.day ?? '' : latest), '');
-  const combined = combineReturnSeries(opened, startDay);
-  const unknownFirstStep = combined.flows.some((flow) => flow.amount == null && utcDay(flow.date) <= firstDay);
-  return unknownFirstStep ? combineReturnSeries(portfolios, firstDay) : combined;
+  const fromFirstDay = () => combineValuedReturnSeriesFrom(opened.map(({ snapshots }, index) => ({ flows: portfolios[index]?.flows ?? [], snapshots })), firstDay);
+  if (opened.some(({ snapshots }) => snapshots[0]?.value == null)) return fromFirstDay();
+  const startDay = opened.reduce((latest, { snapshots }) => ((snapshots[0]?.day ?? '') > latest ? snapshots[0]?.day ?? '' : latest), portfolios.some(({ isOpenedInGap }) => isOpenedInGap) ? utcDay(fromDate) : '');
+  const unknownFirstStep = startDay < firstDay && opened.some(({ flows, snapshots }) =>
+    flows.some((flow) => flow.amount == null && utcDay(flow.date) > (snapshots[0]?.day ?? '') && utcDay(flow.date) <= firstDay));
+  return unknownFirstStep ? fromFirstDay() : combineValuedReturnSeries(opened, startDay);
 }
 
 /** Prices as a % change since the first: the benchmark has no flows, so this is its return. */
@@ -362,7 +376,7 @@ export class PortfolioDashboardService {
   private async loadPeriodInputs(appuser: Appuser, portfolioKey: number, periodStartDate: Date, liveValue: number, tenantKey?: number): Promise<PeriodInputs> {
     const viewerCurrency = await resolveViewerCurrency(appuser);
     const [recorded, startSnapshot] = await Promise.all([
-      portfolioHoldingsService.getInvestmentCashFlows(appuser, tenantKey, portfolioKey),
+      portfolioHoldingsService.getInvestmentCashFlows(appuser, tenantKey, portfolioKey, { withHoldings: true }),
       findSnapshotPointOnOrBefore(portfolioKey, periodStartDate, viewerCurrency),
     ]);
     const flows = await loadCashFlowsInViewerCurrency(recorded, viewerCurrency, periodFlowsSince(periodStartDate, startSnapshot));
@@ -412,13 +426,13 @@ export class PortfolioDashboardService {
     );
 
     // Get all holdings across those portfolios
-    const holdings = await portfolioHoldingsService.getPortfoliosHoldings(appuser, tenantKey, selected);
+    const holdings = await portfolioHoldingsService.getPortfoliosHoldings(appuser, tenantKey, selected, options.timeZone);
     const hasInvalidHoldings = holdings.some((holding) => holding.isInvalid);
 
     // Calculate totals, the gains over the holdings that can be measured (see holdingFigures)
     const validHoldings = filterValidHoldings(holdings);
     const figures = holdingFigures(holdings);
-    const realized = await portfolioHoldingsService.getRealizedGains(appuser, selected, tenantKey);
+    const realized = await portfolioHoldingsService.getRealizedGains(appuser, selected, tenantKey, options.timeZone);
     const { feeConversionIncompleteAssetKeys, totalCostBasisOfSold, totalRealizedGains } = realized;
     const unrealizedGains = validHoldings.reduce((sum, h) => sum + (h.unrealizedGains || 0), 0);
     const totalGainLoss = unrealizedGains + totalRealizedGains;
@@ -434,7 +448,7 @@ export class PortfolioDashboardService {
     const measurable = !hasInvalidHoldings && figures.isPriced;
 
     for (const portfolio of portfolios) {
-      const { gainPercent: portfolioGain, isComplete: portfolioComplete, value: portfolioValue } = this.breakdownFigures(await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolio.portfolioKey, tenantKey));
+      const { gainPercent: portfolioGain, isComplete: portfolioComplete, value: portfolioValue } = this.breakdownFigures(await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolio.portfolioKey, tenantKey, { timeZone: options.timeZone }));
 
       if (measurable) periodInputs.push(await this.loadPeriodInputs(appuser, portfolio.portfolioKey, periodStartDate, portfolioValue, tenantKey));
 
@@ -459,7 +473,7 @@ export class PortfolioDashboardService {
 
     const excludedRows: PortfolioBreakdownItem[] = [];
     for (const portfolio of excluded) {
-      excludedRows.push({ ...this.breakdownFigures(await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolio.portfolioKey, tenantKey)), currency: appuser.currencyKey.code || 'EUR', excluded: true, name: portfolio.name, portfolioKey: portfolio.portfolioKey, weight: 0 });
+      excludedRows.push({ ...this.breakdownFigures(await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolio.portfolioKey, tenantKey, { timeZone: options.timeZone })), currency: appuser.currencyKey.code || 'EUR', excluded: true, name: portfolio.name, portfolioKey: portfolio.portfolioKey, weight: 0 });
     }
 
     return {
@@ -521,13 +535,13 @@ export class PortfolioDashboardService {
     }
 
     // Get holdings
-    const holdings = await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolioId, tenantKey);
+    const holdings = await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolioId, tenantKey, { timeZone: options.timeZone });
     const hasInvalidHoldings = holdings.some((holding) => holding.isInvalid);
 
     // Calculate totals, the gains over the holdings that can be measured (see holdingFigures)
     const validHoldings = filterValidHoldings(holdings);
     const figures = holdingFigures(holdings);
-    const realized = await portfolioHoldingsService.getRealizedGains(appuser, portfolioId, tenantKey);
+    const realized = await portfolioHoldingsService.getRealizedGains(appuser, portfolioId, tenantKey, options.timeZone);
     const { feeConversionIncompleteAssetKeys, totalCostBasisOfSold, totalRealizedGains } = realized;
     const totalValue = valuePortfolioHoldings(holdings).value;
     const unrealizedGains = validHoldings.reduce((sum, h) => sum + (h.unrealizedGains || 0), 0);
@@ -597,9 +611,8 @@ export class PortfolioDashboardService {
 
 
   /**
-   * Start-of-period price for MANY assets in one query per source (`DISTINCT ON`, served by
-   * `financial_asset_price_asset_date_desc_idx`), rather than one query per holding against a
-   * small connection pool. With `tenantKey`, the household's price overrides count as well.
+   * Start-of-period prices in one query per source, including the household's
+   * price overrides when `tenantKey` is given.
    */
   private async getHoldingStartPrices(financialAssetKeys: number[], periodStartDate: Date, tenantKey?: number): Promise<Map<number, number>> {
     const prices = await assetPriceService.getPricesAsOf(financialAssetKeys, periodStartDate, tenantKey);
@@ -726,7 +739,7 @@ export class PortfolioDashboardService {
     const [snapshots, startSnapshots, recordedFlows] = await Promise.all([
       loadPortfolioSnapshotValues(portfolioIds, periodStartDate, tenantKey),
       Promise.all(portfolioIds.map((portfolioKey) => findSnapshotPointOnOrBefore(portfolioKey, periodStartDate, viewerCurrency))),
-      Promise.all(portfolioIds.map((portfolioKey) => portfolioHoldingsService.getInvestmentCashFlows(appuser, tenantKey, portfolioKey))),
+      Promise.all(portfolioIds.map((portfolioKey) => portfolioHoldingsService.getInvestmentCashFlows(appuser, tenantKey, portfolioKey, { withHoldings: true }))),
     ]);
     const rates = await loadRateTable(DI.em, historyRatePairs(snapshots, viewerCurrency), window, FEED_RATES_ONLY);
     const { dataPoints, incompleteDates } = historyInViewerCurrency(snapshots, viewerCurrency, rates);
@@ -735,15 +748,20 @@ export class PortfolioDashboardService {
     if (!firstDay) return { completeness, dataPoints, normalizedDataPoints: [] };
 
     const periodStartDay = new Date(`${utcDay(periodStartDate)}T00:00:00.000Z`);
+    // Beside others, one that opens on a day without a whole value is carried from its last one: left
+    // out, it would let a small portfolio stand for all of them. Alone, its line waits for a whole day.
+    const unopened = portfolioIds.length > 1 ? portfolioIds.filter((_, index) => startSnapshots[index]?.value === null) : [];
+    const lastWhole = await loadLastWholePoints(unopened, periodStartDay, viewerCurrency, tenantKey);
     const flowsByPortfolio = new Map(await Promise.all(portfolioIds.map(async (portfolioKey, index) =>
-      [portfolioKey, await loadCashFlowsInViewerCurrency(recordedFlows[index] ?? [], viewerCurrency, periodFlowsSince(periodStartDay, startSnapshots[index] ?? null))] as const)));
+      [portfolioKey, await loadCashFlowsInViewerCurrency(recordedFlows[index] ?? [], viewerCurrency, periodFlowsSince(periodStartDay, lastWhole.get(portfolioKey) ?? startSnapshots[index] ?? null))] as const)));
     const valuesByPortfolio = await snapshotSeriesInViewerCurrency(snapshots, viewerCurrency, window);
-    const startByPortfolio = new Map(portfolioIds.map((portfolioKey, index) => [portfolioKey, startSnapshots[index] ?? null]));
-    const combined = openReturnSeries([...valuesByPortfolio].map(([portfolioKey, points]) => ({
+    // One with a value before the period but none in it keeps its weight, unless it was sold since.
+    const combined = openReturnSeries(portfolioIds.map((portfolioKey, index) => ({
       flows: flowsByPortfolio.get(portfolioKey) ?? [],
-      snapshots: points,
-      startSnapshot: startByPortfolio.get(portfolioKey) ?? null,
-    })), periodStartDay, firstDay);
+      isOpenedInGap: lastWhole.has(portfolioKey),
+      snapshots: valuesByPortfolio.get(portfolioKey) ?? [],
+      startSnapshot: lastWhole.get(portfolioKey) ?? startSnapshots[index] ?? null,
+    })).filter(({ snapshots: values, startSnapshot }) => values.length > 0 || startSnapshot?.value != null), periodStartDay, firstDay);
     const days = new Set(dataPoints.map((point) => point.date));
     const normalizedDataPoints = calculateTimeWeightedReturn(combined.snapshots, combined.flows).index.filter((point) => days.has(point.date));
 

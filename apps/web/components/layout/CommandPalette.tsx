@@ -172,11 +172,38 @@ interface PaletteItem {
  * components the pages open.
  */
 export default function CommandPalette() {
+  const open = useCommandPaletteOpen();
+  const [opened, setOpened] = useState(false);
+  if (open && !opened) setOpened(true);
+
+  // Cmd+K / Ctrl+K anywhere in the signed-in shell, except while typing in a
+  // field that captures it. Inside the open palette the hotkey toggles shut.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== "KeyK" || event.altKey || event.repeat) return;
+      if (!event.metaKey && !event.ctrlKey) return;
+      const target = event.target;
+      const inPalette =
+        target instanceof HTMLElement &&
+        target.closest("[cmdk-root]") !== null;
+      if (isEditableTarget(target) && !inPalette) return;
+      event.preventDefault();
+      toggleCommandPalette();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // The lists and forms can wait for the first open. Keep them mounted
+  // afterwards: selecting an action closes the palette and opens its dialog.
+  return opened ? <PaletteContents open={open} /> : null;
+}
+
+function PaletteContents({ open }: { open: boolean }) {
   const t = useTranslations();
   const tp = useTranslations("command-palette");
   const tPrivacy = useTranslations("privacy-mode");
   const router = useRouter();
-  const open = useCommandPaletteOpen();
 
   const navItems = useVisibleNavigation();
   const canImportFiles = useFeature((features) => features.fileStorage);
@@ -217,24 +244,6 @@ export default function CommandPalette() {
     setPrevOpen(open);
     if (open) setSearch("");
   }
-
-  // Cmd+K / Ctrl+K anywhere in the signed-in shell, except while typing in a
-  // field that captures it. Inside the open palette the hotkey toggles shut.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code !== "KeyK" || event.altKey || event.repeat) return;
-      if (!event.metaKey && !event.ctrlKey) return;
-      const target = event.target;
-      const inPalette =
-        target instanceof HTMLElement &&
-        target.closest("[cmdk-root]") !== null;
-      if (isEditableTarget(target) && !inPalette) return;
-      event.preventDefault();
-      toggleCommandPalette();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
 
   const accounts = accountsQuery.data?.accounts ?? [];
   // Transactions are added and imported only into accounts the person may change.

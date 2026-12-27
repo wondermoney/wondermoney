@@ -360,7 +360,6 @@ class HouseholdRestore {
     await this.budgetRows();
     await this.goalChildren();
     await this.loanChildren();
-    await this.transactionTemplates();
     await this.portfolioTransactions();
     await this.priceOverrides();
     const fxOverridePairs = await this.exchangeRateOverrides();
@@ -457,17 +456,20 @@ class HouseholdRestore {
     // The reader already parsed it with `userPreferencesSchema` (`restore-format.ts`), which reports
     // a bad value with its file and row; parsing again here could only throw a bare ZodError.
     const stored = document === null ? null : JSON.stringify(document);
+    const flags = preferences.emailNotifications;
+    // Turning tips to get started off forgets the last day of use, as in the settings (`services/user/last-used.ts`).
     await sql`
       update appuser set currency_key = coalesce(${currencyKey}, currency_key), language = coalesce(${language && LANGUAGES.has(language) ? language : null}, language),
-        preferences = coalesce(${stored}::jsonb, preferences), updated_at = ${this.now}
+        preferences = coalesce(${stored}::jsonb, preferences),
+        last_used_on = case when ${flags.growthEmails === false} then null else last_used_on end, updated_at = ${this.now}
       where appuser_key = ${this.target.appuserKey}`.execute(this.db);
-    const flags = preferences.emailNotifications;
     const values = {
       account_recovery_enabled: flags.accountRecovery ?? true,
       bank_sync_alerts_enabled: flags.bankSyncAlerts ?? true,
       budget_alerts_enabled: flags.budgetAlerts ?? true,
       credit_card_due_reminders_enabled: flags.creditCardDueReminders ?? true,
       growth_emails_enabled: flags.growthEmails ?? true,
+      import_reminders_enabled: flags.importReminders ?? true,
       monthly_story_enabled: flags.monthlyStory ?? true,
       weekly_insights_enabled: flags.weeklyInsights ?? true,
     };
@@ -1603,30 +1605,6 @@ class HouseholdRestore {
     }
     this.count('exchange-rate-overrides', written);
     return [...pairs.values()];
-  }
-
-  /** The member's saved entries, after any they already have. */
-  private async transactionTemplates(): Promise<void> {
-    const { rows } = await sql<{ top: null | number }>`
-      select max(position) as top from transaction_template where tenant_key = ${this.target.tenantKey} and owner_appuser_key = ${this.target.appuserKey} and deleted_at is null`.execute(this.db);
-    const top = rows[0]?.top;
-    const base = top === null || top === undefined ? 0 : top + 1;
-    const values = this.rows['transaction-templates'].map((row) => ({
-      account_key: this.accounts.get(row.accountId),
-      amount: row.amount,
-      category_key: this.categories.get(row.categoryId),
-      description: row.description,
-      direction: row.direction,
-      name: row.name,
-      notes: row.notes,
-      owner_appuser_key: this.target.appuserKey,
-      position: base + row.position,
-      tenant_key: this.target.tenantKey,
-      transaction_merchant_key: this.merchants.get(row.merchantId),
-      ...this.stamp(),
-    }));
-    await insertRows(this.db, 'transaction_template', values);
-    this.count('transaction-templates', values.length);
   }
 
   private async watchlist(): Promise<void> {

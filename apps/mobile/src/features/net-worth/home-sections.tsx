@@ -335,7 +335,7 @@ function sheetRowLabel(row: BalanceSheetRow, type: BalanceSheetGroup['type'], t:
 function SheetSide({ title, groups, total, currency, locale, liability = false, accountMarks, accountNames, portfolioMarks }: {
   title: string
   groups: readonly BalanceSheetGroup[]
-  total: number
+  total: number | null
   currency: string
   locale: string
   liability?: boolean
@@ -355,14 +355,15 @@ function SheetSide({ title, groups, total, currency, locale, liability = false, 
   return (
     <View>
       <Text accessibilityRole="header" style={styles.sideTitle} variant="bodyStrong">{title}</Text>
-      {groups.length === 0 ? (
+      {/* With an unknown total there is something here, only without a value. */}
+      {groups.length === 0 ? total === null ? null : (
         <Text style={styles.sideEmpty} tone="muted" variant="meta">{t('home.sheet.sideEmpty')}</Text>
       ) : groups.map((group) => (
         <View key={group.type}>
           <Text style={styles.groupHeading} tone="muted" variant="metaStrong">{t(`home.sheet.groups.${group.type}`)}</Text>
           {group.rows.map((row) => {
             const label = sheetRowLabel(row, group.type, t)
-            const formatted = formatMoney(row.amount, { locale, currency })
+            const formatted = row.amount === null ? t('common.unavailable') : formatMoney(row.amount, { locale, currency })
             // Already inside the account's balance: shown, never added to a total.
             const countedIn = row.countedInAccountId === undefined ? null : t('home.sheet.countedIn', { account: accountNames?.get(row.countedInAccountId) ?? '' })
             // One member's figure: their part of an account split between members (read-only here; set on the web).

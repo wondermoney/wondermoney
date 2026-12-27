@@ -9,7 +9,7 @@ O WonderMoney usa acesso bancário só de leitura para contas ligadas. Não cons
 
 <DocsImage
   src="/images/docs/pt/settings-security-privacy/data-privacy-connections.png"
-  alt="Separador de ligações bancárias, onde se gerem os serviços ligados e o respetivo acesso só de leitura."
+  alt="Secção de ligações bancárias, onde se gerem os serviços ligados e o respetivo acesso só de leitura."
   caption="É na área de ligações bancárias que revês o acesso só de leitura associado à tua conta."
   width={1192}
   height={900}
@@ -71,15 +71,15 @@ Enquanto a opção estiver ativa, o servidor recusa o assistente, a leitura de r
 
 **Definições > Privacidade > Exportar todos os dados** (ou **Definições > Segurança** na aplicação móvel) descarrega tudo o que vês no teu agregado familiar, num ficheiro zip chamado `wondermoney-export-AAAA-MM-DD.zip`:
 
-- `data/`: um ficheiro JSON por tipo de dados: os membros do agregado (os outros membros apenas pelo primeiro nome e pela função), contas (com a sua partilha: partilhadas com o agregado, ou privadas e quem as pode ver ou editar), transações, categorias e definições de categorias, comerciantes, etiquetas, divisões de transações, reembolsos ligados às despesas que compensam, grupos de despesas partilhadas com os seus membros, despesas e acertos, regras, pagamentos recorrentes, orçamentos, objetivos, empréstimos, ativos avaliados manualmente e as respetivas avaliações, os endereços públicos e os saldos das carteiras de criptomoedas, portefólios e as suas transações, definições de extrato dos cartões de crédito, compras em prestações e os seus planos, as taxas de câmbio e os preços manuais do agregado, os teus modelos de transação, a tua lista de interesse e as tuas preferências (moeda, idioma, notificações por email, a organização do painel, os objetivos que escolheste na configuração e se as funcionalidades de IA e em pré-visualização estão ativas). As linhas referem-se umas às outras por identificadores que só têm significado dentro da exportação.
+- `data/`: um ficheiro JSON por tipo de dados: os membros do agregado (os outros membros apenas pelo primeiro nome e pela função), contas (com a sua partilha: partilhadas com o agregado, ou privadas e quem as pode ver ou editar), transações, categorias e definições de categorias, comerciantes, etiquetas, divisões de transações, reembolsos ligados às despesas que compensam, grupos de despesas partilhadas com os seus membros, despesas e acertos, regras, pagamentos recorrentes, orçamentos, objetivos, empréstimos, ativos avaliados manualmente e as respetivas avaliações, os endereços públicos e os saldos das carteiras de criptomoedas, portefólios e as suas transações, definições de extrato dos cartões de crédito, compras em prestações e os seus planos, as taxas de câmbio e os preços manuais do agregado, a tua lista de interesse e as tuas preferências (moeda, idioma, notificações por email, a organização do painel, os objetivos que escolheste na configuração e se as funcionalidades de IA e em pré-visualização estão ativas). As linhas referem-se umas às outras por identificadores que só têm significado dentro da exportação.
 - `csv/`: transações, contas, transações de portefólio e posições atuais, para folhas de cálculo. Os valores usam o ponto como separador decimal e as datas estão no formato `AAAA-MM-DD`. O preço atual de uma posição mantém as casas decimais da cotação de mercado, por isso pode ter mais de duas.
 - `manifest.json`: a versão do formato, quando a exportação foi feita e o número de linhas e uma soma de verificação SHA-256 de cada ficheiro.
 
 O que não é incluído:
 
-- As contas privadas dos outros membros que não estão partilhadas contigo, e as respetivas transações, divisões, etiquetas, pagamentos recorrentes, regras, definições de cartão e compras em prestações. Os ativos privados dos outros membros, e os seus empréstimos, orçamentos pessoais, modelos de transação e lista de observação, também ficam de fora.
+- As contas privadas dos outros membros que não estão partilhadas contigo, e as respetivas transações, divisões, etiquetas, pagamentos recorrentes, regras, definições de cartão e compras em prestações. Os ativos privados dos outros membros, e os seus empréstimos, orçamentos pessoais e lista de observação, também ficam de fora.
 - Palavras-passe, sessões, segredos de autenticação de dois fatores, credenciais bancárias e tokens de ligação. Uma conta que esteve ligada a um banco indica-o, sem nenhum dos dados da ligação.
-- Registos de auditoria, utilização de IA e dados de análise.
+- Registos de auditoria, utilização de IA, dados de análise, o dia em que usaste o WonderMoney pela última vez, a data do último email sobre o que chegou enquanto estiveste fora, e que contas os lembretes de importação nomearam e quando. Desativar **Dicas para começar**, ou todos os emails opcionais, apaga esse dia e interrompe o registo ([Preferências de email](/pt/docs/settings-security-privacy/email-preferences)).
 - Ficheiros anexados a transações, como recibos.
 
 Quando o servidor tem armazenamento de ficheiros, a exportação é preparada em segundo plano. Recebes um email quando estiver pronta e podes descarregar o ficheiro no mesmo sítio durante 24 horas; depois disso é apagado. Num servidor próprio sem armazenamento de ficheiros, o zip é criado enquanto é descarregado, a partir da aplicação web. Podes pedir até três exportações por dia.

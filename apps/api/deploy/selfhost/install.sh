@@ -11,7 +11,8 @@
 #                 --api-url https://money.example.com
 #
 # Re-running it on an existing install never rewrites .env: it offers to upgrade instead, and
-# only the WM_VERSION line changes when it does. It never installs Docker.
+# only the WM_VERSION line changes when it does. It never installs Docker. Before it changes or
+# pulls anything, it stops when the Postgres version .env selects can't open the database volume.
 #
 # Environment: WM_HEALTH_TIMEOUT (seconds to wait for the API, 180 by default) and WM_REPO
 # (the GitHub repository to download from, for testing a fork).
@@ -34,6 +35,8 @@ APP_URL=
 API_URL=
 SOURCE=
 UPGRADE=0
+DOCS_PG=https://docs.wonder.money/en/docs/self-hosting/upgrade-and-backup#postgres-16-and-18
+DOCS_PG_MOVE=https://docs.wonder.money/en/docs/self-hosting/upgrade-and-backup#move-to-postgres-18
 
 say() {
   printf '%s\n' "$*"
@@ -42,8 +45,17 @@ say() {
 die() {
   printf 'install.sh: %s\n' "$1" >&2
   shift
+  die_lines "$@"
+}
+
+# The rest of a message whose first line is out already.
+die_lines() {
   for line in "$@"; do
-    printf '  %s\n' "$line" >&2
+    if [ -n "$line" ]; then
+      printf '  %s\n' "$line" >&2
+    else
+      printf '\n' >&2
+    fi
   done
   exit 1
 }
@@ -64,6 +76,8 @@ Usage: sh install.sh [options]
 
 It writes .env with fresh secrets, starts the stack and waits for the API health endpoint.
 Re-running it never rewrites .env; it offers to upgrade to the latest release instead.
+It stops, changing nothing, when the Postgres version .env selects can't open the database
+volume, and says what to change.
 EOF
 }
 
@@ -229,6 +243,171 @@ print_summary() {
   fi
 }
 
+# ─── The Postgres data volume ─────────────────────────────────────────────────
+
+# A Postgres major version can't open a data directory another one created. docker-compose.yml
+# runs the postgres image POSTGRES_IMAGE_TAG names (16-alpine when unset) with the volume at
+# POSTGRES_DATA_PATH: up to 17 the data is the volume itself, with PG_VERSION at its top; from 18
+# it is <major>/docker below it. Installs from before Postgres 18 have neither line in .env and
+# stay on 16; .env.example gives new installs 18. This installer never adds them to a .env.
+
+# Replaces ${KEY:-default} for the two Postgres settings as Compose does: the environment, then
+# the .env file, then the default.
+resolve_pg() { # text env-file
+  out=$1
+  for key in POSTGRES_IMAGE_TAG POSTGRES_DATA_PATH; do
+    case "$out" in *"\${$key"*) ;; *) continue ;; esac
+    eval "value=\${$key:-}"
+    if [ -z "$value" ] && [ -f "$2" ]; then
+      value=$(env_value "$key" "$2")
+    fi
+    if [ -z "$value" ]; then
+      value=$(printf '%s\n' "$out" | sed -n "s|.*\${$key:-\([^}]*\)}.*|\1|p")
+    fi
+    out=$(printf '%s\n' "$out" | sed "s|\${${key}[^}]*}|$value|")
+  done
+  printf '%s\n' "$out"
+}
+
+# The postgres service's image and data mount in a compose file, as written there.
+compose_pg_line() { # compose-file image|mount
+  awk -v want="$2" '
+    /^  postgres:[[:space:]]*$/ { in_pg = 1; next }
+    in_pg && /^  [^ ]/ { exit }
+    in_pg && want == "image" && /^    image:/ {
+      sub(/^    image:[[:space:]]*/, ""); gsub(/["\047]/, ""); print; exit
+    }
+    in_pg && want == "mount" && /^      - *["\047]?postgres-data:/ {
+      sub(/^.*postgres-data:/, ""); gsub(/["\047]/, ""); print; exit
+    }
+  ' "$1"
+}
+
+pg_major_of_image() { # image
+  printf '%s\n' "$1" | sed -n 's/.*postgres:\([0-9][0-9]*\).*/\1/p'
+}
+
+# Where Compose takes the project name from: the environment or .env, then the compose file's
+# name:, then the directory's name.
+project_name() { # compose-file env-file
+  if [ -n "${COMPOSE_PROJECT_NAME:-}" ]; then
+    printf '%s\n' "$COMPOSE_PROJECT_NAME"
+    return
+  fi
+  if [ -f "$2" ]; then
+    name=$(env_value COMPOSE_PROJECT_NAME "$2")
+    if [ -n "$name" ]; then
+      printf '%s\n' "$name"
+      return
+    fi
+  fi
+  name=$(sed -n 's/^name:[[:space:]]*//p' "$1" | head -n 1 | tr -d "\"' ")
+  if [ -n "$name" ]; then
+    printf '%s\n' "$name"
+    return
+  fi
+  basename "$DIR" | tr '[:upper:]' '[:lower:]'
+}
+
+# The install's postgres-data volume: by Compose's labels, and by name for one Compose did not
+# create.
+postgres_volumes() { # project
+  {
+    docker volume ls -q --filter "label=com.docker.compose.project=$1" \
+      --filter "label=com.docker.compose.volume=postgres-data" 2>/dev/null || true
+    if docker volume inspect "$1_postgres-data" >/dev/null 2>&1; then
+      printf '%s\n' "$1_postgres-data"
+    fi
+  } | sort -u
+}
+
+# Stops, before anything changes, when the Postgres version the settings select can't open the
+# database in the volume, or when the two settings don't match each other. --yes does not skip
+# it: the database would not start.
+check_postgres_volume() { # compose-file-to-run env-file
+  image=$(resolve_pg "$(compose_pg_line "$1" image)" "$2")
+  mount=$(resolve_pg "$(compose_pg_line "$1" mount)" "$2")
+  major=$(pg_major_of_image "$image")
+  [ -n "$major" ] || return 0
+
+  if [ -f "$DIR/.env" ]; then
+    where="$DIR/.env"
+  else
+    where="the new .env"
+  fi
+
+  case "$mount" in
+    '') ;;
+    /var/lib/postgresql | /var/lib/postgresql/)
+      [ "$major" -ge 18 ] || die "$where runs Postgres $major with POSTGRES_DATA_PATH=$mount, which is for Postgres 18." \
+        "Set POSTGRES_IMAGE_TAG and POSTGRES_DATA_PATH together: both for 18, or neither for 16." \
+        "Nothing was changed or pulled. See \"Postgres 16 and 18\": $DOCS_PG"
+      ;;
+    *)
+      [ "$major" -lt 18 ] || die "$where runs Postgres $major with the volume at $mount, where Postgres $major can't start." \
+        "Set POSTGRES_IMAGE_TAG and POSTGRES_DATA_PATH together: POSTGRES_DATA_PATH=/var/lib/postgresql for 18." \
+        "Nothing was changed or pulled. See \"Postgres 16 and 18\": $DOCS_PG"
+      ;;
+  esac
+
+  # Reading the volume takes a container: an image already here when there is one.
+  reader=
+  for candidate in "$image" postgres:16-alpine postgres:18-alpine; do
+    if docker image inspect "$candidate" >/dev/null 2>&1; then
+      reader=$candidate
+      break
+    fi
+  done
+  [ -n "$reader" ] || reader=$image
+
+  for volume in $(postgres_volumes "$(project_name "$1" "$2")"); do
+    found=$(docker run --rm --network none --entrypoint sh -v "$volume:/volume:ro" "$reader" -c '
+      for f in /volume/PG_VERSION /volume/*/docker/PG_VERSION; do
+        [ -f "$f" ] && head -n 1 "$f"
+      done
+      true
+    ') || die "Could not read the database volume $volume to check its Postgres version." \
+      "Nothing was changed. See the output above, or check it by hand:" \
+      "docker run --rm -v $volume:/volume:ro $reader ls /volume"
+    for version in $found; do
+      [ "$version" = "$major" ] || postgres_mismatch "$volume" "$version" "$major" "$where"
+    done
+  done
+}
+
+postgres_mismatch() { # volume volume-major selected-major where
+  if [ "$2" -gt "$3" ]; then
+    # E.g. a database already on 18, and a .env without the two lines.
+    if [ "$2" -ge 18 ]; then
+      path=/var/lib/postgresql
+    else
+      path=/var/lib/postgresql/data
+    fi
+    die "The database in volume $1 is Postgres $2, and $4 selects Postgres $3, which can't open it." \
+      "Nothing was changed or pulled. Set the version the data is in, in $DIR/.env:" \
+      "" \
+      "  POSTGRES_IMAGE_TAG=$2-alpine" \
+      "  POSTGRES_DATA_PATH=$path" \
+      "" \
+      "then run this again. See \"Postgres 16 and 18\": $DOCS_PG"
+  fi
+
+  if [ ! -f "$DIR/.env" ]; then
+    # A new install, and a volume an earlier one left under the same project name.
+    die "Volume $1 holds a Postgres $2 database that an earlier install left, and a new install" \
+      "runs Postgres $3, which can't open it. Nothing was changed or pulled." \
+      "" \
+      "To use that data, put the earlier install's .env in $DIR (its keys decrypt the data) and run this again." \
+      "To start afresh, delete it for good: docker volume rm $1"
+  fi
+
+  die "$4 selects Postgres $3 (POSTGRES_IMAGE_TAG), and the database in volume $1 is" \
+    "Postgres $2, which Postgres $3 can't open. Nothing was changed or pulled." \
+    "" \
+    "To stay on Postgres $2, remove POSTGRES_IMAGE_TAG and POSTGRES_DATA_PATH from $DIR/.env and" \
+    "run this again. To move to $3, do that first, then follow \"Move to Postgres 18\": $DOCS_PG_MOVE"
+}
+
 # ─── Which release ────────────────────────────────────────────────────────────
 
 # 1.4.0 and v1.4.0 both mean the tag v1.4.0 and the image tag 1.4.0.
@@ -272,6 +451,7 @@ if [ -f "$DIR/.env" ] && [ -f "$DIR/docker-compose.yml" ]; then
   # `latest` on an install that asked for the latest release is not an upgrade.
   if [ "$current" = "$VERSION" ] || { [ "$current" = latest ] && [ "$VERSION_GIVEN" -eq 0 ]; }; then
     say "WonderMoney $current is already installed in $DIR."
+    check_postgres_volume "$DIR/docker-compose.yml" "$DIR/.env"
     say "Making sure it is running..."
     compose up -d || die "docker compose up -d failed." \
       "See the output above; docker compose ps and docker compose logs show what happened."
@@ -355,7 +535,7 @@ else
   say "Downloading the self-hosting files from the $TAG release..."
 fi
 
-for file in docker-compose.yml .env.example generate-env.sh; do
+for file in docker-compose.yml .env.example generate-env.sh install.sh; do
   if [ -n "$SOURCE" ]; then
     [ -f "$SOURCE/$file" ] || die "$SOURCE/$file is missing."
     cp "$SOURCE/$file" "$tmp/$file"
@@ -379,6 +559,13 @@ if grep -q 'backup/backup.sh' "$tmp/docker-compose.yml"; then
   fi
 fi
 
+# Nothing in $DIR has changed so far, and nothing was pulled.
+if [ -f "$DIR/.env" ]; then
+  check_postgres_volume "$tmp/docker-compose.yml" "$DIR/.env"
+else
+  check_postgres_volume "$tmp/docker-compose.yml" "$tmp/.env.example"
+fi
+
 mkdir -p "$DIR"
 cp "$tmp/docker-compose.yml" "$tmp/.env.example" "$tmp/generate-env.sh" "$DIR/"
 chmod +x "$DIR/generate-env.sh"
@@ -388,12 +575,12 @@ if [ -f "$tmp/backup/backup.sh" ]; then
   chmod +x "$DIR/backup/backup.sh"
 fi
 
-# Keep a copy beside the install, so the update line in the summary works. A run through
-# `curl | sh` has no file to copy; the line then points at a fresh download instead.
-if [ -f "$0" ]; then
-  cp "$0" "$DIR/install.sh" 2>/dev/null || true
-  chmod +x "$DIR/install.sh" 2>/dev/null || true
-fi
+# Keep the release's installer beside the install, so the update line in the summary works and
+# the next update runs this release's checks, not those of the first install. Renamed into
+# place: the running script may be that file, and sh reads it as it goes.
+cp "$tmp/install.sh" "$DIR/.install.sh.$$"
+chmod +x "$DIR/.install.sh.$$"
+mv "$DIR/.install.sh.$$" "$DIR/install.sh"
 
 # ─── .env ─────────────────────────────────────────────────────────────────────
 

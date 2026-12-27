@@ -19,6 +19,7 @@ export const PUSH_RECEIPT_DELAY_MS = 15 * 60 * 1000;
 const budgetCrossingSchema = z.object({
   budgetKey: z.number().int().positive(),
   categoryName: z.string().max(255),
+  isSystemCategory: z.boolean().optional(),
   month: z.number().int().min(1).max(12),
   state: z.enum(['at_limit', 'near', 'over']),
   year: z.number().int().min(2000).max(3000),

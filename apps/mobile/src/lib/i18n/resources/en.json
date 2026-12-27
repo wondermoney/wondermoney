@@ -1452,6 +1452,7 @@
       "stalled": "The import stopped before it finished. Try again to carry on from where it stopped; nothing is imported twice.",
       "accessLost": "You can no longer import into this account, so nothing was imported.",
       "accessLostPartway": "You can no longer import into this account, so the rest of the file wasn't imported.",
+      "readerBusy": "Too many spreadsheets are being read right now. Try again later.",
       "mixedNumberFormats": "The file mixes number formats. Export it with one decimal separator and try again.",
       "readFailed": "We couldn't read this file. Choose a CSV or Excel export of your statement.",
       "expired": "This import expired before it was finished. Start again with the file.",
@@ -4257,10 +4258,15 @@
       "description": "Get an email a few days before a closed credit card statement is due, if it still has a balance to pay.",
       "detail": "At most one email per statement."
     },
+    "importReminders": {
+      "title": "Import reminders",
+      "description": "Get an email in the first days of a month if an account you keep by importing statements doesn't have the month that ended.",
+      "detail": "At most one email a month. They stop after two with no import."
+    },
     "growth": {
       "title": "Tips to get started",
-      "description": "Get a few emails after you sign up: how to add your first account or transactions if you haven't yet, and what your first bank sync or import brought in.",
-      "detail": "Each one is sent once."
+      "description": "Get a few emails: how to add your first account or transactions if you haven't yet, what your first bank sync or import brought in, and what's new in your accounts if you haven't used the app for a few weeks.",
+      "detail": "Each one is sent once, except the last, which comes at most once every six months."
     },
     "marketingOptOut": {
       "title": "Unsubscribe from all marketing emails",
@@ -4522,6 +4528,11 @@
         "confirmTitle": "Disconnect {{institution}}?",
         "confirmMessage": "This stops future syncing from {{institution}}. Your existing transactions and balances stay on your account.",
         "confirmAction": "Disconnect",
+        "consentOpen": {
+          "title": "Your bank consent may still be open",
+          "message": "The bank is disconnected and WonderMoney no longer syncs it. We couldn't end the consent, because your Enable Banking application is inactive or its key was removed. You can end it at Enable Banking or at your bank.",
+          "action": "Review consents"
+        },
         "failures": {
           "demo": "This action is unavailable in demo mode.",
           "read-only": "$t(common.householdReadOnly)",
@@ -4745,8 +4756,8 @@
       "openFailed": "Couldn't open the browser. Go to enablebanking.com in your browser instead.",
       "viewerTitle": "View-only access",
       "viewerNotice": "You have view-only access to this household, so you can't add a bank key. Ask an owner or admin to connect the bank.",
-      "staleSessionTitle": "Sign in again first",
-      "staleSessionMessage": "Setting up the key needs a recent sign-in. Sign in again now, and WonderMoney brings you back here to start.",
+      "staleSessionTitle": "Connect to Enable Banking",
+      "staleSessionMessage": "For your security, sign in to WonderMoney again.",
       "values": {
         "loading": "Loading the values to enter in Enable Banking…",
         "failed": "Couldn't load the values to enter in Enable Banking. Check your connection and try again.",
@@ -5047,6 +5058,7 @@
       "network": "Check your connection and try again.",
       "upload-failed": "Could not upload the file. Check your connection and try again.",
       "unmapped-columns": "Could not automatically match the columns in this file. Try exporting a standard CSV, or finish this import on the web.",
+      "reader-busy": "Too many spreadsheets are being read right now. Try again later.",
       "processing-failed": "Could not process this file. Check that it is a valid broker statement.",
       "general": "Could not complete the import. Check your connection and try again."
     },
@@ -5345,7 +5357,7 @@
     "sankey": {
       "title": "Cash flow Sankey",
       "loading": "Loading cash flow flows",
-      "total": "{{value}} total inflow",
+      "total": "{{value}} total spending",
       "source": "Source",
       "target": "Target",
       "value": "Value",
@@ -5663,28 +5675,6 @@
       }
     }
   },
-  "transactionTemplates": {
-    "newTemplate": "New template",
-    "use": "Use template {{name}}",
-    "longPressHint": "Long press to edit or delete",
-    "newTitle": "New template",
-    "editTitle": "Edit template",
-    "name": "Name",
-    "namePlaceholder": "Weekly groceries",
-    "nameRequired": "Give the template a name.",
-    "amount": "Amount",
-    "amountInvalid": "Enter an amount greater than zero with up to 14 whole digits and four decimal places.",
-    "optional": "Optional",
-    "description": "Description",
-    "notes": "Notes",
-    "direction": "Direction",
-    "directionOut": "Money out",
-    "directionIn": "Money in",
-    "save": "Save",
-    "saving": "Saving…",
-    "delete": "Delete template",
-    "writeError": "Could not save your changes to the template. Try again."
-  },
   "creditCardStatement": {
     "title": "Current statement",
     "stale": "Could not refresh. Showing previously loaded statements.",
@@ -5812,6 +5802,7 @@
     "suggestions": {
       "title": "Detected installments",
       "helper": "These card transactions look like installments of a purchase with no plan. Nothing changes until you create one.",
+      "estimatedSchedule": "{{total}} installments of {{amount}} · estimated total",
       "schedule": "{{total}} installments of {{amount}}",
       "found_one": "{{count}} found · purchased {{date}}",
       "found_other": "{{count}} found · purchased {{date}}",

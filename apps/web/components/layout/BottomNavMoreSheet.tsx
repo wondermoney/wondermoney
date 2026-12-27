@@ -146,6 +146,8 @@ export default function BottomNavMoreSheet({ open, onOpenChange }: Props) {
           <li>
             <Link
               href={instanceConfig.docsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
               onClick={close}
               className={itemClass}
             >

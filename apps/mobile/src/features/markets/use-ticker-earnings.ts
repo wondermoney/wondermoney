@@ -7,11 +7,8 @@ import { ApiError } from '@/lib/api/errors'
 import { createEarningsEndpoint, isValidSymbol } from './markets-contract'
 import { earningsKey } from './query-keys'
 
-/**
- * Past + scheduled earnings. `staleTime` mirrors the API's own `/earnings` cache
- * window (3 days, see routes/v1/financial-markets.ts) — same quarterly cadence as financials.
- */
-const EARNINGS_STALE_TIME_MS = 3 * 24 * 60 * 60 * 1000
+// Recheck on a later visit so a background refresh can reach this panel.
+const EARNINGS_STALE_TIME_MS = 5 * 60 * 1000
 
 export function useTickerEarnings(symbol: string | null) {
   const { runtime, blockAccess } = useProductRuntime()

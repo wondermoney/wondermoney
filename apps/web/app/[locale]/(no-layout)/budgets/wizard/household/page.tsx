@@ -21,8 +21,8 @@ import Text from "@/components/ui/Typography/Text";
 import { useRouter } from "@/i18n/navigation";
 
 import {
+  buildHouseholdSchema,
   type HouseholdData,
-  householdSchema,
   useBudgetWizardStore,
 } from "../store";
 
@@ -34,7 +34,7 @@ export default function HouseholdPage() {
   );
 
   const methods = useForm({
-    resolver: zodResolver(householdSchema),
+    resolver: zodResolver(buildHouseholdSchema(t("household-size-min"))),
     defaultValues: household || {
       householdSize: 2,
     },

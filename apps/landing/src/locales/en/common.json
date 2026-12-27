@@ -5397,7 +5397,7 @@
         "reached": "Already reached",
         "rule": "Source",
         "ruleProjection": "Formula on INE's {{value}} years ({{period}})",
-        "ruleHeld": "{{year}} projection, held",
+        "ruleHeld": "Using the {{year}} age",
         "confirmBy": "The portaria for {{year}} is due in December {{published}}.",
         "pensionLink": "Estimate your state pension"
       },
@@ -5411,7 +5411,7 @@
       "guide": {
         "exampleTitle": "Worked example",
         "example": "Born on {{birth}}. The normal age in {{previousYear}} is {{previousAge}}, which this person only reaches on {{previousDate}}, so {{previousYear}}'s age never applies. In {{year}} it is {{age}} ({{act}}), reached on {{date}}.",
-        "exampleEstimate": "For someone born on {{estimateBirth}}, the date falls in {{estimateYear}}, a year no portaria has set yet. The calculator keeps the age projected for {{projectedYear}}, {{estimateAge}}, and shows {{estimateDate}} as an estimate.",
+        "exampleEstimate": "For someone born on {{estimateBirth}}, the date falls in {{estimateYear}}, a year no portaria has set yet. The calculator keeps the age for {{projectedYear}}, {{estimateAge}}, and shows {{estimateDate}} as an estimate.",
         "figureBirth": "Date of birth",
         "methodTitle": "How the date is worked out",
         "formulasLabel": "Formula",
@@ -5430,7 +5430,7 @@
         "estimateTerm": "Estimate",
         "estimateBody": "Each age is set by portaria two years ahead, once INE publishes its provisional life expectancy at 65. The last published age is for {{lastYear}}. For {{projectedYear}}, the calculator applies the formula to INE's provisional {{value}} years for {{period}}, which gives {{projectedAge}}. Later years keep that age; in practice it moves with life expectancy, so take a date in those years as a guide only.",
         "updateTerm": "Yearly update",
-        "updateBody": "Each December the government publishes the portaria with the age for two years later. Once it is out, its age replaces the estimate here, and INE's next figure moves the estimate on by a year. The portaria for {{projectedYear}} is due in December {{publishYear}}.",
+        "updateBody": "Each December the government publishes the portaria with the age for two years later. Once it is out, its age replaces the estimate here, and INE's next figure moves the estimate on by a year. The portaria for {{nextYear}} is due in December {{publishYear}}.",
         "scopeTerm": "Not covered",
         "scopeBody": "The personal age, 4 months lower for each year of contributions beyond 40 but never below 60; early retirement and its penalties; civil servants in the CGA and special regimes. The date is when you reach the normal age, not a decision by Segurança Social, which also requires 15 years of contributions.",
         "tableTitle": "Normal age by year",

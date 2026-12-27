@@ -17,7 +17,8 @@ export type NetWorthHistoryReportViewModel = Readonly<{
   points: readonly NetWorthHistoryChartPoint[]
   dates: readonly string[]
   trend: NetWorthHistoryReportTrend | null
-  latestBreakdown: Readonly<{ assets: number; liabilities: number }> | null
+  /** The latest month's totals, each null when nothing of it is known. */
+  latestBreakdown: Readonly<{ assets: number | null; liabilities: number | null }> | null
 }>
 
 /** Compare adjacent months only, both known in full. When the prior value is zero, only the amount changed is defined. */
@@ -33,6 +34,11 @@ function computeTrend(points: readonly ReportNetWorthPoint[], currency: string):
   return { delta: deltaUnits / 10 ** decimals, percent: reportChangePercent(deltaUnits, Math.abs(previousUnits), 1) }
 }
 
+const breakdownOf = ({ breakdown, unknownTotals = [] }: ReportNetWorthPoint) => ({
+  assets: unknownTotals.includes('assets') ? null : breakdown.assets,
+  liabilities: unknownTotals.includes('liabilities') ? null : breakdown.liabilities,
+})
+
 export function mapNetWorthHistoryReport(response: { currencyCode?: string; data: readonly ReportNetWorthPoint[] }): NetWorthHistoryReportViewModel {
   const points = monthlyHistoryPoints(response.data)
   return {
@@ -40,6 +46,6 @@ export function mapNetWorthHistoryReport(response: { currencyCode?: string; data
     dates: points.map((point) => point.date),
     months: points.map(({ date, isComplete }) => ({ date, isComplete })),
     trend: computeTrend(points, response.currencyCode ?? ''),
-    latestBreakdown: points.length > 0 ? points[points.length - 1]!.breakdown : null,
+    latestBreakdown: points.length > 0 ? breakdownOf(points[points.length - 1]!) : null,
   }
 }

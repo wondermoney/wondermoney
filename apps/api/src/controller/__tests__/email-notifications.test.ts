@@ -1,6 +1,8 @@
 import type { Request, Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { mockReq } from '@app/__tests__/__helpers__/mock-request';
+
 const mocks = vi.hoisted(() => ({
   applyGlobalOptOut: vi.fn(),
   describeToken: vi.fn(),
@@ -25,7 +27,7 @@ describe('email notification controllers', () => {
     mocks.getForAppuser.mockResolvedValue(state);
     const json = vi.fn();
 
-    await getEmailNotificationPreferences({ user: { appuserKey: 7 } } as Request, { json } as unknown as Response);
+    await getEmailNotificationPreferences(Object.assign(mockReq(), { user: { appuserKey: 7 } }), { json } as unknown as Response);
 
     expect(mocks.getForAppuser).toHaveBeenCalledWith(7);
     expect(json).toHaveBeenCalledWith(state);
@@ -37,7 +39,7 @@ describe('email notification controllers', () => {
     const json = vi.fn();
 
     await patchEmailNotificationPreferences(
-      { body: { weeklyInsightsEnabled: false }, user: { appuserKey: 7 } } as Request,
+      Object.assign(mockReq(), { body: { weeklyInsightsEnabled: false }, user: { appuserKey: 7 } }),
       { json } as unknown as Response,
     );
 
@@ -47,7 +49,7 @@ describe('email notification controllers', () => {
 
   it('requires at least one PATCH field at the controller boundary', async () => {
     await expect(
-      patchEmailNotificationPreferences({ body: {}, user: { appuserKey: 7 } } as Request, { json: vi.fn() } as unknown as Response),
+      patchEmailNotificationPreferences(Object.assign(mockReq(), { body: {}, user: { appuserKey: 7 } }), { json: vi.fn() } as unknown as Response),
     ).rejects.toMatchObject({ status: 400 });
     expect(mocks.patchForAppuser).not.toHaveBeenCalled();
   });
@@ -83,8 +85,8 @@ describe('email notification controllers', () => {
   it('sets privacy headers before malformed GET and POST validation fails', async () => {
     const getSet = vi.fn();
     const postSet = vi.fn();
-    await expect(inspectGlobalEmailOptOut({ query: {} } as Request, { set: getSet } as unknown as Response)).rejects.toMatchObject({ status: 400 });
-    await expect(applyGlobalEmailOptOut({ body: {}, query: {} } as Request, { set: postSet } as unknown as Response)).rejects.toMatchObject({ status: 400 });
+    await expect(inspectGlobalEmailOptOut(Object.assign(mockReq(), { query: {} }), { set: getSet } as unknown as Response)).rejects.toMatchObject({ status: 400 });
+    await expect(applyGlobalEmailOptOut(Object.assign(mockReq(), { body: {}, query: {} }), { set: postSet } as unknown as Response)).rejects.toMatchObject({ status: 400 });
     for (const set of [getSet, postSet]) {
       expect(set).toHaveBeenCalledWith('Cache-Control', 'no-store');
       expect(set).toHaveBeenCalledWith('Referrer-Policy', 'no-referrer');

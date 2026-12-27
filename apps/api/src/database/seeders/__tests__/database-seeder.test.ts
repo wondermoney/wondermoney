@@ -6,6 +6,8 @@ import { DI } from '@app/database/di';
 import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
 import { AppuserTransactionCategory } from '@entity/AppuserTransactionCategory';
+import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
+import { BudgetTemplateIncome } from '@entity/BudgetTemplateIncome';
 import { Category } from '@entity/Category';
 import { Currency } from '@entity/Currency';
 import { Goal } from '@entity/Goal';
@@ -15,6 +17,7 @@ import { RecurringSeries } from '@entity/RecurringSeries';
 import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { Watchlist } from '@entity/Watchlist';
+import { sumMoney } from '@utils/money';
 
 import { DatabaseSeeder } from '../DatabaseSeeder';
 import { demoPersona } from '../demo/demo-fixtures';
@@ -74,6 +77,10 @@ describe('seeding the development data set', () => {
     await new DatabaseSeeder().run(db.em());
 
     const seeded = await seededDemoData(db);
+    // Travel gets one month's income. Every seeded income is already a monthly equivalent.
+    const travel = await db.em().findOneOrFail(BudgetTemplateCategory, { categoryKey: { name: 'TRAVEL' }, month: 1 });
+    const incomes = await db.em().find(BudgetTemplateIncome, { budgetKey: travel.budgetKey });
+    expect(travel.amountBudgeted).toBe(sumMoney(incomes.map((income) => income.amount)));
     expect(seeded.currencies).toBe(currenciesBefore);
     expect(seeded.eurCurrencies).toBe(1);
     expect(seeded.demoAccounts.map((account) => account.currencyKey?.code).sort()).toEqual(['EUR', 'EUR', 'EUR', 'USD']);

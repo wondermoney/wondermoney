@@ -105,6 +105,7 @@
   "invalid-current-balance": "Saldo actual no válido",
   "invalid-description": "Descripción no válida",
   "invalid-color": "Color no válido",
+  "max-characters": "Usa {max} caracteres o menos.",
   "invalid-value": "Valor no válido",
   "invalid-file": "Archivo no válido",
   "invalid-file-required": "Debes adjuntar un archivo",
@@ -1546,6 +1547,9 @@
   "delete-budget-confirmation": "¿Seguro que quieres eliminar tu presupuesto <strong>{budgetName}</strong>? Esta acción es irreversible.",
   "account-unsync-confirmation": "Esta acción eliminará la conexión de esta cuenta. No podremos procesar más datos, pero podrás seguir usando los ya existentes.",
   "account-unsync-note": "Las cuentas y las transacciones ya importadas se quedan en WonderMoney.",
+  "account-unsync-consent-title": "El consentimiento del banco puede seguir abierto",
+  "account-unsync-consent-description": "El banco está desconectado y WonderMoney ya no lo sincroniza. No pudimos cerrar el consentimiento, porque tu aplicación de Enable Banking está inactiva o se eliminó su clave. Puedes cerrarlo en Enable Banking o en tu banco.",
+  "account-unsync-consent-action": "Ver consentimientos",
   "enter-password": "Introduce la contraseña",
   "pick-date": "Elegir fecha",
   "transaction-date": "Fecha de la transacción",
@@ -1750,7 +1754,7 @@
   "recurrence-help-label": "Más información sobre la recurrencia",
   "submitting": "Enviando",
   "household-size-min": "El tamaño del hogar debe ser mayor que 0",
-  "dependents-min": "El número de personas dependientes debe ser mayor que 0",
+  "dependents-min": "Indica 0 o más personas dependientes.",
   "dependents-max-household": "El número de personas dependientes no puede superar el tamaño del hogar",
   "income-name-required": "El nombre del ingreso es obligatorio",
   "income-amount-positive": "El importe del ingreso debe ser positivo",
@@ -2176,7 +2180,7 @@
   "recurrency_biannually": "Semestral 2x",
   "or-email-us-at": "O escríbenos a",
   "realized-gains": "Ganancias realizadas",
-  "realized-gains-description": "Lo que ganó o perdió cada venta: el importe de la venta después de su comisión, menos el coste que liberó el método de coste de adquisición de la cartera. Los años son años naturales (UTC).",
+  "realized-gains-description": "Lo que ganó o perdió cada venta: el importe de la venta después de su comisión, menos el coste que liberó el método de coste de adquisición de la cartera. Cada venta cuenta en el año que ves en tu lista de operaciones.",
   "realized-gains-year-filter": "Año de la venta",
   "realized-gains-all-years": "Todos los años",
   "realized-gains-date": "Fecha",
@@ -2525,10 +2529,15 @@
       "description": "Un email unos días antes del vencimiento de un extracto de tarjeta de crédito cerrado, si aún tiene saldo pendiente.",
       "detail": "Como máximo un email por extracto."
     },
+    "importReminders": {
+      "title": "Recordatorios de importación",
+      "description": "Un correo en los primeros días del mes si una cuenta que mantienes importando extractos todavía no tiene el mes que terminó.",
+      "detail": "Como máximo un correo al mes. Se detienen tras dos sin ninguna importación."
+    },
     "tipsToGetStarted": {
       "title": "Consejos para empezar",
-      "description": "Algunos correos después de registrarte: cómo añadir tu primera cuenta o tus primeras transacciones, si aún no lo has hecho, y lo que ha traído tu primera sincronización bancaria o importación.",
-      "detail": "Cada uno se envía una sola vez."
+      "description": "Algunos correos: cómo añadir tu primera cuenta o tus primeras transacciones, si aún no lo has hecho, lo que ha traído tu primera sincronización bancaria o importación, y las novedades de tus cuentas si llevas unas semanas sin usar la aplicación.",
+      "detail": "Cada uno se envía una sola vez, excepto el último, que llega como máximo una vez cada seis meses."
     },
     "marketingOptOut": {
       "title": "Pausar todos los correos opcionales",
@@ -2910,8 +2919,8 @@
         "chooseBank": "Elegir tu banco"
       },
       "signInAgain": {
-        "title": "Vuelve a iniciar sesión primero",
-        "body": "Por seguridad, configurar la sincronización bancaria requiere un inicio de sesión reciente. Volverás aquí enseguida.",
+        "title": "Conectar con Enable Banking",
+        "body": "Por seguridad, vuelve a iniciar sesión en WonderMoney.",
         "action": "Volver a iniciar sesión"
       },
       "handoff": {
@@ -3017,6 +3026,7 @@
   "import-review-importing": "Importando… {imported} de {total} transacciones hasta ahora.",
   "import-review-stalled": "La importación se detuvo antes de terminar. Vuelve a intentarlo para seguir donde se quedó; nada se importa dos veces.",
   "import-review-access-lost": "Ya no puedes importar en esta cuenta, así que no se importó nada.",
+  "import-reader-busy": "Se están leyendo demasiadas hojas de cálculo. Vuelve a intentarlo más tarde.",
   "import-review-mixed-number-formats": "El archivo mezcla formatos numéricos. Expórtalo con un único separador decimal y vuelve a intentarlo.",
   "import-review-read-failed": "No pudimos leer este archivo. Elige una exportación del extracto en CSV o Excel.",
   "import-pdf-entry": "Importar extracto en PDF",
@@ -3138,6 +3148,7 @@
   "budget-rollover-toggle-help": "Lo que sobre este mes se suma al importe del mes siguiente de esta categoría.",
   "budget-rollover-carries-overspend": "Traspasar el gasto de más al mes siguiente",
   "budget-rollover-carries-overspend-help": "Si está desactivado, solo se traspasa el dinero no gastado",
+  "budget-period-start-day-error": "Elige un día entre el 1 y el 28.",
   "budget-period-start-day": "El mes empieza el día",
   "budget-period-start-day-help": "El día 1 sigue el calendario. Un día posterior, como el día de cobro, pasa a ser el inicio de cada mes del presupuesto: con 25, noviembre va del 25 de octubre al 24 de noviembre.",
   "budget-period-start-day-option": "Día {day}",
@@ -3385,6 +3396,7 @@
     "plan-remaining": "pendiente",
     "suggestions-title": "Posibles compras en cuotas",
     "suggestions-description": "Estos movimientos parecen una compra pagada en cuotas. Nada cambia hasta que crees un plan.",
+    "suggestion-estimate": "{count} cuotas de {amount}, total estimado {total}",
     "suggestion-summary": "{count} cuotas de {amount}, total {total}",
     "suggestion-found": "{count, plural, one {# transacción coincidente} other {# transacciones coincidentes}}",
     "create-plan": "Crear plan",

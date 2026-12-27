@@ -19,6 +19,7 @@ export type NotificationStream =
   | "accountRecovery"
   | "bankSyncAlerts"
   | "creditCardDueReminders"
+  | "importReminders"
   /** Tips to get started: reminders to add the first data, and what the first bank sync or import brought. */
   | "growth";
 
@@ -44,6 +45,7 @@ const STREAM_PATCH_FIELD: Record<
   accountRecovery: "accountRecoveryEnabled",
   bankSyncAlerts: "bankSyncAlertsEnabled",
   creditCardDueReminders: "creditCardDueRemindersEnabled",
+  importReminders: "importRemindersEnabled",
   growth: "growthEmailsEnabled",
 };
 

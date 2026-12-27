@@ -18,8 +18,10 @@ export const ANALYTICS_EMAIL_CAMPAIGNS = [
   'budget_alert',
   'card_payment_reminder',
   'first_data',
+  'import_reminder',
   'monthly_story',
   'weekly_insights',
+  'while_away',
 ] as const;
 
 export type AnalyticsEmailCampaign = (typeof ANALYTICS_EMAIL_CAMPAIGNS)[number];

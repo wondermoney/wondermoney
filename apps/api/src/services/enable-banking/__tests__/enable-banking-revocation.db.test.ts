@@ -22,7 +22,7 @@ describe('persisted Enable Banking session revocation', () => {
 
   async function link(household: Household, sessionId: string, removed: boolean) {
     const em = db.em();
-    const deletedAt = removed ? new Date('2026-12-01T10:00:00Z') : undefined;
+    const deletedAt = removed ? new Date() : undefined;
     const bank = em.create(BankConnection, {
       appuserKey: household.appuser, credentialReference: 'instance', deletedAt,
       externalId: sessionId, provider: 'enable_banking', tenantKey: household.tenant,
@@ -35,6 +35,11 @@ describe('persisted Enable Banking session revocation', () => {
     return connection.enableBankingConnectionKey;
   }
 
+  /** As if the row was removed and last tried this many minutes ago. */
+  const age = (key: number, removedMinutes: number, triedMinutes: number) => db.em().getConnection().execute(
+    `update enable_banking_connection set deleted_at = now() - ? * interval '1 minute', updated_at = now() - ? * interval '1 minute' where enable_banking_connection_key = ?`,
+    [removedMinutes, triedMinutes, key],
+  );
   const stored = (key: number) => db.em().findOneOrFail(EnableBankingConnection, { enableBankingConnectionKey: key }, { filters: false });
 
   it('revokes removed sessions across households, persists completion and leaves live sessions alone', async () => {
@@ -64,6 +69,7 @@ describe('persisted Enable Banking session revocation', () => {
     expect((await stored(removed)).sessionId).toBe('retry-session');
     expect((await stored(removed)).deletedAt).toBeInstanceOf(Date);
 
+    await age(removed, 6, 5);
     await expect(revokeDeletedEnableBankingSessions(db.em())).resolves.toEqual({ pending: 0, revoked: 1 });
     expect((await stored(removed)).sessionId ?? null).toBeNull();
   });
@@ -75,8 +81,27 @@ describe('persisted Enable Banking session revocation', () => {
     provider.deleteSession.mockImplementation((sessionId) => sessionId === 'later-session' ? Promise.resolve() : Promise.reject(new BadGatewayError('unavailable')));
 
     await expect(revokeDeletedEnableBankingSessions(db.em())).resolves.toEqual({ pending: 20, revoked: 0 });
-    await expect(revokeDeletedEnableBankingSessions(db.em())).resolves.toEqual({ pending: 19, revoked: 1 });
+    await expect(revokeDeletedEnableBankingSessions(db.em())).resolves.toMatchObject({ revoked: 1 });
 
     expect((await stored(later)).sessionId ?? null).toBeNull();
+  });
+
+  it('waits longer between tries the longer a session has been refused, up to a day', async () => {
+    const household = await seedHousehold(db.em());
+    const removed = await link(household, 'refused', true);
+    provider.deleteSession.mockRejectedValue(new BadGatewayError('unavailable'));
+    const triedNow = async (removedMinutes: number, triedMinutes: number) => {
+      provider.deleteSession.mockClear();
+      await age(removed, removedMinutes, triedMinutes);
+      await revokeDeletedEnableBankingSessions(db.em());
+      return provider.deleteSession.mock.calls.length === 1;
+    };
+
+    // Last tried when it was an hour old: the next try is an hour later.
+    await expect(triedNow(60 + 59, 59)).resolves.toBe(false);
+    await expect(triedNow(60 + 61, 61)).resolves.toBe(true);
+    // Refused for weeks: once a day.
+    await expect(triedNow(30 * 1440, 23 * 60)).resolves.toBe(false);
+    await expect(triedNow(30 * 1440, 24 * 60 + 1)).resolves.toBe(true);
   });
 });

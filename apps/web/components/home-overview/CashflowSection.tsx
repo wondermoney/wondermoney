@@ -30,6 +30,7 @@ import {
   type SavingsSummary,
   savingsSummary,
 } from "@/lib/home/month-overview";
+import { useHomeToday } from "@/lib/home/useHomeToday";
 import {
   type MemberFilter,
   memberKeysFor,
@@ -247,7 +248,7 @@ export function CashflowSection({
 } = {}) {
   const t = useTranslations("homeOverview.cashflow");
   const locale = useLocale();
-  const today = useMemo(() => new Date(), []);
+  const today = useHomeToday();
   const fromDate = useMemo(
     () =>
       new Date(today.getFullYear(), today.getMonth() - (MONTHS_SHOWN - 1), 1),

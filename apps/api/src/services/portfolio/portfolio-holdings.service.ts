@@ -24,6 +24,7 @@ import {
   type HoldingBatch,
   type HoldingDisposal,
   type HoldingReplayResult,
+  holdingsAfterTrades,
   type HoldingTimelineItem,
   type HoldingTransactionTimelineItem,
   type PortfolioAsset,
@@ -32,6 +33,7 @@ import {
   replayHoldingTimeline,
 } from './portfolio-holdings.utils';
 import type { InvestmentCashFlow } from './portfolio-metrics.utils';
+import { tradeCalendarDay } from './portfolio-trade-date-range';
 import { type PortfolioValue, valuePortfolioHoldings } from './portfolio-value';
 
 export interface RealizedGains {
@@ -107,7 +109,7 @@ export interface ClosedPosition extends RealizedGainsTotals {
 }
 
 /**
- * Realized gains per sale, per asset and per UTC year, in the viewer's currency. `disposals`,
+ * Realized gains per sale, per asset and per calendar year, in the viewer's currency. `disposals`,
  * `byAsset` and `totals` cover the requested year (every year when none is given); `byYear` and
  * `closedPositions` always cover the whole history. A sale no rate converts is listed in its own
  * currency, left out of every total and counted in `completeness`.
@@ -225,7 +227,7 @@ class PortfolioHoldingsService {
    * row also carries its amounts in the viewer's currency (see {@link applyViewerAmounts}), which
    * the replay then reads instead of the stored accounting amounts.
    */
-  private async getPortfolioTransactionRows(appuserKey: number, portfolios?: PortfolioSelection, tenantKey?: number, em: EntityManager = DI.em, viewer?: ViewerCurrency): Promise<{
+  private async getPortfolioTransactionRows(appuserKey: number, portfolios?: PortfolioSelection, tenantKey?: number, em: EntityManager = DI.em, viewer?: ViewerCurrency, timeZone?: string): Promise<{
     splitRows: Record<string, unknown>[];
     transactionRows: Record<string, unknown>[];
   }> {
@@ -306,6 +308,14 @@ class PortfolioHoldingsService {
     );
 
     await Promise.all(transactionRows.map(async (row) => {
+      // A gains report uses the viewer's days for disposals, lot dates and daily rates.
+      // Keep the original instant for the same trade order as the oversell check,
+      // including when a timed buy and an untimed sale land on different local days.
+      if (timeZone) {
+        const instant = new Date(row['transaction_date'] as Date | string);
+        row['transaction_instant'] = instant.getTime();
+        row['transaction_date'] = tradeCalendarDay(instant, timeZone);
+      }
       const conversion = await convertFeeToAccountingCurrency(row, db);
       if ('amount' in conversion) {
         row['fee_accounting_amount'] = conversion.amount;
@@ -379,6 +389,7 @@ class PortfolioHoldingsService {
         ...(row['fee_conversion_incomplete'] === true ? { fee_conversion_incomplete: true } : {}),
         quantity: Number(row['quantity']),
         transaction_date: new Date(String(row['transaction_date'])),
+        transaction_instant: row['transaction_instant'] as number | undefined,
         transaction_key: Number(row['transaction_key']),
       })),
       ...splitRows.map((row) => ({
@@ -447,6 +458,7 @@ class PortfolioHoldingsService {
         portfolio_key: portfolioKey,
         quantity: Number(row['quantity']),
         transaction_date: new Date(String(row['transaction_date'])),
+        transaction_instant: row['transaction_instant'] as number | undefined,
         transaction_key: Number(row['transaction_key']),
         unit_settlement_amount: 0,
       });
@@ -505,7 +517,8 @@ class PortfolioHoldingsService {
    * Add current prices and calculate gains/allocation for holdings
    */
   private async enrichHoldingsWithPrices(portfolioAssets: PortfolioAsset[], currency = 'USD', tenantKey?: number, em: EntityManager = DI.em, unknownSymbolAssetKeys: ReadonlySet<number> = new Set()): Promise<PortfolioHolding[]> {
-    const assetsCurrentPrice = await assetPriceService.getCurrentAssetPrices(tenantKey, em);
+    const prices = await assetPriceService.getCurrentAssetPrices(portfolioAssets.map((asset) => asset.financialAssetKey), tenantKey, em);
+    const pricesByAsset = new Map(prices.map((price) => [price.financial_asset_key, price]));
 
     const assetCurrencyCodes = [...new Set(portfolioAssets.map((p) => p.financialAssetCurrencyCode).filter(Boolean))] as string[];
     // The newest rate per pair, one index lookup each: the table holds every ECB pair since 1999
@@ -535,7 +548,7 @@ class PortfolioHoldingsService {
     }
 
     const assetsPrices = portfolioAssets.map((p) => {
-      const currentPrice = assetsCurrentPrice.find((x) => x.financial_asset_key === p.financialAssetKey);
+      const currentPrice = pricesByAsset.get(p.financialAssetKey);
       const conversionRate = p.financialAssetCurrencyCode && p.financialAssetCurrencyCode !== currency
         ? exchangeRateMap.get(p.financialAssetCurrencyCode)
         : 1;
@@ -617,10 +630,15 @@ class PortfolioHoldingsService {
    * defaults to the request's; the snapshot worker passes the transaction that holds the
    * portfolio's snapshot lock.
    */
-  async getPortfolioHoldings(appuser: Appuser, portfolioId: number, tenantKey?: number, priceTenantKey = tenantKey, em: EntityManager = DI.em): Promise<PortfolioHolding[]> {
+  async getPortfolioHoldings(
+    appuser: Appuser,
+    portfolioId: number,
+    tenantKey?: number,
+    { em = DI.em, priceTenantKey = tenantKey, timeZone }: { em?: EntityManager; priceTenantKey?: number; timeZone?: string } = {},
+  ): Promise<PortfolioHolding[]> {
     if (!appuser.currencyKey.code) await em.populate(appuser, ['currencyKey']);
     const viewer = viewerCurrencyOf(appuser);
-    const { splitRows, transactionRows } = await this.getPortfolioTransactionRows(appuser.appuserKey, portfolioId, tenantKey, em, viewer);
+    const { splitRows, transactionRows } = await this.getPortfolioTransactionRows(appuser.appuserKey, portfolioId, tenantKey, em, viewer, timeZone);
     const currency = viewer.code;
     const costBasisMethod = this.costBasisMethodFromRows(transactionRows);
     const replay = this.replayRows(transactionRows, splitRows, costBasisMethod);
@@ -640,8 +658,18 @@ class PortfolioHoldingsService {
    * daily history values each day from it, so it agrees with the holdings.
    */
   async getPortfolioTimeline(portfolio: Portfolio, currency: ViewerCurrency, em: EntityManager): Promise<HoldingTimelineItem[]> {
-    const { splitRows, transactionRows } = await this.getPortfolioTransactionRows(portfolio.portfolioOwnerAppuserKey.appuserKey, portfolio.portfolioKey, portfolio.tenantKey.tenantKey, em, currency);
-    return this.buildTimelineFromRows(transactionRows, splitRows);
+    return (await this.getPortfolioTimelines([portfolio], currency, em)).get(portfolio.portfolioKey) ?? [];
+  }
+
+  /** {@link getPortfolioTimeline} of several portfolios of one household, by portfolio key. One with no trades has none. */
+  async getPortfolioTimelines(portfolios: readonly Portfolio[], currency: ViewerCurrency, em: EntityManager): Promise<Map<number, HoldingTimelineItem[]>> {
+    const [first] = portfolios;
+    if (!first) return new Map();
+    const { splitRows, transactionRows } = await this.getPortfolioTransactionRows(first.portfolioOwnerAppuserKey.appuserKey, portfolios.map((portfolio) => portfolio.portfolioKey), first.tenantKey.tenantKey, em, currency);
+    return new Map([...Map.groupBy(transactionRows, (row) => Number(row['portfolio_key']))].map(([portfolioKey, rows]) => {
+      const assetKeys = new Set(rows.map((row) => Number(row['financial_asset_key'])));
+      return [portfolioKey, this.buildTimelineFromRows(rows, splitRows.filter((row) => assetKeys.has(Number(row['financial_asset_key']))))];
+    }));
   }
 
   private async getInvalidHoldings(appuserKey: number, currency: string, portfolioId?: number): Promise<PortfolioHolding[]> {
@@ -655,10 +683,10 @@ class PortfolioHoldingsService {
    * tenant), or only `portfolios` (the member filter's). Selecting the portfolios before the
    * replay, not filtering its result, matters because an asset held in several merges into one.
    */
-  async getPortfoliosHoldings(appuser: Appuser, tenantKey?: number, portfolios?: readonly number[]): Promise<PortfolioHolding[]> {
+  async getPortfoliosHoldings(appuser: Appuser, tenantKey?: number, portfolios?: readonly number[], timeZone?: string): Promise<PortfolioHolding[]> {
     if (!appuser.currencyKey.code) await DI.em.populate(appuser, ['currencyKey']);
     const viewer = viewerCurrencyOf(appuser);
-    const { splitRows, transactionRows } = await this.getPortfolioTransactionRows(appuser.appuserKey, portfolios, tenantKey, DI.em, viewer);
+    const { splitRows, transactionRows } = await this.getPortfolioTransactionRows(appuser.appuserKey, portfolios, tenantKey, DI.em, viewer, timeZone);
     const currency = viewer.code;
     const costBasisMethod = this.costBasisMethodFromRows(transactionRows);
     const replay = this.replayRows(transactionRows, splitRows, costBasisMethod);
@@ -687,10 +715,11 @@ class PortfolioHoldingsService {
     portfolioId: number,
     financialAssetKey: number,
     tenantKey?: number,
+    timeZone?: string,
   ): Promise<HoldingLots | null> {
     if (!appuser.currencyKey.code) await DI.em.populate(appuser, ['currencyKey']);
     const viewer = viewerCurrencyOf(appuser);
-    const { splitRows, transactionRows } = await this.getPortfolioTransactionRows(appuser.appuserKey, portfolioId, tenantKey, DI.em, viewer);
+    const { splitRows, transactionRows } = await this.getPortfolioTransactionRows(appuser.appuserKey, portfolioId, tenantKey, DI.em, viewer, timeZone);
     const assetRows = transactionRows.filter((row) => Number(row['financial_asset_key']) === financialAssetKey);
     if (assetRows.length === 0) return null;
     const method = this.costBasisMethodFromRows(assetRows)(portfolioId);
@@ -783,10 +812,13 @@ class PortfolioHoldingsService {
    * ({@link viewerSourceAmount}), so the two agree for every member. Each flow carries its
    * currency (`currencyCode`) for the reader to convert into the viewer's. With `tenantKey`, the
    * household's flows, otherwise the viewer's own; with `portfolioKey`, only those portfolios'.
+   * `withHoldings` adds to each trade whether its portfolio still held anything after it
+   * (`holdsAfter`), which daily returns need.
    */
-  async getInvestmentCashFlows(viewer: Appuser, tenantKey?: number, portfolioKey?: PortfolioSelection): Promise<InvestmentCashFlow[]> {
+  async getInvestmentCashFlows(viewer: Appuser, tenantKey?: number, portfolioKey?: PortfolioSelection, { withHoldings = false } = {}): Promise<InvestmentCashFlow[]> {
     const appuserKey = viewer.appuserKey;
-    const { transactionRows } = await this.getPortfolioTransactionRows(appuserKey, portfolioKey, tenantKey);
+    const { splitRows, transactionRows } = await this.getPortfolioTransactionRows(appuserKey, portfolioKey, tenantKey);
+    const holdings = withHoldings ? holdingsAfterTrades(this.buildTimelineFromRows(transactionRows, splitRows)) : null;
     const dividend = viewerSourceAmount(viewer.currencyKey.currencyKey);
     const dividendRows = (await sqlQuery(DI.em)
       .selectFrom('financial_transaction as ft')
@@ -815,16 +847,17 @@ class PortfolioHoldingsService {
     for (const row of transactionRows) {
       const date = new Date(String(row['transaction_date']));
       const fee = Number(row['fee_accounting_amount'] ?? 0);
+      const holds = holdings && { holdsAfter: holdings.get(Number(row['portfolio_key']))?.get(date.toISOString().slice(0, 10)) };
       if (Number(row['financial_transaction_type_key']) === FINANCIAL_TRANSACTION_TYPES.BUY) {
         const converted = row['appuser_unit_amount'] != null;
         const unitAmount = converted ? row['appuser_unit_amount'] : row['settlement_unit_amount'];
         const currencyCode = codeOf(converted ? row['appuser_currency_code'] : row['settlement_currency_code']);
-        flows.push({ amount: buyCashFlowAmount(Number(row['quantity']), Number(unitAmount), fee), currencyCode, date, kind: 'BUY' });
+        flows.push({ amount: buyCashFlowAmount(Number(row['quantity']), Number(unitAmount), fee), currencyCode, date, kind: 'BUY', ...holds });
       } else {
         const converted = row['appuser_settlement_amount'] != null;
         const proceeds = saleProceedsAmount(row);
         const currencyCode = codeOf(converted ? row['appuser_currency_code'] : row['settlement_currency_code']);
-        flows.push({ amount: saleCashFlowAmount(proceeds, fee), currencyCode, date, kind: 'SELL' });
+        flows.push({ amount: saleCashFlowAmount(proceeds, fee), currencyCode, date, kind: 'SELL', ...holds });
       }
     }
     // A dividend in the currency of the amount it is read at, for the reader to convert or report
@@ -1002,10 +1035,11 @@ class PortfolioHoldingsService {
     viewer: Appuser,
     portfolioId?: PortfolioSelection,
     tenantKey?: number,
+    timeZone?: string,
   ): Promise<RealizedGains> {
     if (!viewer.currencyKey.code) await DI.em.populate(viewer, ['currencyKey']);
     const currency = viewerCurrencyOf(viewer);
-    const { splitRows, transactionRows } = await this.getPortfolioTransactionRows(viewer.appuserKey, portfolioId, tenantKey, DI.em, currency);
+    const { splitRows, transactionRows } = await this.getPortfolioTransactionRows(viewer.appuserKey, portfolioId, tenantKey, DI.em, currency, timeZone);
     const costBasisMethod = this.costBasisMethodFromRows(transactionRows);
     const invalidHoldings = this.getInvalidHoldingsFromRows(transactionRows, splitRows, currency.code, costBasisMethod);
     const invalidKeys = new Set(
@@ -1035,7 +1069,7 @@ class PortfolioHoldingsService {
   /**
    * Every sale as a disposal (see {@link RealizedGainsReport}), from the replay that prices the
    * holdings and the realized total, so the per-sale figures add up to `getRealizedGains`: the
-   * proceeds at the rate of the sale's UTC day, the cost it relieved at the rate of each lot's
+   * proceeds at the rate of the sale's report day, the cost it relieved at the rate of each lot's
    * purchase day, both in the viewer's currency. A sale that reads a trade no rate converts (the
    * sale itself, or a lot it relieved) lists only its stored proceeds (the recording member's
    * currency, else its settlement currency), with unknown cost and gain, left out of every
@@ -1044,12 +1078,12 @@ class PortfolioHoldingsService {
    */
   async getRealizedGainsReport(
     viewer: Appuser,
-    options: { portfolioId?: PortfolioSelection; tenantKey?: number; year?: number } = {},
+    options: { portfolioId?: PortfolioSelection; tenantKey?: number; timeZone?: string; year?: number } = {},
   ): Promise<RealizedGainsReport> {
     if (!viewer.currencyKey.code) await DI.em.populate(viewer, ['currencyKey']);
     const viewerCurrency = viewer.currencyKey.code;
     const { portfolioId, tenantKey, year } = options;
-    const { splitRows, transactionRows } = await this.getPortfolioTransactionRows(viewer.appuserKey, portfolioId, tenantKey, DI.em, viewerCurrencyOf(viewer));
+    const { splitRows, transactionRows } = await this.getPortfolioTransactionRows(viewer.appuserKey, portfolioId, tenantKey, DI.em, viewerCurrencyOf(viewer), options.timeZone);
     const costBasisMethod = this.costBasisMethodFromRows(transactionRows);
     const invalidKeys = new Set(
       this.getInvalidHoldingsFromRows(transactionRows, splitRows, viewerCurrency, costBasisMethod)
@@ -1223,7 +1257,7 @@ function accountingCurrencyOf(row: Record<string, unknown>): null | string {
  * Puts each trade's amounts in the viewer's currency on its row (`viewer_unit_amount`,
  * `viewer_fee_amount`, `viewer_proceeds_amount`). A trade is read at the stored amount
  * {@link viewerSourceAmount} picks, exact when it is already in the viewer's currency, and converted
- * at the rate of its UTC day otherwise, as the holding totals read it. Its fee is exact when paid in
+ * at the rate of its trade day otherwise (UTC without a viewer time zone). Its fee is exact when paid in
  * the viewer's currency, else converted from the currency gains count it in at that day's rate.
  * A trade with no rate (or no amount to read) is marked `viewer_unconverted`, with the currency
  * that has none, and keeps no viewer amounts: the replay then reads its stored ones.

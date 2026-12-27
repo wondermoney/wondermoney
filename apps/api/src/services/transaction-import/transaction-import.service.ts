@@ -23,7 +23,7 @@ import { assertAccountsWritable, assertAccountWritable, loadAccountAccess, writa
 import { resolveAccountCsvImportFormat } from '@service/account/account-csv-import-format';
 import type { StatementMapping } from '@service/account/account-statement-mapping.schema';
 import { buildStatementTransaction, followUpStatementImport, settleStatementImport, type StatementWriteContext, statementWriteContext } from '@service/account/account-statement-transaction';
-import { getLimitedCsvObjectBuffer, validateCsvObjectKey } from '@service/account/csv-upload-boundary.service';
+import { getLimitedCsvObjectBuffer, SpreadsheetBusyError, validateCsvObjectKey } from '@service/account/csv-upload-boundary.service';
 import { AiCompletionError } from '@service/ai/complete-json';
 import { databaseRefusalSentence, type ImportFailureSummary, importReadFailureReason, importRowFailureClass, logImportNotCommitted, logImportReadFailure, summarizeImportFailures } from '@service/analytics/import-diagnostics';
 import { importCommittedEventId, recordAccountCreated, recordServiceEvent } from '@service/analytics/service-events.service';
@@ -52,6 +52,7 @@ import { importedAccountName } from './imported-account-name';
 import { findLikelyDuplicateCandidates } from './likely-duplicate-candidates';
 import { type LikelyDuplicateRow, matchLikelyDuplicates } from './likely-duplicate-match';
 import { type OpenPdf, PdfStatementError, readPdfStatement, type ReadStatementPage } from './pdf-statement/pdf-statement-reader';
+import { reviewedReach } from './reached-accounts';
 import { settleSharedIds, type SharedIdOutcome, type SharedIdRow } from './shared-import-ids';
 import { statementImportAdapter, StatementUnreadableError, toStatementLine } from './statement-import-adapter';
 import type { DecideForFile } from './statement-line-ids';
@@ -111,7 +112,7 @@ export const TRANSACTION_IMPORT_OPERATION = 'transaction-import';
 const CHUNK_SIZE = 500;
 const DUPLICATE_REVIEW_CHANGED = 'duplicate_review_changed';
 /** The `errorCode` of a file past the import's limits, by why it was refused. A client that does not know one shows it as unreadable. */
-const LIMIT_ERROR_CODES = new Map<AnalyticsImportFailureReason, string>([['size_limit', 'too_large'], ['too_many_columns', 'too_many_columns'], ['too_many_rows', 'too_many_rows']]);
+const LIMIT_ERROR_CODES = new Map<AnalyticsImportFailureReason, string>([['rate_limited', 'rate_limited'], ['size_limit', 'too_large'], ['too_many_columns', 'too_many_columns'], ['too_many_rows', 'too_many_rows']]);
 const ROW_BATCH_SIZE = 500;
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const DEFAULT_PAGE_SIZE = 50;
@@ -257,7 +258,7 @@ interface ClassifiedRow {
   /** Matched to a transaction under the row's own id (`shared-import-ids.ts`), not by likeness alone. */
   bySharedId?: boolean;
   externalId?: string;
-  /** Sums up the file rather than being a payment: left out unless the person includes it. */
+  /** Sums up the file, or may, rather than being a payment: left out unless the person includes it. */
   isSummary?: boolean;
   matched: null | number;
   renumbered?: boolean;
@@ -522,7 +523,8 @@ export class TransactionImportService {
   }
 
   /**
-   * Close a session that is waiting for the person; its rows are deleted. A PDF statement can also
+   * Close a session that is waiting for the person; its rows are deleted, and which accounts they
+   * only repeated is kept for the import reminder (`reachedAccounts`). A PDF statement can also
    * be cancelled while it is being read: the job stops after the page it is on, and the PDF goes.
    */
   async cancel(scope: TransactionImportScope, id: string): Promise<TransactionImportSessionView> {
@@ -533,6 +535,7 @@ export class TransactionImportService {
     const stoppable = view.status === 'parsing' && (view.canRetry || session.format === 'pdf');
     if (!['expired', 'failed', 'needs_mapping', 'ready', 'waiting_for_upload'].includes(view.status) && !stoppable) throw new ConflictError('This import cannot be cancelled now');
     await this.changeSession(session, async (tx) => {
+      if (session.status === SESSION_STATUS.READY || session.status === SESSION_STATUS.NEEDS_MAPPING) session.reachedAccounts = await reviewedReach(tx, session.transactionImportSessionKey);
       session.status = SESSION_STATUS.CANCELLED;
       await tx.nativeDelete(TransactionImportRow, { transactionImportSessionKey: bySession(session.transactionImportSessionKey) });
     });
@@ -548,7 +551,7 @@ export class TransactionImportService {
    * read ends the session as `failed`. Any other error is rethrown, leaving the operation
    * running: pg-boss hands the job back (same id) and it resumes where it stopped.
    */
-  async run(correlationId: string, queueJobId: string, mode: TransactionImportJobMode): Promise<boolean> {
+  async run(correlationId: string, queueJobId: string, mode: TransactionImportJobMode, retryAvailable = false): Promise<boolean> {
     const session = await this.em.findOne(TransactionImportSession, { correlationId }, { filters: false, refresh: true });
     if (!session) return false;
     if (!(await backgroundOperationService.claimJobStartOrResume(correlationId, queueJobId))) return false;
@@ -558,7 +561,7 @@ export class TransactionImportService {
           logImportReadFailure({ correlationId, format: session.format, kind: 'transactions', reason: 'access_denied' });
           return await this.failForAccess(session, correlationId, queueJobId);
         }
-        await this.parseFile(session, correlationId, queueJobId);
+        await this.parseFile(session, correlationId, queueJobId, retryAvailable);
       }
       const committing = session.status === SESSION_STATUS.IMPORTING || (mode === 'parse' && session.autoCommit && session.status === SESSION_STATUS.READY);
       if (!committing) {
@@ -593,6 +596,7 @@ export class TransactionImportService {
       // Stopped part way because its starter lost access: the chunks written stay, the rest did not run.
       return session.errorCode !== ACCOUNT_ACCESS_ERROR;
     } catch (error) {
+      if (error instanceof SpreadsheetBusyError) throw error;
       // A database error's message and detail can quote the rows being written.
       const reported = scrubDatabaseError(error);
       logger.error({ correlationId, error: reported, mode }, 'Transaction import job failed');
@@ -603,11 +607,11 @@ export class TransactionImportService {
 
   // --- parse ---
 
-  private async parseFile(session: TransactionImportSession, correlationId: string, queueJobId: string): Promise<void> {
+  private async parseFile(session: TransactionImportSession, correlationId: string, queueJobId: string, retryAvailable: boolean): Promise<void> {
     const account = await this.em.findOneOrFail(Account, { accountKey: keyOf(session.accountKey, 'accountKey')! }, { filters: false, populate: ['currencyKey'] });
     // A PDF is read by the model; any other file by its format's adapter. Null: the read failed (the
     // session records why) or, for a PDF, the person cancelled it.
-    const result = session.format === 'pdf' ? await this.readPdf(session, account.currencyKey.code, correlationId, queueJobId) : await this.readFile(session, account.currencyKey.code);
+    const result = session.format === 'pdf' ? await this.readPdf(session, account.currencyKey.code, correlationId, queueJobId) : await this.readFile(session, account.currencyKey.code, retryAvailable);
     if (!result || (session.format === 'pdf' && (await this.isCancelled(session)))) return;
 
     // Read again from the start: whatever an earlier read stored goes.
@@ -664,7 +668,7 @@ export class TransactionImportService {
   }
 
   /** Read an uploaded file with its format's adapter. Null when it cannot be read; the session then records why. */
-  private async readFile(session: TransactionImportSession, accountCurrency: string): Promise<null | transactionImport.ImportParseResult> {
+  private async readFile(session: TransactionImportSession, accountCurrency: string, retryAvailable: boolean): Promise<null | transactionImport.ImportParseResult> {
     try {
       const buffer = await getLimitedCsvObjectBuffer({ bucket: session.s3Bucket, key: session.s3Key }, { getObjectBuffer: (bucket, key) => this.storage.getObjectBuffer(bucket, key), getObjectSize: (bucket, key) => this.storage.getObjectSize(bucket, key) });
       // The file decides, whatever the client took it for: see `detectImportFormat`.
@@ -676,6 +680,8 @@ export class TransactionImportService {
       const options = { accountCurrency, ...(language ? { language } : {}), ...(session.format === 'generic-csv' ? await genericCsvOptions(this.em) : {}), ...(session.options ?? {}) };
       return await (adapter as transactionImport.ImportAdapter<typeof options>).parse(bytes, options);
     } catch (error) {
+      // The next delivery resumes this same operation while it is still parsing.
+      if (error instanceof SpreadsheetBusyError && retryAvailable) throw error;
       session.status = SESSION_STATUS.FAILED;
       const readError = error instanceof StatementUnreadableError
         || error instanceof transactionImport.QifUnreadableError
@@ -862,9 +868,18 @@ export class TransactionImportService {
    * none when several could be it), else `new` (also while its account is not chosen yet). A
    * transaction an id matched is not a candidate for another row's likely match. A row whose id
    * other transactions may have too comes back with the `externalId` it is known by
-   * (`shared-import-ids.ts`).
+   * (`shared-import-ids.ts`). Rows that may be a total (`mayBeTotal`) are looked up apart, so they
+   * take no transaction another row matches.
    */
   private async classify(scope: TransactionImportScope, rows: { normalized?: null | transactionImport.NormalizedImportRow; sourceRow: number; target: null | number }[], { em = this.em, oneStep }: { em?: EntityManager; oneStep: boolean }): Promise<Map<number, ClassifiedRow>> {
+    const mayBeTotal = rows.filter((row) => row.normalized?.mayBeTotal);
+    if (mayBeTotal.length === 0) return this.classifyTogether(scope, rows, { em, oneStep });
+    const outcome = await this.classifyTogether(scope, rows.filter((row) => !row.normalized?.mayBeTotal), { em, oneStep });
+    for (const [sourceRow, found] of await this.classifyTogether(scope, mayBeTotal, { em, oneStep })) outcome.set(sourceRow, { ...found, isSummary: true });
+    return outcome;
+  }
+
+  private async classifyTogether(scope: TransactionImportScope, rows: { normalized?: null | transactionImport.NormalizedImportRow; sourceRow: number; target: null | number }[], { em, oneStep }: { em: EntityManager; oneStep: boolean }): Promise<Map<number, ClassifiedRow>> {
     const existing = new Map<number, Map<string, number>>();
     const byAccount = new Map<number, string[]>();
     for (const row of rows) if (row.normalized && !row.normalized.sharedIdentity && row.target !== null && row.normalized.externalId) byAccount.set(row.target, [...(byAccount.get(row.target) ?? []), row.normalized.externalId]);
@@ -1441,7 +1456,8 @@ export class TransactionImportService {
     const session = /^[0-9a-f-]{36}$/i.test(id)
       ? await this.em.findOne(TransactionImportSession, { appuserKey: { appuserKey: scope.appuserKey }, deletedAt: null, publicId: id, tenantKey: { tenantKey: scope.tenantKey } }, { filters: { [TENANT_FILTER]: false }, refresh: true })
       : null;
-    if (!session) throw new NotFoundError('Import not found');
+    // One that expired is gone for the person, also while the sweep keeps which accounts it repeated.
+    if (!session || (session.status === SESSION_STATUS.CANCELLED && session.detailsDeletedAt)) throw new NotFoundError('Import not found');
     return session;
   }
 

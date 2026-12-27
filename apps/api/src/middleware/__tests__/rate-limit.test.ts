@@ -4,6 +4,8 @@ import express, { type Request, type RequestHandler } from 'express';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { mockReq } from '@app/__tests__/__helpers__/mock-request';
+
 const sentry = vi.hoisted(() => ({ addBreadcrumb: vi.fn(), captureMessage: vi.fn() }));
 
 vi.mock('@sentry/node', () => ({
@@ -374,9 +376,9 @@ describe('rate-limit families', () => {
     it('skips the container healthcheck so a redeploy cannot be marked unhealthy', async () => {
       const { isHealthCheckPath } = await loadRateLimitModule(PRODUCTION_ENV);
 
-      expect(isHealthCheckPath({ path: '/v1/health' } as Request)).toBe(true);
-      expect(isHealthCheckPath({ path: '/v1/health/deep' } as Request)).toBe(true);
-      expect(isHealthCheckPath({ path: '/v1/budget' } as Request)).toBe(false);
+      expect(isHealthCheckPath(Object.assign(mockReq(), { path: '/v1/health' }))).toBe(true);
+      expect(isHealthCheckPath(Object.assign(mockReq(), { path: '/v1/health/deep' }))).toBe(true);
+      expect(isHealthCheckPath(Object.assign(mockReq(), { path: '/v1/budget' }))).toBe(false);
     });
   });
 

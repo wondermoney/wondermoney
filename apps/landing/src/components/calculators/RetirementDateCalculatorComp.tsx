@@ -9,6 +9,7 @@ import {
   PROJECTED_YEAR,
   RETIREMENT_DATE_EXAMPLE,
   computeRetirementDate,
+  normalAgeFor,
   timeUntil,
   type RetirementDateResult,
 } from "@/lib/calculators/retirementDate";
@@ -75,9 +76,10 @@ function RetirementDateResultView({ result, today, text, locale }: {
   const estimate = result.status === "estimate";
   const remaining = today ? timeUntil(today, result.date) : null;
   const lifeExpectancy = new Intl.NumberFormat(toIntlLocale(locale), { minimumFractionDigits: 2 }).format(LATEST_LIFE_EXPECTANCY.value);
+  const estimateSource = normalAgeFor(PROJECTED_YEAR)?.url ?? LATEST_LIFE_EXPECTANCY.url;
   const rule = result.basis === "portaria"
     ? <a href={result.url} rel="noopener" className={linkClass}>{result.act}</a>
-    : <a href={LATEST_LIFE_EXPECTANCY.url} rel="noopener" className={linkClass}>
+    : <a href={estimateSource} rel="noopener" className={linkClass}>
       {result.basis === "projection"
         ? text("result.ruleProjection", { value: lifeExpectancy, period: LATEST_LIFE_EXPECTANCY.period })
         : text("result.ruleHeld", { year: String(PROJECTED_YEAR) })}

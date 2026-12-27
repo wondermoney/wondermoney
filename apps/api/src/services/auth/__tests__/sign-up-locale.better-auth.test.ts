@@ -32,7 +32,7 @@ const PASSWORD = 'correct horse battery staple';
  * A sign-up from the mobile app names no page, so it says its language in `Accept-Language`: the
  * verification email better-auth sends before the account exists then carries the same localized
  * app callback a web sign-up sends, goes out in that language (auth-email-language.ts), and its
- * link still verifies the address and lands on the app.
+ * confirmation button verifies the address and lands on the app.
  * Needs a real server (`TEST_POSTGRES_URL`).
  */
 describe.runIf(process.env['TEST_POSTGRES_URL'])('sign-up locale from Accept-Language', () => {
@@ -84,6 +84,15 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('sign-up locale from Accept-Lan
     return row?.emailVerified;
   };
 
+  const confirmAddress = async (link: URL, email: string, locale: string) => {
+    const path = `${link.pathname}${link.search}`;
+    const page = await request(app).get(path).expect(200);
+    expect(page.text).toContain(`lang="${locale}"`);
+    expect(await isVerified(email)).toBe(false);
+
+    return request(app).post(path).set('Origin', link.origin).type('form').send({ confirm: 'yes' }).expect(302);
+  };
+
   it.each([
     ['pt-PT', 'pt'],
     ['es', 'es'],
@@ -99,9 +108,7 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('sign-up locale from Accept-Lan
     expect(link.searchParams.get('callbackURL')).toBe(`${APP}/${locale}`);
     expect(await isVerified(email)).toBe(false);
 
-    const followed = await request(app).get(`${link.pathname}${link.search}`);
-
-    expect(followed.status).toBe(302);
+    const followed = await confirmAddress(link, email, locale);
     expect(followed.headers['location']).toBe(`${APP}/${locale}`);
     expect(await isVerified(email)).toBe(true);
   });
@@ -115,7 +122,7 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('sign-up locale from Accept-Lan
     const link = verificationLink();
     expect(languageOf(sent[0])).toBe('en');
     expect(link.searchParams.get('callbackURL')).toBe(APP);
-    const followed = await request(app).get(`${link.pathname}${link.search}`);
+    const followed = await confirmAddress(link, email, 'en');
     expect(followed.headers['location']).toBe(APP);
     expect(await isVerified(email)).toBe(true);
   });

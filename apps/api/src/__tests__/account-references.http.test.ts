@@ -23,7 +23,6 @@ import { GoalAccountLink } from '@entity/GoalAccountLink';
 import { Portfolio, PortfolioAccountBalanceMode } from '@entity/Portfolio';
 import { Transaction } from '@entity/Transaction';
 import { TransactionOCRImport } from '@entity/TransactionOCRImport';
-import { TransactionTemplate, TransactionTemplateDirection } from '@entity/TransactionTemplate';
 import { TransactionType } from '@entity/TransactionType';
 import { errorHandler } from '@middleware/error-handler';
 import { authedTenant } from '@middleware/stacks';
@@ -31,7 +30,7 @@ import { budgetMonthOf } from '@service/budget/budget-period';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 
 /*
- * Records that name an account: a transaction template, a receipt scan, a portfolio's link, a goal's
+ * Records that name an account: a receipt scan, a portfolio's link, a goal's
  * link, a card's settings, ownership shares, a transfer's destination and a member's account order.
  * They were made while the member could see the account, and then the account left their sight in
  * one of three ways: it is another member's private account they were never given, its share was
@@ -96,7 +95,6 @@ describe('a record that names an account the member can no longer see', () => {
     const goal = em.create(Goal, { appuserKey: household.appuser, currencyKey: household.currency, name: 'Holiday', targetAmount: 2000, tenantKey: household.tenant }, { partial: true });
     em.create(GoalAccountLink, { accountKey: account, goalKey: goal, tenantKey: household.tenant }, { partial: true });
     const portfolio = em.create(Portfolio, { accountBalanceMode: PortfolioAccountBalanceMode.INCLUDES_HOLDINGS, currencyKey: household.currency, linkedAccountKey: account, name: 'Shares', portfolioOwnerAppuserKey: household.appuser, tenantKey: household.tenant }, { partial: true });
-    const template = em.create(TransactionTemplate, { accountKey: account, direction: TransactionTemplateDirection.OUT, name: 'Rent', ownerAppuserKey: member, position: 0, tenantKey: household.tenant }, { partial: true });
     em.create(CreditCardDetail, { accountKey: account, paymentDueDay: 20, statementCloseDay: 1, tenantKey: household.tenant }, { partial: true });
     em.create(AccountOwnership, { accountKey: account, appuserKey: household.appuser, basisPoints: 5000, tenantKey: household.tenant }, { partial: true });
     em.create(AccountOwnership, { accountKey: account, appuserKey: member, basisPoints: 5000, tenantKey: household.tenant }, { partial: true });
@@ -111,7 +109,7 @@ describe('a record that names an account the member can no longer see', () => {
     const transfer = await addTransaction(em, household, { amount: -150, appuser: member, date: new Date('2026-07-10T12:00:00Z'), status: 'BOOKED', type: transferOut });
     transfer.transferDestinationAccountKey = account;
     await em.flush();
-    return { account, budget, goal, household, member, portfolio, scan, share, template, transfer };
+    return { account, budget, goal, household, member, portfolio, scan, share, transfer };
   }
 
   type Seeded = Awaited<ReturnType<typeof seed>>;
@@ -137,7 +135,6 @@ describe('a record that names an account the member can no longer see', () => {
     const seeded = await seed();
     const member = as(await app(), seeded.member);
 
-    expect(names((await member.get('/v1/transaction-template')).body)).toBe(true);
     expect(names((await member.get(`/v1/portfolio/${seeded.portfolio.portfolioKey}`)).body)).toBe(true);
     expect(names((await member.get(`/v1/goals/${seeded.goal.goalKey}`)).body)).toBe(true);
     expect(names((await member.get('/v1/account/transaction')).body)).toBe(true);
@@ -170,10 +167,6 @@ describe('a record that names an account the member can no longer see', () => {
     it('leaves it out of every read', async () => {
       const { account, budget, goal, member, portfolio } = await setup();
 
-      const templates = await member.get('/v1/transaction-template');
-      expect(templates.status).toBe(200);
-      expect(templates.body.templates).toEqual([expect.objectContaining({ account: null, name: 'Rent' })]);
-
       const linked = await member.get(`/v1/portfolio/${portfolio.portfolioKey}`);
       expect(linked.status).toBe(200);
       expect(linked.body.portfolio.accountLink ?? null).toBeNull();
@@ -189,19 +182,17 @@ describe('a record that names an account the member can no longer see', () => {
       for (const path of [`/v1/account/${account.accountKey}`, `/v1/account/${account.accountKey}/ownership`, `/v1/account/${account.accountKey}/statements`]) {
         expect({ path, status: (await member.get(path)).status }).toEqual({ path, status: 404 });
       }
-      for (const path of ['/v1/transaction-template', '/v1/portfolio', `/v1/portfolio/${portfolio.portfolioKey}`, '/v1/goals', `/v1/goals/${goal.goalKey}`, '/v1/account', '/v1/account/transaction', '/v1/net-worth', '/v1/budget', `/v1/budget/${budget.budgetKey}`]) {
+      for (const path of ['/v1/portfolio', `/v1/portfolio/${portfolio.portfolioKey}`, '/v1/goals', `/v1/goals/${goal.goalKey}`, '/v1/account', '/v1/account/transaction', '/v1/net-worth', '/v1/budget', `/v1/budget/${budget.budgetKey}`]) {
         const response = await member.get(path);
         expect({ names: names(response.body), path }).toEqual({ names: false, path });
       }
     });
 
     it('refuses every write that would name it or change its data', async () => {
-      const { account, budget, goal, household, member, portfolio, scan, template, transfer } = await setup();
+      const { account, budget, goal, household, member, portfolio, scan, transfer } = await setup();
       const key = account.accountKey;
       const [line] = await budgetRows(db.em(), budget.budgetKey);
 
-      expect((await member.post('/v1/transaction-template').send({ accountKey: key, direction: 'out', name: 'Again' })).status).toBe(404);
-      expect((await member.patch(`/v1/transaction-template/${template.transactionTemplateKey}`).send({ accountKey: key })).status).toBe(404);
       expect((await member.put(`/v1/portfolio/${portfolio.portfolioKey}`).send({ accountLink: { accountId: key, mode: 'cash_only' } })).status).toBe(404);
       expect((await member.post(`/v1/goals/${goal.goalKey}/accounts`).send({ accountKey: key })).status).toBe(404);
       expect((await member.delete(`/v1/goals/${goal.goalKey}/accounts/${key}`)).status).toBe(404);
@@ -231,15 +222,13 @@ describe('a record that names an account the member can no longer see', () => {
     });
 
     it('lets the member keep working on their own records without touching the account', async () => {
-      const { account, budget, household, member, portfolio, template, transfer } = await setup();
+      const { account, budget, household, member, portfolio, transfer } = await setup();
 
-      expect((await member.patch(`/v1/transaction-template/${template.transactionTemplateKey}`).send({ name: 'Rent, monthly' })).status).toBe(200);
       expect((await member.put(`/v1/portfolio/${portfolio.portfolioKey}`).send({ name: 'Shares, renamed' })).status).toBe(200);
       expect((await member.put('/v1/account/order').send({ accountIds: [household.account.accountKey] })).status).toBe(200);
       expect((await member.patch(`/v1/budget/${budget.budgetKey}/accounts`).send({ accountKeys: [household.account.accountKey] })).status).toBe(200);
 
       const em = db.em();
-      expect((await em.findOneOrFail(TransactionTemplate, { transactionTemplateKey: template.transactionTemplateKey }, { filters: false })).accountKey?.accountKey).toBe(account.accountKey);
       expect((await em.findOneOrFail(Portfolio, { portfolioKey: portfolio.portfolioKey }, { filters: false })).linkedAccountKey?.accountKey).toBe(account.accountKey);
       // The budget keeps counting the account for whoever sees it; the member added theirs beside it
       // from the current month on, and the months before keep what they counted.

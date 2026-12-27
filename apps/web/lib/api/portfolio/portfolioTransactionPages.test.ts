@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 
+import type { AxiosInstance } from "axios";
 import { afterEach, test, vi } from "vitest";
 
 import {
   portfolioTransactionsQueryParams,
   serverRenderedTradesEnd,
 } from "./portfolioTransactionPages";
+import { getRealizedGains } from "./useRealizedGains";
 
 const systemZone = process.env.TZ;
 afterEach(() => {
@@ -52,4 +54,16 @@ test("the server renders the trades of today for a viewer ahead of its clock", (
     }).toDate,
     "2026-12-24T23:59:59.999Z",
   );
+});
+
+test("asks for the tax year in the calendar the browser shows trades in", async () => {
+  process.env.TZ = "Europe/Madrid";
+  vi.stubGlobal("window", {});
+  const get = vi.fn().mockResolvedValue({ data: {} });
+  await getRealizedGains(7, 2026, { get } as unknown as AxiosInstance);
+  assert.deepEqual(get.mock.calls[0]![1].params, {
+    portfolioId: 7,
+    year: 2026,
+    timezone: "Europe/Madrid",
+  });
 });

@@ -778,6 +778,8 @@ function Outcome({
     let message: string;
     if (session.errorCode === ACCOUNT_ACCESS_ERROR) {
       message = t("import-review-access-lost");
+    } else if (session.errorCode === "rate_limited") {
+      message = t("import-reader-busy");
     } else if (session.errorCode === "mixed_number_formats") {
       message = t("import-review-mixed-number-formats");
     } else if (session.format === "pdf") {

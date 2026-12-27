@@ -138,8 +138,9 @@ export async function closePassedFirstDataEmails(em: EntityManager, now: Date): 
  *   another member's private account never adds to the counts.
  *
  * Each waits while a sync or import of theirs is in progress, until {@link FIRST_DATA_QUIET_MS} after
- * the last row arrived, and while they are still using the app. The server keeps no record of
- * mere browsing, so that is what it does record, from the web and the mobile app alike: a setup
+ * the last row arrived, and while they are still using the app. Of mere browsing the server keeps
+ * only the day (`appuser.last_used_on`), so that is what it does record to the hour, from the web and
+ * the mobile app alike: a setup
  * step ({@link noSetupStepSince}), a bank connection started, an import worked on, a transaction
  * edited, a sign-in or a session renewed, or the phone's push registration refreshed.
  *

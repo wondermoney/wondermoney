@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
+
 const resolveOrCreateFinancialAssetMock = vi.hoisted(() => vi.fn());
 const getOwnedSessionMock = vi.hoisted(() => vi.fn());
 const saveReusableMappingMock = vi.hoisted(() => vi.fn());
@@ -10,7 +12,7 @@ vi.mock('../portfolio-import-asset-mapping-reuse.service', () => ({ default: { s
 vi.mock('../portfolio-import-session.service', () => ({ default: { getOwnedSession: getOwnedSessionMock } }));
 
 import { DI } from '@app/database/di';
-import type { Appuser } from '@entity/Appuser';
+import { Appuser } from '@entity/Appuser';
 import { FinancialAsset } from '@entity/FinancialAsset';
 import { PortfolioImportAssetCandidate } from '@entity/PortfolioImportAssetCandidate';
 import { PortfolioImportAssetGroup, PortfolioImportAssetGroupSelectedAction, PortfolioImportAssetGroupStatus } from '@entity/PortfolioImportAssetGroup';
@@ -21,7 +23,7 @@ import { BadRequestError, ConflictError, NotFoundError } from '@utils/errors';
 import service from '../portfolio-import-asset-mapping.service';
 
 describe('portfolio import asset mapping service', () => {
-  const appuser = { appuserKey: 1 } as Appuser;
+  const appuser = entityFixture(Appuser, { appuserKey: 1 });
   const tenant = { tenantKey: 2 };
   function setup(overrides: { candidates?: PortfolioImportAssetCandidate[]; financialAssets?: FinancialAsset[]; groups?: PortfolioImportAssetGroup[]; rows?: PortfolioImportRow[]; sessionStatus?: PortfolioImportSessionStatus } = {}) {
     const session = {
@@ -32,25 +34,25 @@ describe('portfolio import asset mapping service', () => {
       summaryJson: { keepMe: true, nested: { preserved: true } },
       tenantKey: { tenantKey: 999 },
     } as unknown as PortfolioImportSession;
-    const group1 = { deletedAt: undefined, portfolioImportAssetGroupKey: 101, portfolioImportSessionKey: session, status: PortfolioImportAssetGroupStatus.AMBIGUOUS } as PortfolioImportAssetGroup;
-    const group2 = { deletedAt: undefined, portfolioImportAssetGroupKey: 102, portfolioImportSessionKey: session, status: PortfolioImportAssetGroupStatus.MATCHED } as PortfolioImportAssetGroup;
-    const group3 = { deletedAt: undefined, portfolioImportAssetGroupKey: 103, portfolioImportSessionKey: session, status: PortfolioImportAssetGroupStatus.MATCHED } as PortfolioImportAssetGroup;
-    const candidate1 = { deletedAt: undefined, portfolioImportAssetCandidateKey: 201, portfolioImportAssetGroupKey: group1, symbol: 'AAPL' } as PortfolioImportAssetCandidate;
-    const candidateNoSymbol = { deletedAt: undefined, portfolioImportAssetCandidateKey: 202, portfolioImportAssetGroupKey: group1, symbol: undefined } as PortfolioImportAssetCandidate;
-    const candidateSameGroupKeyDifferentObject = { deletedAt: undefined, portfolioImportAssetCandidateKey: 204, portfolioImportAssetGroupKey: { portfolioImportAssetGroupKey: 101 } as PortfolioImportAssetGroup, symbol: 'AAPL' } as PortfolioImportAssetCandidate;
-    const otherGroupCandidate = { deletedAt: undefined, portfolioImportAssetCandidateKey: 203, portfolioImportAssetGroupKey: group2, symbol: 'MSFT' } as PortfolioImportAssetCandidate;
-    const asset = { deletedAt: undefined, financialAssetKey: 301, symbol: 'AAPL' } as FinancialAsset;
+    const group1 = entityFixture(PortfolioImportAssetGroup, { deletedAt: undefined, portfolioImportAssetGroupKey: 101, portfolioImportSessionKey: session, status: PortfolioImportAssetGroupStatus.AMBIGUOUS });
+    const group2 = entityFixture(PortfolioImportAssetGroup, { deletedAt: undefined, portfolioImportAssetGroupKey: 102, portfolioImportSessionKey: session, status: PortfolioImportAssetGroupStatus.MATCHED });
+    const group3 = entityFixture(PortfolioImportAssetGroup, { deletedAt: undefined, portfolioImportAssetGroupKey: 103, portfolioImportSessionKey: session, status: PortfolioImportAssetGroupStatus.MATCHED });
+    const candidate1 = entityFixture(PortfolioImportAssetCandidate, { deletedAt: undefined, portfolioImportAssetCandidateKey: 201, portfolioImportAssetGroupKey: group1, symbol: 'AAPL' });
+    const candidateNoSymbol = entityFixture(PortfolioImportAssetCandidate, { deletedAt: undefined, portfolioImportAssetCandidateKey: 202, portfolioImportAssetGroupKey: group1, symbol: undefined });
+    const candidateSameGroupKeyDifferentObject = entityFixture(PortfolioImportAssetCandidate, { deletedAt: undefined, portfolioImportAssetCandidateKey: 204, portfolioImportAssetGroupKey: entityFixture(PortfolioImportAssetGroup, { portfolioImportAssetGroupKey: 101 }), symbol: 'AAPL' });
+    const otherGroupCandidate = entityFixture(PortfolioImportAssetCandidate, { deletedAt: undefined, portfolioImportAssetCandidateKey: 203, portfolioImportAssetGroupKey: group2, symbol: 'MSFT' });
+    const asset = entityFixture(FinancialAsset, { deletedAt: undefined, financialAssetKey: 301, symbol: 'AAPL' });
     const rows = (groupA = group1, groupB = group2) => ([
-      { assetGroupKey: groupA, deletedAt: undefined, financialAssetKey: undefined, portfolioImportRowKey: 1, portfolioImportSessionKey: session, rowNumber: 1, skipReason: undefined, status: PortfolioImportRowStatus.NEEDS_ASSET_REVIEW },
-      { assetGroupKey: groupA, deletedAt: undefined, financialAssetKey: undefined, portfolioImportRowKey: 2, portfolioImportSessionKey: session, rowNumber: 2, skipReason: 'old skip', status: PortfolioImportRowStatus.SKIPPED },
-      { assetGroupKey: groupA, deletedAt: undefined, financialAssetKey: undefined, portfolioImportRowKey: 3, portfolioImportSessionKey: session, rowNumber: 3, skipReason: undefined, status: PortfolioImportRowStatus.READY },
-      { assetGroupKey: groupA, deletedAt: undefined, financialAssetKey: undefined, portfolioImportRowKey: 4, portfolioImportSessionKey: session, rowNumber: 4, skipReason: 'dup', status: PortfolioImportRowStatus.DUPLICATE },
-      { assetGroupKey: groupB, deletedAt: undefined, financialAssetKey: undefined, portfolioImportRowKey: 5, portfolioImportSessionKey: session, rowNumber: 5, skipReason: undefined, status: PortfolioImportRowStatus.INVALID },
-      { assetGroupKey: group3, deletedAt: undefined, financialAssetKey: undefined, portfolioImportRowKey: 6, portfolioImportSessionKey: session, rowNumber: 6, skipReason: undefined, status: PortfolioImportRowStatus.READY },
-      { assetGroupKey: group3, deletedAt: undefined, financialAssetKey: undefined, portfolioImportRowKey: 7, portfolioImportSessionKey: session, rowNumber: 7, skipReason: 'pending', status: PortfolioImportRowStatus.NEEDS_ASSET_REVIEW },
-      { assetGroupKey: undefined, deletedAt: undefined, financialAssetKey: undefined, portfolioImportRowKey: 8, portfolioImportSessionKey: session, rowNumber: 8, skipReason: undefined, status: PortfolioImportRowStatus.IMPORTED },
-      { assetGroupKey: undefined, deletedAt: undefined, financialAssetKey: undefined, portfolioImportRowKey: 9, portfolioImportSessionKey: session, rowNumber: 9, skipReason: undefined, status: PortfolioImportRowStatus.FAILED },
-    ]) as PortfolioImportRow[];
+      entityFixture(PortfolioImportRow, { assetGroupKey: groupA, deletedAt: undefined, financialAssetKey: undefined, portfolioImportRowKey: 1, portfolioImportSessionKey: session, rowNumber: 1, skipReason: undefined, status: PortfolioImportRowStatus.NEEDS_ASSET_REVIEW }),
+      entityFixture(PortfolioImportRow, { assetGroupKey: groupA, deletedAt: undefined, financialAssetKey: undefined, portfolioImportRowKey: 2, portfolioImportSessionKey: session, rowNumber: 2, skipReason: 'old skip', status: PortfolioImportRowStatus.SKIPPED }),
+      entityFixture(PortfolioImportRow, { assetGroupKey: groupA, deletedAt: undefined, financialAssetKey: undefined, portfolioImportRowKey: 3, portfolioImportSessionKey: session, rowNumber: 3, skipReason: undefined, status: PortfolioImportRowStatus.READY }),
+      entityFixture(PortfolioImportRow, { assetGroupKey: groupA, deletedAt: undefined, financialAssetKey: undefined, portfolioImportRowKey: 4, portfolioImportSessionKey: session, rowNumber: 4, skipReason: 'dup', status: PortfolioImportRowStatus.DUPLICATE }),
+      entityFixture(PortfolioImportRow, { assetGroupKey: groupB, deletedAt: undefined, financialAssetKey: undefined, portfolioImportRowKey: 5, portfolioImportSessionKey: session, rowNumber: 5, skipReason: undefined, status: PortfolioImportRowStatus.INVALID }),
+      entityFixture(PortfolioImportRow, { assetGroupKey: group3, deletedAt: undefined, financialAssetKey: undefined, portfolioImportRowKey: 6, portfolioImportSessionKey: session, rowNumber: 6, skipReason: undefined, status: PortfolioImportRowStatus.READY }),
+      entityFixture(PortfolioImportRow, { assetGroupKey: group3, deletedAt: undefined, financialAssetKey: undefined, portfolioImportRowKey: 7, portfolioImportSessionKey: session, rowNumber: 7, skipReason: 'pending', status: PortfolioImportRowStatus.NEEDS_ASSET_REVIEW }),
+      entityFixture(PortfolioImportRow, { assetGroupKey: undefined, deletedAt: undefined, financialAssetKey: undefined, portfolioImportRowKey: 8, portfolioImportSessionKey: session, rowNumber: 8, skipReason: undefined, status: PortfolioImportRowStatus.IMPORTED }),
+      entityFixture(PortfolioImportRow, { assetGroupKey: undefined, deletedAt: undefined, financialAssetKey: undefined, portfolioImportRowKey: 9, portfolioImportSessionKey: session, rowNumber: 9, skipReason: undefined, status: PortfolioImportRowStatus.FAILED }),
+    ]);
     const persisted: unknown[] = [];
     const flush = vi.fn().mockImplementation((values?: unknown) => {
       if (values !== undefined) persisted.push(...(Array.isArray(values) ? values : [values]));
@@ -113,7 +115,7 @@ describe('portfolio import asset mapping service', () => {
       }),
       flush,
       persist: vi.fn().mockImplementation((value: unknown) => { persisted.push(value); return { flush }; }),
-      transactional: vi.fn((callback: (em: typeof DI.em) => Promise<unknown>) => Promise.resolve(callback(Object.assign({}, DI.em, { transactional: vi.fn() }) as typeof DI.em))),
+      transactional: vi.fn((callback: (em: typeof DI.em) => Promise<unknown>) => Promise.resolve(callback(Object.assign({}, DI.em, { transactional: vi.fn() })))),
     });
     return { persisted, state };
   }
@@ -162,7 +164,7 @@ describe('portfolio import asset mapping service', () => {
   });
 
   it('use_external_symbol resolves provider symbol and updates group rows', async () => {
-    const externalAsset = { deletedAt: undefined, financialAssetKey: 401, symbol: 'TSLA' } as FinancialAsset;
+    const externalAsset = entityFixture(FinancialAsset, { deletedAt: undefined, financialAssetKey: 401, symbol: 'TSLA' });
     const { state } = setup({ financialAssets: [externalAsset] });
     resolveOrCreateFinancialAssetMock.mockResolvedValueOnce(externalAsset);
 
@@ -176,7 +178,7 @@ describe('portfolio import asset mapping service', () => {
   });
 
   it('use_external_symbol canonicalizes lowercase symbol before resolving', async () => {
-    const externalAsset = { deletedAt: undefined, financialAssetKey: 402, symbol: 'TSLA' } as FinancialAsset;
+    const externalAsset = entityFixture(FinancialAsset, { deletedAt: undefined, financialAssetKey: 402, symbol: 'TSLA' });
     const { state } = setup({ financialAssets: [externalAsset] });
     resolveOrCreateFinancialAssetMock.mockResolvedValueOnce(externalAsset);
 
@@ -272,7 +274,9 @@ describe('portfolio import asset mapping service', () => {
     const result = await service.confirmAssetMappings({ appuser, decisions: [{ action: 'skip_group', groupId: 101 }], importSessionId: 10, tenant });
 
     expect(state.session.summaryJson).toMatchObject({ assetGroups: { skippedGroups: 1 }, assetResolutionError: 'err', columnMappingWarning: 'warn', customMeta: { hello: 'world' }, parseCorrelationId: 'corr-1' });
-    expect(result.summary).toMatchObject({ assetGroups: { skippedGroups: 1 }, assetResolutionError: 'err', columnMappingWarning: 'warn', customMeta: { hello: 'world' }, parseCorrelationId: 'corr-1' });
+    expect(result.summary).toMatchObject({ assetGroups: { skippedGroups: 1 } });
+    expect(result.summary).not.toHaveProperty('assetResolutionError');
+    expect(result.summary).not.toHaveProperty('columnMappingWarning');
   });
 
   it('leaves unrelated groups unchanged', async () => {

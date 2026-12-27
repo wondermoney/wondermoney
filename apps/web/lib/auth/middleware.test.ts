@@ -55,6 +55,7 @@ test("a logged-out visit from an email keeps the campaign, the page's own query 
     `/pt?start=import&${campaign}activation_first_account`,
     `/en?bankKeyStep=resume&${campaign}activation_bank_key_waiting`,
     `/es/accounts/12?tab=statements&${campaign}card_payment_reminder`,
+    `/it/accounts/12?start=import&${campaign}import_reminder`,
     `/it/budgets?${campaign}budget_alert&next=%2Fit%2Fbudgets`,
   ]) {
     const login = await redirectFor(`http://localhost:3000${page}`);

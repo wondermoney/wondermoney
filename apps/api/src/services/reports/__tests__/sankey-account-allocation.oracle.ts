@@ -2,6 +2,11 @@ import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 import { vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
+import { Appuser } from '@entity/Appuser';
+import { Currency } from '@entity/Currency';
+import { Tenant } from '@entity/Tenant';
+
 import type { ReportServiceInput } from '../report-filters';
 
 const database = vi.hoisted(() => ({ find: vi.fn() }));
@@ -36,8 +41,8 @@ interface Outcome {
 const ACCOUNT_FLOW = 'account links preserve the rounded expense attributed to accounts';
 const input = {
   filters: { includePending: false, includeTransfers: false, timezone: 'UTC' },
-  tenant: { tenantKey: 123 },
-  user: { appuserKey: 1, currencyKey: { code: 'EUR' } },
+  tenant: entityFixture(Tenant, { tenantKey: 123 }),
+  user: entityFixture(Appuser, { appuserKey: 1, currencyKey: entityFixture(Currency, { code: 'EUR' }) }),
 } as ReportServiceInput;
 
 const expense = (category: number, account: null | number, units: number): Expense => ({ account, category, units });

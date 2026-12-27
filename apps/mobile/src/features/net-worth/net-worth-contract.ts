@@ -11,6 +11,7 @@ export const netWorthRowSchema = z.object({
   /** Empty when the record has no name (a bank can send none); the screen names it then. */
   name: z.string().trim().max(255),
   balance: z.number().finite(),
+  supportedCurrency: z.boolean().optional().catch(undefined),
   /** A portfolio already inside this account's balance: shown, but not part of any total. */
   countedInAccountId: z.number().int().positive().optional(),
   /** One member's figure: their share of a split account, in percent, when not all of it. */
@@ -25,6 +26,7 @@ const netWorthRowsSchema = z.array(z.object({
   id: z.number().int().positive().optional().catch(undefined),
   name: z.string().trim().max(255),
   balance: z.number().finite(),
+  supportedCurrency: z.boolean().optional().catch(undefined),
   countedInAccountId: z.number().int().positive().optional().catch(undefined),
   sharePercent: z.number().finite().min(0).max(100).optional().catch(undefined),
 })).transform((rows) => rows.filter((row): row is NetWorthRowDto => row.type !== 'unknown'))

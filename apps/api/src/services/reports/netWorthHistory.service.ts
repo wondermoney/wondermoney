@@ -8,14 +8,30 @@ import type { ReportServiceInput } from './report-filters';
 import { getMonthKey, isSupportedTimeZone, resolveReportTimeZone } from './report-months';
 
 export interface NetWorthHistoryRow {
+  /** Null when something counts and none of it has a known value; zero when there is nothing to count. */
   breakdown: {
-    assets: number;
-    liabilities: number;
+    assets: null | number;
+    liabilities: null | number;
   };
   date: string;
   /** False when something counted by the end of the month could not be valued: its amounts then leave that out. */
   isComplete: boolean;
   netWorth: number;
+}
+
+/** A row as the JSON report sends it: apps up to 1.0.23 refuse a report whose totals are not all numbers. */
+export interface NetWorthHistoryReportRow extends NetWorthHistoryRow {
+  breakdown: { assets: number; liabilities: number };
+  /** The totals of `breakdown` of which nothing is known: each is sent as zero and is not one. */
+  unknownTotals: (keyof NetWorthHistoryRow['breakdown'])[];
+}
+
+export function toReportRow({ breakdown, ...row }: NetWorthHistoryRow): NetWorthHistoryReportRow {
+  return {
+    ...row,
+    breakdown: { assets: breakdown.assets ?? 0, liabilities: breakdown.liabilities ?? 0 },
+    unknownTotals: (['assets', 'liabilities'] as const).filter((total) => breakdown[total] === null),
+  };
 }
 
 /** The months a request without a range covers (the home chart): the last year. */
@@ -32,15 +48,16 @@ export type NetWorthHistoryReportInput = Omit<ReportServiceInput, 'filters'> & {
 
 /**
  * One row per month; `currency` names the currency of its amounts, the viewer's, as the JSON report's
- * `currencyCode` does, and `isComplete` is `false` on a month whose amounts leave something out.
+ * `currencyCode` does, and `isComplete` is `false` on a month whose amounts leave something out. A
+ * total of which nothing is known is an empty cell.
  */
 export function buildNetWorthHistoryCsv({ currencyCode, data }: NetWorthHistoryReport): string {
   const header = ['date', 'netWorth', 'assets', 'liabilities', 'currency', 'isComplete'];
   const body = data.map((row) => [
     row.date,
     formatAmount(row.netWorth, currencyCode),
-    formatAmount(row.breakdown.assets, currencyCode),
-    formatAmount(row.breakdown.liabilities, currencyCode),
+    row.breakdown.assets === null ? '' : formatAmount(row.breakdown.assets, currencyCode),
+    row.breakdown.liabilities === null ? '' : formatAmount(row.breakdown.liabilities, currencyCode),
     currencyCode,
     String(row.isComplete),
   ]);
@@ -102,11 +119,15 @@ function monthNumber(monthKey: string): number {
 }
 
 function summarizeClosingPoint(point: NetWorthHistoryPoint, currency: string): NetWorthHistoryRow {
-  const assets = sumMoney([point.accountsTotal, point.portfoliosTotal, point.manualAssetsTotal]);
+  const { accountsTotal: accounts, loansTotal, manualAssetsTotal: manualAssets, portfoliosTotal: portfolios } = point;
+  const assets = Object.entries({ accounts, manualAssets, portfolios });
+  // Something has no known value, and beside it there is nothing else to count.
+  const isAssetsUnknown = assets.some(([, total]) => total === null)
+    && assets.every(([kind, total]) => total === null || point.uncounted.some((uncounted) => uncounted === kind));
   return {
     breakdown: {
-      assets: roundAmount(assets, currency),
-      liabilities: roundAmount(point.loansTotal ?? 0, currency),
+      assets: isAssetsUnknown ? null : roundAmount(sumMoney([accounts, portfolios, manualAssets]), currency),
+      liabilities: loansTotal === null ? null : roundAmount(loansTotal, currency),
     },
     date: monthStartOf(point.date).toISOString(),
     isComplete: point.isComplete,

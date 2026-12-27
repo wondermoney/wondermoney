@@ -130,18 +130,33 @@ export type BalanceSheetType = 'accounts' | 'portfolios' | 'manualAssets' | 'loa
  * `id` is the account, portfolio or loan key when the API sends it, so the row can wear its record's mark.
  * `countedInAccountId` marks a portfolio already inside that account's balance: listed, never added.
  */
-export type BalanceSheetRow = Readonly<{ key: string; label: string; amount: number; id?: number; countedInAccountId?: number; sharePercent?: number }>
+export type BalanceSheetRow = Readonly<{ key: string; label: string; amount: number | null; id?: number; countedInAccountId?: number; sharePercent?: number }>
 
-const totalOf = (rows: readonly BalanceSheetRow[]) => rows.filter((row) => row.countedInAccountId === undefined).reduce((sum, row) => sum + row.amount, 0)
+const totalOf = (rows: readonly BalanceSheetRow[]) => rows.filter((row) => row.countedInAccountId === undefined).reduce((sum, row) => sum + (row.amount ?? 0), 0)
 export type BalanceSheetGroup = Readonly<{ type: BalanceSheetType; rows: readonly BalanceSheetRow[]; total: number }>
 
 export type BalanceSheet = Readonly<{
+  isNetWorthKnown: boolean
   own: readonly BalanceSheetGroup[]
   owe: readonly BalanceSheetGroup[]
-  ownTotal: number
+  /** Null, as `oweTotal`, when something counts on this side and nothing of it is known. */
+  ownTotal: number | null
   /** Positive: what is owed, not a negative balance. */
-  oweTotal: number
+  oweTotal: number | null
 }>
+
+/** How many items the server could not value: `assets` are the accounts, portfolios and manual assets together. */
+export type UnvaluedCounts = Readonly<{ assets: number; loans: number; portfolios: number }>
+
+/**
+ * The rows' total, or null when `unvalued` items count and nothing is known, as on web. Of those only
+ * a portfolio keeps a row, at 0, so `unvaluedPortfolios` rows say nothing.
+ */
+function knownTotalOf(rows: readonly BalanceSheetRow[], unvalued: number, unvaluedPortfolios = 0): number | null {
+  const total = totalOf(rows)
+  const known = rows.filter((row) => row.countedInAccountId === undefined).length - unvaluedPortfolios
+  return unvalued > 0 && known <= 0 && total === 0 ? null : total
+}
 
 const GROUP_ORDER: readonly BalanceSheetType[] = ['accounts', 'portfolios', 'manualAssets', 'loans']
 
@@ -164,24 +179,26 @@ function groupRows(rows: readonly (BalanceSheetRow & { type: BalanceSheetType })
  * Net worth as two sides. A loan is always owed; a negative account balance
  * (a credit card entered as negative) is debt too, so it moves to the owed side.
  */
-export function balanceSheet(rows: readonly NetWorthRowDto[] | null | undefined): BalanceSheet {
+export function balanceSheet(rows: readonly NetWorthRowDto[] | null | undefined, unvalued: UnvaluedCounts = { assets: 0, loans: 0, portfolios: 0 }): BalanceSheet {
   const keyed = listOf(rows).filter((row) => row != null && GROUP_ORDER.includes(row.type) && isFiniteNumber(row.balance)).map((row, index) => ({
     key: `${row.type}:${index}`,
     type: row.type,
     label: row.name ?? '',
-    amount: row.balance,
+    // A partly priced portfolio keeps the value of its priced holdings.
+    amount: row.type === 'portfolios' && row.supportedCurrency === false && row.balance === 0 ? null : row.balance,
     id: row.id,
     countedInAccountId: row.countedInAccountId,
     sharePercent: row.sharePercent,
     isLiability: row.type === 'loans' || row.balance < 0,
   }))
   const owned = keyed.filter((row) => !row.isLiability)
-  const owed = keyed.filter((row) => row.isLiability).map((row) => ({ ...row, amount: Math.abs(row.amount) }))
+  const owed = keyed.filter((row) => row.isLiability).map((row) => ({ ...row, amount: row.amount === null ? null : Math.abs(row.amount) }))
   return {
+    isNetWorthKnown: knownTotalOf(keyed, unvalued.assets + unvalued.loans, unvalued.portfolios) !== null,
     own: groupRows(owned),
     owe: groupRows(owed),
-    ownTotal: totalOf(owned),
-    oweTotal: totalOf(owed),
+    ownTotal: knownTotalOf(owned, unvalued.assets, unvalued.portfolios),
+    oweTotal: knownTotalOf(owed, unvalued.loans),
   }
 }
 

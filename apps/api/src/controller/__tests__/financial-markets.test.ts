@@ -1,8 +1,17 @@
 import type { Request, Response } from 'express';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { CompanyReport } from '@entity/CompanyReport';
 import { clearMarketDataMemos, EMPTY_LISTING_TTL_MS, LISTING_TTL_MS, QUOTE_TTL_MS } from '@service/market-data/market-data-memo';
-import { BadRequestError, NotFoundError } from '@utils/errors';
+import { BadGatewayError, BadRequestError, GatewayTimeoutError, NotFoundError } from '@utils/errors';
+
+const quoteSummary = vi.hoisted(() => vi.fn());
+vi.mock('yahoo-finance2', () => ({
+  default: class {
+    quoteSummary = quoteSummary;
+  },
+}));
 
 const eodhdMocks = vi.hoisted(() => ({
   getDividends: vi.fn(),
@@ -34,6 +43,11 @@ describe('financial-markets controller (stable DTOs)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     clearMarketDataMemos();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   describe('getCompanyInformation', () => {
@@ -192,8 +206,88 @@ describe('financial-markets controller (stable DTOs)', () => {
     });
   });
 
-  describe('getFinancials (stubbed, not covered by the EODHD plan)', () => {
-    it('throws NotFoundError without calling any provider', async () => {
+  describe('Yahoo company reports', () => {
+    const db = useTestDatabase();
+
+    it('reuses the saved report after the API restarts', async () => {
+      const { getFinancials } = await import('../financial-markets');
+      const req = { params: { ticker: 'EXAMPLE' } } as unknown as Request;
+      quoteSummary.mockResolvedValueOnce({ earnings: { financialCurrency: 'EUR', financialsChart: { yearly: [{ date: 2025, revenue: 10 }] } } });
+      await getFinancials(req, fakeRes().res);
+      clearMarketDataMemos();
+      const { json, res } = fakeRes();
+      await getFinancials(req, res);
+      expect(json).toHaveBeenCalledWith(expect.objectContaining({ financials: [expect.objectContaining({ revenue: 10 })] }));
+      expect(quoteSummary).toHaveBeenCalledTimes(1);
+    });
+
+    it('shares a default lookup across both panels and maps the reporting currency, dates, zeroes and missing values', async () => {
+      const { getEarnings, getFinancials } = await import('../financial-markets');
+      const req = { params: { ticker: 'acme.xetra' } } as unknown as Request;
+      const annual = fakeRes();
+      const quarterly = fakeRes();
+      quoteSummary.mockResolvedValueOnce({
+        earnings: {
+          earningsChart: { quarterly: [
+            { actual: -1, estimate: 0, periodEndDate: new Date('2025-12-31'), reportedDate: new Date('2026-02-01') },
+            { actual: 0, estimate: null, periodEndDate: Date.parse('2026-03-31') / 1000 },
+            { actual: null, estimate: null, periodEndDate: new Date('2026-06-30') },
+          ] },
+          extra: 'private',
+          financialCurrency: 'EUR',
+          financialsChart: { yearly: [{ date: 2024, earnings: -10, revenue: 0 }, { date: 2025, earnings: 42, revenue: 100 }] },
+        },
+      });
+      await Promise.all([getFinancials(req, annual.res), getEarnings(req, quarterly.res)]);
+      await getEarnings(req, fakeRes().res);
+      expect(quoteSummary).toHaveBeenCalledTimes(1);
+      expect(quoteSummary).toHaveBeenCalledWith('ACME.DE', { modules: ['earnings'] }, expect.anything());
+      const common = { currency: 'EUR', source: { asOf: expect.any(String), provider: 'yahoo' }, symbol: 'ACME.XETRA' };
+      expect(annual.json).toHaveBeenCalledWith({ ...common, financials: [
+        { grossProfit: null, netIncome: 42, operatingIncome: null, period: '2025', revenue: 100 },
+        { grossProfit: null, netIncome: -10, operatingIncome: null, period: '2024', revenue: 0 },
+      ] });
+      expect(quarterly.json).toHaveBeenCalledWith({ ...common, earnings: [
+        { date: null, eps: 0, epsEstimated: null, periodEnd: '2026-03-31', revenue: null, revenueEstimated: null },
+        { date: '2026-02-01', eps: -1, epsEstimated: 0, periodEnd: '2025-12-31', revenue: null, revenueEstimated: null },
+      ] });
+    });
+
+    it('never sends unsupported exchange codes or crypto pairs as US listings', async () => {
+      const { getFinancials } = await import('../financial-markets');
+      for (const ticker of ['TEST.UNKNOWN', 'BTC-USD.CC', 'BTC-USD', 'TEST.INDX']) {
+        const { json, res } = fakeRes();
+        await getFinancials({ params: { ticker } } as unknown as Request, res);
+        expect(json).toHaveBeenCalledWith(expect.objectContaining({ financials: [] }));
+      }
+      expect(quoteSummary).not.toHaveBeenCalled();
+    });
+
+    it('distinguishes upstream failures from an empty report and retries after failures', async () => {
+      const { getEarnings } = await import('../financial-markets');
+      const req = { params: { ticker: 'TEST.US' } } as unknown as Request;
+      const { json, res } = fakeRes();
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { headers: { 'Retry-After': '90' }, status: 429 })));
+      quoteSummary.mockImplementationOnce((_symbol: string, _params: unknown, options: { fetch: typeof fetch }) => options.fetch('https://example.test/'))
+        .mockRejectedValueOnce(new DOMException('timeout', 'TimeoutError'))
+        .mockResolvedValueOnce({ earnings: { financialsChart: { yearly: 'invalid' } } })
+        .mockResolvedValueOnce({});
+      const retryDue = () => db.em().nativeUpdate(CompanyReport, { symbol: 'TEST.US' }, { nextAttemptAt: new Date(0) });
+      await expect(getEarnings(req, res)).rejects.toMatchObject({ retryAfter: 90, status: 429 });
+      await retryDue();
+      await expect(getEarnings(req, res)).rejects.toBeInstanceOf(GatewayTimeoutError);
+      await retryDue();
+      await expect(getEarnings(req, res)).rejects.toBeInstanceOf(BadGatewayError);
+      await retryDue();
+      await getEarnings(req, res);
+      expect(quoteSummary).toHaveBeenCalledWith('TEST', expect.anything(), expect.anything());
+      expect(json).toHaveBeenCalledWith(expect.objectContaining({ earnings: [] }));
+    });
+  });
+
+  describe('getFinancials', () => {
+    it('keeps the coverage response when the operator omits Yahoo', async () => {
+      vi.stubEnv('MARKET_DATA_PROVIDERS', 'eodhd');
       const { getFinancials } = await import('../financial-markets');
       const { res } = fakeRes();
       const req = { params: { ticker: 'AAPL' } } as unknown as Request;
@@ -205,7 +299,7 @@ describe('financial-markets controller (stable DTOs)', () => {
       expect(eodhdMocks.getDividends).not.toHaveBeenCalled();
     });
 
-    it('still validates the request before stubbing (400 beats 404 on a malformed ticker)', async () => {
+    it('rejects a malformed ticker before contacting Yahoo', async () => {
       const { getFinancials } = await import('../financial-markets');
       const { res } = fakeRes();
       const req = { params: { ticker: '' } } as unknown as Request;
@@ -526,8 +620,9 @@ describe('financial-markets controller (stable DTOs)', () => {
     });
   });
 
-  describe('getEarnings (stubbed, not covered by the EODHD plan)', () => {
-    it('throws NotFoundError without calling any provider', async () => {
+  describe('getEarnings', () => {
+    it('keeps the coverage response when the operator omits Yahoo', async () => {
+      vi.stubEnv('MARKET_DATA_PROVIDERS', 'eodhd');
       const { getEarnings } = await import('../financial-markets');
       const { res } = fakeRes();
       const req = { params: { ticker: 'AAPL' } } as unknown as Request;
@@ -539,7 +634,7 @@ describe('financial-markets controller (stable DTOs)', () => {
       expect(eodhdMocks.getDividends).not.toHaveBeenCalled();
     });
 
-    it('still validates the request before stubbing (400 beats 404 on a malformed ticker)', async () => {
+    it('rejects a malformed ticker before contacting Yahoo', async () => {
       const { getEarnings } = await import('../financial-markets');
       const { res } = fakeRes();
       const req = { params: { ticker: '' } } as unknown as Request;
@@ -629,6 +724,7 @@ describe('provider calls behind a ticker quote', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   it('asks for the price and the listing once each on a cold request', async () => {

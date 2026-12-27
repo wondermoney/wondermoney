@@ -41,7 +41,7 @@ describe('GET /v1/instance', () => {
     return json.mock.calls[0]?.[0] as Record<string, unknown>;
   };
 
-  it('describes a bare install: open signup, push on, and every optional integration off', async () => {
+  it('describes a bare install: open signup, push on, and no price provider', async () => {
     for (const key of INTEGRATION_KEYS) vi.stubEnv(key, '');
 
     expect((await describeInstance())).toEqual({
@@ -69,8 +69,8 @@ describe('GET /v1/instance', () => {
         fileStorage: false,
         googleSignIn: false,
         marketData: false,
-        marketDataCapabilities: [],
-        marketDataProviders: [],
+        marketDataCapabilities: ['reports'],
+        marketDataProviders: ['yahoo'],
         mcp: true,
         mcpOAuth: false,
         oidc: null,
@@ -132,7 +132,7 @@ describe('GET /v1/instance', () => {
     vi.stubEnv('SUPPORT_EMAIL', 'help@example.com');
 
     expect((await describeInstance())).toMatchObject({
-      features: { ai: { assistant: true, ocr: true }, contactForm: true, email: true, feedback: true, googleSignIn: true, marketData: true, marketDataCapabilities: ['search', 'quote', 'dailyHistory', 'dividends', 'splits'], marketDataProviders: ['eodhd'], push: true },
+      features: { ai: { assistant: true, ocr: true }, contactForm: true, email: true, feedback: true, googleSignIn: true, marketData: true, marketDataCapabilities: ['search', 'quote', 'dailyHistory', 'dividends', 'splits', 'reports'], marketDataProviders: ['eodhd', 'yahoo'], push: true },
       minAppVersion: '2.1.0',
       name: 'Casa',
       signupMode: 'invite',

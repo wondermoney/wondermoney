@@ -69,13 +69,14 @@ import {
   updateGoalRequestSchema,
 } from '@validators/goal';
 import { getInstallmentPlanRequestSchema, listInstallmentCommitmentsRequestSchema, listInstallmentPlansRequestSchema, listInstallmentSuggestionsRequestSchema } from '@validators/installment-plan';
-import { loanAdjustmentListSchema, loanIdParamSchema, loanProjectionSchema, loanRatePeriodsSchema, repaymentCandidatesSchema } from '@validators/loan';
-import { manualAssetParamsSchema } from '@validators/manual-asset';
+import { loanAdjustmentListSchema, loanProjectionSchema, loanRatePeriodsSchema, loanRequestSchema, loanViewerSchema, repaymentCandidatesSchema } from '@validators/loan';
+import { manualAssetParamsSchema, manualAssetRequestSchema, manualAssetViewerSchema } from '@validators/manual-asset';
 import { getTransactionMerchantLogoRequestSchema } from '@validators/merchant';
 import { netWorthHistoryQuerySchema, netWorthQuerySchema } from '@validators/net-worth';
 import {
   getAggregateAllocationRequestSchema,
   getAggregateDashboardRequestSchema,
+  getAggregateHoldingsRequestSchema,
   getAggregatePerformanceRequestSchema,
   getAggregatePortfolioReadRequestSchema,
   getAggregateTopMoversRequestSchema,
@@ -122,7 +123,7 @@ import {
   budgetAccountSchema,
   budgetIncomeSchema,
   budgetSchema,
-  budgetSuggestionSchema,
+  budgetSuggestionListSchema,
   budgetTemplateSchema,
   cashflowSchema,
   categorySpendingSchema,
@@ -582,7 +583,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Budgets',
     summary: 'Suggest budget amounts',
     request: getBudgetSuggestionsRequestSchema,
-    response: listResponse('BudgetSuggestionList', 'suggestions', budgetSuggestionSchema),
+    response: budgetSuggestionListSchema,
   },
   'GET /v1/budget/:budgetKey/:year/:month': {
     tag: 'Budgets',
@@ -769,23 +770,25 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/loan': {
     tag: 'Loans',
     summary: 'List loans',
+    request: loanViewerSchema,
     response: listResponse('LoanList', 'loans', loanSchema),
   },
   'GET /v1/loan/overview': {
     tag: 'Loans',
     summary: 'Get the loan overview',
+    request: loanViewerSchema,
     response: z.object({ overview: z.record(z.string(), z.unknown()) }).passthrough(),
   },
   'GET /v1/loan/:loanId': {
     tag: 'Loans',
     summary: 'Get one loan',
-    request: loanIdParamSchema,
+    request: loanRequestSchema,
     response: itemResponse('LoanResponse', 'loan', loanSchema),
   },
   'GET /v1/loan/:loanId/summary': {
     tag: 'Loans',
     summary: 'Get a loan summary',
-    request: loanIdParamSchema,
+    request: loanRequestSchema,
     response: loanSummarySchema,
   },
   'GET /v1/loan/:loanId/projection': {
@@ -797,7 +800,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/loan/:loanId/schedule': {
     tag: 'Loans',
     summary: 'Get a loan repayment schedule',
-    request: loanIdParamSchema,
+    request: loanRequestSchema,
     response: listResponse('LoanScheduleList', 'schedule', loanScheduleEntrySchema),
   },
   'GET /v1/loan/:loanId/adjustments': {
@@ -817,7 +820,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/loan/:loanId/repayments': {
     tag: 'Loans',
     summary: 'List a loan’s repayments',
-    request: loanIdParamSchema,
+    request: loanRequestSchema,
     response: listResponse('LoanRepaymentList', 'repayments', loanRepaymentSchema),
   },
   'GET /v1/loan/:loanId/repayment-candidates': {
@@ -833,13 +836,14 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/manual-assets': {
     tag: 'Manual assets',
     summary: 'List manual assets',
+    request: manualAssetViewerSchema,
     response: listResponse('ManualAssetList', 'assets', manualAssetSchema),
   },
   'GET /v1/manual-assets/:manualAssetId': {
     tag: 'Manual assets',
     summary: 'Get one manual asset',
     description: 'A crypto wallet (kind `crypto_wallet`) also carries `wallet`: its public addresses, their sync status and tokens. Null for other kinds.',
-    request: manualAssetParamsSchema,
+    request: manualAssetRequestSchema,
     response: z.object({ asset: manualAssetSchema, wallet: cryptoWalletSchema.nullable() }).passthrough().openapi('ManualAssetResponse'),
   },
   'GET /v1/manual-assets/:manualAssetId/valuations': {
@@ -862,7 +866,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/net-worth/history': {
     tag: 'Net worth',
     summary: 'Get net worth history',
-    description: 'Each point counts what could be valued on its day. `isComplete` is false when something counted could not be, and a total is null when nothing it counts is known.',
+    description: 'Each point counts what could be valued on its day. `isComplete` is false when something counted could not be, and a total is null when nothing it counts is known (`totalNetWorth` stays 0 where a portfolio recorded at 0 before it ever had a price is all there is). A month that closes on such a zero, or on a day on which only some of a portfolio\'s holdings had a price, has `isComplete` false on all its points. A point can say `isComplete` true while `portfoliosTotal` is null, when a later day of its month is the incomplete one.',
     request: netWorthHistoryQuerySchema,
     response: netWorthHistorySchema,
   },
@@ -919,7 +923,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/portfolio/holdings': {
     tag: 'Portfolio',
     summary: 'List holdings across portfolios',
-    request: getAggregatePortfolioReadRequestSchema,
+    request: getAggregateHoldingsRequestSchema,
     response: listResponse('HoldingList', 'holdings', holdingSchema),
   },
   'GET /v1/portfolio/brokers': {
@@ -1195,14 +1199,14 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/reports/net-worth-history': {
     tag: 'Reports',
     summary: 'Report net worth history',
-    description: 'One row per month: its last day known in full, else its last known in part. `isComplete` is false on a month that ends with something that could not be valued; such months are left out unless `includeIncomplete` is true. A month in which nothing is known has no row.',
+    description: 'One row per month: its last day known in full, else its last known in part. `isComplete` is false on a month that ends with something that could not be valued; such months are left out unless `includeIncomplete` is true. A month in which nothing is known has no row. `unknownTotals` names the totals of `breakdown` (`assets`, `liabilities`) of which nothing is known: each is sent as 0, which is not its value.',
     request: netWorthHistoryReportQuerySchema,
     response: reportSchema,
   },
   'GET /v1/reports/net-worth-history.csv': {
     tag: 'Reports',
     summary: 'Export net worth history as CSV',
-    description: 'One row per month. `isComplete` is `false` on a month that ends with something that could not be valued.',
+    description: 'One row per month. `isComplete` is `false` on a month that ends with something that could not be valued. The cell of a total of assets or of liabilities of which nothing is known is empty.',
     request: reportsQuerySchema,
     response: csvFileSchema,
     contentType: 'text/csv',

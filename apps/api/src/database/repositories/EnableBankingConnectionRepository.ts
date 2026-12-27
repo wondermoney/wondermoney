@@ -31,7 +31,9 @@ export class EnableBankingConnectionRepository extends ExtendedEntityRepository<
    * than left listed as processing. The session ID is kept so the revocation sweep
    * (`enable-banking-revocation.ts`) ends the session at Enable Banking if the immediate attempt fails.
    */
-  public changeToNoAccountsShared = async (connection: EnableBankingConnection, sessionId: NonNullable<EnableBankingConnection['sessionId']>) => {
+  public changeToNoAccountsShared = async (connection: EnableBankingConnection, sessionId: NonNullable<EnableBankingConnection['sessionId']>, accessValidUntil: Date) => {
+    // The revocation sweep stops asking for this session once its consent has run out.
+    connection.accessValidUntil = accessValidUntil;
     const now = new Date();
     connection.sessionId = sessionId;
     connection.status = EnableBankingConnectionStatus.ERROR;

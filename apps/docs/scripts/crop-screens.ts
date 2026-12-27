@@ -132,8 +132,6 @@ const CROPS: Record<string, CropBounds> = {
   'goals-loans/track-repayments-detail.png': VIEWPORT,
   'goals-loans/track-repayments-link-repayment.png': VIEWPORT,
   'goals-loans/archived-and-restore-archive-dialog.png': VIEWPORT,
-  'goals-loans/archived-and-restore-archived-list.png': VIEWPORT,
-  'goals-loans/archived-and-restore-empty.png': VIEWPORT,
   'goals-loans/goal-priority-edit-form.png': VIEWPORT,
 };
 

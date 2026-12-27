@@ -1,4 +1,4 @@
-FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS base
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS base
 RUN apk add --no-cache nginx tini \
     && mkdir -p /tmp/nginx/client /tmp/nginx/proxy /tmp/nginx/solar \
     && mkdir -p /var/lib/nginx \
@@ -17,7 +17,10 @@ COPY apps/landing apps/landing
 COPY packages/shared packages/shared
 COPY packages/indexnow packages/indexnow
 ARG LANDING_DAILY_SNAPSHOTS=0
+# The `environment` tag on the site's analytics events: `preview` builds report as staging.
+ARG PUBLIC_VERCEL_ENV=production
 ENV INDEXNOW_SUBMIT=0 \
+    PUBLIC_VERCEL_ENV=$PUBLIC_VERCEL_ENV \
     LANDING_EPHEMERAL_BUILD=1 \
     LANDING_DAILY_SNAPSHOTS=$LANDING_DAILY_SNAPSHOTS
 RUN --mount=type=cache,id=pnpm-landing,target=/root/.local/share/pnpm/store \

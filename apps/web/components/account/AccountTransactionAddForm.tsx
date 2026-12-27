@@ -36,12 +36,10 @@ import {
   withChargedAmount,
 } from "@/lib/account/transaction-form-schema";
 import { createNewMerchantSelection } from "@/lib/account/transaction-merchant";
-import { transactionTemplatePrefill } from "@/lib/account/transaction-template";
 import useAccounts, { Account } from "@/lib/api/account/useAccounts";
 import { TransactionOCRInfo } from "@/lib/api/account/useCreateTransactionOcr";
 import useTransactionMerchants from "@/lib/api/account/useTransactionMerchants";
 import useConfigs from "@/lib/api/configs/useConfigs";
-import type { TransactionTemplate } from "@/lib/api/transaction-template/useTransactionTemplates";
 import { cn } from "@/lib/utils";
 import {
   buildCurrencyOptions,
@@ -52,8 +50,6 @@ import { transactionDisplayDate } from "@/lib/utils/transaction-date";
 
 import { CategoryComboBoxForm } from "../CategoryComboBoxForm";
 import { TagPicker } from "../tags/TagPicker";
-import { TransactionTemplateDialog } from "./TransactionTemplateDialog";
-import { TransactionTemplatesMenu } from "./TransactionTemplatesMenu";
 
 /** The day a receipt was read as, in local time: the API pins one with no time to noon UTC. */
 const receiptDate = (value: Date | string) =>
@@ -140,7 +136,7 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
     },
   });
 
-  const { control, register, handleSubmit, resetField, setValue, getValues } =
+  const { control, register, handleSubmit, setValue, getValues } =
     form;
 
   useEffect(() => {
@@ -166,7 +162,6 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
     !!ocrData?.settlementCurrencyId,
   );
   const [isOtherDetailsOpen, setIsOtherDetailsOpen] = useState(false);
-  const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
   const [newMerchantNames, setNewMerchantNames] = useState<string[]>([]);
   const [merchantSearch, setMerchantSearch] = useState("");
   const [debouncedMerchantSearch, setDebouncedMerchantSearch] = useState("");
@@ -255,45 +250,6 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
     }),
   );
 
-  /**
-   * Choosing a template only fills the form; the person still reviews and submits it. The date
-   * is today, and an account it names is used only while that account is still selectable.
-   */
-  const applyTemplate = (template: TransactionTemplate) => {
-    const prefill = transactionTemplatePrefill(
-      template,
-      configsData?.transactionTypes ?? [],
-    );
-    if (
-      prefill.accountId &&
-      selectableAccounts.some(
-        (account) => account.accountKey.toString() === prefill.accountId,
-      )
-    ) {
-      setValue("accountId", prefill.accountId);
-    }
-    // A template names no currency: its amount is in the account's.
-    setHasOwnCurrency(false);
-    setValue("transactionDate", prefill.transactionDate);
-    if (prefill.settlementAmount === undefined) {
-      resetField("settlementAmount");
-    } else {
-      setValue("settlementAmount", prefill.settlementAmount);
-    }
-    setValue("description", prefill.description);
-    setValue("notes", prefill.notes);
-    setValue("categoryId", prefill.categoryId);
-    setValue("transactionMerchantId", prefill.transactionMerchantId ?? "");
-    setValue("transactionMerchantName", prefill.transactionMerchantName);
-    if (prefill.transactionTypeId) {
-      setValue("transactionTypeId", prefill.transactionTypeId);
-    }
-    setValue("hasOriginalAmount", false);
-    setValue("originalAmount", undefined);
-    setValue("originalCurrencyId", undefined);
-    setValue("exchangeRate", undefined);
-  };
-
   const currenciesOptions = configsData?.currencies.map((currency) => ({
     shortLabel: getCurrencySymbol(currency.code),
     label: `${currency.code} (${currency.description})`,
@@ -353,14 +309,6 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
           onSubmit={handleSubmit(submit)}
           id="add-account-transaction-form"
         >
-          {!ocrData ? (
-            <div className="col-span-2 flex flex-wrap items-center gap-2">
-              <TransactionTemplatesMenu
-                onCreate={() => setIsTemplateDialogOpen(true)}
-                onSelect={applyTemplate}
-              />
-            </div>
-          ) : null}
           <FormField
             control={control}
             name="accountId"
@@ -704,12 +652,6 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
         </Collapsible>
         </FormContent>
       </Form>
-      {isTemplateDialogOpen ? (
-        <TransactionTemplateDialog
-          open
-          onOpenChange={setIsTemplateDialogOpen}
-        />
-      ) : null}
     </>
   );
 };

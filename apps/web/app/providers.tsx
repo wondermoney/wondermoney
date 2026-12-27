@@ -8,7 +8,6 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import countries from "i18n-iso-countries";
 import posthog from "posthog-js";
 import { PostHogProvider } from "posthog-js/react";
-import { Toaster } from "sonner";
 
 import { AnalyticsIdentity } from "@/components/analytics/AnalyticsIdentity";
 import { AnalyticsInit } from "@/components/analytics/AnalyticsInit";
@@ -16,7 +15,7 @@ import { CrashReportsInit } from "@/components/analytics/CrashReportsInit";
 import { SignupCompletionTracker } from "@/components/analytics/SignupCompletionTracker";
 import { HouseholdReadOnlyNotifier } from "@/components/household/HouseholdReadOnlyNotifier";
 import { ThemeProvider } from "@/components/ThemeProvider";
-import { getToastOptions } from "@/components/ui/sonner-options";
+import { AppToaster } from "@/components/ui/sonner-options";
 import { useAnalyticsConsent } from "@/lib/analytics/consent";
 import { AuthUserProvider } from "@/lib/auth/user-context";
 import { getQueryClient } from "@/lib/query/query-client";
@@ -51,9 +50,8 @@ export function Providers(props: {
             // The class feeds Tailwind's `dark:` variant; the data attribute
             // selects the dark token block in theme/globals.css.
             attribute={["class", "data-theme"]}
-            defaultTheme="light"
-            // defaultTheme="system"
-            // enableSystem
+            defaultTheme="system"
+            enableSystem
             disableTransitionOnChange
             nonce={props.nonce}
           >
@@ -69,7 +67,7 @@ export function Providers(props: {
                 </div>
               </div>
             </ProgressProvider>
-            <Toaster {...getToastOptions()} />
+            <AppToaster />
           </ThemeProvider>
         </AuthUserProvider>
       </PostHogProvider>

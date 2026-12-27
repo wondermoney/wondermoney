@@ -1,5 +1,6 @@
 "use client";
 
+import { currencyDecimals } from "@wondermoney/shared/budget-recurrence";
 import { CalendarClock, ChevronRight, Layers, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -210,7 +211,9 @@ export default function CardInstallments({
                         {suggestion.description}
                       </p>
                       <p className="text-muted-foreground font-mono text-xs tabular-nums">
-                        {t("installments.suggestion-summary", {
+                        {t(currencyDecimals(suggestion.currency) === 0 && suggestion.transactions.length < suggestion.installmentCount
+                          ? "installments.suggestion-estimate"
+                          : "installments.suggestion-summary", {
                           count: suggestion.installmentCount,
                           amount: formatCurrency(
                             suggestion.installmentAmount,

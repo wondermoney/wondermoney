@@ -7,7 +7,7 @@ fullnameOverride: ""
 
 image:
   # Every image's tag, unless a component sets its own. Empty: the chart's appVersion, which a
-  # published chart sets to its release (1.39.0 for chart 1.39.0).
+  # published chart sets to its release (1.41.0 for chart 1.41.0).
   tag: ""
   # Empty: Kubernetes' default, Always for `latest` and IfNotPresent for a release tag.
   pullPolicy: ""
@@ -120,9 +120,10 @@ config:
   STATEMENT_IMPORT_MAX_PAGES: ""
 
   # ─── Market data (optional) ──────────────────────────────────────────────────
-  # EODHD_API_KEY goes in `secrets`. The providers to ask, in order, comma-separated: eodhd,
-  # stooq, coingecko. Empty means eodhd alone. Stooq and CoinGecko are free and keyless, and off
-  # until listed; their terms of use are yours to follow.
+  # EODHD_API_KEY goes in `secrets`.
+  # Market-data providers in order. Empty uses eodhd for prices and yahoo for company reports.
+  # Set eodhd alone to disable Yahoo Finance. Yahoo requires permission for automated access
+  # and restricts redistribution. Stooq and CoinGecko are optional (stooq,coingecko).
   MARKET_DATA_PROVIDERS: ""
 
   # ─── Bank sync (optional) ────────────────────────────────────────────────────
@@ -221,7 +222,7 @@ existingSecret: ""
 generatedSecrets:
   enabled: true
 
-# Your own Postgres (the compose install runs 16). Ignored with `postgresql.enabled`.
+# Your own Postgres (16 or newer; new compose installs run 18). Ignored with `postgresql.enabled`.
 database:
   # A connection string, which wins over the fields below: for TLS, add ?sslmode=require.
   url: ""
@@ -242,6 +243,9 @@ postgresql:
   enabled: false
   image:
     repository: postgres
+    # 16, which existing installs keep. 18-alpine runs Postgres 18 on the same volume (the chart
+    # sets PGDATA), but only after moving the data: 18 can't open a database 16 created (the
+    # docs page, "The bundled Postgres and Postgres 18").
     tag: 16-alpine
   auth:
     database: wondermoney

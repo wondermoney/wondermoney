@@ -1,6 +1,8 @@
 import { UniqueConstraintViolationException } from '@mikro-orm/core';
 import { describe, expect, it, vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
+
 vi.mock('@app/app', () => ({ DI: { em: {} } }));
 vi.mock('@service/market-data/eodhd.service', () => ({ default: {} }));
 vi.mock('@service/sentry', () => ({}));
@@ -85,7 +87,7 @@ describe('mapProfileToAssetFields', () => {
 // Helpers shared across resolveOrCreateFinancialAsset tests
 // ---------------------------------------------------------------------------
 
-const fakeAsset = { name: 'Apple Inc.', symbol: 'AAPL' } as FinancialAsset;
+const fakeAsset = entityFixture(FinancialAsset, { name: 'Apple Inc.', symbol: 'AAPL' });
 
 const validEodhdResult = {
   Code: 'AAPL',
@@ -99,9 +101,9 @@ const validEodhdResult = {
   Type: 'Common Stock',
 };
 
-const fakeCurrency = { code: 'USD' } as Currency;
-const fakeExchange = { acronym: 'NASDAQ' } as FinancialAssetExchange;
-const fakeAssetType = { name: 'Stock' } as FinancialAssetType;
+const fakeCurrency = entityFixture(Currency, { code: 'USD' });
+const fakeExchange = entityFixture(FinancialAssetExchange, { acronym: 'NASDAQ' });
+const fakeAssetType = entityFixture(FinancialAssetType, { name: 'Stock' });
 
 describe('resolveOrCreateFinancialAsset', () => {
   function setupEm({

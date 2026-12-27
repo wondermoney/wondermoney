@@ -36,7 +36,7 @@ describe('unlinkRequisition (Enable Banking connection)', () => {
     provider.deleteSession.mockReset().mockResolvedValue(undefined);
     provider.decrypt.mockReset().mockReturnValue({ applicationId: 'original-application', privateKeyPem: 'test-key' });
     zParse.mockReset();
-    zParse.mockResolvedValue({ params: { requisitionId: 'req-123' } });
+    zParse.mockResolvedValue({ params: { requisitionId: 'req-123' }, query: {} });
   });
 
   const createReq = () => ({ tenant: { tenantKey: 113 }, user: { appuserKey: 42 } });
@@ -161,6 +161,20 @@ describe('unlinkRequisition (Enable Banking connection)', () => {
     em.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(connection);
     await unlinkRequisition(req, mockRes(), vi.fn());
     expect(connection.sessionId).toBeUndefined();
+  });
+
+  it.each([
+    ['only the person can end the consent', { message: 'Application is not active', status: 403 }, true],
+    ['a later try may still end it', { status: 503 }, false],
+  ])('answers a client that asks whether the consent may stay open when %s', async (_case, enableBankingError, consentMayRemainOpen) => {
+    zParse.mockResolvedValue({ params: { requisitionId: 'req-123' }, query: { reportConsent: 'true' } });
+    em.findOne.mockResolvedValueOnce({ deletedAt: undefined, enableBankingConnectionKey: 123, sessionId: 'session-123' });
+    provider.deleteSession.mockRejectedValueOnce(Object.assign(new Error('refused'), { enableBankingError }));
+    const json = vi.fn();
+
+    await unlinkRequisition(createReq() as unknown as Parameters<typeof unlinkRequisition>[0], mockRes({ json }), vi.fn());
+
+    expect(json).toHaveBeenCalledWith({ consentMayRemainOpen });
   });
 
   it('fails closed when the request is missing a resolved tenant', async () => {

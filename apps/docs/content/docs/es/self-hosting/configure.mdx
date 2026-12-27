@@ -50,11 +50,15 @@ La API elige el proveedor a partir de lo que está definido: Resend cuando `RESE
 
 Sin un proveedor configurado, la API escribe cada mensaje en su registro y el worker no envía recordatorios en segundo plano (recordatorios de pago de la tarjeta, caducidad de tokens de API). Los recordatorios de pago de la tarjeta salen unos días antes del vencimiento de un extracto: define `CREDIT_CARD_DUE_REMINDER_DAYS` en el worker para cambiar la antelación (3 de forma predeterminada, un número entero de días).
 
-Un servidor autoalojado con un proveedor de correo también recuerda a quienes se registran y nunca añaden ninguna cuenta. Cada 15 minutos, el worker que ejecuta el programador envía un correo a cada cuenta creada hace al menos una hora, sin ningún paso de configuración en la última hora, con la dirección de correo verificada y cuyo hogar todavía no tiene ninguna cuenta, con las tres formas de añadir la primera. Cada cuenta lo recibe como máximo una vez, y cada persona lo desactiva en **Consejos para empezar** en los ajustes de notificaciones. No hay ningún ajuste para esto: sin proveedor de correo, no se envía nada.
+Un servidor autoalojado con un proveedor de correo también recuerda a quienes se registran y nunca añaden ninguna cuenta. Cada 15 minutos, el worker que ejecuta el programador envía un correo a cada cuenta creada hace al menos una hora, sin ningún paso de configuración en la última hora, cuyo hogar todavía no tiene ninguna cuenta (y, con `AI_REQUIRES_VERIFIED_EMAIL` activado, cuya dirección está confirmada), con las tres formas de añadir la primera. Cada cuenta lo recibe como máximo una vez, y cada persona lo desactiva en **Consejos para empezar** en los ajustes de notificaciones. No hay ningún ajuste para esto: sin proveedor de correo, no se envía nada.
 
 Unos tres días después del registro, el mismo worker envía un segundo y último recordatorio a quienes recibieron el primero y todavía no ven ninguna transacción, suya o de su hogar. Se envía entre dos y cinco días después del primero. El primer recordatorio enviado antes de actualizar el servidor a la versión con este correo decía que era el único, así que quien lo recibió no recibe un segundo. Con almacenamiento de archivos configurado, empieza por importar un extracto y, con `SUPPORT_EMAIL` definida, pregunta qué frenó a la persona. Con `AI_REQUIRES_VERIFIED_EMAIL=true`, solo se envía a una dirección verificada.
 
 El mismo worker envía también un correo a cada persona, una única vez, después de que su primera sincronización bancaria o importación traiga transacciones, con cuántas han llegado y desde cuándo, nunca un importe. Solo cuentan los datos que llegan después de actualizar el servidor a la versión con este correo, así que nadie que ya tuviera datos lo recibe. También está en **Consejos para empezar**. Con `AI_REQUIRES_VERIFIED_EMAIL=true`, que debe estar definida en el worker y en la API, solo se envía a una dirección verificada: quien verifique la suya en los cuatro días siguientes a las primeras transacciones todavía lo recibe. Sin ese ajuste, la dirección no necesita estar verificada.
+
+Una vez al día, a las 14:30 de Lisboa, el mismo worker envía un correo a un máximo de 100 personas cuyas propias cuentas tienen transacciones nuevas y que usaron el servidor por última vez entre 21 y 35 días antes, como máximo una vez cada seis meses por persona. La API registra el día en que cada persona la usa por última vez (salvo el de quien desactivó estos consejos o todos los correos opcionales) a partir de la versión con este correo, así que el primero de estos correos se envía unas tres semanas después de actualizar, y quien no haya vuelto desde la actualización no recibe ninguno. También está en **Consejos para empezar** y, con `AI_REQUIRES_VERIFIED_EMAIL=true`, solo se envía a una dirección verificada.
+
+En los primeros días de cada mes, del 4 al 8 a las 15:30 de Lisboa, el mismo worker recuerda a un máximo de 100 personas al día que importen el extracto del mes que terminó, para las cuentas que mantienen importando archivos. Los recordatorios necesitan almacenamiento de archivos y se detienen solos tras dos sin ninguna importación. La primera ejecución después de actualizar cuenta las importaciones de los tres meses anteriores, así que, si actualizas en esos días o poco antes, quien ya importa puede recibir uno enseguida. Tienen su propia categoría, **Recordatorios de importación**, y con `AI_REQUIRES_VERIFIED_EMAIL=true` solo se envían a una dirección verificada.
 
 ## Almacenamiento de archivos
 
@@ -131,13 +135,18 @@ Dos nombres están fijos en el código. En Azure OpenAI, la asignación de colum
 
 Define `EODHD_API_KEY` para activar la búsqueda de tickers, las cotizaciones en tiempo real y el módulo de Mercados Financieros.
 
-`MARKET_DATA_PROVIDERS` indica los proveedores de datos de mercado a consultar, en orden, separados por comas. Vacío significa solo `eodhd`. Cuando un proveedor falla o no tiene nada para un valor, se consulta el siguiente de la lista, y una función que ningún proveedor de la lista ofrece queda oculta. Un proveedor desconocido o repetido impide que la API y el worker arranquen. Defínelo en ambos.
+`MARKET_DATA_PROVIDERS` indica los proveedores de datos de mercado a consultar, en orden, separados por comas. El valor predeterminado es `eodhd,yahoo`. Una lista explícita sustituye ese valor. Cuando un proveedor falla o no tiene nada para un valor, se consulta el siguiente de la lista, y una función que ningún proveedor de la lista ofrece queda oculta. Un proveedor desconocido o repetido impide que la API y el worker arranquen. Defínelo en ambos.
 
 | Proveedor | Qué ofrece | Necesita |
 |---|---|---|
 | `eodhd` | Búsqueda, últimas cotizaciones, histórico diario, dividendos y splits, en la mayoría de las bolsas | `EODHD_API_KEY` |
+| `yahoo` | Ingresos y beneficio neto anuales, beneficios por acción trimestrales y estimaciones cuando estén disponibles | Permiso para el acceso automatizado |
 | `stooq` | El último cierre diario y el histórico diario de valores cotizados en EE. UU., Londres, Xetra y Tokio, y de los principales índices de EE. UU. Sin búsqueda, dividendos ni splits | Nada |
 | `coingecko` | Búsqueda de criptomonedas, últimas cotizaciones y hasta un año de histórico diario, para pares escritos como `BTC-USD` | Nada |
+
+Yahoo Finance restringe la redistribución. Consulta las [condiciones](https://legal.yahoo.com/ie/en/yahoo/terms/otos/index.html) antes de usarlo. Para desactivarlo, define `MARKET_DATA_PROVIDERS=eodhd` u omite `yahoo` de tu lista.
+
+La API guarda los resultados de cada símbolo en PostgreSQL y los reutiliza durante 12 horas. Cada día a las 04:15 UTC, el worker comprueba las listas de seguimiento y los símbolos negociados en carteras abiertas. La API consulta los demás símbolos bajo demanda. Si Yahoo Finance no está disponible, la API muestra los últimos resultados guardados mientras el worker vuelve a intentarlo.
 
 `MARKET_DATA_PROVIDERS=eodhd,stooq,coingecko` consulta primero EODHD y los proveedores gratuitos cuando esta no puede responder. `MARKET_DATA_PROVIDERS=stooq,coingecko` cotiza las posiciones sin clave de EODHD; los valores solo se encuentran entonces con la búsqueda de criptomonedas de CoinGecko, así que las acciones tienen que estar ya en tu catálogo.
 
@@ -361,6 +370,7 @@ No se envía nada al proyecto WonderMoney. Cada servicio externo que tu instanci
 | IA (tu endpoint compatible con OpenAI o Anthropic) | La API y el worker, con el recibo, las columnas del CSV, las páginas del extracto, las transacciones, los mensajes de chat o las frases del resumen mensual que necesita la función | `AI_BASE_URL` y `AI_MODEL`, o `AI_PROVIDER=anthropic`, `ANTHROPIC_API_KEY` y `AI_MODEL` |
 | IA (tu recurso de Azure OpenAI o Azure AI Foundry) | La API y el worker, con los mismos datos que la fila anterior | Los ajustes `AZURE_OPENAI_*` o `AZURE_AI_FOUNDRY_*` ([Azure](#azure)) |
 | Datos de mercado (EODHD) | La API y el worker, con símbolos bursátiles, no datos de usuarios | `EODHD_API_KEY` |
+| Datos de mercado (Yahoo Finance) | La API y el worker envían símbolos bajo demanda, en las actualizaciones diarias y en los reintentos | Por defecto o con `yahoo` en `MARKET_DATA_PROVIDERS` |
 | Datos de mercado (Stooq) | La API y el worker, con símbolos bursátiles, no datos de usuarios | `stooq` en `MARKET_DATA_PROVIDERS` |
 | Datos de mercado (CoinGecko) | La API y el worker, con símbolos de monedas y texto de búsqueda, no datos de usuarios | `coingecko` en `MARKET_DATA_PROVIDERS` |
 | Monederos de criptomonedas (los exploradores de bloques que elijas) | El worker, con las direcciones públicas de los monederos de criptomonedas de tus usuarios, sin nombres ni importes ([Monederos de criptomonedas](#monederos-de-criptomonedas)) | `CRYPTO_BTC_EXPLORER_URL`, `CRYPTO_ETH_EXPLORER_URL` |

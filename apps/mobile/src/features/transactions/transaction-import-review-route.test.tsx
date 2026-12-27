@@ -113,6 +113,15 @@ const failures = () => captured.mock.calls.flatMap(([event, properties]) => (eve
 describe('TransactionImportReviewRoute', () => {
   beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset(); mockBlockAccess.mockReset(); captured.mockReset(); forgetTransactionImportFunnel() })
 
+  it('asks for another try later when the spreadsheet reader stayed busy', async () => {
+    const server = fakeServer({ status: 'failed' })
+    server.state.errorCode = 'rate_limited'
+    server.state.rows = []
+
+    const { view } = await renderReview()
+    expect(await view.findByText(/try again later/i)).toBeOnTheScreen()
+  })
+
   it('explains why a YNAB register with conflicting number formats failed', async () => {
     const server = fakeServer({ status: 'failed', format: 'ynab' })
     server.state.errorCode = 'mixed_number_formats'

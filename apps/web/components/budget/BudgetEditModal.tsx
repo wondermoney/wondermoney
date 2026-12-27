@@ -54,10 +54,14 @@ interface BudgetEditModalProps {
   periodStartDay?: number;
 }
 
-const createFormSchema = (nameError: string) =>
+const createFormSchema = (nameError: string, dayError: string) =>
   z.object({
     name: z.string().trim().min(1, nameError).max(100, nameError),
-    periodStartDay: z.number().int().min(1).max(28),
+    periodStartDay: z
+      .number({ error: dayError })
+      .int(dayError)
+      .min(1, dayError)
+      .max(28, dayError),
     rolloverCarriesOverspend: z.boolean(),
   });
 
@@ -73,7 +77,9 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
 }) => {
   const t = useTranslations();
   const methods = useForm({
-    resolver: zodResolver(createFormSchema(t("invalid-name"))),
+    resolver: zodResolver(
+      createFormSchema(t("invalid-name"), t("budget-period-start-day-error")),
+    ),
     defaultValues: {
       name: budgetName,
       periodStartDay,
@@ -172,6 +178,7 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
                   <FormDescription>
                     {t("budget-period-start-day-help")}
                   </FormDescription>
+                  <FormMessage />
                 </FormItem>
               )}
             />

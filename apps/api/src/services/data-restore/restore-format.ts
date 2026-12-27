@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 import { PortfolioCostBasisMethod } from '@app/constants/portfolio-cost-basis';
-import { TransactionTemplateDirection } from '@entity/TransactionTemplate';
 import { BUDGET_PERIOD_START_DAY_MAX, BUDGET_PERIOD_START_DAY_MIN } from '@service/budget/budget-period';
 import { EXPORT_FORMAT } from '@service/data-export/export-format';
 import { MAX_LOAN_TERM_MONTHS } from '@service/loan/amortization-schedule';
@@ -20,7 +19,7 @@ import { userPreferencesSchema } from '@validators/preferences';
  * field from a newer minor version is dropped), strictly about values. An older minor version is
  * brought up to the current one by {@link MINOR_MIGRATIONS} before the rows are checked. 1.1 to
  * 1.13 only added files (manual assets, loan rate periods, reimbursement links, crypto wallet addresses
- * and tokens, card settings, installment plans and schedules, transaction templates, exchange-rate
+ * and tokens, card settings, installment plans and schedules, exchange-rate
  * and price overrides), a loan rate type, a manual asset kind and optional fields (a loan's secured
  * asset, a budget's month start day, which defaults to the 1st, a merchant's website and logo URL,
  * the 1.8 fields, 1.9's account shares, 1.10's joint accounts and transaction attribution, and 1.13's
@@ -99,8 +98,8 @@ const preferences = z.object({
    */
   appPreferences: userPreferencesSchema.nullable().optional(),
   currency: currency.nullable(),
-  /** `bankSyncAlerts` and `creditCardDueReminders` are absent from older exports. */
-  emailNotifications: z.object({ accountRecovery: flag, bankSyncAlerts: flag.optional(), budgetAlerts: flag, creditCardDueReminders: flag.optional(), growthEmails: flag, monthlyStory: flag, weeklyInsights: flag }),
+  /** `bankSyncAlerts`, `creditCardDueReminders` and `importReminders` are absent from older exports. */
+  emailNotifications: z.object({ accountRecovery: flag, bankSyncAlerts: flag.optional(), budgetAlerts: flag, creditCardDueReminders: flag.optional(), growthEmails: flag, importReminders: flag.optional(), monthlyStory: flag, weeklyInsights: flag }),
   language: text(10),
   memberId: ref,
 });
@@ -277,21 +276,6 @@ const installment = z.object({
   planId: id,
   scheduledDate: day,
   statementDate: day.nullable(),
-});
-
-/** A saved entry (1.8), as `validators/transaction-template.ts` accepts one. */
-const transactionTemplate = z.object({
-  accountId: ref,
-  amount: positiveDecimal.nullable(),
-  categoryId: ref,
-  description: text(500),
-  direction: z.enum(TransactionTemplateDirection),
-  id,
-  memberId: ref,
-  merchantId: ref,
-  name: name(120),
-  notes: text(1000),
-  position: z.number().int().min(0).max(2_147_483_647),
 });
 
 const rule = z.object({
@@ -577,7 +561,6 @@ export const DATA_FILES = {
   'transaction-reimbursements': transactionReimbursement,
   'transaction-splits': transactionSplit,
   'transaction-tags': transactionTag,
-  'transaction-templates': transactionTemplate,
   'transactions': transaction,
   watchlist,
 } as const;
@@ -619,10 +602,6 @@ export const REFERENCES: readonly { field: string; file: DataFileName; target: D
   { field: 'categoryId', file: 'installment-plans', target: 'categories' },
   { field: 'createdByMemberId', file: 'installment-plans', target: 'members' },
   { field: 'planId', file: 'installments', target: 'installment-plans' },
-  { field: 'accountId', file: 'transaction-templates', target: 'accounts' },
-  { field: 'categoryId', file: 'transaction-templates', target: 'categories' },
-  { field: 'memberId', file: 'transaction-templates', target: 'members' },
-  { field: 'merchantId', file: 'transaction-templates', target: 'merchants' },
   { field: 'categoryId', file: 'transaction-categories', target: 'categories' },
   { field: 'memberId', file: 'transaction-categories', target: 'members' },
   { field: 'transactionId', file: 'transaction-categories', target: 'transactions' },

@@ -128,6 +128,23 @@ describe('staged generic CSV import', () => {
     ]);
   });
 
+  it('previews and stores the same amounts and dates after a spreadsheet saves the template with semicolons', async () => {
+    const ctx = setup();
+    const file = template().replaceAll(',', ';').replaceAll('.', ',');
+    const preview = await previewImportFile(db.em(), { accountCurrency: 'EUR', buffer: Buffer.from(file) });
+    const view = await staged(ctx, file, 'statement');
+    await commitAndRun(ctx, view.session.id);
+
+    expect(preview).toMatchObject({ format: 'generic-csv', invalidRows: 0, totalRows: 3 });
+    const expected = [
+      { amount: -23.4, date: '2026-01-15' },
+      { amount: 1500, date: '2026-01-31' },
+      { amount: -12, date: '2026-02-03' },
+    ];
+    expect(preview.sample).toMatchObject(expected);
+    expect(await storedTransactions()).toMatchObject(expected);
+  });
+
   it('previews the rows it imports: the same amounts, signs, dates and currencies, by the instance\'s own type codes', async () => {
     const ctx = setup();
     const file = [

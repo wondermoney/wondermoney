@@ -16,12 +16,13 @@ export class AppuserTenantRepository extends ExtendedEntityRepository<AppuserTen
     appuserTenant.role = role;
     return this.persist(appuserTenant).flush();
   };
-  public getAppuserTenantByAppuser = (appuser: Appuser) => {
+  public getAppuserTenantByAppuser = (appuser: Appuser, tenant?: Tenant) => {
     return this.findOne(
       {
-        appuserKey: { appuserKey: appuser.appuserKey, recordActive: true },
-        deletedAt: undefined,
+        appuserKey: { appuserKey: appuser.appuserKey, deletedAt: null, recordActive: true },
+        deletedAt: null,
         recordActive: true,
+        ...(tenant && { tenantKey: tenant }),
       },
       // A person has one active membership; the order only makes a stray second one deterministic.
       { orderBy: { appuserTenantKey: 'ASC' }, populate: ['tenantKey', 'appuserKey'] },

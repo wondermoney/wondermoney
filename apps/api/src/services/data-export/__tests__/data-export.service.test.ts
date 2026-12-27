@@ -1,4 +1,4 @@
-import { PassThrough, type Readable } from 'node:stream';
+import { PassThrough } from 'node:stream';
 
 import * as Sentry from '@sentry/node';
 import { strFromU8, unzipSync } from 'fflate';
@@ -37,7 +37,7 @@ describe('data export service', () => {
     });
     const uploadStream = vi.fn(async (bucket: string, key: string, body: NodeJS.ReadableStream) => {
       const chunks: Buffer[] = [];
-      for await (const chunk of body as Readable) chunks.push(chunk as Buffer);
+      for await (const chunk of body) chunks.push(chunk as Buffer);
       objects.set(`${bucket}/${key}`, Buffer.concat(chunks));
     });
     const generatePresignedDownloadUrl = vi.fn((bucket: string, key: string, _filename: string, _seconds: number) => Promise.resolve(`https://files.example.test/${bucket}/${key}?signed`));

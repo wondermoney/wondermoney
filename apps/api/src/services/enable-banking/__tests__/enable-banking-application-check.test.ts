@@ -114,7 +114,7 @@ describe('checkEnableBankingCredential', () => {
     expect(bankKeyActivationProviderCode(notUuid)).toBeUndefined();
   });
 
-  it.each([
+  it.each<[string, Error]>([
     ['a rate limit', providerError(new TooManyRequestsError('x', 30), 429)],
     ['an outage', providerError(new BadGatewayError('x'), 503)],
     ['a timeout', new GatewayTimeoutError('x')],

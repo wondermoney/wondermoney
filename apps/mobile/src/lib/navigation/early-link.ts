@@ -29,7 +29,7 @@ export function getStartLink(): string | null {
 
 /**
  * The last link the phone announced while the app ran, so one a person tapped. A link it only
- * holds may be an old one: reopened from Recents, Android starts the app with its first link again.
+ * holds may be an old one: older Android builds may replay the original intent from Recents.
  */
 export function setHeardLink(link: string | null): void {
   heardLink = link

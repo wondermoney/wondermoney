@@ -84,9 +84,9 @@ describe('the activation nudge', () => {
   beforeEach(() => {
     sharedKeyHouseholds = new Set();
   });
-  const run = (send: (input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>, now = NOW) =>
+  const run = (send: (input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>, now = NOW, env: NodeJS.ProcessEnv = {}) =>
     sendActivationNudges({
-      em: db.em(), env: LIVE_ANALYTICS, importAvailable: true, mayUseSharedKey: (_em, tenantKey) => Promise.resolve(sharedKeyHouseholds.has(tenantKey)), now, send, spacingMs: 0,
+      em: db.em(), env: { ...LIVE_ANALYTICS, ...env }, importAvailable: true, mayUseSharedKey: (_em, tenantKey) => Promise.resolve(sharedKeyHouseholds.has(tenantKey)), now, send, spacingMs: 0,
     });
   const nudgeRow = (appuser: Appuser) => db.em().fork().findOne(SentEmail, { appuser: { appuserKey: appuser.appuserKey }, emailType: ACTIVATION_NUDGE_EMAIL_TYPE });
 
@@ -214,9 +214,20 @@ describe('the activation nudge', () => {
     expect(provider.sent.map((input) => input.appuserKey)).toEqual([household.appuser.appuserKey]);
   });
 
-  it('skips an unverified address, a deleted or deactivated account, the demo account and a household viewer', async () => {
+  it('reaches an address nobody confirmed, unless the server asks people to confirm it', async () => {
     const em = db.em();
-    await newcomer(em, 2.5, false);
+    const unconfirmed = await newcomer(em, 2.5, false);
+    const provider = acceptingProvider();
+
+    await run(provider.send, NOW, { AI_REQUIRES_VERIFIED_EMAIL: 'true' });
+    expect(provider.sent).toEqual([]);
+
+    await run(provider.send);
+    expect(provider.sent.map((input) => input.appuserKey)).toEqual([unconfirmed.appuser.appuserKey]);
+  });
+
+  it('skips a deleted or deactivated account, the demo account and a household viewer', async () => {
+    const em = db.em();
     const deleted = await newcomer(em);
     deleted.appuser.deletedAt = new Date();
     const inactive = await newcomer(em);

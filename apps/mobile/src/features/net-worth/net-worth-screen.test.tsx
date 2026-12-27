@@ -105,6 +105,13 @@ describe('NetWorthScreen (Home)', () => {
     expect(view.getByLabelText('Net worth at the close of each month, July 2026 to October 2026')).toBeOnTheScreen()
   })
 
+  it('reads loans of which none could be converted as not available, never as nothing owed', async () => {
+    const { view } = await renderScreen({ state: { status: 'loaded', data: { ...data, completeness: 'partial', rows: [{ type: 'accounts', name: 'Main account', balance: 1500 }], unsupportedLoanCount: 1 } } })
+    expect(view.getByLabelText('You owe, Not available')).toBeOnTheScreen()
+    expect(view.getByLabelText('You own, €1,500.00')).toBeOnTheScreen()
+    expect(view.queryByText('€0.00')).toBeNull()
+  })
+
   it('names the months in the chart that are known only in part, once', async () => {
     const months = [
       { date: '2026-08-31', isComplete: true, value: 1000 },
@@ -187,8 +194,30 @@ describe('NetWorthScreen (Home)', () => {
       state: { status: 'loaded', data: { ...data, rows: [], total: 0, completeness: 'partial', unsupportedAccountCount: 1, unconvertedCurrencies: ['JPY'] } },
     })
     expect(view.getByText('Partial — some sources are unavailable')).toBeOnTheScreen()
+    expect(view.getByLabelText(/^Net worth, Not available/)).toBeOnTheScreen()
     expect(view.getByText('1 account balance is not included')).toBeOnTheScreen()
     expect(view.getByTestId('net-worth-unconverted-currencies')).toHaveTextContent('No exchange rate yet for JPY.')
+  })
+
+  it('shows an unavailable total and row for an unpriced portfolio', async () => {
+    const { view } = await renderScreen({
+      state: { status: 'loaded', data: { ...data, rows: [{ type: 'portfolios', name: 'Shares', balance: 0, supportedCurrency: false }], total: 0, completeness: 'partial', unsupportedPortfolioCount: 1 } },
+    })
+    expect(view.getByLabelText(/^Net worth, Not available/)).toBeOnTheScreen()
+    expect(view.getByLabelText(/^Shares, Not available/)).toBeOnTheScreen()
+    expect(view.getByTestId('net-worth-total')).toHaveTextContent(/—/)
+  })
+
+  it('keeps a real zero beside an unpriced portfolio', async () => {
+    const { view } = await renderScreen({
+      state: { status: 'loaded', data: { ...data, rows: [
+        { type: 'portfolios', name: 'Shares', balance: 0, supportedCurrency: false },
+        { type: 'portfolios', name: 'Empty', balance: 0, supportedCurrency: true },
+      ], total: 0, completeness: 'partial', unsupportedPortfolioCount: 1 } },
+    })
+    expect(view.getByLabelText(/^Net worth, €0\.00/)).toBeOnTheScreen()
+    expect(view.getByLabelText(/^Empty, €0\.00/)).toBeOnTheScreen()
+    expect(view.getByLabelText(/^Shares, Not available/)).toBeOnTheScreen()
   })
 
   it('names no currency when every balance was converted', async () => {

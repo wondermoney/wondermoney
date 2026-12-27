@@ -139,17 +139,17 @@ interface CaptureAction {
   type: string;
   /**
    * Locale-specific override map for `click-role`/`click-text`/`wait-text`
-   * actions whose `name`/`text` value is otherwise a hardcoded English
+   * and click-first actions whose label or selector is otherwise a hardcoded English
    * string (button labels, headings) that will not match the rendered UI
-   * in other locales. Falls back to the English `name`/`text` value when
+   * in other locales. Falls back to the English value when
    * the current locale has no entry.
    */
   locales?: { pt?: string; es?: string };
   [key: string]: unknown;
 }
 
-/** Resolve the locale-specific override for an action's `name`/`text` field, falling back to English. */
-function localizedActionValue(action: CaptureAction, field: 'name' | 'text', locale: string): string {
+/** Resolve a label or selector in the capture language. */
+function localizedActionValue(action: CaptureAction, field: 'name' | 'text' | 'selector', locale: string): string {
   const fallback = String(action[field]);
   if (locale !== 'pt' && locale !== 'es') return fallback;
   return action.locales?.[locale] ?? fallback;
@@ -237,11 +237,6 @@ async function ensureFile(filePath: string, content: string): Promise<void> {
   await mkdir(path.dirname(filePath), { recursive: true });
   await writeFile(filePath, content, 'utf8');
   console.log(`      created ${filePath}`);
-}
-
-/** Resolve a config-relative path against the workspace root. */
-function resolveRootPath(p: string): string {
-  return path.isAbsolute(p) ? p : path.resolve(ROOT, p);
 }
 
 /* ----------------------------------------------------------------------------
@@ -427,38 +422,27 @@ function needsLogin(page: PageSpec): boolean {
 }
 
 /* ----------------------------------------------------------------------------
- * Placeholder resolution (<portfolioId>, <creditId>)
+ * Resolve numeric detail links in the language being captured. The portfolio
+ * list also links to /portfolio/transactions, which is not a portfolio ID.
  * ------------------------------------------------------------------------- */
 
-async function resolveFirstId(session: string, origin: string, listPath: string, hrefMarker: string): Promise<string | null> {
-  await runAgent(session, ['open', `${origin}${listPath}`], { timeoutMs: 60_000 }).catch(() => {});
-  await runAgent(session, ['wait', '--load', 'networkidle', '--timeout', String(DEFAULT_WAIT_TIMEOUT_MS)], { timeoutMs: 60_000 }).catch(() => {});
-  await delay(1_000);
-  const script = `(() => {
-    const a = document.querySelector('a[href*="${hrefMarker}"]');
-    if (!a) return null;
-    const href = a.getAttribute('href') || '';
-    const parts = href.split("${hrefMarker}");
-    const raw = parts.length > 1 ? parts[parts.length - 1] : href;
-    return (raw.split('?')[0] || '').replace(/\\/$/, '') || null;
-  })()`;
-  const res = await runAgent(session, ['eval', '--stdin'], { input: script, timeoutMs: 30_000 });
-  const raw = res.stdout.trim();
-  if (!raw || raw === 'null') return null;
-  return raw.replace(/["\\]/g, '').trim() || null;
-}
-
 async function substitutePlaceholders(session: string, url: string, origin: string): Promise<string> {
-  let out = url;
-  if (url.includes('<portfolioId>')) {
-    const id = await resolveFirstId(session, origin, '/en/portfolio', '/portfolio/');
-    if (id) out = out.replaceAll('<portfolioId>', id);
+  const locale = new URL(url).pathname.split('/')[1];
+  for (const [field, section] of [['<portfolioId>', 'portfolio'], ['<loanId>', 'loans'], ['<goalKey>', 'goals']]) {
+    if (!url.includes(field)) continue;
+    const listPath = `/${locale}/${section}`;
+    await runAgentChecked(session, ['open', `${origin}${listPath}`], { timeoutMs: 60_000 });
+    await runAgentChecked(session, ['wait', '--load', 'networkidle', '--timeout', String(DEFAULT_WAIT_TIMEOUT_MS)], { timeoutMs: 60_000 });
+    const script = `Array.from(document.links, a => a.pathname)
+      .find(path => /^\\/${locale}\\/${section}\\/[0-9]+\\/?$/.test(path))
+      ?.split('/')[3] ?? null`;
+    await runAgentChecked(session, ['wait', '--fn', script, '--timeout', String(DEFAULT_WAIT_TIMEOUT_MS)], { timeoutMs: 60_000 });
+    const result = await runAgent(session, ['eval', '--stdin'], { input: script, timeoutMs: 30_000 });
+    const id = result.stdout.trim().replaceAll('"', '');
+    if (!/^[0-9]+$/.test(id)) throw new Error(`No detail link for ${field} on ${listPath}. Check the local sample data.`);
+    return url.replaceAll(field, id);
   }
-  if (url.includes('<creditId>')) {
-    const id = await resolveFirstId(session, origin, '/en/credits', '/credits/');
-    if (id) out = out.replaceAll('<creditId>', id);
-  }
-  return out;
+  return url;
 }
 
 /* ----------------------------------------------------------------------------
@@ -492,7 +476,7 @@ async function runAction(session: string, action: CaptureAction, ctx: { url: str
       return;
     }
     case 'click-first': {
-      await runAgentChecked(session, ['find', 'first', String(action.selector), 'click'], { timeoutMs: 45_000, retries: 2 });
+      await runAgentChecked(session, ['find', 'first', localizedActionValue(action, 'selector', ctx.locale), 'click'], { timeoutMs: 45_000, retries: 2 });
       return;
     }
     case 'fill': {
@@ -559,7 +543,7 @@ async function capturePage(session: string, section: SectionSpec, page: PageSpec
   await mkdir(path.dirname(outputPath), { recursive: true });
 
   if (reuse) {
-    const from = resolveRootPath(String(reuse.from));
+    const from = path.join(rawRoot, String(reuse.from));
     if (!existsSync(from)) {
       return { status: 'failed', outputPath, error: `reuse source missing: ${from}` };
     }
@@ -576,6 +560,11 @@ async function capturePage(session: string, section: SectionSpec, page: PageSpec
   })();
 
   try {
+    // A signed-in session redirects the public sign-in and MFA forms.
+    if (!needsLogin(page) && page.url.startsWith('{web}') && currentUser.value) {
+      await runAgentChecked(session, ['cookies', 'clear'], { timeoutMs: 30_000 });
+      currentUser.value = undefined;
+    }
     // Ensure the right user is logged in (login if not already).
     if (needsLogin(page)) {
       if (currentUser.value && currentUser.value !== user) {
@@ -708,7 +697,7 @@ function parseArgs(argv: string[]): { section: string; skipExisting: boolean; lo
 
 function rewriteLocale(url: string, locale: string): string {
   if (locale === 'en') return url;
-  return url.replace(/\/en\//g, `/${locale}/`);
+  return url.replace(/\/en(?=\/|$|\?)/, `/${locale}`);
 }
 
 async function main(): Promise<void> {

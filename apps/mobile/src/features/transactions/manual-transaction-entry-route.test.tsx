@@ -38,12 +38,6 @@ jest.mock('@/features/categories/use-categories', () => ({ useCategories: () => 
 jest.mock('@/features/tags/use-tags', () => ({
   useTags: () => ({}), toTagsState: () => ({ status: 'loading' }), useCreateTagForPicker: () => jest.fn(),
 }))
-jest.mock('@/features/transaction-templates/use-templates', () => ({
-  useTransactionTemplates: () => ({}),
-  useCreateTransactionTemplate: () => ({}),
-  useUpdateTransactionTemplate: () => ({}),
-  useDeleteTransactionTemplate: () => ({}),
-}))
 jest.mock('./use-manual-transaction-metadata', () => ({
   useManualTransactionMetadata: () => ({
     types: { isError: mockTypesFailed, refetch: mockRefetchTypes },

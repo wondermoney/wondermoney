@@ -83,7 +83,10 @@ export interface TransactionRecurringSeriesDto {
  * currency, with their `completeness`) are the first page's too, summed by the same query as the
  * count; they add real transactions only.
  */
-type TransactionRow = ReturnType<typeof toTransactionRow>;
+type TransactionRow = Omit<ReturnType<typeof toTransactionRow>, 'appuserCurrencyKey' | 'settlementCurrencyKey'> & {
+  appuserCurrencyKey: Pick<Currency, 'code'>;
+  settlementCurrencyKey: Pick<Currency, 'code'>;
+};
 
 export async function listTransactions(request: TransactionListRequest) {
   const { cursor, householdRole, limit, scope, tenantKey, viewerAppuserKey } = request;
@@ -485,7 +488,7 @@ async function syntheticOpeningBalanceRows(accounts: Account[], filters: Transac
         currencyKey: { code: account.currencyKey.code },
       } as unknown as Account,
       appuserCurrencyBalance: account.appuserCurrencyBalance,
-      appuserCurrencyKey: { code: viewerCurrencyCode } as Currency,
+      appuserCurrencyKey: { code: viewerCurrencyCode },
       appuserSettlementAmount: account.appuserCurrencyBalance,
       appuserTransactionCategories: [],
       attachmentCount: 0,
@@ -499,7 +502,7 @@ async function syntheticOpeningBalanceRows(accounts: Account[], filters: Transac
       reimbursements: [],
       reviewed: true,
       settlementAmount: account.balance,
-      settlementCurrencyKey: { code: account.currencyKey.code } as Currency,
+      settlementCurrencyKey: { code: account.currencyKey.code },
       splits: [],
       tags: [],
       transactionDate: account.createdAt,

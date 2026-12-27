@@ -149,7 +149,7 @@ export function TagPicker({
           }
           disabled={disabled}
           className={cn(
-            "h-auto min-h-9 w-full justify-between py-1.5",
+            "h-auto min-h-10 w-full justify-between py-1.5",
             className,
           )}
         >

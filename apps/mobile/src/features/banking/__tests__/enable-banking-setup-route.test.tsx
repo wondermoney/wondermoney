@@ -98,7 +98,7 @@ async function renderRoute(onActivated = jest.fn(), { waitForScreen = true, retu
     </QueryClientProvider>,
   )
   // The session's age arrives asynchronously; the screen shows once it has.
-  if (waitForScreen) await view.findByText('Set up bank sync')
+  if (waitForScreen) await view.findByTestId(/^enable-banking-setup-/)
   return { view, onActivated, onChooseManual }
 }
 
@@ -123,7 +123,7 @@ describe('EnableBankingSetupRoute', () => {
   it('waits for the credential before choosing where to start', async () => {
     mockCredential = { data: undefined, isLoading: true }
     const { view } = await renderRoute(jest.fn(), { waitForScreen: false })
-    expect(view.queryByText('Set up bank sync')).not.toBeOnTheScreen()
+    expect(view.queryByTestId(/^enable-banking-setup-/)).not.toBeOnTheScreen()
   })
 
   it('starts at signing in without a key, and opens Enable Banking beside the app', async () => {
@@ -202,7 +202,7 @@ describe('EnableBankingSetupRoute', () => {
   it('waits for the household before showing any step', async () => {
     mockHousehold = { isLoading: true, isError: false }
     const { view } = await renderRoute(jest.fn(), { waitForScreen: false })
-    expect(view.queryByText('Set up bank sync')).not.toBeOnTheScreen()
+    expect(view.queryByTestId(/^enable-banking-setup-/)).not.toBeOnTheScreen()
   })
 
   it('shows the read-only notice when the household can\'t be read', async () => {

@@ -192,7 +192,7 @@ test("a session too old to save a key asks to sign in again before anything is t
   try {
     const user = await openForm();
 
-    assert.ok(screen.getByRole("heading", { name: "Sign in again first" }));
+    assert.ok(screen.getByRole("heading", { name: "Connect to Enable Banking" }));
     assert.equal(screen.queryByLabelText("Private key"), null);
     await user.click(screen.getByRole("button", { name: "Sign in again" }));
 

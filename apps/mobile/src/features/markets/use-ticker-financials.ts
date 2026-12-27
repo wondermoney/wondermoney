@@ -7,12 +7,8 @@ import { ApiError } from '@/lib/api/errors'
 import { createFinancialsEndpoint, isValidSymbol } from './markets-contract'
 import { financialsKey } from './query-keys'
 
-/**
- * Periodic income statement. `staleTime` mirrors the API's own `/financials` cache
- * window (3 days, see routes/v1/financial-markets.ts) — this data changes on a quarterly
- * reporting cadence, not intraday.
- */
-const FINANCIALS_STALE_TIME_MS = 3 * 24 * 60 * 60 * 1000
+// Recheck on a later visit so a background refresh can reach this panel.
+const FINANCIALS_STALE_TIME_MS = 5 * 60 * 1000
 
 export function useTickerFinancials(symbol: string | null) {
   const { runtime, blockAccess } = useProductRuntime()

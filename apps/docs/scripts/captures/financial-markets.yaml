@@ -1,54 +1,16 @@
-# Financial markets — explorer, ticker quote, watchlist (populated first),
-# screener.
 section: financial-markets
 user: docs
 pages:
   - slug: index
     step: overview
-    url: "{web}/en/financial-markets"
-    note: >-
-      Redirects to /en/financial-markets/explorer; capture whatever lands.
-
+    url: '{web}/en/financial-markets/explorer'
   - slug: search-stocks-etfs
     step: ticker-quote
-    url: "{web}/en/financial-markets/explorer?ticker=AAPL"
+    url: '{web}/en/financial-markets/explorer?ticker=AAPL.US'
+    actions:
+      - type: eval
+        script: 'new Promise((done) => setTimeout(() => done(1), 2500))'
   - slug: watchlist
     step: overview
-    url: "{web}/en/financial-markets/watchlist"
-    actions:
-      - type: open
-        url: "{web}/en/financial-markets/explorer?ticker=AAPL"
-      - type: click-role
-        name: "Add to watchlist"
-        locales:
-          pt: "Adicionar à watchlist"
-          es: "Añadir a la watchlist"
-      - type: open
-        url: "{web}/en/financial-markets/explorer?ticker=GOOGL"
-      - type: click-role
-        name: "Add to watchlist"
-        locales:
-          pt: "Adicionar à watchlist"
-          es: "Añadir a la watchlist"
-      - type: open
-        url: "{web}/en/financial-markets/explorer?ticker=MSFT"
-      - type: click-role
-        name: "Add to watchlist"
-        locales:
-          pt: "Adicionar à watchlist"
-          es: "Añadir a la watchlist"
-      - type: open
-        url: "{web}/en/financial-markets/watchlist"
-    note: >-
-      The watchlist starts empty; this page populates it with three tickers via
-      the explorer's star / "Add to watchlist" button before capturing the
-      watchlist itself. If the button is an icon-only star, it may not expose a
-      matching accessible name — adjust the name or use click-ref on the star.
-
-  - slug: screener
-    step: overview
-    url: "{web}/en/financial-markets/screener"
-    note: >-
-      First load may 500 once; reload if needed (run the section again or
-      re-capture this page). The capture target is the populated FMP-backed
-      state with 100+ rows.
+    url: '{web}/en/financial-markets/watchlist'
+    note: The sample data of the docs account already follows three tickers.

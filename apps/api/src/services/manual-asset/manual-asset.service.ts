@@ -9,7 +9,7 @@ import { ManualAssetValuation } from '@entity/ManualAssetValuation';
 import { Tenant } from '@entity/Tenant';
 import { type CryptoWalletDto, markWalletPartsDeleted, walletOf } from '@service/crypto-wallet/wallet-parts';
 import { type CurrencyPair, loadRateTable, type RateScope, rateScope, type RateTable } from '@service/currency/exchange-rate';
-import { outstandingPrincipalsOn } from '@service/loan/loan-balance';
+import { loanToday, outstandingPrincipalsOn } from '@service/loan/loan-balance';
 import { LoanStatus } from '@service/loan/loan-types';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError, ConflictError, ERROR_CODE, ForbiddenError, NotFoundError } from '@utils/errors';
@@ -41,6 +41,8 @@ export interface AssetViewer {
   /** The currency the viewer reads totals in. */
   currencyCode: string;
   tenantKey: number;
+  /** The viewer's calendar, which the balance of a linked loan is read on; UTC without one. */
+  timeZone?: string;
 }
 
 export interface CreateManualAssetInput {
@@ -311,7 +313,7 @@ export async function loadAssetRates(em: EntityManager, assets: LoadedManualAsse
  * outstanding principal converted into the asset's currency at the latest rate on or before
  * `now` (the household's overrides included).
  */
-export async function loadLinkedLoans(em: EntityManager, viewer: Pick<AssetViewer, 'appuserKey' | 'tenantKey'>, assets: LoadedManualAsset[], now: Date): Promise<Map<number, LinkedLoanDto[]>> {
+export async function loadLinkedLoans(em: EntityManager, viewer: Pick<AssetViewer, 'appuserKey' | 'tenantKey' | 'timeZone'>, assets: LoadedManualAsset[], now: Date): Promise<Map<number, LinkedLoanDto[]>> {
   const byAsset = new Map<number, LinkedLoanDto[]>();
   if (assets.length === 0) return byAsset;
   const assetsByKey = new Map(assets.map(({ asset }) => [asset.manualAssetKey, asset]));
@@ -325,15 +327,16 @@ export async function loadLinkedLoans(em: EntityManager, viewer: Pick<AssetViewe
     const asset = loan.securedAssetKey ? assetsByKey.get(loan.securedAssetKey.manualAssetKey) : undefined;
     return asset ? [{ from: loan.currencyKey.code, to: asset.currencyKey.code }] : [];
   });
+  const today = loanToday(viewer.timeZone, now);
   const [principals, rates] = await Promise.all([
-    outstandingPrincipalsOn(em, loans, now),
-    loadRateTable(em, pairs, { from: now, to: now }, rateScope(viewer.tenantKey)),
+    outstandingPrincipalsOn(em, loans, today, viewer.timeZone),
+    loadRateTable(em, pairs, { from: today, to: today }, rateScope(viewer.tenantKey)),
   ]);
   for (const loan of loans) {
     const asset = loan.securedAssetKey ? assetsByKey.get(loan.securedAssetKey.manualAssetKey) : undefined;
     if (!asset) continue;
     const outstandingPrincipal = principals.get(loan.loanKey) ?? 0;
-    const rate = outstandingPrincipal === 0 ? 1 : rates.rateOn(loan.currencyKey.code, asset.currencyKey.code, now);
+    const rate = outstandingPrincipal === 0 ? 1 : rates.rateOn(loan.currencyKey.code, asset.currencyKey.code, today);
     const linked: LinkedLoanDto = {
       currency: loan.currencyKey.code,
       loanKey: loan.loanKey,

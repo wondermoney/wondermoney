@@ -22,6 +22,7 @@ const state = vi.hoisted(() => ({
   netWorth: { netWorth: 0, rows: [] } as NetWorth,
   history: [] as NetWorthPoint[],
   historyError: null as Error | null,
+  historyFilters: undefined as unknown,
 }));
 
 vi.mock("@/i18n/navigation", () => ({
@@ -63,14 +64,17 @@ vi.mock("@/lib/api/net-worth/useNetWorth", () => ({
   }),
 }));
 vi.mock("@/lib/api/reports/netWorthHistory", () => ({
-  default: () => ({
-    data: state.historyError
-      ? undefined
-      : { data: state.history, filters: {}, generatedAt: "" },
-    error: state.historyError,
-    isPending: false,
-    refetch: () => {},
-  }),
+  default: (filters: unknown) => {
+    state.historyFilters = filters;
+    return {
+      data: state.historyError
+        ? undefined
+        : { data: state.history, filters: {}, generatedAt: "" },
+      error: state.historyError,
+      isPending: false,
+      refetch: () => {},
+    };
+  },
 }));
 
 const messages = { ...commonMessages, ...homeMessages, ...navigationMessages };
@@ -123,6 +127,24 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
 });
+
+test.each(["Pacific/Honolulu", "UTC", "Europe/Lisbon", "Pacific/Tongatapu"])(
+  "the chart closes its months on the calendar of %s",
+  (zone) => {
+    const previous = process.env.TZ;
+    process.env.TZ = zone;
+    try {
+      renderHero({ member: "shared" });
+      assert.deepEqual(state.historyFilters, {
+        memberKeys: ["shared"],
+        timezone: zone,
+      });
+    } finally {
+      if (previous === undefined) delete process.env.TZ;
+      else process.env.TZ = previous;
+    }
+  },
+);
 
 test("net worth is the page's one h1, with its figure, its signed changes and both sides", () => {
   const { container } = renderHero();
@@ -254,7 +276,12 @@ test("a month known only in part is drawn and named once, and no change is measu
   );
   assert.deepEqual(
     screen.getAllByTestId("tooltip").map((tooltip) => tooltip.textContent),
-    ["€100,000.00", "€110,000.00 · incomplete", "€116,134.06 · incomplete", "€136,134.06"],
+    [
+      "€100,000.00",
+      "€110,000.00 · incomplete",
+      "€116,134.06 · incomplete",
+      "€136,134.06",
+    ],
   );
   assert.match(
     screen.getByRole("note").textContent ?? "",
@@ -282,4 +309,46 @@ test("a first price is no gain over a month it was added in, nor over one with n
     assert.doesNotMatch(container.textContent ?? "", /since the end of/);
     cleanup();
   }
+});
+
+test("loans of which none could be converted read as a dash, not as nothing owed", () => {
+  state.netWorth = {
+    netWorth: 100,
+    currencyCode: "EUR",
+    rows: [{ key: "accounts:1", label: "Current", amount: 100 }],
+    unconverted: { count: 1, currencies: ["JPY"] },
+    unvalued: { assets: 0, loans: 1, portfolios: 0 },
+  };
+  renderHero();
+
+  assert.equal(
+    screen.getByText("You owe").nextElementSibling?.textContent,
+    "—",
+  );
+});
+
+test("shows an unavailable net worth and the warning when every account was omitted", () => {
+  state.netWorth = {
+    netWorth: 0,
+    rows: [],
+    unconverted: { count: 1, currencies: ["JPY"] },
+    unvalued: { assets: 1, loans: 0, portfolios: 0 },
+  };
+  renderHero();
+  assert.ok(screen.getByRole("button", { name: "Not every amount could be converted" }));
+  assert.equal(screen.getAllByText("—").length, 2);
+});
+
+test("keeps a genuine zero beside an unpriced portfolio", () => {
+  state.netWorth = {
+    netWorth: 0,
+    rows: [
+      { key: "portfolios:1", label: "Unpriced", amount: 0 },
+      { key: "accounts:1", label: "Current", amount: 0 },
+    ],
+    unconverted: { count: 1, currencies: [] },
+    unvalued: { assets: 1, loans: 0, portfolios: 1 },
+  };
+  const { container } = renderHero();
+  assert.equal(container.textContent?.match(/€0\.00/g)?.length, 3);
 });

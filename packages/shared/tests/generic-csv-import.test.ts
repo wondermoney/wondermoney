@@ -47,6 +47,31 @@ describe('the generic CSV template', () => {
     ]);
   });
 
+  it.each([
+    ['23,40', '1.500', '-1.250,25'],
+    ['23.40', '1,500', '-1,250.25'],
+  ])('reads semicolon files using the decimal mark in the amounts (%s)', async (payment, salary, refund) => {
+    const csv = [
+      'date;amount;merchant;internalTransactionId;transactionTypeKey',
+      `2026-01-15;${payment};"Grocery; Shop";payment;3`,
+      `2026-01-31;${salary};Employer;salary;8`,
+      `2026-02-01;${refund};Shop;refund;8`,
+      '2026-02-02;1,23,45;Shop;bad;3',
+      '2026-02-03;0x20;Shop;bad-2;3',
+    ].join('\r\n');
+    const { rows } = await genericCsvImportAdapter.parse(new TextEncoder().encode(csv), options);
+
+    expect(rows[0]?.normalized?.merchant).toBe('Grocery; Shop');
+    expect(rows.map((row) => row.normalized?.amount ?? row.error)).toEqual([-23.4, 1500, 1250.25, 'Unreadable amount', 'Unreadable amount']);
+  });
+
+  it('does not guess whether a lone separator groups thousands in a spreadsheet export', async () => {
+    const csv = ['date;amount;merchant;internalTransactionId;transactionTypeKey', '2026-01-15;1,234;Shop;example-1;3'].join('\n');
+    const { rows } = await genericCsvImportAdapter.parse(new TextEncoder().encode(csv), options);
+
+    expect(rows[0]?.error).toBe('Unreadable amount');
+  });
+
   it('reads the date as the one-step import did, and the optional currency by its key', async () => {
     const result = await parse('quirks.csv');
     const rows = rowsOf(result);

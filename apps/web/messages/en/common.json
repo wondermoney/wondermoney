@@ -105,6 +105,7 @@
   "invalid-current-balance": "Invalid current balance",
   "invalid-description": "Invalid description",
   "invalid-color": "Invalid color",
+  "max-characters": "Use {max} characters or fewer.",
   "invalid-value": "Invalid value",
   "invalid-file": "Invalid file",
   "invalid-file-required": "You need to provide a file",
@@ -1425,6 +1426,9 @@
   "delete-budget-confirmation": "Are you sure you want to delete your budget <strong>{budgetName}</strong>? This action is irreversible.",
   "account-unsync-confirmation": "This action will remove the connection for this account. We will be unable to process further data, but you can still use the existing data.",
   "account-unsync-note": "The accounts and transactions already imported stay in WonderMoney.",
+  "account-unsync-consent-title": "Your bank consent may still be open",
+  "account-unsync-consent-description": "The bank is disconnected and WonderMoney no longer syncs it. We couldn't end the consent, because your Enable Banking application is inactive or its key was removed. You can end it at Enable Banking or at your bank.",
+  "account-unsync-consent-action": "Review consents",
   "enter-password": "Enter password",
   "pick-date": "Pick date",
   "transaction-date": "Transaction date",
@@ -1632,7 +1636,7 @@
   "recurrence-help-label": "Learn more about recurrence",
   "submitting": "Submitting",
   "household-size-min": "Household size must be greater than 0",
-  "dependents-min": "Dependents must be greater than 0",
+  "dependents-min": "Enter 0 or more dependents.",
   "dependents-max-household": "Dependents can't be more than your household size",
   "income-name-required": "Income name is required",
   "income-amount-positive": "Income amount must be positive",
@@ -2176,7 +2180,7 @@
   "recurrency_biannually": "Biannually 2x",
   "or-email-us-at": "Or email us at",
   "realized-gains": "Realized Gains",
-  "realized-gains-description": "What each sale made or lost: proceeds after the sale's fee, less the cost the portfolio's cost basis method relieved. Years are calendar years (UTC).",
+  "realized-gains-description": "What each sale made or lost: proceeds after the sale's fee, less the cost the portfolio's cost basis method relieved. Each sale counts in the year shown in your trade list.",
   "realized-gains-year-filter": "Year of sale",
   "realized-gains-all-years": "All years",
   "realized-gains-date": "Date",
@@ -2525,10 +2529,15 @@
       "description": "An email a few days before a closed credit card statement is due, if it still has a balance to pay.",
       "detail": "At most one email per statement."
     },
+    "importReminders": {
+      "title": "Import reminders",
+      "description": "An email in the first days of a month if an account you keep by importing statements doesn't have the month that ended.",
+      "detail": "At most one email a month. They stop after two with no import."
+    },
     "tipsToGetStarted": {
       "title": "Tips to get started",
-      "description": "A few emails after you sign up: how to add your first account or transactions if you haven't yet, and what your first bank sync or import brought in.",
-      "detail": "Each one is sent once."
+      "description": "A few emails: how to add your first account or transactions if you haven't yet, what your first bank sync or import brought in, and what's new in your accounts if you haven't used the app for a few weeks.",
+      "detail": "Each one is sent once, except the last, which comes at most once every six months."
     },
     "marketingOptOut": {
       "title": "Pause all optional emails",
@@ -2910,8 +2919,8 @@
         "chooseBank": "Choose your bank"
       },
       "signInAgain": {
-        "title": "Sign in again first",
-        "body": "For your security, setting up bank sync needs a recent sign-in. You'll come straight back here.",
+        "title": "Connect to Enable Banking",
+        "body": "For your security, sign in to WonderMoney again.",
         "action": "Sign in again"
       },
       "handoff": {
@@ -3017,6 +3026,7 @@
   "import-review-importing": "Importing… {imported} of {total} transactions so far.",
   "import-review-stalled": "The import stopped before it finished. Try again to carry on from where it stopped; nothing is imported twice.",
   "import-review-access-lost": "You can no longer import into this account, so nothing was imported.",
+  "import-reader-busy": "Too many spreadsheets are being read right now. Try again later.",
   "import-review-mixed-number-formats": "The file mixes number formats. Export it with one decimal separator and try again.",
   "import-review-read-failed": "We couldn't read this file. Choose a CSV or Excel export of your statement.",
   "import-pdf-entry": "Import PDF statement",
@@ -3138,6 +3148,7 @@
   "budget-rollover-toggle-help": "What's left this month is added to next month's amount for this category.",
   "budget-rollover-carries-overspend": "Carry overspending into next month",
   "budget-rollover-carries-overspend-help": "When off, only unspent money rolls over",
+  "budget-period-start-day-error": "Choose a day from 1 to 28.",
   "budget-period-start-day": "Month starts on day",
   "budget-period-start-day-help": "Day 1 follows the calendar. A later day, such as payday, starts each budget month on it: with 25, November runs from 25 October to 24 November.",
   "budget-period-start-day-option": "Day {day}",
@@ -3385,6 +3396,7 @@
     "plan-remaining": "to come",
     "suggestions-title": "Possible installment purchases",
     "suggestions-description": "These rows look like one purchase paid in installments. Nothing changes until you create a plan.",
+    "suggestion-estimate": "{count} installments of {amount}, estimated total {total}",
     "suggestion-summary": "{count} installments of {amount}, total {total}",
     "suggestion-found": "{count, plural, one {# matching transaction} other {# matching transactions}}",
     "create-plan": "Create plan",

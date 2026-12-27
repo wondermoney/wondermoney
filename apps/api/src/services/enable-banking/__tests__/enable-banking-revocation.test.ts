@@ -1,6 +1,8 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
+
 const provider = vi.hoisted(() => ({
   createClient: vi.fn(),
   decrypt: vi.fn(),
@@ -10,18 +12,18 @@ vi.mock('../enable-banking-client.service', () => ({ createEnableBankingClient: 
 vi.mock('../enable-banking-credential.service', () => ({ enableBankingCredentialService: { decryptForConnection: provider.decrypt } }));
 vi.mock('@utils/logger', () => ({ default: { warn: vi.fn() } }));
 
-import type { EnableBankingConnection } from '@entity/EnableBankingConnection';
-import { BadGatewayError, NotFoundError, UnauthorizedError } from '@utils/errors';
+import { EnableBankingConnection } from '@entity/EnableBankingConnection';
+import { BadGatewayError, ForbiddenError, NotFoundError, UnauthorizedError } from '@utils/errors';
 
 import { revokeDeletedEnableBankingSession, revokeDeletedEnableBankingSessions } from '../enable-banking-revocation';
 
 function harness(overrides: Partial<EnableBankingConnection> = {}) {
-  const connection = {
+  const connection = entityFixture(EnableBankingConnection, {
     deletedAt: new Date('2026-12-01T10:00:00Z'),
     enableBankingConnectionKey: 123,
     sessionId: 'session-123',
     ...overrides,
-  } as EnableBankingConnection;
+  });
   const em = { find: vi.fn().mockResolvedValue([connection]), nativeUpdate: vi.fn().mockResolvedValue(1) };
   return { connection, em, manager: em as unknown as EntityManager };
 }
@@ -42,7 +44,7 @@ describe('revoking removed Enable Banking connections', () => {
       return Promise.resolve();
     });
 
-    await expect(revokeDeletedEnableBankingSession(h.manager, h.connection)).resolves.toBe(true);
+    await expect(revokeDeletedEnableBankingSession(h.manager, h.connection)).resolves.toBe('ended');
 
     expect(provider.decrypt).toHaveBeenCalledWith(h.connection);
     expect(provider.createClient).toHaveBeenCalledWith({ applicationId: 'original-application', privateKeyPem: 'original-key' });
@@ -54,10 +56,10 @@ describe('revoking removed Enable Banking connections', () => {
     const h = harness();
     provider.deleteSession.mockRejectedValueOnce(error);
 
-    await expect(revokeDeletedEnableBankingSession(h.manager, h.connection)).resolves.toBe(false);
+    await expect(revokeDeletedEnableBankingSession(h.manager, h.connection)).resolves.toBe('pending');
     expect(h.connection.sessionId).toBe('session-123');
 
-    await expect(revokeDeletedEnableBankingSession(h.manager, h.connection)).resolves.toBe(true);
+    await expect(revokeDeletedEnableBankingSession(h.manager, h.connection)).resolves.toBe('ended');
     expect(h.connection.sessionId).toBeUndefined();
   });
 
@@ -65,7 +67,7 @@ describe('revoking removed Enable Banking connections', () => {
     const h = harness();
     provider.deleteSession.mockRejectedValueOnce(new NotFoundError('already gone'));
 
-    await expect(revokeDeletedEnableBankingSession(h.manager, h.connection)).resolves.toBe(true);
+    await expect(revokeDeletedEnableBankingSession(h.manager, h.connection)).resolves.toBe('ended');
     expect(h.connection.sessionId).toBeUndefined();
   });
 
@@ -83,7 +85,7 @@ describe('revoking removed Enable Banking connections', () => {
     const h = harness();
     provider.deleteSession.mockRejectedValueOnce(Object.assign(new NotFoundError('wrong application'), { enableBankingError: { code: 'UNAUTHORIZED_ACCESS', status: 404 } }));
 
-    await expect(revokeDeletedEnableBankingSession(h.manager, h.connection)).resolves.toBe(false);
+    await expect(revokeDeletedEnableBankingSession(h.manager, h.connection)).resolves.toBe('pending');
 
     expect(h.connection.sessionId).toBe('session-123');
   });
@@ -91,7 +93,7 @@ describe('revoking removed Enable Banking connections', () => {
   it('needs no provider call for a removed connection without a session', async () => {
     const h = harness({ sessionId: undefined });
 
-    await expect(revokeDeletedEnableBankingSession(h.manager, h.connection)).resolves.toBe(true);
+    await expect(revokeDeletedEnableBankingSession(h.manager, h.connection)).resolves.toBe('ended');
 
     expect(provider.deleteSession).not.toHaveBeenCalled();
   });
@@ -100,7 +102,7 @@ describe('revoking removed Enable Banking connections', () => {
     const h = harness();
     provider.decrypt.mockImplementationOnce(() => { throw new Error('key unavailable'); });
 
-    await expect(revokeDeletedEnableBankingSession(h.manager, h.connection)).resolves.toBe(false);
+    await expect(revokeDeletedEnableBankingSession(h.manager, h.connection)).resolves.toBe('pending');
 
     expect(provider.deleteSession).not.toHaveBeenCalled();
     expect(h.connection.sessionId).toBe('session-123');
@@ -109,10 +111,42 @@ describe('revoking removed Enable Banking connections', () => {
   it('does not substitute an instance key for a BYOK key erased under the retention policy', async () => {
     const h = harness({ bankConnectionKey: { credentialReference: '456' } as EnableBankingConnection['bankConnectionKey'], enableBankingCredentialKey: null });
 
-    await expect(revokeDeletedEnableBankingSession(h.manager, h.connection)).resolves.toBe(false);
+    await expect(revokeDeletedEnableBankingSession(h.manager, h.connection)).resolves.toBe('blocked');
 
     expect(provider.decrypt).not.toHaveBeenCalled();
     expect(h.connection.sessionId).toBe('session-123');
+  });
+
+  it.each(['CLOSED_SESSION', 'EXPIRED_SESSION', 'REVOKED_SESSION', 'SESSION_DOES_NOT_EXIST'])('has nothing left to end when the provider answers %s', async (code) => {
+    const h = harness();
+    provider.deleteSession.mockRejectedValueOnce(Object.assign(new UnauthorizedError('over'), { enableBankingError: { code, status: 401 } }));
+
+    await expect(revokeDeletedEnableBankingSession(h.manager, h.connection)).resolves.toBe('ended');
+    expect(h.connection.sessionId).toBeUndefined();
+  });
+
+  it('keeps retrying a session whose status the provider does not say', async () => {
+    const h = harness();
+    provider.deleteSession.mockRejectedValueOnce(Object.assign(new UnauthorizedError('status'), { enableBankingError: { code: 'WRONG_SESSION_STATUS', status: 401 } }));
+
+    await expect(revokeDeletedEnableBankingSession(h.manager, h.connection)).resolves.toBe('pending');
+    expect(h.connection.sessionId).toBe('session-123');
+  });
+
+  it('reports a session only the person can end when their application is no longer active', async () => {
+    const h = harness({ accessValidUntil: new Date(Date.now() + 86_400_000) });
+    provider.deleteSession.mockRejectedValueOnce(Object.assign(new ForbiddenError('refused'), { enableBankingError: { message: 'Application is not active', status: 403 } }));
+
+    await expect(revokeDeletedEnableBankingSession(h.manager, h.connection)).resolves.toBe('blocked');
+    expect(h.connection.sessionId).toBe('session-123');
+  });
+
+  it('stops at the end date of the consent without asking the provider', async () => {
+    const h = harness({ accessValidUntil: new Date(Date.now() - 1000) });
+
+    await expect(revokeDeletedEnableBankingSession(h.manager, h.connection)).resolves.toBe('ended');
+    expect(provider.deleteSession).not.toHaveBeenCalled();
+    expect(h.connection.sessionId).toBeUndefined();
   });
 
   it('continues the sweep after a failed revocation and retries only what is still pending', async () => {

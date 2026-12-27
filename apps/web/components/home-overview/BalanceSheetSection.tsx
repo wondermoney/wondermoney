@@ -25,7 +25,6 @@ import {
   type BalanceSheetGroup,
   type BalanceSheetRow,
   type BalanceSheetType,
-  totalOf,
 } from "@/lib/home/month-overview";
 import type { MemberFilter } from "@/lib/household/member-attribution";
 
@@ -59,7 +58,7 @@ function Side({
   id: string;
   title: string;
   groups: BalanceSheetGroup[];
-  total: number;
+  total: number | null;
   currency: string;
   markFor: MarkFor;
   countedInName: CountedInName;
@@ -74,7 +73,12 @@ function Side({
         <Amount value={total} currency={currency} className="font-mono" />
       </div>
       {groups.length === 0 ? (
-        <p className="text-muted-foreground py-2 text-sm">{t("side-empty")}</p>
+        // With an unknown total there is something here, only without a value.
+        total === null ? null : (
+          <p className="text-muted-foreground py-2 text-sm">
+            {t("side-empty")}
+          </p>
+        )
       ) : (
         groups.map((group) => (
           <details key={group.type} className="group border-border border-b">
@@ -88,7 +92,7 @@ function Side({
                 />
               </span>
               <Amount
-                value={totalOf(group.rows)}
+                value={group.total}
                 currency={currency}
                 className="font-mono"
               />

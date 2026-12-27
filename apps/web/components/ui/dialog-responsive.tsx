@@ -140,7 +140,13 @@ export function DrawerDialog({
               )}
             </DialogHeader>
           )}
-          <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto">
+          {/* The scroll container clips at its padding box, so it is 4px wider
+              than the content on every side: room for a field's focus ring
+              (2px ring + 2px offset), which was cut off at the edges. */}
+          <div
+            ref={contentRef}
+            className="-m-1 min-h-0 flex-1 overflow-y-auto p-1"
+          >
             {children}
           </div>
           {footer ? (

@@ -91,6 +91,14 @@ import {
   scheduleCertificadoAforroRateSyncAutoJob,
 } from '@app/jobs/certificado-aforro-rate-sync.queue';
 import {
+  ensureCompanyReportQueues,
+  REPORT_REFRESH_CRON,
+  REPORT_REFRESH_QUEUE,
+  REPORT_SCHEDULE_CRON,
+  REPORT_SCHEDULE_QUEUE,
+  scheduleCompanyReportJobs,
+} from '@app/jobs/company-reports.queue';
+import {
   CREDIT_CARD_DUE_REMINDER_CRON,
   CREDIT_CARD_DUE_REMINDER_QUEUE,
   ensureCreditCardDueReminderQueue,
@@ -168,6 +176,13 @@ import {
   HISTORICAL_ASSET_PRICE_BACKFILL_QUEUE,
 } from '@app/jobs/historical-asset-price-backfill.queue';
 import {
+  ensureImportReminderQueue,
+  IMPORT_REMINDER_CRON,
+  IMPORT_REMINDER_QUEUE,
+  scheduleImportReminderJob,
+  unscheduleImportReminderJob,
+} from '@app/jobs/import-reminder.queue';
+import {
   ensureInstanceHeartbeatQueue,
   INSTANCE_HEARTBEAT_QUEUE,
   scheduleInstanceHeartbeatJob,
@@ -216,6 +231,13 @@ import {
   scheduleQueueDepthMonitorJob,
 } from '@app/jobs/queue-depth-monitor.queue';
 import { handleQueueDepthMonitorJob } from '@app/jobs/queue-depth-monitor.worker';
+import {
+  ensureQuietEmailQueue,
+  QUIET_EMAIL_CRON,
+  QUIET_EMAIL_QUEUE,
+  scheduleQuietEmailJob,
+  unscheduleQuietEmailJob,
+} from '@app/jobs/quiet-email.queue';
 import { removeRetiredQueues } from '@app/jobs/retired-queues';
 import { ensureRuleApplyQueue, RULE_APPLY_QUEUE, type RuleApplyPayload } from '@app/jobs/rule-apply.queue';
 import {
@@ -248,6 +270,7 @@ import {
 } from '@app/jobs/worker-heartbeat.queue';
 import { handleWorkerHeartbeatJob } from '@app/jobs/worker-heartbeat.worker';
 import { BackgroundOperationStatus } from '@entity/BackgroundOperation';
+import { SpreadsheetBusyError } from '@service/account/csv-upload-boundary.service';
 import { isBankSyncRunOutcome } from '@service/bank-sync-run/bank-sync-run';
 import { isEmailConfigured } from '@service/email/email-transport';
 import backgroundOperationRecoveryService from '@service/operations/background-operation-recovery.service';
@@ -396,6 +419,7 @@ export const createWorker = (deps: WorkerDeps = {}) => {
     await ensureAccountShareNoticeQueue(boss);
     await ensureBackgroundOperationRecoveryQueue(boss);
     await ensureAssetPriceRefreshQueue(boss);
+    await ensureCompanyReportQueues(boss);
     await ensureDemoDataRefreshQueue(boss);
     await ensureExchangeRateRefreshQueue(boss);
     await ensureFxReconvertQueue(boss);
@@ -425,6 +449,8 @@ export const createWorker = (deps: WorkerDeps = {}) => {
     await ensureCreditCardDueReminderQueue(boss);
     await ensureActivationNudgeQueue(boss);
     await ensureFirstDataEmailQueue(boss);
+    await ensureQuietEmailQueue(boss);
+    await ensureImportReminderQueue(boss);
     await ensurePushSendQueue(boss);
     await ensureTransactionEnrichmentGptQueue(boss);
     await ensureQueueDepthMonitorQueue(boss);
@@ -452,6 +478,7 @@ export const createWorker = (deps: WorkerDeps = {}) => {
       // then, and marking stale claims for reconciliation; without it those wait.
       await unscheduleBankRecoveryDispatchJob(boss);
       await scheduleAssetPriceRefreshJob(boss);
+      await scheduleCompanyReportJobs(boss);
       if (demoRefreshOwnerEnabled) {
         await scheduleDemoDataRefreshJob(boss);
         log.info({ queue: DEMO_DATA_REFRESH_QUEUE, scheduleOwner: true }, 'demo data refresh schedule registered');
@@ -482,6 +509,10 @@ export const createWorker = (deps: WorkerDeps = {}) => {
       if (isEmailConfigured()) await scheduleActivationNudgeJob(boss);
       await unscheduleFirstDataEmailJob(boss);
       if (isEmailConfigured()) await scheduleFirstDataEmailJob(boss);
+      await unscheduleQuietEmailJob(boss);
+      if (isEmailConfigured()) await scheduleQuietEmailJob(boss, FINANCIAL_EMAIL_TIME_ZONE);
+      await unscheduleImportReminderJob(boss);
+      if (isEmailConfigured()) await scheduleImportReminderJob(boss, FINANCIAL_EMAIL_TIME_ZONE);
       await unscheduleBudgetEmails(boss);
       await unscheduleWeeklyEmails(boss);
       await scheduleBudgetEmails(boss);
@@ -585,10 +616,11 @@ export const createWorker = (deps: WorkerDeps = {}) => {
 
     await boss.work<TransactionImportJobPayload>(
       TRANSACTION_IMPORT_QUEUE,
-      workJobs<Job<TransactionImportJobPayload>>(TRANSACTION_IMPORT_QUEUE, async (job) => {
+      { includeMetadata: true },
+      workJobs<JobWithMetadata<TransactionImportJobPayload>>(TRANSACTION_IMPORT_QUEUE, async (job) => {
         const { handleTransactionImportJob } = await import('@app/jobs/transaction-import.worker');
         await runInRequestContext(() => handleTransactionImportJob(job, { enqueue }));
-      }),
+      }, { expectedRetry: (error) => error instanceof SpreadsheetBusyError }),
     );
 
     await boss.work<PortfolioCsvImportConfirmedJobPayload>(
@@ -601,10 +633,11 @@ export const createWorker = (deps: WorkerDeps = {}) => {
 
     await boss.work<PortfolioCsvParsePreviewJobPayload>(
       PORTFOLIO_CSV_PARSE_PREVIEW_QUEUE,
-      workJobs<Job<PortfolioCsvParsePreviewJobPayload>>(PORTFOLIO_CSV_PARSE_PREVIEW_QUEUE, async (job) => {
+      { includeMetadata: true },
+      workJobs<JobWithMetadata<PortfolioCsvParsePreviewJobPayload>>(PORTFOLIO_CSV_PARSE_PREVIEW_QUEUE, async (job) => {
         const { handlePortfolioCsvParsePreviewJob } = await import('@app/jobs/portfolio-csv-parse-preview.worker');
         await runInRequestContext(() => handlePortfolioCsvParsePreviewJob(job));
-      }),
+      }, { expectedRetry: (error) => error instanceof SpreadsheetBusyError }),
     );
 
     await boss.work<{ correlationId?: string }>(
@@ -917,6 +950,22 @@ export const createWorker = (deps: WorkerDeps = {}) => {
           await runInRequestContext(() => handleFirstDataEmailJob({ logger: log }));
         },
       ));
+      await boss.work(QUIET_EMAIL_QUEUE, workCronJobs<Job<unknown>>(
+        QUIET_EMAIL_QUEUE,
+        { checkinMarginMinutes: 120, maxRuntimeMinutes: 30, monitorSlug: QUIET_EMAIL_QUEUE, schedule: QUIET_EMAIL_CRON, timezone: FINANCIAL_EMAIL_TIME_ZONE },
+        async () => {
+          const { handleQuietEmailJob } = await import('@app/jobs/quiet-email.worker');
+          await runInRequestContext(() => handleQuietEmailJob({ logger: log }));
+        },
+      ));
+      await boss.work(IMPORT_REMINDER_QUEUE, workCronJobs<Job<unknown>>(
+        IMPORT_REMINDER_QUEUE,
+        { checkinMarginMinutes: 120, maxRuntimeMinutes: 30, monitorSlug: IMPORT_REMINDER_QUEUE, schedule: IMPORT_REMINDER_CRON, timezone: FINANCIAL_EMAIL_TIME_ZONE },
+        async () => {
+          const { handleImportReminderJob } = await import('@app/jobs/import-reminder.worker');
+          await runInRequestContext(() => handleImportReminderJob({ logger: log }));
+        },
+      ));
     }
 
     if (schedulerEnabled()) {
@@ -1001,6 +1050,23 @@ export const createWorker = (deps: WorkerDeps = {}) => {
           log.error({ error, queue: BACKGROUND_OPERATION_RECOVERY_QUEUE }, 'Background operation recovery failed');
           throw error;
         }
+      },
+    ));
+
+    await boss.work(REPORT_SCHEDULE_QUEUE, workCronJobs<Job<unknown>>(
+      REPORT_SCHEDULE_QUEUE,
+      { checkinMarginMinutes: 30, maxRuntimeMinutes: 5, monitorSlug: REPORT_SCHEDULE_QUEUE, schedule: REPORT_SCHEDULE_CRON },
+      async () => {
+        const { queueTrackedReports } = await import('@service/market-data/company-reports');
+        await runInRequestContext(queueTrackedReports);
+      },
+    ));
+    await boss.work(REPORT_REFRESH_QUEUE, workCronJobs<Job<unknown>>(
+      REPORT_REFRESH_QUEUE,
+      { checkinMarginMinutes: 10, maxRuntimeMinutes: 5, monitorSlug: REPORT_REFRESH_QUEUE, schedule: REPORT_REFRESH_CRON },
+      async () => {
+        const { refreshPendingReports } = await import('@service/market-data/company-reports');
+        await runInRequestContext(refreshPendingReports);
       },
     ));
 

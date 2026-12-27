@@ -57,11 +57,13 @@ export function handleEodhdError(error: unknown): never {
   throw new InternalServerError('Unexpected error fetching market data');
 }
 
-const eodhd = new Proxy({} as Eodhd, {
-  get(_target, prop, receiver) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return -- ProxyHandler.get returns `any`; the real type is Eodhd's own.
-    return Reflect.get(getEodhdClient(), prop, receiver);
-  },
-});
+// Keep client construction lazy so an unconfigured provider can still be imported.
+const eodhd: Pick<Eodhd, 'getDividends' | 'getEndOfDayPrices' | 'getQuote' | 'getSplits' | 'search'> = {
+  getDividends: (...args) => getEodhdClient().getDividends(...args),
+  getEndOfDayPrices: (...args) => getEodhdClient().getEndOfDayPrices(...args),
+  getQuote: (...args) => getEodhdClient().getQuote(...args),
+  getSplits: (...args) => getEodhdClient().getSplits(...args),
+  search: (...args) => getEodhdClient().search(...args),
+};
 
 export default eodhd;

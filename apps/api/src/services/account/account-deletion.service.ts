@@ -6,6 +6,7 @@ import { AppuserAccountType } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { AssistantConsent } from '@entity/AssistantConsent';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
+import { ImportReminder } from '@entity/ImportReminder';
 import { NordigenRequisition } from '@entity/NordigenRequisition';
 import { PushDevice } from '@entity/PushDevice';
 import { PushNotificationClaim } from '@entity/PushNotificationClaim';
@@ -30,10 +31,12 @@ interface Account {
   externalUserId: string;
   firstName?: string;
   lastName?: string;
+  lastUsedOn?: null | string;
   marketingOptIn?: Date | null;
   marketingOptOut?: Date | null;
   mobileNumber?: null | string;
   mobileNumberPrefix?: null | string;
+  quietEmailAt?: Date | null;
   recordActive: boolean;
   signInDevicesBaselinedAt?: Date | null;
   signupCountry?: null | string;
@@ -65,6 +68,7 @@ interface LockedAccount {
   accountType: AppuserAccountType;
   deletedAt: Date | null;
   emailAddress: string;
+  externalUserId: string;
   firstName: null | string;
   language: AccountDeletedConfirmation['language'];
 }
@@ -93,24 +97,33 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
   const assistantConsents: AssistantConsent[] = [];
   const sentEmails: SentEmail[] = [];
 
-  const externalUserId = appuser.externalUserId;
   const originalEmailAddress = appuser.emailAddress;
   // Only the deletion that finds the account live deletes it: a second request for the same deletion
   // waits on the row lock, then finds it deleted and changes and sends nothing, so the deletion time
   // (and the 30-day erasure that counts from it) stays the first one's.
-  const outcome = await DI.em.transactional(async (txEm: EntityManager): Promise<{ alreadyDeleted: false; confirmation?: AccountDeletedConfirmation } | { alreadyDeleted: true }> => {
+  const outcome = await DI.em.transactional(async (txEm: EntityManager): Promise<{ alreadyDeleted: false; confirmation?: AccountDeletedConfirmation; externalUserId: string } | { alreadyDeleted: true }> => {
     // Households before the person's row, as every change to who is in a household takes them.
     await lockHouseholdsOf(txEm, appuser.appuserKey);
     // On the transaction's own connection: anywhere else the row lock ends before the deletion starts.
     const locked = await txEm.getConnection().execute<LockedAccount>(
       `select "account_type" as "accountType", "deleted_at" as "deletedAt", "email_address" as "emailAddress",
-              "first_name" as "firstName", "language"
+              "external_user_id" as "externalUserId", "first_name" as "firstName", "language"
          from "appuser" where "appuser_key" = ? for update`,
       [appuser.appuserKey],
       'get',
       txEm.getTransactionContext(),
     ) as LockedAccount | undefined;
     if (locked?.deletedAt) return { alreadyDeleted: true };
+    const externalUserId = locked?.externalUserId ?? appuser.externalUserId;
+    // Commit the retry with the anonymisation. If the process stops after commit, the daily
+    // purge can still finish deleting the login without retaining the account or its email.
+    if (externalUserId) {
+      await txEm.getConnection().execute(
+        `insert into pending_login_deletion (login_id, requested_at) values (?, ?)
+           on conflict (login_id) do update set requested_at = excluded.requested_at`,
+        [externalUserId, now], 'run', txEm.getTransactionContext(),
+      );
+    }
     const toConfirm = confirmationFor(appuser.appuserKey, locked, now);
     await recordAccountDeleted(txEm, appuser.appuserKey);
     const tenantMemberships = await txEm.find(AppuserTenant, { appuserKey: appuser });
@@ -125,6 +138,10 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     await txEm.nativeDelete(PushNotificationClaim, { appuserKey: appuser });
     // The devices it signed in from go with its sign-in record.
     await txEm.nativeDelete(SignInDevice, { appuserKey: appuser });
+    await txEm.nativeDelete(ImportReminder, { appuserKey: appuser });
+    // Which accounts their imports reached is for their reminders alone, in every household; the rest
+    // of an import's summary stays with the household. Its last change stays the import's.
+    await txEm.getConnection().execute('update "transaction_import_session" set "reached_accounts" = null where "appuser_key" = ? and "reached_accounts" is not null', [appuser.appuserKey], 'run', txEm.getTransactionContext());
     // Attachment uploads they were issued and never confirmed, in every household: nothing can
     // confirm them now, and one left in a household they had left would keep the erasure of their
     // record from going ahead. Their files go once the deletion is saved.
@@ -165,6 +182,8 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     appuser.marketingOptOut = now;
     appuser.recordActive = false;
     appuser.lastName = 'User';
+    appuser.lastUsedOn = null;
+    appuser.quietEmailAt = null;
     appuser.signInDevicesBaselinedAt = null;
     appuser.signupCountry = null;
 
@@ -195,13 +214,16 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     // They no longer count among who sees the private accounts they own or have a share in there:
     // each household's transfer pairs are matched again once this commits.
     for (const tenantKey of householdsLeft) await recordTransferMatchingAfterAudienceChange(txEm, { tenantKey });
-    return { alreadyDeleted: false, ...(toConfirm ? { confirmation: toConfirm } : {}) };
+    return { alreadyDeleted: false, externalUserId, ...(toConfirm ? { confirmation: toConfirm } : {}) };
   });
   if (outcome.alreadyDeleted) return;
-  const { confirmation } = outcome;
+  const { confirmation, externalUserId } = outcome;
 
   if (externalUserId) {
-    await bestEffort(() => authAdmin.deleteUser(externalUserId), 'Failed to delete better-auth user', sentry);
+    await bestEffort(async () => {
+      await authAdmin.deleteUser(externalUserId);
+      await DI.em.getConnection().execute('delete from pending_login_deletion where login_id = ? and requested_at = ?', [externalUserId, now], 'run');
+    }, 'Failed to delete better-auth user', sentry);
   }
   if (fileStorage.isEnabled()) {
     for (const key of unconfirmedUploadKeys) {

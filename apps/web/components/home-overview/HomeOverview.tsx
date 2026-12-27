@@ -19,12 +19,11 @@ import ExistingAccountOffers from "@/components/banking/ExistingAccountOffers";
 import { MemberFilterControl } from "@/components/household/MemberFilterSelect";
 import { Button } from "@/components/ui/button";
 import { SectionRow } from "@/components/ui/RuledSection";
-import { hasRealTransaction } from "@/lib/account/real-transactions";
 import useAccounts from "@/lib/api/account/useAccounts";
-import useTransactions from "@/lib/api/account/useTransactions";
 import useBudgetsFull from "@/lib/api/budget/useBudgetsFull";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import useUserPreferences from "@/lib/api/user-preferences/useUserPreferences";
+import type { MemberFilter } from "@/lib/household/member-attribution";
 import { useMemberFilter } from "@/lib/household/useMemberFilter";
 import { useHydrated } from "@/lib/utils/useHydrated";
 
@@ -39,23 +38,27 @@ import { LegacyBankMigrationBanner } from "./LegacyBankMigrationBanner";
 import { LoansSection } from "./LoansSection";
 import { NetWorthHero } from "./NetWorthHero";
 import { ThisMonthSection } from "./ThisMonthSection";
-
-const ANY_TRANSACTION = { includeEmptyAccounts: true, limit: 1 } as const;
+import { useChecklistTransactions } from "./useHomeTransactions";
 
 /**
  * The ways in for a household with no accounts, then the activation checklist. While the card
  * offers them, the checklist leaves its own account row out, so the empty Home asks once.
  */
-function HomeActivation() {
+function HomeActivation({
+  member,
+  latestVisible,
+}: {
+  member: MemberFilter;
+  latestVisible: boolean;
+}) {
   const noAccountsCard = useNoAccountsCardShown();
   const { data: accountsData, isSuccess: accountsLoaded } = useAccounts();
   const { data: portfoliosData } = usePortfolios();
   const { data: budgetsData } = useBudgetsFull();
-  const { data: anyTransaction } = useTransactions(ANY_TRANSACTION);
+  const hasTransactions = useChecklistTransactions(member, latestVisible);
 
   const accountCount = accountsData?.accounts?.length ?? 0;
   const portfolioCount = portfoliosData?.portfolios?.length ?? 0;
-  const hasTransactions = hasRealTransaction(anyTransaction?.transactions);
 
   return (
     <>
@@ -159,7 +162,14 @@ export function HomeOverview() {
             </>
           }
         />
-        {hydrated ? <HomeActivation /> : null}
+        {hydrated ? (
+          <HomeActivation
+            member={member}
+            latestVisible={layout.some(
+              (entry) => entry.id === "latest-transactions" && !entry.hidden,
+            )}
+          />
+        ) : null}
       </div>
 
       {homeRows(

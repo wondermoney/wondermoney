@@ -50,11 +50,15 @@ The API picks the provider from what is set: Resend when `RESEND_API_KEY` is set
 
 With no provider configured, the API writes each message to its log, and the worker sends no background reminders (card payment reminders, API token expiry). Card payment reminders go out a few days before a statement is due: set `CREDIT_CARD_DUE_REMINDER_DAYS` on the worker to change the lead time (3 by default, a whole number of days).
 
-A self-hosted server with an email provider also reminds people who sign up and never add an account. Every 15 minutes, the worker that runs the scheduler emails each account created at least an hour earlier, with no setup step in the last hour, that has a verified email address and whose household still has no account, with the three ways to add the first one. Each account gets it at most once, and people turn it off under **Tips to get started** in their notification settings. There is no setting for it: with no email provider, nothing is sent.
+A self-hosted server with an email provider also reminds people who sign up and never add an account. Every 15 minutes, the worker that runs the scheduler emails each account created at least an hour earlier, with no setup step in the last hour, whose household still has no account (and, with `AI_REQUIRES_VERIFIED_EMAIL` on, whose address is confirmed), with the three ways to add the first one. Each account gets it at most once, and people turn it off under **Tips to get started** in their notification settings. There is no setting for it: with no email provider, nothing is sent.
 
 About three days after sign-up, the same worker sends a second and last reminder to the people who got the first one and still see no transactions, theirs or their household's. It goes between two and five days after the first. A first reminder sent before the server was updated to the version with this email said it was the only one, so nobody who got that one gets a second. With file storage configured it leads with importing a statement, and with `SUPPORT_EMAIL` set it asks what stopped them. With `AI_REQUIRES_VERIFIED_EMAIL=true`, it goes only to a verified address.
 
 The same worker also emails each person once, after their first bank sync or import brings transactions, with how many arrived and since when, never an amount. Only data that arrives after the server was updated to the version with this email counts, so nobody who already had data gets it. It is under **Tips to get started** too. With `AI_REQUIRES_VERIFIED_EMAIL=true`, which the worker must have as well as the API, it goes only to a verified address: someone who verifies theirs within four days of the first transactions still gets it. Without that setting, the address does not need to be verified.
+
+Once a day, at 14:30 Lisbon time, the same worker emails up to 100 people whose own accounts have new transactions and who last used the server 21 to 35 days earlier, at most once every six months each. The API records the day each person last uses it (unless they turned off these tips or every optional email) from the version with this email on, so the first of these emails goes about three weeks after you update, and people who have not come back since the update get none. This one is under **Tips to get started** too, and with `AI_REQUIRES_VERIFIED_EMAIL=true` it goes only to a verified address.
+
+In the first days of each month, from the 4th to the 8th at 15:30 Lisbon time, the same worker reminds up to 100 people a day to import the statement of the month that ended, for the accounts they keep by importing files. The reminders need file storage and stop by themselves after two with no import. The first run after you update counts the imports of the previous three months, so if you update in those days, or just before, people who already import can get one at once. They have their own category, **Import reminders**, and with `AI_REQUIRES_VERIFIED_EMAIL=true` they go only to a verified address.
 
 ## File storage
 
@@ -131,13 +135,18 @@ Two names are fixed in the code. On Azure OpenAI, CSV column mapping and the mon
 
 Set `EODHD_API_KEY` to turn on ticker search, live prices and the Financial Markets module.
 
-`MARKET_DATA_PROVIDERS` lists the market-data providers to ask, in order, separated by commas. Empty means `eodhd` alone. When a provider fails or has nothing for a security, the next one in the list is asked, and a feature that no listed provider offers is hidden. An unknown or repeated provider stops the API and the worker at start-up. Set it on both.
+`MARKET_DATA_PROVIDERS` lists the market-data providers to ask, in order, separated by commas. The default is `eodhd,yahoo`. An explicit list replaces the default. When a provider fails or has nothing for a security, the next one in the list is asked, and a feature that no listed provider offers is hidden. An unknown or repeated provider stops the API and the worker at start-up. Set it on both.
 
 | Provider | What it gives | Needs |
 |---|---|---|
 | `eodhd` | Search, latest prices, daily history, dividends and splits, on most exchanges | `EODHD_API_KEY` |
+| `yahoo` | Annual revenue and net income, quarterly earnings per share and estimates where available | Permission for automated access |
 | `stooq` | The latest daily close and daily history for US, London, Xetra and Tokyo listings and the main US indices. No search, dividends or splits | Nothing |
 | `coingecko` | Crypto search, latest prices and up to a year of daily history, for pairs written like `BTC-USD` | Nothing |
+
+Yahoo Finance restricts redistribution. Check the [terms](https://legal.yahoo.com/ie/en/yahoo/terms/otos/index.html) before use. To disable Yahoo Finance, set `MARKET_DATA_PROVIDERS=eodhd` or omit `yahoo` from your own list.
+
+The API saves one report per symbol in PostgreSQL and reuses it for 12 hours. The worker checks watchlists and symbols traded in open portfolios daily at 04:15 UTC. Other symbols load on demand. If Yahoo Finance is unavailable, the API serves the last saved report while the worker retries.
 
 `MARKET_DATA_PROVIDERS=eodhd,stooq,coingecko` asks EODHD first and the free providers when it cannot answer. `MARKET_DATA_PROVIDERS=stooq,coingecko` prices holdings without an EODHD key; securities are then found only through CoinGecko's crypto search, so stocks must already be in your catalogue.
 
@@ -361,6 +370,7 @@ Nothing is sent to the WonderMoney project. Each outside service your instance c
 | AI (your OpenAI-compatible endpoint or Anthropic) | The API and the worker, with the receipt, CSV columns, statement pages, transactions, chat messages or monthly story sentences the feature needs | `AI_BASE_URL` and `AI_MODEL`, or `AI_PROVIDER=anthropic`, `ANTHROPIC_API_KEY` and `AI_MODEL` |
 | AI (your Azure OpenAI or Azure AI Foundry resource) | The API and the worker, with the same data as the row above | The `AZURE_OPENAI_*` or `AZURE_AI_FOUNDRY_*` settings ([Azure](#azure)) |
 | Market data (EODHD) | The API and the worker, with ticker symbols, not user data | `EODHD_API_KEY` |
+| Market data (Yahoo Finance) | The API and worker send ticker symbols on demand, during daily refreshes and on retries | Default or `yahoo` in `MARKET_DATA_PROVIDERS` |
 | Market data (Stooq) | The API and the worker, with ticker symbols, not user data | `stooq` in `MARKET_DATA_PROVIDERS` |
 | Market data (CoinGecko) | The API and the worker, with coin symbols and search text, not user data | `coingecko` in `MARKET_DATA_PROVIDERS` |
 | Crypto wallets (the block explorers you choose) | The worker, with the public addresses in your users' crypto wallets, not names or amounts ([Crypto wallets](#crypto-wallets)) | `CRYPTO_BTC_EXPLORER_URL`, `CRYPTO_ETH_EXPLORER_URL` |

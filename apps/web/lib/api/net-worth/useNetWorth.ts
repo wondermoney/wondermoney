@@ -2,6 +2,7 @@ import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
 import type { MemberFilter } from "@/lib/household/member-attribution";
+import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
 
 import api from "../api";
 
@@ -22,6 +23,8 @@ export interface RawNetWorthSummary {
     id?: number;
     name: string;
     balance: number;
+    /** A portfolio with missing prices or exchange rates keeps its known holdings. */
+    supportedCurrency?: boolean;
     countedInAccountId?: number;
     /** Under a member filter: the percentage of a split account counted here, when not all of it. */
     sharePercent?: number;
@@ -49,7 +52,7 @@ export interface NetWorth {
     /** The account, portfolio or loan key behind the row, when the API sends it. */
     recordId?: number;
     label: string;
-    amount: number;
+    amount: number | null;
     isLiability?: boolean;
     currencyCode?: string;
     /** Shown, but already counted in this account's balance. */
@@ -70,6 +73,8 @@ export interface NetWorth {
    * currencies with no exchange rate among them.
    */
   unconverted?: { count: number; currencies: string[] };
+  /** The same count by side, to tell a side of which nothing is known from one at 0. */
+  unvalued?: { assets: number; loans: number; portfolios: number };
   suggestPortfolioLink?: boolean;
 }
 
@@ -87,10 +92,12 @@ export async function getNetWorth(
   apiClient: AxiosInstance = api,
   member: MemberFilter = null,
 ): Promise<GetNetWorthResponse> {
-  const { data } = await apiClient.get<RawNetWorthSummary>(
-    "/v1/net-worth",
-    member === null ? undefined : { params: { member: String(member) } },
-  );
+  const { data } = await apiClient.get<RawNetWorthSummary>("/v1/net-worth", {
+    params: {
+      ...(member === null ? {} : { member: String(member) }),
+      ...viewerTimeZoneParams(),
+    },
+  });
   return {
     netWorth: {
       assetsTotal:
@@ -101,7 +108,10 @@ export async function getNetWorth(
       liabilitiesTotal: data.liabilities.loans,
       netWorth: data.totalNetWorth,
       rows: data.rows.map((row) => ({
-        amount: row.balance,
+        amount:
+          row.type === "portfolios" && row.supportedCurrency === false && row.balance === 0
+            ? null
+            : row.balance,
         currencyCode: data.currencyCode,
         // Loans are always a liability regardless of sign, but an
         // offline account (no type field yet, see AccountCreateOfflineModal)
@@ -129,6 +139,14 @@ export async function getNetWorth(
           (data.unsupportedCurrencies.manualAssets ?? 0),
         currencies: data.unconvertedCurrencies ?? [],
       },
+      unvalued: {
+        assets:
+          (data.unsupportedCurrencies.accounts ?? 0) +
+          data.unsupportedCurrencies.portfolios +
+          (data.unsupportedCurrencies.manualAssets ?? 0),
+        loans: data.unsupportedCurrencies.loans,
+        portfolios: data.unsupportedCurrencies.portfolios,
+      },
     },
   };
 }
@@ -142,7 +160,11 @@ export default function useNetWorth<R = GetNetWorthResponse>(
 ) {
   return useQuery({
     // The household's keeps the plain key, so its cache and invalidation are as before.
-    queryKey: member === null ? ["net-worth"] : ["net-worth", { member }],
+    queryKey: [
+      "net-worth",
+      ...(member === null ? [] : [{ member }]),
+      viewerTimeZoneParams(),
+    ],
     queryFn: () => getNetWorth(undefined, member),
     ...options,
   });

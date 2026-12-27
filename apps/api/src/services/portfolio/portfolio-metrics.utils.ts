@@ -20,6 +20,8 @@ export interface InvestmentCashFlow {
   /** The currency `amount` is in: that of the member who recorded it, or the settlement currency. */
   currencyCode?: null | string;
   date: Date;
+  /** For a trade: whether its portfolio still held anything at the end of its UTC day. Unset unless asked for. */
+  holdsAfter?: boolean;
   kind: 'BUY' | 'DIVIDEND' | 'SELL';
 }
 

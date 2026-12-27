@@ -69,6 +69,7 @@
     "validation": {
       "required": "Questo campo è obbligatorio.",
       "positiveAmount": "Inserisci un importo positivo.",
+      "validTerm": "Inserisci un numero intero di mesi maggiore di 0.",
       "validRate": "Inserisci un tasso di interesse valido.",
       "originalPrincipalTooLow": "L'importo originario del prestito deve essere almeno pari al capitale.",
       "currencyRequired": "Scegli una valuta."

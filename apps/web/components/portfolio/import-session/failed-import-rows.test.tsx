@@ -96,6 +96,21 @@ test("the preview step lists failed rows with their reason", async () => {
   assert.ok(screen.getByText("Insufficient quantity to sell"));
 });
 
+test("a busy reader asks for another try without asking for a different file", () => {
+  const base = preview({ status: "failed" }, []);
+  render(
+    <NextIntlClientProvider locale="en" messages={enMessages}>
+      <PortfolioImportTerminalStep
+        onClose={() => {}}
+        preview={{ ...base, summary: { ...base.summary, failureClass: "rate_limited" } }}
+      />
+    </NextIntlClientProvider>,
+  );
+
+  assert.ok(screen.getByText(/try again later/i));
+  assert.equal(screen.queryByText(/choose another file/i), null);
+});
+
 test("a wholly failed import still lists the rows that failed", async () => {
   const user = userEvent.setup();
   render(

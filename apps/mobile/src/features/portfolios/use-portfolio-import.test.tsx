@@ -173,16 +173,42 @@ describe('usePortfolioImport', () => {
     await hook.unmount(); client.clear()
   })
 
-  it('reports processing-failed when parsing terminates in a failed status', async () => {
+  it.each([
+    [undefined, 'processing-failed'],
+    ['rate_limited', 'reader-busy'],
+  ])('reports a failed portfolio read with failure class %s', async (failureClass, reason) => {
     mockWrite.mockResolvedValueOnce(session).mockResolvedValueOnce(parseTrigger)
     mockUpload.mockResolvedValue(undefined)
-    mockRead.mockResolvedValueOnce({ ...needsMapping, status: 'failed' })
+    mockRead.mockResolvedValueOnce({ ...needsMapping, status: 'failed', summary: { ...needsMapping.summary, failureClass } })
 
     const { client, wrapper } = setup()
     const hook = await renderHook(() => usePortfolioImport(7, noWait), { wrapper })
     await act(async () => { await hook.result.current.start(file) })
 
-    expect(hook.result.current.state).toEqual({ phase: 'failed', reason: 'processing-failed' })
+    expect(hook.result.current.state).toEqual({ phase: 'failed', reason })
+    await hook.unmount(); client.clear()
+  })
+
+  it.each([
+    ['The uploaded file could not be retrieved. Try again later.', true],
+    ['This line could not be saved', true],
+    ['The file could not be read within the import limits', true],
+    ['duplicate key value violates unique constraint "financial_transaction_id_key"', false],
+    ['This line could not be saved: SQLSTATE 23505', false],
+  ])('only passes known sentences to the failure screen, including with older servers (%s)', async (failureReason, trusted) => {
+    mockWrite.mockResolvedValueOnce(session).mockResolvedValueOnce(parseTrigger)
+    mockUpload.mockResolvedValue(undefined)
+    mockRead.mockResolvedValueOnce({ ...needsMapping, status: 'failed', summary: { ...needsMapping.summary, failureReason } })
+
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => usePortfolioImport(7, noWait), { wrapper })
+    await act(async () => { await hook.result.current.start(file) })
+
+    expect(hook.result.current.state).toEqual({
+      phase: 'failed',
+      reason: 'processing-failed',
+      ...(trusted ? { failureReason } : {}),
+    })
     await hook.unmount(); client.clear()
   })
 
@@ -216,6 +242,7 @@ describe('usePortfolioImport', () => {
       .mockResolvedValueOnce(blocked)
       .mockResolvedValueOnce(blocked)
       .mockRejectedValueOnce(new ApiError('network'))
+      .mockResolvedValueOnce({ ...blocked, aiNotUsedReason: undefined })
       .mockResolvedValueOnce(suggestion)
       .mockResolvedValueOnce(confirmMapping)
     mockUpload.mockResolvedValue(undefined)
@@ -224,13 +251,17 @@ describe('usePortfolioImport', () => {
     const { client, wrapper } = setup()
     const hook = await renderHook(() => usePortfolioImport(7, noWait), { wrapper })
     await act(async () => { await hook.result.current.start(file) })
-    expect(hook.result.current.state).toEqual({ phase: 'failed', reason: 'unmapped-columns', aiNotUsedReason: 'email_verification_required' })
+    expect(hook.result.current.state).toEqual({ phase: 'failed', reason: 'unmapped-columns', matchProblem: 'email_verification_required' })
 
     // Still unverified, then offline: neither gives up the upload.
     await act(async () => { await hook.result.current.retryMatch() })
-    expect(hook.result.current.state).toEqual({ phase: 'failed', reason: 'unmapped-columns', aiNotUsedReason: 'email_verification_required', matchRetried: true })
+    expect(hook.result.current.state).toEqual({ phase: 'failed', reason: 'unmapped-columns', matchProblem: 'email_verification_required', matchRetried: true })
     await act(async () => { await hook.result.current.retryMatch() })
-    expect(hook.result.current.state).toEqual({ phase: 'failed', reason: 'network', aiNotUsedReason: 'email_verification_required' })
+    expect(hook.result.current.state).toEqual({ phase: 'failed', reason: 'unmapped-columns', matchProblem: 'match_failed', matchRetried: true })
+
+    // A successful HTTP response with no match can be retried on the same session too.
+    await act(async () => { await hook.result.current.retryMatch() })
+    expect(hook.result.current.state).toEqual({ phase: 'failed', reason: 'unmapped-columns', matchProblem: 'match_failed', matchRetried: true })
 
     await act(async () => { await hook.result.current.retryMatch() })
     expect(hook.result.current.state).toEqual({ phase: 'review', preview: readyPreview })
@@ -532,7 +563,7 @@ describe('usePortfolioImportExistingAssets', () => {
     const { client, wrapper } = setup()
     const hook = await renderHook(() => usePortfolioImportExistingAssets(7, true), { wrapper })
     await waitFor(() => expect(hook.result.current).toHaveLength(2))
-    expect(mockRead.mock.calls[0]?.[0].path).toBe('/v1/portfolio/7/holdings')
+    expect(mockRead.mock.calls[0]?.[0].path).toBe(`/v1/portfolio/7/holdings?timezone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`)
     expect(hook.result.current).toEqual([
       { financialAssetId: 1, name: 'Apple', symbol: 'AAPL' },
       { financialAssetId: 2, name: 'Microsoft', symbol: 'MSFT' },

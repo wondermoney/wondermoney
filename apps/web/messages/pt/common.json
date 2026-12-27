@@ -105,6 +105,7 @@
   "invalid-current-balance": "Saldo actual inválido",
   "invalid-description": "Descrição inválida",
   "invalid-color": "Cor inválida",
+  "max-characters": "Usa até {max} caracteres.",
   "invalid-value": "Valor inválido",
   "invalid-file": "Ficheiro inválido",
   "invalid-file-required": "Tens de adicionar um ficheiro",
@@ -1525,6 +1526,9 @@
   "delete-budget-confirmation": "Tens a certeza de que queres eliminar o teu orçamento <strong>{budgetName}</strong>? Esta ação é irreversível.",
   "account-unsync-confirmation": "Esta ação irá remover a ligação desta conta. Não poderemos processar mais dados, mas continuarás a poder usar os dados existentes.",
   "account-unsync-note": "As contas e as transações já importadas ficam no WonderMoney.",
+  "account-unsync-consent-title": "O consentimento no banco pode continuar aberto",
+  "account-unsync-consent-description": "O banco foi desligado e o WonderMoney já não o sincroniza. Não conseguimos encerrar o consentimento, porque a tua aplicação da Enable Banking está inativa ou a chave foi removida. Podes encerrá-lo na Enable Banking ou no teu banco.",
+  "account-unsync-consent-action": "Ver consentimentos",
   "enter-password": "Introduz a palavra-passe",
   "pick-date": "Escolhe uma data",
   "transaction-date": "Data da transação",
@@ -1732,7 +1736,7 @@
   "recurrence-help-label": "Saber mais sobre a recorrência",
   "submitting": "A submeter",
   "household-size-min": "O tamanho da família deve ser maior que 0",
-  "dependents-min": "O número de dependentes deve ser maior que 0",
+  "dependents-min": "Indica 0 ou mais dependentes.",
   "dependents-max-household": "O número de dependentes não pode ser superior ao tamanho da família",
   "income-name-required": "O nome do rendimento é obrigatório",
   "income-amount-positive": "O montante do rendimento deve ser positivo",
@@ -2176,7 +2180,7 @@
   "recurrency_biannually": "Bianual 2x",
   "or-email-us-at": "Ou entra em contacto por email",
   "realized-gains": "Ganhos realizados",
-  "realized-gains-description": "O que cada venda ganhou ou perdeu: o valor da venda depois da comissão, menos o custo que o método de custo de aquisição do portefólio abateu. Os anos são anos civis (UTC).",
+  "realized-gains-description": "O que cada venda ganhou ou perdeu: o valor da venda depois da comissão, menos o custo que o método de custo de aquisição do portefólio abateu. Cada venda conta no ano que vês na tua lista de operações.",
   "realized-gains-year-filter": "Ano da venda",
   "realized-gains-all-years": "Todos os anos",
   "realized-gains-date": "Data",
@@ -2525,10 +2529,15 @@
       "description": "Um email alguns dias antes do vencimento de um extrato de cartão de crédito fechado, se ainda tiver saldo por pagar.",
       "detail": "No máximo um email por extrato."
     },
+    "importReminders": {
+      "title": "Lembretes de importação",
+      "description": "Um email nos primeiros dias do mês se uma conta que manténs com a importação de extratos ainda não tiver o mês que terminou.",
+      "detail": "No máximo um email por mês. Param depois de dois sem nenhuma importação."
+    },
     "tipsToGetStarted": {
       "title": "Dicas para começar",
-      "description": "Alguns emails depois de criares a conta: como adicionar a primeira conta ou as primeiras transações, se ainda não o fizeste, e o que trouxe a tua primeira sincronização bancária ou importação.",
-      "detail": "Cada um é enviado uma única vez."
+      "description": "Alguns emails: como adicionar a primeira conta ou as primeiras transações, se ainda não o fizeste, o que trouxe a tua primeira sincronização bancária ou importação, e o que há de novo nas tuas contas se não usares a aplicação durante algumas semanas.",
+      "detail": "Cada um é enviado uma única vez, exceto o último, que chega no máximo uma vez a cada seis meses."
     },
     "marketingOptOut": {
       "title": "Pausar todos os emails opcionais",
@@ -2910,8 +2919,8 @@
         "chooseBank": "Escolher o banco"
       },
       "signInAgain": {
-        "title": "Inicia sessão novamente primeiro",
-        "body": "Por segurança, configurar a sincronização bancária exige um início de sessão recente. Voltas logo aqui a seguir.",
+        "title": "Ligar à Enable Banking",
+        "body": "Por segurança, inicia sessão novamente no WonderMoney.",
         "action": "Iniciar sessão novamente"
       },
       "handoff": {
@@ -3017,6 +3026,7 @@
   "import-review-importing": "A importar… {imported} de {total} transações até agora.",
   "import-review-stalled": "A importação parou antes de terminar. Tenta outra vez para continuar onde parou; nada é importado duas vezes.",
   "import-review-access-lost": "Já não podes importar para esta conta, por isso nada foi importado.",
+  "import-reader-busy": "Há demasiadas folhas de cálculo a ser lidas neste momento. Tenta novamente mais tarde.",
   "import-review-mixed-number-formats": "O ficheiro mistura formatos numéricos. Exporta-o com um único separador decimal e tenta novamente.",
   "import-review-read-failed": "Não conseguimos ler este ficheiro. Escolhe uma exportação do extrato em CSV ou Excel.",
   "import-pdf-entry": "Importar extrato em PDF",
@@ -3138,6 +3148,7 @@
   "budget-rollover-toggle-help": "O que sobrar este mês é somado ao valor do mês seguinte desta categoria.",
   "budget-rollover-carries-overspend": "Transitar gastos a mais para o mês seguinte",
   "budget-rollover-carries-overspend-help": "Se estiver desligado, só transita o dinheiro não gasto",
+  "budget-period-start-day-error": "Escolhe um dia entre 1 e 28.",
   "budget-period-start-day": "O mês começa no dia",
   "budget-period-start-day-help": "O dia 1 segue o calendário. Um dia mais tarde, como o dia do salário, passa a ser o início de cada mês do orçamento: com 25, novembro vai de 25 de outubro a 24 de novembro.",
   "budget-period-start-day-option": "Dia {day}",
@@ -3385,6 +3396,7 @@
     "plan-remaining": "por cobrar",
     "suggestions-title": "Possíveis compras a prestações",
     "suggestions-description": "Estes movimentos parecem uma compra paga a prestações. Nada muda até criares um plano.",
+    "suggestion-estimate": "{count} prestações de {amount}, total estimado {total}",
     "suggestion-summary": "{count} prestações de {amount}, total {total}",
     "suggestion-found": "{count, plural, one {# transação correspondente} other {# transações correspondentes}}",
     "create-plan": "Criar plano",

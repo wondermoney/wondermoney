@@ -24,6 +24,7 @@ vi.mock('@service/email/email-transport', async (importOriginal) => ({
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Appuser, SupportedLanguages } from '@entity/Appuser';
 import { Currency } from '@entity/Currency';
+import { browserCors } from '@middleware/browser-cors';
 
 type BetterAuthModule = typeof import('@service/auth/better-auth');
 
@@ -53,6 +54,7 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('auth emails in the account lan
     });
     auth = await import('@service/auth/better-auth');
     app = express();
+    app.use(browserCors);
     app.all('/api/auth/*splat', auth.authHandler);
   }, 60_000);
 
@@ -149,6 +151,39 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('auth emails in the account lan
     expect(link.searchParams.get('callbackURL')).toBe(`${APP}/es`);
   });
 
+  it('opens the original emailed link without verifying until the recipient submits the confirmation form', async () => {
+    const email = `${randomUUID()}@example.test`;
+    const destination = `${APP}/es`;
+    await post('/sign-up/email', { callbackURL: destination, email, name: 'Ana', password: 'correct horse battery staple' });
+    const link = linkIn(sentEmail(0));
+    const path = `${link.pathname}${link.search}`;
+    const verified = async () => {
+      const [login] = await db.em().getConnection().execute<{ emailVerified: boolean }[]>('select "emailVerified" from better_auth."user" where email = ?', [email]);
+      return login?.emailVerified;
+    };
+
+    const scan = await request(app).get(path);
+    expect(await verified()).toBe(false);
+    expect(scan.status).toBe(200);
+    expect(scan.type).toBe('text/html');
+    expect(scan.text).toContain('lang="es"');
+    expect(scan.text).toMatch(/<form[^>]*method="post"[^>]*>[\s\S]*<button/iu);
+    expect(scan.headers['cache-control']).toContain('no-store');
+    expect(scan.text).not.toContain(link.searchParams.get('token'));
+    await request(app).head(path);
+    expect(await verified()).toBe(false);
+
+    await request(app).post(path).set('Origin', APP).type('form').send({ confirm: 'yes' }).expect(403);
+    await request(app).post(path).set('Origin', link.origin).type('form').send({}).expect(403);
+    expect(await verified()).toBe(false);
+
+    const confirmed = await request(app).post(path).set('Origin', link.origin).type('form').send({ confirm: 'yes' });
+    expect(confirmed.status).toBe(302);
+    expect(confirmed.headers['location']).toBe(destination);
+    expect(confirmed.headers['access-control-allow-origin']).toBeUndefined();
+    expect(await verified()).toBe(true);
+  });
+
   it('mails a sign-up with no page locale in English, landing on the app', async () => {
     const response = await post('/sign-up/email', { email: `${randomUUID()}@example.test`, name: 'ana', password: 'correct horse battery staple' });
 
@@ -165,7 +200,9 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('auth emails in the account lan
 
     expect(sent).toHaveLength(1);
     const link = linkIn(sentEmail(0));
-    const followed = await request(app).get(`${link.pathname}${link.search}`);
+    const page = await request(app).get(`${link.pathname}${link.search}`);
+    expect(page.status).toBe(200);
+    const followed = await request(app).post(`${link.pathname}${link.search}`).set('Origin', link.origin).type('form').send({ confirm: 'yes' });
     expect(followed.status).toBe(302);
     const login = new URL(String(followed.headers['location']));
     expect(login.origin).toBe(APP);

@@ -1,0 +1,109 @@
+# quiet: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: What's new in your accounts
+Preheader: New transactions have arrived since your last visit.
+
+Hi Marta,
+
+
+WHILE YOU WERE AWAY
+
+Since you last used WonderMoney, 48 new transactions have arrived in 2 of your accounts.
+
+Take a quick look and correct any category that seems wrong: your reports and budgets follow those categories.
+
+Is something not working for you? Reply to this email: we read every message.
+
+We send this email at most once every six months. To stop it, use the unsubscribe link below or your notification settings.
+
+See your transactions https://app.wonder.money/en/accounts/transactions?utm_source=wondermoney&utm_medium=email&utm_campaign=while_away
+
+You're receiving this because you haven't used WonderMoney for a few weeks.
+
+Unsubscribe from tips to get started https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: O que há de novo nas tuas contas
+Preheader: Chegaram transações novas desde a tua última visita.
+
+Olá Marta,
+
+
+ENQUANTO ESTIVESTE FORA
+
+Desde a última vez que usaste o WonderMoney, chegaram 48 transações novas a 2 das tuas contas.
+
+Dá uma vista de olhos e corrige alguma categoria que te pareça errada: os teus relatórios e orçamentos seguem essas categorias.
+
+Há alguma coisa que não esteja a funcionar para ti? Responde a este email: lemos todas as mensagens.
+
+Enviamos este email, no máximo, uma vez a cada seis meses. Para deixares de o receber, usa a ligação abaixo ou as tuas definições de notificações.
+
+Ver as transações https://app.wonder.money/en/accounts/transactions?utm_source=wondermoney&utm_medium=email&utm_campaign=while_away
+
+Recebes este email porque não usas o WonderMoney há algumas semanas.
+
+Deixar de receber dicas para começar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Novedades en tus cuentas
+Preheader: Han llegado transacciones nuevas desde tu última visita.
+
+Hola Marta,
+
+
+MIENTRAS NO ESTABAS
+
+Desde la última vez que usaste WonderMoney, han llegado 48 transacciones nuevas a 2 de tus cuentas.
+
+Échales un vistazo y corrige cualquier categoría que te parezca incorrecta: tus informes y presupuestos siguen esas categorías.
+
+¿Hay algo que no te funcione? Responde a este correo: leemos todos los mensajes.
+
+Enviamos este correo como máximo una vez cada seis meses. Para dejar de recibirlo, usa el enlace de abajo o tus ajustes de notificaciones.
+
+Ver las transacciones https://app.wonder.money/en/accounts/transactions?utm_source=wondermoney&utm_medium=email&utm_campaign=while_away
+
+Recibes este correo porque llevas unas semanas sin usar WonderMoney.
+
+Dejar de recibir consejos para empezar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Le novità nei tuoi conti
+Preheader: Sono arrivate nuove transazioni dalla tua ultima visita.
+
+Ciao Marta,
+
+
+MENTRE NON C'ERI
+
+Dall'ultima volta che hai usato WonderMoney, sono arrivate 48 nuove transazioni in 2 dei tuoi conti.
+
+Dai un'occhiata e correggi le categorie che ti sembrano sbagliate: report e budget seguono quelle categorie.
+
+C'è qualcosa che non funziona per te? Rispondi a questa email: leggiamo ogni messaggio.
+
+Inviamo questa email al massimo una volta ogni sei mesi. Per non riceverla più, usa il link qui sotto o le tue impostazioni di notifica.
+
+Vedi le transazioni https://app.wonder.money/en/accounts/transactions?utm_source=wondermoney&utm_medium=email&utm_campaign=while_away
+
+Ricevi questa email perché non usi WonderMoney da qualche settimana.
+
+Annulla l'iscrizione ai consigli per iniziare https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

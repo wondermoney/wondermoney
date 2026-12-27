@@ -1,3 +1,4 @@
+import { currencyDecimals } from '@wondermoney/shared/budget-recurrence'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
@@ -133,6 +134,7 @@ function PlanRow({ plan, locale, onPress }: { plan: InstallmentPlanDto; locale: 
 function SuggestionRow({ suggestion, locale, onAccept }: { suggestion: InstallmentSuggestionDto; locale: string; onAccept: () => void }) {
   const { t } = useTranslation()
   const formatMoney = useFormatMoney()
+  const estimated = currencyDecimals(suggestion.currency) === 0 && suggestion.transactions.length < suggestion.installmentCount
   const each = formatMoney(suggestion.installmentAmount, { locale, currency: suggestion.currency })
   // The action sits under the row, not inside it: a row that is not pressable reads as one
   // element, and a screen reader would not reach a button within it.
@@ -141,7 +143,9 @@ function SuggestionRow({ suggestion, locale, onAccept }: { suggestion: Installme
       <ListRow
         figure={<Amount currency={suggestion.currency} locale={locale} value={suggestion.totalAmount} />}
         meta={[
-          t('installments.suggestions.schedule', { total: suggestion.installmentCount, amount: each }),
+          estimated
+            ? t('installments.suggestions.estimatedSchedule', { total: suggestion.installmentCount, amount: each })
+            : t('installments.suggestions.schedule', { total: suggestion.installmentCount, amount: each }),
           t('installments.suggestions.found', { count: suggestion.transactions.length, date: formatPlanDay(suggestion.purchaseDate, locale) }),
         ]}
         testID={`installment-suggestion-${suggestion.key}`}

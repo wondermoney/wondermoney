@@ -15,6 +15,8 @@ const state = vi.hoisted(() => ({
   heroHidesEmptyAction: undefined as boolean | undefined,
   checklistHidesAccount: undefined as boolean | undefined,
   checklistHasTransactions: undefined as boolean | undefined,
+  fallbackReads: 0,
+  pending: false,
   transactions: [] as { transactionKey: number }[],
 }));
 
@@ -58,7 +60,13 @@ vi.mock("@/lib/api/account/useAccounts", () => ({
   default: () => ({ data: { accounts: [] }, isSuccess: true }),
 }));
 vi.mock("@/lib/api/account/useTransactions", () => ({
-  default: () => ({ data: { transactions: state.transactions } }),
+  default: (params: { limit: number }, options?: { enabled?: boolean }) => {
+    if (params.limit === 1 && options?.enabled !== false) state.fallbackReads++;
+    return {
+      isPending: state.pending,
+      data: { transactions: state.transactions },
+    };
+  },
 }));
 vi.mock("@/lib/api/budget/useBudgetsFull", () => ({
   default: () => ({ data: { budgets: [] } }),
@@ -125,6 +133,8 @@ afterEach(() => {
   state.checklistHidesAccount = undefined;
   state.checklistHasTransactions = undefined;
   state.transactions = [];
+  state.fallbackReads = 0;
+  state.pending = false;
 });
 
 function renderHome(dashboardLayout?: { id: string; hidden: boolean }[]) {
@@ -228,4 +238,23 @@ test("the checklist asks for transactions until a real one exists, not an openin
   state.transactions = [{ transactionKey: -3 }, { transactionKey: 57 }];
   renderHome();
   assert.equal(state.checklistHasTransactions, true);
+});
+
+test("the checklist waits for Latest and accepts a real row without a second list", () => {
+  state.pending = true;
+  renderHome();
+  assert.equal(state.fallbackReads, 0);
+  cleanup();
+
+  state.pending = false;
+  state.transactions = [{ transactionKey: 3 }];
+  renderHome();
+  assert.equal(state.checklistHasTransactions, true);
+  assert.equal(state.fallbackReads, 0);
+});
+
+test("when Latest is hidden the checklist checks the household immediately", () => {
+  state.pending = true;
+  renderHome([{ id: "latest-transactions", hidden: true }]);
+  assert.equal(state.fallbackReads, 1);
 });

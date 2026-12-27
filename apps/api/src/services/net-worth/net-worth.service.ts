@@ -1,3 +1,4 @@
+import { raw } from '@mikro-orm/core';
 import { MAX_REPORT_RANGE_DAYS } from '@wondermoney/shared';
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 import { sql } from 'kysely';
@@ -9,24 +10,26 @@ import { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { Loan } from '@entity/Loan';
 import { Portfolio } from '@entity/Portfolio';
-import { PortfolioSnapshot } from '@entity/PortfolioSnapshot';
 import { Transaction } from '@entity/Transaction';
 import { CHAIN_AMOUNT_SQL } from '@service/account/balance-series.service';
 import { ACCOUNT_BALANCE_POPULATE, accountBalanceIn, loadAccountRates } from '@service/currency/account-balance';
 import { type CurrencyPair, loadRateTable, rateScope, type RateTable } from '@service/currency/exchange-rate';
 import { basisPointsMatching, loadAccountOwnership, memberPartOf, type OwnershipParts, ownershipPartsOf, WHOLE_SHARE } from '@service/household/account-ownership';
 import { accountAttributionOf, loadActiveMembers, matchesMemberFilter, type MemberFilter } from '@service/household/member-attribution';
-import { loadLoanBalances, loadLoanHistory, type LoanBalances } from '@service/loan/loan-balance';
+import { loadLoanBalances, loadLoanHistory, type LoanBalances, loanToday } from '@service/loan/loan-balance';
 import { calculateOutstandingPrincipalWithAdjustments } from '@service/loan/loan-calculation.service';
 import { LoanStatus } from '@service/loan/loan-types';
 import { assetValueFor, currentAssetValueFor, loadAssetRates, type LoadedManualAsset, loadVisibleManualAssets, manualAssetRatePairs } from '@service/manual-asset/manual-asset.service';
+import { hasKnownValue, knownSummaryTotals } from '@service/net-worth/known-summary-totals';
+import { markRecordedMonths, type RecordedPoint } from '@service/net-worth/recorded-months';
 import { portfolioCountedInAccount, type PortfolioLinkFields, shouldSuggestPortfolioLink } from '@service/portfolio/portfolio-account-link';
 import { type PortfolioSnapshotValue, snapshotInViewerCurrency, historyRatePairs as snapshotRatePairs, storedSnapshotValue } from '@service/portfolio/portfolio-history-currency';
 import portfolioHoldingsService from '@service/portfolio/portfolio-holdings.service';
+import portfolioSnapshotService from '@service/portfolio/portfolio-snapshot.service';
 import { transactionCalendarDay } from '@service/transaction/transaction-date-range';
 import { excludeExpired, notExpiredTransactionSql, postedTransactionSql } from '@service/transaction/transaction-status';
 import { accountNameOrNull } from '@utils/account-name';
-import { addMoney, Money, subtractMoney, sumMoney } from '@utils/money';
+import { addMoney, big, Money, subtractMoney, sumMoney } from '@utils/money';
 
 export interface NetWorthHistoryAccountLike {
   appuserCurrencyBalance?: null | number;
@@ -42,7 +45,11 @@ export interface NetWorthHistoryLoanLike {
 
 /**
  * Every total counts what could be valued, as today's net worth does; `isComplete` is false when
- * something counted that day could not be. A total is null when nothing it counts is known.
+ * something counted that day could not be. A total is null when nothing it counts is known, except
+ * that `totalNetWorth` stays at zero where a portfolio's recorded zero is all there is: versions before
+ * 1.38 wrote zero for one that never had a price. In a month that closes on such a zero, or on a day
+ * recorded as partly priced, `isComplete` speaks for the month rather than the day
+ * ({@link markRecordedMonths}).
  */
 export interface NetWorthHistoryPoint {
   accountsTotal: null | number;
@@ -53,6 +60,8 @@ export interface NetWorthHistoryPoint {
   manualAssetsTotal: null | number;
   portfoliosTotal: null | number;
   totalNetWorth: null | number;
+  /** The kinds with nothing to count that day: their total is zero for want of items, not a value known to be zero. */
+  uncounted: NetWorthRowType[];
 }
 
 export interface NetWorthHistoryPortfolioSnapshotLike {
@@ -72,6 +81,8 @@ export interface NetWorthHistorySummary {
 }
 
 export type NetWorthRowType = 'accounts' | 'loans' | 'manualAssets' | 'portfolios';
+
+const NET_WORTH_KINDS: readonly NetWorthRowType[] = ['accounts', 'loans', 'manualAssets', 'portfolios'];
 
 export interface NetWorthSummary {
   /**
@@ -144,42 +155,37 @@ interface MemberSelection {
   part: (account: Account, value: Money) => Money;
 }
 
-export class NetWorthService {
-  async getNetWorth(appuser: Appuser, options: NetWorthOptions = {}): Promise<NetWorthSummary> {
-    const currencyCode = await this.resolveCurrencyCode(appuser);
-    const appuserTenant = await DI.em.getRepository(AppuserTenant).getAppuserTenantByAppuser(appuser);
-    if (!appuserTenant) {
-      throw new Error("User doesn't have AppuserTenant");
-    }
-    const [allAccounts, allManualAssets, allLoans] = await Promise.all([
-      DI.em.find(
-        Account,
-        { deletedAt: undefined, tenantKey: appuserTenant.tenantKey },
-        { orderBy: { createdAt: 'DESC' }, populate: [...ACCOUNT_BALANCE_POPULATE, 'accountTypeKey'] },
-      ),
-      // Carries the tenant and the privacy rule itself: the other member's private asset is never loaded.
-      loadVisibleManualAssets(DI.em, { appuserKey: appuser.appuserKey, tenantKey: resolveTenantKeyNumber(appuserTenant.tenantKey) }),
-      DI.em.find(
-        Loan,
-        { deletedAt: undefined, includeInNetWorth: true, ownerAppuserKey: appuser, status: LoanStatus.ACTIVE, tenantKey: appuserTenant.tenantKey },
-        { populate: ['currencyKey'] },
-      ),
-    ]);
-    const selection = await memberSelection(resolveTenantKeyNumber(appuserTenant.tenantKey), appuser.appuserKey, options.members, allAccounts);
-    const manualAssets = allManualAssets.filter(({ asset }) => selection.owner(asset.ownerAppuserKey as OwnerRef));
-    const asOf = new Date();
-    const loans = selection.loans ? allLoans.filter((loan) => loan.openingBalanceDate <= asOf) : [];
-    const portfolioRows = await this.getPortfolioRows(appuser, appuserTenant.tenantKey, selection.owner);
+interface NetWorthSources {
+  allAccounts: Account[];
+  currencyCode: string;
+  loans: Loan[];
+  manualAssets: LoadedManualAsset[];
+  portfolios: Portfolio[];
+  selection: MemberSelection;
+  tenantKey: AppuserTenant['tenantKey'];
+}
 
-    const scope = rateScope(resolveTenantKeyNumber(appuserTenant.tenantKey));
-    const [loanBalances, loanRates] = await Promise.all([
-      loadLoanBalances(DI.em, loans, asOf),
-      loadRateTable(DI.em, loanRatePairs(loans, currencyCode), { from: asOf, to: asOf }, scope),
+export class NetWorthService {
+  async getNetWorth(appuser: Appuser, options: NetWorthOptions & { timeZone?: string } = {}): Promise<NetWorthSummary> {
+    const sources = await this.loadSources(appuser, options.members, 'current');
+    return this.currentSummary(appuser, sources, options.timeZone);
+  }
+
+  private async currentSummary(appuser: Appuser, sources: NetWorthSources, timeZone?: string): Promise<NetWorthSummary> {
+    const { allAccounts, currencyCode, manualAssets, selection, tenantKey } = sources;
+    const asOf = new Date();
+    const loanDate = loanToday(timeZone, asOf);
+    const loans = sources.loans.filter((loan) => loan.openingBalanceDate <= loanDate);
+    const scope = rateScope(resolveTenantKeyNumber(tenantKey));
+    const [portfolioRows, loanBalances, loanRates] = await Promise.all([
+      this.getPortfolioRows(appuser, tenantKey, sources.portfolios),
+      loadLoanBalances(DI.em, loans, { throughDate: loanDate, timeZone }),
+      loadRateTable(DI.em, loanRatePairs(loans, currencyCode), { from: loanDate, to: loanDate }, scope),
     ]);
     const unconvertedCurrencies = new Set<string>();
     let unconvertedLoans = 0;
     const loanRows = loans.flatMap((loan) => {
-      const balance = loanBalanceIn(loan, currencyCode, asOf, loanBalances, loanRates);
+      const balance = loanBalanceIn(loan, currencyCode, loanDate, loanBalances, loanRates);
       if (balance == null) {
         unconvertedLoans += 1;
         unconvertedCurrencies.add(loan.currencyKey.code);
@@ -249,6 +255,42 @@ export class NetWorthService {
     };
   }
 
+  private async loadSources(appuser: Appuser, members: MemberFilter | undefined, period: 'current' | 'history'): Promise<NetWorthSources> {
+    const currencyCode = await this.resolveCurrencyCode(appuser);
+    const appuserTenant = await DI.em.getRepository(AppuserTenant).getAppuserTenantByAppuser(appuser);
+    if (!appuserTenant) {
+      throw new Error("User doesn't have AppuserTenant");
+    }
+    const [allAccounts, allManualAssets, allLoans, allPortfolios] = await Promise.all([
+      DI.em.find(
+        Account,
+        { deletedAt: undefined, tenantKey: appuserTenant.tenantKey },
+        { orderBy: { createdAt: 'DESC' }, populate: [...ACCOUNT_BALANCE_POPULATE, 'accountTypeKey'] },
+      ),
+      // Carries the tenant and the privacy rule itself: the other member's private asset is never loaded.
+      loadVisibleManualAssets(DI.em, { appuserKey: appuser.appuserKey, tenantKey: resolveTenantKeyNumber(appuserTenant.tenantKey) }),
+      DI.em.find(
+        Loan,
+        { deletedAt: undefined, includeInNetWorth: true, ownerAppuserKey: appuser, tenantKey: appuserTenant.tenantKey, ...(period === 'current' ? { status: LoanStatus.ACTIVE } : {}) },
+        { populate: ['currencyKey'] },
+      ),
+      DI.em.find(Portfolio, { deletedAt: undefined, tenantKey: appuserTenant.tenantKey }, {
+        populate: period === 'history' ? ['portfolioOwnerAppuserKey.currencyKey'] : ['currencyKey'],
+      }),
+    ]);
+    const tenantKey = appuserTenant.tenantKey;
+    const selection = await memberSelection(resolveTenantKeyNumber(tenantKey), appuser.appuserKey, members, allAccounts);
+    return {
+      allAccounts,
+      currencyCode,
+      loans: selection.loans ? allLoans : [],
+      manualAssets: allManualAssets.filter(({ asset }) => selection.owner(asset.ownerAppuserKey)),
+      portfolios: allPortfolios.filter((portfolio) => selection.owner(portfolio.portfolioOwnerAppuserKey)),
+      selection,
+      tenantKey,
+    };
+  }
+
   /**
    * `startAtFirstItem` drops the points before the first account, portfolio, manual asset or loan
    * counted existed: before it every subtotal is a trivially complete zero, so a long range would
@@ -258,28 +300,16 @@ export class NetWorthService {
    * are read in it, and a point closes on the last of its day there. Without it every day is a UTC day.
    */
   async getNetWorthHistory(appuser: Appuser, options?: NetWorthOptions & { granularity?: NetWorthHistoryGranularity; months?: number; startAtFirstItem?: boolean; timeZone?: string; toDate?: Date }): Promise<NetWorthHistorySummary> {
-    const currencyCode = await this.resolveCurrencyCode(appuser);
-    const appuserTenant = await DI.em.getRepository(AppuserTenant).getAppuserTenantByAppuser(appuser);
-    if (!appuserTenant) throw new Error("User doesn't have AppuserTenant");
+    const sources = await this.loadSources(appuser, options?.members, 'history');
+    const { allAccounts, currencyCode, loans, manualAssets, portfolios, selection, tenantKey } = sources;
     const months = clampHistoryMonths(options?.months);
     const calendar = historyCalendar(options?.timeZone);
     const today = calendar.dayOfInstant(new Date());
     const toDate = resolveHistoryToDate(options?.toDate && calendar.dayOfInstant(options.toDate), today);
     const basePoints = buildMonthlyHistoryPointDates(months, toDate);
 
-    const [allAccounts, allPortfolios, allManualAssets, allLoans] = await Promise.all([
-      DI.em.find(Account, { deletedAt: undefined, tenantKey: appuserTenant.tenantKey }, { populate: ACCOUNT_BALANCE_POPULATE }),
-      DI.em.find(Portfolio, { deletedAt: undefined, tenantKey: appuserTenant.tenantKey }, { populate: ['portfolioOwnerAppuserKey.currencyKey'] }),
-      loadVisibleManualAssets(DI.em, { appuserKey: appuser.appuserKey, tenantKey: resolveTenantKeyNumber(appuserTenant.tenantKey) }),
-      DI.em.find(Loan, { deletedAt: undefined, includeInNetWorth: true, ownerAppuserKey: appuser, tenantKey: appuserTenant.tenantKey }, { populate: ['currencyKey'] }),
-    ]);
-    const selection = await memberSelection(resolveTenantKeyNumber(appuserTenant.tenantKey), appuser.appuserKey, options?.members, allAccounts);
     const accounts = allAccounts.filter((account) => selection.basisPoints(account) > 0);
-    const portfolios = allPortfolios.filter((portfolio) => selection.owner(portfolio.portfolioOwnerAppuserKey));
-    const manualAssets = allManualAssets.filter(({ asset }) => selection.owner(asset.ownerAppuserKey as OwnerRef));
-    const loans = selection.loans ? allLoans : [];
-
-    const allPointDates = await buildHistoryPointDates({ accounts, appuser, basePoints, manualAssets, tenantKey: appuserTenant.tenantKey, toDate });
+    const allPointDates = await buildHistoryPointDates({ accounts, appuser, basePoints, manualAssets, tenantKey, toDate });
     // With nothing tracked at all, only the last point is left.
     const firstPoint = options?.startAtFirstItem ? startOfUtcDay(firstTrackedDate({ accounts, loans, manualAssets, portfolios }, calendar) ?? toDate) : undefined;
     // What was added this evening west of UTC is dated tomorrow in UTC, and counts today all the same.
@@ -293,8 +323,8 @@ export class NetWorthService {
     const linkedKeys = new Set(portfolios.map((portfolio) => portfolio.linkedAccountKey?.accountKey));
     const valuedAccounts = allAccounts.filter((account) => selection.basisPoints(account) > 0 || linkedKeys.has(account.accountKey));
     const [prefetchedBalances, snapshotsByPoint, loanBalances] = await Promise.all([
-      prefetchAccountBalancesByPoint(valuedAccounts, appuserTenant.tenantKey, pointDates, calendar),
-      loadPortfolioSnapshotsByPoint(portfolios, historicalPoints),
+      prefetchAccountBalancesByPoint(valuedAccounts, tenantKey, pointDates, calendar),
+      loadPortfolioSnapshotsByPoint(portfolios, historicalPoints, resolveTenantKeyNumber(tenantKey)),
       // Every recorded event, not only those through the last point: a closed loan counts up to its
       // last one (`loanCountsOn`), which can fall after the window.
       loadLoanHistory(DI.em, historicalPoints.length > 0 ? historicalLoans : [], options?.timeZone),
@@ -305,54 +335,57 @@ export class NetWorthService {
     const snapshots = [...snapshotsByPoint.values()].flatMap((byPortfolio) => [...byPortfolio.values()]);
     const ratesFrom = minDate([pointDates[0] ?? toDate, ...snapshots.map((snapshot) => new Date(`${snapshot.date}T00:00:00.000Z`))]);
     const pairs = [...historyRatePairs(valuedAccounts, currencyCode), ...snapshotRatePairs(snapshots, currencyCode), ...manualAssetRatePairs(manualAssets, currencyCode), ...loanRatePairs(historicalLoans, currencyCode)];
-    const rates = await loadRateTable(DI.em, pairs, { from: ratesFrom, to: nextUtcDay(toDate) }, rateScope(resolveTenantKeyNumber(appuserTenant.tenantKey)));
+    const rates = await loadRateTable(DI.em, pairs, { from: ratesFrom, to: nextUtcDay(toDate) }, rateScope(resolveTenantKeyNumber(tenantKey)));
     const toViewer = historyBalanceConverter(currencyCode, rates, calendar);
 
     // Today's point is the figure Home shows: `getNetWorth` values portfolios live, while
     // snapshots lag (yesterday's misses today's trades). Earlier points stay on snapshots.
+    // Reuse the same visible sources, excluding closed and paid-off loans from the live figure.
     const currentSummary = pointDates.some((pointDate) => isCurrentHistoryPoint(pointDate, today))
-      ? await this.getNetWorth(appuser, { members: options?.members })
+      ? await this.currentSummary(appuser, { ...sources, loans: loans.filter((loan) => loan.status === LoanStatus.ACTIVE) }, options?.timeZone)
       : undefined;
 
-    const pointSummaries = await Promise.all(pointDates.map(async (pointDate) => {
+    const recordedPoints = pointDates.map((pointDate): RecordedPoint<NetWorthHistoryPoint> => {
       const isCurrentPoint = isCurrentHistoryPoint(pointDate, today);
-      const accountValues = accountValuesAt(relevantAccountsAt(valuedAccounts, pointDate, calendar), toViewer, pointDate, isCurrentPoint, prefetchedBalances.get(pointDate.getTime()));
+      const closes = prefetchedBalances.get(pointDate.getTime());
+      const accountValues = accountValuesAt(relevantAccountsAt(valuedAccounts, pointDate, calendar), toViewer, pointDate, isCurrentPoint, closes);
       // A member's history takes their part of each converted balance, by today's shares at every point.
-      const accountTotals = knownTotal([...accountValues]
-        .filter(([account]) => selection.basisPoints(account) > 0)
+      const countedAccounts = [...accountValues].filter(([account]) => selection.basisPoints(account) > 0);
+      const accountTotals = knownTotal(countedAccounts
         .map(([account, value]) => value == null ? null : Money.toNumber(selection.part(account, Money.of(value, currencyCode)))));
       if (isCurrentPoint && currentSummary) {
-        return currentNetWorthHistoryPoint(currentSummary, formatUtcDate(pointDate), accountTotals.isComplete);
+        return { isWholeAsRecorded: false, point: currentNetWorthHistoryPoint(currentSummary, formatUtcDate(pointDate), accountTotals.isComplete) };
       }
       const portfolioTotals = calculatePortfoliosHistoryTotal(portfolios, toViewer, pointDate, snapshotsByPoint.get(pointDate.getTime()) ?? new Map(), accountValues);
       const manualAssetTotals = calculateManualAssetsHistoryTotal(manualAssets, currencyCode, rates, pointDate);
       const loanTotals = calculateLoansHistoryTotal(historicalLoans, currencyCode, pointDate, loanBalances, rates);
-      const kinds = [accountTotals, portfolioTotals, manualAssetTotals, loanTotals];
-      const isComplete = kinds.every((kind) => kind.isComplete);
+      const totals: Record<NetWorthRowType, KnownTotal> = { accounts: accountTotals, loans: loanTotals, manualAssets: manualAssetTotals, portfolios: portfolioTotals };
+      const kinds = Object.values(totals);
+      // Keep the recorded close when an evening payment is missing, but flag the gap.
+      const isComplete = kinds.every((kind) => kind.isComplete)
+        && countedAccounts.every(([account]) => closes?.get(account.accountKey)?.evening !== null);
 
-      return {
+      const point = {
         accountsTotal: accountTotals.total,
         date: formatUtcDate(pointDate),
         isComplete,
         loansTotal: loanTotals.total,
         manualAssetsTotal: manualAssetTotals.total,
         portfoliosTotal: portfolioTotals.total,
-        totalNetWorth: isComplete || kinds.some((kind) => kind.hasKnown)
+        totalNetWorth: isComplete || portfolioTotals.hasRecordedZero || kinds.some((kind) => kind.hasKnown)
           ? subtractMoney(sumMoney([accountTotals.total, portfolioTotals.total, manualAssetTotals.total]), loanTotals.total ?? 0)
           : null,
+        uncounted: NET_WORTH_KINDS.filter((kind) => totals[kind].isEmpty),
       };
-    }));
+      const isWholeAsRecorded = portfolioTotals.isCompleteAsRecorded && kinds.every((kind) => kind === portfolioTotals || kind.isComplete);
+      return { isWholeAsRecorded, point };
+    });
+    const pointSummaries = markRecordedMonths(recordedPoints);
 
     return { currencyCode, granularity: 'monthly', points: pointSummaries, readiness: calculateHistoryReadiness(pointSummaries) };
   }
 
-  private async getPortfolioRows(appuser: Appuser, tenantKey: AppuserTenant['tenantKey'], keepOwner: (owner: OwnerRef) => boolean) {
-    const portfolios = (await DI.em.find(
-      Portfolio,
-      { deletedAt: undefined, tenantKey },
-      { populate: ['currencyKey'] },
-    )).filter((portfolio) => keepOwner(portfolio.portfolioOwnerAppuserKey));
-
+  private async getPortfolioRows(appuser: Appuser, tenantKey: AppuserTenant['tenantKey'], portfolios: Portfolio[]) {
     // Each portfolio at its current value, the figure the portfolio screens show
     // (`valuePortfolioHoldings`), not the latest daily snapshot, which misses today's trades.
     // The holdings reads carry the explicit tenant predicate their raw SQL needs.
@@ -470,17 +503,16 @@ export function currentNetWorthHistoryPoint(summary: NetWorthSummary, date: stri
     && summary.unsupportedCurrencies.loans === 0
     && summary.unsupportedCurrencies.manualAssets === 0
     && summary.unsupportedCurrencies.portfolios === 0;
-  // Only a portfolio has a row when it could not be valued; one valued in part is worth something.
-  const countedRows = summary.rows.filter((row) => row.countedInAccountId == null).length;
-  const hasKnown = countedRows > summary.unsupportedCurrencies.portfolios || summary.assets.portfolios !== 0;
+  const totals = knownSummaryTotals(summary);
   return {
-    accountsTotal: summary.assets.accounts,
+    accountsTotal: totals.accounts,
     date,
     isComplete,
-    loansTotal: summary.liabilities.loans,
-    manualAssetsTotal: summary.assets.manualAssets,
-    portfoliosTotal: summary.assets.portfolios,
-    totalNetWorth: isComplete || hasKnown ? summary.totalNetWorth : null,
+    loansTotal: totals.loans,
+    manualAssetsTotal: totals.manualAssets,
+    portfoliosTotal: totals.portfolios,
+    totalNetWorth: isComplete || hasKnownValue(summary) ? summary.totalNetWorth : null,
+    uncounted: NET_WORTH_KINDS.filter((kind) => totals[kind] !== null && !summary.rows.some((row) => row.type === kind && row.countedInAccountId == null)),
   };
 }
 
@@ -561,14 +593,20 @@ async function buildHistoryPointDates(input: { accounts: Account[]; appuser: App
   if (input.accounts.length === 0) return mergeHistoryPointDates(input.basePoints, valuationDates);
 
   // An EXPIRED row never moved money: a balance left on one is no balance, and its date is no point.
-  const transactionDates = await DI.em.find(Transaction, excludeExpired({
-    accountKey: { $in: input.accounts },
-    appuserCurrencyBalance: { $ne: null },
-    deletedAt: undefined,
-    tenantKey: input.tenantKey,
-    transactionDate: { $gte: windowStart, $lt: windowEnd },
-  }), { fields: ['transactionDate'] });
-  return mergeHistoryPointDates(input.basePoints, [...valuationDates, ...transactionDates.map((transaction) => transaction.transactionDate).filter((date): date is Date => date != null)]);
+  // Only the distinct UTC dates enter the timeline. Keep the ORM's household, private-account
+  // and hidden filters without loading a managed transaction for every entry on those days.
+  const dates = DI.em.createQueryBuilder(Transaction, 't')
+    .select(raw("distinct (t.transaction_date at time zone 'UTC')::date as day"))
+    .where(excludeExpired({
+      accountKey: { $in: input.accounts },
+      appuserCurrencyBalance: { $ne: null },
+      deletedAt: undefined,
+      tenantKey: input.tenantKey,
+      transactionDate: { $gte: windowStart, $lt: windowEnd },
+    }));
+  await dates.applyFilters();
+  const transactionDates = await dates.execute<{ day: string }[]>('all', false);
+  return mergeHistoryPointDates(input.basePoints, [...valuationDates, ...transactionDates.map(({ day }) => new Date(day))]);
 }
 
 function buildNetWorthSummary(input: {
@@ -618,6 +656,8 @@ interface KnownTotal {
   hasKnown: boolean;
   /** Whether every item counted has one. */
   isComplete: boolean;
+  /** Whether there is nothing to count. */
+  isEmpty: boolean;
   /** The known values added up: zero when nothing counts, null when something does and none is known. */
   total: null | number;
 }
@@ -626,19 +666,32 @@ interface KnownTotal {
 function knownTotal(values: (null | number)[]): KnownTotal {
   const known = values.filter((value) => value != null);
   const isComplete = known.length === values.length;
-  return { hasKnown: known.length > 0, isComplete, total: isComplete || known.length > 0 ? sumMoney(known) : null };
+  return { hasKnown: known.length > 0, isComplete, isEmpty: values.length === 0, total: isComplete || known.length > 0 ? sumMoney(known) : null };
+}
+
+/** Where an account closes: its newest balance, or without one the evening's amounts to add to its opening balance. */
+interface AccountClose {
+  balance: null | number;
+  /** Null when the evening cannot be reconstructed, zero when nothing needs adding. */
+  evening: null | number;
 }
 
 /**
  * The value at one point of each account that counts at it, in the viewer's currency. Each is worth its
  * newest balance-carrying row on or before the point (`rowBalances`); an account with no such row is worth its
- * opening balance, once the point reaches the date it was recorded. One with neither, or whose balance
+ * opening balance, with the evening amounts no balance holds ({@link prefetchAccountBalancesByPoint}), once the point reaches the date it was recorded. One with neither, or whose balance
  * cannot be converted at the point's rate, is null: never added at face value.
  */
-function accountValuesAt(accounts: Account[], toViewer: HistoryBalanceConverter, pointDate: Date, isCurrentPoint: boolean, rowBalances?: Map<number, number>): Map<Account, null | number> {
+function accountValuesAt(accounts: Account[], toViewer: HistoryBalanceConverter, pointDate: Date, isCurrentPoint: boolean, rowBalances?: Map<number, AccountClose>): Map<Account, null | number> {
   return new Map(accounts.map((account) => {
-    const balance = isCurrentPoint ? account.appuserCurrencyBalance : rowBalances?.get(account.accountKey);
-    return [account, balance == null && !isCurrentPoint ? toViewer.openingBalance(account, pointDate) : toViewer.runningBalance(account, balance, pointDate)];
+    if (isCurrentPoint) return [account, toViewer.runningBalance(account, account.appuserCurrencyBalance, pointDate)];
+    const close = rowBalances?.get(account.accountKey);
+    if (close?.balance != null) return [account, toViewer.runningBalance(account, close.balance, pointDate)];
+    const opening = toViewer.openingBalance(account, pointDate);
+    if (opening == null || !close?.evening) return [account, opening];
+    const evening = toViewer.runningBalance(account, close.evening, pointDate);
+    // Not convertible, as on an account whose owner was deleted: the opening balance stands alone.
+    return [account, evening == null ? opening : big(opening).plus(evening).toNumber()];
   }));
 }
 
@@ -709,17 +762,26 @@ function calculateManualAssetsHistoryTotal(manualAssets: LoadedManualAsset[], vi
  * counts on its own, or it would be in neither, and the point is incomplete: the account can be another
  * member's, whose part the portfolio moves to once the balance is known. `accountValues` holds only
  * accounts the viewer can see, so the mark says nothing of a hidden one.
+ *
+ * A partly priced snapshot counts at its value, and the point is incomplete. `hasRecordedZero` says that a
+ * portfolio left out is recorded at zero ({@link HistorySnapshot}), and `isCompleteAsRecorded` that nothing
+ * is missing but what those two kinds leave out.
  */
-function calculatePortfoliosHistoryTotal(portfolios: Portfolio[], toViewer: HistoryBalanceConverter, pointDate: Date, latestByPortfolio: Map<number, PortfolioSnapshotValue>, accountValues: ReadonlyMap<Account, null | number>): KnownTotal {
+function calculatePortfoliosHistoryTotal(portfolios: Portfolio[], toViewer: HistoryBalanceConverter, pointDate: Date, latestByPortfolio: Map<number, HistorySnapshot>, accountValues: ReadonlyMap<Account, null | number>): KnownTotal & { hasRecordedZero: boolean; isCompleteAsRecorded: boolean } {
   const accountKeys = (isKnown: boolean) => new Set([...accountValues].filter(([, value]) => (value != null) === isKnown).map(([account]) => account.accountKey));
   const [countedAccountKeys, unknownAccountKeys] = [accountKeys(true), accountKeys(false)];
   const relevantPortfolios = portfolios.filter((portfolio) => pointDate.getTime() >= startOfUtcDay(portfolio.createdAt).getTime()
     && portfolioCountedInAccount(portfolio, countedAccountKeys) == null);
-  const totals = knownTotal(relevantPortfolios.map((portfolio) => {
-    const snapshot = latestByPortfolio.get(portfolio.portfolioKey);
-    return snapshot ? toViewer.portfolioSnapshot(snapshot) : null;
-  }));
-  return { ...totals, isComplete: totals.isComplete && relevantPortfolios.every((portfolio) => portfolioCountedInAccount(portfolio, unknownAccountKeys) == null) };
+  const snapshots = relevantPortfolios.map((portfolio) => latestByPortfolio.get(portfolio.portfolioKey));
+  const recorded = snapshots.map((snapshot) => snapshot ? toViewer.portfolioSnapshot(snapshot) : null);
+  const totals = knownTotal(recorded.map((value, index) => snapshots[index]?.isRecordedZero ? null : value));
+  const areAccountsKnown = relevantPortfolios.every((portfolio) => portfolioCountedInAccount(portfolio, unknownAccountKeys) == null);
+  return {
+    ...totals,
+    hasRecordedZero: snapshots.some((snapshot) => snapshot?.isRecordedZero),
+    isComplete: totals.isComplete && areAccountsKnown && !snapshots.some((snapshot) => snapshot?.isPartlyPriced),
+    isCompleteAsRecorded: recorded.every((value) => value != null) && areAccountsKnown,
+  };
 }
 
 function clamp(value: number, min: number, max: number) { return Math.min(max, Math.max(min, value)); }
@@ -775,11 +837,20 @@ function historyBalanceConverter(viewerCurrency: string, rates: RateTable, calen
 
 function historyCalendar(timeZone: string | undefined): HistoryCalendar {
   if (timeZone === undefined) return { closeOf: nextUtcDay, dayOfInstant: startOfUtcDay, dayOfRecord: startOfUtcDay };
+  // Creation and opening dates recur at every point. Keep the conversions local to this viewer's calendar.
+  const recordedDays = new Map<number, Date>();
   const midnight = (day: string) => new Date(`${day}T00:00:00.000Z`);
   return {
     closeOf: (day) => fromZonedTime(`${formatUtcDate(nextUtcDay(day))}T00:00:00`, timeZone),
     dayOfInstant: (instant) => midnight(formatInTimeZone(instant, timeZone, 'yyyy-MM-dd')),
-    dayOfRecord: (date) => midnight(transactionCalendarDay(date, timeZone)),
+    dayOfRecord(date) {
+      const key = date.getTime();
+      const known = recordedDays.get(key);
+      if (known) return known;
+      const day = midnight(transactionCalendarDay(date, timeZone));
+      recordedDays.set(key, day);
+      return day;
+    },
   };
 }
 
@@ -795,35 +866,94 @@ function historyRatePairs(accounts: Account[], viewerCurrency: string): Currency
   return pairs;
 }
 
+/** A snapshot as the history reads it. */
+interface HistorySnapshot extends PortfolioSnapshotValue {
+  /** Its value leaves out a holding with no price or exchange rate. */
+  isPartlyPriced: boolean;
+  /** Stored at zero for want of a price: its value is unknown, and the stored zero stands in the net worth. */
+  isRecordedZero?: boolean;
+}
+
 /**
  * Each portfolio's latest snapshot on or before each point, keyed by point time
  * then portfolio key, in the currency it was stored in. Snapshots are read once for every point.
+ *
+ * Versions before 1.38 stored zero for holdings that never had a price. A zero before any day with a
+ * worth may be one: the trades and prices tell it from an empty or sold-out portfolio's and from a
+ * holding priced at zero.
  */
 function endOfHistoryDay(date: Date) { return new Date(nextUtcDay(date).getTime() - 1); }
 
-async function loadPortfolioSnapshotsByPoint(portfolios: Portfolio[], pointDates: Date[]): Promise<Map<number, Map<number, PortfolioSnapshotValue>>> {
-  const byPoint = new Map<number, Map<number, PortfolioSnapshotValue>>();
+async function loadPortfolioSnapshotsByPoint(portfolios: Portfolio[], pointDates: Date[], tenantKey: number): Promise<Map<number, Map<number, HistorySnapshot>>> {
+  const byPoint = new Map<number, Map<number, HistorySnapshot>>();
   if (portfolios.length === 0 || pointDates.length === 0) return byPoint;
-  const lastPoint = new Date(Math.max(...pointDates.map((pointDate) => pointDate.getTime())));
-
   const ownerCurrency = new Map(portfolios.map((portfolio) => [portfolio.portfolioKey, portfolio.portfolioOwnerAppuserKey.currencyKey.code]));
-  const rows = await DI.em.find(
-    PortfolioSnapshot,
-    { deletedAt: undefined, portfolioKey: { $in: portfolios }, snapshotDate: { $lt: nextUtcDay(lastPoint) } },
-    { orderBy: [{ snapshotDate: 'ASC' }, { portfolioSnapshotKey: 'ASC' }], populate: ['appuserCurrencyKey', 'currencyKey'] },
-  );
-  // A snapshot with no value at all says the portfolio's value is unknown from that day (nothing it
-  // still holds has a price): it supersedes the older ones, so a value sold since is not carried on.
-  const snapshots = rows
-    .map((row) => ({ portfolioKey: row.portfolioKey.portfolioKey, time: new Date(row.snapshotDate).getTime(), value: storedSnapshotValue(row, ownerCurrency.get(row.portfolioKey.portfolioKey)) }));
+  // The latest snapshot on or before each point, using (portfolio_key, snapshot_date).
+  // Keep the snapshot's own day for conversion and keep unpriced rows: an unknown close
+  // supersedes any older price. A zero needs checking only before the first nonzero value,
+  // even when that value falls between points or before this history window.
+  const { rows } = await sql<{
+    currency: string;
+    day: string;
+    is_partly_priced: boolean | null;
+    owner_currency: null | string;
+    owner_value: null | number;
+    portfolio_key: number;
+    suspect: boolean;
+    value: null | number;
+  }>`
+    select distinct p.portfolio_key, s.snapshot_date as day, s.total_value as value,
+           s.appuser_currency_total_value as owner_value, s.is_partly_priced,
+           c.code as currency, oc.code as owner_currency,
+           coalesce(s.appuser_currency_total_value, s.total_value) = 0 and not exists (
+             select 1 from portfolio_snapshot older
+             where older.portfolio_key = p.portfolio_key and older.deleted_at is null
+               and older.snapshot_date < s.snapshot_date
+               and coalesce(older.appuser_currency_total_value, older.total_value) <> 0
+           ) as suspect
+    from portfolio p
+    cross join unnest(${pointDates.map(formatUtcDate)}::date[]) as point(day)
+    cross join lateral (
+      select snapshot_date, total_value, appuser_currency_total_value, is_partly_priced, currency_key, appuser_currency_key
+      from portfolio_snapshot
+      where portfolio_key = p.portfolio_key and deleted_at is null and snapshot_date <= point.day
+      order by snapshot_date desc limit 1
+    ) s
+    join currency c on c.currency_key = s.currency_key
+    left join currency oc on oc.currency_key = s.appuser_currency_key
+    where p.tenant_key = ${tenantKey} and p.portfolio_key = any(${[...ownerCurrency.keys()]}::int[])
+    order by day`.execute(sqlQuery(DI.em));
+  const snapshots = rows.map((row) => {
+    const portfolioKey = row.portfolio_key;
+    const stored = storedSnapshotValue({
+      appuserCurrencyKey: { code: row.owner_currency },
+      appuserCurrencyTotalValue: row.owner_value,
+      currencyKey: { code: row.currency },
+      snapshotDate: row.day,
+      totalValue: row.value,
+    }, ownerCurrency.get(portfolioKey));
+    const value: HistorySnapshot = { ...stored, isPartlyPriced: row.is_partly_priced ?? false };
+    return { isSuspect: row.suspect && value.currencyCode !== null, portfolioKey, time: new Date(row.day).getTime(), value };
+  });
 
   // One sweep: points and snapshots both run oldest first, each point keeping the newest so far.
-  const latest = new Map<number, PortfolioSnapshotValue>();
+  const latest = new Map<number, HistorySnapshot>();
+  const suspects = new Map<Portfolio, Set<HistorySnapshot>>();
+  const isSuspect = new Set(snapshots.filter((snapshot) => snapshot.isSuspect).map((snapshot) => snapshot.value));
   let next = 0;
   for (const pointDate of pointDates.toSorted((a, b) => a.getTime() - b.getTime())) {
     const cutoff = nextUtcDay(pointDate).getTime();
     for (let snapshot = snapshots[next]; snapshot && snapshot.time < cutoff; snapshot = snapshots[++next]) latest.set(snapshot.portfolioKey, snapshot.value);
     byPoint.set(pointDate.getTime(), new Map(latest));
+    for (const portfolio of portfolios) {
+      const value = latest.get(portfolio.portfolioKey);
+      if (value && isSuspect.has(value)) suspects.set(portfolio, (suspects.get(portfolio) ?? new Set()).add(value));
+    }
+  }
+
+  const unknownDays = await portfolioSnapshotService.daysWithoutKnownZero(new Map([...suspects].map(([portfolio, values]) => [portfolio, [...values].map((value) => value.date)])));
+  for (const [{ portfolioKey }, values] of suspects) {
+    for (const value of values) value.isRecordedZero = unknownDays.get(portfolioKey)?.has(value.date);
   }
   return byPoint;
 }
@@ -848,20 +978,23 @@ function nextUtcDay(date: Date) { return new Date(Date.UTC(date.getUTCFullYear()
  * A point closes at the end of its day on the viewer's calendar. West of UTC that is after the next
  * day's bookings, which are stored at its UTC midnight, so the running balance of an evening entry
  * includes them: their amounts (`CHAIN_AMOUNT_SQL`) come off it, as the balance charts leave them out
- * (`balance-series.service.ts`). When one of those amounts is not known the account closes on its
- * newest balance before them.
+ * (`balance-series.service.ts`). When one of those amounts is not known, the evening's balances are
+ * not either: the account closes on its newest balance before them plus the evening's own amounts,
+ * or on that balance alone, marked incomplete, when one of these is not known as well.
+ * Even without a next-day booking, an evening amount missing after the last usable running
+ * balance leaves the point incomplete. An amount already covered by that balance does not.
  *
- * Returns `Map<pointDateMs, Map<accountKey, balance>>`. A missing inner entry means the
- * account had no balance-carrying row at that point; the caller then falls back to its opening
- * balance.
+ * Returns `Map<pointDateMs, Map<accountKey, close>>`. A null balance means the account had no
+ * balance-carrying row at that point; the caller then falls back to its opening balance, plus those
+ * evening amounts.
  */
 async function prefetchAccountBalancesByPoint(
   accounts: Account[],
   tenantKey: AppuserTenant['tenantKey'],
   pointDates: Date[],
   calendar: HistoryCalendar,
-): Promise<Map<number, Map<number, number>>> {
-  const byPoint = new Map<number, Map<number, number>>();
+): Promise<Map<number, Map<number, AccountClose>>> {
+  const byPoint = new Map<number, Map<number, AccountClose>>();
   for (const pointDate of pointDates) byPoint.set(pointDate.getTime(), new Map());
   if (accounts.length === 0 || pointDates.length === 0) return byPoint;
 
@@ -870,9 +1003,12 @@ async function prefetchAccountBalancesByPoint(
   const nextDays = pointDates.map((pointDate) => nextUtcDay(pointDate).toISOString());
   const closes = pointDates.map((pointDate) => calendar.closeOf(pointDate).toISOString());
   const tenant = resolveTenantKeyNumber(tenantKey);
+  // If every point closes by UTC midnight, let PostgreSQL remove both evening
+  // aggregates at plan time instead of compiling them for every history request.
+  const hasEvenings = closes.some((close, i) => close > (nextDays[i] ?? close));
 
-  const { rows } = await sql<{ account_key: number; balance: null | number | string; point_date: Date | string }>`
-    select p.point_date as point_date, a.account_key as account_key, latest.appuser_currency_balance as balance
+  const { rows } = await sql<{ account_key: number; balance: null | number | string; evening: null | number | string; point_date: Date | string }>`
+    select p.point_date as point_date, a.account_key as account_key, latest.appuser_currency_balance + coalesce(evening.amount, 0) as balance, evening.amount as evening
     from unnest(${points}::timestamptz[], ${nextDays}::timestamptz[], ${closes}::timestamptz[]) as p(point_date, next_day, close)
     cross join unnest(${accountKeys}::int[]) as a(account_key)
     cross join lateral (
@@ -881,7 +1017,7 @@ async function prefetchAccountBalancesByPoint(
            select ${CHAIN_AMOUNT_SQL} as amount
            from "transaction" t
            inner join "account" member_account on member_account."account_key" = t."account_key" and member_account."tenant_key" = ${tenant}
-           where p.close > p.next_day
+           where ${hasEvenings} and p.close > p.next_day
              and t."account_key" = a.account_key
              and t."tenant_key" = ${tenant}
              and t."deleted_at" is null
@@ -890,10 +1026,13 @@ async function prefetchAccountBalancesByPoint(
          ) booking
        ) next_day_bookings
     left join lateral (
-         select t."appuser_currency_balance" - case when t."transaction_date" > p.next_day then next_day_bookings.amount else 0 end as appuser_currency_balance
+         select t.transaction_date, t.transaction_key,
+                t."appuser_currency_balance" - case when t."transaction_date" > p.next_day then next_day_bookings.amount else 0 end as appuser_currency_balance
          from "transaction" t
          where t."account_key" = a.account_key
-           and t."tenant_key" = ${tenant}
+           -- Keep tenant equality as a filter on the ordered account scan. Otherwise PostgreSQL
+           -- can intersect tenant and account bitmaps and sort the full history at every close.
+           and (t."tenant_key" = ${tenant}) is true
            and t."deleted_at" is null
            and t."appuser_currency_balance" is not null
            and ${sql.raw(notExpiredTransactionSql('t'))}
@@ -902,11 +1041,30 @@ async function prefetchAccountBalancesByPoint(
            and (t."transaction_date" < p.next_day or not next_day_bookings.unknown)
          order by t."transaction_date" desc, t."transaction_key" desc
          limit 1
-       ) latest on true`.execute(sqlQuery(DI.em));
+       ) latest on true
+    cross join lateral (
+         select case
+           when bool_or(entry.amount is null) then null
+           when next_day_bookings.unknown then coalesce(sum(entry.amount), 0)
+           else 0
+         end as amount
+         from (
+           select ${CHAIN_AMOUNT_SQL} as amount
+           from "transaction" t
+           inner join "account" member_account on member_account."account_key" = t."account_key" and member_account."tenant_key" = ${tenant}
+           where ${hasEvenings} and p.close > p.next_day
+             and (latest.transaction_date is null or (t.transaction_date, t.transaction_key) > (latest.transaction_date, latest.transaction_key))
+             and t."account_key" = a.account_key
+             and t."tenant_key" = ${tenant}
+             and t."deleted_at" is null
+             and ${sql.raw(postedTransactionSql('t'))}
+             and t."transaction_date" > p.next_day
+             and t."transaction_date" < p.close
+         ) entry
+       ) evening`.execute(sqlQuery(DI.em));
 
   for (const row of rows) {
-    if (row.balance == null) continue;
-    byPoint.get(new Date(row.point_date).getTime())?.set(row.account_key, Number(row.balance));
+    byPoint.get(new Date(row.point_date).getTime())?.set(row.account_key, { balance: row.balance == null ? null : Number(row.balance), evening: row.evening == null ? null : Number(row.evening) });
   }
   return byPoint;
 }

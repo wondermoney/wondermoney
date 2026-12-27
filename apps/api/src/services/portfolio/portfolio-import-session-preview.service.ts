@@ -9,6 +9,7 @@ import { PortfolioImportSessionStatus, PortfolioImportSessionType } from '@entit
 
 import { AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING } from './portfolio-csv-column-mapping-warning';
 import { NON_TRADE_ROW_KINDS, type NonTradeRowKind } from './portfolio-csv-column-mapping.utils';
+import { ASSET_FAILURE, MAINTENANCE_FAILURE, portfolioRowFailure, ROW_FAILURE, STORAGE_FAILURE, uploadFailure, WORKER_FAILURE } from './portfolio-import-failures';
 import { type TerminalKind, toTerminalKind } from './portfolio-import-session-state';
 import portfolioImportSessionService from './portfolio-import-session.service';
 
@@ -315,30 +316,21 @@ function getFailureClass(sessionSummary: Record<string, unknown> | undefined): A
   return ANALYTICS_IMPORT_FAILURE_REASONS.find((reason) => reason === sessionSummary?.['readFailure']);
 }
 
-function getFailureReason(sessionSummary: Record<string, unknown> | undefined) {
-  const explicit = getFailureReasonValue(sessionSummary?.['failureReason']);
-  if (explicit) return explicit;
-  for (const key of [
-    'importWorkerError',
-    'parseWorkerError',
-    'importMaintenanceError',
-    'assetResolutionError',
-  ] as const) {
-    const reason = getFailureReasonValue(sessionSummary?.[key]);
-    if (reason) return reason;
+function getFailureReason(summary: Record<string, unknown> | undefined): string | undefined {
+  if (!summary) return undefined;
+  const explicit = summary['failureReason'];
+  if (typeof explicit === 'string' && explicit) {
+    if (explicit === 'No supported assets were found' || explicit === STORAGE_FAILURE || explicit === ROW_FAILURE) return explicit;
+    if (explicit.startsWith('First failed row: ')) return `First failed row: ${portfolioRowFailure(explicit.slice('First failed row: '.length))}`;
+    return uploadFailure(explicit) ?? portfolioRowFailure(explicit, undefined, 'Import processing failed');
   }
-  if (getFailureReasonValue(sessionSummary?.['columnMappingWarning'])) return AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING;
-  const parserError = getFailureReasonValue(sessionSummary?.['parserError']);
-  const errorCode = getFailureReasonValue(sessionSummary?.['errorCode']);
-  if (parserError && errorCode) return sanitizePreviewValue(`${parserError}: ${errorCode}`) as string;
-  if (parserError) return parserError;
-  if (errorCode) return errorCode;
-  return undefined;
-}
-
-function getFailureReasonValue(value: unknown): string | undefined {
-  if (typeof value === 'string') return normalizeFailureReason(value);
-  if (isRecord(value) && typeof value['message'] === 'string') return normalizeFailureReason(value['message']);
+  // Old workers stored exception text here. The field itself identifies the failed step.
+  if (summary['importWorkerError'] || summary['parseWorkerError']) return WORKER_FAILURE;
+  if (summary['importMaintenanceError']) return MAINTENANCE_FAILURE;
+  if (summary['assetResolutionError']) return ASSET_FAILURE;
+  if (summary['columnMappingWarning']) return AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING;
+  if (summary['errorCode'] === 'EMPTY_CSV') return 'The file has no rows to import';
+  if (summary['parserError'] || summary['errorCode']) return uploadFailure(summary['errorCode']) ?? 'The file could not be read';
   return undefined;
 }
 
@@ -440,7 +432,7 @@ function mapRow(row: PortfolioImportRow): PortfolioImportPreviewRow {
   const raw = sanitizePreviewValue(row.rawJson);
   return {
     assetGroupId: row.assetGroupKey?.portfolioImportAssetGroupKey,
-    failureReason: row.failureReason,
+    failureReason: row.failureReason ? portfolioRowFailure(row.failureReason, row.rawJson) : undefined,
     financialAssetId: row.financialAssetKey?.financialAssetKey,
     id: row.portfolioImportRowKey,
     internalTransactionId: row.internalTransactionId,
@@ -500,18 +492,6 @@ function mapUnsupportedAssets(value: unknown) {
     if (typeof symbol !== 'string') return [];
     return [{ skippedRows: asNumber(entry['skippedRows']), symbol }];
   });
-}
-
-function normalizeFailureReason(value: string): string | undefined {
-  if (/NO_VALUE_PROVIDED_FOR_INPUT_HTTP_LABEL:?_?KEY/i.test(value)) return 'Portfolio import upload key is missing';
-  if (
-    /select\s+"p\d+"\.|\bSQLSTATE\b|syntax error|column .* does not exist|relation .* does not exist|stack:\s*Error/i.test(
-      value,
-    )
-  )
-    return 'Import processing failed';
-  const sanitized = sanitizePreviewValue(value);
-  return typeof sanitized === 'string' ? sanitized : undefined;
 }
 
 function normalizeUpper(value?: string): string | undefined {

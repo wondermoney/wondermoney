@@ -129,3 +129,8 @@ describe('net-worth contract', () => {
     expect(netWorthDtoSchema.safeParse({ ...fixture, totalNetWorth: -999 }).success).toBe(true)
   })
 })
+
+it('preserves the valuation flag on an unpriced portfolio', () => {
+  const rows = [{ type: 'portfolios', name: 'Shares', balance: 0, supportedCurrency: false }]
+  expect(netWorthDtoSchema.parse({ ...fixture, rows }).rows).toEqual(rows)
+})

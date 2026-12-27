@@ -28,7 +28,7 @@ On a self-hosted instance, imports also need [file storage](/en/docs/self-hostin
 3. Add the file (up to 5 MB). WonderMoney reads it straight away and shows how many transactions it found, the dates they cover, and the first few rows. An OFX/QFX, QIF or CAMT.053 file has no columns to preview: it goes straight to the review.
 4. Check the rows. If a column is wrong, open **Adjust columns** and pick the right one, or change the date format, the number format, or whether spending is shown as a positive amount (as on some credit card statements). The preview updates as you change them.
 5. Choose **Review transactions**. WonderMoney reads every row of the file and lists them, with nothing imported yet:
-   - **New**: not in the account yet. These are included.
+   - **New**: not in the account yet. These are included, except a last row that may be a total or a balance rather than a transaction: it stays unticked unless you include it.
    - **Already in the account**: the same transaction was imported before, from this file or an overlapping export. These are skipped.
    - **Possible duplicate**: nothing in the file identifies it as a transaction already in the account, but the account holds one with the same amount within a few days. These are skipped unless you include them. See [Possible duplicates](#possible-duplicates).
    - **Couldn't be read**: a row whose date or amount could not be read, with the reason. These never import.

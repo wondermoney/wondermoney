@@ -4,6 +4,7 @@ import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transactio
 import { PortfolioCostBasisMethod } from '@app/constants/portfolio-cost-basis';
 
 import {
+  holdingsAfterTrades,
   type HoldingTimelineItem,
   type HoldingTransactionTimelineItem,
   replayHoldingTimeline,
@@ -62,6 +63,23 @@ function split(day: string, numerator: number, denominator: number): StockSplitT
 const disposals = (items: HoldingTimelineItem[], method = PortfolioCostBasisMethod.FIFO) => replayHoldingTimeline(items, method).disposals;
 
 describe('replayHoldingTimeline disposals', () => {
+  it.each(['00:00', '12:00'])('covers a sale keyed before its purchase at the same %s UTC day marker', (time) => {
+    const day = '2026-03-10';
+    const marker = { transaction_date: new Date(`${day}T${time}:00Z`) };
+    const result = replayHoldingTimeline([sell(1, day, 6, 150, marker), buy(2, day, 10, 100, marker)]);
+    expect(result.oversells).toEqual([]);
+    expect(result.disposals).toMatchObject([{ costBasis: 600, realizedGain: 300 }]);
+    expect(result.openBatches).toMatchObject([{ remaining_batch: 4 }]);
+  });
+
+  it('preserves a covered sale before a repurchase at the same day marker', () => {
+    const day = '2026-03-10';
+    const items = [buy(1, '2026-03-01', 5, 50), split(day, 2, 1), sell(2, day, 10, 100), buy(3, day, 10, 200)];
+    const result = replayHoldingTimeline(items, PortfolioCostBasisMethod.AVERAGE);
+    expect(result.disposals).toMatchObject([{ costBasis: 250, realizedGain: 750 }]);
+    expect(result.openBatches).toMatchObject([{ remaining_batch: 10, unit_settlement_amount: 200 }]);
+  });
+
   it('relieves the oldest lots per sale under FIFO', () => {
     const result = disposals([
       buy(1, '2024-01-01', 10, 100),
@@ -180,5 +198,29 @@ describe('replayHoldingTimeline disposals', () => {
         expect(perSale).toBeCloseTo(costBasis, 8);
       }
     }
+  });
+});
+
+describe('whether a portfolio holds anything after its trades', () => {
+  const other = { financial_asset_key: 2 };
+  const heldAfter = (items: HoldingTimelineItem[]) => Object.fromEntries(holdingsAfterTrades(items).get(1) ?? []);
+
+  it.each([
+    { items: [buy(1, '2024-01-01', 10, 5), sell(2, '2024-01-02', 9, 5)], name: 'part is sold', want: true },
+    { items: [buy(1, '2024-01-01', 10, 5), sell(2, '2024-01-02', 10, 5, { fee_amount: 3 })], name: 'all is sold, with a fee', want: false },
+    { items: [buy(1, '2024-01-01', 10, 5), buy(3, '2024-01-01', 1, 5, other), sell(2, '2024-01-02', 10, 5)], name: 'another holding is left', want: true },
+    { items: [buy(1, '2024-01-01', 10, 5), split('2024-01-02', 2, 1), sell(2, '2024-01-02', 10, 5)], name: 'half is sold on the day of a split', want: true },
+    { items: [buy(1, '2024-01-01', 10, 5), split('2024-01-02', 1, 3), sell(2, '2024-01-02', 3.333_333_33, 5)], name: 'a split leaves a rounded unit', want: false },
+    { items: [...Array.from({ length: 100 }, (_, index) => buy(index + 1, '2024-01-01', 0.001, 5)), sell(200, '2024-01-02', 0.099_999_99, 5)], name: 'a sale of many small lots leaves a rounded unit', want: false },
+    { items: [buy(1, '2024-01-01', 10_000_000, 5), sell(2, '2024-01-01', 10_000_000, 5), buy(3, '2024-01-02', 1, 5)], name: 'a little is bought after a large sale', want: true },
+    { items: [buy(1, '2024-01-01', 10, 5), sell(2, '2024-01-02', 10, 5), buy(3, '2024-01-02', 1, 5)], name: 'something is bought again on the same day', want: true },
+    { items: [buy(1, '2024-01-01', 10, 5), sell(2, '2024-01-02', 12, 5)], name: 'more is sold than was held', want: false },
+  ])('is $want when $name', ({ items, want }) => {
+    expect(heldAfter(items)).toEqual({ '2024-01-01': expect.any(Boolean), '2024-01-02': want });
+  });
+
+  it('keeps portfolios apart', () => {
+    const held = holdingsAfterTrades([buy(1, '2024-01-01', 10, 5), buy(2, '2024-01-01', 10, 5, { portfolio_key: 2 }), sell(3, '2024-01-02', 10, 5)]);
+    expect([held.get(1)?.get('2024-01-02'), held.get(2)?.get('2024-01-01')]).toEqual([false, true]);
   });
 });

@@ -43,7 +43,7 @@ describe('crypto wallet writes', () => {
     await act(async () => { await hook.result.current.mutateAsync(body) })
     expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'POST', path: '/v1/manual-assets/crypto-wallets', successStatuses: [201] })
     expect(mockWrite.mock.calls[0][1].body).toEqual(body)
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manual-assets', 'list', 8], exact: true })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manual-assets', 'list', 8] })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['net-worth', 8] })
     await hook.unmount(); client.clear()
   })
@@ -84,7 +84,7 @@ describe('crypto wallet writes', () => {
       ['DELETE', '/v1/manual-assets/21/addresses/32', undefined],
       ['POST', '/v1/manual-assets/21/sync', undefined],
     ])
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manual-assets', 'detail', 8, 21], exact: true })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manual-assets', 'detail', 8, 21] })
     await toggle.unmount(); await label.unmount(); await remove.unmount(); await sync.unmount(); client.clear()
   })
 
@@ -96,7 +96,7 @@ describe('crypto wallet writes', () => {
     await act(async () => { await hook.result.current.mutateAsync({ assetId: 21, value: { name: ' Ledger ', isPrivate: true } }) })
     expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'PATCH', path: '/v1/manual-assets/21', successStatuses: [200] })
     expect(mockWrite.mock.calls[0][1].body).toEqual({ name: 'Ledger', isPrivate: true })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manual-assets', 'detail', 8, 21], exact: true })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manual-assets', 'detail', 8, 21] })
     // Nothing to change, or a blank name, never reaches the API; nor does a kind or a value.
     await act(async () => { await expect(hook.result.current.mutateAsync({ assetId: 21, value: {} })).rejects.toThrow() })
     await act(async () => { await expect(hook.result.current.mutateAsync({ assetId: 21, value: { name: ' ' } })).rejects.toThrow() })
@@ -120,8 +120,8 @@ describe('crypto wallet writes', () => {
       ['PATCH', '/v1/manual-assets/21', { archived: true }],
       ['PATCH', '/v1/manual-assets/21', { archived: false }],
     ])
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manual-assets', 'list', 8], exact: true })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manual-assets', 'detail', 8, 21], exact: true })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manual-assets', 'list', 8] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manual-assets', 'detail', 8, 21] })
     // Not exact: archiving changes net worth today and its history.
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['net-worth', 8] })
     // A loan secured against the wallet shows its name and value.
@@ -155,9 +155,9 @@ describe('crypto wallet writes', () => {
     await act(async () => { await hook.result.current.mutateAsync({ assetId: 21 }) })
     expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'DELETE', path: '/v1/manual-assets/21', successStatuses: [204] })
     expect(mockWrite.mock.calls[0][1].body).toBeUndefined()
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manual-assets', 'list', 8], exact: true })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manual-assets', 'list', 8] })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['net-worth', 8] })
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['manual-assets', 'detail', 8, 21], exact: true })
+    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['manual-assets', 'detail', 8, 21] })
     // The loans lose any link to the gone wallet.
     expect(loanQueries(invalidate)[0]({ queryKey: ['loans', 'detail', 8, 3] })).toBe(true)
     await hook.unmount(); client.clear()

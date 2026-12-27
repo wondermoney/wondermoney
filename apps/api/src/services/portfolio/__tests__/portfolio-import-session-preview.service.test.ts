@@ -186,6 +186,35 @@ describe('portfolio import session preview service', () => {
     expect(result.summary.failureClass).toBe(failureClass);
   });
 
+  it.each([
+    { parseWorkerError: { code: 'WORKER_FAILED', message: 'PRIVATE storage message' } },
+    { failureReason: 'PRIVATE database detail' },
+    { errorCode: 'PRIVATE_PARSER_VALUE', parserError: 'CSV_PARSE_FAILED' },
+  ])('does not expose errors saved by an older worker in %j or in a failed row', async (summaryJson) => {
+    getOwnedSession.mockResolvedValueOnce({ ...session, status: PortfolioImportSessionStatus.FAILED, summaryJson });
+    em.find.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ failureReason: 'PRIVATE data', portfolioImportRowKey: 707, rowNumber: 7, status: PortfolioImportRowStatus.FAILED }])
+      .mockResolvedValueOnce([]);
+
+    const result = await service.getPreview({ appuser, importSessionId: 456, limit: 5, tenant });
+    expect(result.summary.failureReason).toBeTruthy();
+    expect(result.rows.failed[0]?.failureReason).toBeTruthy();
+    expect(JSON.stringify(result)).not.toContain('PRIVATE');
+  });
+
+  it.each([
+    'Spreadsheet unpacks past the max size of 100 bytes',
+    'Spreadsheet holds text past the max length of 100 characters',
+    'The file could not be read within the import limits',
+  ])('keeps the validation about the file limit: %s', async (failureReason) => {
+    getOwnedSession.mockResolvedValueOnce({ ...session, status: PortfolioImportSessionStatus.FAILED, summaryJson: { failureReason } });
+    mockEmptyRelatedData();
+
+    const result = await service.getPreview({ appuser, importSessionId: 456, limit: 5, tenant });
+
+    expect(result.summary.failureReason).toBe(failureReason);
+  });
+
   it('normalizes persisted AWS SDK missing key errors', async () => {
     getOwnedSession.mockResolvedValueOnce({
       ...session,
@@ -230,7 +259,7 @@ describe('portfolio import session preview service', () => {
 
     expect(em.find).toHaveBeenNthCalledWith(1, expect.any(Function), expect.objectContaining({ deletedAt: undefined, portfolioImportSessionKey: session, status: PortfolioImportRowStatus.READY }), expect.objectContaining({ limit: 7, orderBy: { rowNumber: 'asc' }, populate: ['assetGroupKey', 'financialAssetKey'] }));
     expect(em.find).toHaveBeenNthCalledWith(2, expect.any(Function), expect.objectContaining({ deletedAt: undefined, portfolioImportSessionKey: session, status: PortfolioImportRowStatus.DUPLICATE }), expect.any(Object));
-    expect(result.rows.ready[0]).toMatchObject({ assetGroupId: 11, failureReason: 'fail', financialAssetId: 22, id: 1, internalTransactionId: 'tx-1', normalized: { b: 2 }, raw: { a: 1 }, rowNumber: 2, skipReason: 'skip', status: PortfolioImportRowStatus.READY });
+    expect(result.rows.ready[0]).toMatchObject({ assetGroupId: 11, failureReason: 'This row could not be imported', financialAssetId: 22, id: 1, internalTransactionId: 'tx-1', normalized: { b: 2 }, raw: { a: 1 }, rowNumber: 2, skipReason: 'skip', status: PortfolioImportRowStatus.READY });
     const readyRow = result.rows.ready[0];
     expect(readyRow).toBeDefined();
     expect(String(readyRow?.raw['long'])).toHaveLength(501);

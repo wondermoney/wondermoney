@@ -55,6 +55,10 @@ export const unlinkRequisitionRequestSchema = z.object({
   params: z.object({
     requisitionId: positiveIntId,
   }),
+  query: z.object({
+    // Opt-in: released mobile apps reject a JSON body from this route.
+    reportConsent: z.literal('true').optional(),
+  }).optional(),
 });
 
 /**

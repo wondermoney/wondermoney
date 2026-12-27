@@ -24,3 +24,4 @@ export * from './rule-presets';
 export * from './crypto-wallet';
 export * from './csv-escape';
 export * from './analytics';
+export { isTradeCalendarDay } from './trade-date';

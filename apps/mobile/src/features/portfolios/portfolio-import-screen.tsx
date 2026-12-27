@@ -1,5 +1,6 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View } from 'react-native'
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native'
 
 import { BackControl } from '@/components/ui/back-control'
 import { pageColumn } from '@/components/ui/content-column'
@@ -35,6 +36,12 @@ const IN_PROGRESS_PHASES: ReadonlySet<PortfolioImportPhase['phase']> = new Set([
 
 export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, onRetryMatch, onBack, onResolveAssetGroups, resolvingAssetGroups, existingAssets = [], palette }: PortfolioImportScreenProps) {
   const { t } = useTranslation()
+  // Two consecutive retries can fail with the same message. Announce each answer.
+  const failedMatch = state.phase === 'failed' && state.matchProblem === 'match_failed' ? state : null
+  useEffect(() => {
+    if (failedMatch) AccessibilityInfo.announceForAccessibility(t('columnMatch.failed'))
+  }, [failedMatch, t])
+
   const busy = IN_PROGRESS_PHASES.has(state.phase)
   const reviewGroups = state.phase === 'review' ? groupsNeedingReview(state.preview.assetGroups) : []
 
@@ -98,13 +105,15 @@ export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, o
 
           {state.phase === 'failed' ? (
             <View style={styles.form}>
-              <Text accessibilityRole="alert" style={[styles.alert, { color: palette.destructive }]}>
-                {t(`portfolioImport.failures.${state.reason}`)}
-              </Text>
-              {state.aiNotUsedReason ? (
+              {failedMatch ? null : (
+                <Text accessibilityRole="alert" style={[styles.alert, { color: palette.destructive }]}>
+                  {state.failureReason ?? t(`portfolioImport.failures.${state.reason}`)}
+                </Text>
+              )}
+              {state.matchProblem ? (
                 <>
                   <ColumnMatchNotice
-                    reason={state.aiNotUsedReason}
+                    reason={state.matchProblem}
                     onRetry={onRetryMatch}
                     stillUnverified={state.matchRetried}
                   />

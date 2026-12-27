@@ -13,12 +13,12 @@ Con el Postgres incluido:
 
 ```sh
 helm install wondermoney oci://ghcr.io/wondermoney/charts/wondermoney \
-  --version 1.39.0 \
+  --version 1.41.0 \
   --namespace wondermoney --create-namespace \
   --set postgresql.enabled=true
 ```
 
-El chart 1.39.0 usa las imágenes 1.39.0; `image.tag` elige otras. En el primer arranque, la API crea la base de datos y carga los datos de referencia, lo que tarda uno o dos minutos. Sin Ingress, llega a ella con un port forward:
+El chart 1.41.0 usa las imágenes 1.41.0; `image.tag` elige otras. En el primer arranque, la API crea la base de datos y carga los datos de referencia, lo que tarda uno o dos minutos. Sin Ingress, llega a ella con un port forward:
 
 ```sh
 kubectl -n wondermoney port-forward svc/wondermoney-web 3000:3000 &
@@ -34,7 +34,7 @@ Después abre http://localhost:3000: un servidor nuevo se abre en su página de 
 Para ver todos los ajustes:
 
 ```sh
-helm show values oci://ghcr.io/wondermoney/charts/wondermoney --version 1.39.0
+helm show values oci://ghcr.io/wondermoney/charts/wondermoney --version 1.41.0
 ```
 
 ## Tu propio Postgres
@@ -135,10 +135,59 @@ helm test wondermoney -n wondermoney --logs
 
 ```sh
 helm upgrade wondermoney oci://ghcr.io/wondermoney/charts/wondermoney \
-  --version 1.39.0 -n wondermoney --reuse-values
+  --version 1.41.0 -n wondermoney --reuse-values
 ```
 
 La API aplica las nuevas migraciones de la base de datos al arrancar, y los secretos generados se quedan como están.
+
+### El Postgres incluido y Postgres 18
+
+El Postgres incluido (`postgresql.enabled`) usa Postgres 16, que tiene soporte hasta noviembre de 2028. Pasar a Postgres 18 es opcional: `--set postgresql.image.tag=18-alpine` lo usa en el mismo volumen, pero Postgres 18 no puede abrir una base de datos creada por la 16, así que mueve los datos primero. Una instalación nueva puede definir la etiqueta desde el principio. Una versión que ya usa la 18 desde el chart de desarrollo necesita la etiqueta en cada actualización.
+
+Para mover: detén la aplicación, vuelca la base de datos y comprueba el volcado, borra el volumen antiguo, actualiza con la etiqueta y carga el volcado. El paso 3 es necesario entero: `helm upgrade` vuelve a arrancar la aplicación, en la nueva base de datos vacía.
+
+```sh
+# 1. Detén la aplicación (la base de datos sigue en marcha), vuelca la base de datos y comprueba el volcado
+kubectl -n wondermoney scale deploy wondermoney-api wondermoney-worker wondermoney-web --replicas 0
+kubectl -n wondermoney wait --for=delete pod --timeout 5m \
+  -l 'app.kubernetes.io/component in (api,worker,web)'
+kubectl -n wondermoney exec wondermoney-postgresql-0 -- \
+  pg_dump -U wondermoney -Fc wondermoney > wondermoney-pg16.dump
+kubectl -n wondermoney exec -i wondermoney-postgresql-0 -- \
+  pg_restore -f /dev/null < wondermoney-pg16.dump && echo "dump ok" || echo "EL VOLCADO FALLÓ: para aquí"
+```
+
+Sigue solo si mostró `dump ok`:
+
+```sh
+# 2. Borra la base de datos antigua y su volumen, y actualiza a Postgres 18
+kubectl -n wondermoney scale statefulset wondermoney-postgresql --replicas 0
+kubectl -n wondermoney delete pvc data-wondermoney-postgresql-0
+helm upgrade wondermoney oci://ghcr.io/wondermoney/charts/wondermoney \
+  --version <version> -n wondermoney --reuse-values --set postgresql.image.tag=18-alpine \
+  --wait --timeout 15m
+
+# 3. La actualización arranca la aplicación en la nueva base de datos vacía, y la API crea allí sus tablas:
+#    detenla otra vez, vuelve a crear la base de datos, carga el volcado y arranca la aplicación
+kubectl -n wondermoney scale deploy wondermoney-api wondermoney-worker wondermoney-web --replicas 0
+kubectl -n wondermoney wait --for=delete pod --timeout 5m \
+  -l 'app.kubernetes.io/component in (api,worker,web)'
+kubectl -n wondermoney exec wondermoney-postgresql-0 -- dropdb -U wondermoney wondermoney
+kubectl -n wondermoney exec wondermoney-postgresql-0 -- createdb -U wondermoney wondermoney
+kubectl -n wondermoney exec -i wondermoney-postgresql-0 -- \
+  pg_restore -U wondermoney -d wondermoney --no-owner --exit-on-error < wondermoney-pg16.dump
+kubectl -n wondermoney scale deploy wondermoney-api wondermoney-worker wondermoney-web --replicas 1
+```
+
+El paso 2 borra los datos antiguos para siempre, así que guarda el volcado hasta que la aplicación muestre tus datos.
+
+Si definiste la etiqueta antes de mover los datos, el pod `wondermoney-postgresql-0` se reinicia sin parar, con `database files are incompatible with server` en su registro, y los datos quedan intactos. Actualiza otra vez con `--set postgresql.image.tag=16-alpine` y borra el pod: el StatefulSet no sustituye por sí solo un pod que nunca llegó a estar listo. Arranca en Postgres 16 con tus datos.
+
+```sh
+helm upgrade wondermoney oci://ghcr.io/wondermoney/charts/wondermoney \
+  --version <version> -n wondermoney --reuse-values --set postgresql.image.tag=16-alpine
+kubectl -n wondermoney delete pod wondermoney-postgresql-0
+```
 
 ## Copia de seguridad
 

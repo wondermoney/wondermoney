@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
 import { kyselyDouble } from '@app/__tests__/__helpers__/kysely-double';
 
 const emMocks = vi.hoisted(() => ({
@@ -40,7 +41,7 @@ describe('fetchAndSaveAssetPrice', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    financialAsset = { financialAssetKey: 7, symbol: 'AAPL' } as FinancialAsset;
+    financialAsset = entityFixture(FinancialAsset, { financialAssetKey: 7, symbol: 'AAPL' });
   });
 
   it('upserts price data, recording the provider that supplied it, and returns the upserted entity', async () => {

@@ -16,6 +16,7 @@ import { mcpOAuthHouseholdReference, revokeMcpOAuthGrant } from '@service/auth/b
 import { MCP_OAUTH_READ_SCOPE, MCP_OAUTH_SCOPES, mcpOAuthResourceIfEnabled, protectedResourceMetadataUrl } from '@service/mcp/mcp-oauth-config';
 import { verifyMcpOAuthAccessToken } from '@service/mcp/mcp-oauth-token.service';
 import type { McpCredential } from '@service/mcp/mcp-types';
+import { recordLastUsed } from '@service/user/last-used';
 import { ERROR_CODE, ForbiddenError, NotFoundError, UnauthorizedError } from '@utils/errors';
 import logger from '@utils/logger';
 
@@ -250,6 +251,7 @@ async function establishCaller(req: Request, input: {
   // `resolveTenantForRequest` does for a session.
   setTenantContext(DI.em, { appuserKey: appuser.appuserKey, tenantKey: tenant.tenantKey });
   await recordUserActive(DI.em, appuser, 'api');
+  await recordLastUsed(DI.em, appuser);
 }
 
 async function isIssuedApiToken(token: string): Promise<boolean> {

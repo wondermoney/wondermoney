@@ -12,6 +12,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { LoanDetail } from "@/lib/api/loan/types";
+import { resolveViewerTimeZone } from "@/lib/reports/viewer-timezone";
 
 import common from "../../messages/en/common.json";
 import messages from "../../messages/en/loans.json";
@@ -57,7 +58,11 @@ function Page({ status }: { status: LoanDetail["status"] }) {
           onLinkRepayments={vi.fn()}
           onReopen={() => setOpen(true)}
         />
-        <ReopenLoanDialog loan={{ loanKey: 5, status }} open={open} onOpenChange={setOpen} />
+        <ReopenLoanDialog
+          loan={{ loanKey: 5, status }}
+          open={open}
+          onOpenChange={setOpen}
+        />
       </NextIntlClientProvider>
     </QueryClientProvider>
   );
@@ -85,9 +90,11 @@ it.each([
   fireEvent.click(reopen());
 
   await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-  expect(mocks.patch).toHaveBeenCalledExactlyOnceWith("/v1/loan/5", {
-    status: "ACTIVE",
-  });
+  expect(mocks.patch).toHaveBeenCalledExactlyOnceWith(
+    "/v1/loan/5",
+    { status: "ACTIVE" },
+    { params: { timezone: resolveViewerTimeZone() } },
+  );
 });
 
 it("stays open and says so when the loan was not reopened", async () => {
@@ -107,21 +114,24 @@ it("stays open and says so when the loan was not reopened", async () => {
 it.each([
   ["the answer is lost", new Error("Network Error")],
   ["the server fails", { response: { status: 502 } }],
-])("does not claim the loan stayed closed when %s, and reads it again", async (_case, error) => {
-  const refresh = vi.spyOn(QueryClient.prototype, "invalidateQueries");
-  mocks.patch.mockRejectedValueOnce(error);
-  const view = render(<Page status="CLOSED" />);
-  fireEvent.click(reopen());
-  fireEvent.click(reopen());
+])(
+  "does not claim the loan stayed closed when %s, and reads it again",
+  async (_case, error) => {
+    const refresh = vi.spyOn(QueryClient.prototype, "invalidateQueries");
+    mocks.patch.mockRejectedValueOnce(error);
+    const view = render(<Page status="CLOSED" />);
+    fireEvent.click(reopen());
+    fireEvent.click(reopen());
 
-  await waitFor(() =>
-    expect(mocks.toastError).toHaveBeenCalledExactlyOnceWith(
-      messages.loans.detail.reopen.unknown,
-    ),
-  );
-  expect(refresh).toHaveBeenCalledWith({ queryKey: ["loan", 5] });
-  refresh.mockRestore();
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledExactlyOnceWith(
+        messages.loans.detail.reopen.unknown,
+      ),
+    );
+    expect(refresh).toHaveBeenCalledWith({ queryKey: ["loan", 5] });
+    refresh.mockRestore();
 
-  view.rerender(<Page status="ACTIVE" />);
-  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-});
+    view.rerender(<Page status="ACTIVE" />);
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  },
+);

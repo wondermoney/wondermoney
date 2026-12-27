@@ -2,9 +2,11 @@ import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 import { vi } from 'vitest';
 
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
 import { kyselyDouble } from '@app/__tests__/__helpers__/kysely-double';
 import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
-import type { Appuser } from '@entity/Appuser';
+import { Appuser } from '@entity/Appuser';
+import { Currency } from '@entity/Currency';
 
 const { em } = vi.hoisted(() => ({ em: { getKysely: vi.fn() } }));
 vi.mock('@app/app', () => ({ DI: { em } }));
@@ -33,7 +35,7 @@ const UNIT = 10_000;
 const EARLY = new Date('2024-01-01T00:00:00Z');
 const RECENT = new Date('2025-11-01T00:00:00Z');
 const END = new Date('2026-01-01T00:00:00Z');
-const viewer = { appuserKey: 1, currencyKey: { code: 'EUR', currencyKey: 2 } } as Appuser;
+const viewer = entityFixture(Appuser, { appuserKey: 1, currencyKey: entityFixture(Currency, { code: 'EUR', currencyKey: 2 }) });
 const trade = (patch: Partial<Trade> = {}): Trade => ({
   converted: 1000, day: 'early', fee: 0, kind: 'BUY', native: 2000, nativeCurrency: 'USD', quantity: 3 * UNIT, ...patch,
 });

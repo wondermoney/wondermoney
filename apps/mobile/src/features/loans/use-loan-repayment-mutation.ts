@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
 import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
+import { onDeviceCalendar } from '@/lib/dates/transaction-date'
 
 import { type FrozenRepaymentWrite, freezeRepaymentWrite } from './loan-repayment-allocation'
 import {
@@ -57,7 +58,7 @@ export function useLoanRepaymentMutation() {
           : write.type === 'edit'
             ? createUpdateLoanRepaymentEndpoint(write.loanId, write.repaymentLinkId)
             : createDeleteLoanRepaymentEndpoint(write.loanId, write.repaymentLinkId)
-        return await runtime.apiClient.write(endpoint, {
+        return await runtime.apiClient.write(onDeviceCalendar(endpoint), {
           ...(write.type === 'unlink' ? {} : { body: write.allocation }),
           commit: () => { refreshAfterTransactionChange(queryClient, runtime.epochId, 'loan-repayment') },
         })

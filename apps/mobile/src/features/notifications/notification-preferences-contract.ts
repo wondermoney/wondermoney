@@ -29,6 +29,8 @@ export const notificationPreferencesSchema = z.object({
   // reflects the documented default-on behavior without breaking other settings.
   creditCardDueReminders: categoryStateSchema.optional(),
   growth: categoryStateSchema,
+  // The monthly reminder to import a statement; optional for servers that predate it.
+  importReminders: categoryStateSchema.optional(),
   marketingOptOut: z.boolean(),
   // The monthly money story; optional for servers that predate its toggle.
   monthlyStory: streamStateSchema.optional(),
@@ -46,6 +48,7 @@ export type NotificationPreferencePatch = Readonly<{
   budgetAlertsEnabled?: boolean
   creditCardDueRemindersEnabled?: boolean
   growthEmailsEnabled?: boolean
+  importRemindersEnabled?: boolean
   marketingOptOut?: boolean
   monthlyStoryEnabled?: boolean
   weeklyInsightsEnabled?: boolean

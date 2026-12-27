@@ -14,6 +14,8 @@ import {
 import {
   type CompanyInformationResponseDto,
   companyInformationResponseSchema,
+  earningsResponseSchema,
+  financialsResponseSchema,
   type HistoricalDividendResponseDto,
   historicalDividendResponseSchema,
   type HistoricalPriceResponseDto,
@@ -26,7 +28,7 @@ import {
 import { zParse } from '@app/validators/parser';
 import type { MarketDataProviderId } from '@config/market-data-providers';
 import { handleMarketDataError } from '@service/market-data/errors';
-import { latestQuote, symbolListings } from '@service/market-data/market-data-memo';
+import { companyReports, latestQuote, symbolListings } from '@service/market-data/market-data-memo';
 import { marketData } from '@service/market-data/registry';
 import { FeatureDisabledError, NotFoundError } from '@utils/errors';
 import { isIsoCalendarDay, unixSecondsToIso } from '@utils/iso-date';;
@@ -80,16 +82,30 @@ export async function getCompanyInformation(req: Request, res: Response) {
   }
 }
 
-export async function getEarnings(req: Request, _res: Response) {
-  await zParse(getEarningsRequestSchema, req)
-  // Not covered by the current EODHD plan tier (Fundamentals-gated).
-  throw new NotFoundError('Earnings data is not covered by the current market-data plan')
+export async function getEarnings(req: Request, res: Response) {
+  const { params: { ticker } } = await zParse(getEarningsRequestSchema, req)
+  const { fetchedAt, provider, value } = await readReports(ticker)
+  return res.json(earningsResponseSchema.parse({
+    currency: value.currency,
+    earnings: value.earnings.map(({ date, eps, epsEstimated, periodEnd }) => ({
+      date, eps, epsEstimated, periodEnd, revenue: null, revenueEstimated: null,
+    })),
+    source: { asOf: fetchedAt.toISOString(), provider },
+    symbol: readSymbol(ticker),
+  }))
 }
 
-export async function getFinancials(req: Request, _res: Response) {
-  await zParse(getFinancialsRequestSchema, req)
-  // Not covered by the current EODHD plan tier (Fundamentals-gated).
-  throw new NotFoundError('Financials data is not covered by the current market-data plan')
+export async function getFinancials(req: Request, res: Response) {
+  const { params: { ticker } } = await zParse(getFinancialsRequestSchema, req)
+  const { fetchedAt, provider, value } = await readReports(ticker)
+  return res.json(financialsResponseSchema.parse({
+    currency: value.currency,
+    financials: value.financials.map(({ netIncome, period, revenue }) => ({
+      grossProfit: null, netIncome, operatingIncome: null, period, revenue,
+    })),
+    source: { asOf: fetchedAt.toISOString(), provider },
+    symbol: readSymbol(ticker),
+  }))
 }
 
 export async function getFundamentals(req: Request, _res: Response) {
@@ -245,6 +261,15 @@ function dateString(value: unknown): null | string {
   if (!s) return null
   const day = /^\d{4}-\d{2}-\d{2}(?=$|T|\s)/.exec(s)?.[0]
   return day && isIsoCalendarDay(day) ? day : null
+}
+
+async function readReports(ticker: string) {
+  if (!marketData().has('reports')) throw new NotFoundError('Company reports are not enabled')
+  try {
+    return await companyReports(ticker)
+  } catch (error) {
+    handleMarketDataError(error)
+  }
 }
 
 /**

@@ -28,7 +28,7 @@ En una instancia autoalojada, las importaciones también necesitan [almacenamien
 3. Añade el archivo (hasta 5 MB). WonderMoney lo lee al momento y muestra cuántas transacciones encontró, las fechas que abarcan y las primeras filas. Un archivo OFX/QFX, QIF o CAMT.053 no tiene columnas que previsualizar: pasa directamente a la revisión.
 4. Revisa las filas. Si una columna es incorrecta, abre **Ajustar columnas** y elige la correcta, o cambia el formato de fecha, el formato de números o si los gastos aparecen como importe positivo (como en algunos extractos de tarjeta de crédito). La vista previa se actualiza a medida que cambias.
 5. Elige **Revisar transacciones**. WonderMoney lee todas las filas del archivo y las muestra, sin importar nada todavía:
-   - **Nuevas**: aún no están en la cuenta. Están incluidas.
+   - **Nuevas**: aún no están en la cuenta. Están incluidas, salvo una última fila que pueda ser un total o un saldo en vez de una transacción: queda sin marcar a menos que la incluyas.
    - **Ya en la cuenta**: la misma transacción ya se importó, de este archivo o de un extracto que se solapa. Se omiten.
    - **Posible duplicado**: nada en el archivo la identifica como una transacción que ya está en la cuenta, pero la cuenta tiene una con el mismo importe con pocos días de diferencia. Se omiten a menos que las incluyas. Consulta [Posibles duplicados](#posibles-duplicados).
    - **No se pudieron leer**: una fila cuya fecha o importe no se pudo leer, con el motivo. Nunca se importan.

@@ -39,8 +39,8 @@ export function classifyManualAssetWriteFailure(error: unknown): ManualAssetWrit
  */
 export function refreshAfterWrite(queryClient: QueryClient, epochId: number, assetId?: number) {
   void Promise.all([
-    queryClient.invalidateQueries({ queryKey: manualAssetsKey(epochId), exact: true }),
-    ...(assetId === undefined ? [] : [queryClient.invalidateQueries({ queryKey: manualAssetKey(epochId, assetId), exact: true })]),
+    queryClient.invalidateQueries({ queryKey: manualAssetsKey(epochId) }),
+    ...(assetId === undefined ? [] : [queryClient.invalidateQueries({ queryKey: manualAssetKey(epochId, assetId) })]),
     queryClient.invalidateQueries({ queryKey: ['net-worth', epochId] }),
     queryClient.invalidateQueries({ queryKey: netWorthHistoryReportRootKey(epochId) }),
   ])

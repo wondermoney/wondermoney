@@ -1,10 +1,11 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { isAfter } from 'date-fns';
+import { sql } from 'kysely';
 
 import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
 import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
 import { DI } from '@app/database/di';
-import { sqlQuery } from '@app/database/sql';
+import { anyOf, sqlQuery } from '@app/database/sql';
 import { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { FinancialAsset } from '@entity/FinancialAsset';
@@ -13,6 +14,7 @@ import { PortfolioSnapshot } from '@entity/PortfolioSnapshot';
 import { ECB_CURRENCIES } from '@service/market-data/ecb-reference-rates';
 import { firstTradeDay, holdsUnpricedTypes, PortfolioValuation } from '@service/portfolio/portfolio-daily-valuation';
 import { MIN_PORTFOLIO_DATE } from '@service/portfolio/portfolio-date-bounds';
+import type { PortfolioSnapshotValue } from '@service/portfolio/portfolio-history-currency';
 import type { HoldingTimelineItem } from '@service/portfolio/portfolio-holdings.utils';
 
 /**
@@ -30,10 +32,10 @@ const LOCK_NOT_AVAILABLE = '55P03';
  */
 export const SNAPSHOT_WRITE_CHUNK = 1_000;
 
-type SnapshotFigures = Pick<PortfolioSnapshot, 'appuserCurrencyCostBasis' | 'appuserCurrencyTotalValue' | 'costBasis' | 'totalValue'>;
+type SnapshotFigures = Pick<PortfolioSnapshot, 'appuserCurrencyCostBasis' | 'appuserCurrencyTotalValue' | 'costBasis' | 'isPartlyPriced' | 'totalValue'>;
 
 /** A day whose value is unknown: no figure at all, never zero. */
-const NO_FIGURES: SnapshotFigures = { appuserCurrencyCostBasis: undefined, appuserCurrencyTotalValue: undefined, costBasis: undefined, totalValue: undefined };
+const NO_FIGURES: SnapshotFigures = { appuserCurrencyCostBasis: undefined, appuserCurrencyTotalValue: undefined, costBasis: undefined, isPartlyPriced: undefined, totalValue: undefined };
 
 interface ValuedDay {
   day: Date;
@@ -213,6 +215,8 @@ class PortfolioSnapshotService {
           appuserCurrencyCostBasis: ownerWorth.costBasis,
           appuserCurrencyTotalValue: ownerWorth.totalValue,
           costBasis: isComplete ? worth.costBasis : undefined,
+          // The portfolio's own total, when there is one, leaves out the same holdings.
+          isPartlyPriced: ownerWorth.unvalued > 0,
           totalValue: isComplete ? worth.totalValue : undefined,
         },
         isUnknown: ownerWorth.valued === 0 && ownerWorth.unvalued > 0,
@@ -249,6 +253,68 @@ class PortfolioSnapshotService {
       if (valued > 0 || unvalued === 0) return true;
     }
     return false;
+  }
+
+  /**
+   * Of each portfolio's days (`yyyy-MM-dd`), those on which its trades and prices don't bear out a
+   * value of zero: something was held, and what was held was not priced at nothing. By portfolio key.
+   *
+   * The portfolios come with their owners' currencies loaded. Those of one household whose owners share
+   * a currency are read together.
+   */
+  async daysWithoutKnownZero(daysByPortfolio: ReadonlyMap<Portfolio, string[]>, em: EntityManager = DI.em): Promise<Map<number, Set<string>>> {
+    const unknown = new Map<number, Set<string>>();
+    const { default: portfolioHoldingsService } = await import('./portfolio-holdings.service');
+    for (const portfolios of Map.groupBy(daysByPortfolio.keys(), (portfolio) => `${portfolio.tenantKey.tenantKey}:${portfolio.portfolioOwnerAppuserKey.currencyKey.currencyKey}`).values()) {
+      const [first] = portfolios;
+      const days = portfolios.flatMap((portfolio) => daysByPortfolio.get(portfolio) ?? []).toSorted();
+      const [from, to] = [days[0], days.at(-1)];
+      if (!first || from === undefined || to === undefined) continue;
+      const { code, currencyKey } = first.portfolioOwnerAppuserKey.currencyKey;
+      const timelines = await portfolioHoldingsService.getPortfolioTimelines(portfolios, { code, currencyKey }, em);
+      // One that never traded was empty.
+      const traded = portfolios.flatMap((portfolio) => {
+        const timeline = timelines.get(portfolio.portfolioKey);
+        return timeline ? [{ method: portfolio.costBasisMethod, portfolio, timeline }] : [];
+      });
+      const valuations = await PortfolioValuation.loadEach(em, { currencyCode: code, from: startOfUtcDay(from), portfolios: traded, tenantKey: first.tenantKey.tenantKey, to: startOfUtcDay(to) });
+      for (const [index, { portfolio }] of traded.entries()) {
+        unknown.set(portfolio.portfolioKey, new Set((daysByPortfolio.get(portfolio) ?? []).toSorted().filter((day) => {
+          const worth = valuations[index]?.worthOn(startOfUtcDay(day));
+          return worth && worth.unvalued + worth.valued > 0 && (worth.valued === 0 || worth.totalValue !== 0);
+        })));
+      }
+    }
+    return unknown;
+  }
+
+  /**
+   * `snapshots` without the zeros that versions before 1.38 stored for holdings that never had a price,
+   * whose worth is unknown: a rebuilt history has no row on those days either. Such a zero comes before
+   * any day with a worth, and the trades and prices don't bear it out ({@link daysWithoutKnownZero}). One
+   * whose row says whether it is partly priced is newer, and known.
+   */
+  async withoutRecordedZeros<T extends PortfolioSnapshotValue & { isPartlyPriced?: boolean | null; portfolioKey: number }>(snapshots: T[], em: EntityManager = DI.em): Promise<T[]> {
+    const zeros = Map.groupBy(snapshots.filter((snapshot) => snapshot.value === 0 && snapshot.currencyCode !== null && snapshot.isPartlyPriced == null), (snapshot) => snapshot.portfolioKey);
+    if (zeros.size === 0) return snapshots;
+    const worths = await sqlQuery(em)
+      .selectFrom('portfolio_snapshot')
+      .select(['portfolio_key', sql<string>`to_char(min(snapshot_date), 'YYYY-MM-DD')`.as('first_day')])
+      .where(anyOf('portfolio_key', [...zeros.keys()]))
+      .where('deleted_at', 'is', null)
+      .where(sql<boolean>`coalesce(appuser_currency_total_value, total_value) <> 0`)
+      .groupBy('portfolio_key')
+      .execute() as { first_day: string; portfolio_key: number }[];
+    const firstWorth = new Map(worths.map((row) => [row.portfolio_key, row.first_day]));
+    const suspects = new Map([...zeros].flatMap(([portfolioKey, rows]) => {
+      const firstDay = firstWorth.get(portfolioKey);
+      const days = rows.map(({ date }) => date).filter((date) => firstDay === undefined || date < firstDay);
+      return days.length > 0 ? [[portfolioKey, days] as const] : [];
+    }));
+    if (suspects.size === 0) return snapshots;
+    const portfolios = await em.find(Portfolio, { portfolioKey: { $in: [...suspects.keys()] } }, { populate: ['portfolioOwnerAppuserKey.currencyKey'] });
+    const unknown = await this.daysWithoutKnownZero(new Map(portfolios.map((portfolio) => [portfolio, suspects.get(portfolio.portfolioKey) ?? []])), em);
+    return snapshots.filter((snapshot) => !(snapshot.value === 0 && snapshot.isPartlyPriced == null && unknown.get(snapshot.portfolioKey)?.has(snapshot.date)));
   }
 
   /**

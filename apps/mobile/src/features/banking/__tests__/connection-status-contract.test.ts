@@ -136,14 +136,14 @@ describe('banking connection-status contract', () => {
   it('exposes the disconnect write endpoint at DELETE /v1/banking/requisition/:connectionId', () => {
     const endpoint = createDisconnectBankConnectionEndpoint(42)
     expect(endpoint.method).toBe('DELETE')
-    expect(endpoint.path).toBe('/v1/banking/requisition/42')
+    expect(endpoint.path).toBe('/v1/banking/requisition/42?reportConsent=true')
   })
 
   it('disconnects a SimpleFIN connection through its own route, its ids being a separate space', () => {
     const endpoint = createDisconnectBankConnectionEndpoint(42, 'SimpleFIN')
     expect(endpoint.method).toBe('DELETE')
     expect(endpoint.path).toBe('/v1/banking/simplefin/connections/42')
-    expect(createDisconnectBankConnectionEndpoint(42, 'EnableBanking').path).toBe('/v1/banking/requisition/42')
+    expect(createDisconnectBankConnectionEndpoint(42, 'EnableBanking').path).toBe('/v1/banking/requisition/42?reportConsent=true')
     expect(() => createDisconnectBankConnectionEndpoint(0, 'SimpleFIN')).toThrow()
   })
 

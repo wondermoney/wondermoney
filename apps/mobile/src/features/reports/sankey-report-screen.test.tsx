@@ -35,7 +35,7 @@ describe('SankeyReportScreen', () => {
     expect(view.getByLabelText('Salary → Rent, €800.00')).toBeTruthy()
     expect(view.getByText('Source')).toBeOnTheScreen()
     expect(view.getByText('Target')).toBeOnTheScreen()
-    expect(view.getByLabelText('€800.00 total inflow')).toBeTruthy()
+    expect(view.getByLabelText('€800.00 total spending')).toBeTruthy()
   })
 
   it('shows an honest empty state with no flows', async () => {

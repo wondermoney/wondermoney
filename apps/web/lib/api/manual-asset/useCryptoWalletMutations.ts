@@ -24,8 +24,9 @@ function settleWallet(
   manualAssetId: number | string,
   wallet: CryptoWalletDto,
 ) {
-  queryClient.setQueryData<GetManualAssetResponse>(
-    ["manual-asset", String(manualAssetId)],
+  // The page's own key ends in the reader's time zone.
+  queryClient.setQueriesData<GetManualAssetResponse>(
+    { queryKey: ["manual-asset", String(manualAssetId)] },
     (current) => (current ? { ...current, wallet } : current),
   );
   invalidateManualAssets(queryClient, manualAssetId);

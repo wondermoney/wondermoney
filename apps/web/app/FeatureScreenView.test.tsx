@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@/i18n/navigation", () => ({ usePathname: () => h.pathname }));
+vi.mock("@/lib/auth/user-context", () => ({ useSessionStatus: () => "signed-in" }));
 vi.mock("@/lib/analytics/consent", () => ({ useAnalyticsConsent: () => h.consent }));
 vi.mock("@/lib/utils/analytics-enabled", () => ({ isAnalyticsEnabled: () => h.enabled }));
 vi.mock("@/lib/analytics/track", () => ({ track: h.track }));

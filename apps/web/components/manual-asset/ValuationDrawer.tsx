@@ -35,14 +35,18 @@ const FORM_ID = "manual-asset-valuation-form";
 function buildSchema(
   t: (key: string) => string,
   locale: string,
-  invalidAmount: string,
+  tCommon: ReturnType<typeof useTranslations>,
 ) {
+  const invalidAmount = tCommon("invalid-amount");
   return z.object({
     value: zLocaleNumber(locale, invalidAmount).pipe(
       z.number().min(0, t("validation.negative")),
     ),
     date: z.string().min(1, t("validation.required")),
-    note: z.string().max(2000).optional(),
+    note: z
+      .string()
+      .max(2000, tCommon("max-characters", { max: 2000 }))
+      .optional(),
   });
 }
 
@@ -78,7 +82,7 @@ export default function ValuationDrawer({
     [asset.value, valuation],
   );
   const schema = useMemo(
-    () => buildSchema(t, locale, tCommon("invalid-amount")),
+    () => buildSchema(t, locale, tCommon),
     [t, tCommon, locale],
   );
   const form = useForm<FormInput, undefined, FormValues>({
