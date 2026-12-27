@@ -261,6 +261,15 @@ describe('documented responses match the API', () => {
     },
     {
       call: async (household) => {
+        const em = db.em();
+        const entered = await expense(household);
+        await addTransaction(em, household, { amount: -20, date: new Date(), enableBankingTransactionId: 'bank-1', status: 'BOOKED' });
+        return accounts.as(household.appuser).get(`/v1/account/transaction/${entered.transactionKey}/match/candidates`);
+      },
+      route: 'GET /v1/account/transaction/:transactionId/match/candidates',
+    },
+    {
+      call: async (household) => {
         const { spent } = await richLedger(household);
         return accounts.as(household.appuser).get(`/v1/account/transaction/${spent.transactionKey}/reimbursements`);
       },

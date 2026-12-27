@@ -57,6 +57,7 @@ import { Tag } from '@entity/Tag';
 import { Tenant } from '@entity/Tenant';
 import { TenantCategorySetting } from '@entity/TenantCategorySetting';
 import { TenantStatus } from '@entity/TenantStatus';
+import { TransactionMatchDismissal } from '@entity/TransactionMatchDismissal';
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionTag } from '@entity/TransactionTag';
@@ -139,6 +140,7 @@ export async function richHousehold(em: EntityManager) {
   em.create(TransactionSplit, { amount: -2.5, notes: 'bag', position: 1, tenantKey: owner.tenant, transactionKey: groceryRun }, { partial: true });
   em.create(TransactionTag, { tagKey: tag, tenantKey: owner.tenant, transactionKey: groceryRun }, { partial: true });
   // Part of the salary reimburses the pending purchase (a refund linked to the expense it offsets).
+  em.create(TransactionMatchDismissal, { bankTransactionKey: globalRun, dismissedByAppuserKey: owner.appuser, enteredTransactionKey: groceryRun, tenantKey: owner.tenant }, { partial: true });
   em.create(TransactionReimbursement, { amount: 7.5, expenseTransactionKey: globalRun, linkedByAppuserKey: owner.appuser, reimbursementTransactionKey: salary, tenantKey: owner.tenant }, { partial: true });
 
   // A transfer between two accounts, each side pointing at the other.

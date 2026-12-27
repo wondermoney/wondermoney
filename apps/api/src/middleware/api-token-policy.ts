@@ -86,7 +86,8 @@ interface WriteRoute {
 
 /**
  * Create and update on transactions, accounts, categories, budgets and goals.
- * Deletes, imports, OCR, recalculations and account uploads are deliberately absent.
+ * Deletes, imports, OCR, recalculations and account uploads are deliberately absent, and so is
+ * matching an entry with the bank's transaction: it removes one of the two for good.
  */
 export const API_TOKEN_WRITE_ROUTES: readonly WriteRoute[] = [
   { method: 'POST', mount: '/v1/account', path: '/offline' },
