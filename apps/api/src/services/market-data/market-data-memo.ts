@@ -1,4 +1,5 @@
 import { loadCompanyReport, type SavedReport } from './company-reports';
+import { searchListings } from './listing';
 import type { DateRange, DividendEvent, MarketDataProviderId, MarketQuote, SecurityMatch } from './providers/types';
 import { marketData, type MarketDataAnswer, type MarketDataRegistry } from './registry';
 
@@ -131,7 +132,7 @@ function memosOf(registry: MarketDataRegistry): Memos {
 export function symbolListings(symbol: string): Promise<MarketDataAnswer<SecurityMatch[]>> {
   const registry = marketData();
   const key = symbol.trim().toUpperCase();
-  return memosOf(registry).listings.get(key, () => registry.search(key));
+  return memosOf(registry).listings.get(key, () => searchListings(registry, key));
 }
 
 /** The registry's quote for `symbol`, shared by concurrent callers and kept for a minute. */

@@ -6,6 +6,7 @@ import { Currency } from '@entity/Currency';
 import { FinancialAsset } from '@entity/FinancialAsset';
 import { FinancialAssetExchange } from '@entity/FinancialAssetExchange';
 import { FinancialAssetType } from '@entity/FinancialAssetType';
+import { findListing, searchListings } from '@service/market-data/listing';
 import type { SecurityMatch } from '@service/market-data/providers/types';
 import { marketData } from '@service/market-data/registry';
 import { BadRequestError, InternalServerError } from '@utils/errors';
@@ -67,8 +68,8 @@ export async function resolveOrCreateFinancialAsset(symbol: string, options: { e
   // Fetch profile from market-data search (Fundamentals-tier profile data — cik,
   // cusip, logo, isActivelyTrading — is not available on this plan; those
   // fields are left unset and the FinancialAsset entity's own defaults apply).
-  const { value: results } = await marketData().search(symbol);
-  const profile = results.find((row) => row.Code.toUpperCase() === symbol.toUpperCase()) ?? results[0];
+  const { value: results } = await searchListings(marketData(), symbol);
+  const profile = findListing(results, symbol);
   if (!profile) {
     throw new BadRequestError(`Unknown symbol: ${symbol}`);
   }
@@ -102,7 +103,7 @@ export async function resolveOrCreateFinancialAsset(symbol: string, options: { e
       financialAssetTypeKey: forkAssetType,
       isin: fields.isin || undefined,
       name: fields.name,
-      symbol: fields.symbol,
+      symbol,
     } as RequiredEntityData<FinancialAsset>);
     await fork.flush();
     logger.info({ symbol }, 'Created financial asset on demand');

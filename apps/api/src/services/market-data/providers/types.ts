@@ -98,6 +98,6 @@ export interface MarketDataProvider {
   readonly label: string;
   quote?(symbol: string): Promise<MarketQuote>;
   reports?(symbol: string): Promise<CompanyReports>;
-  search?(query: string): Promise<SecurityMatch[]>;
+  search?(query: string, exchange?: string): Promise<SecurityMatch[]>;
   splits?(symbol: string, range?: DateRange): Promise<SplitEvent[]>;
 }

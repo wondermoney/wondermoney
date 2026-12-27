@@ -22,7 +22,7 @@ export function createEodhdProvider(): MarketDataProvider {
     isConfigured: () => Boolean(process.env['EODHD_API_KEY']?.trim()),
     label: 'EODHD',
     quote: (symbol) => eodhd.getQuote(symbol),
-    search: (query) => eodhd.search(query),
+    search: (query, exchange) => exchange ? eodhd.search(query, { exchange }) : eodhd.search(query),
     splits: (symbol, range) => (range ? eodhd.getSplits(symbol, range) : eodhd.getSplits(symbol)),
   };
 }
