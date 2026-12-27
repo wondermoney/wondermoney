@@ -238,6 +238,8 @@ The demo account never counts. Enable Banking also enforces the limit itself: in
 
 Set both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (from an OAuth client in Google Cloud, with `<API_URL>/api/auth/callback/google` as its authorised redirect URI) to offer "Continue with Google" on the login and sign-up pages. Without both, the button is hidden.
 
+To make the button work in the iOS and Android app too, also set `GOOGLE_NATIVE_AUDIENCE` on the API to the Google client ID built into the app your users run. For the published app it is `451087586190-68nm12njce2tf8bbcn3ktcssj1pido3p.apps.googleusercontent.com`; for an app you built yourself, it is the `webClientId` you built it with. It takes one client ID; anything else stops the API at start-up. Without it, the app is told the sign-in is unavailable, unless the app was built with your `GOOGLE_CLIENT_ID`.
+
 ## Sign in with Apple
 
 Sign in with Apple works in the iOS app only; the web app has no Apple button. The iOS app shows the button on every server, so until you set this up, a person who taps it on your server is told the sign-in is unavailable.

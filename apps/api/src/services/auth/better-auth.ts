@@ -35,6 +35,7 @@ import { resolveAuthCookieDomain } from '@service/auth/cookie-domain';
 import { resolveAuthCookiePrefix } from '@service/auth/cookie-prefix';
 import { capDemoSessionRefresh, isExpiredDemoSession } from '@service/auth/demo-session';
 import { aiRequiresVerifiedEmail, verificationLinkLandingOnApp } from '@service/auth/email-verification-policy';
+import { configuredGoogleOptions } from '@service/auth/google-options';
 import { syncInstanceAdmin } from '@service/auth/instance-admin.service';
 import { mcpOAuthPlugins, mcpOAuthRevocationPlugin } from '@service/auth/mcp-oauth';
 import { OIDC_PROVIDER_ID, oidcPlugins } from '@service/auth/oidc';
@@ -138,8 +139,7 @@ export const closeBetterAuthPool = async (): Promise<void> => {
   await betterAuthPool.end();
 };
 
-const googleClientId = authConfig.googleClientId;
-const googleClientSecret = authConfig.googleClientSecret;
+const googleOptions = configuredGoogleOptions(authConfig);
 
 // Apple Sign-in (mobile cutover). better-auth 1.7.12 (the version this lockfile
 // resolves) ships a built-in `apple` social provider in
@@ -441,14 +441,11 @@ const auth = betterAuth({
     mcpOAuthRevocationPlugin({ revokeAll: (userId) => revokeAllMcpOAuthGrants(userId) }),
   ],
   secret: authConfig.betterAuthSecret ?? undefined,
-  // The Google client is reused from the existing OAuth app. Referencing the
-  // narrowed vars directly in the guard keeps them typed as `string` in-branch.
+  // Google is registered only when both its client id and secret are present.
   // Apple is registered the same way: only when both its client id and (JWT)
   // client secret are present, so an unconfigured environment stays Google-only.
   socialProviders: {
-    ...(googleClientId && googleClientSecret
-      ? { google: { clientId: googleClientId, clientSecret: googleClientSecret } }
-      : {}),
+    ...(googleOptions ? { google: googleOptions } : {}),
     ...(appleOptions ? { apple: appleOptions } : {}),
   },
   // CORS/CSRF allowlist for credentialed cross-subdomain requests from web, plus the
