@@ -757,6 +757,12 @@
     "notCounted": "Non conteggiato nei report",
     "nextInstallments": "Prossime rate"
   },
+  "openingBalance": {
+    "bankHint": "È ricavato dal saldo indicato dalla tua banca, in modo che questa cifra e le tue transazioni diano quel saldo. Cambia quando importi transazioni più vecchie. Non conta come entrata né come spesa, quindi non serve aggiungerlo come transazione.",
+    "manualHint": "Quanto c'era sul conto prima della prima transazione. Non conta come entrata né come spesa.",
+    "saved": "Saldo iniziale salvato.",
+    "rebuildFailed": "Il saldo iniziale è stato salvato, ma non è stato possibile ricalcolare i saldi del conto. Riprova tra qualche minuto."
+  },
   "accountRecalculate": {
     "action": "Ricalcola saldi",
     "confirmTitle": "Ricalcolare i saldi?",
@@ -966,7 +972,7 @@
     "bulkActions": "Azioni per le transazioni selezionate",
     "selectedCount_one": "1 transazione selezionata",
     "selectedCount_other": "{{count}} transazioni selezionate",
-    "selectionScope": "Puoi selezionare solo le transazioni di questo elenco. I saldi iniziali non possono essere modificati.",
+    "selectionScope": "Puoi selezionare solo le transazioni di questo elenco, non i saldi iniziali.",
     "reviewSelected": "Rivedi le selezionate",
     "chooseCategory": "Scegli la categoria",
     "hideSelected": "Nascondi le selezionate",

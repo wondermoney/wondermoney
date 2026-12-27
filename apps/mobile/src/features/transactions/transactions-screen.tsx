@@ -57,6 +57,7 @@ import { usePalette } from '@/theme/use-palette'
 import { canSplitWithGroup, groupShareOf } from '@/features/expense-groups/expense-groups-view-model'
 
 import { FormNotice, TextField } from './form-field'
+import { OpeningBalanceDetails, type SaveOpeningBalance } from './opening-balance-details'
 import type { LinkedTransactionDto, ReimbursementLinkDto } from './reimbursements-contract'
 import { canMarkAsReimbursement, isReducedReimbursementLink, linkedSide, linkedTitle, reimbursementBadge, reimbursementLinkAmount, reimbursementRoleOf, unlinkDescriptionKey, type ReimbursementFailure } from './reimbursements-view-model'
 import { SelectField } from './select-field'
@@ -199,6 +200,8 @@ type Props = Readonly<{
   accountAttributions?: ReadonlyMap<number, AccountAttributionDto>
   /** Set a row's "Spent by" (null: back to its account's default). Omitted, it is not offered. */
   onSetSpentBy?: (transactionId: number, value: SpentByValue) => Promise<ReviewResult>
+  /** Corrects what a manual account opened on. Omitted, an opening balance is only shown. */
+  onSaveOpeningBalance?: SaveOpeningBalance
 }>
 
 const NO_READ_ONLY_ACCOUNTS: ReadonlySet<number> = new Set()
@@ -278,6 +281,7 @@ function TransactionsContent({
   members = NO_HOUSEHOLD_MEMBERS,
   accountAttributions,
   onSetSpentBy,
+  onSaveOpeningBalance,
   filtersOpen,
   onFiltersOpenChange: setFiltersOpen,
 }: Props & Readonly<{ filtersOpen: boolean; onFiltersOpenChange: (open: boolean) => void }>) {
@@ -483,10 +487,12 @@ function TransactionsContent({
   // limit when the server did not say whether more exist.
   const serverHasMore = hasMore ?? loaded.filter((row) => !row.synthetic).length >= requestLimit
   // Counted as web counts: the server's `total` and the rows on the page, the
-  // synthetic "Initial balance" rows included (web lists them as rows too).
+  // opening balances of accounts with no transaction included (web lists them as rows too). The
+  // one below an account's oldest transaction is on the page but not in `total`, so `total` is
+  // also the count once every row is loaded.
   const countLine = total !== null && total > loaded.length
     ? t('transactions.resultShowing', { shown: loaded.length, total })
-    : t('transactions.resultCount', { count: loaded.length })
+    : t('transactions.resultCount', { count: total ?? loaded.length })
   const loadedIds = new Set(loaded.filter(isWritable).map((row) => row.id))
   const selected = [...selectedIds].filter((id) => loadedIds.has(id)).sort((left, right) => left - right)
   const selectedRows = loaded.filter((row) => selectedIds.has(row.id))
@@ -810,6 +816,7 @@ function TransactionsContent({
       unlinkError={unlinkError?.transactionId === item.id ? unlinkError.message : null}
       members={members}
       onSpentBy={canSetSpentBy ? openSpentBy : undefined}
+      onSaveOpeningBalance={onSaveOpeningBalance}
       palette={palette}
       locale={locale}
     />
@@ -1373,6 +1380,7 @@ type TransactionRowProps = Readonly<{
   members: HouseholdMembersModel
   /** Opens "Spent by" for this row. Omitted, it is not offered. */
   onSpentBy?: (id: number) => void
+  onSaveOpeningBalance?: SaveOpeningBalance
   palette: Palette
   locale: string
 }>
@@ -1420,6 +1428,7 @@ const TransactionRow = memo(function TransactionRow({
   unlinkError,
   members,
   onSpentBy,
+  onSaveOpeningBalance,
   palette,
   locale,
 }: TransactionRowProps) {
@@ -1430,9 +1439,11 @@ const TransactionRow = memo(function TransactionRow({
   const shownValue = item.fx.status === 'missing' ? item.fx.amount : item.amount
   const shownCurrency = item.fx.status === 'missing' ? item.fx.currency : item.currency
   const amount = formatAvailableMoney(shownValue, shownCurrency, locale, t, amountsHidden)
-  const signedAmount = shownValue !== null && shownValue > 0 ? `+${amount}` : amount
+  // An opening balance is what was there, not money in: no plus, no colour, no direction.
+  const isMoneyIn = !item.synthetic && shownValue !== null && shownValue > 0
+  const signedAmount = isMoneyIn ? `+${amount}` : amount
   const fxCopy = describeFxState(item.fx, t, locale)
-  const direction = t(`transactions.${item.direction === 'unknown' ? 'amount' : item.direction}`)
+  const direction = item.synthetic ? null : t(`transactions.${item.direction === 'unknown' ? 'amount' : item.direction}`)
   const fullDate = formatTransactionDate(item.date, locale)
   // The quiet "= 15,55" under the amount while the draft is an expression.
   const amountExpressionHint = editing
@@ -1441,7 +1452,7 @@ const TransactionRow = memo(function TransactionRow({
         return result === null ? null : `= ${formatNumberInput(result, locale)}`
       })()
     : null
-  const title = item.title ?? t('transactions.unnamed')
+  const title = item.synthetic ? t('recentTransactions.initialBalance') : item.title ?? t('transactions.unnamed')
   const account = item.accountName ?? t('transactions.accountUnavailable')
   const stored = isSelectable(item)
   const editable = stored && !readOnly
@@ -1462,7 +1473,7 @@ const TransactionRow = memo(function TransactionRow({
   const memberMark = attributionMark(item.attribution, members)
   const memberName = memberMark ? attributionName(memberMark, t) : null
   const figure = shownValue !== null && shownCurrency !== null
-    ? <Amount currency={shownCurrency} delta={shownValue > 0} locale={locale} size="amountBase" value={shownValue} />
+    ? <Amount currency={shownCurrency} delta={isMoneyIn} locale={locale} size="amountBase" value={shownValue} />
     : <Text variant="amountBase">{amount}</Text>
 
   return (
@@ -1501,10 +1512,12 @@ const TransactionRow = memo(function TransactionRow({
           </View>
         )}
         moreAccessibilityLabel={t('transactions.rowActions', { name: title })}
-        onMorePress={() => onOpenMenu(item.id)}
+        onMorePress={item.synthetic ? undefined : () => onOpenMenu(item.id)}
         // While selecting, the row is the checkbox's larger target; it never
         // opens details then, and a locked selection ignores it.
         onPress={() => { if (!selecting) onToggleExpand(item.id); else if (selectable && !scopeLocked) onToggleSelect(item.id) }}
+        // With no "…" button, its width stays free so the amounts keep one right edge.
+        style={item.synthetic ? styles.withoutMenu : undefined}
         title={title}
       >
         {showAccount || memberMark ? (
@@ -1523,7 +1536,12 @@ const TransactionRow = memo(function TransactionRow({
         ) : null}
         <TagChips tags={item.tags} />
       </ListRow>
-      {expanded ? (
+      {expanded && item.synthetic ? (
+        <View style={[styles.details, { backgroundColor: palette.muted }]}>
+          <OpeningBalanceDetails item={item} locale={locale} onSave={item.openingBalanceEditable && !readOnly ? onSaveOpeningBalance : undefined} />
+        </View>
+      ) : null}
+      {expanded && !item.synthetic ? (
         <View style={[styles.details, { backgroundColor: palette.muted }]}>
           {item.merchantAvatar ? (
             <View style={styles.merchant}>
@@ -1798,6 +1816,8 @@ const styles = StyleSheet.create({
   dateCell: { flexGrow: 1, flexBasis: 140 },
   dated: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   day: { width: 36 },
+  // The list row's "…" button and the gap before it.
+  withoutMenu: { paddingRight: 32 + themeTokens.spacing[3] },
   accountLine: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
   shrink: { flexShrink: 1 },
   merchant: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },

@@ -1,0 +1,37 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useCallback } from 'react'
+
+import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
+import { ApiError } from '@/lib/api/errors'
+
+import { createSetOpeningBalanceEndpoint } from './account-recalculation-contract'
+import { type FollowRecalculationOptions, followAccountRecalculation } from './follow-account-recalculation'
+import { type AccountWriteFailure, classifyAccountWriteFailure } from './use-account-metadata-mutation'
+
+/** `rebuild-failed`: the opening balance is saved, but the balances after it were not worked out again. */
+export type OpeningBalanceResult = 'success' | 'rebuild-failed' | AccountWriteFailure
+
+/**
+ * Changes what a manual account opened on, as web's `useSetOpeningBalance`: the API stores it and
+ * rebuilds the running balances in the background, so this follows that run before it refreshes
+ * what the account feeds. A run that can't be followed to its end still finishes on its own.
+ */
+export function useOpeningBalance({ maxPollAttempts, pollIntervalMs, wait }: FollowRecalculationOptions = {}) {
+  const { runtime, blockAccess } = useProductRuntime()
+  if (!runtime) throw new Error('useOpeningBalance requires an authenticated runtime')
+  const queryClient = useQueryClient()
+
+  return useCallback(async (accountId: number, openingBalance: number): Promise<OpeningBalanceResult> => {
+    let operationId: string
+    try {
+      ({ operationId } = await runtime.apiClient.write(createSetOpeningBalanceEndpoint(accountId), { body: { openingBalance }, commit: () => undefined }))
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
+      return classifyAccountWriteFailure(error)
+    }
+    const operation = await followAccountRecalculation(runtime.apiClient, operationId, { maxPollAttempts, pollIntervalMs, wait }).catch(() => null)
+    refreshAfterTransactionChange(queryClient, runtime.epochId, 'added')
+    return operation && operation.status !== 'succeeded' ? 'rebuild-failed' : 'success'
+  }, [blockAccess, maxPollAttempts, pollIntervalMs, queryClient, runtime, wait])
+}

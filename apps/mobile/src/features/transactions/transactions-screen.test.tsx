@@ -86,7 +86,7 @@ describe('TransactionsScreen', () => {
   })
   it('never exposes review mutation for negative synthetic initial balances', async () => {
     const { view } = await renderLoaded([{ ...transactionFixture, transactionKey: -9, description: 'Initial balance', transactionMerchantKey: undefined, reviewed: true }])
-    await fireEvent.press(view.getByRole('button', { name: row('Initial balance') }))
+    await fireEvent.press(view.getByRole('button', { name: row('Opening balance') }))
     expect(view.queryByRole('button', { name: 'Mark as reviewed' })).not.toBeOnTheScreen()
     expect(view.queryByRole('button', { name: 'Edit amount' })).not.toBeOnTheScreen()
     expect(view.queryByRole('checkbox')).not.toBeOnTheScreen()
@@ -690,7 +690,7 @@ describe('TransactionsScreen', () => {
     await startSelecting(view)
     await fireEvent.press(view.getByRole('checkbox', { name: 'Select Corner shop' }))
     expect(view.getByText('1 transaction selected')).toBeOnTheScreen()
-    expect(view.getByText(/Opening balances can't be changed/)).toBeOnTheScreen()
+    expect(view.getByText(/not opening balances/)).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Choose category' }))
     await fireEvent.press(view.getByRole('menuitem', { name: 'Assign Cafes' }))
     expect(assignCategory).toHaveBeenCalledWith([41], 8)

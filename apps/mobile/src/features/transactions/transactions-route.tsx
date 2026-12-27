@@ -18,6 +18,7 @@ import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { canWriteAccount, readOnlyAccountKeys } from '@/features/accounts/account-access'
 import { parseAccountId } from '@/features/accounts/accounts-contract'
 import { useAccounts } from '@/features/accounts/use-accounts'
+import { useOpeningBalance } from '@/features/accounts/use-opening-balance'
 import { SplitWithGroupScreen } from '@/features/expense-groups/split-with-group-screen'
 import { useGroupAccess } from '@/features/expense-groups/use-group-access'
 import { useTranslation } from 'react-i18next'
@@ -108,6 +109,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const mutation = useTransactionBulkActions()
   const deletion = useDeleteTransactions()
   const amountMutation = useEditTransactionAmount()
+  const saveOpeningBalance = useOpeningBalance()
   const transferMutation = useEditTransactionTransfer()
   const attributionMutation = useEditTransactionAttribution()
   const setSplits = useSetTransactionSplits()
@@ -324,6 +326,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     readOnlyAccountIds={readOnlyAccountIds}
     members={members}
     accountAttributions={accountAttributions}
+    onSaveOpeningBalance={saveOpeningBalance}
     onSetSpentBy={members.multiMember && !members.readOnly ? runSetSpentBy : undefined}
   />
   {reimburseRow ? (

@@ -5,13 +5,8 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { ApiError } from '@/lib/api/errors'
 import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
 
-import {
-  type AccountRecalculationResult,
-  createAccountRecalculationOperationEndpoint,
-  createStartAccountRecalculationEndpoint,
-  isTerminalOperationStatus,
-  readAccountRecalculationResult,
-} from './account-recalculation-contract'
+import { type AccountRecalculationResult, createStartAccountRecalculationEndpoint, readAccountRecalculationResult } from './account-recalculation-contract'
+import { type FollowRecalculationOptions, followAccountRecalculation } from './follow-account-recalculation'
 
 export type AccountRecalculationFailure = 'too-soon' | 'demo' | 'read-only' | 'account-read-only' | 'access' | 'not-found' | 'network' | 'failed' | 'general'
 
@@ -35,46 +30,29 @@ function classifyFailure(error: unknown): AccountRecalculationFailure {
   return 'general'
 }
 
-export type UseAccountRecalculationOptions = Readonly<{
-  pollIntervalMs?: number
-  maxPollAttempts?: number
-  wait?: (ms: number) => Promise<void>
-}>
-
-const defaultWait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
-
 /**
  * "Recalculate balances" from the account screen, as web's account menu: start the background
  * rebuild, poll its operation to the end, then refresh everything an account's balances feed.
  */
-export function useAccountRecalculation(options: UseAccountRecalculationOptions = {}) {
+export function useAccountRecalculation(options: FollowRecalculationOptions = {}) {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useAccountRecalculation requires an authenticated runtime')
   const queryClient = useQueryClient()
   const [state, setState] = useState<AccountRecalculationState>({ phase: 'idle' })
-  const pollIntervalMs = options.pollIntervalMs ?? 2000
-  const maxPollAttempts = options.maxPollAttempts ?? 60
-  const wait = options.wait ?? defaultWait
+  const { maxPollAttempts, pollIntervalMs, wait } = options
 
   const start = useCallback(async (accountId: number) => {
     setState({ phase: 'running' })
     try {
       const { operationId } = await runtime.apiClient.write(createStartAccountRecalculationEndpoint(accountId), { commit: () => undefined })
-      const endpoint = createAccountRecalculationOperationEndpoint(operationId)
-      for (let attempt = 0; attempt < maxPollAttempts; attempt++) {
-        const operation = await runtime.apiClient.read(endpoint).catch((error: unknown) => {
-          if (error instanceof ApiError && (error.code === 'network' || (error.code === 'http' && (error.status ?? 0) >= 500))) return null
-          throw error
-        })
-        if (operation && isTerminalOperationStatus(operation.status)) {
-          const result = operation.status === 'succeeded' ? readAccountRecalculationResult(operation.progress) : null
-          refreshAfterTransactionChange(queryClient, runtime.epochId, 'added')
-          setState(result ? { phase: 'done', result } : { phase: 'error', reason: 'failed' })
-          return
-        }
-        if (attempt + 1 < maxPollAttempts) await wait(pollIntervalMs)
+      const operation = await followAccountRecalculation(runtime.apiClient, operationId, { maxPollAttempts, pollIntervalMs, wait })
+      if (!operation) {
+        setState({ phase: 'background' })
+        return
       }
-      setState({ phase: 'background' })
+      const result = operation.status === 'succeeded' ? readAccountRecalculationResult(operation.progress) : null
+      refreshAfterTransactionChange(queryClient, runtime.epochId, 'added')
+      setState(result ? { phase: 'done', result } : { phase: 'error', reason: 'failed' })
     } catch (error) {
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
       setState({ phase: 'error', reason: classifyFailure(error) })
