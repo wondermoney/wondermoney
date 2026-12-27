@@ -5,6 +5,8 @@ import { Account } from '@entity/Account';
 import { AccountFinancialInstitution, AccountFinancialInstitutionProvider } from '@entity/AccountFinancialInstitution';
 import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { SimplefinConnection } from '@entity/SimplefinConnection';
+import { cardHistoryDays } from '@service/bank-sync/sync-window';
+import { isCardAccount } from '@service/bank-sync/synced-transaction-date';
 import { fetchAccountSet, SimplefinAccessRevokedError, type SimplefinClientDeps } from '@service/simplefin/simplefin-client';
 import { decryptAccessUrl } from '@service/simplefin/simplefin-credential';
 import { type MappedSimplefinAccount, type MappedSimplefinAccountSet, mapSimplefinAccountSet } from '@service/simplefin/simplefin-mapping';
@@ -59,7 +61,8 @@ interface CachedSet { coveredFrom: string; fetchedAt: number; mapped: MappedSimp
  * **Window.** The first sync asks for the last 89 days (the Bridge's limit is 90 per request); a
  * refresh asks from a week before the oldest account's last good transaction sync, or from the
  * oldest pending row still waiting to post, so a hold the server still lists is never taken for
- * dropped.
+ * dropped. While a credit card's stored rows still carry the date they were posted, from before the
+ * account was a card, it asks for the 89 days again (`cardHistoryDays`).
  *
  * **Revoked access.** A 403 from the access URL means the user disabled it: the connection
  * becomes `revoked`, which the scheduler skips, and the run fails as `consent_expired`.
@@ -238,8 +241,10 @@ export class SimplefinProvider implements BankProvider {
   private async windowStart(connection: BankConnectionRef, now: Date): Promise<Date> {
     const earliest = new Date(now.getTime() - MAX_WINDOW_DAYS * DAY_MS);
     const em = this.em();
-    const accounts = await em.find(Account, { bankConnectionKey: { bankConnectionKey: connection.bankConnectionKey }, closed: false, deletedAt: undefined }, { fields: ['accountKey', 'transactionsRefreshedAt'], filters: false });
+    const accounts = await em.find(Account, { bankConnectionKey: { bankConnectionKey: connection.bankConnectionKey }, closed: false, deletedAt: undefined }, { fields: ['accountKey', 'accountTypeKey.description', 'cardHistoryAttemptsLeft', 'historyWindowDays', 'transactionsRefreshedAt'], filters: false, populate: ['accountTypeKey'] });
     if (accounts.length === 0 || accounts.some((account) => !account.transactionsRefreshedAt)) return earliest;
+    // A card whose rows were stored before it was one: this request is the only one that can reach them.
+    if (accounts.some((account) => cardHistoryDays(account, isCardAccount(account as Account)) > 0)) return earliest;
     const oldest = Math.min(...accounts.map((account) => account.transactionsRefreshedAt?.getTime() ?? 0));
     const pendingSince = await oldestPendingDate(em, accounts.map((account) => account.accountKey), now);
     // A day's margin: rows are stored by day, and the request is timed to the second.
