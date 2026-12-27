@@ -57,7 +57,7 @@ export interface MarketDataRegistry {
   readonly providers: readonly MarketDataProvider[];
   quote(symbol: string): Promise<MarketDataAnswer<MarketQuote>>;
   reports(symbol: string): Promise<MarketDataAnswer<CompanyReports>>;
-  search(query: string): Promise<MarketDataAnswer<SecurityMatch[]>>;
+  search(query: string, exchange?: string): Promise<MarketDataAnswer<SecurityMatch[]>>;
   splits(symbol: string, range?: DateRange): Promise<MarketDataAnswer<SplitEvent[]>>;
 }
 
@@ -136,7 +136,7 @@ export function createMarketDataRegistry<TId extends MarketDataProviderId>(ids: 
       if (!provider.reports) throw new FeatureDisabledError(CAPABILITY_FEATURE.reports);
       return provider.reports(symbol);
     }, (value) => !value.earnings.length && !value.financials.length),
-    search: (query) => ask('search', null, async (provider) => asList<SecurityMatch>(await provider.search?.(query)), isEmptyList),
+    search: (query, exchange) => ask('search', null, async (provider) => asList<SecurityMatch>(await provider.search?.(query, exchange)), isEmptyList),
     splits: (symbol, range) => ask('splits', symbol, async (provider) => asList<SplitEvent>(await provider.splits?.(symbol, range)), isEmptyList),
   };
 }

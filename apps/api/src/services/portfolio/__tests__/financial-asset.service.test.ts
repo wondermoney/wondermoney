@@ -203,6 +203,35 @@ describe('resolveOrCreateFinancialAsset', () => {
     expect(result).toBe(fakeAsset);
   });
 
+  it('creates the selected listing under its full symbol when another ETF shares its code', async () => {
+    const asset = entityFixture(FinancialAsset, { name: 'World ETF', symbol: 'DUAL.XETRA' });
+    const { mockCreate, mockFindOne } = setupEm({
+      findOneImpl: (Entity) => {
+        if (Entity === FinancialAsset) return Promise.resolve(asset);
+        if (Entity === Currency) return Promise.resolve(entityFixture(Currency, { code: 'EUR' }));
+        if (Entity === FinancialAssetType) return Promise.resolve(entityFixture(FinancialAssetType, { name: 'ETF' }));
+        return Promise.resolve(null);
+      },
+    });
+    mockFindOne.mockResolvedValueOnce(null);
+    eodhdMock.search = vi.fn().mockResolvedValue([
+      { Code: 'DUAL', Currency: 'USD', Exchange: 'US', Name: 'Income ETF', Type: 'ETF' },
+      { Code: 'DUAL', Currency: 'EUR', Exchange: 'XETRA', Name: 'World ETF', Type: 'ETF' },
+    ]);
+
+    await resolveOrCreateFinancialAsset('DUAL.XETRA');
+
+    expect(mockCreate.mock.calls[0]?.[1]).toMatchObject({ name: 'World ETF', symbol: 'DUAL.XETRA' });
+  });
+
+  it('rejects a missing listing instead of creating another ETF from the search results', async () => {
+    const { mockCreate } = setupEm({ findOneImpl: () => Promise.resolve(null) });
+    eodhdMock.search = vi.fn().mockResolvedValue([{ ...validEodhdResult, Exchange: 'US' }]);
+
+    await expect(resolveOrCreateFinancialAsset('AAPL.XETRA')).rejects.toThrow('Unknown symbol');
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
   it('throws BadRequestError when currency is not found in DB', async () => {
     setupEm({
       findOneImpl: (Entity) => {
@@ -363,7 +392,7 @@ describe('resolveOrCreateFinancialAsset', () => {
       },
     });
     mockFindOne.mockResolvedValueOnce(null);
-    const eodhdResultXetra = { ...validEodhdResult, Exchange: 'XETRA' };
+    const eodhdResultXetra = { ...validEodhdResult, Code: 'SAP', Exchange: 'XETRA' };
     eodhdMock.search = vi.fn().mockResolvedValue([eodhdResultXetra]);
 
     const result = await resolveOrCreateFinancialAsset('SAP.XETRA');
