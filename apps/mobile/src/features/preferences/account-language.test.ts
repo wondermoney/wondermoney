@@ -1,15 +1,19 @@
 import { resolveLocale, type SupportedLocale } from '@/components/providers/session-preferences-provider'
 
-import { accountLanguageEndpoint, toAccountLanguage } from './account-language'
+import type { ApiClient } from '@/lib/api/client'
+import { ApiError } from '@/lib/api/errors'
+
+import { accountLanguageEndpoint, saveAccountLanguage, toAccountLanguage } from './account-language'
 
 describe('toAccountLanguage', () => {
   it('maps every app locale to the account language the API stores', () => {
-    const locales: SupportedLocale[] = ['en', 'pt-PT', 'es', 'it']
+    const locales: SupportedLocale[] = ['en', 'pt-PT', 'es', 'it', 'fr']
     expect(locales.map((locale) => [locale, toAccountLanguage(locale)])).toEqual([
       ['en', 'EN'],
       ['pt-PT', 'PT'],
       ['es', 'ES'],
       ['it', 'IT'],
+      ['fr', 'FR'],
     ])
   })
 
@@ -17,7 +21,8 @@ describe('toAccountLanguage', () => {
     expect(toAccountLanguage(resolveLocale('device', 'es-MX'))).toBe('ES')
     expect(toAccountLanguage(resolveLocale('device', 'pt-BR'))).toBe('PT')
     expect(toAccountLanguage(resolveLocale('device', 'it-IT'))).toBe('IT')
-    expect(toAccountLanguage(resolveLocale('device', 'fr-FR'))).toBe('EN')
+    expect(toAccountLanguage(resolveLocale('device', 'fr-FR'))).toBe('FR')
+    expect(toAccountLanguage(resolveLocale('device', 'de-DE'))).toBe('EN')
   })
 })
 
@@ -26,5 +31,35 @@ describe('accountLanguageEndpoint', () => {
     const endpoint = accountLanguageEndpoint('a/b c')
     expect(endpoint.method).toBe('PATCH')
     expect(endpoint.path).toBe('/v1/user/a%2Fb%20c')
+  })
+})
+
+describe('saveAccountLanguage', () => {
+  const unknownLanguage = new ApiError('http', 400, { serverCode: 'bad_request' })
+  const save = async (write: jest.Mock, language: Parameters<typeof saveAccountLanguage>[2]) => {
+    const client: ApiClient = { read: jest.fn(), readRaw: jest.fn(), write }
+    const outcome = await saveAccountLanguage(client, 'user-1', language).then(() => 'saved', () => 'failed')
+    return { bodies: write.mock.calls.map(([, options]) => options.body), outcome }
+  }
+
+  it('saves French on a server that has it', async () => {
+    await expect(save(jest.fn().mockResolvedValue(undefined), 'FR')).resolves.toEqual({ bodies: [{ language: 'FR' }], outcome: 'saved' })
+  })
+
+  it('saves English on a server that predates French', async () => {
+    const write = jest.fn().mockRejectedValueOnce(unknownLanguage).mockResolvedValueOnce(undefined)
+    await expect(save(write, 'FR')).resolves.toEqual({ bodies: [{ language: 'FR' }, { language: 'EN' }], outcome: 'saved' })
+  })
+
+  it.each([
+    ['the server is down', new ApiError('http', 503)],
+    ['the phone is offline', new ApiError('network')],
+    ['the profile update is refused for another reason', new ApiError('http', 400, { serverCode: 'demo_forbidden' })],
+  ])('does not turn the account to English when %s', async (_label, error) => {
+    await expect(save(jest.fn().mockRejectedValue(error), 'FR')).resolves.toEqual({ bodies: [{ language: 'FR' }], outcome: 'failed' })
+  })
+
+  it('leaves the account as it was when another language is refused', async () => {
+    await expect(save(jest.fn().mockRejectedValue(unknownLanguage), 'IT')).resolves.toEqual({ bodies: [{ language: 'IT' }], outcome: 'failed' })
   })
 })

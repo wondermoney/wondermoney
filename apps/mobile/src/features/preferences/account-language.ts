@@ -3,14 +3,16 @@ import { z } from 'zod'
 
 import { useOptionalProductRuntime } from '@/components/providers/product-runtime-provider'
 import type { SupportedLocale } from '@/components/providers/session-preferences-provider'
+import type { ApiClient } from '@/lib/api/client'
+import { isValidationRefusal } from '@/lib/api/errors'
 import { writeEndpoint } from '@/lib/api/runtime-schema'
 
 /** The account language the API stores: emails and other server-written texts go out in it. */
-export type AccountLanguage = 'EN' | 'ES' | 'IT' | 'PT'
+export type AccountLanguage = 'EN' | 'ES' | 'FR' | 'IT' | 'PT'
 
-const ACCOUNT_LANGUAGE: Readonly<Record<SupportedLocale, AccountLanguage>> = { en: 'EN', es: 'ES', it: 'IT', 'pt-PT': 'PT' }
+const ACCOUNT_LANGUAGE: Readonly<Record<SupportedLocale, AccountLanguage>> = { en: 'EN', es: 'ES', fr: 'FR', it: 'IT', 'pt-PT': 'PT' }
 
-/** The account language for an app locale (`es` → `ES`, `it` → `IT`, `pt-PT` → `PT`). */
+/** The account language for an app locale (`es` → `ES`, `fr` → `FR`, `it` → `IT`, `pt-PT` → `PT`). */
 export const toAccountLanguage = (locale: SupportedLocale): AccountLanguage => ACCOUNT_LANGUAGE[locale]
 
 /**
@@ -27,6 +29,20 @@ export function accountLanguageEndpoint(userId: string) {
 }
 
 /**
+ * Saves the account language. A server that predates French refuses `FR`: the account is set to
+ * English instead, as a sign-up from a French phone is there, and the app stays in French.
+ */
+export async function saveAccountLanguage(apiClient: ApiClient, userId: string, language: AccountLanguage): Promise<void> {
+  const send = (value: AccountLanguage) => apiClient.write(accountLanguageEndpoint(userId), { body: { language: value }, commit: () => undefined })
+  try {
+    await send(language)
+  } catch (error) {
+    if (language !== 'FR' || !isValidationRefusal(error)) throw error
+    await send('EN')
+  }
+}
+
+/**
  * Sends the app language the person picked to their account, so their emails follow it. Nothing
  * without a signed-in runtime; a failed send is dropped, and picking the language again retries.
  * A server without the Italian account language refuses `IT`: the app switches to Italian and
@@ -36,8 +52,6 @@ export function useAccountLanguageSync(): (locale: SupportedLocale) => void {
   const runtime = useOptionalProductRuntime()?.runtime
   return useCallback((locale: SupportedLocale) => {
     if (!runtime) return
-    runtime.apiClient
-      .write(accountLanguageEndpoint(runtime.principalId), { body: { language: toAccountLanguage(locale) }, commit: () => undefined })
-      .catch(() => undefined)
+    saveAccountLanguage(runtime.apiClient, runtime.principalId, toAccountLanguage(locale)).catch(() => undefined)
   }, [runtime])
 }
