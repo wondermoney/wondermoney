@@ -1046,7 +1046,7 @@ describe('household restore', () => {
 
       it('keeps the member\'s own language for one this server does not have', async () => {
         const language = await restoredLanguage((parsed) => {
-          for (const row of parsed.rows.preferences) row.language = 'FR';
+          for (const row of parsed.rows.preferences) row.language = 'DE';
         });
         expect(language).toBe(SupportedLanguages.EN);
       });

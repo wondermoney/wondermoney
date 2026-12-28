@@ -1,6 +1,7 @@
-import { SupportedLanguages } from '@entity/Appuser';
+import type { SupportedLanguages } from '@entity/Appuser';
 import { BankSyncAlertEventType } from '@entity/BankSyncAlertDelivery';
 import { categoryLabel } from '@service/budget/category-label';
+import { COPY_LOCALES, type CopyLocale } from '@utils/account-language';
 
 import type { PushCategory } from './push-preference.service';
 
@@ -24,7 +25,7 @@ export interface PushBudgetCrossing {
 /** The bank alerts that go as a push: all but an access that ended, which has the banner and an email. */
 export type PushedBankSyncAlert = Exclude<BankSyncAlertEventType, BankSyncAlertEventType.ACCESS_ENDED>;
 
-export type PushLanguage = 'en' | 'es' | 'it' | 'pt';
+export type PushLanguage = CopyLocale;
 
 export type PushNotification =
   | { accountKey: number; daysUntilDue: number; kind: 'credit_card_due' }
@@ -55,8 +56,7 @@ export function pushCategoryOf(notification: PushNotification): null | PushCateg
 
 /**
  * The recipient's language, picked as the emails pick it: from the person's account language,
- * English for anything without a translation. Every push text has English, Portuguese, Spanish
- * and Italian copy, so an `ES` account reads Spanish.
+ * English for anything unknown.
  */
 interface Copy {
   bank: { body: Record<PushedBankSyncAlert, string>; title: string };
@@ -67,10 +67,7 @@ interface Copy {
 
 export function pushLanguageFor(language: string | SupportedLanguages | undefined): PushLanguage {
   const value = (language ?? '').toLowerCase();
-  if (value === SupportedLanguages.PT.toLowerCase()) return 'pt';
-  if (value === 'es') return 'es';
-  if (value === 'it') return 'it';
-  return 'en';
+  return COPY_LOCALES.find((locale) => locale === value) ?? 'en';
 }
 
 const COPY: Record<PushLanguage, Copy> = {
@@ -123,6 +120,31 @@ const COPY: Record<PushLanguage, Copy> = {
       title: 'Pago de tarjeta',
     },
     test: { body: 'Las notificaciones push funcionan en este teléfono.', title: 'Notificación de prueba' },
+  },
+  fr: {
+    bank: {
+      body: {
+        [BankSyncAlertEventType.CONSENT_EXPIRING_1D]: 'Une connexion bancaire expire demain. Renouvelez-la pour continuer la synchronisation.',
+        [BankSyncAlertEventType.CONSENT_EXPIRING_7D]: 'Une connexion bancaire expire dans 7 jours. Renouvelez-la pour continuer la synchronisation.',
+        [BankSyncAlertEventType.CONSENT_REVOKED]: 'La banque a mis fin à une connexion bancaire. Reconnectez-la pour continuer la synchronisation.',
+        [BankSyncAlertEventType.SYNC_FAILING]: 'Une connexion bancaire ne se synchronise plus. Ouvrez l’application pour la vérifier.',
+      },
+      title: 'Connexion bancaire',
+    },
+    budget: {
+      many: (count) => `${count} budgets sont à vérifier.`,
+      one: {
+        at_limit: (name) => `Votre budget ${name} a atteint sa limite.`,
+        near: (name) => `Votre budget ${name} approche de sa limite.`,
+        over: (name) => `Votre budget ${name} est dépassé.`,
+      },
+      title: 'Alerte de budget',
+    },
+    card: {
+      body: (days) => (days <= 0 ? 'Un paiement de carte est à effectuer aujourd’hui.' : days === 1 ? 'Un paiement de carte est à effectuer demain.' : `Un paiement de carte est à effectuer dans ${days} jours.`),
+      title: 'Paiement de carte',
+    },
+    test: { body: 'Les notifications push fonctionnent sur ce téléphone.', title: 'Notification de test' },
   },
   it: {
     bank: {

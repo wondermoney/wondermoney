@@ -14,7 +14,7 @@ const baseFacts = () => ({
   spendingSubject: '1400',
 });
 
-const LANGUAGES: NarrativeLanguage[] = ['en', 'pt', 'es', 'it'];
+const LANGUAGES: NarrativeLanguage[] = ['en', 'pt', 'es', 'it', 'fr'];
 
 describe('buildNarrativeSkeleton', () => {
   it('uses the same translated names as the monthly category table', () => {
@@ -57,13 +57,13 @@ describe('buildNarrativeSkeleton', () => {
     it('every number in the output is copied verbatim from input facts', () => {
       const facts = { ...baseFacts(), spendingBaseline: '1400', spendingSubject: '1820' };
       const skeleton = buildNarrativeSkeleton(facts, null, 'julho de 2026', language, 'EUR');
-      expect(skeleton.sentences.join(' ')).toMatch(/1[.,]?820/);
+      expect(skeleton.sentences.join(' ')).toMatch(/1[.,\u202f]?820/);
     });
 
     it('omits the savings-rate sentence when savingsRateSubject is null (zero income)', () => {
       const facts = { ...baseFacts(), savingsRateBaseline: null, savingsRateSubject: null };
       const skeleton = buildNarrativeSkeleton(facts, null, 'julho de 2026', language, 'EUR');
-      expect(skeleton.sentences.every((s) => !/poupança|ahorro|risparmio|savings/i.test(s))).toBe(true);
+      expect(skeleton.sentences.every((s) => !/poupança|ahorro|risparmio|épargne|savings/i.test(s))).toBe(true);
     });
   });
 
@@ -103,11 +103,11 @@ describe('buildNarrativeSkeleton', () => {
   // which still occupies a slot per the brief's inherited "zero-score driver" behavior, but
   // that's harmless here since only 2-3 total candidates exist, well under the cap) so
   // savingsRate/netWorth are guaranteed to appear in `sentences`, genuinely asserting their
-  // EN/PT/ES/IT copy rather than relying on it "theoretically" being defined.
+  // copy in each language rather than relying on it "theoretically" being defined.
   describe.each(LANGUAGES)('language=%s — isolated low-score drivers actually asserted', (language) => {
-    const savingsRateWord = { en: /savings/i, es: /tasa de ahorro/i, it: /tasso di risparmio/i, pt: /poupança/i }[language];
-    const netWorthWord = { en: /net worth/i, es: /patrimonio neto/i, it: /patrimonio netto/i, pt: /património/i }[language];
-    const monthLabel = { en: 'July 2026', es: 'julio de 2026', it: 'luglio 2026', pt: 'julho de 2026' }[language];
+    const savingsRateWord = { en: /savings/i, es: /tasa de ahorro/i, fr: /taux d’épargne/i, it: /tasso di risparmio/i, pt: /poupança/i }[language];
+    const netWorthWord = { en: /net worth/i, es: /patrimonio neto/i, fr: /patrimoine net/i, it: /patrimonio netto/i, pt: /património/i }[language];
+    const monthLabel = { en: 'July 2026', es: 'julio de 2026', fr: 'juillet 2026', it: 'luglio 2026', pt: 'julho de 2026' }[language];
 
     it('produces the savings-rate-up sentence in the correct language when savingsRate is the only material change', () => {
       const facts = { ...baseFacts(), savingsRateBaseline: '20.00', savingsRateSubject: '25.00' };
@@ -127,14 +127,14 @@ describe('buildNarrativeSkeleton', () => {
       const netWorth = { baseline: '50000', subject: '55000' };
       const skeleton = buildNarrativeSkeleton(baseFacts(), netWorth, monthLabel, language, 'EUR');
       expect(skeleton.sentences.some((s) => netWorthWord.test(s))).toBe(true);
-      expect(skeleton.sentences.join(' ')).toMatch(/5[.,\u00a0]?000/u);
+      expect(skeleton.sentences.join(' ')).toMatch(/5[.,\u00a0\u202f]?000/u);
     });
 
     it('produces the net-worth-down sentence in the correct language when netWorth is the only material change', () => {
       const netWorth = { baseline: '50000', subject: '45000' };
       const skeleton = buildNarrativeSkeleton(baseFacts(), netWorth, monthLabel, language, 'EUR');
       expect(skeleton.sentences.some((s) => netWorthWord.test(s))).toBe(true);
-      expect(skeleton.sentences.join(' ')).toMatch(/5[.,\u00a0]?000/u);
+      expect(skeleton.sentences.join(' ')).toMatch(/5[.,\u00a0\u202f]?000/u);
     });
   });
 

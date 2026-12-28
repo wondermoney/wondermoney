@@ -82,11 +82,11 @@ If `develop` moves on while you work, rebase your branch onto it and force-push:
 `git fetch upstream && git rebase upstream/develop`, where `upstream` is this repository.
 
 User-facing text goes through the translation files; please don't hardcode strings. The
-web app, the mobile app and the emails speak English, Portuguese, Spanish and Italian, and
-every key must exist in all four locales with the same ICU placeholders (`{name}`, plural
-and select arguments). Every documentation page and `meta.json` entry must exist in `en`,
+web app and the mobile app speak English, Portuguese, Spanish and Italian, and every key must
+exist in all four locales with the same ICU placeholders (`{name}`, plural and select
+arguments). The emails and the API's own text speak those four and French. Every documentation page and `meta.json` entry must exist in `en`,
 `pt` and `es`; Italian is being added [page by page](#italian-documentation). CI enforces
-this: the web and mobile i18n tests, the transactional-email copy check and the docs
+this: the web and mobile i18n tests, the email copy check, the API's copy test and the docs
 locale-parity check fail with the locale, file and key to fix. If
 you can't translate, add the English text to every locale and say so in the pull request.
 

@@ -214,6 +214,15 @@ I file di questo archivio sono cifrati con AES-256 (WinZip AES). Aprilo con 7-Zi
 che hai scelto quando hai avviato l'esportazione. Gli strumenti zip integrati di alcuni sistemi
 non aprono gli archivi cifrati. Una password dimenticata non si può recuperare: avvia una nuova
 esportazione.
+
+---
+
+Export de données WonderMoney (protégé par mot de passe)
+
+Les fichiers de cette archive sont chiffrés en AES-256 (WinZip AES). Ouvrez-la avec 7-Zip
+(Windows, Linux), Keka (macOS), WinRAR ou la restauration de WonderMoney, puis saisissez le mot de
+passe choisi au lancement de l’export. Les outils zip intégrés de certains systèmes n’ouvrent pas
+les archives chiffrées. Un mot de passe oublié ne peut pas être récupéré\u202f: lancez un nouvel export.
 `;
 
 /** `wondermoney-export-2026-11-08.zip`, dated in UTC. */

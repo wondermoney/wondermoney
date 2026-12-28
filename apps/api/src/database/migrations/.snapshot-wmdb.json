@@ -2956,6 +2956,7 @@
           "enumItems": [
             "EN",
             "ES",
+            "FR",
             "IT",
             "PT"
           ],
@@ -3268,8 +3269,8 @@
         },
         {
           "name": "appuser_language_check",
-          "expression": "\"language\" in ('EN', 'ES', 'IT', 'PT')",
-          "definition": "check (\"language\" in ('EN', 'ES', 'IT', 'PT'))",
+          "expression": "\"language\" in ('EN', 'ES', 'FR', 'IT', 'PT')",
+          "definition": "check (\"language\" in ('EN', 'ES', 'FR', 'IT', 'PT'))",
           "columnName": "language"
         }
       ],
@@ -6396,6 +6397,7 @@
           "enumItems": [
             "EN",
             "ES",
+            "FR",
             "IT",
             "PT"
           ],
@@ -6615,8 +6617,8 @@
         },
         {
           "name": "bank_recovery_delivery_language_at_send_check",
-          "expression": "\"language_at_send\" in ('EN', 'ES', 'IT', 'PT')",
-          "definition": "check (\"language_at_send\" in ('EN', 'ES', 'IT', 'PT'))",
+          "expression": "\"language_at_send\" in ('EN', 'ES', 'FR', 'IT', 'PT')",
+          "definition": "check (\"language_at_send\" in ('EN', 'ES', 'FR', 'IT', 'PT'))",
           "columnName": "language_at_send"
         },
         {

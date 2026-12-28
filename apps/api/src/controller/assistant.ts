@@ -3,14 +3,13 @@ import { randomUUID } from 'node:crypto';
 import type { Request, Response } from 'express';
 
 import { DI } from '@app/app';
-import type { SupportedLanguages } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { AssistantAuditLog } from '@entity/AssistantAuditLog';
 import { AssistantChatRetentionMode, AssistantConsent } from '@entity/AssistantConsent';
 import { AssistantService } from '@service/assistant/assistant.service';
 import { copyLocale } from '@utils/account-language';
 import { BadRequestError, ERROR_CODE } from '@utils/errors';
-import { ASSISTANT_LOCALES, assistantAuditLogQuerySchema, assistantChatSchema, assistantConsentUpdateSchema, type AssistantLocale } from '@validators/assistant';
+import { assistantAuditLogQuerySchema, assistantChatSchema, assistantConsentUpdateSchema } from '@validators/assistant';
 import { zParse } from '@validators/parser';
 
 export async function chatWithAssistant(req: Request, res: Response) {
@@ -37,7 +36,7 @@ export async function chatWithAssistant(req: Request, res: Response) {
     conversationId: randomUUID(),
     currency: appuser.currencyKey.code,
     // The locale the client is showing; older clients send none, so fall back to the account's.
-    locale: locale ?? accountLocale(appuser.language),
+    locale: locale ?? copyLocale(appuser.language),
     messages,
     req,
     res,
@@ -99,10 +98,6 @@ export async function updateAssistantConsent(req: Request, res: Response) {
   consent.disabledAt = assistantEnabled ? undefined : new Date();
   await DI.em.persist(consent).flush();
   return res.json({ consent: buildConsentResponse(consent) });
-}
-
-function accountLocale(language: SupportedLanguages): AssistantLocale {
-  return copyLocale(language, ASSISTANT_LOCALES);
 }
 
 function buildAuditEventResponse(event: AssistantAuditLog) {

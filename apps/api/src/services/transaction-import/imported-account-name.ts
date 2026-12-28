@@ -1,12 +1,13 @@
-import { type AccountLanguage, accountLocale, type AccountLocale } from '@utils/account-language';
+import { type AccountLanguage, copyLocale, type CopyLocale } from '@utils/account-language';
 
 /** The longest account name the column holds (`account.account_name`, `varchar(255)`). */
 const ACCOUNT_NAME_MAX_LENGTH = 255;
 
 /** What an account is called when neither the file's label nor the file's name has any text. */
-const IMPORTED_ACCOUNT: Readonly<Record<AccountLocale, string>> = {
+const IMPORTED_ACCOUNT: Readonly<Record<CopyLocale, string>> = {
   en: 'Imported account',
   es: 'Cuenta importada',
+  fr: 'Compte importé',
   it: 'Conto importato',
   pt: 'Conta importada',
 };
@@ -18,7 +19,7 @@ const IMPORTED_ACCOUNT: Readonly<Record<AccountLocale, string>> = {
  * never saved without a name.
  */
 export function importedAccountName(label: string, context: { fileName: null | string | undefined; language: AccountLanguage }): string {
-  const name = label.trim() || fileStem(context.fileName) || IMPORTED_ACCOUNT[accountLocale(context.language)];
+  const name = label.trim() || fileStem(context.fileName) || IMPORTED_ACCOUNT[copyLocale(context.language)];
   return name.slice(0, ACCOUNT_NAME_MAX_LENGTH);
 }
 

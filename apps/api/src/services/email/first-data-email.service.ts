@@ -34,8 +34,6 @@ export const FIRST_DATA_BATCH_SIZE = 300;
 const LIST_REACH_MS = 60 * DAY_MS;
 /** Several accounts lead to their shared list only when it will still reach the newest weeks from now: the newest one's account page always does. */
 const ACCOUNTS_LIST_MS = 30 * DAY_MS;
-/** The languages the template is written in; any other account language reads English. */
-const COPY_LOCALES = ['en', 'pt', 'es', 'it'] as const;
 
 export interface FirstDataArrival {
   /** Where the transactions are: bank or cash accounts, or investment portfolios. */
@@ -275,7 +273,7 @@ export async function sendFirstDataEmail(
     ctaShows: page.shows,
     ctaUrl: `${home}/${page.path}`,
     ...(input.firstName ? { firstName: input.firstName } : {}),
-    language: copyLocale(input.language, COPY_LOCALES),
+    language: copyLocale(input.language),
     places: arrival.places,
     replyEnabled: Boolean(inbox),
     settingsUrl: `${home}/settings?tab=notifications`,

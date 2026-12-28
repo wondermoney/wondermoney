@@ -3,7 +3,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import type { Appuser } from '@entity/Appuser';
 import type { Tenant } from '@entity/Tenant';
 import { loadRecurringSchedule } from '@service/recurring/recurring-schedule.service';
-import { copyLocale } from '@utils/account-language';
+import { COPY_LOCALES, copyLocale, type CopyLocale } from '@utils/account-language';
 
 import { formatIcsDate, type IcsEvent, renderIcsCalendar } from './ics';
 
@@ -14,11 +14,11 @@ const CALENDAR_FEED_REFRESH_INTERVAL_HOURS = 12;
 
 const DAY_MS = 86_400_000;
 
-export const CALENDAR_LOCALES = ['en', 'es', 'it', 'pt'] as const;
-export type CalendarLocale = (typeof CALENDAR_LOCALES)[number];
+export const CALENDAR_LOCALES = COPY_LOCALES;
+export type CalendarLocale = CopyLocale;
 
 /** European Portuguese, matching the web and the assistant, not Intl's Brazilian default. */
-const FORMATTING_LOCALE: Readonly<Record<CalendarLocale, string>> = { en: 'en', es: 'es', it: 'it-IT', pt: 'pt-PT' };
+const FORMATTING_LOCALE: Readonly<Record<CalendarLocale, string>> = { en: 'en', es: 'es', fr: 'fr-FR', it: 'it-IT', pt: 'pt-PT' };
 
 interface CalendarText {
   calendarDescription: string;
@@ -26,7 +26,7 @@ interface CalendarText {
   recurringPayment: string;
 }
 
-const CALENDAR_TEXT: Readonly<Record<CalendarLocale, CalendarText>> = {
+export const CALENDAR_TEXT: Readonly<Record<CalendarLocale, CalendarText>> = {
   en: {
     calendarDescription: 'Upcoming bills from WonderMoney',
     calendarName: 'WonderMoney bills',
@@ -36,6 +36,11 @@ const CALENDAR_TEXT: Readonly<Record<CalendarLocale, CalendarText>> = {
     calendarDescription: 'Próximos pagos recurrentes de WonderMoney',
     calendarName: 'Pagos de WonderMoney',
     recurringPayment: 'Pago recurrente',
+  },
+  fr: {
+    calendarDescription: 'Prochaines factures de WonderMoney',
+    calendarName: 'Factures WonderMoney',
+    recurringPayment: 'Paiement récurrent',
   },
   it: {
     calendarDescription: 'Prossimi pagamenti ricorrenti da WonderMoney',
@@ -86,7 +91,7 @@ export async function buildBillsCalendarFeed(input: BillsCalendarInput): Promise
     const amount = formatCalendarAmount(entry.expectedAmount, entry.currency, locale);
     events.push({
       date: entry.date,
-      description: amount ? `${text.recurringPayment}: ${amount}` : text.recurringPayment,
+      description: amount ? `${text.recurringPayment}${locale === 'fr' ? '\u202f' : ''}: ${amount}` : text.recurringPayment,
       summary: amount ? `${entry.name} - ${amount}` : entry.name,
       uid,
     });
@@ -108,7 +113,7 @@ function calendarEventUid(seriesKey: number, date: Date): string {
 
 /** The account language, which is the only locale the API knows without a hint. */
 function calendarLocaleFor(appuser: Pick<Appuser, 'language'>): CalendarLocale {
-  return copyLocale(appuser.language, CALENDAR_LOCALES);
+  return copyLocale(appuser.language);
 }
 
 /**

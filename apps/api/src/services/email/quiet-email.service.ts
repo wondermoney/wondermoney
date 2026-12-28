@@ -33,8 +33,6 @@ export const QUIET_EMAIL_GAP_MS = 3 * DAY_MS;
 export const QUIET_EMAIL_BATCH_SIZE = 100;
 /** Only transactions of the last 60 days are news: the web app's list of all accounts opens on those. */
 const NEWS_REACH_MS = 60 * DAY_MS;
-/** The languages the template is written in; any other account language reads English. */
-const COPY_LOCALES = ['en', 'pt', 'es', 'it'] as const;
 
 export interface QuietEmailDeps {
   em: EntityManager;
@@ -200,7 +198,7 @@ export async function sendQuietEmail(
     brandName: instanceName(),
     ctaUrl: `${home}/accounts/${news.accounts > 1 ? 'transactions' : news.newestAccountKey}`,
     ...(input.firstName ? { firstName: input.firstName } : {}),
-    language: copyLocale(input.language, COPY_LOCALES),
+    language: copyLocale(input.language),
     replyEnabled: Boolean(inbox),
     settingsUrl: `${home}/settings?tab=notifications`,
     transactions: news.transactions,

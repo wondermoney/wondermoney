@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { AssistantProposalStatus } from '@entity/AssistantProposal';
+import { COPY_LOCALES, type CopyLocale } from '@utils/account-language';
 import { positiveIntId } from '@validators/shared';
 
 const assistantTextPartSchema = z.object({
@@ -24,9 +25,9 @@ export const assistantConsentUpdateSchema = z.object({
   }).strict(),
 });
 
-/** The locales the web app ships; the chat formats amounts and replies in the one the client is showing. */
-export const ASSISTANT_LOCALES = ['en', 'pt', 'es', 'it'] as const;
-export type AssistantLocale = (typeof ASSISTANT_LOCALES)[number];
+/** The languages the assistant replies in; the chat formats amounts and replies in the one the client is showing. */
+export const ASSISTANT_LOCALES = COPY_LOCALES;
+export type AssistantLocale = CopyLocale;
 
 export const assistantChatSchema = z.object({
   body: z.object({

@@ -56,7 +56,6 @@ export interface SecurityEmailRequest {
  */
 export type SecurityEmailResult = 'already-sent' | 'failed' | 'sent' | 'skipped' | 'unknown';
 
-const COPY_LOCALES = ['en', 'pt', 'es', 'it'] as const;
 const SENT_EMAIL_TYPE_MAX = 100;
 
 /** The `sent_email` key of one event: `security:<event>:<key>`, the key hashed when it would not fit. */
@@ -81,7 +80,7 @@ export async function sendSecurityAlertEmail(input: SecurityAlertEmailInput): Pr
     ...(input.device ? { device: input.device } : {}),
     event: input.event,
     ...(input.firstName ? { firstName: input.firstName } : {}),
-    language: copyLocale(input.language, COPY_LOCALES),
+    language: copyLocale(input.language),
     occurredAt: input.occurredAt,
     replyEnabled: Boolean(inbox),
     securityUrl: `${FRONTEND_URL.replace(/\/$/u, '')}/${accountLocale(input.language)}/settings?tab=security`,

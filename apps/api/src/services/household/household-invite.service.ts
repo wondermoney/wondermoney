@@ -21,8 +21,6 @@ import { householdCan } from './household-permissions';
 
 const INVITE_TTL_DAYS = 7;
 const INVITE_TTL_MS = INVITE_TTL_DAYS * 24 * 60 * 60 * 1000;
-/** The invite email is written in English, Portuguese, Spanish and Italian. */
-const INVITE_EMAIL_LOCALES = ['en', 'pt', 'es', 'it'] as const;
 
 /** An expired invite can be sent again, whether or not anyone has opened its link and had it marked so. */
 const RESENDABLE = [HouseholdInviteStatus.EXPIRED, HouseholdInviteStatus.PENDING];
@@ -284,7 +282,7 @@ function sendInviteEmail(email: string, inviter: Appuser, token: string): void {
       brandName: instanceName(),
       expiresInDays: INVITE_TTL_DAYS,
       inviterName: inviterLabel(inviter),
-      language: copyLocale(inviter.language, INVITE_EMAIL_LOCALES),
+      language: copyLocale(inviter.language),
     });
     return sendRenderedEmail({ headers: {}, html: rendered.html, subject: rendered.subject, text: rendered.text, to: { email } });
   };
