@@ -1,0 +1,53 @@
+---
+title: Problemi di importazione delle transazioni
+description: Come individuare e risolvere i problemi di importazione delle transazioni in WonderMoney.
+---
+
+Un file illeggibile viene rifiutato con un messaggio di errore, invece di essere importato senza avvisi: così puoi correggerlo e riprovare.
+
+<DocsImage
+  src="/images/docs/troubleshooting/transaction-import-problems-error-state.png"
+  alt="Finestra di importazione delle transazioni dopo l'aggiunta di un file non riconosciuto, con la richiesta di scegliere le colonne di data, descrizione e importo."
+  width={1440}
+  height={900}
+  caption="Quando WonderMoney non riesce a capire quali colonne contengono data, descrizione e importo, ti chiede di sceglierle prima di importare (schermata in inglese)."
+/>
+
+## Sintomi [#symptoms]
+
+- Un file viene rifiutato.
+- L'importazione termina, ma le transazioni non compaiono.
+- Alcune righe vengono saltate.
+- Date, importi o descrizioni sono sbagliati dopo l'importazione.
+
+## Cosa controllare [#what-to-check]
+
+- Se il formato del file è tra quelli accettati dall'importazione.
+- Se le intestazioni delle colonne e i separatori sono corretti.
+- Se il file contiene righe duplicate o vuote.
+- Se il conto e il periodo corrispondono ai dati che vuoi importare.
+
+## Cosa provare [#what-to-try]
+
+1. Se possibile, esporta di nuovo il file dalla fonte.
+2. Rimuovi le righe duplicate e quelle vuote.
+3. Controlla l'associazione delle colonne prima di confermare l'importazione.
+4. Prova con un file più piccolo per isolare il problema.
+
+## Transazioni simili e duplicati [#similar-transactions-and-duplicates]
+
+WonderMoney riconosce una riga del file come già importata dall'identificativo o dal riferimento della banca, quando il file lo contiene (un `FITID` OFX, un riferimento CAMT.053), e altrimenti da un'impronta ricavata da dettagli come la data e l'importo. Un numero piccolo usato come identificativo (1, 2, 3…) da solo non basta, perché molti file si limitano a numerare le righe e ricominciano da capo nell'esportazione successiva: WonderMoney confronta il file con il conto per capire se la numerazione è ripartita. Se è così, le righe vengono riconosciute da data, importo e descrizione; se non è così, o se non può esserne certo, una riga cambiata dopo l'importazione, come un pagamento con carta che ora la banca ha contabilizzato, viene indicata come possibile duplicato. Questo vale per tutto il file: se anche una sola transazione ha come identificativo un numero più lungo o un codice con cifre, sono solo gli identificativi a stabilire quali righe sono già state importate. In un file con numeri piccoli, una riga il cui identificativo non ha cifre, come un totale, compare nell'elenco ma viene importata solo se la includi. Le righe dello stesso file con gli stessi dettagli vengono contate separatamente, quindi due acquisti dello stesso importo nello stesso giorno vengono importati entrambi. Una riga già importata compare nella revisione come **Già nel conto** e viene saltata, a meno che tu non la includa; la transazione nel conto resta com'è.
+
+Una riga del file con lo stesso importo di una transazione già nel conto, a una distanza massima di 3 giorni, compare nella revisione come possibile duplicato, accanto alla transazione a cui somiglia. Viene saltata, a meno che tu non la includa; vedi [Possibili duplicati](/it/docs/accounts-transactions/import-transactions-csv#possible-duplicates).
+
+Per saperne di più su come le transazioni vengono abbinate e salvate, vedi [Capisci le transazioni](/it/docs/accounts-transactions/understand-transactions).
+
+## Quando contattare l'assistenza [#when-to-contact-support]
+
+Contatta l'assistenza se il file rispetta il formato richiesto ma l'importazione continua a non riuscire, oppure se crea transazioni sbagliate che non puoi correggere a mano.
+
+
+## Pagine correlate [#related-pages]
+
+- [Problemi di connessione bancaria](/it/docs/troubleshooting/bank-connection-problems)
+- [Contatta l'assistenza](/it/docs/troubleshooting/contact-support)

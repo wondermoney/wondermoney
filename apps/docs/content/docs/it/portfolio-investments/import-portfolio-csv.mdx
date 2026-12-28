@@ -1,0 +1,147 @@
+---
+title: Importa un portafoglio da CSV
+description: Importa lo storico delle operazioni, le posizioni che possiedi oggi o i tuoi beni manuali da un file CSV, XLS o XLSX.
+---
+
+Importare un file è il modo più rapido per portare in WonderMoney i dati del broker. La finestra di importazione chiede per prima cosa che cosa contiene il file:
+
+- **Storico delle operazioni**: ogni acquisto e ogni vendita, con la data.
+- **Posizioni attuali**: ciò che possiedi oggi, una riga per posizione, senza le operazioni che ti ci hanno portato.
+- **Beni manuali**: case, veicoli e oggetti di valore, ognuno con il suo valore a una certa data.
+
+Aprila da un portafoglio: scegli **Aggiungi transazione**, poi **Importa transazioni**, e seleziona la modalità.
+
+<DocsImage
+  src="/images/docs/portfolio-investments/import-portfolio-csv-import-modal.png"
+  alt="Finestra di importazione delle transazioni che chiede cosa importare (storico delle operazioni, posizioni attuali o beni manuali), con la scelta del portafoglio e del broker e un'area per caricare il file."
+  caption="La finestra di importazione accetta un'esportazione CSV, XLS o XLSX del broker per il portafoglio selezionato (schermata in inglese)."
+  width={1440}
+  height={900}
+/>
+
+## Importa lo storico delle operazioni [#import-a-trade-history]
+
+1. Esporta le operazioni dal tuo broker.
+2. Scegli **Storico delle operazioni**, il portafoglio e, se vuoi, il broker. L'elenco comprende Degiro, Interactive Broker, Trading212, Coinbase e Revolut. Un file di qualsiasi altro broker si importa allo stesso modo, abbinandone le colonne.
+3. Carica il file e scegli **Analizza file**.
+4. Abbina le colonne del file ai campi dell'operazione: data, tipo (acquisto, vendita o dividendo), quantità, prezzo unitario o importo totale, valuta e titolo (ISIN, ticker o nome). La commissione e l'identificativo della transazione assegnato dal broker sono facoltativi. Se quell'identificativo è un numero piccolo (1, 2, 3…), WonderMoney confronta anche giorno, titolo, quantità e prezzo, perché alcuni file si limitano a numerare le righe e ricominciano da capo in quello successivo.
+5. Risolvi i titoli che WonderMoney non è riuscito ad abbinare (vedi [Rivedi prima di salvare](#review-before-anything-is-saved)).
+6. Controlla il riepilogo e scegli **Conferma importazione**.
+
+### Estratto conto azioni di Revolut [#a-revolut-stocks-statement]
+
+L'estratto conto delle azioni di Revolut (un CSV con le colonne Date, Ticker, Type, Quantity, Price per share, Total Amount, Currency e FX Rate) viene riconosciuto dalle sue colonne, quindi il passaggio 4 è già compilato: controllalo e continua.
+
+- Gli acquisti e le vendite con qualsiasi tipo di ordine (a mercato, limite o stop) vengono importati come acquisti e vendite, e un dividendo come dividendo. Un dividendo senza numero di azioni viene registrato come un unico pagamento del suo totale.
+- Ricariche, prelievi, rimborsi di commissioni, spese di custodia, imposte sui dividendi, frazionamenti azionari e trasferimenti non sono operazioni. Quelle righe risultano ignorate nel riepilogo e non bloccano l'importazione. I frazionamenti arrivano invece dai dati di mercato.
+- Un importo scritto con la sua valuta, come `EUR 12.5`, viene letto in quella valuta. Se è diversa da quella della colonna Currency, la riga risulta non valida. FX Rate non viene usato: gli importi sono già nella valuta della colonna Currency.
+- Se modifichi le colonne già compilate e l'importazione non ha righe non valide, per il tuo prossimo estratto conto di Revolut troverai compilata la tua versione.
+
+### Certificati di risparmio [#savings-certificates]
+
+Un file può contenere i tuoi Certificados de Aforro, i certificati di risparmio dello Stato portoghese, con una riga per ogni sottoscrizione o rimborso. Vale anche per il CSV delle transazioni di portafoglio contenuto in un'esportazione di WonderMoney.
+
+| Campo | Sottoscrizione | Rimborso |
+| --- | --- | --- |
+| Tipo | buy | sell |
+| Simbolo | `CA-SERIE-F`, con la lettera della tua serie al posto di F | Lo stesso |
+| Quantità | L'importo sottoscritto | Il capitale rimborsato, senza interessi |
+| Prezzo unitario | 1, oppure lascia il campo non abbinato | 1, oppure lascia il campo non abbinato |
+| Importo totale | Vuoto, oppure l'importo sottoscritto | L'importo ricevuto |
+| Valuta | `EUR` | `EUR` |
+
+Per esempio, un rimborso di 10.000 € di capitale che ha reso in tutto 10.500,50 €:
+
+```csv
+Date,Type,Symbol,Quantity,Unit price,Total amount,Currency
+2026-12-18,sell,CA-SERIE-F,10000,1,10500.50,EUR
+```
+
+Se il file non ha una colonna con il prezzo unitario, ogni riga deve avere un importo totale. Un rimborso con il totale vuoto o uguale al capitale viene registrato senza plusvalenza. Qualsiasi altra riga di certificati il cui totale è diverso dalla quantità viene rifiutata, e lo stesso vale per un prezzo unitario diverso da 1. Un rimborso già importato resta com'è quando importi di nuovo il file: modificalo per aggiungere l'importo ricevuto.
+
+## Importa le posizioni attuali [#import-current-positions]
+
+Usa questa modalità quando vuoi partire da ciò che possiedi oggi, invece che da anni di storico. Ogni riga è una posizione:
+
+| Colonna | Obbligatoria | Note |
+| --- | --- | --- |
+| Simbolo o ISIN | Sì | Va bene anche il nome del titolo, ma l'ISIN è il più affidabile. |
+| Quantità | Sì | Maggiore di zero. |
+| Costo unitario medio o costo totale | Sì | Se ci sono entrambi, viene usato il costo unitario medio. Un costo totale viene diviso per la quantità. |
+| Valuta | Sì | Una colonna, oppure una sola valuta per tutto il file. |
+| Data di acquisizione | No | Le righe senza data usano la data di riferimento. |
+
+1. Scegli **Posizioni attuali**, il portafoglio e, se vuoi, il broker. **Scarica il modello per le posizioni** ti dà un file con queste colonne, che si abbina da solo.
+2. Carica il file e scegli **Analizza file**.
+3. Abbina le colonne e scegli la **data di riferimento**: il giorno in cui risulta acquistata una riga senza data di acquisizione. Se non la cambi, è oggi.
+4. Risolvi i titoli non abbinati, poi rivedi le righe dei titoli per cui il portafoglio ha già delle operazioni (vedi sotto).
+5. Scegli **Conferma importazione**.
+
+### Che cosa diventa una posizione [#what-a-position-becomes]
+
+Ogni riga diventa un **acquisto di apertura**: un normale acquisto di quella quantità al costo unitario medio, nella data di acquisizione o in quella di riferimento, contrassegnato da «Opening position» nelle note. Essendo un acquisto normale, il portafoglio lo tratta esattamente come uno registrato a mano:
+
+- Con il FIFO è un unico lotto; con il costo medio si aggiunge alla media. Una vendita successiva ne scarica il costo e riporta la plusvalenza realizzata, con entrambi i [metodi del prezzo di carico](/it/docs/portfolio-investments/portfolio-metrics-explained#cost-basis-method-fifo-and-average-cost).
+- Conta come denaro versato nel portafoglio in quella data per i [rendimenti ponderati per il tempo e per il denaro](/it/docs/portfolio-investments/portfolio-metrics-explained#time-weighted-and-money-weighted-return). I rendimenti si misurano da quel giorno: quello che è successo prima non ne fa parte.
+- Il prezzo di carico è quello che, secondo il file, hai pagato, quindi controllalo: la plusvalenza non realizzata si misura rispetto a quel valore.
+
+### Titoli che hanno già operazioni [#assets-that-already-have-trades]
+
+Se il portafoglio ha già acquisti o vendite di un titolo del file, un acquisto di apertura in più conterebbe la posizione due volte. Quelle righe compaiono con un avviso e sono **saltate per impostazione predefinita**. Attiva una riga per importarla comunque, per esempio quando le operazioni esistenti riguardano una posizione che avevi venduto prima di ricomprare. Le righe dei titoli senza operazioni vengono importate normalmente.
+
+Se importi due volte lo stesso file di posizioni nello stesso portafoglio, con la stessa scelta del broker, le righe vengono riconosciute come duplicati, purché ognuna cada nella stessa data. Una riga senza data di acquisizione prende la data di riferimento, quindi con una data di riferimento diversa non è un duplicato: compare allora con l'avviso descritto sopra ed è saltata per impostazione predefinita.
+
+## Importa beni manuali [#import-manual-assets]
+
+I beni manuali non fanno parte di un portafoglio: contano nel tuo patrimonio netto con un valore che imposti tu. Vedi [Case, veicoli e altri beni](/it/docs/portfolio-investments/manual-assets).
+
+1. Scegli **Beni manuali** nella finestra di importazione, oppure **Importa CSV** nella pagina Beni.
+2. Seleziona **Scarica il modello** e compila una riga per bene:
+
+| Colonna | Obbligatoria | Note |
+| --- | --- | --- |
+| Name (nome) | Sì | |
+| Kind (tipo) | Sì | `property`, `vehicle`, `valuable` oppure `other`. |
+| Value (valore) | Sì | Nella valuta del bene. |
+| Valuation date (data di valutazione) | No | `YYYY-MM-DD`. Se è vuota, vale oggi. |
+| Currency (valuta) | Sì | Un codice di tre lettere, come `EUR`. |
+| Private (privato) | No | `yes` tiene il bene solo per te; vuoto o `no` lo condivide con la tua famiglia. |
+
+3. Carica il file. WonderMoney controlla ogni riga ed elenca quelle da correggere, con il loro numero.
+4. Scegli **Importa**. Ogni bene viene creato con quel valore come prima valutazione, ed è tuo, esattamente come se l'avessi aggiunto a mano. Se anche una sola riga non può essere importata, non ne viene importata nessuna.
+
+Il modello per i beni manuali legge un file CSV con un massimo di 500 beni.
+
+## Rivedi prima di salvare [#review-before-anything-is-saved]
+
+Nulla viene aggiunto a un portafoglio finché non scegli **Conferma importazione**. Prima di allora:
+
+- **Abbinamento delle colonne.** WonderMoney propone un abbinamento a partire dalle intestazioni del file: controllalo e completa quello che manca. Quando le intestazioni non bastano e per usare l'IA serve un'email verificata, l'importazione lo segnala: verifica la tua email e scegli **Individua di nuovo le colonne**, senza caricare di nuovo il file.
+- **Revisione dei titoli.** Una riga il cui titolo non è stato abbinato con certezza passa alla revisione dei titoli. Scegli il titolo giusto tra i suggerimenti, cerca un altro simbolo oppure salta il gruppo.
+- **Riepilogo.** Le righe non valide (senza quantità, o con una data illeggibile, futura o precedente al 1900) e i duplicati di righe già importate vengono contati e lasciati fuori.
+- **Ordini eseguiti in più parti.** Le righe con lo stesso identificativo della transazione del broker ma data, quantità, prezzo o direzione diversi sono operazioni separate, e lo sono anche le righe identiche senza identificativo. Una riga ripetuta per intero con lo stesso identificativo conta come duplicato. Se in seguito importi un altro file, con più righe o solo con quelle più recenti, vengono aggiunte solo le operazioni che mancano, in qualunque ordine siano elencate.
+- **Operazioni dello stesso giorno.** Mantengono l'ordine del file, letto al contrario quando il file elenca prima le più recenti, oppure seguono l'orario quando la colonna della data lo contiene. Senza orari, una vendita che supererebbe la quantità posseduta in quel momento usa le azioni acquistate più avanti nell'elenco nello stesso giorno.
+- **Righe che non sono operazioni.** Versamenti e prelievi, commissioni, interessi, ritenute fiscali, frazionamenti azionari, trasferimenti senza azioni, conversioni di valuta e spese con carta, come i depositi e gli interessi sulla liquidità di Trading 212, vengono lasciati fuori senza bloccare l'importazione. Il riepilogo indica quante righe ci sono di ogni tipo.
+
+## Per ottenere i risultati migliori [#best-results]
+
+- Usa un'esportazione recente del broker.
+- Quando puoi, tieni un portafoglio per ogni conto presso un broker.
+- Preferisci gli ISIN: identificano un solo titolo, mentre lo stesso ticker può esistere in più borse.
+- Controlla quantità, date, costi e valute nel file prima di caricarlo.
+
+## Errori comuni [#common-mistakes]
+
+- Importare un file di posizioni in un portafoglio che contiene già le stesse operazioni: l'avviso lo segnala, ma solo per i titoli presenti nel file.
+- Importare uno storico delle operazioni come posizioni attuali, o viceversa.
+- Lasciare vuota la colonna della valuta quando il file contiene più valute.
+- Dare per scontato che tutti i broker usino gli stessi nomi per le colonne.
+
+## Pagine correlate [#related-pages]
+
+- [Portafoglio e investimenti](/it/docs/portfolio-investments)
+- [Crea un portafoglio](/it/docs/portfolio-investments/create-portfolio)
+- [Aggiungi transazioni al portafoglio](/it/docs/portfolio-investments/add-portfolio-transactions)
+- [Le metriche del portafoglio](/it/docs/portfolio-investments/portfolio-metrics-explained)
+- [Case, veicoli e altri beni](/it/docs/portfolio-investments/manual-assets)
+- [Risolvi i problemi di importazione del portafoglio](/it/docs/portfolio-investments/troubleshoot-portfolio-imports)

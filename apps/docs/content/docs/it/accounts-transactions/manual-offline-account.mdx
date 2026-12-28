@@ -1,0 +1,61 @@
+---
+title: Conto manuale
+description: Aggiungi un conto che aggiorni a mano, invece di sincronizzarlo con una banca.
+---
+
+Usa un conto manuale quando vuoi tenere sotto controllo contanti, prestiti o qualsiasi saldo che aggiorni tu. Così quei saldi stanno insieme ai conti bancari collegati, senza una connessione bancaria attiva.
+
+Per una casa, un veicolo o un oggetto di valore, aggiungi invece un bene: ne imposti tu il valore, e un nuovo valore non compare mai come entrata o spesa. Vedi [Case, veicoli e altri beni](/it/docs/portfolio-investments/manual-assets).
+
+Durante la configurazione iniziale, **Aggiungi conto manualmente** e **Importa un estratto conto** sono subito disponibili nel passaggio del conto. Se salti la configurazione senza un conto, la **Home** mantiene le stesse azioni. La creazione rapida del primo conto parte con **Il mio account** ed EUR già selezionati: lasciali così o cambiali, e lascia vuoto il saldo iniziale per partire da zero. Per un debito puoi inserire un saldo iniziale negativo. L'importazione degli estratti conto compare solo quando il server supporta l'archiviazione dei file.
+
+## Prima di iniziare [#before-you-start]
+
+Decidi ogni quanto aggiornerai il saldo e se aggiungerai le transazioni una alla volta o terrai solo il saldo attuale. I conti manuali funzionano meglio quando l'abitudine di aggiornarli è chiara.
+
+## Passaggi [#steps]
+
+1. Sul web, apri **Conti**, seleziona **Aggiungi conto** e scegli **Non collegato**. Nell'app mobile, apri **Conti** e seleziona **Aggiungi un conto manuale**.
+2. Inserisci il nome del conto e, se vuoi, il suo istituto finanziario e, sul web, il tipo di conto.
+3. Inserisci il saldo attuale e scegli la valuta. Sul web, inserisci il saldo di una carta di credito o di un prestito come importo negativo, così viene sottratto dal patrimonio netto. Per i conti successivi al primo, l'app mobile richiede un saldo positivo.
+4. Salva con **Aggiungi conto** (nell'app mobile, **Rivedi il conto**, poi **Crea il conto manuale**).
+5. Il nuovo conto si apre nella sua pagina, da qualunque punto tu l'abbia aggiunto. Finché non ha transazioni, elenca i modi per riempirlo: **Importa un estratto conto** per prenderle da un file della tua banca, **Aggiungi una transazione** per inserirne una a mano, e **Collega invece la tua banca** per farle arrivare da sole. Il collegamento aggiunge i conti della banca accanto a questo, quindi eliminalo in seguito se non ti serve più. Chi può solo vedere il conto non trova nessuna di queste opzioni. Vedi [Importa transazioni da CSV, OFX, QIF o CAMT.053](/it/docs/accounts-transactions/import-transactions-csv). Su un server in self-hosting, **Importa un estratto conto** compare solo quando è configurata l'[archiviazione dei file](/it/docs/self-hosting/configure#file-storage).
+6. Aggiorna il conto quando il saldo cambia.
+
+<DocsImage
+  src="/images/docs/accounts-transactions/manual-offline-account-add-form.png"
+  alt="Modulo con i dettagli del conto: nome, istituto finanziario, tipo di conto e saldo attuale."
+  caption="Il modulo di un conto non collegato chiede nome, istituto, tipo di conto e saldo attuale (schermata in inglese)."
+  width={1440}
+  height={900}
+/>
+
+## Controlla [#review]
+
+Controlla il saldo dopo il primo salvataggio e confrontalo con i tuoi appunti o con l'estratto conto. Se in seguito colleghi lo stesso conto a una banca, rivedi le voci prima di cambiare la fonte di riferimento.
+
+Il saldo iniziale conta nello storico del patrimonio netto dal giorno in cui crei il conto, anche prima che tu aggiunga transazioni.
+
+Se il saldo iniziale era sbagliato, correggilo nella riga **Saldo iniziale** in fondo alle transazioni del conto. Vedi [Saldo iniziale](/it/docs/accounts-transactions/understand-transactions#opening-balance).
+
+## Conti in un'altra valuta [#accounts-in-another-currency]
+
+Un conto può avere una valuta diversa dalla tua. WonderMoney converte il saldo e le transazioni nella tua valuta con i tassi giornalieri della Banca centrale europea, che coprono [30 valute](/it/docs/accounts-transactions/currencies-exchange-rates#currencies-that-convert). Quando non esiste un tasso per la valuta del conto, il conto mantiene il proprio saldo ma resta fuori dal patrimonio netto, dai report e dal denaro disponibile da assegnare agli obiettivi, e quei totali sono segnalati come incompleti. Non viene mai contato come se gli importi fossero già nella tua valuta. Nello storico del patrimonio netto, il saldo iniziale viene convertito al tasso di ogni giorno, e un giorno senza tasso è segnalato come incompleto.
+
+Il saldo convertito segue il tasso più recente: ogni volta che vengono pubblicati nuovi tassi, il saldo viene convertito di nuovo. Le transazioni convertite con un tasso di oltre una settimana prima, o senza alcun tasso, vengono convertite di nuovo appena viene pubblicato un tasso per la loro data.
+
+[Valute e tassi di cambio](/it/docs/accounts-transactions/currencies-exchange-rates) spiega le etichette degli importi stimati o non convertiti.
+
+## Problemi comuni [#common-issues]
+
+- Il saldo iniziale è stato inserito nella valuta sbagliata.
+- Il nome del conto è troppo generico per riconoscerlo in seguito.
+- Le voci inserite a mano sono state mescolate con transazioni importate.
+- Il saldo non è stato aggiornato dopo un prelievo di contanti o un rimborso.
+
+
+## Link correlati [#related-links]
+
+- [Capisci le transazioni](/it/docs/accounts-transactions/understand-transactions)
+- [Assegna le categorie alle transazioni](/it/docs/accounts-transactions/categorize-transactions)
+- [Pagamenti ricorrenti](/it/docs/accounts-transactions/recurring-payments)

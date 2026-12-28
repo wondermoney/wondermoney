@@ -1,0 +1,68 @@
+---
+title: Transazioni mancanti o duplicate
+description: Come si evitano i duplicati e cosa fare quando manca una transazione.
+---
+
+WonderMoney evita i duplicati mentre elabora le transazioni, quindi la maggior parte delle ripetizioni si risolve da sola. Quando una transazione manca o compare ancora due volte, di solito dipende dai tempi della banca, da un problema di connessione o da una voce inserita a mano che si sovrappone a un'importazione.
+
+## Come vengono gestiti i duplicati [#how-duplicates-are-handled]
+
+Una transazione inviata dalla tua banca porta il riferimento della banca stessa, e una già salvata non viene aggiunta una seconda volta. Una transazione senza riferimento bancario, come una aggiunta a mano o importata da un file, viene identificata da un'impronta ricavata dalla data e dall'importo. Quando aggiungi a mano sul web una transazione che corrisponde a una già presente nel conto, viene aggiunta comunque e un messaggio dice che sembra un duplicato, così puoi decidere tu.
+
+I duplicati saltati durante una sincronizzazione bancaria e i cambi di stato vengono annotati nel registro attività della transazione; sul web, scegli **Modifica** su una transazione per vederlo in **Attività**. Due transazioni legittime della tua banca che si somigliano, per esempio due acquisti identici nello stesso giorno, non vengono trattate come duplicati. Le distingue il riferimento della banca, diverso per ognuna; e quando la banca invia acquisti identici senza riferimento, ognuno di quelli che elenca viene comunque salvato come transazione a sé.
+
+L'importazione da file aggiunge un controllo: una riga con lo stesso importo di una transazione già nel conto, a una distanza massima di 3 giorni, viene indicata come [possibile duplicato](/it/docs/accounts-transactions/import-transactions-csv#possible-duplicates) e saltata, a meno che tu non la includa.
+
+## Versione in sospeso e versione contabilizzata [#pending-and-posted-versions]
+
+Un pagamento con carta in sospeso viene abbinato automaticamente alla versione contabilizzata quando la banca lo conferma, quindi le due voci non dovrebbero restare separate. Se la banca smette di elencare un pagamento in sospeso senza confermarlo, il pagamento risulta scaduto quando ha più di 7 giorni ed esce dall'elenco, invece di restare in sospeso.
+
+## Una voce aggiunta da te e la copia della banca [#an-entry-you-added-and-the-banks-copy]
+
+Quando aggiungi un pagamento a mano o da uno scontrino in un conto collegato alla banca, di solito la banca invia lo stesso pagamento più tardi. WonderMoney segna la tua voce come **Possibile doppione** quando la transazione della banca è nello stesso conto, nella stessa valuta, esattamente dello stesso importo e a una distanza massima di 3 giorni. Funziona qualunque delle due sia arrivata prima, e anche con un pagamento ancora in sospeso. Nulla viene unito finché non lo dici tu.
+
+Il segno compare sulla voce nell'elenco delle transazioni, e la voce risulta da rivedere, anche se l'avevi già rivista. Aprila per confrontare le due:
+
+- **È lo stesso** mantiene la tua voce, con la data e l'importo della banca. Categoria, descrizione, commerciante, note, etichette, allegati e suddivisioni restano i tuoi, e i dettagli della banca completano quello che avevi lasciato vuoto. La copia della banca viene rimossa e non torna alla sincronizzazione successiva. La data che avevi scritto resta nel registro attività della voce. L'operazione non si può annullare.
+- **Tieni entrambe** lascia le due voci come pagamenti separati. WonderMoney non propone più quella coppia.
+
+Quando WonderMoney non propone nulla, per esempio perché gli importi sono diversi o perché hai importato la voce da un file, apri la voce e scegli **Abbina a una transazione della banca**. Elenca le transazioni della banca nei 30 giorni intorno alla voce, nella stessa direzione e valuta; usa la ricerca per andare oltre. Gli importi e le date possono essere diversi: restano quelli della banca.
+
+Se la transazione della banca è collegata alla rata di un prestito, a un rimborso, a un gruppo di spese, a un piano rateale o a un obiettivo, WonderMoney dice quale collegamento rimuovere prima. Un abbinamento non cambia il saldo attuale del conto, e per abbinare le transazioni di un conto devi poterlo modificare.
+
+## Prima di iniziare [#before-you-start]
+
+Verifica il conto, il periodo e i filtri delle categorie prima di cercare altrove. Se la connessione bancaria non è aggiornata, aggiornala prima.
+
+## Passaggi [#steps]
+
+1. Controlla se la transazione è in sospeso, contabilizzata, scaduta o fuori dal periodo selezionato.
+2. Verifica se lo stesso pagamento è stato importato in un altro conto.
+3. Confronta le voci inserite a mano con quelle importate. Se la banca ha inviato un pagamento che avevi già inserito, abbina le due voci invece di eliminare la tua.
+4. Elimina il duplicato quando l'origine è chiara. Una transazione arrivata dalla tua banca non si può eliminare, perché la banca la invierebbe di nuovo: nascondila, così resta fuori da elenchi e totali.
+
+<DocsImage
+  src="/images/docs/accounts-transactions/missing-duplicate-transactions-review.png"
+  alt="Pagina di revisione delle transazioni con l'elenco di quelle senza categoria."
+  caption="La revisione raccoglie le transazioni a cui serve una categoria prima che incidano sui budget (schermata in inglese)."
+  width={1440}
+  height={900}
+/>
+
+## Controlla [#review]
+
+Dopo la correzione, controlla di nuovo il conto alla sincronizzazione successiva. Se hai risolto il problema all'origine, non dovrebbe ripresentarsi.
+
+## Problemi comuni [#common-issues]
+
+- Una voce è stata inserita a mano prima dell'arrivo dei dati della banca, e un suggerimento segnala che potrebbe essere un duplicato.
+- Una transazione in sospeso è uscita dall'elenco perché la banca non l'ha mai confermata ed è scaduta.
+- La banca ha omesso una transazione fino all'aggiornamento successivo.
+- Il filtro delle date era sbagliato e la transazione sembrava mancante.
+
+## Link correlati [#related-links]
+
+- [Capisci le transazioni](/it/docs/accounts-transactions/understand-transactions)
+- [Gestisci le connessioni bancarie](/it/docs/accounts-transactions/manage-bank-connections)
+- [Problemi di importazione delle transazioni](/it/docs/troubleshooting/transaction-import-problems)
+- [Conto manuale](/it/docs/accounts-transactions/manual-offline-account)

@@ -1,0 +1,157 @@
+---
+title: Collega il primo conto bancario
+description: Registra la tua applicazione gratuita di Enable Banking, poi collega un conto bancario reale a WonderMoney.
+---
+
+Su wonder.money le connessioni bancarie passano da Enable Banking con una chiave tua (BYOK, «bring your own key»): registri una tua applicazione e i server di WonderMoney usano le sue credenziali per leggere i conti bancari personali che autorizzi. L'opzione di Enable Banking riservata all'uso personale è gratuita per i conti personali intestati a te, alle condizioni dei suoi [termini](https://enablebanking.com/terms/) (in inglese). Condividere una famiglia su WonderMoney non estende questa autorizzazione.
+
+La configurazione qui sotto si fa una volta sola, e WonderMoney ti accompagna con una breve procedura guidata. Una volta salvata, la chiave resta salvata: ogni banca che aggiungi in seguito, da qualsiasi punto dell'app, usa la stessa chiave. Per ogni nuova banca serve prima un passaggio in più su Enable Banking, che la collega alla tua applicazione: vedi [Aggiungere altre banche in seguito](#add-more-banks-later).
+
+Su un server in self-hosting, chi lo gestisce potrebbe aver configurato un'unica applicazione Enable Banking per la tua famiglia. Se l'elenco delle banche si apre subito quando aggiungi un conto collegato, non ti serve una chiave tua e puoi saltare la configurazione qui sotto; se ne aggiungi una comunque, i nuovi collegamenti usano la tua. Vedi [Configura la tua istanza](/it/docs/self-hosting/configure#bank-sync). Un server in self-hosting può offrire anche SimpleFIN, per le banche di Stati Uniti e Canada, che non richiede una chiave Enable Banking. Vedi [SimpleFIN](/it/docs/self-hosting/simplefin).
+
+Enable Banking è separato dal tuo account WonderMoney. Accedi al suo sito e lì registri un'applicazione: è una registrazione una tantum per accedere ai dati della tua banca, non un'altra app da installare. Dopo aver creato e attivato l'applicazione, torna su WonderMoney, incolla l'ID dell'applicazione e scegli qui la tua banca.
+
+Dalla procedura puoi scegliere in qualsiasi momento **Aggiungi un conto manualmente**, anche durante la configurazione iniziale. Si apre il normale modulo per i conti manuali: inserisci un saldo, poi importa un estratto conto o registra tu le transazioni. Così non attivi né perdi la configurazione della banca in sospeso. Riapri **Collega una banca** per continuare più tardi; il certificato salvato resta disponibile fino alla scadenza, dopo sette giorni. Sul web la procedura ricorda a che passaggio eri; nell'app mobile un certificato in attesa si apre su **Incolla l'ID dell'applicazione**, e con **Indietro** torni alla creazione o all'attivazione. Finché una chiave attende l'attivazione, la Home sul web e nell'app mobile lo segnala, con il giorno in cui scade, e **Continua** riapre la configurazione dove l'avevi lasciata.
+
+## Prima di iniziare [#before-you-start]
+
+Ti servono qualche minuto libero, l'indirizzo email che vuoi usare per Enable Banking e le credenziali della tua banca, per autorizzare la connessione più avanti. Non servono competenze tecniche: WonderMoney crea la chiave per te, e tu copi alcuni valori tra WonderMoney ed Enable Banking.
+
+Ci sono due modi per dare una chiave a WonderMoney. Usa il primo: **WonderMoney crea la chiave** e tu consegni a Enable Banking solo il suo certificato. Se hai già registrato un'applicazione con una chiave `.pem` di Enable Banking, vedi [Se hai già una chiave .pem](#if-you-already-have-a-pem-key).
+
+## Apri la procedura guidata [#open-the-setup-wizard]
+
+Aprila dal primo di questi punti che incontri:
+
+- Durante la configurazione iniziale, nel passaggio del conto: **Configura la sincronizzazione bancaria**.
+- **Collega una banca** nella Home, oppure **Aggiungi conto → Collegato**, finché non hai ancora una chiave.
+- **Impostazioni → Provider bancario → Lascia che WonderMoney crei la chiave**, oppure **Continua la configurazione** quando c'è già un certificato in attesa.
+
+Tieni la procedura aperta accanto al Control Panel di Enable Banking: mostra tutti i valori da inserire, ognuno con un pulsante per copiarlo, e un link a questa pagina. Se la chiudi, si riapre dove l'avevi lasciata.
+
+Sul telefono, seleziona **Collega una banca** nell'app mobile (in **Altro → Connessioni bancarie**, nel passaggio del conto della configurazione iniziale o nella schermata Home). Se non hai una chiave, l'app ti guida negli stessi passaggi, con un pulsante per copiare ogni valore, e apre Enable Banking in Safari su iPhone o in una scheda del browser su Android. Passa da una parte all'altra per copiare i valori: il modulo resta come l'hai lasciato (su Android, torna alla scheda dalle app recenti). Seleziona **Copia certificato** e incollalo in **Public certificate in PEM format**; con **Condividi certificato** lo salvi in File o lo invii a un computer. Puoi fare tutti i passaggi dal telefono.
+
+Se preferisci continuare in un altro browser, ogni passaggio nell'app ha **Inviami un link per completare da computer**. Invia un link a quel passaggio nell'app web di WonderMoney all'indirizzo email del tuo account, e l'app ti dice qual è. Quello che hai inserito nell'app resta com'era, e il link non dà alcun accesso: se serve, prima accedi all'app web. Puoi richiederlo fino a cinque volte all'ora e dieci al giorno, o tre al giorno finché non confermi il tuo indirizzo; se l'email non può essere inviata, l'app ti propone di condividere il link. Su un server che non può inviare email, **Completa da computer** apre invece il menu di condivisione con lo stesso link.
+
+## Passaggio 1: accedi a Enable Banking [#step-1-sign-in-to-enable-banking]
+
+Seleziona **Apri Enable Banking**, o vai su `enablebanking.com/sign-in/`, e inserisci la tua email. Enable Banking ti invia un link di accesso valido una sola volta: non c'è nessuna password da creare. Apri il link per entrare nel Control Panel, poi seleziona **Avanti** nella procedura guidata.
+
+## Passaggio 2: crea l'applicazione [#step-2-create-the-application]
+
+Il sito di Enable Banking è in inglese: qui trovi i nomi dei campi e dei pulsanti come li vedi lì. Nel Control Panel, apri **API applications** (`enablebanking.com/cp/applications`) e scorri fino a **Add a new application**. Il modulo è in quella pagina. Compilalo dall'alto in basso: la procedura guidata mostra ogni valore, con un pulsante per copiarlo, nello stesso ordine.
+
+1. **Choose your application's environment** (scegli l'ambiente): seleziona **Production**, come spiega l'avviso qui sotto.
+2. Per la chiave, scegli **Generate outside the browser and import public certificate** (genera fuori dal browser e importa il certificato pubblico).
+3. Compila i sei campi con i valori della procedura guidata:
+   - **Application name**: il nome dell'applicazione.
+   - **Allowed redirect URLs**: l'URL di reindirizzamento di WonderMoney, esattamente come mostrato; vedi la nota qui sotto.
+   - **Application description**: la descrizione che la tua banca mostra quando autorizzi l'accesso.
+   - **Email for data protection matters**: la tua email, per le questioni di protezione dei dati. L'applicazione è tua, quindi la procedura propone l'email del tuo account WonderMoney.
+   - **Privacy URL of the application**: l'indirizzo dell'informativa sulla privacy.
+   - **Terms URL of the application**: l'indirizzo dei termini.
+4. Nella procedura guidata, seleziona **Crea certificato**, poi **Copia certificato** o **Scarica certificato**. Incollalo in **Public certificate in PEM format**, sulla destra del modulo. Ignora i comandi OpenSSL che Enable Banking mostra sopra: il certificato contiene già la chiave.
+5. Seleziona **Register**, poi **Avanti** nella procedura guidata.
+
+Con **Production** selezionato, Enable Banking richiede tutti i campi e non registra l'applicazione se ne manca uno.
+
+WonderMoney crea la coppia di chiavi sul proprio server e lì conserva cifrata la chiave privata. Tu non la vedi e non la devi conservare: il certificato ne è solo la metà pubblica. Il certificato attende per sette giorni l'ID della sua applicazione. Fino ad allora il passaggio 2 offre **Scarica di nuovo il certificato** (sul telefono, **Copia certificato** e **Condividi certificato**), così puoi tornare più tardi, o da un altro dispositivo, e caricare lo stesso certificato. **Crea un nuovo certificato** chiede prima una conferma: il certificato che hai già registrato su Enable Banking smette di funzionare e devi registrare anche quello nuovo nella tua applicazione. Dopo sette giorni il certificato in attesa scade e ne crei uno nuovo.
+
+<Callout type="warn" title="Scegli Production, non Sandbox">
+  Sandbox si collega solo a dati bancari finti: non può mai collegare il tuo conto reale, anche se tutto il resto è configurato bene. È il passaggio di questa guida in cui è più facile sbagliare, e quello che vale più la pena di ricontrollare prima di inviare il modulo. WonderMoney rifiuta un'applicazione Sandbox quando provi ad attivarla.
+</Callout>
+
+<Callout type="info" title="L'URL di reindirizzamento è di WonderMoney, non tuo">
+  Su wonder.money è `https://api.wonder.money/v1/banking/enable-banking/callback`, l'indirizzo del server di WonderMoney. Stai registrando un'applicazione che dialoga con i server di WonderMoney, quindi questo valore è fisso: inseriscilo esattamente come mostrato, non usare un tuo dominio. Su un server in self-hosting, la procedura mostra invece l'indirizzo dell'API di quel server.
+</Callout>
+
+<Callout type="info" title="Indirizzi della privacy e dei termini">
+  Su wonder.money la procedura propone le pagine di WonderMoney, disponibili in inglese:
+
+  - Privacy URL: `https://docs.wonder.money/about/privacy-policy`
+  - Terms URL: `https://docs.wonder.money/about/terms-of-service`
+</Callout>
+
+## Passaggio 3: attiva l'applicazione [#step-3-activate-the-application]
+
+Dopo l'invio, la pagina dell'applicazione mostra **"Restricted Production, not yet activated"** (produzione limitata, non ancora attivata) con due pulsanti.
+
+<Callout type="warn" title='Scegli "Activate by linking accounts", non "Request activation"'>
+  **Activate by linking accounts** è quello giusto: ti guida nella procedura di consenso di Enable Banking per collegare uno dei tuoi conti bancari reali, e così attiva l'applicazione per uso personale. I termini di servizio di Enable Banking descrivono questa strada come destinata «esclusivamente a scopo di valutazione o all'uso personale di privati», quindi non è richiesta nessuna verifica aziendale.
+
+  **Request activation** è la strada separata per le aziende, che richiede la verifica KYB («know your business»). Saltala.
+</Callout>
+
+1. Seleziona **Activate by linking accounts**.
+2. Scegli la tua banca, accedi e autorizza l'accesso come faresti per qualsiasi connessione Open Banking.
+3. Quando la banca conferma il consenso, torna al Control Panel: lo stato dell'applicazione si aggiorna e risulta attivata. Poi seleziona **Avanti** nella procedura guidata.
+
+## Passaggio 4: incolla l'ID dell'applicazione [#step-4-paste-the-application-id]
+
+1. Nella pagina dell'applicazione su Enable Banking, copia l'**Application ID**: è un codice UUID che si trova in alto.
+2. Incollalo in **ID dell'applicazione** nella procedura guidata. WonderMoney lo controlla appena lo incolli; se invece lo scrivi, seleziona **Attiva**. Il testo copiato insieme all'ID, come la sua etichetta, viene ignorato; se in quello che hai incollato non c'è un ID, la procedura te lo dice prima di controllare qualsiasi cosa.
+
+WonderMoney verifica l'applicazione con Enable Banking prima di attivare la chiave. Se non ci riesce, ti dice cosa correggere, nel passaggio in cui lo correggi:
+
+- **Enable Banking non riconosce questo ID dell'applicazione con questo certificato**: la procedura resta su questo passaggio e conserva l'ID. Controlla che l'ID sia stato copiato dall'applicazione giusta, che il certificato registrato lì sia quello di questa configurazione (puoi scaricarlo di nuovo nello stesso punto) e che sia l'applicazione Production che hai attivato collegando i conti.
+- **Enable Banking ha rifiutato questa applicazione**: una nuova applicazione può impiegare qualche minuto prima di essere accettata. Se il certificato è stato creato da meno di 30 minuti, WonderMoney riprova da solo ogni 30 secondi per un massimo di 5 minuti, a meno che sia attiva l'autenticazione a due fattori (ogni tentativo richiede un nuovo codice). Puoi annullare i tentativi. Se viene ancora rifiutata, la procedura torna al passaggio 3. Di solito l'attivazione non è ancora completata, è stato scelto **Request activation** invece di **Activate by linking accounts**, oppure il collegamento del conto è ancora in corso presso la banca. Quando l'applicazione è attiva, incolla di nuovo l'ID: la procedura lo conserva.
+- **Questa è un'applicazione Sandbox**: registra una nuova applicazione con **Environment** impostato su **Production** (passaggio 2).
+- **Questa applicazione non è ancora attiva**: finisci di [attivarla collegando un conto](#step-3-activate-the-application) (passaggio 3), poi incolla di nuovo l'ID.
+- **Questo certificato è scaduto o è stato sostituito**: crea un nuovo certificato e registralo (passaggio 2).
+
+Se nel tuo account è attiva l'autenticazione a due fattori, la procedura chiede il codice della tua app di autenticazione quando crei il certificato e quando lo attivi.
+
+## Passaggio 5: scegli la tua banca [#step-5-choose-your-bank]
+
+Quando la chiave è attiva, seleziona **Scegli la tua banca** nella procedura guidata. Scegli la banca che hai collegato nel passaggio 3: per ora è l'unica che la tua applicazione può leggere. Da qui il collegamento funziona come qualsiasi connessione bancaria in WonderMoney: scegli il paese e la banca, accedi e autorizza l'accesso presso la tua banca, poi attendi la prima sincronizzazione. Per questa parte in dettaglio, vedi [Collega un conto bancario](/it/docs/accounts-transactions/connect-bank-account).
+
+## Aggiungere altre banche in seguito [#add-more-banks-later]
+
+La tua applicazione è nella modalità personale limitata di Enable Banking, e in quella modalità può leggere solo i conti collegati a essa nel Control Panel di Enable Banking. Enable Banking esclude tutti gli altri conti da quello che invia a WonderMoney. Attivando l'applicazione nel passaggio 3 hai collegato la prima banca. Per aggiungere un'altra banca, o un altro conto di una banca già collegata:
+
+1. Accedi su `enablebanking.com/sign-in/` e apri la tua applicazione in **API applications** (`enablebanking.com/cp/applications`).
+2. Seleziona **Link accounts** (collega conti), scegli la banca e autorizza l'accesso ai conti che vuoi in WonderMoney.
+3. In WonderMoney, collega quella banca come sempre: **Conti → Aggiungi conto → Collegato** sul web, oppure **Altro → Connessioni bancarie → Collega una banca** nell'app mobile. La tua chiave è già salvata, quindi l'elenco delle banche si apre subito.
+
+WonderMoney te lo ricorda quando colleghi una banca con la tua chiave. Per la prima ti chiede di scegliere la banca che hai collegato attivando l'applicazione. Per ogni banca successiva mostra **Prima collega la banca su Enable Banking**, con il pulsante **Apri Enable Banking**; se l'hai già collegata lì, continua.
+
+Se la banca si collega ma nessuno dei suoi conti arriva a WonderMoney, compare **Nessun conto è stato condiviso** e non viene aggiunto nulla. Collega i conti con **Link accounts**, poi collega di nuovo la banca. Succede lo stesso se non condividi nessun conto nella schermata della tua banca.
+
+Su un server in self-hosting che condivide un'unica applicazione Enable Banking con la tua famiglia, non devi farlo tu: i conti li collega a quell'applicazione chi gestisce il server, quindi chiedi a quella persona.
+
+## Se hai già una chiave .pem [#if-you-already-have-a-pem-key]
+
+Se hai registrato l'applicazione con **Generate in the browser and export private key** (genera nel browser ed esporta la chiave privata), Enable Banking ha scaricato un file `.pem` con il nome dell'ID dell'applicazione. Enable Banking mostra quella chiave una volta sola: se hai perso il file, crea un certificato in WonderMoney e registra una nuova applicazione.
+
+1. Se non l'hai ancora fatto, attiva l'applicazione [collegando il tuo conto bancario](#step-3-activate-the-application).
+2. Nel passaggio 2 della procedura guidata, seleziona **Ho già una chiave**. Oppure apri **Impostazioni → Provider bancario** nell'app web di WonderMoney e seleziona **Ho già una chiave** (**Aggiorna chiave** se ne hai già salvata una).
+3. Incolla l'ID in **ID applicazione** e tutto il contenuto del file `.pem` in **Chiave privata**.
+4. Seleziona **Verifica e salva**. WonderMoney verifica le credenziali con Enable Banking prima di salvarle, quindi un ID sbagliato, una chiave incompleta, un'applicazione Sandbox o non ancora attivata vengono rifiutati subito, invece di creare problemi più avanti.
+
+Se nel tuo account è attiva l'autenticazione a due fattori, il modulo chiede anche il codice della tua app di autenticazione.
+
+## Cosa fa WonderMoney con la tua chiave [#what-wondermoney-does-with-your-key]
+
+La tua chiave privata viene conservata cifrata (AES-256-GCM) e non lascia mai il server: una chiave creata da WonderMoney non ti viene mai mostrata, e una incollata da te non viene mai mostrata di nuovo. Non compare in nessuna risposta, registro o esportazione di dati. WonderMoney la usa solo per autenticare le tue richieste a Enable Banking e non la condivide con nessuno, nemmeno con altri utenti di WonderMoney.
+
+Una nuova chiave sostituisce la precedente solo per i nuovi collegamenti: i conti già collegati continuano a usare la chiave con cui sono stati collegati.
+
+Per rimuovere la chiave, seleziona **Rimuovi chiave** in **Impostazioni → Provider bancario**. Per salvare o rimuovere una chiave servono un accesso recente e, se è attiva l'autenticazione a due fattori, il codice della tua app di autenticazione. Se è passato più di un giorno dal tuo ultimo accesso, WonderMoney ti chiede di accedere di nuovo e poi ti riporta al punto in cui eri.
+
+## Problemi comuni [#common-issues]
+
+- L'applicazione è stata creata con **Sandbox** invece di **Production**: non troverà mai la tua banca reale.
+- L'applicazione non è stata registrata perché un campo era vuoto, spesso **Email for data protection matters**, **Privacy URL of the application** o **Terms URL of the application**.
+- È stato scelto **Request activation** invece di **Activate by linking accounts**, avviando per errore la verifica aziendale.
+- Il file `.pem` scaricato è andato perso prima di essere copiato in WonderMoney.
+- L'ID dell'applicazione è stato incollato con un certificato diverso da quello registrato lì, per esempio dopo **Crea un nuovo certificato**. Registra nell'applicazione il certificato in attesa (il passaggio 2 permette di scaricarlo di nuovo), invece di crearne un altro.
+- Una seconda banca mostra **Nessun conto è stato condiviso**: non è ancora collegata alla tua applicazione. Vedi [Aggiungere altre banche in seguito](#add-more-banks-later).
+
+Per risolvere uno di questi problemi, vedi [Problemi di connessione bancaria](/it/docs/troubleshooting/bank-connection-problems).
+
+## Link correlati [#related-links]
+
+- [Collega un conto bancario](/it/docs/accounts-transactions/connect-bank-account)
+- [Gestisci le connessioni bancarie](/it/docs/accounts-transactions/manage-bank-connections)
+- [Conto manuale](/it/docs/accounts-transactions/manual-offline-account)
+- [Capisci le transazioni](/it/docs/accounts-transactions/understand-transactions)

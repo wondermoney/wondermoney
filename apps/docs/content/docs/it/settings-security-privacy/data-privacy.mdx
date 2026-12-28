@@ -1,0 +1,127 @@
+---
+title: Privacy dei dati
+description: Come WonderMoney conserva e usa i dati personali e finanziari.
+---
+
+WonderMoney conserva i dati dell'account nella famiglia associata al tuo account. La famiglia raggruppa i conti, le impostazioni e i dati che le appartengono.
+
+WonderMoney usa un accesso in sola lettura per i conti bancari collegati. Non può spostare denaro, avviare pagamenti o modificare i dati presso la tua banca. WonderMoney è gratuito, non contiene pubblicità e non vende i dati finanziari di chi lo usa.
+
+<DocsImage
+  src="/images/docs/settings-security-privacy/data-privacy-connections.png"
+  alt="Sezione delle connessioni bancarie, dove si gestiscono i servizi collegati e il loro accesso in sola lettura."
+  caption="Nella sezione delle connessioni bancarie controlli gli accessi in sola lettura legati al tuo account (schermata in inglese)."
+  width={1192}
+  height={900}
+/>
+
+## Come funziona il consenso [#how-consent-works]
+
+Creare un account significa accettare i termini di servizio e l'informativa sulla privacy. L'assistente IA ha un consenso proprio, salvato nel tuo account: vedi [Consenso all'assistente IA](/it/docs/settings-security-privacy/ai-assistant-consent).
+
+## Statistiche e segnalazioni di errori [#analytics-and-crash-reports]
+
+Nel servizio ospitato, le statistiche di utilizzo (PostHog) e le segnalazioni di errori (Sentry) sono attive per impostazione predefinita sul sito wonder.money, nell'app web e nell'app mobile. Nulla te lo chiede prima; puoi disattivarle singolarmente in qualsiasi momento, e l'[informativa sulla privacy](/about/privacy-policy) (disponibile solo in inglese) ne indica la base giuridica. Google Tag Manager e la misurazione pubblicitaria sono disattivati, a meno che non li attivi tu.
+
+| Dove | Dove si disattivano | Dove viene salvata la scelta |
+|---|---|---|
+| Sito wonder.money | [**Impostazioni di analisi**](https://wonder.money/it#analytics-settings), con un link anche in fondo a ogni pagina: disattiva **Analisi**, poi seleziona **Salva le scelte** | In quel browser |
+| App web | **Impostazioni → Privacy → Statistiche e segnalazioni di errori**: **Statistiche di utilizzo** e **Segnalazioni di errori** | Nel tuo account, quindi vale in ogni browser e nell'app mobile, e in quel browser |
+| App mobile | **Altro → Impostazioni → Privacy**: **Statistiche di utilizzo** e **Segnalazioni di errori** | Nel tuo account e sul dispositivo |
+
+- **Statistiche di utilizzo**: le app inviano il nome di ogni schermata che apri, mai il suo indirizzo, e un breve elenco fisso di passaggi, come il completamento della configurazione iniziale o di un'importazione, oppure un'importazione che si è interrotta, con il motivo indicato da una categoria fissa ([l'elenco completo](https://github.com/wondermoney/wondermoney/blob/develop/docs/analytics-events.md), in inglese). Quando apri l'app web da un link in una delle email facoltative, come gli approfondimenti settimanali, uno di quegli eventi dice di quale email si tratta; il link indica l'email allo stesso modo per tutti, e non teniamo traccia dell'apertura delle email. La registrazione delle sessioni e l'identificazione tramite email sono disattivate. Mentre hai effettuato l'accesso, gli eventi portano un identificativo casuale del tuo account, mai la tua email o il tuo nome; prima dell'accesso, un identificativo casuale che dura finché la pagina non viene ricaricata o l'app non viene chiusa, perché PostHog non conserva nessun identificativo nella memoria dell'app. Quando crei un account nell'app web, l'identificativo della pagina di registrazione viene collegato al nuovo account, così i passaggi di quella registrazione vengono contati con l'account. Lo stesso interruttore vale per gli **eventi del servizio** descritti sotto.
+- **Segnalazioni di errori**: inviano l'errore e il punto del codice in cui si è verificato, con le versioni del browser o dell'app, del dispositivo e del sistema. Nell'app web comprendono una breve registrazione dello schermo nei momenti prima dell'errore, con testi, campi e immagini nascosti, e mai delle pagine di invito alla famiglia, di annullamento dell'iscrizione o di reimpostazione della password, né della pagina di consenso in cui autorizzi un client IA come ChatGPT a collegarsi; l'app mobile non invia schermate né registrazioni. Non sono mai collegate al tuo account. I nostri server segnalano i propri errori qualunque sia la tua scelta.
+- Prima dell'accesso, un'app segue l'ultima scelta fatta in quel browser o dispositivo, ed è attiva se non ne è stata fatta nessuna. Dopo l'accesso vale la scelta del tuo account (in un browser o dispositivo che non ne contiene ancora una, nulla si avvia finché non è stata letta), e l'app ne conserva una copia sul dispositivo, così vale fin dall'inizio della visita successiva e dopo l'uscita dall'account. Se avevi rifiutato la precedente richiesta sulle statistiche nell'app web, restano disattivate in quel browser finché non le attivi lì.
+- **Google Tag Manager** nell'app web si carica solo se lo attivi in **Impostazioni → Privacy**, e solo in quel browser. L'interruttore compare solo su un server che ha un contenitore configurato.
+- Un server in self-hosting non invia nulla a PostHog o Sentry di WonderMoney. La sua app web carica statistiche o segnalazioni di errori solo se chi lo gestisce le configura (vedi [Statistiche](/it/docs/self-hosting/configure#analytics)), e l'app mobile invia eventi di utilizzo e segnalazioni di errori solo quando è collegata al server per cui è stata creata.
+
+### Il sito wonder.money [#the-wondermoney-website]
+
+Il sito non mostra nessun banner. PostHog si carica alla prima visita e conta le pagine viste e, negli strumenti gratuiti e negli elenchi di risorse, lo strumento che hai usato e la voce dell'elenco o il passaggio successivo che hai seguito, sotto il nome della pagina, mai con gli importi che inserisci in uno strumento. PostHog conserva un identificativo casuale del tuo browser in un cookie e nella memoria del browser, per un anno al massimo. Se disattivi **Analisi** in **Impostazioni di analisi**, si ferma, quell'identificativo e i dati di PostHog vengono eliminati dal browser, e la scelta viene ricordata in quel browser, quindi PostHog non si carica nelle visite successive. Se avevi rifiutato le statistiche nel precedente banner del sito, quella scelta vale ancora. **Pubblicità**, nello stesso pannello, è disattivata a meno che non la attivi tu: carica Google Tag Manager, con gli identificativi delle campagne e di Meta che misurano la pubblicità.
+
+Un link che da una pagina di strumenti o elenchi porta alla creazione di un account indica quella pagina. A meno che tu non abbia disattivato le statistiche nell'app web, la pagina viene registrata insieme all'iscrizione del tuo account, e gli eventi del tuo primo budget e del tuo primo obiettivo possono esserle attribuiti. È così che vediamo quali strumenti gratuiti portano le persone a usare WonderMoney. Non viene registrato nulla se le statistiche sono disattivate su uno dei due, e il nome della pagina viene conservato nel servizio di statistiche, non nel tuo account o nella sua esportazione.
+
+Le visualizzazioni di pagina di PostHog sul sito registrano anche, come hanno sempre fatto, la pagina da cui arrivi e i parametri della campagna contenuti nel link. Il sito, per conto suo, ricava solo di quale tra cinque grandi tipi di provenienza si tratta: un assistente IA, un motore di ricerca, un social network, nessun altro sito (una visita diretta) o qualsiasi altro sito. A parte i dati di PostHog e le tue scelte, quel tipo è l'unica cosa che il sito conserva nel tuo browser, per il resto della visita in quella scheda. Il link per creare un account lo passa all'app web, che lo aggiunge all'iscrizione del tuo account alla stessa condizione del nome della pagina. È così che vediamo quante persone arrivano dagli assistenti IA. Il link porta anche l'identificativo casuale che PostHog ha dato al tuo browser sul sito: a meno che le statistiche non siano disattivate nell'app web o nel tuo account, quando l'account viene creato il server dice a PostHog che quell'identificativo e il tuo account sono la stessa persona, quindi le visite al sito che hanno portato all'iscrizione vengono contate con gli eventi del tuo account. Da quel momento le visite al sito fatte in quel browser, prima e dopo l'iscrizione, sono collegate al tuo account. Il browser conserva l'identificativo per un anno al massimo, quindi su un computer condiviso anche le visite di altre persone vengono contate con il tuo account. Per interromperlo, disattiva **Analisi** in **Impostazioni di analisi** sul sito, che elimina l'identificativo, oppure cancella i dati del sito nel tuo browser, che riceverà un nuovo identificativo.
+
+### Eventi del servizio [#service-events]
+
+Nel servizio ospitato, anche l'API invia un breve elenco fisso di **eventi del servizio**: che hai creato l'account o effettuato l'accesso, che hai usato WonderMoney in un certo giorno (al massimo una volta al giorno per web, app mobile e API, dicendo solo quale), che hai creato un conto, un budget, un obiettivo o un portafoglio, che hai aggiunto a mano una transazione a un portafoglio (con il tipo, come un acquisto o un dividendo), che hai completato un'importazione, oppure che si è interrotta a metà dopo aver importato alcune righe (con il formato del file e, se si è interrotta o se qualche riga è stata rifiutata, quante righe sono state rifiutate, come intervallo, per esempio da 2 a 9, e una categoria fissa per la causa principale), com'è andata una connessione o una sincronizzazione bancaria (con il provider e una categoria di errore fissa), che hai invitato una persona nella tua famiglia o accettato un invito (con il ruolo, mai l'indirizzo), che hai collegato o scollegato un client IA (dicendo solo ChatGPT, Claude, locale o altro) e che hai eliminato l'account. Portano anche il paese in cui è avvenuta la registrazione, come codice di due lettere ricavato sul server dall'indirizzo di rete della registrazione con il database offline di DB-IP; l'indirizzo stesso non viene mai conservato. Sono associati a un identificativo casuale del tuo account, mai alla tua email o al tuo nome, e non contengono importi, saldi, nomi o altri contenuti. Ci dicono se il servizio funziona e quali parti vengono usate. Per opporti, disattiva **Statistiche di utilizzo** in **Impostazioni → Privacy** sul web o in **Altro → Impostazioni → Privacy** nell'app mobile: la scelta viene salvata nel tuo account, quindi vale per ogni app, e gli eventi non ancora inviati vengono eliminati. Un server in self-hosting non ne invia nessuno, a meno che chi lo gestisce non imposti `ANALYTICS_OUTBOX_MODE=live`.
+
+## Funzionalità IA [#ai-features]
+
+Tutte le funzionalità IA sono facoltative, e puoi disattivarle tutte per il tuo account, qualunque sia la configurazione del server. Attiva **Impostazioni > Privacy > Nascondi le funzionalità IA** (nell'app mobile, **Altro > Impostazioni > Aspetto**, sotto **Funzionalità IA**) per:
+
+- nascondere il pulsante di avvio dell'assistente e il suo pannello;
+- nascondere la scansione degli scontrini e l'importazione degli estratti conto PDF;
+- nascondere l'associazione delle colonne con l'IA: un'importazione continua a proporre le colonne in base a un abbinamento salvato o ai loro nomi, e ti chiede di scegliere le altre;
+- evitare che l'email con la storia finanziaria mensile venga riscritta da un modello: arriva comunque, con gli stessi fatti in frasi semplici;
+- tenere le tue transazioni fuori dalla categorizzazione con l'IA.
+
+Finché l'interruttore è attivo, il server rifiuta l'assistente, la scansione degli scontrini, l'importazione degli estratti conto PDF e l'associazione delle colonne con l'IA per il tuo account, non solo i pulsanti nell'app. Se lo disattivi tornano disponibili, compreso il consenso all'assistente che avevi già dato. La scelta riguarda solo te: le altre persone della tua famiglia mantengono la propria.
+
+## Cosa controllare [#what-to-review]
+
+- A quale famiglia appartengono i dati del tuo account
+- Le impostazioni di privacy di ogni conto, e se corrispondono all'accesso che vuoi dare
+- Le **Impostazioni di analisi** sul sito wonder.money, in ogni browser che usi, e **Statistiche di utilizzo** e **Segnalazioni di errori** in **Impostazioni → Privacy**
+- Se i servizi collegati sono ancora attivi
+- Se l'accesso alle banche collegate ti serve ancora
+
+## Esporta i tuoi dati [#export-your-data]
+
+**Impostazioni > Privacy > Esporta tutti i dati** (oppure **Impostazioni > Sicurezza** nell'app mobile) scarica tutto ciò che puoi vedere nella tua famiglia, in un file zip chiamato `wondermoney-export-YYYY-MM-DD.zip`:
+
+- `data/`: un file JSON per ogni tipo di dato: i membri della famiglia (degli altri membri solo il nome di battesimo e il ruolo), i conti (con la loro condivisione: condivisi con la famiglia, oppure privati e chi può vederli o modificarli), le transazioni, le categorie e le loro impostazioni, i commercianti, le etichette, le suddivisioni delle transazioni, i rimborsi collegati alle spese che compensano, i gruppi di spese condivise con membri, spese e pareggi, le regole, i pagamenti ricorrenti, i budget, gli obiettivi, i prestiti, i beni con valore inserito a mano e le loro valutazioni, gli indirizzi pubblici e le posizioni dei wallet crypto, i portafogli e le loro transazioni, le impostazioni degli estratti conto delle carte di credito, i piani rateali e le loro scadenze, i tassi di cambio e i prezzi manuali della famiglia, la tua watchlist e le tue preferenze (valuta, lingua, notifiche email, come hai disposto la dashboard, gli obiettivi scelti nella configurazione iniziale, e se le funzionalità IA e quelle in anteprima sono attive). Le righe si richiamano tra loro con identificativi che hanno senso solo dentro l'esportazione.
+- `csv/`: transazioni, conti, transazioni di portafoglio e posizioni attuali, per i fogli di calcolo. Gli importi usano il punto come separatore decimale e le date sono scritte come `YYYY-MM-DD`. Il prezzo attuale di una posizione mantiene i decimali quotati dal mercato, quindi può averne più di due.
+- `manifest.json`: la versione del formato, quando è stata creata l'esportazione, e il numero di righe e un checksum SHA-256 per ogni file.
+
+Che cosa non è incluso:
+
+- I conti privati degli altri membri che non sono condivisi con te, con le loro transazioni, suddivisioni, etichette, pagamenti ricorrenti, regole, impostazioni delle carte e piani rateali. Restano fuori anche i beni privati degli altri membri e i loro prestiti, budget personali e watchlist.
+- Password, sessioni, chiavi segrete dell'autenticazione a due fattori, credenziali bancarie e token di connessione. Un conto che era collegato a una banca lo indica, senza nessun dettaglio della connessione.
+- I registri attività, i dati sull'uso dell'IA e sulle statistiche, l'ultimo giorno in cui hai usato WonderMoney, la data dell'ultima email su ciò che è arrivato in tua assenza, e quali conti sono stati citati nei promemoria di importazione e quando. Se disattivi **Consigli per iniziare**, o tutte le email facoltative, quel giorno viene eliminato e non viene più registrato ([Preferenze email](/it/docs/settings-security-privacy/email-preferences)).
+- I file allegati alle transazioni, come gli scontrini.
+
+Quando il server ha l'archiviazione dei file, l'esportazione viene preparata in background. Ricevi un'email quando è pronta, e il file si può scaricare dallo stesso punto per 24 ore, dopo le quali viene eliminato. Su un server in self-hosting senza archiviazione dei file, lo zip viene creato mentre lo scarichi, dall'app web. Puoi avviare fino a tre esportazioni al giorno.
+
+### Proteggi l'esportazione con una password [#protect-the-export-with-a-password]
+
+Seleziona **Proteggi il file con una password** (sul web) o attiva l'opzione (nell'app mobile) prima di avviare l'esportazione, e scegli una password di almeno 16 caratteri. Ogni file nello zip viene allora cifrato con AES-256, nel formato standard WinZip AES:
+
+- Aprilo con [7-Zip](https://www.7-zip.org/) (Windows, Linux), [Keka](https://www.keka.io/) (macOS) o WinRAR, e inserisci la password. Gli strumenti zip integrati in alcuni sistemi non aprono gli archivi cifrati.
+- Un piccolo file `README.txt` accanto ai file cifrati spiega come aprirlo. I nomi e le dimensioni dei file restano visibili; il loro contenuto no.
+- Un file modificato o danneggiato viene riconosciuto all'apertura.
+- WonderMoney non conserva la password e non può recuperarla. Se la dimentichi, avvia una nuova esportazione.
+
+Il formato ricava la chiave dalla password con una funzione veloce, quindi a proteggere il file è la lunghezza della password: meglio una frase lunga di più parole che una password breve e complessa. La password viene inviata al server una volta sola, all'avvio dell'esportazione, usata solo mentre il file viene scritto e poi eliminata. Non viene mai annotata nei registri, salvata con l'esportazione o inclusa nell'email, e il server non conserva mai una copia non cifrata di un'esportazione protetta.
+
+## Ripristina da un'esportazione [#restore-from-an-export]
+
+Un'esportazione può essere ricaricata in WonderMoney, sullo stesso server o su un altro, per esempio quando passi dal servizio ospitato a un server tuo o viceversa. Il ripristino riempie solo una famiglia vuota: funziona finché la tua famiglia non ha conti, portafogli, budget, obiettivi, prestiti o beni con valore inserito a mano, e non unisce mai un'esportazione a dati esistenti. Può farlo solo il proprietario della famiglia, e il server deve avere l'archiviazione dei file.
+
+1. Apri **Impostazioni > Privacy > Ripristina da un'esportazione**, oppure scegli **Ripristina da un'esportazione** nella prima schermata dopo la registrazione.
+2. Scegli il file `wondermoney-export-YYYY-MM-DD.zip` (fino a 64 MB) e seleziona **Controlla il file**. Per un'esportazione protetta, inserisci la password quando viene richiesta.
+3. WonderMoney controlla tutto il file prima di scrivere qualsiasi cosa: che sia un'esportazione di WonderMoney, che nessun file sia stato modificato, aggiunto o rimosso dopo l'esportazione (rispetto ai checksum in `manifest.json`) e che ogni riga sia leggibile. Poi mostra che cosa contiene l'esportazione e che cosa sapere prima di ripristinarla. Un'operazione o un prezzo manuale con una data precedente al 1 gennaio 1900 non può essere ripristinato: correggi la data nel punto da cui hai esportato, oppure rimuovilo, ed esporta di nuovo.
+4. Seleziona **Ripristina ora**. Tutto viene scritto in una volta sola: se qualcosa non riesce, non resta nulla e la famiglia rimane vuota.
+
+Cosa aspettarti dopo:
+
+- I conti che erano collegati a una banca tornano come conti manuali con tutto il loro storico. Nessuna credenziale bancaria viene ripristinata, quindi ricollegali in **Impostazioni > Connessioni** se vuoi che si sincronizzino di nuovo.
+- Tutto il contenuto dell'esportazione diventa tuo, compreso ciò che altri membri avevano condiviso con te. Invitali di nuovo per condividere la famiglia. I trasferimenti tra i tuoi conti vengono abbinati di nuovo in background poco dopo, quindi il denaro spostato tra conti che tu e un altro membro vedevate separatamente può ora comparire come trasferimento.
+- La valuta, la lingua e le preferenze email diventano quelle dell'esportazione, e così la disposizione della dashboard, gli obiettivi della configurazione iniziale e gli interruttori **Nascondi le funzionalità IA** e **Funzionalità in anteprima**. Riguardano solo te: gli altri membri della famiglia mantengono i propri. Un'esportazione meno recente che non li contiene lascia i tuoi come sono.
+- Gli investimenti vengono abbinati all'elenco di questo server tramite il simbolo, oppure tramite l'ISIN quando il server non ha il simbolo o lo usa per un altro investimento; uno che non conosce viene cercato nei suoi dati di mercato. Le operazioni di un investimento che non si trova da nessuna parte restano fuori, e il controllo le elenca prima del ripristino: aggiungile di nuovo tu in seguito. Resta fuori allo stesso modo un prezzo manuale di un investimento che questo server non conosce, o i prezzi in un'altra valuta. I saldi dei conti vengono ripristinati come sono stati esportati; i saldi in altre valute (con i tuoi tassi di cambio) e lo storico del portafoglio (con i tuoi prezzi manuali) vengono ricalcolati in background poco dopo.
+
+La password di un'esportazione protetta viene inviata una volta sola, quando il file viene controllato, e conservata cifrata solo fino al termine del ripristino. Non viene mai annotata nei registri. Il file caricato viene eliminato al termine del ripristino, e comunque entro un giorno. Puoi avviare fino a dieci ripristini al giorno.
+
+## Buone abitudini [#good-practice]
+
+Controlla le impostazioni di privacy quando cambi il modo di accedere, le banche collegate o le scelte sul consenso. Se qualcosa non ti torna, parti dalla pagina della funzione interessata invece di cambiare più impostazioni insieme.
+
+## Pagine correlate [#related-pages]
+
+- [Preferenze email](/it/docs/settings-security-privacy/email-preferences)
+- [Consenso all'assistente IA](/it/docs/settings-security-privacy/ai-assistant-consent)
+- [Accesso alla banca in sola lettura](/it/docs/settings-security-privacy/read-only-bank-access)
+- [Crea un account](/it/docs/start-here/create-account)
+- [Glossario](/it/docs/glossary)
+- [Impostazioni, sicurezza e privacy](/it/docs/settings-security-privacy)
