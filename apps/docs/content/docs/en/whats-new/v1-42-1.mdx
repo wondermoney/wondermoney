@@ -1,0 +1,23 @@
+---
+title: WonderMoney 1.42.1
+description: Correct dates on a synced credit card's older transactions, and the all-in-one image is back.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.42.1)
+
+## Upgrading
+
+One migration, applied when the API starts. It only adds a column. There are no new settings.
+
+If you have a credit card synced with a bank, its next sync corrects the dates of its recent transactions. To be able to go back to the old dates, take a [backup](/en/docs/self-hosting/upgrade-and-backup) before you update.
+
+If you run the all-in-one image (Unraid, other NAS boxes, Railway, PikaPods), update straight from 1.41.0: 1.42.0 has no all-in-one image. This version includes everything in [1.42.0](/en/docs/whats-new/v1-42-0).
+
+## Fixes
+
+- **Dates on credit cards:** transactions imported before you marked a synced account as a credit card kept the day the bank booked them. They now show the day of the purchase, as far back as the bank sends them. Among identical purchases, one that can't be recognised for certain keeps its date. See [Credit cards](/en/docs/accounts-transactions/credit-cards).
+- **All-in-one image:** it is published again, still with Postgres 16, so your database works as it is.
+
+## Thanks to
+
+- @nip10
