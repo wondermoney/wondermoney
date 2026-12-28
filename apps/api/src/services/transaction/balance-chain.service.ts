@@ -538,6 +538,45 @@ export async function rebuildChainAt(em: ChainEntityManager, account: Account, f
   await em.flush();
 }
 
+/** End the account's rows dated `transactionDate` on the balance it holds, which stays as it is. */
+export async function endRowsOnAccountBalance(em: ChainEntityManager, account: Account, transactionDate: { $gte: Date } | { $ne: null }): Promise<void> {
+  if (account.balance == null) return;
+  const rows = await loadChainRows(em, account, { transactionDate });
+  accumulateChain(rows, openingFromTail(rows, { appuserCurrencyBalance: accountAppuserTail(account), balance: account.balance }));
+  await em.flush();
+}
+
+/** The first day after the history an account moved from GoCardless kept, whose rows end on the bank's balance. */
+function firstDayAfter(historyThrough: string): Date {
+  return new Date(Date.parse(`${historyThrough}T00:00:00.000Z`) + 24 * 60 * 60 * 1000);
+}
+
+/**
+ * Rebuild the balances of a bank account around one row that a person moves to another day: call it
+ * before the move, and the function it returns after. Nothing but the rows between the two days changes.
+ *
+ * The chain ends on the bank's balance, as after a sync. An account moved from GoCardless is rebuilt
+ * from `from` (the earlier of the two days) to the end of its old history, over what it held then:
+ * days between that history and the first new row may be missing payments, and the recorded balances
+ * must not take the difference. Its later rows end on the bank's balance.
+ */
+export async function rebuildAroundMove(em: ChainEntityManager, account: Account, from: Date): Promise<() => Promise<void>> {
+  const historyThrough = account.legacyBankHistoryThrough;
+  if (!historyThrough) return async () => { await recalculateChainFromAccountBalance(em, account); };
+  const firstNewDay = firstDayAfter(historyThrough);
+  const recordedFrom = { $gte: from, $lt: firstNewDay };
+  const [lastBefore] = from < firstNewDay ? (await loadChainRows(em, account, { transactionDate: { $lt: from } })).slice(-1) : [];
+  const opening = openingFromFirstStoredBalance(await loadChainRows(em, account, { transactionDate: recordedFrom }))
+    ?? (lastBefore?.balance == null ? null : { appuserCurrencyBalance: storedAppuserBalance(lastBefore, lastBefore.balance), balance: lastBefore.balance });
+  return async () => {
+    const recorded = await loadChainRows(em, account, { transactionDate: recordedFrom });
+    if (opening) accumulateChain(recorded, opening);
+    // With no balance recorded before it, a row moved into the old history has only the bank's to end on.
+    await endRowsOnAccountBalance(em, account, { $gte: opening || recorded.length === 0 ? firstNewDay : from });
+    await em.flush();
+  };
+}
+
 /** Whether two balances differ at the money columns' scale, compared exactly. */
 export function balancesDiffer(a: number, b: number): boolean {
   return !moneyEquals(a, b);

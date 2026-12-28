@@ -10,6 +10,7 @@ import { SIMPLEFIN_ID_PREFIX } from '@service/simplefin/simplefin-mapping';
 import { ConflictError, ERROR_CODE } from '@utils/errors';
 
 import { isBankLinkedAccount, recalculateChainFromAccountBalance, removeFromChain } from './balance-chain.service';
+import { bankDateOf, bankDateSql } from './bank-transaction-date';
 import { TransactionAuditService } from './transaction-audit.service';
 import { lockTransactionRows } from './transaction-lock';
 import { removeReimbursementLinksOf } from './transaction-reimbursement.service';
@@ -74,11 +75,11 @@ interface Actor {
  * removed GoCardless integration stored its rows there on accounts with a legacy requisition, and a
  * file import stores its statement row ids there on any account, a SimpleFIN one included. So the
  * column counts only for a SimpleFIN id, on an account with a legacy requisition, or through the account’s
- * recorded GoCardless cutover date; a newer imported row
+ * recorded GoCardless cutover date, by the bank's date; a newer imported row
  * stays deletable wherever it is. Needs `accountKey` loaded for the requisition check: an unloaded
  * account cannot say.
  */
-export function isBankSyncedTransaction(transaction: Pick<Transaction, 'accountKey' | 'enableBankingTransactionId' | 'nordigenInternalTransactionId' | 'transactionDate'>): boolean {
+export function isBankSyncedTransaction(transaction: Pick<Transaction, 'accountKey' | 'bankTransactionDate' | 'enableBankingTransactionId' | 'nordigenInternalTransactionId' | 'transactionDate'>): boolean {
   if (transaction.enableBankingTransactionId != null) return true;
   const providerId = transaction.nordigenInternalTransactionId;
   if (providerId == null) return false;
@@ -87,8 +88,9 @@ export function isBankSyncedTransaction(transaction: Pick<Transaction, 'accountK
   if (!account) return false;
   if (!wrap(account).isInitialized()) throw new Error('isBankSyncedTransaction needs the transaction\'s account loaded');
   const historyThrough = account.legacyBankHistoryThrough;
+  const bankDate = bankDateOf(transaction);
   return account.nordigenRequisitionKey != null
-    || Boolean(historyThrough && transaction.transactionDate && transaction.transactionDate.toISOString().slice(0, 10) <= historyThrough);
+    || Boolean(historyThrough && bankDate && bankDate.toISOString().slice(0, 10) <= historyThrough);
 }
 
 /**
@@ -98,7 +100,7 @@ export function isBankSyncedTransaction(transaction: Pick<Transaction, 'accountK
 export function bankSyncedTransactionSql(transaction: string, account: string): string {
   return `(${transaction}.enable_banking_transaction_id is not null or coalesce(${transaction}.nordigen_internal_transaction_id is not null and (
     starts_with(${transaction}.nordigen_internal_transaction_id, '${SIMPLEFIN_ID_PREFIX}:') or ${account}.nordigen_requisition_key is not null
-    or (${transaction}.transaction_date at time zone 'UTC')::date <= ${account}.legacy_bank_history_through), false))`;
+    or (${bankDateSql(transaction)} at time zone 'UTC')::date <= ${account}.legacy_bank_history_through), false))`;
 }
 
 const ascending = (a: number, b: number) => a - b;

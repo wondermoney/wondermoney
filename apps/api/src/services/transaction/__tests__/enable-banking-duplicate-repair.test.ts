@@ -115,6 +115,19 @@ describe('repairing Enable Banking duplicates', () => {
     expect(await db.em().fork().count(TransactionAuditLog, {})).toBe(auditsBefore);
   });
 
+  it('finds a copy a person dated otherwise, and keeps that date beside the booked one', async () => {
+    const em = db.em();
+    const { household } = await linkedHousehold(em);
+    const { first } = await storedBeforeTheFix(em, household);
+    await em.nativeUpdate(Transaction, { transactionKey: first.transactionKey }, { bankTransactionDate: daysAgo(2), transactionDate: daysAgo(20) }, { filters: false });
+
+    const [report] = await repairEnableBankingDuplicates(db.em().fork(), { apply: true });
+
+    expect(report).toMatchObject({ failures: [], rowsRemoved: 2 });
+    const live = await db.em().fork().find(Transaction, { deletedAt: null, tenantKey: household.tenant }, { filters: false });
+    expect(live).toEqual([expect.objectContaining({ bankTransactionDate: daysAgo(1), enableBankingTransactionId: 'ER-1', transactionDate: daysAgo(20), transactionKey: first.transactionKey })]);
+  });
+
   it('marks a repayment for review when the date it takes from its booked copy no longer fits the loan', async () => {
     const em = db.em();
     const { household } = await linkedHousehold(em);

@@ -23,8 +23,8 @@ import type { BankProviderTransaction } from '@service/bank-providers/types';
  * The date is no part of a row's identity (`buildStableId` hashes the dates the bank sent, never this
  * choice: on a card account the transaction date, elsewhere the booking and value dates), so re-dating
  * a stored row never re-keys it, and the sync rewrites a stored row's date from the bank on every
- * fetch: synced dates cannot be edited by a user (`canEditTransactionDate`), so there is no user date
- * to keep.
+ * fetch. Where a person chose another date, that one stays and the bank's is kept beside it
+ * (`bank-transaction-date.ts`): the sync only ever compares and rewrites the bank's.
  */
 export type SyncedDateFields = Pick<BankProviderTransaction, 'bookingDate' | 'transactionDate' | 'valueDate'>;
 

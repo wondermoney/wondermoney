@@ -23,6 +23,7 @@ import { liveLoanLinkWhere } from '@service/loan/loan-link';
 import { addMoney, roundMoney, sumMoney, toNumber } from '@utils/money';
 
 import { chainAccountAmount, chainAppuserAmount, recalculateChainFromAccountBalance } from './balance-chain.service';
+import { bankDateOf, hasOwnDate } from './bank-transaction-date';
 import { contentBase, type DuplicateCandidate, type DuplicateIdKind, type DuplicateMerge, type DuplicateReviewReason, type DuplicateShape, idKindOf, planDuplicateRepair, type ReconnectEvidence, type ReconnectWindow, SEEN_TOGETHER_MS } from './enable-banking-duplicate-plan';
 import { TransactionAuditService } from './transaction-audit.service';
 import { lockTransactionRows } from './transaction-lock';
@@ -182,7 +183,12 @@ async function applyMerge(em: EntityManager, input: { account: Account; identity
     changes['incomingExternalTransactionId'] = { from: keep.externalTransactionId ?? null, to: identity.externalTransactionId ?? null };
     changes['incomingInternalTransactionId'] = { from: keep.internalTransactionId ?? null, to: identity.internalTransactionId ?? null };
     changes['transactionStatusKey'] = { from: keep.transactionStatusKey?.name ?? null, to: identity.transactionStatusKey?.name ?? null };
-    changes['transactionDate'] = { from: keep.transactionDate?.toISOString() ?? null, to: identity.transactionDate?.toISOString() ?? null };
+    // A date a person chose stays, beside the bank's date for the row whose id the kept one takes.
+    const dates = hasOwnDate(keep)
+      ? { bankTransactionDate: bankDateOf(identity), transactionDate: keep.transactionDate }
+      : { bankTransactionDate: identity.bankTransactionDate, transactionDate: identity.transactionDate };
+    changes['transactionDate'] = { from: keep.transactionDate?.toISOString() ?? null, to: dates.transactionDate?.toISOString() ?? null };
+    changes['bankTransactionDate'] = { from: keep.bankTransactionDate?.toISOString() ?? null, to: dates.bankTransactionDate?.toISOString() ?? null };
     changes['originalAmount'] = { from: numOrNull(keep.originalAmount), to: numOrNull(identity.originalAmount) };
     changes['originalCurrencyKey'] = { from: currencyKeyOf(keep.originalCurrencyKey), to: currencyKeyOf(identity.originalCurrencyKey) };
     changes['settlementExchangeRate'] = { from: numOrNull(keep.settlementExchangeRate), to: numOrNull(identity.settlementExchangeRate) };
@@ -198,7 +204,7 @@ async function applyMerge(em: EntityManager, input: { account: Account; identity
     [keep.externalTransactionId, identity.externalTransactionId] = [identity.externalTransactionId, keep.externalTransactionId];
     [keep.internalTransactionId, identity.internalTransactionId] = [identity.internalTransactionId, keep.internalTransactionId];
     keep.transactionStatusKey = identity.transactionStatusKey;
-    keep.transactionDate = identity.transactionDate;
+    Object.assign(keep, dates);
     keep.originalAmount = identity.originalAmount;
     keep.originalCurrencyKey = identity.originalCurrencyKey;
     keep.settlementExchangeRate = identity.settlementExchangeRate;
@@ -314,7 +320,7 @@ async function repairAccount(em: EntityManager, accountKey: number, tenantKey: n
     bookedAt: bookedAt.get(row.transactionKey),
     createdAt: row.createdAt.getTime(),
     currencyCode: row.settlementCurrencyKey?.code ?? '',
-    day: isoDay(row.transactionDate),
+    day: isoDay(bankDateOf(row)),
     description: row.descriptionDirty ?? row.description,
     descriptionDirty: row.descriptionDirty ?? null,
     enableBankingTransactionId: row.enableBankingTransactionId ?? '',
@@ -450,7 +456,7 @@ async function reconnectWindowsOf(em: EntityManager, account: Account, tenantKey
 async function firstRunOf(em: EntityManager, accountKey: number, tenantKey: number, start: Date): Promise<undefined | { end: number; oldestDay: string }> {
   const window = { $gt: start, $lte: new Date(start.getTime() + FIRST_RUN_SCAN_MS) };
   const options = { disableIdentityMap: true, filters: false, limit: FIRST_RUN_SCAN_ROWS, orderBy: { createdAt: 'ASC' } } as const;
-  const createdRows = await em.find(Transaction, { accountKey, createdAt: window, enableBankingTransactionId: { $ne: null }, tenantKey } as FilterQuery<Transaction>, { ...options, fields: ['createdAt', 'transactionDate'] });
+  const createdRows = await em.find(Transaction, { accountKey, createdAt: window, enableBankingTransactionId: { $ne: null }, tenantKey } as FilterQuery<Transaction>, { ...options, fields: ['bankTransactionDate', 'createdAt', 'transactionDate'] });
   const writtenRows = await em.find(TransactionAuditLog, { accountKey: { accountKey }, createdAt: window, eventType: { $in: [TransactionAuditEventType.DEDUP_SKIPPED, TransactionAuditEventType.PENDING_PROMOTED] }, tenantKey: { tenantKey } }, { ...options, fields: ['createdAt'] });
   // A list cut short by the limit is whole only up to its last write.
   const bound = Math.min(...[createdRows, writtenRows].filter((list) => list.length === FIRST_RUN_SCAN_ROWS).map((list) => list.at(-1)?.createdAt.getTime() ?? Number.POSITIVE_INFINITY), Number.POSITIVE_INFINITY);
@@ -462,7 +468,7 @@ async function firstRunOf(em: EntityManager, accountKey: number, tenantKey: numb
     end = time;
   }
   const last = end;
-  const days = createdRows.filter((row) => row.createdAt.getTime() <= last && row.transactionDate).map((row) => isoDay(row.transactionDate)).sort();
+  const days = createdRows.filter((row) => row.createdAt.getTime() <= last && row.transactionDate).map((row) => isoDay(bankDateOf(row))).sort();
   const [oldestDay] = days;
   return oldestDay === undefined ? undefined : { end, oldestDay };
 }
@@ -499,7 +505,7 @@ function numOrNull(value: null | number | undefined): null | number {
  * are within the loose margin (a pending that may have settled at another amount).
  */
 function withLookAlikes(rows: Transaction[]): Transaction[] {
-  const near = (a: Transaction, b: Transaction) => Math.abs((a.transactionDate?.getTime() ?? 0) - (b.transactionDate?.getTime() ?? 0)) <= (NEIGHBOUR_DAYS + 1) * MS_PER_DAY;
+  const near = (a: Transaction, b: Transaction) => Math.abs((bankDateOf(a)?.getTime() ?? 0) - (bankDateOf(b)?.getTime() ?? 0)) <= (NEIGHBOUR_DAYS + 1) * MS_PER_DAY;
   const currency = (row: Transaction) => row.settlementCurrencyKey?.code ?? '';
   const pending = (row: Transaction) => row.transactionStatusKey?.name === 'PENDING';
   const alike = (a: Transaction, b: Transaction) => {
@@ -514,7 +520,7 @@ function withLookAlikes(rows: Transaction[]): Transaction[] {
   const kept = new Set<Transaction>();
   // Each currency's rows by date; a row is compared only with the later rows within reach of it.
   for (const group of byCurrency.values()) {
-    const sorted = [...group].sort((a, b) => (a.transactionDate?.getTime() ?? 0) - (b.transactionDate?.getTime() ?? 0));
+    const sorted = [...group].sort((a, b) => (bankDateOf(a)?.getTime() ?? 0) - (bankDateOf(b)?.getTime() ?? 0));
     sorted.forEach((row, index) => {
       for (let next = index + 1; next < sorted.length; next += 1) {
         const other = sorted[next];
@@ -555,6 +561,7 @@ async function touchesOf(em: EntityManager, rows: Transaction[], tenantKey: numb
     if (row.attributedAppuserKey || row.attributedToShared) add(row.transactionKey, 'spent_by');
     if (row.transferDestinationAccountKey || row.transferDestinationGoalKey || row.transferDestinationPortfolioKey) add(row.transactionKey, 'transfer_destination');
     if (row.statementDateOverride) add(row.transactionKey, 'statement_date');
+    if (hasOwnDate(row)) add(row.transactionKey, 'date');
     if (row.installmentPlanKey || row.installmentUnlinkedPlanKey) add(row.transactionKey, 'installment');
   }
   const edits = await em.find(TransactionAuditLog, { actorType: TransactionAuditActorType.USER, tenantKey: { tenantKey }, transactionKey: { $in: rows } }, { fields: ['changes', 'transactionKey'] });
