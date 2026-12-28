@@ -1388,6 +1388,21 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
         expect(next.transactionCalls.map((call) => call.date_from)).toEqual([daysAgo(5)]);
       });
 
+      it.each([
+        ['the bank sends the days of purchase', purchases, purchases, { boughtAnotherDay: 2, corrected: 2, matched: 2, misdated: 2 }],
+        ['the bank sends booking days only', () => purchases().map((row) => ({ ...row, transaction_date: row.booking_date })), undefined, { boughtAnotherDay: 0, corrected: 0, matched: 2, misdated: 0 }],
+        ['no stored row is recognised', purchases, () => [cardPurchase('card-8', daysAgo(60), importedOn, '7.10'), cardPurchase('card-9', daysAgo(45), importedOn, '3.20')], { boughtAnotherDay: 2, corrected: 0, matched: 0, misdated: 0 }],
+      ])('logs what tells why it corrected as many dates as it did, when %s', async (_when, imported, listed, counts) => {
+        const { account, connection, household } = await importedBeforeCard(imported);
+        await markCard(account);
+        const info = vi.spyOn(logger, 'info');
+        stubEnableBanking({ balances: balancesOk('448.00'), transactions: listing(listed ?? imported) });
+        await scheduledSync(household, connection);
+
+        const logged = info.mock.calls.map(([fields]) => fields).filter((fields) => typeof fields === 'object' && fields !== null && 'misdated' in fields);
+        expect(logged).toEqual([{ ...counts, accountKey: account.accountKey, failed: 0, received: 2 }]);
+      });
+
       it('stores rows the bank sends without an id once, though it books them again on the day they are read', async () => {
         const withoutIds = (bookedOn: string) => () => purchases().map((row) => ({ ...row, booking_date: bookedOn, entry_reference: undefined as unknown as string }));
         const { account, connection, household } = await importedBeforeCard(withoutIds(importedOn));
