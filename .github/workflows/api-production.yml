@@ -12,6 +12,7 @@ on:
       - '.github/workflows/api-production.yml'
       - '.github/workflows/_api-deploy.yml'
       - '.github/scripts/coolify-deploy.sh'
+      - '.github/scripts/release-version.sh'
       - '.github/scripts/wait-for-ci.sh'
 
 # Each job asks for what it needs.
@@ -31,6 +32,7 @@ jobs:
       actions: read
       contents: read
       packages: write
+      pull-requests: read
     uses: ./.github/workflows/_api-deploy.yml
     with:
       environment: production
