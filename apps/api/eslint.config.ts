@@ -23,6 +23,9 @@ const FS_IN_TESTS_ALLOWLIST = [
   'src/config/__tests__/env.test.ts',
   // IGCP's real Série D rate-table PDFs, the official source the seeded rate history is checked against.
   'src/jobs/__tests__/certificado-aforro-rate-table.test.ts',
+  // Lists the email template files and reads docs/user-journeys.md, to check that each message is
+  // described there. The document is what is tested, and no export lists the templates.
+  'src/services/email/__tests__/user-journeys-catalogue.test.ts',
 ];
 
 /** Syntax the whole codebase avoids, tests included. */

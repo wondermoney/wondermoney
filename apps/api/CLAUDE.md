@@ -325,6 +325,8 @@ Every integration is optional and fails closed: unconfigured, its feature report
   A notification email carries `notificationUnsubscribe` for its own `EmailCategory` (footer link and
   one-click `List-Unsubscribe`); account emails carry neither. Emails that invite a reply set
   `SUPPORT_EMAIL` as reply-to, and only offer it when it is set. Sends run as pg-boss jobs.
+  A new or changed message (email, push or in-app notice) updates its entry in `docs/user-journeys.md` in the
+  same pull request; `user-journeys-catalogue.test.ts` fails on a missing template, category or campaign.
 - **Mobile push** (`services/push`): always on, with no switch; a phone is registered only when its
   person turns a push category on. Sends through the Expo push service over HTTP
   (`expo-push-client.ts`, optional `EXPO_ACCESS_TOKEN`) from the `push-send` queue, which also
