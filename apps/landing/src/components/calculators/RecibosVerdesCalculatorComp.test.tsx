@@ -49,6 +49,6 @@ it.each(["pt", "en", "es", "fr", "de", "it"] as const)("keeps %s routes, copy, w
   const t = getTranslations(locale);
   expect(t("tools.recibosVerdes.guide.example", recibosVerdesExampleValues(locale))).not.toContain("{");
   expect(toLocalizedPath("toolRecibosVerdes", locale)).toMatch(new RegExp(`^/${locale}/tools/`));
-  const appLocale = ["fr", "de"].includes(locale) ? "en" : locale;
+  const appLocale = locale === "de" ? "en" : locale;
   expect(container.querySelector(`a[href="https://app.wonder.money/${appLocale}/auth/signup"]`)).toBeTruthy();
 });

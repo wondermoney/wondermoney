@@ -12,7 +12,7 @@ import type { Lang } from "@/lib/i18nLocale";
 export const WEB_APP_URL = "https://app.wonder.money";
 
 /** Languages the hosted app is translated into: the locales of `apps/web/i18n/routing.ts`. */
-export const APP_LANGS = ["en", "pt", "es", "it"] as const satisfies ReadonlyArray<Lang>;
+export const APP_LANGS = ["en", "pt", "es", "it", "fr"] as const satisfies ReadonlyArray<Lang>;
 
 export type AppLang = (typeof APP_LANGS)[number];
 
