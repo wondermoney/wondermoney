@@ -24,6 +24,7 @@ import {
   useServiceAnalytics,
   useUpdateServiceAnalytics,
 } from "@/lib/api/service-analytics/useServiceAnalytics";
+import { useIsProvisioning } from "@/lib/auth/provisioning";
 import { useSessionStatus, useUser } from "@/lib/auth/user-context";
 import { isAnalyticsEnabled } from "@/lib/utils/analytics-enabled";
 import { SENTRY_CLIENT_ENABLED } from "@/lib/utils/sentry-enabled";
@@ -43,7 +44,8 @@ export function AnalyticsIdentity() {
   const session = useSessionStatus();
   const signedIn = userId !== undefined;
   const asks = signedIn && (isAnalyticsEnabled() || SENTRY_CLIENT_ENABLED);
-  const { data } = useServiceAnalytics({ enabled: asks });
+  const provisioning = useIsProvisioning();
+  const { data } = useServiceAnalytics({ enabled: asks && !provisioning });
   const hold = useTelemetryHold();
   const demo = hold?.demo ?? false;
   const update = useUpdateServiceAnalytics();
