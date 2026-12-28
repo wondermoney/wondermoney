@@ -172,9 +172,10 @@ export function SecurityRoute() {
           ? { secret: pendingEnrollment.totp.secret, uri: pendingEnrollment.totp.uri, backupCodes: pendingEnrollment.backupCodes }
           : null,
         enrollBusy: enrollment.start.isPending,
-        // `already-on` is no failure: the status it asked for again now says two-factor is on.
-        enrollFailure: enrollment.start.data && enrollment.start.data.status !== 'enrolled' && enrollment.start.data.status !== 'already-on'
-          ? enrollment.start.data.status
+        // After `already-on` the status it asked for again says two-factor is on, and this is not
+        // shown. Should the status still say off, the person learns that it did not work.
+        enrollFailure: enrollment.start.data && enrollment.start.data.status !== 'enrolled'
+          ? enrollment.start.data.status === 'already-on' ? 'unavailable' : enrollment.start.data.status
           : null,
         confirmBusy: enrollment.confirm.isPending,
         confirmFailure: enrollment.confirm.data?.status === 'invalid-code' || enrollment.confirm.data?.status === 'rate-limited'
@@ -199,7 +200,9 @@ export function SecurityRoute() {
         },
         onTurnOff: async (password) => {
           const factorId = factorStatus.data?.verifiedFactorId
-          if (factorId) await turnOff(factorId, password)
+          if (!factorId) return
+          enrollment.start.reset()
+          await turnOff(factorId, password)
         },
         onCancelTurnOff: () => unenroll.reset(),
       }}

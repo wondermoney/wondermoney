@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useRenewPushRegistration } from '@/features/notifications/use-push-lifecycle'
 import type { MfaUnenrollOutcome } from '@/lib/auth/app-auth'
 
 import { mfaFactorsKey } from './query-keys'
@@ -19,6 +20,7 @@ export function useMfaUnenroll() {
   const queryClient = useQueryClient()
 
   const password = usePasswordOnce()
+  const renewPushRegistration = useRenewPushRegistration()
 
   const unenroll = useMutation({
     retry: false,
@@ -26,6 +28,7 @@ export function useMfaUnenroll() {
     mutationFn: async (factorId: string): Promise<MfaUnenrollOutcome> => {
       const outcome = await mfaUnenroll(factorId, password.take())
       if (outcome.status === 'unenrolled') {
+        renewPushRegistration()
         await queryClient.invalidateQueries({ queryKey: mfaFactorsKey(runtime.epochId), exact: true })
       }
       return outcome

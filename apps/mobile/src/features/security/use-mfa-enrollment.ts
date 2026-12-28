@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useRenewPushRegistration } from '@/features/notifications/use-push-lifecycle'
 import type { MfaTotpEnrollOutcome, MfaVerifyOutcome } from '@/lib/auth/app-auth'
 
 import { mfaFactorsKey } from './query-keys'
@@ -23,6 +24,7 @@ export function useMfaEnrollment() {
   const queryClient = useQueryClient()
   const pendingFactorId = useRef<string | null>(null)
   const password = usePasswordOnce()
+  const renewPushRegistration = useRenewPushRegistration()
 
   const start = useMutation({
     retry: false,
@@ -48,6 +50,7 @@ export function useMfaEnrollment() {
       const outcome = await mfaVerify(factorId, challenge.challengeId, code)
       if (outcome.status === 'verified') {
         pendingFactorId.current = null
+        renewPushRegistration()
         await queryClient.invalidateQueries({ queryKey: mfaFactorsKey(runtime.epochId), exact: true })
       }
       return outcome

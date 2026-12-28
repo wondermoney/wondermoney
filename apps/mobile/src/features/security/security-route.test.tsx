@@ -505,6 +505,13 @@ describe('SecurityRoute', () => {
       expect(mockStartReset).toHaveBeenCalledTimes(1)
     })
 
+    it('says so when the server calls two-factor on and the status still says off', async () => {
+      mockStart = { isPending: false, data: { status: 'already-on' } }
+      const view = await renderRoute()
+      await fireEvent.press(view.getByRole('button', { name: 'Turn on two-factor authentication' }))
+      expect(view.getByRole('alert')).toBeOnTheScreen()
+    })
+
     it('tells an account without a password how to set one, and offers no password to change', async () => {
       mockHasPassword = false
       const view = await renderRoute()

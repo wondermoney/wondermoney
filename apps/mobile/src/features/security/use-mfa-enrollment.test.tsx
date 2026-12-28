@@ -8,6 +8,8 @@ const mockMfaEnrollTotp = jest.fn()
 const mockMfaChallenge = jest.fn()
 const mockMfaVerify = jest.fn()
 const mockRuntime = { epochId: 7 }
+const mockRenewPush = jest.fn()
+jest.mock('@/features/notifications/use-push-lifecycle', () => ({ useRenewPushRegistration: () => mockRenewPush }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({
     runtime: mockRuntime,
@@ -27,6 +29,7 @@ const setup = () => {
 
 describe('useMfaEnrollment', () => {
   beforeEach(() => {
+    mockRenewPush.mockReset()
     mockMfaEnrollTotp.mockReset()
     mockMfaChallenge.mockReset()
     mockMfaVerify.mockReset()
@@ -96,6 +99,7 @@ describe('useMfaEnrollment', () => {
 
     expect(mockMfaChallenge).toHaveBeenCalledWith('factor-1')
     expect(mockMfaVerify).toHaveBeenCalledWith('factor-1', 'challenge-1', '123456')
+    expect(mockRenewPush).toHaveBeenCalledTimes(1)
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['security', 'mfa-factors', 7], exact: true })
     await hook.unmount()
   })
@@ -113,6 +117,7 @@ describe('useMfaEnrollment', () => {
       await expect(hook.result.current.confirm.mutateAsync('000000')).resolves.toEqual({ status: 'invalid-code' })
     })
 
+    expect(mockRenewPush).not.toHaveBeenCalled()
     expect(invalidate).not.toHaveBeenCalled()
     await hook.unmount()
   })
