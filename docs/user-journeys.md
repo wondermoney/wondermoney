@@ -1211,7 +1211,8 @@ audience sizes, results or names.
 
 | Date | Email | To whom | Promised |
 |---|---|---|---|
-| 2026-12-20 | A request for feedback | Recent sign-ups | None recorded |
+| 2026-12-14 to 2026-12-19 | WonderMoney is now free and open source | People who had signed up before October 2026 | None recorded |
+| 2026-12-20 | A request for feedback | People who had signed up since October 2026 | An answer to every reply, and word when something they asked for ships |
 | 2026-12-28 | "Your account is still empty" | People who had signed up some time before and had no data | That it is the last email about it |
 
 ## Open decisions
@@ -1309,7 +1310,7 @@ budget, first goal and goal reached belong on the screen where they happen, if a
 
 **Status: open.**
 
-**Today:** no rule. Two are in the register, both from December 2026. No code sends these emails, so
+**Today:** no rule. Three are in the register, all from December 2026. No code sends these emails, so
 leaving out people who paused optional email is up to whoever sends one.
 
 - **A.** Decide each time.
