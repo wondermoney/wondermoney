@@ -1,7 +1,8 @@
 "use client";
 
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 
+import { BANK_KEY_STEP_PARAM } from "@/components/settings/BankProvider/enable-banking-setup-steps";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { ENABLE_BANKING_CONNECTION_PARAM } from "@/lib/account/bank-account-sync-return-marker";
 import useAccounts from "@/lib/api/account/useAccounts";
@@ -15,6 +16,10 @@ import {
 } from "@/lib/onboarding/firstRunOnboarding";
 
 const FIRST_RUN_PATH = getFirstRunStepRoute("welcome");
+
+// What a link from an email or the mobile app opens on Home: one of the ways to add a first account
+// (`NoAccountsCard`), or a step of the bank key setup (`BankKeyWaitingCard`).
+const OPENS_SOMETHING_PARAMS = ["start", BANK_KEY_STEP_PARAM];
 
 function isOnboardingPath(pathname: string) {
   return pathname.includes("/onboarding/") || pathname.endsWith("/onboarding");
@@ -64,6 +69,17 @@ export default function FirstRunOnboardingRedirectGate({
   const { data: bootstrap, isSuccess: bootstrapResolved } =
     useOnboardingBootstrap(needsFirstRunLocally);
 
+  // Someone who has not done the first run follows such a link to do that one thing, so the page
+  // stays, until they move on to another. Read before the page's own effects (a layout effect runs
+  // first): the card that opens it takes the parameter out of the address.
+  const openedForOneThing = useRef(false);
+  useLayoutEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    openedForOneThing.current = OPENS_SOMETHING_PARAMS.some((param) =>
+      params.has(param),
+    );
+  }, [pathname]);
+
   useEffect(() => {
     if (!user?.id) return;
 
@@ -104,6 +120,7 @@ export default function FirstRunOnboardingRedirectGate({
       return;
     if (isOnboardingPath(pathname)) return;
     if (isCalculatorHandoffPath(pathname)) return;
+    if (openedForOneThing.current) return;
 
     const { activeHandoff } = getFirstRunState(user.id);
     if (isAllowedHandoffPath(pathname, activeHandoff)) return;
