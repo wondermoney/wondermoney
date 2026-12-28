@@ -1270,6 +1270,41 @@ export function toLocalizedPath(routeId: RouteId, lang: Lang): string {
 	return `/${lang}/${slug}`
 }
 
+/** Pages with no `RouteId` of their own, by the first segment after the locale (none: the home page). */
+const SECTION_PAGE_IDS = {
+	"": "pageHome",
+	tools: "pageToolsHub",
+	learn: "pageLearn",
+	glossary: "pageGlossary",
+} as const
+
+export type PageId = RouteId | (typeof SECTION_PAGE_IDS)[keyof typeof SECTION_PAGE_IDS]
+
+let pageIdByPath: Map<string, PageId> | undefined
+
+/**
+ * The id of the page at `pathname`, the same in every locale: its route id, or its section's for
+ * the home page, the tools hub and every learn and glossary page. Undefined for anything else
+ * (the 404 page). `Layout.astro` puts it on the `<body>` for the store links (`storeLinks.ts`).
+ */
+export function pageIdForPathname(pathname: string): PageId | undefined {
+	const { lang, segments, hasPrefix } = parsePathname(pathname)
+	if (!hasPrefix) return undefined
+	pageIdByPath ??= new Map(
+		(Object.keys(ROUTE_SLUGS) as RouteId[]).flatMap((routeId) =>
+			SUPPORTED_LANGS.map((locale) => [toLocalizedPath(routeId, locale), routeId] as const),
+		),
+	)
+	const routeId = pageIdByPath.get(`/${[lang, ...segments].join("/")}`)
+	if (routeId) return routeId
+
+	const [section = "", ...rest] = segments
+	if (section === "tools" && rest.length > 0) return undefined
+	return Object.hasOwn(SECTION_PAGE_IDS, section)
+		? SECTION_PAGE_IDS[section as keyof typeof SECTION_PAGE_IDS]
+		: undefined
+}
+
 export function toToolsHubPath(lang: Lang): string {
 	return `/${lang}/tools`
 }

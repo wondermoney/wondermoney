@@ -55,8 +55,8 @@ describe("home page FAQ", () => {
 			const app = entries[HOMEPAGE_FAQ_KEYS.indexOf("faq7")]
 			const t = getTranslations(locale)
 			expect(app?.links).toEqual([
-				{ label: t("homepage.faq.faq7.appStore"), href: APP_STORE_URL },
-				{ label: t("homepage.faq.faq7.googlePlay"), href: PLAY_STORE_URL },
+				{ label: t("homepage.faq.faq7.appStore"), href: APP_STORE_URL, store: "app_store" },
+				{ label: t("homepage.faq.faq7.googlePlay"), href: PLAY_STORE_URL, store: "google_play" },
 			])
 
 			const software = asPrinted(buildSoftwareApplicationSchema(locale))

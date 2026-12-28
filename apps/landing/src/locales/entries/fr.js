@@ -63,6 +63,7 @@ self.__WM_TRANSLATIONS__.fr = {
     "mainCta": "Commencer gratuitement",
     "mainCtaMicrocopy": "Gratuit et open source. Utilisez-le ici ou sur votre propre serveur.",
     "demoCta": "Essayer la démo",
+    "mobileApp": "Application mobile",
     "secondaryCta": "Voir comment ça marche",
     "financialDisclaimer": "Ce calculateur est fourni à titre purement illustratif et ne constitue pas un conseil financier, d'investissement ou fiscal. Les chiffres affichés sont des estimations — consultez un conseiller financier qualifié avant de prendre des décisions financières.",
     "pageDisclaimer": "Cette page est fournie à titre d'information et ne constitue pas un conseil financier, d'investissement ou fiscal. Les chiffres affichés sont des exemples.",

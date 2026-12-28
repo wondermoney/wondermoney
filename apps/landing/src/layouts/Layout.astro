@@ -12,6 +12,8 @@ import SEO from "@/components/shared/SEO.astro";
 import StructuredData from "@/components/shared/StructuredData.astro";
 import type { Lang } from "@/lib/i18nLocale";
 import type { LandingSource } from "@/lib/landingSource";
+import { pageIdForPathname } from "@/lib/routes";
+import { PHONE_STORE_SCRIPT } from "@/lib/storeLinks";
 import { ORGANIZATION_SCHEMA } from "@/lib/structuredData";
 import translationsDeUrl from "@/locales/entries/de.js?url";
 import translationsEnUrl from "@/locales/entries/en.js?url";
@@ -100,6 +102,9 @@ const enableReactDevTools =
       crossorigin
     />
     <link rel="preconnect" href="https://e.wonder.money" crossorigin />
+    {/* On a phone only its own store is linked: decided here, before the first paint, on <html>,
+        which no island renders, so the page's HTML is the same for everyone (`lib/storeLinks.ts`). */}
+    <script is:inline set:html={PHONE_STORE_SCRIPT} />
     <meta name="generator" content={Astro.generator} />
     {
       enableReactDevTools && (
@@ -130,7 +135,7 @@ const enableReactDevTools =
       locale={locale}
     />
   </head>
-  <body data-landing-source={landingSource}>
+  <body data-landing-source={landingSource} data-page-id={pageIdForPathname(Astro.url.pathname)}>
     {/* The page's own catalogue, registered before anything that reads translations can run. */}
     <script is:inline src={translationEntryUrls[locale]}></script>
     <PivotAnnouncementBanner locale={locale} client:idle />
@@ -145,6 +150,9 @@ const enableReactDevTools =
       import { installLandingSourceLinks } from "@/lib/landingSource";
       import { getPostHogVisitorId } from "@/lib/posthog";
       installLandingSourceLinks(document, { visitorId: getPostHogVisitorId });
+      // Store links carry the page's id and their position, on the same condition.
+      import { installStoreLinks } from "@/lib/storeLinks";
+      installStoreLinks(document);
     </script>
   </body>
 </html>

@@ -573,6 +573,14 @@ a.guide-formula__variable:hover {
   border-top: 1.5px solid oklch(var(--foreground) / 0.55);
 }
 
+/* On a phone only its own store is linked: `data-phone-store` is set on <html> before the first
+ * paint (PHONE_STORE_SCRIPT, lib/storeLinks.ts). Any other device, and a browser without
+ * scripts, shows both. */
+html[data-phone-store="app_store"] [data-store="google_play"],
+html[data-phone-store="google_play"] [data-store="app_store"] {
+  display: none;
+}
+
 /* Print output for calculator and guide pages: unstick and unclamp result
  * panels so figures never clip, keep contextual next steps visible, and reveal
  * their clean canonical URLs on paper/PDF. A4, with the margins set here rather
