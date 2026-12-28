@@ -1,0 +1,94 @@
+---
+title: Aggiungi transazioni al portafoglio
+description: Aggiungi a un portafoglio acquisti, vendite e altre transazioni, con le loro commissioni.
+---
+
+Aggiungi le transazioni quando vuoi che il rendimento del portafoglio rispecchi ciò che è successo davvero sul mercato e nel tuo conto presso il broker.
+
+<DocsImage
+  src="/images/docs/portfolio-investments/add-portfolio-transactions-modal.png"
+  alt="Finestra per aggiungere una transazione, con i campi per portafoglio, data e tipo di transazione, la scelta tra azione, ETF o fondo e certificato di risparmio, e i campi per broker, ticker, quantità, prezzo unitario e note."
+  caption="La finestra raccoglie i dettagli di un acquisto, una vendita, un dividendo o una commissione (schermata in inglese)."
+  width={1440}
+  height={900}
+/>
+
+## Tipi di transazione disponibili [#supported-transaction-types]
+
+Scegli **Aggiungi transazione** nella pagina Portafogli o in quella di un portafoglio. L'elenco **Tipo di transazione** offre:
+
+- Acquisto
+- Vendita
+- Dividendo
+- Deposito (Versamento nell'app mobile)
+- Prelievo
+- Offerta
+
+Le posizioni, il prezzo di carico e le plusvalenze realizzate si ricavano dagli acquisti e dalle vendite. Un deposito, un prelievo o un'offerta resta nell'elenco delle transazioni del portafoglio e da nessun'altra parte: non cambia le tue posizioni, il valore o lo storico del portafoglio, né i flussi di denaro su cui si misurano i rendimenti. Un portafoglio non tiene un saldo di liquidità. I segni **Versamento** e **Prelievo** sul grafico del valore nell'app web, e i punti su quello dell'app mobile, indicano i giorni in cui gli acquisti superano le vendite o le vendite superano gli acquisti, non queste transazioni.
+
+Per un dividendo, inserisci il numero di azioni e il **Dividendo per azione** nella valuta del pagamento. Per esempio, 10 azioni a 0,25 registrano 2,50 di dividendi senza cambiare le azioni che possiedi. Se conosci solo il totale del pagamento, usa quantità 1 e inserisci il pagamento come dividendo per azione. Una commissione si registra sulla transazione a cui appartiene.
+
+## Cosa inserire [#what-to-include]
+
+- Portafoglio
+- Data, dal 1° gennaio 1900 a oggi
+- Titolo o ticker
+- Quantità
+- Prezzo unitario e la sua valuta
+- Commissioni, se ci sono: attiva **Aggiungi commissioni** e inserisci l'importo e la sua valuta
+
+Sul web puoi anche scegliere il broker, aggiungere note e, per un'operazione in un'altra valuta, attivare **Aggiungi valuta/importo originale** per conservare il prezzo originale. Il modulo dell'app mobile non ha i campi per il broker, le commissioni e la valuta originale.
+
+## Modifica o correggi una transazione [#edit-or-correct-a-transaction]
+
+- Una vendita di più unità di quante ne contiene il portafoglio viene rifiutata.
+- Una transazione salvata può passare da acquisto a vendita e viceversa. Per trasformarla in un altro tipo, eliminala e aggiungine una nuova.
+
+## Certificati di risparmio [#savings-certificates]
+
+I certificati di risparmio portoghesi (Certificados de Aforro) non hanno un ticker. Sul web, in **Tipo di titolo** nella finestra per aggiungere una transazione, scegli **Certificato di risparmio** invece di **Azione, ETF o fondo**. Poi:
+
+1. Scegli la **Série**, da A a F.
+2. Inserisci la **Data di sottoscrizione** e il **Capitale**.
+3. Per le serie da C a F, seleziona **Esente da imposte (65+)** se ti spetta l'esenzione dalla ritenuta. È una tua dichiarazione: WonderMoney non controlla la tua età né se ne hai diritto.
+
+Per le serie da D a F, WonderMoney stima il valore attuale con un proprio modello del prodotto. Ogni tre mesi dalla data di sottoscrizione accredita gli interessi al tasso base che conosce per la serie in quel trimestre, più un premio di permanenza per gli anni di detenzione, toglie una ritenuta del 28%, a meno che tu non abbia indicato l'esenzione, e aggiunge il risultato al saldo. Prima di sommare il premio, l'app limita il tasso base al 3,5% per le serie D ed E e al 2,5% per la serie F. Smette di accreditare interessi 10 anni dopo la data di sottoscrizione per le serie D ed E, e 15 anni dopo per la serie F.
+
+Questi tassi, limiti e durate sono quelli che applica l'app. Non sono una dichiarazione delle condizioni ufficiali in vigore, quindi confrontali con le informazioni dell'IGCP, l'agenzia portoghese che gestisce il debito pubblico. Le serie A e B non hanno una formula pubblicata, quindi il loro valore è quello indicato dalle tue transazioni. WonderMoney non può valutare la serie C, i cui ultimi certificati sono scaduti nel 2025: l'IGCP non pubblica più le condizioni che servirebbero, quindi una posizione della serie C compare senza valore. I totali la lasciano fuori, e le plusvalenze del portafoglio risultano sconosciute finché la possiedi. Quando registri il rimborso come vendita, le cifre tornano.
+
+I dettagli della posizione mostrano **Dettagli della maturazione**: il tasso attuale, gli anni di detenzione, la fascia di premio, la prossima capitalizzazione e il valore attuale di ogni sottoscrizione. Le cifre sono una stima, non una garanzia del valore di rimborso.
+
+### Registra un rimborso [#record-a-redemption]
+
+Sul web, aggiungi una transazione di tipo **Vendita**, scegli **Certificato di risparmio** e la **Série**, poi inserisci:
+
+1. La **Data** del rimborso.
+2. Il **Capitale rimborsato**: la parte dell'importo sottoscritto che hai ritirato, senza interessi.
+3. L'**Importo ricevuto**: quanto ti è stato pagato. WonderMoney inserisce la propria stima per quel capitale e quella data, quindi sostituiscila con l'importo esatto. Per le serie A, B e C non c'è una stima, quindi scrivi tu l'importo.
+
+La plusvalenza realizzata è l'importo ricevuto meno il capitale rimborsato. Per esempio, rimborsare 10.000 € di capitale e ricevere 10.500,50 € registra una plusvalenza di 500,50 €. Se ne rimborsi solo una parte, viene usata per prima la sottoscrizione più vecchia e il resto rimane tra le tue posizioni.
+
+Se lasci vuoto **Importo ricevuto**, il rimborso viene registrato al suo capitale, senza plusvalenza. Anche i rimborsi salvati prima che questo campo esistesse sono registrati così: modificane uno per aggiungere l'importo.
+
+L'app mobile ha gli stessi campi: scegli **Vendita**, poi il certificato tra quelli contenuti nel portafoglio, elencati in **Titolo**. Se cambi il capitale di un rimborso salvato, l'importo viene inserito di nuovo in automatico, quindi controllalo prima di salvare. Se la tua app non mostra il campo **Importo ricevuto**, aggiornala: in quella versione, cambiare la quantità di un rimborso ne cancella l'importo.
+
+Puoi anche [importare i rimborsi da un file](/it/docs/portfolio-investments/import-portfolio-csv#savings-certificates).
+
+## Perché è importante [#why-this-matters]
+
+Le transazioni servono a seguire come sono cambiate le tue posizioni nel tempo. Aiutano a spiegare il prezzo di carico, le plusvalenze realizzate e l'andamento del valore del portafoglio.
+
+## Errori comuni [#common-mistakes]
+
+- Inserire solo l'ultima operazione e lasciare fuori quelle precedenti.
+- Dimenticare le commissioni.
+- Usare una transazione che appartiene a un altro portafoglio.
+- Considerare i trasferimenti di liquidità come rendimento degli investimenti.
+
+
+## Pagine correlate [#related-pages]
+
+- [Portafoglio e investimenti](/it/docs/portfolio-investments)
+- [Crea un portafoglio](/it/docs/portfolio-investments/create-portfolio)
+- [Importa un portafoglio da CSV](/it/docs/portfolio-investments/import-portfolio-csv)
+- [Allocazione delle posizioni](/it/docs/portfolio-investments/holdings-allocation)

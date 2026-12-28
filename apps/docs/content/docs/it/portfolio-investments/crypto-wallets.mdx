@@ -1,0 +1,77 @@
+---
+title: Wallet crypto
+description: Conta nel tuo patrimonio netto Bitcoin ed Ethereum custoditi in indirizzi pubblici, valutati dalla blockchain una volta al giorno.
+---
+
+Un wallet crypto è un bene di cui WonderMoney calcola il valore al posto tuo. Gli dai uno o più indirizzi pubblici; una volta al giorno il server legge da un block explorer che cosa contengono e lo valuta ai prezzi di quel giorno. Come una casa o un'auto, conta nel tuo patrimonio netto (vedi [Case, veicoli e altri beni](/it/docs/portfolio-investments/manual-assets)), ma il suo valore non lo scrivi mai tu.
+
+<Callout type="warn" title="Solo indirizzi pubblici">
+Non inserire mai una chiave privata o una frase di recupero (le parole, da 12 a 24, che il tuo wallet ti ha chiesto di annotare). Chiunque ne abbia una può spendere le tue monete, e WonderMoney non ne ha mai bisogno per leggere un saldo. L'app rifiuta tutto ciò che le somiglia, svuota il campo e non lo invia, non lo salva e non lo scrive nei log.
+</Callout>
+
+## Quando i wallet crypto sono disponibili [#when-crypto-wallets-are-available]
+
+I wallet crypto compaiono solo quando chi gestisce il tuo server li ha attivati, scegliendo un block explorer per ogni rete ([Configura la tua istanza](/it/docs/self-hosting/configure#crypto-wallets)). Senza, Aggiungi wallet crypto non compare. Un server può attivare Bitcoin, Ethereum o entrambi, e l'app offre solo le reti che ha. Il servizio ospitato di WonderMoney non li attiva.
+
+## Cosa puoi aggiungere [#what-you-can-add]
+
+| Rete | Cosa inserire | Cosa viene letto |
+|---|---|---|
+| Bitcoin | Un indirizzo (che inizia con `1`, `3`, `bc1q` o `bc1p`), oppure una chiave pubblica estesa (`xpub`, `ypub` o `zpub`) | Il saldo in BTC |
+| Ethereum | Un indirizzo `0x` | Il saldo in ETH e i token ERC-20 contenuti nell'indirizzo |
+
+Una chiave pubblica estesa copre tutti gli indirizzi usati da un account del wallet. WonderMoney legge in ordine i suoi indirizzi di ricezione e di resto, finché non ne trova 20 di fila mai usati o non ne ha letti 1.000 di uno dei due tipi. La maggior parte delle app per wallet la mostra nelle impostazioni o nei dettagli dell'account, a volte come "account public key". Usa quella che inizia con `xpub`, `ypub` o `zpub`, mai una che inizia con `xprv`, `yprv` o `zprv`.
+
+Viene letta solo Ethereum: i token su altre reti che usano gli stessi indirizzi `0x` non vengono letti.
+
+## Aggiungi un wallet [#add-a-wallet]
+
+1. Apri Beni e scegli Aggiungi wallet crypto. Nell'app mobile è l'icona con le monete accanto al titolo della pagina.
+2. Inserisci un nome per il wallet.
+3. Aggiungi ogni indirizzo: scegli la sua rete, incolla l'indirizzo pubblico e, se vuoi, dagli un'etichetta. Un wallet può contenere fino a 20 indirizzi, e lo stesso indirizzo si può aggiungere una volta sola.
+4. Scegli se il wallet è privato e, se vuoi, aggiungi delle note.
+5. Salva.
+
+La prima sincronizzazione parte subito. Finché non finisce, il wallet non ha un valore e non conta nel tuo patrimonio netto.
+
+Puoi aggiungere indirizzi, cambiarne l'etichetta e rimuoverli in seguito dalla pagina del wallet. Per rinominare il wallet, cambiarne le note o la privacy, archiviarlo o eliminarlo, fai come per qualsiasi altro bene.
+
+## Sincronizzazione [#sync]
+
+Il server sincronizza ogni wallet una volta al giorno, la mattina presto (UTC). Lo sincronizza anche subito dopo che lo crei, aggiungi o rimuovi un indirizzo, oppure selezioni o deselezioni un token. Per sincronizzare subito, apri il wallet e scegli Sincronizza ora.
+
+Ogni indirizzo mostra il proprio stato:
+
+- In attesa della prima lettura: non è ancora stato letto.
+- Letto: l'ora dell'ultima lettura. I saldi sono quelli di quel momento.
+- Non riuscito: l'ultimo tentativo non è andato a buon fine, con il motivo: l'explorer ha impiegato troppo a rispondere, era occupato, non era raggiungibile o ha rifiutato l'indirizzo, ha inviato una risposta che il server non è riuscito a leggere, oppure la rete è stata disattivata sul server.
+
+Un indirizzo che non riesce non ferma gli altri: vengono sincronizzati lo stesso, e quello non riuscito mantiene i saldi della sua ultima lettura riuscita. Il server ci riprova alla sincronizzazione successiva.
+
+## Scegli quali token contare [#choose-which-tokens-count]
+
+Le monete native, BTC ed ETH, contano fin dall'inizio. I token ERC-20 trovati in un indirizzo Ethereum all'inizio non sono selezionati: seleziona quelli che vuoi contare. Un token non selezionato viene ignorato, qualunque sia la quantità.
+
+Gli indirizzi ricevono spesso token che nessuno ha chiesto, inviati nella speranza che tu li cerchi o provi a venderli. Lasciali non selezionati.
+
+Il prezzo dei token viene cercato in base al simbolo, non al contratto. Un token senza valore può chiamarsi `USDC` e verrebbe valutato come USDC. Seleziona solo i token che riconosci, e controlla l'indirizzo del contratto mostrato accanto a ognuno.
+
+## Come viene calcolato il valore [#how-the-value-is-worked-out]
+
+- Il valore di ogni giorno è la somma, per i token selezionati, della quantità posseduta moltiplicata per il prezzo di quel giorno in dollari statunitensi. Un wallet ha un solo valore al giorno; tra una sincronizzazione e l'altra resta quello dell'ultima.
+- Un wallet è sempre in dollari statunitensi, perché le criptovalute sono quotate in dollari. Il tuo patrimonio netto lo converte nella tua valuta come ogni altro bene in un'altra valuta.
+- I prezzi arrivano dai fornitori di dati di mercato del server. Se un token selezionato con un saldo non ha un prezzo, il valore di quel giorno non viene aggiornato: il wallet mantiene l'ultimo valore e indica il token senza prezzo. Deselezionalo, oppure aspetta che abbia un prezzo. Su un server i cui fornitori non quotano le criptovalute, un wallet mostra i saldi ma non ha un valore.
+- Non puoi registrare un valore a mano. Puoi comunque rimuovere una valutazione dall'elenco Valutazioni nella pagina del wallet.
+- Un bene di un altro tipo non può diventare un wallet crypto, e un wallet non può diventare un bene di un altro tipo.
+
+## Privacy [#privacy]
+
+Un wallet è condiviso con la tua famiglia, a meno che tu non lo renda privato, esattamente come gli altri beni: un wallet condiviso, con i suoi indirizzi, è visibile a tutti nella famiglia; uno privato solo a te. Vedi [Beni privati in una famiglia](/it/docs/portfolio-investments/manual-assets#private-assets-in-a-household).
+
+Un indirizzo è pubblico, ma riguarda comunque te. Per leggere i saldi, il server interroga il block explorer scelto da chi lo gestisce su ogni indirizzo, compresi tutti quelli ricavati da una chiave pubblica estesa. L'explorer vede quegli indirizzi e l'indirizzo IP del server, e può capire che vengono letti insieme. Non riceve il tuo nome, il tuo account, i tuoi importi né altro da WonderMoney. Se per te è importante, chiedi a chi gestisce il server quale explorer usa.
+
+## Pagine correlate [#related-pages]
+
+- [Case, veicoli e altri beni](/it/docs/portfolio-investments/manual-assets)
+- [Configura la tua istanza](/it/docs/self-hosting/configure#crypto-wallets)
+- [Privacy del conto](/it/docs/household/account-privacy)
