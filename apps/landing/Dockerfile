@@ -19,8 +19,11 @@ COPY packages/indexnow packages/indexnow
 ARG LANDING_DAILY_SNAPSHOTS=0
 # The `environment` tag on the site's analytics events: `preview` builds report as staging.
 ARG PUBLIC_VERCEL_ENV=production
+# App Store Connect's provider token: set, the App Store links carry a campaign tag. Public.
+ARG PUBLIC_APP_STORE_PROVIDER_TOKEN=
 ENV INDEXNOW_SUBMIT=0 \
     PUBLIC_VERCEL_ENV=$PUBLIC_VERCEL_ENV \
+    PUBLIC_APP_STORE_PROVIDER_TOKEN=$PUBLIC_APP_STORE_PROVIDER_TOKEN \
     LANDING_EPHEMERAL_BUILD=1 \
     LANDING_DAILY_SNAPSHOTS=$LANDING_DAILY_SNAPSHOTS
 RUN --mount=type=cache,id=pnpm-landing,target=/root/.local/share/pnpm/store \

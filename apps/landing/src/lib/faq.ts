@@ -1,6 +1,7 @@
 import type { Lang } from "./i18nLocale"
 import type { FeatureRouteId } from "./pageStaticPaths"
 import { APP_STORE_URL, PLAY_STORE_URL } from "./appLinks"
+import type { Store } from "./storeLinks"
 import { getTranslations } from "./translations"
 
 /**
@@ -8,7 +9,12 @@ import { getTranslations } from "./translations"
  * its `FAQPage` JSON-LD from the same list (`buildFaqPageSchema`), so the structured data holds
  * exactly the questions and answers on the page.
  */
-export type FaqLink = Readonly<{ label: string; href: string }>
+export type FaqLink = Readonly<{
+	label: string
+	href: string
+	/** The app store a store link opens (`storeLinks.ts`). */
+	store?: Store
+}>
 
 export type FaqEntry = Readonly<{
 	question: string
@@ -31,8 +37,8 @@ export function homepageFaq(locale: Lang): FaqEntry[] {
 		answer: t(`homepage.faq.${key}.answer`),
 		...(key === "faq7" && {
 			links: [
-				{ label: t("homepage.faq.faq7.appStore"), href: APP_STORE_URL },
-				{ label: t("homepage.faq.faq7.googlePlay"), href: PLAY_STORE_URL },
+				{ label: t("homepage.faq.faq7.appStore"), href: APP_STORE_URL, store: "app_store" },
+				{ label: t("homepage.faq.faq7.googlePlay"), href: PLAY_STORE_URL, store: "google_play" },
 			],
 		}),
 	}))

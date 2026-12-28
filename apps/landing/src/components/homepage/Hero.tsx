@@ -1,5 +1,6 @@
 import BackgroundPattern from "./BackgroundPattern";
 import DemoButton from "../shared/DemoButton";
+import StoreLinks from "../shared/StoreLinks";
 import { Button } from "../ui/button";
 import HeroMosaic from "./previews/HeroMosaic";
 import { useTranslations } from "@/lib/reactTranslations";
@@ -85,6 +86,7 @@ function HeroContent({ children }: { children?: ReactNode }) {
             <p className="text-sm text-muted-foreground">
               {t(showNextStep ? "homepage.hero.signupTestNextStep" : "global.mainCtaMicrocopy")}
             </p>
+            <StoreLinks locale={locale} position="homepage_hero" />
           </div>
         </div>
         <div className="min-w-0 lg:col-span-7">
