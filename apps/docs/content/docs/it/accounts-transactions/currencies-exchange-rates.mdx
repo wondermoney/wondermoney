@@ -1,0 +1,95 @@
+---
+title: Valute e tassi di cambio
+description: Come WonderMoney converte gli importi in altre valute, e cosa significano le etichette "Non convertito" e "Stimato".
+---
+
+I tuoi conti e le tue transazioni possono essere in qualsiasi valuta. WonderMoney mostra ogni totale nella tua e converte gli altri importi con i tassi di cambio giornalieri della Banca centrale europea, che coprono le 30 valute qui sotto.
+
+## Valute che vengono convertite [#currencies-that-convert]
+
+Un importo può essere convertito tra due valute qualsiasi di questo elenco, quelle per cui la Banca centrale europea pubblica un tasso di riferimento giornaliero. I tassi partono dal 1999, o da quando la banca ha iniziato a pubblicare quella valuta.
+
+| Codice | Valuta |
+|---|---|
+| AUD | Dollaro australiano |
+| BRL | Real brasiliano |
+| CAD | Dollaro canadese |
+| CHF | Franco svizzero |
+| CNY | Yuan cinese |
+| CZK | Corona ceca |
+| DKK | Corona danese |
+| EUR | Euro |
+| GBP | Sterlina britannica |
+| HKD | Dollaro di Hong Kong |
+| HUF | Fiorino ungherese |
+| IDR | Rupia indonesiana |
+| ILS | Shekel israeliano |
+| INR | Rupia indiana |
+| ISK | Corona islandese |
+| JPY | Yen giapponese |
+| KRW | Won sudcoreano |
+| MXN | Peso messicano |
+| MYR | Ringgit malese |
+| NOK | Corona norvegese |
+| NZD | Dollaro neozelandese |
+| PHP | Peso filippino |
+| PLN | Złoty polacco |
+| RON | Leu rumeno |
+| SEK | Corona svedese |
+| SGD | Dollaro di Singapore |
+| THB | Baht thailandese |
+| TRY | Lira turca |
+| USD | Dollaro statunitense |
+| ZAR | Rand sudafricano |
+
+Un importo in qualsiasi altra valuta viene mostrato nella sua, con l'etichetta **Non convertito**.
+
+## Come viene convertito ogni importo [#how-each-amount-is-converted]
+
+Ogni importo in un'altra valuta viene convertito al tasso della sua data. Una transazione o il saldo di un conto può trovarsi in uno di questi tre stati:
+
+- **Convertito.** Esiste un tasso per quella data, quindi l'importo compare nella tua valuta, con quello originale sotto. Non c'è nessuna etichetta.
+- **Stimato.** L'unico tasso disponibile precede di oltre una settimana la data dell'importo. L'importo viene convertito a quel tasso e segnalato con **Stimato**; passando sopra l'etichetta vedi la data del tasso. Conta nei tuoi totali, e viene convertito di nuovo appena viene pubblicato un tasso più recente.
+- **Non convertito.** Non esiste un tasso per la valuta. L'importo viene mostrato nella sua valuta, con l'etichetta **Non convertito**, e resta fuori da tutti i totali nella tua. Non viene mai contato come se fosse già nella tua valuta.
+
+Nell'app mobile le etichette compaiono nelle stesse righe; le schermate dei conti e delle transazioni le fanno leggere allo screen reader insieme all'importo.
+
+## Acquisti in una valuta diversa da quella del conto [#purchases-in-another-currency-than-the-account]
+
+Il saldo di un conto è nella valuta del conto. Quando aggiungi, scansioni o importi una transazione in un'altra valuta, WonderMoney calcola quanto costa nella valuta del conto al tasso della sua data, sposta il saldo di quell'importo e conserva accanto l'importo dell'acquisto come originale. Un acquisto di 42,50 USD a un tasso di 0,90 toglie 38,25 EUR da un conto in euro.
+
+Quell'importo viene calcolato una volta sola, e i tassi successivi non lo cambiano. Fa eccezione un importo segnalato come **Stimato**, calcolato con un tasso di oltre una settimana prima: viene ricalcolato, e il saldo con lui, quando arriva un tasso migliore per il suo giorno. Se la tua banca ha addebitato una cifra diversa, modifica la transazione e inserisci l'importo reale: da quel momento resta come l'hai inserito. Quando cambi la data, un importo calcolato da WonderMoney viene convertito di nuovo al tasso della nuova data; uno inserito da te resta com'è. Se la nuova data non ha un tasso, l'importo resta ed è segnalato come **Stimato**.
+
+Quando non c'è un tasso per la data:
+
+- **Aggiunta a mano o da uno scontrino.** WonderMoney ti chiede quanto è stato addebitato sul conto, e non salva nulla finché non lo inserisci.
+- **Importata da un file.** La transazione viene salvata nella sua valuta, con l'etichetta **Non convertito**, e non conta nel saldo. Quando arriva un tasso, viene convertita e il saldo si aggiorna. Per sistemarla prima, modificala e inserisci quanto è stato addebitato sul conto.
+
+Un conto collegato alla banca mantiene il saldo indicato dalla banca.
+
+Le transazioni salvate prima che funzionasse così vengono corrette quando ne modifichi l'importo o [ricalcoli il conto](/it/docs/troubleshooting/wrong-balances). Fino ad allora mantengono l'effetto che avevano sul saldo. Se per una di loro manca il tasso di cambio, quando fai una di queste due cose smette di contare nel saldo, finché non arriva un tasso o non inserisci quanto è stato addebitato. Una transazione collegata a un rimborso, alla rata di un prestito o a un gruppo di spese condivise mantiene la sua valuta finché non la scolleghi.
+
+## Totali che escludono degli importi [#totals-that-leave-amounts-out]
+
+Quando un totale esclude degli importi che non ha potuto convertire, lo dice:
+
+- **Patrimonio netto.** Un segnale di avviso accanto alla cifra nella Home apre una spiegazione: quanti conti, prestiti o portafogli sono stati esclusi e quali valute non hanno un tasso. Lo stato patrimoniale più sotto lo ripete.
+- **Andamento del patrimonio netto.** Il grafico nella Home, quello nell'app mobile e il report del patrimonio netto mantengono un mese in cui qualcosa non ha potuto essere valutato, per esempio un portafoglio le cui posizioni non hanno mai avuto un prezzo. Il mese mostra il totale di tutto il resto, o il suo ultimo totale prima che venisse aggiunto qualcosa senza un valore, e una nota sotto il grafico lo segnala come incompleto. Nessuna variazione viene calcolata da, verso o attraverso un mese così, quindi un primo prezzo non sembra un guadagno. Un mese in cui non è stato possibile valutare nulla resta fuori dal grafico, e nemmeno attraverso quello viene calcolata una variazione. L'esportazione CSV ha una colonna `isComplete`, che vale `false` per un mese incompleto. Quando non si sa nulla di quello che possiedi, o di quello che devi, quel totale è un trattino invece di zero, nella Home e nel report, e una cella vuota nel CSV. Anche i mesi registrati a zero dalle versioni precedenti, prima che un portafoglio avesse il suo primo prezzo, sono segnalati come incompleti, e il loro patrimonio netto resta com'era. Un mese che finisce in un giorno in cui solo alcune posizioni di un portafoglio avevano un prezzo conta quelle che lo avevano, ed è segnalato come incompleto. Questo viene registrato da ora in poi, e per i giorni passati quando lo storico del portafoglio viene ricostruito.
+- **Conti.** Il totale nella pagina Conti risulta non disponibile, con un avviso che indica le valute senza un tasso.
+- **Report, budget e flusso di cassa.** Una nota sotto il totale dice quante transazioni sono state escluse e in quali valute.
+
+I tassi si aggiornano automaticamente nei giorni lavorativi. Se il feed non copre una valuta o una data, l'avviso indica cosa è rimasto fuori; sul web non si possono inserire tassi a mano.
+
+## Totali e arrotondamenti [#totals-and-rounding]
+
+Un importo convertito può avere frazioni di centesimo. I report sul flusso di cassa, sulle spese per categoria e il diagramma Sankey calcolano ogni totale da quegli importi esatti e lo arrotondano una volta sola, quindi per le stesse transazioni mostrano lo stesso totale. Le righe vengono arrotondate una per una, quindi la loro somma può differire dal totale di uno o più centesimi. Tre categorie da 0,014 mostrano 0,01 ciascuna, mentre il loro totale, 0,042, mostra 0,04. **Altro** nelle spese per categoria e il totale di tutti i portafogli nel rendimento dei portafogli funzionano allo stesso modo.
+
+## Quando scompaiono le etichette [#when-the-labels-go-away]
+
+I tassi vengono scaricati ogni giorno lavorativo. Dopo ogni aggiornamento, WonderMoney converte di nuovo gli importi stimati e quelli non convertiti, e converte all'ultimo tasso il saldo di ogni conto in un'altra valuta. Un'etichetta scompare quando esiste un tasso per la data dell'importo.
+
+## Link correlati [#related-links]
+
+- [Conto manuale](/it/docs/accounts-transactions/manual-offline-account)
+- [Capisci le transazioni](/it/docs/accounts-transactions/understand-transactions)
+- [Tassi di cambio automatici](/it/docs/settings-security-privacy/exchange-rates)

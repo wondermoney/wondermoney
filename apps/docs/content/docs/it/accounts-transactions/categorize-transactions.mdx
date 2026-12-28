@@ -1,0 +1,146 @@
+---
+title: Assegna le categorie alle transazioni
+description: Assegna le categorie perché le transazioni compaiano nel posto giusto in budget e riepiloghi.
+---
+
+Le categorie permettono a WonderMoney di raggruppare le spese in aree che hanno senso, come la spesa alimentare, la casa o i trasporti. Quando le transazioni hanno la categoria giusta, budget e riepiloghi si leggono meglio.
+
+## Schermata Revisione [#review-inbox]
+
+La schermata Revisione (**Rivedi le transazioni** sul web) elenca le transazioni che richiedono ancora la tua attenzione:
+
+- **Senza categoria**: transazioni che non hanno ancora una categoria, a partire da quelle con l'affidabilità più bassa, così le più incerte sono in cima.
+- **Categorie suggerite**: transazioni con una categoria suggerita che puoi approvare o cambiare.
+
+La schermata elenca solo le transazioni che puoi modificare. Quelle di un conto condiviso con te in sola visualizzazione restano fuori, anche dal conteggio nella **Home**; un osservatore della famiglia non ha nulla da rivedere.
+
+Una riga può mostrare in breve perché si trova lì: "Nuovo commerciante: ancora nessun suggerimento", "Incerta: più di una categoria è adatta" o "In base a come viene di solito categorizzata". Quando correggi tu una categoria, la riga riporta la tua modifica.
+
+Le categorie suggerite sono raggruppate per commerciante. Scegli **Approva** su una riga, approva in un colpo solo il gruppo di un commerciante, oppure scegli **Approva tutti i suggerimenti**.
+
+Una transazione suddivisa mostra le sue righe invece del selettore delle categorie. Quando la riga più grande non ha una categoria, la transazione aspetta in **Senza categoria** con un pulsante **Approva**: approvala per tenere le righe come sono, o apri **Modifica** per cambiarle.
+
+<DocsImage
+  src="/images/docs/accounts-transactions/categorize-transactions-category-picker.png"
+  alt="Elenco delle transazioni con il selettore delle categorie aperto: un campo di ricerca e le categorie raggruppate sotto quella principale."
+  caption="Apri la categoria di una transazione per vedere l'elenco completo e scegliere quella più adatta (schermata in inglese)."
+  width={1440}
+  height={900}
+/>
+
+Dalle tue correzioni WonderMoney impara l'associazione per quel commerciante, così la transazione successiva dello stesso commerciante è più facile da categorizzare.
+
+## Suggerimenti locali [#local-suggestions]
+
+WonderMoney può suggerire una categoria senza inviare nulla a un servizio di IA. Impara dalle categorie già confermate, cioè quelle che hai scelto tu e quelle di cui era sicuro, e confronta con quello storico il commerciante, la descrizione, il conto, la direzione e la fascia di importo di una nuova transazione. Quando la corrispondenza è chiara inserisce la categoria e la segna con affidabilità media, quindi la transazione compare comunque nella schermata Revisione, dove puoi approvarla o cambiarla.
+
+Suggerisce una categoria solo quando è abbastanza sicuro; altrimenti non propone nulla, e la transazione resta a te o, se l'IA è configurata, a un suggerimento dell'IA. Il suggerimento locale viene prima di qualsiasi passaggio con l'IA e non richiede un provider di IA. Non invia mai i tuoi dati da nessuna parte, quindi funziona anche quando hai nascosto l'IA nelle impostazioni. Prelievi e trasferimenti non ricevono mai una categoria in questo modo, perché la loro descrizione non dice a cosa servivano i soldi.
+
+Più transazioni confermi, più i suggerimenti locali migliorano. I conti privati che non puoi vedere non influenzano mai i tuoi suggerimenti.
+
+Se la tua famiglia ha delle regole, vengono eseguite per prime su ogni nuova transazione, che arrivi dalla sincronizzazione bancaria, da un file importato, da uno scontrino o che l'aggiunga tu a mano. Una categoria impostata da una regola prevale sull'associazione imparata, e la transazione non viene inviata per un suggerimento dell'IA. Le regole non cambiano mai una categoria che hai scelto tu, né una descrizione o un commerciante che hai scritto o modificato, e vengono eseguite una volta sola, quando la transazione arriva: una sincronizzazione successiva non annulla le tue modifiche. Il registro attività di una transazione indica quale regola l'ha cambiata.
+
+## Prima di iniziare [#before-you-start]
+
+Guarda prima l'elenco delle transazioni, così individui quelle che vanno insieme. Se una transazione fa parte di un pagamento ricorrente, decidi se deve avere la stessa categoria ogni mese.
+
+## Passaggi [#steps]
+
+1. Apri la transazione.
+2. Scegli la categoria più precisa.
+3. Aggiungi una nota o un dettaglio sul commerciante, se ti aiuta a ricordare la scelta.
+4. Ripeti per le altre transazioni senza categoria.
+
+## Categorie per più transazioni e OCR [#bulk-categorize-and-ocr]
+
+Quando assegni una categoria a più transazioni insieme, la categoria scelta viene scritta in ogni transazione e l'associazione con il commerciante viene aggiornata, quindi la scelta resta e migliora i suggerimenti futuri. Lo stesso vale quando confermi la categoria di uno scontrino letto con l'OCR: viene salvata quella che selezioni tu.
+
+## Suddividi una transazione [#split-a-transaction]
+
+Alcuni pagamenti coprono più di una cosa: uno scontrino del supermercato con cibo e articoli per la casa, o un conto della farmacia che in parte è un regalo. La suddivisione ripartisce l'importo di una transazione su più categorie, così ogni parte conta nel suo budget e nel suo report.
+
+1. Apri il menu della transazione e scegli **Modifica**.
+2. Sotto **Categoria**, scegli **Dividi**. Parti con due righe: la categoria attuale con l'intero importo, e una riga vuota.
+3. Dai a ogni riga una categoria e un importo. Scrivi l'importo come cifra o come percentuale della transazione, per esempio `25%`. Puoi aggiungere una breve nota a qualsiasi riga.
+4. Tieni d'occhio **Da assegnare** sotto le righe. Usa **Assegna il resto** su una riga per metterci quello che manca, o **Dividi in parti uguali** per ripartire l'importo in modo uguale. **Salva** resta disattivato finché la somma delle righe non corrisponde esattamente all'importo della transazione.
+
+Gli importi sono nella valuta del conto e si scrivono senza segno: ogni riga prende quello della transazione. Una suddivisione ha bisogno di almeno due righe, e una riga non può essere zero.
+
+Nell'elenco delle transazioni, una transazione suddivisa mostra **Suddivisa** e il numero di categorie che usa, invece di una sola categoria. Selezionala per vedere ogni riga, o apri i dettagli della transazione per vedere le righe con le loro note. Un filtro per categoria trova una transazione suddivisa quando almeno una delle sue righe è in quella categoria.
+
+Per cambiare una suddivisione, apri di nuovo **Modifica** e cambia le righe. Per annullarla, scegli **Rimuovi suddivisione** e conferma: la transazione torna ad avere una sola categoria, quella della riga più grande. Anche assegnare una sola categoria a una transazione suddivisa in qualsiasi altro modo, per esempio insieme ad altre transazioni, rimuove la suddivisione, quindi WonderMoney te lo chiede prima.
+
+Salvare una suddivisione segna la transazione come rivista, come quando scegli una categoria, quindi esce dalla schermata Revisione. Lo stesso succede quando condividi una transazione in un gruppo di spese.
+
+Se in seguito l'importo di una transazione suddivisa cambia, per esempio quando un pagamento in sospeso viene contabilizzato, le righe vengono adattate in proporzione al nuovo importo e la transazione torna da rivedere. La rata di un prestito non si può suddividere, perché separa già il capitale dagli interessi.
+
+## Tag [#tags]
+
+I tag etichettano transazioni di categorie diverse. Una transazione ha una sola categoria ma può avere più tag, quindi un tag va bene per tutto ciò che attraversa le categorie: un viaggio, una ristrutturazione, una spesa di lavoro da farti rimborsare. I tag appartengono alla famiglia, quindi tutti i suoi membri vedono e usano lo stesso elenco.
+
+### Aggiungi o rimuovi tag [#add-or-remove-tags]
+
+- **Sul web**, apri il menu di una transazione e scegli **Modifica**, poi usa il campo **Tag**. Seleziona tag esistenti, o scrivi un nuovo nome e scegli **Crea il tag** per crearlo subito. Lo stesso campo compare quando aggiungi una transazione a mano.
+- **Nell'app mobile**, tocca una transazione per aprirne i dettagli e scegli **Modifica i tag**, o usa **Modifica i tag** dal menu della riga. Scrivi un nome in **Nuovo tag** per crearne uno. Quando aggiungi una transazione a mano, la riga **Tag** apre lo stesso selettore.
+
+Una transazione può avere fino a 50 tag. I nomi dei tag sono unici nella famiglia a prescindere dalle maiuscole, quindi "Viaggio" e "viaggio" sono lo stesso tag.
+
+Per aggiungere un tag a più transazioni insieme, selezionale e scegli **Tag** nella barra (anche nell'app mobile), poi un tag in **Aggiungi tag** o **Rimuovi tag**. Lì trovi solo i tag esistenti; creane di nuovi in **Impostazioni → Tag** o mentre modifichi una transazione. Se hai selezionato tutte le transazioni corrispondenti, il tag viene aggiunto a tutte (vedi [Modificare più transazioni insieme](/it/docs/accounts-transactions/understand-transactions#change-several-transactions-at-once)).
+
+### Vedi e filtra per tag [#see-and-filter-by-tag]
+
+I tag compaiono come piccole etichette dopo la categoria, nell'elenco e nei dettagli di una transazione. Ogni etichetta mostra il nome del tag e un punto del suo colore, così il nome resta leggibile con il tema chiaro e con quello scuro.
+
+Per mostrare solo le transazioni con un tag, apri **Filtri** e scegli uno o più tag. Una transazione corrisponde quando ha almeno uno dei tag selezionati, e il filtro copre tutto il periodo, non solo le righe già caricate. Sul web, il pannello dei filtri dei report ha lo stesso filtro.
+
+### Rinomina, cambia colore o elimina i tag [#rename-recolour-or-delete-tags]
+
+Sul web, vai in **Impostazioni → Tag**. Da lì puoi rinominare un tag, cambiarne il colore, aggiungerne uno nuovo o eliminarne uno. Quando elimini un tag, viene rimosso da tutte le transazioni della famiglia; le transazioni in sé non cambiano.
+
+## Denaro che non è una spesa [#money-that-is-not-spending]
+
+Spostare denaro verso un broker, una pensione o un salvadanaio non è una spesa. WonderMoney lo tiene fuori dai totali delle spese in due modi.
+
+### Investimenti e risparmi [#investments-and-savings]
+
+Ogni famiglia ha la categoria di sistema **Investimenti e risparmi**, con **Investimenti** e **Risparmi** al suo interno. Per impostazione predefinita queste categorie non contano come spesa: le loro transazioni restano fuori dai report, dai budget e dal flusso di cassa nella Home. WonderMoney non ci sposta nulla da solo: scegli tu la categoria nelle transazioni adatte, come con qualsiasi altra. Quando una transazione è suddivisa, restano fuori solo le parti in queste categorie.
+
+Ogni categoria, comprese quelle di sistema, ha un interruttore **Conta come spesa**, tranne **Entrate** e le sue sottocategorie: le entrate contano sempre nel flusso di cassa, quindi non hanno l'interruttore. L'interruttore è attivo per impostazione predefinita, tranne che per Investimenti e risparmi. Disattivalo per una categoria, per esempio un tuo salvadanaio, e anche le sue transazioni non conteranno più come spese. Attivalo per Investimenti e risparmi se vuoi che quelle transazioni contino come spese. Quando cambi l'interruttore di una categoria, cambi anche quello delle sue sottocategorie; se una categoria non conta come spesa, non contano nemmeno le sue sottocategorie.
+
+L'interruttore vale solo per la tua famiglia: tutti i suoi membri vedono la stessa impostazione, e nessun'altra famiglia ne risente.
+
+- **Sul web**, vai in **Impostazioni → Categorie** e usa l'interruttore **Conta come spesa** di qualsiasi riga. Per una categoria tua, lo trovi anche nel modulo quando la crei o la modifichi.
+- **Nell'app mobile**, una categoria di sistema ha l'interruttore **Conta come spesa** nella sua riga in **Impostazioni → Categorie**. Per una categoria tua, usa **Conta come spesa** quando la crei o la modifichi. Le categorie che non contano sono segnalate nell'elenco.
+
+### Segna come trasferimento [#mark-as-transfer]
+
+WonderMoney riconosce un trasferimento tra due tuoi conti quando trova entrambi i lati: il denaro che esce da un conto e lo stesso importo che arriva sull'altro, al massimo pochi giorni dopo. Entrambe le transazioni restano allora fuori da entrate e spese. Un pagamento a un broker, o a un conto che non hai collegato, non ha un altro lato, quindi resta un pagamento finché non lo segni tu. Un trasferimento che aggiungi a mano, o da uno scontrino, viene abbinato subito all'altro lato, e WonderMoney ricontrolla subito anche quando correggi l'importo o la data di una transazione. Se sposti la data di una transazione a più di tre giorni dall'altro lato, le due non sono più una coppia: ognuna mantiene il tipo che le hai dato, una transazione della banca torna a contare come entrata o pagamento, ed entrambe possono essere abbinate a un'altra transazione.
+
+Una transazione in **Entrate**, o in una sua sottocategoria come **Stipendio**, non diventa mai un trasferimento in questo modo, quindi uno stipendio resta un'entrata anche quando lo stesso importo esce da un altro conto della famiglia uno o due giorni dopo. Vale anche per una suddivisione con una riga in Entrate. L'unica eccezione è una categoria che WonderMoney ha solo suggerito: quando l'altro lato è un trasferimento che hai segnato tu, le due vengono abbinate, a meno che tu non abbia indicato che quel trasferimento è andato a un portafoglio o a un obiettivo non collegato al conto su cui è arrivato il denaro. Le altre categorie, come **Risparmi** o una tua categoria **Trasferimenti**, non impediscono mai di riconoscere un trasferimento. Quando tu o una regola cambiate una categoria, WonderMoney ricontrolla subito quelle date: mettere in Entrate un lato di un trasferimento separa la coppia, ed entrambe le transazioni tornano a essere entrate o pagamenti.
+
+Tra due conti in valute diverse gli importi non coincidono. WonderMoney converte l'importo uscito al tasso di cambio di quel giorno e abbina le due transazioni quando l'importo arrivato se ne discosta al massimo del 2 per cento, un margine che copre la maggiorazione sul cambio e le commissioni della banca. Se manca il tasso di cambio di quel giorno, o ci sono due corrispondenze ugualmente probabili, lascia entrambe come sono, e puoi segnare tu il trasferimento. Abbina due conti solo quando possono vederli esattamente le stesse persone: mai un conto condiviso e uno privato, né due conti privati condivisi con persone diverse. Quando cambia chi può vedere un conto (lo condividi o smetti di condividerlo, lo rendi privato o condiviso, oppure chi lo vede lascia la famiglia o ci torna), WonderMoney ricontrolla i trasferimenti di quel conto entro un minuto o poco più, senza aspettare la sincronizzazione successiva: una coppia che non è più valida si separa, e una che ora lo è si forma.
+
+- **Sul web**, apri il menu della transazione, scegli **Modifica** e attiva **Segna come trasferimento**.
+- **Nell'app mobile**, apri il menu della riga e scegli **Segna come trasferimento**.
+
+Per il denaro in uscita puoi anche dire dove è andato: un altro tuo conto, un portafoglio o un obiettivo. È un'annotazione sulla transazione: non aggiunge nulla al portafoglio o all'obiettivo. Per annullare, disattiva l'interruttore sul web, o scegli **Non è un trasferimento** nell'app mobile.
+
+Una transazione che segni tu resta un trasferimento: il riconoscimento automatico non la cambia mai. Se in seguito trova l'altro lato in un altro tuo conto, collega le due.
+
+## Controlla [#review]
+
+Controlla le categorie a fine settimana o a fine mese e correggi quelle scelte troppo in fretta. Categorie coerenti rendono più affidabili i budget e le ricerche.
+
+## Problemi comuni [#common-issues]
+
+- Un solo pagamento copriva più di uno scopo: suddividilo invece di scegliere la parte più grande.
+- La categoria è troppo ampia per essere utile.
+- Rimborsi o storni hanno ricevuto la stessa categoria dell'addebito originale.
+- Le transazioni importate hanno ereditato una categoria che non si adatta alla tua organizzazione.
+
+## Link correlati [#related-links]
+
+- [Gestisci le categorie](/it/docs/settings-security-privacy/manage-categories)
+- [Capisci le transazioni](/it/docs/accounts-transactions/understand-transactions)
+- [Pagamenti ricorrenti](/it/docs/accounts-transactions/recurring-payments)
+- [Controlla le spese del mese](/it/docs/budgets/track-monthly-spending)

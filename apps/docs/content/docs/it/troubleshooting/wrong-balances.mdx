@@ -1,0 +1,45 @@
+---
+title: Saldi sbagliati
+description: Ricostruisci i saldi di un conto quando il saldo progressivo o il totale sembra sbagliato.
+---
+
+Ogni transazione di un conto porta un saldo progressivo: quanto c'era sul conto subito dopo. Se quelle cifre non tornano più, **Ricalcola saldi** le ricostruisce da zero.
+
+## Sintomi [#symptoms]
+
+- Il saldo progressivo accanto a una transazione non è quello precedente più l'importo della transazione.
+- Il saldo di un conto non corrisponde al saldo iniziale più le sue transazioni.
+- Il grafico dello storico del saldo fa un salto in un giorno senza transazioni.
+- Un conto in valuta estera non mostra il saldo convertito, o ne mostra uno che non segue più il tasso di cambio.
+
+## Cosa controllare [#what-to-check]
+
+- Se c'entra una transazione in sospeso. Le transazioni in sospeso e quelle scadute non contano nel saldo progressivo finché non vengono contabilizzate.
+- Per un conto collegato alla banca, se l'ultima sincronizzazione è terminata. Il suo saldo è quello indicato dalla banca.
+- Per un conto manuale o importato, se il saldo iniziale è giusto. È il saldo che hai inserito quando hai creato il conto, e puoi [correggerlo](/it/docs/accounts-transactions/understand-transactions#opening-balance).
+
+## Cosa provare [#what-to-try]
+
+1. Sul web, apri **Conti**, apri il menu accanto al conto e scegli **Ricalcola saldi**. Nell'app mobile, apri il conto, tocca il menu con le altre azioni e scegli **Ricalcola saldi**.
+2. Conferma. Il ricalcolo avviene in background, quindi puoi chiudere la finestra o lasciare la schermata.
+3. Al termine, un messaggio dice quante transazioni sono state corrette e mostra il saldo prima e dopo. Se i saldi erano già corretti, non c'era nulla da sistemare.
+
+Cosa fa il ricalcolo:
+
+- Un conto manuale o importato parte dal saldo iniziale e aggiunge ogni transazione contabilizzata in ordine di data. Il risultato diventa il saldo del conto.
+- Un conto collegato alla banca va a ritroso dal saldo indicato dalla banca, che non viene mai modificato.
+- Gli importi salvati senza un tasso di cambio vengono convertiti di nuovo dove ora esiste un tasso, e il saldo nella tua valuta viene aggiornato all'ultimo tasso.
+- Una transazione ancora in una valuta diversa da quella del conto viene [convertita nella valuta del conto](/it/docs/accounts-transactions/currencies-exchange-rates#purchases-in-another-currency-than-the-account), e il suo importo resta come originale. Se manca un tasso di cambio, smette di contare nel saldo, se ci contava, finché non ne arriva uno.
+- Nient'altro cambia nelle transazioni (date, descrizioni, categorie), e su un conto già corretto non cambia nulla, quindi puoi ripetere l'operazione senza rischi.
+
+Può ricalcolare un conto qualsiasi membro della famiglia che può modificarlo; non può farlo un membro che può solo vederlo, né un osservatore. Ogni conto si può ricalcolare una volta al minuto.
+
+## Quando contattare l'assistenza [#when-to-contact-support]
+
+Contatta l'assistenza se i saldi sono ancora sbagliati dopo un ricalcolo. Se manca una transazione o ne compare una due volte, leggi prima [Problemi di importazione delle transazioni](/it/docs/troubleshooting/transaction-import-problems); se in un conto collegato è sbagliato proprio il saldo della banca, leggi [Problemi di connessione bancaria](/it/docs/troubleshooting/bank-connection-problems).
+
+## Pagine correlate [#related-pages]
+
+- [Problemi di importazione delle transazioni](/it/docs/troubleshooting/transaction-import-problems)
+- [Problemi di connessione bancaria](/it/docs/troubleshooting/bank-connection-problems)
+- [Contatta l'assistenza](/it/docs/troubleshooting/contact-support)
