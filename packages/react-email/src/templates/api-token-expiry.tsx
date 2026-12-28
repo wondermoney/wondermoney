@@ -59,6 +59,16 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     cta: "Apri i token API",
     footer: (brand) => `Ricevi questa email perché un token API del tuo account ${brand} sta per scadere.`,
   },
+  fr: {
+    subject: (brand) => `Votre jeton d’API ${brand} expire bientôt`,
+    preheader: (date) => `Il cessera de fonctionner le ${date}.`,
+    heading: "Votre jeton d’API expire bientôt",
+    intro: (token, brand, date) => `Le jeton d’API « ${token} » que vous avez créé dans ${brand} expire le ${date}.`,
+    replace: "Si un script, un tableur ou un tableau de bord l’utilise, créez-en un nouveau d’ici là dans Réglages → Jetons d’API. L’ancien jeton cesse de fonctionner à sa date d’expiration.",
+    revoke: "Si vous n’en avez plus besoin, vous pouvez le révoquer dès maintenant au même endroit.",
+    cta: "Ouvrir les jetons d’API",
+    footer: (brand) => `Vous recevez cet e-mail car un jeton d’API de votre compte ${brand} va bientôt expirer.`,
+  },
 };
 
 export const getApiTokenExpirySubject = (props: Pick<ApiTokenExpiryEmailProps, "brandName" | "language">) =>

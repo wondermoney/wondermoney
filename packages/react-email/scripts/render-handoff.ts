@@ -56,9 +56,9 @@ import {
 } from "../src/index";
 import type { EmailCampaign } from "../src/campaign-url";
 import { getBudgetThresholdPreheader, getBudgetThresholdSubject } from "../src/templates/budget-threshold-alert";
-import type { TransactionalEmailLanguage } from "../src/types";
+import { EMAIL_LANGUAGES, type TransactionalEmailLanguage } from "../src/types";
 
-const LANGUAGES: readonly TransactionalEmailLanguage[] = ["en", "pt", "es", "it"];
+const LANGUAGES: readonly TransactionalEmailLanguage[] = EMAIL_LANGUAGES;
 const isCheck = process.argv.includes("--check");
 const updateSnapshots = process.argv.includes("--update-snapshots");
 const root = resolve(import.meta.dirname, "..");
@@ -210,6 +210,9 @@ for (const file of previewFiles) {
       if (pattern.test(text)) failures.push(`${where}: the text carries an unfilled value (${pattern})`);
     }
 
+    // The copy check reads the strings; this one reads what they print, labels and their colons included.
+    if (language === "fr" && /[\p{L}\d][;:!?](?=\s|$)/mu.test(text)) failures.push(`${where}: a ; : ! or ? lacks its narrow no-break space`);
+
     for (const problem of campaignProblems(templateOf(file) ?? "", html, props, language)) failures.push(`${where}: ${problem}`);
 
     const renderer = RENDERERS[templateOf(file) ?? ""];
@@ -279,6 +282,6 @@ if (failures.length > 0) {
 
 console.log(
   isCheck
-    ? `Rendered ${previewFiles.length} previews covering ${templateFiles.length} templates (${rendered} renders across en, pt, es and it); ${updateSnapshots ? "snapshots rewritten" : "snapshots match"}.`
+    ? `Rendered ${previewFiles.length} previews covering ${templateFiles.length} templates (${rendered} renders across ${LANGUAGES.join(", ")}); ${updateSnapshots ? "snapshots rewritten" : "snapshots match"}.`
     : `HTML and TXT for ${previewFiles.length} previews written to ${outputDirectory}`,
 );

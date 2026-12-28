@@ -107,3 +107,30 @@ Ricevi questa email perché qualcuno su WonderMoney ha invitato questo indirizzo
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Marta vous invite dans son foyer WonderMoney
+Preheader: Marta souhaite partager ses finances avec vous.
+
+Bonjour,
+
+
+VOUS AVEZ UNE INVITATION À REJOINDRE UN FOYER
+
+Marta vous invite dans son foyer sur WonderMoney pour partager des comptes, des budgets et des objectifs.
+
+Accepter l’invitation https://app.wonder.money/pt/join?token=EXAMPLE
+
+Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :
+
+https://app.wonder.money/pt/join?token=EXAMPLE
+
+Ce lien expire dans 7 jours.
+
+Si vous n’attendiez pas cette invitation, ignorez cet e-mail.
+
+Vous recevez cet e-mail car une personne qui utilise WonderMoney a invité cette adresse dans son foyer.
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

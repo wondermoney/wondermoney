@@ -261,6 +261,64 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     unsubscribe: "Annulla l'iscrizione agli avvisi sulle connessioni bancarie",
     footer: (brand) => `Ricevi questa email perché hai una banca collegata al tuo account ${brand}.`,
   },
+  fr: {
+    kinds: {
+      access_ended: {
+        subject: (bank) => `Votre accès à ${bank} a pris fin`,
+        preheader: (_bank, date) => `Il a pris fin le ${date}. Reconnectez la banque pour rester à jour.`,
+        heading: "Votre accès à la banque a pris fin",
+        intro: (bank, _brand, date) =>
+          `Votre accès à ${bank} a pris fin le ${date} : les nouvelles transactions et les soldes n’arrivent plus. Reconnectez la banque pour rester à jour. Vos comptes et leur historique ne changent pas.`,
+      },
+      consent_expiring_7d: {
+        subject: (bank, _brand, date) => `Votre connexion à ${bank} prend fin le ${date}`,
+        preheader: (bank, date) => `Reconnectez ${bank} avant le ${date} pour continuer la synchronisation.`,
+        heading: "Renouvelez votre connexion bancaire",
+        intro: (bank, brand, date) =>
+          `${brand} peut lire vos comptes ${bank} jusqu’au ${date}. Ensuite, les nouvelles transactions et les soldes n’arriveront plus. La reconnexion prend une minute et conserve vos comptes et leur historique.`,
+      },
+      consent_expiring_1d: {
+        subject: (bank) => `Votre connexion à ${bank} prend fin dans moins d’un jour`,
+        preheader: (bank, date) => `L’accès à ${bank} prend fin le ${date}. Reconnectez la banque dès maintenant pour continuer la synchronisation.`,
+        heading: "Votre connexion bancaire prend bientôt fin",
+        intro: (bank, _brand, date) =>
+          `L’accès à ${bank} prend fin le ${date}. Reconnectez la banque dès maintenant pour que les nouvelles transactions et les soldes continuent d’arriver. Vos comptes et leur historique ne changent pas.`,
+      },
+      consent_revoked: {
+        subject: (bank, brand) => `${bank} ne partage plus de données avec ${brand}`,
+        preheader: (bank) => `${bank} a mis fin à la connexion plus tôt que prévu. Reconnectez la banque pour reprendre la synchronisation.`,
+        heading: "Votre banque a mis fin à la connexion",
+        intro: (bank, brand) =>
+          `${bank} a mis fin à l’accès accordé à ${brand} avant la date prévue : vos comptes dans cette banque ne sont plus mis à jour. Reconnectez-la pour reprendre la synchronisation. Vos comptes et leur historique ne changent pas.`,
+      },
+      sync_failing: {
+        subject: (bank) => `Impossible de mettre à jour ${bank}`,
+        preheader: (bank, date) => `Aucune synchronisation avec ${bank} depuis le ${date}. En général, il suffit de reconnecter la banque.`,
+        heading: "Votre banque ne se synchronise plus",
+        intro: (bank, _brand, date) =>
+          `Nous n’arrivons plus à mettre à jour vos comptes ${bank} depuis le ${date}. En général, il suffit de reconnecter la banque. Si le problème persiste, vérifiez votre clé Enable Banking dans les réglages.`,
+      },
+    },
+    syncFailingAtProvider: {
+      subject: (bank) => `Impossible de mettre à jour ${bank} : votre application Enable Banking n’est pas active`,
+      preheader: (bank, date) => `Aucune synchronisation avec ${bank} depuis le ${date}. Votre application Enable Banking n’est plus active.`,
+      heading: "Votre application Enable Banking n’est pas active",
+      intro: (bank, _brand, date) =>
+        `Nous n’arrivons plus à mettre à jour vos comptes ${bank} depuis le ${date}, car Enable Banking indique que votre application n’est plus active. Reconnecter la banque ne suffira pas. Réactivez l’application dans le panneau de contrôle d’Enable Banking. Vous pouvez aussi en enregistrer une nouvelle, ajouter sa clé dans Réglages → Fournisseur bancaire, puis reconnecter chaque banque.`,
+    },
+    syncFailingBankNotResponding: {
+      subject: (bank) => `${bank} ne répond pas`,
+      preheader: (bank, date) => `${bank} ne répond plus depuis le ${date}. Si cela dure, reconnecter la banque peut aider.`,
+      heading: "Votre banque ne répond pas",
+      intro: (bank, _brand, date) =>
+        `Nous n’arrivons plus à mettre à jour vos comptes ${bank} depuis le ${date}, car la banque ne répond pas. En général, le problème vient de la banque et se résout tout seul, et nous continuons d’essayer. Si cela dure, reconnecter la banque peut aider.`,
+    },
+    cta: "Reconnecter votre banque",
+    ctaAtProvider: "Ouvrir les réglages du fournisseur bancaire",
+    reconnectAtProvider: { lead: "Vous avez ajouté une nouvelle clé ?", link: "Reconnectez vos banques" },
+    unsubscribe: "Se désabonner des alertes de connexion bancaire",
+    footer: (brand) => `Vous recevez cet e-mail car une banque est connectée à votre compte ${brand}.`,
+  },
 };
 
 /** The date the copy of `kind` names: the consent end, past or to come, or the first failed sync. */

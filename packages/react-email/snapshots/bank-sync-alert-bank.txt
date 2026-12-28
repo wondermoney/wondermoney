@@ -83,3 +83,24 @@ Annulla l'iscrizione agli avvisi sulle connessioni bancarie https://app.wonder.m
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Example Bank ne répond pas
+Preheader: Example Bank ne répond plus depuis le 3 November. Si cela dure, reconnecter la banque peut aider.
+
+Bonjour Marta,
+
+
+VOTRE BANQUE NE RÉPOND PAS
+
+Nous n’arrivons plus à mettre à jour vos comptes Example Bank depuis le 3 November, car la banque ne répond pas. En général, le problème vient de la banque et se résout tout seul, et nous continuons d’essayer. Si cela dure, reconnecter la banque peut aider.
+
+Reconnecter votre banque https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
+
+Vous recevez cet e-mail car une banque est connectée à votre compte WonderMoney.
+
+Se désabonner des alertes de connexion bancaire https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

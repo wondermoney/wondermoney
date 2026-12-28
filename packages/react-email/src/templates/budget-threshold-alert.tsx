@@ -132,6 +132,37 @@ export const COPY = {
       "Questa email può riunire categorie di budget diversi per evitare più notifiche nello stesso giorno.",
     ],
   },
+  fr: {
+    subject: {
+      empty: "Du nouveau sur vos budgets",
+      over: "Des catégories dépassent le montant prévu",
+      atLimit: "Des catégories ont atteint le montant fixé",
+      near: "Des catégories approchent du montant fixé",
+    },
+    preheader: {
+      empty: "Vérifiez les montants et les transactions pris en compte dans vos budgets.",
+      over: "Certaines catégories dépassent le montant prévu pour ce mois-ci.",
+      atLimit: "Certaines catégories ont atteint le montant fixé pour ce mois-ci.",
+      near: "Certaines catégories approchent du montant fixé pour ce mois-ci.",
+    },
+    status: {
+      near: { suffix: "près de la limite", secondaryLabel: "Encore disponible", ariaState: "près du montant fixé" },
+      at_limit: { suffix: "montant fixé atteint", secondaryLabel: "Disponible", ariaState: "montant fixé atteint" },
+      over: { suffix: "budget dépassé", secondaryLabel: "Dépassement", ariaState: "montant prévu dépassé" },
+    },
+    usedOverPlanned: "Dépensé / prévu",
+    ariaOf: "sur",
+    ariaCategoriesIncluded: (count: number) => `${count} catégories incluses`,
+    heading: "Catégories à vérifier dans vos budgets",
+    intro: (periodLabel: string) => `Voici le résumé pour ${periodLabel}. Il montre les catégories qui ont atteint 80 % ou 100 % du montant fixé.`,
+    ctaLabel: "Voir les budgets",
+    footer: (brand: string) => `Vous recevez cet e-mail car les alertes de budget sont activées dans ${brand}.`,
+    unsubscribe: "Se désabonner des alertes de budget",
+    bodyParagraphs: [
+      "Les montants reposent sur les transactions disponibles à ce jour. Vérifiez les transactions prises en compte dans chaque catégorie pour confirmer que le résumé correspond à vos attentes.",
+      "Cet e-mail peut réunir des catégories de plusieurs budgets, pour éviter plusieurs notifications le même jour.",
+    ],
+  },
 } as const satisfies Record<TransactionalEmailLanguage, unknown>;
 
 export function getBudgetThresholdSubject(

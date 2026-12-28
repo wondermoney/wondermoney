@@ -39,6 +39,7 @@ export const SHELL_COPY = {
   pt: { greeting: (name?: string) => (name ? `Olá ${name},` : "Olá,") },
   es: { greeting: (name?: string) => (name ? `Hola ${name},` : "Hola,") },
   it: { greeting: (name?: string) => (name ? `Ciao ${name},` : "Ciao,") },
+  fr: { greeting: (name?: string) => (name ? `Bonjour ${name},` : "Bonjour,") },
 } as const satisfies Record<TransactionalEmailLanguage, Record<string, unknown>>;
 
 /** The layout of the financial notifications (budget alerts, weekly insights, monthly story). */

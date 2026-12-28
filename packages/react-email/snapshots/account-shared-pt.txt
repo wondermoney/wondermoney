@@ -91,3 +91,26 @@ Impostazioni https://app.wonder.money/pt/settings
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Rui voit maintenant « Conta à ordem conjunta »
+Preheader: Rui a connecté le même compte bancaire à WonderMoney. Au lieu d’en ajouter une deuxième copie, cette personne a choisi d’utiliser le vôtre. Elle peut donc voir « Conta à ordem conjunta », son solde et ses transactions.
+
+Bonjour Marta,
+
+
+RUI VOIT MAINTENANT « CONTA À ORDEM CONJUNTA »
+
+Rui a connecté le même compte bancaire à WonderMoney. Au lieu d’en ajouter une deuxième copie, cette personne a choisi d’utiliser le vôtre. Elle peut donc voir « Conta à ordem conjunta », son solde et ses transactions.
+
+Elle ne peut rien y modifier. C’est vous qui décidez qui voit ce compte : ouvrez ses réglages de partage pour permettre à cette personne de le modifier aussi, ou pour le lui masquer de nouveau.
+
+Vérifier qui voit ce compte https://app.wonder.money/pt/accounts?edit=42
+
+Vous recevez cet e-mail car ce compte vous appartient dans votre foyer WonderMoney.
+
+Réglages https://app.wonder.money/pt/settings
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

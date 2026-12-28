@@ -89,6 +89,23 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     reply: "Se ancora non funziona, rispondi a questa email e ti aiutiamo.",
     footer: (brand) => `Ricevi questa email perché la prima sincronizzazione di una banca che hai collegato a ${brand} non è stata completata.`,
   },
+  fr: {
+    body: [
+      (brand) => `Votre banque est connectée, mais sa première synchronisation a échoué ou n’a apporté qu’une partie de vos données. Vos comptes sont donc peut-être incomplets dans ${brand}.`,
+      "Le bouton ouvre vos comptes. S’il manque quelque chose, vous pouvez y reconnecter la banque.",
+    ],
+    cta: "Voir vos comptes",
+    heading: "Récupérons le reste de vos données bancaires",
+    step1DetailFallback: "Votre banque est connectée",
+    step1DetailWithBank: (bank) => `Connexion établie avec ${bank}`,
+    step1Label: "Première synchronisation incomplète",
+    step2Detail: "Voyez ce qui est arrivé et ce qui manque",
+    step2Label: "Vérifier vos comptes",
+    subject: "La première synchronisation de votre banque est incomplète",
+    unsubscribe: "Se désabonner des e-mails sur la récupération des données bancaires",
+    reply: "Si cela ne marche toujours pas, répondez à cet e-mail et nous vous aiderons.",
+    footer: (brand) => `Vous recevez cet e-mail car la première synchronisation d’une banque connectée dans ${brand} ne s’est pas terminée.`,
+  },
 };
 
 /** The second paragraph asks for a reply only when replies reach someone (`replyEnabled`). */

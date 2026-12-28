@@ -2,7 +2,7 @@ import { Text } from "react-email";
 
 import { TransactionalEmailLayout } from "../../emails/components/TransactionalEmail";
 import { resolveBrandName } from "../components/Brand";
-import { INTL_LOCALE, toDate } from "../format";
+import { colon, INTL_LOCALE, toDate } from "../format";
 import type {
   EmailDate,
   SecurityAlertDevice,
@@ -267,6 +267,63 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     cta: "Controlla le impostazioni di sicurezza",
     footer: (brand) => `Ricevi questa email per una modifica al modo in cui si accede al tuo account ${brand}. Le email di sicurezza vengono sempre inviate.`,
   },
+  fr: {
+    events: {
+      new_sign_in: {
+        subject: (brand) => `Nouvelle connexion à votre compte ${brand}`,
+        preheader: "Depuis un appareil ou un navigateur qui n’avait pas servi récemment pour votre compte.",
+        heading: "Nouvelle connexion à votre compte",
+        intro: (brand) => `Une connexion à votre compte ${brand} vient d’avoir lieu depuis un appareil ou un navigateur qui n’avait pas servi récemment.`,
+      },
+      password_changed: {
+        subject: (brand) => `Le mot de passe de votre compte ${brand} a été modifié`,
+        preheader: "Si ce n’était pas vous, réinitialisez votre mot de passe tout de suite.",
+        heading: "Votre mot de passe a été modifié",
+        intro: (brand) => `Le mot de passe de votre compte ${brand} vient d’être modifié.`,
+      },
+      password_set: {
+        subject: (brand) => `Un mot de passe a été ajouté à votre compte ${brand}`,
+        preheader: "Votre compte accepte désormais la connexion par mot de passe.",
+        heading: "Un mot de passe a été ajouté à votre compte",
+        intro: (brand) => `Votre compte ${brand} a désormais un mot de passe : il est donc aussi possible de s’y connecter avec votre adresse e-mail et ce mot de passe.`,
+      },
+      two_factor_enabled: {
+        subject: (brand) => `Authentification à deux facteurs activée sur votre compte ${brand}`,
+        preheader: "La connexion demande désormais aussi un code.",
+        heading: "L’authentification à deux facteurs est activée",
+        intro: (brand) => `L’authentification à deux facteurs a été activée sur votre compte ${brand}. La connexion par mot de passe demande désormais aussi un code de votre application d’authentification.`,
+      },
+      two_factor_disabled: {
+        subject: (brand) => `Authentification à deux facteurs désactivée sur votre compte ${brand}`,
+        preheader: "La connexion ne demande plus de code.",
+        heading: "L’authentification à deux facteurs est désactivée",
+        intro: (brand) => `L’authentification à deux facteurs a été désactivée sur votre compte ${brand}. La connexion par mot de passe ne demande plus de code.`,
+      },
+      passkey_added: {
+        subject: (brand) => `Une clé d’accès a été ajoutée à votre compte ${brand}`,
+        preheader: "Elle permet désormais de se connecter.",
+        heading: "Une clé d’accès a été ajoutée à votre compte",
+        intro: (brand) => `Une nouvelle clé d’accès a été ajoutée à votre compte ${brand}. Elle permet désormais de s’y connecter.`,
+      },
+      passkey_removed: {
+        subject: (brand) => `Une clé d’accès a été supprimée de votre compte ${brand}`,
+        preheader: "Elle ne permet plus de se connecter.",
+        heading: "Une clé d’accès a été supprimée de votre compte",
+        intro: (brand) => `Une clé d’accès a été supprimée de votre compte ${brand}. Elle ne permet plus de s’y connecter.`,
+      },
+    },
+    whenLabel: "Quand",
+    deviceLabel: "Appareil",
+    browserOn: (browser, os) => `${browser} sur ${os}`,
+    someBrowserOn: (os) => `Un navigateur sur ${os}`,
+    app: "L’application mobile",
+    appOn: (os) => `L’application mobile sur ${os}`,
+    ifYou: "Si c’était vous, vous n’avez rien d’autre à faire.",
+    notYou: "Si ce n’était pas vous, réinitialisez tout de suite votre mot de passe depuis la page de connexion. Ouvrez ensuite vos réglages de sécurité, déconnectez les appareils que vous ne reconnaissez pas et vérifiez votre authentification à deux facteurs et vos clés d’accès.",
+    reply: "Besoin d’aide ? Répondez à cet e-mail.",
+    cta: "Vérifier les réglages de sécurité",
+    footer: (brand) => `Vous recevez cet e-mail en raison d’un changement dans la connexion à votre compte ${brand}. Les e-mails de sécurité sont toujours envoyés.`,
+  },
 };
 
 /** "30 November 2026 at 14:05 UTC": to the minute, in UTC, since the account has no time zone. */
@@ -320,11 +377,11 @@ export default function SecurityAlertEmail(props: SecurityAlertEmailProps) {
       brandName={brand}
     >
       <Text className={DETAIL}>
-        <strong>{t.whenLabel}:</strong> {formatSecurityAlertTime(props.occurredAt, props.language)}
+        <strong>{t.whenLabel}{colon(props.language)}</strong> {formatSecurityAlertTime(props.occurredAt, props.language)}
       </Text>
       {device ? (
         <Text className={DETAIL}>
-          <strong>{t.deviceLabel}:</strong> {device}
+          <strong>{t.deviceLabel}{colon(props.language)}</strong> {device}
         </Text>
       ) : null}
       <Text className={PARAGRAPH}>{t.ifYou}</Text>

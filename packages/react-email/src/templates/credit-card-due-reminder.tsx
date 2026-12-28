@@ -1,7 +1,7 @@
 import { TransactionalEmailLayout } from "../../emails/components/TransactionalEmail";
 import { campaignUrl } from "../campaign-url";
 import { resolveBrandName } from "../components/Brand";
-import type { CreditCardDueReminderEmailProps } from "../types";
+import type { CreditCardDueReminderEmailProps, TransactionalEmailLanguage } from "../types";
 
 export type { CreditCardDueReminderEmailProps } from "../types";
 
@@ -17,7 +17,7 @@ interface LanguageCopy {
   subject: (account: string, days: number) => string;
 }
 
-export const COPY: Record<"en" | "pt" | "es" | "it", LanguageCopy> = {
+export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   en: {
     subject: (account, days) =>
       days <= 0 ? `Your ${account} payment is due today`
@@ -68,6 +68,19 @@ export const COPY: Record<"en" | "pt" | "es" | "it", LanguageCopy> = {
     unsubscribe: "Annulla l'iscrizione ai promemoria di pagamento della carta",
     unnamedCard: "carta",
     footer: (brand) => `Ricevi questa email perché hai impostato un ciclo di estratto conto per una carta su ${brand}.`,
+  },
+  fr: {
+    subject: (account, days) =>
+      days <= 0 ? `Paiement à effectuer aujourd’hui pour ${account}`
+        : days === 1 ? `Paiement à effectuer demain pour ${account}` : `Paiement à effectuer dans ${days} jours pour ${account}`,
+    preheader: (amount, date) => `${amount} à payer au plus tard le ${date}.`,
+    heading: "Le paiement de votre carte arrive à échéance",
+    intro: (account, amount, period, date) =>
+      `Le relevé pour ${account} (${period}) est clos, et il reste ${amount} à payer. Le paiement est à effectuer au plus tard le ${date}. Payer avant cette date vous évite des intérêts et des frais de retard.`,
+    cta: "Voir le relevé",
+    unsubscribe: "Se désabonner des rappels de paiement de carte",
+    unnamedCard: "votre carte",
+    footer: (brand) => `Vous recevez cet e-mail car vous avez défini un cycle de relevé pour une carte dans ${brand}.`,
   },
 };
 

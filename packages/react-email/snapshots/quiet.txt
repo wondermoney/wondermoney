@@ -107,3 +107,30 @@ Annulla l'iscrizione ai consigli per iniziare https://app.wonder.money/en/unsubs
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Du nouveau dans vos comptes
+Preheader: De nouvelles transactions sont arrivées depuis votre dernière visite.
+
+Bonjour Marta,
+
+
+PENDANT VOTRE ABSENCE
+
+Depuis votre dernière visite sur WonderMoney, 48 nouvelles transactions sont arrivées dans 2 de vos comptes.
+
+Jetez-y un œil et corrigez les catégories qui semblent fausses : vos rapports et vos budgets en dépendent.
+
+Quelque chose ne va pas ? Répondez à cet e-mail : nous lisons chaque message.
+
+Nous envoyons cet e-mail au plus une fois tous les six mois. Pour ne plus le recevoir, utilisez le lien de désabonnement ci-dessous ou les réglages des notifications.
+
+Voir vos transactions https://app.wonder.money/en/accounts/transactions?utm_source=wondermoney&utm_medium=email&utm_campaign=while_away
+
+Vous recevez cet e-mail car vous n’avez pas utilisé WonderMoney depuis quelques semaines.
+
+Se désabonner des conseils pour commencer https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

@@ -153,10 +153,12 @@ export interface MonthlyStoryInsufficientDataProps {
 
 export type MonthlyStoryProps = MonthlyStoryDataSufficientProps | MonthlyStoryInsufficientDataProps;
 
-export type TransactionalEmailLanguage = "en" | "pt" | "es" | "it";
+/** The languages every email is written in. Adding one fails the copy check until each template has it. */
+export const EMAIL_LANGUAGES = ["en", "pt", "es", "it", "fr"] as const;
+export type TransactionalEmailLanguage = (typeof EMAIL_LANGUAGES)[number];
 
 /** The web app's locales: the first segment of every app path. */
-export type AppLocale = "en" | "es" | "it" | "pt";
+export type AppLocale = "en" | "es" | "fr" | "it" | "pt";
 
 /** Which bank-connection problem a bank sync alert email is about. */
 export type BankSyncAlertKind = "access_ended" | "consent_expiring_7d" | "consent_expiring_1d" | "consent_revoked" | "sync_failing";

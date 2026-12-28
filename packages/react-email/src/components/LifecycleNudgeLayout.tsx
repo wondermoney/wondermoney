@@ -23,6 +23,7 @@ function greetingFor(language: TransactionalEmailLanguage, firstName?: string): 
   if (language === "pt") return name ? `Olá ${name},` : "Olá,";
   if (language === "es") return name ? `Hola ${name},` : "Hola,";
   if (language === "it") return name ? `Ciao ${name},` : "Ciao,";
+  if (language === "fr") return name ? `Bonjour ${name},` : "Bonjour,";
   return name ? `Hi ${name},` : "Hi there,";
 }
 

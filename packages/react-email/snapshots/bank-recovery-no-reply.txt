@@ -139,3 +139,38 @@ Annulla l'iscrizione alle email per il ripristino dei conti https://app.wonder.m
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: La première synchronisation de votre banque est incomplète
+Preheader: Votre banque est connectée, mais sa première synchronisation a échoué ou n’a apporté qu’une partie de vos données. Vos comptes sont donc peut-être incomplets dans WonderMoney.
+
+Bonjour,
+
+
+RÉCUPÉRONS LE RESTE DE VOS DONNÉES BANCAIRES
+
+Votre banque est connectée, mais sa première synchronisation a échoué ou n’a apporté qu’une partie de vos données. Vos comptes sont donc peut-être incomplets dans WonderMoney.
+
+1
+
+Première synchronisation incomplète
+
+Connexion établie avec Example Bank
+
+2
+
+Vérifier vos comptes
+
+Voyez ce qui est arrivé et ce qui manque
+
+Le bouton ouvre vos comptes. S’il manque quelque chose, vous pouvez y reconnecter la banque.
+
+Voir vos comptes https://app.wonder.money/en/accounts?utm_source=wondermoney&utm_medium=email&utm_campaign=bank_recovery
+
+Vous recevez cet e-mail car la première synchronisation d’une banque connectée dans WonderMoney ne s’est pas terminée.
+
+Se désabonner des e-mails sur la récupération des données bancaires https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

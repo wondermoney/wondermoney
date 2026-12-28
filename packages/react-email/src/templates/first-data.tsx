@@ -158,6 +158,29 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     footer: (brand) => `Ricevi questa email perché la tua prima sincronizzazione bancaria o importazione su ${brand} ha portato delle transazioni.`,
     unsubscribe: "Annulla l'iscrizione ai consigli per iniziare",
   },
+  fr: {
+    accounts: {
+      subject: "Vos premières transactions sont arrivées",
+      preheader: "Voyez ce qui est arrivé et vérifiez les catégories.",
+      arrived: ({ brand, places, since, transactions, written }) =>
+        `${brand} a reçu ${count(transactions, "transaction", "transactions", written)} de ${count(places, "compte", "comptes")}, la plus ancienne datant du ${since}.`,
+      nextStep: "Prochaine étape : parcourez-les et corrigez les catégories qui semblent fausses. Vos rapports et vos budgets en dépendent.",
+    },
+    portfolios: {
+      subject: "Vos premières transactions d’investissement sont arrivées",
+      preheader: "Voyez ce qui est arrivé et vérifiez qu’il ne manque rien.",
+      arrived: ({ brand, places, since, transactions, written }) =>
+        `${brand} a reçu ${count(transactions, "transaction", "transactions", written)} dans ${count(places, "portefeuille", "portefeuilles")}, la plus ancienne datant du ${since}.`,
+      nextStep: "Prochaine étape : vérifiez qu’il ne manque rien. Vos positions et vos rendements sont calculés à partir de ces transactions.",
+    },
+    heading: "Vos transactions sont arrivées",
+    once: "Nous n’envoyons cet e-mail qu’une seule fois.",
+    reply: "Quelque chose semble faux ? Répondez à cet e-mail : nous lisons chaque message.",
+    cta: "Voir vos transactions",
+    ctaPortfolio: "Voir votre portefeuille",
+    footer: (brand) => `Vous recevez cet e-mail car votre première synchronisation bancaire ou votre premier import dans ${brand} a apporté des transactions.`,
+    unsubscribe: "Se désabonner des conseils pour commencer",
+  },
 };
 
 export const getFirstDataSubject = (props: Pick<FirstDataEmailProps, "arrivedIn" | "language">) => COPY[props.language][props.arrivedIn].subject;

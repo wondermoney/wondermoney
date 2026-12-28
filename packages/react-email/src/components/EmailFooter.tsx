@@ -45,7 +45,15 @@ export const FOOTER_COPY = {
   pt: { settings: "Definições", notificationSettings: "Definições de notificações", privacy: "Privacidade" },
   es: { settings: "Configuración", notificationSettings: "Ajustes de notificaciones", privacy: "Privacidad" },
   it: { settings: "Impostazioni", notificationSettings: "Impostazioni delle notifiche", privacy: "Privacy" },
+  fr: { settings: "Réglages", notificationSettings: "Réglages des notifications", privacy: "Confidentialité" },
 } as const satisfies Record<TransactionalEmailLanguage, Record<string, string>>;
+
+/**
+ * The privacy policy exists in English, Portuguese and Spanish. A French reader sent to the English
+ * page (`/en/`) is told so; any other address may well be in French.
+ */
+const privacyLabel = (language: TransactionalEmailLanguage, url: string) =>
+  language === "fr" && new URL(url).pathname.split("/").includes("en") ? `${FOOTER_COPY.fr.privacy} (en anglais)` : FOOTER_COPY[language].privacy;
 
 const TEXT = "m-0 font-sans text-[11px] leading-[18px] text-[#6b7280]";
 const LINK = "text-[#6b7280] underline";
@@ -66,7 +74,7 @@ export function EmailFooter({
       ? [
           { href: content.unsubscribeUrl, label: content.unsubscribeLabel },
           { href: content.settingsUrl, label: t.notificationSettings },
-          ...(content.privacyUrl ? [{ href: content.privacyUrl, label: t.privacy }] : []),
+          ...(content.privacyUrl ? [{ href: content.privacyUrl, label: privacyLabel(language, content.privacyUrl) }] : []),
         ]
       : content.settingsUrl
         ? [{ href: content.settingsUrl, label: t.settings }]

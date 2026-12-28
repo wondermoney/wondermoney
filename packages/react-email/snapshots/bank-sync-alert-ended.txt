@@ -83,3 +83,24 @@ Annulla l'iscrizione agli avvisi sulle connessioni bancarie https://app.wonder.m
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Votre accès à Example Bank a pris fin
+Preheader: Il a pris fin le 3 November. Reconnectez la banque pour rester à jour.
+
+Bonjour Marta,
+
+
+VOTRE ACCÈS À LA BANQUE A PRIS FIN
+
+Votre accès à Example Bank a pris fin le 3 November : les nouvelles transactions et les soldes n’arrivent plus. Reconnectez la banque pour rester à jour. Vos comptes et leur historique ne changent pas.
+
+Reconnecter votre banque https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
+
+Vous recevez cet e-mail car une banque est connectée à votre compte WonderMoney.
+
+Se désabonner des alertes de connexion bancaire https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

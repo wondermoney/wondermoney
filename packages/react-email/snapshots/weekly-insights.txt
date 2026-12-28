@@ -179,3 +179,48 @@ Annulla l'iscrizione al riepilogo settimanale https://app.wonder.money/en/unsubs
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Le résumé de votre semaine
+Preheader: Dépenses, première catégorie et état des budgets de la semaine terminée.
+
+Bonjour Marta,
+
+
+LE RÉSUMÉ DE VOTRE SEMAINE
+
+Semaine terminée, du 6 au 12 juillet 2026. L’essentiel pour voir où est parti votre argent.
+
+Total des dépenses
+
+Par rapport à la semaine précédente : 8,04 % de moins
+
+€436.80
+
+----------------------------------------
+
+Première catégorie
+
+Food · Groceries
+
+€168.45
+
+----------------------------------------
+
+Budgets
+
+Des catégories approchent du montant fixé
+
+D’après les transactions disponibles à ce jour.
+
+Dans le résumé complet, vous pouvez vérifier les transactions prises en compte et voir le détail des catégories et des budgets affichés.
+
+Voir le résumé https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=weekly_insights&next=%2Ffr
+
+Vous recevez cet e-mail car le résumé de la semaine est activé dans WonderMoney.
+
+Se désabonner du résumé de la semaine https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications · Confidentialité (en anglais) https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

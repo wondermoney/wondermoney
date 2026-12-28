@@ -99,3 +99,28 @@ Impostazioni https://app.wonder.money/pt/settings?tab=privacy
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Votre export de données WonderMoney est prêt
+Preheader: L’export de vos données WonderMoney que vous avez demandé est prêt.
+
+Bonjour Marta,
+
+
+VOTRE EXPORT DE DONNÉES EST PRÊT
+
+L’export de vos données WonderMoney que vous avez demandé est prêt.
+
+Téléchargez-le dans Réglages > Confidentialité sous 24 heures. Ensuite, le fichier est supprimé et vous pouvez lancer un nouvel export.
+
+Si vous n’avez pas demandé cet export, changez votre mot de passe et vérifiez les appareils connectés à votre compte.
+
+Télécharger vos données https://app.wonder.money/pt/settings?tab=privacy
+
+Vous recevez cet e-mail car vous avez demandé un export de vos données WonderMoney.
+
+Réglages https://app.wonder.money/pt/settings?tab=privacy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
