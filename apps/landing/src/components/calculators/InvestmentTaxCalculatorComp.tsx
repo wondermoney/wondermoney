@@ -275,33 +275,35 @@ function InvestmentTaxCalculator() {
             {!result.isLoss && !result.chosen && <p className="text-sm text-foreground">{t(k("result.zero"))}</p>}
             <div className="space-y-2">
               <p className="text-sm font-medium text-foreground">{t(k("result.tableTitle"))}</p>
-              <table className="w-full">
-                <thead>
-                  <tr className="text-left text-xs font-medium text-muted-foreground">
-                    <th scope="col" className="pb-2 pr-3 font-medium">{t(k("result.tableSale"))}</th>
-                    <th scope="col" className="pb-2 pr-3 font-medium">{t(k("result.tableGain"))}</th>
-                    <th scope="col" className="pb-2 pr-3 font-medium">{t(k("result.tableExcluded"))}</th>
-                    <th scope="col" className="pb-2 font-medium">{t(k("result.tableTaxed"))}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.operations.map((operation) => (
-                    <tr key={operation.index} className="border-t border-border/70">
-                      <th scope="row" className="py-1.5 pr-3 text-left font-normal text-foreground">
-                        {t(k("result.saleRow"), {
-                          number: String(operation.index + 1),
-                          asset: t(k(`assets.${operation.asset}`)),
-                          days: String(operation.days),
-                          exclusion: formatPercent(locale, operation.exclusionPercent, { decimals: 0 }),
-                        })}
-                      </th>
-                      <td className="py-1.5 pr-3 font-mono tabular-nums">{money(operation.gain)}</td>
-                      <td className="py-1.5 pr-3 font-mono tabular-nums">{money(operation.excluded)}</td>
-                      <td className="py-1.5 font-mono tabular-nums">{money(operation.taxed)}</td>
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="text-left text-xs font-medium text-muted-foreground">
+                      <th scope="col" className="pb-2 pr-3 font-medium">{t(k("result.tableSale"))}</th>
+                      <th scope="col" className="pb-2 pr-3 font-medium">{t(k("result.tableGain"))}</th>
+                      <th scope="col" className="pb-2 pr-3 font-medium">{t(k("result.tableExcluded"))}</th>
+                      <th scope="col" className="pb-2 font-medium">{t(k("result.tableTaxed"))}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {result.operations.map((operation) => (
+                      <tr key={operation.index} className="border-t border-border/70">
+                        <th scope="row" className="py-1.5 pr-3 text-left font-normal text-foreground">
+                          {t(k("result.saleRow"), {
+                            number: String(operation.index + 1),
+                            asset: t(k(`assets.${operation.asset}`)),
+                            days: String(operation.days),
+                            exclusion: formatPercent(locale, operation.exclusionPercent, { decimals: 0 }),
+                          })}
+                        </th>
+                        <td className="py-1.5 pr-3 font-mono tabular-nums">{money(operation.gain)}</td>
+                        <td className="py-1.5 pr-3 font-mono tabular-nums">{money(operation.excluded)}</td>
+                        <td className="py-1.5 font-mono tabular-nums">{money(operation.taxed)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
             <ResultSaveCard topic="investments" />
             <div className="space-y-1">

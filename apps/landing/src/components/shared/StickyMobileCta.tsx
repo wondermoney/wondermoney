@@ -27,7 +27,8 @@ function StickyMobileCtaContent() {
       )}
     >
       <div className="mx-auto flex max-w-2xl items-center gap-3">
-        <Button asChild size="lg" className="flex-1">
+        {/* The longest label (French) and "Log in" do not fit side by side at 320px: the label wraps. */}
+        <Button asChild size="lg" className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal px-4 py-2 text-center">
           <a
             href={ctaUrl}
             onClick={() =>
@@ -43,7 +44,7 @@ function StickyMobileCtaContent() {
         </Button>
         <a
           href={APP_LOGIN_URL}
-          className="rounded-md border border-border px-3 py-2 text-sm font-semibold text-foreground hover:bg-accent"
+          className="shrink-0 rounded-md border border-border px-3 py-2 text-sm font-semibold text-foreground hover:bg-accent"
         >
           {t("header.login")}
         </a>
