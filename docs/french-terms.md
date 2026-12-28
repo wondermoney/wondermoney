@@ -139,7 +139,7 @@ end.
 | bank access, consent | accès, autorisation | the bank's consent to share data is "autorisation" |
 | expired | expiré | |
 | read-only | lecture seule | |
-| bank key | clé bancaire | "clé Enable Banking" when it names the provider |
+| bank key | clé Enable Banking | "clé de connexion bancaire" where the provider can’t be named; never "clé bancaire", which reads as the clé RIB of an account number |
 | bank provider | fournisseur bancaire | |
 
 ## Account, security and settings
@@ -149,7 +149,7 @@ end.
 | sign up | créer un compte | "s’inscrire" only where space is short |
 | sign in, sign out | se connecter, se déconnecter | always reflexive, so it is not mistaken for connecting a bank |
 | email | e-mail | the address is "adresse e-mail"; never "email", "mail" or "courriel" |
-| passkey | clé d’accès | not "clé bancaire"; write it in full |
+| passkey | clé d’accès | write it in full, never "clé" alone |
 | two-factor authentication | authentification à deux facteurs | |
 | backup codes | codes de secours | |
 | device | appareil | |
