@@ -8,6 +8,8 @@ export default defineConfig({
   test: {
     // Tests that need a DOM opt into it with `// @vitest-environment jsdom`.
     environment: 'node',
+    // Fumadocs' middleware imports `next/server` without an extension, which only a bundler resolves.
+    server: { deps: { inline: [/fumadocs-core/] } },
     include: ['{components,lib}/**/*.test.{ts,tsx}'],
   },
 });

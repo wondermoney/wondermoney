@@ -113,6 +113,13 @@ const copy: Record<Locale, { title: string; description: string; analytics: stri
     save: 'Guardar elección',
     saved: 'Guardado',
   },
+  it: {
+    title: 'Impostazioni di analisi',
+    description: "Le visualizzazioni di pagina ci aiutano a capire quali pagine vengono lette. Se disattivi l'analisi, il suo identificativo viene eliminato dal tuo browser.",
+    analytics: 'Analisi',
+    save: 'Salva la scelta',
+    saved: 'Salvata',
+  },
 };
 
 export const ANALYTICS_SETTINGS_HASH = '#analytics-settings';

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { locales } from '@/lib/i18n';
-import { source } from '@/lib/source';
+import { pageLocales, translatedSource } from '@/lib/source';
 import { docsPageFile, HOME_PAGE_FILE, lastModified, legalPageFile } from '@/lib/lastmod';
 import {
   absoluteUrl,
@@ -23,13 +23,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   }));
 
-  const docsEntries: SitemapEntry[] = source.getPages().map((page) => ({
+  // Only the pages each language is written in: a stand-in for a missing one is its original.
+  const docsEntries: SitemapEntry[] = translatedSource.getPages().map((page) => ({
     url: absoluteUrl(page.url),
     lastModified: lastModified(docsPageFile(page.path)),
     changeFrequency: 'weekly',
     priority: page.slugs.length === 0 ? 0.9 : 0.7,
     alternates: {
-      languages: docsLanguageAlternates(page.slugs),
+      languages: docsLanguageAlternates(page.slugs, pageLocales(page.slugs)),
     },
   }));
 

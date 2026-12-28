@@ -10,12 +10,14 @@ export const localizedSiteDescription: Record<Locale, string> = {
   en: siteDescription,
   pt: 'Guias e documentação de suporte para gerires o teu dinheiro com o WonderMoney.',
   es: 'Guías y documentación de soporte para gestionar tu dinero con WonderMoney.',
+  it: 'Guide e documentazione di supporto per gestire i tuoi soldi con WonderMoney.',
 };
 
 export const localizedDocumentationLabel: Record<Locale, string> = {
   en: 'Documentation',
   pt: 'Documentação',
   es: 'Documentación',
+  it: 'Documentazione',
 };
 
 export function absoluteUrl(path: string): string {
@@ -31,13 +33,14 @@ export function homePath(locale: Locale): string {
   return `/${locale}`;
 }
 
-function languageAlternates(pathForLocale: (locale: Locale) => string) {
-  return Object.fromEntries(locales.map((locale) => [locale, absoluteUrl(pathForLocale(locale))]));
+function languageAlternates(pathForLocale: (locale: Locale) => string, available: readonly Locale[] = locales) {
+  return Object.fromEntries(available.map((locale) => [locale, absoluteUrl(pathForLocale(locale))]));
 }
 
-export function docsLanguageAlternates(slugs: string[] = []) {
+/** hreflang for a docs page: only the languages it is written in (`pageLocales` in lib/source.ts). */
+export function docsLanguageAlternates(slugs: string[], available: readonly Locale[]) {
   return {
-    ...languageAlternates((locale) => docsPath(locale, slugs)),
+    ...languageAlternates((locale) => docsPath(locale, slugs), available),
     'x-default': absoluteUrl(docsPath(defaultLocale, slugs)),
   };
 }

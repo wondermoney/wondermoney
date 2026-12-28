@@ -18,7 +18,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const defaults = JSON.parse(
   readFileSync(join(root, '..', '..', 'packages', 'shared', 'lib', 'enable-banking', 'defaults.json'), 'utf8'),
 );
-const LOCALES = ['en', 'pt', 'es'];
+const LOCALES = ['en', 'pt', 'es', 'it'];
 /** The hosted instance's API, whose Redirect URL the guide quotes as the example. */
 const HOSTED_API_URL = 'https://api.wonder.money';
 
