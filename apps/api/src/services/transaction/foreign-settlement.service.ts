@@ -465,7 +465,7 @@ async function setBalance(em: EntityManager, account: Account, tail: { appuserCu
 async function countedBackwards(em: EntityManager, account: Account, rows: Transaction[]): Promise<Set<number>> {
   // Deleted rows too: they were there when the import ran.
   const others = await em.find(Transaction, { accountKey: account, transactionDate: { $ne: null } }, {
-    fields: ['accountKey', 'createdAt', 'deletedAt', 'descriptionDirty', 'enableBankingTransactionId', 'nordigenInternalTransactionId', 'transactionDate', 'transactionKey'], filters: false, orderBy: { transactionKey: 'asc' },
+    fields: ['accountKey', 'bankTransactionDate', 'createdAt', 'deletedAt', 'descriptionDirty', 'enableBankingTransactionId', 'nordigenInternalTransactionId', 'transactionDate', 'transactionKey'], filters: false, orderBy: { transactionKey: 'asc' },
   });
   const imports = await importsOf(em, account, others.filter((row) => isImported(row)));
   const backwards = rows.filter((row) => {

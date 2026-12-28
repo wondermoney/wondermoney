@@ -113,7 +113,15 @@ export interface Transaction extends FxFields {
    * does not send it; read it as `transaction.bankSynced === true`.
    */
   bankSynced?: boolean;
+  /** Entered by hand: its date may be any day. */
   dateEditable?: boolean;
+  /**
+   * The bank sent it, and a person may give it a date of their own near the bank's
+   * (`lib/account/own-date.ts`). Optional because an older API does not send it.
+   */
+  ownDateEditable?: boolean;
+  /** The bank's date, while `transactionDate` is one the person chose; it may be the same day. */
+  bankTransactionDate?: string | null;
   /**
    * Entered or imported on an account a bank feeds, so a person may match it with the bank's
    * transaction. Optional because an older API does not send it.

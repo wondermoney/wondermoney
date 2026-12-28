@@ -42,6 +42,7 @@ import type { TransactionStatus } from '@entity/TransactionStatus';
 import { bankMerchantNames, type RuleWrittenFields, ruleWrittenFieldsOnAccount } from '@service/rules/rule-written-fields';
 import logger from '@utils/logger';
 
+import { bankDateOf } from './bank-transaction-date';
 import { counterpartyFromText, findPendingMatchInPass, type MatchableTransaction, type MatchOptions, type PendingMatchPass } from './pending-posted-match.service';
 import { TransactionAuditService } from './transaction-audit.service';
 
@@ -263,7 +264,7 @@ function planOnDates(
 }
 
 /**
- * A stored pending as the planner compares it, by the bank's own name and amount.
+ * A stored pending as the planner compares it, by the bank's own name, amount and date.
  * `isListed` says whether the bank still lists it (`listed`).
  */
 export function pendingMatchableOf(pending: Transaction, bankName: string | undefined, isListed?: (pending: Transaction) => boolean): PendingMatchable {
@@ -276,7 +277,7 @@ export function pendingMatchableOf(pending: Transaction, bankName: string | unde
     otherNames: [pending.descriptionDirty],
     settlementAmount: bankSettlementAmountOf(pending),
     shownAmount: pending.settlementAmount,
-    transactionDate: pending.transactionDate ?? new Date(0),
+    transactionDate: bankDateOf(pending) ?? new Date(0),
     transactionKey: pending.transactionKey,
   };
 }

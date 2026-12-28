@@ -5,6 +5,7 @@ import { Account } from '@entity/Account';
 import { CreditCardDetail } from '@entity/CreditCardDetail';
 import { Transaction } from '@entity/Transaction';
 import { CHAIN_ACCOUNT_AMOUNT_FIELDS, chainAccountAmount } from '@service/transaction/balance-chain.service';
+import { bankDatedIn } from '@service/transaction/bank-transaction-date';
 import { excludeExpired } from '@service/transaction/transaction-status';
 import { BadRequestError, NotFoundError } from '@utils/errors';
 import { DISPLAY_SCALE, displayScale, toNumber } from '@utils/money';
@@ -25,6 +26,9 @@ import { type CreditCardCycle, isInStatement, statementForDate, type StatementPe
  * **Override.** A row with `statementDateOverride` is counted in the statement that contains that
  * date instead of the one its transaction date falls in — the escape hatch for a bank whose
  * statement disagrees with its own transaction feed.
+ *
+ * **The bank's date.** A statement is the bank's bill, so a purchase a person dated otherwise is still
+ * counted by the bank's date (`bank-transaction-date.ts`): what is due never moves with a person's date.
  */
 
 /**
@@ -72,14 +76,16 @@ export interface StatementTotals {
 export interface StatementTransaction {
   /** The amount in the account's currency, signed: negative is a charge. */
   amount: null | number | undefined;
+  /** The bank's date, where a person chose another; it decides in place of theirs. */
+  bankTransactionDate?: Date | null;
   /** Moves the row to another statement; null means the transaction date decides. */
   statementDateOverride?: Date | null;
   transactionDate?: Date | null;
 }
 
-/** The statement a row is counted in: its override when set, otherwise its transaction date. */
+/** The day that decides the statement a row is counted in: its override when set, otherwise the bank's date. */
 function statementDateOf(row: StatementTransaction): Date | null {
-  return row.statementDateOverride ?? row.transactionDate ?? null;
+  return row.statementDateOverride ?? row.bankTransactionDate ?? row.transactionDate ?? null;
 }
 
 /**
@@ -265,17 +271,17 @@ async function loadStatementRowsByAccount(em: EntityManager, where: FilterQuery<
     Transaction,
     excludeExpired({
       $and: [where],
-      $or: [{ statementDateOverride: { $lte: toCalendarDate(upperBound) } }, { transactionDate: { $lte: upperBound } }],
+      $or: [{ statementDateOverride: { $lte: toCalendarDate(upperBound) } }, bankDatedIn({ $lte: upperBound })],
       deletedAt: undefined,
     }),
-    { fields: [...CHAIN_ACCOUNT_AMOUNT_FIELDS, 'statementDateOverride', 'transactionDate'], populate: ['accountKey'] },
+    { fields: [...CHAIN_ACCOUNT_AMOUNT_FIELDS, 'bankTransactionDate', 'statementDateOverride', 'transactionDate'], populate: ['accountKey'] },
   );
   const byAccount = new Map<number, StatementTransaction[]>();
   for (const row of rows) {
     const accountKey = row.accountKey?.accountKey;
     if (accountKey === undefined) continue;
     const group = byAccount.get(accountKey) ?? [];
-    group.push({ amount: chainAccountAmount(row), statementDateOverride: row.statementDateOverride, transactionDate: row.transactionDate });
+    group.push({ amount: chainAccountAmount(row), bankTransactionDate: row.bankTransactionDate, statementDateOverride: row.statementDateOverride, transactionDate: row.transactionDate });
     byAccount.set(accountKey, group);
   }
   return byAccount;
@@ -329,7 +335,7 @@ export interface StatementDetailTransaction {
   amount: null | number;
   description: null | string;
   merchantName: null | string;
-  /** The calendar day the row is counted in, `YYYY-MM-DD`. */
+  /** The transaction's day as the person sees it, `YYYY-MM-DD`; the bank's date decides the statement. */
   transactionDate: null | string;
   transactionKey: number;
 }
@@ -364,8 +370,8 @@ export async function getCreditCardStatementDetail(em: EntityManager, input: Cre
   if (!statement) throw new NotFoundError(`Statement not found: ${input.statementDate}`);
 
   // The rows the statement counts: an override names the statement outright, otherwise the
-  // transaction date does. The override is a calendar-day column, compared as calendar days; the
-  // transaction date is an instant, bounded by whole UTC days.
+  // bank's date does. The override is a calendar-day column, compared as calendar days; the
+  // bank's date is an instant, bounded by whole UTC days.
   const start = period.periodStart;
   const end = endOfUtcDay(period.periodEnd);
   const rows = await em.find(
@@ -373,7 +379,7 @@ export async function getCreditCardStatementDetail(em: EntityManager, input: Cre
     excludeExpired({
       $or: [
         { statementDateOverride: { $gte: toCalendarDate(start), $lte: input.statementDate } },
-        { statementDateOverride: null, transactionDate: { $gte: start, $lte: end } },
+        { statementDateOverride: null, ...bankDatedIn({ $gte: start, $lte: end }) },
       ],
       accountKey: { accountKey: input.accountKey },
       deletedAt: undefined,

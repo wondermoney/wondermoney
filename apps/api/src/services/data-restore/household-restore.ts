@@ -1028,6 +1028,7 @@ class HouseholdRestore {
         attributed_to_shared: row.attributedToShared ?? false,
         balance: row.balance,
         bank_merchant_name: row.bankMerchantName ?? null,
+        bank_transaction_date: row.bankDate ?? null,
         description: row.description,
         description_dirty: row.descriptionRaw,
         description_edited_by_user: row.descriptionEditedByUser,

@@ -33,9 +33,10 @@ export const updateTransactionRequestSchema = z.object({
      * the transaction's household.
      */
     attributedAppuserKey: z.union([z.literal(SHARED_MEMBER), positiveIntId]).nullable().optional(),
-    /** Moves the row to the credit-card statement containing this date; null uses the transaction date. */
+    /** Moves the row to the credit-card statement containing this date; null uses the bank's date. */
     statementDateOverride: validDate.nullable().optional(),
-    transactionDate: z.iso.date().transform((day) => new Date(day)).optional(),
+    transactionDate: z.iso.date().transform((day) => new Date(day)).nullable().optional()
+      .describe('The transaction\'s day. On one the bank sent (`ownDateEditable`), a day of the person\'s own beside the bank\'s date, at most 31 days from it and not in the future; null goes back to the bank\'s date.'),
     updatedAmount: finiteAmount.optional(),
     /**
      * The currency `updatedAmount` is in: the one the transaction is shown in (the default), or its

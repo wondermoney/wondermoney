@@ -42,7 +42,8 @@ import { triggerRecurringDetectionAfterTransactionIngestion } from '@service/rec
 import { applyRulesToNewTransactions } from '@service/rules/rule-application.service';
 import { bankMerchantNames, type RuleWrittenFields, ruleWrittenFieldsOnAccount } from '@service/rules/rule-written-fields';
 import { enqueueTransactionEnrichmentForTenant } from '@service/transaction-enrichment/transaction-enrichment-enqueue.service';
-import { accountAppuserTail, accumulateChain, balancesDiffer, chainOpeningAt, deriveChainWithoutProviderBalance, derivedBalanceFromChain, isForeignToAccount, loadChainRows, openingFromTail, rebuildChainAt, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
+import { balancesDiffer, chainOpeningAt, deriveChainWithoutProviderBalance, derivedBalanceFromChain, endRowsOnAccountBalance, isForeignToAccount, rebuildChainAt, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
+import { bankDatedIn, bankDateOf, hasOwnDate } from '@service/transaction/bank-transaction-date';
 import { applyBayesCategorization, prepareBayesCategorization } from '@service/transaction/bayes-categorization.service';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { categorizeNewTransactions } from '@service/transaction/new-transaction-categorization';
@@ -866,6 +867,16 @@ class AccountInitialSyncTransactionService {
             changes.uneditedSettlementAmount = amount;
             changes.appuserSettlementAmount = toAppuserCurrency(editedAmount);
           }
+          // So does a date a person chose: the bank's is kept beside it, and the amount in the owner's
+          // currency stays at the rate of the person's day.
+          if (hasOwnDate(stored) && stored.transactionDate) {
+            delete changes.transactionDate;
+            changes.bankTransactionDate = date;
+            const converted = await convertWithStatus(own, toNumber(edited ?? amount), currency, appuserCurrency, stored.transactionDate, rateScope(tenant.tenantKey.tenantKey));
+            changes.appuserSettlementAmount = converted.amount;
+            changes.appuserCurrencyExchangeRate = converted.rate ?? undefined;
+            changes.fxStatus = converted.fxStatus;
+          }
           // The type is written when a row is created, and afterwards only by transfer matching
           // (which pairs and un-pairs rows, and re-types a legacy TRANSFER_IN credit). Re-fetching a row
           // must not undo a pair, or a type a user set.
@@ -981,8 +992,11 @@ class AccountInitialSyncTransactionService {
     correction.seen.boughtAnotherDay = sent.filter((row) => row.bookedOn !== undefined && row.bookedOn !== row.purchasedOn).length;
     // Hidden and deleted rows too: a deleted one takes its new id, so the sync still knows it is deleted.
     const own = em.fork({ keepTransactionContext: true });
-    const stored = await own.find(Transaction, { accountKey: account, enableBankingTransactionId: { $ne: null }, tenantKey, transactionDate: { $gte: new Date(Math.min(...sent.map(({ window }) => window.from))) }, transactionStatusKey: statuses.BOOKED } as FilterQuery<Transaction>, { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
-    const dated = stored.flatMap((row) => (row.enableBankingTransactionId && row.transactionDate && (!kept || isoDate(new Date(row.transactionDate)) > kept) ? [{ day: utcDay(new Date(row.transactionDate)), id: row.enableBankingTransactionId, number: parseOccurrenceId(row.enableBankingTransactionId, 'enable_banking')?.index ?? 0, stored: row, unnumberedId: unnumbered(row.enableBankingTransactionId) }] : []));
+    const stored = await own.find(Transaction, { accountKey: account, enableBankingTransactionId: { $ne: null }, tenantKey, transactionStatusKey: statuses.BOOKED, ...bankDatedIn({ $gte: new Date(Math.min(...sent.map(({ window }) => window.from))) }) } as FilterQuery<Transaction>, { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
+    const dated = stored.flatMap((row) => {
+      const [bankDate, id] = [bankDateOf(row), row.enableBankingTransactionId];
+      return id && bankDate && (!kept || isoDate(new Date(bankDate)) > kept) ? [{ day: utcDay(new Date(bankDate)), id, number: parseOccurrenceId(id, 'enable_banking')?.index ?? 0, stored: row, unnumberedId: unnumbered(id) }] : [];
+    });
     // A sync gives a deleted row its new id but not its new date. It was booked with the rows it shares its
     // id with, on the latest of their days: a corrected one has moved back to its purchase. Its number is
     // the bank's order only until a second re-booking: the sync that sees one numbers it after the live rows.
@@ -995,11 +1009,11 @@ class AccountInitialSyncTransactionService {
       && namesAgree([bankMerchantNameOf(copy), copy.descriptionDirty], names.get(row) ?? []),
     // The bank's own reference already names another transaction.
     (copy) => copy.enableBankingEntryReference == null);
-    const misdated = [...pairs].filter(([row, copy]) => utcDay(new Date(copy.transactionDate ?? 0)) !== utcDay(purchaseDate(row)) && (!kept || isoDate(purchaseDate(row)) > kept));
+    const misdated = [...pairs].filter(([row, copy]) => utcDay(new Date(bankDateOf(copy) ?? 0)) !== utcDay(purchaseDate(row)) && (!kept || isoDate(purchaseDate(row)) > kept));
     correction.seen.matched = pairs.size;
     correction.seen.misdated = misdated.length;
     if (misdated.length === 0) return;
-    const from = new Date(Math.min(...misdated.flatMap(([row, copy]) => [utcDay(purchaseDate(row)), utcDay(new Date(copy.transactionDate ?? 0))])));
+    const from = new Date(Math.min(...misdated.flatMap(([row, copy]) => [utcDay(purchaseDate(row)), utcDay(new Date(bankDateOf(copy) ?? 0))])));
     correction.days = daysSince(from, new Date());
     const opening = await this.rebuildChain(em, tenant, account, (tx, own) => chainOpeningAt(tx, own, from));
     const count = (outcome: PersistOutcome) => {
@@ -1149,7 +1163,7 @@ class AccountInitialSyncTransactionService {
     try {
       // Hidden pendings too: otherwise the booked row is stored again as a visible duplicate.
       const historyThrough = enableBanking ? account.legacyBankHistoryThrough : null;
-      const storedPendings = await em.find(Transaction, { accountKey: account, deletedAt: undefined, transactionStatusKey: statuses.pending, ...(historyThrough ? { transactionDate: { $gte: startOfNextUtcDay(historyThrough) } } : {}) }, { filters: { [HIDDEN_FILTER]: false }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
+      const storedPendings = await em.find(Transaction, { accountKey: account, deletedAt: undefined, transactionStatusKey: statuses.pending, ...(historyThrough ? bankDatedIn({ $gte: startOfNextUtcDay(historyThrough) }) : {}) }, { filters: { [HIDDEN_FILTER]: false }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
       if (storedPendings.length === 0) return handled;
       pendingByKey = new Map(storedPendings.map((pending) => [pending.transactionKey, pending]));
       // On a card, a pending an earlier sync stored may carry the booking-first date instead of the purchase.
@@ -1248,7 +1262,7 @@ class AccountInitialSyncTransactionService {
   private async bookedRowsBeside(em: EntityManager, account: Account, pendings: PendingMatchable[], bookedStatus: null | TransactionStatus, bankNames: (rows: Transaction[]) => Promise<(row: Transaction) => string | undefined>): Promise<PendingMatchable[]> {
     if (!bookedStatus || pendings.length === 0) return [];
     const days = pendings.map((pending) => pending.transactionDate.getTime()); const window = DEFAULT_DATE_WINDOW_DAYS * 86_400_000;
-    const rows = await em.find(Transaction, { accountKey: account, deletedAt: undefined, transactionDate: { $gte: new Date(Math.min(...days) - window), $lte: new Date(Math.max(...days) + window) }, transactionStatusKey: bookedStatus }, { filters: { [HIDDEN_FILTER]: false }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
+    const rows = await em.find(Transaction, { accountKey: account, deletedAt: undefined, transactionStatusKey: bookedStatus, ...bankDatedIn({ $gte: new Date(Math.min(...days) - window), $lte: new Date(Math.max(...days) + window) }) }, { filters: { [HIDDEN_FILTER]: false }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
     const bankNameOf = await bankNames(rows);
     return rows.map((row) => pendingMatchableOf(row, bankNameOf(row)));
   }
@@ -1285,13 +1299,13 @@ class AccountInitialSyncTransactionService {
   private async applyExpirations(em: EntityManager, account: Account, pendingStatus: TransactionStatus, expiredStatus: TransactionStatus, seenIdentities: Set<string>, promotedKeys: Set<number>, coveredFrom: Date, historyThrough?: null | string): Promise<void> {
     try {
       // Hidden pendings too: a ghost the user hid is still a ghost.
-      const storedPendings = await em.find(Transaction, { accountKey: account, deletedAt: undefined, transactionStatusKey: pendingStatus, ...(historyThrough ? { transactionDate: { $gte: startOfNextUtcDay(historyThrough) } } : {}) }, { filters: { [HIDDEN_FILTER]: false } });
+      const storedPendings = await em.find(Transaction, { accountKey: account, deletedAt: undefined, transactionStatusKey: pendingStatus, ...(historyThrough ? bankDatedIn({ $gte: startOfNextUtcDay(historyThrough) }) : {}) }, { filters: { [HIDDEN_FILTER]: false } });
       if (storedPendings.length === 0) return;
       const expirable = storedPendings
         .filter((pending) => !promotedKeys.has(pending.transactionKey))
         // `planPendingExpirations` ignores null/undefined entries, so each row contributes only the
         // identity columns its provider fills.
-        .map((pending) => ({ identities: [pending.nordigenInternalTransactionId, pending.externalTransactionId, pending.enableBankingTransactionId], transactionDate: pending.transactionDate ?? new Date(0), transactionKey: pending.transactionKey }));
+        .map((pending) => ({ identities: [pending.nordigenInternalTransactionId, pending.externalTransactionId, pending.enableBankingTransactionId], transactionDate: bankDateOf(pending) ?? new Date(0), transactionKey: pending.transactionKey }));
       const keys = planPendingExpirations(expirable, seenIdentities, { coveredFrom, graceDays: DEFAULT_PENDING_GRACE_DAYS, now: new Date() });
       const pendingByKey = new Map(storedPendings.map((pending) => [pending.transactionKey, pending]));
       for (const key of keys) {
@@ -1311,14 +1325,6 @@ class AccountInitialSyncTransactionService {
    * The type is no input to a row's identity (`buildStableId`, the generated internal id).
    */
   private resolveType(row: BankSyncTransaction, types: Map<string, TransactionType>) { const credit = (row.creditDebitIndicator ?? '').toLowerCase() === 'credit'; return credit ? types.get('DEPOSIT') ?? null : types.get('PAYMENT') ?? types.get('CARD_PAYMENT') ?? null; }
-}
-
-/** End the account's rows dated `transactionDate` on the balance it holds, which stays as it is. */
-async function endRowsOnAccountBalance(tx: EntityManager, stored: Account, transactionDate: { $gte: Date } | { $ne: null }): Promise<void> {
-  if (stored.balance == null) return;
-  const rows = await loadChainRows(tx, stored, { transactionDate });
-  accumulateChain(rows, openingFromTail(rows, { appuserCurrencyBalance: accountAppuserTail(stored), balance: stored.balance }));
-  await tx.flush();
 }
 
 /** Whether the account, as stored, is still on the connection being synced. */
@@ -1642,8 +1648,9 @@ async function findEnableBankingTransaction(identity: StableIdentity, row: BankS
  */
 function isSameEnableBankingTransaction(stored: Transaction, row: BankSyncTransaction, currency: Currency, card: boolean): boolean {
   if (stored.settlementCurrencyKey?.currencyKey !== currency.currencyKey) return false;
-  if (!stored.transactionDate) return false;
-  const storedAt = new Date(stored.transactionDate).getTime();
+  const bankDate = bankDateOf(stored);
+  if (!bankDate) return false;
+  const storedAt = new Date(bankDate).getTime();
   if (!syncedTransactionDates(row, { card }).some((date) => Math.abs(storedAt - date.getTime()) <= LEGACY_MATCH_WINDOW_DAYS * MS_PER_DAY)) return false;
   const amount = Number(row.transactionAmount?.amount ?? row.amount);
   const rate = row.currencyExchange?.exchangeRate != null ? Number(row.currencyExchange.exchangeRate) : undefined;
@@ -1652,10 +1659,11 @@ function isSameEnableBankingTransaction(stored: Transaction, row: BankSyncTransa
   return kept.some((value) => incoming.includes(value));
 }
 
-/** Whether a stored row is dated on a day the row may be dated by (`syncedTransactionDates`). */
+/** Whether the bank dated a stored row on a day the row may be dated by (`syncedTransactionDates`). */
 function isDatedAs(stored: Transaction, row: BankSyncTransaction, card: boolean): boolean {
-  if (!stored.transactionDate) return false;
-  const day = isoDate(new Date(stored.transactionDate));
+  const bankDate = bankDateOf(stored);
+  if (!bankDate) return false;
+  const day = isoDate(new Date(bankDate));
   return syncedTransactionDates(row, { card }).some((date) => !Number.isNaN(date.getTime()) && isoDate(date) === day);
 }
 
@@ -1999,8 +2007,11 @@ function fallbacksFor(em: EntityManager, context: FetchContext, lookup: ContentL
   };
 }
 
-/** Whether a stored row is dated before `day`, or not dated at all. */
-function before(stored: Transaction, day: Date): boolean { return !stored.transactionDate || new Date(stored.transactionDate).getTime() < day.getTime(); }
+/** Whether the bank dated a stored row before `day`, or it has no date at all. */
+function before(stored: Transaction, day: Date): boolean {
+  const bankDate = bankDateOf(stored);
+  return !bankDate || new Date(bankDate).getTime() < day.getTime();
+}
 
 /**
  * Whether a lookup that matched no id may take `stored`: not a row this sync already matched, and
@@ -2035,8 +2046,8 @@ async function findByContent(em: EntityManager, context: FetchContext, lookup: C
     enableBankingTransactionId: { $ne: null },
     settlementCurrencyKey: currency,
     tenantKey,
-    transactionDate: { $gte: window.from, $lte: window.to },
     transactionStatusKey: status,
+    ...bankDatedIn({ $gte: window.from, $lte: window.to }),
   } as FilterQuery<Transaction>, { filters: { [HIDDEN_FILTER]: false }, populate: ['transactionMerchantKey'] });
   const names = context.namesOf(row);
   const matching = candidates.filter((stored) => isFree(context, stored, pending)
@@ -2076,7 +2087,8 @@ async function isReservedForSameDay(
   lookup: ContentLookup,
   sameDayPool?: Transaction[],
 ): Promise<boolean> {
-  if (!stored.transactionDate || !lookup.status) return false;
+  const bankDate = bankDateOf(stored);
+  if (!bankDate || !lookup.status) return false;
   const list = lookup.pending ? context.pending : context.booked;
   const rowAmount = Number(lookup.row.transactionAmount?.amount ?? lookup.row.amount);
   const allowUnsigned = Number.isFinite(rowAmount) && !amountMatchesStored(stored, rowAmount);
@@ -2115,10 +2127,10 @@ async function isReservedForSameDay(
     return true;
   }
 
-  const storedDay = isoDate(new Date(stored.transactionDate));
+  const storedDay = isoDate(new Date(bankDate));
   let availableOnDay: number;
   if (sameDayPool) {
-    availableOnDay = sameDayPool.filter((candidate) => candidate.transactionDate && isoDate(new Date(candidate.transactionDate)) === storedDay).length;
+    availableOnDay = sameDayPool.filter((candidate) => isoDate(new Date(bankDateOf(candidate) ?? 0)) === storedDay).length;
   } else {
     const dayStart = new Date(`${storedDay}T00:00:00.000Z`);
     const dayEnd = new Date(`${storedDay}T23:59:59.999Z`);
@@ -2127,8 +2139,8 @@ async function isReservedForSameDay(
       enableBankingTransactionId: { $ne: null },
       settlementCurrencyKey: lookup.currency,
       tenantKey: lookup.tenantKey,
-      transactionDate: { $gte: dayStart, $lte: dayEnd },
       transactionStatusKey: lookup.status,
+      ...bankDatedIn({ $gte: dayStart, $lte: dayEnd }),
     } as FilterQuery<Transaction>, { filters: { [HIDDEN_FILTER]: false }, populate: ['transactionMerchantKey'] });
     availableOnDay = dayRows.filter((candidate) => isFree(context, candidate, lookup.pending)
       && Number.isFinite(rowAmount)
@@ -2164,8 +2176,8 @@ async function findByTransactionId(em: EntityManager, context: FetchContext, loo
     accountKey: account,
     settlementCurrencyKey: currency,
     tenantKey,
-    transactionDate: { $gte: window.from, $lte: window.to },
     transactionStatusKey: { $in: context.unsettled },
+    ...bankDatedIn({ $gte: window.from, $lte: window.to }),
   } as FilterQuery<Transaction>, { filters: { [HIDDEN_FILTER]: false }, populate: ['transactionMerchantKey'] });
   const names = context.namesOf(row);
   const party = partyOf(row);
@@ -2195,7 +2207,7 @@ function lookupWindow(context: FetchContext, row: BankSyncTransaction, card: boo
 
 /** Of `candidates`, the closest in date to any of `dates`, then the oldest. */
 function closestOf(candidates: Transaction[], dates: number[]): null | Transaction {
-  const distance = (stored: Transaction) => Math.min(...dates.map((date) => Math.abs(new Date(stored.transactionDate ?? 0).getTime() - date)));
+  const distance = (stored: Transaction) => Math.min(...dates.map((date) => Math.abs(new Date(bankDateOf(stored) ?? 0).getTime() - date)));
   return [...candidates].sort((a, b) => distance(a) - distance(b) || a.transactionKey - b.transactionKey)[0] ?? null;
 }
 
@@ -2281,8 +2293,9 @@ function movesRepayment(stored: Transaction, next: EntityData<Transaction>): boo
     (row.originalCurrencyKey as Currency | undefined)?.currencyKey, primaryKeyOf(row.transactionStatusKey, 'transactionStatusKey'), (row.transactionDate as Date | undefined)?.getTime(),
   ];
   const before = facts(stored);
-  // The bank's amount is written beside an edited one only (`uneditedSettlementAmount`): left out, it stays.
-  return facts({ uneditedSettlementAmount: stored.uneditedSettlementAmount, ...next }).some((value, index) => (value ?? null) !== (before[index] ?? null));
+  // The bank's amount is written beside an edited one only (`uneditedSettlementAmount`), and its date beside
+  // a person's (`bankTransactionDate`): what is left out stays.
+  return facts({ transactionDate: stored.transactionDate, uneditedSettlementAmount: stored.uneditedSettlementAmount, ...next }).some((value, index) => (value ?? null) !== (before[index] ?? null));
 }
 function nonEmpty(value?: null | string) { return value?.trim() ? value : undefined; }
 function sanitizeDirty(value?: string): string | undefined { if (!value) return undefined; return value.normalize('NFKC').split('').map((char) => { const code = char.charCodeAt(0); return code <= 31 || code === 127 ? ' ' : char; }).join('').replace(/\s+/g, ' ').trim().slice(0, 255) || undefined; }

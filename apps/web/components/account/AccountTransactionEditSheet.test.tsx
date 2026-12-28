@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { Transaction } from "@/lib/api/account/useTransactions";
 
@@ -181,6 +181,76 @@ test("leaves an amount alone that was not typed over", async () => {
   await user.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(state.close).toHaveBeenCalledWith(false));
   expect(state.edit.mock.calls).toEqual([[{ transactionKey: 3, notes: "Old note!" }]]);
+});
+
+describe("the date of a transaction the bank sent", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date("2026-08-01T12:00:00Z"), toFake: ["Date"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const own = transactions.ownDate;
+  const bankRow = { ...transaction, dateEditable: false, ownDateEditable: true, bankTransactionDate: null };
+  const dateField = () => screen.getByLabelText<HTMLInputElement>("Date");
+  const setDate = (value: string) => fireEvent.change(dateField(), { target: { value } });
+  const save = () => userEvent.setup().click(screen.getByRole("button", { name: "Save" }));
+
+  test("can be changed, and the bank's shows once it differs", async () => {
+    renderEditor(bankRow);
+    expect(dateField().value).toBe("2026-07-12");
+    expect(screen.queryByText(/Bank’s date/)).toBeNull();
+
+    setDate("2026-07-10");
+    expect(screen.getByText("Bank’s date: Jul 12, 2026")).toBeTruthy();
+    await save();
+
+    await waitFor(() => expect(state.edit.mock.calls).toEqual([[{ transactionKey: 3, transactionDate: "2026-07-10" }]]));
+    await waitFor(() => expect(state.close).toHaveBeenCalledWith(false));
+  });
+
+  test("goes back to the bank's", async () => {
+    renderEditor({ ...bankRow, bankTransactionDate: "2026-07-20T00:00:00.000Z" });
+    expect(dateField().value).toBe("2026-07-12");
+    expect(screen.getByText("Bank’s date: Jul 20, 2026")).toBeTruthy();
+
+    await userEvent.setup().click(screen.getByRole("button", { name: own["use-bank-date"] }));
+    expect(dateField().value).toBe("2026-07-20");
+    expect(document.activeElement).toBe(dateField());
+    expect(screen.queryByRole("button", { name: own["use-bank-date"] })).toBeNull();
+    await save();
+
+    await waitFor(() => expect(state.edit.mock.calls).toEqual([[{ transactionKey: 3, transactionDate: null }]]));
+  });
+
+  test.each([
+    ["2026-06-10", "Choose a date within 31 days of the bank’s date."],
+    ["2026-08-13", "Choose a date within 31 days of the bank’s date."],
+    ["2026-08-05", own.future],
+  ])("refuses %s before sending it, and says why", async (day, reason) => {
+    renderEditor(bankRow);
+    setDate(day);
+    await save();
+
+    expect(await screen.findByText(reason)).toBeTruthy();
+    expect(state.edit).not.toHaveBeenCalled();
+  });
+
+  test("still saves another change when the bank has moved further than a person may go", async () => {
+    renderEditor({ ...bankRow, bankTransactionDate: "2026-05-01T00:00:00.000Z" });
+    await userEvent.setup().type(screen.getByRole("textbox", { name: "Notes" }), "!");
+    await save();
+    await waitFor(() => expect(state.edit.mock.calls).toEqual([[{ transactionKey: 3, notes: "Old note!" }]]));
+  });
+
+  test("has no limits on an entry, and no field on a row imported from a file", () => {
+    renderEditor({ ...transaction, dateEditable: true, ownDateEditable: false });
+    setDate("2025-01-01");
+    expect(screen.queryByText(/Bank’s date/)).toBeNull();
+    cleanup();
+    renderEditor({ ...transaction, dateEditable: false, ownDateEditable: false });
+    expect(screen.queryByLabelText("Date")).toBeNull();
+  });
 });
 
 test("offers goal funding for the saved amount in the viewer's currency", async () => {

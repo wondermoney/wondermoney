@@ -89,6 +89,18 @@ describe('likely duplicates on import', () => {
     expect(await storedAmounts()).toEqual([-42.5]);
   });
 
+  it('goes by the bank\'s date of a synced transaction a person dated otherwise, which is the one a statement has', async () => {
+    const moved = await synced({ amount: -42.5, date: day('2026-08-20'), merchant: 'Continente' });
+    await db.em().nativeUpdate(Transaction, { transactionKey: moved.transactionKey }, { bankTransactionDate: day('2026-09-01') }, { filters: false });
+
+    const view = await staged(setup(), statement(['01-09-2026;01-09-2026;CONTINENTE;42,50;;957,50', '20-08-2026;20-08-2026;CONTINENTE;42,50;;915,00']));
+
+    expect(summary(view)).toEqual([
+      { decision: 'skip', matched: moved.transactionKey, reason: 'likely', status: 'possible_duplicate' },
+      { decision: 'import', matched: null, reason: null, status: 'new' },
+    ]);
+  });
+
   it('returns to review before writing anything when a skipped duplicate expires', async () => {
     const ctx = setup();
     const payment = await synced({ amount: -42.5, date: day('2026-09-01'), merchant: 'Continente' });

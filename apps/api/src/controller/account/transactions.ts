@@ -34,7 +34,7 @@ import { updateTransactionAttribution } from '@service/transaction/transaction-a
 import { MANUAL_CATEGORIZATION_SOURCE, TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { applyBulkTransactionChange, BULK_CHANGE_POPULATE } from '@service/transaction/transaction-bulk-update.service';
 import { transactionCreationService } from '@service/transaction/transaction-creation.service';
-import { canEditTransactionDate, editTransactionDate } from '@service/transaction/transaction-date-edit.service';
+import { canChooseOwnDate, canEditTransactionDate, editTransactionDate } from '@service/transaction/transaction-date-edit.service';
 import { findManualDuplicate } from '@service/transaction/transaction-dedup.service';
 import { deleteTransactions as deleteTransactionRows, isBankSyncedTransaction } from '@service/transaction/transaction-deletion.service';
 import { historyVisibleTo } from '@service/transaction/transaction-history-visibility';
@@ -402,8 +402,8 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
     next(new NotFoundError('Transaction not found'));
     return;
   }
-  if (body.transactionDate !== undefined && !canEditTransactionDate(transaction)) {
-    throw new BadRequestError('Only manual transactions can change date');
+  if (body.transactionDate !== undefined && !canEditTransactionDate(transaction) && !canChooseOwnDate(transaction)) {
+    throw new BadRequestError('Only transactions you entered or your bank sent can change date');
   }
   if (body.description !== undefined) await assertTransactionWritable(DI.em, transactionId, accountActor(req));
   try {
@@ -765,6 +765,7 @@ async function transactionUpdateResponse(transaction: Transaction, ruleSuggestio
   const transformedData = withAccountNameOrNull(pick(transaction, [
     'transactionKey',
     'transactionDate',
+    'bankTransactionDate',
     'statementDateOverride',
     'transactionTypeKey.name',
     'accountKey.accountKey',

@@ -24,7 +24,7 @@ import { awaitsAccountAmount, isBankLinkedAccount, loadOldestChainRow, openingBe
 import { type CategorySpendingFlags, loadCategorySpendingFlags } from '@service/transaction/category-spending';
 import { describeMatchSuggestions, findMatchSuggestions, type MatchSuggestionDto } from '@service/transaction/match-suggestion.service';
 import { toMerchantDto } from '@service/transaction/merchant-logo';
-import { canEditTransactionDate } from '@service/transaction/transaction-date-edit.service';
+import { canChooseOwnDate, canEditTransactionDate } from '@service/transaction/transaction-date-edit.service';
 import { isBankSyncedTransaction } from '@service/transaction/transaction-deletion.service';
 import { loadReimbursementLinks } from '@service/transaction/transaction-reimbursement.service';
 import { SPLIT_LINE_POPULATE, type SplitLineDto, toSplitLineDtos } from '@service/transaction/transaction-split.service';
@@ -284,6 +284,7 @@ function pickTransactionRow(transaction: Transaction, spendingFlags: CategorySpe
     [
       'transactionKey',
       'transactionDate',
+      'bankTransactionDate',
       'transactionTypeKey.name',
       'accountKey.accountKey',
       'accountKey.accountName',
@@ -328,7 +329,7 @@ export function toTransactionCategoryDtos(transaction: Transaction, spendingFlag
  * `appuserTransactionCategories` is the largest line's category; clients show the lines instead.
  * An outgoing transfer carries where it went, when the user said so.
  */
-function toTransactionRow(transaction: Transaction, viewerAppuserKey: number, sharedAccountKeys: ReadonlySet<number>, spendingFlags: CategorySpendingFlags, members: ReadonlyMap<number, string>): Omit<ReturnType<typeof pickTransactionRow>, 'splits'> & { attribution: TransactionAttributionDto; bankMatchable: boolean; bankSynced: boolean; dateEditable: boolean; splits: SplitLineDto[]; tags: TagDto[]; transferDestination: null | TransferDestinationDto } {
+function toTransactionRow(transaction: Transaction, viewerAppuserKey: number, sharedAccountKeys: ReadonlySet<number>, spendingFlags: CategorySpendingFlags, members: ReadonlyMap<number, string>): Omit<ReturnType<typeof pickTransactionRow>, 'splits'> & { attribution: TransactionAttributionDto; bankMatchable: boolean; bankSynced: boolean; dateEditable: boolean; ownDateEditable: boolean; splits: SplitLineDto[]; tags: TagDto[]; transferDestination: null | TransferDestinationDto } {
   return {
     ...pickTransactionRow(transaction, spendingFlags),
     // Who the money is attributed to ("Spent by"), for the member badge and the editor (`member-attribution.ts`).
@@ -337,7 +338,9 @@ function toTransactionRow(transaction: Transaction, viewerAppuserKey: number, sh
     bankMatchable: transaction.accountKey !== undefined && isBankLinkedAccount(transaction.accountKey) && !isBankSyncedTransaction(transaction),
     // The bank sent it, so it cannot be deleted (`transaction-deletion.service.ts`): a client says so before asking.
     bankSynced: isBankSyncedTransaction(transaction),
+    // The row's only date: false on a bank's row, whose own date goes beside the bank's (`ownDateEditable`).
     dateEditable: canEditTransactionDate(transaction),
+    ownDateEditable: canChooseOwnDate(transaction),
     splits: toSplitLineDtos(transaction),
     tags: rowTags(transaction),
     transferDestination: transferDestinationOf(transaction, viewerAppuserKey, sharedAccountKeys),
@@ -561,11 +564,13 @@ function initialBalanceRow(account: Account, opening: { appuserCurrencyBalance: 
     balance: opening.balance,
     bankMatchable: false,
     bankSynced: isBankLinkedAccount(account),
+    bankTransactionDate: null,
     dateEditable: false,
     description: 'Initial balance',
     descriptionDirty: 'Initial balance',
     hidden: false,
     matchSuggestion: null,
+    ownDateEditable: false,
     reimbursements: [],
     reviewed: true,
     settlementAmount: opening.balance,

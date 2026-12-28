@@ -176,6 +176,23 @@ describe('credit card statements', () => {
     expect(february.statements[0]).toMatchObject({ balance: 150, charges: 150 });
   });
 
+  it('counts a purchase a person dated in another month in the statement the bank bills it on', async () => {
+    const em = db.em();
+    const household = await seedCard();
+    const own = await addTransaction(em, household, { amount: -150, date: utc('2026-01-28'), enableBankingTransactionId: 'card-1', status: 'BOOKED' });
+    const january = async () => (await statements(household, { from: '2026-01-01', to: '2026-01-31' })).body as { statements: Record<string, unknown>[] };
+    const before = await january();
+
+    const edit = await call(updateTransaction, request({ body: { transactionDate: '2026-02-03' }, params: { transactionId: String(own.transactionKey) }, tenant: household.tenant, user: household.appuser }));
+    expect(edit.error).toBeUndefined();
+
+    expect(await january()).toEqual(before);
+    expect(before.statements[0]).toMatchObject({ balance: 150, charges: 150 });
+    const detail = await call(getCreditCardStatementDetailHandler, request({ params: { accountId: String(household.account.accountKey), statementDate: '2026-01-31' }, tenant: household.tenant, user: household.appuser }));
+    // Shown, there as in the list, on the day the person chose.
+    expect((detail.body as { statement: { transactions: unknown[] } }).statement.transactions).toEqual([expect.objectContaining({ amount: -150, transactionDate: '2026-02-03' })]);
+  });
+
   it('refuses a non-card account', async () => {
     const household = await seedCardHousehold();
 

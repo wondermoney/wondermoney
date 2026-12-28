@@ -169,6 +169,12 @@
       "load": "Não foi possível carregar as associações de reembolso."
     }
   },
+  "ownDate": {
+    "bank-date": "Data do banco: {date}",
+    "use-bank-date": "Usar a data do banco",
+    "too-far": "Escolhe uma data a {days} dias, no máximo, da data do banco.",
+    "future": "A data não pode ser no futuro."
+  },
   "transactionMatch": {
     "badge": "Possível duplicado",
     "badge-label": "Possível duplicado de {name}. Comparar os dois",
@@ -179,7 +185,7 @@
     "bank": "Do teu banco",
     "bank-pending": "Do teu banco, pendente",
     "pending": "Pendente",
-    "keeps": "Ficas com o que registaste, com a data ({date}) e o montante (<amount></amount>) do banco. A tua categoria, descrição, comerciante, notas, etiquetas, anexos e divisões mantêm-se.",
+    "keeps": "Ficas com o que registaste, com a data {date} e o montante do banco (<amount></amount>). A tua categoria, descrição, comerciante, notas, etiquetas, anexos e divisões mantêm-se.",
     "no-undo": "Não é possível anular.",
     "match": "É o mesmo",
     "keep-both": "Manter os dois",

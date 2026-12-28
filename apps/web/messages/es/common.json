@@ -182,6 +182,7 @@
   "transaction-activity-empty": "Sin actividad todavía",
   "transaction-activity-created": "Creada",
   "transaction-activity-edited": "Importe editado",
+  "transaction-activity-dated": "Fecha cambiada",
   "transaction-activity-recategorized": "Recategorizada",
   "transaction-activity-updated": "Actualizada",
   "transaction-activity-promoted": "Contabilizada (estaba pendiente)",
