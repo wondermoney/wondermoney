@@ -13,6 +13,10 @@ const mockNative = {
   prepareIntegrityTokenProviderAsync: jest.fn(),
   requestIntegrityCheckAsync: jest.fn(),
 }
+jest.mock('expo', () => ({
+  ...jest.requireActual<object>('expo'),
+  requireOptionalNativeModule: (name: string) => (name === 'ExpoAppIntegrity' ? {} : null),
+}))
 jest.mock('@expo/app-integrity', () => mockNative)
 
 const EMAIL = 'ana@example.com'

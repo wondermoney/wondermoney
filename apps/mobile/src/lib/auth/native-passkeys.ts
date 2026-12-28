@@ -1,3 +1,5 @@
+import { requireOptionalNativeModule } from 'expo'
+
 /**
  * The device's passkey prompt, through `react-native-passkeys` (an Expo module: Apple's
  * AuthenticationServices on iOS, Credential Manager on Android). It takes and returns WebAuthn
@@ -5,7 +7,9 @@
  * passes them straight through.
  *
  * The module is loaded on first use, not on import: a build without it (Expo Go, an old dev
- * client, the web) then reports passkeys as unsupported instead of failing to start.
+ * client, the web) then reports passkeys as unsupported instead of failing to start. The native half
+ * is looked up first, because Metro reports an error thrown while a module loads as fatal, past any
+ * `catch` here.
  */
 
 /** WebAuthn JSON: options from the server, a credential back from the device. */
@@ -31,8 +35,10 @@ let loaded: PasskeysModule | null | undefined
 function passkeysModule(): PasskeysModule | null {
   if (loaded !== undefined) return loaded
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    loaded = require('react-native-passkeys') as PasskeysModule
+    loaded = requireOptionalNativeModule('ReactNativePasskeys')
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      ? require('react-native-passkeys') as PasskeysModule
+      : null
   } catch {
     loaded = null
   }

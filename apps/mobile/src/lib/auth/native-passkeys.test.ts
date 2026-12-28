@@ -3,6 +3,7 @@ const mockModule = {
   create: jest.fn(),
   get: jest.fn(),
 }
+jest.mock('expo', () => ({ requireOptionalNativeModule: (name: string) => (name === 'ReactNativePasskeys' ? {} : null) }))
 jest.mock('react-native-passkeys', () => mockModule)
 
 // eslint-disable-next-line import/first
