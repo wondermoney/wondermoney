@@ -19,7 +19,7 @@ function CardLink({ lang, link }: { lang: Locale; link: LandingLink }) {
   return (
     <Link
       href={localizedHref(lang, link.href)}
-      className="group rounded-2xl border border-fd-border bg-fd-background p-5 transition hover:border-fd-foreground/20 hover:bg-fd-accent/30"
+      className="group block rounded-2xl border border-fd-border bg-fd-background p-5 transition hover:border-fd-foreground/20 hover:bg-fd-accent/30"
     >
       <h3 className="text-base font-semibold text-fd-foreground group-hover:text-fd-primary">{link.title}</h3>
       {link.description ? <p className="mt-2 text-sm leading-6 text-fd-muted-foreground">{link.description}</p> : null}
