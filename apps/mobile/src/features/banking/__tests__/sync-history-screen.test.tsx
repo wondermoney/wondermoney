@@ -51,7 +51,7 @@ describe('SyncHistoryScreen', () => {
 
     expect(view.getByText('Succeeded')).toBeOnTheScreen()
     expect(view.getByText('Failed')).toBeOnTheScreen()
-    expect(view.getByText('Your access to this bank has expired.')).toBeOnTheScreen()
+    expect(view.getByText('WonderMoney\'s access to this bank has expired.')).toBeOnTheScreen()
     expect(view.getByText('Reconnect your bank')).toBeOnTheScreen()
     expect(view.getByText('3 accounts')).toBeOnTheScreen()
     expect(view.getByText('12 new transactions')).toBeOnTheScreen()

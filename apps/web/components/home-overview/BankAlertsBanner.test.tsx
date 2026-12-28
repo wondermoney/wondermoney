@@ -116,7 +116,7 @@ test("says when an access ended, links to connections and can be dismissed", asy
 
   assert.match(
     screen.getByRole("status").textContent ?? "",
-    /Your access to Millennium BCP ended on Nov 1, 2025\. Reconnect to keep it up to date\./,
+    /WonderMoney's access to Millennium BCP ended on Nov 1, 2025\. Reconnect to keep your accounts up to date\./,
   );
   assert.equal(
     screen.getByRole("link", { name: "Reconnect" }).getAttribute("href"),

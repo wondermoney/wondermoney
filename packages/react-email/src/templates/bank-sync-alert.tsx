@@ -32,11 +32,11 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   en: {
     kinds: {
       access_ended: {
-        subject: (bank) => `Your access to ${bank} has ended`,
-        preheader: (_bank, date) => `It ended on ${date}. Reconnect to keep it up to date.`,
-        heading: "Your access to the bank has ended",
-        intro: (bank, _brand, date) =>
-          `Your access to ${bank} ended on ${date}, so new transactions and balances no longer arrive. Reconnect to keep it up to date. Your accounts and history stay as they are.`,
+        subject: (bank, brand) => `${brand} can no longer read ${bank}`,
+        preheader: (_bank, date) => `Its permission ended on ${date}. Reconnect to keep your accounts up to date.`,
+        heading: "Time to reconnect your bank",
+        intro: (bank, brand, date) =>
+          `${brand}'s permission to read your ${bank} accounts ended on ${date}, so new transactions and balances no longer arrive. Reconnect to keep them up to date. Your accounts and history stay as they are.`,
       },
       consent_expiring_7d: {
         subject: (bank, _brand, date) => `Your ${bank} connection ends on ${date}`,
@@ -90,11 +90,11 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   pt: {
     kinds: {
       access_ended: {
-        subject: (bank) => `O teu acesso ao ${bank} terminou`,
-        preheader: (_bank, date) => `Terminou a ${date}. Volta a ligar para o manteres atualizado.`,
-        heading: "O teu acesso ao banco terminou",
-        intro: (bank, _brand, date) =>
-          `O teu acesso ao ${bank} terminou a ${date}, por isso já não chegam novas transações nem saldos. Volta a ligar para o manteres atualizado. As tuas contas e o histórico ficam como estão.`,
+        subject: (bank, brand) => `O ${brand} já não consegue ler o ${bank}`,
+        preheader: (_bank, date) => `A autorização terminou a ${date}. Volta a ligar para manteres as contas atualizadas.`,
+        heading: "Está na hora de voltar a ligar o teu banco",
+        intro: (bank, brand, date) =>
+          `A autorização do ${brand} para ler as tuas contas do ${bank} terminou a ${date}, por isso já não chegam novas transações nem saldos. Volta a ligar para as manteres atualizadas. As tuas contas e o histórico ficam como estão.`,
       },
       consent_expiring_7d: {
         subject: (bank, _brand, date) => `A ligação ao ${bank} termina a ${date}`,
@@ -148,11 +148,11 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   es: {
     kinds: {
       access_ended: {
-        subject: (bank) => `Tu acceso a ${bank} ha terminado`,
-        preheader: (_bank, date) => `Terminó el ${date}. Vuelve a conectar para mantenerlo al día.`,
-        heading: "Tu acceso al banco ha terminado",
-        intro: (bank, _brand, date) =>
-          `Tu acceso a ${bank} terminó el ${date}, así que ya no llegan nuevas transacciones ni saldos. Vuelve a conectar para mantenerlo al día. Tus cuentas y tu historial se quedan como están.`,
+        subject: (bank, brand) => `${brand} ya no puede leer ${bank}`,
+        preheader: (_bank, date) => `La autorización terminó el ${date}. Vuelve a conectar para mantener tus cuentas al día.`,
+        heading: "Es hora de volver a conectar tu banco",
+        intro: (bank, brand, date) =>
+          `La autorización de ${brand} para leer tus cuentas de ${bank} terminó el ${date}, así que ya no llegan nuevas transacciones ni saldos. Vuelve a conectar para mantenerlas al día. Tus cuentas y tu historial se quedan como están.`,
       },
       consent_expiring_7d: {
         subject: (bank, _brand, date) => `Tu conexión con ${bank} termina el ${date}`,
@@ -206,11 +206,11 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   it: {
     kinds: {
       access_ended: {
-        subject: (bank) => `Il tuo accesso a ${bank} è terminato`,
-        preheader: (_bank, date) => `È terminato il ${date}. Ricollega la banca per mantenerla aggiornata.`,
-        heading: "Il tuo accesso alla banca è terminato",
-        intro: (bank, _brand, date) =>
-          `Il tuo accesso a ${bank} è terminato il ${date}, quindi non arrivano più nuove transazioni e saldi. Ricollega la banca per mantenerla aggiornata. I tuoi conti e lo storico restano come sono.`,
+        subject: (bank, brand) => `${brand} non può più leggere i dati di ${bank}`,
+        preheader: (_bank, date) => `L'autorizzazione è scaduta il ${date}. Ricollega la banca per mantenere aggiornati i conti.`,
+        heading: "È ora di ricollegare la tua banca",
+        intro: (bank, brand, date) =>
+          `L'autorizzazione di ${brand} a leggere i tuoi conti ${bank} è scaduta il ${date}, quindi non arrivano più nuove transazioni e saldi. Ricollega la banca per mantenerli aggiornati. I tuoi conti e lo storico restano come sono.`,
       },
       consent_expiring_7d: {
         subject: (bank, _brand, date) => `La tua connessione con ${bank} scade il ${date}`,

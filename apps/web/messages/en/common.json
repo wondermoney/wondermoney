@@ -3200,7 +3200,7 @@
       "authentication": "Your bank sign-in needs to be set up again.",
       "balance-unavailable": "Your transactions synced, but your bank didn't send a balance.",
       "cancelled": "The bank connection was cancelled before it finished.",
-      "consent-expired": "Your access to this bank has expired.",
+      "consent-expired": "WonderMoney's access to this bank has expired.",
       "data-validation": "Your bank sent data we couldn't read.",
       "institution-action-required": "One of your banks needs attention at your bank data provider.",
       "institution-unavailable": "Your bank isn't available right now.",

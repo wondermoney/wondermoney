@@ -54,13 +54,13 @@ describe('BankAlertBanner', () => {
   it('says when an access ended, with the year when it was not this one', async () => {
     const thisYear = new Date().getFullYear()
     const { view } = await renderBanner(banner(alert({ kind: 'access_ended', expiresAt: new Date(thisYear, 0, 1, 12).toISOString() })))
-    expect(view.getByText('Your access to Banco X ended on Jan 1')).toBeOnTheScreen()
-    expect(view.getByText('Reconnect to keep it up to date.')).toBeOnTheScreen()
+    expect(view.getByText('WonderMoney\'s access to Banco X ended on Jan 1')).toBeOnTheScreen()
+    expect(view.getByText('Reconnect to keep your accounts up to date.')).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Reconnect' })).toBeOnTheScreen()
     const older = await renderBanner(banner(alert({ kind: 'access_ended', expiresAt: new Date(2024, 10, 5, 12).toISOString() })))
-    expect(older.view.getByText('Your access to Banco X ended on Nov 5, 2024')).toBeOnTheScreen()
+    expect(older.view.getByText('WonderMoney\'s access to Banco X ended on Nov 5, 2024')).toBeOnTheScreen()
     const undated = await renderBanner(banner(alert({ kind: 'access_ended', expiresAt: 'garbage' })))
-    expect(undated.view.getByText('Your access to Banco X has ended')).toBeOnTheScreen()
+    expect(undated.view.getByText('WonderMoney\'s access to Banco X has ended')).toBeOnTheScreen()
   })
 
   it('says since when a failing bank has not updated', async () => {
