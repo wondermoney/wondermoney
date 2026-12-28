@@ -174,6 +174,63 @@ test("POST ignores the website's attribution for a signed-in person", async () =
   assert.equal(location.search, "");
 });
 
+const FIRE_HANDOFF = {
+  currency: "EUR",
+  goal: {
+    monthlyContributionTarget: 812.5,
+    presetKey: "financial_independence",
+    targetAmount: 685714,
+  },
+  locale: "pt",
+  source: "pageFireCalculator",
+  target: "goal",
+  version: 1,
+};
+
+test("POST carries the FIRE goal to its review screen, signed in and through signup", async () => {
+  const signedIn = new NextRequest("https://app.wonder.money/api/calculator-handoff", {
+    body: new URLSearchParams({ payload: JSON.stringify(FIRE_HANDOFF) }).toString(),
+    headers: { "content-type": "application/x-www-form-urlencoded", ...SIGNED_IN },
+    method: "POST",
+  });
+  const signedOut = signedOutHandoff({
+    landing_source: "pageFireCalculator",
+    payload: JSON.stringify(FIRE_HANDOFF),
+  });
+
+  for (const [request, path] of [
+    [signedIn, "/pt/goals/from-calculator"],
+    [signedOut, "/pt/auth/signup"],
+  ] as const) {
+    const response = await POST(request);
+    const location = new URL(response.headers.get("location") ?? "");
+    assert.equal(response.status, 303);
+    assert.equal(location.pathname, path);
+    assert.doesNotMatch(location.toString(), /685714|812/);
+    assert.deepEqual(
+      decodeCalculatorHandoffCookie(
+        response.cookies.get(CALCULATOR_HANDOFF_COOKIE_NAME)?.value,
+      ),
+      FIRE_HANDOFF,
+    );
+  }
+});
+
+test("POST sends a form from a calculator this version does not know to the empty review screen", async () => {
+  // The website can be a release ahead of the app.
+  const response = await POST(
+    signedOutHandoff({
+      payload: JSON.stringify({ ...FIRE_HANDOFF, source: "toolFromTheFuture" }),
+    }),
+  );
+  assert.equal(response.status, 303);
+  assert.equal(
+    new URL(response.headers.get("location") ?? "").pathname,
+    "/en/budgets/from-calculator",
+  );
+  assert.equal(response.cookies.get(CALCULATOR_HANDOFF_COOKIE_NAME)?.value, "");
+});
+
 test("POST rejects invalid JSON payloads with 400 and clears any handoff cookie", async () => {
   const request = new NextRequest("https://app.wonder.money/api/calculator-handoff", {
     body: JSON.stringify({ target: "budget", items: [] }),

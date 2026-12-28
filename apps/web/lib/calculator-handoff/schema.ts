@@ -39,6 +39,7 @@ export const CALCULATOR_HANDOFF_TOOLS = [
   "toolChristmasAllowance",
   "toolHolidayAllowance",
   "toolSavingsGoal",
+  "pageFireCalculator",
 ] as const;
 
 export type CalculatorHandoffToolId = (typeof CALCULATOR_HANDOFF_TOOLS)[number];
@@ -94,6 +95,7 @@ export const CALCULATOR_HANDOFF_GOAL_PRESETS = [
   "christmas_allowance",
   "holiday_allowance",
   "savings_goal",
+  "financial_independence",
 ] as const;
 
 export type CalculatorHandoffGoalPresetKey =

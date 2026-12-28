@@ -247,6 +247,38 @@ test("accepts the net salary, allowance and savings goal handoffs", () => {
   assert.equal(savings.goal.targetMonths, 60);
 });
 
+test("accepts the FIRE calculator's goal and an allowance's monthly twelfth", () => {
+  const fire = {
+    currency: "EUR",
+    goal: {
+      monthlyContributionTarget: 800,
+      presetKey: "financial_independence",
+      targetAmount: 600000,
+    },
+    locale: "pt",
+    source: "pageFireCalculator",
+    target: "goal",
+    version: 1,
+  };
+  const twelfths = {
+    ...fire,
+    goal: {
+      monthlyContributionTarget: 93.75,
+      presetKey: "christmas_allowance",
+      targetAmount: 1125,
+    },
+    source: "toolChristmasAllowance",
+  };
+  for (const handoff of [fire, twelfths]) {
+    const parsed = parseCalculatorHandoffPayload(JSON.stringify(handoff));
+    assert.deepEqual(parsed, handoff);
+    assert.deepEqual(
+      decodeCalculatorHandoffCookie(encodeCalculatorHandoffCookie(parsed!)),
+      handoff,
+    );
+  }
+});
+
 test("rejects an empty budget handoff, unknown incomes and out-of-range goal periods", () => {
   const budget = {
     currency: "EUR",

@@ -33,6 +33,7 @@
     "duplicateCategory": "Each selected item must use a different category.",
     "saveBudgetItems": "Save selected items",
     "saveBudgetWithIncome": "Create budget",
+    "todaysMoneyNote": "Amounts are in today's money. Raise them as prices go up.",
     "saveGoal": "Save goal",
     "discard": "Discard",
     "budgetSaved": "Budget updated with the selected calculator items.",
@@ -50,7 +51,8 @@
       "toolNetSalary": "Net salary calculator",
       "toolChristmasAllowance": "Christmas allowance calculator",
       "toolHolidayAllowance": "Holiday allowance calculator",
-      "toolSavingsGoal": "Savings goal calculator"
+      "toolSavingsGoal": "Savings goal calculator",
+      "pageFireCalculator": "FIRE calculator"
     },
     "items": {
       "mortgage_payment": "Monthly mortgage payment",
@@ -73,7 +75,8 @@
       "irs_refund": "IRS refund savings",
       "christmas_allowance": "Christmas allowance savings",
       "holiday_allowance": "Holiday allowance savings",
-      "savings_goal": "Savings goal"
+      "savings_goal": "Savings goal",
+      "financial_independence": "Financial independence (FIRE)"
     }
   }
 }

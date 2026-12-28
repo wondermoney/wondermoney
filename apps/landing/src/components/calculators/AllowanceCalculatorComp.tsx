@@ -176,7 +176,7 @@ function AllowanceCalculator({ kind }: { kind: AllowanceKind }) {
             {result.twelfth && result.twelfth.withholdingCents === 0 && result.total.grossCents > 0 && (
               <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">{t(a("result.noWithholdingOnTwelfth"))}</p>
             )}
-            {/* Above the year's two allowances: it saves this one's net, not their combined total. */}
+            {/* Above the year's two allowances: it saves this one's net (and its twelfth), not their combined total. */}
             <ResultSaveCard handoff={buildAllowanceGoalHandoff(locale, kind, result)} topic="savings" />
             <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">{t(n("result.notFinalTax"))}</p>
           </>

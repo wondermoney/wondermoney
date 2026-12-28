@@ -33,6 +33,7 @@
     "duplicateCategory": "Cada elemento seleccionado debe usar una categoría distinta.",
     "saveBudgetItems": "Guardar elementos seleccionados",
     "saveBudgetWithIncome": "Crear presupuesto",
+    "todaysMoneyNote": "Importes a precios de hoy. Auméntalos a medida que suban los precios.",
     "saveGoal": "Guardar objetivo",
     "discard": "Descartar",
     "budgetSaved": "Presupuesto actualizado con los elementos seleccionados de la calculadora.",
@@ -50,7 +51,8 @@
       "toolNetSalary": "calculadora de salario neto",
       "toolChristmasAllowance": "calculadora de la paga de Navidad",
       "toolHolidayAllowance": "calculadora de la paga de vacaciones",
-      "toolSavingsGoal": "calculadora de objetivo de ahorro"
+      "toolSavingsGoal": "calculadora de objetivo de ahorro",
+      "pageFireCalculator": "calculadora FIRE"
     },
     "items": {
       "mortgage_payment": "Cuota mensual de la hipoteca",
@@ -73,7 +75,8 @@
       "irs_refund": "Ahorro del reembolso de IRS",
       "christmas_allowance": "Ahorro de la paga de Navidad",
       "holiday_allowance": "Ahorro de la paga de vacaciones",
-      "savings_goal": "Objetivo de ahorro"
+      "savings_goal": "Objetivo de ahorro",
+      "financial_independence": "Independencia financiera (FIRE)"
     }
   }
 }
