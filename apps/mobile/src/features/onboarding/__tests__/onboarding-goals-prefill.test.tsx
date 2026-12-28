@@ -43,6 +43,7 @@ jest.mock('@/lib/telemetry/analytics', () => ({
   captureAnalyticsEvent: (...args: unknown[]) => mockCapture(...args),
 }))
 
+jest.mock('@/features/example-data/example-data-option', () => ({ ExampleDataOption: () => null }))
 jest.mock('@/features/navigation/demo-banner', () => ({ useProfileDemoFlag: () => false }))
 
 type Preferences = { aiHidden: boolean; previewFeatures: boolean; dashboardLayout: []; onboardingGoals: string[] }

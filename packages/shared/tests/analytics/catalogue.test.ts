@@ -151,6 +151,7 @@ describe('the analytics event catalogue', () => {
       bank_connection_started: ['provider'],
       bank_key_setup_started: ['entry'],
       bank_key_setup_step_viewed: ['step'],
+      example_data_opened: ['source'],
       feature_screen_viewed: ['screen'],
       feedback_submitted: ['category'],
       import_failed: ['kind', 'format', 'step', 'phase', 'reason'],

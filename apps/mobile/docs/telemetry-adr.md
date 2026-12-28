@@ -139,6 +139,12 @@ import when the review finds the file read, no longer when it is staged. So that
 after a restart does not send it twice, the unfinished import kept on the device notes whether it
 was sent; that note stays on the device. No new event, property or identifier.
 
+**Record (2026-12-28, #2080):** the app sends `example_data_opened`, the event web sends, when
+someone presses "Look around with example data", with `source` (`first_run` or `home`) and nothing
+about what they looked at. The example's route has no screen identifier on purpose, so looking at
+the made-up household records no `feature_screen_viewed`; `screen-analytics.test.tsx` names it as
+the one exception.
+
 ## Why this exists
 
 Earlier mobile tickets, and this document's own companion Sentry work, all cite the same

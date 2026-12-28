@@ -150,7 +150,8 @@ export function BudgetMonthScreen({ state, onBack, onRetry, onPrevious, onNext, 
   )
 }
 
-function CategoryGroup({ category, separated, year, month, currency, locale, pending, suggestions, onSaveCategory, onRemoveCategory }: { category: BudgetCategoryGroupViewModel; separated: boolean; year: number; month: number; currency: string; locale: string; pending: boolean; suggestions?: ReadonlyMap<number, BudgetSuggestionDto>; onSaveCategory?: (categoryId: number, value: BudgetCategoryWrite) => Promise<void>; onRemoveCategory?: (categoryId: number, scope: BudgetCategoryRemovalScope) => Promise<void> }) {
+/** A category and its subcategories; read-only without `onSaveCategory` and `onRemoveCategory`. */
+export function CategoryGroup({ category, separated, year, month, currency, locale, pending, suggestions, onSaveCategory, onRemoveCategory }: { category: BudgetCategoryGroupViewModel; separated: boolean; year: number; month: number; currency: string; locale: string; pending: boolean; suggestions?: ReadonlyMap<number, BudgetSuggestionDto>; onSaveCategory?: (categoryId: number, value: BudgetCategoryWrite) => Promise<void>; onRemoveCategory?: (categoryId: number, scope: BudgetCategoryRemovalScope) => Promise<void> }) {
   const [editingId, setEditingId] = useState<number | null>(null)
   return (
     <>

@@ -132,6 +132,9 @@ function toPathname(file: string): { pathname: string; dynamic: boolean } {
   return { pathname: `/${concrete.join('/')}`, dynamic }
 }
 
+/** The one screen with none on purpose: `example_data_opened` counts it, once per visit. */
+const UNCOUNTED = new Set(['/example'])
+
 const routes = routeFiles(APP_DIR).map((file) => ({ file: relative(APP_DIR, file), ...toPathname(file) }))
 
 describe('every route in src/app', () => {
@@ -140,7 +143,12 @@ describe('every route in src/app', () => {
     expect(routes.some((route) => route.dynamic)).toBe(true)
   })
 
-  it.each(routes.map((route) => [route.file, route.pathname] as const))(
+  it('counts no view for the example data: looking at it is not use of the app', () => {
+    expect(routes.map((route) => route.pathname)).toEqual(expect.arrayContaining([...UNCOUNTED]))
+    for (const pathname of UNCOUNTED) expect(resolveFeatureScreen(pathname)).toBeNull()
+  })
+
+  it.each(routes.filter((route) => !UNCOUNTED.has(route.pathname)).map((route) => [route.file, route.pathname] as const))(
     'has a screen identifier: %s',
     (_file, pathname) => {
       expect(resolveFeatureScreen(pathname)).not.toBeNull()

@@ -392,6 +392,15 @@
     "unsupportedAccount_other": "{{count}} saldi di conti non sono inclusi",
     "unconvertedCurrencies": "Ancora nessun tasso di cambio per {{currencies}}."
   },
+  "exampleData": {
+    "option": "Dai un'occhiata con dati di esempio",
+    "optionHint": "Una famiglia inventata, solo da guardare.",
+    "bar": "Dati di esempio. Niente di questo è tuo.",
+    "action": "Aggiungi i miei dati",
+    "nav": "Schermate di esempio",
+    "household": "Famiglia inventata",
+    "lastDays": "Ultimi {{days}} giorni"
+  },
   "home": {
     "customize": {
       "action": "Personalizza",

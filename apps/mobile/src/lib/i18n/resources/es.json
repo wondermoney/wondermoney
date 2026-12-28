@@ -392,6 +392,15 @@
     "unsupportedAccount_other": "No se incluyen {{count}} saldos de cuenta",
     "unconvertedCurrencies": "Aún no hay tipo de cambio para {{currencies}}."
   },
+  "exampleData": {
+    "option": "Echar un vistazo con datos de ejemplo",
+    "optionHint": "Un hogar inventado, solo para mirar.",
+    "bar": "Datos de ejemplo. Nada de esto es tuyo.",
+    "action": "Añadir mis datos",
+    "nav": "Pantallas de ejemplo",
+    "household": "Hogar inventado",
+    "lastDays": "Últimos {{days}} días"
+  },
   "home": {
     "customize": {
       "action": "Personalizar",

@@ -75,6 +75,8 @@ function GuardedRoutes({ checking, status }: { checking: boolean; status: Produc
           <Stack.Protected guard={financial}>
             <Stack.Screen name="(app)" />
             <Stack.Screen name="onboarding" />
+            {/* The example data stands outside the shell too, so nothing of the person's is around it. */}
+            <Stack.Screen name="example" />
           </Stack.Protected>
           <Stack.Protected guard={access}>
             <Stack.Screen name="access" />

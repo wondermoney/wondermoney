@@ -392,6 +392,15 @@
     "unsupportedAccount_other": "{{count}} saldos de conta não estão incluídos",
     "unconvertedCurrencies": "Ainda não há taxa de câmbio para {{currencies}}."
   },
+  "exampleData": {
+    "option": "Dar uma vista de olhos com dados de exemplo",
+    "optionHint": "Um agregado inventado, só para veres.",
+    "bar": "Dados de exemplo. Nada disto é teu.",
+    "action": "Adicionar os meus dados",
+    "nav": "Ecrãs de exemplo",
+    "household": "Agregado inventado",
+    "lastDays": "Últimos {{days}} dias"
+  },
   "home": {
     "customize": {
       "action": "Personalizar",

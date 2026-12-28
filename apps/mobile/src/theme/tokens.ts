@@ -73,6 +73,9 @@ const lightColors = {
   chart3: '#007a58',
   chart4: '#d33d2c',
   chart5: '#0078af',
+  /** The example data's frame and bar, and their ink. Nothing else may use them (DESIGN.md, "Example data"). */
+  example: '#d5e52a',
+  exampleForeground: '#262a01',
 } as const
 
 const darkColors = {
@@ -111,6 +114,8 @@ const darkColors = {
   chart3: '#009f7a',
   chart4: '#c52d1f',
   chart5: '#0085bc',
+  example: '#d5e52a',
+  exampleForeground: '#262a01',
 } as const
 
 /**
@@ -393,6 +398,8 @@ export const colorSources = {
     chart3: '0.5 0.13 170',
     chart4: '0.58 0.19 30',
     chart5: '0.54 0.13 235',
+    example: '0.88 0.19 115',
+    exampleForeground: '0.27 0.06 115',
   },
   dark: {
     background: '0.145 0.012 290',
@@ -430,6 +437,8 @@ export const colorSources = {
     chart3: '0.62 0.13 170',
     chart4: '0.54 0.19 30',
     chart5: '0.58 0.13 235',
+    example: '0.88 0.19 115',
+    exampleForeground: '0.27 0.06 115',
   },
 } as const
 

@@ -50,6 +50,8 @@ const ICONS = {
   trash: { ios: 'trash', android: 'delete' },
   archive: { ios: 'archivebox', android: 'archive' },
   search: { ios: 'magnifyingglass', android: 'search' },
+  // The example data's mark (web's FlaskConical). SF's own flask needs iOS 17, and the app runs on 16.
+  flask: { ios: 'testtube.2', android: 'science' },
   x: { ios: 'xmark', android: 'close' },
   check: { ios: 'checkmark', android: 'check' },
   target: { ios: 'target', android: 'target' },

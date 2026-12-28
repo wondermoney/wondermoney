@@ -6,6 +6,13 @@ import { initMobileI18n } from '@/lib/i18n'
 import { OnboardingScreen } from '../onboarding-screen'
 import type { OnboardingJourneyView } from '../onboarding-view-model'
 
+// The option has its own test (`example-data-option.test.tsx`); here only where it stands, and what for.
+jest.mock('@/features/example-data/example-data-option', () => {
+  const { createElement } = jest.requireActual<typeof import('react')>('react')
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native')
+  return { ExampleDataOption: ({ source }: { source: string }) => createElement(Text, null, `example option: ${source}`) }
+})
+
 const newUserView: OnboardingJourneyView = {
   cards: [
     { done: false, key: 'net_worth_value' },
@@ -335,6 +342,28 @@ describe('OnboardingScreen after skipping the bank', () => {
     await waitFor(() => expect(view.getByText('Step 4 of 4')).toBeTruthy())
     return { view, props }
   }
+
+  it('offers the example data on the account step, below the real ways in, and on no step before it', async () => {
+    const early = await renderScreen({
+      state: { status: 'loaded', view: newUserView }, pending: false, outcome: 'idle',
+      onSkip: jest.fn(), onConnectBank: jest.fn(), onCreateAccount: jest.fn(), onImportStatement: jest.fn(), onRetry: jest.fn(),
+    })
+    expect(early.queryByText('example option: first_run')).toBeNull()
+    await early.unmount()
+
+    const { view, props } = await reachAccountStep()
+    const isLast = () => {
+      const drawn = JSON.stringify(view.toJSON())
+      expect(drawn.indexOf('example option: first_run')).toBeGreaterThan(drawn.lastIndexOf('no-account-option-'))
+      expect(drawn.match(/example option/g)).toHaveLength(1)
+    }
+    isLast()
+    await fireEvent.press(view.getByLabelText('Skip setup'))
+    await waitFor(() => expect(view.getByTestId('onboarding-no-bank')).toBeTruthy())
+    isLast()
+    // It is no way of finishing the setup.
+    expect(props.onSkip).not.toHaveBeenCalled()
+  })
 
   it('skipping on the account step offers the import and manual choices instead of finishing', async () => {
     const { view, props } = await reachAccountStep()

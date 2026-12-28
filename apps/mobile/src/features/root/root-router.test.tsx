@@ -65,6 +65,15 @@ describe('RootRouter', () => {
     expect(view.queryByText('(tabs)')).not.toBeOnTheScreen()
   })
 
+  it('keeps the example data for someone signed in, outside the app shell', async () => {
+    mockUseProductRuntime.mockReturnValue({ routeState: { status: 'authenticated' } })
+    const view = await render(<RootRouter />)
+    expect(view.getByText('example')).toBeOnTheScreen()
+    mockUseProductRuntime.mockReturnValue({ routeState: { status: 'signed-out' } })
+    await view.rerender(<RootRouter />)
+    expect(view.queryByText('example')).toBeNull()
+  })
+
   it('registers sign-up in the signed-out branch', async () => {
     mockUseProductRuntime.mockReturnValue({ routeState: { status: 'signed-out' }, activationError: null })
     const view = await render(<RootRouter />)
