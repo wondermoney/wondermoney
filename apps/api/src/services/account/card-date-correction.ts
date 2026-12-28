@@ -15,16 +15,24 @@ export interface SentRow<Row> {
   window: { from: number; to: number };
 }
 
-/** `unnumberedId`: its id without the number that tells it from identical ones. */
-export interface StoredCopy<Stored> { day: number; id: string; stored: Stored; unnumberedId?: string }
+export interface StoredCopy<Stored> {
+  day: number;
+  id: string;
+  /** The number in its id that tells it from identical ones: their order in the bank's list when a sync last stored or re-keyed them. */
+  number?: number;
+  stored: Stored;
+  /** Its id without that number. */
+  unnumberedId?: string;
+}
 
 /**
  * The stored copy of each sent row, for those that can be told. Both lists are in the order they were
  * sent and stored in.
  *
- * First by the id, or as one an earlier correction has dated already, which kept its id. The rest by their content (`alike`): among the stored rows dated on the day the bank
- * booked each, and only then among those dated on any day of its window. A purchase the bank booked
- * another day is so no candidate while one booked that day is.
+ * First by the id, or as one an earlier correction has dated already, which kept its id. The rest by their
+ * content (`alike`): among the stored rows dated on the day the bank booked each, and only then among those
+ * dated on any day of its window. A purchase the bank booked another day is so no candidate while one
+ * booked that day is.
  *
  * Purchases alike in shop and amount that fit the same stored rows are paired in date order when there
  * are as many of one as of the other. Each sent row has a copy among those it fits, so equal numbers
@@ -63,7 +71,7 @@ export function pairCertain<Row, Stored>(
     return false;
   });
 
-  const position = new Map(copies.map((copy, index) => [copy, index]));
+  const position = listedOrder(copies);
   const candidates = new Map(open.map((row) => [row, copies.filter((copy) => !taken.has(copy) && copy.day >= row.window.from && copy.day <= row.window.to && mayMatchByContent(copy.stored) && alike(row.row, copy.stored))]));
   const onBookingDay = (row: SentRow<Row>, copy: StoredCopy<Stored>) => copy.day === row.bookedOn;
   for (const fits of [onBookingDay, () => true]) {
@@ -77,6 +85,19 @@ export function pairCertain<Row, Stored>(
   return pairs;
 }
 
+/**
+ * Where each copy comes in the bank's order: the one they were stored in. Those identical but for the number
+ * in their id share out the places they hold by that number, and every other copy keeps its own.
+ */
+function listedOrder<Stored>(copies: StoredCopy<Stored>[]): Map<StoredCopy<Stored>, number> {
+  const place = new Map(copies.map((copy, index) => [copy, index]));
+  for (const group of Map.groupBy(copies, (copy) => copy.unnumberedId ?? copy.id).values()) {
+    const places = group.map((copy) => place.get(copy) ?? 0);
+    [...group].sort((a, b) => (a.number ?? 0) - (b.number ?? 0)).forEach((copy, index) => place.set(copy, places[index] ?? 0));
+  }
+  return place;
+}
+
 /** The pairs of each group of rows and copies that `free` links, where there are as many of one as of the other. */
 function pairGroups<Row, Stored>(free: Map<SentRow<Row>, StoredCopy<Stored>[]>, position: Map<StoredCopy<Stored>, number>): [SentRow<Row>, StoredCopy<Stored>][] {
   const wantedBy = new Map<StoredCopy<Stored>, SentRow<Row>[]>();
@@ -88,10 +109,10 @@ function pairGroups<Row, Stored>(free: Map<SentRow<Row>, StoredCopy<Stored>[]>, 
   }
   const pairs: [SentRow<Row>, StoredCopy<Stored>][] = [];
   const grouped = new Set<SentRow<Row>>();
-  for (const first of free.keys()) {
-    if (grouped.has(first)) continue;
+  for (const start of free.keys()) {
+    if (grouped.has(start)) continue;
     // Every row and copy linked to the first one, through any number of others.
-    const rows = new Set([first]);
+    const rows = new Set([start]);
     const group = new Set<StoredCopy<Stored>>();
     for (const row of rows) {
       for (const copy of free.get(row) ?? []) {
@@ -104,7 +125,9 @@ function pairGroups<Row, Stored>(free: Map<SentRow<Row>, StoredCopy<Stored>[]>, 
     if (rows.size !== group.size) continue;
     const inOrder = [...free.keys()].filter((row) => rows.has(row));
     // Copies stored on one day were stored in the bank's order, which lists the newest first or last.
-    const newestFirst = (inOrder[0]?.purchasedOn ?? 0) > (inOrder.at(-1)?.purchasedOn ?? 0);
+    // Which one, the days it booked them on say, when they differ.
+    const first = inOrder[0]; const last = inOrder.at(-1);
+    const newestFirst = first?.bookedOn !== undefined && last?.bookedOn !== undefined && first.bookedOn !== last.bookedOn ? first.bookedOn > last.bookedOn : (first?.purchasedOn ?? 0) > (last?.purchasedOn ?? 0);
     // In any other order, which of them is which cannot be told.
     if (inOrder.some((row, index) => { const next = inOrder[index + 1]; return next !== undefined && (newestFirst ? next.purchasedOn > row.purchasedOn : next.purchasedOn < row.purchasedOn); })) continue;
     const byPurchase = [...inOrder].sort((a, b) => a.purchasedOn - b.purchasedOn);

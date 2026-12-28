@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { rememberSignedIn } from '@/lib/auth/first-run-intro'
 import { takePendingInviteToken } from '@/lib/auth/invite-token-store'
 import type { NativeIdentityProviderId, NativeIdentityProviders } from '@/lib/auth/native-identity'
 import { nativeIdentityProviders } from '@/lib/auth/native-identity-providers'
@@ -18,14 +19,15 @@ const PROVIDER_ORDER: readonly NativeIdentityProviderId[] = ['apple', 'google']
  * Drives native Apple/Google sign-in: asks the provider's SDK for an ID token
  * bound to a single-use nonce, then hands both to the auth server for a direct token exchange.
  * A successful exchange publishes a session, which the product runtime picks up and
- * activates exactly like a password sign-in.
+ * activates exactly like a password sign-in. An account with two-factor on gets no session yet:
+ * the access screen asks for its code, then resumes, as it does after a password.
  *
  * A user backing out of the native sheet is not a failure and shows no error. Tokens
  * and nonces are never logged, and provider error text is never surfaced. The server records the
  * sign-up or sign-in (`signup`, `login`), so the app sends no analytics event for it.
  */
 export function useSocialSignIn(providers: NativeIdentityProviders = nativeIdentityProviders) {
-  const { dropOverdueCheck, signInWithIdToken } = useProductRuntime()
+  const { blockAccess, dropOverdueCheck, signInWithIdToken } = useProductRuntime()
   const [available, setAvailable] = useState<readonly NativeIdentityProviderId[]>([])
   const [pending, setPending] = useState<NativeIdentityProviderId | null>(null)
   const [failure, setFailure] = useState<SocialSignInFailure | null>(null)
@@ -46,7 +48,7 @@ export function useSocialSignIn(providers: NativeIdentityProviders = nativeIdent
     if (pending) return
     setPending(provider)
     setFailure(null)
-    let accepted = false
+    let keepInvite = false
     dropOverdueCheck()
     try {
       const identity = await providers[provider].requestIdentity()
@@ -56,20 +58,25 @@ export function useSocialSignIn(providers: NativeIdentityProviders = nativeIdent
         return
       }
       const outcome = await signInWithIdToken(provider, identity.idToken, identity.nonce)
+      if (outcome.status === 'mfa-pending') {
+        keepInvite = true
+        // The signed-in shell, which remembers a sign-in, mounts only after the code; remember it
+        // now so cancelling lands on sign-in, not the intro (as app/sign-in.tsx does).
+        rememberSignedIn()
+        blockAccess('mfa-required')
+        return
+      }
       if (outcome.status !== 'accepted') {
-        // `mfa-pending` is deliberately collapsed into `unavailable` here: a
-        // native provider exchange that lands on a TOTP step-up is not claimed
-        // as a supported flow until the API gate is green. No session is
-        // established either way, so nothing is activated.
         setFailure('unavailable')
         return
       }
-      accepted = true
+      keepInvite = true
     } catch {
       setFailure('unavailable')
     } finally {
-      // The sign-up route saved its invite for this sign-in; it must not wait for a later one.
-      if (!accepted) takePendingInviteToken()
+      // The sign-up route saved its invite for this sign-in, code step included; it must not wait
+      // for a later one.
+      if (!keepInvite) takePendingInviteToken()
       setPending(null)
     }
   }

@@ -1,0 +1,23 @@
+---
+title: WonderMoney 1.42.1
+description: Datas corretas nos movimentos mais antigos de um cartão de crédito sincronizado, e a imagem tudo-em-um está de volta.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.42.1)
+
+## Atualizar
+
+Uma migração, aplicada quando a API arranca. Só acrescenta uma coluna. Não há definições novas.
+
+Se tens um cartão de crédito sincronizado com um banco, a próxima sincronização corrige as datas dos movimentos recentes. Para poderes voltar às datas antigas, faz uma [cópia de segurança](/pt/docs/self-hosting/upgrade-and-backup) antes de atualizares.
+
+Se usas a imagem tudo-em-um (Unraid, outros NAS, Railway, PikaPods), atualiza diretamente da 1.41.0: a 1.42.0 não tem imagem tudo-em-um. Esta versão inclui tudo o que há na [1.42.0](/pt/docs/whats-new/v1-42-0).
+
+## Correções
+
+- **Datas nos cartões de crédito:** os movimentos importados antes de marcares uma conta sincronizada como cartão de crédito ficavam com o dia em que o banco os registou. Agora mostram o dia da compra, até onde o banco os envia. Entre compras idênticas, uma que não se consiga reconhecer com certeza mantém a data. Vê [Cartões de crédito](/pt/docs/accounts-transactions/credit-cards).
+- **Imagem tudo-em-um:** volta a ser publicada, ainda com o Postgres 16, por isso a tua base de dados funciona como está.
+
+## Agradecimentos
+
+- @nip10

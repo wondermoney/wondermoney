@@ -169,20 +169,17 @@ describe('an invite token and a server switch', () => {
     expect(sent(first.requests)).not.toContain(TOKEN)
   })
 
-  it('is not kept after a refused Apple or Google sign-up on an account with a second factor', async () => {
+  it.each([
+    ['Apple or Google', () => seen.runtime.signInWithIdToken('google', 'id-token', 'nonce')],
+    ['single sign-on', () => seen.runtime.signInWithSso()],
+  ])('waits for the second factor of an %s sign-in, and is not kept when someone leaves it', async (_way, submit) => {
     const { first } = await startOnFirst({ status: 'unavailable' })
-    Object.assign(first.dependencies.auth, { signInWithIdToken: async () => ({ status: 'mfa-pending' }) as never })
+    const mfaPending = async () => ({ status: 'mfa-pending' }) as never
+    Object.assign(first.dependencies.auth, { signInWithBrowser: mfaPending, signInWithIdToken: mfaPending })
     setPendingInviteToken(TOKEN)
-    await act(async () => { await seen.runtime.signInWithIdToken('google', 'id-token', 'nonce') })
-    await act(async () => { first.signedIn({ user: { id: 'someone-else' }, accessToken: 'bearer' } as unknown as AuthSession) })
-    expect(sent(first.requests)).not.toContain(TOKEN)
-  })
-
-  it('is not kept when someone leaves the second factor of a single sign-on', async () => {
-    const { first } = await startOnFirst({ status: 'unavailable' })
-    Object.assign(first.dependencies.auth, { signInWithBrowser: async () => ({ status: 'mfa-pending' }) as never })
+    await act(async () => { await submit() })
+    expect(takePendingInviteToken()).toBe(TOKEN)
     setPendingInviteToken(TOKEN)
-    await act(async () => { await seen.runtime.signInWithSso() })
     await act(async () => { seen.runtime.blockAccess('mfa-required') })
     expect(seen.runtime.routeState.status).toBe('mfa-required')
     await act(async () => { await seen.runtime.signOut() })
