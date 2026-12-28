@@ -6,6 +6,7 @@ import React from "react";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
 import useHoldingValuation from "@/lib/api/portfolio/useHoldingValuation";
+import { useFormatNumber } from "@/lib/utils/useFormatNumber";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
 interface HoldingValuationMetricsProps {
@@ -17,6 +18,7 @@ const HoldingValuationMetrics: React.FC<HoldingValuationMetricsProps> = ({
 }) => {
   const t = useTranslations();
   const formatPercentage = useFormatPercentage();
+  const formatNumber = useFormatNumber();
   const { data, isLoading } = useHoldingValuation(symbol);
 
   if (isLoading) {
@@ -63,7 +65,10 @@ const HoldingValuationMetrics: React.FC<HoldingValuationMetricsProps> = ({
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
                     })
-                  : metric.value.toFixed(2)
+                  : formatNumber(metric.value, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })
                 : "—"}
             </dd>
           </div>

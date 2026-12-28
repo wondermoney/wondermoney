@@ -3,7 +3,7 @@
 import { intlFormatDistance } from "date-fns";
 import { History, Loader2, RefreshCw, RefreshCwOff } from "lucide-react";
 import Image from "next/image";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -52,6 +52,7 @@ interface ConnectionsTableProps {
 
 const ConnectionsTable: React.FC<ConnectionsTableProps> = ({ data }) => {
   const t = useTranslations();
+  const locale = useLocale();
   const [isUnsyncAccountModalOpen, setIsUnsyncAccountModalOpen] =
     useState(false);
   const [historyConnection, setHistoryConnection] = useState<{
@@ -214,9 +215,10 @@ const ConnectionsTable: React.FC<ConnectionsTableProps> = ({ data }) => {
       // this rendering logic doesn't need to know which provider a row is.
       cell: (info) =>
         info.getValue() ? (
-          <Text variant="span">
+          <Text variant="span" className="whitespace-nowrap">
             {intlFormatDistance(new Date(info.getValue()), new Date(), {
               unit: "day",
+              locale,
             })}
           </Text>
         ) : null,
@@ -269,7 +271,7 @@ const ConnectionsTable: React.FC<ConnectionsTableProps> = ({ data }) => {
           reconnectTarget?.key === getRequisitionKey(requisition);
 
         return (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {isEnableBankingRequisition(requisition) ? (
               <Button
                 type="button"

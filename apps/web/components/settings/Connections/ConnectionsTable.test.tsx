@@ -10,6 +10,7 @@ import api from "@/lib/api/api";
 import type { EnableBankingRequisition, GoCardlessRequisition } from "@/lib/api/user/useRequisitions";
 
 import enCommon from "../../../messages/en/common.json";
+import frCommon from "../../../messages/fr/common.json";
 import ConnectionsTable from "./ConnectionsTable";
 
 /*
@@ -41,14 +42,14 @@ beforeAll(() => {
 
 afterEach(cleanup);
 
-function renderTable(data: Parameters<typeof ConnectionsTable>[0]["data"]) {
+function renderTable(data: Parameters<typeof ConnectionsTable>[0]["data"], locale: "en" | "fr" = "en") {
   return render(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <NextIntlClientProvider locale="en" messages={enCommon} timeZone="UTC">
+      <NextIntlClientProvider locale={locale} messages={locale === "fr" ? frCommon : enCommon} timeZone="UTC">
         <ConnectionsTable data={data} />
       </NextIntlClientProvider>
     </QueryClientProvider>,
@@ -127,4 +128,11 @@ test("starts a Reconnect naming the connection whose Reconnect was pressed", asy
 
   await waitFor(() => assert.equal(vi.mocked(api.post).mock.calls.length, 1));
   assert.deepEqual(vi.mocked(api.post).mock.calls[0], ["/v1/banking/bank/bank-id/start", { reconnectConnectionId: 8 }]);
+});
+
+test("says when a connection expires in the app's language", () => {
+  const inTenDays = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString();
+  renderTable([{ ...requisition([]), expiresAt: inTenDays }], "fr");
+
+  assert.ok(screen.getByText("dans 10 jours"));
 });

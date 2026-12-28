@@ -138,7 +138,7 @@ function MobileBudgetEditorList({
                       className="text-current"
                     />
                   </div>
-                  <Text className="min-w-0 truncate font-medium">
+                  <Text className="min-w-0 font-medium break-words">
                     {parentRow.isSystemCategory
                       ? t(getCategoryTranslationKey(parentRow.name))
                       : parentRow.name}
@@ -224,7 +224,7 @@ function MobileBudgetEditorList({
                                 className="text-current"
                               />
                             </div>
-                            <Text className="min-w-0 truncate font-medium">
+                            <Text className="min-w-0 font-medium break-words">
                               {row.isSystemCategory
                                 ? t(getCategoryTranslationKey(row.name))
                                 : row.name}

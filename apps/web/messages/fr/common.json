@@ -3222,7 +3222,7 @@
       "wait": "Nous réessaierons automatiquement"
     },
     "history": {
-      "action": "Historique de synchronisation",
+      "action": "Historique",
       "title": "Historique de synchronisation",
       "description": "Les 20 dernières tentatives de synchronisation de cette connexion.",
       "loading": "Chargement de l’historique de synchronisation",

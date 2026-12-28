@@ -79,7 +79,8 @@ const BudgetPieChart = ({ data, currency = "EUR" }: BudgetPieChartProps) => {
           nameKey="chartKey"
           valueKey="value"
           isAnimationActive={!shouldReduceMotion}
-          className="mx-auto h-[280px] md:h-[320px]"
+          // Taller on phones, where the legend wraps to five rows.
+          className="mx-auto h-[350px] md:h-[320px]"
           tooltipFormatter={(value, name, item) => (
             <div className="flex w-full items-start justify-between gap-3">
               <div className="grid gap-0.5">
