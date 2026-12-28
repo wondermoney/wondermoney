@@ -14,7 +14,7 @@ import { passkeyRelyingParty } from '@service/auth/passkey';
 import { resolveSignupMode } from '@service/auth/signup-policy';
 import { isGoogleSignInConfigured } from '@service/auth/social-sign-in';
 import { bankSyncFeatures } from '@service/bank-providers/registry';
-import { findExampleHousehold } from '@service/demo-data/example-household.service';
+import { exampleHouseholdOffer, findExampleHousehold } from '@service/demo-data/example-household.service';
 import { canEmailBankKeySetupLink } from '@service/email/bank-key-setup-link-email.service';
 import { feedbackInbox, resolveEmailDriver, supportInbox } from '@service/email/email-transport';
 import { enableBankingApplicationSetup } from '@service/enable-banking/enable-banking-application-setup';
@@ -124,9 +124,12 @@ export async function getInstance(_req: Request, res: Response) {
 }
 
 /** Never the reason this document fails: a demo that cannot be read is not offered. */
+const isExampleOffered = exampleHouseholdOffer(() => findExampleHousehold(DI.em));
+
 async function hasExampleHousehold(): Promise<boolean> {
+  if (!isDemoSignInEnabled()) return false;
   try {
-    return (await findExampleHousehold(DI.em)) !== null;
+    return await isExampleOffered();
   } catch (error) {
     logger.error({ error }, 'Could not tell whether there is example data');
     return false;

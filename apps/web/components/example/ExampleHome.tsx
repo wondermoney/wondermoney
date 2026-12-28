@@ -21,6 +21,7 @@ import {
 import {
   RowsSkeleton,
   Section,
+  SectionEmpty,
   SectionRow,
 } from "@/components/ui/RuledSection";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -219,6 +220,8 @@ export function ExampleHome() {
               error={budgets.error}
               onRetry={() => void budgets.refetch()}
             />
+          ) : budgets.data.budgets.length === 0 ? (
+            <SectionEmpty title={t("budget-empty.title")} />
           ) : (
             <ul className="flex flex-col gap-6">
               {budgets.data.budgets.map((budget) => (

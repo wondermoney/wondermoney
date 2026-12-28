@@ -419,6 +419,24 @@ for (const { path } of PAGES) {
   });
 }
 
+for (const [path, title] of [
+  ["/example", messages.homeOverview.month.title],
+  ["/example/budgets", messages.navigation.budgets],
+]) {
+  test(`${path} says there is no budget while the month has none, under its heading`, async () => {
+    const full = EXAMPLE_ANSWERS["/v1/example/budget/full"];
+    EXAMPLE_ANSWERS["/v1/example/budget/full"] = { budgets: [] };
+    try {
+      openAt(path);
+      await settled();
+      screen.getByRole("heading", { name: title });
+      screen.getByText(messages.homeOverview["budget-empty"].title);
+    } finally {
+      EXAMPLE_ANSWERS["/v1/example/budget/full"] = full;
+    }
+  });
+}
+
 test("a screen reader hears it again on each screen, by the screen's name", async () => {
   openAt("/example/budgets");
   await settled();

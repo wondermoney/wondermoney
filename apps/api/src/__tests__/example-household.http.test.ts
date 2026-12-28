@@ -13,6 +13,7 @@ import { ReferenceDataSeeder } from '@app/database/seeders/ReferenceDataSeeder';
 import { discoverAuthedRoutes, routesOf } from '@app/openapi/route-discovery';
 import { Appuser } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
+import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import { ManualAsset } from '@entity/ManualAsset';
 import { ManualAssetValuation } from '@entity/ManualAssetValuation';
 import { Portfolio } from '@entity/Portfolio';
@@ -136,6 +137,37 @@ describe('example data for a person without an account', () => {
     expect(letThrough).toEqual([]);
     expect(await rowCounts(db.em())).toEqual(before);
   }, 300_000);
+
+  it('changes no row in a new year that the demo budget has not started: its budget is left out until it has', async () => {
+    // The demo as it is on 1 January before its daily refresh: a plan for last December, no more.
+    const em = db.em();
+    const now = new Date();
+    const rows = await em.find(BudgetTemplateCategory, {}, { populate: ['accounts'] });
+    const plan = rows.filter((row) => row.year === now.getFullYear() && row.month === now.getMonth() + 1);
+    expect(plan.length).toBeGreaterThan(0);
+    const demoBudgetKey = plan[0]!.budgetKey.budgetKey;
+    for (const row of rows) if (!plan.includes(row)) em.remove(row);
+    await em.flush();
+    for (const row of plan) Object.assign(row, { month: 12, year: now.getFullYear() - 1 });
+    await em.flush();
+    const planned = () => db.em().count(BudgetTemplateCategory, { budgetKey: { budgetKey: demoBudgetKey } });
+    const before = await rowCounts(db.em());
+
+    const answers: Record<string, unknown> = {};
+    for (const path of EXAMPLE_READS) {
+      const response = await example.as(people.owner).get(`/v1/example${path === '/' ? '' : path}`);
+      expect(response.status, `GET ${path}`).toBe(200);
+      answers[path] = response.body;
+    }
+    expect(answers['/budget/full']).toEqual({ budgets: [] });
+    expect(await rowCounts(db.em())).toEqual(before);
+
+    // The normal route starts the year from that December, so there was something to write.
+    const demo = await db.em().findOneOrFail(Appuser, { emailAddress: demoPersona.email });
+    const response = await tenantHttp('/v1/budget', budgetRoutes).as(demo).get('/v1/budget/full');
+    expect(response.body.budgets).toHaveLength(1);
+    expect(await planned()).toBe(plan.length * 13);
+  }, 120_000);
 
   it('is there only for a person without an account, on a server with a demo, and never for a token', async () => {
     const { token } = await createApiToken({ appuser: people.owner, expiresInDays: 30, name: 'Script', scopes: ['read', 'write'], tenant: household.tenant }, db.em());

@@ -35,3 +35,24 @@ export async function isWithoutAccounts(em: EntityManager, person: Appuser): Pro
   return withTenantContext(em, { appuserKey: person.appuserKey, tenantKey }, async (scoped) =>
     (await scoped.count(Account, { deletedAt: null, tenantKey: { tenantKey } })) === 0);
 }
+
+const REMEMBER_MS = 60_000;
+
+/**
+ * Whether there is an example household to offer, for the public `GET /v1/instance`, which anyone
+ * may ask as often as they like: the answer is remembered for a minute, and calls that arrive
+ * together share one lookup. A lookup that fails is not remembered. Only the offer reads this:
+ * entering the example (`enterExampleHousehold`) looks the household up every time.
+ */
+export function exampleHouseholdOffer(find: () => Promise<unknown>): () => Promise<boolean> {
+  let remembered: undefined | { answer: Promise<boolean>; until: number };
+  return () => {
+    if (remembered && Date.now() < remembered.until) return remembered.answer;
+    const asked = { answer: find().then((household) => household !== null), until: Date.now() + REMEMBER_MS };
+    remembered = asked;
+    asked.answer.catch(() => {
+      if (remembered === asked) remembered = undefined;
+    });
+    return asked.answer;
+  };
+}

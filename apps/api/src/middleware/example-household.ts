@@ -49,6 +49,7 @@ export async function enterExampleHousehold(req: Request, res: Response, next: N
       req.user = await em.findOneOrFail(Appuser, { appuserKey: example.appuserKey });
       req.tenant = await em.findOneOrFail(Tenant, { tenantKey: example.tenantKey });
       req.householdRole = HouseholdRole.VIEWER;
+      req.isExampleRequest = true;
       delete req.authUser;
       // Never kept by a browser or a proxy, beside or instead of the person's own data.
       res.setHeader('Cache-Control', 'private, no-store');

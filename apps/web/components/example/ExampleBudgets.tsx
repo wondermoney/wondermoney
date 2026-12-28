@@ -7,7 +7,7 @@ import { BudgetLead } from "@/components/budget/BudgetLead";
 import BudgetTable from "@/components/budget/BudgetTable";
 import DataLoadError from "@/components/ui/DataLoadError";
 import { PageLeadSkeleton } from "@/components/ui/PageLead";
-import { Section } from "@/components/ui/RuledSection";
+import { Section, SectionEmpty } from "@/components/ui/RuledSection";
 import type { BudgetFull } from "@/lib/api/budget/useBudgetsFull";
 import { useExampleBudgets } from "@/lib/example/useExample";
 import { formatMonthName, overPlanLines } from "@/lib/home/month-overview";
@@ -67,7 +67,7 @@ export function ExampleBudgets() {
 
   return (
     <div className="flex flex-col gap-8 sm:gap-12" aria-busy={isPending}>
-      {data ? (
+      {data?.budgets.length ? (
         data.budgets.map((budget) => (
           <BudgetMonth key={budget.budgetKey} budget={budget} />
         ))
@@ -76,8 +76,11 @@ export function ExampleBudgets() {
           <ExampleHeading>{t("navigation.budgets")}</ExampleHeading>
           {error ? (
             <DataLoadError error={error} onRetry={() => void refetch()} />
-          ) : (
+          ) : isPending ? (
             <PageLeadSkeleton />
+          ) : (
+            // The start of a month, before the demo's daily refresh gives it one.
+            <SectionEmpty title={t("homeOverview.budget-empty.title")} />
           )}
         </>
       )}
