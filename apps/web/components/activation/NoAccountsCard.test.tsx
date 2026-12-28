@@ -79,6 +79,11 @@ vi.mock("@/lib/api/instance/useInstance", () => ({
   useFeature: () => true,
   useInstanceKnown: () => h.instanceKnown,
 }));
+vi.mock("@/components/example/ExampleDataOption", () => ({
+  ExampleDataOption: ({ source }: { source: string }) => (
+    <button type="button">example from {source}</button>
+  ),
+}));
 vi.mock("@/components/settings/Connections/SimplefinConnectButton", () => ({
   useSimplefinAvailable: () => h.simplefin,
 }));
@@ -129,6 +134,14 @@ test("a household with no accounts sees the three ways in", () => {
   option(copy.import);
   option(copy.manual);
   assert.equal(screen.getAllByRole("button")[0], option(copy.manual));
+});
+
+test("the example comes last, after the real ways in", () => {
+  renderCard();
+  assert.equal(
+    screen.getAllByRole("button").at(-1)!.textContent,
+    "example from home",
+  );
 });
 
 test("it is not there once any account exists, nor while the list loads", () => {

@@ -3,14 +3,8 @@
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useMemo } from "react";
 
-import {
-  IncompleteMonthMark,
-  IncompleteMonthsNote,
-} from "@/components/reports/IncompleteMonthsNote";
 import { Amount } from "@/components/ui/Amount";
 import { Button, buttonVariants } from "@/components/ui/button";
-import type { ChartConfig } from "@/components/ui/chart";
-import { AreaLineChartBase } from "@/components/ui/charts/area-line-chart-base";
 import DataLoadError from "@/components/ui/DataLoadError";
 import { Link } from "@/components/ui/Link";
 import {
@@ -36,16 +30,11 @@ import {
   type MemberFilter,
   memberKeysFor,
 } from "@/lib/household/member-attribution";
-import {
-  comparableMonths,
-  isWholeMonth,
-} from "@/lib/reports/incomplete-months";
-import {
-  monthlyNetWorthPoints,
-  netWorthAxisLabels,
-} from "@/lib/reports/net-worth-labels";
+import { comparableMonths } from "@/lib/reports/incomplete-months";
+import { monthlyNetWorthPoints } from "@/lib/reports/net-worth-labels";
 import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
+
+import { NetWorthTrend } from "./NetWorthTrend";
 
 /** The page's one h1, with how fresh the figures under it are. */
 function HeroHeader({
@@ -70,7 +59,8 @@ function HeroHeader({
   );
 }
 
-function Change({
+/** How far net worth moved since a month closed. */
+export function NetWorthChangeLine({
   change,
   currency,
   today,
@@ -114,8 +104,6 @@ export function NetWorthHero({
 } = {}) {
   const t = useTranslations("homeOverview.net-worth");
   const tSheet = useTranslations("homeOverview.sheet");
-  const locale = useLocale();
-  const formatAmountText = useFormatCurrency();
   const today = useMemo(() => new Date(), []);
   const netWorth = useNetWorth(undefined, member);
   const memberKeys = memberKeysFor(member);
@@ -128,21 +116,6 @@ export function NetWorthHero({
   const points = useMemo(
     () => (history.data ? monthlyNetWorthPoints(history.data.data) : []),
     [history.data],
-  );
-  const chartData = useMemo(() => {
-    const labels = netWorthAxisLabels(
-      points.map((point) => point.date),
-      locale,
-    );
-    return points.map((point, index) => ({
-      month: labels[index],
-      netWorth: point.netWorth,
-      isWhole: isWholeMonth(point),
-    }));
-  }, [points, locale]);
-  const chartConfig = useMemo<ChartConfig>(
-    () => ({ netWorth: { label: t("title"), color: "var(--color-chart-1)" } }),
-    [t],
   );
 
   const wrap = (children: ReactNode, busy = false) => (
@@ -173,7 +146,11 @@ export function NetWorthHero({
   const currency = summary.currencyCode ?? "EUR";
   const sheet = balanceSheet(summary);
 
-  if (sheet.isNetWorthKnown && sheet.own.length === 0 && sheet.owe.length === 0) {
+  if (
+    sheet.isNetWorthKnown &&
+    sheet.own.length === 0 &&
+    sheet.owe.length === 0
+  ) {
     return wrap(
       <SectionEmpty
         title={t("empty-title")}
@@ -195,11 +172,6 @@ export function NetWorthHero({
   const comparablePoints =
     (summary.unconverted?.count ?? 0) > 0 ? [] : comparableMonths(points);
   const changes = netWorthChanges(comparablePoints, summary.netWorth, today);
-  const formatAxisMoney = (value: number) =>
-    formatAmountText(value, currency, {
-      maximumFractionDigits: 0,
-      notation: "compact",
-    });
 
   let chart: ReactNode = null;
   if (history.isPending) {
@@ -217,43 +189,8 @@ export function NetWorthHero({
         </Button>
       </div>
     );
-  } else if (points.length >= 2) {
-    chart = (
-      <figure className="min-w-0">
-        <figcaption className="sr-only">
-          {t("chart-label", {
-            from: formatMonthName(new Date(points[0].date), locale, {
-              utc: true,
-              withYear: true,
-            }),
-            to: formatMonthName(new Date(points.at(-1)!.date), locale, {
-              utc: true,
-              withYear: true,
-            }),
-          })}
-        </figcaption>
-        <AreaLineChartBase
-          data={chartData}
-          xKey="month"
-          series={[{ key: "netWorth", type: "area" }]}
-          config={chartConfig}
-          className={LEAD_CHART_CLASS}
-          yAxisWidth="auto"
-          yFormatter={(value) => formatAxisMoney(value)}
-          tooltipValueFormatter={(value, _name, _item, _index, month) => (
-            <span className="ml-4 whitespace-nowrap">
-              <span className="font-mono tabular-nums">
-                {formatAmountText(Number(value), currency)}
-              </span>
-              {(month as (typeof chartData)[number]).isWhole ? null : (
-                <IncompleteMonthMark />
-              )}
-            </span>
-          )}
-        />
-        <IncompleteMonthsNote points={points} />
-      </figure>
-    );
+  } else {
+    chart = <NetWorthTrend points={points} currency={currency} />;
   }
 
   return wrap(
@@ -283,10 +220,14 @@ export function NetWorthHero({
       aside={chart}
     >
       {changes.lastMonth ? (
-        <Change change={changes.lastMonth} currency={currency} today={today} />
+        <NetWorthChangeLine
+          change={changes.lastMonth}
+          currency={currency}
+          today={today}
+        />
       ) : null}
       {changes.overHistory ? (
-        <Change
+        <NetWorthChangeLine
           change={changes.overHistory}
           currency={currency}
           today={today}

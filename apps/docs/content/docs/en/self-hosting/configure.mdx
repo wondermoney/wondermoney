@@ -326,6 +326,7 @@ Everyone who uses the demo shares it, so it is read-only:
 - A demo session ends two hours after it starts. Demo sign-ins are limited per IP address, like password sign-ins.
 - On desktop, a banner explains that the shared demo is read-only and resets daily. On phones, tap **Demo** in the header for the same information, sign-up (only when `SIGNUP_MODE` is `open`) and these self-hosting guides.
 - The demo account has no password and no authenticator. The demo sign-in refuses an account with an authenticator, and never signs in any other account.
+- While the demo is on, someone who is signed in and has no account yet can also look at the demo household from the web app, through **Look around with example data**. They stay signed in, can change nothing, and see none of their own data there. The option is hidden until the demo household exists (`features.exampleData`) and goes away once their household has an account.
 
 Create the demo account and its household before you turn the setting on:
 

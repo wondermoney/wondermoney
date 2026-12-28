@@ -13,6 +13,7 @@ import StatementImportFlow, {
   useStatementImportAvailable,
 } from "@/components/account/StatementImportFlow";
 import { NoAccountOptionList } from "@/components/activation/NoAccountOptions";
+import { ExampleDataOption } from "@/components/example/ExampleDataOption";
 import EnableBankingSetupWizard from "@/components/settings/BankProvider/EnableBankingSetupWizard";
 import { useSimplefinAvailable } from "@/components/settings/Connections/SimplefinConnectButton";
 import SimplefinConnectDialog from "@/components/settings/Connections/SimplefinConnectDialog";
@@ -350,6 +351,8 @@ export default function FirstRunAccountStep() {
                 )}
               </>
             )}
+
+            <ExampleDataOption source="first_run" />
 
             <div className="border-border bg-muted/30 flex items-start gap-3 rounded-md border p-3">
               <FirstRunIconTile icon={ShieldCheck} tone="slate" size="sm" />
@@ -739,6 +742,7 @@ function NoBankChoice({
           >
             {t("noBank.connectInstead")}
           </Button>
+          <ExampleDataOption source="first_run" />
           {importAvailable ? (
             <StatementImportFlow
               open={importOpen}

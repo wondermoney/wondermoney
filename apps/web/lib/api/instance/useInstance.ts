@@ -37,6 +37,11 @@ export interface InstanceDescription {
     demo?: boolean;
     email: boolean;
     /**
+     * Someone without an account can look around in the demo household (`/v1/example`): the server
+     * has its demo on and seeded. Absent on an older API, which reads as off.
+     */
+    exampleData?: boolean;
+    /**
      * In-app feedback can be emailed to the support inbox (`POST /v1/feedback`). Absent on an
      * API older than this field, which reads as off.
      */

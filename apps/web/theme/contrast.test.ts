@@ -105,6 +105,7 @@ const FILL_PAIRS = [
   "success",
   "card",
   "popover",
+  "example",
 ] as const;
 
 /**
@@ -225,6 +226,41 @@ test("a chart series keeps its hue when the theme changes", () => {
       drift <= 2,
       `${name} is hue ${hueOf(lightValue)} in light and ${hueOf(darkValue)} in dark`,
     );
+  }
+});
+
+for (const [selector, label] of HALVES) {
+  test(`the example frame's inner edge shows on the canvas (${label})`, () => {
+    // Which side of the frame a figure is on has to show without its colour: the band itself
+    // does on the dark canvas, and on the light one the ink line at its edge.
+    const tokens = tokensIn(globals, selector);
+    const canvas = parseOklch(tokens.get("--background")!);
+    const best = Math.max(
+      ...["--example", "--example-foreground"].map((name) =>
+        contrast(parseOklch(tokens.get(name)!), canvas),
+      ),
+    );
+    assert.ok(best >= 3, `${best.toFixed(2)}:1 on the ${label} canvas`);
+  });
+}
+
+test("the example colour is no other token's, and the same in both themes", () => {
+  const light = tokensIn(globals, ":root");
+  const dark = tokensIn(globals, ':root[data-theme="dark"]');
+  assert.equal(light.get("--example"), dark.get("--example"));
+
+  const hue = hueOf(light.get("--example")!);
+  for (const tokens of [light, dark]) {
+    for (const [name, value] of tokens) {
+      const m = value.match(/^oklch\(\s*[\d.]+\s+([\d.]+)\s+([\d.]+)\s*\)$/);
+      // Below this chroma a token is a grey, whatever its hue says.
+      if (name.startsWith("--example") || !m || Number(m[1]) < 0.02) continue;
+      const apart = Math.abs(Number(m[2]) - hue);
+      assert.ok(
+        Math.min(apart, 360 - apart) >= 20,
+        `${name} (hue ${m[2]}) is close to the example's ${hue}`,
+      );
+    }
   }
 });
 
