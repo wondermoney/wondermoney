@@ -155,8 +155,8 @@
       "action": "Vai ai prestiti"
     },
     "latest": {
-      "review-summary": "{count, plural, one {# transazione da rivedere} other {# transazioni da rivedere}} · {amount} in totale",
-      "review-now": "Rivedi ora",
+      "review-summary": "{count, plural, one {# transazione da controllare} other {# transazioni da controllare}} · {amount} in totale",
+      "review-now": "Controlla ora",
       "all": "Tutte le transazioni",
       "empty-title": "Ancora nessuna transazione",
       "empty-body": "Collega una banca o aggiungi una transazione per vederla qui.",

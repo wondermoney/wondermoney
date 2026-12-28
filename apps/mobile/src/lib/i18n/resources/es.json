@@ -3415,11 +3415,11 @@
     "accountsContext": "Los nombres de las cuentas son solo contexto",
     "archive": {
       "title": "Archivar objetivo",
-      "helper": "Los objetivos archivados se ocultan de la lista activa. Puedes restaurar este objetivo más tarde desde la pestaña Archivados",
+      "helper": "Los objetivos archivados se ocultan de la lista activa. Para restaurar este objetivo más tarde, activa Mostrar archivados en los filtros de Objetivos",
       "action": "Archivar objetivo",
       "archiving": "Archivando…",
       "confirmTitle": "¿Archivar este objetivo?",
-      "confirmMessage": "Este objetivo pasará a la pestaña Archivados. Puedes restaurarlo en cualquier momento.",
+      "confirmMessage": "Este objetivo saldrá de la lista activa. Puedes restaurarlo en cualquier momento: activa Mostrar archivados en los filtros de Objetivos.",
       "confirm": "Archivar objetivo",
       "balanceTitle": "Mueve el dinero primero",
       "balanceMessage": "Este objetivo todavía tiene un importe disponible. Muévelo antes de archivar."

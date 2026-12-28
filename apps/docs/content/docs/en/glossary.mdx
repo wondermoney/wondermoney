@@ -41,7 +41,7 @@ Categorization confidence is how sure an automatic category assignment is.
 
 A transaction fingerprint is a value that identifies a transaction for duplicate detection.
 
-**In WonderMoney:** A transaction fingerprint is built from the transaction's date and amount. It identifies a transaction that has no reference from the bank, such as one you entered or imported from a file, so the same transaction is not added twice. A transaction synced from a bank is identified by the bank's own reference instead, so two identical purchases on the same day stay separate.
+**In WonderMoney:** A transaction fingerprint is built from the transaction's date and amount. It identifies a transaction that has no reference from the bank, such as one you entered or imported from a file. A row of a file that is already in the account is not added again; a transaction you enter by hand that repeats another is still added, and the web app shows a warning. A transaction synced from a bank is identified by the bank's own reference instead, so two identical purchases on the same day stay separate.
 
 **Related:** [Transaction](/en/docs/glossary#transaction), [Ghost-pending](/en/docs/glossary#ghost-pending), [Audit log](/en/docs/glossary#audit-log)
 
@@ -145,7 +145,7 @@ A holding is one investment inside a portfolio.
 
 Allocation shows how a portfolio is divided.
 
-**In WonderMoney:** Allocation shows how a portfolio is spread across assets, sectors, or categories.
+**In WonderMoney:** Allocation shows how a portfolio is spread across assets, sectors, or types of investment.
 
 **Related:** [Portfolio](/en/docs/glossary#portfolio), [Benchmark](/en/docs/glossary#benchmark)
 

@@ -243,7 +243,7 @@ describe('mobile product i18n', () => {
     expect(itI18n.t('netWorth.title')).toBe("A colpo d'occhio")
     expect([itI18n.t('navigation.home'), itI18n.t('navigation.accounts'), itI18n.t('navigation.budgets'), itI18n.t('navigation.more')]).toEqual(['Home', 'Conti', 'Budget', 'Altro'])
     expect(itI18n.t('accounts.unnamed')).toBe('Conto senza nome')
-    expect(itI18n.t('transactions.markReviewed')).toBe('Segna come rivista')
+    expect(itI18n.t('transactions.markReviewed')).toBe('Segna come controllata')
     expect(itI18n.t('transactions.split.summary', { count: 1 })).toBe('Divisa · 1 categoria')
     expect(itI18n.t('transactions.split.summary', { count: 3 })).toBe('Divisa · 3 categorie')
     // Italian has a CLDR "many" form; without a `_many` key i18next falls back to `_other`.
