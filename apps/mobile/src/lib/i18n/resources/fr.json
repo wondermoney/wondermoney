@@ -79,7 +79,7 @@
     "groups": "Groupes",
     "assets": "Actifs",
     "reports": "Rapports",
-    "help": "Aide",
+    "help": "Aide (en anglais)",
     "settings": "Réglages",
     "appearance": "Apparence",
     "mainNavigation": "Navigation principale",
@@ -371,7 +371,7 @@
       "error": "Les points à noter n’ont pas pu être chargés",
       "topCategory": "{{name}} : {{amount}} ce mois-ci",
       "severity": {
-        "critical": "À surveiller",
+        "critical": "Demande votre attention",
         "warning": "À regarder",
         "info": "Bonne nouvelle"
       },
@@ -382,7 +382,7 @@
         "link": "Voir les transactions"
       },
       "budget": {
-        "pace": "{{category}} : ce budget va vers un dépassement.",
+        "pace": "{{category}} : à ce rythme, le budget sera dépassé.",
         "figures": "{{projected}} estimés pour {{budgeted}} prévus.",
         "link": "Voir le budget"
       }
@@ -394,11 +394,11 @@
   },
   "exampleData": {
     "option": "Découvrir avec des données d’exemple",
-    "optionHint": "Un foyer inventé, seulement pour regarder.",
+    "optionHint": "Un foyer fictif, juste pour voir.",
     "bar": "Données d’exemple. Rien de tout cela n’est à vous.",
-    "action": "Ajouter mes propres données",
+    "action": "Ajouter mes données",
     "nav": "Écrans d’exemple",
-    "household": "Foyer inventé",
+    "household": "Foyer fictif",
     "lastDays": "{{days}} derniers jours"
   },
   "home": {
@@ -412,13 +412,13 @@
         "insights": "À noter",
         "this-month": "Ce mois-ci",
         "credit-cards": "Cartes de crédit",
-        "balance-sheet": "Bilan",
-        "cashflow": "Ce qui est resté",
+        "balance-sheet": "Actifs et dettes",
+        "cashflow": "Reste après dépenses",
         "loans": "Prêts",
         "latest-transactions": "Flux de trésorerie"
       },
-      "moveUp": "Monter {{section}}",
-      "moveDown": "Descendre {{section}}",
+      "moveUp": "Monter : {{section}}",
+      "moveDown": "Descendre : {{section}}",
       "pinned": "Toujours affiché en premier",
       "reset": "Disposition par défaut",
       "saving": "Enregistrement…",
@@ -446,7 +446,7 @@
     "tryAgain": "Réessayer",
     "errorTitle": "Les données n’ont pas pu être chargées",
     "setup": {
-      "title": "Terminez votre tableau de bord",
+      "title": "Terminez la configuration de votre tableau de bord",
       "count": "Étapes terminées : {{completed}} sur {{total}}",
       "nudgeOne": "Vous y êtes presque : encore une étape pour une vue d’ensemble plus utile.",
       "nudgeMany": "Terminez ces étapes pour une vue d’ensemble plus utile.",
@@ -465,22 +465,22 @@
     "month": {
       "title": "Ce mois-ci",
       "lastDay": "Dernier jour de {{month}}",
-      "daysLeft_one": "Encore {{count}} jour en {{month}}",
-      "daysLeft_other": "Encore {{count}} jours en {{month}}",
-      "left": "restant à dépenser",
+      "daysLeft_one": "{{count}} jour restant en {{month}}",
+      "daysLeft_other": "{{count}} jours restants en {{month}}",
+      "left": "à dépenser",
       "overspent": "de dépassement",
       "spentOf": "dépensés sur",
       "planned": "prévus",
       "overPlan_one": "{{count}} catégorie en dépassement",
       "overPlan_other": "{{count}} catégories en dépassement",
       "measureLabel": "{{name}} : {{spent}} dépensés sur {{planned}} prévus",
-      "rowError": "Ce mois-ci n’a pas pu être chargé.",
+      "rowError": "Les chiffres du mois n’ont pas pu être chargés.",
       "emptyTitle": "Aucun budget pour l’instant",
       "emptyBody": "Prévoyez votre mois pour voir ce qu’il reste à dépenser et ce qui dépasse.",
       "emptyAction": "Créer un budget"
     },
     "sheet": {
-      "title": "Bilan",
+      "title": "Actifs et dettes",
       "own": "Vous possédez",
       "owe": "Vous devez",
       "total": "Total",
@@ -502,7 +502,7 @@
       "today": "Aujourd’hui, {{day}}",
       "untilToday": "Jusqu’à aujourd’hui",
       "next": "À venir",
-      "nextEmpty": "Rien à payer ces prochaines semaines.",
+      "nextEmpty": "Rien à payer dans les prochaines semaines.",
       "nextPartial": "Certains paiements à venir n’ont pas pu être chargés.",
       "allBills": "Factures et abonnements",
       "listLabel": "Entrées et sorties d’argent par jour",
@@ -521,7 +521,7 @@
       "showLess": "Afficher moins"
     },
     "cashflow": {
-      "title": "Ce qui est resté",
+      "title": "Reste après dépenses",
       "emptyTitle": "Pas encore de flux de trésorerie",
       "emptyBody": "Il apparaîtra dès que vos comptes auront des transactions.",
       "income": "Revenus",
@@ -535,7 +535,7 @@
     },
     "loans": {
       "title": "Prochaines mensualités de prêt",
-      "left": "restants",
+      "left": "à rembourser",
       "rate": "à {{rate}}",
       "emptyTitle": "Aucun prêt",
       "emptyBody": "Ajoutez un prêt pour voir ses prochaines mensualités ici.",
@@ -550,7 +550,7 @@
       "open": "Relevé en cours, clôture le {{close}}, échéance le {{due}}",
       "installments_one": "{{count}} échéance dans ce relevé : {{amount}}",
       "installments_other": "{{count}} échéances dans ce relevé : {{amount}}",
-      "unpaid": "Reste à payer des relevés clôturés : {{amount}} avant le {{due}}",
+      "unpaid": "Reste à payer des relevés clôturés : {{amount}} au plus tard le {{due}}",
       "overdue": "En retard : {{amount}} de relevés clôturés, échéance le {{due}}"
     },
     "latest": {
@@ -578,9 +578,9 @@
         "consent_expiring": "Reconnectez la banque pour que vos données restent synchronisées.",
         "consent_revoked": "Reconnectez la banque pour reprendre la synchronisation.",
         "access_ended": "Reconnectez la banque pour garder vos comptes à jour.",
-        "sync_failing": "Reconnecter la banque suffit en général à régler le problème.",
+        "sync_failing": "Reconnecter la banque suffit en général à résoudre le problème.",
         "bank_not_responding": "La banque ne répond pas. Si cela continue, essayez de la reconnecter.",
-        "sync_failing_at_provider": "Votre application Enable Banking n’est plus active. Réactivez-la sur leur site. Ou créez-en une nouvelle, ajoutez sa clé sur le web dans Réglages → Fournisseur de connexion bancaire, puis reconnectez chaque banque."
+        "sync_failing_at_provider": "Votre application Enable Banking n’est plus active. Réactivez-la chez Enable Banking. Ou créez-en une nouvelle, ajoutez sa clé sur le web dans Réglages → Fournisseur de connexion bancaire, puis reconnectez chaque banque."
       },
       "more_one": "Et {{count}} autre alerte bancaire.",
       "more_other": "Et {{count}} autres alertes bancaires.",
@@ -763,10 +763,10 @@
     }
   },
   "accountForecast": {
-    "lowPoint": "Point le plus bas des {{days}} prochains jours",
+    "lowPoint": "Solde le plus bas des {{days}} prochains jours",
     "unavailable": "Pas encore assez de données pour une prévision de ce compte.",
     "next": "Prochains paiements prévus",
-    "notCounted": "Non compté dans les rapports",
+    "notCounted": "Non comptées dans les rapports",
     "nextInstallments": "Prochaines échéances"
   },
   "openingBalance": {
@@ -928,7 +928,7 @@
     "loadMore": "Afficher plus",
     "resultCount_one": "{{count}} transaction",
     "resultCount_other": "{{count}} transactions",
-    "resultShowing": "{{shown}} sur {{total}} affichées",
+    "resultShowing": "Affichées : {{shown}} sur {{total}}",
     "showMore": "Afficher {{count}} de plus",
     "stale": "L’actualisation a échoué. Vous voyez les transactions déjà chargées",
     "emptyTitle": "Aucune transaction correspondante",
@@ -960,7 +960,7 @@
     "currencyUnavailable": "Devise indisponible",
     "accountUnavailable": "Nom du compte indisponible",
     "rawDescription": "Description de la banque",
-    "settlement": "Montant débité",
+    "settlement": "Montant",
     "balanceAfter": "Solde après la transaction",
     "convertedBalanceAfter": "Solde après la transaction, en devise principale",
     "recurring": "Paiement récurrent",
@@ -1089,7 +1089,7 @@
       "uncategorized": "Sans catégorie",
       "remove": "Supprimer la division",
       "removeTitle": "Supprimer la division ?",
-      "removeDescription": "La transaction revient à une seule catégorie : {{category}}, celle de sa plus grosse ligne.",
+      "removeDescription": "La transaction revient à une seule catégorie : {{category}}, celle de la ligne au montant le plus élevé.",
       "summary_one": "Divisée · {{count}} catégorie",
       "summary_other": "Divisée · {{count}} catégories",
       "lineErrors": {
@@ -1115,7 +1115,7 @@
       "links": "Remboursements associés",
       "expiredLink": "Association expirée",
       "expiredHint": "Les totaux ne comptent pas les associations expirées. Dissociez-les pour libérer leurs montants.",
-      "reducedLink": "Remboursement réduit",
+      "reducedLink": "Association réduite",
       "reducedHint": "Les associations réduites réservent leurs montants enregistrés. Dissociez-les pour les libérer.",
       "stillIncome": "Encore compté comme revenu",
       "searchLabel": "Rechercher des dépenses",
@@ -1211,7 +1211,7 @@
         "cancelled": "La modification a été annulée, car votre session a changé. Rien n’a été modifié.",
         "network": "La connexion a été interrompue et le résultat est incertain. Regardez la transaction avant de réessayer.",
         "error": "La modification n’a pas pu être enregistrée. Réessayez.",
-        "pending": "La banque n’a pas encore comptabilisé ce paiement, et votre saisie paie une échéance. Rapprochez-les une fois le paiement comptabilisé.",
+        "pending": "La banque n’a pas encore comptabilisé ce paiement, et votre saisie règle une échéance. Rapprochez-les une fois le paiement comptabilisé.",
         "loan-repayment": "La date ou le montant de la banque ne correspond pas au remboursement de prêt associé à votre saisie. Ajustez d’abord ce remboursement, puis rapprochez-les."
       }
     },
@@ -1345,9 +1345,9 @@
     "date": "Date",
     "datePlaceholder": "AAAA-MM-JJ",
     "type": "Type de transaction",
-    "amount": "Montant débité",
-    "currency": "Devise du montant débité",
-    "chargedAmount": "Montant débité en {{currency}}",
+    "amount": "Montant",
+    "currency": "Devise",
+    "chargedAmount": "Montant en {{currency}}",
     "chargedAmountHint": "Il n’y a pas de taux de change pour cette date.",
     "originalAmount": "Montant d’origine",
     "merchantSearch": "Nom du commerçant ou recherche",
@@ -1386,7 +1386,7 @@
       "account-read-only": "$t(common.accountReadOnly)",
       "access": "Vous n’avez pas l’accès nécessaire pour enregistrer cette transaction. Rien n’a été enregistré.",
       "mfa": "Une vérification supplémentaire est nécessaire. Rien n’a été enregistré.",
-      "charged-amount": "Il n’y a pas de taux de change pour cette date. Modifiez les détails pour saisir le montant débité sur votre compte. Rien n’a été enregistré.",
+      "charged-amount": "Il n’y a pas de taux de change pour cette date. Modifiez les détails pour saisir le montant dans la devise du compte. Rien n’a été enregistré.",
       "validation": "Ces détails ont été refusés. Modifiez-les avant de les envoyer à nouveau.",
       "cancelled": "La demande a été annulée avant l’envoi. Vous pouvez confirmer à nouveau cette transaction."
     },
@@ -1511,7 +1511,7 @@
     "review": {
       "reading": "Lecture de votre fichier…",
       "readStalled": "La lecture du fichier s’est arrêtée avant la fin. Réessayez pour le relire.",
-      "importing": "Import en cours… {{imported}} transactions sur {{total}} jusqu’ici.",
+      "importing": "Import en cours… Transactions importées : {{imported}} sur {{total}}.",
       "stalled": "L’import s’est arrêté avant la fin. Réessayez pour reprendre où il s’est arrêté ; rien n’est importé deux fois.",
       "accessLost": "Vous ne pouvez plus importer dans ce compte : rien n’a été importé.",
       "accessLostPartway": "Vous ne pouvez plus importer dans ce compte : le reste du fichier n’a pas été importé.",
@@ -1565,8 +1565,8 @@
       "dateOrderHintMonthFirst": "Le fichier ne le précise pas : elles ont été lues avec le mois en premier (01/15/2026 est le 15 janvier). Choisissez l’autre ordre si ce n’est pas le bon.",
       "dayFirst": "Jour en premier (31/01/2026)",
       "monthFirst": "Mois en premier (01/31/2026)",
-      "done_one": "{{count}} transaction importée, {{skipped}} ignorées.",
-      "done_other": "{{count}} transactions importées, {{skipped}} ignorées.",
+      "done_one": "{{count}} transaction importée. Ignorées : {{skipped}}.",
+      "done_other": "{{count}} transactions importées. Ignorées : {{skipped}}.",
       "doneFailed_one": "{{count}} ligne n’a pas pu être importée.",
       "doneFailed_other": "{{count}} lignes n’ont pas pu être importées.",
       "detailsDeleted": "Le détail ligne par ligne de cet import n’est plus conservé : il est supprimé 7 jours après l’import. Les transactions importées restent dans le compte."
@@ -1618,7 +1618,7 @@
       "mfa": "Une vérification supplémentaire est nécessaire.",
       "cancelled": "La demande a été annulée avant l’envoi.",
       "network": "Vérifiez votre connexion internet, puis réessayez.",
-      "charged-amount": "Il n’y a pas de taux de change pour cette date. Saisissez le montant débité sur votre compte, ou changez la date.",
+      "charged-amount": "Il n’y a pas de taux de change pour cette date. Saisissez le montant dans la devise du compte, ou changez la date.",
       "validation": "Choisissez un compte, un type, une devise et un commerçant avant de confirmer.",
       "general": "L’action n’a pas pu aboutir. Vérifiez votre connexion internet et réessayez."
     }
@@ -1736,7 +1736,7 @@
     "categoryUnavailable": "Catégorie indisponible",
     "accountUnavailable": "Compte indisponible",
     "accountId": "Compte {{id}}",
-    "nextExpectedValue": "Prochain prévu : {{date}}",
+    "nextExpectedValue": "Prochain paiement : {{date}}",
     "lastSeenValue": "Dernière activité : {{date}}",
     "needsReview": "À vérifier · certitude inférieure à 90 %",
     "included": "Inclus dans le résumé mensuel",
@@ -1796,11 +1796,11 @@
     "paymentCount_other": "{{count}} paiements",
     "shareOfTotal": "{{percentage}} % du total",
     "upcoming": "À venir",
-    "categoryImpact": "Effet par catégorie",
+    "categoryImpact": "Par catégorie",
     "upcomingEmpty": "Aucun paiement récurrent trouvé pour l’instant.",
     "merchant": "Commerçant",
     "frequency": "Fréquence",
-    "nextExpected": "Prochain prévu",
+    "nextExpected": "Prochain paiement",
     "lastPaid": "Dernier paiement",
     "uncategorized": "Sans catégorie",
     "emptyTitle": "Aucun paiement récurrent détecté pour l’instant",
@@ -1819,7 +1819,7 @@
     "calendarPreviousMonth": "Mois précédent",
     "calendarNextMonth": "Mois suivant",
     "calendarLoading": "Chargement des paiements du mois…",
-    "calendarUnavailable": "Les paiements de ce mois-ci sont indisponibles",
+    "calendarUnavailable": "Les paiements de ce mois sont indisponibles",
     "occurrenceStatus": {
       "paid": "Payé",
       "due": "À payer",
@@ -1888,7 +1888,7 @@
       "staging": "Préproduction"
     },
     "goals": "Objectifs",
-    "help": "Aide",
+    "help": "Aide (en anglais)",
     "whatsNew": "Nouveautés",
     "pendingChanges": "Modifications en attente",
     "pendingChangesCount_one": "{{count}} en attente",
@@ -2076,7 +2076,7 @@
   },
   "loans": {
     "title": "Prêts",
-    "helper": "Le solde et les paiements de chaque prêt",
+    "helper": "Le capital restant dû et les échéances de chaque prêt",
     "add": "Ajouter un prêt",
     "back": "Retour à « Plus »",
     "loading": "Chargement des prêts",
@@ -2086,13 +2086,13 @@
     "invalidTitle": "Les données du prêt n’ont pas pu être vérifiées",
     "invalidMessage": "Les données de prêt reçues n’ont pas pu être vérifiées",
     "emptyTitle": "Aucun prêt pour l’instant",
-    "emptyMessage": "Ajoutez votre premier prêt pour suivre son solde et ses remboursements.",
+    "emptyMessage": "Ajoutez votre premier prêt pour suivre son capital restant dû et ses remboursements.",
     "previewSubtitle": "Exemple de suivi d’un prêt",
     "previewProvider": "Banque",
     "previewTermValue": "28 ans 4 mois",
     "remainingTerm": "Durée restante",
     "outstanding": "Capital restant dû",
-    "nextPaymentValue": "Prochain paiement le {{date}}",
+    "nextPaymentValue": "Prochaine échéance le {{date}}",
     "frequency": {
       "MONTHLY": "tous les mois",
       "UNKNOWN": "à une fréquence inconnue"
@@ -2120,7 +2120,7 @@
       "unconverted_other": "{{count}} prêts ne sont pas comptés dans le total : il n’y a pas encore de taux de change pour leurs devises."
     },
     "progressRepaid": "{{value}} % remboursés",
-    "nextPayment": "Prochain paiement"
+    "nextPayment": "Prochaine échéance"
   },
   "loanDetail": {
     "back": "Retour aux prêts",
@@ -2136,13 +2136,13 @@
     "invalidIdMessage": "Revenez aux prêts et choisissez un prêt disponible",
     "openingBalance": "Capital à l’ouverture",
     "originalPrincipal": "Capital d’origine",
-    "regularPayment": "Paiement régulier",
+    "regularPayment": "Mensualité",
     "interestRate": "Taux d’intérêt annuel",
     "term": "Durée d’origine",
     "remainingTerm": "Durée restante estimée",
     "remainingTermContract": "Durée restante",
-    "payoffBeyondContract_one": "Au paiement et au taux actuels, il faut {{count}} mois pour rembourser le solde, plus que la durée restante de ce prêt. Vérifiez le paiement et le taux.",
-    "payoffBeyondContract_other": "Au paiement et au taux actuels, il faut {{count}} mois pour rembourser le solde, plus que la durée restante de ce prêt. Vérifiez le paiement et le taux.",
+    "payoffBeyondContract_one": "Avec la mensualité et le taux actuels, il faut {{count}} mois pour rembourser le capital restant dû, plus que la durée restante de ce prêt. Vérifiez la mensualité et le taux.",
+    "payoffBeyondContract_other": "Avec la mensualité et le taux actuels, il faut {{count}} mois pour rembourser le capital restant dû, plus que la durée restante de ce prêt. Vérifiez la mensualité et le taux.",
     "monthCount_one": "{{count}} mois",
     "monthCount_other": "{{count}} mois",
     "progressValue": "{{value}} remboursés par rapport au {{basis}}",
@@ -2158,8 +2158,8 @@
     },
     "loanDetails": "Détails du prêt",
     "openingDate": "Date du solde initial",
-    "nextPayment": "Prochain paiement",
-    "paymentDay": "Jour de paiement dans le mois",
+    "nextPayment": "Prochaine échéance",
+    "paymentDay": "Jour d’échéance dans le mois",
     "maturity": "Date de fin",
     "provider": "Fournisseur",
     "notes": "Notes",
@@ -2175,7 +2175,7 @@
     "principal": "Capital",
     "interest": "Intérêts",
     "fee": "Frais",
-    "totalNote": "Le paiement total comprend le capital, les intérêts et les frais. Seul le capital réduit le solde du prêt",
+    "totalNote": "Le paiement total comprend le capital, les intérêts et les frais. Seule la part de capital réduit le capital restant dû",
     "transactionDate": "Transaction du {{date}}",
     "needsReview": "Répartition à vérifier",
     "edit": "Modifier les détails du prêt",
@@ -2188,7 +2188,7 @@
     },
     "linkRepayment": "Associer un remboursement",
     "editLoan": "Modifier le prêt",
-    "providerUnavailable": "Fournisseur indisponible",
+    "providerUnavailable": "Prêteur non renseigné",
     "annualRate": "Taux annuel",
     "assumptions": "Hypothèses du prêt",
     "lender": "Prêteur",
@@ -2214,7 +2214,7 @@
     "candidatesError": "Les transactions possibles n’ont pas pu être chargées",
     "candidatesInvalid": "Les transactions possibles reçues n’ont pas pu être vérifiées",
     "candidatesStale": "L’actualisation a échoué. Vous voyez les transactions possibles déjà chargées",
-    "candidatesEmpty": "Aucun remboursement possible",
+    "candidatesEmpty": "Aucune transaction à associer",
     "candidatesEmptyTitle": "Aucune transaction possible",
     "reviewCandidate": "Vérifier la proposition",
     "confidence": {
@@ -2237,7 +2237,7 @@
     "review": "Vérifier la répartition",
     "reviewLink": "Vérifier l’association du remboursement",
     "reviewEdit": "Vérifier le changement de répartition",
-    "reviewHelper": "Confirmez cette répartition. Seul le capital réduit le capital restant dû.",
+    "reviewHelper": "Confirmez cette répartition. Seule la part de capital réduit le capital restant dû.",
     "confirm": "Confirmer la modification",
     "saving": "Enregistrement…",
     "manageLinked": "Gérer les remboursements associés",
@@ -2396,7 +2396,7 @@
     "backToGroups": "Retour aux groupes",
     "people_one": "{{count}} personne",
     "people_other": "{{count}} personnes",
-    "settledUp": "Comptes à jour",
+    "settledUp": "Tout est réglé",
     "youAreOwed": "On vous doit {{amount}}",
     "youOwe": "Vous devez {{amount}}",
     "notInGroup": "Vous n’êtes pas dans ce groupe",
@@ -2710,7 +2710,7 @@
       "value": "Saisissez zéro ou plus",
       "amount": "Saisissez zéro ou plus",
       "amountLimit": "Saisissez un montant de {{max}} au maximum.",
-      "growthRate": "Saisissez un pourcentage supérieur à -100 et jusqu’à 1000",
+      "growthRate": "Saisissez un pourcentage supérieur à −100 et ne dépassant pas 1 000",
       "date": "Saisissez une date valide (AAAA-MM-JJ)."
     }
   },
@@ -2868,7 +2868,7 @@
     "previewTransport": "Transports",
     "name": "Nom",
     "progress": "Progression",
-    "rowIncomeSummary": "{{amount}} par mois de {{sources}}",
+    "rowIncomeSummary": "{{amount}} par mois : {{sources}}",
     "rowCategoryCount_one": "{{count}} catégorie",
     "rowCategoryCount_other": "{{count}} catégories",
     "rowAccountCount_one": "{{count}} compte",
@@ -3180,11 +3180,11 @@
     "invalidRouteTitle": "Année du budget indisponible",
     "invalidRouteMessage": "Revenez aux budgets et choisissez une année disponible",
     "incomePlanned": "Total des revenus prévus",
-    "yearlyResult": "Résultat annuel prévu",
-    "comparison": "Depuis le début de l’année et année entière",
+    "yearlyResult": "Solde annuel prévu",
+    "comparison": "Depuis le 1er janvier et année entière",
     "toDateLoading": "Chargement des chiffres depuis le début de l’année…",
     "toDateError": "Les chiffres depuis le début de l’année n’ont pas pu être chargés.",
-    "yearToDate": "Depuis le début de l’année",
+    "yearToDate": "Depuis le 1er janvier",
     "fullYear": "Année entière",
     "categories": "Catégories",
     "noCategories": "Aucune catégorie disponible pour cette année"
@@ -3202,7 +3202,7 @@
     "carryOverspend": "Reporter le dépassement au mois suivant",
     "carryOverspendHint": "Ce qui est dépensé au-delà du montant d’une catégorie est retiré du mois suivant. Si désactivé, seul l’argent non dépensé est reporté.",
     "periodStartDay": "Le mois commence le",
-    "periodStartDayHint": "Le jour 1 suit le calendrier. Un jour plus tardif, comme celui du salaire, y fait commencer chaque mois de budget : avec 25, novembre va du 25 octobre au 24 novembre.",
+    "periodStartDayHint": "Le jour 1 suit le calendrier. Si vous choisissez un jour plus tardif, comme celui de la paie, chaque mois de budget commence ce jour-là : avec 25, novembre va du 25 octobre au 24 novembre.",
     "periodStartDayOption": "Jour {{day}}",
     "descriptionHint": "Facultatif, 500 caractères au maximum",
     "characterCount": "{{count}} / {{max}}",
@@ -3415,7 +3415,7 @@
     "accountsContext": "Les comptes sont indiqués à titre d’information",
     "archive": {
       "title": "Archiver l’objectif",
-      "helper": "Les objectifs archivés ne sont plus dans la liste en cours. Vous pourrez restaurer celui-ci depuis l’onglet « Archivés »",
+      "helper": "Les objectifs archivés n’apparaissent plus parmi vos objectifs en cours. Vous pourrez restaurer celui-ci depuis l’onglet « Archivés »",
       "action": "Archiver l’objectif",
       "archiving": "Archivage…",
       "confirmTitle": "Archiver cet objectif ?",
@@ -3502,7 +3502,7 @@
     "activityLoading": "Chargement de l’activité de l’objectif",
     "activityEmpty": "Aucune activité pour cet objectif",
     "activityError": "L’activité de l’objectif n’a pas pu être chargée. Vérifiez votre connexion internet et réessayez",
-    "activityCount": "{{loaded}} sur {{total}} affichées",
+    "activityCount": "Affichées : {{loaded}} sur {{total}}",
     "loadMore": "Afficher plus",
     "loadingMore": "Chargement de la suite",
     "loadMoreError": "La suite de l’activité n’a pas pu être chargée. Réessayez",
@@ -3533,7 +3533,7 @@
       "moved_out": "Argent retiré",
       "paused": "Objectif en pause",
       "resumed": "Objectif repris",
-      "spent_from_goal": "Dépensé depuis l’objectif",
+      "spent_from_goal": "Dépensé avec l’objectif",
       "transaction_funding_reversed": "Financement annulé",
       "unknown": "Autre activité"
     },
@@ -3594,7 +3594,7 @@
       "1M": "1 mois",
       "3M": "3 mois",
       "6M": "6 mois",
-      "YTD": "Depuis janvier",
+      "YTD": "Depuis le 1er janvier",
       "1Y": "1 an",
       "ALL": "Depuis le début"
     },
@@ -3614,7 +3614,7 @@
     "portfolioCurrency": "Devise du portefeuille : {{currency}}",
     "totalValue": "Valeur actuelle",
     "gainLoss": "Gain ou perte",
-    "ytdReturn": "Rendement depuis janvier",
+    "ytdReturn": "Rendement depuis le 1er janvier",
     "ytdPending": "Pas encore prêt",
     "performance": {
       "heading": "Performance",
@@ -3633,13 +3633,13 @@
     "unavailable": "Indisponible",
     "holdings": "Positions",
     "emptyHoldings": "Aucune position dans ce portefeuille",
-    "needsAttention": "À surveiller",
+    "needsAttention": "À vérifier",
     "invalidHolding": "Les quantités de cette position sont incohérentes. Sa valeur reste indisponible tant que les données ne sont pas corrigées",
     "quantity": "Quantité",
     "quantityValue": "Quantité : {{value}}",
     "currentValue": "Valeur actuelle",
     "currentPrice": "Cours actuel",
-    "averageBuyPrice": "Prix d’achat moyen",
+    "averageBuyPrice": "Prix de revient unitaire (PRU)",
     "activity": "Voir l’activité",
     "settings": "Réglages du portefeuille",
     "error": {
@@ -3874,7 +3874,7 @@
     "loadMore": "Afficher plus",
     "loadingMore": "Chargement de la suite…",
     "loadMoreError": "La suite de l’activité n’a pas pu être chargée. Réessayez",
-    "shownOfTotal": "{{loaded}} sur {{total}} affichées",
+    "shownOfTotal": "Affichées : {{loaded}} sur {{total}}",
     "empty": "Aucune activité dans ce portefeuille pour cette période",
     "stale": "L’actualisation a échoué. Vous voyez l’activité déjà chargée",
     "stockSplit": "Division d’actions",
@@ -4046,7 +4046,7 @@
     },
     "invite": {
       "heading": "Inviter quelqu’un",
-      "description": "Cette personne recevra un e-mail avec un lien pour rejoindre le foyer. Si elle a déjà un compte, elle le rejoint depuis WonderMoney.",
+      "description": "Cette personne recevra un e-mail avec un lien pour rejoindre le foyer. Si elle a déjà un compte WonderMoney, elle le rejoint depuis WonderMoney.",
       "emailLabel": "E-mail",
       "emailPlaceholder": "nom@example.com",
       "invalidEmail": "Saisissez une adresse e-mail valide",
@@ -4085,7 +4085,7 @@
     },
     "transferDialog": {
       "title": "Nommer {{name}} propriétaire ?",
-      "description": "{{name}} devient propriétaire de ce foyer et peut en gérer tous les membres. Vous passez administrateur. Seule cette personne pourra revenir en arrière.",
+      "description": "{{name}} devient propriétaire de ce foyer et peut en gérer tous les membres. Votre rôle devient « Administrateur ». Seule cette personne pourra revenir en arrière.",
       "confirm": "Nommer propriétaire",
       "transferring": "Transfert…"
     },
@@ -4110,7 +4110,7 @@
       "unavailableTitle": "L’invitation n’a pas pu être vérifiée",
       "unavailableBody": "Vérifiez votre connexion internet, puis réessayez.",
       "titleHousehold": "Rejoindre {{name}} ?",
-      "titleInviter": "{{name}} vous invite : rejoindre son foyer ?",
+      "titleInviter": "Accepter l’invitation envoyée par {{name}} ?",
       "titleGeneric": "Rejoindre ce foyer ?",
       "role": "Votre rôle dans ce foyer : {{role}}",
       "invitedEmail": "Invitation pour {{email}}",
@@ -4118,13 +4118,13 @@
       "consequences": {
         "emptyOnly": "Vous ne pouvez rejoindre ce foyer que si le vôtre n’a ni compte ni transaction.",
         "leftBehind": "Les budgets, catégories, règles et objectifs que vous y avez créés y restent. Ils ne sont pas déplacés.",
-        "banksDisconnected": "Ses connexions bancaires sont déconnectées.",
-        "yoursStays": "Votre connexion, votre profil et vos réglages restent les vôtres."
+        "banksDisconnected": "Les connexions bancaires de votre foyer actuel sont déconnectées.",
+        "yoursStays": "Vos identifiants, votre profil et vos réglages restent les vôtres."
       },
       "failureTitle": "Vous n’avez pas pu rejoindre ce foyer",
       "failures": {
-        "household-has-data": "Votre foyer actuel a des comptes ou des transactions. Supprimez-les d’abord, ou acceptez avec un autre compte.",
-        "household-has-members": "Vous possédez un foyer qui a d’autres membres. Transmettez-en la propriété ou retirez-les d’abord.",
+        "household-has-data": "Votre foyer actuel a des comptes ou des transactions. Supprimez-les d’abord, ou acceptez l’invitation avec un autre compte WonderMoney.",
+        "household-has-members": "Vous possédez un foyer qui a d’autres membres. Transmettez d’abord le rôle de propriétaire à l’un d’eux, ou retirez-les.",
         "already-member": "Vous faites déjà partie de ce foyer.",
         "household-full": "Ce foyer est complet. Demandez à la personne à l’origine de l’invitation de libérer une place.",
         "email-mismatch": "Cette invitation est pour une autre adresse e-mail. Connectez-vous avec celle qui a reçu l’invitation.",
@@ -4251,7 +4251,7 @@
       "access": "Votre session ne permet pas cette action. Votre compte n’a pas changé.",
       "mfa": "L’authentification à deux facteurs est nécessaire avant de supprimer votre compte.",
       "cancelled": "La suppression du compte a été annulée. Votre compte n’a pas changé.",
-      "session-not-fresh": "Pour votre sécurité, supprimer votre compte demande une connexion récente. Reconnectez-vous maintenant : WonderMoney vous ramènera ici.",
+      "session-not-fresh": "Pour votre sécurité, reconnectez-vous avant de supprimer votre compte. WonderMoney vous ramènera ici.",
       "totp-required": "Saisissez le code de votre application d’authentification pour continuer.",
       "invalid-totp": "Ce code d’authentification n’est pas valide. Saisissez le code actuel.",
       "rate-limited": "Trop de tentatives. Patientez quelques minutes, puis réessayez."
@@ -4291,10 +4291,10 @@
   },
   "notifications": {
     "title": "Notifications par e-mail",
-    "description": "Choisissez les nouvelles financières que vous recevez par e-mail.",
+    "description": "Choisissez les informations sur vos finances que vous recevez par e-mail.",
     "budgetAlerts": {
       "title": "Alertes de budget",
-      "description": "Un seul e-mail récapitulatif quand une catégorie de budget atteint 80 % ou 100 % de ce qu’elle a pour le mois, report compris.",
+      "description": "Un seul e-mail récapitulatif quand une catégorie de budget atteint 80 % ou 100 % du montant disponible pour le mois, report compris.",
       "detail": "Au maximum un e-mail de budget par jour."
     },
     "weeklyInsights": {
@@ -4309,12 +4309,12 @@
     },
     "accountRecovery": {
       "title": "E-mails sur les synchronisations incomplètes",
-      "description": "Un seul e-mail, environ une heure après l’échec ou le résultat partiel de la première synchronisation d’une banque que vous avez connectée.",
+      "description": "Un seul e-mail, environ une heure après la première synchronisation d’une banque que vous avez connectée, si elle a échoué ou n’a importé qu’une partie de vos données.",
       "detail": "Les alertes de sécurité sur vos connexions à WonderMoney n’en font pas partie : elles sont toujours envoyées."
     },
     "bankSyncAlerts": {
       "title": "Alertes de connexion bancaire",
-      "description": "Un e-mail quand l’autorisation d’une banque va expirer (7 jours et 1 jour avant), quand elle a expiré il y a 3 jours sans reconnexion de votre part, quand la banque y met fin plus tôt, ou quand les synchronisations échouent depuis 2 jours à cause d’un problème que vous pouvez régler ou d’une banque qui ne répond pas.",
+      "description": "Un e-mail quand l’autorisation d’une banque va expirer (7 jours et 1 jour avant), quand elle a expiré il y a 3 jours sans reconnexion de votre part, quand la banque y met fin plus tôt, ou quand la synchronisation échoue depuis 2 jours à cause d’un problème que vous pouvez corriger ou parce que la banque ne répond pas.",
       "detail": "Seules les connexions bancaires que vous avez configurées sont concernées."
     },
     "creditCardDueReminders": {
@@ -4334,9 +4334,9 @@
     },
     "marketingOptOut": {
       "title": "Suspendre tous les e-mails facultatifs",
-      "description": "Suspendez d’un coup tous les e-mails facultatifs ci-dessus. Vous pouvez les reprendre à tout moment.",
+      "description": "Suspendez d’un coup tous les e-mails facultatifs ci-dessus. Vous pouvez les réactiver à tout moment.",
       "toggleOnLabel": "Suspendre tous les e-mails facultatifs",
-      "toggleOffLabel": "Reprendre les e-mails facultatifs"
+      "toggleOffLabel": "Réactiver les e-mails facultatifs"
     },
     "dataContext": "Les e-mails utilisent les informations disponibles sur vos transactions. Vous pouvez changer ces choix à tout moment.",
     "status": {
@@ -4358,7 +4358,7 @@
     },
     "refreshWarning": {
       "title": "Les dernières préférences n’ont pas pu être vérifiées",
-      "description": "Les préférences déjà chargées restent disponibles. Réessayez pour chercher des mises à jour."
+      "description": "Les préférences déjà chargées restent disponibles. Réessayez pour les actualiser."
     },
     "retry": "Réessayer",
     "saving": "Enregistrement…",
@@ -4368,7 +4368,7 @@
       "description": "Recevez des alertes sur ce téléphone. Chacune est désactivée tant que vous ne l’activez pas, et le téléphone demande l’autorisation la première fois.",
       "budgetAlerts": {
         "title": "Alertes de budget",
-        "description": "Quand une catégorie de budget atteint 80 % ou 100 % de ce qu’elle a pour le mois."
+        "description": "Quand une catégorie de budget atteint 80 % ou 100 % du montant disponible pour le mois."
       },
       "creditCardDueReminders": {
         "title": "Rappels de relevé de carte à payer",
@@ -4439,7 +4439,7 @@
         "points": {
           "readOnly": "Nous voyons les soldes et les transactions. Nous ne déplaçons jamais d’argent.",
           "bankAuth": "Vous vous identifiez auprès de votre banque. Nous ne voyons jamais vos identifiants.",
-          "revoke": "Révoquez l’accès à tout moment, depuis votre banque ou depuis « Comptes »."
+          "revoke": "Révoquez l’accès à tout moment, depuis votre banque ou dans « Réglages → Connexions »."
         }
       },
       "account": {
@@ -4452,7 +4452,7 @@
         "welcome": "Bienvenue",
         "goals": "Vos objectifs",
         "privacy": "Confidentialité",
-        "account": "Connexion"
+        "account": "Vos comptes"
       },
       "facts": {
         "connected": {
@@ -4626,7 +4626,7 @@
       },
       "simplefin": {
         "statusRevoked": "Accès révoqué",
-        "accessEnded": "L’accès SimpleFIN a été révoqué. Connectez-vous à nouveau avec un nouveau jeton de configuration.",
+        "accessEnded": "L’accès SimpleFIN a été révoqué. Reconnectez SimpleFIN avec un nouveau jeton de configuration.",
         "accounts": "Comptes : {{names}}",
         "noAccounts": "Aucun compte pour l’instant"
       }
@@ -4640,7 +4640,7 @@
       "noMatches": "Aucune banque ne correspond à votre recherche.",
       "back": "Retour aux connexions bancaires",
       "selectLabel": "Connecter {{name}}",
-      "starting": "Connexion à {{name}} en cours",
+      "starting": "Redirection sécurisée vers {{name}}",
       "opening": "Ouverture de votre navigateur pour terminer la connexion…",
       "error": {
         "title": "Les banques n’ont pas pu être chargées",
@@ -4652,13 +4652,13 @@
       },
       "applicationInactive": {
         "title": "Votre application Enable Banking n’est pas active",
-        "message": "Aucune banque ne peut être connectée, car votre application Enable Banking n’est pas active. Réactivez-la dans leur « Control Panel », ou créez-en une nouvelle et ajoutez sa clé sur le web dans Réglages → Fournisseur de connexion bancaire."
+        "message": "Aucune banque ne peut être connectée, car votre application Enable Banking n’est pas active. Réactivez l’application dans le « Control Panel » d’Enable Banking, ou créez-en une nouvelle et ajoutez sa clé sur le web dans Réglages → Fournisseur de connexion bancaire."
       },
       "startError": {
         "access": "Vous n’avez pas l’accès nécessaire pour connecter une banque.",
         "mfa": "Une vérification supplémentaire est nécessaire avant de connecter une banque.",
         "notFound": "Cette banque n’est plus disponible. Choisissez-en une autre.",
-        "applicationInactive": "Votre application Enable Banking n’est pas active. Réactivez-la dans leur « Control Panel », ou ajoutez une nouvelle clé sur le web dans Réglages → Fournisseur de connexion bancaire.",
+        "applicationInactive": "Votre application Enable Banking n’est pas active. Réactivez l’application dans le « Control Panel » d’Enable Banking, ou ajoutez une nouvelle clé sur le web dans Réglages → Fournisseur de connexion bancaire.",
         "unavailable": "La demande n’a pas abouti. Vérifiez votre connexion internet et réessayez.",
         "general": "Une erreur s’est produite au démarrage de cette connexion. Réessayez."
       },
@@ -4702,7 +4702,7 @@
         "unreachable": "SimpleFIN est injoignable. Réessayez dans un instant.",
         "rate-limited": "Trop de tentatives. Patientez un instant, puis réessayez.",
         "network": "La connexion n’a pas pu être confirmée. Regardez vos connexions bancaires avant de réessayer : un jeton de configuration ne sert qu’une fois.",
-        "general": "Une erreur s’est produite pendant la connexion à SimpleFIN. Réessayez."
+        "general": "Une erreur s’est produite pendant la connexion de SimpleFIN. Réessayez."
       }
     },
     "keySetup": {
@@ -4802,7 +4802,7 @@
       "revisit": "Aller à l’étape {{number}} : {{title}}",
       "signInAgain": "Se reconnecter",
       "errors": {
-        "applicationNotFound": "Enable Banking ne reconnaît pas cet ID d’application avec ce certificat. Vérifiez l’ID, et que l’application a bien été créée avec ce certificat.",
+        "applicationNotFound": "Enable Banking ne reconnaît pas cet ID d’application avec ce certificat. Vérifiez que l’ID est le bon et que l’application a bien été créée avec ce certificat.",
         "sandbox": "C’est une application « Sandbox », qui ne peut pas accéder à une vraie banque. Créez une nouvelle application avec « Environment » sur « Production ».",
         "notActivated": "Cette application n’est pas encore activée. Choisissez « Activate by linking accounts », associez un de vos comptes bancaires, puis réessayez.",
         "refused": "Enable Banking a refusé cette clé. Vérifiez que l’application est activée avec « Activate by linking accounts », puis réessayez.",
@@ -4820,7 +4820,7 @@
       "openFailed": "Le navigateur n’a pas pu s’ouvrir. Allez plutôt sur enablebanking.com dans votre navigateur.",
       "viewerTitle": "Accès en consultation seule",
       "viewerNotice": "Vous avez un accès en lecture seule à ce foyer : vous ne pouvez pas ajouter de clé Enable Banking. Demandez à un propriétaire ou à un administrateur de connecter la banque.",
-      "staleSessionTitle": "Connexion à Enable Banking",
+      "staleSessionTitle": "Connecter Enable Banking",
       "staleSessionMessage": "Pour votre sécurité, reconnectez-vous à WonderMoney.",
       "values": {
         "loading": "Chargement des valeurs à saisir dans Enable Banking…",
@@ -4864,7 +4864,7 @@
       "addSeparate": "Ajouter une copie séparée",
       "choiceHint": "Utiliser le compte existant vous permet de le voir, et rien n’est enregistré deux fois. Votre connexion bancaire est conservée : si celle qui synchronise ce compte ne fonctionne plus, la vôtre prend le relais. Une copie séparée enregistre à nouveau chaque transaction : les totaux du foyer les comptent alors deux fois.",
       "anotherMember": "un autre membre",
-      "unnamedAccount": "un compte sans nom",
+      "unnamedAccount": "Compte sans nom",
       "unavailable": "Ce compte n’est plus dans votre foyer. Vous pouvez ajouter votre propre copie à la place.",
       "failed": "Cela n’a pas fonctionné. Réessayez.",
       "connectionEnded": "Cette connexion bancaire a pris fin. Connectez à nouveau la banque pour ajouter votre copie."
@@ -4872,7 +4872,7 @@
     "reconnectCardQuestions": {
       "title_one": "Avez-vous déjà cette carte ?",
       "title_other": "Avez-vous déjà ces cartes ?",
-      "description": "La reconnexion a ramené une carte que nous n’avons pas pu reconnaître avec certitude. Si vous l’avez déjà, gardez un seul compte pour que rien ne soit enregistré deux fois.",
+      "description": "La reconnexion a fait apparaître une carte que nous n’avons pas pu reconnaître avec certitude. Si vous l’avez déjà, gardez un seul compte pour que rien ne soit enregistré deux fois.",
       "question": "Vous avez peut-être déjà la carte {{card}} chez {{bank}}. Est-ce la même que l’une de celles-ci ?",
       "questionNoneLeft": "La carte {{card}} chez {{bank}} ressemblait à une carte que vous avez déjà, mais ce compte n’est plus disponible.",
       "sameCard": "Même carte que « {{account}} »",
@@ -4880,7 +4880,7 @@
       "dismiss": "Ignorer",
       "addNew": "Ajouter comme nouveau compte",
       "choiceHint": "La même carte garde son compte et son historique, et rien n’est enregistré deux fois. Une autre carte est ajoutée comme nouveau compte. Si la banque identifie la carte, WonderMoney retient votre réponse pour la prochaine reconnexion.",
-      "unnamedAccount": "un compte sans nom",
+      "unnamedAccount": "Compte sans nom",
       "unavailable": "Ce compte ne peut plus être cette carte. Choisissez-en un autre, ou ajoutez la carte comme nouveau compte.",
       "connectionEnded": "Cette connexion bancaire a pris fin. Reconnectez la banque et la question vous sera posée à nouveau.",
       "failed": "Cela n’a pas fonctionné. Réessayez."
@@ -4966,10 +4966,10 @@
       "nextEarnings": "Prochains résultats"
     },
     "financials": {
-      "heading": "Comptes financiers",
-      "loading": "Chargement des comptes financiers…",
-      "error": "Les comptes financiers n’ont pas pu être chargés",
-      "empty": "Aucun compte financier disponible",
+      "heading": "États financiers",
+      "loading": "Chargement des états financiers…",
+      "error": "Les états financiers n’ont pas pu être chargés",
+      "empty": "Aucun état financier disponible",
       "revenue": "Chiffre d’affaires",
       "netIncome": "Résultat net",
       "summaryHeading": "Chiffre d’affaires et résultat net par période",
@@ -5015,7 +5015,7 @@
       "remove": "Retirer de la liste de suivi",
       "pending": "Mise à jour…"
     },
-    "marketDataUnavailable": "Données de marché indisponibles",
+    "marketDataUnavailable": "Données indisponibles",
     "liveQuoteUnavailable": "Cours en direct indisponible",
     "period1d": "1 j",
     "changeDay": "Variation (jour)",
@@ -5139,7 +5139,7 @@
     "assetReview": {
       "title": "Précisez les actifs ambigus",
       "helper": "Certaines lignes n’ont pas pu être associées automatiquement à un titre. Choisissez une proposition, cherchez le bon symbole, prenez une position déjà dans ce portefeuille ou ignorez le groupe.",
-      "progress": "{{resolved}} traités sur {{total}}",
+      "progress": "Traités : {{resolved}} sur {{total}}",
       "unknownAsset": "Actif inconnu",
       "candidatesTitle": "Correspondances suggérées",
       "searchLabel": "Rechercher un symbole",
@@ -5208,7 +5208,7 @@
     "dividendPerShare": "Dividende par action",
     "unitPrice": "Prix unitaire",
     "transactionDate": "Date de la transaction",
-    "currency": "Devise du montant débité",
+    "currency": "Devise de règlement",
     "notesOptional": "Notes (facultatif)",
     "validation": "Vérifiez le type de transaction, l’actif, la quantité, le prix unitaire, la date et la devise, puis réessayez.",
     "save": "Ajouter une transaction",
@@ -5236,7 +5236,7 @@
       "quantity": "Saisissez une quantité supérieure à 0.",
       "unitPrice": "Saisissez un prix unitaire supérieur à 0.",
       "date": "Saisissez une date valide (AAAA-MM-JJ).",
-      "currency": "Choisissez la devise du montant débité."
+      "currency": "Choisissez la devise de règlement."
     }
   },
   "holdingDetail": {
@@ -5245,11 +5245,11 @@
     "unavailable": "Indisponible",
     "currentValue": "Valeur actuelle",
     "gainLoss": "Plus ou moins-value latente",
-    "realizedGain": "Plus-value réalisée",
+    "realizedGain": "Plus ou moins-value réalisée",
     "portfolioWeight": "Poids dans le portefeuille",
     "quantity": "Quantité",
     "currentPrice": "Cours actuel",
-    "averageBuyPrice": "Prix d’achat moyen",
+    "averageBuyPrice": "Prix de revient unitaire (PRU)",
     "priceStale": "Le fournisseur de données de marché ne reconnaît plus ce symbole : voici le dernier cours enregistré.",
     "symbolUnrecognised": "Le fournisseur de données de marché ne reconnaît pas ce symbole : il n’y a pas de cours à afficher.",
     "invalidHolding": "Les quantités de cette position sont incohérentes. Sa valeur reste indisponible tant que les données ne sont pas corrigées",
@@ -5284,7 +5284,7 @@
     "helper": "De vrais rapports à partir de vos données. Filtres et exports arrivent bientôt",
     "back": "Retour à « Plus »",
     "budgetVsActual": {
-      "label": "Budget et réel",
+      "label": "Budget et dépenses réelles",
       "description": "Comparez, par catégorie, les dépenses prévues et les dépenses réelles"
     },
     "portfolioPerformance": {
@@ -5359,7 +5359,7 @@
       "customRangeTooLong": "Une période peut durer au plus {{years}} ans."
     },
     "budgetVsActual": {
-      "title": "Budget et réel",
+      "title": "Budget et dépenses réelles",
       "subtitle": "Vos dépenses comparées à votre budget, comptées comme dans le budget : avec les paiements en attente, sans les virements.",
       "loading": "Chargement du budget et du réel",
       "budgeted": "Budgété",
@@ -5375,7 +5375,7 @@
       "subtitle": "L’évolution de la valeur de chaque portefeuille sur la période, hors dépôts et retraits.",
       "loading": "Chargement de la performance du portefeuille",
       "aggregateReturn": "Variation cumulée : {{value}}",
-      "startValue": "Valeur de départ",
+      "startValue": "Valeur initiale",
       "netContributions": "Versements nets",
       "change": "Variation",
       "dividends": "Dividendes",
@@ -5397,7 +5397,7 @@
       "assets": "Actifs",
       "liabilities": "Passif",
       "emptyTitle": "Pas encore d’historique",
-      "emptyMessage": "Le patrimoine net se remplira avec l’activité de vos comptes",
+      "emptyMessage": "L’évolution de votre patrimoine net s’affichera avec l’activité de vos comptes",
       "trendNoBasis": "{{delta}} depuis le mois dernier",
       "netWorth": "Patrimoine net"
     },
@@ -5421,8 +5421,8 @@
       "emptyTitle": "Pas encore de flux de trésorerie",
       "emptyMessage": "Votre flux de trésorerie mensuel apparaîtra ici dès que des transactions seront comptabilisées",
       "lead": "Entrées moins sorties d’argent sur cette période",
-      "partialCurrent": "{{month}} n’est pas terminé : ses chiffres vont du début du mois à aujourd’hui.",
-      "partialRange": "{{month}} n’est qu’en partie dans la période choisie : ses chiffres couvrent une partie du mois."
+      "partialCurrent": "En {{month}}, les chiffres vont du début du mois à aujourd’hui.",
+      "partialRange": "En {{month}}, les chiffres ne couvrent que les jours compris dans la période choisie."
     },
     "sankey": {
       "title": "Diagramme du flux de trésorerie",
@@ -5462,7 +5462,7 @@
       "1M": "1 mois",
       "3M": "3 mois",
       "6M": "6 mois",
-      "YTD": "Depuis janvier",
+      "YTD": "Depuis le 1er janvier",
       "1Y": "1 an",
       "ALL": "Depuis le début"
     },
@@ -5473,18 +5473,18 @@
     "balancesUpdated": "Soldes mis à jour {{time}}",
     "balancesStale": "Certaines connexions sont à vérifier",
     "totalIncomplete": "Indisponible : il manque des soldes",
-    "inflow": "Entrée",
-    "outflow": "Sortie",
+    "inflow": "Entrées",
+    "outflow": "Sorties",
     "noMetrics": "Aucun chiffre à afficher",
     "spendingByCategory": "Dépenses par catégorie",
     "emptyCategorySpending": "Vos dépenses par catégorie apparaîtront ici dès que des dépenses de cette période auront une catégorie.",
     "balanceGrowth": "Évolution du solde",
     "emptyTransactions": "Votre flux de trésorerie apparaîtra ici dès qu’il y aura des transactions. Connectez un compte bancaire, ajoutez des transactions à la main ou importez un relevé bancaire pour suivre vos entrées et vos sorties d’argent.",
-    "emptyChart": "Ce graphique se remplira dès qu’il y aura des transactions.",
+    "emptyChart": "Ce graphique apparaîtra dès qu’il y aura des transactions.",
     "reorder": "Réorganiser",
     "done": "Terminé",
-    "moveUp": "Monter {{name}}",
-    "moveDown": "Descendre {{name}}",
+    "moveUp": "Monter : {{name}}",
+    "moveDown": "Descendre : {{name}}",
     "reorderError": "Le nouvel ordre n’a pas pu être enregistré.",
     "lastTransactions": "Dernières transactions",
     "viewAll": "Tout voir",
@@ -5529,7 +5529,7 @@
     },
     "groups": {
       "account": "Compte",
-      "money": "Argent",
+      "money": "Finances",
       "preferences": "Préférences"
     },
     "sections": {
@@ -5560,7 +5560,7 @@
       "heading": "Statistiques d’utilisation et rapports d’erreur",
       "description": "Les deux sont activés par défaut. Votre choix est enregistré avec votre compte : il s’applique sur tous vos appareils et dans l’application web.",
       "analyticsLabel": "Statistiques d’utilisation",
-      "analyticsHint": "Les écrans que vous ouvrez et une liste courte et fixe d’étapes, comme la fin de la présentation ou d’un import, ainsi que les événements du serveur sur votre compte, comme une connexion ou l’ajout d’un budget. Tant que vous êtes dans votre compte, ils y sont liés par un identifiant aléatoire, jamais par votre e-mail ni votre nom, et ne contiennent jamais de montants, de noms ni d’autre contenu. Désactiver cette option les arrête dans toutes les applications que vous utilisez et supprime ceux qui n’ont pas encore été envoyés.",
+      "analyticsHint": "Les écrans que vous ouvrez et une liste courte et fixe d’étapes, comme la fin de la présentation ou d’un import, ainsi que les événements du serveur sur votre compte, comme une connexion à WonderMoney ou l’ajout d’un budget. Tant que vous êtes dans votre compte, ils y sont liés par un identifiant aléatoire, jamais par votre e-mail ni votre nom, et ne contiennent jamais de montants, de noms ni d’autre contenu. Désactiver cette option les arrête dans toutes les applications que vous utilisez et supprime ceux qui n’ont pas encore été envoyés.",
       "crashReportsLabel": "Rapports d’erreur",
       "crashReportsHint": "Quand WonderMoney plante ou rencontre une erreur, il envoie à Sentry un rapport technique : l’erreur, l’endroit du code où elle s’est produite et les versions de l’application, de l’appareil et du système. Jamais votre e-mail, vos montants ni d’autre contenu, et rien n’est jamais lié à votre compte.",
       "none": "L’application n’envoie ni statistiques ni rapports d’erreur tant qu’elle est connectée à ce serveur.",
@@ -5591,7 +5591,7 @@
     },
     "connections": {
       "heading": "Connexions bancaires",
-      "description": "Suivez vos connexions bancaires, renouvelez-les ou annulez-les."
+      "description": "Suivez vos connexions bancaires, renouvelez-les ou supprimez-les."
     },
     "security": {
       "passwordDescription": "Changez le mot de passe de votre compte."
@@ -5600,7 +5600,7 @@
   "assetTypes": {
     "stock": "Action",
     "etf": "ETF",
-    "mutualFund": "Fonds commun",
+    "mutualFund": "Fonds d’investissement",
     "bond": "Obligation",
     "loan": "Prêt",
     "derivative": "Produit dérivé",
@@ -5634,7 +5634,7 @@
     },
     "unavailable": {
       "volatility": "3 mois d’historique des cours nécessaires",
-      "maxDrawdown": "Période de baisse encore trop courte",
+      "maxDrawdown": "Historique encore trop court",
       "riskLevel": "3 mois d’historique nécessaires pour évaluer le risque"
     },
     "byType": "Par type",
@@ -5650,7 +5650,7 @@
     "sharpeBasis": "Rendement et volatilité depuis le début ; taux de référence fixe de 4,5 % pour toutes les devises.",
     "inPortfolios_one": "dans {{count}} portefeuille",
     "inPortfolios_other": "dans {{count}} portefeuilles",
-    "sinceInvested": "depuis votre investissement",
+    "sinceInvested": "depuis le début",
     "gainUnknown": "Le gain ne peut pas encore être calculé",
     "valuationsUpdated": "Valorisations mises à jour {{time}}",
     "other": "Autres",
@@ -5665,8 +5665,8 @@
     "largestFall": "Plus forte baisse",
     "needsAYear": "Le rendement annuel et le ratio de Sharpe apparaissent après un an d’historique.",
     "riskLevelHelp": "Selon la volatilité annualisée : faible (moins de 15 %), moyen (15 à 25 %), élevé (plus de 25 %).",
-    "timeWeighted": "Pondéré dans le temps",
-    "moneyWeighted": "Pondéré par les flux",
+    "timeWeighted": "Pondéré par le temps",
+    "moneyWeighted": "Pondéré par les capitaux",
     "perYear": "par an"
   },
   "privacy": {
@@ -5694,16 +5694,16 @@
       "account-in-other-household": "Vos comptes dans cette banque restent dans un foyer que vous avez quitté : ils n’ont pas été ajoutés ici.",
       "account-phase-failed": "Votre banque n’a pas envoyé la liste des comptes.",
       "account-unavailable": "Un de vos comptes n’est plus disponible dans votre banque, par exemple parce qu’il a été fermé.",
-      "authentication": "La connexion à votre banque doit être configurée à nouveau.",
+      "authentication": "La connexion bancaire doit être configurée à nouveau.",
       "balance-unavailable": "Vos transactions sont synchronisées, mais votre banque n’a pas envoyé de solde.",
       "cancelled": "La connexion bancaire a été annulée avant la fin.",
       "consent-expired": "L’autorisation donnée à WonderMoney pour cette banque a expiré.",
       "data-validation": "Votre banque a envoyé des données illisibles.",
-      "institution-action-required": "Une banque chez votre fournisseur de connexion bancaire demande votre attention. Identifiez-vous à nouveau auprès d’elle sur le site du fournisseur, par exemple SimpleFIN Bridge.",
+      "institution-action-required": "Une action est nécessaire pour une de vos banques, chez votre fournisseur de connexion bancaire. Identifiez-vous à nouveau auprès d’elle sur le site du fournisseur, par exemple SimpleFIN Bridge.",
       "institution-unavailable": "Votre banque n’est pas disponible pour le moment.",
       "internal": "Une erreur s’est produite de notre côté.",
       "invalid-requisition": "Cette connexion bancaire n’est plus valide.",
-      "provider-application-inactive": "Votre application Enable Banking n’est plus active : cette banque ne peut pas être synchronisée. Réactivez-la dans leur « Control Panel ». Ou créez-en une nouvelle, ajoutez sa clé sur le web dans Réglages → Fournisseur de connexion bancaire, puis reconnectez chaque banque. Le guide « Connect your first bank account » (en anglais) explique comment faire.",
+      "provider-application-inactive": "Votre application Enable Banking n’est plus active : cette banque ne peut pas être synchronisée. Réactivez l’application dans le « Control Panel » d’Enable Banking. Ou créez-en une nouvelle, ajoutez sa clé sur le web dans Réglages → Fournisseur de connexion bancaire, puis reconnectez chaque banque. Le guide « Connect your first bank account » (en anglais) explique comment faire.",
       "provider-unavailable": "Votre banque n’a pas répondu.",
       "queue-unavailable": "La synchronisation n’a pas pu démarrer.",
       "rate-limited": "La banque a limité la fréquence de nos synchronisations.",
@@ -5714,7 +5714,7 @@
     },
     "actions": {
       "contact-support": "Contacter l’assistance",
-      "fix-at-provider": "À régler chez votre fournisseur de connexion bancaire",
+      "fix-at-provider": "À corriger chez votre fournisseur de connexion bancaire",
       "reconnect": "Reconnectez votre banque",
       "wait": "Nous réessaierons automatiquement"
     },
@@ -5783,13 +5783,13 @@
     "total": "Total",
     "paid": "Montant déjà payé",
     "remaining": "Restant",
-    "paidCount": "{{paid}} sur {{total}} payées",
+    "paidCount": "Payées : {{paid}} sur {{total}}",
     "remainingCount_one": "{{count}} échéance à venir",
     "remainingCount_other": "{{count}} échéances à venir",
     "unmatchedCount_one": "{{count}} échéance passée non associée",
     "unmatchedCount_other": "{{count}} échéances passées non associées",
-    "activePlans_one": "{{count}} plan en cours",
-    "activePlans_other": "{{count}} plans en cours",
+    "activePlans_one": "{{count}} échéancier en cours",
+    "activePlans_other": "{{count}} échéanciers en cours",
     "commitment": "Reste à débiter",
     "commitmentError": "Le montant restant à débiter n’a pas pu être chargé.",
     "next": "Prochaine : {{amount}} le {{date}}, {{name}}",
@@ -5811,53 +5811,53 @@
       "scheduled": "Prévue le {{date}}",
       "statementDue": "Relevé à payer le {{date}}",
       "posted": "Comptabilisée le {{date}}",
-      "stale": "Ce plan n’a pas pu être actualisé : il n’est peut-être plus à jour.",
+      "stale": "Cet échéancier n’a pas pu être actualisé : il n’est peut-être plus à jour.",
       "notFound": {
-        "title": "Plan introuvable",
+        "title": "Échéancier introuvable",
         "message": "Ce paiement en plusieurs fois a été supprimé, ou vous n’y avez pas accès."
       },
       "invalidId": {
-        "title": "Plan introuvable",
+        "title": "Échéancier introuvable",
         "message": "Ce lien ne mène à aucun paiement en plusieurs fois."
       },
       "invalidResponse": {
-        "title": "Plan indisponible",
-        "message": "Le plan n’a pas pu être vérifié : il n’est pas affiché."
+        "title": "Échéancier indisponible",
+        "message": "L’échéancier n’a pas pu être vérifié : il n’est pas affiché."
       },
       "error": {
-        "title": "Le plan n’a pas pu être chargé",
+        "title": "L’échéancier n’a pas pu être chargé",
         "message": "Vérifiez votre connexion internet, puis réessayez."
       }
     },
     "delete": {
-      "action": "Supprimer le plan",
+      "action": "Supprimer l’échéancier",
       "confirmTitle": "Supprimer ce paiement en plusieurs fois ?",
-      "confirmMessage": "L’échéancier est supprimé. Les transactions déjà comptabilisées restent sur la carte, sans être associées au plan.",
+      "confirmMessage": "L’échéancier est supprimé. Les transactions déjà comptabilisées restent sur la carte, sans lui être associées.",
       "confirm": "Supprimer"
     },
     "failures": {
       "demo": "Indisponible dans la démo.",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
-      "access": "Vous n’avez pas accès aux plans de cette carte.",
-      "invalid": "Le plan a été refusé. Vérifiez les détails et réessayez.",
+      "access": "Vous n’avez pas accès aux échéanciers de cette carte.",
+      "invalid": "L’échéancier a été refusé. Vérifiez les détails et réessayez.",
       "conflict": "Une de ces transactions est déjà associée à une autre échéance.",
-      "not-found": "Cette carte ou ce plan n’est plus disponible.",
-      "network": "Le serveur est injoignable. Vérifiez les plans de la carte avant de réessayer.",
+      "not-found": "Cette carte ou cet échéancier n’est plus disponible.",
+      "network": "Le serveur est injoignable. Vérifiez les échéanciers de la carte avant de réessayer.",
       "general": "Une erreur s’est produite. Réessayez."
     },
     "create": {
-      "action": "Ajouter un plan",
+      "action": "Ajouter un échéancier",
       "title": "Nouveau paiement en plusieurs fois",
-      "fromSuggestionTitle": "Plan à partir des échéances détectées",
-      "save": "Créer le plan",
-      "saving": "Création du plan…",
+      "fromSuggestionTitle": "Échéancier à partir des échéances détectées",
+      "save": "Créer l’échéancier",
+      "saving": "Création de l’échéancier…",
       "loading": "Chargement…",
       "description": "Description",
       "purchaseDate": "Date d’achat",
       "count": "Paiements en plusieurs fois",
-      "links_one": "La création du plan associe {{count}} transaction comptabilisée à son échéance.",
-      "links_other": "La création du plan associe {{count}} transactions comptabilisées à leurs échéances.",
+      "links_one": "La création de l’échéancier associe {{count}} transaction comptabilisée à son échéance.",
+      "links_other": "La création de l’échéancier associe {{count}} transactions comptabilisées à leurs échéances.",
       "previewTitle": "Aperçu",
       "each": "Chacune",
       "remainder": "Absorbe l’arrondi",
@@ -5866,19 +5866,19 @@
         "total": "Saisissez un montant supérieur à zéro. La plus petite unité est {{amount}}.",
         "minimum-per-installment": "Le total doit permettre au moins {{amount}} par échéance.",
         "count": "Saisissez un nombre de {{min}} à {{max}}.",
-        "countLinks": "Une transaction détectée est l’échéance {{number}} : le plan doit en compter au moins autant."
+        "countLinks": "Une transaction détectée est l’échéance {{number}} : l’échéancier doit en compter au moins autant."
       }
     },
     "suggestions": {
       "title": "Échéances détectées",
-      "helper": "Ces transactions de carte ressemblent aux échéances d’un achat sans plan. Rien ne change tant que vous n’en créez pas un.",
+      "helper": "Ces transactions de carte ressemblent aux échéances d’un achat payé en plusieurs fois. Rien ne change tant que vous ne créez pas d’échéancier.",
       "estimatedSchedule": "{{total}} échéances de {{amount}} · total estimé",
       "schedule": "{{total}} échéances de {{amount}}",
       "found_one": "{{count}} détectée · achat le {{date}}",
       "found_other": "{{count}} détectées · achat le {{date}}",
-      "accept": "Créer le plan",
-      "acceptNamed": "Créer le plan pour {{name}}",
-      "unavailable": "Cette suggestion n’est plus disponible. Vous pouvez toujours créer le plan vous-même."
+      "accept": "Créer l’échéancier",
+      "acceptNamed": "Créer l’échéancier : {{name}}",
+      "unavailable": "Cette suggestion n’est plus disponible. Vous pouvez toujours créer l’échéancier vous-même."
     },
     "link": {
       "action": "Associer une transaction",
@@ -5906,13 +5906,13 @@
       "unlinkConfirmTitle": "Dissocier l’échéance {{number}} sur {{total}} ?",
       "unlinkConfirmMessage": "L’échéance ne compte plus comme payée. Sa transaction reste sur la carte comme une ligne ordinaire.",
       "failures": {
-        "wrongCard": "Cette transaction n’est pas sur la carte de ce plan.",
+        "wrongCard": "Cette transaction n’est pas sur la carte de cet échéancier.",
         "pending": "Cette transaction est encore en attente. Associez-la quand la banque l’aura comptabilisée.",
-        "expired": "La banque a retiré cette transaction : elle n’a rien payé.",
-        "transactionLinked": "Cette transaction paie déjà une autre échéance. Dissociez-la d’abord de celle-ci. Le plan a été actualisé.",
-        "installmentPaid": "Cette échéance est déjà payée par une autre transaction. Dissociez-la d’abord. Le plan a été actualisé.",
-        "alreadyLinked": "Cette transaction paie déjà une échéance, ou cette échéance est déjà payée par une autre transaction. Le plan a été actualisé.",
-        "notFound": "Cette transaction ou ce plan n’existe plus. Le plan a été actualisé.",
+        "expired": "La banque a retiré cette transaction : elle n’a réglé aucune échéance.",
+        "transactionLinked": "Cette transaction paie déjà une autre échéance. Dissociez-la d’abord de celle-ci. L’échéancier a été actualisé.",
+        "installmentPaid": "Cette échéance est déjà payée par une autre transaction. Dissociez-la d’abord. L’échéancier a été actualisé.",
+        "alreadyLinked": "Cette transaction paie déjà une échéance, ou cette échéance est déjà payée par une autre transaction. L’échéancier a été actualisé.",
+        "notFound": "Cette transaction ou cet échéancier n’existe plus. L’échéancier a été actualisé.",
         "linkFailed": "La transaction n’a pas pu être associée. Réessayez.",
         "unlinkFailed": "L’échéance n’a pas pu être dissociée. Réessayez."
       }
@@ -5957,7 +5957,7 @@
       "listMore": "{{names}} et {{count}} de plus",
       "and": "et",
       "or": "ou",
-      "unknown": "(supprimé)",
+      "unknown": "(élément supprimé)",
       "setCategory": "attribuer la catégorie {{name}}",
       "setMerchant": "attribuer le commerçant {{name}}",
       "setMerchantSaved": "attribuer le commerçant",
@@ -6068,7 +6068,7 @@
       "error": "La règle n’a pas pu être appliquée pour le moment."
     },
     "suggestion": {
-      "title": "Toujours classer ce type de transaction dans {{category}} ?",
+      "title": "Toujours classer ce type de transaction dans « {{category}} » ?",
       "description_one": "Vous avez déplacé {{count}} transaction de ce type ces {{days}} derniers jours. Une règle peut le faire pour vous.",
       "description_other": "Vous avez déplacé {{count}} transactions de ce type ces {{days}} derniers jours. Une règle peut le faire pour vous.",
       "create": "Créer une règle",
@@ -6131,7 +6131,7 @@
       "en": "Royaume-Uni et États-Unis"
     },
     "offer": {
-      "title": "Commencer avec des règles toutes prêtes : {{name}}",
+      "title": "Commencer avec des règles prédéfinies : {{name}}",
       "description_one": "{{count}} règle reconnaît des enseignes et des fournisseurs connus et leur donne une catégorie. Rien ne change tant que vous ne l’ajoutez pas.",
       "description_other": "{{count}} règles reconnaissent des enseignes et des fournisseurs connus et leur donnent une catégorie. Rien ne change tant que vous ne les ajoutez pas.",
       "preview": "Voir les règles",
@@ -6174,8 +6174,8 @@
     "attributedTo": "Attribué à {{name}}",
     "spentBy": "Dépensé par",
     "spentByAction": "Changer qui a dépensé",
-    "accountDefault": "Valeur du compte ({{name}})",
-    "accountDefaultUnnamed": "Valeur du compte",
+    "accountDefault": "Par défaut pour ce compte ({{name}})",
+    "accountDefaultUnnamed": "Par défaut pour ce compte",
     "jointTitle": "Compte joint",
     "jointHelper": "Ses dépenses sont comptées dans « Partagé ». Cela ne change pas qui peut le voir."
   },
@@ -6197,18 +6197,18 @@
     "yourBudgets": "Vos budgets",
     "left": "Restant",
     "nearLimit": "Les plus proches de la limite",
-    "nearLimitEmpty": "Rien de dépensé ce mois-ci pour l’instant.",
+    "nearLimitEmpty": "Rien de dépensé sur ce mois pour l’instant.",
     "seeMonth": "Voir {{month}}",
     "noPlan": "Non prévu",
     "noPlanShow": "Afficher dans le tableau",
     "noPlanHide": "Masquer du tableau",
     "yearHeading": "Toute l’année {{year}}",
-    "shareLeft": "{{share}} restants",
+    "shareLeft": "Il reste {{share}}",
     "allGoals": "Tous les objectifs",
     "goalShort": "{{status}}, il manque {{amount}} ce mois-ci",
     "ofAmount": "sur {{amount}}",
     "rolloverIncomplete": "Certaines dépenses antérieures n’ont pas pu être converties : un montant reporté est peut-être trop élevé.",
-    "amountLeft": "{{money}} restants",
+    "amountLeft": "Il reste {{money}}",
     "amountOver": "{{money}} de dépassement",
     "spentOf": "{{spent}} sur {{planned}}",
     "noPlanCount_one": "{{count}} catégorie, rien de dépensé",
