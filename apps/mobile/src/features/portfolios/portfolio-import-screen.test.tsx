@@ -128,7 +128,7 @@ describe('PortfolioImportScreen', () => {
     expect(onReset).toHaveBeenCalledTimes(1)
   })
 
-  it.each(['en', 'pt-PT', 'es', 'it'])('announces a failed match and offers another try on the same file in %s', async (locale) => {
+  it.each(['en', 'pt-PT', 'es', 'it', 'fr'])('announces a failed match and offers another try on the same file in %s', async (locale) => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined)
     const { props, view, i18n } = await renderScreen({ phase: 'failed', reason: 'unmapped-columns', matchProblem: 'match_failed', matchRetried: true }, {}, locale)
 

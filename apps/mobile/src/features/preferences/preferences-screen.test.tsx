@@ -125,16 +125,34 @@ describe('PreferencesScreen: language', () => {
     ])
   })
 
-  it('follows an Italian device when the person keeps Device language', async () => {
+  it('switches the app to Français, and the account language with it', async () => {
     const i18n = await initMobileI18n('en')
-    await render(
-      <SessionPreferencesProvider appearance={{ setColorScheme: () => undefined }} deviceLocale="it-IT" deviceTheme="light" storage={memoryPreferenceStorage(false)}>
+    const view = await render(
+      <SessionPreferencesProvider appearance={{ setColorScheme: () => undefined }} deviceLocale="en-US" deviceTheme="light" storage={memoryPreferenceStorage(false)}>
         <FollowLocale i18n={i18n}>
           <PreferencesScreen />
         </FollowLocale>
       </SessionPreferencesProvider>,
     )
 
-    await waitFor(() => expect(i18n.language).toBe('it'))
+    await fireEvent.press(view.getByTestId('preferences-language'))
+    await fireEvent.press(view.getByText('Français'))
+
+    await waitFor(() => expect(view.getByText(i18n.getFixedT('fr')('preferences.languageScope'))).toBeOnTheScreen())
+    expect(i18n.language).toBe('fr')
+    expect(mockWrite).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ body: { language: 'FR' } }))
+  })
+
+  it.each([['it-IT', 'it'], ['fr-FR', 'fr'], ['fr-CA', 'fr']] as const)('follows a %s device when the person keeps Device language', async (deviceLocale, language) => {
+    const i18n = await initMobileI18n('en')
+    await render(
+      <SessionPreferencesProvider appearance={{ setColorScheme: () => undefined }} deviceLocale={deviceLocale} deviceTheme="light" storage={memoryPreferenceStorage(false)}>
+        <FollowLocale i18n={i18n}>
+          <PreferencesScreen />
+        </FollowLocale>
+      </SessionPreferencesProvider>,
+    )
+
+    await waitFor(() => expect(i18n.language).toBe(language))
   })
 })

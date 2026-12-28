@@ -76,6 +76,7 @@ const PLAY_LANGUAGES = {
   "pt-PT": ["pt-PT"],
   es: ["es-ES", "es-419"],
   it: ["it-IT"],
+  fr: ["fr-FR"],
 };
 const ASC_EDITABLE = new Set([
   "PREPARE_FOR_SUBMISSION",

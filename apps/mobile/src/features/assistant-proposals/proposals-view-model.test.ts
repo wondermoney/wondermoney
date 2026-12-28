@@ -25,6 +25,7 @@ describe('pending change presentation', () => {
     ['pt-PT', 'Passatempos e lazer', 'Ginásio e desportos'],
     ['es', 'Aficiones y ocio', 'Gimnasio y deporte'],
     ['it', 'Hobby e tempo libero', 'Palestra e sport'],
+    ['fr', 'Passe-temps et loisirs', 'Sport et salles de sport'],
     ['en', 'Hobbies & Leisure', 'Gym & Sports'],
   ])('names system categories in %s, in the title and the diff', async (locale, hobbies, gym) => {
     const i18n = await initMobileI18n(locale)

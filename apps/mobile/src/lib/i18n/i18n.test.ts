@@ -1,10 +1,11 @@
 import { foundationResources, initMobileI18n, validateFoundationResources } from './index'
 import en from './resources/en.json'
 import es from './resources/es.json'
+import fr from './resources/fr.json'
 import italian from './resources/it.json'
 import ptPT from './resources/pt-PT.json'
 
-const resources = { en, 'pt-PT': ptPT, es, it: italian } as const
+const resources = { en, 'pt-PT': ptPT, es, it: italian, fr } as const
 
 type LocaleResource = Record<string, unknown>
 
@@ -29,7 +30,7 @@ const placeholders = (message: string): string[] => [
 
 describe('mobile product i18n', () => {
   it('keeps exact locale and key parity', () => {
-    expect(Object.keys(foundationResources).sort()).toEqual(['en', 'es', 'it', 'pt-PT'])
+    expect(Object.keys(foundationResources).sort()).toEqual(['en', 'es', 'fr', 'it', 'pt-PT'])
     expect(validateFoundationResources(resources)).toBe(true)
   })
 
@@ -40,6 +41,7 @@ describe('mobile product i18n', () => {
       ['pt-PT', ptPT],
       ['es', es],
       ['it', italian],
+      ['fr', fr],
     ] as const) {
       const translated = new Map(leafValues(resource))
 
@@ -217,6 +219,7 @@ describe('mobile product i18n', () => {
     ['pt-PT', '1 saldo de empréstimo não está incluído', '2 saldos de empréstimos não estão incluídos'],
     ['es', 'No se incluye 1 saldo de préstamo', 'No se incluyen 2 saldos de préstamos'],
     ['it', '1 saldo di prestito non è incluso', '2 saldi di prestiti non sono inclusi'],
+    ['fr', '1 solde de prêt n’est pas inclus', '2 soldes de prêts ne sont pas inclus'],
   ])('resolves singular and plural warnings for %s', async (locale, singular, plural) => {
     const i18n = await initMobileI18n(locale)
     expect(i18n.t('netWorth.unsupportedLoan', { count: 1 })).toBe(singular)
@@ -249,12 +252,32 @@ describe('mobile product i18n', () => {
     expect(itI18n.t('preferences.locale.it')).toBe('Italiano')
   })
 
+  it('provides the French destinations, terms and plurals', async () => {
+    const frI18n = await initMobileI18n('fr')
+    expect(frI18n.t('netWorth.title')).toBe('En bref')
+    expect([frI18n.t('navigation.home'), frI18n.t('navigation.accounts'), frI18n.t('navigation.budgets'), frI18n.t('navigation.more')]).toEqual(['Accueil', 'Comptes', 'Budgets', 'Plus'])
+    expect(frI18n.t('navigation.settings')).toBe('Réglages')
+    expect(frI18n.t('accounts.unnamed')).toBe('Compte sans nom')
+    expect(frI18n.t('transactions.markReviewed')).toBe('Marquer comme vérifiée')
+    // French counts zero as singular, so its `_one` strings cannot write the number out.
+    expect(frI18n.t('transactions.split.summary', { count: 0 })).toBe('Divisée · 0 catégorie')
+    expect(frI18n.t('categories.subcategories', { count: 0 })).toBe('0 sous-catégorie')
+    expect(frI18n.t('transactions.split.summary', { count: 3 })).toBe('Divisée · 3 catégories')
+    // French has a CLDR "many" form; without a `_many` key i18next falls back to `_other`.
+    expect(frI18n.t('common.relativeTime.minutes', { count: 1_000_000 })).toBe('il y a 1000000 minutes')
+    expect(frI18n.t('auth.submit')).toBe('Se connecter')
+    expect(frI18n.t('preferences.locale.fr')).toBe('Français')
+  })
+
   it('normalizes supported variants and falls back safely', async () => {
     await expect(initMobileI18n('pt-BR')).resolves.toMatchObject({ language: 'pt-PT' })
     await expect(initMobileI18n('es-MX')).resolves.toMatchObject({ language: 'es' })
     await expect(initMobileI18n('it')).resolves.toMatchObject({ language: 'it' })
     await expect(initMobileI18n('it-IT')).resolves.toMatchObject({ language: 'it' })
     await expect(initMobileI18n('it_CH')).resolves.toMatchObject({ language: 'it' })
+    await expect(initMobileI18n('fr')).resolves.toMatchObject({ language: 'fr' })
+    await expect(initMobileI18n('fr-FR')).resolves.toMatchObject({ language: 'fr' })
+    await expect(initMobileI18n('fr_CA')).resolves.toMatchObject({ language: 'fr' })
     const fallback = await initMobileI18n('xx')
     expect(fallback.language).toBe('en')
     expect(fallback.t('auth.submit')).toBe('Sign in')
@@ -271,7 +294,7 @@ describe('mobile product i18n', () => {
   })
 
   it('has signup keys in every locale', async () => {
-    for (const locale of ['en', 'pt-PT', 'es', 'it'] as const) {
+    for (const locale of ['en', 'pt-PT', 'es', 'it', 'fr'] as const) {
       const i18n = await initMobileI18n(locale)
       expect(i18n.t('auth.signup.title')).not.toBe('auth.signup.title')
       expect(i18n.t('auth.errors.emailTaken')).not.toBe('auth.errors.emailTaken')
@@ -280,11 +303,11 @@ describe('mobile product i18n', () => {
   })
 
   it('has no placeholder i18next would print as code', () => {
-    for (const resources of [en, ptPT, es, italian]) expect(JSON.stringify(resources)).not.toMatch(/\{{3}|\}{3}(?=[^,}\]])/)
+    for (const resources of [en, ptPT, es, italian, fr]) expect(JSON.stringify(resources)).not.toMatch(/\{{3}|\}{3}(?=[^,}\]])/)
   })
 
   it('counts recurring payments in every locale', async () => {
-    for (const locale of ['en', 'pt-PT', 'es', 'it'] as const) {
+    for (const locale of ['en', 'pt-PT', 'es', 'it', 'fr'] as const) {
       const i18n = await initMobileI18n(locale)
       expect(i18n.t('recurring.paymentCount', { count: 3 })).toMatch(/^3 \p{L}+$/u)
       expect(i18n.t('recurring.paymentsSeen', { count: 1 })).toMatch(/^1 /)
@@ -298,6 +321,7 @@ describe('mobile product i18n', () => {
       'pt-PT': { ...ptPT, common: commonWithoutRefresh as typeof ptPT.common },
       es,
       it: italian,
+      fr,
     })).toThrow(/missing/i)
   })
 })

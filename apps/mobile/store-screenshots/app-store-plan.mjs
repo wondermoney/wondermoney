@@ -10,6 +10,7 @@ export const ASC_LOCALES = {
   "pt-PT": ["pt-PT"],
   es: ["es-ES", "es-MX"],
   it: ["it"],
+  fr: ["fr-FR"],
 }
 
 /** The sets the composed images replace: the 6.9" iPhone (1320×2868) and 13" iPad (2064×2752). */

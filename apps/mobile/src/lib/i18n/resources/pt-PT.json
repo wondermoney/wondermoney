@@ -983,7 +983,7 @@
     "selected": "Selecionada",
     "selectTransaction": "Selecionar {{name}}",
     "bulkActions": "Ações para as transações selecionadas",
-    "selectedCount_one": "1 transação selecionada",
+    "selectedCount_one": "{{count}} transação selecionada",
     "selectedCount_other": "{{count}} transações selecionadas",
     "selectionScope": "Só podes selecionar transações desta lista, não saldos iniciais.",
     "reviewSelected": "Rever selecionadas",
@@ -1049,7 +1049,7 @@
     "moneyIn": "Entradas",
     "moneyOut": "Saídas",
     "reviewLink": "Rever",
-    "needReviewCount_one": "1 por rever",
+    "needReviewCount_one": "{{count}} por rever",
     "needReviewCount_other": "{{count}} por rever",
     "balancesUpdated": "Saldos atualizados {{time}}",
     "balancesStale": "Algumas ligações precisam de atenção",
@@ -1910,7 +1910,8 @@
       "en": "English",
       "pt-PT": "Português (Portugal)",
       "es": "Español",
-      "it": "Italiano"
+      "it": "Italiano",
+      "fr": "Français"
     },
     "languageScope": "O idioma altera a interface da aplicação neste dispositivo e o idioma dos teus emails. Os emails que ainda não estão traduzidos chegam em inglês."
   },
@@ -1932,7 +1933,7 @@
     "editNamed": "Editar {{name}}",
     "writeBlocked": "As alterações estão suspensas enquanto é verificado o resultado de um pedido anterior.",
     "demoWriteBlocked": "Os perfis de demonstração são só de leitura. As alterações de categorias estão indisponíveis neste início de sessão.",
-    "subcategories_one": "1 subcategoria",
+    "subcategories_one": "{{count}} subcategoria",
     "subcategories_other": "{{count}} subcategorias",
     "noSubcategories": "Sem subcategorias",
     "system": {
