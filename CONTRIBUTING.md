@@ -175,7 +175,7 @@ would agree with the reader is rephrased, never written "prêt(e)" or "prêt·e"
 
 The email check and the API's copy test fail on "tu", on "(e)" and "·e" forms, on a straight
 apostrophe and on a missing narrow no-break space. The web app's `fr-form-of-address` test does
-the same for `apps/web/messages/fr`, and the mobile app's will once it has French.
+the same for `apps/web/messages/fr`, and the mobile app's for its `fr.json`.
 
 ### Italian documentation
 

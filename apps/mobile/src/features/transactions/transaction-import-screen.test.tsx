@@ -67,7 +67,7 @@ describe('TransactionImportScreen', () => {
     expect(view.getByText(/as CSV, Excel, OFX, QFX, QIF or CAMT.053 XML/)).toBeOnTheScreen()
   })
 
-  it.each(['en', 'es', 'it', 'pt-PT'] as const)('refuses a file it cannot import by naming the types it takes, and sends a PDF to the web only where it works (%s)', async (locale) => {
+  it.each(['en', 'es', 'fr', 'it', 'pt-PT'] as const)('refuses a file it cannot import by naming the types it takes, and sends a PDF to the web only where it works (%s)', async (locale) => {
     const types = ['.csv', '.xls', '.xlsx', '.ofx', '.qfx', '.qif', '.xml']
     const i18n = await initMobileI18n(locale)
     const messageOf = async (reason: 'pdf' | 'unsupported-type', pdfOnWeb: boolean) => {

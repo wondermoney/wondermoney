@@ -8,6 +8,8 @@ describe('maskMoney', () => {
     expect(maskMoney('it', 'EUR')).toBe(maskMoney('it-IT', 'EUR'))
     expect(maskMoney('it', 'EUR').endsWith('€')).toBe(true)
     expect(maskMoney('it', 'EUR').startsWith(PRIVACY_MASK)).toBe(true)
+    expect(maskMoney('fr', 'EUR')).toBe(maskMoney('fr-FR', 'EUR'))
+    expect(maskMoney('fr', 'EUR').endsWith('€')).toBe(true)
   })
 
   it('is the bare mask when the currency is unknown', () => {

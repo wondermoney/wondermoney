@@ -355,7 +355,7 @@ describe('SecurityRoute', () => {
     await acknowledgeAndDelete(view)
     await waitFor(() => expect(view.getByRole('alert')).toBeOnTheScreen())
     expect(mockSignOut).not.toHaveBeenCalled()
-    expect(view.getByText(/could not confirm your account was deleted/i)).toBeOnTheScreen()
+    expect(view.getByText(/couldn't confirm whether your account was deleted/i)).toBeOnTheScreen()
   })
 
   it('sends the authenticator code when two-factor is enabled and reveals the field on totp_required', async () => {

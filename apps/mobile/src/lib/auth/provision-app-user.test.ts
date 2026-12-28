@@ -18,29 +18,29 @@ describe('provisionAppUser', () => {
     expect(write).toHaveBeenCalledTimes(1)
   })
 
-  it('signs in with en on a server that predates the Italian account language', async () => {
-    // A server without the Italian account language rejects `it` in its locale enum with a plain
-    // validation 400 before any handler runs; refusing the callback there would sign every
-    // Italian-language person out.
+  it.each([['it'], ['fr']] as const)('signs in with en on a server that predates %s', async (locale) => {
+    // A server without the account language rejects it in its locale enum with a plain validation
+    // 400 before any handler runs; refusing the callback there would sign out everyone whose
+    // phone speaks that language.
     const write = jest.fn()
       .mockRejectedValueOnce(new ApiError('http', 400, { serverCode: 'bad_request' }))
       .mockImplementationOnce(async (_endpoint, opts) => { opts.commit({}); return {} })
-    await expect(provisionAppUser(clientWith(write), 'it', 'invite-tok-1')).resolves.toBe('provisioned')
+    await expect(provisionAppUser(clientWith(write), locale, 'invite-tok-1')).resolves.toBe('provisioned')
     expect(write.mock.calls.map(([, opts]) => opts.body)).toEqual([
-      { inviteToken: 'invite-tok-1', locale: 'it' },
+      { inviteToken: 'invite-tok-1', locale },
       { inviteToken: 'invite-tok-1', locale: 'en' },
     ])
   })
 
-  it('returns failed when the server refuses the en retry too', async () => {
+  it.each([['it'], ['fr']] as const)('returns failed when the server refuses the en retry after %s too', async (locale) => {
     const write = jest.fn().mockRejectedValue(new ApiError('http', 400, { serverCode: 'bad_request' }))
-    await expect(provisionAppUser(clientWith(write), 'it')).resolves.toBe('failed')
+    await expect(provisionAppUser(clientWith(write), locale)).resolves.toBe('failed')
     expect(write).toHaveBeenCalledTimes(2)
   })
 
-  it('does not ask again after the unverified reconnect, which has already sent its email', async () => {
+  it.each([['it'], ['fr']] as const)('does not ask again in %s after the unverified reconnect, which has already sent its email', async (locale) => {
     const write = jest.fn().mockRejectedValue(new ApiError('http', 400, { serverCode: 'account_reconnect_email_unverified' }))
-    await expect(provisionAppUser(clientWith(write), 'it')).resolves.toBe('failed')
+    await expect(provisionAppUser(clientWith(write), locale)).resolves.toBe('failed')
     expect(write).toHaveBeenCalledTimes(1)
   })
 

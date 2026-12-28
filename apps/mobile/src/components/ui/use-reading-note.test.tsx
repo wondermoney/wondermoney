@@ -13,6 +13,7 @@ const NOTES = {
   'pt-PT': 'Lido como 1500. Usa a vírgula para os decimais.',
   es: 'Se lee como 1500. Usa la coma para los decimales.',
   it: 'Letto come 1500. Usa la virgola per i decimali.',
+  fr: 'Lu comme 1500. Utilisez la virgule pour les décimales.',
 }
 
 function Field({ kind, locale, ...props }: { kind: 'entry' | 'row' | 'field'; locale: string } & Partial<ComponentProps<typeof FormTextRow>>) {

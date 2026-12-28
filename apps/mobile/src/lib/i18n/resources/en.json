@@ -983,7 +983,7 @@
     "selected": "Selected",
     "selectTransaction": "Select {{name}}",
     "bulkActions": "Actions for selected transactions",
-    "selectedCount_one": "1 transaction selected",
+    "selectedCount_one": "{{count}} transaction selected",
     "selectedCount_other": "{{count}} transactions selected",
     "selectionScope": "Only transactions in this list can be selected, not opening balances.",
     "reviewSelected": "Review selected",
@@ -1049,7 +1049,7 @@
     "moneyIn": "Money in",
     "moneyOut": "Money out",
     "reviewLink": "Review them",
-    "needReviewCount_one": "1 needs review",
+    "needReviewCount_one": "{{count}} needs review",
     "needReviewCount_other": "{{count}} need review",
     "balancesUpdated": "Balances updated {{time}}",
     "balancesStale": "Some connections need attention",
@@ -1910,7 +1910,8 @@
       "en": "English",
       "pt-PT": "Português (Portugal)",
       "es": "Español",
-      "it": "Italiano"
+      "it": "Italiano",
+      "fr": "Français"
     },
     "languageScope": "Language changes the app interface on this device and the language of your emails. Emails that are not translated yet arrive in English."
   },
@@ -1932,7 +1933,7 @@
     "editNamed": "Edit {{name}}",
     "writeBlocked": "Category changes are paused while the result of an earlier request is checked.",
     "demoWriteBlocked": "Demo profiles are read-only. Category changes are unavailable for this sign-in.",
-    "subcategories_one": "1 subcategory",
+    "subcategories_one": "{{count}} subcategory",
     "subcategories_other": "{{count}} subcategories",
     "noSubcategories": "No subcategories",
     "system": {
@@ -3839,7 +3840,7 @@
     "delete": "Delete",
     "deleting": "Deleting…",
     "deleteConfirmTitle": "Delete this transaction?",
-    "deleteConfirmMessage": "This permanently removes {{name}} from this portfolio. This cannot be undone.",
+    "deleteConfirmMessage": "This permanently removes the {{name}} transaction from this portfolio. This cannot be undone.",
     "deleteFailures": {
       "demo": "Demo mode is read-only. This transaction was not deleted.",
       "read-only": "$t(common.householdReadOnly)",
@@ -4245,7 +4246,7 @@
     "deleteStaleSessionTitle": "Sign in again first",
     "signInAgain": "Sign in again",
     "errors": {
-      "unknown": "We could not confirm your account was deleted. Your account is unchanged. Check your connection and try again.",
+      "unknown": "We couldn't confirm whether your account was deleted. Check your connection, then reopen WonderMoney to see if your account still exists.",
       "demo": "Account deletion is unavailable in demo mode.",
       "access": "Your session could not authorize this action. Your account is unchanged.",
       "mfa": "Multi-factor authentication is required before deleting your account.",

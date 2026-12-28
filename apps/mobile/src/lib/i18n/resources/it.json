@@ -983,7 +983,7 @@
     "selected": "Selezionata",
     "selectTransaction": "Seleziona {{name}}",
     "bulkActions": "Azioni per le transazioni selezionate",
-    "selectedCount_one": "1 transazione selezionata",
+    "selectedCount_one": "{{count}} transazione selezionata",
     "selectedCount_other": "{{count}} transazioni selezionate",
     "selectionScope": "Puoi selezionare solo le transazioni di questo elenco, non i saldi iniziali.",
     "reviewSelected": "Rivedi le selezionate",
@@ -1049,7 +1049,7 @@
     "moneyIn": "Entrate",
     "moneyOut": "Uscite",
     "reviewLink": "Rivedile",
-    "needReviewCount_one": "1 da rivedere",
+    "needReviewCount_one": "{{count}} da rivedere",
     "needReviewCount_other": "{{count}} da rivedere",
     "balancesUpdated": "Saldi aggiornati {{time}}",
     "balancesStale": "Alcune connessioni richiedono attenzione",
@@ -1910,7 +1910,8 @@
       "en": "English",
       "pt-PT": "Português (Portugal)",
       "es": "Español",
-      "it": "Italiano"
+      "it": "Italiano",
+      "fr": "Français"
     },
     "languageScope": "La lingua cambia l'interfaccia dell'app su questo dispositivo e la lingua delle tue email. Le email non ancora tradotte arrivano in inglese."
   },
@@ -1932,7 +1933,7 @@
     "editNamed": "Modifica {{name}}",
     "writeBlocked": "Le modifiche alle categorie sono sospese mentre viene controllato il risultato di una richiesta precedente.",
     "demoWriteBlocked": "I profili demo sono in sola lettura. Le modifiche alle categorie non sono disponibili per questo accesso.",
-    "subcategories_one": "1 sottocategoria",
+    "subcategories_one": "{{count}} sottocategoria",
     "subcategories_other": "{{count}} sottocategorie",
     "noSubcategories": "Nessuna sottocategoria",
     "system": {
@@ -3839,7 +3840,7 @@
     "delete": "Elimina",
     "deleting": "Eliminazione…",
     "deleteConfirmTitle": "Eliminare questa transazione?",
-    "deleteConfirmMessage": "{{name}} verrà rimossa definitivamente da questo portafoglio. L'operazione non può essere annullata.",
+    "deleteConfirmMessage": "La transazione {{name}} verrà rimossa definitivamente da questo portafoglio. L'operazione non può essere annullata.",
     "deleteFailures": {
       "demo": "La modalità demo è in sola lettura. Questa transazione non è stata eliminata.",
       "read-only": "$t(common.householdReadOnly)",
@@ -4245,7 +4246,7 @@
     "deleteStaleSessionTitle": "Prima accedi di nuovo",
     "signInAgain": "Accedi di nuovo",
     "errors": {
-      "unknown": "Non abbiamo potuto confermare l'eliminazione del tuo account. Il tuo account non è cambiato. Controlla la connessione e riprova.",
+      "unknown": "Non abbiamo potuto confermare se il tuo account è stato eliminato. Controlla la connessione, poi riapri WonderMoney per vedere se il tuo account esiste ancora.",
       "demo": "L'eliminazione dell'account non è disponibile in modalità demo.",
       "access": "La tua sessione non ha potuto autorizzare questa azione. Il tuo account non è cambiato.",
       "mfa": "Per eliminare l'account serve l'autenticazione a più fattori.",

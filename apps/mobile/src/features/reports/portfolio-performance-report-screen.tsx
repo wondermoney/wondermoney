@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { Amount } from '@/components/ui/amount'
 import { Text } from '@/components/ui/text'
+import { labelValue } from '@/lib/formatters/label-value'
 import { formatPercentagePoints } from '@/lib/formatters/financial'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
@@ -188,8 +189,8 @@ export function PortfolioPerformanceReportBody({ state, currencyCode, exportStat
         />
         {hasPeriodReturns ? (
           <View style={styles.notes} testID="portfolio-performance-returns-notes">
-            <Text tone="muted" variant="label">{`${t('portfolioSections.timeWeighted')}: ${t('portfolioSections.timeWeightedHelp')}`}</Text>
-            <Text tone="muted" variant="label">{`${t('portfolioSections.moneyWeighted')}: ${t('portfolioSections.moneyWeightedHelp')}`}</Text>
+            <Text tone="muted" variant="label">{labelValue(t('portfolioSections.timeWeighted'), t('portfolioSections.timeWeightedHelp'), locale)}</Text>
+            <Text tone="muted" variant="label">{labelValue(t('portfolioSections.moneyWeighted'), t('portfolioSections.moneyWeightedHelp'), locale)}</Text>
           </View>
         ) : null}
       </View>

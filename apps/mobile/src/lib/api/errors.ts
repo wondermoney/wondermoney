@@ -109,3 +109,12 @@ export const isPostDispatchCancellation = (error: unknown): error is ApiError & 
   && error.code === 'cancelled'
   && error.writeDispatchState === 'post-dispatch'
 )
+
+/**
+ * A request the server's schema refused before anything ran (`bad_request`), as a server older
+ * than the app answers a value it does not know. Nothing was written. A 400 with its own code is
+ * a decision about the request and is not one of these.
+ */
+export const isValidationRefusal = (error: unknown): boolean => (
+  error instanceof ApiError && error.code === 'http' && error.status === 400 && error.serverCode === 'bad_request'
+)

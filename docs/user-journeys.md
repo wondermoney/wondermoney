@@ -356,8 +356,7 @@ What can reach one person on the same day:
 Every entry has the same nine fields. "None" and "not measured" are answers, not gaps.
 
 **Languages.** The emails, the push texts and both apps exist in English, Portuguese, Spanish and
-Italian ("all four"). The emails, the push texts and the web app are in French too, and a French
-account's links open the web app in French. An email uses the language of the person's account
+Italian ("all four"), and in French too. A French account's links open the web app in French. An email uses the language of the person's account
 unless its entry says otherwise.
 
 **How we know it works.** Opening an email is never tracked, and there is no click rate. For the

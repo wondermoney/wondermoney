@@ -33,6 +33,7 @@ export function DateBlock({ date, tone = 'default', withYear = false, testID }: 
 
 const styles = StyleSheet.create({
   block: { width: 36, alignItems: 'center' },
-  wide: { width: 60 },
+  // French's "mars 2027" is the widest.
+  wide: { width: 64 },
   day: { lineHeight: 24, fontVariant: ['tabular-nums'] },
 })
