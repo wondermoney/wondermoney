@@ -549,7 +549,9 @@ self.__WM_TRANSLATIONS__.es = {
         "budget": "Guárdalo en un presupuesto de WonderMoney y mira cuánto te queda cada mes.",
         "goal": "Guárdalo como objetivo en WonderMoney y síguelo mes a mes.",
         "refund": "Guarda este reembolso como objetivo en WonderMoney, para cuando lo recibas.",
-        "electricity": "Pon {{amount}} al mes de luz en un presupuesto de WonderMoney: lo que cuesta la oferta más barata de la lista."
+        "electricity": "Pon {{amount}} al mes de luz en un presupuesto de WonderMoney: lo que cuesta la oferta más barata de la lista.",
+        "electricityOwn": "Pon {{amount}} al mes de luz en un presupuesto de WonderMoney: lo que pagas hoy.",
+        "investment": "Guarda {{amount}} como objetivo en WonderMoney y síguelo mes a mes."
       },
       "signup": {
         "default": "Reúne tus cuentas, gastos y planes en un solo sitio con WonderMoney.",

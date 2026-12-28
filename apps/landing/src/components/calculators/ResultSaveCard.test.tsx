@@ -199,10 +199,12 @@ describe("the card's copy", () => {
     }
     expect(t("global.mainCta")).not.toMatch(SAVE[locale]);
     expect(t("tools.resultCard.save.button")).toMatch(SAVE[locale]);
-    for (const line of ["budget", "goal", "refund", "electricity"]) {
+    for (const line of ["budget", "goal", "refund", "electricity", "electricityOwn", "investment"]) {
       expect(t(`tools.resultCard.save.${line}`), line).toMatch(/WonderMoney/);
     }
-    expect(t("tools.resultCard.save.electricity", { amount: "€47.83" })).toContain("€47.83");
+    for (const line of ["electricity", "electricityOwn", "investment"]) {
+      expect(t(`tools.resultCard.save.${line}`, { amount: "€47.83" }), line).toContain("€47.83");
+    }
   });
 
   it("is hidden in print, with or without a handoff", () => {

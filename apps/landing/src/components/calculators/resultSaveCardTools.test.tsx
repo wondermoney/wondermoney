@@ -515,6 +515,9 @@ describe("the compound interest goal", () => {
     const sent = goalOf(payloads()[0]);
     expect(sent).toMatchObject({ presetKey: "investment_goal", monthlyContributionTarget: 212.5, targetMonths: 144 });
     expect(headline()).toBe(formatMoney("en", sent.targetAmount));
+    expect(
+      screen.getByText(`Save ${formatMoney("en", sent.targetAmount)} as a goal in WonderMoney and follow it each month.`),
+    ).toBeTruthy();
     // Inflation restates the value in today's money beside it; the target stays the nominal one.
     type("#inflation", "9");
     expect(goalOf(payloads()[0])).toEqual(sent);
@@ -564,6 +567,48 @@ describe("the electricity budget line", () => {
     const before = expectFirstOffer();
     type("#tariff-bill", "90");
     expect(expectFirstOffer()).toBeGreaterThan(before);
+  });
+
+  it.each(["firstYear", "laterYears"])("is the cheapest offer the filters leave, with the list by %s", async (sort) => {
+    await renderOffers();
+    // A new client's discount makes the two orders differ.
+    fireEvent.click(document.querySelector("#tariff-newclient")!);
+    type("#tariff-sort", sort);
+    const months = () =>
+      [...screen.getByRole("list", { name: "Offers, cheapest first" }).children].map((row) =>
+        Number(row.querySelector("p.font-mono")!.firstChild!.textContent!.replace(/[€,]/g, "")),
+      );
+    const all = expectFirstOffer();
+    expect(all).toBe(Math.min(...months()));
+    // Fewer offers left: still the cheapest of them.
+    fireEvent.click(screen.getByRole("checkbox", { name: /renewable/i }));
+    expect(months().length).toBeGreaterThan(0);
+    expect(expectFirstOffer()).toBe(Math.min(...months()));
+  });
+
+  it("is the visitor's own tariff once it costs less than every offer", async () => {
+    await renderOffers();
+    const before = amountOf(payloads()[0], "electricity");
+    const own = (power: string, energy: string) => {
+      type("#tariff-mine-power", power);
+      type("#tariff-mine-energy-0", energy);
+    };
+    fireEvent.click(screen.getByRole("checkbox", { name: "Use my prices" }));
+    own("0.9", "0.9");
+    expect(expectFirstOffer()).toBe(before);
+    own("0.01", "0.01");
+    expect(carried()).toEqual([{ source: "toolElectricityTariffComparison", budget: ["electricity"] }]);
+    const amount = amountOf(payloads()[0], "electricity");
+    expect(amount).toBeLessThan(before);
+    expect(
+      screen.getByText(`Put ${money("en", amount)} a month for electricity in a WonderMoney budget: what you pay today.`),
+    ).toBeTruthy();
+    expect(screen.getByText("No offer in the list costs less than your tariff.")).toBeTruthy();
+    // Its year is the one the page shows for it.
+    const year = Number(
+      screen.getByRole("heading", { name: "Your tariff on this consumption" }).nextElementSibling!.textContent!.replace(/[€,]/g, ""),
+    );
+    expect(amount).toBeCloseTo(year / 12, 2);
   });
 
   it("shows no card when no offer is left or the bill is not valid", async () => {

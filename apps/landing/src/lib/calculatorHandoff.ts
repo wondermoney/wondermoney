@@ -523,9 +523,10 @@ export function buildFireGoalHandoff(
 }
 
 /**
- * Electricity tariff comparison -> a monthly budget line for electricity: the month's cost, taxes
- * included, of the offer that leads the list, as its row shows it. The page has no chosen offer (the
- * tick on a row only compares), so the card names this one as the list's cheapest.
+ * Electricity tariff comparison -> a monthly budget line for electricity: a month's cost, taxes
+ * included as the page shows it. The page has no chosen offer (the tick on a row only compares), so
+ * the cost is the cheapest listed offer's, or the visitor's own tariff's when that costs less
+ * (`budgetCost`), and the card says which.
  */
 export function buildElectricityBudgetHandoff(
   locale: Lang,

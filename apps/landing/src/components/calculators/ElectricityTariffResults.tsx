@@ -32,6 +32,7 @@ import type { MarketView, OffersSource } from "./ElectricityTariffComparisonComp
 import type { ElectricityOffer } from "@/lib/calculators/electricityOfferTypes";
 import { supplierName } from "@/lib/calculators/electricitySuppliers";
 import {
+  budgetCost,
   comparisonCsv,
   formatIsoDate,
   formatIsoMonth,
@@ -83,6 +84,8 @@ interface Props {
   sortBy: ComparisonSort;
   socialTariffAsked: boolean;
   myTariffOn: boolean;
+  /** True when the offers are ranked on what panels the visitor may add would leave to buy. */
+  withSolar?: boolean;
   /** The OMIE basis indexed offers were priced on, or null for ERSE's estimate. */
   market?: MarketView | null;
   /** True when the list keeps only each supplier's cheapest offer. */
@@ -149,6 +152,7 @@ export default function ElectricityTariffResults({
   sortBy,
   socialTariffAsked,
   myTariffOn,
+  withSolar = false,
   market = null,
   cheapestPerSupplier = false,
   toolbar,
@@ -158,6 +162,7 @@ export default function ElectricityTariffResults({
   const [shown, setShown] = useState(PAGE_SIZE);
   const [compared, setCompared] = useState<string[]>([]);
   const date = formatIsoDate(locale, source.exportedOn);
+  const cost = outcome && budgetCost(outcome, sortBy, { withSolar });
 
   // An offer the filters or the inputs took out of the list leaves the comparison too.
   const byKey = useMemo(() => new Map((outcome?.results ?? []).map((result) => [rowKey(result), result])), [outcome]);
@@ -272,9 +277,10 @@ export default function ElectricityTariffResults({
             )}
           </section>
           {selected.length > 0 && <CompareTray selected={selected} view={outcome} sortBy={sortBy} onClear={() => setCompared([])} />}
-          {outcome.results.length > 0 && (
+          {cost && (
             <ResultSaveCard
-              handoff={buildElectricityBudgetHandoff(locale, monthlyCost(outcome.results[0][sortBy].total))}
+              handoff={buildElectricityBudgetHandoff(locale, cost.monthly)}
+              ownTariff={cost.own}
               topic="electricity"
             />
           )}

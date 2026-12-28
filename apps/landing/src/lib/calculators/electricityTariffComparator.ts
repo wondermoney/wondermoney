@@ -397,6 +397,30 @@ export function runComparator(request: ComparatorRequest): ComparatorOutcome {
   };
 }
 
+/** The month the page's card puts in a budget, and whether it is the visitor's own tariff's. */
+export interface BudgetCost {
+  monthly: number;
+  own: boolean;
+}
+
+/**
+ * The cost to budget for: the cheapest of the listed offers, on the year the list shows, or the
+ * visitor's own tariff when it costs less than all of them. Panels in the solar estimate are ones
+ * they do not have yet, so with them the own tariff's cost is not what they pay and is left out.
+ */
+export function budgetCost(
+  view: Pick<ComparatorView, "results" | "mine">,
+  sortBy: ComparisonSort,
+  { withSolar }: { withSolar: boolean },
+): BudgetCost | null {
+  if (view.results.length === 0) return null;
+  const cheapest = Math.min(...view.results.map((result) => result[sortBy].total));
+  const mine = withSolar ? undefined : view.mine?.[sortBy].total;
+  return mine !== undefined && mine < cheapest
+    ? { monthly: monthlyCost(mine), own: true }
+    : { monthly: monthlyCost(cheapest), own: false };
+}
+
 // ---------------------------------------------------------------------------------------------
 // CSV export
 
