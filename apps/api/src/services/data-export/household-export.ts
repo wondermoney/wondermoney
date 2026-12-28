@@ -56,7 +56,7 @@ import { EXPORT_FORMAT, EXPORT_FORMAT_VERSION, type ExportManifest } from './exp
  * Bank credentials and connection tokens, provider ids (`account_id`, Enable Banking / Nordigen
  * transaction ids, requisitions, sessions), auth data (sessions, 2FA, password hashes, external
  * user ids, API keys), audit logs, AI usage and enrichment state, analytics and email delivery
- * records. A formerly bank-linked account says so (`bankLinked`) without any of its connection.
+ * records, and the checks of a bank's balance against its transactions. A formerly bank-linked account says so (`bankLinked`) without any of its connection.
  * Nor are transaction attachments (the files and their metadata), assistant consents and proposals,
  * import sessions and learned import mappings, rule-suggestion dismissals, or what the server derives
  * again (portfolio snapshots, category statistics, categorization confidence, installment matching).

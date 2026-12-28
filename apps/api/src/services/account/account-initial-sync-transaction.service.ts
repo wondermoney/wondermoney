@@ -29,6 +29,7 @@ import type {
 import { type AccountFailureReporter, captureAccountFailure } from '@service/bank-sync-run/bank-sync-run';
 import { reportableSyncError } from '@service/bank-sync-run/database-error';
 import { isAccountUnavailable, isProviderRejection, isProviderTimeout, type PhaseOutageCode, phaseOutageCodeOf, providerErrorInfoOf, type ProviderRateLimit, providerRateLimitOf, providerReportedCodeOf, sharedOutageCodeOf } from '@service/bank-sync-run/provider-failure';
+import { checkBankBalance } from '@service/bank-sync/balance-check.service';
 import { connectionHousehold } from '@service/bank-sync/connection-household';
 import { CARD_HISTORY_ATTEMPTS, cardHistoryDays, fetchWindowFor, FULL_HISTORY_WINDOW_DAYS, historyWindowFor, SyncDeadlineReachedError, TransactionPageLimitError } from '@service/bank-sync/sync-window';
 import { isCardAccount, legacyBookingFirstDate, syncedTransactionDate, syncedTransactionDates } from '@service/bank-sync/synced-transaction-date';
@@ -251,9 +252,11 @@ class AccountInitialSyncTransactionService {
           log.info({ accountId: account.accountId, fetchedFrom: transactions.fetchedFrom, requisitionId }, 'Account initial sync fetched a shorter transaction history');
         }
         // Before this fetch's rows are looked up: a row whose date is corrected is then found under its new id.
+        let datesCorrected = false;
         if (cardHistoryDays(account, card) > 0) {
           const correction = await this.correctCardDates(em, { account, client, connection, currencies, deadlineAt: deps.deadlineAt, enableBanking, fetched, log, metadataEnrichmentEnabled, statuses: settledStatusByName, tenant, transactionTypes });
           reviewed.push(...correction.reviewed);
+          datesCorrected = correction.days > 0;
           // A corrected row may now be the other half of a transfer, or no longer be one.
           widestFetchedWindowDays = Math.max(widestFetchedWindowDays, correction.days);
         }
@@ -391,6 +394,8 @@ class AccountInitialSyncTransactionService {
           });
           if (rewritten > 0) log.info({ accountId: account.accountId, rewritten }, 'Rebuilt account running-balance chain');
         }
+        // Only a balance the bank gave now, and all it had to send with it, say whether the two agree.
+        if (fetched.whole && !staleBalanceAccountIds.has(account.accountId ?? '')) await this.checkBalance(em, tenant, account, connection, log, datesCorrected);
         if (rows.length === 0) { processedAccountIds.add(account.accountId ?? String(account.accountKey)); continue; }
         if (input.correlationId && input.queueJobId) await bg.heartbeatJob(input.correlationId, input.queueJobId, { progress: { accountsProcessed: processedAccountIds.size, accountsTotal: accounts.length, failedAccountIds, ...(historyShortened.length > 0 ? { historyShortened } : {}), transactionsCategorized, transactionsCreated, transactionsFailed, transactionsFetched, transactionsSkipped }, stage: 'account.initial-sync:syncing-transactions' });
       } catch (error) {
@@ -657,6 +662,15 @@ class AccountInitialSyncTransactionService {
       log.info({ accountKey: account.accountKey, bankConnectionKey: connection.bankConnectionKey, differed: balancesDiffer(derived, account.balance) }, 'Bank balance replaced a derived balance');
     } catch (error) {
       log.warn({ accountKey: account.accountKey, error: sanitizeError(error) }, 'Could not compare a derived balance with the bank\'s');
+    }
+  }
+  /** Compares the bank's balance with its transactions (`balance-check.service.ts`). Best-effort: it never fails the account. */
+  private async checkBalance(em: EntityManager, tenant: AppuserTenant, account: Account, connection: BankConnectionRef, log: Pick<typeof logger, 'info' | 'warn'>, restart: boolean): Promise<void> {
+    try {
+      const checked = await this.rebuildChain(em, tenant, account, async (tx, stored) => (isOnConnection(stored, connection) ? checkBankBalance(tx, stored, { restart }) : null));
+      if (checked && (checked.opened > 0 || checked.closed > 0)) log.info({ accountKey: account.accountKey, ...checked }, 'Compared the bank\'s balance with its transactions');
+    } catch (error) {
+      log.warn({ accountKey: account.accountKey, error: sanitizeError(error) }, 'Could not compare the bank\'s balance with its transactions');
     }
   }
   private resolveSyncTarget(

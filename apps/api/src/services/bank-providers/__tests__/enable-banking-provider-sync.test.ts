@@ -27,6 +27,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { updateTransaction } from '@controller/account/transactions';
 import { Account } from '@entity/Account';
+import { AccountBalanceGap } from '@entity/AccountBalanceGap';
 import { AccountFinancialInstitution, AccountFinancialInstitutionProvider } from '@entity/AccountFinancialInstitution';
 import { AccountType } from '@entity/AccountType';
 import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
@@ -1746,6 +1747,111 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
       await sync(household, connection, 90);
 
       expect(await datesOf(account)).toEqual({ 'card-1': '2026-11-28', 'card-2': '2026-11-28', 'card-hold-1': '2026-11-27' });
+    });
+  });
+
+  describe('when the balance moves by more than the transactions explain', () => {
+    const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const balanceOf = (type: string, amount: string) => ({ data: { balances: [{ balance_amount: { amount, currency: 'EUR' }, balance_type: type }] }, status: 200 });
+    const listing = (...rows: object[]) => () => ({ data: { transactions: rows }, status: 200 });
+    const coffee = booked('coffee', daysAgo(3), '12.50', 'DBIT');
+    const shoes = booked('shoes', daysAgo(2), '30.00', 'DBIT');
+    const gapsOf = async (account: Account) => (await db.em().find(AccountBalanceGap, { accountKey: { accountKey: account.accountKey } }, { filters: false, orderBy: { accountBalanceGapKey: 'asc' } }))
+      .map((gap) => ({ amount: gap.amount, open: gap.closedAt == null }));
+
+    /** A linked account, and a sync of it for each answer in turn. */
+    async function synced(...answers: Parameters<typeof stubEnableBanking>[0][]) {
+      const bank = await linkedBank();
+      const next = async (...more: Parameters<typeof stubEnableBanking>[0][]) => {
+        for (const answer of more) {
+          stubEnableBanking(answer);
+          await sync(bank.household, bank.connection, 5);
+        }
+      };
+      await next(...answers);
+      return { ...bank, next };
+    }
+
+    it('keeps a gap open until the bank sends the payment', async () => {
+      const { account, next } = await synced(
+        { balances: balancesOk('500.00'), transactions: listing() },
+        { balances: balancesOk('487.50'), transactions: listing() },
+      );
+      await expect(gapsOf(account)).resolves.toEqual([{ amount: -12.5, open: true }]);
+
+      await next({ balances: balancesOk('487.50'), transactions: listing() });
+      await expect(gapsOf(account)).resolves.toEqual([{ amount: -12.5, open: true }]);
+
+      await next({ balances: balancesOk('487.50'), transactions: listing(coffee) });
+      await expect(gapsOf(account)).resolves.toEqual([{ amount: -12.5, open: false }]);
+    });
+
+    it('closes it when the bank sends its payments on different days', async () => {
+      const { account } = await synced(
+        { balances: balancesOk('500.00'), transactions: listing() },
+        { balances: balancesOk('457.50'), transactions: listing() },
+        { balances: balancesOk('457.50'), transactions: listing(coffee) },
+        { balances: balancesOk('457.50'), transactions: listing(coffee, shoes) },
+      );
+      expect((await gapsOf(account)).filter((gap) => gap.open)).toEqual([]);
+    });
+
+    it('closes the one a transaction leaves when the bank sends it before the balance', async () => {
+      const { account } = await synced(
+        { balances: balancesOk('500.00'), transactions: listing() },
+        { balances: balancesOk('500.00'), transactions: listing(coffee) },
+        { balances: balancesOk('487.50'), transactions: listing(coffee) },
+      );
+      await expect(gapsOf(account)).resolves.toEqual([{ amount: 12.5, open: false }]);
+    });
+
+    it('sees none in a balance its transactions explain, in older history, or in an entry typed by hand', async () => {
+      const { account, household, next } = await synced(
+        { balances: balancesOk('500.00'), transactions: listing() },
+        { balances: balancesOk('487.50'), transactions: listing(coffee) },
+      );
+      await addTransaction(db.em(), household, { account, amount: -8, date: new Date(`${daysAgo(1)}T12:00:00Z`), status: 'BOOKED' });
+      await next({ balances: balancesOk('487.50'), transactions: listing(coffee, booked('old', daysAgo(80), '70.00', 'DBIT')) });
+
+      await expect(gapsOf(account)).resolves.toEqual([]);
+    });
+
+    it('counts pending payments when the balance does', async () => {
+      const hold = { ...coffee, status: 'PDNG' };
+      const { account, next } = await synced(
+        { balances: balanceOf('XPCD', '500.00'), transactions: listing() },
+        { balances: balanceOf('XPCD', '487.50'), transactions: listing(hold) },
+      );
+      await expect(gapsOf(account)).resolves.toEqual([]);
+
+      // The bank sends another kind of balance: the two cannot be compared.
+      await next({ balances: balancesOk('500.00'), transactions: listing(hold) });
+      await expect(gapsOf(account)).resolves.toEqual([]);
+    });
+
+    it('compares nothing when the bank gives no balance', async () => {
+      const { account, next } = await synced(
+        { balances: balancesOk('500.00'), transactions: listing() },
+        { balances: balancesRefused(), transactions: listing(coffee) },
+      );
+      await expect(gapsOf(account)).resolves.toEqual([]);
+
+      await next({ balances: balancesOk('487.50'), transactions: listing(coffee) });
+      await expect(gapsOf(account)).resolves.toEqual([]);
+    });
+
+    it('never fails the sync, and logs no amount', async () => {
+      const { account, connection, household, next } = await synced({ balances: balancesOk('500.00'), transactions: listing() });
+      const info = vi.spyOn(logger, 'info');
+      await next({ balances: balancesOk('487.50'), transactions: listing() });
+      const logged = info.mock.calls.map(([fields]) => fields).filter((fields) => typeof fields === 'object' && fields !== null && 'opened' in fields);
+      expect(logged).toEqual([{ accountKey: account.accountKey, closed: 0, opened: 1 }]);
+
+      const run = (statement: string) => db.em().getConnection().execute(statement);
+      await run('alter table account_balance_check rename to account_balance_check_away');
+      stubEnableBanking({ balances: balancesOk('487.50'), transactions: listing(coffee) });
+      const result = await sync(household, connection, 5).finally(() => run('alter table account_balance_check_away rename to account_balance_check'));
+      expect(result.status).toBe('full_success');
     });
   });
 });
