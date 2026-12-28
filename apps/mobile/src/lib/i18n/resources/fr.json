@@ -4223,9 +4223,15 @@
       "confirm": "Confirmer le code",
       "confirming": "Confirmation…",
       "cancel": "Annuler la configuration",
+      "passwordHelper": "Saisissez le mot de passe de votre compte pour continuer.",
+      "noPassword": "Pour activer ou désactiver l’authentification à deux facteurs, il faut le mot de passe du compte, et ce compte n’en a pas encore. Pour en définir un, déconnectez-vous, saisissez votre e-mail sur l’écran de connexion et choisissez « {{link}} ». L’e-mail reçu contient un lien pour choisir un mot de passe. Le définir ferme la session sur tous vos appareils.",
+      "noPasswordOnServer": "Pour activer ou désactiver l’authentification à deux facteurs, il faut un mot de passe de compte, et ce serveur n’en utilise pas : la connexion passe par votre organisation ou votre fournisseur. Cherchez une seconde étape dans les paramètres de ce fournisseur.",
+      "demoReadOnly": "La démo est en lecture seule. L’authentification à deux facteurs ne peut pas être modifiée.",
       "errors": {
         "validation": "Saisissez le code à 6 chiffres de votre application d’authentification.",
         "invalidCode": "Ce code est incorrect. Réessayez.",
+        "invalidPassword": "Mot de passe non valide",
+        "sessionNotFresh": "Déconnectez-vous puis reconnectez-vous avant de modifier l’authentification à deux facteurs.",
         "unavailable": "L’action n’a pas pu aboutir. Vérifiez votre connexion internet et réessayez."
       },
       "backupCodesTitle": "Enregistrez vos codes de secours",

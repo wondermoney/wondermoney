@@ -23,18 +23,21 @@ let mockFactorStatus: {
   isError: boolean
   data?: { hasVerifiedFactor: boolean; verifiedFactorId: string | null }
 } = { isLoading: false, isError: false, data: { hasVerifiedFactor: false, verifiedFactorId: null } }
-const mockStartMutate = jest.fn()
+const mockBegin = jest.fn()
 const mockStartReset = jest.fn()
 let mockStart: { isPending: boolean; data?: { status: string; factorId?: string; totp?: { secret: string; uri: string }; backupCodes?: string[] } } = { isPending: false }
 const mockConfirmMutateAsync = jest.fn()
 const mockConfirmReset = jest.fn()
 let mockConfirm: { isPending: boolean; data?: { status: string } } = { isPending: false }
-const mockUnenrollMutate = jest.fn()
+const mockTurnOff = jest.fn()
+const mockUnenrollReset = jest.fn()
+let mockHasPassword = true
+let mockPasswordSignIn = true
 let mockUnenroll: { isPending: boolean; data?: { status: string } } = { isPending: false }
 
 const mockChangePasswordMutateAsync = jest.fn()
 let mockChangePassword: { isPending: boolean; data?: { status: string } } = { isPending: false }
-let mockProfile: { data?: { profile: { emailAddress: string } } } = { data: { profile: { emailAddress: 'person@example.com' } } }
+let mockProfile: { data?: { profile: { emailAddress: string; demo?: boolean } } } = { data: { profile: { emailAddress: 'person@example.com' } } }
 
 const mockAppLockSetEnabled = jest.fn()
 let mockAppLock: { isLoaded: boolean; enabled: boolean } = { isLoaded: true, enabled: false }
@@ -65,13 +68,15 @@ jest.mock('./use-mfa-factor-status', () => ({
 }))
 jest.mock('./use-mfa-enrollment', () => ({
   useMfaEnrollment: () => ({
-    start: { ...mockStart, mutate: mockStartMutate, reset: mockStartReset },
+    start: { ...mockStart, reset: mockStartReset },
+    begin: mockBegin,
     confirm: { ...mockConfirm, mutateAsync: mockConfirmMutateAsync, reset: mockConfirmReset },
   }),
 }))
 jest.mock('./use-mfa-unenroll', () => ({
-  useMfaUnenroll: () => ({ ...mockUnenroll, mutate: mockUnenrollMutate }),
+  useMfaUnenroll: () => ({ turnOff: mockTurnOff, unenroll: { ...mockUnenroll, reset: mockUnenrollReset } }),
 }))
+jest.mock('./use-has-password', () => ({ useHasPassword: () => mockHasPassword }))
 jest.mock('./use-change-password', () => ({
   useChangePassword: () => ({ ...mockChangePassword, mutateAsync: mockChangePasswordMutateAsync }),
 }))
@@ -96,6 +101,7 @@ jest.mock('@/lib/server/use-instance', () => ({
   useConfirmedFeature: (select: (features: { fileStorage: boolean; passkey: boolean }) => boolean | undefined) =>
     select({ fileStorage: mockFileStorage, passkey: mockServerPasskeys }) === true,
   usePasskeyAvailable: () => mockCanAddPasskey,
+  usePasswordSignIn: () => mockPasswordSignIn,
 }))
 let mockPasskeyList: { isLoading: boolean; isError: boolean; data?: { id: string; name: string | null; aaguid: string | null; createdAt: string | null; lastUsedAt: string | null }[] } = { isLoading: false, isError: false, data: [] }
 const mockPasskeysEnabled = jest.fn()
@@ -142,11 +148,12 @@ describe('SecurityRoute', () => {
     mockMutateAsync.mockReset(); mockPending = false
     mockFactorStatusRefetch.mockReset()
     mockFactorStatus = { isLoading: false, isError: false, data: { hasVerifiedFactor: false, verifiedFactorId: null } }
-    mockStartMutate.mockReset(); mockStartReset.mockReset()
+    mockBegin.mockReset(); mockStartReset.mockReset()
     mockStart = { isPending: false }
     mockConfirmMutateAsync.mockReset(); mockConfirmReset.mockReset()
     mockConfirm = { isPending: false }
-    mockUnenrollMutate.mockReset()
+    mockTurnOff.mockReset(); mockUnenrollReset.mockReset()
+    mockHasPassword = true; mockPasswordSignIn = true
     mockUnenroll = { isPending: false }
     mockChangePasswordMutateAsync.mockReset()
     mockChangePassword = { isPending: false }
@@ -422,7 +429,9 @@ describe('SecurityRoute', () => {
     it('starts enrollment on request and shows the returned secret', async () => {
       const view = await renderRoute()
       await fireEvent.press(view.getByRole('button', { name: 'Turn on two-factor authentication' }))
-      expect(mockStartMutate).toHaveBeenCalledTimes(1)
+      await fireEvent.changeText(view.getByLabelText('Password'), 'account-password')
+      await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+      expect(mockBegin).toHaveBeenCalledWith('account-password')
 
       mockStart = {
         isPending: false,
@@ -480,7 +489,42 @@ describe('SecurityRoute', () => {
       mockFactorStatus = { isLoading: false, isError: false, data: { hasVerifiedFactor: true, verifiedFactorId: 'factor-9' } }
       const view = await renderRoute()
       await fireEvent.press(view.getByRole('button', { name: 'Turn off two-factor authentication' }))
-      expect(mockUnenrollMutate).toHaveBeenCalledWith('factor-9')
+      await fireEvent.changeText(view.getByLabelText('Password'), 'account-password')
+      await fireEvent.press(view.getByRole('button', { name: 'Turn off two-factor authentication' }))
+      expect(mockTurnOff).toHaveBeenCalledWith('factor-9', 'account-password')
+    })
+
+    it('says a wrong password was wrong, and two-factor stays as it was', async () => {
+      mockStart = { isPending: false, data: { status: 'invalid-password' } }
+      const view = await renderRoute()
+      await fireEvent.press(view.getByRole('button', { name: 'Turn on two-factor authentication' }))
+      expect(view.getByRole('alert')).toHaveTextContent('Invalid password')
+      expect(view.getByText('Two-factor authentication is off')).toBeOnTheScreen()
+
+      await fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
+      expect(mockStartReset).toHaveBeenCalledTimes(1)
+    })
+
+    it('tells an account without a password how to set one, and offers no password to change', async () => {
+      mockHasPassword = false
+      const view = await renderRoute()
+      expect(view.getByText(/this account doesn't have one yet/)).toBeOnTheScreen()
+      expect(view.queryByRole('button', { name: 'Turn on two-factor authentication' })).toBeNull()
+      expect(view.queryByLabelText('Current password')).toBeNull()
+    })
+
+    it('does not send anyone to set a password where the server takes none, or on the demo', async () => {
+      mockHasPassword = false
+      mockPasswordSignIn = false
+      const sso = await renderRoute()
+      expect(sso.getByText(/this server doesn't use passwords/)).toBeOnTheScreen()
+      await sso.unmount()
+
+      mockPasswordSignIn = true
+      mockProfile = { data: { profile: { emailAddress: 'demo@example.com', demo: true } } }
+      const demo = await renderRoute()
+      expect(demo.getByText(/Demo profiles are read-only/)).toBeOnTheScreen()
+      expect(demo.queryByText(/this account doesn't have one yet/)).toBeNull()
     })
 
     it('retries the factor status check on request', async () => {

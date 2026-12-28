@@ -4223,9 +4223,15 @@
       "confirm": "Conferma il codice",
       "confirming": "Conferma in corso…",
       "cancel": "Annulla la configurazione",
+      "passwordHelper": "Inserisci la password del tuo account per continuare.",
+      "noPassword": "Per attivare o disattivare l'autenticazione a due fattori serve la password dell'account, e questo account non ne ha ancora una. Per impostarla, esci, inserisci la tua email nella schermata di accesso e scegli “{{link}}”. L'email che ricevi contiene un link per scegliere una password. Quando la imposti, la sessione viene chiusa su tutti i tuoi dispositivi.",
+      "noPasswordOnServer": "Per attivare o disattivare l'autenticazione a due fattori serve una password dell'account, e questo server non usa password: accedi tramite la tua organizzazione o il tuo provider. Cerca un secondo passaggio nelle impostazioni di quel provider.",
+      "demoReadOnly": "I profili demo sono in sola lettura. L'autenticazione a due fattori non può essere modificata.",
       "errors": {
         "validation": "Inserisci il codice di 6 cifre della tua app di autenticazione.",
         "invalidCode": "Il codice non è corretto. Riprova.",
+        "invalidPassword": "Password non valida",
+        "sessionNotFresh": "Esci e accedi di nuovo prima di modificare l'autenticazione a due fattori.",
         "unavailable": "Non è stato possibile completare l'azione. Controlla la connessione e riprova."
       },
       "backupCodesTitle": "Salva i tuoi codici di backup",

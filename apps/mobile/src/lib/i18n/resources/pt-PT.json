@@ -4223,9 +4223,15 @@
       "confirm": "Confirmar código",
       "confirming": "A confirmar…",
       "cancel": "Cancelar configuração",
+      "passwordHelper": "Introduz a palavra-passe da tua conta para continuar.",
+      "noPassword": "Para ativar ou desativar a autenticação de dois fatores é precisa a palavra-passe da conta, e esta conta ainda não tem uma. Para a definires, termina sessão, introduz o teu email no ecrã de início de sessão e escolhe “{{link}}”. O email que recebes tem uma ligação para escolheres uma palavra-passe. Ao defini-la, a sessão termina em todos os teus dispositivos.",
+      "noPasswordOnServer": "Para ativar ou desativar a autenticação de dois fatores é precisa uma palavra-passe da conta, e este servidor não usa palavras-passe: inicias sessão através da tua organização ou fornecedor. Procura um segundo passo nas definições desse fornecedor.",
+      "demoReadOnly": "Os perfis de demonstração são só de leitura. A autenticação de dois fatores não pode ser alterada.",
       "errors": {
         "validation": "Introduz o código de 6 dígitos da tua aplicação de autenticação.",
         "invalidCode": "Esse código não estava correto. Tenta novamente.",
+        "invalidPassword": "Palavra-passe inválida",
+        "sessionNotFresh": "Termina sessão e volta a iniciar sessão antes de alterares a autenticação de dois fatores.",
         "unavailable": "Não foi possível concluir essa ação. Verifica a tua ligação e tenta novamente."
       },
       "backupCodesTitle": "Guarda os teus códigos de recuperação",

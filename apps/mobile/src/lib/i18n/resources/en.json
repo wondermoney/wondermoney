@@ -4223,9 +4223,15 @@
       "confirm": "Confirm code",
       "confirming": "Confirming…",
       "cancel": "Cancel setup",
+      "passwordHelper": "Enter your account password to continue.",
+      "noPassword": "Turning two-factor authentication on or off takes your account password, and this account doesn't have one yet. To set one, sign out, enter your email on the sign-in screen and choose “{{link}}”. The email you receive has a link to choose a password. Setting it signs you out on every device.",
+      "noPasswordOnServer": "Turning two-factor authentication on or off takes an account password, and this server doesn't use passwords: you sign in through your organisation or provider. Look for a second step in that provider's settings.",
+      "demoReadOnly": "Demo profiles are read-only. Two-factor authentication can't be changed.",
       "errors": {
         "validation": "Enter the 6-digit code from your authenticator app.",
         "invalidCode": "That code was not correct. Try again.",
+        "invalidPassword": "Invalid password",
+        "sessionNotFresh": "Sign out and sign in again before changing two-factor authentication.",
         "unavailable": "Could not complete that action. Check your connection and try again."
       },
       "backupCodesTitle": "Save your backup codes",

@@ -4223,9 +4223,15 @@
       "confirm": "Confirmar código",
       "confirming": "Confirmando…",
       "cancel": "Cancelar configuración",
+      "passwordHelper": "Introduce la contraseña de tu cuenta para continuar.",
+      "noPassword": "Para activar o desactivar la autenticación de dos factores hace falta la contraseña de la cuenta, y esta cuenta aún no tiene una. Para crearla, cierra sesión, introduce tu correo en la pantalla de inicio de sesión y elige “{{link}}”. El correo que recibes incluye un enlace para elegir una contraseña. Al guardarla, se cierra la sesión en todos tus dispositivos.",
+      "noPasswordOnServer": "Para activar o desactivar la autenticación de dos factores hace falta una contraseña de la cuenta, y este servidor no usa contraseñas: inicias sesión a través de tu organización o proveedor. Busca un segundo paso en los ajustes de ese proveedor.",
+      "demoReadOnly": "Los perfiles de demostración son de solo lectura. La autenticación de dos factores no se puede cambiar.",
       "errors": {
         "validation": "Introduce el código de 6 dígitos de tu aplicación de autenticación.",
         "invalidCode": "Ese código no era correcto. Inténtalo de nuevo.",
+        "invalidPassword": "Contraseña no válida",
+        "sessionNotFresh": "Cierra sesión y vuelve a iniciarla antes de cambiar la autenticación de dos factores.",
         "unavailable": "No se pudo completar esa acción. Comprueba tu conexión e inténtalo de nuevo."
       },
       "backupCodesTitle": "Guarda tus códigos de respaldo",

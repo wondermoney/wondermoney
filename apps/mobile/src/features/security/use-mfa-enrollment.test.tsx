@@ -41,12 +41,38 @@ describe('useMfaEnrollment', () => {
     const { wrapper } = setup()
     const hook = await renderHook(() => useMfaEnrollment(), { wrapper })
     await act(async () => {
-      await expect(hook.result.current.start.mutateAsync()).resolves.toEqual({
+      await expect(hook.result.current.begin('account-password')).resolves.toEqual({
         status: 'enrolled',
         factorId: 'factor-1',
         totp: { qrCode: 'data:...', secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/...' },
       })
     })
+    await hook.unmount()
+  })
+
+  it('sends the password once and leaves none behind in the query cache', async () => {
+    mockMfaEnrollTotp.mockResolvedValue({ status: 'invalid-password' })
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useMfaEnrollment(), { wrapper })
+    await act(async () => {
+      await expect(hook.result.current.begin('account-password')).resolves.toEqual({ status: 'invalid-password' })
+    })
+
+    expect(mockMfaEnrollTotp).toHaveBeenCalledWith('account-password')
+    expect(JSON.stringify(client.getMutationCache().getAll().map((mutation) => mutation.state))).not.toContain('account-password')
+
+    await act(async () => { await hook.result.current.start.mutateAsync() })
+    expect(mockMfaEnrollTotp).toHaveBeenLastCalledWith('')
+    await hook.unmount()
+  })
+
+  it('reads the status again when two-factor was already turned on elsewhere', async () => {
+    mockMfaEnrollTotp.mockResolvedValue({ status: 'already-on' })
+    const { client, wrapper } = setup()
+    const invalidate = jest.spyOn(client, 'invalidateQueries')
+    const hook = await renderHook(() => useMfaEnrollment(), { wrapper })
+    await act(async () => { await hook.result.current.begin('account-password') })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['security', 'mfa-factors', 7], exact: true })
     await hook.unmount()
   })
 
@@ -62,7 +88,7 @@ describe('useMfaEnrollment', () => {
     client.setQueryData(['security', 'mfa-factors', 7], { hasVerifiedFactor: false, verifiedFactorId: null })
     const invalidate = jest.spyOn(client, 'invalidateQueries')
     const hook = await renderHook(() => useMfaEnrollment(), { wrapper })
-    await act(async () => { await hook.result.current.start.mutateAsync() })
+    await act(async () => { await hook.result.current.begin('account-password') })
 
     await act(async () => {
       await expect(hook.result.current.confirm.mutateAsync('123456')).resolves.toEqual({ status: 'verified' })
@@ -81,7 +107,7 @@ describe('useMfaEnrollment', () => {
     const { client, wrapper } = setup()
     const invalidate = jest.spyOn(client, 'invalidateQueries')
     const hook = await renderHook(() => useMfaEnrollment(), { wrapper })
-    await act(async () => { await hook.result.current.start.mutateAsync() })
+    await act(async () => { await hook.result.current.begin('account-password') })
 
     await act(async () => {
       await expect(hook.result.current.confirm.mutateAsync('000000')).resolves.toEqual({ status: 'invalid-code' })
