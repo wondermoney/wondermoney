@@ -672,7 +672,7 @@ class AccountInitialSyncTransactionService {
   // know a row's position in the account's total order.
   // Leaving them out of `common` also means an in-place update never clobbers a good stored balance
   // with `undefined` if the rebuild later fails.
-  private async persistTransaction(em: EntityManager, account: Account, tenant: AppuserTenant, row: BankSyncTransaction, pending: boolean, statuses: Record<'BOOKED' | 'PENDING', null | TransactionStatus>, types: Map<string, TransactionType>, currencies: Map<string, Currency | null>, batch: SyncedRowBatch<PersistOutcome>, metadataEnrichmentEnabled: boolean, ruleWritten: (own?: EntityManager) => Promise<Map<number, RuleWrittenFields>>, enableBanking = false, fetchContext?: FetchContext, /** Its stored copy, when the caller has found it: it is then not looked up. */ storedCopy?: Transaction): Promise<null | PersistOutcome> {
+  private async persistTransaction(em: EntityManager, account: Account, tenant: AppuserTenant, row: BankSyncTransaction, pending: boolean, statuses: Record<'BOOKED' | 'PENDING', null | TransactionStatus>, types: Map<string, TransactionType>, currencies: Map<string, Currency | null>, batch: SyncedRowBatch<PersistOutcome>, metadataEnrichmentEnabled: boolean, ruleWritten: (own?: EntityManager) => Promise<Map<number, RuleWrittenFields>>, enableBanking = false, fetchContext?: FetchContext, /** Its stored copy, when the caller has found it, and the id that keeps: neither is then looked up. */ known?: { copy: Transaction; id: string }): Promise<null | PersistOutcome> {
     const tx = row as Partial<BankSyncTransaction>; const settlementCurrencyCode = tx.transactionAmount?.currency ?? tx.currency; if (!settlementCurrencyCode) return notStored('the row has no currency');
     const currency = await currencyOf(em, currencies, settlementCurrencyCode); if (!currency) return notStored(`unknown currency ${settlementCurrencyCode.slice(0, 8)}`);
     const status = pending ? statuses.PENDING : statuses.BOOKED; if (!status) return notStored(`no ${pending ? 'PENDING' : 'BOOKED'} transaction status`);
@@ -689,7 +689,7 @@ class AccountInitialSyncTransactionService {
     const stableId = buildStableId(accountId, row, enableBanking ? 'enable_banking' : 'nordigen', { card });
     const nordigenInternalTransactionId = enableBanking ? undefined : (tx.internalTransactionId ?? tx.transactionId ?? tx.entryReference ?? stableId);
     const enableBankingEntryReference = enableBanking ? nonEmpty(tx.entryReference) : undefined;
-    const enableBankingTransactionId = enableBanking ? enableBankingTransactionIdFor(accountId, row, { card }) : undefined;
+    const enableBankingTransactionId = enableBanking ? known?.id ?? enableBankingTransactionIdFor(accountId, row, { card }) : undefined;
     const generatedInternalTransactionId = this.buildGeneratedInternalTransactionId(row, card);
     const internalTransactionId = generatedInternalTransactionId ?? nordigenInternalTransactionId ?? enableBankingTransactionId;
     // Shared dedup — the same deterministic identity check everywhere.
@@ -726,7 +726,7 @@ class AccountInitialSyncTransactionService {
     // (`FetchContext.promotedEarlier`).
     const earlierKey = pending && fetchContext ? contentIdsOf(identity, row, card).map((id) => fetchContext.promotedEarlier.get(id)).find((key) => key !== undefined) : undefined;
     if (earlierKey !== undefined && fetchContext && absorbPromoted(fetchContext, earlierKey)) return { created: 0, failed: 0, skipped: 1 };
-    let existingMatch: null | { existing: Transaction; matchedOn: string } = storedCopy ? { existing: storedCopy, matchedOn: storedCopy.enableBankingTransactionId === enableBankingTransactionId ? 'enableBankingTransactionId' : CONTENT_MATCH } : enableBanking
+    let existingMatch: null | { existing: Transaction; matchedOn: string } = known ? { existing: known.copy, matchedOn: known.copy.enableBankingTransactionId === enableBankingTransactionId ? 'enableBankingTransactionId' : CONTENT_MATCH } : enableBanking
       ? await findEnableBankingTransaction(identity, row, currency, card, (id) => Promise.resolve(batch.find(id)), (id) => Promise.resolve(batch.find(id, { withDeleted: true })), fetchContext && fallbacksFor(em, fetchContext, { account, byTransactionId: true, card, currency, pending, row, status, tenantKey: tenant.tenantKey.tenantKey }))
       : batch.findMatch({ accountKey: account, externalTransactionId, internalTransactionId: generatedInternalTransactionId, nordigenInternalTransactionId });
     const rehashed = !enableBanking && !existingMatch && otherHashId ? batch.find(otherHashId, { withDeleted: true }) : null;
@@ -950,12 +950,12 @@ class AccountInitialSyncTransactionService {
       const bookedOn = legacyBookingFirstDate(row);
       const slack = LEGACY_MATCH_WINDOW_DAYS * MS_PER_DAY;
       const bookedBefore = !Number.isNaN(bookedOn.getTime()) && utcDay(bookedOn) < syncedOn;
-      return { ...(Number.isNaN(bookedOn.getTime()) ? {} : { bookedOn: utcDay(bookedOn) }), id: enableBankingTransactionIdFor(identity.id, row, scheme), maybeNew: !bookedBefore && utcDay(purchaseDate(row)) > syncedOn - CARD_BOOKING_DAYS * MS_PER_DAY, purchasedOn: utcDay(purchaseDate(row)), row, window: { from: Math.min(...days) - slack, to: Math.max(...days) + slack } };
+      return { ...(Number.isNaN(bookedOn.getTime()) ? {} : { bookedOn: utcDay(bookedOn) }), id: enableBankingTransactionIdFor(identity.id, row, scheme), maybeNew: !bookedBefore && utcDay(purchaseDate(row)) > syncedOn - CARD_BOOKING_DAYS * MS_PER_DAY, purchasedOn: utcDay(purchaseDate(row)), redatedIds: nonEmpty(row.entryReference) ? [] : unnumberedIdsOf(identity, row), row, window: { from: Math.min(...days) - slack, to: Math.max(...days) + slack } };
     });
     // Hidden and deleted rows too: a deleted one takes its new id, so the sync still knows it is deleted.
     const own = em.fork({ keepTransactionContext: true });
     const stored = await own.find(Transaction, { accountKey: account, enableBankingTransactionId: { $ne: null }, tenantKey, transactionDate: { $gte: new Date(Math.min(...sent.map(({ window }) => window.from))) }, transactionStatusKey: statuses.BOOKED } as FilterQuery<Transaction>, { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
-    const copies = stored.flatMap((row) => (row.enableBankingTransactionId && row.transactionDate && (!kept || isoDate(new Date(row.transactionDate)) > kept) ? [{ day: utcDay(new Date(row.transactionDate)), id: row.enableBankingTransactionId, stored: row }] : []));
+    const copies = stored.flatMap((row) => (row.enableBankingTransactionId && row.transactionDate && (!kept || isoDate(new Date(row.transactionDate)) > kept) ? [{ day: utcDay(new Date(row.transactionDate)), id: row.enableBankingTransactionId, stored: row, unnumberedId: unnumbered(row.enableBankingTransactionId) }] : []));
     const names = new Map(rows.map((row) => [row, namesOfRow(row, metadataEnrichmentEnabled)]));
     const pairs = pairCertain(sent, copies, (row, copy) => copy.settlementCurrencyKey?.code === (row.transactionAmount?.currency ?? row.currency)
       && amountMatchesStored(copy, Number(row.transactionAmount?.amount ?? row.amount))
@@ -972,6 +972,7 @@ class AccountInitialSyncTransactionService {
       correction.reviewed.push(...(outcome.reviewed ?? []));
     };
     const ruleWritten = (reader: EntityManager = em) => ruleWrittenFieldsOnAccount(reader, tenantKey, account.accountKey);
+    const held = new Set(copies.map(({ id }) => id));
     try {
       for (let start = 0; start < misdated.length; start += SYNC_BATCH_ROWS) {
         const items = misdated.slice(start, start + SYNC_BATCH_ROWS);
@@ -985,7 +986,7 @@ class AccountInitialSyncTransactionService {
           tenantKey,
         });
         for (const [row, copy] of items) {
-          const outcome = await this.persistTransaction(batchEm, account, tenant, row, false, statuses, transactionTypes, currencies, batch, metadataEnrichmentEnabled, ruleWritten, true, undefined, copy);
+          const outcome = await this.persistTransaction(batchEm, account, tenant, row, false, statuses, transactionTypes, currencies, batch, metadataEnrichmentEnabled, ruleWritten, true, undefined, { copy, id: redatedIdOf(identity, row, copy, held) });
           if (outcome) count(outcome);
         }
         await batch.store(count, (transaction) => this.rescaleSplit(batchEm, tenantKey, transaction));
@@ -1483,6 +1484,41 @@ function parseOccurrenceId(id: null | string | undefined, prefix: string): undef
  * which the `(account_key, enable_banking_transaction_id)` unique constraint already allows for.
  */
 export function enableBankingTransactionIdFor(accountId: string, row: BankSyncTransaction, scheme: StableIdScheme = {}): string { return nonEmpty(row.entryReference) ?? buildStableId(accountId, row, 'enable_banking', scheme); }
+
+/** Every id made of the content of a card's row, under either hash and either identity of its account, without its number. */
+function unnumberedIdsOf(identity: StableIdentity, row: BankSyncTransaction): string[] {
+  return [identity.id, ...(identity.previous ? [identity.previous] : [])].flatMap((accountId) => [stableContentHash(accountId, row, true), bookingDatedHash(accountId, row)]).map((hash) => withOccurrence('enable_banking', hash));
+}
+/** An id made of a row's content without the number that tells it from identical ones; any other id as it is. */
+function unnumbered(id: string): string {
+  const numbered = parseOccurrenceId(id, 'enable_banking');
+  return numbered ? withOccurrence('enable_banking', numbered.hash) : id;
+}
+
+/**
+ * The id a card's stored row goes on under once it is dated by the purchase `row` describes, which the
+ * next sync must find it by. That sync lists a few days only and numbers identical purchases among those
+ * (`withStableIdOccurrences`), so a number given over the longer period the correction reads may be one
+ * it never gets to: a purchase stored as `<hash>:1` is stored again by a sync that lists it alone.
+ *
+ * So the row keeps an id made of its content: the sync finds it by either hash, and re-keys it when it
+ * does. The bank's own reference replaces any other, and a row under neither (an old `transaction_id`, a
+ * booking day the bank has moved) takes the first number no stored row holds. `held` has the ids stored
+ * now, and is updated.
+ */
+function redatedIdOf(identity: StableIdentity, row: BankSyncTransaction, stored: Transaction, held: Set<string>): string {
+  const reference = nonEmpty(row.entryReference);
+  if (reference) return reference;
+  const current = stored.enableBankingTransactionId ?? '';
+  if (unnumberedIdsOf(identity, row).includes(unnumbered(current))) return current;
+  const own = stableContentHash(identity.id, row, true);
+  let occurrence = 0;
+  while (held.has(withOccurrence('enable_banking', own, occurrence))) occurrence += 1;
+  const id = withOccurrence('enable_banking', own, occurrence);
+  held.delete(current);
+  held.add(id);
+  return id;
+}
 
 /** The id an earlier version stored a row under: `transaction_id`, then `entry_reference`, then the stable hash. Blank ids count as absent. */
 export function legacyEnableBankingTransactionIdFor(accountId: string, row: BankSyncTransaction, scheme: StableIdScheme = {}): string { return nonEmpty(row.transactionId) ?? nonEmpty(row.entryReference) ?? buildStableId(accountId, row, 'enable_banking', scheme); }

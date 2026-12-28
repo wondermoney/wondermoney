@@ -37,6 +37,20 @@ describe('pairCertain', () => {
     expect(pair([newest, middle, oldest], [copy('metro@b', 30), copy('metro@a', 30), copy('metro@c', 51)])).toEqual(expected);
   });
 
+  it('pairs alike purchases with those stored on the day the bank booked them, not with one booked another day', () => {
+    const rows = [sent('metro@1', 17, 20), sent('metro@2', 17, 21), sent('metro@3', 18, 20), sent('metro@4', 21, 21)];
+    const stored = [copy('metro@a', 20), copy('metro@b', 21), copy('metro@c', 20), copy('metro@d', 21)];
+    const expected = { 'metro@1': 'metro@a', 'metro@2': 'metro@b', 'metro@3': 'metro@c', 'metro@4': 'metro@d' };
+    expect(pair(rows, stored)).toEqual(expected);
+    expect(pair([...rows].reverse(), [...stored].reverse())).toEqual(expected);
+  });
+
+  it('knows a row an earlier correction has dated, though another alike was booked on that day', () => {
+    const rows = [{ ...sent('metro@1', 17, 20), redatedIds: ['booked:20'] }, { ...sent('metro@2', 20, 23), redatedIds: ['booked:23'] }];
+    const stored = [{ ...copy('metro@a', 17, 'booked:20'), unnumberedId: 'booked:20' }, { ...copy('metro@b', 20, 'booked:23:1'), unnumberedId: 'booked:23' }];
+    expect(pair(rows, stored)).toEqual({ 'metro@1': 'metro@a', 'metro@2': 'metro@b' });
+  });
+
   it('leaves the stored rows alone when only a purchase that may be new makes up the number', () => {
     // The bank no longer lists the oldest stored purchase, and lists one not stored yet.
     const known = [sent('metro@2', 25, 60), sent('metro@3', 50, 60)];

@@ -1506,6 +1506,49 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
           expect((await rowsOf(account)).map((row) => [row.transactionKey, row.transactionDate?.getTime()])).toEqual(before);
         });
 
+        it.each([
+          ['the oldest listed first', false, false],
+          ['the newest listed first', true, false],
+          ['the later one stored under an id the bank no longer sends', false, true],
+        ])('stores none twice, and keeps the balance, when the sync lists only the later booked of two bought on one day: %s', async (_what, newestFirst, renamed) => {
+          // One booked the day it was bought, so its date is right already; the other within the days a sync asks for.
+          const rows = () => { const list = [ticket(daysAgo(7), daysAgo(7)), ticket(daysAgo(7), daysAgo(4))]; return newestFirst ? list.reverse() : list; };
+          const { account, connection, household } = await importedBeforeCard(rows);
+          const imported = await rowsOf(account);
+          const before = imported.map((row) => row.transactionKey).sort();
+          expect(before).toHaveLength(3);
+          if (renamed) await db.em().fork().nativeUpdate(Transaction, { transactionKey: imported.at(-1)?.transactionKey ?? 0 }, { enableBankingTransactionId: 'old-transaction-id' }, { filters: false });
+          await markCard(account);
+
+          for (let run = 0; run < 2; run += 1) {
+            stubEnableBanking({ balances: balancesRefused(), transactions: listing(rows) });
+            await scheduledSync(household, connection);
+          }
+
+          const after = await rowsOf(account);
+          expect(after.map((row) => row.transactionKey).sort()).toEqual(before);
+          expect(after.slice(1).map((row) => row.transactionDate?.toISOString().slice(0, 10))).toEqual([daysAgo(7), daysAgo(7)]);
+          expect(Number((await storedAccount(account)).balance)).toBe(448);
+        });
+
+        it('stores a new purchase beside two bought on one day, when the sync lists only the later booked of them', async () => {
+          // The later one was booked on the day of the import, so the correction leaves it to the sync.
+          const known = [ticket(daysAgo(10), daysAgo(9)), ticket(daysAgo(10), daysAgo(5))];
+          const { account, connection, household } = await importedBeforeCard(() => known);
+          await db.em().fork().nativeUpdate(Account, { accountKey: account.accountKey }, { transactionsRefreshedAt: new Date(`${daysAgo(5)}T09:00:00Z`) }, { filters: false });
+          const before = (await rowsOf(account)).map((row) => row.transactionKey);
+          await markCard(account);
+          // As a later run would: with the account read again.
+          DI.em = db.orm.em.fork({ useContext: true });
+
+          stubEnableBanking({ balances: balancesOk('448.00'), transactions: listing(() => [...known, ticket(daysAgo(7), daysAgo(3))]) });
+          await scheduledSync(household, connection);
+
+          const after = await rowsOf(account);
+          expect(after.slice(0, 3).map((row) => row.transactionKey).sort()).toEqual(before.sort());
+          expect(after.slice(1).map((row) => row.transactionDate?.toISOString().slice(0, 10))).toEqual([daysAgo(10), daysAgo(10), daysAgo(7)]);
+        });
+
         it('leaves the import date when it cannot tell which stored row is which', async () => {
           const months = [330, 300, 270, 62, 32];
           const { account, connection, household } = await importedBeforeCard(() => months.map((days) => ticket(daysAgo(days), importedOn)));
