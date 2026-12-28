@@ -1,3 +1,4 @@
+import { requireOptionalNativeModule } from 'expo'
 import { Platform } from 'react-native'
 
 /**
@@ -8,7 +9,8 @@ import { Platform } from 'react-native'
  *
  * The module is loaded on first use, not on import: a build without it (Expo Go, an older dev
  * client, the web) then reports attestation as unavailable and signs up without it, which the
- * server accepts until it requires attestation.
+ * server accepts until it requires attestation. The native half is looked up first, because Metro
+ * reports an error thrown while a module loads as fatal, past any `catch` here.
  */
 
 export type AppIntegrityPort =
@@ -39,8 +41,10 @@ let loaded: AppIntegrityModule | null | undefined
 function integrityModule(): AppIntegrityModule | null {
   if (loaded !== undefined) return loaded
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    loaded = require('@expo/app-integrity') as AppIntegrityModule
+    loaded = requireOptionalNativeModule('ExpoAppIntegrity')
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      ? require('@expo/app-integrity') as AppIntegrityModule
+      : null
   } catch {
     loaded = null
   }
