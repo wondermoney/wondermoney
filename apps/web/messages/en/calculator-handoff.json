@@ -55,7 +55,10 @@
       "toolSavingsGoal": "Savings goal calculator",
       "pageFireCalculator": "FIRE calculator",
       "toolElectricityTariffComparison": "Electricity tariff comparison",
-      "toolCompoundInterest": "Compound interest calculator"
+      "toolCompoundInterest": "Compound interest calculator",
+      "toolPorta65": "Porta 65 Jovem calculator",
+      "toolEarlyRepayment": "Early repayment calculator",
+      "toolPersonalLoan": "Personal loan calculator"
     },
     "items": {
       "mortgage_payment": "Monthly mortgage payment",
@@ -66,7 +69,9 @@
       "irs_rent": "Monthly housing rent (from IRS)",
       "irs_health": "Monthly health expenses (from IRS)",
       "irs_education": "Monthly education expenses (from IRS)",
-      "electricity": "Monthly electricity"
+      "electricity": "Monthly electricity",
+      "rent_to_pay": "Monthly rent you pay",
+      "loan_payment": "Monthly loan payment"
     },
     "incomes": {
       "net_salary": "Net salary",

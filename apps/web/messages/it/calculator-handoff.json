@@ -55,7 +55,10 @@
       "toolSavingsGoal": "calcolatore dell'obiettivo di risparmio",
       "pageFireCalculator": "calcolatore FIRE",
       "toolElectricityTariffComparison": "confronto delle tariffe elettriche",
-      "toolCompoundInterest": "calcolatore dell'interesse composto"
+      "toolCompoundInterest": "calcolatore dell'interesse composto",
+      "toolPorta65": "calcolatore del Porta 65 Jovem",
+      "toolEarlyRepayment": "calcolatore di estinzione anticipata",
+      "toolPersonalLoan": "calcolatore del prestito personale"
     },
     "items": {
       "mortgage_payment": "Rata mensile del mutuo",
@@ -66,7 +69,9 @@
       "irs_rent": "Affitto mensile (dall'IRS)",
       "irs_health": "Spese sanitarie mensili (dall'IRS)",
       "irs_education": "Spese di istruzione mensili (dall'IRS)",
-      "electricity": "Luce al mese"
+      "electricity": "Luce al mese",
+      "rent_to_pay": "Affitto mensile che paghi",
+      "loan_payment": "Rata mensile del prestito"
     },
     "incomes": {
       "net_salary": "Stipendio netto",

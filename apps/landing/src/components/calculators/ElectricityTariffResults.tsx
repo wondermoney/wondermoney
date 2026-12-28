@@ -280,7 +280,7 @@ export default function ElectricityTariffResults({
           {cost && (
             <ResultSaveCard
               handoff={buildElectricityBudgetHandoff(locale, cost.monthly)}
-              ownTariff={cost.own}
+              variant={cost.own ? "electricityOwn" : undefined}
               topic="electricity"
             />
           )}

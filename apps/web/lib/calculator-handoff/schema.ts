@@ -42,6 +42,9 @@ export const CALCULATOR_HANDOFF_TOOLS = [
   "pageFireCalculator",
   "toolElectricityTariffComparison",
   "toolCompoundInterest",
+  "toolPorta65",
+  "toolEarlyRepayment",
+  "toolPersonalLoan",
 ] as const;
 
 export type CalculatorHandoffToolId = (typeof CALCULATOR_HANDOFF_TOOLS)[number];
@@ -59,6 +62,7 @@ export const CALCULATOR_HANDOFF_CATEGORIES = [
   "EDUCATION",
   "HOUSING",
   "ELECTRICITY",
+  "LOAN",
 ] as const;
 
 export type CalculatorHandoffCategoryKey =
@@ -74,6 +78,8 @@ export const CALCULATOR_HANDOFF_ITEM_KEYS = [
   "irs_health",
   "irs_education",
   "electricity",
+  "rent_to_pay",
+  "loan_payment",
 ] as const;
 
 export type CalculatorHandoffItemKey =
@@ -295,6 +301,8 @@ const CATEGORY_CANDIDATES: Record<
   EDUCATION: ["EDUCATION_AND_COURSES", "EDUCATION", "SERVICES"],
   HOUSING: ["HOUSING", "RENT_AND_MAINTENANCE", "RENT_MORTGAGE", "MORTGAGE"],
   ELECTRICITY: ["ELECTRICITY", "UTILITIES"],
+  // No system category is for loans: only a household's own matches, else the person picks one.
+  LOAN: ["LOAN", "LOANS"],
 };
 
 function normalizeCategoryName(name: string): string {

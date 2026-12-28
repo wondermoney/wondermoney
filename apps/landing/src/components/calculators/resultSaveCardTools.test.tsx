@@ -101,7 +101,6 @@ const TOOLS: Array<[string, ComponentType<{ locale: Lang }>]> = [
   ["DepositRateIndexComp", DepositRateIndexComp],
   ["DismissalCompensationCalculatorComp", DismissalCompensationCalculatorComp],
   ["DividendIncomeCalculatorComp", DividendIncomeCalculatorComp],
-  ["EarlyRepaymentCalculatorComp", EarlyRepaymentCalculatorComp],
   ["ElectricVsFuelCalculatorComp", ElectricVsFuelCalculatorComp],
   ["ElectricityIndexComp", ElectricityIndexComp],
   ["EmergencyFundCalculatorComp", EmergencyFundCalculatorComp],
@@ -119,8 +118,6 @@ const TOOLS: Array<[string, ComponentType<{ locale: Lang }>]> = [
   ["MortgageTransferCalculatorComp", MortgageTransferCalculatorComp],
   ["NetWorthCalculatorComp", NetWorthCalculatorComp],
   ["ParentalLeaveCalculatorComp", ParentalLeaveCalculatorComp],
-  ["PersonalLoanCalculatorComp", PersonalLoanCalculatorComp],
-  ["Porta65CalculatorComp", Porta65CalculatorComp],
   ["PprComparisonComp", PprComparisonComp],
   ["PropertyCapitalGainsCalculatorComp", PropertyCapitalGainsCalculatorComp],
   ["RateRevisionCalculatorComp", RateRevisionCalculatorComp],
@@ -189,6 +186,10 @@ const goalOf = (payload: CalculatorHandoffPayload | undefined) => {
   if (payload?.target !== "goal") throw new Error("not a goal");
   return payload.goal;
 };
+/** Porta 65's "Rent left for you", under the highlighted grant. */
+const rentLeft = () => document.querySelector("#porta65-outOfPocket")?.textContent;
+/** The early repayment's new instalment, in the first of its two outcomes. */
+const newInstalment = () => document.querySelector(".font-mono.text-2xl")?.textContent;
 const type = (selector: string, value: string) =>
   fireEvent.change(document.querySelector(selector)!, { target: { value } });
 
@@ -238,8 +239,11 @@ const HANDOFFS: Array<
     ReactElement,
     { source: string; goal: string } | { source: string; budget: string[] },
     (sent: Payload) => number,
-    /** `decimals` the answer is shown with (2 when left out); `prepare` sets the case up. */
-    { decimals?: number; prepare?: () => unknown }?,
+    /**
+     * `decimals` the answer is shown with (2 when left out); `prepare` sets the case up; `shown` finds
+     * the answer on a page whose highlighted figure is another one, which the card's line must name.
+     */
+    { decimals?: number; prepare?: () => unknown; shown?: () => string | null | undefined }?,
   ]
 > = [
   [
@@ -296,6 +300,33 @@ const HANDOFFS: Array<
     { prepare: () => waitFor(() => expect(cards()).toHaveLength(1)) },
   ],
   [
+    "Porta 65",
+    <Porta65CalculatorComp locale="pt" />,
+    { source: "toolPorta65", budget: ["rent_to_pay"] },
+    (sent) => amountOf(sent, "rent_to_pay"),
+    { shown: () => rentLeft() },
+  ],
+  [
+    "Porta 65, with no grant",
+    <Porta65CalculatorComp locale="pt" />,
+    { source: "toolPorta65", budget: ["rent_to_pay"] },
+    (sent) => amountOf(sent, "rent_to_pay"),
+    { prepare: () => type("#porta65-applicantAge", "50"), shown: () => rentLeft() },
+  ],
+  [
+    "early repayment",
+    <EarlyRepaymentCalculatorComp locale="pt" />,
+    { source: "toolEarlyRepayment", budget: ["loan_payment"] },
+    (sent) => amountOf(sent, "loan_payment"),
+    { shown: () => newInstalment() },
+  ],
+  [
+    "personal loan",
+    <PersonalLoanCalculatorComp locale="pt" />,
+    { source: "toolPersonalLoan", budget: ["loan_payment"] },
+    (sent) => amountOf(sent, "loan_payment"),
+  ],
+  [
     "mortgage",
     <MortgageCalculatorComp locale="pt" />,
     { source: "toolMortgage", budget: ["mortgage_payment"] },
@@ -333,12 +364,14 @@ const HANDOFFS: Array<
   ],
 ];
 
-describe.each(HANDOFFS)("the %s calculator", (_name, tool, sent, answer, { decimals = 2, prepare } = {}) => {
+describe.each(HANDOFFS)("the %s calculator", (_name, tool, sent, answer, { decimals = 2, prepare, shown } = {}) => {
   it("shows one card that carries the answer above it into the app", async () => {
     render(tool);
     await prepare?.();
     expect(carried()).toEqual([sent]);
-    expect(headline()).toBe(formatMoney("pt", answer(payloads()[0]), { decimals }));
+    const amount = formatMoney("pt", answer(payloads()[0]), { decimals });
+    expect(shown ? shown() : headline()).toBe(amount);
+    if (shown) expect(cards()[0]!.textContent).toContain(amount);
     expectOutsideLiveRegion();
   });
 
@@ -618,6 +651,121 @@ describe("the electricity budget line", () => {
   });
 });
 
+/** The one budget line sent and the card's line, for a page in English. */
+const expectBudgetLine = (id: string, line: (amount: string) => string) => {
+  const amount = amountOf(payloads()[0], id);
+  expect(cards()).toHaveLength(1);
+  expect(screen.getByText(line(money("en", amount)))).toBeTruthy();
+  return amount;
+};
+const expectLoansCard = () => {
+  expect(carried()).toEqual([]);
+  expect(screen.getByText(getTranslations("en")("tools.resultCard.signup.loans"))).toBeTruthy();
+};
+
+describe("the Porta 65 budget line", () => {
+  it("is the rent the estimated grant leaves, and never the grant as an income", () => {
+    render(<Porta65CalculatorComp locale="en" />);
+    const amount = expectBudgetLine(
+      "rent_to_pay",
+      (rent) => `Put ${rent} a month for rent in a WonderMoney budget: what the estimated grant leaves you to pay.`,
+    );
+    const grant = Number(document.querySelector("#porta65-subsidy")!.textContent!.replace(/[€,]/g, ""));
+    expect(grant).toBeGreaterThan(0);
+    expect(amount + grant).toBe(900);
+    expect(payloads()[0]).not.toHaveProperty("incomes");
+  });
+
+  it("is the whole rent, and says so, when there is no grant", () => {
+    render(<Porta65CalculatorComp locale="en" />);
+    type("#porta65-applicantAge", "50");
+    type("#porta65-rent", "812.35");
+    expect(headline()).toBe(money("en", 0));
+    expect(
+      expectBudgetLine(
+        "rent_to_pay",
+        (rent) => `Put ${rent} a month for rent in a WonderMoney budget: the whole rent, with no grant.`,
+      ),
+    ).toBe(812.35);
+  });
+
+  it("has no card without a rent", () => {
+    render(<Porta65CalculatorComp locale="en" />);
+    type("#porta65-rent", "0");
+    expect(cards()).toHaveLength(0);
+  });
+});
+
+describe("the early repayment budget line", () => {
+  const show = (outcome: string) => fireEvent.click(screen.getByRole("button", { name: outcome }));
+  const expectNewInstalment = () => {
+    const amount = expectBudgetLine(
+      "loan_payment",
+      (payment) => `Put ${payment} a month for the loan in a WonderMoney budget: the new payment if you keep the term.`,
+    );
+    expect(newInstalment()).toBe(money("en", amount));
+    return amount;
+  };
+
+  it("is the lower instalment, beside the shorter term or alone, and never the repayment or its fee", () => {
+    render(<EarlyRepaymentCalculatorComp locale="en" />);
+    type("#earlyRepaymentFee", "0.5");
+    const amount = expectNewInstalment();
+    expect(carried()).toEqual([{ source: "toolEarlyRepayment", budget: ["loan_payment"] }]);
+    show("Lower payment");
+    expect(expectNewInstalment()).toBe(amount);
+    type("#earlyRepaymentAmount", "40000");
+    expect(expectNewInstalment()).toBeLessThan(amount);
+  });
+
+  it("is not offered with the shorter term alone, where the instalment stays the same", () => {
+    render(<EarlyRepaymentCalculatorComp locale="en" />);
+    show("Shorter term");
+    expectLoansCard();
+  });
+
+  it("is not offered when nothing is repaid, the loan is cleared, or one payment is left", () => {
+    render(<EarlyRepaymentCalculatorComp locale="en" />);
+    // Nothing, a cent that moves no instalment, all of it, and all but a last payment.
+    for (const repayment of ["0", "0.01", "150000", "149990"]) {
+      type("#earlyRepaymentAmount", repayment);
+      expectLoansCard();
+    }
+    type("#earlyRepaymentAmount", "20000");
+    expectNewInstalment();
+    type("#earlyRepaymentTermYears", "0");
+    type("#earlyRepaymentTermMonths", "1");
+    expectLoansCard();
+  });
+});
+
+describe("the personal loan budget line", () => {
+  const expectLoan = () => {
+    const amount = expectBudgetLine(
+      "loan_payment",
+      (payment) => `Put ${payment} a month for the loan in a WonderMoney budget: the payment on the loan above.`,
+    );
+    expect(headline()).toBe(money("en", amount));
+    return amount;
+  };
+
+  it("is the entered loan's payment, monthly fees included", () => {
+    render(<PersonalLoanCalculatorComp locale="en" />);
+    type("#personalLoan-monthlyFees", "0");
+    const without = expectLoan();
+    type("#personalLoan-monthlyFees", "7.5");
+    expect(expectLoan()).toBeCloseTo(without + 7.5, 2);
+  });
+
+  it("stays the same whatever the offers compared below it", () => {
+    render(<PersonalLoanCalculatorComp locale="en" />);
+    const amount = expectLoan();
+    type("#personalLoan-offer-1-rate", "1");
+    type("#personalLoan-offer-2-rate", "0.5");
+    expect(expectLoan()).toBe(amount);
+  });
+});
+
 describe("an allowance in twelfths", () => {
   it("keeps the year's net as the goal's target beside the monthly twelfth", () => {
     render(<AllowanceCalculatorComp locale="en" kind="christmas" />);
@@ -676,7 +824,6 @@ describe("the card under a result", () => {
     ["DividendIncomeCalculatorComp", DividendIncomeCalculatorComp],
     ["SavingsCertificatesCalculatorComp", SavingsCertificatesCalculatorComp],
     ["VatExemptionCalculatorComp", VatExemptionCalculatorComp],
-    ["PersonalLoanCalculatorComp", PersonalLoanCalculatorComp],
     ["TermDepositCalculatorComp", TermDepositCalculatorComp],
   ] as const)("goes away from %s while its fields are empty", async (_name, Tool) => {
     const user = userEvent.setup();

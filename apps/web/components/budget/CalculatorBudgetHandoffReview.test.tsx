@@ -296,6 +296,88 @@ test("puts the electricity comparison's month in the electricity category, once 
   });
 });
 
+test("puts the Porta 65 rent in the rent category, once changed and saved", async () => {
+  const user = userEvent.setup();
+  renderReview([EXISTING_BUDGET], {
+    ...HANDOFF,
+    items: [
+      {
+        amount: 540.35,
+        id: "rent_to_pay",
+        recurrency: "MONTHLY",
+        suggestedCategory: "RENT_AND_MAINTENANCE",
+      },
+    ],
+    source: "toolPorta65",
+  });
+
+  screen.getByText(/^From the Porta 65 Jovem calculator\./);
+  screen.getByRole("checkbox", { name: "Monthly rent you pay" });
+  const amount = document.getElementById(
+    "handoff-amount-rent_to_pay",
+  ) as HTMLInputElement;
+  assert.equal(amount.value, "540.35");
+
+  await user.clear(amount);
+  await user.type(amount, "560");
+  await user.click(screen.getByRole("button", { name: "Save selected items" }));
+
+  // The sample household keeps rent and mortgage together, as the system category does.
+  assert.equal(mocks.addCategory.mock.calls.length, 0);
+  assert.equal(mocks.editCategory.mock.calls.length, 1);
+  assert.partialDeepStrictEqual(mocks.editCategory.mock.calls[0]?.[0], {
+    amount: 560,
+    budgetKey: 7,
+    categoryKey: 11,
+    recurrency: "MONTHLY",
+  });
+});
+
+test.each([
+  ["toolEarlyRepayment", "Early repayment calculator"],
+  ["toolPersonalLoan", "Personal loan calculator"],
+] as const)(
+  "asks where the %s instalment goes before saving it",
+  async (source, name) => {
+    const user = userEvent.setup();
+    renderReview([EXISTING_BUDGET], {
+      ...HANDOFF,
+      items: [
+        {
+          amount: 650.81,
+          id: "loan_payment",
+          recurrency: "MONTHLY",
+          suggestedCategory: "LOAN",
+        },
+      ],
+      source,
+    });
+
+    screen.getByText(new RegExp(`^From the ${name}\\.`));
+    screen.getByRole("checkbox", { name: "Monthly loan payment" });
+    const save = screen.getByRole("button", { name: "Save selected items" });
+
+    // No category is for loans, so none is proposed and nothing is saved without one.
+    await user.click(save);
+    screen.getByText("Choose a category for this item.");
+    assert.equal(mocks.addCategory.mock.calls.length, 0);
+    assert.equal(mocks.editCategory.mock.calls.length, 0);
+
+    await user.click(screen.getByLabelText("Category"));
+    await user.click(await screen.findByRole("option", { name: "Electricity" }));
+    await user.click(save);
+
+    assert.equal(mocks.editCategory.mock.calls.length, 0);
+    assert.equal(mocks.addCategory.mock.calls.length, 1);
+    assert.partialDeepStrictEqual(mocks.addCategory.mock.calls[0]?.[0], {
+      amountBudgeted: 650.81,
+      budgetKey: 7,
+      categoryKey: 21,
+      recurrency: "MONTHLY",
+    });
+  },
+);
+
 test("adds categories not yet on the budget and creates a new budget when none exist", async () => {
   const user = userEvent.setup();
   renderReview([]);

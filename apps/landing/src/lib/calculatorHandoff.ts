@@ -1,6 +1,9 @@
 import { appLang, type AppLang } from "./appLinks";
 import type { CompoundInterestResult } from "./calculators/compoundInterest";
+import type { EarlyRepaymentResult } from "./calculators/earlyRepayment";
 import type { FireResult } from "./calculators/fire";
+import type { PersonalLoanResult } from "./calculators/personalLoan";
+import type { Porta65Result } from "./calculators/porta65";
 import type { Lang } from "./i18nLocale";
 
 /**
@@ -25,6 +28,9 @@ export const CALCULATOR_HANDOFF_TOOLS = [
   "pageFireCalculator",
   "toolElectricityTariffComparison",
   "toolCompoundInterest",
+  "toolPorta65",
+  "toolEarlyRepayment",
+  "toolPersonalLoan",
 ] as const;
 
 export type CalculatorHandoffToolId = (typeof CALCULATOR_HANDOFF_TOOLS)[number];
@@ -41,6 +47,7 @@ export const CALCULATOR_HANDOFF_CATEGORIES = [
   "EDUCATION",
   "HOUSING",
   "ELECTRICITY",
+  "LOAN",
 ] as const;
 
 export type CalculatorHandoffCategoryKey = (typeof CALCULATOR_HANDOFF_CATEGORIES)[number];
@@ -55,6 +62,8 @@ export const CALCULATOR_HANDOFF_ITEM_KEYS = [
   "irs_health",
   "irs_education",
   "electricity",
+  "rent_to_pay",
+  "loan_payment",
 ] as const;
 
 export type CalculatorHandoffItemKey = (typeof CALCULATOR_HANDOFF_ITEM_KEYS)[number];
@@ -139,6 +148,9 @@ const ANALYTICS_TOOL_NAMES: Record<CalculatorHandoffToolId, string> = {
   pageFireCalculator: "fire",
   toolElectricityTariffComparison: "electricity_tariff_comparison",
   toolCompoundInterest: "compound_interest",
+  toolPorta65: "porta65",
+  toolEarlyRepayment: "early_repayment",
+  toolPersonalLoan: "personal_loan",
 };
 
 /** The longest goal period a handoff carries: 100 years. */
@@ -573,6 +585,72 @@ export function buildCompoundInterestGoalHandoff(
         : {}),
     },
   };
+}
+
+/**
+ * Porta 65 Jovem -> a monthly budget line for the rent the visitor still pays, as the page's "Rent
+ * left for you" shows it: what the estimated grant leaves, or the whole rent when there is none, which
+ * is then what they pay. The grant itself is not sent as an income, since it is already taken off.
+ */
+export function buildPorta65BudgetHandoff(
+  locale: Lang,
+  result: Pick<Porta65Result, "outOfPocketCents">,
+): CalculatorBudgetHandoffPayload | null {
+  const amount = normalizeAmount(result.outOfPocketCents / 100);
+  if (amount === null) return null;
+  return {
+    version: CALCULATOR_HANDOFF_VERSION,
+    source: "toolPorta65",
+    locale: appLang(locale),
+    target: "budget",
+    currency: "EUR",
+    items: [{ id: "rent_to_pay", suggestedCategory: "RENT_AND_MAINTENANCE", amount, recurrency: "MONTHLY" }],
+  };
+}
+
+/** A loan's instalment as a monthly budget line. The loan can be for anything, so not "MORTGAGE". */
+function loanPaymentHandoff(
+  locale: Lang,
+  source: "toolEarlyRepayment" | "toolPersonalLoan",
+  monthlyPayment: number,
+): CalculatorBudgetHandoffPayload | null {
+  const amount = normalizeAmount(monthlyPayment);
+  if (amount === null) return null;
+  return {
+    version: CALCULATOR_HANDOFF_VERSION,
+    source,
+    locale: appLang(locale),
+    target: "budget",
+    currency: "EUR",
+    items: [{ id: "loan_payment", suggestedCategory: "LOAN", amount, recurrency: "MONTHLY" }],
+  };
+}
+
+/**
+ * Early repayment calculator -> the loan's new instalment, when the repayment lowers it and more than
+ * one is left. Only for that outcome: with a shorter term the instalment is the one already paid, so a
+ * budget has nothing new to hold, and the answer (the time saved) is not an amount. The repayment and
+ * its fee are paid once, so they are never sent.
+ */
+export function buildEarlyRepaymentBudgetHandoff(
+  locale: Lang,
+  result: Pick<EarlyRepaymentResult, "lowerPayment">,
+): CalculatorBudgetHandoffPayload | null {
+  const { monthlyPayment, months, paymentReduction } = result.lowerPayment;
+  if (months <= 1 || paymentReduction <= 0) return null;
+  return loanPaymentHandoff(locale, "toolEarlyRepayment", monthlyPayment);
+}
+
+/**
+ * Personal loan calculator -> the instalment of the loan entered, monthly fees included as the page
+ * shows it. The offers compared further down are never sent: the page has no chosen one, and taking
+ * the cheapest would read as a recommendation.
+ */
+export function buildPersonalLoanBudgetHandoff(
+  locale: Lang,
+  result: Pick<PersonalLoanResult, "monthlyPayment">,
+): CalculatorBudgetHandoffPayload | null {
+  return loanPaymentHandoff(locale, "toolPersonalLoan", result.monthlyPayment);
 }
 
 /** Compact JSON serialization sent inside a hidden POST form field (never in a URL). */

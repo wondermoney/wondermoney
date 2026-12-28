@@ -55,7 +55,10 @@
       "toolSavingsGoal": "calculadora de objetivo de poupança",
       "pageFireCalculator": "calculadora FIRE",
       "toolElectricityTariffComparison": "comparação de tarifários de eletricidade",
-      "toolCompoundInterest": "calculadora de juros compostos"
+      "toolCompoundInterest": "calculadora de juros compostos",
+      "toolPorta65": "calculadora do Porta 65 Jovem",
+      "toolEarlyRepayment": "calculadora de amortização de crédito",
+      "toolPersonalLoan": "calculadora de crédito pessoal"
     },
     "items": {
       "mortgage_payment": "Prestação mensal do crédito habitação",
@@ -66,7 +69,9 @@
       "irs_rent": "Renda mensal de habitação (do IRS)",
       "irs_health": "Despesas mensais de saúde (do IRS)",
       "irs_education": "Despesas mensais de educação (do IRS)",
-      "electricity": "Eletricidade por mês"
+      "electricity": "Eletricidade por mês",
+      "rent_to_pay": "Renda mensal que pagas",
+      "loan_payment": "Prestação mensal do crédito"
     },
     "incomes": {
       "net_salary": "Salário líquido",

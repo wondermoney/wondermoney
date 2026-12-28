@@ -6,6 +6,8 @@ import {
   buildIrsAnnualHandoffs,
   buildMortgageBudgetHandoff,
   buildNetSalaryBudgetHandoff,
+  buildPersonalLoanBudgetHandoff,
+  buildPorta65BudgetHandoff,
   buildPropertyTaxHandoffs,
 } from "@/lib/calculatorHandoff";
 import { createConsentDecision, writeConsentDecision } from "@/lib/consent";
@@ -149,6 +151,25 @@ describe("ResultSaveCard with a handoff", () => {
     });
   });
 
+  it("names the rent and the instalments it puts in a budget, and says which they are", () => {
+    const line = (props: Parameters<typeof ResultSaveCard>[0]) => {
+      const { container } = renderCard(props, "pt");
+      const text = container.querySelector("p")?.textContent;
+      cleanup();
+      return text;
+    };
+    const rent = buildPorta65BudgetHandoff("pt", { outOfPocketCents: 54_000 });
+    expect(line({ handoff: rent })).toBe(
+      "Põe 540,00\u00a0€ por mês de renda num orçamento no WonderMoney: o que te fica por pagar com o apoio estimado.",
+    );
+    expect(line({ handoff: rent, variant: "rentWhole" })).toBe(
+      "Põe 540,00\u00a0€ por mês de renda num orçamento no WonderMoney: a renda toda, sem apoio.",
+    );
+    expect(line({ handoff: buildPersonalLoanBudgetHandoff("pt", { monthlyPayment: 205.27 }) })).toBe(
+      "Põe 205,27\u00a0€ por mês de crédito num orçamento no WonderMoney: a prestação do crédito acima.",
+    );
+  });
+
   it("sends the page's signup attribution with the handoff while analytics is on", () => {
     allowAnalytics(true);
     document.body.dataset.landingSource = "toolNetSalary";
@@ -190,6 +211,9 @@ describe("the card's copy", () => {
     it: /\bsalv/i,
   };
 
+  /** The lines that name their amount. */
+  const NAMED = ["electricity", "electricityOwn", "investment", "rentAfterGrant", "rentWhole", "loanLowerPayment", "loan"];
+
   it.each(SUPPORTED_LANGS)("offers to save only a carried result, in %s", (locale) => {
     const t = getTranslations(locale);
     for (const topic of RESULT_CARD_TOPICS) {
@@ -199,10 +223,10 @@ describe("the card's copy", () => {
     }
     expect(t("global.mainCta")).not.toMatch(SAVE[locale]);
     expect(t("tools.resultCard.save.button")).toMatch(SAVE[locale]);
-    for (const line of ["budget", "goal", "refund", "electricity", "electricityOwn", "investment"]) {
+    for (const line of ["budget", "goal", "refund", ...NAMED]) {
       expect(t(`tools.resultCard.save.${line}`), line).toMatch(/WonderMoney/);
     }
-    for (const line of ["electricity", "electricityOwn", "investment"]) {
+    for (const line of NAMED) {
       expect(t(`tools.resultCard.save.${line}`, { amount: "€47.83" }), line).toContain("€47.83");
     }
   });

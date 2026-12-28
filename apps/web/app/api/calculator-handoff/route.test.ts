@@ -243,10 +243,43 @@ const COMPOUND_INTEREST_HANDOFF = {
   source: "toolCompoundInterest",
 };
 
-test("POST carries the electricity line and the investment goal to their review screens, signed in and through signup", async () => {
+const PORTA65_HANDOFF = {
+  ...ELECTRICITY_HANDOFF,
+  items: [
+    {
+      amount: 540.35,
+      id: "rent_to_pay",
+      recurrency: "MONTHLY",
+      suggestedCategory: "RENT_AND_MAINTENANCE",
+    },
+  ],
+  locale: "pt",
+  source: "toolPorta65",
+};
+
+const EARLY_REPAYMENT_HANDOFF = {
+  ...ELECTRICITY_HANDOFF,
+  items: [
+    {
+      amount: 650.81,
+      id: "loan_payment",
+      recurrency: "MONTHLY",
+      suggestedCategory: "LOAN",
+    },
+  ],
+  source: "toolEarlyRepayment",
+};
+
+test("POST carries the electricity, rent and loan lines and the investment goal to their review screens, signed in and through signup", async () => {
   for (const [handoff, review] of [
     [ELECTRICITY_HANDOFF, "/es/budgets/from-calculator"],
     [COMPOUND_INTEREST_HANDOFF, "/pt/goals/from-calculator"],
+    [PORTA65_HANDOFF, "/pt/budgets/from-calculator"],
+    [EARLY_REPAYMENT_HANDOFF, "/es/budgets/from-calculator"],
+    [
+      { ...EARLY_REPAYMENT_HANDOFF, locale: "it", source: "toolPersonalLoan" },
+      "/it/budgets/from-calculator",
+    ],
   ] as const) {
     const fields = { payload: JSON.stringify(handoff) };
     const signedIn = new NextRequest("https://app.wonder.money/api/calculator-handoff", {
@@ -259,7 +292,7 @@ test("POST carries the electricity line and the investment goal to their review 
       const location = new URL(response.headers.get("location") ?? "");
       assert.equal(response.status, 303);
       assert.equal(location.searchParams.get("next") ?? location.pathname, review);
-      assert.doesNotMatch(location.toString(), /47|144573|212|240/);
+      assert.doesNotMatch(location.toString(), /47|144573|212|240|540|650|35|81/);
       assert.deepEqual(
         decodeCalculatorHandoffCookie(
           response.cookies.get(CALCULATOR_HANDOFF_COOKIE_NAME)?.value,

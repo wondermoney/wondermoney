@@ -5,6 +5,7 @@ import {
   buildHandoffAnalyticsPayload,
   serializeCalculatorHandoff,
   type CalculatorHandoffPayload,
+  type CalculatorHandoffToolId,
 } from "@/lib/calculatorHandoff";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import {
@@ -34,6 +35,20 @@ export const RESULT_CARD_TOPICS = [
 
 export type ResultCardTopic = (typeof RESULT_CARD_TOPICS)[number];
 
+/**
+ * The other thing a named amount can be: the visitor's own tariff's cost, not a listed offer's, or the
+ * whole rent, with no grant taken off.
+ */
+export type ResultCardVariant = "electricityOwn" | "rentWhole";
+
+/** The line of each budget handoff that names its amount. */
+const NAMED_BUDGET_LINES: Partial<Record<CalculatorHandoffToolId, string>> = {
+  toolElectricityTariffComparison: "electricity",
+  toolPorta65: "rentAfterGrant",
+  toolEarlyRepayment: "loanLowerPayment",
+  toolPersonalLoan: "loan",
+};
+
 interface Props {
   /**
    * The result to carry into the app (`lib/calculatorHandoff.ts`). With one, the card offers to save
@@ -42,8 +57,8 @@ interface Props {
   handoff?: CalculatorHandoffPayload | null;
   /** The line of a card with no handoff. */
   topic?: ResultCardTopic;
-  /** The electricity cost is the visitor's own tariff's, not a listed offer's. */
-  ownTariff?: boolean;
+  /** The case the page is in, for a tool whose amount can be one of two things. */
+  variant?: ResultCardVariant;
   className?: string;
 }
 
@@ -88,13 +103,14 @@ function trackSignup(): void {
 /**
  * What the card saves. A refund arrives once, so its goal has a line of its own rather than one to
  * follow each month. A line names its amount where the page shows more than one it could be: the
- * compound interest calculator's nominal value and today's money, and the electricity comparison's
- * offers, whose line also says whose cost it is, so nobody takes it for a contract or a recommendation.
+ * compound interest calculator's nominal value and today's money, the electricity comparison's offers,
+ * the rent before and after the Porta 65 grant, and a loan's payments. A budget's line also says whose
+ * cost it is, so nobody takes it for a contract or a recommendation.
  */
 function saveLine(
   handoff: CalculatorHandoffPayload,
   locale: Lang,
-  ownTariff: boolean,
+  variant: ResultCardVariant | undefined,
 ): [key: string, values?: Record<string, string>] {
   const line = (name: string) => `tools.resultCard.save.${name}`;
   if (handoff.target === "goal") {
@@ -102,12 +118,10 @@ function saveLine(
     if (presetKey === "investment_goal") return [line("investment"), { amount: formatMoney(locale, targetAmount) }];
     return [line(presetKey === "irs_refund" ? "refund" : "goal")];
   }
-  const electricity = handoff.items.find((item) => item.id === "electricity");
-  if (!electricity) return [line("budget")];
-  return [
-    line(ownTariff ? "electricityOwn" : "electricity"),
-    { amount: formatMoney(locale, electricity.amount, { decimals: 2 }) },
-  ];
+  const named = variant ?? NAMED_BUDGET_LINES[handoff.source];
+  const [item] = handoff.items;
+  if (!named || !item) return [line("budget")];
+  return [line(named), { amount: formatMoney(locale, item.amount, { decimals: 2 }) }];
 }
 
 /** Full width on a phone, and clear of the sticky signup bar when focus scrolls it into view. */
@@ -124,7 +138,7 @@ const buttonClass = "w-full scroll-mb-32 sm:w-auto md:scroll-mb-4";
  * `cta_click` at `cta_position: "result"`, and the layout adds the signup attribution to it
  * (`landingSource.ts`).
  */
-export default function ResultSaveCard({ handoff = null, topic = "default", ownTariff = false, className }: Props) {
+export default function ResultSaveCard({ handoff = null, topic = "default", variant, className }: Props) {
   const { t, locale } = useTranslations();
 
   return (
@@ -137,7 +151,7 @@ export default function ResultSaveCard({ handoff = null, topic = "default", ownT
     >
       <p className="flex min-w-0 items-start gap-2.5 text-sm font-medium leading-5 text-foreground">
         {handoff && <Bookmark aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />}
-        {handoff ? t(...saveLine(handoff, locale, ownTariff)) : t(`tools.resultCard.signup.${topic}`)}
+        {handoff ? t(...saveLine(handoff, locale, variant)) : t(`tools.resultCard.signup.${topic}`)}
       </p>
       {handoff ? (
         <form

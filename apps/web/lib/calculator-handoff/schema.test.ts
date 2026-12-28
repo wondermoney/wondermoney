@@ -318,6 +318,47 @@ test("accepts the electricity comparison's budget line and the compound interest
   }
 });
 
+test("accepts the Porta 65 rent and the two loan instalments", () => {
+  const rent = {
+    currency: "EUR",
+    items: [
+      {
+        amount: 540.35,
+        id: "rent_to_pay",
+        recurrency: "MONTHLY",
+        suggestedCategory: "RENT_AND_MAINTENANCE",
+      },
+    ],
+    locale: "pt",
+    source: "toolPorta65",
+    target: "budget",
+    version: 1,
+  };
+  const loan = {
+    ...rent,
+    items: [
+      {
+        amount: 650.81,
+        id: "loan_payment",
+        recurrency: "MONTHLY",
+        suggestedCategory: "LOAN",
+      },
+    ],
+  };
+  for (const handoff of [
+    rent,
+    { ...loan, source: "toolEarlyRepayment" },
+    { ...loan, locale: "es", source: "toolPersonalLoan" },
+  ]) {
+    const parsed = parseCalculatorHandoffPayload(JSON.stringify(handoff));
+    assert.deepEqual(parsed, handoff);
+    assert.deepEqual(
+      decodeCalculatorHandoffCookie(encodeCalculatorHandoffCookie(parsed!)),
+      handoff,
+    );
+  }
+});
+
 test("rejects an empty budget handoff, unknown incomes and out-of-range goal periods", () => {
   const budget = {
     currency: "EUR",
@@ -425,6 +466,31 @@ test("puts electricity in its own category, never in another bill's", () => {
       utilities(["WATER", "GAS"]),
     ]),
     null,
+  );
+});
+
+test("puts a loan only in a category for loans, which the person made", () => {
+  // Never the mortgage's or another bill's: the loan can be for anything.
+  assert.equal(resolveSuggestedCategoryKey("LOAN", SAMPLE_CATEGORIES), null);
+  const ownLoans: Category = {
+    bgColor: "#eee",
+    categoryKey: 5,
+    childCategory: [
+      {
+        bgColor: "#eee",
+        categoryKey: 51,
+        isSystemCategory: false,
+        name: "Loans",
+        textColor: "#111",
+      },
+    ],
+    isSystemCategory: false,
+    name: "Debts",
+    textColor: "#111",
+  };
+  assert.equal(
+    resolveSuggestedCategoryKey("LOAN", [...SAMPLE_CATEGORIES, ownLoans]),
+    51,
   );
 });
 

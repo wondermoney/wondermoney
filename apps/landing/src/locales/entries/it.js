@@ -551,7 +551,11 @@ self.__WM_TRANSLATIONS__.it = {
         "refund": "Salva questo rimborso come obiettivo in WonderMoney, per quando lo riceverai.",
         "electricity": "Metti {{amount}} al mese per la luce in un budget WonderMoney: è il costo dell’offerta più economica della lista.",
         "electricityOwn": "Metti {{amount}} al mese per la luce in un budget WonderMoney: è quanto paghi oggi.",
-        "investment": "Salva {{amount}} come obiettivo in WonderMoney e seguilo mese dopo mese."
+        "investment": "Salva {{amount}} come obiettivo in WonderMoney e seguilo mese dopo mese.",
+        "rentAfterGrant": "Metti {{amount}} al mese per l’affitto in un budget WonderMoney: è quanto ti resta da pagare con il sostegno stimato.",
+        "rentWhole": "Metti {{amount}} al mese per l’affitto in un budget WonderMoney: è l’affitto intero, senza sostegno.",
+        "loanLowerPayment": "Metti {{amount}} al mese per il prestito in un budget WonderMoney: è la nuova rata se mantieni la durata.",
+        "loan": "Metti {{amount}} al mese per il prestito in un budget WonderMoney: è la rata del prestito qui sopra."
       },
       "signup": {
         "default": "Riunisci conti, spese e progetti in un unico posto con WonderMoney.",

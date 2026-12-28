@@ -551,7 +551,11 @@ self.__WM_TRANSLATIONS__.de = {
         "refund": "Speichern Sie diese Erstattung als Ziel in WonderMoney, damit alles bereitsteht, wenn das Geld kommt.",
         "electricity": "Planen Sie {{amount}} im Monat für Strom in einem WonderMoney-Budget ein: Das kostet das günstigste Angebot der Liste.",
         "electricityOwn": "Planen Sie {{amount}} im Monat für Strom in einem WonderMoney-Budget ein: So viel zahlen Sie heute.",
-        "investment": "Speichern Sie {{amount}} als Ziel in WonderMoney und verfolgen Sie es Monat für Monat."
+        "investment": "Speichern Sie {{amount}} als Ziel in WonderMoney und verfolgen Sie es Monat für Monat.",
+        "rentAfterGrant": "Planen Sie {{amount}} im Monat für die Miete in einem WonderMoney-Budget ein: So viel bleibt Ihnen mit der geschätzten Unterstützung zu zahlen.",
+        "rentWhole": "Planen Sie {{amount}} im Monat für die Miete in einem WonderMoney-Budget ein: die ganze Miete, ohne Unterstützung.",
+        "loanLowerPayment": "Planen Sie {{amount}} im Monat für den Kredit in einem WonderMoney-Budget ein: die neue Rate, wenn Sie die Laufzeit behalten.",
+        "loan": "Planen Sie {{amount}} im Monat für den Kredit in einem WonderMoney-Budget ein: die Rate des Kredits oben."
       },
       "signup": {
         "default": "Behalten Sie Konten, Ausgaben und Pläne mit WonderMoney an einem Ort im Blick.",

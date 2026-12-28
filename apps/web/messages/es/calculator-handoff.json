@@ -55,7 +55,10 @@
       "toolSavingsGoal": "calculadora de objetivo de ahorro",
       "pageFireCalculator": "calculadora FIRE",
       "toolElectricityTariffComparison": "comparación de tarifas de electricidad",
-      "toolCompoundInterest": "calculadora de interés compuesto"
+      "toolCompoundInterest": "calculadora de interés compuesto",
+      "toolPorta65": "calculadora del Porta 65 Jovem",
+      "toolEarlyRepayment": "calculadora de amortización anticipada",
+      "toolPersonalLoan": "calculadora de préstamo personal"
     },
     "items": {
       "mortgage_payment": "Cuota mensual de la hipoteca",
@@ -66,7 +69,9 @@
       "irs_rent": "Alquiler mensual de vivienda (del IRS)",
       "irs_health": "Gastos mensuales de salud (del IRS)",
       "irs_education": "Gastos mensuales de educación (del IRS)",
-      "electricity": "Electricidad al mes"
+      "electricity": "Electricidad al mes",
+      "rent_to_pay": "Alquiler mensual que pagas",
+      "loan_payment": "Cuota mensual del préstamo"
     },
     "incomes": {
       "net_salary": "Salario neto",
