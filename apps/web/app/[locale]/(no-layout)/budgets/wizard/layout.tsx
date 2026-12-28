@@ -28,7 +28,7 @@ export default function BudgetCreateLayout({
 
   return (
     <>
-      <div className="bg-background sticky top-0 z-10 flex items-center justify-between p-4 shadow-xs">
+      <div className="bg-background sticky top-0 z-10 flex items-center justify-between gap-4 p-4 shadow-xs">
         <Logo />
         <div className="ml-auto flex max-w-[60%] flex-col gap-2">
           <p className="text-muted-foreground text-sm">

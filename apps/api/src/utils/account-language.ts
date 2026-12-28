@@ -9,11 +9,10 @@ export type CopyLocale = (typeof COPY_LOCALES)[number];
 
 /**
  * The languages the web app has pages in: the first segment of every link into it. A sign-up can
- * start from any of them, so adding one here also opens accounts in that language. French copy is
- * ready before the web app is: add 'fr' once `apps/web` has it, and French accounts' links, the
- * sign-up locale and `Accept-Language: fr` all follow.
+ * start from any of them, so adding one here also opens accounts in that language: the account's
+ * links, the sign-up locale and `Accept-Language` all follow.
  */
-export const WEB_LOCALES = ['en', 'pt', 'es', 'it'] as const satisfies readonly CopyLocale[];
+export const WEB_LOCALES = ['en', 'pt', 'es', 'it', 'fr'] as const satisfies readonly CopyLocale[];
 export type WebLocale = (typeof WEB_LOCALES)[number];
 
 /** Keyed by every enum value (`satisfies`); read by any string, so an unknown one misses. */

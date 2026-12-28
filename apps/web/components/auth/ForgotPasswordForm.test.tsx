@@ -36,7 +36,7 @@ test("a failed reset-link request shows an error and lets the user retry", async
     </NextIntlClientProvider>,
   );
 
-  const submit = screen.getByRole<HTMLButtonElement>("button", { name: enMessages["reset-password"] });
+  const submit = screen.getByRole<HTMLButtonElement>("button", { name: enMessages["send-reset-email"] });
   fireEvent.change(screen.getByRole("textbox", { name: enMessages.email }), {
     target: { value: "reader@example.test" },
   });
@@ -50,6 +50,6 @@ test("a failed reset-link request shows an error and lets the user retry", async
   fireEvent.click(submit);
 
   await waitFor(() => {
-    assert.equal(toast.success.mock.calls[0]?.[0], enMessages["toast-reset-pw-success"]);
+    assert.equal(toast.success.mock.calls[0]?.[0], enMessages["reset-email-sent"]);
   });
 });

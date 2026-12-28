@@ -18,6 +18,10 @@ import esCategories from "../../messages/es/categories.json";
 import esCommon from "../../messages/es/common.json";
 import esHome from "../../messages/es/home.json";
 import esOnboarding from "../../messages/es/onboarding.json";
+import frCategories from "../../messages/fr/categories.json";
+import frCommon from "../../messages/fr/common.json";
+import frHome from "../../messages/fr/home.json";
+import frOnboarding from "../../messages/fr/onboarding.json";
 import itCategories from "../../messages/it/categories.json";
 import itCommon from "../../messages/it/common.json";
 import itHome from "../../messages/it/home.json";
@@ -68,6 +72,7 @@ const locales = {
   pt: { ...ptCommon, ...ptHome, ...ptCategories, ...ptOnboarding },
   es: { ...esCommon, ...esHome, ...esCategories, ...esOnboarding },
   it: { ...itCommon, ...itHome, ...itCategories, ...itOnboarding },
+  fr: { ...frCommon, ...frHome, ...frCategories, ...frOnboarding },
 };
 type Locale = keyof typeof locales;
 
@@ -125,11 +130,15 @@ const words = (texts: string[]) =>
   texts.filter((text) => /\p{L}{3}/u.test(text));
 
 for (const page of pageNames) {
-  for (const locale of ["pt", "es", "it"] as const) {
+  for (const locale of ["pt", "es", "it", "fr"] as const) {
     test(`the empty ${page} page has no English text in ${locale}`, () => {
       const english = new Set(words(textsOf(page, "en")));
-      // Bank names and a word the languages share.
-      const shared = new Set(["Banco BPI", "Revolut", "ActivoBank", "Taxi"]);
+      // Bank names and words the languages share.
+      const shared = new Set(
+        ["Banco BPI", "Revolut", "ActivoBank", "Taxi"].concat(
+          locale === "fr" ? ["Transactions", "Date"] : [],
+        ),
+      );
       assert.deepEqual(
         words(textsOf(page, locale)).filter(
           (text) => english.has(text) && !shared.has(text),

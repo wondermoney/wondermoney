@@ -19,6 +19,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/Form";
+import { Colon } from "@/components/ui/Marks";
 import { Category as CategoryType } from "@/lib/api/category/useCategories";
 import useCreateCategory from "@/lib/api/category/useCreateCategory";
 import useEditCategory from "@/lib/api/category/useEditCategory";
@@ -281,7 +282,7 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
       {isEditing && (
         <div className="rounded-md p-3">
           <p className="text-info-text text-sm">
-            {t("editing-category")}: <strong>{editingCategory.name}</strong>
+            {t("editing-category")}<Colon /> <strong>{editingCategory.name}</strong>
           </p>
         </div>
       )}

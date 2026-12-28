@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import CategoryIcon from "@/components/ui/CategoryIcon";
 import { LearningTip } from "@/components/ui/learning-tip";
+import { Colon } from "@/components/ui/Marks";
 import { Spinner } from "@/components/ui/Spinner";
 import { StatCard, StatCardGrid } from "@/components/ui/StatCard";
 import { Heading } from "@/components/ui/Typography";
@@ -430,7 +431,7 @@ export default function CategoriesPage() {
           </Text>
         </div>
 
-        <div className="mx-auto flex min-h-64 max-w-5xl flex-col gap-8">
+        <div className="mx-auto flex min-h-64 w-full max-w-5xl min-w-0 flex-col gap-8">
           {/* Budget Summary Cards — the shared StatCard grid the rest of the
               app uses. */}
           <StatCardGrid>
@@ -571,7 +572,7 @@ export default function CategoriesPage() {
                     </Text>
                     {selectedStarterSuggestions.length > 0 && (
                       <Text variant="smallText" className="font-mono">
-                        {t("budget-starter-profile-suggested-total")}:{" "}
+                        {t("budget-starter-profile-suggested-total")}<Colon />{" "}
                         {formatCurrencyValue(starterSuggestionTotal)}
                       </Text>
                     )}
@@ -636,7 +637,7 @@ export default function CategoriesPage() {
               in the tooltip this heading already had, behind the visible
               "How to adjust amounts" affordance that was already pointing at
               it. */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <Heading variant="h4">{t("budget-categories")}</Heading>
             <LearningTip
               tooltip={t("budget-categories-tooltip")}

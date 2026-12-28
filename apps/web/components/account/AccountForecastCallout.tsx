@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Amount } from "@/components/ui/Amount";
+import { Colon } from "@/components/ui/Marks";
 import type { ForecastSeries } from "@/lib/api/account/useAccountForecast";
 import { transactionDisplayDate } from "@/lib/utils/transaction-date";
 import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
@@ -36,7 +37,7 @@ export default function AccountForecastCallout({
   return (
     <p className="text-muted-foreground text-sm">
       {t("forecast.lowPoint", { days })}
-      {": "}
+      <Colon />{" "}
       <Amount
         value={series.lowPoint.balance}
         currency={series.currency}

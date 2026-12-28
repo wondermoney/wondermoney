@@ -197,7 +197,7 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
                 <BudgetsMonthlyViewOnboarding />
               )}
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
               <Tabs value={params.month !== undefined ? "month" : "year"}>
                 <TabsList aria-label={t("view-by")}>
                   <TabsTrigger value="month" onClick={navigateToMonthView}>

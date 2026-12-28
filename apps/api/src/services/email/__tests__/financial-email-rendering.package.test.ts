@@ -277,7 +277,6 @@ describe('installed React Email package rendering', () => {
     });
   });
 
-  // The copy is French while the links stay on pages the web app has (`WEB_LOCALES`).
   describe('for a French account', () => {
     const week = { end: new Date('2026-06-07T23:00:00Z'), start: new Date('2026-05-31T23:00:00Z') };
     const link = accountLocale(SupportedLanguages.FR);

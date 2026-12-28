@@ -31,6 +31,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
+import { Colon } from "@/components/ui/Marks";
 import {
   refreshAfterTransactionEdit,
   type TransactionEditSaved,
@@ -420,7 +421,7 @@ export function AccountTransactionEditSheet({
                         value={String(field.value ?? "")}
                       />
                       <FormDescription>
-                        {t("original-settlement-amount")}:{" "}
+                        {t("original-settlement-amount")}<Colon />{" "}
                         <Amount value={rowAmount} currency={rowCurrency} />
                         {". "}
                         {t("fx.not-converted-hint", { currency: rowCurrency })}
@@ -472,7 +473,7 @@ export function AccountTransactionEditSheet({
                           value={String(field.value ?? "")}
                         />
                         <FormDescription>
-                          {t("original-settlement-amount")}:{" "}
+                          {t("original-settlement-amount")}<Colon />{" "}
                           <Amount
                             value={
                               transaction.uneditedSettlementAmount ??
@@ -586,7 +587,7 @@ export function AccountTransactionEditSheet({
                 />
               ) : null}
               <p className="text-muted-foreground text-sm">
-                {t("original-description")}:{" "}
+                {t("original-description")}<Colon />{" "}
                 {transaction.descriptionDirty || transaction.description}
               </p>
             </form>

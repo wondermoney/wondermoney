@@ -14,7 +14,7 @@ const catalogs = import.meta.glob<Record<string, unknown>>("../messages/*/*.json
   import: "default",
 });
 
-const locales = ["en", "pt", "es", "it"] as const;
+const locales = ["en", "pt", "es", "it", "fr"] as const;
 type Locale = (typeof locales)[number];
 
 type MessageLeaf = { key: string; value: string };
@@ -36,15 +36,15 @@ function catalogsFor(locale: Locale) {
 }
 
 const prohibitedClaims = [
-  /\b30\s*(?:seconds?|segundos?|secondi)\b/i,
-  /\b(?:a few|few)\s+seconds?\b|\b(?:alguns?|unos?)\s+segundos?\b|\bpochi\s+secondi\b/i,
-  /\binstantly\b|\bimmediately\b|\bimediatamente\b|\bal instante\b|\bal momento\b|\bistantaneamente\b|\bimmediatamente\b/i,
-  /\breal[- ]time\b|\btempo real\b|\btiempo real\b|\btempo reale\b/i,
-  /\bbank[- ]level\b|\bbank[- ]grade\b|\bnível bancário\b|\bnivel bancario\b|\blivello bancario\b/i,
+  /\b30\s*(?:seconds?|segundos?|secondi|secondes?)\b/i,
+  /\b(?:a few|few)\s+seconds?\b|\b(?:alguns?|unos?)\s+segundos?\b|\bpochi\s+secondi\b|\bquelques\s+secondes\b/i,
+  /\binstantly\b|\bimmediately\b|\bimediatamente\b|\bal instante\b|\bal momento\b|\bistantaneamente\b|\bimmediatamente\b|\binstantanément\b|\bimmédiatement\b/i,
+  /\breal[- ]time\b|\btempo real\b|\btiempo real\b|\btempo reale\b|\btemps réel\b/i,
+  /\bbank[- ]level\b|\bbank[- ]grade\b|\bnível bancário\b|\bnivel bancario\b|\blivello bancario\b|\bniveau bancaire\b/i,
   /\b256[- ]bit\b/i,
-  /\bcrypto(?:currency|currencies)?\b|\bcriptomonedas?\b|\bcriptoativos?\b|\bcripto\b|\bcriptovalut[ae]\b/i,
-  /\bonly European\b|\bapenas europe(?:u|ia)s?\b|\bsó europe(?:u|ia)s?\b|\bsolo europe[oaie]s?\b/i,
-  /\b(?:full|complete) financial picture\b|\b(?:imagem|visão) financeira completa\b|\b(?:panorama|foto|imagen) financier[oa] complet[oa]\b|\b(?:quadro|visione|panoramica) finanziari[ao] complet[ao]\b/i,
+  /\bcrypto(?:currency|currencies)?\b|\bcriptomonedas?\b|\bcriptoativos?\b|\bcripto\b|\bcriptovalut[ae]\b|\bcryptos\b|\bcryptomonnaies?\b/i,
+  /\bonly European\b|\bapenas europe(?:u|ia)s?\b|\bsó europe(?:u|ia)s?\b|\bsolo europe[oaie]s?\b|\b(?:seulement|uniquement) europée/i,
+  /\b(?:full|complete) financial picture\b|\b(?:imagem|visão) financeira completa\b|\b(?:panorama|foto|imagen) financier[oa] complet[oa]\b|\b(?:quadro|visione|panoramica) finanziari[ao] complet[ao]\b|\b(?:image|vision|vue) (?:financière )?complète de vos finances\b|\b(?:image|vision|vue) financière complète\b/i,
 ] as const;
 
 const allowedMessageClaims = new Set([
@@ -53,6 +53,7 @@ const allowedMessageClaims = new Set([
   "pt:common.json:toast-success-processing",
   "es:common.json:toast-success-processing",
   "it:common.json:toast-success-processing",
+  "fr:common.json:toast-success-processing",
   // Crypto wallets name what they are. The app shows these only on a server
   // whose operator set up a blockchain explorer, where the feature works.
   ...locales.flatMap((locale) =>
@@ -75,6 +76,7 @@ const leadingNegation: Record<Locale, RegExp> = {
   es: /\b(?:no|nunca|sin|tampoco|carece|carecen)\b/i,
   pt: /\b(?:não|nunca|sem|carece|carecem)\b/i,
   it: /\b(?:non|mai|senza|nessun[oa]?|manca|mancano)\b/i,
+  fr: /\b(?:ne|pas|jamais|sans|aucune?|ni)\b|\bn['’]/i,
 };
 
 // Only an explicit statement of absence counts after the phrase.
@@ -83,6 +85,7 @@ const trailingNegation: Record<Locale, RegExp> = {
   es: /\b(?:no disponible[s]?|indisponible[s]?|no compatible[s]?)\b/i,
   pt: /\b(?:indisponí(?:vel|veis)|não disponí(?:vel|veis))\b/i,
   it: /\b(?:non disponibil[ei]|non supportat[oaie])\b/i,
+  fr: /\b(?:indisponibles?|non disponibles?|non pris(?:es?)? en charge)\b/i,
 };
 
 function splitAtBoundary(text: string, fromEnd: boolean) {
@@ -131,6 +134,8 @@ test("the claim detector tells a promise from a denial", () => {
   assert.equal(isClaim("I saldi si aggiornano in tempo reale", "it"), true);
   assert.equal(isClaim("Al momento non è possibile applicare le regole.", "it"), false);
   assert.equal(isClaim("Se sincroniza al momento", "es"), true);
+  assert.equal(isClaim("Cours en temps réel indisponible", "fr"), false);
+  assert.equal(isClaim("Les soldes se mettent à jour en temps réel", "fr"), true);
   assert.equal(isClaim("Read-only; cannot move money", "en"), false);
 });
 

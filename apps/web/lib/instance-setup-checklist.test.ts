@@ -74,3 +74,12 @@ test("links an Italian page to the Italian docs, by a URL docs without Italian a
   assert.equal(hrefOf("email"), `${DOCS}/en/docs/self-hosting/configure?lang=it#email`);
   assert.equal(hrefOf("singleSignOn"), `${DOCS}/en/docs/self-hosting/single-sign-on?lang=it`);
 });
+
+test("links a French page to the English docs, which have no French pages", () => {
+  const en = setupChecklist(instanceFeatures(), "en", DOCS);
+
+  assert.deepEqual(
+    setupChecklist(instanceFeatures(), "fr", DOCS).map((item) => item.docsHref),
+    en.map((item) => item.docsHref),
+  );
+});

@@ -1,5 +1,7 @@
 import { parseISO } from "date-fns";
 
+import { percentSignFor } from "@/components/ui/Marks";
+
 /**
  * Chart axis and tooltip formatters, in the reader's locale.
  *
@@ -50,7 +52,7 @@ export function formatPercent(value: number, locale: string): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
     signDisplay: "exceptZero",
-  }).format(value) + "%";
+  }).format(value) + percentSignFor(locale);
 }
 
 function toValidDate(value: Date | string | number): Date | null {

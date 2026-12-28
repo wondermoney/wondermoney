@@ -131,7 +131,7 @@
           },
           "revoke": {
             "title": "You stay in control",
-            "description": "You can revoke access at any time from your bank or from Accounts in WonderMoney."
+            "description": "You can revoke access at any time from your bank or in Settings → Connections."
           }
         }
       },

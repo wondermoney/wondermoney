@@ -29,7 +29,7 @@ export function Section({
       aria-busy={busy || undefined}
       className={cn("border-border min-w-0 border-t pt-6 sm:pt-8", className)}
     >
-      <div className="mb-6 flex items-baseline justify-between gap-4">
+      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <h2
           id={id}
           className="text-foreground text-lg font-semibold tracking-tight"
@@ -37,7 +37,9 @@ export function Section({
           {title}
         </h2>
         {aside ? (
-          <div className="text-muted-foreground shrink-0 text-sm">{aside}</div>
+          <div className="text-muted-foreground max-w-full shrink-0 text-sm">
+            {aside}
+          </div>
         ) : null}
       </div>
       {children}

@@ -16,7 +16,7 @@ end.
 | savings account | compte d’épargne | "livret" only for a product that has that name (Livret A) |
 | credit card | carte de crédit | |
 | manual account | compte manuel | |
-| balance | solde | a loan's is "capital restant dû" |
+| balance | solde | a loan's is "capital restant dû"; "solde" stays in a sentence about adjusting it |
 | opening balance | solde initial | |
 | card statement | relevé de carte | its balance is "solde du relevé" |
 | card statement to pay | relevé de carte à payer | "paiement de carte" reads as a purchase by card |
@@ -45,7 +45,10 @@ end.
 | bill | facture | |
 | subscription | abonnement | |
 | recurring | récurrent | |
-| example data | données d’exemple | |
+| example data | données d’exemple | the household in it is "foyer fictif" |
+| returned payment | paiement rejeté | |
+| chargeback | rétrofacturation | a disputed payment, not one the bank rejected |
+| ready-made rules | règles prédéfinies | |
 
 ## Budget and cash flow
 
@@ -60,6 +63,8 @@ end.
 | usual pace | rythme habituel | |
 | savings rate | taux d’épargne | |
 | cash flow | flux de trésorerie | |
+| money in, money out (totals) | entrées, sorties | |
+| left over (income minus spending) | reste après dépenses | not "ce qui est resté" |
 | forecast | prévision | |
 | emergency fund | épargne de précaution | (5) |
 | monthly story | bilan du mois | the email and the page |
@@ -78,8 +83,9 @@ end.
 | available to assign | disponible à affecter | account money not yet given to a goal |
 | loan | prêt | (6) |
 | mortgage | prêt immobilier | (6) |
-| instalment (loan, monthly) | mensualité | |
+| instalment (loan, monthly) | mensualité | "échéance" for a row of the schedule |
 | instalment (card plan, tax) | échéance | |
+| card purchase in instalments, its plan | achat en plusieurs fois, échéancier | never "plan" |
 | principal | capital | |
 | outstanding balance | capital restant dû | |
 | interest rate | taux d’intérêt | |
@@ -89,6 +95,7 @@ end.
 | asset | actif | |
 | liability | passif | the total; a single one is "une dette" |
 | net worth | patrimoine net | |
+| balance sheet (the section of Home) | actifs et dettes | "bilan" is the monthly story |
 
 ## Portfolio
 
@@ -101,10 +108,12 @@ end.
 | market value | valeur de marché | |
 | cost basis | prix de revient | the total; (8) |
 | average cost | prix de revient unitaire (PRU) | (8) |
+| average cost (the method) | prix moyen pondéré | (8) |
 | gain, loss | gain, perte | |
 | capital gain, capital loss | plus-value, moins-value | |
 | unrealised, realised gain | plus-value latente, plus-value réalisée | |
 | return | rendement | total return is "rendement total" |
+| time-weighted, money-weighted | pondéré par le temps, pondéré par les capitaux | |
 | allocation | répartition | |
 | rebalance | rééquilibrer | |
 | benchmark | indice de référence | |
@@ -113,6 +122,7 @@ end.
 | trade | ordre exécuté; achat, vente | name the kind when it is known |
 | fee | frais | always plural |
 | tax | impôt | "taxe" only for one named so |
+| financial statements | états financiers | |
 | currency | devise | never "monnaie" |
 | exchange rate | taux de change | |
 
@@ -127,7 +137,8 @@ end.
 | split (between people) | partager, un partage | (4) |
 | settle up | régler les comptes | |
 | settlement | règlement | (10) |
-| settled up | comptes à jour | |
+| settled up | tout est réglé | "comptes à jour" reads as synced bank accounts |
+| ownership (shares of an account) | part de chaque membre | never "propriété", which reads as real estate |
 | you owe, you are owed | vous devez, on vous doit | |
 
 ## Bank connections
@@ -138,7 +149,7 @@ end.
 | connect, reconnect, disconnect a bank | connecter, reconnecter, déconnecter une banque | |
 | sync | synchronisation, synchroniser | |
 | bank access, consent | autorisation | it "expire" or "a expiré"; never "votre accès à {bank}", which reads as the customer losing their bank |
-| expired | expiré | |
+| expired | expiré | agrees with "connexion" or "autorisation": expirée |
 | read-only | lecture seule | |
 | bank key | clé Enable Banking | "clé de connexion bancaire" where the provider can’t be named; never "clé bancaire", which reads as the clé RIB of an account number |
 | bank provider | fournisseur de connexion bancaire | |
@@ -185,7 +196,8 @@ end.
 8. Landing also says "coût d’acquisition" and "coût d’achat". French brokers show the average as the
    "PRU"; "coût moyen pondéré" is stock-accounting language. The French tax rule is a weighted
    average purchase price ("prix moyen pondéré", CGI article 150-0 D); the app's figure is not a
-   tax figure, so copy never calls it one.
+   tax figure, so copy never calls it one. "Prix moyen pondéré" is the name of the cost method in the
+   portfolio settings.
 9. Landing says "ménage" for statistics and for some household pages. "Foyer fiscal" is a tax
    term and is not what the app means.
 10. Landing says "remboursement" once. The app also has refunds and reimbursements on transactions,

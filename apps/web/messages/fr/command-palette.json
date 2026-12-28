@@ -1,0 +1,15 @@
+{
+  "command-palette": {
+    "title": "Palette de commandes",
+    "placeholder": "Rechercher ou aller à…",
+    "menu-item": "Palette de commandes",
+    "footer-cta": "Rechercher",
+    "shortcut": "⌘K",
+    "loading": "Chargement…",
+    "empty": "Aucun résultat.",
+    "groups": {
+      "go-to": "Aller à",
+      "actions": "Actions"
+    }
+  }
+}

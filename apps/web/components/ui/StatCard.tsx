@@ -127,9 +127,7 @@ export function StatCard({
           {Icon ? (
             <Icon className="size-3.5 shrink-0" aria-hidden="true" />
           ) : null}
-          <span className={compactOnMobile ? "sm:truncate" : "truncate"}>
-            {label}
-          </span>
+          <span className="sm:truncate">{label}</span>
           {help ? (
             <LearningTip
               tooltip={help.tooltip}

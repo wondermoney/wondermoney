@@ -8,6 +8,7 @@ import type { ChartConfig } from "@/components/ui/chart";
 import { PieChartBase } from "@/components/ui/charts";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
+import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
 import {
   Card,
@@ -26,6 +27,7 @@ interface BudgetPieChartProps {
 const BudgetPieChart = ({ data, currency = "EUR" }: BudgetPieChartProps) => {
   const t = useTranslations();
   const formatCurrency = useFormatCurrency();
+  const formatPercentage = useFormatPercentage();
   const shouldReduceMotion = useReducedMotion();
 
   // Calculate total budget for percentage calculation
@@ -77,7 +79,8 @@ const BudgetPieChart = ({ data, currency = "EUR" }: BudgetPieChartProps) => {
           nameKey="chartKey"
           valueKey="value"
           isAnimationActive={!shouldReduceMotion}
-          className="mx-auto h-[280px] md:h-[320px]"
+          // Taller on phones, where the legend wraps to five rows.
+          className="mx-auto h-[350px] md:h-[320px]"
           tooltipFormatter={(value, name, item) => (
             <div className="flex w-full items-start justify-between gap-3">
               <div className="grid gap-0.5">
@@ -91,7 +94,10 @@ const BudgetPieChart = ({ data, currency = "EUR" }: BudgetPieChartProps) => {
                 </span>
               </div>
               <span className="text-muted-foreground font-mono font-medium tabular-nums">
-                {Number(value).toFixed(1)}%
+                {formatPercentage(Number(value) / 100, {
+                  minimumFractionDigits: 1,
+                  maximumFractionDigits: 1,
+                })}
               </span>
             </div>
           )}

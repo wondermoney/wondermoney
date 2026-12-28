@@ -213,7 +213,7 @@ export function SpendingByCategoryReport() {
                   <ReportAmount
                     value={row.amount}
                     currencyKey={currencyKey}
-                    className="font-mono whitespace-nowrap"
+                    className="shrink-0 font-mono whitespace-nowrap"
                   />
                 </div>
                 <div

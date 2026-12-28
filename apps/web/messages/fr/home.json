@@ -1,0 +1,206 @@
+{
+  "homeOverview": {
+    "customize": {
+      "action": "Personnaliser",
+      "title": "Personnaliser l’accueil",
+      "description": "Choisissez ce qui apparaît sur votre accueil et dans quel ordre.",
+      "sections": {
+        "net-worth": "Patrimoine net",
+        "insights": "À noter",
+        "this-month": "Ce mois-ci",
+        "credit-cards": "Cartes de crédit",
+        "balance-sheet": "Actifs et dettes",
+        "cashflow": "Reste après dépenses",
+        "loans": "Prêts",
+        "latest-transactions": "Flux de trésorerie"
+      },
+      "moveUp": "Monter : {section}",
+      "moveDown": "Descendre : {section}",
+      "pinned": "Toujours affiché en premier",
+      "reset": "Disposition par défaut",
+      "saving": "Enregistrement…",
+      "saveError": "L’enregistrement a échoué. Réessayez.",
+      "retry": "Réessayer",
+      "loadError": "La disposition de votre accueil n’a pas pu être chargée.",
+      "done": "Terminé"
+    },
+    "insights": {
+      "title": "À noter",
+      "severity": {
+        "critical": "Demande votre attention",
+        "warning": "À regarder",
+        "info": "Bonne nouvelle"
+      },
+      "spending": {
+        "above": "{category} : {percent} % au-dessus du rythme habituel.",
+        "below": "{category} : {percent} % en dessous du rythme habituel.",
+        "status": {
+          "above": "{percent} % au-dessus du rythme habituel.",
+          "below": "{percent} % en dessous du rythme habituel."
+        }
+      },
+      "budget": {
+        "pace": "{category} : à ce rythme, le budget sera dépassé.",
+        "status": "À ce rythme, le budget sera dépassé."
+      },
+      "ask": {
+        "link": "Demander à l’assistant",
+        "prompt": {
+          "spending": {
+            "above": "Pourquoi mes dépenses « {category} » sont-elles {percent} au-dessus de la normale ce mois-ci ?",
+            "below": "Pourquoi mes dépenses « {category} » sont-elles {percent} en dessous de la normale ce mois-ci ?"
+          },
+          "budget": "Pourquoi mon budget « {category} » est-il estimé à {projected} pour {budgeted} prévus ce mois-ci ?",
+          "budgetHidden": "Pourquoi mon budget « {category} » risque-t-il d’être dépassé ce mois-ci ?"
+        }
+      }
+    },
+    "bank-alerts": {
+      "label": "Alertes de connexion bancaire",
+      "consent-expiring-no-days": "{bank} : l’autorisation expire bientôt. Reconnectez la banque pour garder vos transactions à jour.",
+      "consent-expiring": "{days, plural, =0 {{bank} : l’autorisation expire dans moins de 24 heures.} one {{bank} : l’autorisation expire dans # jour.} other {{bank} : l’autorisation expire dans # jours.}} Reconnectez la banque pour garder vos transactions à jour.",
+      "consent-revoked": "{bank} a mis fin à l’autorisation de lire vos comptes. Reconnectez la banque pour garder vos transactions à jour.",
+      "access-ended": "WonderMoney n’a plus accès à {bank} depuis le {date}. Reconnectez la banque pour garder vos comptes à jour.",
+      "access-ended-no-date": "WonderMoney n’a plus accès à {bank}. Reconnectez la banque pour garder vos comptes à jour.",
+      "sync-failing": "{bank} : pas de mise à jour depuis le {date}. Reconnecter la banque suffit en général.",
+      "sync-failing-no-date": "{bank} : pas de mise à jour depuis plus de 2 jours. Reconnecter la banque suffit en général.",
+      "bank-not-responding": "{bank} ne répond pas. Vos données ne sont plus à jour depuis le {date}. Si cela continue, essayez de reconnecter la banque.",
+      "bank-not-responding-no-date": "{bank} ne répond pas. Si cela continue, essayez de reconnecter la banque.",
+      "sync-failing-at-provider": "{bank} : pas de mise à jour depuis le {date}. Enable Banking indique que votre application n’est plus active. Réactivez-la chez Enable Banking. Ou créez-en une nouvelle, ajoutez sa clé, puis reconnectez chaque banque.",
+      "sync-failing-at-provider-no-date": "{bank} : pas de mise à jour depuis plus de 2 jours. Enable Banking indique que votre application n’est plus active. Réactivez-la chez Enable Banking. Ou créez-en une nouvelle, ajoutez sa clé, puis reconnectez chaque banque.",
+      "unknown-bank": "Votre banque",
+      "more": "{count, plural, one {Et # autre connexion est à vérifier.} other {Et # autres connexions sont à vérifier.}}",
+      "reconnect": "Reconnecter",
+      "open-bank-provider": "Réglages du fournisseur de connexion bancaire",
+      "setup-guide": "Guide de configuration (en anglais)",
+      "dismiss": "Masquer"
+    },
+    "net-worth": {
+      "title": "Patrimoine net",
+      "since": "depuis fin {month}",
+      "chart-label": "Patrimoine net à la fin de chaque mois, {from} – {to}",
+      "history-error": "L’évolution dans le temps n’a pas pu être chargée.",
+      "retry": "Réessayer",
+      "empty-title": "Aucun compte pour l’instant",
+      "empty-body": "Ajoutez un compte pour voir ce que vous possédez et ce que vous devez.",
+      "empty-action": "Ajouter un compte"
+    },
+    "shell": {
+      "dark-mode": "Mode sombre",
+      "light-mode": "Mode clair"
+    },
+    "month": {
+      "title": "Ce mois-ci",
+      "days-left": "{days, plural, =0 {Dernier jour du mois} one {# jour restant en {month}} other {# jours restants en {month}}}",
+      "left": "restants",
+      "overspent": "de dépassement",
+      "spent-of": "<spent></spent> dépensés sur <planned></planned> prévus",
+      "over-plan": "{count, plural, one {# catégorie en dépassement} other {# catégories en dépassement}}",
+      "measure-label": "{name} : {spent} dépensés sur {planned} prévus",
+      "row-error": "Les chiffres du mois n’ont pas pu être chargés.",
+      "retry": "Réessayer"
+    },
+    "budget-empty": {
+      "title": "Aucun budget pour l’instant",
+      "body": "Prévoyez votre mois pour voir ce qu’il reste à dépenser et ce qui dépasse.",
+      "action": "Créer un budget"
+    },
+    "sheet": {
+      "title": "Actifs et dettes",
+      "own": "Vous possédez",
+      "owe": "Vous devez",
+      "side-empty": "Rien ici.",
+      "groups": {
+        "accounts": "Comptes",
+        "portfolios": "Portefeuilles",
+        "manualAssets": "Immobilier et autres actifs",
+        "loans": "Prêts",
+        "other": "Autres"
+      },
+      "counted-in": "Compté dans {account}",
+      "share-of-account": "{percent} de ce compte"
+    },
+    "cashflow": {
+      "title": "Reste après dépenses",
+      "empty-title": "Pas encore de flux de trésorerie",
+      "empty-body": "Il apparaîtra dès que vos comptes auront des transactions.",
+      "income": "Revenus",
+      "spending": "Dépenses",
+      "savings-rate": "Taux d’épargne",
+      "change": "<amount></amount> {vs}",
+      "rate-change": "<points></points> {vs}",
+      "points": "{points} pts",
+      "vs": "par rapport à {month}",
+      "vs-same-point": "par rapport à la même date le mois dernier",
+      "formula": "Le taux d’épargne est égal aux revenus moins les dépenses, divisés par les revenus. Il s’affiche « — » quand les revenus sont nuls.",
+      "last-months": "{count} derniers mois"
+    },
+    "creditCards": {
+      "title": "Cartes de crédit",
+      "unnamed": "Carte de crédit",
+      "view": "Voir les relevés : {name}",
+      "open": "Relevé en cours, clôture le {close}, échéance le {due}",
+      "installments": "{count, plural, one {# échéance} other {# échéances}} dans ce relevé : <amount></amount>",
+      "unpaid": "Reste à payer des relevés clôturés : <amount></amount> au plus tard le {due}",
+      "overdue": "En retard : <amount></amount> de relevés clôturés, échéance le {due}"
+    },
+    "loans": {
+      "title": "Prochaines mensualités de prêt",
+      "outstanding": "<amount></amount> restants",
+      "rate": "à {rate}",
+      "empty-title": "Aucun prêt",
+      "empty-body": "Ajoutez un prêt pour voir ses prochaines mensualités ici.",
+      "none-due-title": "Aucune mensualité à payer",
+      "none-due-body": "Les prêts en cours avec une prochaine date de paiement apparaissent ici.",
+      "action": "Voir les prêts"
+    },
+    "latest": {
+      "review-summary": "{count, plural, one {# transaction à vérifier} other {# transactions à vérifier}} · {amount} au total",
+      "review-now": "Vérifier maintenant",
+      "all": "Toutes les transactions",
+      "empty-title": "Aucune transaction pour l’instant",
+      "empty-body": "Connectez une banque ou ajoutez une transaction pour la voir ici.",
+      "action": "Voir les comptes"
+    },
+    "noAccounts": {
+      "title": "Ajoutez votre premier compte",
+      "connect": "Connecter une banque",
+      "import": "Importer un relevé",
+      "importHint": "Un fichier exporté depuis votre banque",
+      "manual": "Ajouter un compte à la main",
+      "manualHint": "Un nom et un solde facultatif"
+    },
+    "bankKeyWaiting": {
+      "title": "Votre clé Enable Banking attend son activation",
+      "body": "Activez votre application chez Enable Banking et collez son ID pour connecter votre banque. La clé attend jusqu’au {date}.",
+      "bodyNoDate": "Activez votre application chez Enable Banking et collez son ID pour connecter votre banque.",
+      "continue": "Continuer"
+    },
+    "timeline": {
+      "title": "Flux de trésorerie",
+      "in": "Entrées",
+      "out": "Sorties",
+      "due": "À payer",
+      "today": "Aujourd’hui, {day}",
+      "until-today": "Jusqu’à aujourd’hui",
+      "next": "À venir",
+      "next-empty": "Rien à payer dans les prochaines semaines.",
+      "next-partial": "Certains paiements à venir n’ont pas pu être chargés.",
+      "all-bills": "Factures et abonnements",
+      "list-label": "Entrées et sorties d’argent par jour",
+      "day-in": "{amount} d’entrées",
+      "day-out": "{amount} de sorties",
+      "day-due": "{amount} à payer",
+      "kind": {
+        "bill": "Facture ou abonnement",
+        "loan": "Mensualité de prêt",
+        "card": "Relevé de carte",
+        "installment": "Échéance"
+      },
+      "amount-unknown": "Montant inconnu",
+      "overdue": "en retard",
+      "show-more": "{count} de plus",
+      "show-less": "Afficher moins"
+    }
+  }
+}

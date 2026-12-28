@@ -916,7 +916,7 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
   assert.equal(story.subject, "Votre bilan du mois\u202f: juillet 2026");
   assert.equal(comparisonBarWidths(story.html, "#ede9fe")[0], 100, "fr income baseline bar width should be 100%");
   assert.equal(comparisonBarWidths(story.html, "#7c3aed")[0], 67, "fr income subject bar width should be ~67% (800/1200)");
-  // Until the web app has French pages, the email is in French and its links are not.
+  // The links follow `appLocale`, not the email's language.
   assert.match(story.html, /next=%2Fen%2Freports/);
 }
 

@@ -1,0 +1,253 @@
+{
+  "assets": {
+    "page": {
+      "title": "Actifs"
+    },
+    "actions": {
+      "add": "Ajouter un actif",
+      "edit": "Modifier l’actif",
+      "save": "Enregistrer les modifications",
+      "updateValue": "Mettre à jour la valeur",
+      "archive": "Archiver",
+      "unarchive": "Réactiver",
+      "delete": "Supprimer l’actif",
+      "back": "Actifs",
+      "import": "Importer un CSV"
+    },
+    "empty": {
+      "title": "Comptez votre logement et votre voiture dans votre patrimoine net",
+      "description": "Ajoutez ce que vous possédez et qu’aucune banque ni aucun marché ne signale : un logement, un véhicule, un objet de valeur. Vous indiquez sa valeur et la mettez à jour quand elle change. Mettre à jour une valeur ne crée jamais de transaction."
+    },
+    "kinds": {
+      "property": "Immobilier",
+      "vehicle": "Véhicule",
+      "valuable": "Objet de valeur",
+      "other": "Autre",
+      "crypto_wallet": "Portefeuille crypto"
+    },
+    "summary": {
+      "total": "Valeur totale",
+      "count": "Actifs comptés",
+      "unconverted": "{count, plural, one {# actif n’est pas compté dans le total} other {# actifs ne sont pas comptés dans le total}} : il n’y a pas encore de taux de change pour {currencies}."
+    },
+    "table": {
+      "asset": "Actif",
+      "lastValued": "Dernière évaluation",
+      "value": "Valeur",
+      "valueIn": "En {currency}",
+      "noRate": "Aucun taux de change",
+      "private": "Privé",
+      "archivedTitle": "Archivés",
+      "archivedDescription": "Ils ne sont plus comptés dans le patrimoine net. Leur historique est conservé."
+    },
+    "fields": {
+      "name": "Nom",
+      "namePlaceholder": "ex. Maison familiale",
+      "kind": "Type",
+      "value": "Valeur actuelle",
+      "currency": "Devise",
+      "valuationDate": "Évalué le",
+      "purchasePrice": "Prix d’achat",
+      "purchaseDate": "Date d’achat",
+      "purchaseHint": "Facultatif. Avec un prix et une date, l’historique de la valeur commence à l’achat.",
+      "growthRate": "Variation annuelle",
+      "growthRateHint": "Facultatif. La valeur change de ce pourcentage chaque année après la dernière évaluation. Saisissez un nombre négatif pour ce qui perd de la valeur, comme une voiture.",
+      "growthStartDate": "Varie à partir du",
+      "growthStartDateHint": "Facultatif. La valeur ne change pas avant cette date.",
+      "private": "Actif privé",
+      "privateDescription": "Cet actif n’est visible que par vous. Il n’est pas compté dans le patrimoine net des autres membres du foyer.",
+      "notes": "Notes",
+      "notesPlaceholder": "Tout ce qui est utile à retenir sur cet actif",
+      "datePlaceholder": "Choisissez une date",
+      "projectionDetails": "Détails de la projection (facultatif)"
+    },
+    "validation": {
+      "required": "Ce champ est obligatoire",
+      "growthRange": "Saisissez un pourcentage supérieur à −100 et ne dépassant pas 1 000",
+      "negative": "Saisissez zéro ou plus"
+    },
+    "valuation": {
+      "addTitle": "Mettre à jour la valeur",
+      "editTitle": "Modifier l’évaluation",
+      "description": "Enregistrer une valeur ne crée jamais de transaction. Une valeur déjà enregistrée à la même date est remplacée.",
+      "value": "Valeur",
+      "date": "Date",
+      "note": "Note",
+      "notePlaceholder": "ex. Estimation de l’agence",
+      "save": "Enregistrer la valeur"
+    },
+    "detail": {
+      "loading": "Chargement de l’actif",
+      "valueLabel": "Valeur aujourd’hui",
+      "archivedOn": "Archivé le {date}",
+      "estimated": "Estimée d’après la variation annuelle depuis l’évaluation du {date}.",
+      "errors": {
+        "loadFailed": "Cet actif n’a pas pu être chargé",
+        "loadFailedBody": "Il a peut-être été supprimé, ou un autre membre de votre foyer le garde privé."
+      },
+      "history": {
+        "title": "Évolution de la valeur",
+        "seriesLabel": "Valeur"
+      },
+      "valuations": {
+        "title": "Évaluations",
+        "date": "Date",
+        "value": "Valeur",
+        "note": "Note",
+        "actions": "Actions",
+        "edit": "Modifier",
+        "remove": "Supprimer",
+        "removeTitle": "Supprimer cette évaluation ?",
+        "removeConfirm": "La valeur et son historique sont recalculés avec les évaluations restantes.",
+        "lastOne": "Un actif garde au moins une évaluation. Supprimez plutôt l’actif."
+      },
+      "facts": {
+        "title": "Détails",
+        "kind": "Type",
+        "purchased": "Achat",
+        "purchasedOn": "<amount></amount> le {date}",
+        "changeSincePurchase": "Variation depuis l’achat",
+        "growth": "Variation annuelle",
+        "growthFrom": "{rate} à partir du {date}",
+        "visibility": "Visibilité",
+        "private": "Privé : visible uniquement par vous",
+        "shared": "Partagé avec votre foyer",
+        "owner": "Propriétaire",
+        "notes": "Notes"
+      },
+      "equity": {
+        "title": "Valeur nette",
+        "value": "Valeur aujourd’hui",
+        "linkedDebt": "Restant dû sur les prêts garantis",
+        "equity": "Valeur nette",
+        "loans": "Prêts garantis par cet actif",
+        "converted": "<amount></amount> au taux d’aujourd’hui",
+        "noRate": "La valeur nette ne peut pas être calculée : il n’y a pas encore de taux de change de {currencies} vers {currency}.",
+        "archived": "Un actif archivé n’a pas de valeur aujourd’hui, donc pas de valeur nette.",
+        "underwater": "Valeur nette négative : ses prêts dépassent sa valeur."
+      },
+      "archiveTitle": "Archiver cet actif ?",
+      "archiveConfirm": "Il n’est plus compté dans le patrimoine net à partir d’aujourd’hui. Son historique est conservé.",
+      "deleteTitle": "Supprimer cet actif ?",
+      "deleteConfirm": "Ses évaluations disparaissent avec lui, et il quitte l’historique de votre patrimoine net. Cette action est irréversible.",
+      "ownerOnlyPrivacy": "Seul le propriétaire de l’actif peut le rendre privé ou non."
+    },
+    "import": {
+      "title": "Importer des actifs manuels",
+      "description": "Une ligne par actif, avec sa valeur à une date. Tous les actifs sont créés avec cette évaluation, ou aucun si une ligne pose problème.",
+      "download-template": "Télécharger le modèle",
+      "columns-hint": "Colonnes : Name (nom), Kind (property, vehicle, valuable ou other), Value (valeur), Valuation date (AAAA-MM-JJ, facultatif : aujourd’hui si vide), Currency (code de trois lettres) et Private (yes ou no, facultatif).",
+      "file-problem-title": "Ce fichier ne peut pas être importé",
+      "rows-problem-title": "{count, plural, one {# ligne à corriger} other {# lignes à corriger}}",
+      "row-problem": "Ligne {line} : {problems}",
+      "issues": {
+        "malformed-csv": "Vérifiez que le CSV est lisible, que chaque colonne a un en-tête unique et que les lignes correspondent aux en-têtes.",
+        "missing-columns": "Le fichier doit avoir les colonnes Name, Kind, Value et Currency.",
+        "empty-file": "Le fichier n’a aucune ligne.",
+        "too-many-rows": "Un fichier peut contenir 500 actifs au maximum.",
+        "name": "nom",
+        "kind": "type",
+        "value": "valeur",
+        "valuation-date": "date d’évaluation",
+        "currency": "devise",
+        "private": "privé"
+      },
+      "preview-caption": "Les actifs créés par ce fichier",
+      "column-name": "Actif",
+      "column-kind": "Type",
+      "column-date": "Évalué le",
+      "column-value": "Valeur",
+      "private": "Privé",
+      "today": "Aujourd’hui",
+      "failed": "Les actifs n’ont pas pu être importés, et aucun n’a été créé. Réessayez.",
+      "action": "{count, plural, =0 {Importer des actifs} one {Importer # actif} other {Importer # actifs}}",
+      "close": "Fermer",
+      "done-title": "Actifs importés",
+      "done-description": "{count, plural, one {# actif a été ajouté avec son évaluation.} other {# actifs ont été ajoutés avec leurs évaluations.}}"
+    },
+    "wallet": {
+      "addTitle": "Ajouter un portefeuille crypto",
+      "actions": {
+        "add": "Ajouter un portefeuille crypto",
+        "addRow": "Ajouter une autre adresse",
+        "removeRow": "Retirer l’adresse {number}",
+        "removeRowShort": "Retirer",
+        "addAddress": "Ajouter une adresse",
+        "editLabel": "Modifier le libellé",
+        "editLabelOf": "Modifier le libellé de {title}",
+        "removeAddress": "Retirer l’adresse",
+        "removeAddressOf": "Retirer {title}",
+        "syncNow": "Synchroniser"
+      },
+      "publicOnly": {
+        "title": "Adresses publiques uniquement",
+        "body": "Saisissez une adresse publique, ou une xpub, ypub ou zpub pour Bitcoin. Ne saisissez jamais de clé privée ni de phrase de récupération : la personne qui les a peut vider votre portefeuille, et cette application n’en a jamais besoin."
+      },
+      "fields": {
+        "namePlaceholder": "ex. Portefeuille matériel",
+        "private": "Portefeuille privé",
+        "chain": "Réseau",
+        "address": "Adresse publique",
+        "addressOrXpub": "Adresse publique ou xpub",
+        "addressPlaceholder": {
+          "bitcoin": "bc1q…, 1…, 3… ou xpub…",
+          "ethereum": "0x…"
+        },
+        "label": "Libellé",
+        "labelPlaceholder": "ex. Épargne",
+        "addressNumber": "Adresse {number}"
+      },
+      "chains": {
+        "bitcoin": "Bitcoin",
+        "ethereum": "Ethereum"
+      },
+      "addressKinds": {
+        "address": "Adresse",
+        "xpub": "Clé publique étendue"
+      },
+      "explorerNote": "Les soldes sont lus une fois par jour depuis un explorateur de blockchain configuré par la personne qui gère ce serveur. L’explorateur voit les adresses demandées et peut en déduire qu’elles vont ensemble. Rien d’autre n’est envoyé.",
+      "validation": {
+        "labelTooLong": "100 caractères au maximum"
+      },
+      "errors": {
+        "secretBlocked": "Cela ressemble à une clé privée ou à une phrase de récupération : le champ a été effacé et rien n’a été envoyé. Saisissez plutôt une adresse publique.",
+        "secretRejected": "Cela ressemblait à une clé privée ou à une phrase de récupération : la saisie a été refusée et n’a pas été conservée. Saisissez plutôt une adresse publique.",
+        "addressInvalid": "Cette adresse publique n’est pas valide pour le réseau choisi.",
+        "addressExists": "Cette adresse est déjà dans ce portefeuille.",
+        "featureDisabled": "Ce serveur ne peut pas lire les soldes sur ce réseau."
+      },
+      "status": {
+        "pending": "En attente de la première lecture des soldes.",
+        "ok": "Soldes lus le {date}.",
+        "okNoDate": "Soldes lus.",
+        "failed": "La dernière lecture a échoué : {reason}.",
+        "balancesFrom": "Les soldes affichés datent du {date}."
+      },
+      "failure": {
+        "timeout": "l’explorateur a mis trop de temps à répondre",
+        "rate_limited": "l’explorateur a demandé de ralentir",
+        "unavailable": "l’explorateur est injoignable",
+        "rejected": "l’explorateur a refusé cette adresse",
+        "invalid_response": "l’explorateur a envoyé une réponse illisible",
+        "disabled": "ce serveur ne lit plus ce réseau"
+      },
+      "tokens": {
+        "title": "Soldes",
+        "count": "Compter {symbol} dans la valeur",
+        "noPrice": "Aucun cours",
+        "none": "Aucun solde lu pour l’instant."
+      },
+      "detail": {
+        "title": "Adresses et soldes",
+        "howItWorks": "La valeur est la somme des soldes cochés, aux cours du jour, en dollars américains, lus une fois par jour. Le jeton propre au réseau est coché dès le départ. Les autres jetons trouvés sur une adresse sont ignorés tant que vous ne les cochez pas : ne cochez que ceux que vous reconnaissez.",
+        "unpriced": "La valeur du jour n’a pas été mise à jour : aucun cours pour {symbols}. Décochez-les pour compter le reste.",
+        "noValueYet": "Pas encore de valeur : ses soldes n’ont pas été lus.",
+        "lastSynced": "Derniers soldes lus le {date}.",
+        "noValuations": "Une valeur est enregistrée chaque jour où les soldes sont lus."
+      },
+      "removeAddressTitle": "Retirer cette adresse ?",
+      "removeAddressConfirm": "Ses soldes ne comptent plus dans la valeur du portefeuille dès la prochaine lecture. Les valeurs déjà enregistrées sont conservées.",
+      "syncQueued": "Nouvelle lecture des soldes en cours. La valeur suivra une fois les soldes reçus."
+    }
+  }
+}

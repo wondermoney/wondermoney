@@ -22,6 +22,7 @@ import {
   ReportTrendIndicator,
 } from "@/components/reports/primitives";
 import { REPORT_TABLE_CLASS } from "@/components/reports/primitives/ReportCard";
+import { Colon } from "@/components/ui/Marks";
 import {
   SimpleTable,
   TableBody,
@@ -446,13 +447,13 @@ export function PortfolioPerformanceReport() {
       <dl className="text-muted-foreground mt-4 flex flex-col gap-1 text-xs">
         <div>
           <dt className="text-foreground inline font-medium">
-            {t("timeWeighted")}:
+            {t("timeWeighted")}<Colon />
           </dt>{" "}
           <dd className="inline">{t("timeWeightedDescription")}</dd>
         </div>
         <div>
           <dt className="text-foreground inline font-medium">
-            {t("moneyWeighted")}:
+            {t("moneyWeighted")}<Colon />
           </dt>{" "}
           <dd className="inline">{t("moneyWeightedDescription")}</dd>
         </div>

@@ -21,6 +21,7 @@ import {
   FormMessage,
 } from "@/components/ui/Form";
 import { Input } from "@/components/ui/input";
+import { Colon } from "@/components/ui/Marks";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import {
   Select,
@@ -352,7 +353,7 @@ export default function ManualAssetFormDrawer({
                     <FormMessage />
                     {form.formState.errors.currencyKey && (
                       <p className="text-destructive-text text-sm font-medium">
-                        {t("fields.currency")}:{" "}
+                        {t("fields.currency")}<Colon />{" "}
                         {form.formState.errors.currencyKey.message}
                       </p>
                     )}

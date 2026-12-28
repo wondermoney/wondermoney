@@ -16,6 +16,7 @@ import { afterEach, beforeAll, test, vi } from "vitest";
 
 import enMessages from "../../messages/en/common.json";
 import esMessages from "../../messages/es/common.json";
+import frMessages from "../../messages/fr/common.json";
 import itMessages from "../../messages/it/common.json";
 import ptMessages from "../../messages/pt/common.json";
 import TwoFactorAuth from "../settings/Security/2FA";
@@ -66,6 +67,7 @@ const locales = [
   ["pt", ptMessages, "Usa pelo menos 8 caracteres."],
   ["es", esMessages, "Usa al menos 8 caracteres."],
   ["it", itMessages, "Usa almeno 8 caratteri."],
+  ["fr", frMessages, "Utilisez au moins 8 caractères."],
 ] as const;
 
 /** Fills the fields in order, submits, and answers what the form says under them. */

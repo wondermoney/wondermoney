@@ -166,9 +166,10 @@ export function Amount({
           <span key={index} className="text-muted-foreground">
             {part.value}
           </span>
-        ) : part.type === "group" && part.value.trim() === "" ? (
+        ) : part.type === "group" && part.value === "\u00a0" ? (
           // A space between thousands takes a whole character in the mono face
           // and splits the figure in two; tightened, it reads as one number.
+          // French uses U+202F, which is already narrow: tightened, it is gone.
           <span key={index} className="tracking-[-0.35em]">
             {part.value}
           </span>
