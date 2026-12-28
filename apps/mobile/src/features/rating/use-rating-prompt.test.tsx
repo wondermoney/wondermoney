@@ -25,6 +25,7 @@ jest.mock('@/features/onboarding/use-onboarding-bootstrap', () => ({ useOnboardi
 jest.mock('@/components/providers/app-lock-provider', () => ({ useOptionalAppLock: () => mockLock }))
 jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args: unknown[]) => mockCapture(...args) }))
 jest.mock('expo-application', () => ({ nativeApplicationVersion: '1.2.0' }))
+jest.mock('expo', () => ({ requireOptionalNativeModule: (name: string) => (name === 'ExpoStoreReview' ? {} : null) }))
 jest.mock('expo-store-review', () => mockStoreReview)
 jest.mock('expo-secure-store', () => ({
   getItem: (key: string) => mockStore.get(key) ?? null,

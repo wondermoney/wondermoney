@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { takeJoinInviteToken } from '@/lib/auth/join-invite-token-store'
+import { noteFailure } from '@/lib/rating/run-failures'
 
 import { HouseholdJoinScreen, type HouseholdJoinInvite, type HouseholdJoinViewState } from './household-join-screen'
 import { classifyAcceptInviteFailure, type AcceptInviteFailure } from './household-write-failures'
@@ -44,7 +45,10 @@ export function HouseholdJoinRoute() {
             role: outcome.invite.role ?? 'member',
           },
         })
-      } else setValidation({ status: outcome.status })
+      } else {
+        if (outcome.status === 'unavailable') noteFailure()
+        setValidation({ status: outcome.status })
+      }
     })
     return () => { cancelled = true }
   }, [token, validateHouseholdInvite, attempt])

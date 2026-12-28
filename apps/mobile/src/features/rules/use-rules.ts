@@ -5,6 +5,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
 import { ApiError } from '@/lib/api/errors'
 import { useGuardedQuery } from '@/lib/api/use-guarded-query'
+import { noteFailure } from '@/lib/rating/run-failures'
 
 import {
   createRuleApplyCountEndpoint,
@@ -225,13 +226,17 @@ export function useRuleApply(options: UseRuleApplyOptions = {}) {
             // A rule can set the category, tags, note, merchant or description, and hide rows.
             refreshAfterTransactionChange(queryClient, runtime.epochId, 'category', 'visibility', 'description')
             setState({ phase: 'done', changed: changedFrom(operation.progress) })
-          } else setState({ phase: 'error', reason: 'failed' })
+          } else {
+            noteFailure()
+            setState({ phase: 'error', reason: 'failed' })
+          }
           return
         }
         await wait(pollIntervalMs)
       }
       setState({ phase: 'background' })
     } catch (error) {
+      noteFailure(error)
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
       setState({ phase: 'error', reason: classifyApplyFailure(error) })
     }

@@ -1,5 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native'
 
+import { hasAnythingFailed, resetFailures } from '@/lib/rating/run-failures'
+
 import { useMfaChallenge } from './use-mfa-challenge'
 
 const mockMfaListFactors = jest.fn()
@@ -19,6 +21,7 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
 
 describe('useMfaChallenge', () => {
   beforeEach(() => {
+    resetFailures()
     mockMfaListFactors.mockReset()
     mockMfaChallenge.mockReset()
     mockMfaVerify.mockReset()
@@ -53,6 +56,7 @@ describe('useMfaChallenge', () => {
     await act(async () => { await hook.result.current.submit('000000') })
 
     expect(hook.result.current.failure).toBe('invalid-code')
+    expect(hasAnythingFailed()).toBe(false)
     expect(mockCompleteMfaVerification).not.toHaveBeenCalled()
   })
 
@@ -63,6 +67,7 @@ describe('useMfaChallenge', () => {
     await act(async () => { await hook.result.current.submit('123456') })
 
     expect(hook.result.current.failure).toBe('unavailable')
+    expect(hasAnythingFailed()).toBe(true)
     expect(mockMfaChallenge).not.toHaveBeenCalled()
     expect(mockCompleteMfaVerification).not.toHaveBeenCalled()
   })

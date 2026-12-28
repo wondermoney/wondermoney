@@ -23,6 +23,7 @@ describe('what counts as a failure in this run of the app', () => {
     ['a query dropped on sign-out', new CancelledError()],
     ['a second factor still due', new ApiError('mfa-required', 403)],
     ['a route an older server does not have', new ApiError('http', 404)],
+    ['a feature the server is not set up for', new ApiError('http', 501)],
     ['a feature the server has off', new ApiError('http', 403, { serverCode: 'feature_disabled' })],
   ])('%s does not', (_what, error) => {
     noteFailure(error)
@@ -36,6 +37,13 @@ describe('what counts as a failure in this run of the app', () => {
     resetFailures()
     await client.getMutationCache().build(client, { mutationFn: () => Promise.reject(new ApiError('network')) }).execute(undefined).catch(() => undefined)
     expect(hasAnythingFailed()).toBe(true)
+    resetFailures()
+    // An account call that could not reach the server answers so, without throwing.
+    await client.getMutationCache().build(client, { mutationFn: () => Promise.resolve({ status: 'unavailable' }) }).execute(undefined)
+    expect(hasAnythingFailed()).toBe(true)
+    resetFailures()
+    await client.getMutationCache().build(client, { mutationFn: () => Promise.resolve({ status: 'cancelled' }) }).execute(undefined)
+    expect(hasAnythingFailed()).toBe(false)
     client.clear()
   })
 })

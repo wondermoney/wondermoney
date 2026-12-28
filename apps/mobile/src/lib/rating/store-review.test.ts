@@ -1,6 +1,7 @@
 import { nativeStoreReview } from './store-review'
 
 const mockModule = { isAvailableAsync: jest.fn(), requestReview: jest.fn() }
+jest.mock('expo', () => ({ requireOptionalNativeModule: (name: string) => (name === 'ExpoStoreReview' ? {} : null) }))
 jest.mock('expo-store-review', () => mockModule)
 
 beforeEach(() => {

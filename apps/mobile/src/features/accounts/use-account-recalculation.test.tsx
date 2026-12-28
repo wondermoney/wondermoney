@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { hasAnythingFailed, resetFailures } from '@/lib/rating/run-failures'
 
 import { useAccountRecalculation } from './use-account-recalculation'
 
@@ -23,7 +24,7 @@ const noWait = { wait: async () => undefined }
 const result = { accountKey: 7, amountsReconverted: 0, appuserCurrency: 'EUR', appuserCurrencyBalanceAfter: 140, appuserCurrencyBalanceBefore: 500, balanceAfter: 140, balanceBefore: 500, currency: 'EUR', rowsChanged: 2, rowsScanned: 3 }
 
 describe('useAccountRecalculation', () => {
-  beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset(); mockBlockAccess.mockReset() })
+  beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset(); mockBlockAccess.mockReset(); resetFailures() })
 
   it('starts the recalculation, follows it to the end and refreshes the account', async () => {
     mockWrite.mockResolvedValueOnce({ operationId: 'account.recalculate:1' })
@@ -36,6 +37,7 @@ describe('useAccountRecalculation', () => {
 
     expect(mockWrite.mock.calls[0]?.[0]).toMatchObject({ method: 'POST', path: '/v1/account/7/recalculate' })
     expect(mockRead.mock.calls[0]?.[0].path).toBe('/v1/operations/account.recalculate%3A1')
+    expect(hasAnythingFailed()).toBe(false)
     expect(hook.result.current.state).toEqual({ phase: 'done', result: { balanceAfter: 140, balanceBefore: 500, currency: 'EUR', rowsChanged: 2 } })
     expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ predicate: expect.any(Function) }))
     await hook.unmount(); client.clear()
@@ -50,6 +52,7 @@ describe('useAccountRecalculation', () => {
     await act(async () => { await hook.result.current.start(7) })
 
     expect(hook.result.current.state).toEqual({ phase: 'error', reason: 'failed' })
+    expect(hasAnythingFailed()).toBe(true)
     await hook.unmount(); client.clear()
   })
 
@@ -77,6 +80,7 @@ describe('useAccountRecalculation', () => {
     mockWrite.mockRejectedValueOnce(new ApiError('http', 429))
     await act(async () => { await hook.result.current.start(7) })
     expect(hook.result.current.state).toEqual({ phase: 'error', reason: 'too-soon' })
+    expect(hasAnythingFailed()).toBe(true)
 
     mockWrite.mockRejectedValueOnce(new ApiError('http', 404))
     await act(async () => { await hook.result.current.start(7) })

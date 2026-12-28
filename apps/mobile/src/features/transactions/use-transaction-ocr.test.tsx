@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { hasAnythingFailed, resetFailures } from '@/lib/rating/run-failures'
 
 import { useTransactionOcr } from './use-transaction-ocr'
 
@@ -26,7 +27,27 @@ const file = { uri: 'file:///receipt.jpg', name: 'receipt.jpg', mimeType: 'image
 const confirmDraft = { accountId: 7, transactionTypeId: 3, transactionDate: '2026-07-18', settlementAmount: '12.50', settlementCurrencyId: 2, existingMerchantId: 9 }
 
 describe('useTransactionOcr', () => {
-  beforeEach(() => { mockWrite.mockReset(); mockBlockAccess.mockReset() })
+  beforeEach(() => { mockWrite.mockReset(); mockBlockAccess.mockReset(); resetFailures() })
+
+  it.each(['scan', 'confirm', 'reject'] as const)('keeps the rating prompt away after a %s that failed, and not before', async (action) => {
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useTransactionOcr(), { wrapper })
+    if (action !== 'scan') {
+      mockWrite.mockResolvedValueOnce(scanResult)
+      await act(async () => { await hook.result.current.scan(file) })
+    }
+    expect(hasAnythingFailed()).toBe(false)
+
+    mockWrite.mockRejectedValueOnce(new ApiError('http', 500))
+    await act(async () => {
+      if (action === 'scan') await hook.result.current.scan(file)
+      else if (action === 'confirm') await hook.result.current.confirm(confirmDraft)
+      else await hook.result.current.reject()
+    })
+
+    expect(hasAnythingFailed()).toBe(true)
+    await hook.unmount(); client.clear()
+  })
 
   it('scans a picked file with a FormData body and reaches the review phase', async () => {
     mockWrite.mockResolvedValueOnce(scanResult)
@@ -105,6 +126,7 @@ describe('useTransactionOcr', () => {
     await act(async () => { await (action === 'confirm' ? hook.result.current.confirm(confirmDraft) : hook.result.current.reject()) })
 
     expect(hook.result.current.state).toEqual({ phase: 'succeeded', alreadySaved: true })
+    expect(hasAnythingFailed()).toBe(false)
     expect(client.getQueryState(accounts)?.isInvalidated).toBe(true)
     await hook.unmount(); client.clear()
   })

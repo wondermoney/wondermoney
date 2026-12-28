@@ -3,6 +3,7 @@ import { renderHook } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { hasAnythingFailed, resetFailures } from '@/lib/rating/run-failures'
 
 import { useOpeningBalance } from './use-opening-balance'
 
@@ -24,7 +25,7 @@ async function setup() {
 }
 
 describe('useOpeningBalance', () => {
-  beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset(); mockBlockAccess.mockReset() })
+  beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset(); mockBlockAccess.mockReset(); resetFailures() })
 
   it('saves, waits for the balances to be rebuilt and only then refreshes', async () => {
     const { invalidate, save } = await setup()
@@ -48,12 +49,14 @@ describe('useOpeningBalance', () => {
     mockRead.mockImplementation(read)
     await expect(save(7, 10)).resolves.toBe(expected)
     expect(invalidate).toHaveBeenCalled()
+    expect(hasAnythingFailed()).toBe(expected === 'rebuild-failed')
   })
 
   it('says why a change was refused, and refreshes nothing', async () => {
     const { invalidate, save } = await setup()
     mockWrite.mockRejectedValueOnce(new ApiError('account-read-only'))
     await expect(save(7, 10)).resolves.toBe('account-read-only')
+    expect(hasAnythingFailed()).toBe(true)
     mockWrite.mockRejectedValueOnce(new ApiError('mfa-required'))
     await expect(save(7, 10)).resolves.toBe('access')
     expect(mockBlockAccess).toHaveBeenCalledWith('mfa-required')

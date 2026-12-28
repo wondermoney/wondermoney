@@ -10,6 +10,7 @@ import { SERVER_ANSWER_DEADLINE_MS } from '@/lib/async/with-deadline'
 import { provisionAppUser } from '@/lib/auth/provision-app-user'
 import { createSessionOperationScope } from '@/lib/auth/session-operation-scope'
 import { forgetRatingProgress } from '@/lib/rating/rating-record'
+import { hasAnythingFailed, resetFailures } from '@/lib/rating/run-failures'
 
 import { AppSessionProvider } from './app-session-context'
 import { AuthenticatedRouteBoundary } from './authenticated-route-boundary'
@@ -355,11 +356,15 @@ describe('ProductRuntimeProvider integration', () => {
     const harness = await createHarness(session('a'), { queryClient, createRuntime })
     expect(harness.view.getByText('authenticated:a:1')).toBeOnTheScreen()
 
+    ;(forgetRatingProgress as jest.Mock).mockClear()
     await harness.rerenderSession(session('a', 'refreshed-token'))
     expect(createRuntime).toHaveBeenCalledTimes(1)
+    expect(forgetRatingProgress).not.toHaveBeenCalled()
 
     await harness.rerenderSession(session('b'))
     await waitFor(() => expect(harness.view.getByText('authenticated:b:2')).toBeOnTheScreen())
+    // B has not opened the app on A's days.
+    expect(forgetRatingProgress).toHaveBeenCalledTimes(1)
     expect(clear.mock.invocationCallOrder[0]).toBeLessThan(createRuntime.mock.invocationCallOrder[1]!)
     await harness.cleanup()
   })
@@ -564,6 +569,41 @@ describe('ProductRuntimeProvider integration', () => {
     queryClient.clear()
   })
 
+  it.each([
+    ['a session that was revoked', true],
+    ['a second factor still due, by the same person', false],
+  ])('after %s, clears the rating progress: %s', async (_reason, cleared) => {
+    const auth = createAuth()
+    let transition!: (reason: 'session-revoked') => Promise<void>
+    const harness = await createHarness(session('a'), {
+      auth,
+      createRuntime: (input) => {
+        transition = input.transition
+        return { epochId: input.epochId, principalId: input.principalId, apiClient: {} as never }
+      },
+    })
+    ;(forgetRatingProgress as jest.Mock).mockClear()
+
+    // Not awaited inside `act`: it waits for the signed-in screens to unmount.
+    await act(() => {
+      if (cleared) void transition('session-revoked')
+      else harness.current().blockAccess('mfa-required')
+    })
+
+    await waitFor(() => expect(harness.current().routeState.status).toBe(cleared ? 'signed-out' : 'mfa-required'))
+    expect(forgetRatingProgress).toHaveBeenCalledTimes(cleared ? 1 : 0)
+    await harness.cleanup()
+  })
+
+  it('clears the rating progress when the session is simply gone', async () => {
+    const harness = await createHarness(session('a'))
+    ;(forgetRatingProgress as jest.Mock).mockClear()
+    await harness.rerenderSession(null)
+    await waitFor(() => expect(harness.current().routeState.status).toBe('signed-out'))
+    expect(forgetRatingProgress).toHaveBeenCalledTimes(1)
+    await harness.cleanup()
+  })
+
   it('invalidates operations and purges the stable QueryClient on provider unmount', async () => {
     const realScope = createSessionOperationScope()
     const operationScope = {
@@ -609,6 +649,7 @@ describe('ProductRuntimeProvider integration', () => {
 
   it('on provisioning failure, signs out and surfaces activationError', async () => {
     ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue('failed')
+    ;(forgetRatingProgress as jest.Mock).mockClear()
     const auth = createAuth()
     let latest!: ProductRuntimeContextValue
     const queryClient = new QueryClient()
@@ -625,11 +666,13 @@ describe('ProductRuntimeProvider integration', () => {
     await waitFor(() => expect(latest.routeState.status).toBe('signed-out'))
     expect(latest.activationError).toBe('provision-failed')
     expect(auth.signOutLocal).toHaveBeenCalledTimes(1)
+    expect(forgetRatingProgress).toHaveBeenCalled()
     await view.unmount()
     queryClient.clear()
   })
 
   it('on a transient provisioning failure, keeps the stored session (no sign-out)', async () => {
+    resetFailures()
     ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue('unavailable')
     const auth = createAuth()
     let latest!: ProductRuntimeContextValue
@@ -646,6 +689,8 @@ describe('ProductRuntimeProvider integration', () => {
 
     // Starting with a stored session: the start can be tried again.
     await waitFor(() => expect(latest.routeState.status).toBe('unreachable'))
+    // The person saw that the server could not be reached: no rating prompt in this run.
+    expect(hasAnythingFailed()).toBe(true)
     expect(latest.runtime).toBeNull()
     expect(auth.signOutLocal).not.toHaveBeenCalled()
 

@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
+import { noteFailure } from '@/lib/rating/run-failures'
 import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
 
 import { type AccountRecalculationResult, createStartAccountRecalculationEndpoint, readAccountRecalculationResult } from './account-recalculation-contract'
@@ -52,8 +53,10 @@ export function useAccountRecalculation(options: FollowRecalculationOptions = {}
       }
       const result = operation.status === 'succeeded' ? readAccountRecalculationResult(operation.progress) : null
       refreshAfterTransactionChange(queryClient, runtime.epochId, 'added')
+      if (!result) noteFailure()
       setState(result ? { phase: 'done', result } : { phase: 'error', reason: 'failed' })
     } catch (error) {
+      noteFailure(error)
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
       setState({ phase: 'error', reason: classifyFailure(error) })
     }

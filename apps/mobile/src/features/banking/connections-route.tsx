@@ -139,6 +139,7 @@ export function ConnectionsRoute() {
               void refetchOffers()
               void refetchCardQuestions()
             } catch {
+              noteFailure()
               setReconnectFailure({ connectionId, failure: 'unavailable' })
               void query.refetch()
             } finally {

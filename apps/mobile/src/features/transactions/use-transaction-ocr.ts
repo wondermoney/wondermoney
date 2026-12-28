@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
+import { noteFailure } from '@/lib/rating/run-failures'
 
 import {
   buildTransactionOcrFormData,
@@ -62,7 +63,9 @@ export function useTransactionOcr() {
   const queryClient = useQueryClient()
   const [state, setState] = useState<TransactionOcrPhase>({ phase: 'idle' })
 
-  const blockOnAccessError = useCallback((error: unknown) => {
+  /** What a failed request means beyond this screen: no rating prompt in this run, or the second factor. */
+  const settleFailure = useCallback((error: unknown) => {
+    noteFailure(error)
     if (!(error instanceof ApiError)) return
     if (error.code === 'mfa-required') blockAccess('mfa-required')
   }, [blockAccess])
@@ -76,10 +79,10 @@ export function useTransactionOcr() {
       })
       setState({ phase: 'review', scan: result })
     } catch (error) {
-      blockOnAccessError(error)
+      settleFailure(error)
       setState({ phase: 'error', reason: classifyFailure(error) })
     }
-  }, [blockOnAccessError, runtime])
+  }, [settleFailure, runtime])
 
   /** The receipt was saved by an earlier try: show the transaction it added instead of an error. */
   const finishAlreadySaved = useCallback(() => {
@@ -106,10 +109,10 @@ export function useTransactionOcr() {
       setState({ phase: 'succeeded' })
     } catch (error) {
       if (isAlreadyConfirmed(error)) return finishAlreadySaved()
-      blockOnAccessError(error)
+      settleFailure(error)
       setState({ phase: 'review', scan: activeScan, confirmError: classifyFailure(error) })
     }
-  }, [blockOnAccessError, finishAlreadySaved, queryClient, runtime, state])
+  }, [settleFailure, finishAlreadySaved, queryClient, runtime, state])
 
   const reject = useCallback(async (): Promise<'success' | TransactionOcrFailure> => {
     if (state.phase !== 'review') return 'general'
@@ -122,10 +125,10 @@ export function useTransactionOcr() {
         finishAlreadySaved()
         return 'success'
       }
-      blockOnAccessError(error)
+      settleFailure(error)
       return classifyFailure(error)
     }
-  }, [blockOnAccessError, finishAlreadySaved, runtime, state])
+  }, [settleFailure, finishAlreadySaved, runtime, state])
 
   const reset = useCallback(() => setState({ phase: 'idle' }), [])
 

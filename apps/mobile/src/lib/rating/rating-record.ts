@@ -10,7 +10,8 @@ import { OPENED_DAYS_NEEDED, type RatingRequest } from './rating-rule'
  *
  * - `wondermoney.rating.progress`: on how many different days the app was opened, counted no
  *   further than the rule needs, the last of those days until then, and whether an import has
- *   brought data. It is about the person signed in, so signing out clears it.
+ *   brought data. It is about the person signed in, so it is cleared when their session ends or another
+ *   account takes over. Who that was is not kept: signing in again starts the count again.
  * - `wondermoney.rating.request`: the app version and the day the system was last asked to show the
  *   prompt. It is about this phone, whose store account the prompt belongs to, so it stays.
  *
@@ -67,7 +68,7 @@ export function readRatingProgress(): Readonly<{ openedDays: number; imported: b
   return { openedDays: days, imported: imported === true }
 }
 
-/** Signing out: the next person to sign in on this phone starts from nothing. */
+/** The session ended, or belongs to someone else: whoever signs in on this phone starts from nothing. */
 export function forgetRatingProgress(): void {
   try {
     void SecureStore.deleteItemAsync(RATING_PROGRESS_KEY)?.catch(() => undefined)

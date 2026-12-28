@@ -1,3 +1,4 @@
+import { requireOptionalNativeModule } from 'expo'
 import { Platform } from 'react-native'
 
 /**
@@ -5,8 +6,10 @@ import { Platform } from 'react-native'
  * on Android).
  *
  * The module is loaded on first use, not on import: a build without it (an older dev client, the
- * web) then has no prompt instead of failing to start. `request` is only ever called after
- * `isAvailable`, because without the native prompt the package opens the store's page instead.
+ * web) then has no prompt instead of failing to start. The native half is looked up first, because
+ * Metro reports an error thrown while a module loads as fatal, past any `catch` here. `request` is
+ * only ever called after `isAvailable`, because without the native prompt the package opens the
+ * store's page instead.
  */
 export type StoreReviewPort = Readonly<{
   /** False in a TestFlight build, on a phone without the Play Store, and in a build without the module. */
@@ -26,8 +29,10 @@ function storeReviewModule(): StoreReviewModule | null {
   if (Platform.OS !== 'ios' && Platform.OS !== 'android') return null
   if (loaded !== undefined) return loaded
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    loaded = require('expo-store-review') as StoreReviewModule
+    loaded = requireOptionalNativeModule('ExpoStoreReview')
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      ? require('expo-store-review') as StoreReviewModule
+      : null
   } catch {
     loaded = null
   }
