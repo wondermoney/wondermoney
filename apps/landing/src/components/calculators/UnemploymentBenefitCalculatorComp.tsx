@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import {
   HOUSEHOLDS,
   IAS_2026_CENTS,
@@ -157,6 +157,7 @@ function UnemploymentBenefitCalculator() {
         </div>
         {result && (
           <>
+            <ResultSaveCard topic="budget" />
             <div className="space-y-2 rounded-md bg-muted p-3 text-sm text-muted-foreground">
               <p>
                 {t(k(`result.limit.${result.limit}`), {
@@ -167,7 +168,6 @@ function UnemploymentBenefitCalculator() {
               </p>
               <p>{t(k("result.estimate"))}</p>
             </div>
-            <ResultSignupLink topic="budget" />
           </>
         )}
         <div className="border-t border-border pt-4">

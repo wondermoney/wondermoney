@@ -530,13 +530,6 @@
     "microcopy": "Kostenlos und Open Source"
   },
   "tools": {
-    "handoff": {
-      "title": "In WonderMoney übernehmen",
-      "description": "Prüfen Sie die vorgeschlagenen Beträge und Kategorien in WonderMoney und entscheiden Sie selbst, was Sie speichern möchten. Nichts wird automatisch gespeichert.",
-      "carryToBudget": "Ins Budget übernehmen",
-      "carryToGoal": "Als Ziel übernehmen",
-      "privacyNote": "Ihre Zahlen werden beim Fortfahren privat übermittelt und erscheinen niemals in URLs oder in der Analytik."
-    },
     "feedback": {
       "question": "Hat dieses Tool Ihre Frage beantwortet?",
       "up": "Ja, es hat meine Frage beantwortet",
@@ -547,15 +540,23 @@
       "send": "Kommentar senden",
       "commentThanks": "Danke für Ihren Kommentar."
     },
-    "resultSignup": {
-      "default": "In WonderMoney verfolgen",
-      "budget": "In einem WonderMoney-Budget planen",
-      "dividends": "Ihre Dividenden in WonderMoney verfolgen",
-      "electricity": "Ihre Stromrechnungen in WonderMoney verfolgen",
-      "investments": "Ihre Anlagen in WonderMoney verfolgen",
-      "loans": "Ihre Kredite in WonderMoney verfolgen",
-      "netWorth": "Ihr Vermögen in WonderMoney verfolgen",
-      "savings": "Ihre Ersparnisse in WonderMoney verfolgen"
+    "resultCard": {
+      "save": {
+        "button": "Kostenlos speichern",
+        "budget": "Speichern Sie das in einem WonderMoney-Budget und sehen Sie, was jeden Monat übrig bleibt.",
+        "goal": "Speichern Sie das als Ziel in WonderMoney und verfolgen Sie es Monat für Monat.",
+        "refund": "Speichern Sie diese Erstattung als Ziel in WonderMoney, damit alles bereitsteht, wenn das Geld kommt."
+      },
+      "signup": {
+        "default": "Behalten Sie Konten, Ausgaben und Pläne mit WonderMoney an einem Ort im Blick.",
+        "budget": "Vergleichen Sie Ihre Ausgaben in WonderMoney mit Ihrem Monatsbudget.",
+        "dividends": "Verfolgen Sie die Dividenden Ihres Depots in WonderMoney.",
+        "electricity": "Sehen Sie in WonderMoney, was Sie jeden Monat für Strom ausgeben.",
+        "investments": "Verfolgen Sie Ihre Anlagen und deren Rendite in WonderMoney.",
+        "loans": "Behalten Sie Ihre Kredite und die Restschuld in WonderMoney im Blick.",
+        "netWorth": "Sehen Sie in WonderMoney, wie sich Ihr Vermögen Monat für Monat entwickelt.",
+        "savings": "Verfolgen Sie Ihre Ersparnisse und setzen Sie sich Ziele in WonderMoney."
+      }
     },
     "familyAllowance": {
       "title": "Rechner für das portugiesische Kindergeld",
@@ -6489,7 +6490,6 @@
         "yearly": "Hochgerechnet auf zwölf Monate",
         "per100": "Kosten pro 100 km",
         "nothing": "Ohne gefahrene Strecke fallen keine Tankkosten an.",
-        "budget": "{{amount}} im Monat ist der Spritposten Ihres Verkehrsbudgets. Stellen Sie die übrigen Autokosten daneben, um das ganze Bild zu sehen.",
         "tripCostLink": "Kraftstoff und Maut einer Fahrt pro Person aufteilen"
       },
       "notes": {
@@ -6621,7 +6621,6 @@
         "updated": "Aktualisiert am {{date}}",
         "saving": "Die günstigste hier liegt {{perLitre}} unter dem Median: {{perTank}} weniger für eine Tankfüllung von {{litres}} L.",
         "noSaving": "Hier verlangt die günstigste Tankstelle den Medianpreis.",
-        "nextStepCta": "Monatliche Differenz für ein Ziel sparen",
         "note": "Preise so, wie die Tankstellen sie der DGEG melden, die sie veröffentlicht; jede Tankstelle ist für ihren Preis verantwortlich. Die Preise können sich im Lauf des Tages ändern und enthalten keine Rabatte von Tankkarten oder Apps.",
         "nearMe": "In meiner Nähe",
         "nearClear": "Distrikt und Gemeinde wählen",
@@ -7816,8 +7815,7 @@
         "offerBelow": "Das Angebot entspricht {{share}} des Metallwerts, {{gap}} darunter.",
         "offerAbove": "Das Angebot entspricht {{share}} des Metallwerts, {{gap}} darüber. Prüfen Sie Gewicht und Feingehalt.",
         "offerNoValue": "Ohne Metallwert lässt sich das Angebot nicht vergleichen.",
-        "buyers": "Goldankäufer zahlen weniger als das. Der Metallwert ist, was das Gold selbst zum Referenzpreis wert ist, vor der Marge des Ankäufers und den Kosten für Prüfung und Scheidung.",
-        "netWorth": "Gold, das Sie besitzen, gehört zu Ihrem Vermögen. Erfassen Sie es mit {{amount}} oder mit dem, was ein Ankäufer wirklich zahlen würde, und aktualisieren Sie es, wenn sich der Preis bewegt."
+        "buyers": "Goldankäufer zahlen weniger als das. Der Metallwert ist, was das Gold selbst zum Referenzpreis wert ist, vor der Marge des Ankäufers und den Kosten für Prüfung und Scheidung."
       },
       "notes": {
         "assumptions": "Schätzung: Gewicht mal Feingehalt mal Preis für reines Gold. Bewertet wird nur das Metall, nicht die Verarbeitung, die Steine oder die Marke. Kein Angebot und keine Beratung."

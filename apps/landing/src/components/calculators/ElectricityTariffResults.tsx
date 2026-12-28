@@ -27,6 +27,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Disclosure } from "@/components/ui/disclosure";
+import ResultSaveCard from "./ResultSaveCard";
 import type { MarketView, OffersSource } from "./ElectricityTariffComparisonComp";
 import type { ElectricityOffer } from "@/lib/calculators/electricityOfferTypes";
 import { supplierName } from "@/lib/calculators/electricitySuppliers";
@@ -269,6 +270,7 @@ export default function ElectricityTariffResults({
             )}
           </section>
           {selected.length > 0 && <CompareTray selected={selected} view={outcome} sortBy={sortBy} onClear={() => setCompared([])} />}
+          {outcome.results.length > 0 && <ResultSaveCard topic="electricity" />}
         </>
       )}
       <SourceNote source={source} date={date} market={market} />

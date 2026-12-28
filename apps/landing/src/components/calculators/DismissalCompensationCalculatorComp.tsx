@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import {
   COUNT_BOUNDS,
   DISMISSAL_EXAMPLE,
@@ -292,8 +292,8 @@ function DismissalCompensationCalculator() {
               </ul>
               <p className="mt-2 text-sm text-muted-foreground">{t(k("result.payoutNote"))}</p>
             </div>
+            <ResultSaveCard />
             <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">{t(k("result.estimate"))}</p>
-            <ResultSignupLink />
           </>
         )}
       </div>

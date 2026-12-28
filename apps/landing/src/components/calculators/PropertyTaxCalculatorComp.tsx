@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import CalculatorInput from "./CalculatorInput";
-import CalculatorHandoffCard from "./CalculatorHandoffCard";
+import ResultSaveCard from "./ResultSaveCard";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorPrintSummary, { formatSummaryRate, type PrintSummaryContent } from "./CalculatorPrintSummary";
 import CalculatorResult from "./CalculatorResult";
@@ -199,11 +199,12 @@ function PropertyTaxCalculator() {
                 </ul>
               )}
             </div>
-            <CalculatorHandoffCard
-              {...buildPropertyTaxHandoffs(locale, {
+            <ResultSaveCard
+              topic="budget"
+              handoff={buildPropertyTaxHandoffs(locale, {
                 annualTax: result.annualTax,
                 monthlyProvision: result.monthlyProvision,
-              })}
+              }).budget}
             />
           </>
         )}

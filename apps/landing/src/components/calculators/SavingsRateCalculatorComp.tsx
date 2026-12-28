@@ -4,7 +4,7 @@ import { useTranslations } from "@/lib/reactTranslations";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import { computeSavingsRate } from "@/lib/calculators/savingsRate";
 import type { Lang } from "@/lib/i18nLocale";
 import { formatPercent, toIntlLocale } from "@/lib/numberFormat";
@@ -209,7 +209,7 @@ function SavingsRateCalculatorContent() {
             </p>
           )}
         </div>
-        {complete && <ResultSignupLink topic="savings" />}
+        {complete && <ResultSaveCard topic="savings" />}
       </div>
     </CalculatorLayout>
   );

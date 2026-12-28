@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import { RadioGroup } from "@/components/ui/radioGroup";
 import { ToggleGroup } from "@/components/ui/toggleGroup";
 import {
@@ -283,6 +283,7 @@ function ApplianceCostCalculator() {
             <p className="text-sm text-muted-foreground">{t(k("errors.summary"))}</p>
           )}
         </div>
+        {result && <ResultSaveCard topic="electricity" />}
         <p className="text-xs text-muted-foreground">
           {priceDiffers
             ? t(k("notes.ownPrice"))
@@ -296,7 +297,6 @@ function ApplianceCostCalculator() {
             {t(k("result.tariffLink"))}
           </a>
         </p>
-        {result && <ResultSignupLink topic="electricity" />}
       </div>
     </CalculatorLayout>
   );

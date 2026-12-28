@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
-import { trackResultSignupClick } from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import {
   GOLD_LIMITS,
   GOLD_PRICES,
@@ -17,7 +17,6 @@ import {
   type GoldValueResult,
 } from "@/lib/calculators/goldValue";
 import { snapshotAgeDays } from "@/lib/calculators/snapshotAge";
-import { appSignupUrl } from "@/lib/appLinks";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
 import { formatMoney, formatNumber, formatPercent } from "@/lib/numberFormat";
@@ -240,16 +239,7 @@ function Value({ result, input, euro }: { result: GoldValueResult; input: GoldVa
         </p>
       )}
       <p className="text-sm text-foreground">{t(k("result.buyers"))}</p>
-      <div className="space-y-2 rounded-lg bg-paper-2 px-4 py-3">
-        <p className="text-sm text-foreground">{t(k("result.netWorth"), { amount: euro(result.value) })}</p>
-        <a
-          href={appSignupUrl(locale)}
-          onClick={trackResultSignupClick}
-          className="text-sm font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:opacity-80"
-        >
-          {t(k("nextStepCta"))}
-        </a>
-      </div>
+      <ResultSaveCard topic="netWorth" />
     </>
   );
 }

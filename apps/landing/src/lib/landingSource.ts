@@ -88,7 +88,7 @@ export function withSignupAttribution(href: string, attribution: SignupAttributi
 /**
  * The attribution a signup link followed now would carry: the page's landing source, the visit's
  * referrer class and the visitor's PostHog id, or nothing while the visitor has analytics off.
- * The calculator handoff form (`CalculatorHandoffCard.tsx`) sends it beside its payload, so a
+ * The calculator handoff form (`ResultSaveCard.tsx`) sends it beside its payload, so a
  * signup that starts there is credited like one from a signup link.
  */
 export function consentedSignupAttribution(

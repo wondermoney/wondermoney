@@ -13,7 +13,7 @@ import {
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import type { Lang } from "@/lib/i18nLocale";
 import { formatMoney, toIntlLocale } from "@/lib/numberFormat";
 import { ReactTranslationsProvider } from "@/lib/reactTranslations";
@@ -261,7 +261,7 @@ function NetWorthCalculatorContent() {
             </BarChart>
           </ResponsiveContainer>
         </div>
-        {(totalAssets > 0 || totalLiabilities > 0) && <ResultSignupLink topic="netWorth" />}
+        {(totalAssets > 0 || totalLiabilities > 0) && <ResultSaveCard topic="netWorth" />}
       </div>
     </CalculatorLayout>
   );

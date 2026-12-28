@@ -6,7 +6,7 @@ import { ToggleGroup } from "@/components/ui/toggleGroup";
 import BrandLogo from "@/components/shared/BrandLogo";
 import TrademarkDisclaimer from "@/components/shared/TrademarkDisclaimer";
 import CalculatorInput from "./CalculatorInput";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import { formatAsOfDate } from "./BankAccountsCommon";
 import {
   DEFAULT_INSURANCE_FILTERS,
@@ -138,7 +138,7 @@ function FinancialInsuranceComparison() {
             ))}
           </ul>
           <ProductTable products={visible} amount={amount} />
-          {amount !== null && <ResultSignupLink topic="savings" />}
+          {amount !== null && <ResultSaveCard topic="savings" />}
         </>
       )}
 

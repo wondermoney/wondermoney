@@ -3,7 +3,7 @@ import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, X
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import {
   DEPOSIT_BENCHMARK_LIMITS,
   DEPOSIT_BUCKETS,
@@ -121,7 +121,7 @@ function DepositRateIndex() {
             ) : (
               <p className="text-sm text-muted-foreground">{t(k("errors.summary"))}</p>
             )}
-            {result && <ResultSignupLink topic="savings" />}
+            {result && <ResultSaveCard topic="savings" />}
           </div>
         </CalculatorLayout>
       </div>

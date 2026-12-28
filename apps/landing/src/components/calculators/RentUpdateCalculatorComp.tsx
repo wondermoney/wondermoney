@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import CalculatorInput from "./CalculatorInput";
-import CalculatorHandoffCard from "./CalculatorHandoffCard";
+import ResultSaveCard from "./ResultSaveCard";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorNextSteps from "./CalculatorNextSteps";
 import CalculatorPrintSummary, { type PrintSummaryContent } from "./CalculatorPrintSummary";
@@ -286,6 +286,12 @@ function RentUpdateCalculator() {
         </div>
         {result && (
           <>
+            <ResultSaveCard
+              topic="budget"
+              handoff={buildRentUpdateBudgetHandoff(locale, {
+                monthlyRentCents: result.monthlyRentCents,
+              })}
+            />
             {result.accumulation && (
               <div id="rentUpdate-years" className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
                 <p className="font-medium text-foreground">{t(k("result.yearsTitle"))}</p>
@@ -316,11 +322,6 @@ function RentUpdateCalculator() {
               </p>
             )}
             <p className="text-sm text-muted-foreground">{t(k("result.coverage"), values)}</p>
-            <CalculatorHandoffCard
-              budget={buildRentUpdateBudgetHandoff(locale, {
-                monthlyRentCents: result.monthlyRentCents,
-              })}
-            />
             <CalculatorNextSteps routeId="toolRentUpdate" />
           </>
         )}

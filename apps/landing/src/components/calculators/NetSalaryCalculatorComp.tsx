@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import CalculatorHandoffCard from "./CalculatorHandoffCard";
+import ResultSaveCard from "./ResultSaveCard";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorNextSteps from "./CalculatorNextSteps";
@@ -237,8 +237,8 @@ function NetSalaryCalculator() {
           <>
             {input.irsJovem && standard.ok && <IrsJovemComparison id="netSalary-young" kind="payroll"
               standardCents={standard.result.monthly.withholdingCents} jovemCents={result.monthly.withholdingCents} />}
+            <ResultSaveCard handoff={buildNetSalaryBudgetHandoff(locale, result)} topic="budget" />
             <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">{t(k("result.notFinalTax"))}</p>
-            <CalculatorHandoffCard budget={buildNetSalaryBudgetHandoff(locale, result)} />
             <CalculatorNextSteps routeId="toolNetSalary" />
           </>
         )}

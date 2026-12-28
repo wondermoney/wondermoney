@@ -532,13 +532,6 @@ self.__WM_TRANSLATIONS__.en = {
     "microcopy": "Free and open source"
   },
   "tools": {
-    "handoff": {
-      "title": "Carry into WonderMoney",
-      "description": "Review the proposed amounts and categories in WonderMoney and choose what to save. Nothing is saved automatically.",
-      "carryToBudget": "Carry into budget",
-      "carryToGoal": "Carry into goal",
-      "privacyNote": "Your figures are sent privately when you continue and never appear in URLs or analytics."
-    },
     "feedback": {
       "question": "Did this tool answer your question?",
       "up": "Yes, it answered my question",
@@ -549,15 +542,23 @@ self.__WM_TRANSLATIONS__.en = {
       "send": "Send comment",
       "commentThanks": "Thanks for your comment."
     },
-    "resultSignup": {
-      "default": "Track this in WonderMoney",
-      "budget": "Plan it in a WonderMoney budget",
-      "dividends": "Track your dividends in WonderMoney",
-      "electricity": "Track your electricity bills in WonderMoney",
-      "investments": "Track your investments in WonderMoney",
-      "loans": "Track your loans in WonderMoney",
-      "netWorth": "Track your net worth in WonderMoney",
-      "savings": "Track your savings in WonderMoney"
+    "resultCard": {
+      "save": {
+        "button": "Save it, free",
+        "budget": "Save this in a WonderMoney budget and see what is left each month.",
+        "goal": "Save this as a goal in WonderMoney and follow it each month.",
+        "refund": "Save this refund as a goal in WonderMoney, ready for when it arrives."
+      },
+      "signup": {
+        "default": "Keep your accounts, spending and plans in one place with WonderMoney.",
+        "budget": "Follow your spending against a monthly budget in WonderMoney.",
+        "dividends": "Follow the dividends your portfolio pays you in WonderMoney.",
+        "electricity": "See what you spend on electricity each month in WonderMoney.",
+        "investments": "Follow your investments and their returns in WonderMoney.",
+        "loans": "Follow your loans and what is left to pay in WonderMoney.",
+        "netWorth": "Follow your net worth month by month in WonderMoney.",
+        "savings": "Follow your savings and set goals for them in WonderMoney."
+      }
     },
     "familyAllowance": {
       "title": "Family allowance calculator",
@@ -6491,7 +6492,6 @@ self.__WM_TRANSLATIONS__.en = {
         "yearly": "About twelve such months",
         "per100": "Cost per 100 km",
         "nothing": "With no distance driven there is no fuel cost.",
-        "budget": "{{amount}} a month is the fuel line of your transport budget. Add the other car costs next to it to see the whole picture.",
         "tripCostLink": "Split a trip's fuel and tolls per person"
       },
       "notes": {
@@ -6623,7 +6623,6 @@ self.__WM_TRANSLATIONS__.en = {
         "updated": "Updated {{date}}",
         "saving": "The cheapest here is {{perLitre}} below the median: {{perTank}} less on a {{litres}} L tank.",
         "noSaving": "Here the cheapest station charges the median price.",
-        "nextStepCta": "Save the monthly difference toward a goal",
         "note": "Prices as the stations report them to DGEG, which publishes them; each station is responsible for its price. Prices can change during the day, and discounts from fuel cards and apps are not included.",
         "nearMe": "Near me",
         "nearClear": "Pick a district and municipality",
@@ -6938,8 +6937,7 @@ self.__WM_TRANSLATIONS__.en = {
         "offerBelow": "The offer is {{share}} of the metal value, {{gap}} below it.",
         "offerAbove": "The offer is {{share}} of the metal value, {{gap}} above it. Check the weight and the purity.",
         "offerNoValue": "With no metal value, the offer cannot be compared.",
-        "buyers": "Gold buyers pay less than this. The metal value is what the gold itself is worth at the reference price, before the buyer's margin and the cost of assaying and refining.",
-        "netWorth": "Gold you own is part of your wealth. Count it at {{amount}}, or at what a buyer would really pay, and update it when the price moves."
+        "buyers": "Gold buyers pay less than this. The metal value is what the gold itself is worth at the reference price, before the buyer's margin and the cost of assaying and refining."
       },
       "notes": {
         "assumptions": "Estimate: weight times fineness times the price of pure gold. It values the metal only, not the work, the stones or the brand. Not an offer or advice."

@@ -149,7 +149,7 @@ describe("fuel prices tool page", () => {
 		}
 	})
 
-	it("dates the station snapshot, names DGEG and offers the goal next step, in every locale", () => {
+	it("dates the station snapshot and names DGEG, in every locale", () => {
 		for (const lang of SUPPORTED_LANGS) {
 			const copy = readLocale("src/locales", lang).tools.fuelPrices as unknown as {
 				stations: Record<string, string>
@@ -164,15 +164,11 @@ describe("fuel prices tool page", () => {
 			expect(copy.guide.data.stations).toContain("{{stationsDate}}")
 			expect(copy.guide.data.stationsRefresh).toContain("{{stationsDate}}")
 		}
-		expect(readLocale("src/locales", "en").tools.fuelPrices.stations).toMatchObject({
-			nextStepCta: "Save the monthly difference toward a goal",
-		})
 	})
 
 	it("asks where the visitor is only once, on the near-me tap, and sends nothing about them", () => {
 		const source = readSource("../../components/calculators/CheapestStations.tsx")
 		expect(source).toContain('pushGtmEvent({ event: "tool_used", tool: "fuel_stations", page_type: getPageType() })')
-		expect(source).toContain("href={appSignupUrl(locale)}")
 		// One position request, in the near-me button's handler; never a watch, never stored or sent.
 		expect(source.match(/getCurrentPosition/g)).toHaveLength(1)
 		expect(source).toContain("onClick={locate}")

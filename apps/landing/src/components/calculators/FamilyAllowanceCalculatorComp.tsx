@@ -3,7 +3,7 @@ import { Plus, X } from "lucide-react";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldMessage } from "@/components/ui/fieldMessage";
 import {
@@ -274,6 +274,7 @@ function FamilyAllowanceCalculator() {
               </p>
             )}
 
+            <ResultSaveCard topic="budget" />
             <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
               {t(k("result.bandLimits"), {
                 first: money(result.bandLimitsCents[0]),
@@ -291,7 +292,6 @@ function FamilyAllowanceCalculator() {
               })}
             </p>
             <p className="text-sm text-muted-foreground">{t(k("result.coverage"))}</p>
-            <ResultSignupLink topic="budget" />
           </>
         )}
         <p className="sr-only" aria-live="polite" aria-atomic="true">

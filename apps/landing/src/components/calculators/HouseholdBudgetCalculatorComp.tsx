@@ -3,7 +3,7 @@ import { Plus, X } from "lucide-react";
 import { ReactTranslationsProvider, useTranslations } from "@/lib/reactTranslations";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorNextSteps from "./CalculatorNextSteps";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import NumericInput from "./NumericInput";
 import BudgetSankey from "./BudgetSankey";
 import BabyBudgetPlanner from "./BabyBudgetPlanner";
@@ -266,7 +266,7 @@ function HouseholdBudgetCalculatorContent() {
             )}
           </figure>
 
-          {result.status !== "empty" && <ResultSignupLink topic="budget" />}
+          {result.status !== "empty" && <ResultSaveCard topic="budget" />}
           <CalculatorNextSteps routeId="toolHouseholdBudget" />
         </div>
       </CalculatorLayout>

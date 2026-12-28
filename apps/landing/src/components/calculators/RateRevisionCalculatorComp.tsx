@@ -4,7 +4,7 @@ import CalculatorLayout from "./CalculatorLayout";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorNextSteps from "./CalculatorNextSteps";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import {
   RATE_REVISION_EXAMPLE,
   RATE_REVISION_LIMITS,
@@ -273,10 +273,10 @@ function RateRevisionCalculatorContent() {
               {t(k("errors.summary"))}
             </p>
           )}
+          {result && <ResultSaveCard topic="loans" />}
           <p className="border-t border-border pt-4 text-sm leading-6 text-muted-foreground">
             {t(k("assumptionNote"))}
           </p>
-          {result && <ResultSignupLink topic="loans" />}
           {result && <CalculatorNextSteps routeId="toolRateRevision" />}
         </div>
       </CalculatorLayout>

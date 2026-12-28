@@ -13,7 +13,7 @@ import CalculatorLayout from "./CalculatorLayout";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorNextSteps from "./CalculatorNextSteps";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import {
   BUY_VS_RENT_EXAMPLE,
   BUY_VS_RENT_LIMITS,
@@ -265,7 +265,7 @@ function BuyVsRentCalculatorContent() {
                 </ResponsiveContainer>
               </div>
 
-              <ResultSignupLink />
+              <ResultSaveCard />
               <CalculatorNextSteps routeId="toolBuyVsRent" />
             </>
           ) : (

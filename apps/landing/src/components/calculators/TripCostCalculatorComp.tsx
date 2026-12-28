@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import { ToggleGroup } from "@/components/ui/toggleGroup";
 import {
   TRIP_CONSUMPTION_PRESETS,
@@ -235,6 +235,7 @@ function TripCostCalculator() {
             <p className="text-sm text-muted-foreground">{t(k("errors.summary"))}</p>
           )}
         </div>
+        {result && <ResultSaveCard topic="budget" />}
         <p className="text-xs text-muted-foreground">
           {priceDiffers
             ? t(k("notes.ownPrice"))
@@ -245,7 +246,6 @@ function TripCostCalculator() {
             {t(k("result.fuelPricesLink"))}
           </a>
         </p>
-        {result && <ResultSignupLink topic="budget" />}
       </div>
     </CalculatorLayout>
   );

@@ -534,13 +534,6 @@ self.__WM_TRANSLATIONS__.pt = {
     "microcopy": "Gratuito e open source"
   },
   "tools": {
-    "handoff": {
-      "title": "Levar para o WonderMoney",
-      "description": "Revê os valores e categorias propostos no WonderMoney e decide o que queres guardar. Nada é guardado automaticamente.",
-      "carryToBudget": "Levar para o orçamento",
-      "carryToGoal": "Levar para um objetivo",
-      "privacyNote": "Os teus valores são enviados de forma privada quando continuas e nunca aparecem em URLs nem em analítica."
-    },
     "feedback": {
       "question": "Esta ferramenta respondeu à tua pergunta?",
       "up": "Sim, respondeu à minha pergunta",
@@ -551,15 +544,23 @@ self.__WM_TRANSLATIONS__.pt = {
       "send": "Enviar comentário",
       "commentThanks": "Agradecemos o teu comentário."
     },
-    "resultSignup": {
-      "default": "Acompanha isto no WonderMoney",
-      "budget": "Planeia isto num orçamento no WonderMoney",
-      "dividends": "Acompanha os teus dividendos no WonderMoney",
-      "electricity": "Acompanha as tuas faturas de eletricidade no WonderMoney",
-      "investments": "Acompanha os teus investimentos no WonderMoney",
-      "loans": "Acompanha os teus créditos no WonderMoney",
-      "netWorth": "Acompanha o teu património no WonderMoney",
-      "savings": "Acompanha as tuas poupanças no WonderMoney"
+    "resultCard": {
+      "save": {
+        "button": "Guardar grátis",
+        "budget": "Guarda isto num orçamento no WonderMoney e vê quanto te sobra por mês.",
+        "goal": "Guarda isto como objetivo no WonderMoney e acompanha-o todos os meses.",
+        "refund": "Guarda este reembolso como objetivo no WonderMoney, para quando o receberes."
+      },
+      "signup": {
+        "default": "Junta contas, despesas e planos num só sítio com o WonderMoney.",
+        "budget": "Compara o que gastas com o teu orçamento mensal no WonderMoney.",
+        "dividends": "Acompanha os dividendos da tua carteira no WonderMoney.",
+        "electricity": "Vê quanto gastas em eletricidade todos os meses no WonderMoney.",
+        "investments": "Acompanha os teus investimentos e quanto rendem no WonderMoney.",
+        "loans": "Acompanha os teus créditos e o que falta pagar no WonderMoney.",
+        "netWorth": "Vê como evolui o teu património, mês a mês, no WonderMoney.",
+        "savings": "Acompanha as tuas poupanças e define objetivos no WonderMoney."
+      }
     },
     "familyAllowance": {
       "title": "Simulador do abono de família",
@@ -6493,7 +6494,6 @@ self.__WM_TRANSLATIONS__.pt = {
         "yearly": "Cerca de doze meses assim",
         "per100": "Custo por 100 km",
         "nothing": "Sem distância percorrida, não há custo de combustível.",
-        "budget": "{{amount}} por mês é a linha do combustível no teu orçamento de transportes. Junta ao lado os outros custos do carro para ver o quadro todo.",
         "tripCostLink": "Dividir o combustível e as portagens de uma viagem por pessoa"
       },
       "notes": {
@@ -6625,7 +6625,6 @@ self.__WM_TRANSLATIONS__.pt = {
         "updated": "Atualizado a {{date}}",
         "saving": "O mais barato daqui está {{perLitre}} abaixo da mediana: menos {{perTank}} num depósito de {{litres}} L.",
         "noSaving": "Aqui o posto mais barato cobra o preço mediano.",
-        "nextStepCta": "Poupa a diferença mensal para um objetivo",
         "note": "Preços tal como os postos os comunicam à DGEG, que os publica; cada posto responde pelo preço que indica. Os preços podem mudar ao longo do dia e não incluem descontos de cartões ou aplicações.",
         "nearMe": "Perto de mim",
         "nearClear": "Escolher distrito e concelho",
@@ -6940,8 +6939,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "offerBelow": "A oferta é {{share}} do valor do metal, {{gap}} abaixo dele.",
         "offerAbove": "A oferta é {{share}} do valor do metal, {{gap}} acima dele. Confirma o peso e o toque.",
         "offerNoValue": "Sem valor do metal, não dá para comparar a oferta.",
-        "buyers": "Quem compra ouro paga menos do que isto. O valor do metal é o que o próprio ouro vale ao preço de referência, antes da margem do comprador e do custo de ensaiar e refinar.",
-        "netWorth": "O ouro que tens faz parte do teu património. Conta-o por {{amount}}, ou pelo que um comprador pagaria de facto, e atualiza-o quando o preço mudar."
+        "buyers": "Quem compra ouro paga menos do que isto. O valor do metal é o que o próprio ouro vale ao preço de referência, antes da margem do comprador e do custo de ensaiar e refinar."
       },
       "notes": {
         "assumptions": "Estimativa: peso vezes toque vezes o preço do ouro puro. Avalia só o metal, não o feitio, as pedras nem a marca. Não é uma oferta nem um conselho."
