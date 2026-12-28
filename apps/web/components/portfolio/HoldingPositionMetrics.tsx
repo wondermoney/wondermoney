@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
+import { percentSignFor } from "@/components/ui/Marks";
 import Text from "@/components/ui/Typography/Text";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import {
@@ -30,7 +31,8 @@ export function HoldingPositionMetrics({
       maximumFractionDigits: 1,
     });
     return {
-      formatPercentPoint: (value: number) => `${percent.format(value)}%`,
+      formatPercentPoint: (value: number) =>
+        `${percent.format(value)}${percentSignFor(locale)}`,
     };
   }, [locale]);
   // Needs the active locale, so it lives inside the component.

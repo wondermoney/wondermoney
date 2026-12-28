@@ -1,0 +1,37 @@
+{
+  "exchangeRates": {
+    "title": "Taux de change",
+    "description": "Fixez votre propre taux pour deux devises à un jour donné, quand la source de taux ne couvre pas une devise ou s’est trompée. Tout le foyer partage ces taux.",
+    "how-it-applies": "Un taux s’applique à partir de son jour, jusqu’à ce que la source ou un autre de vos taux en donne un plus récent. Le jour même, il remplace le taux de la source. Les montants déjà enregistrés sont reconvertis en arrière-plan.",
+    "table-label": "Vos taux de change",
+    "pair": "Devises",
+    "date": "Jour",
+    "rate": "Taux",
+    "from": "De",
+    "to": "Vers",
+    "rate-hint": "1 {from} = ? {to}",
+    "rate-reading": "1 {from} = {rate} {to}",
+    "empty": "Vous n’avez pas encore de taux personnel. Les conversions utilisent la source de taux.",
+    "load-error": "Vos taux de change n’ont pas pu être chargés.",
+    "currencies-load-error": "La liste des devises n’a pas pu être chargée.",
+    "add": "Ajouter un taux",
+    "save-error": "Le taux n’a pas pu être enregistré.",
+    "created": "Taux ajouté. Les montants sont en cours de reconversion.",
+    "updated": "Taux mis à jour. Les montants sont en cours de reconversion.",
+    "deleted": "Taux supprimé. Les montants sont en cours de reconversion.",
+    "edit-named": "Modifier le taux {pair} du {date}",
+    "delete-named": "Supprimer le taux {pair} du {date}",
+    "delete": "Supprimer le taux",
+    "delete-title": "Supprimer le taux {pair} du {date} ?",
+    "delete-description": "Les conversions qui l’utilisaient reprennent la source de taux, ou s’affichent non converties si elle n’a pas de taux pour ces devises.",
+    "select-currency": "Choisir une devise",
+    "errors": {
+      "currency-required": "Choisissez les deux devises.",
+      "same-currency": "Choisissez deux devises différentes.",
+      "date-required": "Saisissez un jour.",
+      "date-future": "Le jour ne peut pas être dans le futur.",
+      "rate-invalid": "Saisissez un taux supérieur à zéro.",
+      "exists": "Vous avez déjà un taux pour ces devises ce jour-là. Modifiez plutôt celui-ci."
+    }
+  }
+}

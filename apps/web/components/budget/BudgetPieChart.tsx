@@ -6,6 +6,7 @@ import { useMemo } from "react";
 
 import type { ChartConfig } from "@/components/ui/chart";
 import { PieChartBase } from "@/components/ui/charts";
+import { PercentSign } from "@/components/ui/Marks";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
@@ -91,7 +92,7 @@ const BudgetPieChart = ({ data, currency = "EUR" }: BudgetPieChartProps) => {
                 </span>
               </div>
               <span className="text-muted-foreground font-mono font-medium tabular-nums">
-                {Number(value).toFixed(1)}%
+                {Number(value).toFixed(1)}<PercentSign />
               </span>
             </div>
           )}

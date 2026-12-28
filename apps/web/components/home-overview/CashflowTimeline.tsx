@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { useFormatReportAmount } from "@/components/reports/primitives/useFormatReportAmount";
+import { Colon } from "@/components/ui/Marks";
 import { formatMonthName } from "@/lib/home/month-overview";
 import type { TimelineDay } from "@/lib/home/timeline";
 import { cn } from "@/lib/utils";
@@ -201,7 +202,7 @@ export function CashflowTimeline({
           const text = describe(day);
           return text ? (
             <li key={day.date.getTime()}>
-              {dateOf(day)}: {text}
+              {dateOf(day)}<Colon /> {text}
             </li>
           ) : null;
         })}

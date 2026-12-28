@@ -35,6 +35,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Link } from "@/components/ui/Link";
+import { Colon } from "@/components/ui/Marks";
 import { PageLeadSkeleton } from "@/components/ui/PageLead";
 import { PageHeaderSkeleton } from "@/components/ui/PageSkeleton";
 import {
@@ -372,7 +373,7 @@ function SettlementsSection({
                     settlement.transaction ? (
                       <span className="text-muted-foreground block text-xs">
                         {t("linked")}
-                        {": "}
+                        <Colon />{" "}
                         {settlement.transaction.merchantName ??
                           settlement.transaction.description ??
                           "—"}

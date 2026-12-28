@@ -1,5 +1,5 @@
 import type { Locale } from "date-fns";
-import { enUS, es, it, pt } from "date-fns/locale";
+import { enUS, es, fr, it, pt } from "date-fns/locale";
 
 /**
  * date-fns locale for the app's current `next-intl` locale.
@@ -23,6 +23,9 @@ export const getDateFnsLocale = (locale?: string): Locale => {
     case "it":
     case "it-IT":
       return it;
+    case "fr":
+    case "fr-FR":
+      return fr;
     default:
       return enUS;
   }

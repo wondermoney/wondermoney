@@ -112,7 +112,13 @@ export const CALCULATOR_HANDOFF_GOAL_PRESETS = [
 export type CalculatorHandoffGoalPresetKey =
   (typeof CALCULATOR_HANDOFF_GOAL_PRESETS)[number];
 
-export const CALCULATOR_HANDOFF_LOCALES = ["en", "pt", "es", "it"] as const;
+export const CALCULATOR_HANDOFF_LOCALES = [
+  "en",
+  "pt",
+  "es",
+  "it",
+  "fr",
+] as const;
 export type CalculatorHandoffLocale =
   (typeof CALCULATOR_HANDOFF_LOCALES)[number];
 

@@ -54,6 +54,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { InspectorDrawer, PropertyList } from "@/components/ui/InspectorDrawer";
+import { Colon } from "@/components/ui/Marks";
 import { UnconvertedTotalWarning } from "@/components/ui/UnconvertedTotalWarning";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { canEditAccount } from "@/lib/account/account-access";
@@ -419,7 +420,7 @@ export default function AccountsList({
               account.appuserCurrencyAvailableBalance !==
                 account.appuserCurrencyBalance && (
                 <p className="text-muted-foreground text-xs">
-                  {t("available")}:{" "}
+                  {t("available")}<Colon />{" "}
                   <span className="font-mono">
                     <Amount
                       value={account.appuserCurrencyAvailableBalance}

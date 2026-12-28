@@ -5,6 +5,7 @@ import React, { useCallback, useMemo } from "react";
 
 import { type ChartConfig, ChartTooltip } from "@/components/ui/chart";
 import { AreaLineChartBase, useChartFormatters } from "@/components/ui/charts";
+import { percentSignFor } from "@/components/ui/Marks";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Period } from "@/lib/api/portfolio/usePortfolioDashboard";
 import usePortfolioPerformance, {
@@ -99,7 +100,7 @@ function formatAxisPercent(value: number, locale: string): string {
 
   return `${sign}${new Intl.NumberFormat(locale, {
     maximumFractionDigits,
-  }).format(absValue)}%`;
+  }).format(absValue)}${percentSignFor(locale)}`;
 }
 
 function getReturnColor(value: number) {

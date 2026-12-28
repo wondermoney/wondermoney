@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
 import { Card, CardContent } from "@/components/ui/card";
+import { percentSignFor } from "@/components/ui/Marks";
 import Text from "@/components/ui/Typography/Text";
 import {
   type HoldingPositionSummary,
@@ -41,7 +42,7 @@ export function HoldingPositionHeader({
     });
     return {
       formatPercentPoint: (value: number, { signed = false } = {}) =>
-        `${(signed ? signedPercent : percent).format(value)}%`,
+        `${(signed ? signedPercent : percent).format(value)}${percentSignFor(locale)}`,
     };
   }, [locale]);
 

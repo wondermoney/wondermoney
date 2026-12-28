@@ -309,6 +309,7 @@ test("POST sends a form from a calculator this version does not know to its own 
   for (const [payload, path] of [
     [{ ...FIRE_HANDOFF, ...unknown }, "/pt/goals/from-calculator"],
     [{ ...FIRE_HANDOFF, ...unknown, locale: "it", version: 2 }, "/it/goals/from-calculator"],
+    [{ ...FIRE_HANDOFF, ...unknown, locale: "fr", version: 2 }, "/fr/goals/from-calculator"],
     [{ ...ELECTRICITY_HANDOFF, ...unknown }, "/es/budgets/from-calculator"],
     // Whatever it does not say falls back on its own: the browser's language, and budgets.
     [{ ...FIRE_HANDOFF, ...unknown, locale: "//evil.example" }, "/es/goals/from-calculator"],

@@ -1,0 +1,204 @@
+{
+  "reports": {
+    "title": "Rapports",
+    "subtitle": "Comprenez votre argent avec des analyses claires, sans distraction.",
+    "filters": {
+      "title": "Filtres",
+      "accounts": "Comptes",
+      "categories": "Catégories",
+      "merchants": "Commerçants",
+      "tags": "Étiquettes",
+      "currency": "Devise",
+      "dateRange": "Période",
+      "placeholder": {
+        "search": "Rechercher…",
+        "allAccounts": "Tous les comptes",
+        "allCategories": "Toutes les catégories",
+        "allMerchants": "Tous les commerçants",
+        "searchMerchants": "Rechercher un commerçant…",
+        "allCurrencies": "Toutes les devises",
+        "allTags": "Toutes les étiquettes"
+      },
+      "noResults": "Aucun résultat.",
+      "merchantsUnavailable": "Les commerçants n’ont pas pu être chargés.",
+      "selected": "Sélection : {count, plural, one {#} other {#}}",
+      "preset": {
+        "thisMonth": "Ce mois-ci",
+        "lastMonth": "Mois dernier",
+        "last3Months": "3 derniers mois",
+        "last6Months": "6 derniers mois",
+        "last12Months": "12 derniers mois",
+        "allTime": "Depuis le début"
+      },
+      "includePending": "Inclure les transactions en attente",
+      "includeTransfers": "Inclure les virements",
+      "reset": "Réinitialiser les filtres"
+    },
+    "export": {
+      "csv": "Exporter en CSV",
+      "downloading": "Préparation du téléchargement…",
+      "success": "Téléchargement commencé",
+      "error": "L’export n’a pas pu être créé. Réessayez."
+    },
+    "trend": {
+      "up": "En hausse",
+      "down": "En baisse",
+      "flat": "Stable",
+      "vsPriorPeriod": "par rapport à la période précédente"
+    },
+    "reports": {
+      "spendingByCategory": {
+        "title": "Dépenses par catégorie",
+        "total": "Total dépensé",
+        "viewTransactions": "Voir les transactions derrière ce total",
+        "noData": {
+          "title": "Aucune dépense sur cette période",
+          "description": "Essayez une période plus longue ou vérifiez que des comptes sont connectés."
+        }
+      },
+      "cashflow": {
+        "title": "Flux de trésorerie",
+        "income": "Revenus",
+        "expenses": "Dépenses",
+        "net": "Net",
+        "trailingNetAverage": "Moyenne, 3 derniers mois",
+        "lead": "Entrées moins sorties d’argent sur cette période",
+        "partial": {
+          "monthToDate": "Mois en cours",
+          "partialMonth": "Mois partiel",
+          "footnoteCurrent": "En {month}, les chiffres vont du début du mois à aujourd’hui.",
+          "footnoteRange": "En {month}, les chiffres ne couvrent que les jours compris dans la période choisie."
+        },
+        "noData": {
+          "title": "Pas encore de flux de trésorerie",
+          "description": "Votre flux de trésorerie mensuel apparaîtra ici dès que des transactions seront comptabilisées."
+        }
+      },
+      "sankey": {
+        "title": "Diagramme du flux de trésorerie",
+        "legendIncome": "Revenus",
+        "legendCategory": "Catégorie",
+        "legendAccount": "Compte",
+        "ariaLabel": "Diagramme de Sankey, flux de trésorerie total de {total}",
+        "linkTooltip": "{source} → {target} : {value}",
+        "nodeTooltip": "{label} : {value}",
+        "mobileNotice": "Ce diagramme se lit mieux sur un écran plus large.",
+        "mobileTableSource": "Source",
+        "mobileTableTarget": "Destination",
+        "mobileTableValue": "Valeur",
+        "noData": {
+          "title": "Pas assez d’activité",
+          "description": "Ajoutez des transactions pour voir votre flux d’argent."
+        }
+      },
+      "netWorthHistory": {
+        "title": "Évolution du patrimoine net",
+        "assets": "Actifs",
+        "liabilities": "Passif",
+        "netWorth": "Patrimoine net",
+        "noData": {
+          "title": "Pas encore d’historique",
+          "description": "Le patrimoine net se remplira avec l’activité de vos comptes."
+        }
+      },
+      "budgetVsActual": {
+        "title": "Budget et réel",
+        "subtitle": "Vos dépenses comparées à votre budget, comptées comme dans le budget : avec les paiements en attente, sans les virements.",
+        "budgeted": "Budgété",
+        "actual": "Réel",
+        "variance": "Écart",
+        "percentUsed": "% utilisé",
+        "overBudget": "Budget dépassé",
+        "setupBudget": "Créer un budget",
+        "category": "Catégorie",
+        "noBudget": {
+          "title": "Aucun budget",
+          "description": "Créez un budget pour y comparer vos dépenses."
+        },
+        "noData": {
+          "title": "Rien à comparer",
+          "description": "Ni dépense ni budget sur cette période pour l’instant."
+        }
+      },
+      "portfolioPerformance": {
+        "title": "Performance du portefeuille",
+        "subtitle": "L’évolution de la valeur de chaque portefeuille sur la période, hors dépôts et retraits.",
+        "portfolio": "Portefeuille",
+        "startValue": "Valeur de départ",
+        "netContributions": "Versements nets",
+        "change": "Variation",
+        "dividends": "Dividendes",
+        "endValue": "Valeur finale",
+        "total": "Total",
+        "unknownValue": "Aucune valeur enregistrée",
+        "noExchangeRate": "Pas encore de taux de change",
+        "timeWeighted": "Pondéré dans le temps",
+        "moneyWeighted": "Pondéré par les flux",
+        "timeWeightedDescription": "Les résultats des investissements, quels que soient vos dépôts et retraits.",
+        "moneyWeightedDescription": "Les résultats de votre argent, en tenant compte des dates de vos dépôts et retraits. Un taux annuel à partir d’un an.",
+        "perYear": "par an",
+        "returnUnavailable": "Pas assez d’historique pour le calculer",
+        "notCombined": "Non combiné entre portefeuilles",
+        "missingSnapshots": "{count, plural, one {# jour sans valeur enregistrée, reprise de la veille} other {# jours sans valeur enregistrée, reprise de la veille}}",
+        "noCurrentPrice": "Une position n’a pas de cours actuel",
+        "noData": {
+          "title": "Aucun portefeuille à afficher",
+          "description": "Ajoutez un portefeuille pour voir sa performance ici."
+        }
+      },
+      "monthComparison": {
+        "title": "Comparer des mois",
+        "baseMonth": "Mois",
+        "compareMonth": "Comparé à",
+        "metric": "Indicateur",
+        "income": "Revenus",
+        "expenses": "Dépenses",
+        "net": "Net",
+        "savingsRate": "Taux d’épargne",
+        "change": "Variation",
+        "category": "Catégorie",
+        "viewTransactions": "Voir les transactions derrière ce montant",
+        "noData": {
+          "title": "Aucune dépense sur ces deux mois",
+          "description": "Essayez deux autres mois, ou vérifiez que des comptes sont connectés."
+        },
+        "percentagePoints": "{value} pt"
+      },
+      "spendingVsNormal": {
+        "title": "Dépenses et niveau habituel",
+        "subtitle": "Où est allé votre argent ce mois-ci, et quelles catégories sont au-dessus ou en dessous de leur niveau habituel sur trois mois.",
+        "month": "Mois",
+        "category": "Catégorie",
+        "spent": "Dépensé",
+        "normal": "Habituel",
+        "change": "Écart avec l’habituel",
+        "noBaseline": "Pas de référence",
+        "baselineTooSmall": "Trop faible pour comparer",
+        "aboveNormal": "au-dessus de l’habituel",
+        "belowNormal": "en dessous de l’habituel",
+        "nearNormal": "proche de l’habituel",
+        "hoverHint": "Pointez une case, ou consultez le tableau, pour voir ses dépenses, son niveau habituel et l’écart.",
+        "tableCaption": "Dépenses par catégorie en {month}, comparées aux mêmes jours des trois mois précédents.",
+        "subcategoryOf": "Sous-catégorie de : {parent}",
+        "viewTransactions": "Voir les transactions derrière ce montant",
+        "noData": {
+          "title": "Aucune dépense ce mois-ci",
+          "description": "Essayez un autre mois, ou vérifiez que des comptes sont connectés."
+        }
+      }
+    },
+    "common": {
+      "loading": "Chargement…",
+      "error": "Une erreur s’est produite.",
+      "errorDescription": "Le rapport n’a pas pu être chargé. Vérifiez votre connexion internet et réessayez.",
+      "retry": "Réessayer",
+      "currencyUnknown": "—",
+      "other": "Autres"
+    }
+  },
+  "portfolio-tax-title": "Estimation de l’impôt portugais sur les investissements",
+  "portfolio-tax-description": "Sélectionnez 2026 et téléchargez ces ventes, puis ouvrez l’estimateur et choisissez le fichier. Chaque ligne est à vérifier : lots fiscaux, dates, frais et conversions historiques en euros. Le fichier contient des données financières privées.",
+  "portfolio-tax-download": "Télécharger les ventes",
+  "portfolio-tax-open": "Ouvrir l’estimateur et vérifier le fichier",
+  "portfolio-tax-year": "Choisissez 2026, avec 1 à 500 ventes. L’estimateur actuel ne couvre pas les autres années de revenus."
+}

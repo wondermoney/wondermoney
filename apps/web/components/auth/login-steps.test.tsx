@@ -20,6 +20,7 @@ import {
 
 import enMessages from "../../messages/en/common.json";
 import esMessages from "../../messages/es/common.json";
+import frMessages from "../../messages/fr/common.json";
 import itMessages from "../../messages/it/common.json";
 import ptMessages from "../../messages/pt/common.json";
 import LoginForm from "./LoginForm";
@@ -207,6 +208,11 @@ for (const [locale, messages, expected] of [
     "El correo electrónico o la contraseña son incorrectos.",
   ],
   ["it", itMessages, "L'email o la password non sono corrette."],
+  [
+    "fr",
+    frMessages,
+    "L’adresse e-mail ou le mot de passe est incorrect.",
+  ],
 ] as const) {
   test(`a wrong email or password says so in ${locale}`, async () => {
     authClient.signIn.email.mockResolvedValue({

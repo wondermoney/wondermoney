@@ -1,0 +1,327 @@
+{
+  "onboarding": {
+    "firstRun": {
+      "progress": "Étape {current} sur {total}",
+      "recommended": "Recommandé",
+      "continue": "Continuer",
+      "skipStep": "Passer",
+      "back": "Retour",
+      "welcome": {
+        "headline": "Réunissez ici toutes vos finances.",
+        "description": "Réunissez vos comptes, vos budgets et vos investissements pour voir ce que vous avez, où va votre argent et comment tout évolue dans le temps.",
+        "socialProof": "Pour les personnes qui jonglent entre plusieurs banques, budgets et investissements.",
+        "proof": "On garde un outil financier quand il rend les progrès visibles : épargne, dépenses, patrimoine net et objectifs au même endroit.",
+        "cta": "Commencer",
+        "proofNote": "Les utilisateurs d’applications de budget disent être moins stressés par l’argent et mieux épargner quand ils suivent régulièrement leurs progrès."
+      },
+      "goals": {
+        "headline": "Que voulez-vous améliorer en premier ?",
+        "description": "Nous adapterons la configuration à ce que vous voulez suivre.",
+        "maxSelected": "Choisissez jusqu’à 2 objectifs.",
+        "proof": "Des objectifs financiers écrits sont plus faciles à tenir quand ils sont découpés en étapes et revus régulièrement.",
+        "cta": "Continuer",
+        "options": {
+          "all_in_one": "Tout voir au même endroit",
+          "spending": "Comprendre où va mon argent",
+          "budget": "Faire un meilleur budget",
+          "credit_card": "Maîtriser ma carte de crédit",
+          "investments_net_worth": "Suivre mes investissements et mon patrimoine net",
+          "financial_freedom": "Préparer mes objectifs à long terme",
+          "exploring": "Je découvre simplement"
+        },
+        "helpers": {
+          "all_in_one": "Réunissez vos comptes, vos budgets et vos investissements.",
+          "spending": "Voyez où va votre argent chaque mois.",
+          "budget": "Transformez vos dépenses en un plan simple.",
+          "credit_card": "Voyez chaque relevé, son échéance et les paiements en plusieurs fois à venir.",
+          "investments_net_worth": "Gardez liquidités, investissements et patrimoine net au même endroit.",
+          "financial_freedom": "Gardez le cap sur vos objectifs à long terme.",
+          "exploring": "Commencez par un petit tour."
+        },
+        "proofNote": "Avec des objectifs financiers réalistes, on épargne plus facilement, et faire le point régulièrement aide à en faire une habitude."
+      },
+      "account": {
+        "headline": "Connectez un compte pour voir vos vrais soldes.",
+        "description": "Un seul compte suffit pour afficher vos soldes, votre activité récente et le point de départ de votre patrimoine net.",
+        "cta": "Connecter un compte bancaire",
+        "manualCta": "Ajouter un compte manuellement",
+        "trustShort": "Accès en lecture seule. WonderMoney ne peut ni déplacer d’argent ni faire de paiement.",
+        "trustLong": "Vous vous identifiez directement auprès de votre banque avec Enable Banking. WonderMoney ne voit jamais vos identifiants, et vous pouvez révoquer l’accès à tout moment.",
+        "personalized": {
+          "all_in_one": "Connectez d’abord un compte. WonderMoney pourra déjà afficher vos soldes et votre activité récente.",
+          "spending": "Connectez votre compte pour voir vos dépenses récentes et leurs catégories.",
+          "budget": "Commencez par un compte pour que votre budget reflète vos vraies dépenses.",
+          "investments_net_worth": "Connectez d’abord un compte. WonderMoney connaîtra ainsi la part de liquidités de votre patrimoine net.",
+          "financial_freedom": "Commencez par un compte pour que vos soldes, vos dépenses et vos investissements donnent une image fiable.",
+          "exploring": "Commencez par connecter un compte, ou ajoutez-en un manuellement, et découvrez WonderMoney."
+        },
+        "credentialRequired": {
+          "title": "Connecter une banque demande une courte configuration, une seule fois",
+          "body": "Pour connecter une vraie banque, il vous faut votre propre application Enable Banking, gratuite. Cela prend quelques minutes, et vous pouvez aussi le faire plus tard."
+        }
+      },
+      "connect": {
+        "countryLabel": "Où se trouve votre banque ?",
+        "listHint": "Choisissez votre banque pour la connecter en toute sécurité.",
+        "handoffTitle": "Connexion sécurisée à {bank}…",
+        "handoffBody": "Vous vous identifierez avec Enable Banking. WonderMoney ne voit jamais vos identifiants.",
+        "handoffSecurity": "Chiffré · accès en lecture seule",
+        "continueToBank": "Continuer vers la banque",
+        "handoffError": "La connexion n’a pas pu démarrer. Réessayez ou choisissez une autre banque.",
+        "retry": "Réessayer",
+        "connectErrorBanner": "La connexion n’est pas allée au bout. Réessayez ou choisissez une autre banque.",
+        "noAccountsBanner": "Votre banque est connectée, mais aucun compte n’a été partagé. Associez les comptes de la banque dans Enable Banking avec « Link accounts », puis réessayez.",
+        "manualTitle": "Ajouter un compte manuellement",
+        "manualBody": "Aucune connexion nécessaire. Le solde initial est facultatif. Vous pourrez connecter le compte plus tard pour des mises à jour automatiques.",
+        "manualNameLabel": "Nom du compte",
+        "manualBalanceLabel": "Solde actuel",
+        "manualSubmit": "Ajouter le compte",
+        "manualNote": "Les comptes manuels comptent dans votre patrimoine net, mais ne se mettent pas à jour automatiquement.",
+        "syncing": {
+          "processing": "Banque connectée. Récupération de vos soldes et de vos transactions…",
+          "statusUnavailable": "L’état de la synchronisation bancaire n’a pas pu être vérifié.",
+          "consentExpiring": "L’autorisation donnée à votre banque expire bientôt. Renouvelez-la dans « Réglages > Connexions ».",
+          "succeeded": "Vos comptes sont connectés et synchronisés.",
+          "trouble": "Banque connectée. La première synchronisation prend un peu plus de temps que prévu. Elle continue en arrière-plan."
+        }
+      },
+      "syncValue": {
+        "connectedHeadline": "Vos finances prennent forme.",
+        "connectedDescription": "Les soldes, les transactions, les budgets et le patrimoine net deviennent plus utiles à mesure que vos vraies données arrivent.",
+        "skippedHeadline": "Vous pouvez explorer, mais tout prend son sens avec vos vraies données.",
+        "skippedDescription": "Ajoutez un compte plus tard pour voir vos vrais soldes, vos transactions, l’analyse de vos dépenses et votre patrimoine net.",
+        "cards": {
+          "balances": {
+            "title": "Soldes",
+            "description": "Voyez tous vos comptes ensemble au lieu de consulter chaque banque."
+          },
+          "transactions": {
+            "title": "Transactions",
+            "description": "Avec vos transactions récentes, WonderMoney montre où va votre argent."
+          },
+          "budgets": {
+            "title": "Budgets",
+            "description": "Un budget fonctionne mieux quand il part de vos vraies dépenses."
+          },
+          "netWorth": {
+            "title": "Patrimoine net",
+            "description": "Vos comptes et vos portefeuilles réunis en un seul chiffre : votre patrimoine net."
+          }
+        },
+        "proofNote": "Suivre régulièrement son patrimoine net permet de mesurer ses progrès financiers dans le temps.",
+        "inProgress": {
+          "title": "Ce qui se passe en ce moment",
+          "balances": "Lecture des informations de vos comptes et de vos soldes actuels.",
+          "transactions": "Récupération de l’historique de vos transactions : jusqu’à 12 mois, selon ce que partage votre banque.",
+          "categories": "Attribution d’une catégorie à chaque transaction dès son arrivée."
+        },
+        "openBankingNote": "16,5 millions de connexions Open Banking actives au Royaume-Uni en décembre 2025, soit 36 % de plus en un an. Connecter une banque de cette façon est devenu courant."
+      },
+      "privacy": {
+        "headline": "Lecture seule veut dire lecture seule.",
+        "description": "WonderMoney peut afficher vos soldes et vos transactions, mais ne peut ni déplacer d’argent, ni faire de paiement, ni voir vos identifiants bancaires.",
+        "bullets": {
+          "readOnly": {
+            "title": "Accès en lecture seule",
+            "description": "WonderMoney ne peut que consulter vos soldes et vos transactions. Il ne peut ni déplacer d’argent, ni faire de paiement, ni lancer de virement."
+          },
+          "bankAuth": {
+            "title": "Vous vous identifiez auprès de votre banque",
+            "description": "L’identification passe par Enable Banking. WonderMoney ne voit jamais vos identifiants bancaires."
+          },
+          "revoke": {
+            "title": "Vous gardez la main",
+            "description": "Vous pouvez révoquer l’accès à tout moment, depuis votre banque ou depuis « Comptes » dans WonderMoney."
+          }
+        }
+      },
+      "budget": {
+        "headline": "Donnez un plan à votre argent.",
+        "description": "Un budget traduit vos dépenses en catégories, en limites et en choix clairs. Une fois vos transactions connectées, WonderMoney vous aide à le tenir à jour.",
+        "personalized": "Vous avez dit que le budget compte pour vous. C’est ici que WonderMoney transforme vos dépenses en plan mensuel.",
+        "accountSkipped": "Vous pouvez créer un budget maintenant, mais il fonctionne mieux avec un compte connecté et des transactions.",
+        "cta": "Créer le premier budget",
+        "reassurance": "Commencez simplement, vous ajusterez plus tard."
+      },
+      "portfolio": {
+        "headline": "Complétez votre patrimoine net.",
+        "description": "Ajoutez vos investissements pour que WonderMoney affiche vos liquidités, vos dépenses et votre portefeuille au même endroit.",
+        "personalized": "Vous avez dit que suivre vos investissements et votre patrimoine net compte pour vous. Ajoutez un portefeuille pour compléter cette partie de vos finances.",
+        "cta": "Créer ou importer un portefeuille",
+        "reassurance": "Vous pouvez ajouter vos positions à la main ou les importer plus tard."
+      },
+      "completion": {
+        "celebrationHeadline": "Votre suivi financier a commencé.",
+        "connectedCelebrationDescription": "Votre tableau de bord gagnera en précision à mesure que vos soldes et vos transactions récentes se synchronisent.",
+        "skippedCelebrationDescription": "Vous pouvez explorer dès maintenant. Ajoutez un compte quand vous voulez pour voir vos vrais soldes, vos transactions, l’analyse de vos dépenses et votre patrimoine net.",
+        "connectInstead": "Connecter plutôt un compte",
+        "addTransactions": "Ajouter vos transactions",
+        "cta": "Voir le tableau de bord",
+        "summary": {
+          "goalsSelected": "Objectif choisi",
+          "goalsSkipped": "Objectif : étape passée",
+          "accountConnected": "Compte connecté",
+          "accountManual": "Compte manuel ajouté",
+          "accountSkipped": "Compte : étape passée",
+          "budgetStarted": "Budget commencé",
+          "budgetSkipped": "Budget : étape passée",
+          "portfolioStarted": "Portefeuille commencé",
+          "portfolioSkipped": "Portefeuille : étape passée",
+          "netWorthTracked": "Patrimoine net suivi"
+        }
+      },
+      "proof": {
+        "welcome": {
+          "eyebrow": "Pourquoi c’est important",
+          "title": "Une seule vue pour des finances éparpillées.",
+          "quote": "Pour qui passe d’une application bancaire à l’autre juste pour savoir où il en est."
+        },
+        "goals": {
+          "eyebrow": "Configuration personnalisée",
+          "title": "Quelques choix aident WonderMoney à se concentrer d’abord sur l’essentiel.",
+          "quote": "Pour une configuration qui reflète votre vraie façon de gérer votre argent."
+        },
+        "account": {
+          "eyebrow": "Confiance et accès",
+          "title": "Vos vraies données donnent vie à WonderMoney, sans lui donner le contrôle de votre argent.",
+          "quote": "Pour profiter de l’automatisation sans donner accès aux paiements."
+        },
+        "syncValue": {
+          "eyebrow": "Ce que vous gagnez",
+          "title": "Les soldes et les transactions rendent utile un espace vide.",
+          "quote": "Pour qui a un tableur qu’il ne met plus à jour."
+        },
+        "budget": {
+          "eyebrow": "De meilleurs budgets",
+          "title": "Un budget fonctionne mieux quand il part de vraies dépenses.",
+          "quote": "Pour un plan mensuel fondé sur ce qui se passe vraiment."
+        },
+        "portfolio": {
+          "eyebrow": "Une vue complète",
+          "title": "Les investissements et les liquidités ont leur place dans le même patrimoine net.",
+          "quote": "Pour relier dépenses, budgets, investissements et patrimoine net."
+        },
+        "completion": {
+          "eyebrow": "Votre espace est prêt",
+          "title": "Chaque étape terminée rend le tableau de bord plus utile.",
+          "quote": "Pour comprendre votre argent depuis un seul endroit fiable."
+        },
+        "common": {
+          "useCaseLabel": "Pour qui",
+          "facts": {
+            "european": {
+              "title": "Conçu pour l’Europe",
+              "description": "WonderMoney est conçu pour la DSP2, l’Open Banking et les usages financiers européens."
+            },
+            "connected": {
+              "title": "Comptes, budgets, portefeuille",
+              "description": "Vos dépenses du quotidien et votre patrimoine à long terme dans un seul espace."
+            },
+            "readOnly": {
+              "title": "Accès en lecture seule",
+              "description": "WonderMoney ne peut ni déplacer d’argent, ni faire de paiement, ni lancer de virement."
+            },
+            "privacy": {
+              "title": "La confidentialité d’abord",
+              "description": "WonderMoney est conçu selon les exigences européennes de confidentialité, open source, et ne vend pas les données de ses utilisateurs."
+            },
+            "enableBanking": {
+              "title": "Identification bancaire avec Enable Banking",
+              "description": "Vous vous identifiez auprès de votre banque avec Enable Banking. WonderMoney ne voit jamais vos identifiants bancaires."
+            },
+            "netWorth": {
+              "title": "Le patrimoine net comme repère",
+              "description": "Vos comptes et vos investissements réunis en un chiffre qui montre où vous en êtes."
+            },
+            "realSpending": {
+              "title": "Fondé sur vos vraies dépenses",
+              "description": "Avec vos transactions, les budgets, les catégories et les analyses sont plus justes dès le départ."
+            }
+          }
+        }
+      },
+      "proofSources": {
+        "ynab": "Source : YNAB",
+        "cfpb": "Source : CFPB",
+        "finraInvestorGov": "Source : FINRA et Investor.gov",
+        "openBankingLimited": "Source : Open Banking Limited, décembre 2025"
+      },
+      "preview": {
+        "exampleCaption": "Chiffres d’exemple. Les vôtres apparaîtront après la synchronisation de votre banque.",
+        "exampleValue": "Exemple : {value}"
+      },
+      "stepLabels": {
+        "welcome": "Bienvenue",
+        "goals": "Vos objectifs",
+        "privacy": "Confidentialité",
+        "account": "Connexion",
+        "sync_value": "Vos finances",
+        "completion": "C’est prêt"
+      },
+      "restore": {
+        "cta": "Restaurer à partir d’un export",
+        "headline": "Restaurez vos données",
+        "description": "Vous utilisez déjà WonderMoney sur un autre serveur, ou vous avez gardé un export ? Chargez-le ici et reprenez là où vous en étiez.",
+        "done": "Voir le tableau de bord",
+        "back": "Repartir plutôt de zéro"
+      },
+      "noBank": {
+        "headline": "Commencez sans banque",
+        "description": "Importez un relevé, ou ajoutez un compte avec son solde.",
+        "import": "Importer un relevé",
+        "importHint": "Un fichier exporté depuis votre banque",
+        "manual": "Ajouter un compte à la main",
+        "manualHint": "Un nom et un solde facultatif",
+        "skip": "Passer pour l’instant",
+        "connectInstead": "Connecter plutôt une banque"
+      }
+    },
+    "accounts": {
+      "triggerLabel": "Aide",
+      "title": "Bienvenue dans vos comptes",
+      "description": "Voici la vue d’ensemble de vos comptes : tous vos comptes financiers au même endroit.",
+      "content1": "Voyez votre solde total, son évolution et chacun de vos comptes.",
+      "content2": "Suivez ce qui est entré, ce qui est sorti et ce que vous avez épargné, avec l’évolution de votre solde.",
+      "content3": "Explorez les catégories de dépenses et le détail de chaque transaction."
+    },
+    "transactions": {
+      "triggerLabel": "Aide",
+      "title": "Bienvenue dans vos transactions",
+      "description": "Suivez tous les mouvements de tous vos comptes dans une seule vue bien organisée.",
+      "content1": "Chaque dépôt, achat et virement est affiché avec sa catégorie et son montant.",
+      "content2": "Filtrez par date, compte ou catégorie pour retrouver vite une transaction.",
+      "content3": "Ajoutez des transactions à la main ou importez un fichier de votre banque."
+    },
+    "budgets-monthly": {
+      "triggerLabel": "Aide",
+      "title": "Bienvenue dans votre budget mensuel",
+      "description": "Gardez le cap sur vos objectifs de dépenses et suivez votre progression tout au long du mois.",
+      "content1": "Comparez d’un coup d’œil vos dépenses et votre budget dans chaque catégorie.",
+      "content2": "Les dépenses se mettent à jour automatiquement à partir des transactions des comptes du budget.",
+      "content3": "Comparez la progression du mois à votre plan de l’année."
+    },
+    "budgets-yearly": {
+      "triggerLabel": "Aide",
+      "title": "Bienvenue dans votre budget annuel",
+      "description": "Pilotez votre plan financier de l’année et prévoyez sereinement les dépenses moins fréquentes.",
+      "content1": "Suivez vos revenus, vos dépenses et votre épargne prévue sur l’année.",
+      "content2": "Comparez les dépenses de chaque catégorie au budget annuel.",
+      "content3": "Comparez l’année en cours à votre plan annuel complet."
+    },
+    "samples": {
+      "accounts": {
+        "checking": "Compte courant",
+        "savings": "Épargne",
+        "credit-card": "Carte de crédit"
+      },
+      "merchants": {
+        "supermarket": "Supermarché",
+        "music": "Musique en streaming",
+        "employer": "Employeur",
+        "shop": "Boutique en ligne",
+        "taxi": "Taxi"
+      }
+    },
+    "slide": "Image {number} sur {count}"
+  }
+}

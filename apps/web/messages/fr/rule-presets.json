@@ -1,0 +1,38 @@
+{
+  "rulePresets": {
+    "names": {
+      "pt-PT": "Portugal",
+      "es-ES": "Espagne",
+      "it-IT": "Italie",
+      "pt-BR": "Brésil",
+      "en": "Royaume-Uni et États-Unis"
+    },
+    "offer": {
+      "title": "Commencer avec des règles toutes prêtes : {name}",
+      "description": "{count, plural, one {# règle reconnaît des enseignes et des fournisseurs connus et leur donne} other {# règles reconnaissent des enseignes et des fournisseurs connus et leur donnent}} une catégorie. Rien ne change tant que vous ne les ajoutez pas.",
+      "preview": "Voir les règles",
+      "dismiss": "Pas maintenant"
+    },
+    "browse": "Règles prêtes",
+    "browse-hint": "Règles toutes prêtes pour les commerçants connus d’un pays",
+    "dialog": {
+      "title": "Règles : {name}",
+      "description": "Chaque règle reconnaît un commerçant ou un salaire dans la description de la banque, puis attribue sa catégorie ou son commerçant. Les règles de dépense ne concernent que les sorties d’argent et les règles de salaire que les entrées : un revenu ne reçoit donc jamais une catégorie de dépense. Les virements et ce que vous avez défini à la main ne changent jamais. Les règles s’ajoutent après les vôtres, et vous pouvez ensuite les modifier ou les supprimer.",
+      "choose": "Pays",
+      "list-label": "Règles : {name}",
+      "loading": "Chargement des règles…",
+      "error": "Les règles n’ont pas pu être chargées.",
+      "matches": "La description contient « {values} »",
+      "excludes": "mais pas « {value} »",
+      "merchant": "Commerçant : {name}",
+      "nothing": "Toutes ces règles sont déjà dans les vôtres.",
+      "install": "{count, plural, =0 {Rien à ajouter} one {Ajouter # règle} other {Ajouter # règles}}"
+    },
+    "status": {
+      "installed": "Déjà ajoutée",
+      "unavailable": "Catégorie indisponible"
+    },
+    "installed": "{count, plural, =0 {Aucune règle ajoutée} one {# règle ajoutée} other {# règles ajoutées}}",
+    "install-error": "Les règles n’ont pas pu être ajoutées."
+  }
+}

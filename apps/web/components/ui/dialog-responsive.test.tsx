@@ -8,6 +8,7 @@ import { afterEach, test, vi } from "vitest";
 
 import enCommon from "../../messages/en/common.json";
 import esCommon from "../../messages/es/common.json";
+import frCommon from "../../messages/fr/common.json";
 import itCommon from "../../messages/it/common.json";
 import ptCommon from "../../messages/pt/common.json";
 import { DrawerDialog } from "./dialog-responsive";
@@ -138,6 +139,7 @@ for (const [locale, messages] of [
   ["pt", ptCommon],
   ["es", esCommon],
   ["it", itCommon],
+  ["fr", frCommon],
 ] as const) {
   test(`the close buttons are in ${locale}, on a dialog and on a drawer`, () => {
     // A dialog has the footer's button and the X in its corner; a drawer has only the first.

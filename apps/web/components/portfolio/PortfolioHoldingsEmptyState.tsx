@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import { PercentSign } from "@/components/ui/Marks";
 import { PreviewBadge } from "@/components/ui/PreviewBadge";
 import { Text } from "@/components/ui/Typography";
 import { useSampleMoney } from "@/lib/preview/useSampleMoney";
@@ -128,7 +129,7 @@ const PortfolioHoldingsEmptyState: React.FC<
                   />
                 </div>
                 <Text className="text-muted-foreground font-mono text-[11px] font-medium">
-                  {holding.allocation}%
+                  {holding.allocation}<PercentSign />
                 </Text>
               </div>
               <Text className="text-muted-foreground text-right font-mono text-xs">

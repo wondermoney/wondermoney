@@ -1499,7 +1499,7 @@
   "appearance-description": "Cambia l'aspetto dell'app.",
   "language-email-hint": "Le tue email seguono questa lingua dove sono state tradotte, altrimenti arrivano in inglese.",
   "language-email-save-error": "Non è stato possibile passare le tue email a questa lingua. Selezionala di nuovo per riprovare.",
-  "locale": "{locale, select, pt {🇵🇹 Português} en {🇺🇸 English} es {🇪🇸 Español} it {🇮🇹 Italiano} other {Sconosciuta}}",
+  "locale": "{locale, select, pt {🇵🇹 Português} en {🇺🇸 English} es {🇪🇸 Español} it {🇮🇹 Italiano} fr {🇫🇷 Français} other {Sconosciuta}}",
   "current-month": "Mese corrente",
   "last-month": "Mese scorso",
   "last-3-months": "Ultimi 3 mesi",
