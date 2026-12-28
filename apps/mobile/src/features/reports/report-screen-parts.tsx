@@ -178,7 +178,7 @@ export function ReportTrend({ value, percentage, label, direction = 'positive-is
   // U+2212, the real minus, so signed figures align in Geist Mono.
   const signed = percentage === undefined || percentage === null
     ? undefined
-    : `${flat ? '' : rising ? '+' : '−'}${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(Math.abs(percentage))}%`
+    : `${flat ? '' : rising ? '+' : '−'}${new Intl.NumberFormat(locale, { maximumFractionDigits: 2, style: 'percent' }).format(Math.abs(percentage) / 100)}`
   return (
     <View accessible accessibilityLabel={`${text} ${signed ?? ''}`.trim()} style={styles.trend}>
       <Icon color={color} name={flat ? 'minus' : rising ? 'chevron-up' : 'chevron-down'} />

@@ -24,6 +24,7 @@ import { EmptyState, Section } from '@/components/ui/section'
 import { OptionSheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { type AccountsCompleteness, UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
+import { labelValue } from '@/lib/formatters/label-value'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { useFormatMoney, useMoneyLabel } from '@/lib/formatters/money-display'
 import { formatRelativeTime } from '@/lib/formatters/relative-time'
@@ -576,7 +577,7 @@ const AccountRow = memo(function AccountRow({ account, separated, locale, member
     account.institutionDisplayName,
     primary,
     original,
-    available ? `${t('accountsOverview.available')}: ${available}` : null,
+    available ? labelValue(t('accountsOverview.available'), available, locale) : null,
     fxCopy ? `${fxCopy.label}. ${fxCopy.hint}` : null,
     updated,
   ].filter(Boolean).join(', ')
@@ -599,7 +600,7 @@ const AccountRow = memo(function AccountRow({ account, separated, locale, member
       figureMeta={original || available ? (
         <View style={styles.figureMeta}>
           {original ? <Text align="right" tone="muted" variant="amountSmall">{original}</Text> : null}
-          {available ? <Text align="right" tone="muted" variant="label">{`${t('accountsOverview.available')}: ${available}`}</Text> : null}
+          {available ? <Text align="right" tone="muted" variant="label">{labelValue(t('accountsOverview.available'), available, locale)}</Text> : null}
         </View>
       ) : null}
       meta={[metaLine || null]}
