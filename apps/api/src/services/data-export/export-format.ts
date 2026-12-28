@@ -137,13 +137,15 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * keeps the original timestamp for restore.
  * 1.27 added `data/transaction-match-dismissals.json`: the pairs of a transaction entered by hand and
  * one from the bank that a person kept as two payments.
+ * 1.28 added `bankDate` to `data/transactions.json`: the bank's own date of a transaction whose `date` a
+ * person chose instead, or null when `date` is the bank's or the row's only one.
  *
  * Since every live merchant has a household (wondermoney/wondermoney#1509), an export writes
  * `global: false` for each merchant, and a restore gives a `global: true` merchant of an older export
  * to the household as its own, like any other. The format did not change, so the version did not
  * either.
  */
-export const EXPORT_FORMAT_VERSION = '1.27';
+export const EXPORT_FORMAT_VERSION = '1.28';
 
 export interface ExportManifest {
   appVersion: string;
