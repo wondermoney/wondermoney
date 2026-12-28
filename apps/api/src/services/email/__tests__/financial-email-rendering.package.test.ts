@@ -243,7 +243,7 @@ describe('installed React Email package rendering', () => {
       expect(italian.html).not.toContain('/en/settings');
     });
 
-    // The docs site has no Italian, so the configured privacy policy opens in English; links into the app stay Italian.
+    // The privacy policy is not in Italian yet, so the configured one opens in English; links into the app stay Italian.
     it('links the privacy policy in English and the app in Italian', async () => {
       const alert = await budget(SupportedLanguages.IT);
 

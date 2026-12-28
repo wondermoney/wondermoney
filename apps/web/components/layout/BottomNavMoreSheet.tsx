@@ -17,7 +17,7 @@ import {
   Target,
   Users,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { openAssistant } from "@/components/assistant/assistant-store";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -27,6 +27,7 @@ import { useIsDemoProfile } from "@/lib/api/user/useProfile";
 import useAiHidden from "@/lib/api/user-preferences/useAiHidden";
 import { useUser } from "@/lib/auth/user-context";
 import { useSignOut } from "@/lib/auth/useSignOut";
+import { docsHomeUrl } from "@/lib/docs-links";
 import { instanceConfig } from "@/lib/instance";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +45,7 @@ type Props = {
 
 export default function BottomNavMoreSheet({ open, onOpenChange }: Props) {
   const t = useTranslations();
+  const locale = useLocale();
   const user = useUser();
   const signOut = useSignOut();
   const isDemo =
@@ -145,7 +147,7 @@ export default function BottomNavMoreSheet({ open, onOpenChange }: Props) {
           </li>
           <li>
             <Link
-              href={instanceConfig.docsUrl}
+              href={docsHomeUrl(locale)}
               target="_blank"
               rel="noopener noreferrer"
               onClick={close}
