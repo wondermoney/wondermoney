@@ -1,0 +1,234 @@
+---
+title: Glossario
+description: Definizioni semplici dei termini di WonderMoney su conti, budget, portafoglio, mercati, famiglia, sicurezza e privacy.
+---
+
+## Conti e transazioni [#accounts-and-transactions]
+
+### Conto [#account]
+
+Un conto è un luogo in cui si trova o si tiene traccia del denaro.
+
+**In WonderMoney:** un conto è il posto in cui sta il tuo denaro, come un conto bancario o un conto manuale che aggiungi tu.
+
+**Voci correlate:** [Transazione](/it/docs/glossary#transaction), [Accesso in sola lettura](/it/docs/glossary#read-only-access)
+
+### Transazione [#transaction]
+
+Una transazione registra del denaro che entra o esce.
+
+**In WonderMoney:** una transazione è un movimento di denaro importato, sincronizzato o inserito a mano.
+
+**Voci correlate:** [Categoria](/it/docs/glossary#category), [Conto](/it/docs/glossary#account)
+
+### Categoria [#category]
+
+Una categoria è un'etichetta che raggruppa movimenti simili.
+
+**In WonderMoney:** una categoria è l'etichetta che organizza spese ed entrate in gruppi chiari.
+
+**Voci correlate:** [Budget](/it/docs/glossary#budget), [Metodo delle buste](/it/docs/glossary#envelope-method)
+
+### Affidabilità della categoria [#categorization-confidence]
+
+L'affidabilità della categoria indica quanto è sicura una categoria assegnata in automatico.
+
+**In WonderMoney:** è un livello, da alta a nessuna, dato a ogni transazione che riceve una categoria in automatico. Quelle con affidabilità alta escono da sole dalla schermata Revisione; le altre ci restano, così puoi controllarle.
+
+**Voci correlate:** [Categoria](/it/docs/glossary#category), [Transazione](/it/docs/glossary#transaction)
+
+### Impronta della transazione [#transaction-fingerprint]
+
+L'impronta di una transazione è un valore che la identifica per riconoscere i duplicati.
+
+**In WonderMoney:** l'impronta si ricava dalla data e dall'importo della transazione. Identifica una transazione senza un riferimento della banca, come una inserita da te o importata da un file. Una riga di un file già presente nel conto non viene aggiunta di nuovo; una transazione inserita a mano che ne ripete un'altra viene aggiunta comunque, e sul web un messaggio te lo segnala. Una transazione sincronizzata da una banca è identificata invece dal riferimento della banca, quindi due acquisti identici nello stesso giorno restano separati.
+
+**Voci correlate:** [Transazione](/it/docs/glossary#transaction), [Transazione in sospeso fantasma](/it/docs/glossary#ghost-pending), [Registro attività](/it/docs/glossary#audit-log)
+
+### Transazione in sospeso fantasma [#ghost-pending]
+
+È una transazione in sospeso che non viene mai contabilizzata.
+
+**In WonderMoney:** è una transazione in sospeso già salvata che la banca non elenca più tra quelle in sospeso. Quando ha più di 7 giorni, la sincronizzazione successiva la segna come scaduta invece di lasciarla com'è, così non resta in sospeso per sempre. Il cambiamento viene annotato nel registro attività.
+
+**Voci correlate:** [Transazione](/it/docs/glossary#transaction), [Impronta della transazione](/it/docs/glossary#transaction-fingerprint)
+
+### Registro attività [#audit-log]
+
+Un registro attività annota le modifiche fatte ai dati.
+
+**In WonderMoney:** il registro attività annota gli eventi di una transazione, come la creazione, le modifiche, l'assegnazione della categoria e le decisioni sui duplicati. Le voci si possono solo aggiungere, mai modificare o eliminare, così lo storico resta ricostruibile.
+
+**Voci correlate:** [Transazione](/it/docs/glossary#transaction), [Impronta della transazione](/it/docs/glossary#transaction-fingerprint)
+
+## Budget [#budgets]
+
+### Budget [#budget]
+
+Un budget è un piano mensile per il tuo denaro.
+
+**In WonderMoney:** un budget è il tuo piano mensile di quanto vuoi assegnare alle diverse categorie.
+
+**Voci correlate:** [Importo mensile](/it/docs/glossary#monthly-target), [Rimanente](/it/docs/glossary#remaining)
+
+### Metodo delle buste [#envelope-method]
+
+Il metodo delle buste divide il budget in limiti separati, uno per categoria.
+
+**In WonderMoney:** il metodo delle buste è un modo di fare il budget in cui ogni categoria ha un proprio limite mensile.
+
+**Voci correlate:** [Budget](/it/docs/glossary#budget), [Categoria](/it/docs/glossary#category)
+
+### Importo mensile [#monthly-target]
+
+L'importo mensile è la cifra fissata per una categoria in un mese.
+
+**In WonderMoney:** l'importo mensile è quanto vuoi destinare a una categoria in un singolo mese.
+
+**Voci correlate:** [Rimanente](/it/docs/glossary#remaining), [Budget](/it/docs/glossary#budget)
+
+### Rimanente [#remaining]
+
+Il rimanente è quanto resta in una categoria dopo aver contato le spese.
+
+**In WonderMoney:** il rimanente è quanto resta dell'importo di una categoria dopo aver sottratto le sue transazioni.
+
+**Voci correlate:** [Importo mensile](/it/docs/glossary#monthly-target), [Transazione](/it/docs/glossary#transaction)
+
+## Flusso di cassa [#cash-flow]
+
+### Tasso di risparmio [#savings-rate]
+
+Il tasso di risparmio è la parte delle entrate che ti resta dopo le spese.
+
+**In WonderMoney:** il tasso di risparmio è dato dalle entrate meno le spese, diviso per le entrate del mese. È espresso in percentuale; quando in un mese non ci sono entrate il tasso non esiste, quindi compare una lineetta invece di zero. La Home lo confronta con lo stesso punto del mese scorso, così un mese ancora in corso non viene mai confrontato con uno intero.
+
+**Voci correlate:** [Transazione](/it/docs/glossary#transaction), [Budget](/it/docs/glossary#budget)
+
+## Obiettivi e prestiti [#goals-and-loans]
+
+### Disponibile da assegnare [#available-to-assign]
+
+È il denaro che puoi ancora destinare a un obiettivo.
+
+**In WonderMoney:** è quanto resta dei saldi dei tuoi conti dopo aver sottratto gli importi già assegnati. Non puoi assegnare a un obiettivo più di questo limite.
+
+**Voci correlate:** [Budget](/it/docs/glossary#budget), [Estinzione di un debito](/it/docs/glossary#debt-pay-down)
+
+### Estinzione di un debito [#debt-pay-down]
+
+Estinguere un debito significa ridurre quello che devi fino ad azzerarlo.
+
+**In WonderMoney:** un obiettivo di estinzione segue un solo debito. Dal saldo, dal tasso di interesse e dal pagamento mensile ricava una data di estinzione e gli interessi totali. Con due o più obiettivi di estinzione, la pagina degli obiettivi confronta i metodi valanga e palla di neve per pagarli.
+
+**Voci correlate:** [Disponibile da assegnare](/it/docs/glossary#available-to-assign), [Budget](/it/docs/glossary#budget)
+
+## Portafoglio e investimenti [#portfolio-and-investments]
+
+### Portafoglio [#portfolio]
+
+Un portafoglio è un gruppo di investimenti che segui insieme.
+
+**In WonderMoney:** un portafoglio è una raccolta di investimenti che tieni sotto controllo insieme.
+
+**Voci correlate:** [Posizione](/it/docs/glossary#holding), [Allocazione](/it/docs/glossary#allocation)
+
+### Posizione [#holding]
+
+Una posizione è un singolo investimento all'interno di un portafoglio.
+
+**In WonderMoney:** una posizione è ciò che possiedi di un investimento in un portafoglio, come un'azione, un fondo o un ETF.
+
+**Voci correlate:** [Portafoglio](/it/docs/glossary#portfolio), [Valore di mercato](/it/docs/glossary#market-value)
+
+### Allocazione [#allocation]
+
+L'allocazione mostra come è suddiviso un portafoglio.
+
+**In WonderMoney:** l'allocazione mostra come un portafoglio è distribuito tra titoli, settori o tipi di investimento.
+
+**Voci correlate:** [Portafoglio](/it/docs/glossary#portfolio), [Benchmark](/it/docs/glossary#benchmark)
+
+### Valore di mercato [#market-value]
+
+Il valore di mercato è quanto vale un investimento in questo momento.
+
+**In WonderMoney:** il valore di mercato è il valore attuale di un investimento in base all'ultimo prezzo.
+
+**Voci correlate:** [Prezzo di carico](/it/docs/glossary#cost-basis), [Rendimento](/it/docs/glossary#return)
+
+### Prezzo di carico [#cost-basis]
+
+Il prezzo di carico è quanto hai pagato per un investimento.
+
+**In WonderMoney:** il prezzo di carico è l'importo pagato per acquistare un investimento, compresi il prezzo di acquisto e gli eventuali costi aggiuntivi registrati.
+
+**Voci correlate:** [Valore di mercato](/it/docs/glossary#market-value), [Rendimento](/it/docs/glossary#return)
+
+### Rendimento [#return]
+
+Il rendimento è il guadagno o la perdita di un investimento.
+
+**In WonderMoney:** il rendimento è il guadagno o la perdita di un investimento rispetto a quanto l'hai pagato.
+
+**Voci correlate:** [Prezzo di carico](/it/docs/glossary#cost-basis), [Benchmark](/it/docs/glossary#benchmark)
+
+### Benchmark [#benchmark]
+
+Un benchmark è un riferimento usato per fare un confronto.
+
+**In WonderMoney:** un benchmark è un risultato di riferimento con cui confronti il rendimento del tuo portafoglio.
+
+**Voci correlate:** [Rendimento](/it/docs/glossary#return), [Allocazione](/it/docs/glossary#allocation)
+
+### Dividendo [#dividend]
+
+Un dividendo è denaro pagato agli investitori a partire dagli utili.
+
+**In WonderMoney:** un dividendo è il denaro che un investimento paga a chi lo possiede, di solito dagli utili di un'azienda.
+
+**Voci correlate:** [Posizione](/it/docs/glossary#holding), [Rendimento](/it/docs/glossary#return)
+
+### Effetto cambio [#currency-effect]
+
+L'effetto cambio è la variazione di valore dovuta ai tassi di cambio.
+
+**In WonderMoney:** l'effetto cambio è la variazione di valore causata dal movimento dei tassi di cambio quando un investimento è in un'altra valuta.
+
+**Voci correlate:** [Valore di mercato](/it/docs/glossary#market-value), [Rendimento](/it/docs/glossary#return)
+
+## Sicurezza e privacy [#security-and-privacy]
+
+### Accesso in sola lettura [#read-only-access]
+
+L'accesso in sola lettura permette a WonderMoney di leggere i dati senza muovere denaro.
+
+**In WonderMoney:** con l'accesso in sola lettura, WonderMoney vede i dati dei conti ma non può spostare denaro.
+
+**Voci correlate:** [Conto](/it/docs/glossary#account), [Autenticazione a due fattori](/it/docs/glossary#two-factor-authentication)
+
+### Autenticazione a due fattori [#two-factor-authentication]
+
+L'autenticazione a due fattori aggiunge un controllo in più quando accedi.
+
+**In WonderMoney:** l'autenticazione a due fattori aggiunge un secondo controllo all'accesso, per proteggere meglio il tuo account.
+
+**Voci correlate:** [Accesso in sola lettura](/it/docs/glossary#read-only-access), [Conto](/it/docs/glossary#account)
+
+## Famiglia [#household]
+
+### Famiglia [#household-1]
+
+Una famiglia è un gruppo di persone che condividono le finanze.
+
+**In WonderMoney:** una famiglia ti permette di condividere conti, budget e obiettivi con le persone con cui vivi. Ogni membro ha il suo accesso e un ruolo, e i conti che segni come privati sono visibili solo a te e ai membri con cui li condividi.
+
+**Voci correlate:** [Conto](/it/docs/glossary#account), [Privacy](/it/docs/glossary#privacy)
+
+### Privacy [#privacy]
+
+La privacy è la possibilità di tenere una parte dei tuoi dati visibile solo a te.
+
+**In WonderMoney:** la privacy si imposta conto per conto all'interno di una famiglia. Un conto condiviso è visibile a tutti i membri. Un conto privato è visibile solo alla persona a cui appartiene e ai membri con cui è condiviso, ognuno con **Può vedere** o **Può modificare**; per tutti gli altri è **Nascosto**. I pagamenti ricorrenti seguono la privacy del loro conto, e i beni con valore inserito a mano hanno una propria impostazione di privacy.
+
+**Voci correlate:** [Conto](/it/docs/glossary#account), [Famiglia](/it/docs/glossary#household)
