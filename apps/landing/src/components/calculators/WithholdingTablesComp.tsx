@@ -3,7 +3,7 @@ import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorNextSteps from "./CalculatorNextSteps";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import {
   ANNUAL_IRS_BRACKETS_2026,
   PAYROLL_LIMITS,
@@ -147,11 +147,11 @@ function WithholdingTables() {
               <p className="text-sm text-muted-foreground">{t(k("result.empty"))}</p>
             )}
           </div>
+          {withholding !== null && <ResultSaveCard />}
           <p className="text-sm text-muted-foreground">
             {t(k("formula"), { dependant: money(table.dependantParcelaCents) })}
           </p>
           <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">{t(k("notFinalTax"))}</p>
-          {withholding !== null && <ResultSignupLink />}
           <CalculatorNextSteps routeId="toolWithholdingTables" />
         </div>
       </CalculatorLayout>

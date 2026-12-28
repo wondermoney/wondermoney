@@ -3,7 +3,7 @@ import { RadioGroup } from "@/components/ui/radioGroup";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import {
   INTEREST_PAYOUTS,
   TERM_DEPOSIT_EXAMPLE,
@@ -195,7 +195,7 @@ function TermDepositCalculatorContent() {
                         principal: money(result.principal),
                       })}
               </p>
-              <ResultSignupLink topic="savings" />
+              <ResultSaveCard topic="savings" />
             </>
           ) : (
             <p className="text-sm text-muted-foreground">{t(k("errors.summary"))}</p>

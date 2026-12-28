@@ -3,7 +3,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import PprProjectionComp from "./PprProjectionComp";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import {
   DEDUCTION_INPUT_LIMITS,
   PPR_FUNDS_SOURCE,
@@ -248,7 +248,7 @@ function Comparison({ onUse }: { onUse: () => void }) {
           {t(k("compare.showMore"), { count: String(Math.min(PAGE_SIZE, results.length - shown)), total: String(results.length) })}
         </button>
       )}
-      {results.length > 0 && <ResultSignupLink topic="investments" className="mt-4" />}
+      {results.length > 0 && <ResultSaveCard topic="investments" className="mt-4" />}
     </section>
   );
 }

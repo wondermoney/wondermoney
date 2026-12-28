@@ -13,7 +13,7 @@ import { ReactTranslationsProvider, useTranslations } from "@/lib/reactTranslati
 import BrandLogo from "@/components/shared/BrandLogo";
 import TrademarkDisclaimer from "@/components/shared/TrademarkDisclaimer";
 import { AsOfBanner, BankNotices, OriginalNotes, YesMark } from "./BankAccountsCommon";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 
 const k = (key: string) => `tools.freeBankAccounts.${key}`;
 const GROUPS: readonly FreeAccountGroup[] = ["branches", "branchless"];
@@ -73,7 +73,7 @@ function FreeBankAccounts() {
           </section>
         ),
       )}
-      {visible.length > 0 && <ResultSignupLink className="mt-8" />}
+      {visible.length > 0 && <ResultSaveCard className="mt-8" />}
       <AsOfBanner className="mt-12" />
       <BankNotices />
       <div className="mt-8">

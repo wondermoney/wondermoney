@@ -28,7 +28,7 @@ it("shows the dated latest prices, the worked example, edge cases and metadata-o
   expect(screen.getAllByText(`${eur(latestFuelPrice("diesel"), 3)}/L`).length).toBeGreaterThan(0);
   expect(screen.getByText(/this page does not predict next week's price/)).toBeTruthy();
   expect(screen.getAllByText(eur(outcome.result.monthly)).length).toBeGreaterThan(0);
-  expect(screen.getByRole("link", { name: "Review the transport allowance in your budget" }).getAttribute("href")).toBe("https://app.wonder.money/en/auth/signup");
+  expect(screen.getByRole("link", { name: "Start free" }).getAttribute("href")).toBe("https://app.wonder.money/en/auth/signup");
   expect(pushGtmEvent).not.toHaveBeenCalled();
 
   // The price follows the fuel until the visitor types one.
@@ -75,7 +75,7 @@ it("shows the dated latest prices, the worked example, edge cases and metadata-o
 
   // The next step carries no inputs or results.
   pushGtmEvent.mockClear();
-  const cta = screen.getByRole("link", { name: "Review the transport allowance in your budget" });
+  const cta = screen.getByRole("link", { name: "Start free" });
   cta.addEventListener("click", (event) => event.preventDefault());
   fireEvent.click(cta);
   expect(pushGtmEvent).toHaveBeenCalledExactlyOnceWith({

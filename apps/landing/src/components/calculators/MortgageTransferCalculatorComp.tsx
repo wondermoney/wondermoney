@@ -12,7 +12,7 @@ import {
 } from "@/components/shared/charts";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorInput from "./CalculatorInput";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import { remainingTerm } from "@/lib/calculators/earlyRepayment";
 import {
   MORTGAGE_TRANSFER_EXAMPLE,
@@ -355,7 +355,7 @@ function MortgageTransferCalculatorContent() {
           {result ? (
             <>
               <Results result={result} money={money} />
-              <ResultSignupLink topic="loans" />
+              <ResultSaveCard topic="loans" />
             </>
           ) : (
             <p className="text-sm text-muted-foreground">{t(k("errors.summary"))}</p>

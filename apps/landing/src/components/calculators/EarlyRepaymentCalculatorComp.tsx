@@ -12,7 +12,7 @@ import {
 import { ToggleGroup } from "@/components/ui/toggleGroup";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorInput from "./CalculatorInput";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import CalculatorResult from "./CalculatorResult";
 import {
   EARLY_REPAYMENT_EXAMPLE,
@@ -213,7 +213,7 @@ function EarlyRepaymentCalculatorContent() {
           ) : (
             <p className="text-sm text-muted-foreground">{t(k("errors.summary"))}</p>
           )}
-          {result && <ResultSignupLink topic="loans" />}
+          {result && <ResultSaveCard topic="loans" />}
         </div>
       </CalculatorLayout>
 

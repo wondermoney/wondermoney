@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
-import { trackResultSignupClick } from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import { SelectField } from "@/components/ui/selectField";
-import { appSignupUrl } from "@/lib/appLinks";
 import { computeRecibosVerdes, RECIBOS_VERDES_EXAMPLE, RECIBOS_VERDES_SITUATIONS, type RecibosVerdesInput } from "@/lib/calculators/recibosVerdes";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import { formatMoney, formatPercent } from "@/lib/numberFormat";
@@ -80,11 +79,7 @@ function Calculator() {
           <p className="mt-3 text-sm text-muted-foreground">{text("scheduleNote")}</p>
         </> : <p className="text-sm text-muted-foreground">{text("error")}</p>}
       </div>
-      {result && <div className="space-y-2 border-t border-border pt-4">
-        <h2 className="text-sm font-semibold">{text("nextStepHeadline")}</h2>
-        <p className="text-sm text-muted-foreground">{text("nextStepDescription")}</p>
-        <a href={appSignupUrl(locale)} onClick={trackResultSignupClick} className="text-sm font-medium text-primary underline underline-offset-4">{text("nextStepCta")}</a>
-      </div>}
+      {result && <ResultSaveCard topic="budget" />}
     </div>
   </CalculatorLayout>;
 }

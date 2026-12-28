@@ -3,7 +3,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import {
   computeInflation,
   INFLATION_EXAMPLE,
@@ -129,7 +129,7 @@ function InflationCalculator() {
                 { label: t(key("realChange")), value: moneyChange(result.realChange) },
               ] : []),
             ]} />
-          <ResultSignupLink topic="savings" />
+          <ResultSaveCard topic="savings" />
           </>
         ) : <p className="text-sm text-muted-foreground">{t(key("invalid"))}</p>}
       </div>

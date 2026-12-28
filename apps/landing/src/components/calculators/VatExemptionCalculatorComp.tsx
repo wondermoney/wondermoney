@@ -20,7 +20,7 @@ import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorNextSteps from "./CalculatorNextSteps";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 
 const k = (key: string) => `tools.vatExemption.${key}`;
 
@@ -169,7 +169,7 @@ function VatExemptionCalculator() {
           </section>
 
           <FieldMessage>{t(k("result.scope"), values)}</FieldMessage>
-          <ResultSignupLink />
+          <ResultSaveCard />
           <CalculatorNextSteps routeId="toolVatExemption" />
         </> : <p role="alert" className="text-sm text-muted-foreground">{t(k("errors.summary"))}</p>}
         <p className="sr-only" aria-live="polite" aria-atomic="true">{result ? t(k(`verdicts.${result.verdict}.title`), values) : ""}</p>

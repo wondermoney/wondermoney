@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import type { ComponentType } from "react";
+import type { ComponentType, ReactElement } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Lang } from "@/lib/i18nLocale";
 import { FIXTURE_OFFERS } from "@/lib/calculators/electricityTariffComparison.fixtures";
 import type { OffersLoader } from "./ElectricityTariffComparisonComp";
+import AllowanceCalculatorComp from "./AllowanceCalculatorComp";
 import ApplianceCostCalculatorComp from "./ApplianceCostCalculatorComp";
 import BorrowingCapacityCalculatorComp from "./BorrowingCapacityCalculatorComp";
 import BrokerFeesComp from "./BrokerFeesComp";
@@ -29,23 +30,33 @@ import FamilyAllowanceCalculatorComp from "./FamilyAllowanceCalculatorComp";
 import FinancialInsuranceComp from "./FinancialInsuranceComp";
 import FireCalculatorComp from "./FireCalculatorComp";
 import FreeBankAccountsComp from "./FreeBankAccountsComp";
+import FuelPricesComp from "./FuelPricesComp";
+import GoldPriceComp from "./GoldPriceComp";
 import HouseholdBudgetCalculatorComp from "./HouseholdBudgetCalculatorComp";
 import InflationCalculatorComp from "./InflationCalculatorComp";
 import InvestmentReturnCalculatorComp from "./InvestmentReturnCalculatorComp";
 import InvestmentTaxCalculatorComp from "./InvestmentTaxCalculatorComp";
 import InvestorProfileQuiz from "./InvestorProfileQuiz";
+import IrsAnnualCalculatorComp from "./IrsAnnualCalculatorComp";
 import IsvCalculatorComp from "./IsvCalculatorComp";
+import MortgageCalculatorComp from "./MortgageCalculatorComp";
 import MortgageTransferCalculatorComp from "./MortgageTransferCalculatorComp";
+import NetSalaryCalculatorComp from "./NetSalaryCalculatorComp";
 import NetWorthCalculatorComp from "./NetWorthCalculatorComp";
 import ParentalLeaveCalculatorComp from "./ParentalLeaveCalculatorComp";
 import PersonalLoanCalculatorComp from "./PersonalLoanCalculatorComp";
 import Porta65CalculatorComp from "./Porta65CalculatorComp";
 import PprComparisonComp from "./PprComparisonComp";
 import PropertyCapitalGainsCalculatorComp from "./PropertyCapitalGainsCalculatorComp";
+import PropertyTaxCalculatorComp from "./PropertyTaxCalculatorComp";
+import PurchaseTaxesCalculatorComp from "./PurchaseTaxesCalculatorComp";
 import RateRevisionCalculatorComp from "./RateRevisionCalculatorComp";
+import RecibosVerdesCalculatorComp from "./RecibosVerdesCalculatorComp";
 import RemuneratedAccountsComp from "./RemuneratedAccountsComp";
+import RentUpdateCalculatorComp from "./RentUpdateCalculatorComp";
 import RetirementDateCalculatorComp from "./RetirementDateCalculatorComp";
 import SavingsCertificatesCalculatorComp from "./SavingsCertificatesCalculatorComp";
+import SavingsGoalCalculatorComp from "./SavingsGoalCalculatorComp";
 import SavingsRateCalculatorComp from "./SavingsRateCalculatorComp";
 import SickPayCalculatorComp from "./SickPayCalculatorComp";
 import Sp500HistoryCalculatorComp from "./Sp500HistoryCalculatorComp";
@@ -63,9 +74,9 @@ import YouthMortgageCalculatorComp from "./YouthMortgageCalculatorComp";
 vi.mock("@/lib/gtm", () => ({ pushGtmEvent: () => {}, getPageType: () => "tools/test" }));
 
 /**
- * Every tool page that does not carry its result into the app (`CalculatorHandoffCard`) shows
- * one line under its result leading to signup (`ResultSignupLink`), and only while the result is
- * valid. Each tool opens on a worked example, so the line is there on load.
+ * Every tool shows one `ResultSaveCard` under its result, and only while the result is valid. Each
+ * tool opens on a worked example, so the card is there on load. These tools' figures stay on the
+ * page, so their card leads to signup; the ones that carry them into the app are in `HANDOFFS`.
  */
 const TOOLS: Array<[string, ComponentType<{ locale: Lang }>]> = [
   ["ApplianceCostCalculatorComp", ApplianceCostCalculatorComp],
@@ -90,6 +101,8 @@ const TOOLS: Array<[string, ComponentType<{ locale: Lang }>]> = [
   ["FinancialInsuranceComp", FinancialInsuranceComp],
   ["FireCalculatorComp", FireCalculatorComp],
   ["FreeBankAccountsComp", FreeBankAccountsComp],
+  ["FuelPricesComp", FuelPricesComp],
+  ["GoldPriceComp", GoldPriceComp],
   ["HouseholdBudgetCalculatorComp", HouseholdBudgetCalculatorComp],
   ["InflationCalculatorComp", InflationCalculatorComp],
   ["InvestmentReturnCalculatorComp", InvestmentReturnCalculatorComp],
@@ -103,6 +116,7 @@ const TOOLS: Array<[string, ComponentType<{ locale: Lang }>]> = [
   ["PprComparisonComp", PprComparisonComp],
   ["PropertyCapitalGainsCalculatorComp", PropertyCapitalGainsCalculatorComp],
   ["RateRevisionCalculatorComp", RateRevisionCalculatorComp],
+  ["RecibosVerdesCalculatorComp", RecibosVerdesCalculatorComp],
   ["RemuneratedAccountsComp", RemuneratedAccountsComp],
   ["RetirementDateCalculatorComp", RetirementDateCalculatorComp],
   ["SavingsCertificatesCalculatorComp", SavingsCertificatesCalculatorComp],
@@ -132,13 +146,49 @@ beforeAll(() => {
 
 afterEach(cleanup);
 
-const signupLinks = () => Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-result-signup] a"));
+const cards = () => Array.from(document.querySelectorAll<HTMLElement>("[data-result-card]"));
+const signupLinks = () => Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-result-card=signup] a"));
+const payloads = () =>
+  Array.from(document.querySelectorAll<HTMLInputElement>("[data-result-card=handoff] input[name=payload]")).map(
+    (input) => JSON.parse(input.value) as { source: string; target: string },
+  );
 
 describe.each(TOOLS)("%s", (_name, Tool) => {
-  it("shows one signup line under its worked example's result", async () => {
+  it("shows one card under its worked example's result, leading to signup", async () => {
     render(<Tool locale="pt" />);
     await waitFor(() => expect(signupLinks()).toHaveLength(1));
+    expect(cards()).toHaveLength(1);
     expect(signupLinks()[0]?.getAttribute("href")).toBe("https://app.wonder.money/pt/auth/signup");
+  });
+});
+
+/** The tools whose card carries the result into the app: what the page's one button sends. */
+const HANDOFFS: Array<[string, ReactElement, { source: string; target: string }]> = [
+  ["christmas allowance", <AllowanceCalculatorComp locale="pt" kind="christmas" />, { source: "toolChristmasAllowance", target: "goal" }],
+  ["holiday allowance", <AllowanceCalculatorComp locale="pt" kind="holiday" />, { source: "toolHolidayAllowance", target: "goal" }],
+  ["annual IRS", <IrsAnnualCalculatorComp locale="pt" />, { source: "toolIrsAnnual", target: "budget" }],
+  ["mortgage", <MortgageCalculatorComp locale="pt" />, { source: "toolMortgage", target: "budget" }],
+  ["net salary", <NetSalaryCalculatorComp locale="pt" />, { source: "toolNetSalary", target: "budget" }],
+  ["property tax", <PropertyTaxCalculatorComp locale="pt" />, { source: "toolPropertyTax", target: "budget" }],
+  ["purchase taxes", <PurchaseTaxesCalculatorComp locale="pt" />, { source: "toolPurchaseTaxes", target: "goal" }],
+  ["rent update", <RentUpdateCalculatorComp locale="pt" />, { source: "toolRentUpdate", target: "budget" }],
+  ["savings goal", <SavingsGoalCalculatorComp locale="pt" />, { source: "toolSavingsGoal", target: "goal" }],
+];
+
+describe.each(HANDOFFS)("the %s calculator", (_name, tool, sent) => {
+  it("shows one card that carries its worked example into the app", () => {
+    render(tool);
+    expect(cards()).toHaveLength(1);
+    expect(payloads()).toMatchObject([sent]);
+  });
+
+  it("shows no card while its fields are empty", async () => {
+    const user = userEvent.setup();
+    render(tool);
+    for (const field of screen.getAllByRole("spinbutton") as HTMLInputElement[]) {
+      if (field.isConnected && !field.disabled) await user.clear(field);
+    }
+    expect(cards()).toHaveLength(0);
   });
 });
 
@@ -162,19 +212,19 @@ const loadFixtureOffers: OffersLoader = async () => ({
 });
 
 describe("ElectricityTariffComparisonComp", () => {
-  it("shows one signup line under the ranked offers once they are loaded", async () => {
+  it("shows one card under the ranked offers once they are loaded", async () => {
     render(<ElectricityTariffComparisonComp locale="en" loadOffers={loadFixtureOffers} />);
-    expect(signupLinks()).toHaveLength(0);
+    expect(cards()).toHaveLength(0);
     await screen.findByRole("list", { name: "Offers, cheapest first" });
     expect(signupLinks()).toHaveLength(1);
     expect(signupLinks()[0]?.getAttribute("href")).toBe("https://app.wonder.money/en/auth/signup");
   });
 });
 
-describe("the signup line under a result", () => {
+describe("the card under a result", () => {
   it("waits for the investor profile quiz to have a result", () => {
     render(<InvestorProfileQuiz locale="en" />);
-    expect(signupLinks()).toHaveLength(0);
+    expect(cards()).toHaveLength(0);
   });
 
   it.each([
@@ -189,6 +239,6 @@ describe("the signup line under a result", () => {
     render(<Tool locale="en" />);
     expect(signupLinks()).toHaveLength(1);
     for (const field of screen.getAllByRole("spinbutton") as HTMLInputElement[]) await user.clear(field);
-    expect(signupLinks()).toHaveLength(0);
+    expect(cards()).toHaveLength(0);
   });
 });

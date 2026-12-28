@@ -5,7 +5,7 @@ import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
 import PortfolioSalesReview from "./PortfolioSalesReview";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import {
   ASSET_KINDS,
   BROKER_LOCATIONS,
@@ -303,6 +303,7 @@ function InvestmentTaxCalculator() {
                 </tbody>
               </table>
             </div>
+            <ResultSaveCard topic="investments" />
             <div className="space-y-1">
               <FieldMessage>
                 {t(k("result.declaration"), {
@@ -316,7 +317,6 @@ function InvestmentTaxCalculator() {
               <FieldMessage>{t(k("result.withholdingNone"), values)}</FieldMessage>
               <FieldMessage>{t(k("result.estimateNote"), values)}</FieldMessage>
             </div>
-            <ResultSignupLink topic="investments" />
           </>
         )}
         <p className="sr-only" aria-live="polite" aria-atomic="true">

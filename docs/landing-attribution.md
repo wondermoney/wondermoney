@@ -48,7 +48,7 @@ event. The account never holds any of them.
 |---|---|---|---|
 | Visit | website, PostHog | `$pageview` with `landing_source` and `referrer_class` | site **Analytics** off |
 | Use | website | `tool_used` (tools), `curated_list_viewed` and `curated_list_entry_click` (lists) | site **Analytics** off |
-| Next step | website | `cta_click` (`cta_position` `cta_banner`, or `result` for the line under a calculator's result), `calculator_handoff_started` (a calculator's result carried into the app) | site **Analytics** off |
+| Next step | website | `cta_click` (`cta_position` `cta_banner`, or `result` for the card under a tool's result), `calculator_handoff_started` (a calculator's result carried into the app) | site **Analytics** off |
 | Signup | API outbox | `signup` with `landing_source` and `referrer_class` | site **or** app analytics off |
 | Visitor to account | API, `analytics.visitor-alias` job | PostHog `alias`: the website visitor's id joins the new account's person | site **or** app analytics off, or the account's **Usage analytics** off |
 | Signup page to account | web, then the API's `analytics.visitor-alias` job | `signup_started`, `signup_submitted` (`method`: `email`, `google`, `oidc`) and `signup_failed` on the signup page; PostHog `alias`: the page's own id joins the new account's person | app analytics off, or the account's **Usage analytics** off |
@@ -63,7 +63,7 @@ event. The account never holds any of them.
   pages) and `?referrer_class=<class>` (every page) on it if analytics is on on the site at that
   moment, and takes both off otherwise. Besides PostHog's own storage, the only thing
   the site keeps in the browser is the visit's referrer class, as above.
-- **Calculator handoffs** (`apps/landing/src/components/calculators/CalculatorHandoffCard.tsx`,
+- **Calculator handoffs** (`apps/landing/src/components/calculators/ResultSaveCard.tsx`,
   `apps/web/app/api/calculator-handoff/route.ts`, `lib/calculator-handoff/signup-redirect.ts`). A
   calculator that carries its result into the app posts a form, not a link, so the form sends the
   same three values as hidden fields (`landing_source`, `referrer_class`, `landing_visitor`),

@@ -530,13 +530,6 @@
     "microcopy": "Gratis y de código abierto"
   },
   "tools": {
-    "handoff": {
-      "title": "Llevar a WonderMoney",
-      "description": "Revisa los importes y categorías propuestos en WonderMoney y decide qué quieres guardar. Nada se guarda automáticamente.",
-      "carryToBudget": "Llevar al presupuesto",
-      "carryToGoal": "Llevar a un objetivo",
-      "privacyNote": "Tus cifras se envían de forma privada al continuar y nunca aparecen en URLs ni en analítica."
-    },
     "feedback": {
       "question": "¿Esta herramienta respondió a tu pregunta?",
       "up": "Sí, respondió a mi pregunta",
@@ -547,15 +540,22 @@
       "send": "Enviar comentario",
       "commentThanks": "Gracias por tu comentario."
     },
-    "resultSignup": {
-      "default": "Sigue esto en WonderMoney",
-      "budget": "Planifícalo en un presupuesto de WonderMoney",
-      "dividends": "Sigue tus dividendos en WonderMoney",
-      "electricity": "Sigue tus facturas de luz en WonderMoney",
-      "investments": "Sigue tus inversiones en WonderMoney",
-      "loans": "Sigue tus préstamos en WonderMoney",
-      "netWorth": "Sigue tu patrimonio en WonderMoney",
-      "savings": "Sigue tus ahorros en WonderMoney"
+    "resultCard": {
+      "save": {
+        "button": "Guardar gratis",
+        "budget": "Guárdalo en un presupuesto de WonderMoney y mira cuánto te queda cada mes.",
+        "goal": "Guárdalo como objetivo en WonderMoney y síguelo mes a mes."
+      },
+      "signup": {
+        "default": "Reúne tus cuentas, gastos y planes en un solo sitio con WonderMoney.",
+        "budget": "Compara lo que gastas con tu presupuesto mensual en WonderMoney.",
+        "dividends": "Sigue los dividendos de tu cartera en WonderMoney.",
+        "electricity": "Mira cuánto gastas en luz cada mes en WonderMoney.",
+        "investments": "Sigue tus inversiones y su rentabilidad en WonderMoney.",
+        "loans": "Sigue tus préstamos y lo que te queda por pagar en WonderMoney.",
+        "netWorth": "Mira cómo evoluciona tu patrimonio, mes a mes, en WonderMoney.",
+        "savings": "Sigue tus ahorros y ponles objetivos en WonderMoney."
+      }
     },
     "familyAllowance": {
       "title": "Calculadora del abono de familia",
@@ -6489,7 +6489,6 @@
         "yearly": "Unos doce meses así",
         "per100": "Coste por 100 km",
         "nothing": "Sin distancia recorrida no hay coste de combustible.",
-        "budget": "{{amount}} al mes es la línea de combustible de tu presupuesto de transporte. Añade al lado los demás costes del coche para ver el conjunto.",
         "tripCostLink": "Repartir el combustible y los peajes de un viaje por persona"
       },
       "notes": {
@@ -6621,7 +6620,6 @@
         "updated": "Actualizado el {{date}}",
         "saving": "La más barata de aquí está {{perLitre}} por debajo de la mediana: {{perTank}} menos en un depósito de {{litres}} L.",
         "noSaving": "Aquí la estación más barata cobra el precio mediano.",
-        "nextStepCta": "Ahorra la diferencia mensual para un objetivo",
         "note": "Precios tal como las estaciones los comunican a la DGEG, que los publica; cada estación es responsable de su precio. Los precios pueden cambiar a lo largo del día y no incluyen descuentos de tarjetas ni aplicaciones.",
         "nearMe": "Cerca de mí",
         "nearClear": "Elegir distrito y municipio",
@@ -6936,8 +6934,7 @@
         "offerBelow": "La oferta es el {{share}} del valor del metal, {{gap}} por debajo.",
         "offerAbove": "La oferta es el {{share}} del valor del metal, {{gap}} por encima. Comprueba el peso y la ley.",
         "offerNoValue": "Sin valor del metal no se puede comparar la oferta.",
-        "buyers": "Quien compra oro paga menos que esto. El valor del metal es lo que vale el propio oro al precio de referencia, antes del margen del comprador y del coste de ensayarlo y refinarlo.",
-        "netWorth": "El oro que tienes forma parte de tu patrimonio. Cuéntalo por {{amount}}, o por lo que pagaría de verdad un comprador, y actualízalo cuando cambie el precio."
+        "buyers": "Quien compra oro paga menos que esto. El valor del metal es lo que vale el propio oro al precio de referencia, antes del margen del comprador y del coste de ensayarlo y refinarlo."
       },
       "notes": {
         "assumptions": "Estimación: peso por ley por el precio del oro puro. Valora solo el metal, no la hechura, las piedras ni la marca. No es una oferta ni un consejo."

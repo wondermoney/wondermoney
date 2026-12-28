@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup } from "@/components/ui/radioGroup";
 import CalculatorInput from "./CalculatorInput";
-import CalculatorHandoffCard from "./CalculatorHandoffCard";
+import ResultSaveCard from "./ResultSaveCard";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorNextSteps from "./CalculatorNextSteps";
 import CalculatorPrintSummary, { type PrintSummaryContent } from "./CalculatorPrintSummary";
@@ -315,8 +315,9 @@ function PurchaseTaxesCalculator() {
             {input.young && own && result.exemption === "none" && (
               <p className="text-sm text-muted-foreground">{t(k("result.exemptNone"), youngValues)}</p>
             )}
-            <CalculatorHandoffCard
-              goal={buildPurchaseTaxesGoalHandoff(locale, {
+            <ResultSaveCard
+              topic="savings"
+              handoff={buildPurchaseTaxesGoalHandoff(locale, {
                 cashPurchase,
                 totalFinanced: result.totalFinanced,
                 totalCash: result.totalCash,

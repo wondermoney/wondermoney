@@ -13,7 +13,7 @@ import {
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import {
   SP500_HISTORY_EXAMPLE,
   SP500_HISTORY_LIMITS,
@@ -178,8 +178,8 @@ function Sp500HistoryCalculator() {
           ) : (
             <p className="text-sm text-muted-foreground">{t(k("errors.summary"))}</p>
           )}
+          {result && <ResultSaveCard topic="investments" />}
           <p className="text-xs text-muted-foreground">{t(k("currencyNote"))}</p>
-          {result && <ResultSignupLink topic="investments" />}
         </div>
       </CalculatorLayout>
 

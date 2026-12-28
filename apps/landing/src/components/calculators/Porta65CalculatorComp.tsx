@@ -4,7 +4,7 @@ import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorNextSteps from "./CalculatorNextSteps";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import { FieldMessage } from "@/components/ui/fieldMessage";
 import { SelectField } from "@/components/ui/selectField";
 import {
@@ -289,6 +289,7 @@ function Porta65Calculator() {
 							]}
 						/>
 
+						<ResultSaveCard topic="budget" />
 						<section aria-labelledby="porta65-conditions-title">
 							<h2 id="porta65-conditions-title" className="text-base font-semibold text-foreground">
 								{t(k("conditions.title"))}
@@ -328,7 +329,6 @@ function Porta65Calculator() {
 							<p className="text-sm text-muted-foreground">{t(k("result.coverage"), values)}</p>
 						</div>
 
-						<ResultSignupLink topic="budget" />
 						<CalculatorNextSteps routeId="toolPorta65" />
 					</>
 				) : (

@@ -3,7 +3,7 @@ import { ToggleGroup } from "@/components/ui/toggleGroup";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorNextSteps from "./CalculatorNextSteps";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import CalculatorResult from "./CalculatorResult";
 import {
   EXAMPLE_INPUTS,
@@ -175,6 +175,7 @@ function EmergencyFundCalculatorContent() {
           {statusMessage}
         </p>
 
+        {result.status !== "noExpenses" && <ResultSaveCard topic="savings" />}
         <div className="space-y-2 border-t border-border pt-4 text-sm leading-6 text-muted-foreground">
           <p className="font-medium text-foreground">{t("tools.emergencyFund.guidanceTitle")}</p>
           <p>
@@ -194,7 +195,6 @@ function EmergencyFundCalculatorContent() {
           )}
         </div>
 
-        {result.status !== "noExpenses" && <ResultSignupLink topic="savings" />}
         <CalculatorNextSteps routeId="toolEmergencyFund" />
       </div>
     </CalculatorLayout>

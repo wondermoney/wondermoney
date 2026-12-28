@@ -20,7 +20,7 @@ import { formatMoney, formatNumber } from "@/lib/numberFormat";
 import { ReactTranslationsProvider, useTranslations } from "@/lib/reactTranslations";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 
 const k = (key: string) => `tools.categoryBRegime.${key}`;
 
@@ -136,7 +136,7 @@ function CategoryBRegimeCalculator() {
             ? `${t(k(`result.verdict.${result.verdict}`))}${result.verdict === "same" ? "" : `: ${euro(result.differenceCents)}`}`
             : ""}
         </p>
-        {result && <ResultSignupLink />}
+        {result && <ResultSaveCard />}
       </div>
     </CalculatorLayout>
   );

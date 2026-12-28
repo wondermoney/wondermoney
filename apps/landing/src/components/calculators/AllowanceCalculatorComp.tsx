@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import CalculatorHandoffCard from "./CalculatorHandoffCard";
+import ResultSaveCard from "./ResultSaveCard";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorNextSteps from "./CalculatorNextSteps";
@@ -206,7 +206,7 @@ function AllowanceCalculator({ kind }: { kind: AllowanceKind }) {
         )}
         {result && (
           <>
-            <CalculatorHandoffCard goal={buildAllowanceGoalHandoff(locale, kind, result)} />
+            <ResultSaveCard handoff={buildAllowanceGoalHandoff(locale, kind, result)} topic="savings" />
             <CalculatorNextSteps routeId={kind === "christmas" ? "toolChristmasAllowance" : "toolHolidayAllowance"} />
           </>
         )}

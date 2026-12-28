@@ -532,13 +532,6 @@ self.__WM_TRANSLATIONS__.fr = {
     "microcopy": "Gratuit et open source"
   },
   "tools": {
-    "handoff": {
-      "title": "Transférer vers WonderMoney",
-      "description": "Vérifiez les montants et catégories proposés dans WonderMoney et choisissez ce que vous souhaitez enregistrer. Rien n’est enregistré automatiquement.",
-      "carryToBudget": "Transférer vers le budget",
-      "carryToGoal": "Transférer vers un objectif",
-      "privacyNote": "Vos chiffres sont transmis de manière privée lorsque vous continuez et n’apparaissent jamais dans les URL ni dans les statistiques."
-    },
     "feedback": {
       "question": "Cet outil a-t-il répondu à votre question ?",
       "up": "Oui, il a répondu à ma question",
@@ -549,15 +542,22 @@ self.__WM_TRANSLATIONS__.fr = {
       "send": "Envoyer le commentaire",
       "commentThanks": "Merci pour votre commentaire."
     },
-    "resultSignup": {
-      "default": "Suivez-le dans WonderMoney",
-      "budget": "Planifiez-le dans un budget WonderMoney",
-      "dividends": "Suivez vos dividendes dans WonderMoney",
-      "electricity": "Suivez vos factures d’électricité dans WonderMoney",
-      "investments": "Suivez vos investissements dans WonderMoney",
-      "loans": "Suivez vos prêts dans WonderMoney",
-      "netWorth": "Suivez votre patrimoine dans WonderMoney",
-      "savings": "Suivez votre épargne dans WonderMoney"
+    "resultCard": {
+      "save": {
+        "button": "Enregistrer gratuitement",
+        "budget": "Enregistrez-le dans un budget WonderMoney et voyez ce qu’il vous reste chaque mois.",
+        "goal": "Faites-en un objectif dans WonderMoney et suivez-le chaque mois."
+      },
+      "signup": {
+        "default": "Réunissez vos comptes, vos dépenses et vos projets dans WonderMoney.",
+        "budget": "Comparez vos dépenses à votre budget mensuel dans WonderMoney.",
+        "dividends": "Suivez les dividendes de votre portefeuille dans WonderMoney.",
+        "electricity": "Voyez ce que vous dépensez en électricité chaque mois dans WonderMoney.",
+        "investments": "Suivez vos investissements et leur rendement dans WonderMoney.",
+        "loans": "Suivez vos prêts et ce qu’il vous reste à payer dans WonderMoney.",
+        "netWorth": "Suivez l’évolution de votre patrimoine, mois après mois, dans WonderMoney.",
+        "savings": "Suivez votre épargne et fixez-vous des objectifs dans WonderMoney."
+      }
     },
     "familyAllowance": {
       "title": "Calculateur d'allocations familiales",
@@ -6491,7 +6491,6 @@ self.__WM_TRANSLATIONS__.fr = {
         "yearly": "Environ douze mois comme celui-ci",
         "per100": "Coût aux 100 km",
         "nothing": "Sans distance parcourue, il n'y a pas de coût de carburant.",
-        "budget": "{{amount}} par mois, c'est la ligne carburant de votre budget transport. Ajoutez à côté les autres coûts de la voiture pour voir l'ensemble.",
         "tripCostLink": "Partager le carburant et les péages d'un trajet par personne"
       },
       "notes": {
@@ -6623,7 +6622,6 @@ self.__WM_TRANSLATIONS__.fr = {
         "updated": "Mis à jour le {{date}}",
         "saving": "La moins chère ici est {{perLitre}} sous la médiane : {{perTank}} de moins pour un plein de {{litres}} L.",
         "noSaving": "Ici, la station la moins chère pratique le prix médian.",
-        "nextStepCta": "Épargnez la différence mensuelle pour un objectif",
         "note": "Prix tels que les stations les déclarent à la DGEG, qui les publie ; chaque station est responsable de son prix. Les prix peuvent changer dans la journée et n'incluent pas les remises des cartes carburant ou des applications.",
         "nearMe": "Près de moi",
         "nearClear": "Choisir un district et une commune",
@@ -7818,8 +7816,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "offerBelow": "L'offre représente {{share}} de la valeur du métal, {{gap}} en dessous.",
         "offerAbove": "L'offre représente {{share}} de la valeur du métal, {{gap}} au-dessus. Vérifiez le poids et le titre.",
         "offerNoValue": "Sans valeur du métal, l'offre ne peut pas être comparée.",
-        "buyers": "Les acheteurs d'or paient moins que cela. La valeur du métal est ce que vaut l'or lui-même au prix de référence, avant la marge de l'acheteur et le coût de l'essai et de l'affinage.",
-        "netWorth": "L'or que vous possédez fait partie de votre patrimoine. Comptez-le pour {{amount}}, ou pour ce qu'un acheteur paierait vraiment, et mettez-le à jour quand le prix bouge."
+        "buyers": "Les acheteurs d'or paient moins que cela. La valeur du métal est ce que vaut l'or lui-même au prix de référence, avant la marge de l'acheteur et le coût de l'essai et de l'affinage."
       },
       "notes": {
         "assumptions": "Estimation : poids fois titre fois prix de l'or pur. Elle évalue le métal seul, pas la façon, les pierres ni la marque. Ce n'est ni une offre ni un conseil."

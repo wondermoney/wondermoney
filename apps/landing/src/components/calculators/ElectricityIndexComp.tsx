@@ -4,7 +4,7 @@ import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, X
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import {
   BILL_DAYS,
   CONTRACTED_POWERS_KVA,
@@ -174,6 +174,7 @@ function ElectricityIndex() {
           ) : (
             <p className="text-sm text-muted-foreground">{t(k("errors.summary"))}</p>
           )}
+          {result && <ResultSaveCard topic="electricity" />}
           <div className="space-y-2 border-t border-border pt-4 text-xs leading-5 text-muted-foreground">
             <p>
               {t(k("notes.tariffs"), {
@@ -194,7 +195,6 @@ function ElectricityIndex() {
               </a>
             </p>
           </div>
-          {result && <ResultSignupLink topic="electricity" />}
         </div>
       </CalculatorLayout>
 

@@ -242,6 +242,9 @@ The app's radius scale, from one `--radius: 0.5rem`: `sm` 4px (badges), `md` 6px
 - **Preview charts** sit on the card with no panel behind them: three light gridlines with their labels over them at the left, a smooth line in `chart-1` over a faint fill, and only the latest point marked (`NetWorthPreview.tsx`, on the homepage hero and the net worth feature page).
 - **Status cards** use the quiet register: a `-text` border at low alpha and an inline icon beside the heading — no tinted coin, no thick side stripe.
 
+### Result card
+- **One per tool page**, under the result's figures (`ResultSaveCard.tsx`): one line in ink and one primary button, with a small bookmark icon in primary only when the card saves the result, on a `primary/10` surface with the 8px card radius. No border, so it can sit inside the result panel (the no-nesting rule), and the tint keeps it apart from the grey notes around it. The button drops under the line at full width on a phone. It is the panel's one primary button. No help text and no second link.
+
 ### Hairline figures
 - **One subject figure per content page**, plus thumbnails on the related and hub cards (on the tools hub, the lead card of each group only). A figure is a Hairline line drawing (`src/lib/hairline`, the vendored MIT kernel): an object that stands for the page's subject (a jar for the emergency fund), drawn in strokes only, no fills of colour, no text.
 - **In the tokens.** The plate is the page background, the one bright stroke is the primary violet, and the three line weights are ink greys from the input stroke down to the hairline (`.hl-figure` in `globals.css`). A figure sets no colour of its own. The site is light-only, so the figures are too; they read the tokens, so they follow if a dark theme ever lands.

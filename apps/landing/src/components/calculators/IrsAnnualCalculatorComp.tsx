@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup } from "@/components/ui/radioGroup";
 import CalculatorInput from "./CalculatorInput";
-import CalculatorHandoffCard from "./CalculatorHandoffCard";
+import ResultSaveCard from "./ResultSaveCard";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorNextSteps from "./CalculatorNextSteps";
 import CalculatorPrintSummary, { type PrintSummaryContent } from "./CalculatorPrintSummary";
@@ -643,6 +643,7 @@ function IrsAnnualCalculator() {
             </ul>
           </div>
         )}
+        {(result || comparison) && <ResultSaveCard handoff={irsHandoffs.budget ?? irsHandoffs.goal} topic="budget" />}
         {result && (
           <>
             {input.irsJovem && standard.ok && <IrsJovemComparison id="irsAnnual-young-single" kind="annual"
@@ -667,7 +668,6 @@ function IrsAnnualCalculator() {
             <CalculatorNextSteps routeId="toolIrsAnnual" />
           </>
         )}
-        <CalculatorHandoffCard {...irsHandoffs} />
       </div>
       {printSummary && <CalculatorPrintSummary routeId="toolIrsAnnual" {...printSummary} />}
     </CalculatorLayout>

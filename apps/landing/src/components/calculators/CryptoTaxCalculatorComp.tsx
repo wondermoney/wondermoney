@@ -12,7 +12,7 @@ import { ReactTranslationsProvider, useTranslations } from "@/lib/reactTranslati
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 
 const k = (key: string) => `tools.cryptoTax.${key}`;
 
@@ -124,9 +124,9 @@ function CryptoTaxCalculator() {
               </tr>)}</tbody>
             </table>
           </div>
+          <ResultSaveCard />
           <FieldMessage>{t(k("result.note"))}</FieldMessage>
           {result.balance < 0 && <FieldMessage>{t(k("result.loss"))}</FieldMessage>}
-          <ResultSignupLink />
         </>}
         <p className="sr-only" aria-live="polite" aria-atomic="true">{result ? `${t(k("result.tax"))}: ${money(result.tax)}` : t(k("blocked"))}</p>
       </div>
