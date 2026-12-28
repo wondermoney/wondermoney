@@ -129,7 +129,7 @@ describe('installed React Email package rendering', () => {
     expect(spanish.text).toContain('Este es el resumen agregado de julio de 2026.');
     expect(spanish.text).toContain('100\u00a0% · importe fijado alcanzado');
     expect(spanish.text).toContain('100,00\u00a0€ / 100,00\u00a0€');
-    expect(spanish.text).toContain('Recibes este resumen porque activaste las alertas de presupuesto en WonderMoney.');
+    expect(spanish.text).toContain('Recibes este correo porque las alertas de presupuesto están activadas en WonderMoney.');
     expect(spanish.html).toContain('/es/settings?tab=notifications');
     expect(spanish.html).toContain('https://docs.wonder.money/es/about/privacy-policy');
     expect(spanish.html).toContain('next=%2Fes%2Fbudgets');

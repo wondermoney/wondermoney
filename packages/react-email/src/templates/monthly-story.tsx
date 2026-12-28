@@ -67,7 +67,7 @@ export const COPY = {
     savingsRate: "Taxa de poupança",
     netWorth: "Património",
     ctaLabel: "Ver os teus relatórios",
-    footer: (brand: string) => `Recebeste este email porque a história financeira mensal está ativa na ${brand}.`,
+    footer: (brand: string) => `Recebeste este email porque a história financeira mensal está ativa no ${brand}.`,
     unsubscribe: "Deixar de receber a história financeira mensal",
     dataContext: "Com base nas transações atualmente disponíveis.",
   },
