@@ -15,6 +15,13 @@ import { NetWorthScreen, type HomeSections, type NetWorthData, type NetWorthScre
 jest.mock('victory-native', () => ({ CartesianChart: () => null, Area: () => null, Line: () => null }))
 jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn(async () => null), setItemAsync: jest.fn(async () => undefined) }))
 
+// The option has its own test (`example-data-option.test.tsx`); here only where it stands, and what for.
+jest.mock('@/features/example-data/example-data-option', () => {
+  const { createElement } = jest.requireActual<typeof import('react')>('react')
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native')
+  return { ExampleDataOption: ({ source }: { source: string }) => createElement(Text, null, `example option: ${source}`) }
+})
+
 const today = new Date(2026, 10, 5)
 
 const data: NetWorthData = {
@@ -279,6 +286,15 @@ describe('NetWorthScreen (Home)', () => {
     expect(view.getByText('0 of 3 steps complete')).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Show onboarding steps' }))
     expect(view.queryByRole('link', { name: /Connect or add your accounts/ })).toBeNull()
+  })
+
+  it('offers the example data last in the no-accounts card, and nowhere else', async () => {
+    const { view } = await renderScreen({}, { noAccounts: { importAvailable: true } })
+    const card = within(view.getByTestId('home-no-accounts'))
+    expect(card.getAllByText(/.+/).at(-1)).toHaveTextContent('example option: home')
+    await view.unmount()
+    const later = await renderScreen({}, { noAccounts: null })
+    expect(later.view.queryByText('example option: home')).toBeNull()
   })
 
   it('leaves the import out of the card where the server stores no files', async () => {

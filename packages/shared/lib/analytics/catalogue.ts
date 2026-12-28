@@ -884,7 +884,7 @@ export const ANALYTICS_EVENTS = {
   example_data_opened: {
     description:
       'Someone without an account of their own opened the example data, once per visit to it. Looking around finishes no step of onboarding and is not counted as using the app: the example screens send no `feature_screen_viewed`.',
-    surfaces: ['web'],
+    surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'activation',
     properties: {

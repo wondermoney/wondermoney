@@ -79,6 +79,9 @@ const instanceSchema = z.object({
     // server that doesn't report it still parses; missing reads as off.
     demo: z.boolean().optional(),
     email: z.boolean(),
+    // Whether someone without an account can look around the server's demo household as example
+    // data. Absent on an older server, and malformed, it reads as absent: not offered.
+    exampleData: z.boolean().optional().catch(undefined),
     fileStorage: z.boolean(),
     // Optional so an older server that doesn't report it still parses; the app reads a
     // missing value as "not offered" (see use-instance.ts).

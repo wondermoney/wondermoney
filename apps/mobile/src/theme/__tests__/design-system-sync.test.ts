@@ -57,6 +57,7 @@ describe('design system sync', () => {
         ['warning', 'warningForeground'],
         ['info', 'infoForeground'],
         ['success', 'successForeground'],
+        ['example', 'exampleForeground'],
       ] as const
 
       const failures: string[] = []
@@ -116,6 +117,24 @@ describe('design system sync', () => {
         expect(Number(colorSources[half][token].split(' ')[2])).toBe(290)
       }
     }
+  })
+
+  it('the example frame is one colour in both themes, near no other hue, with an inner edge that shows', () => {
+    // It says "none of this is yours", so nothing of the person's may look like it.
+    expect(themeTokens.colors.light.example).toBe(themeTokens.colors.dark.example)
+    expect(themeTokens.colors.light.exampleForeground).toBe(themeTokens.colors.dark.exampleForeground)
+    const frameHue = Number(colorSources.light.example.split(' ')[2])
+    for (const half of HALVES) {
+      const near = Object.entries(colorSources[half]).filter(([token, source]) => {
+        const [, chroma, hue] = source.split(' ').map(Number)
+        const apart = Math.abs(hue! - frameHue)
+        return !token.startsWith('example') && chroma! > 0.03 && Math.min(apart, 360 - apart) < 20
+      })
+      expect(near.map(([token]) => token)).toEqual([])
+    }
+    // Pale on the light canvas, where the ink line round the canvas draws the edge; on the dark one it stands alone.
+    expect(contrastRatio(themeTokens.colors.light.exampleForeground, themeTokens.colors.light.background)).toBeGreaterThanOrEqual(BOUNDARY_FLOOR)
+    expect(contrastRatio(themeTokens.colors.dark.example, themeTokens.colors.dark.background)).toBeGreaterThanOrEqual(BOUNDARY_FLOOR)
   })
 
   it('the scrim does not invert with the theme', () => {

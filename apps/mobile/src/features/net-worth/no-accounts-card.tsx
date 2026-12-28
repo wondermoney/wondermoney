@@ -5,6 +5,7 @@ import { Text } from '@/components/ui/text'
 import { THEN_IMPORT } from '@/features/accounts/after-account-created'
 import { NoAccountOptionList } from '@/features/accounts/no-account-options'
 import { connectBankHref } from '@/features/banking/connect-bank-entry'
+import { ExampleDataOption } from '@/features/example-data/example-data-option'
 import { themeTokens } from '@/theme/tokens'
 
 /**
@@ -25,6 +26,7 @@ export function NoAccountsCard({ importAvailable, onNavigate }: { importAvailabl
           { key: 'connect', icon: 'landmark', label: t('home.noAccounts.connect'), onPress: () => onNavigate(connectBankHref('home_card')) },
         ]}
       />
+      <ExampleDataOption source="home" />
     </View>
   )
 }

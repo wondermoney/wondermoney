@@ -298,6 +298,7 @@ describe('createCatalogueCapture', () => {
       | 'bank_connection_started'
       | 'bank_key_setup_started'
       | 'bank_key_setup_step_viewed'
+      | 'example_data_opened'
       | 'feature_screen_viewed'
       | 'feedback_submitted'
       | 'import_failed'

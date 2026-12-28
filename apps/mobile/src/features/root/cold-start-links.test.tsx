@@ -8,6 +8,7 @@ import { Alert, Linking as ReactNativeLinking, Platform, Pressable, Text } from 
 import { resetEarlyLinks } from '@/lib/navigation/early-link'
 import { redirectSystemPath } from '@/app/+native-intent'
 import NotFoundRoute from '@/app/+not-found'
+import ExampleDataRoute from '@/app/example'
 import OnboardingLayout from '@/app/onboarding/_layout'
 import { AppLockProvider } from '@/components/providers/app-lock-provider'
 import { AppProviders, type SessionLifecycle } from '@/components/providers/app-providers'
@@ -187,6 +188,7 @@ async function startApp(link: string, options: { signedInBefore?: boolean; tappe
     'onboarding/_layout': OnboardingLayout,
     'onboarding/create-account': () => <Text>create-account screen</Text>,
     'onboarding/index': () => <Text>onboarding screen</Text>,
+    example: ExampleDataRoute,
     '(app)/_layout': () => <AuthenticatedRouteBoundary><AppLockGate><Stack /></AppLockGate></AuthenticatedRouteBoundary>,
     '(app)/(tabs)/_layout': () => <Stack />,
     '(app)/(tabs)/index': () => <Text>home screen</Text>,
@@ -373,6 +375,15 @@ describe('a link that starts the app', () => {
     const app = await startApp('wondermoney://')
     await app.sessionRead(person)
     expect(await screen.findByText('home screen')).toBeOnTheScreen()
+  })
+
+  it('never opens the example data: its address leads Home', async () => {
+    const app = await startApp('wondermoney://example')
+    await app.sessionRead(person)
+    await settle()
+    expect(await screen.findByText('home screen')).toBeOnTheScreen()
+    expect(app.path()).toBe('/')
+    expect(screen.queryByTestId('example-frame')).toBeNull()
   })
 
   it('keeps a pairing code for sign-in', async () => {

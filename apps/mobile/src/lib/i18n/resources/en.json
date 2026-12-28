@@ -392,6 +392,15 @@
     "unsupportedAccount_other": "{{count}} account balances are not included",
     "unconvertedCurrencies": "No exchange rate yet for {{currencies}}."
   },
+  "exampleData": {
+    "option": "Look around with example data",
+    "optionHint": "A made-up household, only to look at.",
+    "bar": "Example data. None of this is yours.",
+    "action": "Add my own data",
+    "nav": "Example screens",
+    "household": "Made-up household",
+    "lastDays": "Last {{days}} days"
+  },
   "home": {
     "customize": {
       "action": "Customize",

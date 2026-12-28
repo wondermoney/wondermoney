@@ -277,7 +277,16 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
   )
 }
 
-function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onViewHistory, onNavigate, onRetryHistory }: NetWorthScreenProps & { locale: string }) {
+export type NetWorthHeroProps = Pick<NetWorthScreenProps, 'state' | 'today' | 'onRefresh' | 'onRetryHistory'>
+  & Partial<Pick<NetWorthScreenProps, 'onLogout' | 'onViewHistory' | 'onNavigate'>>
+  & { sections: Pick<HomeSections, 'freshness' | 'history' | 'noAccounts'>; locale: string }
+
+/**
+ * The figure Home opens with: its changes, what is owned and owed, and the month-closing trend. Each
+ * way on (sign out, add an account, the month-by-month table) shows only with its callback; the
+ * example data passes none.
+ */
+export function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onViewHistory, onNavigate, onRetryHistory }: NetWorthHeroProps) {
   // Every figure formatted here is an accessibility reading; the visible ones are `Amount`s.
   const moneyLabel = useMoneyLabel()
   const { hidden } = usePrivacyMode()
@@ -322,9 +331,11 @@ function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onV
           message={invalid ? t('netWorth.invalidMessage') : t('netWorth.errorMessage')}
           onRetry={() => void onRefresh()}
         />
-        <View style={styles.heroErrorActions}>
-          <Button label={t('common.signOut')} onPress={onLogout} variant="ghost" />
-        </View>
+        {onLogout ? (
+          <View style={styles.heroErrorActions}>
+            <Button label={t('common.signOut')} onPress={onLogout} variant="ghost" />
+          </View>
+        ) : null}
       </View>
     )
   }
@@ -336,7 +347,7 @@ function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onV
         {header}
         <SectionEmpty
           // Beside the no-accounts card, the adding is the card's.
-          action={sections.noAccounts ? undefined : <Button label={t('home.netWorth.emptyAction')} onPress={() => onNavigate('/accounts')} />}
+          action={sections.noAccounts || !onNavigate ? undefined : <Button label={t('home.netWorth.emptyAction')} onPress={() => onNavigate('/accounts')} />}
           body={t('home.netWorth.emptyBody')}
           title={t('home.netWorth.emptyTitle')}
         />
@@ -451,14 +462,17 @@ function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onV
       ) : null}
 
       {/* Web has no page behind the chart; mobile keeps its month-by-month table one tap away. */}
-      <View style={styles.trendLink}>
-        <Button label={t('netWorth.viewTrend')} onPress={onViewHistory} trailingIcon="chevron-right" variant="link" />
-      </View>
+      {onViewHistory ? (
+        <View style={styles.trendLink}>
+          <Button label={t('netWorth.viewTrend')} onPress={onViewHistory} trailingIcon="chevron-right" variant="link" />
+        </View>
+      ) : null}
     </View>
   )
 }
 
-function unvaluedIn(data: NetWorthData): UnvaluedCounts {
+/** What the figures leave out for want of a rate, so a side that misses something says so. */
+export function unvaluedIn(data: NetWorthData): UnvaluedCounts {
   return {
     assets: (data.unsupportedAccountCount ?? 0) + data.unsupportedPortfolioCount + (data.unsupportedManualAssetCount ?? 0),
     loans: data.unsupportedLoanCount,
