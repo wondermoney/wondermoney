@@ -161,7 +161,7 @@ function MatchDialog({
       {bank ? (
         <Comparison
           bank={bank}
-          date={dateAfterMatch(transaction, bank.transactionDate)}
+          date={dateAfterMatch(transaction, bank)}
           entered={enteredSide(transaction)}
           refusal={refusal}
         />

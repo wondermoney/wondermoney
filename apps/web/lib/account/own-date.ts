@@ -1,5 +1,6 @@
 import { localCalendarDay } from "@/lib/utils/transaction-date";
 
+import type { MatchTransaction } from "../api/account/useTransactionMatch";
 import type { Transaction } from "../api/account/useTransactions";
 
 /**
@@ -55,23 +56,29 @@ export function ownDateRefusal(
 }
 
 /**
- * The date an entry has once matched with the bank's transaction: the one typed, where a person may
- * choose it for the bank's; otherwise, and for an imported entry, the bank's.
+ * The date an entry has once matched with the bank's transaction: the one typed, when a person could
+ * choose it beside the bank's own date; otherwise, and for an imported entry, the one the bank's
+ * transaction shows, which may be a date a person chose for it.
  */
 export function dateAfterMatch(
   entered: Pick<
     Transaction,
-    "dateEditable" | "ownDateEditable" | "transactionDate"
+    | "bankTransactionDate"
+    | "dateEditable"
+    | "ownDateEditable"
+    | "transactionDate"
   >,
-  bankDate: string | null,
+  bank: Pick<MatchTransaction, "bankTransactionDate" | "transactionDate">,
 ): string | null {
+  const bankDate = bank.bankTransactionDate ?? bank.transactionDate;
+  const typed = entered.dateEditable || entered.bankTransactionDate != null;
   // An API that knows of no own date (it sends no `ownDateEditable`) always takes the bank's.
-  if (!entered.dateEditable || entered.ownDateEditable === undefined || !bankDate)
-    return bankDate;
+  if (!typed || entered.ownDateEditable === undefined || !bankDate)
+    return bank.transactionDate;
   return ownDateRefusal(
     localCalendarDay(entered.transactionDate),
     localCalendarDay(bankDate),
   )
-    ? bankDate
+    ? bank.transactionDate
     : entered.transactionDate;
 }

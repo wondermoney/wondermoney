@@ -164,6 +164,7 @@
   "transaction-activity-empty": "No activity yet",
   "transaction-activity-created": "Created",
   "transaction-activity-edited": "Amount edited",
+  "transaction-activity-dated": "Date changed",
   "transaction-activity-recategorized": "Recategorized",
   "transaction-activity-updated": "Updated",
   "transaction-activity-promoted": "Posted (was pending)",

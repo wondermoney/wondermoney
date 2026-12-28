@@ -382,6 +382,7 @@ const fxStatusSchema = z.enum(['exact', 'missing', 'provisional']);
 
 /** The bank's transaction, beside one entered by hand it may be matched with. */
 const matchTransactionSchema = z.object({
+  bankTransactionDate: dateTime.nullable().openapi({ description: 'The bank\u2019s own date, while `transactionDate` is a date the person chose; null otherwise. A match keeps the typed date when it is at most 31 days from the bank\u2019s date and not in the future.' }),
   description: nullableString,
   merchantName: nullableString,
   pending: z.boolean().openapi({ description: 'The bank has not posted it yet.' }),

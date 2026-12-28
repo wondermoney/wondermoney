@@ -27,6 +27,8 @@ export interface MatchTransaction {
   settlementCurrencyKey: { code: string } | null;
   /** ISO. */
   transactionDate: string | null;
+  /** ISO; the bank's own date while `transactionDate` is one a person chose. An older API omits it. */
+  bankTransactionDate?: string | null;
 }
 
 const candidatesRootKey = ["transaction-match-candidates"];

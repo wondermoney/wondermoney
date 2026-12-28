@@ -164,6 +164,7 @@
   "transaction-activity-empty": "Aucune activité pour l’instant",
   "transaction-activity-created": "Création",
   "transaction-activity-edited": "Montant modifié",
+  "transaction-activity-dated": "Date modifiée",
   "transaction-activity-recategorized": "Catégorie modifiée",
   "transaction-activity-updated": "Mise à jour",
   "transaction-activity-promoted": "Comptabilisée (était en attente)",

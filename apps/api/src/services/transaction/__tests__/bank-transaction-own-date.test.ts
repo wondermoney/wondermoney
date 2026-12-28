@@ -46,6 +46,12 @@ describe('a date a person chooses for a bank transaction', () => {
     return response;
   }
 
+  /** What each date edit changed, as the history has it, newest first. */
+  async function dateChanges(world: MatchWorld, key: number): Promise<object[]> {
+    const { body } = await http.as(world.household.appuser).get(`/v1/account/transaction/${key}/history`);
+    return (body.history as { changes: object; source: string }[]).filter((entry) => entry.source === 'transaction-date-edit').map((entry) => entry.changes);
+  }
+
   /** The opening balance the oldest settled row leaves, once every running balance follows from it and the last is the account's. */
   async function openingOf(world: MatchWorld): Promise<number> {
     const settled = (await world.live()).filter((row) => row.transactionStatusKey?.name === 'BOOKED');
@@ -393,6 +399,23 @@ describe('a date a person chooses for a bank transaction', () => {
     });
   });
 
+  it('is in the history when it goes back to the bank\'s though the bank has moved to the same day, and only then', async () => {
+    const world = await matchWorld(db);
+    await world.sync([bankRow('b', -20, -10)]);
+    const key = await keyOf(world, 'b');
+    await movedTo(world, key, -14);
+    await world.sync([bankRow('b', -20, -14)]);
+    expect(await dates(world)).toEqual([[key, iso(-14), iso(-14)]]);
+    await movedTo(world, key, null);
+    await movedTo(world, key, null);
+
+    expect(await dates(world)).toEqual([[key, iso(-14), null]]);
+    expect(await dateChanges(world, key)).toEqual([
+      { bankTransactionDate: { from: day(-14).toISOString(), to: null } },
+      { bankTransactionDate: { from: null, to: day(-10).toISOString() }, transactionDate: { from: day(-10).toISOString(), to: day(-14).toISOString() } },
+    ]);
+  });
+
   it('is in the history, whichever way it changed', async () => {
     const world = await matchWorld(db);
     await world.sync([bankRow('b', -20, -10)]);
@@ -401,10 +424,8 @@ describe('a date a person chooses for a bank transaction', () => {
     await movedTo(world, key, -15);
     await movedTo(world, key, null);
 
-    const { body } = await http.as(world.household.appuser).get(`/v1/account/transaction/${key}/history`);
-    const changes = (body.history as { changes: object; source: string }[]).filter((entry) => entry.source === 'transaction-date-edit').map((entry) => entry.changes);
     const change = (from: null | number, to: null | number) => ({ from: from === null ? null : day(from).toISOString(), to: to === null ? null : day(to).toISOString() });
-    expect(changes).toEqual([
+    expect(await dateChanges(world, key)).toEqual([
       { bankTransactionDate: change(-10, null), transactionDate: change(-15, -10) },
       { transactionDate: change(-14, -15) },
       { bankTransactionDate: change(null, -10), transactionDate: change(-10, -14) },

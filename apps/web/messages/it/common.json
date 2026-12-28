@@ -164,6 +164,7 @@
   "transaction-activity-empty": "Ancora nessuna attività",
   "transaction-activity-created": "Creata",
   "transaction-activity-edited": "Importo modificato",
+  "transaction-activity-dated": "Data cambiata",
   "transaction-activity-recategorized": "Categoria cambiata",
   "transaction-activity-updated": "Aggiornata",
   "transaction-activity-promoted": "Contabilizzata (era in sospeso)",

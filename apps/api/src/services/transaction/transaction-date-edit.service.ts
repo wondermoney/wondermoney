@@ -11,9 +11,11 @@ import { BadRequestError, ERROR_CODE } from '@utils/errors';
 import { accumulateChain, isBankLinkedAccount, loadChainRows, rebuildAroundMove, wholeChainOpening } from './balance-chain.service';
 import { bankDateOf, hasOwnDate, isSameDay, OWN_DATE_LIMIT_DAYS, ownDateRefusal } from './bank-transaction-date';
 import { isWorkedOut, resettleForDate } from './foreign-settlement.service';
-import { TransactionAuditService } from './transaction-audit.service';
+import { type TransactionAuditLogInput, TransactionAuditService } from './transaction-audit.service';
 import { isBankSyncedTransaction } from './transaction-deletion.service';
 import { reconcileSplitsWithAmount } from './transaction-split.service';
+
+type Changes = NonNullable<TransactionAuditLogInput['changes']>;
 
 /** Manual rows have an account, one date, and no provider or file-import identity. */
 export function canEditTransactionDate(row: Pick<Transaction, 'accountKey' | 'bankTransactionDate' | 'descriptionDirty' | 'enableBankingTransactionId' | 'externalTransactionId' | 'nordigenInternalTransactionId' | 'transactionDate'>): boolean {
@@ -61,9 +63,25 @@ export async function editTransactionDate(em: EntityManager, input: { account: A
   const previous = row.transactionDate;
   const { bankTransactionDate, transactionDate: date } = datesFor(row, input.date);
   const bankDateBefore = row.bankTransactionDate ?? null;
+  // Set while the date is a person's: what the bank's was, or null once it is the bank's again.
+  const bankDateChange: Changes = (bankTransactionDate?.getTime() ?? null) === (bankDateBefore?.getTime() ?? null)
+    ? {}
+    : { bankTransactionDate: { from: bankDateBefore?.toISOString() ?? null, to: bankTransactionDate?.toISOString() ?? null } };
+  const logChange = (changes: Changes) => TransactionAuditService.log(em, {
+    accountKey: account.accountKey,
+    actorAppuserKey: actorKey,
+    actorType: TransactionAuditActorType.USER,
+    appuserKey: row.appuserKey?.appuserKey ?? actorKey,
+    changes,
+    eventType: TransactionAuditEventType.USER_EDIT,
+    source: 'transaction-date-edit',
+    tenantKey,
+    transactionKey: row.transactionKey,
+  }, { flush: false });
   // The bank may have moved to the person's day since: going back to its date then changes no day.
   if (!previous || previous.getTime() === date.getTime()) {
     row.bankTransactionDate = bankTransactionDate;
+    if (Object.keys(bankDateChange).length > 0) await logChange(bankDateChange);
     return;
   }
 
@@ -97,20 +115,9 @@ export async function editTransactionDate(em: EntityManager, input: { account: A
     if (tail.appuserCurrencyBalance === null) account.fxStatus = FxStatus.MISSING;
   }
 
-  await TransactionAuditService.log(em, {
-    accountKey: account.accountKey,
-    actorAppuserKey: actorKey,
-    actorType: TransactionAuditActorType.USER,
-    appuserKey: row.appuserKey?.appuserKey ?? actorKey,
-    changes: {
-      transactionDate: { from: previous.toISOString(), to: date.toISOString() },
-      // Set while the date is a person's: what the bank's was, or null once it is the bank's again.
-      ...((bankTransactionDate?.getTime() ?? null) === (bankDateBefore?.getTime() ?? null) ? {} : { bankTransactionDate: { from: bankDateBefore?.toISOString() ?? null, to: bankTransactionDate?.toISOString() ?? null } }),
-      ...(row.settlementAmount === amountBefore ? {} : { settlementAmount: { from: amountBefore ?? null, to: row.settlementAmount ?? null } }),
-    },
-    eventType: TransactionAuditEventType.USER_EDIT,
-    source: 'transaction-date-edit',
-    tenantKey,
-    transactionKey: row.transactionKey,
-  }, { flush: false });
+  await logChange({
+    transactionDate: { from: previous.toISOString(), to: date.toISOString() },
+    ...bankDateChange,
+    ...(row.settlementAmount === amountBefore ? {} : { settlementAmount: { from: amountBefore ?? null, to: row.settlementAmount ?? null } }),
+  });
 }

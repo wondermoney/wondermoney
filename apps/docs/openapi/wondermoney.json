@@ -8278,6 +8278,13 @@
               "null"
             ],
             "properties": {
+              "bankTransactionDate": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The bank’s own date, while `transactionDate` is a date the person chose; null otherwise. A match keeps the typed date when it is at most 31 days from the bank’s date and not in the future."
+              },
               "description": {
                 "type": [
                   "string",
@@ -8325,6 +8332,7 @@
               }
             },
             "required": [
+              "bankTransactionDate",
               "description",
               "merchantName",
               "pending",
@@ -12063,6 +12071,13 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "bankTransactionDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The bank’s own date, while `transactionDate` is a date the person chose; null otherwise. A match keeps the typed date when it is at most 31 days from the bank’s date and not in the future."
+                          },
                           "description": {
                             "type": [
                               "string",
@@ -12110,6 +12125,7 @@
                           }
                         },
                         "required": [
+                          "bankTransactionDate",
                           "description",
                           "merchantName",
                           "pending",

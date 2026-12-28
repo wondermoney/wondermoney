@@ -164,6 +164,7 @@
   "transaction-activity-empty": "Sem atividade ainda",
   "transaction-activity-created": "Criada",
   "transaction-activity-edited": "Valor editado",
+  "transaction-activity-dated": "Data alterada",
   "transaction-activity-recategorized": "Recategorizada",
   "transaction-activity-updated": "Atualizada",
   "transaction-activity-promoted": "Lançada (estava pendente)",

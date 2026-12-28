@@ -114,6 +114,35 @@ test.each([
   );
 });
 
+// The bank dated it 2 January and a person moved it to 5 December: 25 November is near only the latter.
+const moved = {
+  bankTransactionDate: "2027-01-02T00:00:00.000Z",
+  transactionDate: "2026-12-05T00:00:00.000Z",
+};
+const typedNearMoved = {
+  ...entry,
+  dateEditable: true,
+  ownDateEditable: false,
+  transactionDate: "2026-11-25T00:00:00.000Z",
+};
+const keepsMovedDate = () =>
+  assert.match(
+    screen.getByText(/You keep your entry/).textContent ?? "",
+    /dated Dec 5, 2026/,
+  );
+
+test("measures the typed date from the bank's own date, not from one a person chose for it", () => {
+  open("compare", { ...typedNearMoved, matchSuggestion: bank(8, moved) });
+  keepsMovedDate();
+});
+
+test("does the same for a transaction chosen by hand", async () => {
+  apiMock.get.mockResolvedValue({ data: { candidates: [bank(9, moved)] } });
+  open("choose", { ...typedNearMoved, matchSuggestion: null });
+  await userEvent.click(await screen.findByRole("button", { name: /Shop/ }));
+  keepsMovedDate();
+});
+
 test("keeps both without matching", async () => {
   const onClose = open("compare");
   await userEvent.click(screen.getByRole("button", { name: copy["keep-both"] }));

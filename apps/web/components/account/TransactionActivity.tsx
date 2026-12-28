@@ -120,13 +120,18 @@ function ActivityRow({ entry }: { entry: TransactionHistoryEntry }) {
   const config = EVENT_CONFIG[entry.eventType];
   const Icon = config?.icon ?? CircleAlert;
   const matched = entry.source === "transaction-match";
+  const { bankTransactionDate, transactionDate } = entry.changes ?? {};
+  const dated =
+    entry.source === "transaction-date-edit" &&
+    (transactionDate !== undefined || bankTransactionDate !== undefined);
   const label = matched
     ? t("transactionMatch.activity")
-    : config
-      ? t(config.labelKey)
-      : entry.eventType;
+    : dated
+      ? t("transaction-activity-dated")
+      : config
+        ? t(config.labelKey)
+        : entry.eventType;
   // The date typed by hand, unless it stayed: the bank's is then kept beside it.
-  const { bankTransactionDate, transactionDate } = entry.changes ?? {};
   const keptDate =
     bankTransactionDate?.to != null &&
     transactionDate?.from === transactionDate?.to;

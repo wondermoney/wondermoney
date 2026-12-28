@@ -40,6 +40,22 @@ test("a failed history request offers a retry instead of showing an empty histor
   expect(refetch).toHaveBeenCalledOnce();
 });
 
+test.each([
+  ["another day", { bankTransactionDate: { from: null, to: "2026-10-04T00:00:00.000Z" }, transactionDate: { from: "2026-10-04T00:00:00.000Z", to: "2026-10-02T00:00:00.000Z" } }],
+  ["the bank's date again, on the same day", { bankTransactionDate: { from: "2026-10-04T00:00:00.000Z", to: null } }],
+])("a date edit reads as one, for %s", (_case, changes) => {
+  state.data = { history: [{ actorType: "user", changes, createdAt: "2026-10-05T10:00:00.000Z", eventType: "user_edit", source: "transaction-date-edit", transactionAuditLogKey: 1 }] };
+  render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <TransactionActivity transactionId={11} />
+    </NextIntlClientProvider>,
+  );
+
+  const row = screen.getByRole("listitem").textContent;
+  expect(row).toContain("Date changed by you");
+  expect(row).not.toMatch(/Amount edited|Oct/);
+});
+
 const [typed, bank] = ["2026-10-02T00:00:00.000Z", "2026-10-04T00:00:00.000Z"];
 test.each([
   ["names the typed date a match replaced", { transactionDate: { from: typed, to: bank } }, true],

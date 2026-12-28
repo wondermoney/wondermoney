@@ -102,14 +102,14 @@ async function bankRowsFrom(em: EntityManager, account: Account, from: string, i
   return found;
 }
 
-/**
- * What a row in another currency adds to the balance, at the rate of the bank's date: where a person
- * chose another day the stored amount is at that day's rate, which would look like a movement.
- */
 function daysAgo(days: number): Date {
   return new Date(Date.now() - days * MS_PER_DAY);
 }
 
+/**
+ * What a row in another currency adds to the balance, at the rate of the bank's date: where a person
+ * chose another day the stored amount is at that day's rate, which would look like a movement.
+ */
 async function foreignAmountOn(em: EntityManager, row: Transaction, bankDate: Date, tenantKey: number): Promise<number> {
   const { accountKey: account, appuserCurrencyKey: to, settlementAmount, settlementCurrencyKey: from } = row;
   // Only a conversion into the account's currency counts (`chainAccountAmount`).

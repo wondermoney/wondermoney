@@ -354,6 +354,21 @@ describe('matching an entry with the bank\'s transaction', () => {
     expect(row.bankTransactionDate ?? null).toBeNull();
   });
 
+  it('measures the typed date from the bank\'s own date, which the suggestion and the candidates send', async () => {
+    const world = await matchWorld(db);
+    await world.sync([bankRow('b', -20, -2)]);
+    const bank = await keyOf(world, 'b');
+    // A person moved it 31 days back; the entry is 2 days from that, and 33 from the bank's date.
+    await db.em().nativeUpdate(Transaction, { transactionKey: bank }, { bankTransactionDate: day(-2), transactionDate: day(-33) }, { filters: false });
+    const entered = await world.enter(-20, -35);
+
+    const offered = { bankTransactionDate: day(-2), transactionDate: day(-33), transactionKey: bank };
+    expect((await world.list()).transactions.find((row) => row.transactionKey === entered)?.matchSuggestion).toMatchObject(offered);
+    expect(await listMatchCandidates(db.em(), world.actor, entered, { limit: 20 })).toMatchObject([offered]);
+    await match(world, entered, bank);
+    expect(await world.row(entered)).toMatchObject({ bankTransactionDate: day(-2), transactionDate: day(-33) });
+  });
+
   it('gives its loan repayment the date that stays', async () => {
     const world = await matchWorld(db);
     for (const [amount, typed, stays] of [[-20, -10, -10], [-30, -45, -8]] as const) {
