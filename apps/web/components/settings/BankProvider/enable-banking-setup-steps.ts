@@ -24,6 +24,13 @@ export const ENABLE_BANKING_SETUP_STEPS: readonly EnableBankingSetupStep[] = [
   ENABLE_BANKING_SETUP_STEP.done,
 ];
 
+/**
+ * The query parameter that opens the setup on home at a step: the activation nudge's link
+ * (`?bankKeyStep=resume`: no step of its own, so where they left off) and the mobile app's
+ * "Finish on a computer" use it. Its other values are the setup's step ids.
+ */
+export const BANK_KEY_STEP_PARAM = "bankKeyStep";
+
 /** The step's place, from 1, as the wizard shows it ("Step 2 of 5"). */
 export function stepNumber(step: EnableBankingSetupStep): number {
   return ENABLE_BANKING_SETUP_STEPS.indexOf(step) + 1;
