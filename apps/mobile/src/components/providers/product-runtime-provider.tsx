@@ -476,10 +476,7 @@ export function ProductRuntimeProvider({
     terminalLocked.current = false
     overdueCheck.current = null
     setActivationError(null)
-    const outcome = await auth.signInWithIdToken(provider, token, nonce)
-    // The app doesn't go on to a second factor from here, so nothing would ever use the invite.
-    if (outcome.status !== 'accepted') takePendingInviteToken()
-    return outcome
+    return dropInviteUnlessSignedIn(await auth.signInWithIdToken(provider, token, nonce))
   }, [auth])
 
   const signInWithSso = useCallback(async () => {

@@ -8,9 +8,16 @@ import { useSocialSignIn } from './use-social-sign-in'
 
 const mockSignInWithIdToken = jest.fn()
 const mockDropOverdueCheck = jest.fn()
+const mockBlockAccess = jest.fn()
+const mockRememberSignedIn = jest.fn()
 jest.mock('@/components/providers/product-runtime-provider', () => ({
-  useProductRuntime: () => ({ dropOverdueCheck: mockDropOverdueCheck, signInWithIdToken: mockSignInWithIdToken }),
+  useProductRuntime: () => ({
+    blockAccess: mockBlockAccess,
+    dropOverdueCheck: mockDropOverdueCheck,
+    signInWithIdToken: mockSignInWithIdToken,
+  }),
 }))
+jest.mock('@/lib/auth/first-run-intro', () => ({ rememberSignedIn: () => mockRememberSignedIn() }))
 jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: jest.fn() }))
 const captured = jest.mocked(captureAnalyticsEvent)
 
@@ -37,7 +44,10 @@ const renderSocialSignIn = async (fakes: ReturnType<typeof providers>) => {
 describe('useSocialSignIn', () => {
   beforeEach(() => {
     mockSignInWithIdToken.mockReset()
+    mockBlockAccess.mockClear()
+    mockRememberSignedIn.mockClear()
     captured.mockClear()
+    takePendingInviteToken()
   })
 
   it('offers Apple ahead of Google wherever both are supported', async () => {
@@ -65,6 +75,22 @@ describe('useSocialSignIn', () => {
     expect(mockSignInWithIdToken).toHaveBeenCalledWith('apple', 'apple-token', 'apple-nonce')
     expect(hook.result.current.failure).toBeNull()
     expect(hook.result.current.pending).toBeNull()
+    expect(mockBlockAccess).not.toHaveBeenCalled()
+  })
+
+  it.each(['apple', 'google'] as const)('asks for the code when the %s account has two-factor on, and keeps the invite for after it', async (provider) => {
+    mockSignInWithIdToken.mockResolvedValue({ status: 'mfa-pending' })
+    const hook = await renderSocialSignIn(providers())
+    setPendingInviteToken('invite-token')
+
+    await act(async () => { await hook.result.current.submit(provider) })
+
+    expect(mockBlockAccess).toHaveBeenCalledTimes(1)
+    expect(mockBlockAccess).toHaveBeenCalledWith('mfa-required')
+    expect(mockRememberSignedIn).toHaveBeenCalledTimes(1)
+    expect(hook.result.current.failure).toBeNull()
+    expect(hook.result.current.pending).toBeNull()
+    expect(takePendingInviteToken()).toBe('invite-token')
   })
 
   it('stays silent when the user backs out of the native sheet', async () => {
@@ -82,7 +108,7 @@ describe('useSocialSignIn', () => {
     ['the person backs out', (fakes) => { fakes.google.requestIdentity.mockResolvedValue({ status: 'cancelled' }) }],
     ['the provider gives nothing', (fakes) => { fakes.google.requestIdentity.mockResolvedValue({ status: 'unavailable' }) }],
     ['the provider fails', (fakes) => { fakes.google.requestIdentity.mockRejectedValue(new Error('no')) }],
-    ['the account has a second factor', () => { mockSignInWithIdToken.mockResolvedValue({ status: 'mfa-pending' }) }],
+    ['the server refuses the token', () => { mockSignInWithIdToken.mockResolvedValue({ status: 'unavailable' }) }],
   ])('keeps no invite for a later sign-in when %s', async (_case, refuse) => {
     const fakes = providers()
     refuse(fakes)
