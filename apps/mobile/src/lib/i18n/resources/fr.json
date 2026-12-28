@@ -1040,6 +1040,8 @@
       "cancelled": "La modification a été annulée, car votre session a changé. Les transactions sélectionnées n’ont pas changé",
       "network": "La connexion a été interrompue et le résultat est incertain. Regardez les transactions sélectionnées avant de réessayer",
       "in-group": "Cette transaction est partagée dans un groupe : son partage est celui du groupe. Changez-le avec « Modifier les parts ».",
+      "date-too-far": "$t(transactions.ownDate.tooFar)",
+      "date-in-future": "$t(transactions.ownDate.future)",
       "error": "Les transactions sélectionnées n’ont pas pu être modifiées. Réessayez"
     },
     "moreFilters_zero": "Filtres",
@@ -1171,6 +1173,12 @@
         "error": "La modification n’a pas pu être enregistrée. Réessayez."
       }
     },
+    "ownDate": {
+      "bankDate": "Date de la banque : {{date}}",
+      "useBankDate": "Utiliser la date de la banque",
+      "tooFar": "Choisissez une date à {{days}} jours au plus de celle de la banque.",
+      "future": "La date ne peut pas être dans le futur."
+    },
     "match": {
       "badge": "Correspondance possible",
       "action": "Rapprocher d’une transaction bancaire",
@@ -1182,7 +1190,7 @@
       "bank": "De votre banque",
       "bankPending": "De votre banque, en attente",
       "pending": "En attente",
-      "keeps": "Vous gardez votre saisie, avec la date ({{date}}) et le montant ({{amount}}) de la banque. Votre catégorie, la description, le commerçant, les notes, les étiquettes, les pièces jointes et les divisions restent.",
+      "keeps": "Vous gardez votre saisie, datée du {{date}}, avec le montant de la banque ({{amount}}). Votre catégorie, la description, le commerçant, les notes, les étiquettes, les pièces jointes et les divisions restent.",
       "noUndo": "Cette action est irréversible.",
       "match": "Même paiement",
       "keepBoth": "Garder les deux",
@@ -3415,11 +3423,11 @@
     "accountsContext": "Les comptes sont indiqués à titre d’information",
     "archive": {
       "title": "Archiver l’objectif",
-      "helper": "Les objectifs archivés n’apparaissent plus parmi vos objectifs en cours. Vous pourrez restaurer celui-ci depuis l’onglet « Archivés »",
+      "helper": "Les objectifs archivés n’apparaissent plus parmi vos objectifs en cours. Pour restaurer celui-ci plus tard, activez « Afficher les objectifs archivés » dans les filtres des objectifs",
       "action": "Archiver l’objectif",
       "archiving": "Archivage…",
       "confirmTitle": "Archiver cet objectif ?",
-      "confirmMessage": "Cet objectif ira dans l’onglet « Archivés ». Vous pouvez le restaurer à tout moment.",
+      "confirmMessage": "Cet objectif n’apparaîtra plus parmi vos objectifs en cours. Vous pouvez le restaurer à tout moment : activez « Afficher les objectifs archivés » dans les filtres des objectifs.",
       "confirm": "Archiver l’objectif",
       "balanceTitle": "Retirez d’abord l’argent",
       "balanceMessage": "Cet objectif a encore un solde disponible. Retirez-le ci-dessous avant de l’archiver."

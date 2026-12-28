@@ -87,7 +87,7 @@
       "change-merchant": "Commerciante: {name}",
       "change-description": "Descrizione: {value}",
       "change-notes": "Note: {value}",
-      "change-reviewed": "Rivista",
+      "change-reviewed": "Controllata",
       "change-hidden": "Nascosta",
       "change-tags": "Tag: {names}"
     },
@@ -123,7 +123,7 @@
       "set_description": "Rinomina descrizione",
       "set_notes": "Aggiungi note",
       "add_tags": "Aggiungi tag",
-      "mark_reviewed": "Segna come rivista",
+      "mark_reviewed": "Segna come controllata",
       "hide": "Nascondi transazione"
     },
     "summary": {
@@ -143,7 +143,7 @@
       "set_description": "rinomina in “{value}”",
       "set_notes": "aggiungi le note “{value}”",
       "add_tags": "aggiungi i tag {names}",
-      "mark_reviewed": "segna come rivista",
+      "mark_reviewed": "segna come controllata",
       "hide": "nascondi"
     },
     "errors": {

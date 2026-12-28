@@ -265,8 +265,28 @@ describe('freezeEditTransactionAmount', () => {
     expect(freezeEditTransactionAmount({ transactionId: 5, description: '' }).payload).toEqual({ description: '' })
   })
 
+  it('sends a day, or null to go back to the bank’s date', () => {
+    expect(freezeEditTransactionAmount({ transactionId: 5, transactionDate: '2026-12-30' }).payload).toEqual({ transactionDate: '2026-12-30' })
+    expect(freezeEditTransactionAmount({ transactionId: 5, transactionDate: null }).payload).toEqual({ transactionDate: null })
+    expect(() => freezeEditTransactionAmount({ transactionId: 5, transactionDate: '2026-02-30' })).toThrow()
+  })
+
   it('rejects a description longer than 255 characters', () => {
     expect(() => freezeEditTransactionAmount({ transactionId: 5, updatedAmount: '10', description: 'x'.repeat(256) })).toThrow()
+  })
+})
+
+describe('a person’s own date on a bank transaction', () => {
+  const parse = (extra: object) => aggregateTransactionsResponseSchema.parse({ transactions: [{ ...transactionFixture, ...extra }] }).transactions[0]!
+
+  it('reads both dates', () => {
+    expect(parse({ ownDateEditable: true, bankTransactionDate: '2027-01-02T00:00:00.000Z' })).toMatchObject({ ownDateEditable: true, bankTransactionDate: '2027-01-02T00:00:00.000Z' })
+    expect(parse({ ownDateEditable: true, bankTransactionDate: null })).toMatchObject({ bankTransactionDate: null })
+  })
+
+  it('still reads a row from a server that sends neither', () => {
+    expect(parse({})).not.toHaveProperty('ownDateEditable')
+    expect(parse({})).not.toHaveProperty('bankTransactionDate')
   })
 })
 

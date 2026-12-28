@@ -1040,6 +1040,8 @@
       "cancelled": "The change was cancelled because your session changed. The selected transactions were not changed",
       "network": "The request had an uncertain network result. Inspect the selected transactions before trying again",
       "in-group": "This transaction is shared in a group, so its split is the group’s. Change it with Edit shares.",
+      "date-too-far": "$t(transactions.ownDate.tooFar)",
+      "date-in-future": "$t(transactions.ownDate.future)",
       "error": "The selected transactions could not be changed. Try again"
     },
     "moreFilters_zero": "Filters",
@@ -1171,6 +1173,12 @@
         "error": "The change could not be saved. Try again."
       }
     },
+    "ownDate": {
+      "bankDate": "Bank’s date: {{date}}",
+      "useBankDate": "Use the bank’s date",
+      "tooFar": "Choose a date within {{days}} days of the bank’s date.",
+      "future": "The date can’t be in the future."
+    },
     "match": {
       "badge": "Possible match",
       "action": "Match with a bank transaction",
@@ -1182,7 +1190,7 @@
       "bank": "From your bank",
       "bankPending": "From your bank, pending",
       "pending": "Pending",
-      "keeps": "You keep your entry, with the bank’s date ({{date}}) and amount ({{amount}}). Your category, description, merchant, notes, tags, attachments and splits stay.",
+      "keeps": "You keep your entry, dated {{date}}, with the bank’s amount ({{amount}}). Your category, description, merchant, notes, tags, attachments and splits stay.",
       "noUndo": "This can’t be undone.",
       "match": "Same payment",
       "keepBoth": "Keep both",
@@ -3415,11 +3423,11 @@
     "accountsContext": "Account names are context only",
     "archive": {
       "title": "Archive goal",
-      "helper": "Archived goals are hidden from the active list. You can restore this goal later from the Archived tab",
+      "helper": "Archived goals are hidden from the active list. To restore this goal later, turn on Show archived in the Goals filters",
       "action": "Archive goal",
       "archiving": "Archiving…",
       "confirmTitle": "Archive this goal?",
-      "confirmMessage": "This goal will move to the Archived tab. You can restore it at any time.",
+      "confirmMessage": "This goal will leave the active list. You can restore it at any time: turn on Show archived in the Goals filters.",
       "confirm": "Archive goal",
       "balanceTitle": "Move money out first",
       "balanceMessage": "This goal still has an available balance. Move it out below before archiving."
