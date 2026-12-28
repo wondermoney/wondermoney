@@ -1,0 +1,78 @@
+---
+title: Spese rispetto alla norma
+description: Scopri dove sono andati i soldi in un mese e quali categorie sono state sopra o sotto il livello abituale.
+---
+
+Il report **Spese rispetto alla norma** mostra quanto hai speso in un mese, categoria per categoria, e confronta ogni categoria con la sua norma: la media degli stessi giorni nei tre mesi precedenti.
+
+È il quadro completo dietro l'[approfondimento Spese rispetto alla norma](/it/docs/budgets/insights#spending-vs-normal) della Home. Usano lo stesso calcolo, quindi la variazione di una categoria qui corrisponde a quella della sua scheda per lo stesso mese. L'approfondimento mostra al massimo tre categorie che si discostano del 25% o più; il report mostra tutte le categorie in cui hai speso.
+
+Il report si trova nella pagina **Report** sul web. L'app mobile non ha questo report: mostra l'approfondimento nella Home.
+
+## Scegli il mese [#pick-the-month]
+
+Il selettore **Mese** parte dal mese in corso. Per il mese in corso il report conta le spese fino a questo momento. Un mese passato viene contato per intero.
+
+## Leggi il grafico [#read-the-chart]
+
+Il grafico ha un riquadro per ogni categoria principale con spese nel mese. La dimensione del riquadro è l'importo speso. Il colore è la variazione rispetto alla norma:
+
+- **Verde:** 15% o più sotto la norma.
+- **Neutro:** entro il 15% dalla norma, sopra o sotto.
+- **Ambra:** oltre il 15% e fino al 50% sopra la norma.
+- **Rosso:** oltre il 50% sopra la norma.
+- **Neutro con contorno tratteggiato:** non c'è nulla con cui fare il confronto (vedi [Quando manca il confronto](#when-there-is-no-comparison)).
+
+Un riquadro abbastanza grande mostra la categoria e la sua variazione in percentuale, oppure un trattino quando manca il confronto. Passa sopra un riquadro per vederne **Speso**, **Norma** e **Variazione rispetto alla norma** sotto il grafico. Seleziona un riquadro per aprire le transazioni che lo compongono.
+
+## Leggi la tabella [#read-the-table]
+
+La tabella elenca le stesse categorie principali, dalla spesa più alta, ognuna seguita dalle sue sottocategorie.
+
+- **Speso** è la spesa del mese finora. Seleziona l'importo per aprire le transazioni che lo compongono.
+- **Norma** è la media dei tre mesi per gli stessi giorni.
+- **Variazione rispetto alla norma** è di quanto **Speso** si discosta da **Norma**, in percentuale. È in rosso oltre il 15% sopra la norma e in verde dal 15% sotto.
+
+Una sottocategoria viene confrontata con la propria norma, non con quella della categoria principale. Una categoria senza spese nel mese non compare, anche se di solito ne ha.
+
+## Come si calcola la norma [#how-normal-is-calculated]
+
+- Il report prende i tre mesi di calendario che precedono il mese selezionato.
+- In ognuno conta solo i giorni a cui è arrivato il mese selezionato. Il 12, i primi 12 giorni del mese in corso vengono confrontati con i giorni da 1 a 12 di ogni mese precedente.
+- La norma è la media di quei tre importi. Un mese senza spese nella categoria conta come zero.
+
+## Quando manca il confronto [#when-there-is-no-comparison]
+
+Il report mostra sempre quanto hai speso. **Norma**, **Variazione rispetto alla norma** o entrambe mostrano un trattino quando un confronto direbbe poco:
+
+- **Il mese ha meno di 7 giorni.** Nessuna categoria viene confrontata fino al giorno 7.
+- **Non ci sono tre mesi di storico.** Se uno dei tre mesi precedenti non ha transazioni che puoi vedere, nessuna categoria viene confrontata.
+- **La categoria è nuova.** Senza spese nella categoria in quei giorni dei tre mesi precedenti, non c'è una norma.
+- **La norma è inferiore a 20 nella tua valuta.** L'importo in **Norma** viene mostrato, ma non una percentuale: sotto quella soglia bastano pochi euro per farla oscillare molto.
+
+## Cosa viene contato [#what-counts]
+
+- Il report legge le stesse transazioni di **Spese per categoria**: tutte quelle che puoi vedere nella famiglia, chiunque le abbia aggiunte o ne abbia scelto la categoria. Sono quelle dei tuoi conti, dei conti condivisi della famiglia e dei conti privati che un altro membro condivide con te, mai quelle di un conto privato che un altro membro non ha condiviso con te. Le transazioni nascoste restano fuori. Un conto chiuso nel frattempo conta ancora nei mesi in cui è stato usato.
+- Una transazione conta nel mese della sua data, nel tuo fuso orario. Una transazione della banca, che ha una data ma non un orario, conta in quella data.
+- Le transazioni in sospeso contano come denaro già impegnato. Una transazione in sospeso scaduta senza essere addebitata non conta.
+- I trasferimenti tra conti non contano mai.
+- Le categorie che non contano come spesa (investimenti e risparmi) restano fuori, e così le transazioni senza categoria.
+- Un rimborso riduce il totale della categoria in cui si trova, e una categoria non scende mai sotto zero. Una spesa con un rimborso collegato conta al netto di quello.
+- Una transazione suddivisa conta ogni riga nella propria categoria.
+- La rata di un prestito collegata a quel prestito conta solo per interessi e commissioni.
+- Gli importi sono nella tua valuta principale. Una transazione senza importo convertito resta fuori, e una nota sotto il report lo segnala.
+
+## Filtri [#filters]
+
+Nella pagina **Report**, i filtri **Conti** e **Categorie** e il [filtro per membro](/it/docs/household/filter-by-member) restringono questo report. Il filtro per membro tiene le spese attribuite a quel membro, o a **Condiviso**, tra le transazioni che puoi vedere.
+
+**Periodo**, **Commercianti**, **Tag**, **Valuta**, **Includi transazioni in sospeso** e **Includi trasferimenti** non lo cambiano. Il report mantiene la definizione dell'approfondimento, così i due coincidono sempre.
+
+Questo report non si può esportare in CSV.
+
+## Pagine correlate [#related-pages]
+
+- [Approfondimenti](/it/docs/budgets/insights)
+- [Confronta due mesi](/it/docs/budgets/compare-months)
+- [Controlla le spese del mese](/it/docs/budgets/track-monthly-spending)
+- [Filtra per membro](/it/docs/household/filter-by-member)

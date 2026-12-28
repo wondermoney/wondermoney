@@ -1,0 +1,54 @@
+---
+title: Feed del calendario
+description: Iscriviti alle tue prossime bollette da Google Calendar, Apple Calendar o qualsiasi app iCal.
+---
+
+WonderMoney può pubblicare i tuoi pagamenti ricorrenti confermati come feed del calendario in sola lettura. Ti iscrivi una volta sola, e le bollette compaiono come eventi di un giorno intero nell'app di calendario che usi già.
+
+## Prima di iniziare [#before-you-start]
+
+Il feed mostra solo i pagamenti ricorrenti confermati. Conferma prima in **Bollette e abbonamenti** le serie che vuoi vedere; una serie ancora da controllare non è inclusa.
+
+## Crea il link [#create-the-link]
+
+1. Sul web, apri **Impostazioni → Feed del calendario**. L'app mobile non ha impostazioni per il feed del calendario.
+2. Seleziona **Crea link**.
+3. Copia il link e incollalo nella tua app di calendario.
+4. Seleziona **L'ho copiato**.
+
+Il link contiene un token, quindi trattalo come una password. Viene mostrato una volta sola. Se lo perdi, seleziona **Reimposta link** per crearne uno nuovo; quello precedente smette di funzionare.
+
+Per creare un link serve un accesso recente. Se usi l'autenticazione a due fattori, inserisci anche il codice della tua app di autenticazione.
+
+## Iscriviti [#subscribe]
+
+- **Google Calendar**: **Altri calendari → Da URL**, incolla il link e aggiungi il calendario.
+- **Apple Calendar**: **Archivio → Nuova iscrizione a calendario**, incolla il link e scegli ogni quanto aggiornarlo.
+
+Le altre app che supportano le iscrizioni iCal o webcal funzionano allo stesso modo.
+
+## Cosa contiene il feed [#what-the-feed-contains]
+
+- Un evento di un giorno intero per ogni pagamento previsto nei prossimi 90 giorni.
+- Il titolo dell'evento è il nome della serie con l'importo previsto, scritto nella lingua in cui è stato creato il link.
+- Niente saldi, nomi dei conti o numeri di conto.
+
+Il feed segue le stesse regole di privacy dell'app: una bolletta di un conto privato compare solo nei feed di chi può vedere quel conto.
+
+## Aggiorna e revoca [#refresh-and-revoke]
+
+Il feed indica un intervallo di aggiornamento di 12 ore, ma è la tua app di calendario a decidere quando scaricarlo. Una modifica a una serie compare dopo l'aggiornamento successivo.
+
+Per interrompere il feed, seleziona **Revoca link** in **Impostazioni → Feed del calendario**. Il link smette subito di funzionare; un'app di calendario già iscritta continua a mostrare gli ultimi eventi che ha scaricato finché non rimuovi l'iscrizione.
+
+## Problemi comuni [#common-issues]
+
+- **Nessun evento**: la serie potrebbe non essere ancora confermata, oppure il prossimo pagamento cade oltre i 90 giorni.
+- **Lingua sbagliata**: il link mantiene la lingua in cui è stato creato. Seleziona **Reimposta link** dopo aver cambiato lingua.
+- **Il link non funziona più**: è stato revocato o sostituito. Crea un nuovo link e iscriviti di nuovo.
+
+## Link correlati [#related-links]
+
+- [Pagamenti ricorrenti](/it/docs/accounts-transactions/recurring-payments)
+- [Token API](/it/docs/settings-security-privacy/api-tokens)
+- [Privacy dei dati](/it/docs/settings-security-privacy/data-privacy)
