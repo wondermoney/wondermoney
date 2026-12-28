@@ -9,6 +9,7 @@ import { setPendingInviteToken, takePendingInviteToken } from '@/lib/auth/invite
 import { SERVER_ANSWER_DEADLINE_MS } from '@/lib/async/with-deadline'
 import { provisionAppUser } from '@/lib/auth/provision-app-user'
 import { createSessionOperationScope } from '@/lib/auth/session-operation-scope'
+import { forgetRatingProgress } from '@/lib/rating/rating-record'
 
 import { AppSessionProvider } from './app-session-context'
 import { AuthenticatedRouteBoundary } from './authenticated-route-boundary'
@@ -20,6 +21,7 @@ import {
   type ProductRuntimeContextValue,
 } from './product-runtime-provider'
 
+jest.mock('@/lib/rating/rating-record', () => ({ forgetRatingProgress: jest.fn() }))
 jest.mock('@/lib/auth/provision-app-user', () => ({
   provisionAppUser: jest.fn(),
   authCallbackEndpoint: { method: 'POST', path: '/v1/auth/callback' },
@@ -164,11 +166,14 @@ describe('ProductRuntimeProvider integration', () => {
     })
     view = harness.view
     queryClient.setQueryData(['sensitive'], 'secret')
+    expect(forgetRatingProgress).not.toHaveBeenCalled()
 
     let logout!: Promise<void>
     await act(() => { logout = harness.current().signOut() })
     await act(async () => { await logout })
 
+    // The next person to sign in on this phone starts from nothing in the rating prompt's rule.
+    expect(forgetRatingProgress).toHaveBeenCalledTimes(1)
     expect(events).toEqual([
       'child-mounted',
       'invalidate',

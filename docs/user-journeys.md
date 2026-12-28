@@ -123,6 +123,7 @@ flowchart LR
 | Creates a first budget | None | None | None |
 | Creates a first goal | None | None | None |
 | Adds a portfolio | If an account may hold the same money, a question | The same | [Is this the same money?](#is-this-the-same-money) |
+| Has opened the app on three days, with data in it | None | The phone's own prompt to rate the app, at most once per version | [Store rating prompt](#store-rating-prompt-mobile) |
 | Gets a first summary | None | None | [Weekly insights](#weekly-insights), [monthly story](#monthly-story) |
 
 ### 4. Regular use
@@ -1086,6 +1087,7 @@ accounts.
 | [Confirm your email notice](#confirm-your-email-notice) | Web, mobile | Confirmed |
 | [AI allowance notice](#ai-allowance-notice) | Web, mobile | The next day |
 | [Portfolio status notices](#portfolio-status-notices-web) | Web | The data is complete |
+| [Store rating prompt](#store-rating-prompt-mobile) | Mobile | Answered or closed; at most once per app version |
 
 #### Home insights
 
@@ -1212,6 +1214,20 @@ accounts.
 | Languages | All four |
 | How we know it works | Not measured |
 | Code | `apps/web/components/portfolio/PortfolioHistoryStatusBanner.tsx`, `apps/web/components/portfolio/PortfolioUnclassifiedHoldingsBanner.tsx` |
+
+#### Store rating prompt (mobile)
+
+| Field | |
+|---|---|
+| Purpose | Get ratings in the App Store and on Google Play from people the app already works for |
+| Audience and conditions | Their own account shows transactions a bank sync brought, or an import on this phone wrote rows; and they opened the app on at least three different days |
+| Timing and frequency | On Home with its figures loaded, after four seconds without a touch and at least 15 seconds after the app opened or came back. At most once per app version and once in 14 days. It is the phone's own prompt, with no question of ours before it and no button that opens it. The store decides whether it shows, and never says |
+| Never when | Onboarding is not finished; the demo or the [example data](#example-data); anything failed since the app started, or Home shows a bank problem; another screen, a sheet or a menu is open; the app lock is turned on; a TestFlight build, a phone without the Play Store, or an older development build |
+| Consent | None asked. The phone keeps, and sends nowhere: how many days the app was opened (up to three) with the last of them, whether an import brought data, and the version and day of the last request. Signing out clears all but the last request, which belongs to the phone |
+| Action | Rate, or close it |
+| Languages | The phone's; the text is Apple's or Google's |
+| How we know it works | `rating_prompt_requested` says that the app asked. Ratings are read in App Store Connect and the Play Console |
+| Code | `apps/mobile/src/features/rating/use-rating-prompt.ts`, `apps/mobile/src/lib/rating/rating-rule.ts` |
 
 ### Emails to the team
 

@@ -142,6 +142,8 @@ export type NetWorthScreenProps = {
   onDismissBankAlert?: () => void
   onDismissPortfolioLink?: () => void
   onLinkPortfolio?: (portfolioId: number, accountLink: PortfolioAccountLinkInput) => Promise<PortfolioLinkSaveResult>
+  /** Called when a finger touches the page, before anything it does there. */
+  onTouch?: () => void
   /** Opens "Customize home"; omitted where the affordance should not show. */
   onCustomize?: () => void
   /** Whose home this is: everyone, one member or Shared. Omitted (a household of one), not shown. */
@@ -224,7 +226,7 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
   }
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: palette.background }]}>
+    <SafeAreaView edges={['left', 'right']} onTouchStart={props.onTouch} style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl onRefresh={() => void pullToRefresh()} refreshing={pulling} tintColor={palette.primary} />}

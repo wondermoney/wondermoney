@@ -12,6 +12,7 @@ import { rememberSignedIn } from '@/lib/auth/first-run-intro'
 import { installForegroundNotificationHandler } from '@/lib/push/push-device'
 import { ShellTopBar } from '@/features/navigation/shell-top-bar'
 import { OnboardingGate } from '@/features/onboarding/onboarding-gate'
+import { useOpenedDays } from '@/features/rating/use-opened-days'
 import { AppLockGate } from '@/features/security/app-lock-gate'
 
 // A notification that arrives while the app is open shows as a banner, as it would outside it.
@@ -45,6 +46,7 @@ function SignedInShell() {
   // A person signed in here: from now on signing out lands on sign-in, not the intro (#799).
   // The shared demo account doesn't count; someone trying it is still new.
   useEffect(() => { if (demo === false) rememberSignedIn() }, [demo])
+  useOpenedDays(demo === false)
   return <Shell demo={demo === true} />
 }
 

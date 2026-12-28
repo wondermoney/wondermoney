@@ -22,6 +22,7 @@ import { resolveSignupLocale, type SignupLocale, toSignupLocale } from '@/lib/au
 import { expoPushDevice } from '@/lib/push/push-device'
 import { securePushTokenStore } from '@/lib/push/push-token-store'
 import { unregisterPushDevice } from '@/lib/push/push-sign-out'
+import { forgetRatingProgress } from '@/lib/rating/rating-record'
 import {
   createSessionOperationScope,
   createTransitionAuthenticatedContext,
@@ -296,7 +297,11 @@ export function ProductRuntimeProvider({
     terminalLocked.current = true
     overdueCheck.current = null
     // A sign-up left at its second factor: its invite is not for whoever signs in next.
-    if (reason === 'logout') takePendingInviteToken()
+    if (reason === 'logout') {
+      takePendingInviteToken()
+      // The next person to sign in here has not used the app for days yet.
+      forgetRatingProgress()
+    }
     let resolveFlight!: () => void
     const flight = new Promise<void>((resolve) => { resolveFlight = resolve })
     // Publish before transition invalidation/deactivation, which may synchronously

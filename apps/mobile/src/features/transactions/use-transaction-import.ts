@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { type AnalyticsEventProperties, ImportFunnel } from '@wondermoney/shared/analytics'
 
@@ -6,6 +6,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import type { ColumnMatchProblem } from '@/features/imports/column-match-notice'
 import { importFailureReason } from '@/features/imports/import-failure-analytics'
 import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
+import { noteFailure } from '@/lib/rating/run-failures'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import { canImportPreview, isStatementMappingComplete, keepPickedColumns } from './statement-mapping'
@@ -106,6 +107,9 @@ export function useTransactionImport() {
   const uploadedRef = useRef<UploadedFile | null>(null)
   /** What analytics was told of the file chosen last. */
   const funnelRef = useRef<ImportFunnel | null>(null)
+  // Nobody is asked for a rating after an import that stopped.
+  const failure = state.phase === 'error' ? state.reason : state.phase === 'columns' ? state.failure?.reason ?? null : null
+  useEffect(() => { if (failure !== null && failure !== 'cancelled') noteFailure() }, [failure])
   // Only the latest file, or read of it, may land: `reset` and a newer one leave the others behind.
   const sequenceRef = useRef(0)
 

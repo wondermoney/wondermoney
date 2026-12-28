@@ -1,9 +1,14 @@
 import NetInfo from '@react-native-community/netinfo'
-import { focusManager, onlineManager, QueryClient } from '@tanstack/react-query'
+import { focusManager, MutationCache, onlineManager, QueryCache, QueryClient } from '@tanstack/react-query'
 import { AppState, type AppStateStatus } from 'react-native'
+
+import { noteFailure } from '@/lib/rating/run-failures'
 
 export const createQueryClient = () =>
   new QueryClient({
+    // Nobody is asked for a rating after something failed (lib/rating/run-failures.ts).
+    mutationCache: new MutationCache({ onError: (error) => noteFailure(error) }),
+    queryCache: new QueryCache({ onError: (error) => noteFailure(error) }),
     defaultOptions: {
       queries: {
         staleTime: 30_000,

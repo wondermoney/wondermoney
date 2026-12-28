@@ -3,6 +3,8 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { rememberImportedData } from '@/lib/rating/rating-record'
+import { hasAnythingFailed, resetFailures } from '@/lib/rating/run-failures'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import {
@@ -24,6 +26,7 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ runtime: { epochId: 9, apiClient: { read: mockRead, write: mockWrite } }, blockAccess: mockBlockAccess }),
 }))
 jest.mock('./portfolio-import-upload', () => ({ uploadPortfolioImportFile: (...args: unknown[]) => mockUpload(...args) }))
+jest.mock('@/lib/rating/rating-record', () => ({ rememberImportedData: jest.fn() }))
 jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: jest.fn() }))
 
 const captured = jest.mocked(captureAnalyticsEvent)
@@ -49,7 +52,7 @@ const file = { uri: 'file:///picked.csv', name: 'picked.csv' }
 const noWait = { wait: async () => undefined }
 
 describe('usePortfolioImport', () => {
-  beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset(); mockBlockAccess.mockReset(); mockUpload.mockReset(); captured.mockReset() })
+  beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset(); mockBlockAccess.mockReset(); mockUpload.mockReset(); captured.mockReset(); jest.mocked(rememberImportedData).mockReset(); resetFailures() })
 
   it('runs the full auto-mapped upload flow through to a reviewable preview', async () => {
     mockWrite
@@ -122,6 +125,35 @@ describe('usePortfolioImport', () => {
     await hook.unmount(); client.clear()
   })
 
+  it.each([
+    ['succeeded', 3, 1, false],
+    // Every row was a duplicate: nothing was brought.
+    ['succeeded', 0, 0, false],
+    ['partial', 2, 1, true],
+  ] as const)('tells the rating prompt\'s rule of an import that %s with %d rows', async (status, importedRows, remembered, failed) => {
+    mockWrite
+      .mockResolvedValueOnce(session)
+      .mockResolvedValueOnce(parseTrigger)
+      .mockResolvedValueOnce(suggestion)
+      .mockResolvedValueOnce(confirmMapping)
+      .mockResolvedValueOnce(confirmImport)
+    mockUpload.mockResolvedValue(undefined)
+    mockRead
+      .mockResolvedValueOnce(needsMapping)
+      .mockResolvedValueOnce(readyPreview)
+      .mockResolvedValueOnce({ ...readyPreview, status, summary: { ...readyPreview.summary, importedRows } })
+
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => usePortfolioImport(7, noWait), { wrapper })
+    await act(async () => { await hook.result.current.start(file) })
+    expect(rememberImportedData).not.toHaveBeenCalled()
+    await act(async () => { await hook.result.current.confirm() })
+
+    expect(rememberImportedData).toHaveBeenCalledTimes(remembered)
+    expect(hasAnythingFailed()).toBe(failed)
+    await hook.unmount(); client.clear()
+  })
+
   it('treats a partial import as done, keeping the rows that failed and refreshing the portfolio', async () => {
     const partialPreview = {
       ...readyPreview,
@@ -169,6 +201,7 @@ describe('usePortfolioImport', () => {
     await act(async () => { await hook.result.current.start(file) })
 
     expect(hook.result.current.state).toEqual({ phase: 'failed', reason: 'upload-failed' })
+    expect(hasAnythingFailed()).toBe(true)
     expect(mockWrite).toHaveBeenCalledTimes(1)
     await hook.unmount(); client.clear()
   })

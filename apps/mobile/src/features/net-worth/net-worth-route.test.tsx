@@ -95,6 +95,9 @@ jest.mock('@/features/portfolios/use-portfolio-account-link', () => {
   const actual = jest.requireActual<typeof import('@/features/portfolios/use-portfolio-account-link')>('@/features/portfolios/use-portfolio-account-link')
   return { ...actual, useLinkPortfolioAccount: () => ({ mutateAsync: mockLinkMutate, isPending: false }) }
 })
+// What Home tells the rating prompt; the hook has its own tests.
+const mockRatingPrompt = jest.fn((_home: unknown) => ({ onTouch: jest.fn() }))
+jest.mock('@/features/rating/use-rating-prompt', () => ({ useRatingPrompt: (home: unknown) => mockRatingPrompt(home) }))
 jest.mock('./use-setup-checklist-dismissal', () => ({ useSetupChecklistDismissal: () => ({ dismissed: mockDismissed, dismiss: mockDismiss }) }))
 jest.mock('@/features/preferences/use-dashboard-layout', () => ({
   useDashboardLayout: () => ({
@@ -158,6 +161,38 @@ describe('NetWorthRoute', () => {
       portfolios: loaded({ portfolios: [] }),
       creditCards: idle(),
     }
+  })
+
+  describe('what it tells the rating prompt', () => {
+    const told = () => mockRatingPrompt.mock.calls.at(-1)?.[0]
+    const account = (staleness: string) => ({ accountKey: 1, refreshedAt: null, syncStatus: { staleness, lastSyncedAt: null } })
+    const row = (extra: object) => ({ transactionKey: 5, transactionDate: now.toISOString(), accountKey: { accountKey: 1, accountName: 'Main', currencyKey: { code: 'EUR' } }, settlementAmount: -5, reviewed: true, appuserTransactionCategories: [], recurringSeries: null, ...extra })
+
+    it('its figures are there, with what a bank sync brought', async () => {
+      mocks.accounts = loaded({ accounts: [account('fresh')] })
+      mocks.latest = loaded({ transactions: [row({ bankSynced: true })] })
+      await renderRoute()
+      expect(told()).toEqual({ loaded: true, trouble: false, synced: true })
+    })
+
+    it('a transaction added by hand is not a sync', async () => {
+      mocks.latest = loaded({ transactions: [row({ bankSynced: false }), row({ transactionKey: -1 })] })
+      await renderRoute()
+      expect(told()).toEqual({ loaded: true, trouble: false, synced: false })
+    })
+
+    it.each<[string, () => void, object]>([
+      ['net worth is loading', () => { mocks.netWorth = { ...idle(), isLoading: true } }, { loaded: false }],
+      ['net worth failed', () => { mocks.netWorth = { ...idle(), error: new ApiError('http', 500) } }, { loaded: false }],
+      ['the last refresh failed', () => { mocks.netWorth = { ...loaded(netWorthData), isRefreshFailure: true } }, { loaded: false }],
+      ['there is nothing on Home yet', () => { mocks.netWorth = loaded({ ...netWorthData, rows: [] }) }, { loaded: false }],
+      ['the transactions are loading', () => { mocks.latest = { ...idle(), isLoading: true } }, { loaded: false }],
+      ['an account does not sync', () => { mocks.accounts = loaded({ accounts: [account('error')] }) }, { trouble: true }],
+    ])('%s', async (_what, arrange, expected) => {
+      arrange()
+      await renderRoute()
+      expect(told()).toMatchObject(expected)
+    })
   })
 
   it('offers no member filter in a household of one', async () => {
@@ -344,6 +379,7 @@ describe('NetWorthRoute', () => {
     }
     const view = await renderRoute()
     expect(view.getByText('Banco X ended access early')).toBeOnTheScreen()
+    expect(mockRatingPrompt).toHaveBeenLastCalledWith(expect.objectContaining({ trouble: true }))
     await fireEvent.press(view.getByRole('button', { name: 'Reconnect' }))
     expect(mockPush).toHaveBeenCalledWith('/more/banking')
     await fireEvent.press(view.getByRole('button', { name: 'Dismiss' }))

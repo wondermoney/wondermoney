@@ -5,6 +5,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Avatar } from '@/components/ui/avatar'
 import { Icon, type IconName } from '@/components/ui/icon'
+import { useReportOverlay } from '@/components/ui/open-overlays'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -159,6 +160,7 @@ export function PersonMenu({
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const [open, setOpen] = useState(false)
+  useReportOverlay(open)
   const handle = email?.split('@')[0]
   const displayName = name?.trim() || handle || ''
 

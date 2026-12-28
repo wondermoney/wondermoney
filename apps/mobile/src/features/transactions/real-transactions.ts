@@ -7,3 +7,8 @@
 export function hasRealTransaction(transactions: readonly { transactionKey: number }[] | undefined): boolean {
   return (transactions ?? []).some((transaction) => transaction.transactionKey > 0)
 }
+
+/** Whether a page of the transaction list holds one that a bank sync brought. */
+export function hasBankSyncedTransaction(transactions: readonly { transactionKey: number; bankSynced?: boolean }[] | undefined): boolean {
+  return (transactions ?? []).some((transaction) => transaction.transactionKey > 0 && transaction.bankSynced === true)
+}
