@@ -1,0 +1,79 @@
+---
+title: Case, veicoli e altri beni
+description: Conta una casa, un'auto o un oggetto di valore nel tuo patrimonio netto al valore che decidi tu, e conserva lo storico di quanto valeva.
+---
+
+Alcune delle cose che possiedi non hanno un collegamento bancario né un prezzo di mercato: una casa, un'auto, un gioiello. Aggiungile come beni, indica quanto valgono e aggiorna il valore quando cambia. Contano nel tuo patrimonio netto dal giorno della loro prima valutazione.
+
+## Aggiungi un bene [#add-an-asset]
+
+1. Apri Beni. Si trova in Investimenti nella barra laterale; sul telefono, in Altro.
+2. Scegli Aggiungi bene.
+3. Inserisci un nome e scegli il tipo: Immobile, Veicolo, Oggetto di valore o Altro.
+4. Inserisci il valore attuale, la valuta e il giorno della valutazione.
+5. Se vuoi, aggiungi il prezzo e la data di acquisto, una variazione annua, delle note, e indica se il bene è privato.
+6. Salva.
+
+Se indichi un prezzo e una data di acquisto precedente alla valutazione, anche l'acquisto viene registrato come valutazione. Lo storico parte così dall'acquisto, e il tuo patrimonio netto non fa un salto pari all'intero valore il giorno in cui aggiungi il bene.
+
+La valuta non si può cambiare dopo la creazione del bene, perché tutte le valutazioni sono in quella valuta.
+
+Per Bitcoin o Ethereum, aggiungi invece un wallet crypto: il suo valore viene letto ogni giorno dai suoi indirizzi pubblici. Vedi [Wallet crypto](/it/docs/portfolio-investments/crypto-wallets).
+
+## Importa più beni da un file [#import-several-assets-from-a-file]
+
+Nella pagina Beni, scegli **Importa CSV** e scarica il modello: una riga per ogni bene, con nome, tipo, valore, data della valutazione, valuta e se è privato. Ogni bene viene creato con quel valore come prima valutazione, come se l'avessi aggiunto a mano; se una riga ha un problema, non ne viene creato nessuno. Vedi [Importa un portafoglio da CSV](/it/docs/portfolio-investments/import-portfolio-csv#import-manual-assets).
+
+## Aggiorna il valore [#update-the-value]
+
+Apri il bene e scegli Aggiorna valore. Inserisci quanto vale e in quale giorno.
+
+Registrare un valore non crea mai una transazione. Non tocca il flusso di cassa, i budget o i report di entrate e spese: cambiano solo il valore del bene e il tuo patrimonio netto.
+
+- Un bene ha una sola valutazione al giorno. Un valore per un giorno che ne ha già uno lo sostituisce.
+- Puoi modificare o rimuovere una valutazione dall'elenco Valutazioni nella pagina del bene. Un bene deve avere sempre almeno una valutazione: per smettere di contarlo, archivialo o eliminalo.
+
+## Nell'app mobile [#in-the-mobile-app]
+
+Nell'app mobile, Beni si trova in Altro. Lì puoi vedere i tuoi beni e lo storico del loro valore, aggiungere un bene, aggiornarne il valore, modificarlo, archiviarlo o ripristinarlo, ed eliminarlo. Puoi anche aggiungere e gestire i wallet crypto. Correggere o rimuovere una valutazione e importare beni da un file si fa sul web.
+
+## Come viene calcolato il valore [#how-the-value-is-worked-out]
+
+- Il valore in un certo giorno è l'ultima valutazione di quel giorno o precedente. Tra una valutazione e l'altra resta invariato, quindi il grafico fa un gradino nel giorno di ogni valutazione.
+- Con una variazione annua, il valore si muove di quella percentuale all'anno a partire dall'ultima valutazione (o dalla data indicata in Variazione dal, se è successiva), in proporzione ai giorni passati. Al 5% all'anno, 100.000 diventa 105.000 dopo un anno e 110.250 dopo due. Usa una percentuale negativa per qualcosa che perde valore, come un'auto.
+- Un valore calcolato con la variazione annua è indicato come stimato nella pagina del bene. La valutazione successiva che registri sostituisce la stima, e la variazione annua riparte da lì.
+
+## I beni nel tuo patrimonio netto [#assets-in-your-net-worth]
+
+- I beni contano tra le attività del tuo patrimonio netto, nella home, nello storico del patrimonio netto e nel report sullo storico del patrimonio netto.
+- Un bene in un'altra valuta viene convertito nella tua con i tassi giornalieri della Banca centrale europea. Ogni giorno dello storico usa il tasso in vigore quel giorno. Quando non esiste un tasso per la valuta del bene, il bene mantiene il suo valore ma resta fuori dai totali, e i totali lo dicono. Non viene mai sommato come se l'importo fosse già nella tua valuta.
+- **Archivia** un bene che hai venduto o che non hai più. Smette di contare dal giorno in cui lo archivi, e lo storico precedente del patrimonio netto lo conserva. Ripristinalo per contarlo di nuovo.
+- **Elimina** rimuove il bene e tutte le sue valutazioni, anche dallo storico del patrimonio netto. L'operazione non si può annullare.
+
+## Beni privati in una famiglia [#private-assets-in-a-household]
+
+Un bene è condiviso con la tua famiglia, a meno che tu non lo renda privato. Tutti nella famiglia vedono un bene condiviso, e tutti tranne gli osservatori possono aggiornarne il valore, modificarlo, archiviarlo ed eliminarlo.
+
+Un bene privato è visibile solo al membro che lo possiede. Gli altri membri non lo vedono nella pagina Beni, e non è nel loro patrimonio netto, né oggi né nello storico. Solo il membro che lo possiede può rendere un bene privato o condiviso.
+
+## Se usavi un conto manuale per questo [#if-you-used-a-manual-account-for-this]
+
+Prima che esistessero i beni, per contare una casa si usava un conto manuale di tipo Altro, ma il suo saldo si muove solo con le transazioni, quindi un nuovo valore compariva come entrata o spesa. Se aggiungi la stessa casa come bene, chiudi quel conto: altrimenti il patrimonio netto conta la casa due volte. WonderMoney non se ne accorge da solo.
+
+## Prestiti [#loans]
+
+Un mutuo o un finanziamento per l'auto resta un prestito. Il patrimonio netto conta la casa o l'auto tra le attività e il prestito tra le passività.
+
+Per vedere il valore netto di una casa, collegale il mutuo: nel modulo del prestito, scegli la casa in **Garantito da**. La pagina del bene mostra poi il suo valore, quanto resta da pagare sui prestiti garantiti dal bene e la differenza tra i due, nella valuta del bene. Il collegamento non cambia nulla nel tuo patrimonio netto. Vedi [Panoramica dei prestiti](/it/docs/goals-loans/loans-overview).
+
+## Esportazione e ripristino [#export-and-restore]
+
+L'esportazione completa dei dati comprende i tuoi beni e le loro valutazioni: quelli condivisi e i tuoi privati, e quali dei tuoi prestiti ognuno garantisce. Ripristinando un'esportazione, ritornano. Vedi [Privacy dei dati](/it/docs/settings-security-privacy/data-privacy).
+
+## Pagine correlate [#related-pages]
+
+- [Wallet crypto](/it/docs/portfolio-investments/crypto-wallets)
+- [Importa un portafoglio da CSV](/it/docs/portfolio-investments/import-portfolio-csv)
+- [Panoramica dei prestiti](/it/docs/goals-loans/loans-overview)
+- [Conto manuale](/it/docs/accounts-transactions/manual-offline-account)
+- [Privacy del conto](/it/docs/household/account-privacy)

@@ -1,0 +1,61 @@
+---
+title: Passkey
+description: Accedi con l'impronta digitale, il volto o il PIN del dispositivo invece di scrivere email e password.
+---
+
+Una passkey ti permette di accedere senza scrivere email o password. La conserva il tuo dispositivo, e tu la sblocchi con l'impronta digitale, il volto o il PIN del dispositivo, con un telefono o con una chiave di sicurezza.
+
+Le passkey sono un modo in più per accedere. La password, l'accesso con Google e quello con Apple continuano a funzionare, e la password ti resta. Non puoi creare un account con la sola passkey.
+
+Le passkey funzionano nell'app web e, nell'app mobile, sul server per cui è stata creata (vedi [Le passkey nell'app mobile](#passkeys-in-the-mobile-app)).
+
+## Aggiungi una passkey [#add-a-passkey]
+
+1. Apri **Impostazioni → Sicurezza** e trova la sezione **Passkey**.
+2. Seleziona **Aggiungi una passkey**.
+3. Se usi l'autenticazione a due fattori, inserisci il codice della tua app di autenticazione e seleziona **Continua**.
+4. Segui la richiesta del browser. Può chiederti l'impronta digitale, il volto, il PIN del dispositivo, un telefono o una chiave di sicurezza.
+
+Per aggiungere una passkey serve un accesso recente e, se usi l'autenticazione a due fattori, il codice della tua app di autenticazione, come quando crei un token API. Una passkey fa accedere senza il codice, quindi il codice viene chiesto quando la aggiungi. Se hai effettuato l'accesso più di un giorno fa, l'app ti chiede prima di accedere di nuovo.
+
+Dopo un accesso con la password, l'app ti propone una sola volta di aggiungere una passkey, se il tuo browser le supporta e non ne hai ancora nessuna. Se l'autenticazione a due fattori è attiva, la proposta chiede anche il codice della tua app di autenticazione. Seleziona **Non ora** per chiuderla: quel browser non te lo chiederà più.
+
+## Accedi con una passkey [#sign-in-with-a-passkey]
+
+Nella pagina di accesso, seleziona **Accedi con una passkey**. Nei browser che supportano la compilazione automatica delle passkey puoi anche scegliere una passkey salvata tra i suggerimenti del campo email.
+
+Non c'è nessuna email o password da scrivere.
+
+## Passkey e autenticazione a due fattori [#passkeys-and-two-factor-authentication]
+
+L'accesso con una passkey non chiede il codice della tua app di autenticazione. Una passkey dimostra già due cose: che hai il dispositivo, e che l'hai sbloccato con l'impronta digitale, il volto o il PIN.
+
+L'accesso con la password continua a chiedere il codice quando l'autenticazione a due fattori è attiva, e lo stesso vale quando aggiungi una passkey.
+
+## Gestisci le tue passkey [#manage-your-passkeys]
+
+Ogni passkey in **Impostazioni → Sicurezza → Passkey** mostra il nome, quando è stata aggiunta (**Aggiunta il** e una data) e quando è stata usata l'ultima volta (**Ultimo utilizzo** e una data, oppure **Mai usata**).
+
+Una nuova passkey prende il nome del gestore di password che la conserva, quando il browser lo comunica, per esempio "Google Password Manager", "Windows Hello" o "1Password". Altrimenti si chiama "Passkey". Seleziona **Rinomina** per dare a ogni passkey un nome che la distingua.
+
+Seleziona **Elimina** per rimuovere una passkey. Smette subito di funzionare in WonderMoney, ma resta nel tuo gestore di password o sul tuo dispositivo finché non la rimuovi anche da lì.
+
+I token API personali non possono elencare, aggiungere o rimuovere passkey.
+
+## Le passkey nell'app mobile [#passkeys-in-the-mobile-app]
+
+Le passkey fanno parte dell'app mobile dalla versione 1.0.3. Una versione precedente non mostra **Accedi con una passkey**: aggiorna l'app, e fino ad allora accedi con la password, con Google o con Apple. L'app indica la sua versione nella schermata **Altro**.
+
+Nella schermata di accesso dell'app per iOS e Android, tocca **Accedi con una passkey** e sblocca la passkey con l'impronta digitale, il volto o il PIN del dispositivo. Una passkey aggiunta sul web funziona nell'app quando è presente sul telefono, per esempio tramite il Portachiavi iCloud o Google Password Manager, e una aggiunta nell'app funziona sul web.
+
+Nell'app, **Impostazioni → Sicurezza → Passkey** elenca le tue passkey. Tocca **Aggiungi una passkey** per crearne una sul telefono, oppure **Elimina** per rimuoverne una. Se l'autenticazione a due fattori è attiva, inserisci prima il codice della tua app di autenticazione nel campo sopra **Aggiungi una passkey**. Per rinominarle si usa l'app web.
+
+L'app offre le passkey solo sul server per cui è stata creata: per l'app pubblicata, wonder.money. Quando è collegata a un server in self-hosting, l'app nasconde **Accedi con una passkey** e **Aggiungi una passkey**, e accedi con la password, con Google, con Apple o con il single sign-on. [Usa l'app mobile con il tuo server](/it/docs/self-hosting/mobile-app) spiega il motivo.
+
+## Pagine correlate [#related-pages]
+
+- [Autenticazione a due fattori](/it/docs/settings-security-privacy/two-factor-authentication)
+- [Blocco dell'app](/it/docs/settings-security-privacy/app-lock)
+- [Cambia la password](/it/docs/settings-security-privacy/change-password)
+- [Token API](/it/docs/settings-security-privacy/api-tokens)
+- [Impostazioni, sicurezza e privacy](/it/docs/settings-security-privacy)

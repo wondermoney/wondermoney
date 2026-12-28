@@ -1,0 +1,66 @@
+---
+title: Autenticazione a due fattori
+description: Aggiungi un secondo passaggio all'accesso con un'app di autenticazione.
+---
+
+L'autenticazione a due fattori aggiunge un controllo in più quando accedi: dopo la password inserisci il codice a 6 cifre di un'app di autenticazione, oppure uno dei tuoi codici di backup. Anche l'accesso con Google o Apple chiede il codice; nell'app mobile succede nelle versioni successive alla 1.0.24.
+
+È utile soprattutto quando vuoi una protezione in più oltre alla password.
+
+<DocsImage
+  src="/images/docs/settings-security-privacy/two-factor-authentication-mfa.png"
+  alt="Sezione dell'autenticazione a due fattori, con l'indicazione che è disattivata e il pulsante per attivarla."
+  caption="Finché non la configuri, la sezione indica che l'autenticazione a due fattori è disattivata e mostra il pulsante per attivarla (schermata in inglese)."
+  width={888}
+  height={249}
+/>
+
+## Attivala [#turn-it-on]
+
+Sul web:
+
+1. Apri **Impostazioni**, scegli **Sicurezza** e trova **Autenticazione a due fattori**.
+2. Seleziona **Attiva l'autenticazione a due fattori** e inserisci la password del tuo account.
+3. Scansiona il codice QR con un'app di autenticazione.
+4. Salva i codici di backup mostrati sotto il codice QR. Seleziona **Copia codici** per copiarli e conservali in un posto raggiungibile anche senza telefono. Vengono mostrati solo questa volta.
+5. Seleziona **Continua**, inserisci il codice a 6 cifre mostrato dall'app e seleziona **Invia**.
+
+Per attivarla usa il web: al momento non è possibile farlo dall'app mobile. In **Altro > Impostazioni > Sicurezza** trovi **Attiva l'autenticazione a due fattori**, ma il server chiede la password dell'account e l'app non la invia, quindi compare un errore e l'autenticazione a due fattori resta disattivata. Il resto della procedura nell'app, cioè la chiave di configurazione, il codice a 6 cifre da inserire prima di **Conferma il codice** e, nelle versioni successive alla 1.0.3, i codici di backup con **Copia i codici**, non si raggiunge; la versione 1.0.3 e le precedenti prevedono solo la chiave. L'app indica la sua versione nella schermata **Altro**.
+
+## Disattivala [#turn-it-off]
+
+Sul web, seleziona **Disattiva l'autenticazione a due fattori** nella stessa sezione e inserisci la password del tuo account. Anche nell'app mobile c'è **Disattiva l'autenticazione a due fattori**, ma per lo stesso motivo al momento non funziona: disattivala dal web.
+
+## Accedi con un codice di backup [#sign-in-with-a-backup-code]
+
+Se non hai con te l'app di autenticazione, seleziona **Usa un codice di backup** nella schermata di verifica dell'accesso e inserisci uno dei codici salvati. Ogni codice funziona una sola volta. Per i dettagli, vedi [Autenticazione a due fattori all'accesso](/it/docs/start-here/multi-factor-authentication).
+
+## Se perdi l'app di autenticazione [#if-you-lose-your-authenticator-app]
+
+1. Accedi con uno dei tuoi codici di backup.
+2. Sul web, apri **Impostazioni → Sicurezza** e disattiva l'autenticazione a due fattori.
+3. Riattivala con il nuovo dispositivo. Ricevi così una nuova serie di codici di backup, e quelli vecchi smettono di funzionare.
+
+## Problemi comuni [#common-issues]
+
+- Il codice è scaduto.
+- L'app di autenticazione sta usando l'account sbagliato.
+- L'orologio del dispositivo non è sincronizzato.
+- Un codice di backup è già stato usato, oppure è stato scritto con maiuscole e minuscole sbagliate.
+
+## Cosa provare [#what-to-try]
+
+- Inserisci il codice più recente mostrato dalla tua app di autenticazione.
+- Controlla l'ora del dispositivo che genera i codici.
+- Verifica di usare la voce dell'account giusto nell'app di autenticazione.
+
+Se ancora non riesci ad accedere, usa uno dei codici di backup che hai salvato quando hai attivato la funzione.
+
+## Pagine correlate [#related-pages]
+
+- [Autenticazione a due fattori all'accesso](/it/docs/start-here/multi-factor-authentication)
+- [Passkey](/it/docs/settings-security-privacy/passkeys)
+- [Blocco dell'app](/it/docs/settings-security-privacy/app-lock)
+- [Cambia la password](/it/docs/settings-security-privacy/change-password)
+- [Impostazioni dell'assistente](/it/docs/settings-security-privacy/assistant-settings)
+- [Impostazioni, sicurezza e privacy](/it/docs/settings-security-privacy)

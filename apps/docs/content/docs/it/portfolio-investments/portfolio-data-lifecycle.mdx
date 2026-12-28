@@ -1,0 +1,53 @@
+---
+title: Quando si aggiornano i dati del portafoglio
+description: Perché le posizioni compaiono subito mentre lo storico del rendimento e il benchmark richiedono più tempo, e cosa significa ogni stato di un portafoglio.
+---
+
+Dopo che aggiungi o importi delle transazioni, un portafoglio non si aggiorna tutto insieme. Le posizioni e l'allocazione sono pronte subito; lo storico del rendimento viene ricostruito in background a partire dai prezzi passati, e può richiedere più tempo.
+
+<DocsImage
+  src="/images/docs/portfolio-investments/portfolio-data-lifecycle-transactions.png"
+  alt="Elenco delle transazioni di un portafoglio, con due acquisti e un dividendo."
+  caption="Ogni transazione importata o aggiunta a mano aggiorna il portafoglio per fasi (schermata in inglese)."
+  width={1440}
+  height={900}
+/>
+
+## Cosa succede dopo una modifica [#what-happens-after-a-change]
+
+1. La transazione aggiunta a mano o l'importazione confermata viene salvata.
+2. Le posizioni, il loro valore attuale e l'allocazione si aggiornano in base alle transazioni salvate.
+3. WonderMoney scarica i prezzi passati di ogni titolo che hai comprato, dal tuo primo acquisto, fino a dieci anni indietro.
+4. Lo storico giorno per giorno su cui si basa il grafico del rendimento viene ricostruito per le date interessate dalla modifica.
+5. Quando lo storico esiste, seguono il confronto con il benchmark e le metriche di rischio.
+
+I prezzi attuali si aggiornano nei giorni feriali.
+
+## Lo stato di un portafoglio [#the-status-on-a-portfolio]
+
+Finché lo storico non è completo, la pagina del portafoglio sul web mostra un avviso con quattro righe, **Posizioni e valore attuali**, **Allocazione**, **Storico del rendimento** e **Benchmark e metriche di rischio**, ognuna con il proprio stato.
+
+| Avviso | Cosa significa | Cosa fare |
+|---|---|---|
+| **Creazione dello storico del rendimento** | Per alcuni titoli i prezzi passati sono ancora in arrivo. Le posizioni e l'allocazione risultano già pronte (**Pronto**); il rendimento è **In elaborazione** e il benchmark **In attesa** | Nulla. Finisce da solo |
+| **Lo storico del portafoglio è disponibile solo in parte** | I prezzi ci sono, ma lo storico non copre ancora tutto il periodo. Il rendimento e il benchmark mostrano **Parziale** | Nulla. Per ora grafici e metriche possono coprire un periodo più breve |
+| **Prezzi storici non disponibili** | Ad alcuni titoli mancano ancora i prezzi passati più di tre giorni dopo la registrazione del loro ultimo acquisto, di solito perché il fornitore dei dati di mercato non ha prezzi più vecchi. Tutte e quattro le righe indicano **Non disponibile**, anche se posizioni e allocazione sono comunque mostrate e aggiornate | Controlla che ogni titolo sia abbinato al ticker giusto. Le posizioni restano aggiornate in ogni caso |
+
+Quando non c'è nessun avviso, lo storico è completo, oppure il portafoglio non ha ancora acquisti.
+
+L'app mobile non mostra questo avviso. Finché lo storico ha meno di due valori giornalieri, al posto del grafico del rendimento mostra **Lo storico non è ancora sufficiente per un grafico del rendimento**, oppure **Non è ancora disponibile uno storico del rendimento** quando non ce n'è nessuno. **Rendimento e rischio** dice che cosa manca ancora a ogni cifra.
+
+## Cosa aspettarsi [#what-to-expect]
+
+- Le posizioni possono comparire prima che il grafico del rendimento abbia uno storico.
+- Una metrica che ha bisogno di più storico di quello che c'è risulta non disponibile finché lo storico non è pronto.
+- Uno storico mancante non è sempre un errore. Spesso significa che i prezzi sono ancora in arrivo.
+- Un'importazione da CSV si può confermare solo quando ogni riga con un titolo da controllare è stata risolta o il suo gruppo è stato ignorato. Le righe di un gruppo ignorato non vengono importate. Vedi [Rivedi prima di salvare](/it/docs/portfolio-investments/import-portfolio-csv#review-before-anything-is-saved).
+
+## Pagine correlate [#related-pages]
+
+- [Portafoglio e investimenti](/it/docs/portfolio-investments)
+- [Importa un portafoglio da CSV](/it/docs/portfolio-investments/import-portfolio-csv)
+- [Aggiungi transazioni al portafoglio](/it/docs/portfolio-investments/add-portfolio-transactions)
+- [Rendimento e benchmark](/it/docs/portfolio-investments/performance-benchmarks)
+- [Le metriche del portafoglio](/it/docs/portfolio-investments/portfolio-metrics-explained)
