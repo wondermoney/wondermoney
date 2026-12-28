@@ -64,6 +64,17 @@ describe('pairCertain', () => {
     expect(pair([...known, recent], stored.slice(1))).toEqual({ 'metro@2': 'metro@b', 'metro@3': 'metro@c' });
   });
 
+  it('leaves alike purchases out when the bank has since booked one of them on a later day, and lists it after the other', () => {
+    // Both were booked, and stored, on day 20: the older purchase first.
+    const rows = [sent('metro@2', 19, 20), sent('metro@1', 14, 22)];
+    expect(pair(rows, [copy('metro@a', 20), copy('metro@b', 20)])).toEqual({});
+  });
+
+  it('takes the order of stored rows alike but for the number in their id from that number', () => {
+    const numbered = (stored: string, number: number) => ({ ...copy(stored, 20, `booked:20:${number}`), number, unnumberedId: 'booked:20' });
+    expect(pair([sent('metro@1', 14, 20), sent('metro@2', 19, 20)], [numbered('metro@b', 1), numbered('metro@a', 0)])).toEqual({ 'metro@1': 'metro@a', 'metro@2': 'metro@b' });
+  });
+
   it('leaves alike purchases out when the bank lists them in no order', () => {
     const rows = [sent('metro@2', 25, 60), sent('metro@1', 10, 60), sent('metro@3', 50, 60)];
     expect(pair(rows, [copy('metro@a', 30), copy('metro@b', 30), copy('metro@c', 30)])).toEqual({});
