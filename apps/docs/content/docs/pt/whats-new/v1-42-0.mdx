@@ -1,0 +1,25 @@
+---
+title: WonderMoney 1.42.0
+description: Associa um pagamento que registaste à cópia do banco, vê o saldo inicial de uma conta e inicia sessão com Google na aplicação.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.42.0)
+
+## Atualizar
+
+Uma migração, aplicada quando a API arranca. Só acrescenta uma tabela e um índice, por isso não é preciso uma cópia de segurança. Não há definições novas obrigatórias.
+
+Se o teu servidor oferece o início de sessão com Google e há quem use a aplicação para iOS ou Android, define `GOOGLE_NATIVE_AUDIENCE`: vê [Início de sessão com Google](/pt/docs/self-hosting/configure#início-de-sessão-com-google).
+
+## Novo
+
+- **Associar uma transação tua à do banco.** Quando registas um pagamento e o banco o envia mais tarde, o WonderMoney marca-o como **Possível duplicado**. **É o mesmo** junta os dois e mantém a tua categoria, as notas e as divisões; **Manter os dois** deixa dois pagamentos. Também podes escolher tu a transação do banco. Vê [Uma transação que registaste e a cópia do banco](/pt/docs/accounts-transactions/missing-duplicate-transactions#uma-transação-que-registaste-e-a-cópia-do-banco).
+- **Saldo inicial.** As transações de uma conta terminam com o que ela tinha antes da mais antiga. Nas contas manuais e importadas podes corrigi-lo aí, sem acrescentar uma transação que conta como rendimento. Vê [Saldo inicial](/pt/docs/accounts-transactions/understand-transactions#saldo-inicial).
+
+## Correções
+
+- **Início de sessão com Google na aplicação:** "Continuar com Google" no iOS e no Android já não falha quando o servidor usa um cliente Google diferente do da aplicação.
+
+## Agradecimentos
+
+- @nip10
