@@ -1,4 +1,5 @@
 import { useTranslations } from "@/lib/reactTranslations";
+import DemoButton, { type DemoPosition } from "./DemoButton";
 import { Button } from "../ui/button";
 import { pushGtmEvent, getPageType } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
@@ -15,6 +16,8 @@ export type Props = {
   ctaNote?: string;
   /** `banner`: the centred closing band. `card`: a bordered card at the end of an article (Direction B). */
   variant?: "banner" | "card";
+  /** Offers the demo as the second action, recorded under this place. Without it the banner has one action. */
+  demoPosition?: DemoPosition;
   locale?: Lang;
 };
 
@@ -25,6 +28,7 @@ export default function CTABanner({
   ctaHref,
   ctaNote,
   variant,
+  demoPosition,
   locale,
 }: Props) {
   if (locale) {
@@ -37,6 +41,7 @@ export default function CTABanner({
           ctaHref={ctaHref}
           ctaNote={ctaNote}
           variant={variant}
+          demoPosition={demoPosition}
         />
       </ReactTranslationsProvider>
     );
@@ -50,6 +55,7 @@ export default function CTABanner({
       ctaHref={ctaHref}
       ctaNote={ctaNote}
       variant={variant}
+      demoPosition={demoPosition}
     />
   );
 }
@@ -61,11 +67,12 @@ function CTABannerContent({
   ctaHref,
   ctaNote,
   variant = "banner",
+  demoPosition,
 }: Omit<Props, "locale">) {
   const { t, locale } = useTranslations();
   const resolvedHref = ctaHref ?? appSignupUrl(locale);
   const printUrl = toCanonicalUrl(resolvedHref);
-  const action = (
+  const primaryAction = (
     <Button
       asChild
       size={variant === "card" ? "default" : "lg"}
@@ -85,6 +92,22 @@ function CTABannerContent({
         {ctaText || t("global.mainCta")}
       </a>
     </Button>
+  );
+  const action = demoPosition ? (
+    // On a phone the pair fills the width, so two rows stay the same size. In the card, beside its
+    // text from `md`, the buttons stack until there is room for a row.
+    <div
+      className={
+        variant === "card"
+          ? "flex max-w-full flex-wrap gap-3 max-sm:w-full max-sm:*:grow md:flex-col md:items-end lg:max-w-lg lg:flex-row lg:justify-end"
+          : "flex flex-wrap justify-center gap-3 max-sm:w-full max-sm:*:grow"
+      }
+    >
+      {primaryAction}
+      <DemoButton position={demoPosition} size={variant === "card" ? "default" : "lg"} />
+    </div>
+  ) : (
+    primaryAction
   );
 
   if (variant === "card") {

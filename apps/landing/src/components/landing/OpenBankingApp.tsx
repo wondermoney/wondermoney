@@ -1,12 +1,10 @@
 import { useTranslations } from "@/lib/reactTranslations";
-import { Button } from "@/components/ui/button";
+import HeroActions from "@/components/landing/sections/HeroActions";
 import CTABanner from "@/components/shared/CTABanner";
-import { pushGtmEvent, getPageType } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
 import { ReactTranslationsProvider } from "@/lib/reactTranslations";
 import { Check, Landmark } from "lucide-react";
 import ResearchNote from "@/components/landing/sections/ResearchNote";
-import { appSignupUrl } from "@/lib/appLinks";
 
 function FeatureCard({
   title,
@@ -81,17 +79,7 @@ function OpenBankingAppContent() {
           <p className="mt-5 text-lg leading-8 text-muted-foreground max-w-2xl mx-auto">
             {t("lp.openBankingApp.heroSubtitle")}
           </p>
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Button asChild size="lg">
-              <a
-                href={appSignupUrl(locale)}
-                onClick={() => pushGtmEvent({ event: "cta_click", cta_position: "hero", page_type: getPageType() })}
-              >
-                {t("lp.shared.ctaPrimary")}
-              </a>
-            </Button>
-            <p className="text-sm text-muted-foreground">{t("lp.shared.trialNote")}</p>
-          </div>
+          <HeroActions locale={locale} demoPosition="product_hero" align="center" />
         </div>
       </section>
 

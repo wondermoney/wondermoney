@@ -78,6 +78,12 @@ event. The account never holds any of them.
   views in the docs between a website visit and a signup from the website belong to the same
   person. The docs have no signup links of their own, so they add no `landing_visitor`; a signup
   started from the docs' sign-in links is not linked.
+- **Demo** (`apps/landing/src/components/shared/DemoButton.tsx`). "Try the demo" beside a sign-up
+  button records `demo_cta_click` under the site's **Analytics**, with a `cta_position` per place:
+  `homepage_hero`, `bottom_cta`, `feature_hero`, `product_hero`, `comparison_hero`,
+  `roundup_banner` or `tool_banner` (which carries the tool's `landing_source`, like every event of
+  its page). The demo link itself carries nothing, so a signup started inside the demo has no
+  landing source, referrer class or website visitor.
 - **App** (`apps/web/lib/analytics/landing-source.ts`). The signup page forwards both
   parameters unless analytics is off in the app (`lib/analytics/consent.ts`): in the `POST /v1/auth/callback`
   body for an email signup (`landingSource`, `referrerClass`), and through the `/auth/complete`

@@ -2,9 +2,8 @@ import { useTranslations } from "@/lib/reactTranslations";
 import { CirclePause, GraduationCap, Link2, Target, TrendingUp } from "lucide-react";
 
 import GoalsPreview from "@/components/homepage/previews/GoalsPreview";
+import HeroActions from "@/components/landing/sections/HeroActions";
 import CTABanner from "@/components/shared/CTABanner";
-import { Button } from "@/components/ui/button";
-import { pushGtmEvent, getPageType } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
 import { ReactTranslationsProvider } from "@/lib/reactTranslations";
 import MidCTA from "@/components/homepage/MidCTA";
@@ -13,7 +12,6 @@ import FeatureFaq from "@/components/landing/sections/FeatureFaq";
 import RelatedFeatures from "@/components/landing/sections/RelatedFeatures";
 import FeatureExplainer from "@/components/landing/sections/FeatureExplainer";
 import ResearchNote from "@/components/landing/sections/ResearchNote";
-import { appSignupUrl } from "@/lib/appLinks";
 
 function StepCard({
 	number,
@@ -66,21 +64,7 @@ function FeatureGoalsContent({ locale }: { locale: Lang }) {
 							<p className="mt-5 text-lg leading-8 text-muted-foreground">
 								{t("lp.featureGoals.heroSubtitle")}
 							</p>
-							<div className="mt-8 flex flex-col items-start gap-3">
-								<div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-									<Button asChild size="lg">
-										<a
-											href={appSignupUrl(locale)}
-											onClick={() => pushGtmEvent({ event: "cta_click", cta_position: "hero", page_type: getPageType() })}
-										>
-											{t("lp.shared.ctaPrimary")}
-										</a>
-									</Button>
-									<p className="text-sm text-muted-foreground">
-										{t("lp.shared.trialNote")}
-									</p>
-								</div>
-							</div>
+							<HeroActions locale={locale} demoPosition="feature_hero" />
 						</div>
 						<div className="lg:pl-4">
 							<GoalsPreview size="hero" />

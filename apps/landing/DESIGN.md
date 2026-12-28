@@ -210,6 +210,7 @@ The app's radius scale, from one `--radius: 0.5rem`: `sm` 4px (badges), `md` 6px
 - **Secondary:** Quiet Violet Surface fill with an Input Stroke border and ink text; **Outline** is neutral (input-stroke border, canvas fill) on this site.
 - **States:** hover shifts the fill, `focus-visible` ring instant, `active` scales to 0.98 (off under reduced motion), `disabled` drops opacity with `cursor: not-allowed`.
 - **Rule:** exactly one primary-styled CTA per section/viewport — never two primary buttons side by side.
+- **Demo:** "Try the demo" is always the secondary button right after sign-up (`DemoButton.tsx`; `HeroActions.tsx` sets the pair in feature, product and comparison heroes). Never next to a tool's result or in the sticky phone bar.
 
 ### Text fields
 - **One component:** every text, number, date and search field is `Input` (`src/components/ui/input.tsx`); a number field is `NumericInput`, which draws it, and `CalculatorInput` adds the label, help and error lines around that. `inputUsage.test.ts` fails on a raw text-like `<input>` anywhere else. Checkboxes, radios, file pickers and sliders keep their own controls.

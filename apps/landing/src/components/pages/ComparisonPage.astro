@@ -9,9 +9,8 @@ import Header from "@/components/shared/Header";
 import Footer from "@/components/shared/Footer";
 import Layout from "@/layouts/Layout.astro";
 import StructuredData from "@/components/shared/StructuredData.astro";
+import HeroActions from "@/components/landing/sections/HeroActions";
 import CTABanner from "@/components/shared/CTABanner";
-import { buttonVariants } from "@/components/ui/button";
-import { appSignupUrl } from "@/lib/appLinks";
 import { COMPARISON_ROUTE_IDS, comparisonCorrectionUrl, comparisonTrademarkKey, getComparison, type ComparisonRouteId } from "@/lib/comparisons";
 import { buildAlternateLinks, toLocalizedPath, type Lang } from "@/lib/routes";
 import { SITE_URL, inLanguage, pageNameFromTitle } from "@/lib/structuredData";
@@ -89,10 +88,7 @@ const structuredData = [
           {t(k("heroTitle"))}
         </h1>
         <p class="mt-5 max-w-3xl text-lg leading-8 text-muted-foreground">{t(k("heroSubtitle"))}</p>
-        <div class="mt-8 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-          <a href={appSignupUrl(locale)} class={buttonVariants({ size: "lg" })}>{t("lp.shared.ctaPrimary")}</a>
-          <p class="text-sm text-muted-foreground">{t("lp.shared.trialNote")}</p>
-        </div>
+        <HeroActions locale={locale} demoPosition="comparison_hero" client:idle />
       </div>
     </section>
 

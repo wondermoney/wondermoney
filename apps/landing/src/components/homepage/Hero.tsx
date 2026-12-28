@@ -1,10 +1,11 @@
 import BackgroundPattern from "./BackgroundPattern";
+import DemoButton from "../shared/DemoButton";
 import { Button } from "../ui/button";
 import HeroMosaic from "./previews/HeroMosaic";
 import { useTranslations } from "@/lib/reactTranslations";
 import type { Lang } from "@/lib/i18nLocale";
 import { ReactTranslationsProvider } from "@/lib/reactTranslations";
-import { appDemoUrl, appSignupUrl } from "@/lib/appLinks";
+import { appSignupUrl } from "@/lib/appLinks";
 import { pushGtmEvent, getPageType } from "@/lib/gtm";
 import {
   LANDING_SUPER_PROPERTIES,
@@ -79,20 +80,7 @@ function HeroContent({ children }: { children?: ReactNode }) {
                   {t(showNextStep ? "homepage.hero.signupTestCta" : "homepage.hero.newCta")}
                 </a>
               </Button>
-              <Button asChild size="lg" variant="secondary" className="px-6">
-                <a
-                  href={appDemoUrl(locale)}
-                  onClick={() =>
-                    pushGtmEvent({
-                      event: "demo_cta_click",
-                      cta_position: "homepage_hero",
-                      page_type: getPageType(),
-                    })
-                  }
-                >
-                  {t("global.demoCta")}
-                </a>
-              </Button>
+              <DemoButton position="homepage_hero" className="px-6" />
             </div>
             <p className="text-sm text-muted-foreground">
               {t(showNextStep ? "homepage.hero.signupTestNextStep" : "global.mainCtaMicrocopy")}

@@ -1,14 +1,12 @@
 import type { ComponentType } from "react";
 import { useTranslations, ReactTranslationsProvider } from "@/lib/reactTranslations";
-import { Button } from "@/components/ui/button";
+import HeroActions from "@/components/landing/sections/HeroActions";
 import CTABanner from "@/components/shared/CTABanner";
 import MidCTA from "@/components/homepage/MidCTA";
 import TrustStripInline from "@/components/landing/sections/TrustStripInline";
 import FeatureFaq from "@/components/landing/sections/FeatureFaq";
 import RelatedFeatures from "@/components/landing/sections/RelatedFeatures";
 import FeatureExplainer from "@/components/landing/sections/FeatureExplainer";
-import { pushGtmEvent, getPageType } from "@/lib/gtm";
-import { appSignupUrl } from "@/lib/appLinks";
 import type { Lang } from "@/lib/i18nLocale";
 import { FEATURE_DETAILS, type FeatureDetailRouteId, type FeatureDetailSection } from "./featureDetails";
 
@@ -78,17 +76,7 @@ function FeatureDetailContent({ locale, routeId }: { locale: Lang; routeId: Feat
 								{t(`lp.${ns}.heroTitle`)}
 							</h1>
 							<p className="mt-5 text-lg leading-8 text-muted-foreground">{t(`lp.${ns}.heroSubtitle`)}</p>
-							<div className="mt-8 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-								<Button asChild size="lg">
-									<a
-										href={appSignupUrl(locale)}
-										onClick={() => pushGtmEvent({ event: "cta_click", cta_position: "hero", page_type: getPageType() })}
-									>
-										{t("lp.shared.ctaPrimary")}
-									</a>
-								</Button>
-								<p className="text-sm text-muted-foreground">{t("lp.shared.trialNote")}</p>
-							</div>
+							<HeroActions locale={locale} demoPosition="feature_hero" />
 						</div>
 						<div className="min-w-0 lg:pl-4">
 							<Preview />
