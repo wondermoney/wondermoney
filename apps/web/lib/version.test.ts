@@ -9,6 +9,13 @@ test("a build shows its commit beside the version when it has one", () => {
   assert.equal(formatBuild({ commit: null, version: "dev" }), "dev");
 });
 
+test("the full commit the server sends is shortened", () => {
+  assert.equal(
+    formatBuild({ commit: "0123456789abcdef0123456789abcdef01234567", version: "1.2.0" }),
+    "1.2.0 (0123456)",
+  );
+});
+
 test("different release versions are a mismatch", () => {
   assert.equal(versionsDiffer("1.2.0", "1.1.0"), true);
 });

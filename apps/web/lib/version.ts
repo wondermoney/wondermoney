@@ -10,7 +10,7 @@
 export interface BuildIdentity {
   /** The release version (`1.2.0`), or `dev` for an unstamped build. */
   version: string;
-  /** The short commit the build was made from, or null when unknown. */
+  /** The commit the build was made from (the server sends all 40 characters), or null when unknown. */
   commit: null | string;
 }
 
@@ -20,9 +20,9 @@ export const appBuild: BuildIdentity = {
   version: process.env.PKG_VERSION?.trim() || "dev",
 };
 
-/** `1.2.0 (abc1234)`, or just the version when the commit is unknown. */
+/** `1.2.0 (abc1234)`, with the commit shortened, or just the version when it is unknown. */
 export function formatBuild({ commit, version }: BuildIdentity): string {
-  return commit ? `${version} (${commit})` : version;
+  return commit ? `${version} (${commit.slice(0, 7)})` : version;
 }
 
 /**

@@ -220,29 +220,30 @@ export function MoreScreen({
             <Group>
               <MoreRow announcement={inside} icon="log-out" label={t('common.signOut')} onPress={() => void onLogout()} trailing={false} />
             </Group>
-            {appVersion || appInfo ? (
-              <View style={styles.info}>
+            <View style={styles.build}>
+              <View style={styles.buildLines}>
                 {appVersion ? (
-                  <Text tone="muted" variant="meta">{t('more.version', { version: formatAppVersion(appVersion) })}</Text>
+                  <Text align="center" tone="muted" variant="meta">{t('more.version', { version: formatAppVersion(appVersion) })}</Text>
                 ) : null}
                 {appInfo ? (
-                  <Text tone="muted" variant="meta">
+                  <Text align="center" tone="muted" variant="meta">
                     {t('more.environment', { environment: t(`more.environments.${appInfo.environment}`) })}
                   </Text>
                 ) : null}
+                {serverBuild ? (
+                  <Text align="center" tone="muted" variant="meta">
+                    {t('more.serverVersion', { version: formatBuild(serverBuild) })}
+                  </Text>
+                ) : null}
               </View>
-            ) : null}
-            {serverBuild ? (
-              <Text align="center" tone="muted" variant="meta">
-                {t('more.serverVersion', { version: formatBuild(serverBuild) })}
-              </Text>
-            ) : null}
-            <Button
-              label={t('more.copyVersionInfo')}
-              onPress={() => void copyVersionInfo()}
-              size="sm"
-              variant="link"
-            />
+              <Button
+                icon={versionCopy === 'copied' ? 'check' : 'copy'}
+                label={t('more.copyVersionInfo')}
+                onPress={() => void copyVersionInfo()}
+                size="icon"
+                variant="ghost"
+              />
+            </View>
             {versionCopy === 'copied' ? (
               <Text align="center" tone="muted" variant="meta">{t('more.versionInfoCopied')}</Text>
             ) : null}
@@ -322,5 +323,7 @@ const styles = StyleSheet.create({
   accountHeader: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   accountEmail: { flex: 1 },
   signOut: { gap: themeTokens.spacing[3] },
-  info: { flexDirection: 'row', justifyContent: 'center', gap: themeTokens.spacing[2] },
+  // The app's and the server's build, one line each, with the copy action beside them.
+  build: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: themeTokens.spacing[1] },
+  buildLines: { flexShrink: 1, gap: themeTokens.spacing[1] },
 })
