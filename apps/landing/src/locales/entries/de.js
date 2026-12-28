@@ -10056,7 +10056,7 @@ self.__WM_TRANSLATIONS__.de = {
       "how3Title": "Das vollständige Bild sehen",
       "how3Body": "WonderMoney addiert alles: Bankguthaben + Portfoliowert − Verbindlichkeiten = Ihr tatsächliches Nettovermögen, jeden Morgen aktualisiert.",
       "featuresTitle": "Was Sie erhalten",
-      "featuresIntro": "ETFs und Fonds neben Ihrem Budget im Blick: Beteiligungen täglich bewertet, Dividenden automatisch erfasst und die Performance in Ihrer Währung.",
+      "featuresIntro": "Bankkonten und Anlagen abzüglich Ihrer Schulden, als eine Zahl in Ihrer Währung. Der Verlauf zeigt Ihnen, wie sich Ihr Nettovermögen über die Zeit entwickelt.",
       "feature1": "Sehen Sie Ihre verbundenen Finanzdaten an einem Ort. Bankdaten werden aktualisiert, wenn Anbieter sie bereitstellen; Marktwerte regelmäßig nach Verfügbarkeit.",
       "feature2": "Tägliche automatische Synchronisierung der verbundenen Konten",
       "feature3": "Anlagedepot in der Berechnung eingeschlossen",
