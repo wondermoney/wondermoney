@@ -90,7 +90,14 @@ interface Deps {
 interface PersistOutcome { created: number; createdKey?: number; failed: number; notStored?: SyncedTransactionNotStoredError; referenceRekeyed?: boolean; reviewed?: number[]; skipped: number; tenantKey?: number }
 
 /** What `correctCardDates` did: the rows it stored and those it could not, how many days back a date may have changed, and the loan repayments marked for review. */
-interface CardDateCorrection { corrected: number; days: number; failed: number; reviewed: number[] }
+interface CardDateCorrection { corrected: number; days: number; failed: number; reviewed: number[]; seen: CardDateCounts }
+
+/**
+ * Why `correctCardDates` corrected as many rows as it did, for its log: the rows the bank sent, those of
+ * them bought on another day than they were booked, those recognised among the stored ones, and those
+ * recognised under another date.
+ */
+interface CardDateCounts { boughtAnotherDay: number; matched: number; misdated: number; received: number }
 
 /**
  * A row the bank sent that the sync could not store. Its message names only the reason, the driver
@@ -908,7 +915,7 @@ class AccountInitialSyncTransactionService {
     const covered = (fetched.response.coveredFrom ?? fetched.response.fetchedFrom ?? dateOffset(today, fetched.windowDays)) <= dateOffset(today, days);
     // A bank slow today is not asked for more, nor is any once the run is out of time. Neither counts.
     if (enableBanking && !covered && (!fetched.whole || (deadlineAt !== undefined && Date.now() >= deadlineAt))) return { days: 0, reviewed: [] };
-    const correction: CardDateCorrection = { corrected: 0, days: 0, failed: 0, reviewed: [] };
+    const correction: CardDateCorrection = { corrected: 0, days: 0, failed: 0, reviewed: [], seen: { boughtAnotherDay: 0, matched: 0, misdated: 0, received: 0 } };
     const leave = (attempts: number) => writeIsolated<Account>(em, account, { cardHistoryAttemptsLeft: attempts }, (write) => withAccountsLocked(em, tenant.tenantKey.tenantKey, [account.accountKey], write));
     try {
       await leave((account.cardHistoryAttemptsLeft ?? CARD_HISTORY_ATTEMPTS) - 1);
@@ -917,11 +924,12 @@ class AccountInitialSyncTransactionService {
         return correction;
       }
       const response = covered ? fetched.response : await client.getTransactions(connection, account.accountId ?? '', { country: '', dateFrom: dateOffset(today, days), dateTo: isoDate(today), ...(deadlineAt === undefined ? {} : { deadlineAt }) });
+      correction.seen.received = response.booked?.length ?? 0;
       await this.redateCardRows(em, response.booked ?? [], input, correction);
       if (correction.failed === 0) await leave(0);
-      log.info({ accountKey: account.accountKey, corrected: correction.corrected, failed: correction.failed }, 'Corrected the dates of a credit card\'s stored transactions');
+      log.info({ accountKey: account.accountKey, corrected: correction.corrected, failed: correction.failed, ...correction.seen }, 'Corrected the dates of a credit card\'s stored transactions');
     } catch (error) {
-      log.warn({ accountKey: account.accountKey, error: sanitizeError(error) }, 'Could not correct the dates of a credit card\'s stored transactions');
+      log.warn({ accountKey: account.accountKey, error: sanitizeError(error), ...correction.seen }, 'Could not correct the dates of a credit card\'s stored transactions');
       // It would refuse the same period every time.
       if (error instanceof TransactionPageLimitError || PERIOD_REFUSED_CODES.has(providerErrorInfoOf(error)?.code ?? '')) await leave(0).catch(() => undefined);
     }
@@ -952,6 +960,7 @@ class AccountInitialSyncTransactionService {
       const bookedBefore = !Number.isNaN(bookedOn.getTime()) && utcDay(bookedOn) < syncedOn;
       return { ...(Number.isNaN(bookedOn.getTime()) ? {} : { bookedOn: utcDay(bookedOn) }), id: enableBankingTransactionIdFor(identity.id, row, scheme), maybeNew: !bookedBefore && utcDay(purchaseDate(row)) > syncedOn - CARD_BOOKING_DAYS * MS_PER_DAY, purchasedOn: utcDay(purchaseDate(row)), redatedIds: nonEmpty(row.entryReference) ? [] : unnumberedIdsOf(identity, row), row, window: { from: Math.min(...days) - slack, to: Math.max(...days) + slack } };
     });
+    correction.seen.boughtAnotherDay = sent.filter((row) => row.bookedOn !== undefined && row.bookedOn !== row.purchasedOn).length;
     // Hidden and deleted rows too: a deleted one takes its new id, so the sync still knows it is deleted.
     const own = em.fork({ keepTransactionContext: true });
     const stored = await own.find(Transaction, { accountKey: account, enableBankingTransactionId: { $ne: null }, tenantKey, transactionDate: { $gte: new Date(Math.min(...sent.map(({ window }) => window.from))) }, transactionStatusKey: statuses.BOOKED } as FilterQuery<Transaction>, { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
@@ -969,6 +978,8 @@ class AccountInitialSyncTransactionService {
     // The bank's own reference already names another transaction.
     (copy) => copy.enableBankingEntryReference == null);
     const misdated = [...pairs].filter(([row, copy]) => utcDay(new Date(copy.transactionDate ?? 0)) !== utcDay(purchaseDate(row)) && (!kept || isoDate(purchaseDate(row)) > kept));
+    correction.seen.matched = pairs.size;
+    correction.seen.misdated = misdated.length;
     if (misdated.length === 0) return;
     const from = new Date(Math.min(...misdated.flatMap(([row, copy]) => [utcDay(purchaseDate(row)), utcDay(new Date(copy.transactionDate ?? 0))])));
     correction.days = daysSince(from, new Date());
