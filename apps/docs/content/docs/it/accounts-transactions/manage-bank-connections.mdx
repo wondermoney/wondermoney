@@ -1,0 +1,96 @@
+---
+title: Gestisci le connessioni bancarie
+description: Controlla, aggiorna o rimuovi banche e conti collegati.
+---
+
+Le connessioni bancarie possono scadere, richiedere una nuova autorizzazione o smettere di sincronizzarsi quando una banca cambia i suoi requisiti di sicurezza. Usa questa pagina per tenere aggiornati i dati importati e rimuovere le fonti che non vuoi più usare.
+
+## Ricollega un conto da GoCardless [#reconnect-an-account-from-gocardless]
+
+Apri **Impostazioni → Connessioni** nell'app web e seleziona **Ricollega una banca**. Dopo aver autorizzato l'accesso presso la banca, rivedi ogni conto che ha condiviso. WonderMoney propone il conto esistente se l'IBAN corrisponde. Scegli a quale conto collegarlo, aggiungi un conto separato oppure saltalo.
+
+Se lo colleghi, lo storico salvato resta. La sincronizzazione automatica parte dopo la data dell'ultima transazione salvata, indicata nella revisione. Se nello storico condiviso dalla banca ci sono dei vuoti, apri il conto e usa **Importa transazioni** per rivedere e aggiungere le voci mancanti.
+
+## Stato della connessione [#connection-status]
+
+Sul web, **Impostazioni → Connessioni** elenca ogni banca con i suoi conti, la scadenza del consenso e uno stato:
+
+- **Collegato**: la connessione è attiva.
+- **Creato** o **Autorizzato**: la connessione attende l'autorizzazione della banca o la revisione dei conti.
+- **Scade tra N giorni**: il consenso termina entro 14 giorni. Nella riga compare **Ricollega**.
+- **Scaduto**: il consenso è terminato e la connessione va autorizzata di nuovo.
+- **Interrotta dalla tua banca**: la banca ha revocato l'accesso prima della data di fine del consenso.
+- **Errore**: non è stato possibile completare la connessione.
+
+L'app mobile elenca le stesse connessioni in **Altro → Connessioni bancarie**, con le etichette **Collegata**, **In elaborazione**, **In scadenza**, **Consenso scaduto**, **Chiusa dalla banca** o **Errore**, insieme alla data in cui scade il consenso e a quella a cui sono aggiornati i dati.
+
+Le connessioni SimpleFIN sono elencate a parte, come **Collegata**, **Prima sincronizzazione in corso**, **Accesso revocato**, **Scaduta** o **Errore**.
+
+Vedi solo lo stato delle tue connessioni, e lo stato riguarda il tuo account, non la banca o il provider nel suo complesso.
+
+## Quando una connessione o una sincronizzazione non riesce [#when-a-connection-or-a-sync-fails]
+
+Se avvii una connessione da **Conti** sul web e torni dalla banca senza averla completata, per esempio perché hai annullato l'autorizzazione, la pagina mostra **Non è stato possibile completare la connessione bancaria**. Non viene aggiunto nessun dato bancario, e l'avviso propone **Riprova la connessione bancaria**, **Aggiungi il conto manualmente** e **Importa CSV o estratto conto**. L'avviso non indica il nome della banca.
+
+Una sincronizzazione non riuscita su una connessione esistente viene annotata nella cronologia di quella connessione. L'app mobile, e l'elenco SimpleFIN sul web, mostrano anche il motivo sotto la connessione; quando una banca non si aggiorna da più di 2 giorni, la Home lo segnala e indica quale.
+
+**Cronologia sincronizzazioni** su una connessione elenca le ultime 20 volte in cui WonderMoney ha provato a sincronizzarla, con il risultato di ogni tentativo.
+
+Se l'elenco delle banche non può essere caricato, per esempio durante un'interruzione del provider, l'app mobile mostra **Impossibile caricare le banche** con **Riprova**. Sul web l'elenco resta vuoto: chiudi la finestra e riprova più tardi.
+
+## Quando il conto è già nella tua famiglia [#when-the-account-is-already-in-your-household]
+
+Quando due persone della stessa famiglia hanno un conto bancario in comune e lo collegano entrambe, il secondo collegamento salverebbe una seconda volta il conto e ogni sua transazione. Per questo, se un conto che colleghi ha lo stesso IBAN, presso la stessa banca e nella stessa valuta, di un conto già collegato da un altro membro, WonderMoney non lo aggiunge. Sul web la Home, **Conti** e **Impostazioni → Connessioni** mostrano **Questo conto è già nella tua famiglia**, con il nome del conto e di chi l'ha collegato; nell'app mobile lo mostra **Altro → Connessioni bancarie**. Nient'altro di quel conto, come il saldo o le transazioni, viene mostrato finché non scegli:
+
+- **Usa il conto esistente**: non viene aggiunto un secondo conto e puoi vedere quello esistente. Se è privato, ottieni l'accesso **Può vedere**, perché la tua banca ti mostra già questo conto; il proprietario del conto o quello della famiglia può cambiarlo nella [privacy del conto](/it/docs/household/account-privacy). Il proprietario del conto riceve un'email che lo informa che ora lo vedi, con un link alle impostazioni di condivisione. La tua connessione resta: il conto si sincronizza da una connessione alla volta, cioè quella con cui è stato collegato finché funziona. Se quella connessione è terminata, o termina in seguito, il conto passa alla tua e si sincronizza da lì, con il suo storico e senza salvare nulla due volte, finché il proprietario non ricollega la sua banca. Se smetti di vedere il conto (il proprietario non lo condivide più con te, oppure lasci la famiglia), la tua connessione smette di servirlo e il conto torna alla connessione del proprietario. Se in seguito colleghi di nuovo lo stesso conto bancario, per esempio dopo un ricollegamento, la domanda non ti viene ripetuta.
+- **Aggiungi una copia separata**: il conto viene aggiunto anche come tuo, con ogni transazione salvata di nuovo, quindi i totali della famiglia le contano due volte. Scegli questa opzione solo se vuoi davvero tenere una copia tua.
+
+Solo tu vedi la scelta per una connessione che hai creato, e chi è osservatore nella famiglia non può farla. Un conto di un'altra famiglia non viene mai proposto, e nemmeno il conto privato di chi ha lasciato la tua.
+
+## Quando una carta ricollegata non viene riconosciuta [#when-a-reconnected-card-cant-be-matched]
+
+Di solito, quando ricolleghi una banca, ogni carta viene riconosciuta da sola, senza domande. Una carta collegata prima che WonderMoney ne salvasse l'identificativo della banca, e che hai rinominato, oppure una di due carte con lo stesso nome, potrebbe non essere riconosciuta con certezza. Aggiungerla come nuovo conto salverebbe tutto il suo storico una seconda volta. Perciò, quando la connessione che hai ricollegato contiene un conto che potrebbe essere quella carta (dello stesso tipo e nella stessa valuta, senza IBAN e non già abbinato a un'altra carta, qualunque sia il nome), WonderMoney non la aggiunge e chiede **Hai già questa carta?** sul web (nella Home, in **Conti** e in **Impostazioni → Connessioni**) e nell'app mobile (**Altro → Connessioni bancarie**):
+
+- **Stessa carta di** un conto dell'elenco: quel conto continua come questa carta. Resta un solo conto, con il suo storico e senza nulla di salvato due volte. Si sincronizza dalla nuova connessione, e la vecchia viene rimossa quando non contiene più conti.
+- **Carta diversa**: la carta viene aggiunta come nuovo conto e parte la sua prima sincronizzazione.
+
+Quando la banca identifica la carta, WonderMoney ricorda la tua risposta e al ricollegamento successivo la riconosce senza chiedere. Se lasci la domanda senza risposta e in seguito ricolleghi quella connessione, la domanda ti viene riproposta lì, e nel frattempo non viene aggiunto nulla. Quando la connessione è terminata non puoi rispondere finché non la ricolleghi. Se il conto dell'elenco non è più disponibile (l'ha preso un'altra carta, oppure è stato rimosso), puoi aggiungere la carta come nuovo conto o scegliere **Ignora**. Solo tu vedi la domanda per una connessione che hai creato, e chi è osservatore nella famiglia non può rispondere.
+
+## Prima di iniziare [#before-you-start]
+
+Controlla se il problema riguarda un solo conto o l'intera connessione bancaria. Se compare una richiesta di nuova autenticazione, completala prima di fare altre modifiche.
+
+## Passaggi [#steps]
+
+1. Apri **Impostazioni → Connessioni** sul web, oppure **Altro → Connessioni bancarie** nell'app mobile.
+2. Controlla lo stato di ogni connessione e la scadenza del suo consenso. Apri **Cronologia sincronizzazioni** per vedere come sono andate le ultime sincronizzazioni.
+3. Seleziona **Ricollega** su una connessione il cui consenso sta per terminare, è scaduto o è stato interrotto dalla banca, e autorizzala di nuovo presso la banca. Un conto che WonderMoney riconosce come uno che hai già mantiene il suo storico: lo riconosce dall'IBAN oppure, per un conto che la banca condivide senza IBAN, come una carta, dal nome e dalla valuta tra i conti di quella connessione. Se invece aggiungi la banca come nuova connessione, nessun conto viene riconosciuto dal nome, tranne che nelle versioni meno recenti dell'app mobile, che possono ancora riutilizzare una carta della tua unica connessione terminata con quella banca. Se una carta non può essere riconosciuta con certezza, ti viene [chiesto se è una carta che hai già](#when-a-reconnected-card-cant-be-matched). Per una connessione SimpleFIN con l'accesso revocato serve invece un nuovo token di configurazione.
+4. Rimuovi una connessione solo se non vuoi più nuove importazioni da lì. Sul web, seleziona l'icona per scollegare nella colonna **Azioni** e conferma con **Scollega**; nell'app mobile, o per una connessione SimpleFIN, seleziona **Scollega**. I dati già importati restano. Puoi ripetere l'operazione senza rischi: se il primo tentativo non va a buon fine, rifacendolo si completa.
+
+Con Enable Banking, scollegare una banca richiede anche l'eliminazione della sessione presso il provider. Se il provider non è disponibile, WonderMoney riprova in background. Se usi una tua applicazione Enable Banking, scollega le banche in WonderMoney **prima** di disattivare o eliminare lì l'applicazione. Un'applicazione non attiva non può chiudere i suoi consensi, quindi WonderMoney ti avvisa quando uno potrebbe essere ancora aperto, e lo chiudi tu. Puoi controllare o revocare l'accesso anche direttamente, dalla tua banca o dai [consensi alla condivisione dei dati di Enable Banking](https://enablebanking.com/data-sharing-consents/). La chiusura del consenso dipende dalla banca e dal provider.
+
+<DocsImage
+  src="/images/docs/accounts-transactions/manage-bank-connections-overview.png"
+  alt="Scheda Connessioni delle impostazioni, con l'elenco delle connessioni bancarie ancora vuoto."
+  caption="Le connessioni bancarie si trovano in Impostazioni → Connessioni, con lo stato di sincronizzazione di ognuna (schermata in inglese)."
+  width={1440}
+  height={900}
+/>
+
+## Controlla [#review]
+
+Dopo aver aggiornato una connessione, verifica che compaiano le nuove transazioni e che i saldi siano quelli che ti aspetti. Se la stessa banca ha più conti collegati, controllali uno per uno.
+
+## Problemi comuni [#common-issues]
+
+- La banca ha cambiato la procedura di accesso o di sicurezza.
+- Un conto si è sincronizzato e un altro no.
+- Sul web, una connessione rimossa resta visibile finché l'elenco non viene ricaricato.
+- La connessione bancaria è valida, ma il conto è [privato](/it/docs/household/account-privacy), quindi gli altri membri della famiglia non lo vedono.
+
+## Link correlati [#related-links]
+
+- [Collega il primo conto bancario](/it/docs/start-here/connect-first-bank-account)
+- [Problemi di connessione bancaria](/it/docs/troubleshooting/bank-connection-problems)
+- [Capisci le transazioni](/it/docs/accounts-transactions/understand-transactions)
+- [Transazioni mancanti o duplicate](/it/docs/accounts-transactions/missing-duplicate-transactions)

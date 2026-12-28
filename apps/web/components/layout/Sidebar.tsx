@@ -1,11 +1,11 @@
 "use client";
 
 import { HelpCircleIcon, SearchIcon, SettingsIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Link } from "@/components/ui/Link";
 import { usePathname } from "@/i18n/navigation";
-import { instanceConfig } from "@/lib/instance";
+import { docsHomeUrl } from "@/lib/docs-links";
 import { cn } from "@/lib/utils";
 
 import AccountMenu from "./AccountMenu";
@@ -95,6 +95,7 @@ function Destination({
  */
 export default function Sidebar() {
   const t = useTranslations();
+  const locale = useLocale();
   const pathname = usePathname();
   const items = useVisibleNavigation();
   const ungrouped = items.filter((item) => item.group === undefined);
@@ -163,7 +164,7 @@ export default function Sidebar() {
           {t("settings")}
         </Link>
         <Link
-          href={instanceConfig.docsUrl}
+          href={docsHomeUrl(locale)}
           target="_blank"
           rel="noopener noreferrer"
           className={cn(rowClass, idleRowClass)}

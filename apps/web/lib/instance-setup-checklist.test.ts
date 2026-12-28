@@ -66,12 +66,11 @@ test("links each feature to its section of the self-hosting docs, in the page's 
   }
 });
 
-test("links an Italian page to the English docs, which have no Italian pages", () => {
-  const it = setupChecklist(instanceFeatures(), "it", DOCS);
-  const en = setupChecklist(instanceFeatures(), "en", DOCS);
+test("links an Italian page to the Italian docs, by a URL docs without Italian also answer", () => {
+  const items = setupChecklist(instanceFeatures(), "it", DOCS);
+  const hrefOf = (feature: string) =>
+    items.find((item) => item.feature === feature)?.docsHref;
 
-  assert.deepEqual(
-    it.map((item) => item.docsHref),
-    en.map((item) => item.docsHref),
-  );
+  assert.equal(hrefOf("email"), `${DOCS}/en/docs/self-hosting/configure?lang=it#email`);
+  assert.equal(hrefOf("singleSignOn"), `${DOCS}/en/docs/self-hosting/single-sign-on?lang=it`);
 });

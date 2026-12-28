@@ -1,4 +1,4 @@
-import { getPageImage, source } from '@/lib/source';
+import { getPageImage, translatedSource } from '@/lib/source';
 import { isLocale } from '@/lib/i18n';
 import { notFound } from 'next/navigation';
 import { ImageResponse } from 'next/og';
@@ -11,7 +11,7 @@ export async function GET(_req: Request, { params }: RouteContext<'/og/docs/[lan
   const { lang, slug } = await params;
   if (!isLocale(lang)) notFound();
 
-  const page = source.getPage(slug.slice(0, -1), lang);
+  const page = translatedSource.getPage(slug.slice(0, -1), lang);
   if (!page) notFound();
 
   return new ImageResponse(
@@ -24,7 +24,7 @@ export async function GET(_req: Request, { params }: RouteContext<'/og/docs/[lan
 }
 
 export function generateStaticParams() {
-  return source.getPages().map((page) => ({
+  return translatedSource.getPages().map((page) => ({
     lang: page.locale,
     slug: getPageImage(page).segments.slice(1),
   }));

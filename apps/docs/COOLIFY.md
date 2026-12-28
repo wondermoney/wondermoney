@@ -31,7 +31,7 @@ unique tag and waits for the deployment to finish (`.github/scripts/coolify-depl
 the API does). It uses the production environment's `DEPLOY_API_BASE` and `COOLIFY_TOKEN`,
 and is skipped until the repository variable `COOLIFY_PRD_DOCS_UUID` holds the application's UUID.
 
-Before a hostname cutover, check all three locales, search, Markdown suffix and
+Before a hostname cutover, check every locale, search, Markdown suffix and
 Accept-header negotiation, LLM output, legal redirects, social images, sitemap,
 static assets and image optimization. Keep the prior image
 available for rollback.

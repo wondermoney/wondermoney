@@ -84,10 +84,10 @@ If `develop` moves on while you work, rebase your branch onto it and force-push:
 User-facing text goes through the translation files; please don't hardcode strings. The
 web app, the mobile app and the emails speak English, Portuguese, Spanish and Italian, and
 every key must exist in all four locales with the same ICU placeholders (`{name}`, plural
-and select arguments). The documentation stays in `en`, `pt` and `es`: every page and
-`meta.json` entry must exist in all three, and an Italian account gets the English docs
-and privacy links. CI enforces this: the web and mobile i18n tests, the transactional-email
-copy check and the docs locale-parity check fail with the locale, file and key to fix. If
+and select arguments). Every documentation page and `meta.json` entry must exist in `en`,
+`pt` and `es`; Italian is being added [page by page](#italian-documentation). CI enforces
+this: the web and mobile i18n tests, the transactional-email copy check and the docs
+locale-parity check fail with the locale, file and key to fix. If
 you can't translate, add the English text to every locale and say so in the pull request.
 
 Portuguese copy is European Portuguese (pt-PT) and addresses the reader as **tu**, in the
@@ -130,6 +130,20 @@ and dates come from `Intl` in the Italian locale (`it`, which formats as `it-IT`
 by hand. The mobile app
 keeps the web app's Italian terms (`apps/web/messages/it`), and the web and mobile
 `it-form-of-address` tests enforce the form of address.
+
+### Italian documentation
+
+A docs page that is not in Italian yet shows the English one with a notice, so a missing page
+under `apps/docs/content/docs/it` is fine. A page that is there must say what the English one
+says: change both in the same pull request, or delete the Italian one until it is translated
+again. `node scripts/check-locale-parity.mjs` (part of the docs lint) compares them section by
+section.
+
+- Every heading carries the English page's anchor, so a link works whether or not the page it
+  goes to is translated: `## Prima di iniziare [#before-you-start]`.
+- An Italian `meta.json` has only a `title`. The section follows the English page order.
+- Button and menu names are the app's own (`apps/web/messages/it`).
+- The legal pages are not in Italian: link to the English ones and say that they are in English.
 
 ## Shipping a feature behind preview features
 

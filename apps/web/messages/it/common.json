@@ -433,7 +433,6 @@
   "faq-open-banking-body-2": "L'accesso è in sola lettura: WonderMoney può leggere i dati dei conti, i saldi e le transazioni, ma non può effettuare pagamenti né spostare denaro. Il consenso dura per il periodo consentito dalla tua banca e Impostazioni > Connessioni mostra quando scade; dopo, ricollega la banca per continuare la sincronizzazione. Puoi revocare il consenso presso la tua banca in qualsiasi momento, oppure rimuovere la connessione in Impostazioni > Connessioni per interrompere la sincronizzazione.",
   "faq-open-banking-legal": "Consulta i <termsLink>Termini di servizio</termsLink> e l'<privacyLink>Informativa sulla privacy</privacyLink>.",
   "faq-provider-link": "https://enablebanking.com/",
-  "faq-linked-accounts-link": "https://docs.wonder.money/en/docs/accounts-transactions/connect-bank-account",
   "activation-setup-title": "Inizia con WonderMoney",
   "activation-setup-description": "Segui questi passaggi per configurare i tuoi conti, rivedere le transazioni e iniziare a gestire il budget con sicurezza.",
   "activation-setup-progress-title": "Completa la configurazione della dashboard",

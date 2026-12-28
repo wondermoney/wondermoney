@@ -75,7 +75,7 @@ describe('self-hosting docs destination', () => {
     ['pt', selfHostingDocs.pt],
     ['es', selfHostingDocs.es],
     ['fr', selfHostingDocs.en],
-    // The docs are in en, pt and es only.
+    // The guide is not in Italian yet.
     ['it', selfHostingDocs.en],
   ])('sends %s to its docs language', (locale, expected) => {
     expect(selfHostingDocsUrl(locale)).toBe(expected)
