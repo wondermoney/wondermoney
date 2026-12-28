@@ -3415,11 +3415,11 @@
     "accountsContext": "Account names are context only",
     "archive": {
       "title": "Archive goal",
-      "helper": "Archived goals are hidden from the active list. You can restore this goal later from the Archived tab",
+      "helper": "Archived goals are hidden from the active list. To restore this goal later, turn on Show archived in the Goals filters",
       "action": "Archive goal",
       "archiving": "Archiving…",
       "confirmTitle": "Archive this goal?",
-      "confirmMessage": "This goal will move to the Archived tab. You can restore it at any time.",
+      "confirmMessage": "This goal will leave the active list. You can restore it at any time: turn on Show archived in the Goals filters.",
       "confirm": "Archive goal",
       "balanceTitle": "Move money out first",
       "balanceMessage": "This goal still has an available balance. Move it out below before archiving."
