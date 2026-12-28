@@ -42,7 +42,7 @@ export const COPY: Record<"en" | "pt" | "es" | "it", LanguageCopy> = {
     cta: "Ver extrato",
     unsubscribe: "Deixar de receber lembretes de pagamento do cartão",
     unnamedCard: "cartão",
-    footer: (brand) => `Recebes este email porque definiste um ciclo de extrato num cartão na ${brand}.`,
+    footer: (brand) => `Recebes este email porque definiste um ciclo de extrato num cartão no ${brand}.`,
   },
   es: {
     subject: (account, days) =>

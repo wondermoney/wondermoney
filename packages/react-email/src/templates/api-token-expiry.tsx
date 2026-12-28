@@ -30,10 +30,10 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     footer: (brand) => `You're receiving this because an API token on your ${brand} account is about to expire.`,
   },
   pt: {
-    subject: (brand) => `O teu token de API da ${brand} expira em breve`,
+    subject: (brand) => `O teu token de API do ${brand} expira em breve`,
     preheader: (date) => `Deixa de funcionar a ${date}.`,
     heading: "O teu token de API expira em breve",
-    intro: (token, brand, date) => `O token de API "${token}" que criaste na ${brand} expira a ${date}.`,
+    intro: (token, brand, date) => `O token de API "${token}" que criaste no ${brand} expira a ${date}.`,
     replace: "Se um script, folha de cálculo ou dashboard o utiliza, cria um substituto em Definições → Tokens de API antes dessa data. O token antigo deixa de funcionar no dia em que expira.",
     revoke: "Se já não precisas dele, podes revogá-lo agora no mesmo sítio.",
     cta: "Abrir tokens de API",

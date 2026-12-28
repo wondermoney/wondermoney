@@ -1,7 +1,7 @@
 # api-token-expiry-pt: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
 
 ## pt
-Subject: O teu token de API da WonderMoney expira em breve
+Subject: O teu token de API do WonderMoney expira em breve
 Preheader: Deixa de funcionar a 6 de dezembro de 2026.
 
 Olá Marta,
@@ -9,7 +9,7 @@ Olá Marta,
 
 O TEU TOKEN DE API EXPIRA EM BREVE
 
-O token de API "Folha de orçamento" que criaste na WonderMoney expira a 6 de dezembro de 2026.
+O token de API "Folha de orçamento" que criaste no WonderMoney expira a 6 de dezembro de 2026.
 
 Abrir tokens de API https://app.wonder.money/pt/settings?tab=api-tokens
 

@@ -1,13 +1,13 @@
 # welcome-pt: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
 
 ## pt
-Subject: Bem-vindo à WonderMoney
+Subject: Bem-vindo ao WonderMoney
 Preheader: A tua conta está pronta. Começa por aqui.
 
 Olá Marta,
 
 
-BEM-VINDO À WONDERMONEY
+BEM-VINDO AO WONDERMONEY
 
 A tua conta está pronta. Começa por adicionar a tua primeira conta, da forma que te der mais jeito:
 
@@ -29,11 +29,11 @@ Cria uma conta à mão
 
 Para dinheiro, ou um banco que ainda não é suportado.
 
-A WonderMoney é gratuita e de código aberto: sem anúncios, sem planos pagos, e os teus dados nunca são vendidos.
+O WonderMoney é gratuito e de código aberto: sem anúncios, sem planos pagos, e os teus dados nunca são vendidos.
 
 Não vamos encher a tua caixa de correio. Só te escrevemos sobre o teu dinheiro, como alertas de orçamento e o resumo semanal, e podes desligar qualquer um nas Definições.
 
-A WonderMoney é feita com quem a usa. Responde a este email com o que quiseres: um erro, uma ideia, algo que não percebeste. Lemos todas as mensagens, e é assim que a app melhora.
+O WonderMoney é feito com quem o usa. Responde a este email com o que quiseres: um erro, uma ideia, algo que não percebeste. Lemos todas as mensagens, e é assim que a app melhora.
 
 Adicionar a primeira conta https://app.wonder.money/pt/accounts
 

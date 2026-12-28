@@ -256,9 +256,9 @@ describe('bank recovery email provider seam', () => {
   });
 
   it.each([
-    { heading: 'finish connecting your bank', language: 'EN' as const, subject: 'Your bank connection needs another try' },
-    { heading: 'Vamos concluir a liga', language: 'PT' as const, subject: 'A tua ligação bancária precisa de nova tentativa' },
-    { heading: 'Terminemos de conectar tu banco', language: 'ES' as const, subject: 'Tu conexión bancaria necesita otro intento' },
+    { heading: 'bring in your bank data', language: 'EN' as const, subject: 'Your bank\'s first sync is incomplete' },
+    { heading: 'Vamos trazer os dados do teu banco', language: 'PT' as const, subject: 'A primeira sincronização do teu banco está incompleta' },
+    { heading: 'Vamos a traer los datos de tu banco', language: 'ES' as const, subject: 'La primera sincronización de tu banco está incompleta' },
   ])('renders the $language bank-recovery nudge as branded HTML with a List-Unsubscribe header + idempotency key', async ({ heading, language, subject }) => {
     resendSendMock.mockResolvedValue({ data: { id: ACCEPTED_ID }, error: null });
     const { sendBankRecoveryEmail } = await loadModule('staging');
@@ -310,7 +310,7 @@ describe('bank recovery email provider seam', () => {
     const { sendBankRecoveryEmail } = await loadModule('staging');
     await sendBankRecoveryEmail(input);
     const payload = resendSendMock.mock.calls[0]?.[0];
-    expect(payload.html).toContain('reach linked status');
+    expect(payload.html).toMatch(/>Your bank is connected</u);
   });
 
   it.each([
@@ -450,8 +450,8 @@ describe('transactional user emails (welcome)', () => {
     const { sendWelcomeEmail } = await loadModule('production');
     await sendWelcomeEmail({ ...user, language: 'PT' });
     const payload = resendSendMock.mock.calls[0]?.[0];
-    expect(payload.subject).toContain('Bem-vindo à WonderMoney');
-    expect(payload.html).toContain('Bem-vindo à WonderMoney');
+    expect(payload.subject).toContain('Bem-vindo ao WonderMoney');
+    expect(payload.html).toContain('Bem-vindo ao WonderMoney');
     expect(payload.html).toContain('https://app.example.test/pt/accounts');
   });
 

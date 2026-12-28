@@ -101,7 +101,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
         preheader: (bank, date) => `Volta a ligar o ${bank} antes de ${date} para que continue a sincronizar.`,
         heading: "Está na hora de renovar a ligação ao banco",
         intro: (bank, brand, date) =>
-          `A ${brand} pode ler o ${bank} até ${date}. Depois disso, as novas transações e saldos deixam de sincronizar. Voltar a ligar demora um minuto e mantém as tuas contas e o histórico.`,
+          `O ${brand} pode ler o ${bank} até ${date}. Depois disso, as novas transações e saldos deixam de sincronizar. Voltar a ligar demora um minuto e mantém as tuas contas e o histórico.`,
       },
       consent_expiring_1d: {
         subject: (bank) => `A ligação ao ${bank} termina em menos de um dia`,
@@ -111,11 +111,11 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
           `O acesso ao ${bank} termina a ${date}. Volta a ligar agora para que as novas transações e saldos continuem a sincronizar. As tuas contas e o histórico ficam como estão.`,
       },
       consent_revoked: {
-        subject: (bank, brand) => `O ${bank} deixou de partilhar dados com a ${brand}`,
+        subject: (bank, brand) => `O ${bank} deixou de partilhar dados com o ${brand}`,
         preheader: (bank) => `O ${bank} terminou a ligação mais cedo. Volta a ligar para retomar a sincronização.`,
         heading: "O teu banco terminou a ligação",
         intro: (bank, brand) =>
-          `O ${bank} terminou o acesso da ${brand} antes do prazo, por isso as tuas contas nesse banco deixaram de atualizar. Volta a ligar para retomar a sincronização. As tuas contas e o histórico ficam como estão.`,
+          `O ${bank} terminou o acesso do ${brand} antes do prazo, por isso as tuas contas nesse banco deixaram de atualizar. Volta a ligar para retomar a sincronização. As tuas contas e o histórico ficam como estão.`,
       },
       sync_failing: {
         subject: (bank) => `Não conseguimos atualizar o ${bank}`,

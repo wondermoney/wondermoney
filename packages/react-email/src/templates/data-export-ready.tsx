@@ -25,15 +25,15 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     footer: (brand) => `You're receiving this because you asked for an export of your ${brand} data.`,
   },
   pt: {
-    subject: (brand) => `A exportação dos teus dados da ${brand} está pronta`,
+    subject: (brand) => `A exportação dos teus dados do ${brand} está pronta`,
     heading: "A exportação dos teus dados está pronta",
     body: [
-      (brand) => `A exportação dos teus dados da ${brand} que pediste está pronta.`,
+      (brand) => `A exportação dos teus dados do ${brand} que pediste está pronta.`,
       "Descarrega-a em Definições > Privacidade nas próximas 24 horas. Depois disso o ficheiro é apagado e podes pedir uma nova exportação.",
       "Se não pediste esta exportação, muda a tua palavra-passe e verifica os dispositivos com sessão iniciada na tua conta.",
     ],
     cta: "Descarregar os teus dados",
-    footer: (brand) => `Recebes este email porque pediste uma exportação dos teus dados da ${brand}.`,
+    footer: (brand) => `Recebes este email porque pediste uma exportação dos teus dados do ${brand}.`,
   },
   es: {
     subject: (brand) => `La exportación de tus datos de ${brand} está lista`,

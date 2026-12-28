@@ -1,7 +1,7 @@
 # email-verification-pt: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
 
 ## pt
-Subject: Confirma o teu email na WonderMoney
+Subject: Confirma o teu email no WonderMoney
 Preheader: Confirma o teu endereço de email para concluíres a configuração da conta.
 
 Olá Marta,
@@ -9,7 +9,7 @@ Olá Marta,
 
 CONFIRMA O TEU ENDEREÇO DE EMAIL
 
-Bem-vindo à WonderMoney! Confirma o teu endereço de email com o botão abaixo.
+Bem-vindo ao WonderMoney! Confirma o teu endereço de email com o botão abaixo.
 
 Confirmar endereço de email https://api.wonder.money/api/auth/verify-email?token=EXAMPLE&callbackURL=https%3A%2F%2Fapp.wonder.money%2Fpt
 
@@ -17,7 +17,7 @@ Se o botão não funcionar, copia este link para o teu navegador:
 
 https://api.wonder.money/api/auth/verify-email?token=EXAMPLE&callbackURL=https%3A%2F%2Fapp.wonder.money%2Fpt
 
-Se não criaste uma conta na WonderMoney, podes ignorar este email.
+Se não criaste uma conta no WonderMoney, podes ignorar este email.
 
 Recebes este email porque este endereço foi usado numa conta WonderMoney.
 

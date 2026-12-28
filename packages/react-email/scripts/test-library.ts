@@ -375,7 +375,7 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
 
   // Without a bank name the recovery email still reads.
   const noBank = await renderBankRecoveryEmail({ language: "en", recoveryUrl: "https://a.test/", settingsUrl: "https://a.test/settings", unsubscribeUrl });
-  assert.ok(noBank.text.includes("The last attempt didn't reach linked status"), "bank-recovery must read without a bank name");
+  assert.ok(noBank.text.includes("Your bank is connected\n"), "bank-recovery must read without a bank name");
 
   for (const render of [
     () => renderWelcomeEmail({ language: "en", ctaUrl: "javascript:alert(1)", settingsUrl: "https://a.test/" }),

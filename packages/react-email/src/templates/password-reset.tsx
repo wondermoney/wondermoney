@@ -28,7 +28,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     footer: (brand) => `You're receiving this because a password reset was requested for your ${brand} account.`,
   },
   pt: {
-    subject: (brand) => `Repõe a tua palavra-passe da ${brand}`,
+    subject: (brand) => `Repõe a tua palavra-passe do ${brand}`,
     preheader: "Escolhe uma nova palavra-passe com o link deste email.",
     heading: "Repõe a tua palavra-passe",
     intro: (brand) => `Recebemos um pedido para repor a palavra-passe da tua conta ${brand}. Usa o botão abaixo para escolheres uma nova.`,

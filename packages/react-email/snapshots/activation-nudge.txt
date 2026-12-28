@@ -44,7 +44,7 @@ Unsubscribe from tips to get started https://app.wonder.money/en/unsubscribe?tok
 WonderMoney · Radix Catch, Lda. · Portugal
 
 ## pt
-Subject: Adiciona a tua primeira conta à WonderMoney
+Subject: Adiciona a tua primeira conta ao WonderMoney
 Preheader: Três formas de começar. Escolhe a que te der mais jeito.
 
 Olá Marta,
@@ -52,7 +52,7 @@ Olá Marta,
 
 FALTA SÓ A TUA PRIMEIRA CONTA
 
-A tua conta na WonderMoney está pronta. Tudo começa pela primeira conta: assim que a adicionares, vês os teus saldos, gastos e orçamentos. Escolhe a forma que te der mais jeito:
+A tua conta no WonderMoney está pronta. Tudo começa pela primeira conta: assim que a adicionares, vês os teus saldos, gastos e orçamentos. Escolhe a forma que te der mais jeito:
 
 1
 
@@ -72,7 +72,7 @@ Cria uma conta à mão https://app.wonder.money/en?start=manual&utm_source=wonde
 
 Para dinheiro, ou um banco que ainda não é suportado.
 
-A WonderMoney é gratuita, sem anúncios nem planos pagos, e é feita com as sugestões de quem a usa.
+O WonderMoney é gratuito, sem anúncios nem planos pagos, e é feito com as sugestões de quem o usa.
 
 Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.
 

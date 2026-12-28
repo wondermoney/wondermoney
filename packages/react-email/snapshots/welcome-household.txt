@@ -28,21 +28,21 @@ Settings https://app.wonder.money/en/settings
 WonderMoney · Radix Catch, Lda. · Portugal
 
 ## pt
-Subject: Bem-vindo à WonderMoney
+Subject: Bem-vindo ao WonderMoney
 Preheader: Juntaste-te ao agregado de Marta.
 
 Olá Tomás,
 
 
-BEM-VINDO À WONDERMONEY
+BEM-VINDO AO WONDERMONEY
 
-Juntaste-te ao agregado de Marta na WonderMoney. As contas, os orçamentos e os objetivos partilhados contigo já lá estão.
+Juntaste-te ao agregado de Marta no WonderMoney. As contas, os orçamentos e os objetivos partilhados contigo já lá estão.
 
-A WonderMoney é gratuita e de código aberto: sem anúncios, sem planos pagos, e os teus dados nunca são vendidos.
+O WonderMoney é gratuito e de código aberto: sem anúncios, sem planos pagos, e os teus dados nunca são vendidos.
 
 Não vamos encher a tua caixa de correio. Só te escrevemos sobre o teu dinheiro, como alertas de orçamento e o resumo semanal, e podes desligar qualquer um nas Definições.
 
-A WonderMoney é feita com quem a usa. Responde a este email com o que quiseres: um erro, uma ideia, algo que não percebeste. Lemos todas as mensagens, e é assim que a app melhora.
+O WonderMoney é feito com quem o usa. Responde a este email com o que quiseres: um erro, uma ideia, algo que não percebeste. Lemos todas as mensagens, e é assim que a app melhora.
 
 Abrir WonderMoney https://app.wonder.money/en
 
