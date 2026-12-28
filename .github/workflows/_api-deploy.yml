@@ -37,6 +37,8 @@ jobs:
       contents: read
       # Pushes the images to GitHub Container Registry.
       packages: write
+      # Reads the release's version from its pull request (release-version.sh).
+      pull-requests: read
     env:
       # The Coolify instance's base URL, a secret so run logs (public in the public repository)
       # mask it, and the API's public base URL, an environment variable; both without a
@@ -69,6 +71,18 @@ jobs:
       - id: dbip-month
         name: This month, for the country database layer
         run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+      # What the app shows as the server's version. Production gets the release's; staging is
+      # built from develop, which is no release, and reports "dev".
+      - name: Release version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          version=""
+          if [ "$ENVIRONMENT" = production ]; then version=$(.github/scripts/release-version.sh); fi
+          echo "Version: ${version:-dev}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       # Everything is built here, while CI runs on the same commit; nothing is pushed before the
       # gate below. apps/api/Dockerfile substitutes ##REPLACE_GITHUB_COMMIT_SHA_HERE## from
       # GIT_COMMIT_SHA itself. The first build exports the compiled API (`dist` target) for the
@@ -83,6 +97,7 @@ jobs:
           outputs: type=local,dest=apps/api/dist
           build-args: |
             GIT_COMMIT_SHA=${{ github.sha }}
+            WM_VERSION=${{ steps.version.outputs.version }}
             DBIP_CACHE_MONTH=${{ steps.dbip-month.outputs.month }}
           cache-from: type=gha,scope=api
       - name: Build the images
@@ -93,6 +108,7 @@ jobs:
           target: api
           build-args: |
             GIT_COMMIT_SHA=${{ github.sha }}
+            WM_VERSION=${{ steps.version.outputs.version }}
             DBIP_CACHE_MONTH=${{ steps.dbip-month.outputs.month }}
             APP_ENV=${{ inputs.environment }}
             DEPLOY_ENV=${{ inputs.environment }}
@@ -163,6 +179,7 @@ jobs:
           labels: ${{ steps.meta-api.outputs.labels }}
           build-args: |
             GIT_COMMIT_SHA=${{ github.sha }}
+            WM_VERSION=${{ steps.version.outputs.version }}
             DBIP_CACHE_MONTH=${{ steps.dbip-month.outputs.month }}
             APP_ENV=${{ inputs.environment }}
             DEPLOY_ENV=${{ inputs.environment }}
@@ -178,6 +195,7 @@ jobs:
           labels: ${{ steps.meta-worker.outputs.labels }}
           build-args: |
             GIT_COMMIT_SHA=${{ github.sha }}
+            WM_VERSION=${{ steps.version.outputs.version }}
             DBIP_CACHE_MONTH=${{ steps.dbip-month.outputs.month }}
             APP_ENV=${{ inputs.environment }}
             DEPLOY_ENV=${{ inputs.environment }}

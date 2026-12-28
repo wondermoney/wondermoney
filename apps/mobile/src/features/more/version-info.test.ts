@@ -6,6 +6,10 @@ describe('More version information', () => {
     expect(formatBuild({ version: 'dev', commit: null })).toBe('dev')
   })
 
+  it('shortens the full commit the server sends', () => {
+    expect(formatBuild({ version: '1.2.0', commit: '0123456789abcdef0123456789abcdef01234567' })).toBe('1.2.0 (0123456)')
+  })
+
   it('puts the app and the connected server on one bug-report line', () => {
     expect(formatVersionInfo({
       app: { version: '1.0.0', buildNumber: '37', updateId: null },

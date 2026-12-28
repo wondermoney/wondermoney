@@ -75,7 +75,8 @@ RUN if [ -n "$GIT_COMMIT_SHA" ]; then \
       sed -i "s/##REPLACE_GITHUB_COMMIT_SHA_HERE##/${GIT_COMMIT_SHA}/" apps/api/src/utils/constants.ts; \
     fi
 # Stamped into RELEASE_VERSION, reported by /v1/instance and /v1/health/ready. The release
-# workflow passes the tag's version (1.2.0 for v1.2.0); unset, the build reports "dev".
+# workflow passes the tag's version (1.2.0 for v1.2.0) and the production deploy the version of
+# the release it ships (.github/scripts/release-version.sh); unset, the build reports "dev".
 ARG WM_VERSION=
 RUN if [ -n "$WM_VERSION" ]; then \
       sed -i "s|##REPLACE_WM_VERSION_HERE##|${WM_VERSION}|" apps/api/src/utils/constants.ts; \

@@ -91,7 +91,9 @@ the `release` skill's.
 
 8. **Write the prepared section** into the pull request body. `release-pr.yml` rewrites the
    body on every push to `develop` and keeps whatever sits between the two markers, so the
-   section goes between them, replacing an earlier one:
+   section goes between them, replacing an earlier one. Keep the `## Prepared release vX.Y.Z`
+   heading exactly: the production deploy reads the version the API reports from it
+   (`.github/scripts/release-version.sh`):
 
    ```markdown
    <!-- prepare-deploy:start -->
