@@ -398,7 +398,7 @@ class AccountInitialSyncTransactionService {
         if (fetched.whole && accountFailed === 0 && !staleBalanceAccountIds.has(account.accountId ?? '')) {
           // Rows dated before the cut-over from GoCardless are never stored, though the balance counts them.
           const leftOut = historyThrough != null && booked.length + pending.length < listed.booked.length + listed.pending.length;
-          await this.checkBalance(em, tenant, account, connection, log, { fetchedFrom: coveredFrom, restart: datesCorrected || leftOut });
+          await this.checkBalance(em, tenant, account, connection, log, { card, fetchedFrom: coveredFrom, restart: datesCorrected || leftOut });
         }
         if (rows.length === 0) { processedAccountIds.add(account.accountId ?? String(account.accountKey)); continue; }
         if (input.correlationId && input.queueJobId) await bg.heartbeatJob(input.correlationId, input.queueJobId, { progress: { accountsProcessed: processedAccountIds.size, accountsTotal: accounts.length, failedAccountIds, ...(historyShortened.length > 0 ? { historyShortened } : {}), transactionsCategorized, transactionsCreated, transactionsFailed, transactionsFetched, transactionsSkipped }, stage: 'account.initial-sync:syncing-transactions' });
@@ -669,7 +669,7 @@ class AccountInitialSyncTransactionService {
     }
   }
   /** Compares the bank's balance with its transactions (`balance-check.service.ts`). Best-effort: it never fails the account. */
-  private async checkBalance(em: EntityManager, tenant: AppuserTenant, account: Account, connection: BankConnectionRef, log: Pick<typeof logger, 'info' | 'warn'>, compare: { fetchedFrom: Date; restart: boolean }): Promise<void> {
+  private async checkBalance(em: EntityManager, tenant: AppuserTenant, account: Account, connection: BankConnectionRef, log: Pick<typeof logger, 'info' | 'warn'>, compare: { card: boolean; fetchedFrom: Date; restart: boolean }): Promise<void> {
     try {
       const moved = await this.rebuildChain(em, tenant, account, async (tx, stored) => (isOnConnection(stored, connection) ? checkBankBalance(tx, stored, compare) : null));
       if (moved) log.info({ accountKey: account.accountKey }, 'The bank\'s balance moved by more than its transactions explain');

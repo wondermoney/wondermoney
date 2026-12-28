@@ -27,7 +27,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { updateTransaction } from '@controller/account/transactions';
 import { Account } from '@entity/Account';
-import { AccountBalanceMovement } from '@entity/AccountBalanceMovement';
+import { AccountBalanceCheck } from '@entity/AccountBalanceCheck';
 import { AccountFinancialInstitution, AccountFinancialInstitutionProvider } from '@entity/AccountFinancialInstitution';
 import { AccountType } from '@entity/AccountType';
 import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
@@ -1756,9 +1756,9 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
     const listing = (...rows: object[]) => () => ({ data: { transactions: rows }, status: 200 });
     const coffee = booked('coffee', daysAgo(3), '12.50', 'DBIT');
     const shoes = booked('shoes', daysAgo(2), '30.00', 'DBIT');
-    /** What each sync noted, in order: a movement's amount, or that it could not compare. */
-    const notedOn = async (account: Account) => (await db.em().find(AccountBalanceMovement, { accountKey: { accountKey: account.accountKey } }, { filters: false, orderBy: { accountBalanceMovementKey: 'asc' } }))
-      .map((movement) => (movement.restarted ? 'restarted' : movement.amount));
+    /** What each check found unexplained, in order; null for one with nothing to compare with. */
+    const checksOf = async (account: Account) => (await db.em().find(AccountBalanceCheck, { accountKey: { accountKey: account.accountKey } }, { filters: false, orderBy: { accountBalanceCheckKey: 'asc' } }))
+      .map((check) => check.unexplained ?? null);
 
     /** A linked account, and a sync of it for each answer in turn. */
     async function synced(...answers: Parameters<typeof stubEnableBanking>[0][]) {
@@ -1779,10 +1779,10 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
         { balances: balancesOk('487.50'), transactions: listing() },
         { balances: balancesOk('487.50'), transactions: listing() },
       );
-      await expect(notedOn(account)).resolves.toEqual([-12.5]);
+      await expect(checksOf(account)).resolves.toEqual([null, -12.5, 0]);
 
       await next({ balances: balancesOk('487.50'), transactions: listing(coffee) });
-      await expect(notedOn(account)).resolves.toEqual([-12.5, 12.5]);
+      await expect(checksOf(account)).resolves.toEqual([null, -12.5, 0, 12.5]);
     });
 
     it('notes what is left when some of the payments arrive as others are counted', async () => {
@@ -1792,7 +1792,7 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
         { balances: balancesOk('457.50'), transactions: listing(coffee) },
         { balances: balancesOk('457.50'), transactions: listing(coffee, shoes) },
       );
-      await expect(notedOn(account)).resolves.toEqual([-12.5, -17.5, 30]);
+      await expect(checksOf(account)).resolves.toEqual([null, -12.5, -17.5, 30]);
     });
 
     it('notes nothing for what is not the bank\'s word: an entry typed by hand, an imported row, an edited amount', async () => {
@@ -1808,7 +1808,7 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
       await editAmount(household, sent?.transactionKey ?? 0, 5);
       await next({ balances: balancesOk('487.50'), transactions: listing(coffee) });
 
-      await expect(notedOn(account)).resolves.toEqual([]);
+      await expect(checksOf(account)).resolves.toEqual([null, 0, 0]);
     });
 
     it('notes nothing for a transaction older than the days the first sync asked about', async () => {
@@ -1816,7 +1816,7 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
         { balances: balancesOk('500.00'), transactions: listing() },
         { balances: balancesOk('500.00'), transactions: listing(booked('old', daysAgo(40), '70.00', 'DBIT')) },
       );
-      await expect(notedOn(account)).resolves.toEqual([]);
+      await expect(checksOf(account)).resolves.toEqual([null, 0]);
     });
 
     it('counts pending payments when the balance does, and starts over when that changes', async () => {
@@ -1825,7 +1825,7 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
         { balances: balanceOf('XPCD', '500.00'), transactions: listing() },
         { balances: balanceOf('XPCD', '487.50'), transactions: listing(hold) },
       );
-      await expect(notedOn(account)).resolves.toEqual([]);
+      await expect(checksOf(account)).resolves.toEqual([null, 0]);
 
       await next(
         { balances: balancesOk('500.00'), transactions: listing(hold) },
@@ -1833,14 +1833,34 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
         { balances: balanceOf('OTHR', '320.00'), transactions: listing(hold) },
         { balances: balancesOk('500.00'), transactions: listing(hold) },
       );
-      await expect(notedOn(account)).resolves.toEqual(['restarted']);
+      await expect(checksOf(account)).resolves.toEqual([null, 0, null, 0]);
     });
 
     it('starts over when the bank sends a transaction from before the account moved to it, which is not stored', async () => {
       const { account, next } = await synced({ balances: balancesOk('500.00'), transactions: listing() });
       await db.em().nativeUpdate(Account, { accountKey: account.accountKey }, { legacyBankHistoryThrough: daysAgo(3) }, { filters: false });
       await next({ balances: balancesOk('487.50'), transactions: listing(coffee) });
-      await expect(notedOn(account)).resolves.toEqual(['restarted']);
+      await expect(checksOf(account)).resolves.toEqual([null, null]);
+    });
+
+    it('explains a card purchase the bank books, and sends, days after the day it is dated', async () => {
+      const { account, next } = await synced();
+      const card = await db.em().findOne(AccountType, { description: 'CREDIT_CARD' }) ?? db.em().create(AccountType, { description: 'CREDIT_CARD' }, { partial: true });
+      await db.em().persist(card).flush();
+      await db.em().nativeUpdate(Account, { accountKey: account.accountKey }, { accountTypeKey: card }, { filters: false });
+      await next(
+        { balances: balancesOk('500.00'), transactions: listing() },
+        { balances: balancesOk('410.00'), transactions: listing({ ...booked('late', daysAgo(0), '90.00', 'DBIT'), transaction_date: daysAgo(8) }) },
+      );
+      await expect(checksOf(account)).resolves.toEqual([null, 0]);
+    });
+
+    it('keeps a check for 180 days', async () => {
+      const { account, next } = await synced({ balances: balancesOk('500.00'), transactions: listing() }, { balances: balancesOk('500.00'), transactions: listing() });
+      const [first] = await db.em().find(AccountBalanceCheck, { accountKey: { accountKey: account.accountKey } }, { filters: false, orderBy: { accountBalanceCheckKey: 'asc' } });
+      await db.em().nativeUpdate(AccountBalanceCheck, { accountBalanceCheckKey: first?.accountBalanceCheckKey }, { createdAt: new Date(Date.now() - 181 * 24 * 60 * 60 * 1000) }, { filters: false });
+      await next({ balances: balancesOk('500.00'), transactions: listing() });
+      await expect(checksOf(account)).resolves.toEqual([0, 0]);
     });
 
     it('compares nothing with a sync that could not store a row', async () => {
@@ -1849,7 +1869,7 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
         { balances: balancesOk('487.50'), transactions: listing({ ...coffee, transaction_amount: { amount: '12.50', currency: 'ZZZ' } }) },
         { balances: balancesOk('487.50'), transactions: listing(coffee) },
       );
-      await expect(notedOn(account)).resolves.toEqual([]);
+      await expect(checksOf(account)).resolves.toEqual([null, 0]);
     });
 
     it('compares nothing when the bank gives no balance', async () => {
@@ -1857,10 +1877,10 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
         { balances: balancesOk('500.00'), transactions: listing() },
         { balances: balancesRefused(), transactions: listing(coffee) },
       );
-      await expect(notedOn(account)).resolves.toEqual([]);
+      await expect(checksOf(account)).resolves.toEqual([null]);
 
       await next({ balances: balancesOk('487.50'), transactions: listing(coffee) });
-      await expect(notedOn(account)).resolves.toEqual([]);
+      await expect(checksOf(account)).resolves.toEqual([null, 0]);
     });
 
     it('never fails the sync, and logs no amount', async () => {

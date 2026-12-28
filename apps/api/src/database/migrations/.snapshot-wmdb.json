@@ -797,7 +797,7 @@
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "unique": true,
+          "unique": false,
           "length": null,
           "precision": null,
           "scale": null,
@@ -806,6 +806,23 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "integer"
+        },
+        "balance": {
+          "name": "balance",
+          "type": "numeric(18,4)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": 18,
+          "scale": 4,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "decimal"
         },
         "counted_from": {
           "name": "counted_from",
@@ -823,215 +840,6 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "date"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamptz(6)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 6,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamptz(6)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": 6,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
-        "includes_pending": {
-          "name": "includes_pending",
-          "type": "boolean",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "boolean"
-        },
-        "opening_balance": {
-          "name": "opening_balance",
-          "type": "numeric(18,4)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": 18,
-          "scale": 4,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "decimal"
-        },
-        "tenant_key": {
-          "name": "tenant_key",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamptz(6)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 6,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        }
-      },
-      "indexes": [
-        {
-          "columnNames": [
-            "account_key"
-          ],
-          "composite": false,
-          "constraint": true,
-          "keyName": "account_balance_check_account_key_unique",
-          "primary": false,
-          "unique": true
-        },
-        {
-          "columnNames": [
-            "account_balance_check_key"
-          ],
-          "composite": false,
-          "constraint": true,
-          "keyName": "account_balance_check_pkey",
-          "primary": true,
-          "unique": true
-        }
-      ],
-      "checks": [],
-      "triggers": [],
-      "foreignKeys": {
-        "account_balance_check_account_key_foreign": {
-          "columnNames": [
-            "account_key"
-          ],
-          "constraintName": "account_balance_check_account_key_foreign",
-          "localTableName": "public.account_balance_check",
-          "referencedColumnNames": [
-            "account_key"
-          ],
-          "referencedTableName": "public.account",
-          "deleteRule": "cascade"
-        },
-        "account_balance_check_tenant_key_foreign": {
-          "columnNames": [
-            "tenant_key"
-          ],
-          "constraintName": "account_balance_check_tenant_key_foreign",
-          "localTableName": "public.account_balance_check",
-          "referencedColumnNames": [
-            "tenant_key"
-          ],
-          "referencedTableName": "public.tenant"
-        }
-      },
-      "comment": null
-    },
-    {
-      "name": "account_balance_movement",
-      "schema": "public",
-      "columns": {
-        "account_balance_movement_key": {
-          "name": "account_balance_movement_key",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": true,
-          "primary": true,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "account_key": {
-          "name": "account_key",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "amount": {
-          "name": "amount",
-          "type": "numeric(18,4)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": 18,
-          "scale": 4,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "decimal"
         },
         "created_at": {
           "name": "created_at",
@@ -1101,22 +909,22 @@
           "enumItems": [],
           "mappedType": "boolean"
         },
-        "restarted": {
-          "name": "restarted",
-          "type": "boolean",
+        "opening_balance": {
+          "name": "opening_balance",
+          "type": "numeric(18,4)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": null,
-          "scale": null,
+          "precision": 18,
+          "scale": 4,
           "default": null,
           "comment": null,
           "collation": null,
           "enumItems": [],
-          "mappedType": "boolean"
+          "mappedType": "decimal"
         },
         "tenant_key": {
           "name": "tenant_key",
@@ -1134,6 +942,23 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "integer"
+        },
+        "unexplained": {
+          "name": "unexplained",
+          "type": "numeric(18,4)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": 18,
+          "scale": 4,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "decimal"
         },
         "updated_at": {
           "name": "updated_at",
@@ -1156,21 +981,22 @@
       "indexes": [
         {
           "columnNames": [
-            "account_key"
+            "account_key",
+            "account_balance_check_key"
           ],
-          "composite": false,
+          "composite": true,
           "constraint": false,
-          "keyName": "account_balance_movement_account_key_index",
+          "keyName": "account_balance_check_account_key_index",
           "primary": false,
           "unique": false
         },
         {
           "columnNames": [
-            "account_balance_movement_key"
+            "account_balance_check_key"
           ],
           "composite": false,
           "constraint": true,
-          "keyName": "account_balance_movement_pkey",
+          "keyName": "account_balance_check_pkey",
           "primary": true,
           "unique": true
         }
@@ -1178,24 +1004,24 @@
       "checks": [],
       "triggers": [],
       "foreignKeys": {
-        "account_balance_movement_account_key_foreign": {
+        "account_balance_check_account_key_foreign": {
           "columnNames": [
             "account_key"
           ],
-          "constraintName": "account_balance_movement_account_key_foreign",
-          "localTableName": "public.account_balance_movement",
+          "constraintName": "account_balance_check_account_key_foreign",
+          "localTableName": "public.account_balance_check",
           "referencedColumnNames": [
             "account_key"
           ],
           "referencedTableName": "public.account",
           "deleteRule": "cascade"
         },
-        "account_balance_movement_tenant_key_foreign": {
+        "account_balance_check_tenant_key_foreign": {
           "columnNames": [
             "tenant_key"
           ],
-          "constraintName": "account_balance_movement_tenant_key_foreign",
-          "localTableName": "public.account_balance_movement",
+          "constraintName": "account_balance_check_tenant_key_foreign",
+          "localTableName": "public.account_balance_check",
           "referencedColumnNames": [
             "tenant_key"
           ],
