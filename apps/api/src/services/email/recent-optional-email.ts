@@ -1,10 +1,13 @@
+import { BANK_KEY_SETUP_LINK_EMAIL_TYPE } from '@service/email/setup-activity';
+
 /**
  * SQL: no optional email went to the person `a` after `since`, or may be about to go. Optional
  * emails leave their record in four places:
  *
  * - `sent_email`: budget alerts, weekly insights, the monthly story, the import
  *   reminder and every tip to get started.
- *   It also holds security emails, which are not optional and do not count;
+ *   It also holds security emails and the bank key setup's link the person asked for, which are not
+ *   optional and do not count;
  * - the deliveries of the bank connection alerts, of the account recovery email and of the card
  *   payment reminders, whose email goes to the card's owner.
  *
@@ -13,10 +16,10 @@
  */
 export function noOptionalEmailSince(since: Date): { params: unknown[]; sql: string } {
   return {
-    params: [since, since, since, since],
+    params: [BANK_KEY_SETUP_LINK_EMAIL_TYPE, since, since, since, since],
     sql: `not exists (
           select 1 from "sent_email" "recent"
-           where "recent"."appuser_appuser_key" = "a"."appuser_key" and "recent"."status" <> 'failed' and "recent"."email_type" not like 'security:%'
+           where "recent"."appuser_appuser_key" = "a"."appuser_key" and "recent"."status" <> 'failed' and "recent"."email_type" not like 'security:%' and "recent"."email_type" <> ?
              and greatest("recent"."sent_at", "recent"."provider_request_started_at") > ?)
         and not exists (
           select 1 from "bank_sync_alert_delivery" "recent"

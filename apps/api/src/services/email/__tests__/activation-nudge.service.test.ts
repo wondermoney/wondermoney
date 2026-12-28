@@ -19,6 +19,7 @@ import {
   sendActivationNudgeEmail,
   sendActivationNudges,
 } from '@service/email/activation-nudge.service';
+import { sendBankKeySetupLink } from '@service/email/bank-key-setup-link-email.service';
 import { type RenderedEmailInput, type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
 
@@ -159,6 +160,26 @@ describe('the activation nudge', () => {
     expect(provider.sent.slice(1).map((input) => [input.appuserKey, input.variant.kind]).toSorted()).toEqual([
       [settingUpKey.appuser.appuserKey, 'bank_key_waiting'], [addingAccount.appuser.appuserKey, 'first_transactions'],
     ].toSorted());
+  });
+
+  it("waits an hour after someone last asked for the setup's link by email, whether or not it went, and holds back nobody else", async () => {
+    const em = db.em();
+    const asked = await newcomer(em, 5 / 24);
+    const refused = await newcomer(em, 5 / 24);
+    const other = await newcomer(em, 5 / 24);
+    const ask = (home: Household, minutesAgo: number, outcome: RenderedEmailOutcome = { providerMessageIds: ['link'], type: 'accepted' }) =>
+      sendBankKeySetupLink(em, home.appuser, 'activate', { now: new Date(NOW.getTime() - minutesAgo * 60_000), send: () => Promise.resolve(outcome) });
+    // Asked hours ago, then again: the last one counts.
+    await ask(asked, 180);
+    await ask(asked, 15);
+    await ask(refused, 15, { retryable: false, type: 'rejected' });
+    const provider = acceptingProvider();
+
+    await run(provider.send);
+    expect(provider.sent.map((input) => input.appuserKey)).toEqual([other.appuser.appuserKey]);
+
+    await run(provider.send, new Date(NOW.getTime() + DAY_MS / 24));
+    expect(provider.sent.slice(1).map((input) => input.appuserKey).toSorted((a, b) => a - b)).toEqual([asked.appuser.appuserKey, refused.appuser.appuserKey]);
   });
 
   it('catches up days later with an account a missed run left out', async () => {

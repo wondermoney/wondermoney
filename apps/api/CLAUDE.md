@@ -242,7 +242,9 @@ Every integration is optional and fails closed: unconfigured, its feature report
   a key from Enable Banking, or lets the server generate one: `POST
   /v1/user/enable-banking-credential/certificate` stores a `pending` credential (RSA 2048, private
   key encrypted, never returned) and answers its certificate, and `.../activate` checks it under
-  the application ID (`enable-banking-application-check.ts`) and makes it active. A pending
+  the application ID (`enable-banking-application-check.ts`) and makes it active. `.../setup-link`
+  emails the person a link to the web's setup at a step (`bank-key-setup-link-email.service.ts`): only
+  to the account's own address, with no token in it, and asking counts as a setup step. A pending
   credential signs nothing else and lapses after 7 days. There is no
   sandbox bank; testing the connect flow needs a real credential. Legacy `nordigen*` names (`NordigenRequisition`,
   `Account.nordigenRequisitionKey`, `Transaction.nordigenInternalTransactionId`, the

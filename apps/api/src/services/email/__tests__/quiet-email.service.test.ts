@@ -20,6 +20,7 @@ import { TenantType } from '@entity/Tenant';
 import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
 import { QUIET_EMAIL_TYPE, type QuietEmailInput, sendQuietEmail, sendQuietEmails } from '@service/email/quiet-email.service';
+import { BANK_KEY_SETUP_LINK_EMAIL_TYPE } from '@service/email/setup-activity';
 import { clearQuietEmailDates, purgeSentEmails } from '@service/privacy/retention-purge.service';
 
 vi.mock('@utils/logger', () => ({ default: { error: vi.fn(), info: vi.fn(), warn: vi.fn() } }));
@@ -327,10 +328,11 @@ describe('the quiet email', () => {
       expect(provider.recipients()).toEqual([longAgo.appuser.appuserKey]);
     });
 
-    it('a security email, or an optional one that was refused, does not hold it back', async () => {
+    it('a security email, the bank key setup link they asked for, or an optional one that was refused, does not hold it back', async () => {
       const em = db.em();
       const home = await quiet(em);
       await sentEmail(em, home, 'security:password-changed:1', ago(1));
+      await sentEmail(em, home, BANK_KEY_SETUP_LINK_EMAIL_TYPE, ago(1));
       await sentEmail(em, home, 'wi:w:2026-W51', ago(1), 'failed');
       const provider = acceptingProvider();
 

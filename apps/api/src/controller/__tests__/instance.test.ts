@@ -58,6 +58,7 @@ describe('GET /v1/instance', () => {
       },
       features: {
         ai: { assistant: false, csvMapping: false, enrichment: false, monthlyStory: false, ocr: false, statementImport: false },
+        bankKeySetupEmail: false,
         bankSync: true,
         bankSyncCredentials: 'user',
         bankSyncProviders: ['enable_banking'],
@@ -132,7 +133,7 @@ describe('GET /v1/instance', () => {
     vi.stubEnv('SUPPORT_EMAIL', 'help@example.com');
 
     expect((await describeInstance())).toMatchObject({
-      features: { ai: { assistant: true, ocr: true }, contactForm: true, email: true, feedback: true, googleSignIn: true, marketData: true, marketDataCapabilities: ['search', 'quote', 'dailyHistory', 'dividends', 'splits', 'reports'], marketDataProviders: ['eodhd', 'yahoo'], push: true },
+      features: { ai: { assistant: true, ocr: true }, bankKeySetupEmail: true, contactForm: true, email: true, feedback: true, googleSignIn: true, marketData: true, marketDataCapabilities: ['search', 'quote', 'dailyHistory', 'dividends', 'splits', 'reports'], marketDataProviders: ['eodhd', 'yahoo'], push: true },
       minAppVersion: '2.1.0',
       name: 'Casa',
       signupMode: 'invite',
