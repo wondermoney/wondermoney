@@ -21,7 +21,7 @@ export class AccountBalanceCheck extends Base {
   @ManyToOne({ cascade: [], deleteRule: 'cascade', entity: () => Account, fieldName: 'account_key' })
   accountKey!: Rel<Account>;
 
-  /** The first day whose transactions are counted. */
+  /** The first day whose transactions are counted: never before one a sync asked the bank about. */
   @Property({ columnType: 'date' })
   countedFrom!: string;
 
