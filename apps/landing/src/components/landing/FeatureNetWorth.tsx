@@ -3,9 +3,8 @@ import { ChartLine, Scale, ShieldCheck, Sigma } from "lucide-react";
 
 import NetWorthPreview from "@/components/homepage/previews/NetWorthPreview";
 import { FEATURE_NET_WORTH } from "@/components/homepage/previews/netWorthSample";
+import HeroActions from "@/components/landing/sections/HeroActions";
 import CTABanner from "@/components/shared/CTABanner";
-import { Button } from "@/components/ui/button";
-import { pushGtmEvent, getPageType } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
 import { ReactTranslationsProvider } from "@/lib/reactTranslations";
 import MidCTA from "@/components/homepage/MidCTA";
@@ -13,7 +12,6 @@ import TrustStripInline from "@/components/landing/sections/TrustStripInline";
 import FeatureFaq from "@/components/landing/sections/FeatureFaq";
 import RelatedFeatures from "@/components/landing/sections/RelatedFeatures";
 import FeatureExplainer from "@/components/landing/sections/FeatureExplainer";
-import { appSignupUrl } from "@/lib/appLinks";
 
 function StepCard({
 	number,
@@ -58,7 +56,7 @@ function FeatureNetWorthContent({ locale }: { locale: Lang }) {
 			<section className="bg-background py-16 md:py-24">
 				<div className="mx-auto max-w-6xl px-6 lg:px-8">
 					<div className="grid gap-12 lg:grid-cols-2 lg:items-center">
-						<div>
+						<div className="min-w-0">
 							<h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl [text-wrap:balance]">
 								<span className="mb-3 block text-xl tracking-normal text-foreground">{t("lp.featureNetWorth.eyebrow")}</span>{" "}
 								{t("lp.featureNetWorth.heroTitle")}
@@ -66,23 +64,9 @@ function FeatureNetWorthContent({ locale }: { locale: Lang }) {
 							<p className="mt-5 text-lg leading-8 text-muted-foreground">
 								{t("lp.featureNetWorth.heroSubtitle")}
 							</p>
-							<div className="mt-8 flex flex-col items-start gap-3">
-								<div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-									<Button asChild size="lg">
-										<a
-											href={appSignupUrl(locale)}
-											onClick={() => pushGtmEvent({ event: "cta_click", cta_position: "hero", page_type: getPageType() })}
-										>
-											{t("lp.shared.ctaPrimary")}
-										</a>
-									</Button>
-									<p className="text-sm text-muted-foreground">
-										{t("lp.shared.trialNote")}
-									</p>
-								</div>
-							</div>
+							<HeroActions locale={locale} demoPosition="feature_hero" />
 						</div>
-						<div className="lg:pl-4">
+						<div className="min-w-0 lg:pl-4">
 							<NetWorthPreview sample={FEATURE_NET_WORTH} />
 						</div>
 					</div>

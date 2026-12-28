@@ -670,7 +670,7 @@ const schema = await buildToolStructuredData(routeId, locale);
   </article>
 
   <div data-tool-after class="mx-auto max-w-7xl px-6 pb-16 lg:px-8">
-    <CTABanner locale={locale} variant="card" client:idle {...nextStepCtaByRouteId[routeId]} />
+    <CTABanner locale={locale} variant="card" demoPosition="tool_banner" client:idle {...nextStepCtaByRouteId[routeId]} />
 
     {relatedCards.length > 0 && (
       <section aria-labelledby="related-content" data-related-content class="mt-16">
