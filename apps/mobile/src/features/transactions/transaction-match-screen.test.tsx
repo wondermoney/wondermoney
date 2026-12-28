@@ -9,6 +9,7 @@ import { PrivacyModeProvider, renderedText } from '@/test/privacy-mode'
 import { transactionFixture } from './test-fixtures'
 import type { MatchTransactionDto } from './transaction-match-contract'
 import { TransactionMatchScreen } from './transaction-match-screen'
+import type { TransactionDto } from './transactions-contract'
 import { mapTransactions } from './transactions-view-model'
 
 const mockRead = jest.fn()
@@ -29,7 +30,7 @@ const bank = (overrides: Partial<MatchTransactionDto> = {}): MatchTransactionDto
   ...overrides,
 })
 
-const entry = (matchSuggestion: MatchTransactionDto | null) => mapTransactions({ transactions: [{
+const entry = (matchSuggestion: MatchTransactionDto | null, overrides: Partial<TransactionDto> = {}) => mapTransactions({ transactions: [{
   ...transactionFixture,
   bankMatchable: true,
   description: 'Dinner supplies',
@@ -37,9 +38,10 @@ const entry = (matchSuggestion: MatchTransactionDto | null) => mapTransactions({
   settlementAmount: -21,
   transactionKey: 7,
   transactionMerchantKey: null,
+  ...overrides,
 }] })[0]!
 
-async function open(matchSuggestion: MatchTransactionDto | null, hidden = false) {
+async function open(matchSuggestion: MatchTransactionDto | null, hidden = false, overrides: Partial<TransactionDto> = {}) {
   const i18n = await initMobileI18n('en')
   const onClose = jest.fn()
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: 0 } } })
@@ -47,7 +49,7 @@ async function open(matchSuggestion: MatchTransactionDto | null, hidden = false)
     <QueryClientProvider client={client}>
       <PrivacyModeProvider hidden={hidden}>
         <I18nextProvider i18n={i18n}>
-          <TransactionMatchScreen locale="en" onClose={onClose} transaction={entry(matchSuggestion)} />
+          <TransactionMatchScreen locale="en" onClose={onClose} transaction={entry(matchSuggestion, overrides)} />
         </I18nextProvider>
       </PrivacyModeProvider>
     </QueryClientProvider>,
@@ -66,12 +68,29 @@ it('shows both transactions and which date and amount stay, then matches them', 
   const { onClose, view } = await open(bank())
   const text = renderedText(view.toJSON())
   for (const shown of ['Dinner supplies', '21.00', 'Shop', 'CARD 1234 SHOP', '20.00']) expect(text).toContain(shown)
-  expect(view.getByText(/You keep your entry, with the bank’s date \(.*Oct 4.*\) and amount \(.*20\.00.*\)/)).toBeTruthy()
+  expect(view.getByText(/You keep your entry, dated .*Oct 4.*, with the bank’s amount \(.*20\.00.*\)/)).toBeTruthy()
 
   await fireEvent.press(view.getByRole('button', { name: 'Same payment' }))
 
   await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
   expect(sent()).toEqual([['/v1/account/transaction/7/match', { bankTransactionId: 8 }]])
+})
+
+describe('the date that stays', () => {
+  const typed = { bankTransactionDate: null, dateEditable: true, ownDateEditable: false, transactionDate: '2026-10-01T00:00:00.000Z' }
+
+  it.each<[string, Partial<TransactionDto>, Partial<MatchTransactionDto>, RegExp]>([
+    ['the typed one near the bank’s', typed, {}, /dated Oct 1.*, with/],
+    ['the bank’s when the typed one is too far from it', { ...typed, transactionDate: '2026-09-02T00:00:00.000Z' }, {}, /dated Oct 4.*, with/],
+    // 32 days from the date chosen for the bank's row, 30 from the bank's own.
+    ['the typed one, measured from the bank’s own date', { ...typed, transactionDate: '2026-09-02T00:00:00.000Z' }, { bankTransactionDate: '2026-10-02T00:00:00.000Z' }, /dated Sep 2.*, with/],
+    ['the one the bank’s row shows when the typed one is refused', { ...typed, transactionDate: '2026-08-01T00:00:00.000Z' }, { bankTransactionDate: '2026-10-02T00:00:00.000Z' }, /dated Oct 4.*, with/],
+    ['the bank’s for an imported entry', { ...typed, dateEditable: false }, {}, /dated Oct 4.*, with/],
+    ['the bank’s with a server that knows of no own date', { dateEditable: true, transactionDate: typed.transactionDate }, {}, /dated Oct 4.*, with/],
+  ])('is %s', async (_name, entered, sentByBank, words) => {
+    const { view } = await open(bank(sentByBank), false, entered)
+    expect(view.getByText(words)).toBeTruthy()
+  })
 })
 
 it('keeps both without matching', async () => {

@@ -1040,6 +1040,8 @@
       "cancelled": "La modifica è stata annullata perché la tua sessione è cambiata. Le transazioni selezionate non sono state modificate",
       "network": "L'esito della richiesta di rete è incerto. Controlla le transazioni selezionate prima di riprovare",
       "in-group": "Questa transazione è condivisa in un gruppo, quindi la sua divisione appartiene al gruppo. Cambiala con Modifica quote.",
+      "date-too-far": "$t(transactions.ownDate.tooFar)",
+      "date-in-future": "$t(transactions.ownDate.future)",
       "error": "Impossibile modificare le transazioni selezionate. Riprova"
     },
     "moreFilters_zero": "Filtri",
@@ -1171,6 +1173,12 @@
         "error": "Impossibile salvare la modifica. Riprova."
       }
     },
+    "ownDate": {
+      "bankDate": "Data della banca: {{date}}",
+      "useBankDate": "Usa la data della banca",
+      "tooFar": "Scegli una data entro {{days}} giorni da quella della banca.",
+      "future": "La data non può essere futura."
+    },
     "match": {
       "badge": "Possibile doppione",
       "action": "Abbina a una transazione della banca",
@@ -1182,7 +1190,7 @@
       "bank": "Dalla tua banca",
       "bankPending": "Dalla tua banca, in sospeso",
       "pending": "In sospeso",
-      "keeps": "Tieni la transazione che hai inserito, con la data ({{date}}) e l’importo ({{amount}}) della banca. Categoria, descrizione, commerciante, note, tag, allegati e suddivisioni restano i tuoi.",
+      "keeps": "Tieni la transazione che hai inserito, con data {{date}} e l’importo della banca ({{amount}}). Categoria, descrizione, commerciante, note, tag, allegati e suddivisioni restano i tuoi.",
       "noUndo": "Non si può annullare.",
       "match": "È lo stesso",
       "keepBoth": "Tieni entrambe",

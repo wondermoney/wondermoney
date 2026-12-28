@@ -1040,6 +1040,8 @@
       "cancelled": "El cambio se canceló porque tu sesión cambió. Las transacciones seleccionadas no se han modificado",
       "network": "El resultado de la solicitud de red es incierto. Revisa las transacciones seleccionadas antes de volver a intentarlo",
       "in-group": "Esta transacción está compartida en un grupo, así que su división es del grupo. Cámbiala con Editar partes.",
+      "date-too-far": "$t(transactions.ownDate.tooFar)",
+      "date-in-future": "$t(transactions.ownDate.future)",
       "error": "No se pudieron modificar las transacciones seleccionadas. Inténtalo de nuevo"
     },
     "moreFilters_zero": "Filtros",
@@ -1171,6 +1173,12 @@
         "error": "No se pudo guardar el cambio. Inténtalo de nuevo."
       }
     },
+    "ownDate": {
+      "bankDate": "Fecha del banco: {{date}}",
+      "useBankDate": "Usar la fecha del banco",
+      "tooFar": "Elige una fecha a {{days}} días como máximo de la del banco.",
+      "future": "La fecha no puede ser futura."
+    },
     "match": {
       "badge": "Posible duplicado",
       "action": "Vincular con una transacción del banco",
@@ -1182,7 +1190,7 @@
       "bank": "De tu banco",
       "bankPending": "De tu banco, pendiente",
       "pending": "Pendiente",
-      "keeps": "Te quedas con lo que registraste, con la fecha ({{date}}) y el importe ({{amount}}) del banco. Tu categoría, descripción, comercio, notas, etiquetas, archivos adjuntos y divisiones se mantienen.",
+      "keeps": "Te quedas con lo que registraste, con fecha {{date}} y el importe del banco ({{amount}}). Tu categoría, descripción, comercio, notas, etiquetas, archivos adjuntos y divisiones se mantienen.",
       "noUndo": "No se puede deshacer.",
       "match": "Es el mismo",
       "keepBoth": "Conservar los dos",

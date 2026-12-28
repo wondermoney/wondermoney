@@ -256,6 +256,20 @@ describe('TransactionsRoute', () => {
     else expect(mockBlockAccess).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['transaction_date_too_far', 'date-too-far'],
+    ['transaction_date_in_future', 'date-in-future'],
+  ])('tells the refusal %s of a date apart', async (serverCode, expected) => {
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    mockMutateAmountAsync.mockRejectedValueOnce(new ApiError('http', 400, { serverCode }))
+    await render(<TransactionsRoute />)
+    const edit = mockCapturedProps.onEditAmount as (id: number, updatedAmount: undefined, description: undefined, transactionDate: string | null) => Promise<string>
+    expect(await edit(41, undefined, undefined, '2026-12-30')).toBe(expected)
+    mockMutateAmountAsync.mockResolvedValueOnce(undefined)
+    expect(await edit(41, undefined, undefined, null)).toBe('success')
+    expect(mockMutateAmountAsync).toHaveBeenLastCalledWith({ transactionId: 41, transactionDate: null })
+  })
+
   it('reports amount-edit success and passes the combined pending state through', async () => {
     mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
     mockMutateAmountAsync.mockResolvedValue(undefined)

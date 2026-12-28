@@ -3,6 +3,7 @@ import { Alert } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { localCalendarDay } from '@/lib/dates/transaction-date'
 import { inTimeZone } from '@/test/time-zone'
 
 import type { TransactionFilters } from './transactions-contract'
@@ -454,6 +455,83 @@ describe('TransactionsScreen', () => {
       await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
 
       expect(editAmount).toHaveBeenCalledWith(41, undefined, undefined, '2026-08-01')
+    })
+
+    describe('the date of a bank transaction', () => {
+      const bankRow = { ...transactionFixture, bankSynced: true, dateEditable: false, ownDateEditable: true, bankTransactionDate: null, transactionDate: '2026-06-15T00:00:00.000Z' }
+      const editor = async (...args: Parameters<typeof renderLoaded>) => {
+        const rendered = await renderLoaded(...args)
+        await fireEvent.press(rendered.view.getByRole('button', { name: row('Corner shop') }))
+        await fireEvent.press(rendered.view.getByRole('button', { name: 'Edit transaction' }))
+        return { ...rendered, date: () => rendered.view.getByLabelText('Date') }
+      }
+
+      it('takes one of the person’s own, and shows the bank’s beside it only while they differ', async () => {
+        const { view, editAmount, date } = await editor([bankRow])
+        expect(view.queryByText(/Bank’s date/)).toBeNull()
+        await fireEvent.changeText(date(), '2026-05-30')
+        expect(view.getByText('Bank’s date: Jun 15, 2026')).toBeOnTheScreen()
+        await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+        expect(editAmount).toHaveBeenCalledWith(41, undefined, undefined, '2026-05-30')
+      })
+
+      it('goes back to the bank’s with null', async () => {
+        const { view, editAmount, date } = await editor([{ ...bankRow, bankTransactionDate: '2026-06-17T00:00:00.000Z' }])
+        await fireEvent.press(view.getByRole('button', { name: 'Use the bank’s date' }))
+        expect(date()).toHaveDisplayValue('2026-06-17')
+        expect(view.queryByText(/Bank’s date/)).toBeNull()
+        await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+        expect(editAmount).toHaveBeenCalledWith(41, undefined, undefined, null)
+      })
+
+      it('sends 31 days from the bank’s date and refuses 32', async () => {
+        const { view, editAmount, date } = await editor([bankRow])
+        await fireEvent.changeText(date(), '2026-05-14')
+        expect(view.getByText('Choose a date within 31 days of the bank’s date.')).toBeOnTheScreen()
+        await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+        expect(editAmount).not.toHaveBeenCalled()
+        await fireEvent.changeText(date(), '2026-05-15')
+        expect(view.queryByText(/within 31 days/)).toBeNull()
+        await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+        expect(editAmount).toHaveBeenCalledWith(41, undefined, undefined, '2026-05-15')
+      })
+
+      it('refuses a day still to come', async () => {
+        const now = new Date()
+        const { view, date } = await editor([{ ...bankRow, transactionDate: `${localCalendarDay(now)}T00:00:00.000Z` }])
+        await fireEvent.changeText(date(), localCalendarDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)))
+        expect(view.getByText('The date can’t be in the future.')).toBeOnTheScreen()
+        expect(view.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+      })
+
+      it('leaves alone a date the bank has since moved away from', async () => {
+        const { view, editAmount } = await editor([{ ...bankRow, bankTransactionDate: '2026-08-01T00:00:00.000Z' }])
+        await fireEvent.changeText(view.getByLabelText('Transaction description'), 'Weekly shop')
+        await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+        expect(editAmount).toHaveBeenCalledWith(41, undefined, 'Weekly shop')
+      })
+
+      it.each([
+        ['date-too-far', 'Choose a date within 31 days of the bank’s date.'],
+        ['date-in-future', 'The date can’t be in the future.'],
+      ])('says why the server refused it (%s)', async (result, words) => {
+        const { view, date } = await editor([bankRow], {}, { onEditAmount: jest.fn().mockResolvedValue(result) })
+        await fireEvent.changeText(date(), '2026-06-10')
+        await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+        expect(await view.findByText(words)).toBeOnTheScreen()
+      })
+
+      it('is not offered to someone who can only view the account, or by a server that does not say so', async () => {
+        const viewer = await renderLoaded([bankRow], {}, { readOnlyAccountIds: new Set([bankRow.accountKey.accountKey]) })
+        await fireEvent.press(viewer.view.getByRole('button', { name: row('Corner shop') }))
+        expect(viewer.view.queryByRole('button', { name: 'Edit transaction' })).toBeNull()
+        await viewer.view.unmount()
+
+        const older = await renderLoaded([{ ...transactionFixture, bankSynced: true, dateEditable: false }])
+        await fireEvent.press(older.view.getByRole('button', { name: row('Corner shop') }))
+        await fireEvent.press(older.view.getByRole('button', { name: 'Edit amount' }))
+        expect(older.view.queryByLabelText('Date')).toBeNull()
+      })
     })
 
     it('does not offer amount editing when the handler is not provided', async () => {
