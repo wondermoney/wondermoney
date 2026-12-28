@@ -14,6 +14,11 @@ import {
   markFirstRunCompleted,
   shouldShowFirstRunOnboarding,
 } from "@/lib/onboarding/firstRunOnboarding";
+import {
+  forgetOpenedLinkPage,
+  isOpenedLinkPage,
+  keepOpenedLinkPage,
+} from "@/lib/onboarding/opened-link";
 
 const FIRST_RUN_PATH = getFirstRunStepRoute("welcome");
 
@@ -79,6 +84,14 @@ export default function FirstRunOnboardingRedirectGate({
       params.has(param),
     );
   }, [pathname]);
+  // The same after a reload, or signing in again, which come back without the parameter.
+  const userId = user?.id;
+  useLayoutEffect(() => {
+    if (!userId) return;
+    if (openedForOneThing.current) keepOpenedLinkPage(userId, pathname);
+    else if (isOpenedLinkPage(userId, pathname)) openedForOneThing.current = true;
+    else forgetOpenedLinkPage(userId);
+  }, [pathname, userId]);
 
   useEffect(() => {
     if (!user?.id) return;
