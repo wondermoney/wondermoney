@@ -10056,7 +10056,7 @@ self.__WM_TRANSLATIONS__.it = {
       "how3Title": "Vedi il quadro completo",
       "how3Body": "WonderMoney somma tutto: saldi bancari + valore del portafoglio − passività = il tuo patrimonio netto reale, aggiornato ogni mattina.",
       "featuresTitle": "Cosa ottieni",
-      "featuresIntro": "Segui ETF e fondi accanto al tuo budget: posizioni valutate ogni giorno, dividendi registrati automaticamente e performance nella tua valuta.",
+      "featuresIntro": "Conti bancari e investimenti, meno i debiti, in un'unica cifra nella tua valuta. Lo storico ti mostra come cambia nel tempo.",
       "feature1": "Visualizza i dati finanziari collegati in un unico posto. I dati bancari si aggiornano quando i provider li forniscono e i valori di mercato regolarmente quando disponibili.",
       "feature2": "Sincronizzazione automatica giornaliera dai conti collegati",
       "feature3": "Portafoglio di investimenti incluso nel calcolo",

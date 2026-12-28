@@ -5,6 +5,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { SUPPORTED_LANGS, type Lang } from "@/lib/routes";
 import { getTranslations } from "@/lib/translations";
+import pt from "@/locales/pt/common.json";
 
 import BudgetApp from "./BudgetApp";
 import EtfTracker from "./EtfTracker";
@@ -44,5 +45,28 @@ describe("the features introduction of a product page", () => {
       expect(printed).toHaveLength(1);
       expect(printed[0].previousElementSibling?.textContent?.trim()).toBe(t(`lp.${namespace}.featuresTitle`));
     });
+
+    it("the net worth page introduces its own features, not another page's", () => {
+      const t = getTranslations(locale);
+      const others = PRODUCT_PAGES.map(([namespace]) => namespace).filter((namespace) => namespace !== "netWorthTracker");
+      expect(others.map((namespace) => t(`lp.${namespace}.featuresIntro`))).not.toContain(
+        t("lp.netWorthTracker.featuresIntro"),
+      );
+    });
+  });
+});
+
+describe("the Portuguese copy of a product page", () => {
+  // "seu/sua" is right for someone else's things ("a maioria das pessoas ... o seu rendimento").
+  const THIRD_PERSON = [
+    "A maioria das pessoas tem uma ideia aproximada do seu rendimento.",
+    "Quase ninguém conhece o seu património líquido",
+  ];
+  const FORMAL =
+    /(?<!\p{L})(você|seus?|suas?|possui|acompanhe|importe|ligue|veja|descubra|consulte|comece|experimente|escolha|defina|introduza|a WonderMoney)(?!\p{L})/iu;
+
+  it.each(PRODUCT_PAGES)("%s addresses the reader as tu", (namespace) => {
+    const copy = THIRD_PERSON.reduce((text, phrase) => text.replace(phrase, ""), JSON.stringify(pt.lp[namespace as keyof typeof pt.lp]));
+    expect(copy.match(FORMAL)?.[0]).toBeUndefined();
   });
 });

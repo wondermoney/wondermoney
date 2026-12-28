@@ -1,4 +1,5 @@
 import { useTranslations } from "@/lib/reactTranslations";
+import FeaturesHeading from "@/components/landing/sections/FeaturesHeading";
 import HeroActions from "@/components/landing/sections/HeroActions";
 import CTABanner from "@/components/shared/CTABanner";
 import type { Lang } from "@/lib/i18nLocale";
@@ -101,14 +102,7 @@ function BudgetAppContent() {
       {/* Features */}
       <section className="py-16 md:py-20">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl text-center mb-5">
-            <h2 className="text-3xl font-semibold tracking-tight text-foreground">
-              {t("lp.budgetApp.featuresTitle")}
-            </h2>
-            <p className="mb-10 text-center text-base leading-7 text-ink-2">
-              {t("lp.budgetApp.featuresIntro")}
-            </p>
-          </div>
+          <FeaturesHeading title={t("lp.budgetApp.featuresTitle")} intro={t("lp.budgetApp.featuresIntro")} />
           <div className="grid gap-6 md:grid-cols-2">
             {features.map((feature, i) => (
               <FeatureCard key={i} title={feature.title} body={feature.body} />

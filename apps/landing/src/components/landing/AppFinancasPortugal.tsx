@@ -35,7 +35,6 @@ function AppFinancasPortugalContent() {
       <PainPoints
         titleKey="lp.appFinancasPortugal.painTitle"
         introKey="lp.appFinancasPortugal.painIntro"
-        introKey="lp.appFinancasPortugal.painIntro"
         items={[
           { titleKey: "lp.appFinancasPortugal.pain1Title", bodyKey: "lp.appFinancasPortugal.pain1Body" },
           { titleKey: "lp.appFinancasPortugal.pain2Title", bodyKey: "lp.appFinancasPortugal.pain2Body" },
@@ -45,7 +44,6 @@ function AppFinancasPortugalContent() {
 
       <FeatureHighlights
         titleKey="lp.appFinancasPortugal.featuresTitle"
-        introKey="lp.appFinancasPortugal.featuresIntro"
         introKey="lp.appFinancasPortugal.featuresIntro"
         items={[
           { titleKey: "lp.appFinancasPortugal.feat1Title", bodyKey: "lp.appFinancasPortugal.feat1Body" },
