@@ -138,7 +138,7 @@ describe('the analytics event catalogue', () => {
     },
   );
 
-  it("sends from mobile its ADR's events, less the facts the server records, the import, bank and key setup steps, and the onboarding goals (#626, #737, #1640)", () => {
+  it("sends from mobile its ADR's events, less the facts the server records, the import, bank and key setup steps, the onboarding goals and the rating prompt (#626, #737, #1640, #2089)", () => {
     const mobile = entries.filter(([, spec]) =>
       spec.surfaces.includes('mobile'),
     );
@@ -160,6 +160,7 @@ describe('the analytics event catalogue', () => {
       import_started: ['kind', 'format'],
       onboarding_completed: [],
       onboarding_goals_selected: ['goals'],
+      rating_prompt_requested: [],
     });
   });
 

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Alert } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
+import { hasAnythingFailed, resetFailures } from '@/lib/rating/run-failures'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import type { BankConnectionDto } from '../connection-status-contract'
@@ -289,6 +290,17 @@ describe('ConnectionsRoute', () => {
     mockParams = { justStarted: '1', connection }
     const view = await render(<ConnectionsRoute />)
     expect(view.getByTestId('pushOffer')).toHaveTextContent(expected)
+  })
+
+  it.each([
+    ['success', false],
+    ['error', true],
+    ['no_accounts', true],
+  ])('a connection that ended in %s counts as a failure for the rating prompt: %s', async (connection, failed) => {
+    resetFailures()
+    mockParams = { justStarted: '1', connection }
+    await render(<ConnectionsRoute />)
+    expect(hasAnythingFailed()).toBe(failed)
   })
 
   it('does not surface justStarted without the marker', async () => {

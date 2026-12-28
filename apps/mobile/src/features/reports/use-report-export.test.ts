@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native'
 
 import { ApiError } from '@/lib/api/errors'
+import { hasAnythingFailed, resetFailures } from '@/lib/rating/run-failures'
 
 import { useReportExport } from './use-report-export'
 
@@ -16,6 +17,7 @@ const filters = { fromDate: '2026-05-01T00:00:00.000Z', toDate: '2026-08-01T00:0
 
 describe('useReportExport', () => {
   beforeEach(() => {
+    resetFailures()
     mockReadRaw.mockReset().mockResolvedValue('month,net\n2026-08,500')
     mockShareReportCsv.mockReset().mockResolvedValue(undefined)
     mockBlockAccess.mockClear()
@@ -64,6 +66,7 @@ describe('useReportExport', () => {
     const hook = await renderHook(() => useReportExport('sankey', filters))
     await act(async () => { await hook.result.current.exportCsv() })
     expect(hook.result.current.state).toEqual({ status: 'error' })
+    expect(hasAnythingFailed()).toBe(true)
     expect(mockShareReportCsv).not.toHaveBeenCalled()
   })
 

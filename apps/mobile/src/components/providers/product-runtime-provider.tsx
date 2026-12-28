@@ -22,6 +22,8 @@ import { resolveSignupLocale, type SignupLocale, toSignupLocale } from '@/lib/au
 import { expoPushDevice } from '@/lib/push/push-device'
 import { securePushTokenStore } from '@/lib/push/push-token-store'
 import { unregisterPushDevice } from '@/lib/push/push-sign-out'
+import { forgetRatingProgress } from '@/lib/rating/rating-record'
+import { noteFailure } from '@/lib/rating/run-failures'
 import {
   createSessionOperationScope,
   createTransitionAuthenticatedContext,
@@ -297,6 +299,9 @@ export function ProductRuntimeProvider({
     overdueCheck.current = null
     // A sign-up left at its second factor: its invite is not for whoever signs in next.
     if (reason === 'logout') takePendingInviteToken()
+    // The next person to sign in here has not used the app for days yet. Someone who still owes
+    // their second factor is the same person.
+    if (reason !== 'mfa-required') forgetRatingProgress()
     let resolveFlight!: () => void
     const flight = new Promise<void>((resolve) => { resolveFlight = resolve })
     // Publish before transition invalidation/deactivation, which may synchronously
@@ -377,6 +382,7 @@ export function ProductRuntimeProvider({
       setRouteState({ status: 'authenticated' })
     }
     if (outcome === 'unavailable') {
+      noteFailure()
       if (overdue) {
         // A slow server is not a down one: its good answer still opens the app when it comes.
         const check = Symbol('overdue account check')
@@ -400,6 +406,7 @@ export function ProductRuntimeProvider({
     }
     if (outcome === 'failed') {
       starting.current = false
+      forgetRatingProgress()
       await auth.signOutLocal().catch(() => undefined)
       // Re-check staleness across the async signOutLocal boundary so a newer activation
       // started while signing out is never clobbered.
@@ -426,6 +433,8 @@ export function ProductRuntimeProvider({
     const current = runtimeRef.current
     if (session && current?.principalId === session.user.id) return
     if (terminalLocked.current) return
+    // The session is gone (it expired, say), or it is another account's.
+    if (!session || current) forgetRatingProgress()
 
     const replace = async () => {
       if (current) {

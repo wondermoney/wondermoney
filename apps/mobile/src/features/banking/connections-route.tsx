@@ -1,6 +1,6 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert } from 'react-native'
 
@@ -8,6 +8,7 @@ import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { externalDestinations } from '@/features/more/link-policy'
 import { openApprovedExternalOrAlert } from '@/features/more/open-external'
 import { BankAlertsPushOffer } from '@/features/notifications/bank-alerts-push-offer'
+import { noteFailure } from '@/lib/rating/run-failures'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
@@ -64,6 +65,8 @@ export function ConnectionsRoute() {
   const [cardQuestionFailure, setCardQuestionFailure] = useState<ReconnectCardQuestionFailureState | null>(null)
   const { readOnly } = useHouseholdMembers()
   const connectionResult = parseBankConnectionResultParam(params.connection)
+  const connectionFailed = connectionResult !== null && connectionResult !== 'success'
+  useEffect(() => { if (connectionFailed) noteFailure() }, [connectionFailed])
 
   return (
     <ConnectionsScreen
@@ -136,6 +139,7 @@ export function ConnectionsRoute() {
               void refetchOffers()
               void refetchCardQuestions()
             } catch {
+              noteFailure()
               setReconnectFailure({ connectionId, failure: 'unavailable' })
               void query.refetch()
             } finally {

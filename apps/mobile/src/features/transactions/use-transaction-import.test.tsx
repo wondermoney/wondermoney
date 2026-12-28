@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { hasAnythingFailed, resetFailures } from '@/lib/rating/run-failures'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import { useTransactionImport } from './use-transaction-import'
@@ -166,9 +167,11 @@ describe('useTransactionImport', () => {
     })
 
     it('does not count a request the person cancelled as a failure', async () => {
+      resetFailures()
       mockWrite.mockRejectedValueOnce(new ApiError('cancelled'))
       await run()
       expect(captured.mock.calls).toEqual([['import_started', { kind: 'transactions', format: 'statement' }]])
+      expect(hasAnythingFailed()).toBe(false)
     })
   })
 
@@ -456,6 +459,7 @@ describe('useTransactionImport', () => {
   })
 
   it('reports upload-failed without staging the import when the presigned upload fails', async () => {
+    resetFailures()
     mockWrite.mockResolvedValueOnce(supportedUpload)
     mockUpload.mockRejectedValue(new Error('network blip'))
 
@@ -464,6 +468,8 @@ describe('useTransactionImport', () => {
     await act(async () => { await hook.result.current.start(7, file) })
 
     expect(hook.result.current.state).toEqual({ phase: 'error', reason: 'upload-failed' })
+    // Nobody is asked for a rating after it.
+    expect(hasAnythingFailed()).toBe(true)
     expect(mockWrite).toHaveBeenCalledTimes(1)
     await hook.unmount(); client.clear()
   })

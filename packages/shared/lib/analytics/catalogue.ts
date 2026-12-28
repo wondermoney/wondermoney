@@ -1059,6 +1059,14 @@ export const ANALYTICS_EVENTS = {
       },
     },
   },
+  rating_prompt_requested: {
+    description:
+      "The app asked the phone's system for its own store rating prompt, at most once per app version. It says that the app asked, never that the prompt showed or what the person did: the store does not say.",
+    surfaces: ['mobile'],
+    tier: 'behavioural',
+    question: 'retention',
+    properties: {},
+  },
   email_link_opened: {
     description:
       'The person opened the web app from a link in one of the optional emails, once per opening. Someone signed out is counted when the page opens after they sign in. Opening the email itself is never tracked, and account and security emails are not counted.',

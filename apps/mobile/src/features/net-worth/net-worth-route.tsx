@@ -19,9 +19,10 @@ import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { useLoans } from '@/features/loans/use-loans'
 import { classifyPortfolioLinkFailure, useLinkPortfolioAccount } from '@/features/portfolios/use-portfolio-account-link'
 import { useDashboardLayout } from '@/features/preferences/use-dashboard-layout'
+import { useRatingPrompt } from '@/features/rating/use-rating-prompt'
 import { useRecurringOccurrences } from '@/features/recurring/use-recurring-occurrences'
 import { useTransactions } from '@/features/transactions/use-transactions'
-import { hasRealTransaction } from '@/features/transactions/real-transactions'
+import { hasBankSyncedTransaction, hasRealTransaction } from '@/features/transactions/real-transactions'
 import { useTransactionReviewSummary } from '@/features/transactions/use-transaction-review-summary'
 import { ApiError } from '@/lib/api/errors'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
@@ -286,6 +287,12 @@ export function NetWorthRoute() {
     portfolioLink,
   }
 
+  const ratingPrompt = useRatingPrompt({
+    loaded: state.status === 'loaded' && state.data.rows.length > 0 && accounts.data !== undefined && latest.data !== undefined,
+    trouble: bankAlerts.banner !== null || (accounts.data?.accounts ?? []).some((account) => account.syncStatus?.staleness === 'error'),
+    synced: hasBankSyncedTransaction(latest.data?.transactions),
+  })
+
   return (
     <NetWorthScreen
       onDismissBankAlert={bankAlerts.dismiss}
@@ -324,6 +331,7 @@ export function NetWorthRoute() {
           insights.refetch(),
         ])
       }}
+      onTouch={ratingPrompt.onTouch}
       onRetryBudgets={() => void budgets.refetch()}
       onRetryCashflow={() => {
         void cashflow.refetch()

@@ -4,6 +4,7 @@ import { useCallback } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
 import { ApiError } from '@/lib/api/errors'
+import { noteFailure } from '@/lib/rating/run-failures'
 
 import { createSetOpeningBalanceEndpoint } from './account-recalculation-contract'
 import { type FollowRecalculationOptions, followAccountRecalculation } from './follow-account-recalculation'
@@ -27,11 +28,17 @@ export function useOpeningBalance({ maxPollAttempts, pollIntervalMs, wait }: Fol
     try {
       ({ operationId } = await runtime.apiClient.write(createSetOpeningBalanceEndpoint(accountId), { body: { openingBalance }, commit: () => undefined }))
     } catch (error) {
+      noteFailure(error)
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
       return classifyAccountWriteFailure(error)
     }
-    const operation = await followAccountRecalculation(runtime.apiClient, operationId, { maxPollAttempts, pollIntervalMs, wait }).catch(() => null)
+    const operation = await followAccountRecalculation(runtime.apiClient, operationId, { maxPollAttempts, pollIntervalMs, wait }).catch((error: unknown) => {
+      noteFailure(error)
+      return null
+    })
     refreshAfterTransactionChange(queryClient, runtime.epochId, 'added')
-    return operation && operation.status !== 'succeeded' ? 'rebuild-failed' : 'success'
+    if (!operation || operation.status === 'succeeded') return 'success'
+    noteFailure()
+    return 'rebuild-failed'
   }, [blockAccess, maxPollAttempts, pollIntervalMs, queryClient, runtime, wait])
 }

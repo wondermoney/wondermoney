@@ -4,6 +4,7 @@ import { I18nextProvider } from 'react-i18next'
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 import { setJoinInviteToken, takeJoinInviteToken } from '@/lib/auth/join-invite-token-store'
+import { hasAnythingFailed, resetFailures } from '@/lib/rating/run-failures'
 
 import { HouseholdJoinRoute } from './household-join-route'
 
@@ -92,11 +93,13 @@ describe('HouseholdJoinRoute', () => {
   })
 
   it('retries validation when it could not be reached', async () => {
+    resetFailures()
     mockValidate.mockResolvedValueOnce({ status: 'unavailable' })
     const { view, t } = await renderRoute()
     await fireEvent.press(await view.findByRole('button', { name: t('common.retry') }))
     expect(await view.findByText(t('household.joinExisting.titleHousehold', { name: 'Casa Silva' }))).toBeOnTheScreen()
     expect(mockValidate).toHaveBeenCalledTimes(2)
+    expect(hasAnythingFailed()).toBe(true)
   })
 
   it('goes back on Not now without joining', async () => {

@@ -139,6 +139,14 @@ import when the review finds the file read, no longer when it is staged. So that
 after a restart does not send it twice, the unfinished import kept on the device notes whether it
 was sent; that note stays on the device. No new event, property or identifier.
 
+**Record (2026-12-28, #2089):** the app sends `rating_prompt_requested`, with no properties, when it
+asks the phone's system for its own store rating prompt, at most once per app version. It says only
+that the app asked: neither store tells an app whether the prompt showed or what the person did, and
+the app does not guess. What the rule reads stays on the device and is in no event: how many days the
+app was opened (counted up to three), the last of them, whether an import brought data, and the
+version and day of the last request (`src/lib/rating/rating-record.ts`). Nothing is sent while
+analytics is off; the prompt itself does not depend on analytics.
+
 **Record (2026-12-28, #2080):** the app sends `example_data_opened`, the event web sends, when
 someone presses "Look around with example data", with `source` (`first_run` or `home`) and nothing
 about what they looked at. The example's route has no screen identifier on purpose, so looking at

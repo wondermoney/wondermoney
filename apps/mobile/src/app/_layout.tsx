@@ -23,6 +23,7 @@ import {
   createLiveAppDependencies,
   type LiveAppDependenciesResult,
 } from '@/lib/runtime/live-app-dependencies'
+import { forgetRatingProgress } from '@/lib/rating/rating-record'
 import { readSavedServerUrl, saveServerUrl } from '@/lib/server/server-connection'
 import { initAnalytics, resetAnalytics } from '@/lib/telemetry/analytics'
 import { initErrorReporting, resetErrorReporting } from '@/lib/telemetry/error-reporting'
@@ -177,6 +178,8 @@ export function RootRuntime({
       // Right before the providers rebuild, so nothing on the old server can set one again.
       await forgetServerLinks(originToClear)
     }
+    // Another server, or a phone paired again, is another account: its days are counted from here.
+    forgetRatingProgress()
     if (next.status !== 'available' || !next.dependencies.usesDefaultServer) {
       resetAnalytics()
       resetErrorReporting()

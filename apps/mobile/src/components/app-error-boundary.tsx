@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Appearance, ScrollView, StyleSheet, Text, View } from 'react-native'
 import * as SplashScreen from 'expo-splash-screen'
 
+import { noteFailure } from '@/lib/rating/run-failures'
 import { captureError } from '@/lib/telemetry/error-reporting'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
@@ -33,6 +34,7 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, State> 
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     captureError(error)
+    noteFailure(error)
     // The catch can fire before `onReady` ever hides the native splash (e.g. a
     // throw during initial provider setup), which would otherwise leave this
     // fallback rendered but invisible underneath it.

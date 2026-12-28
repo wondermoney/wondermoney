@@ -26,6 +26,11 @@ export function useAppLock() {
   return value
 }
 
+/** As `useAppLock`, but null where no provider is mounted. */
+export function useOptionalAppLock(): AppLockContextValue | null {
+  return useContext(AppLockContext)
+}
+
 /**
  * Gates the authenticated app behind a device biometric/passcode prompt, independent of the
  * auth session itself (see secure-session-storage.ts — the session is deliberately never
