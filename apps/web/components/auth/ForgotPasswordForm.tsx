@@ -53,7 +53,7 @@ export default function ForgotPasswordForm() {
     if (!result || result.error) {
       toast.error(t("toast-reset-pw-error"));
     } else {
-      toast.success(t("toast-reset-pw-success"));
+      toast.success(t("reset-email-sent"));
     }
   };
 
@@ -97,7 +97,7 @@ export default function ForgotPasswordForm() {
             className="w-full font-semibold"
             loading={form.formState.isSubmitting}
           >
-            {t("reset-password")}
+            {t("send-reset-email")}
           </Button>
         </form>
       </Form>

@@ -131,7 +131,7 @@
           },
           "revoke": {
             "title": "Tú mantienes el control",
-            "description": "Puedes revocar el acceso en cualquier momento desde tu banco o desde Cuentas en WonderMoney."
+            "description": "Puedes revocar el acceso en cualquier momento desde tu banco o en Configuración → Conexiones."
           }
         }
       },

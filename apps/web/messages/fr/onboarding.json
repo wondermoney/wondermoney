@@ -131,7 +131,7 @@
           },
           "revoke": {
             "title": "Vous gardez la main",
-            "description": "Vous pouvez révoquer l’accès à tout moment, depuis votre banque ou depuis « Comptes » dans WonderMoney."
+            "description": "Vous pouvez révoquer l’accès à tout moment, depuis votre banque ou dans « Réglages > Connexions »."
           }
         }
       },
