@@ -11470,7 +11470,7 @@ self.__WM_TRANSLATIONS__.it = {
       },
       "chooseThem1": "I tuoi soldi sono divisi tra broker, assicurazioni vita, criptovalute e immobili, e vuoi tutto sincronizzato e analizzato: posizioni, dividendi, commissioni e diversificazione",
       "chooseThem2": "Vuoi collegare le tue banche senza registrare alcuna chiave, anche negli Stati Uniti, in Canada e nel Regno Unito",
-      "chooseThem3": "Preferisci l'app in francese o in tedesco, oppure hai prodotti francesi come un PEA, un'assicurazione vita o quote di SCPI",
+      "chooseThem3": "Preferisci l'app in tedesco, oppure hai prodotti francesi come un PEA, un'assicurazione vita o quote di SCPI",
       "chooseUs1": "Vuoi un budget mensile per ogni categoria, con riporto facoltativo del saldo, senza pagare nulla: in Finary il budget fa parte dei piani a pagamento Plus e Pro",
       "chooseUs2": "Vuoi che ogni persona della tua famiglia abbia il proprio accesso e possa tenere dei conti privati: la modalità famiglia di Finary mette tutti in un solo account condiviso",
       "chooseUs3": "Vuoi un'app gratis di cui puoi leggere il codice, con la possibilità di installarla sul tuo server",
