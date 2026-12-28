@@ -6,6 +6,54 @@ import { isCompetitorCell, stringValueRanges } from "./competitor-cells.mjs";
 export const locales = ["en", "pt", "es", "fr", "de", "it"];
 export const root = fileURLToPath(new URL("../", import.meta.url));
 
+// The words each locale uses to say an account is linked, for the rule on investments and loans; one
+// entry per locale, in the order of `locales`. `\b` only knows ASCII letters, hence `start`.
+const start = String.raw`(?<!\p{L})`;
+const bankLinkedKinds = [
+  {
+    link: "(?:connect|link|sync)(?:s|ing)?",
+    kind: String.raw`(?:invest(?:ment|ing)\w*|portfolios?|broker\w*|loans?|mortgages?)`,
+    via: "(?:via|through|over|with|using)",
+    linkThem: "(?:connect|link|sync) (?:them|it|everything)",
+    linksYour: String.raw`connects (?:to )?your [^.,\n"]{0,40}\band(?: your)?`,
+  },
+  {
+    link: "(?:liga|conecta|sincroniza)(?:r|s|-te)?",
+    kind: String.raw`(?:investimentos?|carteiras?|corretoras?|empréstimos?)`,
+    via: "(?:via|através d[eo]|por|pelo|com o)",
+    linkThem: "(?:liga|conecta|sincroniza)(?:-[ao]s)?",
+    linksYour: String.raw`liga(?:-se)? (?:às |aos |as |os )?(?:tuas|teus) [^.,\n"]{0,40}\be(?: às| aos| as| os)?(?: tuas| teus)?`,
+  },
+  {
+    link: "(?:conecta|vincula|sincroniza)(?:r|s)?",
+    kind: String.raw`(?:inversi(?:ón|ones)|carteras?|brókers?|préstamos?|hipotecas?)`,
+    via: "(?:mediante|vía|a través de|por|con)",
+    linkThem: "(?:conécta|víncula|sincroníza)(?:l[ao]s?)",
+    linksYour: String.raw`(?:se )?conecta (?:a )?tus [^.,\n"]{0,40}\b[ye](?: a)?(?: tus)?`,
+  },
+  {
+    link: "(?:connecte[rz]?|relie[rz]?|synchronise[rz]?)",
+    kind: String.raw`(?:investissements?|portefeuilles?|courtiers?|prêts?)`,
+    via: "(?:via|par|grâce à|avec)",
+    linkThem: "(?:connectez|reliez|synchronisez)-les",
+    linksYour: String.raw`(?:se connecte à|connecte|relie) vos [^.,\n"]{0,40}\bet(?: à)?(?: vos)?`,
+  },
+  {
+    link: "(?:verbinde[nt]|verknüpf(?:en|t)|synchronisier(?:en|t))",
+    kind: String.raw`(?:Invest\w*|Anlagedepots?|Depots?|Portfolios?|Brokern?|Kredite?n?|Hypotheken?)(?!\p{L})`,
+    via: "(?:über|per|mit|via)",
+    linkThem: "(?:verbinden|verknüpfen|synchronisieren) Sie (?:sie|alles|alle)",
+    linksYour: String.raw`verbindet (?:sich mit )?Ihren? [^.,\n"]{0,40}\bund(?: Ihren?)?`,
+  },
+  {
+    link: "(?:collega(?:re)?|connett[ei](?:re)?|sincronizza(?:re)?)",
+    kind: String.raw`(?:investiment[io]|portafogl(?:io|i)|broker|prestit[io]|mutu[io])`,
+    via: "(?:tramite|via|attraverso|con)",
+    linkThem: "(?:collega|sincronizza)l[ieao]",
+    linksYour: String.raw`(?:si (?:connette|collega) ai|collega i) tuoi [^.,\n"]{0,40}\be(?: ai| i)?(?: tuoi)?`,
+  },
+];
+
 // "em/en segundo plano" is "in the background" in Portuguese and Spanish, not a timing claim.
 const prohibitedPatterns = [
   ["setup/import timing", /90\s*(?:seconds?|segundos?|secondes?|Sekunden?|secondi)|\b(?:in|within|under|em|en|dans|unter|weniger als|menos de|moins de|meno di)\s+(?:(?:\d+|a few|few|poucos|poucas|quelques|wenigen|pochi|poche)\s+)?(?:minutes?|minutos?|minuten|minuti|seconds?|segundos?(?!\s+plano)|secondes?|sekunden?|secondi)\b|\b\d+\s*(?:minutes?|minutos?|minuten|minuti)\b/gimu],
@@ -45,11 +93,22 @@ const prohibitedPatterns = [
     String.raw`\b(?:credenziali|chiav[ei]|token)\b[^.\n"]{0,60}\b(?:mai|non)\s+(?:(?:sono|è|vengono|viene)\s+)?(?:salvat|memorizzat|conservat|archiviat)[aeio]\b`,
     String.raw`\b(?:senza\s+(?:salvare|memorizzare|conservare)|non\s+(?:salva|memorizza|conserva)(?:\s+mai)?)\s+(?:(?:le|la|i)\s+)?(?:(?:tue|tua|tuoi)\s+)?(?:credenziali|chiav[ei]|token)\b`,
   ].join("|"), "gimu")],
+  // A bank connection brings in the bank's accounts. Portfolios are filled in by hand or from a
+  // broker's file and loans by hand, so no copy says either is linked through Open Banking, nor that
+  // WonderMoney connects to them.
+  ["investments or loans linked by the bank", new RegExp(bankLinkedKinds.flatMap(({ link, kind, via, linkThem, linksYour }) => [
+    // "Link your bank accounts, portfolios and loans via Open Banking"
+    String.raw`${start}${link}\b[^.\n"]{0,100}${start}${kind}[^.\n"]{0,30}\s${via}\s[^.\n"]{0,40}open[- ]banking`,
+    // "Current accounts and loans — connect them all through Open Banking"
+    String.raw`${start}${kind}\s*[—–:,-]\s*${linkThem}\s[^.\n"]{0,15}${via}\s[^.\n"]{0,40}open[- ]banking`,
+    // "WonderMoney connects to your bank accounts and portfolios"
+    String.raw`WonderMoney\s+${linksYour}\s(?:${kind}|[^\s.,"]+\s+${kind})`,
+  ]).join("|"), "gimu")],
 ];
 
-// A competitor's cells on a comparison page may say it tracks crypto or stores data in a region
-// (see competitor-cells.mjs); every other rule still applies to them.
-const competitorCellRules = new Set(["crypto positioning", "data storage location"]);
+// A competitor's cells on a comparison page may say it tracks crypto, stores data in a region or
+// links investment accounts (see competitor-cells.mjs); every other rule still applies to them.
+const competitorCellRules = new Set(["crypto positioning", "data storage location", "investments or loans linked by the bank"]);
 
 const ignoredFiles = new Set([
   "scripts/claims-alignment.mjs",

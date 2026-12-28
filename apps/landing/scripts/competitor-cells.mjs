@@ -3,7 +3,8 @@
  * table (`lp.compare<Name>.rows.<row>`), the reasons to choose it (`lp.compare<Name>.chooseThem<n>`)
  * and the verdict. They describe another product, as its own pages state it, so the claims and
  * offer checks, which guard what WonderMoney says about itself, let them say what that product
- * does: that it tracks crypto, where it stores data, how long its free trial lasts.
+ * does: that it tracks crypto or links investment accounts, where it stores data, how long its
+ * free trial lasts.
  * WonderMoney's column (`lp.comparison.rows.*`), the reasons to choose WonderMoney and every other
  * key keep every rule.
  */

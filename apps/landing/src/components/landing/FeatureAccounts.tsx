@@ -1,5 +1,5 @@
 import { useTranslations } from "@/lib/reactTranslations";
-import { CreditCard, Eye, History, Landmark, Lock, ShieldCheck, Wallet } from "lucide-react";
+import { CreditCard, Eye, History, Lock, ShieldCheck, Wallet } from "lucide-react";
 import HeroActions from "@/components/landing/sections/HeroActions";
 import CTABanner from "@/components/shared/CTABanner";
 import AccountsPreview from "@/components/homepage/previews/AccountsPreview";
@@ -65,7 +65,6 @@ function FeatureAccountsContent({ locale }: { locale: Lang }) {
 					{ icon: Wallet, text: t("lp.featureAccounts.sync1") },
 					{ icon: History, text: t("lp.featureAccounts.sync2") },
 					{ icon: CreditCard, text: t("lp.featureAccounts.sync3") },
-					{ icon: Landmark, text: t("lp.featureAccounts.sync4") },
 				]}
 			/>
 
