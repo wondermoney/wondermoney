@@ -1,0 +1,12 @@
+{
+  "exampleData": {
+    "option": "Dar uma vista de olhos com dados de exemplo",
+    "option-hint": "Um agregado inventado, só para veres.",
+    "label": "Dados de exemplo",
+    "bar": "Dados de exemplo. Nada disto é teu.",
+    "action": "Adicionar os meus dados",
+    "nav": "Ecrãs de exemplo",
+    "household": "Agregado inventado",
+    "last-days": "Últimos {days} dias"
+  }
+}

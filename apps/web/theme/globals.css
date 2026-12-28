@@ -124,6 +124,13 @@
   --merchant-stone-foreground: oklch(0.45 0.025 60);
   --merchant-slate: oklch(0.93 0.012 260);
   --merchant-slate-foreground: oklch(0.45 0.025 260);
+  /* Example data (components/example): the frame round the screen and its bar, and nothing else
+     in the app. Chartreuse, a hue no other token has: green and red mean gain and loss, violet
+     is the accent. The same in both themes, as a sign that these are not the person's own
+     figures should not change with the theme. The band is pale on the light canvas, so its inner
+     edge is drawn in the ink (theme/contrast.test.ts). */
+  --example: oklch(0.88 0.19 115);
+  --example-foreground: oklch(0.27 0.06 115);
   /* 0.5rem, down from 0.625rem. DESIGN.md § 9: the reference draws a working
      instrument, not a marketing page, and its corners are tighter — badges
      4px, controls 6px, cards 8px. The derived steps below follow from this
@@ -191,6 +198,9 @@
   --merchant-stone-foreground: oklch(0.9 0.012 60);
   --merchant-slate: oklch(0.34 0.015 260);
   --merchant-slate-foreground: oklch(0.9 0.012 260);
+  /* Example data: see the light half. */
+  --example: oklch(0.88 0.19 115);
+  --example-foreground: oklch(0.27 0.06 115);
 }
 
 @theme inline {
@@ -258,6 +268,8 @@
   --color-merchant-stone-foreground: var(--merchant-stone-foreground);
   --color-merchant-slate: var(--merchant-slate);
   --color-merchant-slate-foreground: var(--merchant-slate-foreground);
+  --color-example: var(--example);
+  --color-example-foreground: var(--example-foreground);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

@@ -11,6 +11,7 @@ import AccountAddSyncModal from "@/components/account/AccountCreateSyncModal";
 import StatementImportFlow, {
   useStatementImportAvailable,
 } from "@/components/account/StatementImportFlow";
+import { ExampleDataOption } from "@/components/example/ExampleDataOption";
 import EnableBankingSetupWizard from "@/components/settings/BankProvider/EnableBankingSetupWizard";
 import { useSimplefinAvailable } from "@/components/settings/Connections/SimplefinConnectButton";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
@@ -139,6 +140,7 @@ export function NoAccountsCard() {
               },
             ]}
           />
+          <ExampleDataOption source="home" />
         </section>
       ) : null}
 

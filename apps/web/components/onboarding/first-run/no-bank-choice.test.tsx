@@ -64,6 +64,11 @@ vi.mock("./FirstRunOnboardingRouteShell", () => ({
     h.footer = footer;
   },
 }));
+vi.mock("@/components/example/ExampleDataOption", () => ({
+  ExampleDataOption: ({ source }: { source: string }) => (
+    <button type="button">example from {source}</button>
+  ),
+}));
 vi.mock("@/lib/api/user/useBankLinkCredential", () => ({
   default: () => ({
     canLink: true,
@@ -187,6 +192,28 @@ test("skipping the bank shows the import and manual choices, and records nothing
   screen.getByRole("button", { name: new RegExp(copy.noBank.manual) });
   assert.deepEqual(h.capture.mock.calls, []);
   assert.deepEqual(h.push.mock.calls, []);
+});
+
+test("the account step offers the example below the real ways in, before and after skipping the bank", async () => {
+  const example = () =>
+    screen.getByRole("button", { name: "example from first_run" });
+  const isAfter = (earlier: HTMLElement) =>
+    Boolean(
+      earlier.compareDocumentPosition(example()) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+
+  const list = render(withProviders(<FirstRunAccountStep />));
+  assert.ok(isAfter(screen.getByRole("button", { name: /manual/i })));
+  list.unmount();
+
+  await skipTheBank();
+  for (const name of [
+    copy.noBank.import,
+    copy.noBank.manual,
+    copy.noBank.connectInstead,
+  ])
+    assert.ok(isAfter(screen.getByRole("button", { name: new RegExp(name) })));
 });
 
 test("going on from the choice records the skip and moves to the sync step", async () => {

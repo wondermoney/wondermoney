@@ -170,6 +170,7 @@ describe('the analytics event catalogue', () => {
       'bank_key_setup_started',
       'bank_key_setup_step_viewed',
       'email_link_opened',
+      'example_data_opened',
       'feature_screen_viewed',
       'feedback_submitted',
       'import_failed',

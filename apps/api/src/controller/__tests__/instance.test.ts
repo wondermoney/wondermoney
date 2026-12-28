@@ -66,6 +66,8 @@ describe('GET /v1/instance', () => {
         cryptoWalletChains: [],
         demo: false,
         email: false,
+        // Example data needs the demo switched on and a seeded demo household.
+        exampleData: false,
         feedback: false,
         fileStorage: false,
         googleSignIn: false,
@@ -168,7 +170,7 @@ describe('GET /v1/instance', () => {
     expect((await describeInstance())).toMatchObject({ features: { demo: false } });
 
     vi.stubEnv('DEMO_SIGN_IN_ENABLED', 'true');
-    expect((await describeInstance())).toMatchObject({ features: { demo: true } });
+    expect((await describeInstance())).toMatchObject({ features: { demo: true, exampleData: false } });
   });
 
   it('reports the AI features as enabled for an Anthropic setup', async () => {

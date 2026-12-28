@@ -2,9 +2,6 @@ import type { EntityManager } from '@mikro-orm/core';
 
 import { DI } from '@app/database/di';
 import { isDemoSignInEnabled } from '@config/demo';
-import { AppuserAccountType } from '@entity/Appuser';
-import { AppuserTenant } from '@entity/AppuserTenant';
-import { TenantType } from '@entity/Tenant';
 import { recordServiceEvent } from '@service/analytics/service-events.service';
 import {
   createDemoSession,
@@ -13,8 +10,7 @@ import {
   type IssuedSession,
 } from '@service/auth/better-auth';
 import { demoSessionDeadline, isDemoAccountEmail } from '@service/auth/demo-session';
-import { isDemoCompanionProfile } from '@service/demo-data/demo-companion';
-import { resolveDemoRefreshIdentity } from '@service/demo-data/demo-data-refresh-identity';
+import { type DemoHouseholdUnavailableReason, resolveDemoHousehold } from '@service/demo-data/demo-household';
 
 /**
  * One-click sign-in to the shared, read-only demo account (`POST /v1/auth/demo`).
@@ -41,14 +37,9 @@ export type DemoSignInResult =
   | { status: 'disabled' };
 
 export type DemoUnavailableReason =
-  | 'ambiguous-demo-identity'
-  | 'auth-user-mismatch'
-  | 'demo-household-shared'
   | 'missing-auth-user'
-  | 'missing-demo-appuser'
-  | 'missing-demo-appuser-tenant-link'
-  | 'missing-demo-tenant'
-  | 'two-factor-enabled';
+  | 'two-factor-enabled'
+  | DemoHouseholdUnavailableReason;
 
 /** The better-auth operations the demo sign-in needs, injectable so tests need no auth server. */
 export interface DemoSessionPort {
@@ -74,41 +65,12 @@ export async function signInToDemo(
   const sessions = options.sessions ?? betterAuthDemoSessionPort;
   const now = options.now ?? new Date();
 
-  let identity: Awaited<ReturnType<typeof resolveDemoRefreshIdentity>>;
-  try {
-    identity = await resolveDemoRefreshIdentity(em);
-  } catch {
-    // More than one demo user, household or link, or a household owned by someone else.
-    return unavailable('ambiguous-demo-identity');
-  }
-  if (identity.status === 'missing') return unavailable(identity.reason);
+  const household = await resolveDemoHousehold(em);
+  if (household.status === 'unavailable') return unavailable(household.reason);
 
-  const { appuser, tenant } = identity;
-  if (
-    appuser.accountType !== AppuserAccountType.DEMO ||
-    tenant.tenantType !== TenantType.DEMO ||
-    !isDemoAccountEmail(appuser.emailAddress)
-  ) {
-    return unavailable('auth-user-mismatch');
-  }
-
-  const [appuserMemberships, householdMembers] = await Promise.all([
-    em.count(AppuserTenant, { appuserKey: appuser, deletedAt: null, recordActive: true }),
-    em.find(AppuserTenant, { deletedAt: null, recordActive: true, tenantKey: tenant }, { populate: ['appuserKey'] }),
-  ]);
-  const companions = householdMembers.filter((member) => member.appuserKey.appuserKey !== appuser.appuserKey);
-  if (
-    appuserMemberships !== 1 ||
-    companions.length > 1 ||
-    companions.some((member) => !isDemoCompanionProfile(member.appuserKey))
-  )
-    return unavailable('demo-household-shared');
+  const { appuser, companions } = household;
   for (const companion of companions) {
-    if (await sessions.findUser(companion.appuserKey.externalUserId)) return unavailable('demo-household-shared');
-    if (
-      (await em.count(AppuserTenant, { appuserKey: companion.appuserKey, deletedAt: null, recordActive: true })) !== 1
-    )
-      return unavailable('demo-household-shared');
+    if (await sessions.findUser(companion.externalUserId)) return unavailable('demo-household-shared');
   }
 
   const authUser = await sessions.findUser(appuser.externalUserId);

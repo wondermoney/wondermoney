@@ -124,6 +124,13 @@ export const ERROR_CODE = {
    * seeded yet, or it failed a safety check) (503). Nobody was signed in.
    */
   DEMO_UNAVAILABLE: 'demo_unavailable',
+  /**
+   * The example household (`/v1/example`) is not there for this person (404): the server has no demo
+   * household, or their own household has an account now. Go back to their own account.
+   */
+  EXAMPLE_UNAVAILABLE: 'example_unavailable',
+  /** Anything under `/v1/example` that is not one of the reads its screens need (403). */
+  EXAMPLE_READ_ONLY: 'example_read_only',
   /** A per-user Enable Banking credential is missing, invalid or undecryptable. */
   BANK_CREDENTIAL_INVALID: 'bank_credential_invalid',
   /**

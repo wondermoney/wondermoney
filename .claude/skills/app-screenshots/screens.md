@@ -50,3 +50,4 @@ means the platform has no such screen.
 | 41 | settings-security | security in `/settings` | `settings/security` |
 | 42 | bank-connections | bank sync in `/settings` | `more/banking` |
 | 43 | onboarding-welcome | `/onboarding/welcome` (empty account) | first run (empty account) |
+| 44 | example-data | "Look around with example data" on `/onboarding/account` or Home (empty account, demo on), then its four screens; `/example` opened directly goes Home | - |

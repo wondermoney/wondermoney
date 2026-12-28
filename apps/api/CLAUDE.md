@@ -220,6 +220,10 @@ The suite is split into vitest projects (`vitest.config.ts`); `pnpm test` (`vite
   default) signs in the one demo account without a password after the checks in
   `services/auth/demo-sign-in.service.ts`; every demo session ends two hours after it starts
   (`services/auth/demo-session.ts`). `pnpm demo:seed` creates the account on a real database.
+- `/v1/example` is that demo household read by a person who has no account yet, through their own
+  session (`middleware/example-household.ts`). The path is the only way to ask for it, it serves
+  only the GET routes listed in `routes/v1/example.ts`, and it names no real bank: a bank added to
+  the demo seed also needs an invented name in `services/demo-data/example-names.ts`.
 - **Rate limits** are named families in `middleware/rate-limit.ts`. An auth or credential family
   is never `relaxable` and is keyed on IP, or on the verified person when the session already
   names them, with an IP family beside it (`sensitiveTotpFailure`). `TRUST_PROXY` sets Express `trust proxy`;

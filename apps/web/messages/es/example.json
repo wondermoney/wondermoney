@@ -1,0 +1,12 @@
+{
+  "exampleData": {
+    "option": "Echar un vistazo con datos de ejemplo",
+    "option-hint": "Un hogar inventado, solo para mirar.",
+    "label": "Datos de ejemplo",
+    "bar": "Datos de ejemplo. Nada de esto es tuyo.",
+    "action": "Añadir mis datos",
+    "nav": "Pantallas de ejemplo",
+    "household": "Hogar inventado",
+    "last-days": "Últimos {days} días"
+  }
+}

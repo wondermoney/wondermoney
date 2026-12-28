@@ -881,6 +881,21 @@ export const ANALYTICS_EVENTS = {
     question: 'activation',
     properties: { step: onboardingStep },
   },
+  example_data_opened: {
+    description:
+      'Someone without an account of their own opened the example data, once per visit to it. Looking around finishes no step of onboarding and is not counted as using the app: the example screens send no `feature_screen_viewed`.',
+    surfaces: ['web'],
+    tier: 'behavioural',
+    question: 'activation',
+    properties: {
+      source: {
+        type: 'enum',
+        values: ['first_run', 'home'],
+        description:
+          'Where they opened it: the account step of the first run, or Home while the household has no accounts.',
+      },
+    },
+  },
   onboarding_completed: {
     description: 'The person finished onboarding.',
     surfaces: ['web', 'mobile'],

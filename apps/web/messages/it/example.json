@@ -1,0 +1,12 @@
+{
+  "exampleData": {
+    "option": "Dai un'occhiata con dati di esempio",
+    "option-hint": "Una famiglia inventata, solo da guardare.",
+    "label": "Dati di esempio",
+    "bar": "Dati di esempio. Niente di questo è tuo.",
+    "action": "Aggiungi i miei dati",
+    "nav": "Schermate di esempio",
+    "household": "Famiglia inventata",
+    "last-days": "Ultimi {days} giorni"
+  }
+}

@@ -88,6 +88,7 @@ flowchart TD
 | Comes back from the bank | A notice says whether it worked | The same, then an offer of phone alerts | [Bank connection result](#bank-connection-result), [phone alerts offer](#phone-alerts-offer-mobile) |
 | Imports a statement | From onboarding, Home or an account | The same | None while it goes well |
 | Adds an account by hand | The account's page offers its first transactions | The same | [Empty account actions](#empty-account-actions) |
+| Not ready to add an account | A quiet option below the ways in opens a made-up household to look at | Not there yet | [Example data](#example-data-web) |
 | Does nothing | Home shows three ways to start | The same | [First account card](#first-account-card), then the [first reminder](#first-reminder) and the [last reminder](#last-reminder) |
 | First data arrives | Home fills in | The same | [Your first transactions are in](#your-first-transactions-are-in) |
 
@@ -782,6 +783,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | [First server setup](#first-server-setup-web) | Web | The first account exists |
 | [Onboarding](#onboarding-web) | [Web](#onboarding-web), [mobile](#onboarding-mobile) | Skipped or finished |
 | [First account card](#first-account-card) | Web, mobile | The first account exists |
+| [Example data](#example-data-web) | Web | Leaving it, or the first account exists |
 | [Setup checklist](#setup-checklist) | Web, mobile | Hidden for 14 days, or all done |
 | [Empty account actions](#empty-account-actions) | Web, mobile | The first transaction |
 | [Page tours](#page-tours-web) | Web | Seen once |
@@ -883,6 +885,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Languages | All four |
 | How we know it works | `bank_key_setup_started` from `home_card`, and `first_account_created` with the way in. The card itself is not measured |
 | Code | `apps/web/components/activation/NoAccountsCard.tsx`, `apps/mobile/src/features/net-worth/no-accounts-card.tsx` |
+
+#### Example data (web)
+
+| Field | |
+|---|---|
+| Purpose | Let someone who has just signed up see what WonderMoney does before adding an account, and never let it pass for their own data |
+| Audience and conditions | The household has no account, on the account step of [onboarding](#onboarding-web) or under the [first account card](#first-account-card), on a server with its demo on |
+| Timing and frequency | An option, not a message: nothing opens by itself. In the example a frame and a bar in a colour of their own stay on every screen and cannot be dismissed. A reload, a link or a new tab shows the person's own Home |
+| Never when | The household has an account; the server has no demo household; the demo account; the mobile app |
+| Consent | None asked |
+| Action | "Look around with example data" opens Home, transactions, budgets and portfolio of the demo household, to read only. "Add my own data" goes back to the ways to add an account |
+| Languages | All four |
+| How we know it works | `example_data_opened`, by where it was opened. It counts neither as onboarding done nor as a first account |
+| Code | `apps/web/components/example/`, `apps/web/lib/example/`, `apps/api/src/middleware/example-household.ts` |
 
 #### Setup checklist
 

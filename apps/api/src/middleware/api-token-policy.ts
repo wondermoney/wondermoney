@@ -72,6 +72,8 @@ export const API_TOKEN_FORBIDDEN_MOUNTS: ReadonlySet<string> = new Set([
   '/v1/banking',
   // Reachable only with a `calendar:read` token in the query string, never as a bearer.
   '/v1/calendar',
+  // Example data for a person looking around in the app; it is nobody's data to script against.
+  '/v1/example',
   '/v1/feedback',
   '/v1/household',
   '/v1/support',

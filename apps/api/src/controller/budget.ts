@@ -443,9 +443,10 @@ export async function getBudgetsFull(req: Request, res: Response) {
   let budgets = await findBudgets(false);
 
   // A budget with no rows for its current month's year yet (the yearly extension has not reached
-  // it) starts the year from last December.
+  // it) starts the year from last December. Not the example's, where reading changes nothing: its
+  // budget is left out below until the demo's daily refresh has started the year.
   let extended = 0;
-  for (const budget of budgets) {
+  for (const budget of req.isExampleRequest ? [] : budgets) {
     const { year } = budgetMonthOf(budget, now);
     if (!budget.budgetTemplatesCategory.getItems().some((bt) => bt.year === year)) {
       extended += await ensureBudgetYear(DI.em, { budgetKey: budget.budgetKey, tenantKey: tenant.tenantKey, year });
