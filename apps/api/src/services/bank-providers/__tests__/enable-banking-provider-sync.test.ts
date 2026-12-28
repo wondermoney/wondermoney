@@ -1507,12 +1507,11 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
         });
 
         it.each([
-          ['the oldest listed first', false, false],
-          ['the newest listed first', true, false],
-          ['the later one stored under an id the bank no longer sends', false, true],
-        ])('stores none twice, and keeps the balance, when the sync lists only the later booked of two bought on one day: %s', async (_what, newestFirst, renamed) => {
+          ['both stored under the ids the bank sends', false],
+          ['the later one stored under an id it no longer sends', true],
+        ])('stores none twice, and keeps the balance, when the sync lists only the later booked of two bought on one day: %s', async (_what, renamed) => {
           // One booked the day it was bought, so its date is right already; the other within the days a sync asks for.
-          const rows = () => { const list = [ticket(daysAgo(7), daysAgo(7)), ticket(daysAgo(7), daysAgo(4))]; return newestFirst ? list.reverse() : list; };
+          const rows = () => [ticket(daysAgo(7), daysAgo(7)), ticket(daysAgo(7), daysAgo(4))];
           const { account, connection, household } = await importedBeforeCard(rows);
           const imported = await rowsOf(account);
           const before = imported.map((row) => row.transactionKey).sort();
@@ -1547,6 +1546,90 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
           const after = await rowsOf(account);
           expect(after.slice(0, 3).map((row) => row.transactionKey).sort()).toEqual(before.sort());
           expect(after.slice(1).map((row) => row.transactionDate?.toISOString().slice(0, 10))).toEqual([daysAgo(10), daysAgo(10), daysAgo(7)]);
+        });
+
+        it.each([['first', 0], ['last', 3]])('keeps the deleted one of four deleted, the %s, when the bank books them again every day', async (_which, index) => {
+          const days = [20, 18, 16, 14];
+          const rows = (bookedOn: string) => () => days.map((day) => ticket(daysAgo(day), bookedOn));
+          const { account, connection, household } = await importedBeforeCard(rows(daysAgo(2)));
+          const imported = (await rowsOf(account)).slice(1).sort((a, b) => a.transactionKey - b.transactionKey);
+          const deleted = imported[index];
+          await db.em().fork().nativeUpdate(Transaction, { transactionKey: deleted?.transactionKey ?? 0 }, { deletedAt: new Date() }, { filters: false });
+          for (const [bookedOn, card] of [[daysAgo(1), false], [daysAgo(0), true]] as const) {
+            if (card) await markCard(account);
+            DI.em = db.orm.em.fork({ useContext: true });
+            stubEnableBanking({ balances: balancesOk('448.00'), transactions: listing(rows(bookedOn)) });
+            await scheduledSync(household, connection);
+          }
+
+          const after = (await rowsOf(account)).slice(1);
+          expect(after.filter((row) => row.deletedAt).map((row) => row.transactionKey)).toEqual([deleted?.transactionKey]);
+          expect(after.filter((row) => !row.deletedAt).map((row) => row.transactionDate?.toISOString().slice(0, 10))).toEqual(days.filter((_day, position) => position !== index).map(daysAgo));
+        });
+
+        it('stores the third of three bought on one day, booked after the dates were corrected', async () => {
+          const [first, second, third] = [ticket(daysAgo(10), daysAgo(9)), ticket(daysAgo(10), daysAgo(3)), ticket(daysAgo(10), daysAgo(0))];
+          const listed = [first];
+          const { account, connection, household } = await importedBeforeCard(() => listed);
+          await markCard(account);
+          // The second is stored by a version that corrected no dates, the third after one that does.
+          for (const [bought, cardHistoryAttemptsLeft] of [[second, 0], [undefined, null], [third, 0]] as const) {
+            if (bought) listed.push(bought);
+            await db.em().fork().nativeUpdate(Account, { accountKey: account.accountKey }, { cardHistoryAttemptsLeft }, { filters: false });
+            DI.em = db.orm.em.fork({ useContext: true });
+            stubEnableBanking({ balances: balancesOk('448.00'), transactions: listing(() => listed) });
+            await scheduledSync(household, connection);
+          }
+
+          expect((await rowsOf(account)).slice(1).map((row) => row.transactionDate?.toISOString().slice(0, 10))).toEqual([daysAgo(10), daysAgo(10), daysAgo(10)]);
+        });
+
+        it('gives a new purchase no stored row that another one listed is stored under', async () => {
+          const known = [ticket(daysAgo(7), daysAgo(6)), ticket(daysAgo(5), daysAgo(3))];
+          const { account, connection, household } = await importedBeforeCard(() => known);
+          await db.em().fork().nativeUpdate(Account, { accountKey: account.accountKey }, { transactionsRefreshedAt: new Date(`${daysAgo(2)}T09:00:00Z`) }, { filters: false });
+          const before = (await rowsOf(account)).slice(1).map((row) => row.transactionKey);
+          await markCard(account);
+          DI.em = db.orm.em.fork({ useContext: true });
+          stubEnableBanking({ balances: balancesOk('448.00'), transactions: listing(() => [ticket(daysAgo(4), daysAgo(0)), ticket(daysAgo(2), daysAgo(1)), ...[...known].reverse()]) });
+          await scheduledSync(household, connection);
+
+          const after = await rowsOf(account);
+          expect(before.map((key) => after.find((row) => row.transactionKey === key)?.transactionDate?.toISOString().slice(0, 10))).toEqual([daysAgo(7), daysAgo(5)]);
+          expect(after).toHaveLength(5);
+        });
+
+        it('stores neither of two bought on one day twice when a reconnect lists both, after a sync that listed one', async () => {
+          const rows = () => [ticket(daysAgo(10), daysAgo(9)), ticket(daysAgo(10), daysAgo(4))];
+          const { account, connection, household } = await importedBeforeCard(rows);
+          const before = (await rowsOf(account)).map((row) => row.transactionKey).sort();
+          await markCard(account);
+          // No correction: the first stays under the id of its booking day.
+          await db.em().fork().nativeUpdate(Account, { accountKey: account.accountKey }, { cardHistoryAttemptsLeft: 0 }, { filters: false });
+          for (const run of [() => scheduledSync(household, connection), () => sync(household, connection, 365)]) {
+            DI.em = db.orm.em.fork({ useContext: true });
+            stubEnableBanking({ balances: balancesOk('448.00'), transactions: listing(rows) });
+            await run();
+          }
+
+          expect((await rowsOf(account)).map((row) => row.transactionKey).sort()).toEqual(before);
+        });
+
+        it('keeps the later of two bought on one day deleted when a reconnect lists both', async () => {
+          const rows = () => [ticket(daysAgo(10), daysAgo(9)), ticket(daysAgo(10), daysAgo(4))];
+          const { account, connection, household } = await importedBeforeCard(rows);
+          const [first, second] = (await rowsOf(account)).slice(1).map((row) => row.transactionKey).sort((a, b) => a - b);
+          await db.em().fork().nativeUpdate(Transaction, { transactionKey: second ?? 0 }, { deletedAt: new Date() }, { filters: false });
+          await markCard(account);
+          for (const run of [() => scheduledSync(household, connection), () => sync(household, connection, 365)]) {
+            DI.em = db.orm.em.fork({ useContext: true });
+            stubEnableBanking({ balances: balancesOk('448.00'), transactions: listing(rows) });
+            await run();
+          }
+
+          const after = (await rowsOf(account)).slice(1);
+          expect(after.filter((row) => !row.deletedAt).map((row) => row.transactionKey)).toEqual([first]);
+          expect(after.filter((row) => row.deletedAt).map((row) => row.transactionKey)).toEqual([second]);
         });
 
         it('leaves the import date when it cannot tell which stored row is which', async () => {

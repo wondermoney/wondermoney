@@ -955,7 +955,13 @@ class AccountInitialSyncTransactionService {
     // Hidden and deleted rows too: a deleted one takes its new id, so the sync still knows it is deleted.
     const own = em.fork({ keepTransactionContext: true });
     const stored = await own.find(Transaction, { accountKey: account, enableBankingTransactionId: { $ne: null }, tenantKey, transactionDate: { $gte: new Date(Math.min(...sent.map(({ window }) => window.from))) }, transactionStatusKey: statuses.BOOKED } as FilterQuery<Transaction>, { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
-    const copies = stored.flatMap((row) => (row.enableBankingTransactionId && row.transactionDate && (!kept || isoDate(new Date(row.transactionDate)) > kept) ? [{ day: utcDay(new Date(row.transactionDate)), id: row.enableBankingTransactionId, stored: row, unnumberedId: unnumbered(row.enableBankingTransactionId) }] : []));
+    const dated = stored.flatMap((row) => (row.enableBankingTransactionId && row.transactionDate && (!kept || isoDate(new Date(row.transactionDate)) > kept) ? [{ day: utcDay(new Date(row.transactionDate)), id: row.enableBankingTransactionId, number: parseOccurrenceId(row.enableBankingTransactionId, 'enable_banking')?.index ?? 0, stored: row, unnumberedId: unnumbered(row.enableBankingTransactionId) }] : []));
+    // A sync gives a deleted row its new id but not its new date. It was booked with the rows it shares its
+    // id with, on the latest of their days: a corrected one has moved back to its purchase. Its number is
+    // the bank's order only until a second re-booking: the sync that sees one numbers it after the live rows.
+    const lastDay = new Map<string, number>();
+    for (const { day, unnumberedId } of dated) lastDay.set(unnumberedId, Math.max(day, lastDay.get(unnumberedId) ?? day));
+    const copies = dated.map((copy) => (copy.stored.deletedAt ? { ...copy, day: lastDay.get(copy.unnumberedId) ?? copy.day } : copy));
     const names = new Map(rows.map((row) => [row, namesOfRow(row, metadataEnrichmentEnabled)]));
     const pairs = pairCertain(sent, copies, (row, copy) => copy.settlementCurrencyKey?.code === (row.transactionAmount?.currency ?? row.currency)
       && amountMatchesStored(copy, Number(row.transactionAmount?.amount ?? row.amount))
@@ -973,6 +979,7 @@ class AccountInitialSyncTransactionService {
     };
     const ruleWritten = (reader: EntityManager = em) => ruleWrittenFieldsOnAccount(reader, tenantKey, account.accountKey);
     const held = new Set(copies.map(({ id }) => id));
+    const twinIds = new Map([...Map.groupBy(rows.filter((row) => !nonEmpty(row.entryReference)), (row) => stableContentHash(identity.id, row, true))].map(([hash, twins]) => [hash, twins.flatMap((twin) => unnumberedIdsOf(identity, twin))]));
     try {
       for (let start = 0; start < misdated.length; start += SYNC_BATCH_ROWS) {
         const items = misdated.slice(start, start + SYNC_BATCH_ROWS);
@@ -986,7 +993,7 @@ class AccountInitialSyncTransactionService {
           tenantKey,
         });
         for (const [row, copy] of items) {
-          const outcome = await this.persistTransaction(batchEm, account, tenant, row, false, statuses, transactionTypes, currencies, batch, metadataEnrichmentEnabled, ruleWritten, true, undefined, { copy, id: redatedIdOf(identity, row, copy, held) });
+          const outcome = await this.persistTransaction(batchEm, account, tenant, row, false, statuses, transactionTypes, currencies, batch, metadataEnrichmentEnabled, ruleWritten, true, undefined, { copy, id: redatedIdOf(identity, row, copy, { held, twins: twinIds.get(stableContentHash(identity.id, row, true)) ?? [] }) });
           if (outcome) count(outcome);
         }
         await batch.store(count, (transaction) => this.rescaleSplit(batchEm, tenantKey, transaction));
@@ -1502,15 +1509,17 @@ function unnumbered(id: string): string {
  * it never gets to: a purchase stored as `<hash>:1` is stored again by a sync that lists it alone.
  *
  * So the row keeps an id made of its content: the sync finds it by either hash, and re-keys it when it
- * does. The bank's own reference replaces any other, and a row under neither (an old `transaction_id`, a
- * booking day the bank has moved) takes the first number no stored row holds. `held` has the ids stored
- * now, and is updated.
+ * does. One made of a twin's (`twins`: the ids, without their number, of every listed purchase of that day
+ * like it) counts too, since which of them a stored row is cannot be told: under a new number, a later twin
+ * would be taken for it and never stored. The bank's own reference replaces any other id, and a row under
+ * none of these (an old `transaction_id`, a booking day the bank has moved) takes the first number no
+ * stored row holds. `held` has the ids stored now, and is updated.
  */
-function redatedIdOf(identity: StableIdentity, row: BankSyncTransaction, stored: Transaction, held: Set<string>): string {
+function redatedIdOf(identity: StableIdentity, row: BankSyncTransaction, stored: Transaction, { held, twins }: { held: Set<string>; twins: string[] }): string {
   const reference = nonEmpty(row.entryReference);
   if (reference) return reference;
   const current = stored.enableBankingTransactionId ?? '';
-  if (unnumberedIdsOf(identity, row).includes(unnumbered(current))) return current;
+  if (twins.includes(unnumbered(current))) return current;
   const own = stableContentHash(identity.id, row, true);
   let occurrence = 0;
   while (held.has(withOccurrence('enable_banking', own, occurrence))) occurrence += 1;
@@ -1627,8 +1636,9 @@ function isDatedAs(stored: Transaction, row: BankSyncTransaction, card: boolean)
  * another transaction:
  *
  * - `fetchedIds`: every id this fetch's rows are stored under, the ones of the account's previous
- *   identity included (`previousStableIds`). A stored row under one of them is that row's, so no other
- *   row takes it, however alike they are (two coffees on two days).
+ *   identity included (`previousStableIds`), and the other hash of those it will find by it
+ *   (`otherHashesInUse`). A stored row under one of them is that row's, so no other row takes it, however
+ *   alike they are (two coffees on two days).
  * - `claimed`: rows this sync already updated or created. A row is never matched twice.
  * - `promoted` and `promotedFrom`: pendings this sync promoted (by key, and by the id each held
  *   before), so the pending row the bank still lists beside its booked version is not stored again.
@@ -1671,7 +1681,7 @@ async function newFetchContext(em: EntityManager, account: Account, identity: St
     absorbed: new Set(),
     booked: lists.booked,
     claimed: new Set(),
-    fetchedIds: new Set(rows.flatMap((row) => [enableBankingTransactionIdFor(identity.id, row, { card: input.card }), ...previousStableIds(identity, row, input.card)])),
+    fetchedIds: new Set([...rows.flatMap((row) => [enableBankingTransactionIdFor(identity.id, row, { card: input.card }), ...previousStableIds(identity, row, input.card)]), ...(anyStored ? await otherHashesInUse(em, account, identity, rows, input.card) : [])]),
     identity,
     isWaiting: () => false,
     namesOf: (row) => namesOfRow(row, input.metadataEnrichmentEnabled),
@@ -1689,6 +1699,26 @@ async function newFetchContext(em: EntityManager, account: Account, identity: St
     unsettled: input.unsettled,
     windowStart: input.windowStart,
   };
+}
+
+/**
+ * The other hashes (`otherSchemeStableId`) that rows of this fetch will be found by: those of the rows
+ * whose own id no stored row carries. A deleted row counts as stored, since its id is taken all the same.
+ * The other hashes are left for any row to take by its content: a row that is found by its own id leaves
+ * the one stored under its other hash without a transaction.
+ */
+async function otherHashesInUse(em: EntityManager, account: Account, identity: StableIdentity, rows: BankSyncTransaction[], card: boolean): Promise<string[]> {
+  const ids = rows.flatMap((row) => {
+    const other = otherSchemeStableId(identity.id, row, 'enable_banking', { card });
+    return other === undefined ? [] : [{ other, own: enableBankingTransactionIdFor(identity.id, row, { card }) }];
+  });
+  const stored = new Set<string>();
+  const wanted = [...new Set(ids.map(({ own }) => own))];
+  for (let start = 0; start < wanted.length; start += ID_LOOKUP_CHUNK) {
+    const found = await em.find(Transaction, { accountKey: account, enableBankingTransactionId: { $in: wanted.slice(start, start + ID_LOOKUP_CHUNK) } }, { disableIdentityMap: true, fields: ['enableBankingTransactionId'], filters: { [HIDDEN_FILTER]: false } });
+    for (const row of found) if (row.enableBankingTransactionId) stored.add(row.enableBankingTransactionId);
+  }
+  return ids.flatMap(({ other, own }) => (stored.has(own) ? [] : [other]));
 }
 
 /**
