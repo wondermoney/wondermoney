@@ -544,7 +544,8 @@
       "save": {
         "button": "Enregistrer gratuitement",
         "budget": "Enregistrez-le dans un budget WonderMoney et voyez ce qu’il vous reste chaque mois.",
-        "goal": "Faites-en un objectif dans WonderMoney et suivez-le chaque mois."
+        "goal": "Faites-en un objectif dans WonderMoney et suivez-le chaque mois.",
+        "refund": "Enregistrez ce remboursement comme objectif dans WonderMoney, pour le jour où vous le recevrez."
       },
       "signup": {
         "default": "Réunissez vos comptes, vos dépenses et vos projets dans WonderMoney.",

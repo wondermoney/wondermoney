@@ -81,6 +81,12 @@ function trackSignup(): void {
   });
 }
 
+/** A refund arrives once, so its goal has a line of its own rather than one to follow each month. */
+function saveLine(handoff: CalculatorHandoffPayload): string {
+  const refund = handoff.target === "goal" && handoff.goal.presetKey === "irs_refund";
+  return `tools.resultCard.save.${refund ? "refund" : handoff.target}`;
+}
+
 /** Full width on a phone, and clear of the sticky signup bar when focus scrolls it into view. */
 const buttonClass = "w-full scroll-mb-32 sm:w-auto md:scroll-mb-4";
 
@@ -108,7 +114,7 @@ export default function ResultSaveCard({ handoff = null, topic = "default", clas
     >
       <p className="flex min-w-0 items-start gap-2.5 text-sm font-medium leading-5 text-foreground">
         {handoff && <Bookmark aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />}
-        {t(handoff ? `tools.resultCard.save.${handoff.target}` : `tools.resultCard.signup.${topic}`)}
+        {t(handoff ? saveLine(handoff) : `tools.resultCard.signup.${topic}`)}
       </p>
       {handoff ? (
         <form

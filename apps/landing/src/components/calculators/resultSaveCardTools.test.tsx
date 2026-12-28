@@ -1,9 +1,19 @@
 // @vitest-environment jsdom
 import type { ComponentType, ReactElement } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { CalculatorHandoffPayload } from "@/lib/calculatorHandoff";
+import {
+  IRS_ANNUAL_COUPLE_EXAMPLE,
+  IRS_ANNUAL_EXAMPLE,
+  computeIrsAnnual,
+  computeIrsAnnualCouple,
+} from "@/lib/calculators/irsAnnual";
+import { SAVINGS_GOAL_LIMITS } from "@/lib/calculators/savingsGoal";
 import type { Lang } from "@/lib/i18nLocale";
+import { formatMoney } from "@/lib/numberFormat";
+import { getTranslations } from "@/lib/translations";
 import { FIXTURE_OFFERS } from "@/lib/calculators/electricityTariffComparison.fixtures";
 import type { OffersLoader } from "./ElectricityTariffComparisonComp";
 import AllowanceCalculatorComp from "./AllowanceCalculatorComp";
@@ -150,8 +160,41 @@ const cards = () => Array.from(document.querySelectorAll<HTMLElement>("[data-res
 const signupLinks = () => Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-result-card=signup] a"));
 const payloads = () =>
   Array.from(document.querySelectorAll<HTMLInputElement>("[data-result-card=handoff] input[name=payload]")).map(
-    (input) => JSON.parse(input.value) as { source: string; target: string },
+    (input) => JSON.parse(input.value) as CalculatorHandoffPayload,
   );
+/** What the page's one card sends: the item and income ids of a budget, or the preset of a goal. */
+const carried = () => {
+  expect(cards()).toHaveLength(1);
+  return payloads().map((payload) =>
+    payload.target === "goal"
+      ? { source: payload.source, goal: payload.goal.presetKey }
+      : { source: payload.source, budget: [...payload.items, ...(payload.incomes ?? [])].map(({ id }) => id) },
+  );
+};
+/** The answer of the last ledger above the card, which is what a reader takes "this" to be. */
+const headline = () => {
+  const card = cards()[0]!;
+  const above = Array.from(document.querySelectorAll(".calculator-result dd.text-primary")).filter(
+    (value) => card.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_PRECEDING,
+  );
+  return above.at(-1)?.textContent;
+};
+const money = (locale: Lang, amount: number) => formatMoney(locale, amount, { decimals: 2 });
+const amountOf = (payload: CalculatorHandoffPayload | undefined, id: string) => {
+  if (payload?.target !== "budget") throw new Error("not a budget");
+  return [...payload.items, ...(payload.incomes ?? [])].find((item) => item.id === id)!.amount;
+};
+const goalOf = (payload: CalculatorHandoffPayload | undefined) => {
+  if (payload?.target !== "goal") throw new Error("not a goal");
+  return payload.goal;
+};
+const type = (selector: string, value: string) =>
+  fireEvent.change(document.querySelector(selector)!, { target: { value } });
+
+/** The result's live region reads the figures out; the card's line and button stay out of it. */
+const expectOutsideLiveRegion = () => {
+  for (const card of cards()) expect(card.closest("[aria-live]")).toBeNull();
+};
 
 describe.each(TOOLS)("%s", (_name, Tool) => {
   it("shows one card under its worked example's result, leading to signup", async () => {
@@ -159,27 +202,81 @@ describe.each(TOOLS)("%s", (_name, Tool) => {
     await waitFor(() => expect(signupLinks()).toHaveLength(1));
     expect(cards()).toHaveLength(1);
     expect(signupLinks()[0]?.getAttribute("href")).toBe("https://app.wonder.money/pt/auth/signup");
+    expectOutsideLiveRegion();
   });
 });
 
-/** The tools whose card carries the result into the app: what the page's one button sends. */
-const HANDOFFS: Array<[string, ReactElement, { source: string; target: string }]> = [
-  ["christmas allowance", <AllowanceCalculatorComp locale="pt" kind="christmas" />, { source: "toolChristmasAllowance", target: "goal" }],
-  ["holiday allowance", <AllowanceCalculatorComp locale="pt" kind="holiday" />, { source: "toolHolidayAllowance", target: "goal" }],
-  ["annual IRS", <IrsAnnualCalculatorComp locale="pt" />, { source: "toolIrsAnnual", target: "budget" }],
-  ["mortgage", <MortgageCalculatorComp locale="pt" />, { source: "toolMortgage", target: "budget" }],
-  ["net salary", <NetSalaryCalculatorComp locale="pt" />, { source: "toolNetSalary", target: "budget" }],
-  ["property tax", <PropertyTaxCalculatorComp locale="pt" />, { source: "toolPropertyTax", target: "budget" }],
-  ["purchase taxes", <PurchaseTaxesCalculatorComp locale="pt" />, { source: "toolPurchaseTaxes", target: "goal" }],
-  ["rent update", <RentUpdateCalculatorComp locale="pt" />, { source: "toolRentUpdate", target: "budget" }],
-  ["savings goal", <SavingsGoalCalculatorComp locale="pt" />, { source: "toolSavingsGoal", target: "goal" }],
+type Payload = CalculatorHandoffPayload | undefined;
+
+/**
+ * The tools whose card carries the result into the app: what its worked example sends, and the sent
+ * amount that is the answer above the card, so a card never offers to save a figure it does not send.
+ */
+const HANDOFFS: Array<
+  [string, ReactElement, { source: string; goal: string } | { source: string; budget: string[] }, (sent: Payload) => number]
+> = [
+  [
+    "christmas allowance",
+    <AllowanceCalculatorComp locale="pt" kind="christmas" />,
+    { source: "toolChristmasAllowance", goal: "christmas_allowance" },
+    (sent) => goalOf(sent).targetAmount,
+  ],
+  [
+    "holiday allowance",
+    <AllowanceCalculatorComp locale="pt" kind="holiday" />,
+    { source: "toolHolidayAllowance", goal: "holiday_allowance" },
+    (sent) => goalOf(sent).targetAmount,
+  ],
+  [
+    "annual IRS",
+    <IrsAnnualCalculatorComp locale="pt" />,
+    { source: "toolIrsAnnual", goal: "irs_refund" },
+    (sent) => goalOf(sent).targetAmount,
+  ],
+  [
+    "mortgage",
+    <MortgageCalculatorComp locale="pt" />,
+    { source: "toolMortgage", budget: ["mortgage_payment"] },
+    (sent) => amountOf(sent, "mortgage_payment"),
+  ],
+  [
+    "net salary",
+    <NetSalaryCalculatorComp locale="pt" />,
+    { source: "toolNetSalary", budget: ["net_salary", "salary_allowances"] },
+    (sent) => amountOf(sent, "net_salary"),
+  ],
+  [
+    "property tax",
+    <PropertyTaxCalculatorComp locale="pt" />,
+    { source: "toolPropertyTax", budget: ["property_tax"] },
+    (sent) => amountOf(sent, "property_tax"),
+  ],
+  [
+    "purchase taxes",
+    <PurchaseTaxesCalculatorComp locale="pt" />,
+    { source: "toolPurchaseTaxes", goal: "home_purchase_cash" },
+    (sent) => goalOf(sent).targetAmount,
+  ],
+  [
+    "rent update",
+    <RentUpdateCalculatorComp locale="pt" />,
+    { source: "toolRentUpdate", budget: ["monthly_rent"] },
+    (sent) => amountOf(sent, "monthly_rent"),
+  ],
+  [
+    "savings goal",
+    <SavingsGoalCalculatorComp locale="pt" />,
+    { source: "toolSavingsGoal", goal: "savings_goal" },
+    (sent) => goalOf(sent).monthlyContributionTarget!,
+  ],
 ];
 
-describe.each(HANDOFFS)("the %s calculator", (_name, tool, sent) => {
-  it("shows one card that carries its worked example into the app", () => {
+describe.each(HANDOFFS)("the %s calculator", (_name, tool, sent, answer) => {
+  it("shows one card that carries the answer above it into the app", () => {
     render(tool);
-    expect(cards()).toHaveLength(1);
-    expect(payloads()).toMatchObject([sent]);
+    expect(carried()).toEqual([sent]);
+    expect(headline()).toBe(money("pt", answer(payloads()[0])));
+    expectOutsideLiveRegion();
   });
 
   it("shows no card while its fields are empty", async () => {
@@ -189,6 +286,162 @@ describe.each(HANDOFFS)("the %s calculator", (_name, tool, sent) => {
       if (field.isConnected && !field.disabled) await user.clear(field);
     }
     expect(cards()).toHaveLength(0);
+  });
+});
+
+describe("the annual IRS card follows the settlement", () => {
+  const REFUND_LINE = "Save this refund as a goal in WonderMoney, ready for when it arrives.";
+  const PAYABLE = { source: "toolIrsAnnual", budget: ["irs_payable", "irs_rent", "irs_health", "irs_education"] };
+  const REFUND = { source: "toolIrsAnnual", goal: "irs_refund" };
+  const settled = (outcome: ReturnType<typeof computeIrsAnnual>) => {
+    if (!outcome.ok) throw new Error("example");
+    return outcome.result;
+  };
+  const compared = (input: typeof IRS_ANNUAL_COUPLE_EXAMPLE) => {
+    const outcome = computeIrsAnnualCouple(input);
+    if (!outcome.ok) throw new Error("couple example");
+    return outcome.comparison;
+  };
+  const renderCouple = () => {
+    render(<IrsAnnualCalculatorComp locale="en" />);
+    fireEvent.click(screen.getByRole("radio", { name: /Two people/ }));
+  };
+  const withheld = (index: number, value: number) =>
+    fireEvent.change(screen.getAllByRole("spinbutton", { name: "IRS withheld during the year" })[index]!, {
+      target: { value: String(value) },
+    });
+
+  it("a refund: the refund as a goal, never the expenses alone", () => {
+    render(<IrsAnnualCalculatorComp locale="en" />);
+    const { balanceCents } = settled(computeIrsAnnual(IRS_ANNUAL_EXAMPLE));
+    expect(balanceCents).toBeLessThan(0);
+    expect(carried()).toEqual([REFUND]);
+    expect(goalOf(payloads()[0]).targetAmount).toBe(-balanceCents / 100);
+    expect(screen.getByText(REFUND_LINE)).toBeTruthy();
+  });
+
+  it("tax to pay: the budget with the tax in it", () => {
+    render(<IrsAnnualCalculatorComp locale="en" />);
+    withheld(0, 0);
+    const { balanceCents } = settled(computeIrsAnnual({ ...IRS_ANNUAL_EXAMPLE, withholding: 0 }));
+    expect(balanceCents).toBeGreaterThan(0);
+    expect(carried()).toEqual([PAYABLE]);
+    expect(amountOf(payloads()[0], "irs_payable")).toBe(balanceCents / 100);
+    expect(headline()).toBe(money("en", balanceCents / 100));
+  });
+
+  it("nothing either way: no offer to save, though there are expenses", () => {
+    render(<IrsAnnualCalculatorComp locale="en" />);
+    withheld(0, settled(computeIrsAnnual(IRS_ANNUAL_EXAMPLE)).taxCents / 100);
+    expect(headline()).toBe(money("en", 0));
+    expect(carried()).toEqual([]);
+    expect(signupLinks()).toHaveLength(1);
+  });
+
+  it("a couple better off together: the joint return's refund", () => {
+    renderCouple();
+    const { cheapest, joint } = compared(IRS_ANNUAL_COUPLE_EXAMPLE);
+    expect(cheapest).toBe("joint");
+    expect(joint!.balanceCents).toBeLessThan(0);
+    expect(carried()).toEqual([REFUND]);
+    expect(goalOf(payloads()[0]).targetAmount).toBe(-joint!.balanceCents / 100);
+  });
+
+  it("a couple with tax to pay: the joint return's tax", () => {
+    renderCouple();
+    withheld(0, 0);
+    withheld(1, 0);
+    const [first, second] = IRS_ANNUAL_COUPLE_EXAMPLE.holders;
+    const { cheapest, joint } = compared({
+      ...IRS_ANNUAL_COUPLE_EXAMPLE,
+      holders: [{ ...first, withholding: 0 }, { ...second, withholding: 0 }],
+    });
+    expect(cheapest).toBe("joint");
+    expect(carried()).toEqual([PAYABLE]);
+    expect(amountOf(payloads()[0], "irs_payable")).toBe(joint!.balanceCents / 100);
+  });
+
+  it("a couple with no joint return: the two returns' settlement added up", () => {
+    renderCouple();
+    fireEvent.change(screen.getByRole("combobox", { name: "Situation on 31 December" }), {
+      target: { value: "separated" },
+    });
+    const { cheapest, totals } = compared({ ...IRS_ANNUAL_COUPLE_EXAMPLE, status: "separated" });
+    expect(cheapest).toBeNull();
+    const balance = totals.separate.balanceCents;
+    expect(document.querySelector("#irsAnnual-separate-balance")?.textContent).toBe(
+      money("en", Math.abs(balance) / 100),
+    );
+    expect(carried()).toEqual([balance < 0 ? REFUND : PAYABLE]);
+    const sent = payloads()[0];
+    expect(balance < 0 ? goalOf(sent).targetAmount : amountOf(sent, "irs_payable")).toBe(Math.abs(balance) / 100);
+  });
+});
+
+describe("the other handoffs, away from their worked example", () => {
+  it("the mortgage's fees go with its payment, and make up the monthly total", () => {
+    render(<MortgageCalculatorComp locale="en" />);
+    fireEvent.change(screen.getByRole("spinbutton", { name: /fees/i }), { target: { value: "65" } });
+    expect(carried()).toEqual([{ source: "toolMortgage", budget: ["mortgage_payment", "mortgage_fees"] }]);
+    const sent = payloads()[0];
+    expect(headline()).toBe(money("en", amountOf(sent, "mortgage_payment") + amountOf(sent, "mortgage_fees")));
+  });
+
+  it("a cash purchase saves the cash total", () => {
+    render(<PurchaseTaxesCalculatorComp locale="en" />);
+    fireEvent.click(document.querySelector("#purchaseTaxes-cashPurchase")!);
+    expect(carried()).toEqual([{ source: "toolPurchaseTaxes", goal: "home_purchase_cash" }]);
+    expect(headline()).toBe(money("en", goalOf(payloads()[0]).targetAmount));
+  });
+
+  it("the savings goal's final amount is the goal it saves", () => {
+    render(<SavingsGoalCalculatorComp locale="en" />);
+    fireEvent.click(screen.getByRole("radio", { name: "Final amount" }));
+    expect(headline()).toBe(money("en", goalOf(payloads()[0]).targetAmount));
+  });
+
+  it("the savings goal's time is the period it saves", () => {
+    render(<SavingsGoalCalculatorComp locale="en" />);
+    fireEvent.click(screen.getByRole("radio", { name: "Time to the goal" }));
+    const months = goalOf(payloads()[0]).targetMonths!;
+    expect(headline()).toBe(`${Math.floor(months / 12)} years and ${months % 12} months`);
+  });
+});
+
+describe("a savings goal with nothing to save still shows one card", () => {
+  const LINE = getTranslations("en")("tools.resultCard.signup.savings");
+  const expectTopicCard = () => {
+    expect(carried()).toEqual([]);
+    expect(signupLinks()).toHaveLength(1);
+    expect(screen.getByText(LINE)).toBeTruthy();
+  };
+
+  it("when the goal is never reached", () => {
+    render(<SavingsGoalCalculatorComp locale="en" />);
+    fireEvent.click(screen.getByRole("radio", { name: "Time to the goal" }));
+    type("#savingsGoalMonthlyContribution", "0");
+    type("#savingsGoalAnnualReturn", "0");
+    expect(headline()).toBe("Not at this pace");
+    expectTopicCard();
+  });
+
+  it("when it would take longer than the longest period", () => {
+    render(<SavingsGoalCalculatorComp locale="en" />);
+    fireEvent.click(screen.getByRole("radio", { name: "Time to the goal" }));
+    type("#savingsGoalMonthlyContribution", "1");
+    type("#savingsGoalAnnualReturn", "0");
+    expect(headline()).toMatch(/^More than/);
+    expectTopicCard();
+  });
+
+  it("when the balance passes the limit", () => {
+    render(<SavingsGoalCalculatorComp locale="en" />);
+    fireEvent.click(screen.getByRole("radio", { name: "Final amount" }));
+    type("#savingsGoalStartingSavings", String(SAVINGS_GOAL_LIMITS.maxAmount));
+    type("#savingsGoalYears", "50");
+    type("#savingsGoalAnnualReturn", String(SAVINGS_GOAL_LIMITS.maxAnnualReturn));
+    expect(headline()).toBe("—");
+    expectTopicCard();
   });
 });
 

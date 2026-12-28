@@ -546,7 +546,8 @@ self.__WM_TRANSLATIONS__.it = {
       "save": {
         "button": "Salva gratis",
         "budget": "Salvalo in un budget WonderMoney e vedi quanto ti resta ogni mese.",
-        "goal": "Salvalo come obiettivo in WonderMoney e seguilo mese dopo mese."
+        "goal": "Salvalo come obiettivo in WonderMoney e seguilo mese dopo mese.",
+        "refund": "Salva questo rimborso come obiettivo in WonderMoney, per quando lo riceverai."
       },
       "signup": {
         "default": "Riunisci conti, spese e progetti in un unico posto con WonderMoney.",

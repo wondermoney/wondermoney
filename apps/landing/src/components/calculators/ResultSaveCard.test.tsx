@@ -2,10 +2,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  buildIrsAnnualHandoffs,
   buildMortgageBudgetHandoff,
   buildNetSalaryBudgetHandoff,
   buildPropertyTaxHandoffs,
-  type CalculatorHandoffPayload,
 } from "@/lib/calculatorHandoff";
 import { createConsentDecision, writeConsentDecision } from "@/lib/consent";
 import { SUPPORTED_LANGS, type Lang } from "@/lib/i18nLocale";
@@ -56,6 +56,13 @@ function submittedFields(form: HTMLFormElement): Record<string, string> {
 
 const budget = buildMortgageBudgetHandoff("en", { monthlyPayment: 1234.56, monthlyTotal: 1299.56 });
 const { goal } = buildPropertyTaxHandoffs("en", { annualTax: 480, monthlyProvision: 40 });
+const { goal: refund } = buildIrsAnnualHandoffs("en", {
+  balanceCents: -50000,
+  monthlyBalanceCents: -4167,
+  annualRent: 0,
+  annualHealth: 0,
+  annualEducation: 0,
+});
 
 describe("ResultSaveCard without a handoff", () => {
   it("links to the app's signup in the page's language and records the click with the landing source", () => {
@@ -121,6 +128,12 @@ describe("ResultSaveCard with a handoff", () => {
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
+  it("offers a refund for when it arrives, not to follow each month", () => {
+    renderCard({ handoff: refund });
+    expect(screen.getByText("Save this refund as a goal in WonderMoney, ready for when it arrives.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save it, free" })).toBeTruthy();
+  });
+
   it("sends the page's signup attribution with the handoff while analytics is on", () => {
     allowAnalytics(true);
     document.body.dataset.landingSource = "toolNetSalary";
@@ -171,8 +184,8 @@ describe("the card's copy", () => {
     }
     expect(t("global.mainCta")).not.toMatch(SAVE[locale]);
     expect(t("tools.resultCard.save.button")).toMatch(SAVE[locale]);
-    for (const { target } of [budget, goal] as CalculatorHandoffPayload[]) {
-      expect(t(`tools.resultCard.save.${target}`), target).toMatch(/WonderMoney/);
+    for (const line of ["budget", "goal", "refund"]) {
+      expect(t(`tools.resultCard.save.${line}`), line).toMatch(/WonderMoney/);
     }
   });
 

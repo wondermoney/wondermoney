@@ -114,13 +114,10 @@ function InflationCalculator() {
         )}
       </div>
 
-      <div
-        className="min-w-0 space-y-5 rounded-card border border-border bg-background p-6 [overflow-wrap:anywhere]"
-        aria-live="polite"
-      >
-        {result ? (
-          <>
-          <CalculatorResult items={[
+      <div className="min-w-0 space-y-5 rounded-card border border-border bg-background p-6 [overflow-wrap:anywhere]">
+        <div aria-live="polite">
+          {result ? (
+            <CalculatorResult items={[
               { label: t(key("equivalent"), { year: input.to }), value: money(result.equivalent), highlight: true },
               { label: t(key("priceChange")), value: formatPercent(locale, result.priceChange, { decimals: 2, sign: "always" }) },
               { label: t(key("budgetChange")), value: moneyChange(result.budgetChange) },
@@ -129,9 +126,9 @@ function InflationCalculator() {
                 { label: t(key("realChange")), value: moneyChange(result.realChange) },
               ] : []),
             ]} />
-          <ResultSaveCard topic="savings" />
-          </>
-        ) : <p className="text-sm text-muted-foreground">{t(key("invalid"))}</p>}
+          ) : <p className="text-sm text-muted-foreground">{t(key("invalid"))}</p>}
+        </div>
+        {result && <ResultSaveCard topic="savings" />}
       </div>
     </CalculatorLayout>
   );

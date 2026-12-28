@@ -544,7 +544,8 @@
       "save": {
         "button": "Save it, free",
         "budget": "Save this in a WonderMoney budget and see what is left each month.",
-        "goal": "Save this as a goal in WonderMoney and follow it each month."
+        "goal": "Save this as a goal in WonderMoney and follow it each month.",
+        "refund": "Save this refund as a goal in WonderMoney, ready for when it arrives."
       },
       "signup": {
         "default": "Keep your accounts, spending and plans in one place with WonderMoney.",

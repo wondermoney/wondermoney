@@ -255,11 +255,11 @@ function FireCalculatorContent() {
                     })}
                   </p>
                 )}
-                <ResultSaveCard topic="savings" />
               </>
             )}
           </div>
 
+          {emptyMessage === null && <ResultSaveCard topic="savings" />}
           <p className="border-t border-border pt-4 text-sm text-muted-foreground">{t(k("assumptions"))}</p>
         </div>
       </CalculatorLayout>

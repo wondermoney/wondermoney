@@ -122,7 +122,7 @@ function SavingsGoalCalculatorContent() {
   };
 
   const result = calculation.ok ? calculation.result : null;
-  // Null for a goal the contributions never reach: there is nothing to save, so no card.
+  // Null for a goal the contributions never reach: nothing to save, so the card shows its topic.
   const handoff = result && buildSavingsGoalHandoff(locale, result);
 
   return (
@@ -248,7 +248,7 @@ function SavingsGoalCalculatorContent() {
             </p>
           )}
 
-          {handoff && <ResultSaveCard handoff={handoff} />}
+          {result && <ResultSaveCard handoff={handoff} topic="savings" />}
           <div className="space-y-2 border-t border-border pt-4 text-sm leading-6 text-muted-foreground">
             <p className="font-medium text-foreground">{t(k("assumptionsTitle"))}</p>
             <p>{t(k("assumptionsReturn"))}</p>
