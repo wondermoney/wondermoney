@@ -25,7 +25,7 @@ import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@util
 import { addMoney, subtractMoney, sumMoney, toNumber } from '@utils/money';
 
 import { chainAccountAmount, chainAppuserAmount, isBankLinkedAccount, rebuildAroundMove, recalculateChainFromAccountBalance } from './balance-chain.service';
-import { bankDateOf, hasOwnDate, isSameDay, ownDateRefusal } from './bank-transaction-date';
+import { bankDateOf, hasOwnDate, ownDateRefusal } from './bank-transaction-date';
 import { resettleForDate } from './foreign-settlement.service';
 import { PROMOTION_SOURCE } from './pending-posted-match.service';
 import { TransactionAuditService } from './transaction-audit.service';
@@ -273,8 +273,7 @@ function datesAfterMatch({ bank, entered }: Pair): Pick<Transaction, 'bankTransa
   const bankDate = bankDateOf(bank);
   // An entry that holds a bank's date already (restored from an export) keeps the one a person chose too.
   const typed = canEditTransactionDate(entered) || hasOwnDate(entered) ? entered.transactionDate : undefined;
-  // The same day for now: it still stays when the bank posts the payment on a later one.
-  if (typed && bankDate && isSameDay(typed, bankDate)) return { bankTransactionDate: bankDate, transactionDate: bankDate };
+  // Also on the bank's own day: it still stays when the bank posts the payment on a later one.
   if (typed && bankDate && ownDateRefusal(typed, bankDate) === null) return { bankTransactionDate: bankDate, transactionDate: typed };
   return { bankTransactionDate: bank.bankTransactionDate ?? null, transactionDate: bank.transactionDate };
 }

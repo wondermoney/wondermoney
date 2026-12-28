@@ -335,6 +335,15 @@ describe('matching an entry with the bank\'s transaction', () => {
     expect(await world.balance()).toBe(1000);
   });
 
+  it('keeps the time an entry was typed with, which may fall on another day where the person is', async () => {
+    const world = await matchWorld(db);
+    const typed = new Date(day(-10).getTime() + 23.5 * 3_600_000);
+    const entered = await world.enter(-20, -10, { transactionDate: typed });
+    await world.sync([bankRow('b', -20, -10)]);
+    await match(world, entered, await keyOf(world, 'b'));
+    expect(await world.row(entered)).toMatchObject({ bankTransactionDate: day(-10), transactionDate: typed });
+  });
+
   it('takes the bank\'s date for an entry typed on a day still to come', async () => {
     const world = await matchWorld(db);
     const entered = await world.enter(-20, 5);
