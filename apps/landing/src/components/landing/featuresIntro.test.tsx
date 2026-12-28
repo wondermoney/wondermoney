@@ -70,3 +70,15 @@ describe("the Portuguese copy of a product page", () => {
     expect(copy.match(FORMAL)?.[0]).toBeUndefined();
   });
 });
+
+describe("the Portuguese catalogue", () => {
+  it("calls the product o WonderMoney", () => {
+    expect(JSON.stringify(pt).match(/.{0,30}(?<!\p{L})(?:a|da|na|pela|à|numa|uma) WonderMoney/giu) ?? []).toEqual([]);
+  });
+
+  it("addresses the reader as tu in the lines that once said você", () => {
+    const { nextStepHeadline, guide } = pt.tools.unemploymentBenefit;
+    const copy = [pt.lp.appFinancasPortugal.painIntro, guide.methodBudget, nextStepHeadline, pt.tools.sickPay.nextStepHeadline].join("\n");
+    expect(copy).not.toMatch(/(?<!\p{L})(?:tentou|reconhecerá|deve|compare|veja|planeie)(?!\p{L})/iu);
+  });
+});

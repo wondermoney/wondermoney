@@ -179,7 +179,7 @@ const structuredData = isSoftwarePageRouteId(routeId)
     {routeId === "pageGuidedStart" && <GuidedStart locale={locale} />}
     {showFinancialDisclaimer && (
       <div class="mx-auto max-w-7xl px-6 py-16 lg:px-8">
-        <FinancialDisclaimer locale={locale} client:idle />
+        <FinancialDisclaimer locale={locale} textKey="global.pageDisclaimer" client:idle />
       </div>
     )}
     {showNotABank && !showFinancialDisclaimer && (

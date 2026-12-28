@@ -63,6 +63,7 @@
     "demoCta": "Try the demo",
     "secondaryCta": "See how it works",
     "financialDisclaimer": "This calculator is for illustrative purposes only and does not constitute financial, investment, or tax advice. Figures shown are estimates — consult a qualified financial advisor before making financial decisions.",
+    "pageDisclaimer": "This page is for information only and is not financial, investment or tax advice. The figures shown are examples.",
     "ctaBanner": {
       "headline": "Track your finances automatically",
       "description": "WonderMoney connects to your bank accounts, tracks your budget, and monitors your investments — all in one place."
@@ -10688,7 +10689,7 @@
       "heroSubtitle": "WonderMoney unifies your accounts, investments, and debts into a single net worth number. See the full picture, watch it grow, and plan with confidence.",
       "howTitle": "How net worth tracking works",
       "step1Title": "Connect everything",
-      "step1Body": "Link your bank accounts, investment portfolios, and loans via read-only Open Banking. WonderMoney reads your balances without storing credentials.",
+      "step1Body": "Link your bank accounts, investment portfolios, and loans via read-only Open Banking. You sign in at your bank, and WonderMoney never sees your bank password.",
       "step2Title": "See the full picture",
       "step2Body": "Assets minus liabilities, as it changes. WonderMoney shows your net worth in a single, calm number — no spreadsheets, no math.",
       "step3Title": "Watch it grow",
@@ -10822,7 +10823,7 @@
       "metaTitle": "Open Banking App for Europe — WonderMoney",
       "metaDescription": "An Open Banking app that connects your bank accounts securely via PSD2. Read-only access, automatic transaction sync and one dashboard for your financial life.",
       "featuresTitle": "What Open Banking Unlocks in WonderMoney",
-      "featuresIntro": "WonderMoney reads your accounts through Open Banking with your own credentials — read-only, revocable, and never stored on our servers.",
+      "featuresIntro": "With Open Banking, you sign in at your own bank, so WonderMoney never sees your bank password. The access is read-only, and you can revoke it whenever you want.",
       "feature1Title": "Read-only bank connections",
       "feature1Body": "Bank connections use read-only Open Banking through Enable Banking. WonderMoney cannot initiate transfers. You enter your credentials with your bank or provider, and WonderMoney does not see them.",
       "feature2Title": "Automatic transaction sync",

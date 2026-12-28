@@ -65,6 +65,7 @@ self.__WM_TRANSLATIONS__.de = {
     "demoCta": "Demo ausprobieren",
     "secondaryCta": "So funktioniert es",
     "financialDisclaimer": "Dieser Rechner dient ausschließlich zur Veranschaulichung und stellt keine Finanz-, Anlage- oder Steuerberatung dar. Die angezeigten Werte sind Schätzungen — wenden Sie sich vor finanziellen Entscheidungen an einen qualifizierten Finanzberater.",
+    "pageDisclaimer": "Diese Seite dient nur der Information und ist keine Finanz-, Anlage- oder Steuerberatung. Die gezeigten Werte sind Beispiele.",
     "ctaBanner": {
       "headline": "Finanzen automatisch im Blick",
       "description": "WonderMoney verbindet sich mit Ihren Bankkonten, verfolgt Ihr Budget und überwacht Ihre Investitionen — alles an einem Ort."
@@ -10690,7 +10691,7 @@ self.__WM_TRANSLATIONS__.de = {
       "heroSubtitle": "WonderMoney vereint Ihre Konten, Investitionen und Schulden in einer einzigen Vermögenszahl. Sehen Sie das vollständige Bild, beobachten Sie das Wachstum und planen Sie mit Zuversicht.",
       "howTitle": "Wie die Vermögensverfolgung funktioniert",
       "step1Title": "Verbinden Sie alles",
-      "step1Body": "Verknüpfen Sie Ihre Bankkonten, Investitionsportfolios und Kredite über Nur-Lese-Open-Banking. WonderMoney liest Ihre Salden, ohne Anmeldedaten zu speichern.",
+      "step1Body": "Verknüpfen Sie Ihre Bankkonten, Investitionsportfolios und Kredite über Nur-Lese-Open-Banking. Sie melden sich bei Ihrer Bank an, und WonderMoney sieht Ihr Bank-Passwort nie.",
       "step2Title": "Sehen Sie das vollständige Bild",
       "step2Body": "Vermögenswerte minus Verbindlichkeiten, aktuell. WonderMoney zeigt Ihr Vermögen in einer einzigen ruhigen Zahl — keine Tabellen, keine Mathematik.",
       "step3Title": "Beobachten Sie das Wachstum",
@@ -10824,7 +10825,7 @@ self.__WM_TRANSLATIONS__.de = {
       "metaTitle": "Open-Banking-App für Europa — WonderMoney",
       "metaDescription": "Open-Banking-App, die Ihre Bankkonten sicher über PSD2 verbindet. Nur-Lese-Zugriff, automatische Synchronisierung und ein Dashboard für Ihre Finanzen.",
       "featuresTitle": "Was Open Banking in WonderMoney Ermöglicht",
-      "featuresIntro": "WonderMoney liest Ihre Konten über Open Banking mit Ihren eigenen Zugangsdaten — nur lesend, jederzeit widerrufbar und nie auf unseren Servern gespeichert.",
+      "featuresIntro": "Mit Open Banking melden Sie sich bei Ihrer eigenen Bank an; WonderMoney sieht Ihr Bank-Passwort nie. Der Zugriff ist nur lesend, und Sie können ihn jederzeit widerrufen.",
       "feature1Title": "Nur-Lese-Bankverbindungen",
       "feature1Body": "Bankverbindungen nutzen Nur-Lese-Open-Banking über Enable Banking. WonderMoney kann keine Überweisungen veranlassen. Sie geben Ihre Zugangsdaten bei Ihrer Bank oder Ihrem Anbieter ein, WonderMoney sieht sie nie.",
       "feature2Title": "Automatische Transaktionssynchronisation",
