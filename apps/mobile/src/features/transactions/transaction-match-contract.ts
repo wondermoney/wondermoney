@@ -21,6 +21,8 @@ export const matchTransactionSchema = z.object({
   settlementAmount: z.number().finite().nullable(),
   settlementCurrencyKey: z.object({ code: z.string().regex(/^[A-Z]{3}$/) }).nullable(),
   transactionDate: z.string().nullable(),
+  /** The bank's own date while `transactionDate` is one a person chose. An older API omits it. */
+  bankTransactionDate: z.string().nullable().optional(),
 })
 export type MatchTransactionDto = z.infer<typeof matchTransactionSchema>
 

@@ -1040,6 +1040,8 @@
       "cancelled": "A alteração foi cancelada porque a tua sessão mudou. As transações selecionadas não foram alteradas",
       "network": "O resultado do pedido na rede é incerto. Verifica as transações selecionadas antes de tentares novamente",
       "in-group": "Esta transação está partilhada num grupo, por isso a divisão é do grupo. Altera-a com Editar partes.",
+      "date-too-far": "$t(transactions.ownDate.tooFar)",
+      "date-in-future": "$t(transactions.ownDate.future)",
       "error": "Não foi possível alterar as transações selecionadas. Tenta novamente"
     },
     "moreFilters_zero": "Filtros",
@@ -1171,6 +1173,12 @@
         "error": "Não foi possível guardar a alteração. Tenta novamente."
       }
     },
+    "ownDate": {
+      "bankDate": "Data do banco: {{date}}",
+      "useBankDate": "Usar a data do banco",
+      "tooFar": "Escolhe uma data a {{days}} dias, no máximo, da data do banco.",
+      "future": "A data não pode ser no futuro."
+    },
     "match": {
       "badge": "Possível duplicado",
       "action": "Associar a uma transação do banco",
@@ -1182,7 +1190,7 @@
       "bank": "Do teu banco",
       "bankPending": "Do teu banco, pendente",
       "pending": "Pendente",
-      "keeps": "Ficas com o que registaste, com a data ({{date}}) e o montante ({{amount}}) do banco. A tua categoria, descrição, comerciante, notas, etiquetas, anexos e divisões mantêm-se.",
+      "keeps": "Ficas com o que registaste, com a data {{date}} e o montante do banco ({{amount}}). A tua categoria, descrição, comerciante, notas, etiquetas, anexos e divisões mantêm-se.",
       "noUndo": "Não é possível anular.",
       "match": "É o mesmo",
       "keepBoth": "Manter os dois",
