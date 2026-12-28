@@ -117,12 +117,14 @@ export type ProductRuntimeContextValue = Readonly<{
   activationError: 'provision-failed' | null
   clearActivationError: () => void
   /** Thin proxies to the injected auth adapter's MFA operations; usable in any route state. */
-  mfaEnrollTotp: () => Promise<MfaTotpEnrollOutcome>
+  mfaEnrollTotp: (password: string) => Promise<MfaTotpEnrollOutcome>
   mfaChallenge: (factorId: string) => Promise<MfaChallengeOutcome>
   mfaVerify: (factorId: string, challengeId: string, code: string) => Promise<MfaVerifyOutcome>
   mfaVerifyBackupCode: (code: string) => Promise<MfaVerifyOutcome>
-  mfaUnenroll: (factorId: string) => Promise<MfaUnenrollOutcome>
+  mfaUnenroll: (factorId: string, password: string) => Promise<MfaUnenrollOutcome>
   mfaListFactors: () => Promise<MfaListFactorsOutcome>
+  /** Whether the account has a password; null when the server could not say. */
+  hasPassword: () => Promise<boolean | null>
   /** Thin proxy to the injected auth adapter's password-change operation; usable in any route state. */
   changePassword: (email: string, currentPassword: string, newPassword: string) => Promise<ChangePasswordOutcome>
   /** Thin proxies to the injected auth adapter's passkey management (Settings, Security). */
@@ -542,15 +544,16 @@ export function ProductRuntimeProvider({
     resolve?.()
   }, [])
 
-  const mfaEnrollTotp = useCallback(() => auth.mfaEnrollTotp(), [auth])
+  const mfaEnrollTotp = useCallback((password: string) => auth.mfaEnrollTotp(password), [auth])
   const mfaChallenge = useCallback((factorId: string) => auth.mfaChallenge(factorId), [auth])
   const mfaVerify = useCallback(
     (factorId: string, challengeId: string, code: string) => auth.mfaVerify(factorId, challengeId, code),
     [auth],
   )
   const mfaVerifyBackupCode = useCallback((code: string) => auth.mfaVerifyBackupCode(code), [auth])
-  const mfaUnenroll = useCallback((factorId: string) => auth.mfaUnenroll(factorId), [auth])
+  const mfaUnenroll = useCallback((factorId: string, password: string) => auth.mfaUnenroll(factorId, password), [auth])
   const mfaListFactors = useCallback(() => auth.mfaListFactors(), [auth])
+  const hasPassword = useCallback(() => auth.hasPassword(), [auth])
   const changePassword = useCallback(
     (email: string, currentPassword: string, newPassword: string) => auth.changePassword(email, currentPassword, newPassword),
     [auth],
@@ -606,6 +609,7 @@ export function ProductRuntimeProvider({
     mfaVerifyBackupCode,
     mfaUnenroll,
     mfaListFactors,
+    hasPassword,
     changePassword,
     sendVerificationEmail,
     listPasskeys,
@@ -626,6 +630,7 @@ export function ProductRuntimeProvider({
     changePassword,
     clearActivationError,
     completeMfaVerification,
+    hasPassword,
     mfaChallenge,
     mfaEnrollTotp,
     mfaListFactors,

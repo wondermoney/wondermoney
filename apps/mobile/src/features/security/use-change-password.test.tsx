@@ -5,6 +5,8 @@ import type { ReactNode } from 'react'
 import { useChangePassword } from './use-change-password'
 
 const mockChangePassword = jest.fn()
+const mockRenewPush = jest.fn()
+jest.mock('@/features/notifications/use-push-lifecycle', () => ({ useRenewPushRegistration: () => mockRenewPush }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ changePassword: mockChangePassword }),
 }))
@@ -18,7 +20,7 @@ const setup = () => {
 }
 
 describe('useChangePassword', () => {
-  beforeEach(() => { mockChangePassword.mockReset() })
+  beforeEach(() => { mockRenewPush.mockReset(); mockChangePassword.mockReset() })
 
   it('forwards the payload to the runtime and resolves with the outcome', async () => {
     mockChangePassword.mockResolvedValue({ status: 'updated' })
@@ -34,6 +36,7 @@ describe('useChangePassword', () => {
     })
 
     expect(mockChangePassword).toHaveBeenCalledWith('person@example.com', 'oldpw12345', 'newpw12345')
+    expect(mockRenewPush).toHaveBeenCalledTimes(1)
     await hook.unmount()
   })
 
@@ -49,6 +52,7 @@ describe('useChangePassword', () => {
         newPassword: 'newpw12345',
       })).resolves.toEqual({ status: 'invalid-current-password' })
     })
+    expect(mockRenewPush).not.toHaveBeenCalled()
     await hook.unmount()
   })
 })

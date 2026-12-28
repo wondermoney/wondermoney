@@ -43,6 +43,8 @@ export type PasskeysSectionProps = Readonly<{
   onRetry: () => void
   onAdd: (totpCode?: string) => void | Promise<void>
   onDelete: (id: string) => void | Promise<void>
+  /** Nothing is above it: no space there. */
+  first?: boolean
 }>
 
 const NOTICE_KEYS: Record<PasskeysNotice, { key: string; tone: 'default' | 'destructive' }> = {
@@ -75,6 +77,7 @@ export function PasskeysSection({
   onRetry,
   onAdd,
   onDelete,
+  first = false,
 }: PasskeysSectionProps) {
   const { t } = useTranslation()
   const palette = usePalette()
@@ -98,7 +101,7 @@ export function PasskeysSection({
   const shownNotice = notice ? NOTICE_KEYS[notice] : null
 
   return (
-    <SettingsSection title={t('security.passkeys.heading')} description={t('security.passkeys.helper')}>
+    <SettingsSection first={first} title={t('security.passkeys.heading')} description={t('security.passkeys.helper')}>
       {status === 'loading' ? (
         <Text accessibilityLabel={t('security.passkeys.loading')} accessibilityRole="progressbar" tone="muted" variant="meta">
           {t('security.passkeys.loading')}

@@ -28,7 +28,8 @@ export type SecurityScreenProps = {
   onDelete: (totpCode?: string) => void | Promise<void>
   onDeleteSignInAgain?: () => void
   mfa: Omit<MfaSecuritySectionProps, 'palette'>
-  password: Omit<PasswordChangeSectionProps, 'palette'>
+  /** Null for an account without a password: the section is left out, as on web. */
+  password: Omit<PasswordChangeSectionProps, 'palette'> | null
   appLock: Omit<AppLockSectionProps, 'palette'>
   dataExport: DataExportSectionProps
   /** Null on a server without passkeys (or one older than them): the section is left out. */
@@ -58,11 +59,11 @@ export function SecurityScreen({
 
   return (
     <SettingsPage backDisabled={pending} backLabel={t('self.back')} onBack={onBack} section="security">
-      <PasswordChangeSection {...password} palette={palette} />
+      {password ? <PasswordChangeSection {...password} palette={palette} /> : null}
 
-      {passkeys ? <PasskeysSection {...passkeys} /> : null}
+      {passkeys ? <PasskeysSection {...passkeys} first={!password} /> : null}
 
-      <MfaSecuritySection {...mfa} palette={palette} />
+      <MfaSecuritySection {...mfa} first={!password && !passkeys} palette={palette} />
 
       <AppLockSection {...appLock} palette={palette} />
 
