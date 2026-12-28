@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  buildElectricityBudgetHandoff,
   buildIrsAnnualHandoffs,
   buildMortgageBudgetHandoff,
   buildNetSalaryBudgetHandoff,
@@ -134,6 +135,20 @@ describe("ResultSaveCard with a handoff", () => {
     expect(screen.getByRole("button", { name: "Save it, free" })).toBeTruthy();
   });
 
+  it("names the electricity cost it puts in a budget, in the page's language, and keeps it out of analytics", () => {
+    const { container } = renderCard({ handoff: buildElectricityBudgetHandoff("pt", 1047.83), topic: "electricity" }, "pt");
+    expect(container.querySelector("p")?.textContent).toBe(
+      "Põe 1047,83\u00a0€ por mês de eletricidade num orçamento no WonderMoney: o custo da oferta mais barata da lista.",
+    );
+    submittedFields(container.querySelector("form")!);
+    expect(pushGtmEvent).toHaveBeenCalledExactlyOnceWith({
+      event: "calculator_handoff_started",
+      tool: "electricity_tariff_comparison",
+      target: "budget",
+      page_type: "tools/test-calculator",
+    });
+  });
+
   it("sends the page's signup attribution with the handoff while analytics is on", () => {
     allowAnalytics(true);
     document.body.dataset.landingSource = "toolNetSalary";
@@ -184,9 +199,10 @@ describe("the card's copy", () => {
     }
     expect(t("global.mainCta")).not.toMatch(SAVE[locale]);
     expect(t("tools.resultCard.save.button")).toMatch(SAVE[locale]);
-    for (const line of ["budget", "goal", "refund"]) {
+    for (const line of ["budget", "goal", "refund", "electricity"]) {
       expect(t(`tools.resultCard.save.${line}`), line).toMatch(/WonderMoney/);
     }
+    expect(t("tools.resultCard.save.electricity", { amount: "€47.83" })).toContain("€47.83");
   });
 
   it("is hidden in print, with or without a handoff", () => {

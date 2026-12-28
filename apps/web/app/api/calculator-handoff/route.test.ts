@@ -216,19 +216,85 @@ test("POST carries the FIRE goal to its review screen, signed in and through sig
   }
 });
 
-test("POST sends a form from a calculator this version does not know to the empty review screen", async () => {
+const ELECTRICITY_HANDOFF = {
+  currency: "EUR",
+  items: [
+    {
+      amount: 47.83,
+      id: "electricity",
+      recurrency: "MONTHLY",
+      suggestedCategory: "ELECTRICITY",
+    },
+  ],
+  locale: "es",
+  source: "toolElectricityTariffComparison",
+  target: "budget",
+  version: 1,
+};
+
+const COMPOUND_INTEREST_HANDOFF = {
+  ...FIRE_HANDOFF,
+  goal: {
+    monthlyContributionTarget: 212.5,
+    presetKey: "investment_goal",
+    targetAmount: 144573,
+    targetMonths: 240,
+  },
+  source: "toolCompoundInterest",
+};
+
+test("POST carries the electricity line and the investment goal to their review screens, signed in and through signup", async () => {
+  for (const [handoff, review] of [
+    [ELECTRICITY_HANDOFF, "/es/budgets/from-calculator"],
+    [COMPOUND_INTEREST_HANDOFF, "/pt/goals/from-calculator"],
+  ] as const) {
+    const fields = { payload: JSON.stringify(handoff) };
+    const signedIn = new NextRequest("https://app.wonder.money/api/calculator-handoff", {
+      body: new URLSearchParams(fields).toString(),
+      headers: { "content-type": "application/x-www-form-urlencoded", ...SIGNED_IN },
+      method: "POST",
+    });
+    for (const request of [signedIn, signedOutHandoff(fields)]) {
+      const response = await POST(request);
+      const location = new URL(response.headers.get("location") ?? "");
+      assert.equal(response.status, 303);
+      assert.equal(location.searchParams.get("next") ?? location.pathname, review);
+      assert.doesNotMatch(location.toString(), /47|144573|212|240/);
+      assert.deepEqual(
+        decodeCalculatorHandoffCookie(
+          response.cookies.get(CALCULATOR_HANDOFF_COOKIE_NAME)?.value,
+        ),
+        handoff,
+      );
+    }
+  }
+});
+
+test("POST sends a form from a calculator this version does not know to its own empty review screen, in its language", async () => {
   // The website can be a release ahead of the app.
-  const response = await POST(
-    signedOutHandoff({
-      payload: JSON.stringify({ ...FIRE_HANDOFF, source: "toolFromTheFuture" }),
-    }),
-  );
-  assert.equal(response.status, 303);
-  assert.equal(
-    new URL(response.headers.get("location") ?? "").pathname,
-    "/en/budgets/from-calculator",
-  );
-  assert.equal(response.cookies.get(CALCULATOR_HANDOFF_COOKIE_NAME)?.value, "");
+  const unknown = { source: "toolFromTheFuture" };
+  for (const [payload, path] of [
+    [{ ...FIRE_HANDOFF, ...unknown }, "/pt/goals/from-calculator"],
+    [{ ...FIRE_HANDOFF, ...unknown, locale: "it", version: 2 }, "/it/goals/from-calculator"],
+    [{ ...ELECTRICITY_HANDOFF, ...unknown }, "/es/budgets/from-calculator"],
+    // Whatever it does not say falls back on its own: the browser's language, and budgets.
+    [{ ...FIRE_HANDOFF, ...unknown, locale: "//evil.example" }, "/es/goals/from-calculator"],
+    [{ ...FIRE_HANDOFF, ...unknown, target: "portfolio" }, "/pt/budgets/from-calculator"],
+    ["not json", "/es/budgets/from-calculator"],
+    [null, "/es/budgets/from-calculator"],
+  ] as const) {
+    const request = signedOutHandoff({
+      payload: typeof payload === "string" ? payload : JSON.stringify(payload),
+    });
+    request.cookies.set("NEXT_LOCALE", "es");
+    const response = await POST(request);
+    const location = new URL(response.headers.get("location") ?? "");
+    assert.equal(response.status, 303);
+    assert.equal(location.pathname, path);
+    assert.doesNotMatch(location.toString(), /evil/);
+    assert.equal(location.search, "");
+    assert.equal(response.cookies.get(CALCULATOR_HANDOFF_COOKIE_NAME)?.value, "");
+  }
 });
 
 test("POST rejects invalid JSON payloads with 400 and clears any handoff cookie", async () => {

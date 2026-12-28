@@ -34,6 +34,7 @@
     "saveBudgetItems": "Save selected items",
     "saveBudgetWithIncome": "Create budget",
     "todaysMoneyNote": "Amounts are in today's money. Raise them as prices go up.",
+    "assumedReturnNote": "The target includes the return assumed in the calculator, which isn't guaranteed. It isn't in today's money.",
     "saveGoal": "Save goal",
     "discard": "Discard",
     "budgetSaved": "Budget updated with the selected calculator items.",
@@ -52,7 +53,9 @@
       "toolChristmasAllowance": "Christmas allowance calculator",
       "toolHolidayAllowance": "Holiday allowance calculator",
       "toolSavingsGoal": "Savings goal calculator",
-      "pageFireCalculator": "FIRE calculator"
+      "pageFireCalculator": "FIRE calculator",
+      "toolElectricityTariffComparison": "Electricity tariff comparison",
+      "toolCompoundInterest": "Compound interest calculator"
     },
     "items": {
       "mortgage_payment": "Monthly mortgage payment",
@@ -62,7 +65,8 @@
       "irs_payable": "Annual IRS tax payable",
       "irs_rent": "Monthly housing rent (from IRS)",
       "irs_health": "Monthly health expenses (from IRS)",
-      "irs_education": "Monthly education expenses (from IRS)"
+      "irs_education": "Monthly education expenses (from IRS)",
+      "electricity": "Monthly electricity"
     },
     "incomes": {
       "net_salary": "Net salary",
@@ -76,7 +80,8 @@
       "christmas_allowance": "Christmas allowance savings",
       "holiday_allowance": "Holiday allowance savings",
       "savings_goal": "Savings goal",
-      "financial_independence": "Financial independence (FIRE)"
+      "financial_independence": "Financial independence (FIRE)",
+      "investment_goal": "Investment goal"
     }
   }
 }

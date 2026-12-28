@@ -548,7 +548,8 @@ self.__WM_TRANSLATIONS__.en = {
         "button": "Save it, free",
         "budget": "Save this in a WonderMoney budget and see what is left each month.",
         "goal": "Save this as a goal in WonderMoney and follow it each month.",
-        "refund": "Save this refund as a goal in WonderMoney, ready for when it arrives."
+        "refund": "Save this refund as a goal in WonderMoney, ready for when it arrives.",
+        "electricity": "Put {{amount}} a month for electricity in a WonderMoney budget: the cost of the cheapest offer listed."
       },
       "signup": {
         "default": "Keep your accounts, spending and plans in one place with WonderMoney.",

@@ -62,6 +62,22 @@ const CATEGORIES: Category[] = [
     name: "HOUSING",
     textColor: "#111",
   },
+  {
+    bgColor: "#eee",
+    categoryKey: 2,
+    childCategory: [
+      {
+        bgColor: "#eee",
+        categoryKey: 21,
+        isSystemCategory: true,
+        name: "ELECTRICITY",
+        textColor: "#111",
+      },
+    ],
+    isSystemCategory: true,
+    name: "UTILITIES",
+    textColor: "#111",
+  },
 ];
 
 vi.mock("@/lib/api/category/useCategories", () => ({
@@ -238,6 +254,46 @@ test("edits proposed amount, unchecks an item, and saves only the checked item w
   assert.equal(mocks.addCategory.mock.calls.length, 0);
   assert.equal(mocks.clearCookie.mock.calls.length, 1);
   assert.deepEqual(mocks.replace.mock.calls[0], ["/budgets/7/2026/5"]);
+});
+
+test("puts the electricity comparison's month in the electricity category, once changed and saved", async () => {
+  const user = userEvent.setup();
+  renderReview([EXISTING_BUDGET], {
+    currency: "EUR",
+    items: [
+      {
+        amount: 47.83,
+        id: "electricity",
+        recurrency: "MONTHLY",
+        suggestedCategory: "ELECTRICITY",
+      },
+    ],
+    locale: "en",
+    source: "toolElectricityTariffComparison",
+    target: "budget",
+    version: 1,
+  });
+
+  screen.getByText(/^From the Electricity tariff comparison\./);
+  screen.getByRole("checkbox", { name: "Monthly electricity" });
+  const amount = document.getElementById(
+    "handoff-amount-electricity",
+  ) as HTMLInputElement;
+  assert.equal(amount.value, "47.83");
+  assert.equal(mocks.addCategory.mock.calls.length, 0);
+
+  await user.clear(amount);
+  await user.type(amount, "52");
+  await user.click(screen.getByRole("button", { name: "Save selected items" }));
+
+  assert.equal(mocks.editCategory.mock.calls.length, 0);
+  assert.equal(mocks.addCategory.mock.calls.length, 1);
+  assert.partialDeepStrictEqual(mocks.addCategory.mock.calls[0]?.[0], {
+    amountBudgeted: 52,
+    budgetKey: 7,
+    categoryKey: 21,
+    recurrency: "MONTHLY",
+  });
 });
 
 test("adds categories not yet on the budget and creates a new budget when none exist", async () => {

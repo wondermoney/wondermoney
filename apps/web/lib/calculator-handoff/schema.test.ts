@@ -279,6 +279,45 @@ test("accepts the FIRE calculator's goal and an allowance's monthly twelfth", ()
   }
 });
 
+test("accepts the electricity comparison's budget line and the compound interest goal", () => {
+  const electricity = {
+    currency: "EUR",
+    items: [
+      {
+        amount: 47.83,
+        id: "electricity",
+        recurrency: "MONTHLY",
+        suggestedCategory: "ELECTRICITY",
+      },
+    ],
+    locale: "pt",
+    source: "toolElectricityTariffComparison",
+    target: "budget",
+    version: 1,
+  };
+  const compoundInterest = {
+    currency: "EUR",
+    goal: {
+      monthlyContributionTarget: 200,
+      presetKey: "investment_goal",
+      targetAmount: 144573,
+      targetMonths: 240,
+    },
+    locale: "it",
+    source: "toolCompoundInterest",
+    target: "goal",
+    version: 1,
+  };
+  for (const handoff of [electricity, compoundInterest]) {
+    const parsed = parseCalculatorHandoffPayload(JSON.stringify(handoff));
+    assert.deepEqual(parsed, handoff);
+    assert.deepEqual(
+      decodeCalculatorHandoffCookie(encodeCalculatorHandoffCookie(parsed!)),
+      handoff,
+    );
+  }
+});
+
 test("rejects an empty budget handoff, unknown incomes and out-of-range goal periods", () => {
   const budget = {
     currency: "EUR",
@@ -354,6 +393,37 @@ test("resolves suggested categories against the user's real WonderMoney categori
   assert.equal(resolveSuggestedCategoryKey("INSURANCE", SAMPLE_CATEGORIES), 22);
   assert.equal(
     resolveSuggestedCategoryKey("EDUCATION", SAMPLE_CATEGORIES),
+    null,
+  );
+});
+
+test("puts electricity in its own category, never in another bill's", () => {
+  const utilities = (names: string[]): Category => ({
+    bgColor: "#eee",
+    categoryKey: 4,
+    childCategory: names.map((name, index) => ({
+      bgColor: "#eee",
+      categoryKey: 41 + index,
+      isSystemCategory: true,
+      name,
+      textColor: "#111",
+    })),
+    isSystemCategory: true,
+    name: "UTILITIES",
+    textColor: "#111",
+  });
+  assert.equal(
+    resolveSuggestedCategoryKey("ELECTRICITY", [
+      ...SAMPLE_CATEGORIES,
+      utilities(["WATER", "ELECTRICITY"]),
+    ]),
+    42,
+  );
+  assert.equal(
+    resolveSuggestedCategoryKey("ELECTRICITY", [
+      ...SAMPLE_CATEGORIES,
+      utilities(["WATER", "GAS"]),
+    ]),
     null,
   );
 });

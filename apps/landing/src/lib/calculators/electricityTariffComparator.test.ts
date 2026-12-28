@@ -11,6 +11,7 @@ import {
   MY_TARIFF_ID,
   comparisonCsv,
   filterOffers,
+  monthlyCost,
   monthlyKwhFromBill,
   myTariffErrors,
   myTariffOffer,
@@ -229,6 +230,13 @@ describe("the visitor's own tariff", () => {
 });
 
 describe("the comparison the page shows", () => {
+  it("shows a year's total as whole cents a month, half a cent up", () => {
+    expect(monthlyCost(574)).toBe(47.83);
+    // 1.74 / 12 is 0.145, which floating point rounds down; 0.30 / 12 is 0.02499…, up.
+    expect(monthlyCost(1.74)).toBe(0.15);
+    expect(monthlyCost(0.3)).toBe(0.03);
+  });
+
   it("lists the visitor's option only, cheapest first, with the page filters applied", () => {
     const result = view({ option: "biHourly", filters: { ...DEFAULT_OFFER_FILTERS, allowMandatoryServices: false } });
     expect(result.results.every((row) => row.option === "biHourly")).toBe(true);

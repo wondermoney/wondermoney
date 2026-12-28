@@ -178,6 +178,7 @@ function Sp500HistoryCalculator() {
           ) : (
             <p className="text-sm text-muted-foreground">{t(k("errors.summary"))}</p>
           )}
+          {/* No handoff: a past return, in dollars, is not a target the visitor chose. */}
           {result && <ResultSaveCard topic="investments" />}
           <p className="text-xs text-muted-foreground">{t(k("currencyNote"))}</p>
         </div>

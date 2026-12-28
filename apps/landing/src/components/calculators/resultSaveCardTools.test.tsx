@@ -96,7 +96,6 @@ const TOOLS: Array<[string, ComponentType<{ locale: Lang }>]> = [
   ["CarLoanCalculatorComp", CarLoanCalculatorComp],
   ["CategoryBRegimeCalculatorComp", CategoryBRegimeCalculatorComp],
   ["ChildcareCalculatorComp", ChildcareCalculatorComp],
-  ["CompoundInterestCalculatorComp", CompoundInterestCalculatorComp],
   ["CryptoTaxCalculatorComp", CryptoTaxCalculatorComp],
   ["DebtToIncomeCalculatorComp", DebtToIncomeCalculatorComp],
   ["DepositRateIndexComp", DepositRateIndexComp],
@@ -172,14 +171,14 @@ const carried = () => {
 };
 /**
  * The last highlighted answer above the card, which is what a reader takes "this" to be: a ledger's,
- * or the FIRE calculator's number.
+ * the FIRE calculator's number or the month's cost of the first electricity offer (without its "/mo").
  */
 const headline = () => {
   const card = cards()[0]!;
-  const above = Array.from(document.querySelectorAll(".calculator-result dd.text-primary, p.text-primary")).filter(
+  const above = Array.from(document.querySelectorAll(".calculator-result dd.text-primary, td.text-primary, p.text-primary")).filter(
     (value) => card.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_PRECEDING,
   );
-  return above.at(-1)?.textContent;
+  return above.at(-1)?.firstChild?.textContent;
 };
 const money = (locale: Lang, amount: number) => formatMoney(locale, amount, { decimals: 2 });
 const amountOf = (payload: CalculatorHandoffPayload | undefined, id: string) => {
@@ -208,6 +207,25 @@ describe.each(TOOLS)("%s", (_name, Tool) => {
   });
 });
 
+/**
+ * The comparator loads ERSE's whole offer list (a large module, imported on demand) and ranks it,
+ * which can take seconds on a busy CI runner. Its case uses the comparator tests' small fixture
+ * list instead, and waits for the ranked list itself rather than a fixed delay.
+ */
+const loadFixtureOffers: OffersLoader = async () => ({
+  ELECTRICITY_OFFERS: FIXTURE_OFFERS,
+  ELECTRICITY_OFFERS_SOURCE: {
+    name: "ERSE",
+    url: "https://simuladorprecos.erse.pt/",
+    exportFile: "fixture.zip",
+    exportedOn: "2026-11-17",
+    fetchedOn: "2026-11-20",
+    offerCount: FIXTURE_OFFERS.length,
+    supplierCount: new Set(FIXTURE_OFFERS.map((offer) => offer.supplier)).size,
+    version: 1,
+  },
+});
+
 type Payload = CalculatorHandoffPayload | undefined;
 
 /**
@@ -221,7 +239,7 @@ const HANDOFFS: Array<
     { source: string; goal: string } | { source: string; budget: string[] },
     (sent: Payload) => number,
     /** `decimals` the answer is shown with (2 when left out); `prepare` sets the case up. */
-    { decimals?: number; prepare?: () => void }?,
+    { decimals?: number; prepare?: () => unknown }?,
   ]
 > = [
   [
@@ -264,6 +282,20 @@ const HANDOFFS: Array<
     { decimals: 0 },
   ],
   [
+    "compound interest",
+    <CompoundInterestCalculatorComp locale="pt" />,
+    { source: "toolCompoundInterest", goal: "investment_goal" },
+    (sent) => goalOf(sent).targetAmount,
+    { decimals: 0 },
+  ],
+  [
+    "electricity tariff",
+    <ElectricityTariffComparisonComp locale="pt" loadOffers={loadFixtureOffers} />,
+    { source: "toolElectricityTariffComparison", budget: ["electricity"] },
+    (sent) => amountOf(sent, "electricity"),
+    { prepare: () => waitFor(() => expect(cards()).toHaveLength(1)) },
+  ],
+  [
     "mortgage",
     <MortgageCalculatorComp locale="pt" />,
     { source: "toolMortgage", budget: ["mortgage_payment"] },
@@ -302,9 +334,9 @@ const HANDOFFS: Array<
 ];
 
 describe.each(HANDOFFS)("the %s calculator", (_name, tool, sent, answer, { decimals = 2, prepare } = {}) => {
-  it("shows one card that carries the answer above it into the app", () => {
+  it("shows one card that carries the answer above it into the app", async () => {
     render(tool);
-    prepare?.();
+    await prepare?.();
     expect(carried()).toEqual([sent]);
     expect(headline()).toBe(formatMoney("pt", answer(payloads()[0]), { decimals }));
     expectOutsideLiveRegion();
@@ -313,7 +345,7 @@ describe.each(HANDOFFS)("the %s calculator", (_name, tool, sent, answer, { decim
   it("shows no card while its fields are empty", async () => {
     const user = userEvent.setup();
     render(tool);
-    prepare?.();
+    await prepare?.();
     for (const field of screen.getAllByRole("spinbutton") as HTMLInputElement[]) {
       if (field.isConnected && !field.disabled) await user.clear(field);
     }
@@ -475,6 +507,72 @@ describe("the FIRE goal", () => {
   });
 });
 
+describe("the compound interest goal", () => {
+  it("is the nominal final value, with the monthly amount and the period typed", () => {
+    render(<CompoundInterestCalculatorComp locale="en" />);
+    type("#monthly", "212.5");
+    type("#years", "12");
+    const sent = goalOf(payloads()[0]);
+    expect(sent).toMatchObject({ presetKey: "investment_goal", monthlyContributionTarget: 212.5, targetMonths: 144 });
+    expect(headline()).toBe(formatMoney("en", sent.targetAmount));
+    // Inflation restates the value in today's money beside it; the target stays the nominal one.
+    type("#inflation", "9");
+    expect(goalOf(payloads()[0])).toEqual(sent);
+  });
+
+  it("leaves the period out when nothing goes in each month", () => {
+    render(<CompoundInterestCalculatorComp locale="en" />);
+    type("#monthly", "0");
+    const sent = goalOf(payloads()[0]);
+    expect(Object.keys(sent)).toEqual(["presetKey", "targetAmount"]);
+    expect(headline()).toBe(formatMoney("en", sent.targetAmount));
+  });
+
+  it("is not offered for a value above the app's limit, nor shown without a period or a rate", () => {
+    render(<CompoundInterestCalculatorComp locale="en" />);
+    type("#principal", "999999999");
+    expect(carried()).toEqual([]);
+    expect(signupLinks()).toHaveLength(1);
+    type("#principal", "10000");
+    for (const [field, value] of [["#years", "0"], ["#years", ""], ["#rate", ""]] as const) {
+      type(field, value);
+      expect(cards()).toHaveLength(0);
+      type("#years", "20");
+    }
+  });
+});
+
+describe("the electricity budget line", () => {
+  const renderOffers = async () => {
+    render(<ElectricityTariffComparisonComp locale="en" loadOffers={loadFixtureOffers} />);
+    expect(cards()).toHaveLength(0);
+    await screen.findByRole("list", { name: "Offers, cheapest first" });
+  };
+  const expectFirstOffer = () => {
+    const amount = amountOf(payloads()[0], "electricity");
+    expect(headline()).toBe(money("en", amount));
+    expect(
+      screen.getByText(
+        `Put ${money("en", amount)} a month for electricity in a WonderMoney budget: the cost of the cheapest offer listed.`,
+      ),
+    ).toBeTruthy();
+    return amount;
+  };
+
+  it("is the first offer's month, named in the card, and follows the list's settings", async () => {
+    await renderOffers();
+    const before = expectFirstOffer();
+    type("#tariff-bill", "90");
+    expect(expectFirstOffer()).toBeGreaterThan(before);
+  });
+
+  it("shows no card when no offer is left or the bill is not valid", async () => {
+    await renderOffers();
+    type("#tariff-bill", "1");
+    expect(cards()).toHaveLength(0);
+  });
+});
+
 describe("an allowance in twelfths", () => {
   it("keeps the year's net as the goal's target beside the monthly twelfth", () => {
     render(<AllowanceCalculatorComp locale="en" kind="christmas" />);
@@ -519,35 +617,6 @@ describe("a savings goal with nothing to save still shows one card", () => {
     type("#savingsGoalAnnualReturn", String(SAVINGS_GOAL_LIMITS.maxAnnualReturn));
     expect(headline()).toBe("—");
     expectTopicCard();
-  });
-});
-
-/**
- * The comparator loads ERSE's whole offer list (a large module, imported on demand) and ranks it,
- * which can take seconds on a busy CI runner. Its case uses the comparator tests' small fixture
- * list instead, and waits for the ranked list itself rather than a fixed delay.
- */
-const loadFixtureOffers: OffersLoader = async () => ({
-  ELECTRICITY_OFFERS: FIXTURE_OFFERS,
-  ELECTRICITY_OFFERS_SOURCE: {
-    name: "ERSE",
-    url: "https://simuladorprecos.erse.pt/",
-    exportFile: "fixture.zip",
-    exportedOn: "2026-11-17",
-    fetchedOn: "2026-11-20",
-    offerCount: FIXTURE_OFFERS.length,
-    supplierCount: new Set(FIXTURE_OFFERS.map((offer) => offer.supplier)).size,
-    version: 1,
-  },
-});
-
-describe("ElectricityTariffComparisonComp", () => {
-  it("shows one card under the ranked offers once they are loaded", async () => {
-    render(<ElectricityTariffComparisonComp locale="en" loadOffers={loadFixtureOffers} />);
-    expect(cards()).toHaveLength(0);
-    await screen.findByRole("list", { name: "Offers, cheapest first" });
-    expect(signupLinks()).toHaveLength(1);
-    expect(signupLinks()[0]?.getAttribute("href")).toBe("https://app.wonder.money/en/auth/signup");
   });
 });
 

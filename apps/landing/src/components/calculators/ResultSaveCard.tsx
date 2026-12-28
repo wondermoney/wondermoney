@@ -15,6 +15,8 @@ import {
 } from "@/lib/landingSource";
 import { getPostHogVisitorId } from "@/lib/posthog";
 import { REFERRER_CLASS_PARAM } from "@/lib/referrerClass";
+import type { Lang } from "@/lib/i18nLocale";
+import { formatMoney } from "@/lib/numberFormat";
 import { useTranslations } from "@/lib/reactTranslations";
 import { cn } from "@/lib/utils";
 
@@ -81,10 +83,17 @@ function trackSignup(): void {
   });
 }
 
-/** A refund arrives once, so its goal has a line of its own rather than one to follow each month. */
-function saveLine(handoff: CalculatorHandoffPayload): string {
-  const refund = handoff.target === "goal" && handoff.goal.presetKey === "irs_refund";
-  return `tools.resultCard.save.${refund ? "refund" : handoff.target}`;
+/**
+ * What the card saves. A refund arrives once, so its goal has a line of its own rather than one to
+ * follow each month. The electricity comparison lists many offers above the card, so its line says
+ * which cost goes and names the amount: a budget line, not a contract or a recommendation.
+ */
+function saveLine(handoff: CalculatorHandoffPayload, locale: Lang): [key: string, values?: Record<string, string>] {
+  const line = (name: string) => `tools.resultCard.save.${name}`;
+  if (handoff.target === "goal") return [line(handoff.goal.presetKey === "irs_refund" ? "refund" : "goal")];
+  const electricity = handoff.items.find((item) => item.id === "electricity");
+  if (!electricity) return [line("budget")];
+  return [line("electricity"), { amount: formatMoney(locale, electricity.amount, { decimals: 2 }) }];
 }
 
 /** Full width on a phone, and clear of the sticky signup bar when focus scrolls it into view. */
@@ -114,7 +123,7 @@ export default function ResultSaveCard({ handoff = null, topic = "default", clas
     >
       <p className="flex min-w-0 items-start gap-2.5 text-sm font-medium leading-5 text-foreground">
         {handoff && <Bookmark aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />}
-        {t(handoff ? saveLine(handoff) : `tools.resultCard.signup.${topic}`)}
+        {handoff ? t(...saveLine(handoff, locale)) : t(`tools.resultCard.signup.${topic}`)}
       </p>
       {handoff ? (
         <form

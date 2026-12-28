@@ -548,7 +548,8 @@ self.__WM_TRANSLATIONS__.de = {
         "button": "Kostenlos speichern",
         "budget": "Speichern Sie das in einem WonderMoney-Budget und sehen Sie, was jeden Monat übrig bleibt.",
         "goal": "Speichern Sie das als Ziel in WonderMoney und verfolgen Sie es Monat für Monat.",
-        "refund": "Speichern Sie diese Erstattung als Ziel in WonderMoney, damit alles bereitsteht, wenn das Geld kommt."
+        "refund": "Speichern Sie diese Erstattung als Ziel in WonderMoney, damit alles bereitsteht, wenn das Geld kommt.",
+        "electricity": "Planen Sie {{amount}} im Monat für Strom in einem WonderMoney-Budget ein: Das kostet das günstigste Angebot der Liste."
       },
       "signup": {
         "default": "Behalten Sie Konten, Ausgaben und Pläne mit WonderMoney an einem Ort im Blick.",

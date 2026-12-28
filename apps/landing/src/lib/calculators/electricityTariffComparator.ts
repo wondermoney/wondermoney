@@ -32,6 +32,12 @@ import { toIntlLocale } from "../numberFormat";
 /** Days in a month: a twelfth of the 365-day year (ERSE's "1 mês"). */
 export const MONTH_DAYS = DAYS_PER_YEAR / 12;
 
+/** A year's total as the monthly cost the page shows, to the cent. */
+export function monthlyCost(yearlyTotal: number): number {
+  // Divided in whole cents: a total that ends on half a cent a month would otherwise round either way.
+  return Math.round(Math.round(yearlyTotal * 100) / 12) / 100;
+}
+
 /** The number of energy prices (periods) of each option. */
 export const OPTION_PERIODS: Record<TariffOption, number> = { simple: 1, biHourly: 2, triHourly: 3 };
 

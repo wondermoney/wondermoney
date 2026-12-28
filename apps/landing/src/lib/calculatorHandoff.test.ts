@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { appCalculatorHandoffUrl } from "./appLinks";
 import {
   buildAllowanceGoalHandoff,
+  buildCompoundInterestGoalHandoff,
+  buildElectricityBudgetHandoff,
   buildFireGoalHandoff,
   buildHandoffAnalyticsPayload,
   buildIrsAnnualHandoffs,
@@ -13,6 +15,7 @@ import {
   buildRentUpdateBudgetHandoff,
   serializeCalculatorHandoff,
 } from "./calculatorHandoff";
+import { EXAMPLE_INPUTS, computeCompoundInterest } from "./calculators/compoundInterest";
 import { FIRE_WORKED_EXAMPLE, calculateFire } from "./calculators/fire";
 
 describe("calculatorHandoff builders", () => {
@@ -264,6 +267,55 @@ describe("calculatorHandoff builders", () => {
       const result = calculateFire({ ...FIRE_WORKED_EXAMPLE, currentAssets: 0, ...change });
       expect(result.status).toBe("projected");
       expect(buildFireGoalHandoff("pt", result)).toBeNull();
+    }
+  });
+
+  it("builds an electricity budget line from a month's cost", () => {
+    expect(buildElectricityBudgetHandoff("fr", 47.83)).toEqual({
+      version: 1,
+      source: "toolElectricityTariffComparison",
+      locale: "en",
+      target: "budget",
+      currency: "EUR",
+      items: [{ id: "electricity", suggestedCategory: "ELECTRICITY", amount: 47.83, recurrency: "MONTHLY" }],
+    });
+    for (const none of [0, -3, Number.NaN]) expect(buildElectricityBudgetHandoff("pt", none)).toBeNull();
+  });
+
+  it("builds an investment goal from the compound interest result's nominal final value", () => {
+    const example = computeCompoundInterest(EXAMPLE_INPUTS);
+    expect(buildCompoundInterestGoalHandoff("it", example)).toEqual({
+      version: 1,
+      source: "toolCompoundInterest",
+      locale: "it",
+      target: "goal",
+      currency: "EUR",
+      goal: {
+        presetKey: "investment_goal",
+        targetAmount: example.nominal!.finalValue,
+        monthlyContributionTarget: 200,
+        targetMonths: 240,
+      },
+    });
+    // From a date alone the app would ask for a monthly amount the plan does not have.
+    const grown = computeCompoundInterest({ ...EXAMPLE_INPUTS, monthlyContribution: 0 });
+    expect(buildCompoundInterestGoalHandoff("pt", grown)?.goal).toEqual({
+      presetKey: "investment_goal",
+      targetAmount: grown.nominal!.finalValue,
+    });
+
+    const none = {
+      noPeriod: { years: 0 },
+      nothingInvested: { principal: 0, monthlyContribution: 0 },
+      incomplete: { annualRate: Number.NaN },
+      tooLarge: { principal: 1e9, annualRate: 50, years: 60 },
+      // Projected, but more than the app holds.
+      ok: { principal: 1e9 },
+    };
+    for (const [status, change] of Object.entries(none)) {
+      const result = computeCompoundInterest({ ...EXAMPLE_INPUTS, ...change });
+      expect(result.status).toBe(status);
+      expect(buildCompoundInterestGoalHandoff("pt", result)).toBeNull();
     }
   });
 

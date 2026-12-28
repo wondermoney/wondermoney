@@ -550,7 +550,8 @@ self.__WM_TRANSLATIONS__.pt = {
         "button": "Guardar grátis",
         "budget": "Guarda isto num orçamento no WonderMoney e vê quanto te sobra por mês.",
         "goal": "Guarda isto como objetivo no WonderMoney e acompanha-o todos os meses.",
-        "refund": "Guarda este reembolso como objetivo no WonderMoney, para quando o receberes."
+        "refund": "Guarda este reembolso como objetivo no WonderMoney, para quando o receberes.",
+        "electricity": "Põe {{amount}} por mês de eletricidade num orçamento no WonderMoney: o custo da oferta mais barata da lista."
       },
       "signup": {
         "default": "Junta contas, despesas e planos num só sítio com o WonderMoney.",
