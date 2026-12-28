@@ -4830,9 +4830,15 @@
       },
       "computer": {
         "action": "Terminar num computador",
-        "hint": "Envia para ti uma ligação para este passo e continua no WonderMoney, no navegador de um computador, ao lado da Enable Banking.",
+        "hint": "Podes fazer todos os passos neste telemóvel. Se preferires usar um computador, envia para ti uma ligação para este passo.",
         "shareTitle": "Terminar a configuração da tua chave bancária",
-        "failed": "Não foi possível abrir a partilha. Abre o WonderMoney num computador e continua a partir do Início."
+        "failed": "Não foi possível abrir a partilha. Podes continuar aqui, ou abrir o WonderMoney num navegador e continuar a partir do Início.",
+        "emailAction": "Enviar-me uma ligação para terminar num computador",
+        "emailHint": "Só se preferires: podes fazer todos os passos neste telemóvel.",
+        "sent": "Enviada para {{email}}. A ligação abre este passo em qualquer navegador. Também podes continuar aqui.",
+        "emailRateLimited": "Já pediste este email várias vezes. Tenta novamente mais tarde, partilha a ligação ou continua aqui.",
+        "emailFailed": "Não foi possível enviar o email. Tenta novamente, partilha a ligação ou continua aqui.",
+        "shareInstead": "Partilhar a ligação"
       }
     },
     "existingAccountOffers": {

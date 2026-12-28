@@ -283,6 +283,7 @@ export const API_ROUTE_TEMPLATES = [
   '/v1/user/enable-banking-credential',
   '/v1/user/enable-banking-credential/activate',
   '/v1/user/enable-banking-credential/certificate',
+  '/v1/user/enable-banking-credential/setup-link',
   '/v1/user/mcp-calls',
   '/v1/user/mcp-clients',
   '/v1/user/mcp-clients/:param',

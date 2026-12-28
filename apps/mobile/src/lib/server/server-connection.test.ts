@@ -81,6 +81,17 @@ describe('checkServer', () => {
     await expect(checkServer('https://example.com', { appVersion: '1.0.0', fetchImpl: respond({}, false) })).resolves.toEqual({ status: 'not-wondermoney' })
   })
 
+  it('reads whether the server can email the bank key setup link, and a server that predates it as not saying so', async () => {
+    const check = async (features: Record<string, unknown>) => {
+      const result = await checkServer('https://money.example.com', { appVersion: '1.0.0', fetchImpl: respond(instance({ features: { ...instance().features, ...features } })) })
+      return result.status === 'ok' ? result.instance.features.bankKeySetupEmail : 'rejected'
+    }
+    expect(await check({ bankKeySetupEmail: true })).toBe(true)
+    expect(await check({ bankKeySetupEmail: false })).toBe(false)
+    expect(await check({})).toBeUndefined()
+    expect(await check({ bankKeySetupEmail: 'yes' })).toBeUndefined()
+  })
+
   it('still recognises a newer server that adds fields, features or a signup mode', async () => {
     const body = instance({ signupMode: 'waitlist', region: 'eu', features: { ...instance().features, payments: true } })
     const result = await checkServer('https://money.example.com', { appVersion: '1.0.0', fetchImpl: respond(body) })

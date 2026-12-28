@@ -5,9 +5,11 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import {
   activateEnableBankingCredentialEndpoint,
   createEnableBankingCertificateEndpoint,
+  emailBankKeySetupLinkEndpoint,
   type EnableBankingCertificate,
   enableBankingCredentialEndpoint,
 } from './enable-banking-credential-contract'
+import type { EnableBankingSetupScreenStepId } from './enable-banking-setup-view-model'
 import { enableBankingCredentialKey } from './query-keys'
 
 /** The signed-in person's own Enable Banking key (`GET /v1/user/enable-banking-credential`), per session epoch. */
@@ -83,5 +85,21 @@ export function useActivateEnableBankingCredential() {
       queryClient.setQueryData(enableBankingCredentialKey(runtime.epochId), credential)
       return invalidate()
     },
+  })
+}
+
+/**
+ * Asks the server to email the person the web's link to `step`, and answers the address it went to.
+ * Sent once: no retry, so one tap is never two emails.
+ */
+export function useEmailBankKeySetupLink() {
+  const { runtime } = useProductRuntime()
+  if (!runtime) throw new Error('useEmailBankKeySetupLink requires an authenticated runtime')
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: ({ step }: { step: EnableBankingSetupScreenStepId }) => (
+      runtime.apiClient.write(emailBankKeySetupLinkEndpoint, { body: { step }, commit: () => undefined })
+    ),
   })
 }
