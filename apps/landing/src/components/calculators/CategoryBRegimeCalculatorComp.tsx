@@ -193,33 +193,35 @@ function RegimeResult({ result, input, euro, coefficient }: {
           {notes.map((note) => <li key={note}>{note}</li>)}
         </ul>
       )}
-      <table className="w-full text-sm">
-        <caption className="sr-only">{t(k("result.caption"))}</caption>
-        <thead>
-          <tr className="border-b border-border">
-            <td />
-            {REGIMES.map((regime) => (
-              <th key={regime} scope="col" className="pb-3 pl-2 text-right font-medium">{t(k(`result.${regime}`))}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.key} className={row.total ? "border-t-2 border-input" : "border-t border-border"}>
-              <th scope="row" className="py-3 text-left font-normal">{t(k(`result.rows.${row.key}`))}</th>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <caption className="sr-only">{t(k("result.caption"))}</caption>
+          <thead>
+            <tr className="border-b border-border">
+              <td />
               {REGIMES.map((regime) => (
-                <td
-                  key={regime}
-                  id={`categoryB-${regime}-${row.key}`}
-                  className={`py-3 pl-2 text-right font-mono tabular-nums ${row.total ? "font-semibold text-foreground" : ""}`}
-                >
-                  {row.values[regime]}
-                </td>
+                <th key={regime} scope="col" className="pb-3 pl-2 text-right font-medium">{t(k(`result.${regime}`))}</th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.key} className={row.total ? "border-t-2 border-input" : "border-t border-border"}>
+                <th scope="row" className="py-3 text-left font-normal">{t(k(`result.rows.${row.key}`))}</th>
+                {REGIMES.map((regime) => (
+                  <td
+                    key={regime}
+                    id={`categoryB-${regime}-${row.key}`}
+                    className={`py-3 pl-2 text-right font-mono tabular-nums ${row.total ? "font-semibold text-foreground" : ""}`}
+                  >
+                    {row.values[regime]}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p id="categoryB-break-even" className="border-t border-border pt-4 text-sm text-foreground">
         {breakEven === null
           ? t(k("result.breakEven.never"))
