@@ -679,7 +679,7 @@ account.
 | Timing and frequency | One hour after the failure, once per failure |
 | Never when | That same first sync was run again and finished in the meantime (a later regular sync that works does not stop the email); trying again cannot help (the bank no longer has the account, or it belongs to another household, or Enable Banking refuses the key) |
 | Consent | Email category `ACCOUNT_RECOVERY`, on by default |
-| Action | Retry the connection (opens Accounts) |
+| Action | View your accounts (opens Accounts), to see what came in and connect the bank again if something is missing |
 | Languages | All four |
 | How we know it works | `email_link_opened` with campaign `bank_recovery`; [`bank-sync-incidents.sql`](analytics/bank-sync-incidents.sql) for the failures |
 | Code | Template `bank-recovery`; `services/bank-sync/bank-recovery.service.ts`, `services/bank-sync/bank-sync-incident.service.ts` |

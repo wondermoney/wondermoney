@@ -2502,7 +2502,7 @@
     "description": "Scegli quali aggiornamenti finanziari ricevere via email.",
     "budgetAlerts": {
       "title": "Avvisi sul budget",
-      "description": "Ricevi un'unica email riepilogativa quando una categoria del budget raggiunge l'80% o il 100% dell'importo previsto.",
+      "description": "Ricevi un'unica email riepilogativa quando una categoria del budget raggiunge l'80% o il 100% di quanto ha per il mese, incluso il denaro riportato.",
       "detail": "Viene inviata al massimo un'email sul budget al giorno."
     },
     "weeklyInsights": {
@@ -2517,12 +2517,12 @@
     },
     "accountRecovery": {
       "title": "Email per il ripristino dei conti",
-      "description": "Avvisi quando una connessione bancaria va ricollegata, con i passaggi per risolvere.",
+      "description": "Un'email, circa un'ora dopo che la prima sincronizzazione di una banca che hai collegato non è riuscita o ha portato solo una parte dei dati.",
       "detail": "Non include gli avvisi di sicurezza sul tuo accesso, che vengono sempre inviati."
     },
     "bankSyncAlerts": {
       "title": "Avvisi sulle connessioni bancarie",
-      "description": "Un'email quando l'accesso a una banca sta per scadere (7 giorni e 1 giorno prima), quando l'accesso è terminato da 3 giorni e non hai ricollegato la banca, quando la banca termina l'accesso in anticipo o quando una banca non si sincronizza da più di 2 giorni.",
+      "description": "Un'email quando l'accesso a una banca sta per scadere (7 giorni e 1 giorno prima), quando l'accesso è terminato da 3 giorni e non hai ricollegato la banca, quando la banca termina l'accesso in anticipo o quando le sincronizzazioni non riescono da 2 giorni per qualcosa che puoi risolvere o perché la banca non risponde.",
       "detail": "Al massimo un'email per connessione ed evento."
     },
     "creditCardDueReminders": {

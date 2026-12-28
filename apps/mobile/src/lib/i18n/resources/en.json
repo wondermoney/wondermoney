@@ -4284,7 +4284,7 @@
     "description": "Choose which financial updates you receive by email.",
     "budgetAlerts": {
       "title": "Budget alerts",
-      "description": "Get one aggregated email when a budget category reaches 80% or 100% of its planned amount.",
+      "description": "Get one aggregated email when a budget category reaches 80% or 100% of what it has for the month, money carried over included.",
       "detail": "At most one budget email is sent each day."
     },
     "weeklyInsights": {
@@ -4299,12 +4299,12 @@
     },
     "accountRecovery": {
       "title": "Account recovery emails",
-      "description": "Alerts when a bank connection needs reconnecting, with steps to fix it.",
+      "description": "One email, about an hour after the first sync of a bank you connected fails or brings only part of your data.",
       "detail": "This does not include security alerts about your login, which are always sent."
     },
     "bankSyncAlerts": {
       "title": "Bank connection alerts",
-      "description": "Get an email when a bank's access is about to end (7 days and 1 day before), when access ended 3 days ago and you haven't reconnected, when a bank ends access early, or when a bank has failed to sync for more than 2 days.",
+      "description": "Get an email when a bank's access is about to end (7 days and 1 day before), when access ended 3 days ago and you haven't reconnected, when a bank ends access early, or when syncs have failed for 2 days because of something you can fix or because the bank isn't answering.",
       "detail": "Only the bank connections you set up are included."
     },
     "creditCardDueReminders": {
@@ -4335,7 +4335,7 @@
       "off": "Off"
     },
     "pauseReason": {
-      "delivery": "Delivery for this email stream is currently available only in Portuguese (Portugal).",
+      "delivery": "We can't send these emails to your account's address. Check that it's a valid email address.",
       "marketingOptOut": "This preference is on, but you're unsubscribed from all marketing emails.",
       "generic": "This preference is on, but email delivery is currently paused."
     },
@@ -4358,7 +4358,7 @@
       "description": "Get alerts on this phone. Each one is off until you turn it on, and the phone asks for permission the first time.",
       "budgetAlerts": {
         "title": "Budget alerts",
-        "description": "When a budget category reaches 80% or 100% of its plan."
+        "description": "When a budget category reaches 80% or 100% of what it has for the month."
       },
       "creditCardDueReminders": {
         "title": "Card payment reminders",

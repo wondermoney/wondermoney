@@ -4284,7 +4284,7 @@
     "description": "Scegli quali aggiornamenti finanziari ricevere via email.",
     "budgetAlerts": {
       "title": "Avvisi sul budget",
-      "description": "Ricevi un'unica email riepilogativa quando una categoria del budget raggiunge l'80% o il 100% dell'importo previsto.",
+      "description": "Ricevi un'unica email riepilogativa quando una categoria del budget raggiunge l'80% o il 100% di quanto ha per il mese, incluso il denaro riportato.",
       "detail": "Viene inviata al massimo un'email sul budget al giorno."
     },
     "weeklyInsights": {
@@ -4299,12 +4299,12 @@
     },
     "accountRecovery": {
       "title": "Email di ripristino dei conti",
-      "description": "Avvisi quando una connessione bancaria va ricollegata, con i passaggi per risolvere.",
+      "description": "Un'email, circa un'ora dopo che la prima sincronizzazione di una banca che hai collegato non è riuscita o ha portato solo una parte dei dati.",
       "detail": "Non include gli avvisi di sicurezza sul tuo accesso, che vengono sempre inviati."
     },
     "bankSyncAlerts": {
       "title": "Avvisi sulle connessioni bancarie",
-      "description": "Ricevi un'email quando l'accesso a una banca sta per scadere (7 giorni e 1 giorno prima), quando l'accesso è terminato da 3 giorni e non hai ricollegato la banca, quando una banca chiude l'accesso in anticipo o quando una banca non si sincronizza da più di 2 giorni.",
+      "description": "Ricevi un'email quando l'accesso a una banca sta per scadere (7 giorni e 1 giorno prima), quando l'accesso è terminato da 3 giorni e non hai ricollegato la banca, quando una banca chiude l'accesso in anticipo o quando le sincronizzazioni non riescono da 2 giorni per qualcosa che puoi risolvere o perché la banca non risponde.",
       "detail": "Sono incluse solo le connessioni bancarie che hai configurato tu."
     },
     "creditCardDueReminders": {
@@ -4335,7 +4335,7 @@
       "off": "Disattivate"
     },
     "pauseReason": {
-      "delivery": "Al momento queste email vengono inviate solo in portoghese (Portogallo).",
+      "delivery": "Non riusciamo a inviare queste email all'indirizzo del tuo account. Verifica che sia un indirizzo email valido.",
       "marketingOptOut": "Questa preferenza è attiva, ma hai annullato l'iscrizione a tutte le email di marketing.",
       "generic": "Questa preferenza è attiva, ma l'invio delle email è al momento in pausa."
     },
@@ -4358,7 +4358,7 @@
       "description": "Ricevi avvisi su questo telefono. Ognuno resta disattivato finché non lo attivi, e la prima volta il telefono ti chiede il permesso.",
       "budgetAlerts": {
         "title": "Avvisi sul budget",
-        "description": "Quando una categoria del budget raggiunge l'80% o il 100% del piano."
+        "description": "Quando una categoria del budget raggiunge l'80% o il 100% di quanto ha per il mese."
       },
       "creditCardDueReminders": {
         "title": "Promemoria di pagamento della carta",
