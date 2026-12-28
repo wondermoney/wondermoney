@@ -168,7 +168,7 @@ function MobileBudgetEditorList({
 
             <div className="mt-3 grid grid-cols-3 gap-3 text-sm">
               <div>
-                <Text variant="smallText" className="text-muted-foreground">
+                <Text variant="smallText" className="text-muted-foreground block">
                   {t("monthly")}
                 </Text>
                 <Text className="font-mono text-sm whitespace-nowrap">
@@ -179,7 +179,7 @@ function MobileBudgetEditorList({
                 </Text>
               </div>
               <div>
-                <Text variant="smallText" className="text-muted-foreground">
+                <Text variant="smallText" className="text-muted-foreground block">
                   {t("monthly-percentage")}
                 </Text>
                 <Text className="font-mono text-sm whitespace-nowrap">
@@ -190,7 +190,7 @@ function MobileBudgetEditorList({
                 </Text>
               </div>
               <div>
-                <Text variant="smallText" className="text-muted-foreground">
+                <Text variant="smallText" className="text-muted-foreground block">
                   {t("annually")}
                 </Text>
                 <Text className="font-mono text-sm whitespace-nowrap">
@@ -242,7 +242,7 @@ function MobileBudgetEditorList({
                                 </span>
                               </div>
                             )}
-                            <div className="flex items-center justify-between gap-3">
+                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                               <span>
                                 {isMonthlyRow(row)
                                   ? t("monthly")

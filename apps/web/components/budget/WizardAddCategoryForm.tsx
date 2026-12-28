@@ -227,6 +227,7 @@ const WizardAddCategoryForm: React.FC<WizardAddCategoryFormProps> = ({
           </div>
           <Button
             type="button"
+            className="shrink-0"
             variant={isAdvancedOpen ? "secondary" : "outline"}
             aria-expanded={isAdvancedOpen}
             aria-controls="wizard-add-category-form"

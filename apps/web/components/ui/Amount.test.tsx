@@ -111,7 +111,7 @@ test("a threshold marks only the breach, with the accessible destructive text to
 });
 
 test("a negative amount carries a true minus sign in every locale", () => {
-  for (const locale of ["en", "pt", "es", "it"]) {
+  for (const locale of ["en", "pt", "es", "it", "fr"]) {
     const text = renderAmount({ value: -221.67 }, locale).textContent ?? "";
     assert.ok(text.includes("−"), `${locale}: ${text}`);
     assert.ok(!text.includes("-"), `${locale}: ${text}`);
@@ -217,4 +217,19 @@ test("decimals follow ISO 4217, not what the runtime's Intl shows", () => {
     renderAmount({ value: 1250.5, currency: "HUF" }).textContent ?? "",
     /1,250\.50/,
   );
+});
+
+test("the space between thousands stays visible: only the full-width one is tightened", () => {
+  const group = (locale: string) => {
+    const element = renderAmount({ value: 11250.5, currency: "EUR" }, locale);
+    const tightened = element.querySelector(".tracking-\\[-0\\.35em\\]");
+    const text = element.textContent ?? "";
+    cleanup();
+    return { text, tightened: tightened?.textContent ?? null };
+  };
+
+  assert.equal(group("pt").tightened, "\u00a0");
+  // French separates thousands with U+202F, which is narrow already.
+  assert.match(group("fr").text, /11\u202f250,50/);
+  assert.equal(group("fr").tightened, null);
 });

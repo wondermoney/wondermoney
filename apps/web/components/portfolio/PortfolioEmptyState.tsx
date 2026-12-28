@@ -13,6 +13,9 @@ import { Button } from "@/components/ui/button";
 import { PreviewBadge } from "@/components/ui/PreviewBadge";
 import { useSampleMoney } from "@/lib/preview/useSampleMoney";
 import { cn } from "@/lib/utils";
+import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
+
+const ONE_DIGIT = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
 
 interface PortfolioEmptyStateProps {
   onCreatePortfolio: () => void;
@@ -31,7 +34,7 @@ const sampleHoldings = [
     ticker: "AAPL",
     name: "Apple Inc.",
     allocation: 35,
-    change: "+2.4%",
+    change: 0.024,
     positive: true,
     color: "color-mix(in oklch, var(--chart-1) 80%, var(--foreground))",
   },
@@ -39,7 +42,7 @@ const sampleHoldings = [
     ticker: "MSFT",
     name: "Microsoft Corp.",
     allocation: 28,
-    change: "+1.8%",
+    change: 0.018,
     positive: true,
     color: "color-mix(in oklch, var(--chart-2) 80%, var(--foreground))",
   },
@@ -47,7 +50,7 @@ const sampleHoldings = [
     ticker: "VWCE",
     name: "Vanguard FTSE",
     allocation: 22,
-    change: "-0.3%",
+    change: -0.003,
     positive: false,
     color: "color-mix(in oklch, var(--chart-3) 80%, var(--foreground))",
   },
@@ -55,7 +58,7 @@ const sampleHoldings = [
     ticker: "GOOGL",
     name: "Alphabet Inc.",
     allocation: 15,
-    change: "+3.1%",
+    change: 0.031,
     positive: true,
     color: "color-mix(in oklch, var(--chart-4) 80%, var(--foreground))",
   },
@@ -65,6 +68,7 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
   onCreatePortfolio,
 }) => {
   const t = useTranslations();
+  const formatPercentage = useFormatPercentage();
   const formatSample = useSampleMoney();
 
   return (
@@ -107,7 +111,10 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
                 {formatSample(24680.5)}
               </span>
               <span className="text-success-text font-mono text-sm font-medium whitespace-nowrap tabular-nums">
-                +12.4%
+                {formatPercentage(0.124, {
+                  ...ONE_DIGIT,
+                  signDisplay: "always",
+                })}
               </span>
             </div>
           </div>
@@ -150,7 +157,7 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
                 </p>
               </div>
               <p className="text-foreground mt-1 font-mono text-lg font-semibold whitespace-nowrap tabular-nums">
-                3.2%
+                {formatPercentage(0.032, ONE_DIGIT)}
               </p>
             </div>
           </div>
@@ -185,7 +192,7 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
                     </div>
                     <div className="text-right">
                       <span className="text-foreground font-mono text-sm font-medium">
-                        {holding.allocation}%
+                        {formatPercentage(holding.allocation / 100)}
                       </span>
                       <div
                         className={cn(
@@ -201,7 +208,12 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
                             !holding.positive && "rotate-90",
                           )}
                         />
-                        <span className="font-mono">{holding.change}</span>
+                        <span className="font-mono">
+                          {formatPercentage(holding.change, {
+                            ...ONE_DIGIT,
+                            signDisplay: "always",
+                          })}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -242,7 +254,7 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
                       </span>
                     </div>
                     <span className="text-muted-foreground font-mono text-sm">
-                      {holding.allocation}%
+                      {formatPercentage(holding.allocation / 100)}
                     </span>
                   </div>
                 ))}

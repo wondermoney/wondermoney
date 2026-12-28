@@ -111,7 +111,7 @@ function Left({
   const t = useTranslations();
   const remaining = getBudgetRowRemaining(row, currency);
   return (
-    <span className="font-mono whitespace-nowrap">
+    <span className="shrink-0 font-mono whitespace-nowrap">
       {remaining < 0 ? (
         <>
           <TriangleAlert
