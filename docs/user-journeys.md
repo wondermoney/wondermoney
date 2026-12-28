@@ -675,7 +675,7 @@ account.
 | Purpose | Bring back someone whose new bank connection did not load |
 | Audience and conditions | The bank was linked, but its first sync ended without all the data. It is not about someone who left the bank's page before finishing: nothing was linked then |
 | Timing and frequency | One hour after the failure, once per failure |
-| Never when | It worked in the meantime; trying again cannot help (the bank no longer has the account, or it belongs to another household, or Enable Banking refuses the key) |
+| Never when | That same first sync was run again and finished in the meantime (a later regular sync that works does not stop the email); trying again cannot help (the bank no longer has the account, or it belongs to another household, or Enable Banking refuses the key) |
 | Consent | Email category `ACCOUNT_RECOVERY`, on by default |
 | Action | Retry the connection (opens Accounts) |
 | Languages | All four |

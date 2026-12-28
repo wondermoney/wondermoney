@@ -79,7 +79,7 @@ Categories from different budgets may appear together in this email to avoid sev
 
 View budgets https://app.wonder.money/en/budgets?utm_source=wondermoney&utm_medium=email&utm_campaign=budget_alert&next=%2Fen%2Fbudgets
 
-You're receiving this summary because you turned on budget alerts in WonderMoney.
+You're receiving this because budget alerts are on in WonderMoney.
 
 Unsubscribe from budget alerts https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
 
@@ -166,7 +166,7 @@ Categorias de diferentes orçamentos podem aparecer juntas neste email para evit
 
 Ver orçamentos https://app.wonder.money/en/budgets?utm_source=wondermoney&utm_medium=email&utm_campaign=budget_alert&next=%2Fpt%2Fbudgets
 
-Recebeste este resumo porque ativaste os alertas de orçamento na WonderMoney.
+Recebeste este email porque os alertas de orçamento estão ativos no WonderMoney.
 
 Deixar de receber alertas de orçamento https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications · Privacidade https://docs.wonder.money/en/about/privacy-policy
 
@@ -253,7 +253,7 @@ Este correo puede reunir categorías de distintos presupuestos para evitar varia
 
 Ver presupuestos https://app.wonder.money/en/budgets?utm_source=wondermoney&utm_medium=email&utm_campaign=budget_alert&next=%2Fes%2Fbudgets
 
-Recibes este resumen porque activaste las alertas de presupuesto en WonderMoney.
+Recibes este correo porque las alertas de presupuesto están activadas en WonderMoney.
 
 Dejar de recibir alertas de presupuesto https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications · Privacidad https://docs.wonder.money/en/about/privacy-policy
 
@@ -340,7 +340,7 @@ Questa email può riunire categorie di budget diversi per evitare più notifiche
 
 Vedi i budget https://app.wonder.money/en/budgets?utm_source=wondermoney&utm_medium=email&utm_campaign=budget_alert&next=%2Fit%2Fbudgets
 
-Ricevi questo riepilogo perché hai attivato gli avvisi sui budget su WonderMoney.
+Ricevi questa email perché gli avvisi sui budget sono attivi su WonderMoney.
 
 Annulla l'iscrizione agli avvisi sul budget https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
 

@@ -94,7 +94,7 @@ Com base nas transações atualmente disponíveis.
 
 Ver os teus relatórios https://app.wonder.money/en/reports?utm_source=wondermoney&utm_medium=email&utm_campaign=monthly_story&next=%2Fpt%2Freports
 
-Recebeste este email porque a história financeira mensal está ativa na WonderMoney.
+Recebeste este email porque a história financeira mensal está ativa no WonderMoney.
 
 Deixar de receber a história financeira mensal https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications · Privacidade https://docs.wonder.money/en/about/privacy-policy
 
