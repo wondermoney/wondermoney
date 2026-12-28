@@ -23,10 +23,11 @@ You can turn each category on or off on its own. All of them start on.
 - **Account recovery emails** send one email about an hour after the first sync of a bank you connected fails or brings only part of your data, if trying again can help, with a button to do so. If you leave the bank's page before finishing, no email is sent.
 - **Bank connection alerts** tell the member who connected the bank that it needs attention:
   - about 7 days before the bank's access ends, and again in the last day;
+  - 3 days after the bank's access ended, if you haven't reconnected;
   - when the bank ends access early;
   - when syncs have failed for two days, because of something you can fix, such as a rejected consent or Enable Banking key, or because the bank is still not answering.
 
-  Shorter problems, and others you can't do anything about, send no email. You get each alert once each time it happens, so a renewed access or a new run of failures can alert you again. Once the access has ended, the alerts stop.
+  Shorter problems, and others you can't do anything about, send no email. You get each alert once each time it happens, so a renewed access or a new run of failures can alert you again. For an access that ended you get one email and no more, and none if the bank had ended it early and you were already told.
 - **Card payment reminders** send one email per statement, a few days before a closed credit card statement of yours is due, if it still has a balance to pay.
 - **Import reminders** send an email between the 4th and the 8th if an account you keep by importing statements doesn't have the month that ended. It names each account and links to its import, and never shows an amount.
   - An account counts if you were the last to import a statement into it, in the last three months, and it is open, yours to change, not a credit card and not synced by a working bank connection.
@@ -47,7 +48,7 @@ Budget alerts, weekly insights and the monthly money story go out at 09:00 Lisbo
 
 Emails are sent in your account language. Each category shows whether it is **Active**, **Paused** or **Off**. It is paused while the master switch pauses every optional email, or while email cannot be delivered to your address.
 
-The bank connection alerts also appear as a banner on the home screen, on the web and in the mobile app, with a link to reconnect. Dismissing the banner hides that alert until the next one.
+The bank connection alerts also appear as a banner on the home screen, on the web and in the mobile app, with a link to reconnect. Dismissing the banner hides that alert until the next one. Once an access has ended, the banner stays until you reconnect the bank, remove the connection, close its accounts or dismiss it.
 
 ### Stop an email
 

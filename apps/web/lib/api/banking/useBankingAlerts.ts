@@ -7,9 +7,11 @@ import api from "@/lib/api/api";
  * `GET /v1/banking/alerts`: the viewer's own bank connections that need
  * attention. `consent_expiring`: the consent ends within 7 days.
  * `consent_revoked`: the bank ended it early. `sync_failing`: scheduled syncs
- * have failed for 48h or more with non-transient errors.
+ * have failed for 48h or more with non-transient errors. `access_ended`: the
+ * access reached its end date and nobody has reconnected.
  */
 export type BankingAlertKind =
+  | "access_ended"
   | "consent_expiring"
   | "consent_revoked"
   | "sync_failing";
@@ -20,7 +22,7 @@ export interface BankingAlert {
   kind: BankingAlertKind;
   institutionName: string | null;
   bankId: string | null;
-  /** Consent end (ISO), set for `consent_expiring`. */
+  /** Consent end (ISO), set for `consent_expiring` and `access_ended`. */
   expiresAt: string | null;
   /** Whole days left (0..7), set for `consent_expiring`. */
   daysUntilExpiry: number | null;

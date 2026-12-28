@@ -13,7 +13,7 @@ import { readEndpoint, tolerantEnum } from '@/lib/api/runtime-schema'
  * timestamp costs that line its date, not the whole banner. An older server
  * answers 404 here; the hook reads every failure as "no alerts".
  */
-export const BANK_ALERT_KINDS = ['consent_expiring', 'consent_revoked', 'sync_failing'] as const
+export const BANK_ALERT_KINDS = ['access_ended', 'consent_expiring', 'consent_revoked', 'sync_failing'] as const
 
 export type BankAlertKind = typeof BANK_ALERT_KINDS[number]
 

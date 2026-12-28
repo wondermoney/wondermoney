@@ -21,11 +21,13 @@ const alert = (overrides: Partial<BankingAlert> & Pick<BankingAlert, "id" | "kin
 
 const ids = (alerts: BankingAlert[]) => alerts.map((a) => a.id);
 
-test("orders by urgency: access ended, then fewest days left, then the longest failing streak", () => {
+test("orders by urgency: access ended by the bank, then a day left, then ended on its date, then fewest days left, then the longest failing streak", () => {
   const alerts = [
     alert({ id: "sync-new", kind: "sync_failing", failingSince: "2026-11-06T00:00:00Z" }),
     alert({ id: "expiring-7", kind: "consent_expiring", daysUntilExpiry: 7 }),
     alert({ id: "sync-old", kind: "sync_failing", failingSince: "2026-11-01T00:00:00Z" }),
+    alert({ id: "ended-old", kind: "access_ended", expiresAt: "2026-05-01T00:00:00Z" }),
+    alert({ id: "ended-new", kind: "access_ended", expiresAt: "2026-11-01T00:00:00Z" }),
     alert({ id: "revoked", kind: "consent_revoked" }),
     alert({ id: "expiring-1", kind: "consent_expiring", daysUntilExpiry: 1 }),
   ];
@@ -33,6 +35,8 @@ test("orders by urgency: access ended, then fewest days left, then the longest f
   assert.deepEqual(ids(pickVisibleBankAlerts(alerts, new Set())), [
     "revoked",
     "expiring-1",
+    "ended-new",
+    "ended-old",
     "expiring-7",
     "sync-old",
     "sync-new",

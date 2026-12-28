@@ -159,7 +159,7 @@ export type TransactionalEmailLanguage = "en" | "pt" | "es" | "it";
 export type AppLocale = "en" | "es" | "it" | "pt";
 
 /** Which bank-connection problem a bank sync alert email is about. */
-export type BankSyncAlertKind = "consent_expiring_7d" | "consent_expiring_1d" | "consent_revoked" | "sync_failing";
+export type BankSyncAlertKind = "access_ended" | "consent_expiring_7d" | "consent_expiring_1d" | "consent_revoked" | "sync_failing";
 
 /** A credit-card statement is due in a few days and still has a balance. Optional email. */
 export interface CreditCardDueReminderEmailProps {
@@ -194,7 +194,7 @@ export interface BankSyncAlertEmailProps {
   kind: BankSyncAlertKind;
   /** Display name of the bank. */
   bankName: string;
-  /** The consent's end date, formatted in `language`. Required for the `consent_expiring_*` kinds. */
+  /** The consent's end date, formatted in `language`. Required for the `consent_expiring_*` and `access_ended` kinds. */
   expiryDate?: string;
   /** The first failed sync of the streak, formatted in `language`. Required for `sync_failing`. */
   failingSinceDate?: string;

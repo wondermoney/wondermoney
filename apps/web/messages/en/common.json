@@ -2522,7 +2522,7 @@
     },
     "bankSyncAlerts": {
       "title": "Bank connection alerts",
-      "description": "An email when a bank's access is about to end (7 days and 1 day before), when the bank ends access early, or when a bank has failed to sync for more than 2 days.",
+      "description": "An email when a bank's access is about to end (7 days and 1 day before), when access ended 3 days ago and you haven't reconnected, when the bank ends access early, or when a bank has failed to sync for more than 2 days.",
       "detail": "At most one email per connection and event."
     },
     "creditCardDueReminders": {

@@ -28,7 +28,7 @@ const budgetCrossingSchema = z.object({
 const notificationSchema = z.discriminatedUnion('kind', [
   z.object({ budgets: z.array(budgetCrossingSchema).min(1).max(50), kind: z.literal('budget_alert') }).strict(),
   z.object({ accountKey: z.number().int().positive(), daysUntilDue: z.number().int().min(0).max(60), kind: z.literal('credit_card_due') }).strict(),
-  z.object({ event: z.enum(BankSyncAlertEventType), kind: z.literal('bank_sync_alert') }).strict(),
+  z.object({ event: z.enum(BankSyncAlertEventType).exclude(['ACCESS_ENDED']), kind: z.literal('bank_sync_alert') }).strict(),
   z.object({ kind: z.literal('test') }).strict(),
 ]);
 

@@ -21,12 +21,15 @@ export interface PushBudgetCrossing {
   year: number;
 }
 
+/** The bank alerts that go as a push: all but an access that ended, which has the banner and an email. */
+export type PushedBankSyncAlert = Exclude<BankSyncAlertEventType, BankSyncAlertEventType.ACCESS_ENDED>;
+
 export type PushLanguage = 'en' | 'es' | 'it' | 'pt';
 
 export type PushNotification =
   | { accountKey: number; daysUntilDue: number; kind: 'credit_card_due' }
   | { budgets: PushBudgetCrossing[]; kind: 'budget_alert' }
-  | { event: BankSyncAlertEventType; kind: 'bank_sync_alert' }
+  | { event: PushedBankSyncAlert; kind: 'bank_sync_alert' }
   | { kind: 'test' };
 
 export interface RenderedPush {
@@ -56,7 +59,7 @@ export function pushCategoryOf(notification: PushNotification): null | PushCateg
  * and Italian copy, so an `ES` account reads Spanish.
  */
 interface Copy {
-  bank: { body: Record<BankSyncAlertEventType, string>; title: string };
+  bank: { body: Record<PushedBankSyncAlert, string>; title: string };
   budget: { many: (count: number) => string; one: Record<PushBudgetCrossing['state'], (name: string) => string>; title: string };
   card: { body: (days: number) => string; title: string };
   test: { body: string; title: string };

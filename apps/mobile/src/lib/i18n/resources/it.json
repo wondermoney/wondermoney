@@ -561,11 +561,14 @@
       "expiring_other": "{{bank}}: l'accesso termina tra {{count}} giorni",
       "expiringSoon": "{{bank}}: l'accesso termina a breve",
       "revoked": "{{bank}} ha interrotto l'accesso in anticipo",
+      "ended": "Il tuo accesso a {{bank}} è terminato il {{date}}",
+      "endedUnknownDate": "Il tuo accesso a {{bank}} è terminato",
       "failing": "{{bank}} non si aggiorna dal {{date}}",
       "failingUnknownDate": "{{bank}} non si aggiorna da un po'",
       "hint": {
         "consent_expiring": "Ricollegala per continuare a sincronizzare i tuoi dati.",
         "consent_revoked": "Ricollegala per riprendere la sincronizzazione.",
+        "access_ended": "Ricollegala per mantenerla aggiornata.",
         "sync_failing": "Di solito basta ricollegare la banca.",
         "bank_not_responding": "La banca non risponde. Se il problema persiste, prova a ricollegarla.",
         "sync_failing_at_provider": "Enable Banking dice che la tua applicazione non è più attiva. Riattivala lì. Oppure registrane una nuova, aggiungi la sua chiave dal web, in Impostazioni → Provider bancario, e ricollega ogni banca."
@@ -4301,7 +4304,7 @@
     },
     "bankSyncAlerts": {
       "title": "Avvisi sulle connessioni bancarie",
-      "description": "Ricevi un'email quando l'accesso a una banca sta per scadere (7 giorni e 1 giorno prima), quando una banca chiude l'accesso in anticipo o quando una banca non si sincronizza da più di 2 giorni.",
+      "description": "Ricevi un'email quando l'accesso a una banca sta per scadere (7 giorni e 1 giorno prima), quando l'accesso è terminato da 3 giorni e non hai ricollegato la banca, quando una banca chiude l'accesso in anticipo o quando una banca non si sincronizza da più di 2 giorni.",
       "detail": "Sono incluse solo le connessioni bancarie che hai configurato tu."
     },
     "creditCardDueReminders": {

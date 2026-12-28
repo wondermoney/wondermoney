@@ -162,7 +162,8 @@ flowchart TD
   revoked --> alert
   failing --> alert
   alert --> reconnect["Reconnect"]
-  ending -- "nobody acts" --> ended["Access has ended: no further alert"]
+  ending -- "nobody acts" --> ended["Access has ended: banner, and one email after 3 days"]
+  ended --> reconnect
   firstfail --> recovery["Recovery email, 1 hour later"]
   cancelled --> notice["Notice on screen only"]
   imp["Import"] --> ifail["Stops with an error"]
@@ -171,8 +172,8 @@ flowchart TD
 
 | What broke | What the person is told | If they do nothing |
 |---|---|---|
-| Access ends soon | [Bank connection alert](#bank-connection-alert) at 7 days and in the last day, [push](#bank-push), [banner](#bank-alert-banner) | After the end date all three stop. The account's badge and the connection's status in Settings are the only signs left. |
-| The bank ended access early | One alert, push and banner | The same, once the original end date passes |
+| Access ends soon | [Bank connection alert](#bank-connection-alert) at 7 days and in the last day, [push](#bank-push), [banner](#bank-alert-banner) | From the end date the [banner](#bank-alert-banner) says the access ended, until they reconnect, remove the connection, close its accounts or dismiss it. One [email](#bank-connection-alert) three days after the end, and no push |
+| The bank ended access early | One alert, push and banner | The banner stays, also past the original end date. No second email |
 | Syncs failing for 2 days | One alert, push and banner, if it is something the person can act on or the bank is not answering | The banner stays until dismissed or fixed |
 | Syncs failing for another reason | Nothing by email or push. The [account sync badge](#account-sync-badge) turns old after a day | Nothing |
 | The first sync after connecting failed | [Bank recovery](#bank-recovery) email an hour later | Nothing more |
@@ -659,9 +660,9 @@ account.
 | Field | |
 |---|---|
 | Purpose | Get a bank connection renewed or repaired before data goes missing |
-| Audience and conditions | Only the member who connected the bank. One of four: access ends within seven days; within a day; the bank ended it early; or syncs have failed for 48 hours for something the person can act on, or because the bank is not answering |
-| Timing and frequency | Checked every day at 08:00 UTC. Once per stage of each consent, and once per run of failures: a renewed consent or a new run of failures can alert again |
-| Never when | The access end date has passed; the failure is one the person cannot change; it was fixed before sending; the connection has no open account |
+| Audience and conditions | Only the member who connected the bank. One of five: access ends within seven days; within a day; it ended three days ago and nobody reconnected; the bank ended it early; or syncs have failed for 48 hours for something the person can act on, or because the bank is not answering |
+| Timing and frequency | Checked every day at 08:00 UTC. Once per stage of each consent, and once per run of failures: a renewed consent or a new run of failures can alert again. The one about an ended access goes three to six days after the end, or not at all |
+| Never when | The access ended more than six days ago; it ended, on its date or early, and was [reconnected](#bank-alert-banner); the bank ended it early and that was already said; the failure is one the person cannot change; it was fixed before sending; the connection has no open account |
 | Consent | Email category `BANK_SYNC_ALERTS`, on by default |
 | Action | Reconnect your bank, or open the bank provider settings when Enable Banking refuses the key |
 | Languages | All four |
@@ -729,9 +730,9 @@ all" does not stop them.
 | Field | |
 |---|---|
 | Purpose | The same as the bank connection alert email. Does not name the bank |
-| Audience and conditions | The same four events as the [bank connection alert](#bank-connection-alert) |
+| Audience and conditions | The same events as the [bank connection alert](#bank-connection-alert), except an access that ended on its date |
 | Timing and frequency | With the daily check at 08:00 UTC. Once per event |
-| Never when | The category is off; no phone is registered; the cases of the email |
+| Never when | The access end date has passed; the category is off; no phone is registered; the cases of the email |
 | Consent | Push category `bankSyncAlerts`, off by default, and the phone's permission. The only one the app [offers](#phone-alerts-offer-mobile) |
 | Action | Opens the bank connections |
 | Languages | All four |
@@ -957,14 +958,19 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Field | |
 |---|---|
 | Purpose | The [bank connection alert](#bank-connection-alert) on Home: the most urgent one in words, and how many more |
-| Audience and conditions | The same decision as the email, for the person's own connections. It does not depend on the email or push switches |
+| Audience and conditions | The same decision as the email, for the person's own connections. From the end date on it says the access ended, or, if the bank ended it early, still that. It does not depend on the email or push switches |
 | Timing and frequency | On Home until fixed or dismissed. Dismissing hides those alerts on that browser or phone; the next stage, or a new failure, shows again |
-| Never when | The access end date has passed; the list could not load |
+| Never when | The access ended, on its date or early, and a Reconnect took over any of its accounts, even if one stayed behind, for as long as that connection is not removed; the connection was removed or has no open account; the list could not load. A mobile app older than the ended access alert leaves it out |
 | Consent | None asked |
 | Action | Reconnect, or open the bank provider settings and the guide when Enable Banking refuses the key |
 | Languages | All four |
 | How we know it works | Not measured |
 | Code | `apps/web/components/home-overview/BankAlertsBanner.tsx`, `apps/mobile/src/features/net-worth/bank-alert-banner.tsx`, `services/bank-sync-alerts/bank-sync-alert-in-app.ts` |
+
+Adding the same bank again without Reconnect does not count as reconnecting: if it leaves an account
+behind, such as a card, the banner about the old access stays, because that account no longer
+updates. The same goes for a Reconnect that signed in with another login and brought only new
+accounts.
 
 #### Bank connection result
 
@@ -1310,24 +1316,27 @@ reason is clear. C asks before there is anything to be told about.
 
 **Status: open.**
 
+**Decided 2026-12-28, for one of them:** a bank access that ended keeps its
+[banner](#bank-alert-banner) and sends one [email](#bank-connection-alert) three days later, so it is
+no longer in this list. The rest is open.
+
 **Today:** each of these passes in silence.
 
 | Moment | What exists |
 |---|---|
 | Someone accepts an invitation | They appear in the household settings |
 | A member leaves or is removed | They disappear from the household settings |
-| Bank access has ended and nobody reconnected | The account badge and the connection's status |
 | An import fails after the person left | Nothing. The mobile app reopens an unfinished one |
 | A bank key lapses | The card on Home goes away |
 | First budget or first goal | Nothing beyond the page itself |
 | A goal is reached | The goal shows its progress |
 
 - **A.** Leave them all.
-- **B.** Three messages: an email to the inviter when an invitation is accepted, one to a person
-  who was removed, and a notice on Home while a bank connection has ended.
+- **B.** Two messages: an email to the inviter when an invitation is accepted, and one to a person
+  who was removed.
 - **C.** All of them, celebrations included.
 
-**Recommendation: B.** Those three tell someone a fact they need and cannot easily find. The first
+**Recommendation: B.** Those two tell someone a fact they need and cannot easily find. The first
 budget, first goal and goal reached belong on the screen where they happen, if anywhere.
 
 ### 6. Rules for emails sent by hand

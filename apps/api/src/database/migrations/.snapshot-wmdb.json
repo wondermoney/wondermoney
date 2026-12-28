@@ -6822,6 +6822,7 @@
           "comment": null,
           "collation": null,
           "enumItems": [
+            "access_ended",
             "consent_expiring_1d",
             "consent_expiring_7d",
             "consent_revoked",
@@ -6966,8 +6967,8 @@
         },
         {
           "name": "bank_sync_alert_delivery_event_check",
-          "expression": "\"event\" in ('consent_expiring_1d', 'consent_expiring_7d', 'consent_revoked', 'sync_failing')",
-          "definition": "check (\"event\" in ('consent_expiring_1d', 'consent_expiring_7d', 'consent_revoked', 'sync_failing'))",
+          "expression": "\"event\" in ('access_ended', 'consent_expiring_1d', 'consent_expiring_7d', 'consent_revoked', 'sync_failing')",
+          "definition": "check (\"event\" in ('access_ended', 'consent_expiring_1d', 'consent_expiring_7d', 'consent_revoked', 'sync_failing'))",
           "columnName": "event"
         },
         {

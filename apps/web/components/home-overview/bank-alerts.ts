@@ -4,19 +4,23 @@ import type { BankingAlert } from "@/lib/api/banking/useBankingAlerts";
 export const BANK_ALERTS_DISMISSED_KEY = "wm:bank-alerts:dismissed";
 
 /**
- * Access already ended comes first, then access about to end (fewest days
- * left first), then syncs that keep failing (longest streak first).
+ * Access the bank ended comes first, then access with a day or less left, which
+ * can still be renewed in time, then access that reached its end date (the
+ * latest end first), then access ending later (fewest days left first), then
+ * syncs that keep failing (longest streak first).
  */
 function urgencyRank(alert: BankingAlert): number {
   switch (alert.kind) {
     case "consent_revoked":
       return 0;
     case "consent_expiring":
-      return 1;
-    case "sync_failing":
+      return alert.daysUntilExpiry != null && alert.daysUntilExpiry <= 1 ? 1 : 3;
+    case "access_ended":
       return 2;
+    case "sync_failing":
+      return 4;
     default:
-      return 3;
+      return 5;
   }
 }
 
@@ -29,6 +33,10 @@ function timeOrInfinity(value: string | null): number {
 function compareUrgency(a: BankingAlert, b: BankingAlert): number {
   const byKind = urgencyRank(a) - urgencyRank(b);
   if (byKind !== 0) return byKind;
+  if (a.kind === "access_ended") {
+    const byEnd = timeOrInfinity(b.expiresAt) - timeOrInfinity(a.expiresAt);
+    if (byEnd !== 0 && !Number.isNaN(byEnd)) return byEnd;
+  }
   if (a.kind === "consent_expiring") {
     const byDays =
       (a.daysUntilExpiry ?? Number.POSITIVE_INFINITY) -

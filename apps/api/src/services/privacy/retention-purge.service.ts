@@ -6,7 +6,7 @@ import { TransactionImportSessionStatus } from '@entity/TransactionImportSession
 import { CREDIT_CARD_STATEMENT_WINDOW_DAYS } from '@service/account/credit-card-due-reminder.service';
 import { ImportSessionCounts, logUncommittedImportsDeleted } from '@service/analytics/import-diagnostics';
 import { loadConnectionHealth } from '@service/bank-sync-alerts/bank-sync-alert-health.repository';
-import { decideBankSyncAlert } from '@service/bank-sync-alerts/bank-sync-alert-policy';
+import { decideBankSyncAlert, endedAccessEmailTiming } from '@service/bank-sync-alerts/bank-sync-alert-policy';
 import { IMPORTED_WITHIN, reviewsReadFrom } from '@service/email/import-reminder-window';
 import { QUIET_EMAIL_EVERY, QUIET_UNTIL_DAYS } from '@service/email/quiet-email-window';
 import { importedAtSql } from '@service/transaction-import/reached-accounts';
@@ -332,7 +332,9 @@ export async function purgeCreditCardReminderDeliveries(em: EntityManager, now: 
  * Bank sync alert deliveries, 30 days after the delivery last changed. A delivery is the dedupe of
  * its alert (connection, event, episode), and some alerts last longer than that: a revoked consent
  * alerts until the consent's end date, a failing sync for as long as the streak lasts. A delivery
- * whose alert the policy still raises today is kept, holding the user key, the connection key, the
+ * whose alert could still go today is kept (an ended access raises its alert for as long as nobody
+ * reconnects, but its email only for a few days; one silent because it was renewed can go again once
+ * the connection that renewed it is removed), holding the user key, the connection key, the
  * event, the episode, the channel and the status, and nothing that names the message.
  */
 export async function purgeBankSyncAlertDeliveries(em: EntityManager, now: Date): Promise<BankSyncAlertPurge> {
@@ -346,8 +348,8 @@ export async function purgeBankSyncAlertDeliveries(em: EntityManager, now: Date)
 
   const live = new Set<string>();
   for (const health of await loadConnectionHealth(em, { scope: 'all' })) {
-    const decision = decideBankSyncAlert(health, now);
-    if (decision) live.add(`${health.enableBankingConnectionKey}|${decision.event}|${decision.episodeKey}`);
+    const decision = decideBankSyncAlert({ ...health, renewed: false }, now);
+    if (decision && endedAccessEmailTiming(health, now) !== 'never') live.add(`${health.enableBankingConnectionKey}|${decision.event}|${decision.episodeKey}`);
   }
   const keep = old.filter((row) => live.has(`${row.connection}|${row.event}|${row.episode}`)).map((row) => row.key);
   const drop = old.filter((row) => !live.has(`${row.connection}|${row.event}|${row.episode}`)).map((row) => row.key);

@@ -13,6 +13,13 @@ import { formatShortDate } from './home-model'
 /** The bank connections screen, which offers Reconnect per bank. */
 export const BANK_CONNECTIONS_HREF = '/more/banking'
 
+/** The day an access ended, with its year when it was not this one: the banner can stay for long. */
+function formatEndDate(date: Date, locale: string): string {
+  return date.getFullYear() === new Date().getFullYear()
+    ? formatShortDate(date, locale)
+    : new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(date)
+}
+
 /** The headline for one alert: the bank, then what happened to its access. */
 export function bankAlertHeadline(alert: BankAlertDto, t: TFunction, locale: string): string {
   const bank = alert.institutionName?.trim() || t('home.bankAlerts.unnamedBank')
@@ -23,6 +30,12 @@ export function bankAlertHeadline(alert: BankAlertDto, t: TFunction, locale: str
         : t('home.bankAlerts.expiring', { bank, count: alert.daysUntilExpiry })
     case 'consent_revoked':
       return t('home.bankAlerts.revoked', { bank })
+    case 'access_ended': {
+      const ended = alert.expiresAt ? new Date(alert.expiresAt) : null
+      return ended && !Number.isNaN(ended.getTime())
+        ? t('home.bankAlerts.ended', { bank, date: formatEndDate(ended, locale) })
+        : t('home.bankAlerts.endedUnknownDate', { bank })
+    }
     case 'sync_failing': {
       const since = alert.failingSince ? new Date(alert.failingSince) : null
       return since && !Number.isNaN(since.getTime())

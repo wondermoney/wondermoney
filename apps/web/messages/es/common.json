@@ -2522,7 +2522,7 @@
     },
     "bankSyncAlerts": {
       "title": "Alertas de conexiones bancarias",
-      "description": "Un correo cuando el acceso a un banco está a punto de terminar (7 días y 1 día antes), cuando el banco termina el acceso antes de tiempo o cuando un banco lleva más de 2 días sin sincronizarse.",
+      "description": "Un correo cuando el acceso a un banco está a punto de terminar (7 días y 1 día antes), cuando el acceso terminó hace 3 días y no has vuelto a conectar, cuando el banco termina el acceso antes de tiempo o cuando un banco lleva más de 2 días sin sincronizarse.",
       "detail": "Como máximo un correo por conexión y evento."
     },
     "creditCardDueReminders": {

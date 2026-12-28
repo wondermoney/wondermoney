@@ -561,11 +561,14 @@
       "expiring_other": "{{bank}}: access ends in {{count}} days",
       "expiringSoon": "{{bank}}: access ends soon",
       "revoked": "{{bank}} ended access early",
+      "ended": "Your access to {{bank}} ended on {{date}}",
+      "endedUnknownDate": "Your access to {{bank}} has ended",
       "failing": "{{bank}} hasn't updated since {{date}}",
       "failingUnknownDate": "{{bank}} hasn't updated recently",
       "hint": {
         "consent_expiring": "Reconnect to keep your data syncing.",
         "consent_revoked": "Reconnect to resume syncing.",
+        "access_ended": "Reconnect to keep it up to date.",
         "sync_failing": "Reconnecting the bank usually fixes this.",
         "bank_not_responding": "The bank isn’t responding. If this continues, try reconnecting.",
         "sync_failing_at_provider": "Enable Banking says your application is no longer active. Reactivate it there. Or register a new one, add its key on the web in Settings → Bank Provider, then reconnect each bank."
@@ -4301,7 +4304,7 @@
     },
     "bankSyncAlerts": {
       "title": "Bank connection alerts",
-      "description": "Get an email when a bank's access is about to end (7 days and 1 day before), when a bank ends access early, or when a bank has failed to sync for more than 2 days.",
+      "description": "Get an email when a bank's access is about to end (7 days and 1 day before), when access ended 3 days ago and you haven't reconnected, when a bank ends access early, or when a bank has failed to sync for more than 2 days.",
       "detail": "Only the bank connections you set up are included."
     },
     "creditCardDueReminders": {
