@@ -65,6 +65,7 @@ self.__WM_TRANSLATIONS__.it = {
     "demoCta": "Prova la demo",
     "secondaryCta": "Scopri come funziona",
     "financialDisclaimer": "Questo calcolatore ha uno scopo puramente illustrativo e non costituisce consulenza finanziaria, di investimento o fiscale. I valori mostrati sono stime — consulta un consulente finanziario qualificato prima di prendere decisioni finanziarie.",
+    "pageDisclaimer": "Questa pagina è solo informativa e non costituisce consulenza finanziaria, di investimento o fiscale. I valori mostrati sono esempi.",
     "ctaBanner": {
       "headline": "Tieni traccia delle tue finanze in automatico",
       "description": "WonderMoney si collega ai tuoi conti bancari, gestisce il tuo budget e monitora i tuoi investimenti — tutto in un unico posto."
@@ -532,13 +533,6 @@ self.__WM_TRANSLATIONS__.it = {
     "microcopy": "Gratuito e open source"
   },
   "tools": {
-    "handoff": {
-      "title": "Porta in WonderMoney",
-      "description": "Rivedi gli importi e le categorie proposti in WonderMoney e decidi cosa salvare. Nulla viene salvato automaticamente.",
-      "carryToBudget": "Porta nel budget",
-      "carryToGoal": "Porta in un obiettivo",
-      "privacyNote": "Le tue cifre vengono inviate in modo privato quando continui e non compaiono mai negli URL né nelle analisi."
-    },
     "feedback": {
       "question": "Questo strumento ha risposto alla tua domanda?",
       "up": "Sì, ha risposto alla mia domanda",
@@ -549,15 +543,23 @@ self.__WM_TRANSLATIONS__.it = {
       "send": "Invia il commento",
       "commentThanks": "Grazie per il tuo commento."
     },
-    "resultSignup": {
-      "default": "Segui tutto in WonderMoney",
-      "budget": "Pianificalo in un budget WonderMoney",
-      "dividends": "Segui i tuoi dividendi in WonderMoney",
-      "electricity": "Segui le tue bollette della luce in WonderMoney",
-      "investments": "Segui i tuoi investimenti in WonderMoney",
-      "loans": "Segui i tuoi prestiti in WonderMoney",
-      "netWorth": "Segui il tuo patrimonio in WonderMoney",
-      "savings": "Segui i tuoi risparmi in WonderMoney"
+    "resultCard": {
+      "save": {
+        "button": "Salva gratis",
+        "budget": "Salvalo in un budget WonderMoney e vedi quanto ti resta ogni mese.",
+        "goal": "Salvalo come obiettivo in WonderMoney e seguilo mese dopo mese.",
+        "refund": "Salva questo rimborso come obiettivo in WonderMoney, per quando lo riceverai."
+      },
+      "signup": {
+        "default": "Riunisci conti, spese e progetti in un unico posto con WonderMoney.",
+        "budget": "Confronta le tue spese con il tuo budget mensile in WonderMoney.",
+        "dividends": "Segui i dividendi del tuo portafoglio in WonderMoney.",
+        "electricity": "Vedi quanto spendi per la luce ogni mese in WonderMoney.",
+        "investments": "Segui i tuoi investimenti e il loro rendimento in WonderMoney.",
+        "loans": "Segui i tuoi prestiti e quanto ti resta da pagare in WonderMoney.",
+        "netWorth": "Segui l’andamento del tuo patrimonio, mese per mese, in WonderMoney.",
+        "savings": "Segui i tuoi risparmi e fissa degli obiettivi in WonderMoney."
+      }
     },
     "familyAllowance": {
       "title": "Calcolatore dell'assegno familiare",
@@ -6491,7 +6493,6 @@ self.__WM_TRANSLATIONS__.it = {
         "yearly": "Circa dodici mesi così",
         "per100": "Costo per 100 km",
         "nothing": "Senza chilometri percorsi non c'è costo di carburante.",
-        "budget": "{{amount}} al mese è la voce carburante del tuo budget per i trasporti. Aggiungi accanto gli altri costi dell'auto per vedere il quadro completo.",
         "tripCostLink": "Dividere carburante e pedaggi di un viaggio a persona"
       },
       "notes": {
@@ -6623,7 +6624,6 @@ self.__WM_TRANSLATIONS__.it = {
         "updated": "Aggiornato il {{date}}",
         "saving": "Il più economico qui è {{perLitre}} sotto la mediana: {{perTank}} in meno per un pieno da {{litres}} L.",
         "noSaving": "Qui il distributore più economico applica il prezzo mediano.",
-        "nextStepCta": "Risparmia la differenza mensile per un obiettivo",
         "note": "Prezzi come i distributori li comunicano alla DGEG, che li pubblica; ogni distributore è responsabile del proprio prezzo. I prezzi possono cambiare nel corso della giornata e non includono gli sconti di carte carburante o app.",
         "nearMe": "Vicino a me",
         "nearClear": "Scegli distretto e comune",
@@ -7818,8 +7818,7 @@ self.__WM_TRANSLATIONS__.it = {
         "offerBelow": "L'offerta è il {{share}} del valore del metallo, {{gap}} in meno.",
         "offerAbove": "L'offerta è il {{share}} del valore del metallo, {{gap}} in più. Controlla peso e titolo.",
         "offerNoValue": "Senza valore del metallo non si può confrontare l'offerta.",
-        "buyers": "Chi compra oro paga meno di così. Il valore del metallo è quanto vale l'oro in sé al prezzo di riferimento, prima del margine dell'acquirente e del costo di saggio e affinazione.",
-        "netWorth": "L'oro che possiedi fa parte del tuo patrimonio. Contalo per {{amount}}, o per quanto pagherebbe davvero un acquirente, e aggiornalo quando il prezzo si muove."
+        "buyers": "Chi compra oro paga meno di così. Il valore del metallo è quanto vale l'oro in sé al prezzo di riferimento, prima del margine dell'acquirente e del costo di saggio e affinazione."
       },
       "notes": {
         "assumptions": "Stima: peso per titolo per prezzo dell'oro puro. Valuta solo il metallo, non la lavorazione, le pietre o il marchio. Non è un'offerta né una consulenza."
@@ -10058,7 +10057,7 @@ self.__WM_TRANSLATIONS__.it = {
       "how3Title": "Vedi il quadro completo",
       "how3Body": "WonderMoney somma tutto: saldi bancari + valore del portafoglio − passività = il tuo patrimonio netto reale, aggiornato ogni mattina.",
       "featuresTitle": "Cosa ottieni",
-      "featuresIntro": "Segui ETF e fondi accanto al tuo budget: posizioni valutate ogni giorno, dividendi registrati automaticamente e performance nella tua valuta.",
+      "featuresIntro": "Conti bancari e investimenti, meno i debiti, in un'unica cifra nella tua valuta. Lo storico ti mostra come cambia nel tempo.",
       "feature1": "Visualizza i dati finanziari collegati in un unico posto. I dati bancari si aggiornano quando i provider li forniscono e i valori di mercato regolarmente quando disponibili.",
       "feature2": "Sincronizzazione automatica giornaliera dai conti collegati",
       "feature3": "Portafoglio di investimenti incluso nel calcolo",
@@ -10692,7 +10691,7 @@ self.__WM_TRANSLATIONS__.it = {
       "heroSubtitle": "WonderMoney unisce i tuoi conti, investimenti e debiti in un unico numero di patrimonio netto. Vedi il panorama completo, segui la crescita e pianifica con fiducia.",
       "howTitle": "Come funziona il monitoraggio del patrimonio netto",
       "step1Title": "Collega tutto",
-      "step1Body": "Collega i tuoi conti bancari, portafogli di investimento e prestiti tramite Open Banking in sola lettura. WonderMoney legge i tuoi saldi senza memorizzare credenziali.",
+      "step1Body": "Collega i tuoi conti bancari, portafogli di investimento e prestiti tramite Open Banking in sola lettura. Accedi presso la tua banca, e WonderMoney non vede mai quella password.",
       "step2Title": "Vedi il panorama completo",
       "step2Body": "Attività meno passività, aggiornati. WonderMoney mostra il tuo patrimonio netto in un unico numero sereno — niente fogli di calcolo, niente calcoli.",
       "step3Title": "Guardalo crescere",
@@ -10826,7 +10825,7 @@ self.__WM_TRANSLATIONS__.it = {
       "metaTitle": "App di Open Banking per l'Europa — WonderMoney",
       "metaDescription": "App di Open Banking che collega i tuoi conti bancari in modo sicuro via PSD2. Sola lettura, sincronizzazione automatica e una dashboard per le tue finanze.",
       "featuresTitle": "Cosa Sblocca l'Open Banking in WonderMoney",
-      "featuresIntro": "WonderMoney legge i tuoi conti tramite Open Banking con le tue credenziali: sola lettura, revocabile e mai salvata sui nostri server.",
+      "featuresIntro": "Con l'Open Banking accedi presso la tua banca, quindi WonderMoney non vede mai la password della tua banca. L'accesso è in sola lettura e puoi revocarlo quando vuoi.",
       "feature1Title": "Connessioni bancarie in sola lettura",
       "feature1Body": "Le connessioni bancarie usano l'Open Banking in sola lettura tramite Enable Banking. WonderMoney non può avviare trasferimenti. Inserisci le tue credenziali presso la tua banca o il tuo fornitore, e WonderMoney non le vede mai.",
       "feature2Title": "Sincronizzazione automatica delle transazioni",

@@ -14,7 +14,7 @@ import {
 import { useTranslations } from "@/lib/reactTranslations";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorInput from "./CalculatorInput";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import { Disclosure } from "@/components/ui/disclosure";
 import {
   FIRE_MAX_YEARS,
@@ -255,11 +255,11 @@ function FireCalculatorContent() {
                     })}
                   </p>
                 )}
-                <ResultSignupLink topic="savings" />
               </>
             )}
           </div>
 
+          {emptyMessage === null && <ResultSaveCard topic="savings" />}
           <p className="border-t border-border pt-4 text-sm text-muted-foreground">{t(k("assumptions"))}</p>
         </div>
       </CalculatorLayout>

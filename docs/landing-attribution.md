@@ -48,7 +48,7 @@ event. The account never holds any of them.
 |---|---|---|---|
 | Visit | website, PostHog | `$pageview` with `landing_source` and `referrer_class` | site **Analytics** off |
 | Use | website | `tool_used` (tools), `curated_list_viewed` and `curated_list_entry_click` (lists) | site **Analytics** off |
-| Next step | website | `cta_click` (`cta_position` `cta_banner`, or `result` for the line under a calculator's result), `calculator_handoff_started` (a calculator's result carried into the app) | site **Analytics** off |
+| Next step | website | `cta_click` (`cta_position` `cta_banner`, or `result` for the card under a tool's result), `calculator_handoff_started` (a calculator's result carried into the app) | site **Analytics** off |
 | Signup | API outbox | `signup` with `landing_source` and `referrer_class` | site **or** app analytics off |
 | Visitor to account | API, `analytics.visitor-alias` job | PostHog `alias`: the website visitor's id joins the new account's person | site **or** app analytics off, or the account's **Usage analytics** off |
 | Signup page to account | web, then the API's `analytics.visitor-alias` job | `signup_started`, `signup_submitted` (`method`: `email`, `google`, `oidc`) and `signup_failed` on the signup page; PostHog `alias`: the page's own id joins the new account's person | app analytics off, or the account's **Usage analytics** off |
@@ -63,7 +63,7 @@ event. The account never holds any of them.
   pages) and `?referrer_class=<class>` (every page) on it if analytics is on on the site at that
   moment, and takes both off otherwise. Besides PostHog's own storage, the only thing
   the site keeps in the browser is the visit's referrer class, as above.
-- **Calculator handoffs** (`apps/landing/src/components/calculators/CalculatorHandoffCard.tsx`,
+- **Calculator handoffs** (`apps/landing/src/components/calculators/ResultSaveCard.tsx`,
   `apps/web/app/api/calculator-handoff/route.ts`, `lib/calculator-handoff/signup-redirect.ts`). A
   calculator that carries its result into the app posts a form, not a link, so the form sends the
   same three values as hidden fields (`landing_source`, `referrer_class`, `landing_visitor`),
@@ -78,6 +78,15 @@ event. The account never holds any of them.
   views in the docs between a website visit and a signup from the website belong to the same
   person. The docs have no signup links of their own, so they add no `landing_visitor`; a signup
   started from the docs' sign-in links is not linked.
+- **Demo** (`apps/landing/src/components/shared/DemoButton.tsx`). "Try the demo" beside a sign-up
+  button records `demo_cta_click` under the site's **Analytics**, with a `cta_position` per place:
+  `homepage_hero`, `bottom_cta`, `feature_hero`, `product_hero`, `comparison_hero`,
+  `roundup_banner` or `tool_banner` (which carries the tool's `landing_source`, like every event of
+  its page). The demo link itself carries nothing, so a signup started inside the demo has no
+  landing source, referrer class or website visitor.
+  The sign-up buttons beside it on the loans, financial markets, goals, net worth, portfolio and
+  reports feature pages, and the main one on comparison pages, record `cta_click` only since the
+  release that added the demo there: compare those pages by sign-ups, not by clicks, across it.
 - **App** (`apps/web/lib/analytics/landing-source.ts`). The signup page forwards both
   parameters unless analytics is off in the app (`lib/analytics/consent.ts`): in the `POST /v1/auth/callback`
   body for an email signup (`landingSource`, `referrerClass`), and through the `/auth/complete`

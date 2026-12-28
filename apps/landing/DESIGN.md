@@ -210,6 +210,7 @@ The app's radius scale, from one `--radius: 0.5rem`: `sm` 4px (badges), `md` 6px
 - **Secondary:** Quiet Violet Surface fill with an Input Stroke border and ink text; **Outline** is neutral (input-stroke border, canvas fill) on this site.
 - **States:** hover shifts the fill, `focus-visible` ring instant, `active` scales to 0.98 (off under reduced motion), `disabled` drops opacity with `cursor: not-allowed`.
 - **Rule:** exactly one primary-styled CTA per section/viewport — never two primary buttons side by side.
+- **Demo:** "Try the demo" is always the secondary button right after sign-up (`DemoButton.tsx`; `HeroActions.tsx` sets the pair in feature, product and comparison heroes). Never next to a tool's result or in the sticky phone bar.
 
 ### Text fields
 - **One component:** every text, number, date and search field is `Input` (`src/components/ui/input.tsx`); a number field is `NumericInput`, which draws it, and `CalculatorInput` adds the label, help and error lines around that. `inputUsage.test.ts` fails on a raw text-like `<input>` anywhere else. Checkboxes, radios, file pickers and sliders keep their own controls.
@@ -241,6 +242,9 @@ The app's radius scale, from one `--radius: 0.5rem`: `sm` 4px (badges), `md` 6px
 - **Institution logos in previews:** an example account row carries its institution's logo (`BrandLogo`, 24 px) before the label, never instead of it, and only for banks and brokers the product supports (those in `InstitutionMarks.tsx`), as examples, never as partners.
 - **Preview charts** sit on the card with no panel behind them: three light gridlines with their labels over them at the left, a smooth line in `chart-1` over a faint fill, and only the latest point marked (`NetWorthPreview.tsx`, on the homepage hero and the net worth feature page).
 - **Status cards** use the quiet register: a `-text` border at low alpha and an inline icon beside the heading — no tinted coin, no thick side stripe.
+
+### Result card
+- **One per tool page**, under the result's figures (`ResultSaveCard.tsx`): one line in ink and one primary button, with a small bookmark icon in primary only when the card saves the result, on a `primary/10` surface with the 8px card radius. No border, so it can sit inside the result panel (the no-nesting rule), and the tint keeps it apart from the grey notes around it. The button drops under the line at full width on a phone. It is the panel's one primary button. No help text and no second link.
 
 ### Hairline figures
 - **One subject figure per content page**, plus thumbnails on the related and hub cards (on the tools hub, the lead card of each group only). A figure is a Hairline line drawing (`src/lib/hairline`, the vendored MIT kernel): an object that stands for the page's subject (a jar for the emergency fund), drawn in strokes only, no fills of colour, no text.

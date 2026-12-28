@@ -65,6 +65,7 @@ self.__WM_TRANSLATIONS__.pt = {
     "demoCta": "Experimenta a demo",
     "secondaryCta": "Vê como funciona",
     "financialDisclaimer": "Esta calculadora tem fins meramente ilustrativos e não constitui aconselhamento financeiro, de investimento ou fiscal. Os valores apresentados são estimativas — consulta um consultor financeiro qualificado antes de tomares decisões financeiras.",
+    "pageDisclaimer": "Esta página é apenas informativa e não constitui aconselhamento financeiro, de investimento ou fiscal. Os valores apresentados são exemplos.",
     "ctaBanner": {
       "headline": "Acompanha as tuas finanças automaticamente",
       "description": "O WonderMoney liga-se às tuas contas bancárias, acompanha o teu orçamento e monitoriza os teus investimentos — tudo num só lugar."
@@ -534,13 +535,6 @@ self.__WM_TRANSLATIONS__.pt = {
     "microcopy": "Gratuito e open source"
   },
   "tools": {
-    "handoff": {
-      "title": "Levar para o WonderMoney",
-      "description": "Revê os valores e categorias propostos no WonderMoney e decide o que queres guardar. Nada é guardado automaticamente.",
-      "carryToBudget": "Levar para o orçamento",
-      "carryToGoal": "Levar para um objetivo",
-      "privacyNote": "Os teus valores são enviados de forma privada quando continuas e nunca aparecem em URLs nem em analítica."
-    },
     "feedback": {
       "question": "Esta ferramenta respondeu à tua pergunta?",
       "up": "Sim, respondeu à minha pergunta",
@@ -551,15 +545,23 @@ self.__WM_TRANSLATIONS__.pt = {
       "send": "Enviar comentário",
       "commentThanks": "Agradecemos o teu comentário."
     },
-    "resultSignup": {
-      "default": "Acompanha isto no WonderMoney",
-      "budget": "Planeia isto num orçamento no WonderMoney",
-      "dividends": "Acompanha os teus dividendos no WonderMoney",
-      "electricity": "Acompanha as tuas faturas de eletricidade no WonderMoney",
-      "investments": "Acompanha os teus investimentos no WonderMoney",
-      "loans": "Acompanha os teus créditos no WonderMoney",
-      "netWorth": "Acompanha o teu património no WonderMoney",
-      "savings": "Acompanha as tuas poupanças no WonderMoney"
+    "resultCard": {
+      "save": {
+        "button": "Guardar grátis",
+        "budget": "Guarda isto num orçamento no WonderMoney e vê quanto te sobra por mês.",
+        "goal": "Guarda isto como objetivo no WonderMoney e acompanha-o todos os meses.",
+        "refund": "Guarda este reembolso como objetivo no WonderMoney, para quando o receberes."
+      },
+      "signup": {
+        "default": "Junta contas, despesas e planos num só sítio com o WonderMoney.",
+        "budget": "Compara o que gastas com o teu orçamento mensal no WonderMoney.",
+        "dividends": "Acompanha os dividendos da tua carteira no WonderMoney.",
+        "electricity": "Vê quanto gastas em eletricidade todos os meses no WonderMoney.",
+        "investments": "Acompanha os teus investimentos e quanto rendem no WonderMoney.",
+        "loans": "Acompanha os teus créditos e o que falta pagar no WonderMoney.",
+        "netWorth": "Vê como evolui o teu património, mês a mês, no WonderMoney.",
+        "savings": "Acompanha as tuas poupanças e define objetivos no WonderMoney."
+      }
     },
     "familyAllowance": {
       "title": "Simulador do abono de família",
@@ -3987,9 +3989,9 @@ self.__WM_TRANSLATIONS__.pt = {
         "year": "Ano",
         "realNet": "Taxa real depois de {{tax}}% de IRS"
       },
-      "sourceNote": "Fonte: taxas de juro médias dos novos depósitos a prazo das famílias (taxa anualizada acordada), estatísticas do Banco de Portugal publicadas no Portal de Dados do BCE, último mês {{month}}, obtidas em {{retrieved}}. Inflação: índice de preços no consumidor do INE através do BPstat do Banco de Portugal. Valores anuais calculados pela WonderMoney. Apenas educativo.",
+      "sourceNote": "Fonte: taxas de juro médias dos novos depósitos a prazo das famílias (taxa anualizada acordada), estatísticas do Banco de Portugal publicadas no Portal de Dados do BCE, último mês {{month}}, obtidas em {{retrieved}}. Inflação: índice de preços no consumidor do INE através do BPstat do Banco de Portugal. Valores anuais calculados pelo WonderMoney. Apenas educativo.",
       "nextStepHeadline": "Passa da referência para um plano de poupança pessoal",
-      "nextStepDescription": "A média mostra o que o mercado pagou. Define um objetivo de poupança na WonderMoney e acompanha como os teus depósitos se comparam com ela.",
+      "nextStepDescription": "A média mostra o que o mercado pagou. Define um objetivo de poupança no WonderMoney e acompanha como os teus depósitos se comparam com ela.",
       "nextStepCta": "Definir um objetivo de poupança",
       "guide": {
         "read": {
@@ -4006,7 +4008,7 @@ self.__WM_TRANSLATIONS__.pt = {
         },
         "method": {
           "title": "Como é calculado",
-          "intro": "As taxas são estatísticas publicadas. A WonderMoney acrescenta apenas estes cálculos:",
+          "intro": "As taxas são estatísticas publicadas. O WonderMoney acrescenta apenas estes cálculos:",
           "steps": {
             "aTerm": "Taxa anual",
             "aBody": "A média simples das doze médias mensais do ano. Não pondera os meses pelo montante depositado.",
@@ -4136,7 +4138,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "educational": "Apenas educativo: não é uma recomendação nem aconselhamento financeiro, e nenhum banco é recomendado.",
         "noAffiliate": "Esta página não tem ligações de afiliados."
       },
-      "sourceNote": "Condições compiladas pela WonderMoney a partir das ofertas publicadas pelos bancos, à data de {{date}}. Valores líquidos calculados pela WonderMoney.",
+      "sourceNote": "Condições compiladas pelo WonderMoney a partir das ofertas publicadas pelos bancos, à data de {{date}}. Valores líquidos calculados pelo WonderMoney.",
       "nextStepHeadline": "Acompanha depósitos e datas de vencimento num só sítio",
       "nextStepDescription": "Adiciona os teus depósitos ao WonderMoney para os veres com as tuas outras contas e saberes quando cada um vence.",
       "nextStepCta": "Acompanhar os meus depósitos",
@@ -4166,7 +4168,7 @@ self.__WM_TRANSLATIONS__.pt = {
         },
         "data": {
           "title": "Dados e fontes",
-          "source": "Condições compiladas pela WonderMoney a partir das ofertas publicadas pelos bancos, à data de {{date}}. As notas são o texto original em português das condições e não são traduzidas, para nenhuma condição se perder na tradução.",
+          "source": "Condições compiladas pelo WonderMoney a partir das ofertas publicadas pelos bancos, à data de {{date}}. As notas são o texto original em português das condições e não são traduzidas, para nenhuma condição se perder na tradução.",
           "refresh": "A lista é atualizada à mão quando as condições são compiladas de novo, e a data acima mostra sempre quando. Nada é pedido enquanto usas a página, por isso uma atualização atrasada nunca mostra valores errados como atuais: confirma a data.",
           "fgd": "Garantia de depósitos: o Fundo de Garantia de Depósitos cobre 100 000 € por depositante e por banco. Fonte:"
         },
@@ -4273,7 +4275,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "reviewed": "Tabelas e taxas revistas a 19 de novembro de 2026. A taxa de 11% da Segurança Social e os limites do subsídio de alimentação foram confirmados em fontes secundárias, não nos textos originais."
       },
       "nextStepHeadline": "Do salário a um plano para o teu dinheiro",
-      "nextStepDescription": "A WonderMoney parte do que realmente levas para casa e mostra para onde vai cada euro, mês após mês.",
+      "nextStepDescription": "O WonderMoney parte do que realmente levas para casa e mostra para onde vai cada euro, mês após mês.",
       "nextStepCta": "Cria um orçamento a partir do teu salário líquido"
     },
     "withholdingTables": {
@@ -4353,7 +4355,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "reviewed": "Tabelas revistas a 19 de novembro de 2026 face aos anexos publicados. Consulta o Portal das Finanças para alterações posteriores."
       },
       "nextStepHeadline": "Da retenção ao teu plano mensal",
-      "nextStepDescription": "Com o teu líquido estimado em mente, dá a cada categoria um valor mensal na WonderMoney e acompanha os gastos em relação a ele.",
+      "nextStepDescription": "Com o teu líquido estimado em mente, dá a cada categoria um valor mensal no WonderMoney e acompanha os gastos em relação a ele.",
       "nextStepCta": "Usa a estimativa líquida num plano mensal"
     },
     "unemploymentBenefit": {
@@ -4439,7 +4441,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "methodDuration": "A duração depende da idade e dos meses com registo de remunerações, com dias a mais por cada 5 anos completos com registo nos últimos 20: 30 dias até aos 39 anos, 45 dias dos 40 aos 49 e 60 dias a partir dos 50.",
         "methodNoReduction": "A antiga redução de 10% ao fim de 180 dias não é aplicada: o guia prático da Segurança Social de 2026 não a refere.",
         "methodTax": "O guia da Segurança Social diz que o subsídio não tem de ser declarado em IRS. Confirma o teu caso junto da Autoridade Tributária.",
-        "methodBudget": "O subsídio mensal é o rendimento com que deve planear. Compare-o com o salário líquido para ver a quebra e depois veja durante quanto tempo as poupanças cobrem a diferença.",
+        "methodBudget": "O subsídio mensal é o rendimento com que deves planear. Compara-o com o salário líquido para veres a quebra e depois vê durante quanto tempo as poupanças cobrem a diferença.",
         "methodFormulasLabel": "Fórmulas",
         "formulaReference": "Remuneração de referência",
         "formulaPay": "Remunerações dos 12 meses",
@@ -4465,8 +4467,8 @@ self.__WM_TRANSLATIONS__.pt = {
         "sourceIncrease": "Decreto-Lei n.º 119/2021: majoração de 10% para agregados com filhos e mínimo de 1,15 IAS",
         "reviewed": "Regras e valores de 2026 revistos a 19 de novembro de 2026 face ao guia da Segurança Social (versão de outubro de 2026), à página do serviço no gov.pt (atualizada a 19 de outubro de 2026) e ao texto do art. 29.º do Decreto-Lei n.º 220/2006 (lido numa cópia secundária, não na versão consolidada oficial). A ordem dos limites segue esse artigo; a ordem da majoração de 10% em relação aos limites não vem nas fontes que lemos, por isso é uma simplificação nossa. A página do gov.pt resolve um exemplo com uma taxa de IRS de 9,4% que não conseguimos reproduzir com as tabelas de 2026, pelo que o limite real pode ser inferior ao mostrado. O fim da redução de 10% ao fim de 180 dias vem do guia e da imprensa, não da lei consolidada."
       },
-      "nextStepHeadline": "Antes de o rendimento baixar, planeie a almofada",
-      "nextStepDescription": "A WonderMoney mostra o teu dinheiro, a despesa mensal e quanto tempo duram as poupanças com um rendimento mais baixo.",
+      "nextStepHeadline": "Antes de o rendimento baixar, planeia a almofada",
+      "nextStepDescription": "O WonderMoney mostra o teu dinheiro, a despesa mensal e quanto tempo duram as poupanças com um rendimento mais baixo.",
       "nextStepCta": "Estima quanto tempo dura a tua reserva de dinheiro"
     },
     "sickPay": {
@@ -4577,7 +4579,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "reviewed": "Regras e valores de 2026 revistos a 20 de novembro de 2026 face ao guia da Segurança Social e ao texto consolidado do Decreto-Lei n.º 28/2004 no Diário da República. As três condições alternativas do acréscimo de 5 pontos e o piso acima de 500 euros vêm do art. 17.º. O n.º 4 do art. 17.º diz que o valor de 500 euros é atualizado com o IAS, mas não encontrámos nenhum diploma que publique um valor atualizado, e o guia em vigor (ISS 5001 v4.55, de 23 de outubro de 2026) continua a indicar 500,00 euros, por isso mantemos 500. A estimativa do salário líquido por trás do limite líquido é uma simplificação nossa.",
         "methodFloor": "Acima de uma remuneração de referência de 500 euros por mês, o subsídio diário a 55% e 60% não pode ser inferior ao subsídio majorado calculado sobre 500 euros: 60% e 65% de 500 a dividir por 30, ou seja, {{floor55}} e {{floor60}} por dia (art. 17.º, n.º 2, do Decreto-Lei n.º 28/2004). Só conta para uma remuneração de referência pouco acima de 500 euros, até cerca de 545 euros, quando não há majoração. Não se aplica aos escalões de 70% e 75%."
       },
-      "nextStepHeadline": "Planeie a quebra temporária de rendimento",
+      "nextStepHeadline": "Planeia a quebra temporária de rendimento",
       "nextStepDescription": "O WonderMoney mostra o teu dinheiro, as tuas despesas e durante quanto tempo as poupanças cobrem um rendimento mais baixo.",
       "nextStepCta": "Ajusta o teu orçamento à quebra temporária de rendimento"
     },
@@ -4989,7 +4991,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "formulasLabel": "Fórmulas"
       },
       "nextStepHeadline": "Sabe quanto da venda podes realmente usar",
-      "nextStepDescription": "A WonderMoney ajuda a reservar o imposto e a ver o que sobra para a próxima casa.",
+      "nextStepDescription": "O WonderMoney ajuda a reservar o imposto e a ver o que sobra para a próxima casa.",
       "nextStepCta": "Planeia quanto do valor da venda fica disponível"
     },
     "christmasAllowance": {
@@ -5000,7 +5002,7 @@ self.__WM_TRANSLATIONS__.pt = {
       "pageTitle": "Simulador do subsídio de Natal 2026: valor líquido",
       "pageDescription": "Calcula o subsídio de Natal líquido com as tabelas de retenção de IRS de 2026 e 11% de Segurança Social, num ano completo ou parcial, inteiro ou em duodécimos.",
       "nextStepHeadline": "Decide para que serve o subsídio",
-      "nextStepDescription": "A WonderMoney deixa-te atribuir um pagamento extra aos teus objetivos e às próximas despesas, para que não desapareça no mês.",
+      "nextStepDescription": "O WonderMoney deixa-te atribuir um pagamento extra aos teus objetivos e às próximas despesas, para que não desapareça no mês.",
       "nextStepCta": "Dividir o subsídio entre objetivos e despesas",
       "guide": {
         "example": "Com um salário base de {{salary}} por mês, não casado e sem dependentes, em Portugal Continental e a trabalhar o ano todo, o subsídio de Natal é de {{gross}} antes de descontos. A retenção de IRS é de {{withholding}} e a Segurança Social de {{socialSecurity}}, pelo que recebes {{net}} na conta.",
@@ -5026,7 +5028,7 @@ self.__WM_TRANSLATIONS__.pt = {
       "pageTitle": "Simulador do subsídio de férias 2026: valor líquido",
       "pageDescription": "Calcula o subsídio de férias líquido com as tabelas de IRS de 2026 e 11% de Segurança Social, a regra do ano de admissão e o pagamento em duodécimos.",
       "nextStepHeadline": "Transforma o subsídio em férias",
-      "nextStepDescription": "A WonderMoney ajuda-te a reservar o subsídio para a viagem a que se destina, com um valor e uma data, em vez de se diluir no mês.",
+      "nextStepDescription": "O WonderMoney ajuda-te a reservar o subsídio para a viagem a que se destina, com um valor e uma data, em vez de se diluir no mês.",
       "nextStepCta": "Criar um fundo de férias com o valor recebido",
       "guide": {
         "example": "Começaste a 15 de março de 2026 com um salário base de {{salary}} por mês, não casado e sem dependentes, em Portugal Continental. Tens 9 meses completos, logo {{days}} dias de férias, e o subsídio de férias é de {{gross}} antes de descontos. A retenção de IRS é de {{withholding}} e a Segurança Social de {{socialSecurity}}, pelo que recebes {{net}} na conta.",
@@ -5217,7 +5219,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "sourceArt148": "Código do Trabalho, art. 148.º (Diário da República), com a redação inicial de 2009: os limites dos contratos celebrados antes de 1 de outubro de 2019"
       },
       "nextStepHeadline": "Planeia o recebimento antes de ele chegar",
-      "nextStepDescription": "A WonderMoney mostra as tuas contas e as despesas mensais em conjunto, para repartires uma indemnização pelos meses seguintes.",
+      "nextStepDescription": "O WonderMoney mostra as tuas contas e as despesas mensais em conjunto, para repartires uma indemnização pelos meses seguintes.",
       "nextStepCta": "Planear o recebimento pelos próximos meses",
       "contractTypes": {
         "permanent": "Despedimento num contrato sem termo",
@@ -5320,7 +5322,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "aheadTie": "Até aos {{age}} anos as duas datas pagaram o mesmo."
       },
       "nextStepHeadline": "Cobre a diferença com os teus investimentos",
-      "nextStepDescription": "A WonderMoney junta a tua carteira e o teu património num só lugar, para veres até onde os investimentos chegam para cobrir a diferença.",
+      "nextStepDescription": "O WonderMoney junta a tua carteira e o teu património num só lugar, para veres até onde os investimentos chegam para cobrir a diferença.",
       "nextStepCta": "Acompanha os investimentos necessários para cobrir a diferença",
       "guide": {
         "exampleTitle": "Exemplo prático",
@@ -5513,9 +5515,9 @@ self.__WM_TRANSLATIONS__.pt = {
         "contributed": "Total investido"
       },
       "currencyNote": "As rentabilidades são em dólares norte-americanos. Se investes em euros, a taxa de câmbio euro-dólar junta um risco cambial ao do mercado: pode aumentar ou reduzir o resultado em vários pontos por ano.",
-      "sourceNote": "Fonte: dados do índice S&P 500 / S&P Composite de Aswath Damodaran (NYU Stern, descarregados em {{date}}) e preços no consumidor de Robert Shiller (Yale, descarregados em {{shillerDate}}). Valores anuais calculados pela WonderMoney. Só para fins educativos.",
+      "sourceNote": "Fonte: dados do índice S&P 500 / S&P Composite de Aswath Damodaran (NYU Stern, descarregados em {{date}}) e preços no consumidor de Robert Shiller (Yale, descarregados em {{shillerDate}}). Valores anuais calculados pelo WonderMoney. Só para fins educativos.",
       "nextStepHeadline": "Compara cenários históricos com o teu plano de carteira",
-      "nextStepDescription": "Junta as tuas posições à WonderMoney, define um plano e vê como a tua carteira real se compara com os cenários históricos que experimentaste aqui.",
+      "nextStepDescription": "Junta as tuas posições ao WonderMoney, define um plano e vê como a tua carteira real se compara com os cenários históricos que experimentaste aqui.",
       "nextStepCta": "Planeia a tua carteira",
       "guide": {
         "read": {
@@ -5545,7 +5547,7 @@ self.__WM_TRANSLATIONS__.pt = {
         },
         "data": {
           "title": "Dados e método",
-          "source": "As rentabilidades são calculadas pela WonderMoney a partir do nível do S&P 500 no fim de cada ano e dos dividendos do conjunto de dados \"Historical Returns on Stocks, Bonds and Bills\" de Aswath Damodaran (NYU Stern), descarregado em {{downloaded}}. A inflação vem do índice de preços no consumidor (IPC) do conjunto de dados público de Robert J. Shiller, \"U.S. Stock Markets 1871-Present and CAPE Ratio\" (Universidade de Yale), descarregado em {{shillerDownloaded}}.",
+          "source": "As rentabilidades são calculadas pelo WonderMoney a partir do nível do S&P 500 no fim de cada ano e dos dividendos do conjunto de dados \"Historical Returns on Stocks, Bonds and Bills\" de Aswath Damodaran (NYU Stern), descarregado em {{downloaded}}. A inflação vem do índice de preços no consumidor (IPC) do conjunto de dados público de Robert J. Shiller, \"U.S. Stock Markets 1871-Present and CAPE Ratio\" (Universidade de Yale), descarregado em {{shillerDownloaded}}.",
           "returnsLink": "Página de dados de Damodaran",
           "inflationLink": "Página de dados de Shiller",
           "method": "Em cada ano civil, o retorno do preço é o nível no fim do ano a dividir pelo nível no fim do ano anterior, menos um. O retorno total soma os dividendos do ano ao nível do fim do ano antes de dividir, o que trata os dividendos como reinvestidos no fim do ano. A inflação é a variação do IPC entre os mesmos dois dezembros.",
@@ -6493,7 +6495,6 @@ self.__WM_TRANSLATIONS__.pt = {
         "yearly": "Cerca de doze meses assim",
         "per100": "Custo por 100 km",
         "nothing": "Sem distância percorrida, não há custo de combustível.",
-        "budget": "{{amount}} por mês é a linha do combustível no teu orçamento de transportes. Junta ao lado os outros custos do carro para ver o quadro todo.",
         "tripCostLink": "Dividir o combustível e as portagens de uma viagem por pessoa"
       },
       "notes": {
@@ -6625,7 +6626,6 @@ self.__WM_TRANSLATIONS__.pt = {
         "updated": "Atualizado a {{date}}",
         "saving": "O mais barato daqui está {{perLitre}} abaixo da mediana: menos {{perTank}} num depósito de {{litres}} L.",
         "noSaving": "Aqui o posto mais barato cobra o preço mediano.",
-        "nextStepCta": "Poupa a diferença mensal para um objetivo",
         "note": "Preços tal como os postos os comunicam à DGEG, que os publica; cada posto responde pelo preço que indica. Os preços podem mudar ao longo do dia e não incluem descontos de cartões ou aplicações.",
         "nearMe": "Perto de mim",
         "nearClear": "Escolher distrito e concelho",
@@ -6940,8 +6940,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "offerBelow": "A oferta é {{share}} do valor do metal, {{gap}} abaixo dele.",
         "offerAbove": "A oferta é {{share}} do valor do metal, {{gap}} acima dele. Confirma o peso e o toque.",
         "offerNoValue": "Sem valor do metal, não dá para comparar a oferta.",
-        "buyers": "Quem compra ouro paga menos do que isto. O valor do metal é o que o próprio ouro vale ao preço de referência, antes da margem do comprador e do custo de ensaiar e refinar.",
-        "netWorth": "O ouro que tens faz parte do teu património. Conta-o por {{amount}}, ou pelo que um comprador pagaria de facto, e atualiza-o quando o preço mudar."
+        "buyers": "Quem compra ouro paga menos do que isto. O valor do metal é o que o próprio ouro vale ao preço de referência, antes da margem do comprador e do custo de ensaiar e refinar."
       },
       "notes": {
         "assumptions": "Estimativa: peso vezes toque vezes o preço do ouro puro. Avalia só o metal, não o feitio, as pedras nem a marca. Não é uma oferta nem um conselho."
@@ -7073,9 +7072,9 @@ self.__WM_TRANSLATIONS__.pt = {
     "bankAccountsShared": {
       "noticesTitle": "Antes de te basares nesta lista",
       "educationalTitle": "Apenas educativo",
-      "educational": "Esta página é educativa. Não é uma recomendação nem uma oferta, a ordem não é um ranking e a WonderMoney não recomenda nenhuma das contas. Não há links de afiliados nesta página.",
+      "educational": "Esta página é educativa. Não é uma recomendação nem uma oferta, a ordem não é um ranking e o WonderMoney não recomenda nenhuma das contas. Não há links de afiliados nesta página.",
       "confirm": "As condições mudam com frequência. Confirma com o banco cada taxa, limite e comissão antes de abrires ou mudares de conta.",
-      "source": "Condições compiladas pela WonderMoney a partir das ofertas publicadas pelos bancos.",
+      "source": "Condições compiladas pelo WonderMoney a partir das ofertas publicadas pelos bancos.",
       "asOf": "Condições à data de {{date}}",
       "guarantee": {
         "title": "Garantia de depósitos",
@@ -7120,7 +7119,7 @@ self.__WM_TRANSLATIONS__.pt = {
         }
       },
       "nextStepHeadline": "Vê todas as tuas contas num só sítio",
-      "nextStepDescription": "As contas gratuitas são mais fáceis de comparar do que de gerir. Liga-as na WonderMoney e acompanha todos os saldos em conjunto.",
+      "nextStepDescription": "As contas gratuitas são mais fáceis de comparar do que de gerir. Liga-as no WonderMoney e acompanha todos os saldos em conjunto.",
       "nextStepCta": "Vê todas as tuas contas num só sítio",
       "guide": {
         "read": {
@@ -7252,7 +7251,7 @@ self.__WM_TRANSLATIONS__.pt = {
       },
       "certificatesLink": "Abre a ferramenta de certificados de aforro",
       "nextStepHeadline": "Passa do ponto de referência a um plano de poupança pessoal",
-      "nextStepDescription": "Uma tabela mostra o que os bancos oferecem hoje. Define um objetivo na WonderMoney e acompanha como a tua poupança se compara.",
+      "nextStepDescription": "Uma tabela mostra o que os bancos oferecem hoje. Define um objetivo no WonderMoney e acompanha como a tua poupança se compara.",
       "nextStepCta": "Definir um objetivo de poupança",
       "guide": {
         "read": {
@@ -7395,9 +7394,9 @@ self.__WM_TRANSLATIONS__.pt = {
         "confirm": "As taxas depois dos primeiros anos mudam; confirma todas as condições com a seguradora antes de subscreveres.",
         "educational": "Apenas informativo: não é uma recomendação nem aconselhamento financeiro, e nenhuma seguradora é recomendada. Sem links de afiliados."
       },
-      "sourceNote": "Condições compiladas pela WonderMoney a partir das ofertas publicadas pelas seguradoras. As taxas depois dos anos fixos e as comissões de resgate aparecem como publicadas.",
+      "sourceNote": "Condições compiladas pelo WonderMoney a partir das ofertas publicadas pelas seguradoras. As taxas depois dos anos fixos e as comissões de resgate aparecem como publicadas.",
       "nextStepHeadline": "Acompanha os teus seguros com o resto da poupança",
-      "nextStepDescription": "Junta o teu seguro de capitalização ou PPR à WonderMoney para o veres ao lado das contas e depósitos.",
+      "nextStepDescription": "Junta o teu seguro de capitalização ou PPR ao WonderMoney para o veres ao lado das contas e depósitos.",
       "nextStepCta": "Acompanhar a minha poupança",
       "guide": {
         "read": {
@@ -7430,7 +7429,7 @@ self.__WM_TRANSLATIONS__.pt = {
         },
         "data": {
           "title": "Dados e fontes",
-          "source": "Condições compiladas pela WonderMoney a partir das ofertas publicadas pelas seguradoras, a {{date}}. As regras das taxas e as comissões de resgate aparecem com o texto original.",
+          "source": "Condições compiladas pelo WonderMoney a partir das ofertas publicadas pelas seguradoras, a {{date}}. As regras das taxas e as comissões de resgate aparecem com o texto original.",
           "refresh": "A lista é atualizada à mão quando as condições voltam a ser compiladas, e a data acima mostra sempre quando. Nada é obtido enquanto usas a página: confirma a data."
         },
         "limits": {
@@ -7787,14 +7786,14 @@ self.__WM_TRANSLATIONS__.pt = {
       "notices": {
         "title": "Antes de confiares nesta comparação",
         "educationalTitle": "Apenas informativo",
-        "educational": "Esta página é informativa. Não é uma recomendação nem uma oferta, a ordem não é um ranking e a WonderMoney não recomenda nenhum PPR. As rendibilidades passadas não garantem rendibilidades futuras.",
+        "educational": "Esta página é informativa. Não é uma recomendação nem uma oferta, a ordem não é um ranking e o WonderMoney não recomenda nenhum PPR. As rendibilidades passadas não garantem rendibilidades futuras.",
         "neutralTitle": "Sem links de afiliados",
-        "neutral": "A WonderMoney não recebe nada de nenhuma entidade gestora ou seguradora desta página. As ligações levam às páginas dos próprios supervisores.",
+        "neutral": "O WonderMoney não recebe nada de nenhuma entidade gestora ou seguradora desta página. As ligações levam às páginas dos próprios supervisores.",
         "taxTitle": "Comissões e impostos fora das rendibilidades",
         "tax": "As rendibilidades são líquidas dos custos anuais do produto, mas não das comissões de subscrição e de reembolso nem dos impostos. Um reembolso antecipado fora dos casos previstos na lei pode também custar-te a dedução que tiveste."
       },
       "nextStepHeadline": "Acompanha os saldos dos teus PPR no teu portefólio de longo prazo",
-      "nextStepDescription": "Um PPR é uma parte da tua poupança para a reforma. Junta o saldo à WonderMoney e vê-o ao lado dos teus outros investimentos e contas.",
+      "nextStepDescription": "Um PPR é uma parte da tua poupança para a reforma. Junta o saldo ao WonderMoney e vê-o ao lado dos teus outros investimentos e contas.",
       "nextStepCta": "Vê o teu portefólio num só lugar",
       "guide": {
         "what": {
@@ -8077,7 +8076,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "sourceDispensation": "Portal das Finanças: artigo 101.º-B do Código do IRS (dispensa de retenção)"
       },
       "nextStepHeadline": "Da renda nova para o orçamento do mês",
-      "nextStepDescription": "Leva a renda atualizada ao orçamento familiar da WonderMoney e vê o que sobra depois de todas as despesas.",
+      "nextStepDescription": "Leva a renda atualizada ao orçamento familiar do WonderMoney e vê o que sobra depois de todas as despesas.",
       "nextStepCta": "Planear o orçamento familiar"
     },
     "irsAnnual": {
@@ -8253,7 +8252,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "unsupportedJoint": "A tributação conjunta e o quociente familiar: a estimativa é de um titular que entrega sozinho."
       },
       "nextStepHeadline": "Do IRS ao teu orçamento",
-      "nextStepDescription": "Seja reembolso ou imposto a pagar, a WonderMoney mostra o que isso vale por mês e ajuda-te a planear o resto do ano.",
+      "nextStepDescription": "Seja reembolso ou imposto a pagar, o WonderMoney mostra o que isso vale por mês e ajuda-te a planear o resto do ano.",
       "nextStepCta": "Planeia o IRS no teu orçamento"
     },
     "childcare": {
@@ -8371,7 +8370,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "reviewed": "Valores revistos a {{reviewed}}."
       },
       "nextStepHeadline": "Da creche para o orçamento do mês",
-      "nextStepDescription": "Leva o custo líquido ao orçamento familiar da WonderMoney e vê o que sobra depois de todas as despesas.",
+      "nextStepDescription": "Leva o custo líquido ao orçamento familiar do WonderMoney e vê o que sobra depois de todas as despesas.",
       "nextStepCta": "Planear o orçamento familiar"
     },
     "parentalLeave": {
@@ -8688,7 +8687,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "reviewed": "Regras, tabela e limites revistos a {{reviewed}}."
       },
       "nextStepHeadline": "Do apoio ao orçamento do mês",
-      "nextStepDescription": "Leva a renda que ficas a pagar ao orçamento familiar da WonderMoney e vê o que sobra depois de tudo.",
+      "nextStepDescription": "Leva a renda que ficas a pagar ao orçamento familiar do WonderMoney e vê o que sobra depois de tudo.",
       "nextStepCta": "Planear o orçamento familiar"
     },
     "nextSteps": {
@@ -10060,7 +10059,7 @@ self.__WM_TRANSLATIONS__.pt = {
       "how3Title": "Vê o teu quadro completo",
       "how3Body": "O WonderMoney soma tudo: saldos bancários + valor da carteira − passivos = a tua posição integrada real, atualizada todas as manhãs.",
       "featuresTitle": "O que inclui",
-      "featuresIntro": "Acompanhe ETFs e fundos ao lado do seu orçamento: participações valorizadas diariamente, dividendos registados automaticamente e desempenho na sua moeda.",
+      "featuresIntro": "O que tens menos o que deves, num só número e na tua moeda: contas bancárias, investimentos e dívidas. O histórico mostra-te como evolui ao longo do tempo.",
       "feature1": "Vê os teus dados financeiros ligados num só lugar. Os dados bancários atualizam quando os fornecedores os disponibilizam e os valores de mercado são atualizados regularmente, conforme disponíveis.",
       "feature2": "Sincronização automática diária dos bancos ligados",
       "feature3": "Carteira de investimentos incluída no cálculo",
@@ -10106,9 +10105,9 @@ self.__WM_TRANSLATIONS__.pt = {
       "ibkrTitle": "Acompanhamento de carteira Interactive Brokers",
       "ibkrBody": "Importa o relatório para o WonderMoney e acompanha ações, ETFs, opções e outros instrumentos suportados.",
       "featuresTitle": "O que inclui",
-      "featuresIntro": "Acompanhe ETFs e fundos ao lado do seu orçamento: participações valorizadas diariamente, dividendos registados automaticamente e desempenho na sua moeda.",
+      "featuresIntro": "Acompanha ETFs e fundos ao lado do teu orçamento: participações valorizadas diariamente, dividendos registados automaticamente e desempenho na tua moeda.",
       "brokersTitle": "Intermediários financeiros",
-      "brokersIntro": "Importe as posições dos intermediários que já usa e a WonderMoney mantém cada participação valorizada diariamente, dentro do seu património.",
+      "brokersIntro": "Importa as posições dos intermediários que já usas e o WonderMoney mantém cada participação valorizada diariamente, dentro do teu património.",
       "feature1": "Desempenho da carteira: ganhos, perdas, % de retorno",
       "feature2": "Distribuição de ativos por setor e geografia",
       "feature3": "Comparação com benchmark (ex. S&P 500)",
@@ -10216,7 +10215,7 @@ self.__WM_TRANSLATIONS__.pt = {
       "step3Title": "Sincronização diária de preços",
       "step3Body": "Os valores de mercado são atualizados regularmente, conforme os dados ficam disponíveis.",
       "featuresTitle": "O que o tracker de ETFs mostra",
-      "featuresIntro": "Acompanhe ETFs e fundos ao lado do seu orçamento: participações valorizadas diariamente, dividendos registados automaticamente e desempenho na sua moeda.",
+      "featuresIntro": "Acompanha ETFs e fundos ao lado do teu orçamento: participações valorizadas diariamente, dividendos registados automaticamente e desempenho na tua moeda.",
       "feature1Title": "Valor total da carteira",
       "feature1Body": "Valor de mercado atual de todas as posições em ETFs combinadas, com variação diária.",
       "feature2Title": "Desempenho por posição",
@@ -10563,7 +10562,7 @@ self.__WM_TRANSLATIONS__.pt = {
       "feat3Title": "Euro em primeiro, multi-moeda disponível",
       "feat3Body": "Desenhado à volta do euro. Acompanha gastos, orçamentos e património em EUR. Suporte multi-moeda disponível para contas noutras moedas.",
       "painTitle": "Porque é que a maioria das apps de finanças não funciona em Portugal",
-      "painIntro": "Se já tentou gerir o dinheiro em Portugal com uma folha de cálculo ou com uma app estrangeira, reconhecerá estes problemas — e a forma como a WonderMoney responde a cada um.",
+      "painIntro": "Se já tentaste gerir o dinheiro em Portugal com uma folha de cálculo ou com uma app estrangeira, vais reconhecer estes problemas — e a forma como o WonderMoney responde a cada um.",
       "pain1Title": "Sem suporte para bancos portugueses",
       "pain1Body": "Muitas apps de finanças são feitas para bancos de outros países e não se ligam aos portugueses. Acabas a importar CSVs ou a introduzir transações à mão.",
       "pain2Title": "Importar CSVs é tedioso",
@@ -10694,7 +10693,7 @@ self.__WM_TRANSLATIONS__.pt = {
       "heroSubtitle": "O WonderMoney une as tuas contas, investimentos e dívidas num único número de património líquido. Vê o panorama completo, acompanha o crescimento e planeia com confiança.",
       "howTitle": "Como funciona o acompanhamento do património líquido",
       "step1Title": "Liga tudo",
-      "step1Body": "Liga as tuas contas bancárias, carteiras de investimento e empréstimos via Open Banking só de leitura. O WonderMoney lê os teus saldos sem guardar credenciais.",
+      "step1Body": "Liga as tuas contas bancárias, carteiras de investimento e empréstimos via Open Banking só de leitura. Inicias sessão no teu banco, e o WonderMoney nunca vê essa palavra-passe.",
       "step2Title": "Vê o panorama completo",
       "step2Body": "Ativos menos passivos, atualizados. O WonderMoney mostra o teu património líquido num único número calmo — sem folhas de cálculo, sem matemática.",
       "step3Title": "Vê-o crescer",
@@ -10789,7 +10788,7 @@ self.__WM_TRANSLATIONS__.pt = {
       "metaTitle": "App de finanças pessoais para a Europa — WonderMoney",
       "metaDescription": "App de finanças pessoais que liga as tuas contas via Open Banking, acompanha património e investimentos e organiza o orçamento. Para famílias em toda a Europa.",
       "featuresTitle": "Tudo o que o teu dinheiro precisa, numa só app",
-      "featuresIntro": "Uma app de finanças pessoais que se mantém atualizada sozinha: as transações chegam por si, os orçamentos ficam ao dia e o seu património é sempre a soma do que realmente possui.",
+      "featuresIntro": "Uma app de finanças pessoais que se mantém atualizada sozinha: as transações chegam por si mesmas, os orçamentos ficam ao dia e o teu património é sempre a soma do que realmente possuis.",
       "feature1Title": "Todas as tuas contas num só lugar",
       "feature1Body": "Liga contas à ordem, poupanças, cartões de crédito e empréstimos via Open Banking. Saldos e transações sincronizam automaticamente — sem registos manuais, sem ficheiros CSV.",
       "feature2Title": "Património acompanhado automaticamente",
@@ -10828,7 +10827,7 @@ self.__WM_TRANSLATIONS__.pt = {
       "metaTitle": "App de Open Banking para a Europa — WonderMoney",
       "metaDescription": "App de Open Banking que liga as tuas contas via PSD2. Acesso só de leitura, sincronização automática de transações e um só painel para as tuas finanças.",
       "featuresTitle": "O Que o Open Banking Desbloqueia no WonderMoney",
-      "featuresIntro": "A WonderMoney lê as suas contas através do Open Banking com as suas próprias credenciais — apenas de leitura, revogável e nunca guardadas nos nossos servidores.",
+      "featuresIntro": "Com o Open Banking, inicias sessão no teu próprio banco, por isso o WonderMoney nunca vê a palavra-passe do teu banco. O acesso é só de leitura, e podes revogá-lo quando quiseres.",
       "feature1Title": "Ligações bancárias só de leitura",
       "feature1Body": "As ligações bancárias usam Open Banking só de leitura através da Enable Banking. O WonderMoney não pode iniciar transferências. Introduzes as tuas credenciais junto do teu banco ou fornecedor, e o WonderMoney nunca as vê.",
       "feature2Title": "Sincronização automática de transações",
@@ -10867,7 +10866,7 @@ self.__WM_TRANSLATIONS__.pt = {
       "metaTitle": "App de Orçamento para a Europa — WonderMoney",
       "metaDescription": "App de orçamento que liga contas bancárias europeias via Open Banking, categoriza transações automaticamente e ajuda-te a orçamentar, sozinho ou a dois.",
       "featuresTitle": "Funcionalidades de orçamento",
-      "featuresIntro": "Tudo o que a WonderMoney faz com o seu dinheiro no dia a dia: orçamentos que se preenchem a partir do seu banco, categorias que aprendem as suas despesas e uma visão clara do que resta para gastar em cada envelope.",
+      "featuresIntro": "Tudo o que o WonderMoney faz com o teu dinheiro no dia a dia: orçamentos que se preenchem a partir do teu banco, categorias que aprendem as tuas despesas e uma visão clara do que resta para gastar em cada envelope.",
       "feature1Title": "Orçamentos por categoria que se acompanham sozinhos",
       "feature1Body": "Define um orçamento mensal para renda, compras, transporte e mais. O WonderMoney associa as transações à categoria certa automaticamente.",
       "feature2Title": "Importação automática de transações",

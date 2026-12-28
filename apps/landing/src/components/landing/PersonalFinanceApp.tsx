@@ -1,11 +1,10 @@
 import { useTranslations } from "@/lib/reactTranslations";
-import { Button } from "@/components/ui/button";
+import FeaturesHeading from "@/components/landing/sections/FeaturesHeading";
+import HeroActions from "@/components/landing/sections/HeroActions";
 import CTABanner from "@/components/shared/CTABanner";
-import { pushGtmEvent, getPageType } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
 import { ReactTranslationsProvider } from "@/lib/reactTranslations";
 import { Check } from "lucide-react";
-import { appSignupUrl } from "@/lib/appLinks";
 
 function FeatureCard({
   title,
@@ -82,34 +81,14 @@ function PersonalFinanceAppContent() {
           <p className="mt-5 text-lg leading-8 text-muted-foreground max-w-2xl mx-auto">
             {t("lp.personalFinanceApp.heroSubtitle")}
           </p>
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Button asChild size="lg">
-              <a
-                href={appSignupUrl(locale)}
-                onClick={() => pushGtmEvent({ event: "cta_click", cta_position: "hero", page_type: getPageType() })}
-              >
-                {t("lp.shared.ctaPrimary")}
-              </a>
-            </Button>
-            <p className="text-sm text-muted-foreground">{t("lp.shared.trialNote")}</p>
-          </div>
+          <HeroActions locale={locale} demoPosition="product_hero" align="center" />
         </div>
       </section>
 
       {/* Features */}
       <section className="py-16 md:py-20">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl text-center mb-5">
-            <h2 className="text-3xl font-semibold tracking-tight text-foreground">
-              {t("lp.personalFinanceApp.featuresTitle")}
-            </h2>
-            <p className="mb-10 text-center text-base leading-7 text-ink-2">
-              {t("lp.personalFinanceApp.featuresIntro")}
-            </p>
-            <p className="mb-10 text-center text-base leading-7 text-ink-2">
-              {t("lp.personalFinanceApp.featuresIntro")}
-            </p>
-          </div>
+          <FeaturesHeading title={t("lp.personalFinanceApp.featuresTitle")} intro={t("lp.personalFinanceApp.featuresIntro")} />
           <div className="grid gap-6 md:grid-cols-3">
             {features.map((feature, i) => (
               <FeatureCard key={i} title={feature.title} body={feature.body} />

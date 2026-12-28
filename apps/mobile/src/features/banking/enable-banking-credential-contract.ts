@@ -80,3 +80,15 @@ export const activateEnableBankingCredentialEndpoint = writeEndpoint({
   // The credential's status, as `GET` answers it: written into the cache straight away.
   schema: credentialObjectSchema,
 })
+
+/**
+ * `POST /v1/user/enable-banking-credential/setup-link` with `{ step }`: emails the person a link to
+ * the web's setup at that step, to the account's own address, which the answer names. Offered only
+ * where `GET /v1/instance` says the server can send it (`features.bankKeySetupEmail`). Limited per
+ * account (429).
+ */
+export const emailBankKeySetupLinkEndpoint = writeEndpoint({
+  method: 'POST',
+  path: '/v1/user/enable-banking-credential/setup-link',
+  schema: z.object({ emailAddress: z.string() }),
+})

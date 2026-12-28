@@ -3,7 +3,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import {
   CAPITAL_GAINS_EXAMPLE,
   CAPITAL_GAINS_LIMITS,
@@ -201,6 +201,7 @@ function PropertyCapitalGainsCalculator() {
               {!result.isLoss && result.gain === 0 && <p className="text-foreground">{t(k("result.zero"))}</p>}
               {result.taxValueApplied && <p className="text-foreground">{t(k("result.taxValueApplied"))}</p>}
             </div>
+            <ResultSaveCard />
             {input.ownPermanentHome && (
               <div className="space-y-2 text-sm">
                 <p className="font-medium text-foreground">{t(k("checklist.title"))}</p>
@@ -212,7 +213,6 @@ function PropertyCapitalGainsCalculator() {
                 <p className="text-xs text-muted-foreground">{t(k("checklist.note"))}</p>
               </div>
             )}
-            <ResultSignupLink />
           </>
         )}
         <p className="sr-only" aria-live="polite" aria-atomic="true">

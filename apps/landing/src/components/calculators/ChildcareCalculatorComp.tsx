@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import { DateField } from "@/components/ui/dateField";
 import { SelectField } from "@/components/ui/selectField";
 import {
@@ -217,6 +217,7 @@ function ChildcareCalculator() {
                 ))}
               </ul>
             </div>
+            <ResultSaveCard topic="budget" />
             <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
               {t(k("result.assumptions"), {
                 ...resultValues,
@@ -228,7 +229,6 @@ function ChildcareCalculator() {
               })}
             </p>
             <p className="text-sm text-muted-foreground">{t(k("result.coverage"), values)}</p>
-            <ResultSignupLink topic="budget" />
           </>
         )}
       </div>

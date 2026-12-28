@@ -18,6 +18,33 @@ const prohibitedPatterns = [
   // Where data is stored: the region and the French verb must be whole words, so "stocks and ETFs
   // ... valued" (the "ue" of "valued") is not a storage claim.
   ["data storage location", /European data storage|(?:stored|hosted|storage)[^\n]{0,35}\b(?:Europe|EU\b)|(?:armazenad|alojad)[^\n]{0,35}\b(?:Europa|UE\b)|(?:almacenad|alojad)[^\n]{0,35}\b(?:Europa|UE\b)|(?:stock(?:é|e[rz]\b|age)|héberg)[^\n]{0,35}\b(?:Europe|UE\b)|(?:gespeichert|gehostet)[^\n]{0,35}\b(?:Europa|EU\b)|(?:archiviat|hosted)[^\n]{0,35}\b(?:Europa|UE\b)/gimu],
+  // The person signs in at their own bank, so no copy says WonderMoney reads accounts "with your
+  // credentials". One alternative per locale, in the order of `locales`.
+  ["bank login use", new RegExp([
+    String.raw`(?:WonderMoney|\bwe)\s+(?:(?:reads?|access(?:es)?|connects?|links?|syncs?|logs? in|signs? in)\b[^.\n"]{0,100}\bwith|uses?)\s+your\s+(?:own\s+)?(?:bank(?:ing)?\s+)?(?:credentials|logins?|passwords?)`,
+    String.raw`WonderMoney\s+(?:(?:lê|acede|liga|sincroniza|entra)[^.\n"]{0,100}\scom|usa|utiliza)\s+as\s+tuas\s+(?:próprias\s+)?(?:credenciais|palavras-passe)`,
+    String.raw`WonderMoney\s+(?:(?:lee|accede|se conecta|conecta|vincula|sincroniza|entra)\s[^.\n"]{0,100}\bcon|usa|utiliza)\s+tus\s+(?:propias\s+)?(?:credenciales|contraseñas)`,
+    String.raw`WonderMoney\s+(?:(?:lit|accède|se connecte|relie|synchronise)\s[^.\n"]{0,100}\bavec|utilise)\s+vos\s+(?:propres\s+)?(?:identifiants|mots de passe)`,
+    String.raw`WonderMoney\s+(?:(?:liest|verbindet|greift|synchronisiert|meldet)\s[^.\n"]{0,100}\bmit\s+Ihren|(?:nutzt|verwendet)\s+Ihre)\s+(?:eigenen\s+)?(?:Bank-?)?(?:Zugangsdaten|Anmeldedaten|Passwörter)`,
+    String.raw`WonderMoney\s+(?:(?:legge|accede|si collega|collega|sincronizza)\s[^.\n"]{0,100}\bcon|usa|utilizza)\s+le\s+tue\s+(?:proprie\s+)?(?:credenziali|password)`,
+  ].join("|"), "gimu")],
+  // The bank key a person sets up is kept, encrypted, so no copy says credentials, keys or tokens
+  // are never stored. "WonderMoney never sees your bank password" is true, and passes. In French
+  // "enregistrer une clé" is also to register one, so that verb counts only for the login.
+  ["credentials never stored", new RegExp([
+    String.raw`\b(?:credentials|logins?|keys?|tokens?)\b[^.\n"]{0,60}\b(?:never|not)\s+(?:stored|saved|kept)\b`,
+    String.raw`\b(?:never|without|not|doesn['’]t|don['’]t)\s+(?:stor(?:es?|ing)|sav(?:es?|ing)|keep(?:s|ing)?)\s+(?:(?:your|any|the)\s+)?(?:own\s+)?(?:bank(?:ing)?\s+)?(?:credentials|logins?|keys?|tokens?)\b`,
+    String.raw`\b(?:credenciais|logins?|chaves?|tokens?)\b[^.\n"]{0,60}\s(?:nunca|não)\s+(?:(?:são|é|ficam?)\s+)?(?:guardad|armazenad)[ao]s?\b`,
+    String.raw`\b(?:sem|nunca|não)\s+(?:guarda|armazena)\w*\s+(?:(?:as?|os?)\s+)?(?:(?:tuas?|teus?)\s+)?(?:credenciais|logins?|chaves?|tokens?)\b`,
+    String.raw`\b(?:credenciales|claves?|tokens?)\b[^.\n"]{0,60}\b(?:nunca|no)\s+(?:se\s+)?(?:guarda|almacena)\w*`,
+    String.raw`\b(?:sin|nunca|no)\s+(?:guarda|almacena)\w*\s+(?:(?:las?|los|tus?)\s+)?(?:credenciales|claves?|tokens?)\b`,
+    String.raw`\b(?:identifiants|clés?|jetons?)\s[^.\n"]{0,60}\b(?:jamais|pas|non)\s+(?:stock|conserv)\w*|\bidentifiants\s[^.\n"]{0,60}\b(?:jamais|pas|non)\s+enregistr\w*`,
+    String.raw`\b(?:sans\s+(?:stocker|conserver)|ne\s+(?:stocke|conserve)\s+(?:jamais|pas))\s+(?:(?:vos|votre|les|de|aucune?)\s+)?(?:identifiants|clés?|jetons?)|\b(?:sans\s+enregistrer|n['’]enregistre\s+(?:jamais|pas))\s+(?:(?:vos|les)\s+|d['’])?identifiants`,
+    String.raw`(?:Zugangsdaten|Anmeldedaten|Schlüssel|\bTokens?)\b[^.\n"]{0,60}\b(?:nie|niemals|nicht)\s+(?:[^\s."]+\s+){0,4}gespeichert`,
+    String.raw`\bohne\s+(?:[^\s."]+\s+){0,2}(?:Zugangsdaten|Anmeldedaten|Schlüssel|Tokens?)\s+zu\s+speichern|\bspeichert\s+(?:nie\s+|niemals\s+|keine\s+)(?:Ihre\s+)?(?:Zugangsdaten|Anmeldedaten|Schlüssel|Tokens?)`,
+    String.raw`\b(?:credenziali|chiav[ei]|token)\b[^.\n"]{0,60}\b(?:mai|non)\s+(?:(?:sono|è|vengono|viene)\s+)?(?:salvat|memorizzat|conservat|archiviat)[aeio]\b`,
+    String.raw`\b(?:senza\s+(?:salvare|memorizzare|conservare)|non\s+(?:salva|memorizza|conserva)(?:\s+mai)?)\s+(?:(?:le|la|i)\s+)?(?:(?:tue|tua|tuoi)\s+)?(?:credenziali|chiav[ei]|token)\b`,
+  ].join("|"), "gimu")],
 ];
 
 // A competitor's cells on a comparison page may say it tracks crypto or stores data in a region

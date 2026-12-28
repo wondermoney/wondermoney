@@ -237,17 +237,17 @@ const structuredData = [
     {routeId === "featureAccounts" && <FeatureAccounts locale={locale} client:idle />}
     {routeId === "featureBudgeting" && <FeatureBudgeting locale={locale} client:idle />}
     {routeId === "featureCategorization" && <FeatureCategorization locale={locale} client:idle />}
-    {routeId === "featureCredits" && <FeatureCredits locale={locale} />}
-    {routeId === "featureFinancialMarkets" && <FeatureFinancialMarkets locale={locale} />}
-    {routeId === "featureGoals" && <FeatureGoals locale={locale} />}
-    {routeId === "featureNetWorth" && <FeatureNetWorth locale={locale} />}
+    {routeId === "featureCredits" && <FeatureCredits locale={locale} client:idle />}
+    {routeId === "featureFinancialMarkets" && <FeatureFinancialMarkets locale={locale} client:idle />}
+    {routeId === "featureGoals" && <FeatureGoals locale={locale} client:idle />}
+    {routeId === "featureNetWorth" && <FeatureNetWorth locale={locale} client:idle />}
     {routeId === "featurePrivacy" && <FeaturePrivacy locale={locale} client:idle />}
-    {routeId === "featurePortfolio" && <FeaturePortfolio locale={locale} />}
-    {routeId === "featureReports" && <FeatureReports locale={locale} />}
+    {routeId === "featurePortfolio" && <FeaturePortfolio locale={locale} client:idle />}
+    {routeId === "featureReports" && <FeatureReports locale={locale} client:idle />}
     {isFeatureDetailRouteId(routeId) && <FeatureDetail locale={locale} routeId={routeId} client:idle />}
     {showFinancialDisclaimer && (
       <div class="mx-auto max-w-7xl px-6 py-16 lg:px-8">
-        <FinancialDisclaimer locale={locale} client:idle />
+        <FinancialDisclaimer locale={locale} textKey="global.pageDisclaimer" client:idle />
       </div>
     )}
   </main>

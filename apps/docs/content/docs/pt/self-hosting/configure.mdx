@@ -15,7 +15,7 @@ O `generate-env.sh`, que o script de instalação executa, escreve estes valores
 
 | Definição | O que é |
 |---|---|
-| `APP_URL`, `API_URL` | Os endereços públicos da aplicação web e da API. `GET /v1/instance` indica `APP_URL` como `appUrl`, e **Terminar num computador**, na aplicação móvel, partilha ligações para ela, por isso define o endereço em que se abre a aplicação web. Vê [HTTPS e domínios](/pt/docs/self-hosting/https-and-domains) |
+| `APP_URL`, `API_URL` | Os endereços públicos da aplicação web e da API. `GET /v1/instance` indica `APP_URL` como `appUrl`, e as ligações para a configuração da chave bancária que a aplicação móvel envia por email ou partilha abrem aí, por isso define o endereço em que se abre a aplicação web. Vê [HTTPS e domínios](/pt/docs/self-hosting/https-and-domains) |
 | `POSTGRES_PASSWORD` | A palavra-passe da base de dados Postgres incluída, definida quando a base de dados é criada pela primeira vez |
 | `BETTER_AUTH_SECRET` | O segredo de início de sessão, que protege as sessões |
 | `CREDENTIAL_ENCRYPTION_KEY_V1` | Cifra as credenciais bancárias guardadas de cada utilizador. Nunca a alteres depois de estar em uso, e guarda uma cópia separada das cópias de segurança da base de dados: sem ela, uma base de dados restaurada é ilegível |
@@ -48,7 +48,7 @@ O `SMTP_PORT` é `587` por omissão. A ligação usa TLS implícito na porta 465
 
 A API escolhe o fornecedor a partir do que está definido: o Resend quando `RESEND_API_KEY` está definida, caso contrário SMTP quando `SMTP_HOST` está. Para escolheres tu, define `EMAIL_DRIVER` como `smtp`, `resend` ou `log`; `log` escreve cada mensagem no registo da API em vez de a enviar. `EMAIL_FROM_NAME` define o nome do remetente, que é o `INSTANCE_NAME` quando está vazio.
 
-Sem um fornecedor configurado, a API escreve cada mensagem no seu registo e o worker não envia lembretes em segundo plano (lembretes de pagamento do cartão, expiração de tokens de API). Os lembretes de pagamento do cartão saem alguns dias antes do vencimento de um extrato: define `CREDIT_CARD_DUE_REMINDER_DAYS` no worker para mudar a antecedência (3 por omissão, um número inteiro de dias).
+Sem um fornecedor configurado, a API escreve cada mensagem no seu registo, o worker não envia lembretes em segundo plano (lembretes de pagamento do cartão, expiração de tokens de API) e a configuração da chave bancária, na aplicação móvel, partilha a sua ligação em vez de a enviar por email. Os lembretes de pagamento do cartão saem alguns dias antes do vencimento de um extrato: define `CREDIT_CARD_DUE_REMINDER_DAYS` no worker para mudar a antecedência (3 por omissão, um número inteiro de dias).
 
 Um servidor auto-alojado com um fornecedor de email também lembra quem cria conta e nunca adiciona nenhuma conta. A cada 15 minutos, o worker que corre o agendador envia um email a cada conta criada há pelo menos uma hora, sem nenhum passo de configuração na última hora, cujo agregado ainda não tem nenhuma conta (e, com `AI_REQUIRES_VERIFIED_EMAIL` ligado, cujo endereço está confirmado), com as três formas de adicionar a primeira. Cada conta recebe-o no máximo uma vez, e cada pessoa desliga-o em **Dicas para começar** nas definições de notificações. Não há nenhuma definição para isto: sem fornecedor de email, nada é enviado.
 

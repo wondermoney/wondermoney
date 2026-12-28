@@ -2,6 +2,8 @@ import { createPrivateKey } from 'node:crypto';
 
 import { z } from 'zod';
 
+import { BANK_KEY_SETUP_LINK_STEPS } from '@service/email/bank-key-setup-link-email.service';
+
 /**
  * A PKCS#1 key (`BEGIN RSA PRIVATE KEY`, what `openssl genrsa` writes on older versions) rewritten
  * as PKCS#8, the form the JWT signer takes. Anything else is left as pasted: the signed test call
@@ -44,4 +46,9 @@ export const activateEnableBankingCredentialRequestSchema = z.object({
     // (#1591), rather than the person pressing Activate. Only recorded in analytics.
     automatic: z.boolean().optional(),
   }),
+});
+
+/** Only the step: the recipient is the account's own address and the server builds the link. */
+export const emailBankKeySetupLinkRequestSchema = z.object({
+  body: z.object({ step: z.enum(BANK_KEY_SETUP_LINK_STEPS) }),
 });

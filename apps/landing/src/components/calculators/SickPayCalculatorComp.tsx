@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import {
   MIN_DAILY_CENTS,
   SICK_PAY_EXAMPLE,
@@ -162,6 +162,7 @@ function SickPayCalculator() {
             {result.paidDays === 0 && (
               <p role="status" className="rounded-md bg-muted p-3 text-sm text-foreground">{t(k("result.allWaiting"))}</p>
             )}
+            <ResultSaveCard topic="budget" />
             <div className="space-y-2 rounded-md bg-muted p-3 text-sm text-muted-foreground">
               <p>
                 {t(k(`result.limit.${result.limit}`), { min: money(MIN_DAILY_CENTS) })}
@@ -170,7 +171,6 @@ function SickPayCalculator() {
               {result.waitingDays > 0 && <p>{t(k("result.waitingNote"))}</p>}
               <p>{t(k("result.estimate"))}</p>
             </div>
-            <ResultSignupLink topic="budget" />
           </>
         )}
         <div className="border-t border-border pt-4">

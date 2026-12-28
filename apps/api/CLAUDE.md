@@ -242,7 +242,9 @@ Every integration is optional and fails closed: unconfigured, its feature report
   a key from Enable Banking, or lets the server generate one: `POST
   /v1/user/enable-banking-credential/certificate` stores a `pending` credential (RSA 2048, private
   key encrypted, never returned) and answers its certificate, and `.../activate` checks it under
-  the application ID (`enable-banking-application-check.ts`) and makes it active. A pending
+  the application ID (`enable-banking-application-check.ts`) and makes it active. `.../setup-link`
+  emails the person a link to the web's setup at a step (`bank-key-setup-link-email.service.ts`): only
+  to the account's own address, with no token in it, and asking counts as a setup step. A pending
   credential signs nothing else and lapses after 7 days. There is no
   sandbox bank; testing the connect flow needs a real credential. Legacy `nordigen*` names (`NordigenRequisition`,
   `Account.nordigenRequisitionKey`, `Transaction.nordigenInternalTransactionId`, the
@@ -325,6 +327,8 @@ Every integration is optional and fails closed: unconfigured, its feature report
   A notification email carries `notificationUnsubscribe` for its own `EmailCategory` (footer link and
   one-click `List-Unsubscribe`); account emails carry neither. Emails that invite a reply set
   `SUPPORT_EMAIL` as reply-to, and only offer it when it is set. Sends run as pg-boss jobs.
+  A new or changed message (email, push or in-app notice) updates its entry in `docs/user-journeys.md` in the
+  same pull request; `user-journeys-catalogue.test.ts` fails on a missing template, category or campaign.
 - **Mobile push** (`services/push`): always on, with no switch; a phone is registered only when its
   person turns a push category on. Sends through the Expo push service over HTTP
   (`expo-push-client.ts`, optional `EXPO_ACCESS_TOKEN`) from the `push-send` queue, which also

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import { SelectField } from "@/components/ui/selectField";
 import {
   PARENTAL_LEAVE_ARRANGEMENTS,
@@ -238,6 +238,7 @@ function ParentalLeaveCalculator() {
               </div>
               <p className="text-xs text-muted-foreground">{t(k("result.tableNote"))}</p>
             </div>
+            <ResultSaveCard topic="budget" />
             <div className="space-y-2 rounded-md bg-muted p-3 text-sm text-muted-foreground">
               <p id="parentalLeave-benefit">
                 {t(k("result.benefitNote"), {
@@ -270,7 +271,6 @@ function ParentalLeaveCalculator() {
               )}
               <p>{t(k("result.estimate"))}</p>
             </div>
-            <ResultSignupLink topic="budget" />
           </>
         )}
       </div>

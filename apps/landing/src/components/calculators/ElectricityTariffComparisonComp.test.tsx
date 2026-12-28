@@ -362,6 +362,22 @@ describe("electricity tariff comparator", { timeout: 20_000 }, () => {
     fireEvent.click(screen.getByLabelText("100% renewable"));
   });
 
+  // jsdom has no layout, so this cannot measure the page: it checks the two classes that, in a
+  // browser, keep the chips' row inside a phone screen (#2094). A fieldset is never narrower than its
+  // content without `min-w-0`, and a visually hidden checkbox is absolutely positioned, so without a
+  // `relative` chip around it the scrolling row does not clip it and the last one widens the page.
+  it("lets the quick filters scroll on their own instead of widening the page", async () => {
+    await renderPage();
+    const filters = screen.getByRole("group", { name: "Quick filters" });
+    expect([...filters.classList]).toContain("min-w-0");
+    const row = filters.querySelector<HTMLElement>(".overflow-x-auto")!;
+    const checkboxes = within(row).getAllByRole("checkbox");
+    expect(checkboxes).toHaveLength(6);
+    for (const checkbox of checkboxes) {
+      expect([...checkbox.closest("label")!.classList]).toContain("relative");
+    }
+  });
+
   it("compares up to three offers side by side", async () => {
     await renderPage();
     const view = expected(monthlyKwh50());

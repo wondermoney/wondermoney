@@ -1,10 +1,9 @@
 import { useTranslations } from "@/lib/reactTranslations";
-import { Button } from "@/components/ui/button";
+import FeaturesHeading from "@/components/landing/sections/FeaturesHeading";
+import HeroActions from "@/components/landing/sections/HeroActions";
 import CTABanner from "@/components/shared/CTABanner";
-import { pushGtmEvent, getPageType } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
 import { ReactTranslationsProvider } from "@/lib/reactTranslations";
-import { appSignupUrl } from "@/lib/appLinks";
 
 function StepCard({
   number,
@@ -64,17 +63,7 @@ function EtfTrackerContent() {
           <p className="mt-5 text-lg leading-8 text-muted-foreground max-w-2xl mx-auto">
             {t("lp.etfTracker.heroSubtitle")}
           </p>
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Button asChild size="lg">
-              <a
-                href={appSignupUrl(locale)}
-                onClick={() => pushGtmEvent({ event: "cta_click", cta_position: "hero", page_type: getPageType() })}
-              >
-                {t("lp.shared.ctaPrimary")}
-              </a>
-            </Button>
-            <p className="text-sm text-muted-foreground">{t("lp.shared.trialNote")}</p>
-          </div>
+          <HeroActions locale={locale} demoPosition="product_hero" align="center" />
         </div>
       </section>
 
@@ -97,17 +86,7 @@ function EtfTrackerContent() {
       {/* What It Shows */}
       <section className="py-16 md:py-20 bg-paper-2">
         <div className="mx-auto max-w-5xl px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-semibold tracking-tight text-foreground">
-              {t("lp.etfTracker.featuresTitle")}
-            </h2>
-            <p className="mb-10 text-center text-base leading-7 text-ink-2">
-              {t("lp.etfTracker.featuresIntro")}
-            </p>
-            <p className="mb-10 text-center text-base leading-7 text-ink-2">
-              {t("lp.etfTracker.featuresIntro")}
-            </p>
-          </div>
+          <FeaturesHeading title={t("lp.etfTracker.featuresTitle")} intro={t("lp.etfTracker.featuresIntro")} />
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <FeatureCard title={t("lp.etfTracker.feature1Title")} body={t("lp.etfTracker.feature1Body")} />
             <FeatureCard title={t("lp.etfTracker.feature2Title")} body={t("lp.etfTracker.feature2Body")} />

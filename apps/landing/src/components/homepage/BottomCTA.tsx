@@ -1,9 +1,10 @@
 import BackgroundPattern from "./BackgroundPattern";
+import DemoButton from "../shared/DemoButton";
 import { Button } from "../ui/button";
 import { useTranslations } from "@/lib/reactTranslations";
 import type { Lang } from "@/lib/i18nLocale";
 import { ReactTranslationsProvider } from "@/lib/reactTranslations";
-import { appDemoUrl, appSignupUrl } from "@/lib/appLinks";
+import { appSignupUrl } from "@/lib/appLinks";
 import { pushGtmEvent, getPageType } from "@/lib/gtm";
 
 export default function BottomCTA({ locale }: { locale: Lang }) {
@@ -47,20 +48,7 @@ function BottomCTAContent() {
                 {t("global.mainCta")}
               </a>
             </Button>
-            <Button asChild size="lg" variant="secondary" className="px-6">
-              <a
-                href={appDemoUrl(locale)}
-                onClick={() =>
-                  pushGtmEvent({
-                    event: "demo_cta_click",
-                    cta_position: "bottom_cta",
-                    page_type: getPageType(),
-                  })
-                }
-              >
-                {t("global.demoCta")}
-              </a>
-            </Button>
+            <DemoButton position="bottom_cta" className="px-6" />
           </div>
           <p className="text-sm text-muted-foreground">
             {t("bottomCta.microcopy")}

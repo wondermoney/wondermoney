@@ -50,7 +50,7 @@ const flattenStrings = (value, prefix = "") =>
     const path = prefix ? `${prefix}.${key}` : key;
     return typeof child === "string" ? [[path, child]] : flattenStrings(child, path);
   });
-// Verified via: grep -rl "lp.shared.trialNote" src --include="*.tsx" --include="*.astro"
+// Verified via: grep -rlE "lp\.shared\.trialNote|<HeroActions " src/components/landing --include="*.tsx"
 const trialNoteConsumers = [
   "src/components/landing/BudgetApp.tsx",
   "src/components/landing/EtfTracker.tsx",
@@ -71,6 +71,7 @@ const trialNoteConsumers = [
   "src/components/landing/PersonalFinanceApp.tsx",
   "src/components/landing/PortfolioTracker.tsx",
   "src/components/landing/sections/AdHero.tsx",
+  "src/components/landing/sections/HeroActions.tsx",
 ];
 const files = [
   ...locales.flatMap((locale) => [
@@ -127,9 +128,9 @@ for (const locale of locales) {
   }
 }
 
-assert.equal(trialNoteConsumers.length, 19);
+assert.equal(trialNoteConsumers.length, 20);
 for (const file of trialNoteConsumers) {
-  assert.match(read(file), /t\(["']lp\.shared\.trialNote["']\)/, `${file} must consume lp.shared.trialNote`);
+  assert.match(read(file), /t\(["']lp\.shared\.trialNote["']\)|<HeroActions /, `${file} must consume lp.shared.trialNote, itself or through HeroActions`);
 }
 
 for (const file of [

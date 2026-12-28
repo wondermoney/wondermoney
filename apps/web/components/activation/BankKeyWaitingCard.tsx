@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 
 import AccountAddSyncModal from "@/components/account/AccountCreateSyncModal";
 import {
+  BANK_KEY_STEP_PARAM,
   ENABLE_BANKING_SETUP_STEPS,
   type EnableBankingSetupStep,
 } from "@/components/settings/BankProvider/enable-banking-setup-steps";
@@ -19,13 +20,6 @@ import useEnableBankingCredential, {
   type EnableBankingCredentialResponse,
 } from "@/lib/api/user/useEnableBankingCredential";
 import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
-
-/**
- * The query parameter that opens the Enable Banking setup at a step: the activation nudge's link
- * (`?bankKeyStep=resume`: no step of its own, so where they left off) and the mobile app's
- * "Finish on a computer" use it. Its other values are the setup's step ids.
- */
-export const BANK_KEY_STEP_PARAM = "bankKeyStep";
 
 /** Whether a generated key waits for activation while the person has no active key. */
 export function isBankKeyWaiting(

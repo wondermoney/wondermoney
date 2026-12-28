@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { afterEach, beforeAll, beforeEach, describe, test, vi } from "vitest";
 
 import type { EnableBankingCredentialResponse } from "@/lib/api/user/useEnableBankingCredential";
@@ -1156,4 +1156,70 @@ test("a link's step opens the wizard there while a key waits, ahead of the step 
   h.credential = null;
   renderAt();
   heading("Create the application");
+});
+
+const renderLinked = (requestedStep: ComponentProps<typeof EnableBankingSetupWizard>["requestedStep"]) => {
+  render(
+    <NextIntlClientProvider locale="en" messages={enCommon} timeZone="UTC">
+      <EnableBankingSetupWizard entry="home_card" open requestedStep={requestedStep} onOpenChange={vi.fn()} onChooseBank={vi.fn()} />
+    </NextIntlClientProvider>,
+  );
+};
+
+test.each([
+  ["sign_in", "Sign in to Enable Banking", "Sign in to Enable Banking"],
+  ["create_application", "Create the application", "Create the application"],
+  ["activate", "Activate the application", "Create the application"],
+  ["application_id", "Paste the application ID", "Create the application"],
+] as const)("the mobile app's link to %s opens there with a certificate, and where one is made without", (step, withCertificate, without) => {
+  h.credential = PENDING;
+  renderLinked(step);
+  heading(withCertificate);
+  cleanup();
+
+  h.credential = null;
+  renderLinked(step);
+  heading(without);
+});
+
+test("a certificate made after a link to a later step is registered before moving on", async () => {
+  h.create.mockImplementation(createsTheCertificate);
+  renderLinked("activate");
+  await userEvent.click(screen.getByRole("button", { name: "Create certificate" }));
+
+  heading("Create the application");
+  assert.ok(screen.getByRole("button", { name: "Download certificate" }));
+  await userEvent.click(next());
+  heading("Activate the application");
+});
+
+test.each([
+  ["create_application", null, "create_application"],
+  // Asked for a later step with no certificate: they are on making one.
+  ["activate", null, "create_application"],
+  ["sign_in", PENDING, "sign_in"],
+  ["application_id", PENDING, "application_id"],
+] as const)("on Home, signing in again from a link to %s comes back through the link, at the step they were on", async (requested, credential, step) => {
+  h.credential = credential;
+  h.session = {
+    session: { createdAt: new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString() },
+    user: { id: "user-1", twoFactorEnabled: false },
+  };
+  const assign = vi.fn();
+  const originalLocation = window.location;
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: { assign, origin: "http://localhost", pathname: "/en", search: "" },
+  });
+  try {
+    renderLinked(requested);
+    await userEvent.click(screen.getByRole("button", { name: "Sign in again" }));
+    await waitFor(() => assert.equal(assign.mock.calls.length, 1));
+    const login = new URL(String(assign.mock.calls[0]?.[0]));
+    assert.equal(login.searchParams.get("next"), `/en?bankKeyStep=${step}`);
+    // The link opens the setup: no other one on Home opens beside it.
+    assert.equal(window.sessionStorage.getItem("wm:enable-banking-setup:reopen"), null);
+  } finally {
+    Object.defineProperty(window, "location", { configurable: true, value: originalLocation });
+  }
 });

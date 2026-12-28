@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup } from "@/components/ui/radioGroup";
 import CalculatorInput from "./CalculatorInput";
-import CalculatorHandoffCard from "./CalculatorHandoffCard";
+import ResultSaveCard from "./ResultSaveCard";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorNextSteps from "./CalculatorNextSteps";
 import CalculatorPrintSummary, { type PrintSummaryContent } from "./CalculatorPrintSummary";
@@ -469,6 +469,12 @@ function IrsAnnualCalculator() {
     return { budget: null, goal: null };
   })();
 
+  // The card saves the settlement itself: tax to pay as a budget line, a refund as a goal, and
+  // nothing when they even out. The budget also exists for the expenses alone, under a refund too.
+  const cardHandoff = irsHandoffs.budget?.items.some((item) => item.id === "irs_payable")
+    ? irsHandoffs.budget
+    : irsHandoffs.goal;
+
   return (
     <CalculatorLayout>
       <div className="space-y-6 rounded-card border border-border bg-background p-6">
@@ -643,6 +649,7 @@ function IrsAnnualCalculator() {
             </ul>
           </div>
         )}
+        {(result || comparison) && <ResultSaveCard handoff={cardHandoff} topic="budget" />}
         {result && (
           <>
             {input.irsJovem && standard.ok && <IrsJovemComparison id="irsAnnual-young-single" kind="annual"
@@ -667,7 +674,6 @@ function IrsAnnualCalculator() {
             <CalculatorNextSteps routeId="toolIrsAnnual" />
           </>
         )}
-        <CalculatorHandoffCard {...irsHandoffs} />
       </div>
       {printSummary && <CalculatorPrintSummary routeId="toolIrsAnnual" {...printSummary} />}
     </CalculatorLayout>

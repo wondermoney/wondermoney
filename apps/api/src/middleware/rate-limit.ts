@@ -26,6 +26,7 @@ import logger from '@utils/logger';
 const MINUTE_MS = 60 * 1000;
 const QUARTER_HOUR_MS = 15 * MINUTE_MS;
 const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
 
 /**
  * Outside production, relaxable families are multiplied so that a manual QA sweep over
@@ -170,6 +171,29 @@ export const RATE_LIMIT_FAMILIES = {
    * (CPU) and replaces the person's pending key. Setting up takes one or two; never relaxed.
    */
   enableBankingCertificate: { limit: 10, relaxable: false, scope: 'identity', windowMs: HOUR_MS },
+
+  /**
+   * `POST /v1/user/enable-banking-credential/setup-link` — each request emails the person a link to
+   * the bank key setup. One is enough, a second for a lost email; keyed on the account, so nobody
+   * fills an inbox from many addresses. The hourly limit; the three families below go with it
+   * (`enableBankingSetupLinkRateLimit`). None is ever relaxed.
+   */
+  enableBankingSetupLink: { limit: 5, relaxable: false, scope: 'identity', windowMs: HOUR_MS },
+
+  /**
+   * The same requests over a day, sent or refused: what a send the provider refused still uses, as
+   * it is given back to the other three, so refused sends cannot go round without end.
+   */
+  enableBankingSetupLinkAttempt: { limit: 20, relaxable: false, scope: 'identity', windowMs: DAY_MS },
+
+  /** The same emails over a day. */
+  enableBankingSetupLinkDaily: { limit: 10, relaxable: false, scope: 'identity', windowMs: DAY_MS },
+
+  /**
+   * The same emails over a day while the account's address is not confirmed: it may be a stranger's,
+   * typed at sign-up on a server that does not ask people to confirm theirs.
+   */
+  enableBankingSetupLinkUnconfirmed: { limit: 3, relaxable: false, scope: 'identity', windowMs: DAY_MS },
 
   /** `/v1/feedback` — each request sends an email to the operator's inbox. */
   feedback: { limit: 10, relaxable: false, scope: 'identity', windowMs: HOUR_MS },
@@ -660,6 +684,57 @@ export const enableBankingActivateRateLimit = (): RequestHandler => createRateLi
 
 /** Generating an Enable Banking key pair and certificate. */
 export const enableBankingCertificateRateLimit = (): RequestHandler => createRateLimiter({ family: 'enableBankingCertificate' });
+
+/** What a request took from the setup link's limits and may give back, by request. */
+const setupLinkAllowances = new WeakMap<Request, () => Promise<void>>();
+
+/**
+ * Emailing the person a link to the bank key setup: five an hour and ten a day for each account,
+ * three a day while its address is not confirmed, and twenty attempts a day whatever came of them.
+ * A request over any of them is refused and takes nothing from the others.
+ *
+ * The counts are in this process's memory, like every family here: a restart starts them over, and
+ * each API process behind a load balancer counts on its own, so the real ceiling is the limit times
+ * the processes.
+ */
+export function enableBankingSetupLinkRateLimit(): RequestHandler {
+  const budget = (family: RateLimitFamilyName) => {
+    const store = new MemoryStore();
+    store.init({ windowMs: RATE_LIMIT_FAMILIES[family].windowMs } as RateLimitOptions);
+    return { family, limit: resolveFamilyLimit(family), store };
+  };
+  const attempts = budget('enableBankingSetupLinkAttempt');
+  const hourly = budget('enableBankingSetupLink');
+  const daily = budget('enableBankingSetupLinkDaily');
+  const unconfirmed = budget('enableBankingSetupLinkUnconfirmed');
+
+  return async (req, res, next) => {
+    const key = buildRateLimitKey(req, 'identity');
+    const taken: (typeof attempts)[] = [];
+    const giveBack = async (budgets: (typeof attempts)[]) => {
+      for (const { store } of budgets) await store.decrement(key);
+    };
+    const confirmed = req.authUser?.user.emailVerified === true;
+    for (const current of [attempts, hourly, daily, ...(confirmed ? [] : [unconfirmed])]) {
+      const { resetTime, totalHits } = await current.store.increment(key);
+      taken.push(current);
+      if (totalHits <= current.limit) continue;
+      await giveBack(taken);
+      (req as Request & { rateLimit?: Partial<RateLimitInfo> }).rateLimit = { limit: current.limit, resetTime };
+      buildLimitHandler(current.family)(req, res, () => undefined);
+      return;
+    }
+    setupLinkAllowances.set(req, () => giveBack(taken.filter((current) => current !== attempts)));
+    next();
+  };
+}
+
+/** The provider refused the email, so nobody got one: it does not count against the person, only as an attempt. */
+export async function giveBackSetupLinkAllowance(req: Request): Promise<void> {
+  const giveBack = setupLinkAllowances.get(req);
+  setupLinkAllowances.delete(req);
+  await giveBack?.();
+}
 
 /** `/v1/feedback` — sends email. */
 export const feedbackRateLimit = (): RequestHandler => createRateLimiter({ family: 'feedback' });

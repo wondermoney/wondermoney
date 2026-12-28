@@ -63,6 +63,7 @@
     "demoCta": "Prueba la demo",
     "secondaryCta": "Ver cómo funciona",
     "financialDisclaimer": "Esta calculadora tiene fines meramente ilustrativos y no constituye asesoramiento financiero, de inversión o fiscal. Las cifras mostradas son estimaciones — consulta a un asesor financiero cualificado antes de tomar decisiones financieras.",
+    "pageDisclaimer": "Esta página es solo informativa y no constituye asesoramiento financiero, de inversión ni fiscal. Las cifras mostradas son ejemplos.",
     "ctaBanner": {
       "headline": "Controla tus finanzas automáticamente",
       "description": "WonderMoney se conecta a tus cuentas bancarias, hace seguimiento de tu presupuesto y monitoriza tus inversiones — todo en un solo lugar."
@@ -530,13 +531,6 @@
     "microcopy": "Gratis y de código abierto"
   },
   "tools": {
-    "handoff": {
-      "title": "Llevar a WonderMoney",
-      "description": "Revisa los importes y categorías propuestos en WonderMoney y decide qué quieres guardar. Nada se guarda automáticamente.",
-      "carryToBudget": "Llevar al presupuesto",
-      "carryToGoal": "Llevar a un objetivo",
-      "privacyNote": "Tus cifras se envían de forma privada al continuar y nunca aparecen en URLs ni en analítica."
-    },
     "feedback": {
       "question": "¿Esta herramienta respondió a tu pregunta?",
       "up": "Sí, respondió a mi pregunta",
@@ -547,15 +541,23 @@
       "send": "Enviar comentario",
       "commentThanks": "Gracias por tu comentario."
     },
-    "resultSignup": {
-      "default": "Sigue esto en WonderMoney",
-      "budget": "Planifícalo en un presupuesto de WonderMoney",
-      "dividends": "Sigue tus dividendos en WonderMoney",
-      "electricity": "Sigue tus facturas de luz en WonderMoney",
-      "investments": "Sigue tus inversiones en WonderMoney",
-      "loans": "Sigue tus préstamos en WonderMoney",
-      "netWorth": "Sigue tu patrimonio en WonderMoney",
-      "savings": "Sigue tus ahorros en WonderMoney"
+    "resultCard": {
+      "save": {
+        "button": "Guardar gratis",
+        "budget": "Guárdalo en un presupuesto de WonderMoney y mira cuánto te queda cada mes.",
+        "goal": "Guárdalo como objetivo en WonderMoney y síguelo mes a mes.",
+        "refund": "Guarda este reembolso como objetivo en WonderMoney, para cuando lo recibas."
+      },
+      "signup": {
+        "default": "Reúne tus cuentas, gastos y planes en un solo sitio con WonderMoney.",
+        "budget": "Compara lo que gastas con tu presupuesto mensual en WonderMoney.",
+        "dividends": "Sigue los dividendos de tu cartera en WonderMoney.",
+        "electricity": "Mira cuánto gastas en luz cada mes en WonderMoney.",
+        "investments": "Sigue tus inversiones y su rentabilidad en WonderMoney.",
+        "loans": "Sigue tus préstamos y lo que te queda por pagar en WonderMoney.",
+        "netWorth": "Mira cómo evoluciona tu patrimonio, mes a mes, en WonderMoney.",
+        "savings": "Sigue tus ahorros y ponles objetivos en WonderMoney."
+      }
     },
     "familyAllowance": {
       "title": "Calculadora del abono de familia",
@@ -6489,7 +6491,6 @@
         "yearly": "Unos doce meses así",
         "per100": "Coste por 100 km",
         "nothing": "Sin distancia recorrida no hay coste de combustible.",
-        "budget": "{{amount}} al mes es la línea de combustible de tu presupuesto de transporte. Añade al lado los demás costes del coche para ver el conjunto.",
         "tripCostLink": "Repartir el combustible y los peajes de un viaje por persona"
       },
       "notes": {
@@ -6621,7 +6622,6 @@
         "updated": "Actualizado el {{date}}",
         "saving": "La más barata de aquí está {{perLitre}} por debajo de la mediana: {{perTank}} menos en un depósito de {{litres}} L.",
         "noSaving": "Aquí la estación más barata cobra el precio mediano.",
-        "nextStepCta": "Ahorra la diferencia mensual para un objetivo",
         "note": "Precios tal como las estaciones los comunican a la DGEG, que los publica; cada estación es responsable de su precio. Los precios pueden cambiar a lo largo del día y no incluyen descuentos de tarjetas ni aplicaciones.",
         "nearMe": "Cerca de mí",
         "nearClear": "Elegir distrito y municipio",
@@ -6936,8 +6936,7 @@
         "offerBelow": "La oferta es el {{share}} del valor del metal, {{gap}} por debajo.",
         "offerAbove": "La oferta es el {{share}} del valor del metal, {{gap}} por encima. Comprueba el peso y la ley.",
         "offerNoValue": "Sin valor del metal no se puede comparar la oferta.",
-        "buyers": "Quien compra oro paga menos que esto. El valor del metal es lo que vale el propio oro al precio de referencia, antes del margen del comprador y del coste de ensayarlo y refinarlo.",
-        "netWorth": "El oro que tienes forma parte de tu patrimonio. Cuéntalo por {{amount}}, o por lo que pagaría de verdad un comprador, y actualízalo cuando cambie el precio."
+        "buyers": "Quien compra oro paga menos que esto. El valor del metal es lo que vale el propio oro al precio de referencia, antes del margen del comprador y del coste de ensayarlo y refinarlo."
       },
       "notes": {
         "assumptions": "Estimación: peso por ley por el precio del oro puro. Valora solo el metal, no la hechura, las piedras ni la marca. No es una oferta ni un consejo."
@@ -10056,7 +10055,7 @@
       "how3Title": "Ve el panorama completo",
       "how3Body": "WonderMoney suma todo: saldos bancarios + valor de la cartera − pasivos = tu patrimonio neto real, actualizado cada mañana.",
       "featuresTitle": "Lo que obtienes",
-      "featuresIntro": "Sigue ETFs y fondos junto a tu presupuesto: posiciones valoradas a diario, dividendos registrados automáticamente y rentabilidad en tu moneda.",
+      "featuresIntro": "Lo que tienes menos lo que debes, en una sola cifra y en tu moneda: cuentas bancarias, inversiones y deudas. El historial te enseña cómo evoluciona con el tiempo.",
       "feature1": "Consulta tus datos financieros conectados en un solo lugar. Los datos bancarios se actualizan cuando los proveedores los facilitan y los valores de mercado se actualizan regularmente cuando están disponibles.",
       "feature2": "Sincronización automática diaria desde bancos conectados",
       "feature3": "Cartera de inversiones incluida en el cálculo",
@@ -10690,7 +10689,7 @@
       "heroSubtitle": "WonderMoney une tus cuentas, inversiones y deudas en un único número de patrimonio neto. Ve el panorama completo, sigue su crecimiento y planifica con confianza.",
       "howTitle": "Cómo funciona el seguimiento del patrimonio neto",
       "step1Title": "Conecta todo",
-      "step1Body": "Vincula tus cuentas bancarias, carteras de inversión y préstamos mediante Open Banking de solo lectura. WonderMoney lee tus saldos sin guardar credenciales.",
+      "step1Body": "Vincula tus cuentas bancarias, carteras de inversión y préstamos mediante Open Banking de solo lectura. Inicias sesión en tu banco, y WonderMoney nunca ve esa contraseña.",
       "step2Title": "Ve el panorama completo",
       "step2Body": "Activos menos pasivos, actualizados. WonderMoney muestra tu patrimonio neto en un único número sereno — sin hojas de cálculo, sin matemáticas.",
       "step3Title": "Míralo crecer",
@@ -10824,7 +10823,7 @@
       "metaTitle": "App de Open Banking para Europa — WonderMoney",
       "metaDescription": "App de Open Banking que conecta tus cuentas bancarias de forma segura con PSD2. Solo lectura, sincronización automática y un panel para tu vida financiera.",
       "featuresTitle": "Lo Que el Open Banking Desbloquea en WonderMoney",
-      "featuresIntro": "WonderMoney lee tus cuentas a través de Open Banking con tus propias credenciales: solo lectura, revocable y nunca guardadas en nuestros servidores.",
+      "featuresIntro": "Con Open Banking inicias sesión en tu propio banco, así que WonderMoney nunca ve la contraseña de tu banco. El acceso es de solo lectura y puedes revocarlo cuando quieras.",
       "feature1Title": "Conexiones bancarias de solo lectura",
       "feature1Body": "Las conexiones bancarias usan Open Banking de solo lectura mediante Enable Banking. WonderMoney no puede iniciar transferencias. Introduces tus credenciales junto a tu banco o proveedor, y WonderMoney nunca las ve.",
       "feature2Title": "Sincronización automática de transacciones",

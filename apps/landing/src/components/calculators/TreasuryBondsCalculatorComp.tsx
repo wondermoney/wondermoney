@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import { DateField } from "@/components/ui/dateField";
 import { SelectField } from "@/components/ui/selectField";
 import { computeTreasuryBonds, TREASURY_EXAMPLE, TREASURY_ISSUES, type TreasuryField, type TreasuryInput } from "@/lib/calculators/treasuryBonds";
@@ -71,7 +71,7 @@ function TreasuryBondsCalculator() {
           </tr>)}</tbody>
         </table>
       </div>}
-      {result && <ResultSignupLink topic="investments" />}
+      {result && <ResultSaveCard topic="investments" />}
     </div>
   </CalculatorLayout>;
 }

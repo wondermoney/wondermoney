@@ -12,7 +12,7 @@ import {
   ResponsiveContainer,
 } from "@/components/shared/charts";
 import CalculatorLayout from "./CalculatorLayout";
-import CalculatorHandoffCard from "./CalculatorHandoffCard";
+import ResultSaveCard from "./ResultSaveCard";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorNextSteps from "./CalculatorNextSteps";
 import CalculatorPrintSummary, { formatSummaryRate, type PrintSummaryContent } from "./CalculatorPrintSummary";
@@ -222,8 +222,9 @@ function MortgageCalculatorContent() {
               <CalculatorResult items={resultItems} />
               <p className="text-xs text-muted-foreground">{resultNote}</p>
 
-              <CalculatorHandoffCard
-                budget={buildMortgageBudgetHandoff(locale, {
+              <ResultSaveCard
+                topic="loans"
+                handoff={buildMortgageBudgetHandoff(locale, {
                   monthlyPayment: result.monthlyPayment,
                   monthlyTotal: result.monthlyTotal,
                 })}

@@ -14,6 +14,10 @@ import ApiTokenExpiryEmail, {
   getApiTokenExpiryPreheader,
   getApiTokenExpirySubject,
 } from "./templates/api-token-expiry.js";
+import BankKeySetupLinkEmail, {
+  getBankKeySetupLinkPreheader,
+  getBankKeySetupLinkSubject,
+} from "./templates/bank-key-setup-link.js";
 import BankKeyWaitingNudgeEmail, {
   type BankKeyWaitingNudgeEmailProps,
   getBankKeyWaitingNudgePreheader,
@@ -98,6 +102,7 @@ import SecurityAlertEmail, {
 import type {
   AccountSharedEmailProps,
   ApiTokenExpiryEmailProps,
+  BankKeySetupLinkEmailProps,
   BankRecoveryEmailProps,
   BankSyncAlertEmailProps,
   BudgetThresholdAlertProps,
@@ -119,7 +124,7 @@ import AccountDeletedEmail, {
 } from "./templates/account-deleted.js";
 import type { AccountDeletedEmailProps } from "./types.js";
 
-export type { AccountSharedEmailProps, ApiTokenExpiryEmailProps, AppLocale, BankRecoveryEmailProps, BankSyncAlertAction, BankSyncAlertEmailProps, BankSyncAlertKind, BankSyncAlertReason, BudgetThresholdAlertProps, BudgetThresholdItem, CreditCardDueReminderEmailProps, DataExportReadyEmailProps, EmailDate, EmailVerificationEmailProps, HouseholdInviteEmailProps, InternalAlertDetail, InternalAlertEmailProps, MonthlyStoryCategoryDelta, MonthlyStoryDataSufficientProps, MonthlyStoryInsufficientDataProps, MonthlyStoryMetric, MonthlyStoryProps, MonthlyStoryRecurringChange, PasswordResetEmailProps, TransactionalEmailLanguage, WeeklyBudgetSummary, WeeklyInsightsProps, WelcomeEmailProps } from "./types.js";
+export type { AccountSharedEmailProps, ApiTokenExpiryEmailProps, AppLocale, BankKeySetupLinkEmailProps, BankRecoveryEmailProps, BankSyncAlertAction, BankSyncAlertEmailProps, BankSyncAlertKind, BankSyncAlertReason, BudgetThresholdAlertProps, BudgetThresholdItem, CreditCardDueReminderEmailProps, DataExportReadyEmailProps, EmailDate, EmailVerificationEmailProps, HouseholdInviteEmailProps, InternalAlertDetail, InternalAlertEmailProps, MonthlyStoryCategoryDelta, MonthlyStoryDataSufficientProps, MonthlyStoryInsufficientDataProps, MonthlyStoryMetric, MonthlyStoryProps, MonthlyStoryRecurringChange, PasswordResetEmailProps, TransactionalEmailLanguage, WeeklyBudgetSummary, WeeklyInsightsProps, WelcomeEmailProps } from "./types.js";
 export type { ActivationNudgeEmailProps } from "./templates/activation-nudge.js";
 export type { BankKeyWaitingNudgeEmailProps } from "./templates/bank-key-waiting-nudge.js";
 export type { FirstDataEmailProps } from "./templates/first-data.js";
@@ -414,6 +419,16 @@ export async function renderApiTokenExpiryEmail(
   const output = await renderElement(createElement(ApiTokenExpiryEmail, props));
 
   return { subject: getApiTokenExpirySubject(props), preheader, ...output };
+}
+
+export async function renderBankKeySetupLinkEmail(
+  props: BankKeySetupLinkEmailProps,
+): Promise<RenderedEmail> {
+  assertWebUrl("setupUrl", props.setupUrl);
+  assertWebUrl("settingsUrl", props.settingsUrl);
+  const output = await renderElement(createElement(BankKeySetupLinkEmail, props));
+
+  return { subject: getBankKeySetupLinkSubject(props), preheader: getBankKeySetupLinkPreheader(props), ...output };
 }
 
 export async function renderPasswordResetEmail(

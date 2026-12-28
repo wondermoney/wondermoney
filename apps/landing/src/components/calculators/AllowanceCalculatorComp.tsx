@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import CalculatorHandoffCard from "./CalculatorHandoffCard";
+import ResultSaveCard from "./ResultSaveCard";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorNextSteps from "./CalculatorNextSteps";
@@ -176,6 +176,8 @@ function AllowanceCalculator({ kind }: { kind: AllowanceKind }) {
             {result.twelfth && result.twelfth.withholdingCents === 0 && result.total.grossCents > 0 && (
               <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">{t(a("result.noWithholdingOnTwelfth"))}</p>
             )}
+            {/* Above the year's two allowances: it saves this one's net, not their combined total. */}
+            <ResultSaveCard handoff={buildAllowanceGoalHandoff(locale, kind, result)} topic="savings" />
             <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">{t(n("result.notFinalTax"))}</p>
           </>
         )}
@@ -205,10 +207,7 @@ function AllowanceCalculator({ kind }: { kind: AllowanceKind }) {
           </div>
         )}
         {result && (
-          <>
-            <CalculatorHandoffCard goal={buildAllowanceGoalHandoff(locale, kind, result)} />
-            <CalculatorNextSteps routeId={kind === "christmas" ? "toolChristmasAllowance" : "toolHolidayAllowance"} />
-          </>
+          <CalculatorNextSteps routeId={kind === "christmas" ? "toolChristmasAllowance" : "toolHolidayAllowance"} />
         )}
       </div>
     </CalculatorLayout>

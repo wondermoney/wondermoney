@@ -3,12 +3,14 @@ import type { Request, Response } from 'express';
 import { DI } from '@app/database/di';
 import { zParse } from '@app/validators/parser';
 import { authedUser } from '@middleware/authed-context';
+import { giveBackSetupLinkAllowance } from '@middleware/rate-limit';
 import { bankKeyActivationFailureReason, bankKeyActivationProviderCode, bankKeyEventId } from '@service/analytics/bank-key-setup-events';
 import { recordServiceEvent, requestPlatform } from '@service/analytics/service-events.service';
+import { canEmailBankKeySetupLink, sendBankKeySetupLink } from '@service/email/bank-key-setup-link-email.service';
 import { checkEnableBankingCredential } from '@service/enable-banking/enable-banking-application-check';
 import { type DecryptedEnableBankingCredential, enableBankingCredentialService } from '@service/enable-banking/enable-banking-credential.service';
-import { ConflictError, ERROR_CODE } from '@utils/errors';
-import { activateEnableBankingCredentialRequestSchema, saveEnableBankingCredentialRequestSchema } from '@validators/enable-banking-credential';
+import { BadGatewayError, ConflictError, ERROR_CODE, FeatureDisabledError } from '@utils/errors';
+import { activateEnableBankingCredentialRequestSchema, emailBankKeySetupLinkRequestSchema, saveEnableBankingCredentialRequestSchema } from '@validators/enable-banking-credential';
 
 /**
  * @description Activate the current user's pending, server-generated Enable Banking key under the
@@ -68,6 +70,27 @@ export async function deleteEnableBankingCredential(req: Request, res: Response)
   const user = authedUser(req);
   await enableBankingCredentialService.deleteForAppuser(user.appuserKey);
   return res.sendStatus(204);
+}
+
+/**
+ * @description Email the current user a link to the bank key setup in the web app, at the `step`
+ * they are on, to continue in another browser. It goes to the account's own address only, which the
+ * answer names, and the link carries no token. 501 `feature_disabled` on a server that cannot send
+ * it (`features.bankKeySetupEmail` on `/v1/instance`), and 502 when the email provider did not take
+ * it, so the app never says an email went out that did not.
+ */
+export async function emailBankKeySetupLink(req: Request, res: Response) {
+  const user = authedUser(req);
+  const {
+    body: { step },
+  } = await zParse(emailBankKeySetupLinkRequestSchema, req);
+  if (!canEmailBankKeySetupLink()) throw new FeatureDisabledError('Emailing the bank key setup link');
+
+  await recordServiceEvent(DI.em, user, 'bank_key_setup_link_requested', { step });
+  const result = await sendBankKeySetupLink(DI.em, user, step);
+  if (result === 'refused') await giveBackSetupLinkAllowance(req);
+  if (result !== 'sent') throw new BadGatewayError(`The bank key setup link was not delivered (${result})`);
+  return res.json({ emailAddress: user.emailAddress });
 }
 
 /**

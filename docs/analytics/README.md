@@ -50,7 +50,7 @@ events WonderMoney never sent; they are kept for their history and nothing new l
 - **Two kinds of event.** Service events (`signup`, `user_active`, `first_*_created`,
   `bank_connection_completed` and `_failed`, `import_committed`, the sync events, the
   Enable Banking key's `bank_key_certificate_created`, `bank_key_activation_failed`,
-  `bank_key_activated` and `bank_key_setup_abandoned`, and from #785 `account_deleted`,
+  `bank_key_activated`, `bank_key_setup_link_requested` and `bank_key_setup_abandoned`, and from #785 `account_deleted`,
   `household_invite_sent` and `_accepted`, `demo_session_started` and `ai_client_connected`
   and `_disconnected`) come from the
   server for every account on the hosted instance that has not objected, keyed by the account's

@@ -11,7 +11,7 @@ import {
 } from "@/components/shared/charts";
 import { RadioGroup } from "@/components/ui/radioGroup";
 import CalculatorLayout from "./CalculatorLayout";
-import CalculatorHandoffCard from "./CalculatorHandoffCard";
+import ResultSaveCard from "./ResultSaveCard";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorNextSteps from "./CalculatorNextSteps";
 import CalculatorResult from "./CalculatorResult";
@@ -122,6 +122,8 @@ function SavingsGoalCalculatorContent() {
   };
 
   const result = calculation.ok ? calculation.result : null;
+  // Null for a goal the contributions never reach: nothing to save, so the card shows its topic.
+  const handoff = result && buildSavingsGoalHandoff(locale, result);
 
   return (
     <>
@@ -246,12 +248,12 @@ function SavingsGoalCalculatorContent() {
             </p>
           )}
 
+          {result && <ResultSaveCard handoff={handoff} topic="savings" />}
           <div className="space-y-2 border-t border-border pt-4 text-sm leading-6 text-muted-foreground">
             <p className="font-medium text-foreground">{t(k("assumptionsTitle"))}</p>
             <p>{t(k("assumptionsReturn"))}</p>
             <p>{t(k("assumptionsCosts"))}</p>
           </div>
-          {result && <CalculatorHandoffCard goal={buildSavingsGoalHandoff(locale, result)} />}
           {result && <CalculatorNextSteps routeId="toolSavingsGoal" />}
         </div>
       </CalculatorLayout>

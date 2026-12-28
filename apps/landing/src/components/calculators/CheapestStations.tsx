@@ -22,7 +22,6 @@ import {
   type StationAreaData,
 } from "@/lib/calculators/fuelStations";
 import { snapshotAgeDays } from "@/lib/calculators/snapshotAge";
-import { appSignupUrl } from "@/lib/appLinks";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import { formatMoney, formatNumber } from "@/lib/numberFormat";
 import { useTranslations } from "@/lib/reactTranslations";
@@ -30,7 +29,6 @@ import { Select } from "@/components/ui/select";
 import BrandLogo from "@/components/shared/BrandLogo";
 import TrademarkDisclaimer from "@/components/shared/TrademarkDisclaimer";
 import { FUEL_COLOR_CLASSES } from "./fuelColors";
-import { trackResultSignupClick } from "./ResultSignupLink";
 
 // MapLibre and its tiles load only when the visitor opens the map.
 const StationsMap = lazy(() => import("./StationsMap"));
@@ -150,8 +148,6 @@ export default function CheapestStations() {
   const euro = (value: number, decimals = 3) => formatMoney(locale, value, { decimals });
   const fuelName = t(`tools.fuelPrices.fuels.${fuel}`);
   const fetchedAt = FUEL_STATIONS_SOURCE.fetchedAt;
-  const linkClass =
-    "text-sm font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
   return (
     <section className="mb-10 space-y-5" aria-labelledby="fuel-stations-title">
@@ -353,24 +349,15 @@ export default function CheapestStations() {
                 <StationRow key={station.id} station={station} index={index} fuel={fuel} euro={euro} />
               ))}
             </ol>
-            <div className="space-y-2 rounded-lg bg-paper-2 px-4 py-3">
-              <p className="text-sm text-foreground">
-                {saving.perLitre > 0
-                  ? t(k("saving"), {
-                      perLitre: `${euro(saving.perLitre)}/L`,
-                      perTank: euro(saving.perTank, 2),
-                      litres: TANK_LITRES,
-                    })
-                  : t(k("noSaving"))}
-              </p>
-              <a
-                href={appSignupUrl(locale)}
-                onClick={trackResultSignupClick}
-                className={linkClass}
-              >
-                {t(k("nextStepCta"))}
-              </a>
-            </div>
+            <p className="rounded-lg bg-paper-2 px-4 py-3 text-sm text-foreground">
+              {saving.perLitre > 0
+                ? t(k("saving"), {
+                    perLitre: `${euro(saving.perLitre)}/L`,
+                    perTank: euro(saving.perTank, 2),
+                    litres: TANK_LITRES,
+                  })
+                : t(k("noSaving"))}
+            </p>
           </>
         )}
         <p className="text-xs text-muted-foreground">{t(k("note"))}</p>

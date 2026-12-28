@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup } from "@/components/ui/radioGroup";
 import CalculatorInput from "./CalculatorInput";
-import CalculatorHandoffCard from "./CalculatorHandoffCard";
+import ResultSaveCard from "./ResultSaveCard";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorNextSteps from "./CalculatorNextSteps";
 import CalculatorPrintSummary, { type PrintSummaryContent } from "./CalculatorPrintSummary";
@@ -202,6 +202,18 @@ function PurchaseTaxesCalculator() {
     };
   })();
 
+  // Under the total it saves: the financed purchase's, or the cash one's when paying in full.
+  const saveCard = result && (
+    <ResultSaveCard
+      topic="savings"
+      handoff={buildPurchaseTaxesGoalHandoff(locale, {
+        cashPurchase,
+        totalFinanced: result.totalFinanced,
+        totalCash: result.totalCash,
+      })}
+    />
+  );
+
   return (
     <CalculatorLayout>
       <div className="space-y-6 rounded-card border border-border bg-background p-6">
@@ -298,6 +310,7 @@ function PurchaseTaxesCalculator() {
               )}
             </div>
             )}
+            {!cashPurchase && saveCard}
             <div className={cashPurchase ? "" : "border-t border-border pt-5"}>
               <h2 className="mb-3 text-lg font-semibold">{t(k("result.cashTitle"))}</h2>
               <CalculatorResult items={cashItems} />
@@ -305,6 +318,7 @@ function PurchaseTaxesCalculator() {
                 {t(k("result.beyondCash"), { amount: money(result.beyondCash) })}
               </p>
             </div>
+            {cashPurchase && saveCard}
             {result.exemption !== "none" && (
               <p className="rounded-md bg-paper-2 p-3 text-sm text-foreground">
                 {t(k(result.exemption === "full" ? "result.exemptFull" : "result.exemptPartial"), {
@@ -315,13 +329,6 @@ function PurchaseTaxesCalculator() {
             {input.young && own && result.exemption === "none" && (
               <p className="text-sm text-muted-foreground">{t(k("result.exemptNone"), youngValues)}</p>
             )}
-            <CalculatorHandoffCard
-              goal={buildPurchaseTaxesGoalHandoff(locale, {
-                cashPurchase,
-                totalFinanced: result.totalFinanced,
-                totalCash: result.totalCash,
-              })}
-            />
             <CalculatorNextSteps routeId="toolPurchaseTaxes" />
             <p className="text-xs text-muted-foreground">
               {t(k("result.tableNote"), {

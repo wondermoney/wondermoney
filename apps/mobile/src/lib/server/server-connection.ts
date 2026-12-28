@@ -60,6 +60,9 @@ const instanceSchema = z.object({
   commit: z.string().nullable().optional(),
   features: z.object({
     ai: z.object({ assistant: z.boolean(), csvMapping: z.boolean(), enrichment: z.boolean(), monthlyStory: z.boolean(), ocr: z.boolean() }),
+    // Whether the server can email the bank key setup's web link. Missing on an older server, which
+    // has no endpoint for it: the setup offers the share sheet there.
+    bankKeySetupEmail: z.boolean().optional().catch(undefined),
     bankSync: z.boolean(),
     // `instance` when the operator set a shared Enable Banking credential; absent on an older
     // server, which reads as `user` (everyone adds their own key).

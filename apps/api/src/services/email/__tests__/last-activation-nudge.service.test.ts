@@ -12,6 +12,7 @@ import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
 import { SentEmail } from '@entity/SentEmail';
 import { sendActivationNudges } from '@service/email/activation-nudge.service';
+import { sendBankKeySetupLink } from '@service/email/bank-key-setup-link-email.service';
 import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
 import { LAST_ACTIVATION_NUDGE_EMAIL_TYPE, type LastActivationNudgeEmailInput, sendLastActivationNudgeEmail, sendLastActivationNudges } from '@service/email/last-activation-nudge.service';
@@ -365,6 +366,20 @@ describe('the last activation reminder', () => {
 
     await run(provider.send, after(HOUR_MS));
     expect(provider.recipients().toSorted((a, b) => a - b)).toEqual([adding.appuser.appuserKey, importing.appuser.appuserKey]);
+  });
+
+  it("waits an hour after someone asked for the bank key setup's link by email, and does not count it as an optional email", async () => {
+    const em = db.em();
+    const asked = await newcomer(em);
+    const other = await newcomer(em);
+    await sendBankKeySetupLink(em, asked.appuser, 'sign_in', { now: ago(HOUR_MS / 4), send: () => Promise.resolve({ providerMessageIds: ['link'], type: 'accepted' }) });
+    const provider = acceptingProvider();
+
+    await run(provider.send);
+    expect(provider.recipients()).toEqual([other.appuser.appuserKey]);
+
+    await run(provider.send, after(HOUR_MS));
+    expect(provider.recipients()).toEqual([other.appuser.appuserKey, asked.appuser.appuserKey]);
   });
 
   it('tries again after a refusal that may clear, and fails the job when the provider is the problem', async () => {

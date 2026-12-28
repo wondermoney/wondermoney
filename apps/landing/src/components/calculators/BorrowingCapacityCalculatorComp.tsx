@@ -3,7 +3,7 @@ import CalculatorLayout from "./CalculatorLayout";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorNextSteps from "./CalculatorNextSteps";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import {
   BORROWING_CAPACITY_EXAMPLE,
   BORROWING_CAPACITY_LIMITS,
@@ -322,7 +322,7 @@ function ResultPanel({
           })}
         </p>
       )}
-      <ResultSignupLink topic="loans" />
+      <ResultSaveCard topic="loans" />
       <CalculatorNextSteps routeId="toolBorrowingCapacity" />
     </div>
   );

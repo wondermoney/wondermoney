@@ -7,6 +7,10 @@ describe('bankKeySetupWebUrl', () => {
     expect(bankKeySetupWebUrl('https://money.example.test/app', 'es', 'activate')).toBe('https://money.example.test/app/es?bankKeyStep=activate')
   })
 
+  it.each(['sign_in', 'create_application', 'activate', 'application_id'] as const)('links the %s step', (step) => {
+    expect(bankKeySetupWebUrl('https://app.example.test', 'it', step)).toBe(`https://app.example.test/it?bankKeyStep=${step}`)
+  })
+
   it('reads a language the web app has no copy in as English', () => {
     expect(bankKeySetupWebUrl('https://app.example.test', 'de', 'activate')).toBe('https://app.example.test/en?bankKeyStep=activate')
   })

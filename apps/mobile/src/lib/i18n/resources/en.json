@@ -4830,9 +4830,15 @@
       },
       "computer": {
         "action": "Finish on a computer",
-        "hint": "Send yourself a link to this step, then carry on in WonderMoney in a computer's browser, beside Enable Banking.",
+        "hint": "Every step works on this phone. If you'd rather use a computer, send yourself a link to this step.",
         "shareTitle": "Finish setting up your bank key",
-        "failed": "Couldn't open the share sheet. Open WonderMoney on a computer and carry on from Home."
+        "failed": "Couldn't open the share sheet. You can carry on here, or open WonderMoney in a browser and continue from Home.",
+        "emailAction": "Email me a link to finish on a computer",
+        "emailHint": "Only if you'd like to: every step works on this phone.",
+        "sent": "Sent to {{email}}. The link opens this step in any browser. You can also carry on here.",
+        "emailRateLimited": "You've asked for this email several times. Try again later, share the link instead, or carry on here.",
+        "emailFailed": "Couldn't send the email. Try again, share the link instead, or carry on here.",
+        "shareInstead": "Share the link instead"
       }
     },
     "existingAccountOffers": {

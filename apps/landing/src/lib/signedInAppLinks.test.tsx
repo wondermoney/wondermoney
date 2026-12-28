@@ -28,7 +28,7 @@ const APP_LINKS: Record<string, { for: "signup" | "anyone" | "signedIn"; why: st
 	appFaqUrl: { for: "anyone", why: "The app's FAQ is a public page." },
 	appCalculatorHandoffUrl: {
 		for: "anyone",
-		why: "A POST form target that sends the signup attribution beside its payload (CalculatorHandoffCard.tsx).",
+		why: "A POST form target that sends the signup attribution beside its payload (ResultSaveCard.tsx).",
 	},
 	appPortfolioUrl: { for: "signedIn", why: "The app's portfolio." },
 	APP_LOGIN_URL: { for: "signedIn", why: "Sign-in for a returning person." },

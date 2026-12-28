@@ -4,7 +4,7 @@ import CalculatorLayout from "./CalculatorLayout";
 import PersonalLoanComparison from "./PersonalLoanComparison";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorResult from "./CalculatorResult";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import {
   PERSONAL_LOAN_EXAMPLE,
   PERSONAL_LOAN_LIMITS,
@@ -136,10 +136,10 @@ function PersonalLoanCalculatorContent() {
               {t(k("errors.summary"))}
             </p>
           )}
+          {result && <ResultSaveCard topic="loans" />}
           <p className="border-t border-border pt-4 text-sm leading-6 text-muted-foreground">
             {t(k("estimateNote"))}
           </p>
-          {result && <ResultSignupLink topic="loans" />}
         </div>
       </CalculatorLayout>
 

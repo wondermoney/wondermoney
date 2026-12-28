@@ -36,7 +36,7 @@ it("shows the dated price, the worked example, the buyers' note and metadata-onl
   expect(screen.getAllByText(eur(outcome.result.value)).length).toBeGreaterThan(0);
   expect(screen.getByText(/Gold buyers pay less than this/)).toBeTruthy();
   expect(screen.getByText(/this page does not predict where gold goes next/)).toBeTruthy();
-  const cta = screen.getByRole("link", { name: "Include physical assets in your net worth" });
+  const cta = screen.getByRole("link", { name: "Start free" });
   expect(cta.getAttribute("href")).toBe("https://app.wonder.money/en/auth/signup");
   cta.addEventListener("click", (event) => event.preventDefault());
   expect(pushGtmEvent).not.toHaveBeenCalled();

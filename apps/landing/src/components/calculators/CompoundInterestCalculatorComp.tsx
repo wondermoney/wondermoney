@@ -12,7 +12,7 @@ import {
 } from "@/components/shared/charts";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorInput from "./CalculatorInput";
-import ResultSignupLink from "./ResultSignupLink";
+import ResultSaveCard from "./ResultSaveCard";
 import { Disclosure } from "@/components/ui/disclosure";
 import {
   COMPARISON_FALLBACK,
@@ -159,7 +159,7 @@ function CompoundInterestCalculatorContent() {
         {result.status === "ok" && (
           <GrowthChart schedule={result.schedule} money={money} locale={locale} t={t} />
         )}
-        {result.status === "ok" && <ResultSignupLink topic="investments" />}
+        {result.status === "ok" && <ResultSaveCard topic="investments" />}
       </div>
 
       <ComparisonCard
@@ -195,53 +195,55 @@ function ResultSummary({
   return (
     <div className="space-y-4">
       {/* One ledger: the parts, then the final value as the answer under a firmer rule. */}
-      <table className="w-full text-sm sm:text-base">
-        <caption className="sr-only">
-          {t(k("resultsCaption"), { years: yearsLabel(result.inputs.years) })}
-        </caption>
-        <thead>
-          <tr className="border-b border-border text-muted-foreground">
-            <th scope="col" className="py-2 pr-2 text-left font-normal">
-              <span className="sr-only">{t(k("figureColumn"))}</span>
-            </th>
-            <th scope="col" className="px-2 py-2 text-right font-normal">
-              {t(k("nominalColumn"))}
-            </th>
-            <th scope="col" className="py-2 pl-2 text-right font-normal">
-              {t(k("realColumn"))}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) =>
-            row.key === "finalValue" ? (
-              <tr key={row.key} className="border-t border-foreground/20 align-baseline">
-                <th scope="row" className="pt-4 pr-2 pb-1 text-left font-medium text-foreground">
-                  {row.label}
-                </th>
-                <td className="px-2 pt-4 pb-1 text-right font-mono text-xl font-semibold leading-tight tracking-tight text-primary sm:text-2xl">
-                  {figure(result.nominal, row.key)}
-                </td>
-                <td className="pt-4 pb-1 pl-2 text-right font-mono text-lg font-semibold leading-tight tracking-tight text-foreground sm:text-xl">
-                  {figure(result.real, row.key)}
-                </td>
-              </tr>
-            ) : (
-              <tr key={row.key} className="border-b border-border">
-                <th scope="row" className="py-2.5 pr-2 text-left font-normal text-ink-2">
-                  {row.label}
-                </th>
-                <td className="px-2 py-2.5 text-right font-mono font-medium text-foreground">
-                  {figure(result.nominal, row.key)}
-                </td>
-                <td className="py-2.5 pl-2 text-right font-mono font-medium text-foreground">
-                  {figure(result.real, row.key)}
-                </td>
-              </tr>
-            ),
-          )}
-        </tbody>
-      </table>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm sm:text-base">
+          <caption className="sr-only">
+            {t(k("resultsCaption"), { years: yearsLabel(result.inputs.years) })}
+          </caption>
+          <thead>
+            <tr className="border-b border-border text-muted-foreground">
+              <th scope="col" className="py-2 pr-2 text-left font-normal">
+                <span className="sr-only">{t(k("figureColumn"))}</span>
+              </th>
+              <th scope="col" className="px-2 py-2 text-right font-normal">
+                {t(k("nominalColumn"))}
+              </th>
+              <th scope="col" className="py-2 pl-2 text-right font-normal">
+                {t(k("realColumn"))}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) =>
+              row.key === "finalValue" ? (
+                <tr key={row.key} className="border-t border-foreground/20 align-baseline">
+                  <th scope="row" className="pt-4 pr-2 pb-1 text-left font-medium text-foreground">
+                    {row.label}
+                  </th>
+                  <td className="px-2 pt-4 pb-1 text-right font-mono text-xl font-semibold leading-tight tracking-tight text-primary sm:text-2xl">
+                    {figure(result.nominal, row.key)}
+                  </td>
+                  <td className="pt-4 pb-1 pl-2 text-right font-mono text-lg font-semibold leading-tight tracking-tight text-foreground sm:text-xl">
+                    {figure(result.real, row.key)}
+                  </td>
+                </tr>
+              ) : (
+                <tr key={row.key} className="border-b border-border">
+                  <th scope="row" className="py-2.5 pr-2 text-left font-normal text-ink-2">
+                    {row.label}
+                  </th>
+                  <td className="px-2 py-2.5 text-right font-mono font-medium text-foreground">
+                    {figure(result.nominal, row.key)}
+                  </td>
+                  <td className="py-2.5 pl-2 text-right font-mono font-medium text-foreground">
+                    {figure(result.real, row.key)}
+                  </td>
+                </tr>
+              ),
+            )}
+          </tbody>
+        </table>
+      </div>
 
       <div aria-live="polite" className="space-y-2">
         <p
