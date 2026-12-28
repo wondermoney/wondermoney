@@ -1,12 +1,7 @@
 "use client";
 
 import { isOverPlan } from "@wondermoney/shared/budget-recurrence";
-import {
-  ChevronDown,
-  ChevronRight,
-  Ellipsis,
-  TriangleAlert,
-} from "lucide-react";
+import { Ellipsis, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import React, { CSSProperties, useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -45,6 +40,7 @@ import { Button } from "../ui/button";
 import CellNumeric from "../ui/Table/Cell/CellNumeric";
 import TableCellDefault from "../ui/Table/Cell/TableCellDefault";
 import { BudgetCategoryActionsMenu } from "./BudgetCategoryActionsMenu";
+import { ExpandButton } from "./ExpandButton";
 import { MeasureKey } from "./MeasureKey";
 import { RolloverCarryLine } from "./RolloverCarryLine";
 
@@ -394,33 +390,22 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
           id: "expander", // Make sure it has an ID
           size: 50,
           header: (info) => (
-            <Button
-              variant="ghost"
+            <ExpandButton
+              expanded={info.table.getIsAllRowsExpanded()}
               onClick={info.table.getToggleAllRowsExpandedHandler()}
               size={isDesktop ? "default" : "xs"}
-            >
-              {info.table.getIsAllRowsExpanded() ? (
-                <ChevronDown className="size-4" />
-              ) : (
-                <ChevronRight className="size-4" />
-              )}
-            </Button>
+            />
           ),
           cell: (info) => {
             return (
               <div className={info.row.depth === 1 ? "pl-2" : ""}>
                 {info.row.getCanExpand() ? (
-                  <Button
-                    variant="ghost"
+                  <ExpandButton
+                    expanded={info.row.getIsExpanded()}
+                    category={info.row.original}
                     onClick={info.row.getToggleExpandedHandler()}
                     size={isDesktop ? "default" : "xs"}
-                  >
-                    {info.row.getIsExpanded() ? (
-                      <ChevronDown className="size-4" />
-                    ) : (
-                      <ChevronRight className="size-4" />
-                    )}
-                  </Button>
+                  />
                 ) : null}
               </div>
             );

@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
+import categoryMessages from "../../messages/en/categories.json";
 import enMessages from "../../messages/en/common.json";
 import BudgetTable, { type BudgetRow } from "./BudgetTableNew";
 
@@ -53,7 +54,7 @@ const budget: BudgetRow[] = [
 
 function renderBudget(rows = budget, locale = "en", monthlyIncome = 2000) {
   render(
-    <NextIntlClientProvider locale={locale} messages={enMessages}>
+    <NextIntlClientProvider locale={locale} messages={{ ...enMessages, ...categoryMessages }}>
       <BudgetTable
         budget={rows}
         budgetKey={3}
@@ -183,4 +184,22 @@ test("the footer's shares of income are in the reader's number format", () => {
   const footer = document.querySelector("tfoot")?.textContent ?? "";
   assert.match(footer, /5,00\s?%/);
   assert.match(footer, /95,00\s?%/);
+});
+
+test("the buttons that open and close categories have names, and say whether they are open", async () => {
+  // A category that comes with the app is named as the table shows it, not by its stored name.
+  renderBudget([
+    { ...budget[0]!, name: "RENT_AND_MAINTENANCE", isSystemCategory: true },
+    { ...budget[0]!, key: 2, name: "Living" },
+  ]);
+  const expanded = (name: string) =>
+    screen.getByRole("button", { name }).getAttribute("aria-expanded");
+
+  assert.equal(expanded("Collapse all categories"), "true");
+  assert.equal(expanded(`Collapse ${categoryMessages.categories["rent-and-maintenance"]}`), "true");
+
+  await userEvent.click(screen.getByRole("button", { name: "Collapse Living" }));
+
+  assert.equal(expanded("Expand Living"), "false");
+  assert.equal(expanded("Expand all categories"), "false");
 });

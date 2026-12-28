@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronRight, Trash } from "lucide-react";
+import { Trash } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   CSSProperties,
@@ -48,6 +48,7 @@ import {
 } from "../../lib/utils/currencySymbol";
 import { Button } from "../ui/button";
 import CellNumeric from "../ui/Table/Cell/CellNumeric";
+import { ExpandButton } from "./ExpandButton";
 
 const FOOTER_DIGITS = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
 
@@ -617,33 +618,22 @@ const BudgetTable: React.FC<BudgetTableProps> = ({
         id: "expander", // Make sure it has an ID
         size: 50,
         header: ({ table }) => (
-          <Button
-            variant="ghost"
+          <ExpandButton
+            expanded={table.getIsAllRowsExpanded()}
             onClick={table.getToggleAllRowsExpandedHandler()}
             size={isDesktop ? "default" : "xs"}
-          >
-            {table.getIsAllRowsExpanded() ? (
-              <ChevronDown className="size-4" />
-            ) : (
-              <ChevronRight className="size-4" />
-            )}
-          </Button>
+          />
         ),
         cell: (info) => {
           return (
             <div className={info.row.depth === 1 ? "pl-2" : ""}>
               {info.row.getCanExpand() ? (
-                <Button
-                  variant="ghost"
+                <ExpandButton
+                  expanded={info.row.getIsExpanded()}
+                  category={info.row.original}
                   onClick={info.row.getToggleExpandedHandler()}
                   size={isDesktop ? "default" : "xs"}
-                >
-                  {info.row.getIsExpanded() ? (
-                    <ChevronDown className="size-4" />
-                  ) : (
-                    <ChevronRight className="size-4" />
-                  )}
-                </Button>
+                />
               ) : null}
             </div>
           );
