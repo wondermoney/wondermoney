@@ -135,6 +135,46 @@ by hand. The mobile app
 keeps the web app's Italian terms (`apps/web/messages/it`), and the web and mobile
 `it-form-of-address` tests enforce the form of address.
 
+French copy addresses the reader as **vous**, never "tu", and without a gender: a word that
+would agree with the reader is rephrased, never written "prêt(e)" or "prêt·e".
+
+| Not this | This |
+|---|---|
+| Saisis ton e-mail | Saisissez votre e-mail |
+| Êtes-vous sûr de vouloir supprimer ce compte ? | Voulez-vous vraiment supprimer ce compte ? |
+| Vous êtes connecté(e) | Connexion réussie |
+| Prêt à commencer ? | Commencez quand vous voulez |
+| Veuillez saisir un montant valide | Saisissez un montant valide |
+
+- **Written for French readers, as short as the English.** Translate what the sentence does, not
+  its words. Leave out "Veuillez", and reword a sentence that grows by more than a third.
+- **Buttons and menu items use the infinitive** ("Enregistrer", "Supprimer", "Ajouter un compte").
+  Sentences that tell the reader what to do use the vous imperative ("Ajoutez un compte pour
+  commencer").
+- **Sentence case** in titles, buttons and labels: "Vue d’ensemble", not "Vue d’Ensemble". Months
+  and weekdays are lower case, and capitals keep their accents ("Épargne", "À vérifier").
+- **Punctuation.** A narrow no-break space (U+202F) goes before `;`, `:`, `!` and `?` and inside
+  « », and quotations use « ». Use the curly apostrophe (’): a straight one starts a quoted
+  passage in ICU messages, so `l'{name}` prints "l{name}". The ellipsis is one character (…), with
+  no space before it. A dash between clauses becomes a comma, a colon or a new sentence.
+- **Numbers, amounts and dates** come from `Intl` in the French locale (`fr`, which formats as
+  `fr-FR`), never by hand: "1 234,56 €", "15 %", "28 décembre 2026", "14:30". Where a message
+  writes the sign itself, put a no-break space (U+00A0) before `%` and `€` (`{percent} %`). `Intl`
+  writes "1 janvier"; that is accepted in the apps, and the emails write "1er janvier".
+- **Plurals** have `one` and `other` as in English, and French uses `one` for 0 as well: write
+  `=0` when zero needs its own words, and never write the digit 1 in the `one` branch (use `#`).
+- **Elision and gender around a placeholder.** The value can start with a vowel or be of either
+  gender, so write "le compte {name}" or "Compte : {name}", not "de {name}" or "du {name}".
+- **Terms** are in [docs/french-terms.md](docs/french-terms.md), taken from the marketing site's
+  French. The web app, the mobile app, the emails and the API all use them; add a term there
+  before using a new one.
+- The legal pages and the docs are not in French: a French account gets the English ones, and the
+  link says so ("en anglais").
+
+The email check and the API's copy test fail on "tu", on "(e)" and "·e" forms, on a straight
+apostrophe and on a missing narrow no-break space. The web and mobile `fr-form-of-address` tests
+do the same once those apps have French.
+
 ### Italian documentation
 
 A docs page that is not in Italian yet shows the English one with a notice, so a missing page
