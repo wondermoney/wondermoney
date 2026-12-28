@@ -13,6 +13,7 @@ import {
   calculatorHandoffDestinationPath,
   encodeCalculatorHandoffCookie,
   parseCalculatorHandoffPayload,
+  readCalculatorHandoffDestination,
 } from "@/lib/calculator-handoff/schema";
 import {
   type CalculatorHandoffAttribution,
@@ -107,11 +108,15 @@ export async function POST(request: NextRequest) {
       return badRequest;
     }
 
-    const fallbackLocale = resolveAuthLocale(
-      request.cookies.get("NEXT_LOCALE")?.value ?? "en",
-    );
+    // Its own review screen, in its own language, says there is no result waiting.
+    const { locale, target = "budget" } = readCalculatorHandoffDestination(raw);
     const fallbackUrl = new URL(
-      `/${fallbackLocale}/budgets/from-calculator`,
+      calculatorHandoffDestinationPath({
+        locale:
+          locale ??
+          resolveAuthLocale(request.cookies.get("NEXT_LOCALE")?.value ?? "en"),
+        target,
+      }),
       getRedirectOrigin(request),
     );
     const redirectResponse = NextResponse.redirect(fallbackUrl, {

@@ -40,6 +40,11 @@ export const CALCULATOR_HANDOFF_TOOLS = [
   "toolHolidayAllowance",
   "toolSavingsGoal",
   "pageFireCalculator",
+  "toolElectricityTariffComparison",
+  "toolCompoundInterest",
+  "toolPorta65",
+  "toolEarlyRepayment",
+  "toolPersonalLoan",
 ] as const;
 
 export type CalculatorHandoffToolId = (typeof CALCULATOR_HANDOFF_TOOLS)[number];
@@ -56,6 +61,8 @@ export const CALCULATOR_HANDOFF_CATEGORIES = [
   "HEALTH",
   "EDUCATION",
   "HOUSING",
+  "ELECTRICITY",
+  "LOAN",
 ] as const;
 
 export type CalculatorHandoffCategoryKey =
@@ -70,6 +77,9 @@ export const CALCULATOR_HANDOFF_ITEM_KEYS = [
   "irs_rent",
   "irs_health",
   "irs_education",
+  "electricity",
+  "rent_to_pay",
+  "loan_payment",
 ] as const;
 
 export type CalculatorHandoffItemKey =
@@ -96,6 +106,7 @@ export const CALCULATOR_HANDOFF_GOAL_PRESETS = [
   "holiday_allowance",
   "savings_goal",
   "financial_independence",
+  "investment_goal",
 ] as const;
 
 export type CalculatorHandoffGoalPresetKey =
@@ -193,27 +204,45 @@ export type CalculatorGoalHandoffPayload = z.infer<
 >;
 export type CalculatorHandoffPayload = z.infer<typeof calculatorHandoffSchema>;
 
+/** An untrusted handoff as a JSON value: null for text that is empty, too long or not JSON. */
+function readHandoffJson(raw: unknown): unknown {
+  if (typeof raw !== "string") return raw;
+  if (
+    raw.length === 0 ||
+    Buffer.byteLength(raw, "utf8") > CALCULATOR_HANDOFF_MAX_PAYLOAD_BYTES
+  ) {
+    return null;
+  }
+  try {
+    return JSON.parse(raw);
+  } catch {
+    // no-excuse-ok: catch -- malformed untrusted input returns null
+    return null;
+  }
+}
+
 /** Validates an untrusted JSON object or JSON string into a typed handoff payload. */
 export function parseCalculatorHandoffPayload(
   raw: unknown,
 ): CalculatorHandoffPayload | null {
-  let candidate: unknown = raw;
-  if (typeof raw === "string") {
-    if (
-      raw.length === 0 ||
-      Buffer.byteLength(raw, "utf8") > CALCULATOR_HANDOFF_MAX_PAYLOAD_BYTES
-    ) {
-      return null;
-    }
-    try {
-      candidate = JSON.parse(raw);
-    } catch {
-      // no-excuse-ok: catch -- malformed untrusted input returns null
-      return null;
-    }
-  }
-  const parsed = calculatorHandoffSchema.safeParse(candidate);
+  const parsed = calculatorHandoffSchema.safeParse(readHandoffJson(raw));
   return parsed.success ? parsed.data : null;
+}
+
+const handoffDestinationSchema = z.object({
+  locale: z.enum(CALCULATOR_HANDOFF_LOCALES).optional().catch(undefined),
+  target: z.enum(["budget", "goal"]).optional().catch(undefined),
+});
+
+/**
+ * The review screen a refused handoff was meant for, as far as it says: the website can be a
+ * release ahead of the app and send a calculator this version does not know.
+ */
+export function readCalculatorHandoffDestination(
+  raw: unknown,
+): Partial<Pick<CalculatorHandoffPayload, "locale" | "target">> {
+  const parsed = handoffDestinationSchema.safeParse(readHandoffJson(raw));
+  return parsed.success ? parsed.data : {};
 }
 
 /** Encodes a validated handoff payload into a compact base64url cookie value. */
@@ -244,7 +273,7 @@ export function decodeCalculatorHandoffCookie(
  * Never carries personal figures, categories, or query strings.
  */
 export function calculatorHandoffDestinationPath(
-  payload: Pick<CalculatorHandoffPayload, "locale" | "target">,
+  payload: { locale: string; target: CalculatorHandoffPayload["target"] },
 ): string {
   return payload.target === "budget"
     ? `/${payload.locale}/budgets/from-calculator`
@@ -271,6 +300,9 @@ const CATEGORY_CANDIDATES: Record<
   HEALTH: ["HEALTH_AND_PHARMACEUTICALS", "HEALTH", "PERSONAL_AND_HEALTHCARE"],
   EDUCATION: ["EDUCATION_AND_COURSES", "EDUCATION", "SERVICES"],
   HOUSING: ["HOUSING", "RENT_AND_MAINTENANCE", "RENT_MORTGAGE", "MORTGAGE"],
+  ELECTRICITY: ["ELECTRICITY", "UTILITIES"],
+  // No system category is for loans: only a household's own matches, else the person picks one.
+  LOAN: ["LOAN", "LOANS"],
 };
 
 function normalizeCategoryName(name: string): string {

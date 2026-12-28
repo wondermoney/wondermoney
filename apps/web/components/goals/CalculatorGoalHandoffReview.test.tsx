@@ -253,6 +253,65 @@ test("a FIRE goal says its amounts are in today's money, and every carried figur
   });
 });
 
+test("a compound interest goal says its target counts an assumed return, and every carried figure can be changed", async () => {
+  const user = userEvent.setup();
+  renderGoalReview({
+    currency: "EUR",
+    goal: {
+      monthlyContributionTarget: 200,
+      presetKey: "investment_goal",
+      targetAmount: 144573,
+      targetMonths: 240,
+    },
+    locale: "en",
+    source: "toolCompoundInterest",
+    target: "goal",
+    version: 1,
+  });
+
+  screen.getByText(/^From the Compound interest calculator\./);
+  const field = (label: string) =>
+    screen.getByLabelText(label) as HTMLInputElement;
+  const target = field("Target amount");
+  const monthly = field(commonMessages.goals["monthly-contribution"]);
+  const description = field(commonMessages.goals.description);
+  assert.equal(field(commonMessages.goals.name).value, "Investment goal");
+  assert.equal(target.value, "144573");
+  assert.equal(monthly.value, "200");
+  assert.equal(
+    description.value,
+    "The target includes the return assumed in the calculator, which isn't guaranteed. It isn't in today's money.",
+  );
+
+  await user.clear(target);
+  await user.type(target, "100000");
+  await user.clear(monthly);
+  await user.type(monthly, "250");
+  await user.clear(description);
+  await user.click(screen.getByRole("button", { name: "Save goal" }));
+
+  const now = new Date();
+  const saved = mocks.createGoal.mock.calls[0]?.[0] as Record<string, unknown>;
+  assert.match(
+    String(saved.targetDate),
+    new RegExp(
+      `^${now.getFullYear() + 20}-${String(now.getMonth() + 1).padStart(2, "0")}-`,
+    ),
+  );
+  assert.deepEqual(
+    { ...saved, targetDate: undefined },
+    {
+      description: undefined,
+      monthlyContributionTarget: 250,
+      name: "Investment goal",
+      priority: 0,
+      targetAmount: 100000,
+      targetDate: undefined,
+      type: "save_up",
+    },
+  );
+});
+
 test("an allowance in twelfths pre-fills the monthly twelfth beside the year's net", () => {
   renderGoalReview({
     currency: "EUR",

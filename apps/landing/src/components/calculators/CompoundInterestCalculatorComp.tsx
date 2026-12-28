@@ -28,6 +28,7 @@ import {
   type CompoundInterestYear,
   type ContributionComparison,
 } from "@/lib/calculators/compoundInterest";
+import { buildCompoundInterestGoalHandoff } from "@/lib/calculatorHandoff";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
 import { formatMoney, formatNumber } from "@/lib/numberFormat";
@@ -159,7 +160,9 @@ function CompoundInterestCalculatorContent() {
         {result.status === "ok" && (
           <GrowthChart schedule={result.schedule} money={money} locale={locale} t={t} />
         )}
-        {result.status === "ok" && <ResultSaveCard topic="investments" />}
+        {result.status === "ok" && (
+          <ResultSaveCard handoff={buildCompoundInterestGoalHandoff(locale, result)} topic="investments" />
+        )}
       </div>
 
       <ComparisonCard

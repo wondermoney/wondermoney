@@ -279,6 +279,86 @@ test("accepts the FIRE calculator's goal and an allowance's monthly twelfth", ()
   }
 });
 
+test("accepts the electricity comparison's budget line and the compound interest goal", () => {
+  const electricity = {
+    currency: "EUR",
+    items: [
+      {
+        amount: 47.83,
+        id: "electricity",
+        recurrency: "MONTHLY",
+        suggestedCategory: "ELECTRICITY",
+      },
+    ],
+    locale: "pt",
+    source: "toolElectricityTariffComparison",
+    target: "budget",
+    version: 1,
+  };
+  const compoundInterest = {
+    currency: "EUR",
+    goal: {
+      monthlyContributionTarget: 200,
+      presetKey: "investment_goal",
+      targetAmount: 144573,
+      targetMonths: 240,
+    },
+    locale: "it",
+    source: "toolCompoundInterest",
+    target: "goal",
+    version: 1,
+  };
+  for (const handoff of [electricity, compoundInterest]) {
+    const parsed = parseCalculatorHandoffPayload(JSON.stringify(handoff));
+    assert.deepEqual(parsed, handoff);
+    assert.deepEqual(
+      decodeCalculatorHandoffCookie(encodeCalculatorHandoffCookie(parsed!)),
+      handoff,
+    );
+  }
+});
+
+test("accepts the Porta 65 rent and the two loan instalments", () => {
+  const rent = {
+    currency: "EUR",
+    items: [
+      {
+        amount: 540.35,
+        id: "rent_to_pay",
+        recurrency: "MONTHLY",
+        suggestedCategory: "RENT_AND_MAINTENANCE",
+      },
+    ],
+    locale: "pt",
+    source: "toolPorta65",
+    target: "budget",
+    version: 1,
+  };
+  const loan = {
+    ...rent,
+    items: [
+      {
+        amount: 650.81,
+        id: "loan_payment",
+        recurrency: "MONTHLY",
+        suggestedCategory: "LOAN",
+      },
+    ],
+  };
+  for (const handoff of [
+    rent,
+    { ...loan, source: "toolEarlyRepayment" },
+    { ...loan, locale: "es", source: "toolPersonalLoan" },
+  ]) {
+    const parsed = parseCalculatorHandoffPayload(JSON.stringify(handoff));
+    assert.deepEqual(parsed, handoff);
+    assert.deepEqual(
+      decodeCalculatorHandoffCookie(encodeCalculatorHandoffCookie(parsed!)),
+      handoff,
+    );
+  }
+});
+
 test("rejects an empty budget handoff, unknown incomes and out-of-range goal periods", () => {
   const budget = {
     currency: "EUR",
@@ -355,6 +435,62 @@ test("resolves suggested categories against the user's real WonderMoney categori
   assert.equal(
     resolveSuggestedCategoryKey("EDUCATION", SAMPLE_CATEGORIES),
     null,
+  );
+});
+
+test("puts electricity in its own category, never in another bill's", () => {
+  const utilities = (names: string[]): Category => ({
+    bgColor: "#eee",
+    categoryKey: 4,
+    childCategory: names.map((name, index) => ({
+      bgColor: "#eee",
+      categoryKey: 41 + index,
+      isSystemCategory: true,
+      name,
+      textColor: "#111",
+    })),
+    isSystemCategory: true,
+    name: "UTILITIES",
+    textColor: "#111",
+  });
+  assert.equal(
+    resolveSuggestedCategoryKey("ELECTRICITY", [
+      ...SAMPLE_CATEGORIES,
+      utilities(["WATER", "ELECTRICITY"]),
+    ]),
+    42,
+  );
+  assert.equal(
+    resolveSuggestedCategoryKey("ELECTRICITY", [
+      ...SAMPLE_CATEGORIES,
+      utilities(["WATER", "GAS"]),
+    ]),
+    null,
+  );
+});
+
+test("puts a loan only in a category for loans, which the person made", () => {
+  // Never the mortgage's or another bill's: the loan can be for anything.
+  assert.equal(resolveSuggestedCategoryKey("LOAN", SAMPLE_CATEGORIES), null);
+  const ownLoans: Category = {
+    bgColor: "#eee",
+    categoryKey: 5,
+    childCategory: [
+      {
+        bgColor: "#eee",
+        categoryKey: 51,
+        isSystemCategory: false,
+        name: "Loans",
+        textColor: "#111",
+      },
+    ],
+    isSystemCategory: false,
+    name: "Debts",
+    textColor: "#111",
+  };
+  assert.equal(
+    resolveSuggestedCategoryKey("LOAN", [...SAMPLE_CATEGORIES, ownLoans]),
+    51,
   );
 });
 

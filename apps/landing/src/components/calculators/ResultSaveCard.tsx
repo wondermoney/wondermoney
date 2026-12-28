@@ -5,6 +5,7 @@ import {
   buildHandoffAnalyticsPayload,
   serializeCalculatorHandoff,
   type CalculatorHandoffPayload,
+  type CalculatorHandoffToolId,
 } from "@/lib/calculatorHandoff";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import {
@@ -15,6 +16,8 @@ import {
 } from "@/lib/landingSource";
 import { getPostHogVisitorId } from "@/lib/posthog";
 import { REFERRER_CLASS_PARAM } from "@/lib/referrerClass";
+import type { Lang } from "@/lib/i18nLocale";
+import { formatMoney } from "@/lib/numberFormat";
 import { useTranslations } from "@/lib/reactTranslations";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +35,20 @@ export const RESULT_CARD_TOPICS = [
 
 export type ResultCardTopic = (typeof RESULT_CARD_TOPICS)[number];
 
+/**
+ * The other thing a named amount can be: the visitor's own tariff's cost, not a listed offer's, or the
+ * whole rent, with no grant taken off.
+ */
+export type ResultCardVariant = "electricityOwn" | "rentWhole";
+
+/** The line of each budget handoff that names its amount. */
+const NAMED_BUDGET_LINES: Partial<Record<CalculatorHandoffToolId, string>> = {
+  toolElectricityTariffComparison: "electricity",
+  toolPorta65: "rentAfterGrant",
+  toolEarlyRepayment: "loanLowerPayment",
+  toolPersonalLoan: "loan",
+};
+
 interface Props {
   /**
    * The result to carry into the app (`lib/calculatorHandoff.ts`). With one, the card offers to save
@@ -40,6 +57,8 @@ interface Props {
   handoff?: CalculatorHandoffPayload | null;
   /** The line of a card with no handoff. */
   topic?: ResultCardTopic;
+  /** The case the page is in, for a tool whose amount can be one of two things. */
+  variant?: ResultCardVariant;
   className?: string;
 }
 
@@ -81,10 +100,28 @@ function trackSignup(): void {
   });
 }
 
-/** A refund arrives once, so its goal has a line of its own rather than one to follow each month. */
-function saveLine(handoff: CalculatorHandoffPayload): string {
-  const refund = handoff.target === "goal" && handoff.goal.presetKey === "irs_refund";
-  return `tools.resultCard.save.${refund ? "refund" : handoff.target}`;
+/**
+ * What the card saves. A refund arrives once, so its goal has a line of its own rather than one to
+ * follow each month. A line names its amount where the page shows more than one it could be: the
+ * compound interest calculator's nominal value and today's money, the electricity comparison's offers,
+ * the rent before and after the Porta 65 grant, and a loan's payments. A budget's line also says whose
+ * cost it is, so nobody takes it for a contract or a recommendation.
+ */
+function saveLine(
+  handoff: CalculatorHandoffPayload,
+  locale: Lang,
+  variant: ResultCardVariant | undefined,
+): [key: string, values?: Record<string, string>] {
+  const line = (name: string) => `tools.resultCard.save.${name}`;
+  if (handoff.target === "goal") {
+    const { presetKey, targetAmount } = handoff.goal;
+    if (presetKey === "investment_goal") return [line("investment"), { amount: formatMoney(locale, targetAmount) }];
+    return [line(presetKey === "irs_refund" ? "refund" : "goal")];
+  }
+  const named = variant ?? NAMED_BUDGET_LINES[handoff.source];
+  const [item] = handoff.items;
+  if (!named || !item) return [line("budget")];
+  return [line(named), { amount: formatMoney(locale, item.amount, { decimals: 2 }) }];
 }
 
 /** Full width on a phone, and clear of the sticky signup bar when focus scrolls it into view. */
@@ -101,7 +138,7 @@ const buttonClass = "w-full scroll-mb-32 sm:w-auto md:scroll-mb-4";
  * `cta_click` at `cta_position: "result"`, and the layout adds the signup attribution to it
  * (`landingSource.ts`).
  */
-export default function ResultSaveCard({ handoff = null, topic = "default", className }: Props) {
+export default function ResultSaveCard({ handoff = null, topic = "default", variant, className }: Props) {
   const { t, locale } = useTranslations();
 
   return (
@@ -114,7 +151,7 @@ export default function ResultSaveCard({ handoff = null, topic = "default", clas
     >
       <p className="flex min-w-0 items-start gap-2.5 text-sm font-medium leading-5 text-foreground">
         {handoff && <Bookmark aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />}
-        {t(handoff ? saveLine(handoff) : `tools.resultCard.signup.${topic}`)}
+        {handoff ? t(...saveLine(handoff, locale, variant)) : t(`tools.resultCard.signup.${topic}`)}
       </p>
       {handoff ? (
         <form

@@ -546,7 +546,14 @@
         "button": "Enregistrer gratuitement",
         "budget": "Enregistrez-le dans un budget WonderMoney et voyez ce qu’il vous reste chaque mois.",
         "goal": "Faites-en un objectif dans WonderMoney et suivez-le chaque mois.",
-        "refund": "Enregistrez ce remboursement comme objectif dans WonderMoney, pour le jour où vous le recevrez."
+        "refund": "Enregistrez ce remboursement comme objectif dans WonderMoney, pour le jour où vous le recevrez.",
+        "electricity": "Prévoyez {{amount}} par mois d’électricité dans un budget WonderMoney : le coût de l’offre la moins chère de la liste.",
+        "electricityOwn": "Prévoyez {{amount}} par mois d’électricité dans un budget WonderMoney : ce que vous payez aujourd’hui.",
+        "investment": "Faites de {{amount}} un objectif dans WonderMoney et suivez-le chaque mois.",
+        "rentAfterGrant": "Prévoyez {{amount}} par mois de loyer dans un budget WonderMoney : ce qu’il vous reste à payer avec l’aide estimée.",
+        "rentWhole": "Prévoyez {{amount}} par mois de loyer dans un budget WonderMoney : le loyer entier, sans aide.",
+        "loanLowerPayment": "Prévoyez {{amount}} par mois pour le prêt dans un budget WonderMoney : la nouvelle mensualité si vous gardez la durée.",
+        "loan": "Prévoyez {{amount}} par mois pour le prêt dans un budget WonderMoney : la mensualité du prêt ci-dessus."
       },
       "signup": {
         "default": "Réunissez vos comptes, vos dépenses et vos projets dans WonderMoney.",

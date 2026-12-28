@@ -2,10 +2,15 @@ import { describe, expect, it } from "vitest";
 import { appCalculatorHandoffUrl } from "./appLinks";
 import {
   buildAllowanceGoalHandoff,
+  buildCompoundInterestGoalHandoff,
+  buildEarlyRepaymentBudgetHandoff,
+  buildElectricityBudgetHandoff,
   buildFireGoalHandoff,
   buildHandoffAnalyticsPayload,
   buildIrsAnnualHandoffs,
   buildNetSalaryBudgetHandoff,
+  buildPersonalLoanBudgetHandoff,
+  buildPorta65BudgetHandoff,
   buildSavingsGoalHandoff,
   buildMortgageBudgetHandoff,
   buildPropertyTaxHandoffs,
@@ -13,6 +18,8 @@ import {
   buildRentUpdateBudgetHandoff,
   serializeCalculatorHandoff,
 } from "./calculatorHandoff";
+import { EXAMPLE_INPUTS, computeCompoundInterest } from "./calculators/compoundInterest";
+import { EARLY_REPAYMENT_EXAMPLE, computeEarlyRepayment } from "./calculators/earlyRepayment";
 import { FIRE_WORKED_EXAMPLE, calculateFire } from "./calculators/fire";
 
 describe("calculatorHandoff builders", () => {
@@ -265,6 +272,108 @@ describe("calculatorHandoff builders", () => {
       expect(result.status).toBe("projected");
       expect(buildFireGoalHandoff("pt", result)).toBeNull();
     }
+  });
+
+  it("builds an electricity budget line from a month's cost", () => {
+    expect(buildElectricityBudgetHandoff("fr", 47.83)).toEqual({
+      version: 1,
+      source: "toolElectricityTariffComparison",
+      locale: "en",
+      target: "budget",
+      currency: "EUR",
+      items: [{ id: "electricity", suggestedCategory: "ELECTRICITY", amount: 47.83, recurrency: "MONTHLY" }],
+    });
+    for (const none of [0, -3, Number.NaN]) expect(buildElectricityBudgetHandoff("pt", none)).toBeNull();
+  });
+
+  it("builds an investment goal from the compound interest result's nominal final value", () => {
+    const example = computeCompoundInterest(EXAMPLE_INPUTS);
+    expect(buildCompoundInterestGoalHandoff("it", example)).toEqual({
+      version: 1,
+      source: "toolCompoundInterest",
+      locale: "it",
+      target: "goal",
+      currency: "EUR",
+      goal: {
+        presetKey: "investment_goal",
+        targetAmount: example.nominal!.finalValue,
+        monthlyContributionTarget: 200,
+        targetMonths: 240,
+      },
+    });
+    // From a date alone the app would ask for a monthly amount the plan does not have.
+    const grown = computeCompoundInterest({ ...EXAMPLE_INPUTS, monthlyContribution: 0 });
+    expect(buildCompoundInterestGoalHandoff("pt", grown)?.goal).toEqual({
+      presetKey: "investment_goal",
+      targetAmount: grown.nominal!.finalValue,
+    });
+
+    const none = {
+      noPeriod: { years: 0 },
+      nothingInvested: { principal: 0, monthlyContribution: 0 },
+      incomplete: { annualRate: Number.NaN },
+      tooLarge: { principal: 1e9, annualRate: 50, years: 60 },
+      // Projected, but more than the app holds.
+      ok: { principal: 1e9 },
+    };
+    for (const [status, change] of Object.entries(none)) {
+      const result = computeCompoundInterest({ ...EXAMPLE_INPUTS, ...change });
+      expect(result.status).toBe(status);
+      expect(buildCompoundInterestGoalHandoff("pt", result)).toBeNull();
+    }
+  });
+
+  it("builds a rent line from what Porta 65 leaves to pay, with nothing but that line", () => {
+    expect(buildPorta65BudgetHandoff("de", { outOfPocketCents: 54_035 })).toEqual({
+      version: 1,
+      source: "toolPorta65",
+      locale: "en",
+      target: "budget",
+      currency: "EUR",
+      items: [
+        { id: "rent_to_pay", suggestedCategory: "RENT_AND_MAINTENANCE", amount: 540.35, recurrency: "MONTHLY" },
+      ],
+    });
+    expect(buildPorta65BudgetHandoff("pt", { outOfPocketCents: 0 })).toBeNull();
+  });
+
+  it("builds a loan line from the new instalment, only when the repayment lowers it", () => {
+    const repay = (change: Partial<Record<keyof typeof EARLY_REPAYMENT_EXAMPLE, number>> = {}) => {
+      const calculation = computeEarlyRepayment({ ...EARLY_REPAYMENT_EXAMPLE, ...change });
+      if (!calculation.ok) throw new Error("example");
+      return calculation.result;
+    };
+    const example = repay({ feePercent: 0.5 });
+    expect(example.lowerPayment.monthlyPayment).toBeLessThan(example.original.monthlyPayment);
+    expect(buildEarlyRepaymentBudgetHandoff("es", example)).toEqual({
+      version: 1,
+      source: "toolEarlyRepayment",
+      locale: "es",
+      target: "budget",
+      currency: "EUR",
+      items: [
+        {
+          id: "loan_payment",
+          suggestedCategory: "LOAN",
+          amount: example.lowerPayment.monthlyPayment,
+          recurrency: "MONTHLY",
+        },
+      ],
+    });
+    // Nothing repaid, too little to move the instalment, cleared, all but cleared, one payment left.
+    const none = [{ repayment: 0 }, { repayment: 0.01 }, { repayment: 150_000 }, { repayment: 149_990 }, { termYears: 0, termMonths: 1 }];
+    for (const change of none) expect(buildEarlyRepaymentBudgetHandoff("pt", repay(change))).toBeNull();
+  });
+
+  it("builds a loan line from the personal loan's payment", () => {
+    expect(buildPersonalLoanBudgetHandoff("it", { monthlyPayment: 205.27 })).toEqual({
+      version: 1,
+      source: "toolPersonalLoan",
+      locale: "it",
+      target: "budget",
+      currency: "EUR",
+      items: [{ id: "loan_payment", suggestedCategory: "LOAN", amount: 205.27, recurrency: "MONTHLY" }],
+    });
   });
 
   it("builds a savings goal handoff only once the calculator reached an answer", () => {

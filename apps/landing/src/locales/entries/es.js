@@ -548,7 +548,14 @@ self.__WM_TRANSLATIONS__.es = {
         "button": "Guardar gratis",
         "budget": "Guárdalo en un presupuesto de WonderMoney y mira cuánto te queda cada mes.",
         "goal": "Guárdalo como objetivo en WonderMoney y síguelo mes a mes.",
-        "refund": "Guarda este reembolso como objetivo en WonderMoney, para cuando lo recibas."
+        "refund": "Guarda este reembolso como objetivo en WonderMoney, para cuando lo recibas.",
+        "electricity": "Pon {{amount}} al mes de luz en un presupuesto de WonderMoney: lo que cuesta la oferta más barata de la lista.",
+        "electricityOwn": "Pon {{amount}} al mes de luz en un presupuesto de WonderMoney: lo que pagas hoy.",
+        "investment": "Guarda {{amount}} como objetivo en WonderMoney y síguelo mes a mes.",
+        "rentAfterGrant": "Pon {{amount}} al mes de alquiler en un presupuesto de WonderMoney: lo que te queda por pagar con la ayuda estimada.",
+        "rentWhole": "Pon {{amount}} al mes de alquiler en un presupuesto de WonderMoney: el alquiler completo, sin ayuda.",
+        "loanLowerPayment": "Pon {{amount}} al mes del préstamo en un presupuesto de WonderMoney: la nueva cuota si mantienes el plazo.",
+        "loan": "Pon {{amount}} al mes del préstamo en un presupuesto de WonderMoney: la cuota del préstamo de arriba."
       },
       "signup": {
         "default": "Reúne tus cuentas, gastos y planes en un solo sitio con WonderMoney.",
