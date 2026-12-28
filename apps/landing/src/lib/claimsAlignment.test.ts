@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { classifyMatch, scanClaims, scanContent } from "../../scripts/claims-alignment.mjs";
+import type { Lang } from "@/lib/i18nLocale";
+import { getTranslations } from "@/lib/translations";
+import { classifyMatch, locales, scanClaims, scanContent } from "../../scripts/claims-alignment.mjs";
 
 describe("public claims alignment", () => {
   // Scans every source file and locale catalogue (about 25 MB, under a second locally). A loaded
@@ -165,6 +167,49 @@ describe("public claims alignment", () => {
     for (const line of notStorage) {
       expect(scanContent("src/components/Claim.astro", line), line).toEqual([]);
     }
+  });
+
+  describe("bank credentials", () => {
+    const rulesOf = (line: string) =>
+      scanContent("src/components/Claim.astro", line).filter(({ classification }) => classification === "claim").map(({ rule }) => rule);
+
+    // What the open banking and net worth pages said until #2103: a bank password handed over, and
+    // nothing kept, where the person signs in at the bank and the bank key is kept, encrypted.
+    it.each([
+      ["en", "WonderMoney reads your accounts through Open Banking with your own credentials — read-only, revocable, and never stored on our servers.", "WonderMoney reads your balances without storing credentials."],
+      ["pt", "O WonderMoney lê as tuas contas através do Open Banking com as tuas próprias credenciais — apenas de leitura, revogável e nunca guardadas nos nossos servidores.", "O WonderMoney lê os teus saldos sem guardar credenciais."],
+      ["es", "WonderMoney lee tus cuentas a través de Open Banking con tus propias credenciales: solo lectura, revocable y nunca guardadas en nuestros servidores.", "WonderMoney lee tus saldos sin guardar credenciales."],
+      ["fr", "WonderMoney lit vos comptes via l'Open Banking avec vos propres identifiants : en lecture seule, révocables, et jamais stockés sur nos serveurs.", "WonderMoney lit vos soldes sans stocker vos identifiants."],
+      ["de", "WonderMoney liest Ihre Konten über Open Banking mit Ihren eigenen Zugangsdaten — nur lesend, jederzeit widerrufbar und nie auf unseren Servern gespeichert.", "WonderMoney liest Ihre Salden, ohne Anmeldedaten zu speichern."],
+      ["it", "WonderMoney legge i tuoi conti tramite Open Banking con le tue credenziali: sola lettura, revocabile e mai salvata sui nostri server.", "WonderMoney legge i tuoi saldi senza memorizzare credenziali."],
+    ])("%s: fails on the retired sentences, for each thing they said", (_locale, intro, step) => {
+      expect(rulesOf(intro)).toEqual(["bank login use", "credentials never stored"]);
+      expect(rulesOf(step)).toEqual(["credentials never stored"]);
+    });
+
+    it.each([
+      "Your bank key is never stored.",
+      "A chave do teu banco nunca é guardada.",
+      "Tu clave bancaria nunca se guarda.",
+      "Votre clé n'est jamais conservée.",
+      "Ihr Schlüssel wird nie auf dem Server gespeichert.",
+      "La tua chiave non viene salvata.",
+    ])("fails on a key said not to be stored: %s", (line) => {
+      expect(rulesOf(line)).toEqual(["credentials never stored"]);
+    });
+
+    it.each(locales)("%s: passes the pages that say where the person signs in and what is kept", (locale) => {
+      const t = getTranslations(locale as Lang);
+      for (const key of [
+        "lp.openBankingApp.featuresIntro", "lp.openBankingApp.feature1Body", "lp.openBankingApp.feature5Body",
+        "lp.featureNetWorth.step1Body", "lp.featurePrivacy.principle3Body", "lp.featurePrivacy.faq2A",
+        "lp.featureAccounts.faq1A", "lp.adOpenBanking.how1Body", "homepage.faq.faq1.answer",
+        "lp.compareFinary.chooseThem2", "lp.compareActualBudget.rows.europeanBanks",
+      ]) {
+        expect(t(key), key).not.toBe(key);
+        expect(rulesOf(t(key)), key).toEqual([]);
+      }
+    });
   });
 
   it("detects expanded timing, security, and crypto variants", () => {

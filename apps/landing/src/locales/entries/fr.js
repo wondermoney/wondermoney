@@ -65,6 +65,7 @@ self.__WM_TRANSLATIONS__.fr = {
     "demoCta": "Essayer la démo",
     "secondaryCta": "Voir comment ça marche",
     "financialDisclaimer": "Ce calculateur est fourni à titre purement illustratif et ne constitue pas un conseil financier, d'investissement ou fiscal. Les chiffres affichés sont des estimations — consultez un conseiller financier qualifié avant de prendre des décisions financières.",
+    "pageDisclaimer": "Cette page est fournie à titre d'information et ne constitue pas un conseil financier, d'investissement ou fiscal. Les chiffres affichés sont des exemples.",
     "ctaBanner": {
       "headline": "Suivez vos finances automatiquement",
       "description": "WonderMoney se connecte à vos comptes bancaires, suit votre budget et surveille vos investissements — tout en un seul endroit."
@@ -10690,7 +10691,7 @@ self.__WM_TRANSLATIONS__.fr = {
       "heroSubtitle": "WonderMoney unifie vos comptes, investissements et dettes en un seul chiffre de patrimoine net. Voyez le panorama complet, suivez sa progression et planifiez en confiance.",
       "howTitle": "Comment fonctionne le suivi du patrimoine net",
       "step1Title": "Connectez tout",
-      "step1Body": "Reliez vos comptes bancaires, portefeuilles d'investissement et prêts via l'Open Banking en lecture seule. WonderMoney lit vos soldes sans stocker vos identifiants.",
+      "step1Body": "Reliez vos comptes bancaires, portefeuilles d'investissement et prêts via l'Open Banking en lecture seule. Vous vous connectez auprès de votre banque, et WonderMoney ne voit jamais votre mot de passe bancaire.",
       "step2Title": "Voyez le panorama complet",
       "step2Body": "Actifs moins passifs, actualisées. WonderMoney affiche votre patrimoine net en un seul chiffre serein — pas de tableurs, pas de calculs.",
       "step3Title": "Regardez-le grandir",
@@ -10824,7 +10825,7 @@ self.__WM_TRANSLATIONS__.fr = {
       "metaTitle": "Application Open Banking pour l'Europe — WonderMoney",
       "metaDescription": "Application Open Banking qui connecte vos comptes bancaires via PSD2. Lecture seule, synchronisation automatique et un tableau de bord pour vos finances.",
       "featuresTitle": "Ce Que l'Open Banking Débloque dans WonderMoney",
-      "featuresIntro": "WonderMoney lit vos comptes via l'Open Banking avec vos propres identifiants : en lecture seule, révocables, et jamais stockés sur nos serveurs.",
+      "featuresIntro": "Avec l'Open Banking, vous vous connectez auprès de votre propre banque : WonderMoney ne voit jamais votre mot de passe bancaire. L'accès est en lecture seule, et vous pouvez le révoquer à tout moment.",
       "feature1Title": "Connexions bancaires en lecture seule",
       "feature1Body": "Les connexions bancaires utilisent l'Open Banking en lecture seule via Enable Banking. WonderMoney ne peut pas initier de virements. Vous saisissez vos identifiants auprès de votre banque ou de votre fournisseur, et WonderMoney ne les voit jamais.",
       "feature2Title": "Synchronisation automatique des transactions",
