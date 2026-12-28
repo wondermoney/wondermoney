@@ -3423,11 +3423,11 @@
     "accountsContext": "Os nomes das contas servem apenas de contexto",
     "archive": {
       "title": "Arquivar objetivo",
-      "helper": "Os objetivos arquivados ficam ocultos da lista ativa. Podes restaurar este objetivo mais tarde a partir do separador Arquivados",
+      "helper": "Os objetivos arquivados ficam ocultos da lista ativa. Para restaurares este objetivo mais tarde, ativa Mostrar arquivados nos filtros dos Objetivos",
       "action": "Arquivar objetivo",
       "archiving": "A arquivar…",
       "confirmTitle": "Arquivar este objetivo?",
-      "confirmMessage": "Este objetivo vai passar para o separador Arquivados. Podes restaurá-lo a qualquer momento.",
+      "confirmMessage": "Este objetivo vai sair da lista ativa. Podes restaurá-lo a qualquer momento: ativa Mostrar arquivados nos filtros dos Objetivos.",
       "confirm": "Arquivar objetivo",
       "balanceTitle": "Move o dinheiro primeiro",
       "balanceMessage": "Este objetivo ainda tem um montante disponível. Move-o antes de arquivares."
