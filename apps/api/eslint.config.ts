@@ -9,6 +9,7 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 import { emailFromTemplatesRule } from './src/lint/email-from-templates.ts';
+import { PT_PRODUCT_NAME_SYNTAX } from './src/lint/pt-product-name.ts';
 
 /**
  * The only test files allowed to touch the filesystem, and why.
@@ -54,6 +55,7 @@ const RESTRICTED_SYNTAX = [
     message: 'tsc-alias rewrites any string where the word "from" is followed by a single quote, taking it for an import path: backslashes become slashes and a dollar sign before a quote is dropped. In SQL use regexp_match(x, pattern) rather than substring(x from pattern), or put the quoted text in a parameter.',
     selector: "TemplateElement[value.raw=/(^|[^'\\w])from\\s*'/], Literal[value=/(^|[^'\\w])from\\s*'/]",
   },
+  PT_PRODUCT_NAME_SYNTAX,
 ];
 
 /**

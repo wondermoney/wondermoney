@@ -2501,7 +2501,7 @@
     "description": "Elige qué actualizaciones financieras recibes por correo electrónico.",
     "budgetAlerts": {
       "title": "Alertas de presupuesto",
-      "description": "Recibe un correo agregado cuando una categoría del presupuesto alcance el 80% o el 100% del importe planificado.",
+      "description": "Recibe un correo agregado cuando una categoría del presupuesto alcance el 80% o el 100% de lo que tiene para el mes, incluido el dinero traspasado.",
       "detail": "Se envía, como máximo, un correo de presupuesto al día."
     },
     "weeklyInsights": {
@@ -2516,12 +2516,12 @@
     },
     "accountRecovery": {
       "title": "Correos de recuperación de cuenta",
-      "description": "Alertas cuando una conexión bancaria necesita reconectarse, con los pasos para solucionarlo.",
+      "description": "Un correo, alrededor de una hora después de que la primera sincronización de un banco que conectaste falle o traiga solo parte de tus datos.",
       "detail": "No incluyen alertas de seguridad sobre tu inicio de sesión, que siempre se envían."
     },
     "bankSyncAlerts": {
       "title": "Alertas de conexiones bancarias",
-      "description": "Un correo cuando el acceso a un banco está a punto de terminar (7 días y 1 día antes), cuando el acceso terminó hace 3 días y no has vuelto a conectar, cuando el banco termina el acceso antes de tiempo o cuando un banco lleva más de 2 días sin sincronizarse.",
+      "description": "Un correo cuando el acceso a un banco está a punto de terminar (7 días y 1 día antes), cuando el acceso terminó hace 3 días y no has vuelto a conectar, cuando el banco termina el acceso antes de tiempo o cuando las sincronizaciones llevan 2 días fallando por algo que puedes resolver o porque el banco no responde.",
       "detail": "Como máximo un correo por conexión y evento."
     },
     "creditCardDueReminders": {

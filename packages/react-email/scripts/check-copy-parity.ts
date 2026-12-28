@@ -14,7 +14,8 @@
  * Portuguese copy addresses the reader as "tu" ("Recebes este email…"), never
  * as "você" or in the formal third person (CONTRIBUTING.md has the rule), so
  * the pt entries also fail on "você" or a formal imperative opening a sentence.
- * The same patterns guard the web and mobile copy. Spanish copy uses "tú" too,
+ * The same patterns guard the web and mobile copy. They also fail on the product
+ * in the feminine ("na WonderMoney"): it is "o WonderMoney". Spanish copy uses "tú" too,
  * so the es entries fail on "usted" or "Ud.". Italian copy uses "tu" as well,
  * never the formal "Lei", so the it entries fail on a formal imperative opening
  * a sentence ("Scelga", "Inserisca", "Si assicuri"…) or a capitalised courtesy
@@ -68,6 +69,13 @@ const FORMAL_ADDRESS = [
   /(?<!\p{L})[Vv]ocê(?!\p{L})/u,
   /(?:^|[.!?:…]\s+|\n|`)(?:Clique|Toque|Adicione|Escolha|Selecione|Digite|Escreva|Insira|Introduza|Confirme|Verifique|Tente|Utilize|Aceda|Experimente|Certifique-se|Inicie|Registe-se|Contacte|Aguarde|Reveja|Volte|Abra|Crie|Guarde|Ligue|Faça|Veja|Consulte|Descarregue|Elimine|Mantenha)(?![\p{L}-])/u,
 ];
+
+/**
+ * The product is masculine, "o WonderMoney": never "a/na/da/pela WonderMoney". A feminine noun
+ * before the name ("a tua conta WonderMoney", "a app WonderMoney") is right and passes. Copy
+ * functions are read as source, so the name is also `${brand}`.
+ */
+const FEMININE_PRODUCT = /(?<!\p{L})(?:a|à|na|da|pela|numa|duma|esta|nesta|desta) (?:WonderMoney(?!\p{L})|\$\{brand\})/iu;
 
 const SPANISH_FORMAL_ADDRESS = /(?<!\p{L})(?:[Uu]sted(?:es)?|Uds?\.)(?!\p{L})/u;
 
@@ -177,6 +185,9 @@ for (const { file, copy } of templates) {
   for (const [path, text] of copyText(copy.pt, "pt")) {
     if (FORMAL_ADDRESS.some((pattern) => pattern.test(text))) {
       failures.push(`${file}: ${path} addresses the reader formally; use the "tu" form (CONTRIBUTING.md).`);
+    }
+    if (FEMININE_PRODUCT.test(text)) {
+      failures.push(`${file}: ${path} puts the product in the feminine; it is "o WonderMoney" (CONTRIBUTING.md).`);
     }
   }
 

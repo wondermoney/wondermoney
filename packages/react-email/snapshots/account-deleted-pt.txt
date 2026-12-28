@@ -1,7 +1,7 @@
 # account-deleted-pt: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
 
 ## pt
-Subject: A tua conta da WonderMoney foi eliminada
+Subject: A tua conta do WonderMoney foi eliminada
 Preheader: Como pediste. Vê o que acontece aos teus dados.
 
 Olá Marta,
@@ -9,7 +9,7 @@ Olá Marta,
 
 A TUA CONTA FOI ELIMINADA
 
-Eliminámos a tua conta da WonderMoney, como pediste. Não é possível desfazer.
+Eliminámos a tua conta do WonderMoney, como pediste. Não é possível desfazer.
 
 De imediato, apagámos os teus dados de início de sessão (email, palavra-passe, chaves de acesso e autenticação de dois fatores), retirámos o teu nome, email e número de telefone do perfil, desligámos os teus bancos e desativámos as tuas notificações.
 
@@ -19,9 +19,9 @@ Daqui a 30 dias apagamos o resto de vez: tudo o que estava num agregado fechado 
 
 Tens dúvidas sobre os teus dados? Responde a este email e ajudamos-te.
 
-Obrigado por teres usado a WonderMoney. Podes voltar quando quiseres: basta criares uma nova conta.
+Obrigado por teres usado o WonderMoney. Podes voltar quando quiseres: basta criares uma nova conta.
 
-Recebes este email porque a tua conta da WonderMoney foi eliminada. É o último email que te enviamos.
+Recebes este email porque a tua conta do WonderMoney foi eliminada. É o último email que te enviamos.
 
 ----------------------------------------
 

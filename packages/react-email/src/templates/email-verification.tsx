@@ -28,13 +28,13 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     footer: (brand) => `You're receiving this because this address was used for a ${brand} account.`,
   },
   pt: {
-    subject: (brand) => `Confirma o teu email na ${brand}`,
+    subject: (brand) => `Confirma o teu email no ${brand}`,
     preheader: "Confirma o teu endereço de email para concluíres a configuração da conta.",
     heading: "Confirma o teu endereço de email",
-    intro: (brand) => `Bem-vindo à ${brand}! Confirma o teu endereço de email com o botão abaixo.`,
+    intro: (brand) => `Bem-vindo ao ${brand}! Confirma o teu endereço de email com o botão abaixo.`,
     cta: "Confirmar endereço de email",
     linkNote: "Se o botão não funcionar, copia este link para o teu navegador:",
-    ignoreNote: (brand) => `Se não criaste uma conta na ${brand}, podes ignorar este email.`,
+    ignoreNote: (brand) => `Se não criaste uma conta no ${brand}, podes ignorar este email.`,
     footer: (brand) => `Recebes este email porque este endereço foi usado numa conta ${brand}.`,
   },
   es: {

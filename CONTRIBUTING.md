@@ -110,6 +110,10 @@ legal pages (terms, privacy, cookies) keep their formal "o utilizador" register,
 Brazilian Portuguese, if it is ever added, uses "você". The web, mobile and email checks
 fail on "você" and on formal imperatives such as "Clique" or "Introduza" in pt copy.
 
+The product is masculine: "o WonderMoney", "no WonderMoney", never "a WonderMoney" or "na
+WonderMoney". A feminine noun before the name is fine ("a tua conta WonderMoney"). The same
+checks, and the API's lint, fail on the feminine.
+
 Spanish copy also addresses the reader as **tú** ("Introduce tu email", "Ábrelo con
 7-Zip"), never as "usted" ("Introduzca su email", "Ábralo").
 

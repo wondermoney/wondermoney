@@ -4284,7 +4284,7 @@
     "description": "Escolhe as atualizações financeiras que recebes por email.",
     "budgetAlerts": {
       "title": "Alertas de orçamento",
-      "description": "Recebe um email agregado quando uma categoria do orçamento atingir 80% ou 100% do valor planeado.",
+      "description": "Recebe um email agregado quando uma categoria do orçamento atingir 80% ou 100% do que tem para o mês, incluindo o dinheiro que transitou.",
       "detail": "É enviado, no máximo, um email de orçamento por dia."
     },
     "weeklyInsights": {
@@ -4299,12 +4299,12 @@
     },
     "accountRecovery": {
       "title": "Emails de recuperação de conta",
-      "description": "Alertas quando uma ligação bancária precisa de ser restabelecida, com os passos para resolver.",
+      "description": "Um email, cerca de uma hora depois de a primeira sincronização de um banco que ligaste falhar ou trazer só parte dos dados.",
       "detail": "Não inclui alertas de segurança sobre o teu início de sessão, que são sempre enviados."
     },
     "bankSyncAlerts": {
       "title": "Alertas de ligações bancárias",
-      "description": "Recebe um email quando o acesso a um banco estiver prestes a terminar (7 dias e 1 dia antes), quando o acesso tiver terminado há 3 dias e não tiveres voltado a ligar, quando um banco terminar o acesso antes do prazo ou quando um banco não sincronizar há mais de 2 dias.",
+      "description": "Recebe um email quando o acesso a um banco estiver prestes a terminar (7 dias e 1 dia antes), quando o acesso tiver terminado há 3 dias e não tiveres voltado a ligar, quando um banco terminar o acesso antes do prazo ou quando as sincronizações estiverem a falhar há 2 dias por algo que podes resolver ou porque o banco não responde.",
       "detail": "Inclui apenas as ligações bancárias que configuraste."
     },
     "creditCardDueReminders": {
@@ -4335,7 +4335,7 @@
       "off": "Envio desativado"
     },
     "pauseReason": {
-      "delivery": "A entrega deste tipo de email está atualmente disponível apenas em português (Portugal).",
+      "delivery": "Não conseguimos enviar estes emails para o endereço da tua conta. Confirma que é um endereço de email válido.",
       "marketingOptOut": "Esta preferência está ativa, mas cancelaste a subscrição de todos os emails de marketing.",
       "generic": "Esta preferência está ativa, mas a entrega por email encontra-se em pausa."
     },
@@ -4358,7 +4358,7 @@
       "description": "Recebe alertas neste telemóvel. Cada um fica desligado até o ligares, e o telemóvel pede autorização na primeira vez.",
       "budgetAlerts": {
         "title": "Alertas de orçamento",
-        "description": "Quando uma categoria do orçamento atinge 80% ou 100% do valor planeado."
+        "description": "Quando uma categoria do orçamento atinge 80% ou 100% do que tem para o mês."
       },
       "creditCardDueReminders": {
         "title": "Lembretes de pagamento do cartão",
