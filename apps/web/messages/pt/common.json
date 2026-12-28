@@ -3200,7 +3200,7 @@
       "authentication": "O acesso ao teu banco tem de ser configurado novamente.",
       "balance-unavailable": "As tuas transações foram sincronizadas, mas o teu banco não enviou o saldo.",
       "cancelled": "A ligação ao banco foi cancelada antes de terminar.",
-      "consent-expired": "O teu acesso a este banco expirou.",
+      "consent-expired": "O acesso do WonderMoney a este banco expirou.",
       "data-validation": "O teu banco enviou dados que não conseguimos ler.",
       "institution-action-required": "Um dos teus bancos precisa de atenção no teu fornecedor de dados bancários.",
       "institution-unavailable": "O teu banco não está disponível neste momento.",
