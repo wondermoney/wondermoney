@@ -21,14 +21,14 @@ describe('loadConnectionHealth', () => {
   const db = useTestDatabase();
   let sequence = 0;
 
-  async function connection(em: EntityManager, household: Household, input: { deleted?: boolean; owner?: Appuser; reconnects?: EnableBankingConnection; status?: EnableBankingConnectionStatus; withAccount?: 'closed' | 'deleted' | 'none' | 'open' } = {}) {
+  async function connection(em: EntityManager, household: Household, input: { createdAt?: Date; deleted?: boolean; owner?: Appuser; reconnects?: EnableBankingConnection; status?: EnableBankingConnectionStatus; withAccount?: 'closed' | 'deleted' | 'none' | 'open' } = {}) {
     sequence += 1;
     const owner = input.owner ?? household.appuser;
     const credential = em.create(EnableBankingCredential, {
       applicationId: `app-${sequence}`, appuserKey: owner, encryptionKeyVersion: 1, privateKeyAuthTag: 'tag', privateKeyCiphertext: 'ciphertext', privateKeyIv: 'iv', tenantKey: household.tenant,
     }, { partial: true });
     const created = em.create(EnableBankingConnection, {
-      accessValidUntil: new Date(NOW.getTime() + 90 * DAY), appuserKey: owner, aspspCountry: 'PT', aspspName: `Bank ${sequence}`, deletedAt: input.deleted ? daysAgo(1) : undefined,
+      accessValidUntil: new Date(NOW.getTime() + 90 * DAY), appuserKey: owner, aspspCountry: 'PT', aspspName: `Bank ${sequence}`, createdAt: input.createdAt, deletedAt: input.deleted ? daysAgo(1) : undefined,
       enableBankingCredentialKey: credential, reconnectsEnableBankingConnectionKey: input.reconnects, sessionId: `session-${sequence}`, state: `state-${sequence}`, status: input.status ?? EnableBankingConnectionStatus.LINKED, tenantKey: household.tenant,
     }, { partial: true });
     await em.flush();
@@ -123,26 +123,53 @@ describe('loadConnectionHealth', () => {
     expect(rows.map((row) => row.enableBankingConnectionKey)).toEqual([kept.enableBankingConnectionKey]);
   });
 
-  it('knows a connection a reconnect took the place of, though an account stayed behind on it', async () => {
+  it('knows a connection a live reconnect took accounts over from, though one stayed behind on it', async () => {
     const em = db.em();
     const household = await seedHousehold(em);
     const partner = await addPartner(em, household);
-    const { EXPIRED, LINKED } = EnableBankingConnectionStatus;
-    const renewed = await connection(em, household);
-    await connection(em, household, { reconnects: renewed, status: LINKED });
-    // The one that renewed it was itself renewed since, and retired.
-    const renewedTwice = await connection(em, household);
-    await connection(em, household, { deleted: true, reconnects: renewedTwice, status: EXPIRED });
+    const { CREATED, ERROR, EXPIRED, LINKED } = EnableBankingConnectionStatus;
+    const first = () => connection(em, household, { createdAt: daysAgo(180) });
+    const accountOn = async (conn: EnableBankingConnection, createdAt: Date, owner = household.appuser) => {
+      const account = await addAccount(em, household, { owner });
+      em.assign(account, { createdAt, enableBankingConnectionKey: conn });
+      await em.flush();
+    };
+    const reconnect = (reconnects: EnableBankingConnection, input: { createdAt?: Date; deleted?: boolean; owner?: Appuser; status?: EnableBankingConnectionStatus } = {}) =>
+      connection(em, household, { createdAt: daysAgo(20), reconnects, withAccount: 'none', ...input });
+
+    const renewed = await first();
+    await accountOn(await reconnect(renewed), daysAgo(180));
+    // Ended in turn, it alerts about itself.
+    const renewedByEnded = await first();
+    await accountOn(await reconnect(renewedByEnded, { status: EXPIRED }), daysAgo(180));
+    // Renewed again since: the one in between was emptied and retired.
+    const renewedTwice = await first();
+    await accountOn(await reconnect(await reconnect(renewedTwice, { deleted: true, status: EXPIRED }), { createdAt: daysAgo(10) }), daysAgo(180));
+
+    // Removed since, with what it took; and removed after being renewed in turn.
+    const removed = await first();
+    await accountOn(await reconnect(removed, { deleted: true }), daysAgo(180));
+    const allRemoved = await first();
+    await accountOn(await reconnect(await reconnect(allRemoved, { deleted: true }), { createdAt: daysAgo(10), deleted: true }), daysAgo(180));
+    // Another login: only accounts the reconnect itself added, also once that one was renewed.
+    const unrelated = await first();
+    await accountOn(await reconnect(unrelated), daysAgo(19));
+    const unrelatedTwice = await first();
+    await accountOn(await reconnect(await reconnect(unrelatedTwice, { deleted: true }), { createdAt: daysAgo(10) }), daysAgo(19));
+    const empty = await first();
+    await reconnect(empty);
     // Left at the bank's page, refused, or somebody else's: nothing was renewed.
-    const untouched = await connection(em, household);
-    await connection(em, household, { reconnects: untouched, status: EnableBankingConnectionStatus.CREATED });
-    await connection(em, household, { deleted: true, reconnects: untouched, status: EnableBankingConnectionStatus.ERROR });
-    await connection(em, household, { owner: partner, reconnects: untouched, status: LINKED });
+    const untouched = await first();
+    await accountOn(await reconnect(untouched, { status: CREATED }), daysAgo(180));
+    await accountOn(await reconnect(untouched, { deleted: true, status: ERROR }), daysAgo(180));
+    await accountOn(await reconnect(untouched, { owner: partner, status: LINKED }), daysAgo(180), partner);
+    // The partner's account, served by the person's new connection, was not taken over from theirs.
+    await accountOn(await reconnect(untouched), daysAgo(180), partner);
 
     const rows = await loadConnectionHealth(db.em(), { scope: 'all' });
     const keys = rows.filter((row) => row.renewed).map((row) => row.enableBankingConnectionKey);
 
-    expect(keys).toEqual([renewed.enableBankingConnectionKey, renewedTwice.enableBankingConnectionKey]);
+    expect(keys).toEqual([renewed, renewedByEnded, renewedTwice].map((conn) => conn.enableBankingConnectionKey));
   });
 
   it('for a viewer, returns only the connections they own in their household', async () => {

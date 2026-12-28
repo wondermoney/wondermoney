@@ -78,13 +78,13 @@ describe('decideBankSyncAlert', () => {
     });
 
     it('has its email due from three to six days after the end, and never again', () => {
-      const timing = (offset: number) => endedAccessEmailTiming({ accessValidUntil: NOW }, at(offset));
+      const timing = (offset: number) => endedAccessEmailTiming(linked({ accessValidUntil: NOW }), at(offset));
 
       expect(timing(-1)).toBeNull();
       expect([timing(0), timing(3 * DAY - 1)]).toEqual(['waiting', 'waiting']);
       expect([timing(3 * DAY), timing(6 * DAY)]).toEqual(['due', 'due']);
-      expect([timing(6 * DAY + 1), timing(400 * DAY)]).toEqual(['late', 'late']);
-      expect(endedAccessEmailTiming({ accessValidUntil: null }, NOW)).toBeNull();
+      expect([timing(6 * DAY + 1), timing(400 * DAY)]).toEqual(['never', 'never']);
+      expect(endedAccessEmailTiming(linked({ accessValidUntil: null }), NOW)).toBeNull();
     });
   });
 
@@ -92,6 +92,25 @@ describe('decideBankSyncAlert', () => {
     it('stays the same alert past its end date, which is not when it ended', () => {
       const health = linked({ accessValidUntil: at(10 * DAY), lastSyncAttemptAt: at(-DAY), status: EnableBankingConnectionStatus.EXPIRED });
       expect(decideBankSyncAlert(health, at(14 * DAY))).toEqual(decideBankSyncAlert(health, NOW));
+    });
+
+    it('says nothing while a reconnect stands in its place, before its end date as after it', () => {
+      const health = linked({ accessValidUntil: at(10 * DAY), lastSyncAttemptAt: at(-DAY), renewed: true, status: EnableBankingConnectionStatus.EXPIRED });
+      expect(decideBankSyncAlert(health, NOW)).toBeNull();
+      expect(decideBankSyncAlert(health, at(14 * DAY))).toBeNull();
+      // A connection that still works warns before its own end: it is what syncs the account left on it.
+      expect(decideBankSyncAlert(linked({ accessValidUntil: at(HOUR), renewed: true }), NOW)?.event).toBe('consent_expiring_1d');
+    });
+
+    // The delivery of the first email lasts 30 days, and the email after the end goes up to day 6.
+    it('is emailed after its end date only if it was found less than 24 days before it', () => {
+      const timing = (found: Date | null, offset = 3 * DAY) => endedAccessEmailTiming(linked({ accessValidUntil: NOW, lastSyncAttemptAt: found, status: EnableBankingConnectionStatus.EXPIRED }), at(offset));
+
+      expect([timing(at(-24 * DAY + 1)), timing(at(-HOUR)), timing(at(HOUR))]).toEqual(['due', 'due', 'due']);
+      expect([timing(at(-24 * DAY)), timing(at(-46 * DAY)), timing(null)]).toEqual(['never', 'never', 'never']);
+      expect(timing(at(-46 * DAY), -1)).toBeNull();
+      // A connection that was never found ended reached its date: how long ago it last synced says nothing.
+      expect(endedAccessEmailTiming(linked({ accessValidUntil: NOW, lastSyncAttemptAt: at(-46 * DAY) }), at(3 * DAY))).toBe('due');
     });
 
     it('alerts straight away, keyed on the consent it ended', () => {

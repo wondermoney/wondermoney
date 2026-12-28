@@ -351,6 +351,38 @@ describe('bank sync alerts', () => {
       expect(await banner(household, day(20))).toEqual(['consent_revoked']);
     });
 
+    // The purge before this alert existed deleted that delivery once the end date had passed.
+    it('sends no second email when the delivery that says the first went is gone', async () => {
+      const em = db.em();
+      const household = await seedHousehold(em);
+      await connection(em, household, { accessValidUntil: day(46), lastSyncAttemptAt: day(0), status: EXPIRED });
+      await connection(em, household, { accessValidUntil: day(46), status: EXPIRED });
+      const { run, sent } = harness();
+      await run(day(1));
+      expect(sent).toHaveLength(2);
+      await db.em().nativeDelete(BankSyncAlertDelivery, {});
+
+      for (let n = 46; n < 56; n += 1) await run(day(n));
+
+      expect(sent).toHaveLength(2);
+      expect(await banner(household, day(56))).toEqual(['consent_revoked', 'consent_revoked']);
+    });
+
+    it('speaks up again about the first bank once a reconnect with another login is removed, or when it took nothing over', async () => {
+      const em = db.em();
+      const household = await seedHousehold(em);
+      const first = await connection(em, household, { accessValidUntil: day(0) });
+      const other = await connection(em, household, { accessValidUntil: day(180), reconnects: first });
+      const { run, sent } = harness();
+      expect(await banner(household, day(1))).toEqual(['access_ended']);
+
+      await em.nativeUpdate(EnableBankingConnection, { enableBankingConnectionKey: other.enableBankingConnectionKey }, { deletedAt: day(1) });
+      for (let n = 1; n < 10; n += 1) await run(day(n));
+
+      expect(await banner(household, day(10))).toEqual(['access_ended']);
+      expect(sent).toHaveLength(1);
+    });
+
     it('still sends one when the bank ended it so late that no daily check said so before the end date', async () => {
       const em = db.em();
       const household = await seedHousehold(em);

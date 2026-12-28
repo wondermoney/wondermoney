@@ -27,9 +27,9 @@ const failingOld = alert({ id: 'failing-old', kind: 'sync_failing', failingSince
 const failingNew = alert({ id: 'failing-new', kind: 'sync_failing', failingSince: '2026-11-06T00:00:00.000Z' })
 
 describe('orderBankAlerts', () => {
-  it('puts ended access first, then consent ending within a day, failing syncs, and later consent ends', () => {
+  it('puts access the bank ended first, then consent ending within a day, access past its date, failing syncs, and later consent ends', () => {
     const ordered = orderBankAlerts([endsInWeek, failingNew, endedInMay, endsInThree, endsTomorrow, endedLastWeek, failingOld, revoked])
-    expect(ordered.map((item) => item.id)).toEqual(['revoked', 'ended-week', 'ended-may', 'tomorrow', 'failing-old', 'failing-new', 'three', 'week'])
+    expect(ordered.map((item) => item.id)).toEqual(['revoked', 'tomorrow', 'ended-week', 'ended-may', 'failing-old', 'failing-new', 'three', 'week'])
   })
 
   it('puts the earlier consent deadline first when days remaining tie', () => {

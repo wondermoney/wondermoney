@@ -662,7 +662,7 @@ account.
 | Purpose | Get a bank connection renewed or repaired before data goes missing |
 | Audience and conditions | Only the member who connected the bank. One of five: access ends within seven days; within a day; it ended three days ago and nobody reconnected; the bank ended it early; or syncs have failed for 48 hours for something the person can act on, or because the bank is not answering |
 | Timing and frequency | Checked every day at 08:00 UTC. Once per stage of each consent, and once per run of failures: a renewed consent or a new run of failures can alert again. The one about an ended access goes three to six days after the end, or not at all |
-| Never when | The access ended more than six days ago; it ended and was reconnected; the bank ended it early and that was already said; the failure is one the person cannot change; it was fixed before sending; the connection has no open account |
+| Never when | The access ended more than six days ago; it ended, on its date or early, and was [reconnected](#bank-alert-banner); the bank ended it early and that was already said; the failure is one the person cannot change; it was fixed before sending; the connection has no open account |
 | Consent | Email category `BANK_SYNC_ALERTS`, on by default |
 | Action | Reconnect your bank, or open the bank provider settings when Enable Banking refuses the key |
 | Languages | All four |
@@ -960,12 +960,17 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Purpose | The [bank connection alert](#bank-connection-alert) on Home: the most urgent one in words, and how many more |
 | Audience and conditions | The same decision as the email, for the person's own connections. From the end date on it says the access ended, or, if the bank ended it early, still that. It does not depend on the email or push switches |
 | Timing and frequency | On Home until fixed or dismissed. Dismissing hides those alerts on that browser or phone; the next stage, or a new failure, shows again |
-| Never when | The ended access was reconnected, even if an account stayed behind; the connection was removed or has no open account; the list could not load. A mobile app older than the ended access alert leaves it out |
+| Never when | The access ended, on its date or early, and a Reconnect took over any of its accounts, even if one stayed behind, for as long as that connection is not removed; the connection was removed or has no open account; the list could not load. A mobile app older than the ended access alert leaves it out |
 | Consent | None asked |
 | Action | Reconnect, or open the bank provider settings and the guide when Enable Banking refuses the key |
 | Languages | All four |
 | How we know it works | Not measured |
 | Code | `apps/web/components/home-overview/BankAlertsBanner.tsx`, `apps/mobile/src/features/net-worth/bank-alert-banner.tsx`, `services/bank-sync-alerts/bank-sync-alert-in-app.ts` |
+
+Adding the same bank again without Reconnect does not count as reconnecting: if it leaves an account
+behind, such as a card, the banner about the old access stays, because that account no longer
+updates. The same goes for a Reconnect that signed in with another login and brought only new
+accounts.
 
 #### Bank connection result
 

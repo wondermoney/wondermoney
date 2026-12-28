@@ -104,7 +104,7 @@ export async function sendBankSyncAlert(deliveryKey: number, dependencies: SendB
   if (!health || decision?.event !== delivery.event || decision.episodeKey !== delivery.episodeKey) return suppress('resolved');
   // The access may have ended, or its email's days gone by, while the job waited.
   const ended = endedAccessEmailTiming(health, now());
-  if (ended === 'late' || (ended !== null && delivery.channel !== BankSyncAlertChannel.EMAIL)) return suppress('too_late');
+  if (ended === 'never' || (ended !== null && delivery.channel !== BankSyncAlertChannel.EMAIL)) return suppress('too_late');
   if (health.appuserKey !== relationKey(delivery.appuserKey, 'appuserKey')) return suppress('owner_changed');
 
   const recipient = await em.findOne(Appuser, { appuserKey: health.appuserKey });

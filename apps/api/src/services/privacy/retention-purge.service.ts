@@ -333,7 +333,8 @@ export async function purgeCreditCardReminderDeliveries(em: EntityManager, now: 
  * its alert (connection, event, episode), and some alerts last longer than that: a revoked consent
  * alerts until the consent's end date, a failing sync for as long as the streak lasts. A delivery
  * whose alert could still go today is kept (an ended access raises its alert for as long as nobody
- * reconnects, but its email only for a few days), holding the user key, the connection key, the
+ * reconnects, but its email only for a few days; one silent because it was renewed can go again once
+ * the connection that renewed it is removed), holding the user key, the connection key, the
  * event, the episode, the channel and the status, and nothing that names the message.
  */
 export async function purgeBankSyncAlertDeliveries(em: EntityManager, now: Date): Promise<BankSyncAlertPurge> {
@@ -347,8 +348,8 @@ export async function purgeBankSyncAlertDeliveries(em: EntityManager, now: Date)
 
   const live = new Set<string>();
   for (const health of await loadConnectionHealth(em, { scope: 'all' })) {
-    const decision = decideBankSyncAlert(health, now);
-    if (decision && endedAccessEmailTiming(health, now) !== 'late') live.add(`${health.enableBankingConnectionKey}|${decision.event}|${decision.episodeKey}`);
+    const decision = decideBankSyncAlert({ ...health, renewed: false }, now);
+    if (decision && endedAccessEmailTiming(health, now) !== 'never') live.add(`${health.enableBankingConnectionKey}|${decision.event}|${decision.episodeKey}`);
   }
   const keep = old.filter((row) => live.has(`${row.connection}|${row.event}|${row.episode}`)).map((row) => row.key);
   const drop = old.filter((row) => !live.has(`${row.connection}|${row.event}|${row.episode}`)).map((row) => row.key);

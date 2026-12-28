@@ -9,8 +9,9 @@ export type BankAlertBannerModel = Readonly<{
 }>
 
 /**
- * Urgency rank: access the bank already ended first, then access that reached
- * its end date, then consent ending within a day, then a failing sync, then
+ * Urgency rank: access the bank already ended first, then consent with a day or
+ * less left, which can still be renewed in time, then access that reached its
+ * end date, then a failing sync, then
  * consent ending later. Within a rank the latest access to end, the sooner end
  * or the older failure comes first, and the id breaks ties so
  * the order is stable between renders.
@@ -18,8 +19,8 @@ export type BankAlertBannerModel = Readonly<{
 function rank(alert: BankAlertDto): number {
   switch (alert.kind) {
     case 'consent_revoked': return 0
-    case 'access_ended': return 1
-    case 'consent_expiring': return alert.daysUntilExpiry !== null && alert.daysUntilExpiry <= 1 ? 2 : 4
+    case 'access_ended': return 2
+    case 'consent_expiring': return alert.daysUntilExpiry !== null && alert.daysUntilExpiry <= 1 ? 1 : 4
     case 'sync_failing': return 3
   }
 }
