@@ -47,7 +47,7 @@ import {
   supportRateLimit,
 } from '@middleware/rate-limit';
 import { requestEnqueue } from '@middleware/request-enqueue';
-import { authedTenant, readOnlyTenantGated } from '@middleware/stacks';
+import { authedTenant, exampleHouseholdReader, readOnlyTenantGated } from '@middleware/stacks';
 import { getUserOptional } from '@middleware/user';
 import accountRoutes from '@route/account';
 import adminRoutes from '@route/admin';
@@ -61,6 +61,7 @@ import calendarRoutes from '@route/calendar';
 import categoryRoutes from '@route/category';
 import configsRoutes from '@route/configs';
 import currencyRoutes from '@route/currency';
+import exampleRoutes from '@route/example';
 import expenseGroupRoutes from '@route/expense-group';
 import feedbackRoutes from '@route/feedback';
 import financialMarketsRoutes from '@route/financial-markets';
@@ -252,6 +253,8 @@ export default class Application {
       this.host.use('/v1/loan', ...authedTenant(), loanRoutes);
       this.host.use('/v1/configs', ...authedTenant(), configsRoutes);
       this.host.use('/v1/currency', ...authedTenant(), currencyRoutes);
+      // The demo household, read by a person who has no account yet; see `middleware/example-household.ts`.
+      this.host.use('/v1/example', ...exampleHouseholdReader(), exampleRoutes);
       this.host.use('/v1/expense-groups', ...authedTenant(), expenseGroupRoutes);
       this.host.use('/v1/feedback', ...authedTenant(feedbackRateLimit), feedbackRoutes);
       this.host.use('/v1/goals', ...authedTenant(), goalRoutes);

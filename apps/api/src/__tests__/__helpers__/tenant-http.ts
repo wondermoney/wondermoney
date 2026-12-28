@@ -16,7 +16,7 @@
  *   await http.as(appuser).get('/v1/budget/1');
  */
 import { RequestContext } from '@mikro-orm/postgresql';
-import express, { type Router } from 'express';
+import express, { type RequestHandler, type Router } from 'express';
 import request from 'supertest';
 import { beforeEach } from 'vitest';
 
@@ -31,8 +31,11 @@ import { TEST_USER_HEADER } from './auth-session-double';
 
 export { TEST_USER_HEADER } from '@app/__tests__/__helpers__/auth-session-double';
 
-/** `enqueue`: the queue seam each request carries (`req.enqueue`), for routes that start jobs. */
-export function tenantHttp(mountPath: string, router: Router, options: { enqueue?: Enqueue; jsonLimit?: string } = {}) {
+/**
+ * `enqueue`: the queue seam each request carries (`req.enqueue`), for routes that start jobs.
+ * `stack`: another of the named middleware stacks than `authedTenant`, for a mount that has one.
+ */
+export function tenantHttp(mountPath: string, router: Router, options: { enqueue?: Enqueue; jsonLimit?: string; stack?: RequestHandler[] } = {}) {
   const app = express();
   app.use((req, _res, next) => {
     if (!DI.orm) throw new Error('Test database is not started');
@@ -40,7 +43,7 @@ export function tenantHttp(mountPath: string, router: Router, options: { enqueue
     RequestContext.create(DI.orm.em, next);
   });
   app.use(express.json(options.jsonLimit ? { limit: options.jsonLimit } : {}));
-  app.use(mountPath, ...authedTenant(), router);
+  app.use(mountPath, ...(options.stack ?? authedTenant()), router);
   app.use(errorHandler);
   const agent = request(app);
   return {

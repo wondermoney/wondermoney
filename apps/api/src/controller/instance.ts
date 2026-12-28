@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 
+import { DI } from '@app/database/di';
 import { enabledCryptoChains } from '@config/crypto-explorers';
 import { isDemoSignInEnabled } from '@config/demo';
 import { instanceName } from '@config/instance-name';
@@ -13,6 +14,7 @@ import { passkeyRelyingParty } from '@service/auth/passkey';
 import { resolveSignupMode } from '@service/auth/signup-policy';
 import { isGoogleSignInConfigured } from '@service/auth/social-sign-in';
 import { bankSyncFeatures } from '@service/bank-providers/registry';
+import { findExampleHousehold } from '@service/demo-data/example-household.service';
 import { canEmailBankKeySetupLink } from '@service/email/bank-key-setup-link-email.service';
 import { feedbackInbox, resolveEmailDriver, supportInbox } from '@service/email/email-transport';
 import { enableBankingApplicationSetup } from '@service/enable-banking/enable-banking-application-setup';
@@ -20,6 +22,7 @@ import { isMarketDataEnabled, marketDataFeatures } from '@service/market-data/re
 import { isMcpOAuthEnabled } from '@service/mcp/mcp-oauth-config';
 import { resolveStorageConfig } from '@service/storage/s3';
 import { buildInfo, FRONTEND_URL } from '@utils/constants';
+import logger from '@utils/logger';
 
 /**
  * Public description of this server: what it is called, who may sign up, where to ask for help
@@ -69,6 +72,8 @@ export async function getInstance(_req: Request, res: Response) {
       cryptoWalletChains: enabledCryptoChains(),
       // One-click sign-in to the shared read-only demo (`POST /v1/auth/demo`, `DEMO_SIGN_IN_ENABLED`).
       demo: isDemoSignInEnabled(),
+      // Example data for people without an account (`/v1/example`): the demo is on and seeded.
+      exampleData: await hasExampleHousehold(),
       // False when mail only goes to the log.
       email: resolveEmailDriver() !== 'log',
       // In-app feedback is emailed to SUPPORT_EMAIL, so it needs both an inbox and a real driver.
@@ -116,4 +121,14 @@ export async function getInstance(_req: Request, res: Response) {
     supportEmail: supportInbox(),
     version,
   });
+}
+
+/** Never the reason this document fails: a demo that cannot be read is not offered. */
+async function hasExampleHousehold(): Promise<boolean> {
+  try {
+    return (await findExampleHousehold(DI.em)) !== null;
+  } catch (error) {
+    logger.error({ error }, 'Could not tell whether there is example data');
+    return false;
+  }
 }

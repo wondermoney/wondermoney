@@ -2,6 +2,7 @@ import type { RequestHandler } from 'express';
 
 import { requireAuth } from '@middleware/auth';
 import { blockDemoMutation } from '@middleware/demo';
+import { enterExampleHousehold, refuseExampleWrite } from '@middleware/example-household';
 import { blockViewerWrite } from '@middleware/household';
 import { productDataRateLimit } from '@middleware/rate-limit';
 import { resolveTenantForRequest } from '@middleware/tenant';
@@ -41,5 +42,19 @@ export const readOnlyTenantGated = (limiter: () => RequestHandler = productDataR
   limiter(),
   getUser,
   resolveTenantForRequest,
+  assertTenantResolved,
+];
+
+/**
+ * Example data for a person who has no account yet: signed in as themselves, reading the demo
+ * household instead of their own. Only `/v1/example` uses it. There is no `getUser` or
+ * `resolveTenantForRequest`: `enterExampleHousehold` puts the example's user and household on the
+ * request, never the person's.
+ */
+export const exampleHouseholdReader = (limiter: () => RequestHandler = productDataRateLimit): RequestHandler[] => [
+  requireAuth,
+  limiter(),
+  refuseExampleWrite,
+  enterExampleHousehold,
   assertTenantResolved,
 ];
