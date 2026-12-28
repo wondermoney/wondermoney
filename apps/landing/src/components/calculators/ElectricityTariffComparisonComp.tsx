@@ -628,9 +628,9 @@ function ElectricityTariffComparison({
           true,
         )}
       </div>
-      <fieldset>
+      <fieldset className="min-w-0">
         <legend className="sr-only">{t(k("filters.quick"))}</legend>
-        <div className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+        <div className="-mx-6 -mt-1 flex gap-2 overflow-x-auto px-6 py-1 sm:mx-0 sm:mt-0 sm:flex-wrap sm:overflow-visible sm:p-0">
           {chip("tariff-fixed", t(k("filters.chips.fixed")), form.filters.pricing === "fixed", (value) => updateFilter("pricing", value ? "fixed" : "all"), Lock)}
           {chip("tariff-loyalty", t(k("filters.chips.noLoyalty")), form.filters.noLoyalty, (value) => updateFilter("noLoyalty", value), Unlock)}
           {chip("tariff-conditioned", t(k("filters.chips.noConditioned")), !form.includeConditioned, (value) => update("includeConditioned", !value), UserCheck)}

@@ -316,8 +316,8 @@ function OptionComparison({ outcome, option, sortBy }: { outcome: ComparatorView
                     <span className="truncate">{supplierOf(best.offer)}</span>
                   </p>
                   {isCheapest ? (
-                    <p className="mt-1 flex items-center gap-1 text-xs font-medium text-success-text">
-                      <Check aria-hidden="true" className="size-3.5" />
+                    <p className="mt-1 text-xs font-medium text-success-text">
+                      <Check aria-hidden="true" className="mr-1 inline size-3.5 align-[-0.15em]" />
                       {t(k("compare.cheapest"))}
                     </p>
                   ) : (
@@ -472,8 +472,8 @@ function ResultRow({
                 <span className="ml-0.5 font-sans text-xs font-normal text-muted-foreground">{t(k("row.perMonth"))}</span>
               </p>
               {delta && Math.abs(delta.amount) > 0.005 && (
-                <p className={`col-span-2 row-start-2 flex items-center justify-end gap-1 whitespace-nowrap text-xs ${delta.amount > 0 ? "text-success-text" : "text-muted-foreground"}`}>
-                  {delta.amount > 0 ? <TrendingDown aria-hidden="true" className="size-3.5" /> : <TrendingUp aria-hidden="true" className="size-3.5" />}
+                <p className={`col-span-2 row-start-2 text-right text-xs sm:whitespace-nowrap ${delta.amount > 0 ? "text-success-text" : "text-muted-foreground"}`}>
+                  {delta.amount > 0 ? <TrendingDown aria-hidden="true" className="mr-1 inline size-3.5 align-[-0.15em]" /> : <TrendingUp aria-hidden="true" className="mr-1 inline size-3.5 align-[-0.15em]" />}
                   {withAmount(t(k(`row.${delta.amount > 0 ? "cheaper" : "dearer"}.${delta.against}`), { amount: euro(Math.abs(delta.amount)) }), euro(Math.abs(delta.amount)))}
                 </p>
               )}
@@ -497,7 +497,7 @@ function ResultRow({
           )}
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <UnitPrices result={result} />
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <label htmlFor={compareId} className="flex cursor-pointer items-center gap-1.5 text-sm text-ink-2 hover:text-foreground">
                 <Checkbox
                   id={compareId}
@@ -509,9 +509,9 @@ function ResultRow({
                 <span aria-hidden="true">{t(k("row.compare"))}</span>
               </label>
               {link && (
-                <a href={link} rel="noopener nofollow" target="_blank" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1")}>
+                <a href={link} rel="noopener nofollow" target="_blank" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-auto min-h-9 max-w-full gap-1 whitespace-normal py-1.5")}>
                   {t(k("row.goTo"), { supplier })}
-                  <ArrowUpRight aria-hidden="true" className="size-4" />
+                  <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
                 </a>
               )}
             </div>

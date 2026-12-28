@@ -119,6 +119,9 @@ export interface ToggleChipProps {
 /**
  * Filter/feature toggle chip backed by a native checkbox so screen readers and tests interact with
  * a standard checkbox control while showing a compact pill chip.
+ *
+ * The label is `relative` so that it, and not the page, holds the visually hidden checkbox: a row
+ * of chips that scrolls sideways then clips it, instead of letting it widen the page.
  */
 export function ToggleChip({
   id,
@@ -136,7 +139,7 @@ export function ToggleChip({
     <label
       htmlFor={controlId}
       className={cn(
-        "inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2",
+        "relative inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2",
         disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer",
         checked
           ? "border-primary bg-primary/10 font-medium text-primary"
