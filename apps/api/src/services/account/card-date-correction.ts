@@ -18,7 +18,7 @@ export interface SentRow<Row> {
 export interface StoredCopy<Stored> {
   day: number;
   id: string;
-  /** The number in its id that tells it from identical ones: their order in the bank's list when a sync last saw them. */
+  /** The number in its id that tells it from identical ones: their order in the bank's list when a sync last stored or re-keyed them. */
   number?: number;
   stored: Stored;
   /** Its id without that number. */
@@ -85,11 +85,17 @@ export function pairCertain<Row, Stored>(
   return pairs;
 }
 
-/** Where each copy comes in the bank's order: the one they were stored in, but by their number among those identical but for it. */
+/**
+ * Where each copy comes in the bank's order: the one they were stored in. Those identical but for the number
+ * in their id share out the places they hold by that number, and every other copy keeps its own.
+ */
 function listedOrder<Stored>(copies: StoredCopy<Stored>[]): Map<StoredCopy<Stored>, number> {
-  const alike = Map.groupBy(copies, (copy) => copy.unnumberedId ?? copy.id);
-  const inOrder = [...alike.values()].flatMap((group) => [...group].sort((a, b) => (a.number ?? 0) - (b.number ?? 0)));
-  return new Map(inOrder.map((copy, index) => [copy, index]));
+  const place = new Map(copies.map((copy, index) => [copy, index]));
+  for (const group of Map.groupBy(copies, (copy) => copy.unnumberedId ?? copy.id).values()) {
+    const places = group.map((copy) => place.get(copy) ?? 0);
+    [...group].sort((a, b) => (a.number ?? 0) - (b.number ?? 0)).forEach((copy, index) => place.set(copy, places[index] ?? 0));
+  }
+  return place;
 }
 
 /** The pairs of each group of rows and copies that `free` links, where there are as many of one as of the other. */

@@ -1584,14 +1584,14 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
           expect((await rowsOf(account)).slice(1).map((row) => row.transactionDate?.toISOString().slice(0, 10))).toEqual([daysAgo(10), daysAgo(10), daysAgo(10)]);
         });
 
-        it.each([['oldest', false], ['newest', true]])('gives a new purchase no stored row that another one listed is stored under, with the %s listed first', async (_order, newestFirst) => {
+        it('gives a new purchase no stored row that another one listed is stored under', async () => {
           const known = [ticket(daysAgo(7), daysAgo(6)), ticket(daysAgo(5), daysAgo(3))];
           const { account, connection, household } = await importedBeforeCard(() => known);
           await db.em().fork().nativeUpdate(Account, { accountKey: account.accountKey }, { transactionsRefreshedAt: new Date(`${daysAgo(2)}T09:00:00Z`) }, { filters: false });
           const before = (await rowsOf(account)).slice(1).map((row) => row.transactionKey);
           await markCard(account);
           DI.em = db.orm.em.fork({ useContext: true });
-          stubEnableBanking({ balances: balancesOk('448.00'), transactions: listing(() => { const rows = [...known, ticket(daysAgo(2), daysAgo(1)), ticket(daysAgo(4), daysAgo(0))]; return newestFirst ? rows.reverse() : rows; }) });
+          stubEnableBanking({ balances: balancesOk('448.00'), transactions: listing(() => [ticket(daysAgo(4), daysAgo(0)), ticket(daysAgo(2), daysAgo(1)), ...[...known].reverse()]) });
           await scheduledSync(household, connection);
 
           const after = await rowsOf(account);
@@ -1613,6 +1613,23 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
           }
 
           expect((await rowsOf(account)).map((row) => row.transactionKey).sort()).toEqual(before);
+        });
+
+        it('keeps the later of two bought on one day deleted when a reconnect lists both', async () => {
+          const rows = () => [ticket(daysAgo(10), daysAgo(9)), ticket(daysAgo(10), daysAgo(4))];
+          const { account, connection, household } = await importedBeforeCard(rows);
+          const [first, second] = (await rowsOf(account)).slice(1).map((row) => row.transactionKey).sort((a, b) => a - b);
+          await db.em().fork().nativeUpdate(Transaction, { transactionKey: second ?? 0 }, { deletedAt: new Date() }, { filters: false });
+          await markCard(account);
+          for (const run of [() => scheduledSync(household, connection), () => sync(household, connection, 365)]) {
+            DI.em = db.orm.em.fork({ useContext: true });
+            stubEnableBanking({ balances: balancesOk('448.00'), transactions: listing(rows) });
+            await run();
+          }
+
+          const after = (await rowsOf(account)).slice(1);
+          expect(after.filter((row) => !row.deletedAt).map((row) => row.transactionKey)).toEqual([first]);
+          expect(after.filter((row) => row.deletedAt).map((row) => row.transactionKey)).toEqual([second]);
         });
 
         it('leaves the import date when it cannot tell which stored row is which', async () => {

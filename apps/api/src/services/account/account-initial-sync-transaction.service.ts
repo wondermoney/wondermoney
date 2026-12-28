@@ -957,7 +957,8 @@ class AccountInitialSyncTransactionService {
     const stored = await own.find(Transaction, { accountKey: account, enableBankingTransactionId: { $ne: null }, tenantKey, transactionDate: { $gte: new Date(Math.min(...sent.map(({ window }) => window.from))) }, transactionStatusKey: statuses.BOOKED } as FilterQuery<Transaction>, { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
     const dated = stored.flatMap((row) => (row.enableBankingTransactionId && row.transactionDate && (!kept || isoDate(new Date(row.transactionDate)) > kept) ? [{ day: utcDay(new Date(row.transactionDate)), id: row.enableBankingTransactionId, number: parseOccurrenceId(row.enableBankingTransactionId, 'enable_banking')?.index ?? 0, stored: row, unnumberedId: unnumbered(row.enableBankingTransactionId) }] : []));
     // A sync gives a deleted row its new id but not its new date. It was booked with the rows it shares its
-    // id with, on the latest of their days: a corrected one has moved back to its purchase.
+    // id with, on the latest of their days: a corrected one has moved back to its purchase. Its number is
+    // the bank's order only until a second re-booking: the sync that sees one numbers it after the live rows.
     const lastDay = new Map<string, number>();
     for (const { day, unnumberedId } of dated) lastDay.set(unnumberedId, Math.max(day, lastDay.get(unnumberedId) ?? day));
     const copies = dated.map((copy) => (copy.stored.deletedAt ? { ...copy, day: lastDay.get(copy.unnumberedId) ?? copy.day } : copy));
@@ -1701,9 +1702,10 @@ async function newFetchContext(em: EntityManager, account: Account, identity: St
 }
 
 /**
- * The other hashes (`otherSchemeStableId`) that rows of this fetch will be found by: those of the rows no
- * stored row carries the own id of. The rest are left for any row to take by its content: a row that is
- * found by its own id leaves the one stored under its other hash without a transaction.
+ * The other hashes (`otherSchemeStableId`) that rows of this fetch will be found by: those of the rows
+ * whose own id no stored row carries. A deleted row counts as stored, since its id is taken all the same.
+ * The other hashes are left for any row to take by its content: a row that is found by its own id leaves
+ * the one stored under its other hash without a transaction.
  */
 async function otherHashesInUse(em: EntityManager, account: Account, identity: StableIdentity, rows: BankSyncTransaction[], card: boolean): Promise<string[]> {
   const ids = rows.flatMap((row) => {
@@ -1713,7 +1715,7 @@ async function otherHashesInUse(em: EntityManager, account: Account, identity: S
   const stored = new Set<string>();
   const wanted = [...new Set(ids.map(({ own }) => own))];
   for (let start = 0; start < wanted.length; start += ID_LOOKUP_CHUNK) {
-    const found = await em.find(Transaction, { accountKey: account, deletedAt: null, enableBankingTransactionId: { $in: wanted.slice(start, start + ID_LOOKUP_CHUNK) } }, { disableIdentityMap: true, fields: ['enableBankingTransactionId'], filters: { [HIDDEN_FILTER]: false } });
+    const found = await em.find(Transaction, { accountKey: account, enableBankingTransactionId: { $in: wanted.slice(start, start + ID_LOOKUP_CHUNK) } }, { disableIdentityMap: true, fields: ['enableBankingTransactionId'], filters: { [HIDDEN_FILTER]: false } });
     for (const row of found) if (row.enableBankingTransactionId) stored.add(row.enableBankingTransactionId);
   }
   return ids.flatMap(({ other, own }) => (stored.has(own) ? [] : [other]));
