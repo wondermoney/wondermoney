@@ -176,7 +176,7 @@ describe('choosing the bank\'s transaction by hand', () => {
 });
 
 describe('matching an entry with the bank\'s transaction', () => {
-  it('leaves one transaction with the bank\'s date and what the person entered, counted once', async () => {
+  it('leaves one transaction with the date and what else the person entered, counted once', async () => {
     const world = await matchWorld(db);
     const em = db.em();
     const groceries = await addCategory(em, world.household, 'Groceries');
@@ -190,7 +190,7 @@ describe('matching an entry with the bank\'s transaction', () => {
     await match(world, entered, await keyOf(world, 'b'));
 
     const row = await world.row(entered);
-    expect(row).toMatchObject({ description: 'Dinner supplies', enableBankingTransactionId: 'b', notes: 'For Friday', reviewed: true, settlementAmount: -20, transactionDate: day(-8) });
+    expect(row).toMatchObject({ bankTransactionDate: day(-8), description: 'Dinner supplies', enableBankingTransactionId: 'b', notes: 'For Friday', reviewed: true, settlementAmount: -20, transactionDate: day(-10) });
     expect((await world.live()).length).toBe(3);
     expect(await expenses(world)).toBe(125);
     expect(await world.balance()).toBe(1000);
@@ -200,7 +200,7 @@ describe('matching an entry with the bank\'s transaction', () => {
     expect(await db.em().count(AppuserTransactionCategory, { categoryKey: groceries, deletedAt: null, transactionKey: { transactionKey: entered } }, { filters: false })).toBe(1);
     const history = await db.em().find(TransactionAuditLog, { source: 'transaction-match', transactionKey: { transactionKey: entered } }, { filters: false });
     expect(history).toHaveLength(1);
-    expect(history[0]?.changes?.['transactionDate']).toEqual({ from: day(-10).toISOString(), to: day(-8).toISOString() });
+    expect(history[0]?.changes).toMatchObject({ bankTransactionDate: { from: null, to: day(-8).toISOString() }, transactionDate: { from: day(-10).toISOString(), to: day(-10).toISOString() } });
   });
 
   it('is the row later syncs refresh, without storing the payment again or undoing what was entered', async () => {
@@ -210,7 +210,7 @@ describe('matching an entry with the bank\'s transaction', () => {
     await match(world, entered, await keyOf(world, 'b'));
 
     await world.sync([bankRow('b', -21.5, -8)]);
-    expect(await world.row(entered)).toMatchObject({ description: 'Dinner supplies', settlementAmount: -21.5, transactionDate: day(-8), transactionMerchantKey: { name: 'My shop' } });
+    expect(await world.row(entered)).toMatchObject({ bankTransactionDate: day(-8), description: 'Dinner supplies', settlementAmount: -21.5, transactionDate: day(-10), transactionMerchantKey: { name: 'My shop' } });
     // The bank changes the payment's id: it is found by what it says, as any synced row is.
     await world.sync([bankRow('renamed', -21.5, -8)]);
     expect((await world.live()).map((row) => [row.transactionKey, row.enableBankingTransactionId])).toEqual([[entered, 'renamed']]);
@@ -258,7 +258,7 @@ describe('matching an entry with the bank\'s transaction', () => {
 
     await match(world, entered, await keyOf(world, 'b'));
 
-    expect(await world.row(entered)).toMatchObject({ settlementAmount: -24, transactionDate: day(-5) });
+    expect(await world.row(entered)).toMatchObject({ bankTransactionDate: day(-5), settlementAmount: -24, transactionDate: day(-10) });
     const lines = await db.em().find(TransactionSplit, { deletedAt: null, transactionKey: { transactionKey: entered } }, { filters: false, orderBy: { position: 'ASC' } });
     expect(lines.map((line) => line.amount)).toEqual([-18, -6]);
     expect((await getTransactionReimbursements(db.em(), world.actor, entered)).linkedAmount).toBe(10);
@@ -307,17 +307,53 @@ describe('matching an entry with the bank\'s transaction', () => {
     expect(await expenses(world)).toBe(0);
   });
 
-  it('keeps what was typed in the history, whenever the bank changes it', async () => {
+  it('keeps the typed date when the bank posts the payment later, and what the bank changes in the history', async () => {
     const world = await matchWorld(db);
     const entered = await world.enter(-20, -5, { description: 'Dinner supplies' });
     await world.sync([], [bankRow('p', -20, -5)]);
     await match(world, entered, await keyOf(world, 'p'));
     // Nothing differed at the match; the bank then posts the payment later and for more.
     await world.sync([bankRow('p', -21, -3)]);
-    expect(await world.row(entered)).toMatchObject({ settlementAmount: -21, transactionDate: day(-3) });
+    expect(await world.row(entered)).toMatchObject({ bankTransactionDate: day(-3), settlementAmount: -21, transactionDate: day(-5) });
 
     const history = await db.em().findOneOrFail(TransactionAuditLog, { source: 'transaction-match', transactionKey: { transactionKey: entered } }, { filters: false });
     expect(history.changes).toMatchObject({ description: { from: 'Dinner supplies' }, settlementAmount: { from: -20 }, transactionDate: { from: day(-5).toISOString() } });
+  });
+
+  it.each([31, -31])('keeps the typed date %i days from the bank\'s, and no further', async (apart) => {
+    const world = await matchWorld(db);
+    const [near, far] = [await world.enter(-20, -35 + apart), await world.enter(-30, -35 + apart + Math.sign(apart))];
+    await world.sync([bankRow('n', -20, -35), bankRow('f', -30, -35)]);
+    await match(world, near, await keyOf(world, 'n'));
+    await match(world, far, await keyOf(world, 'f'));
+
+    expect(await world.row(near)).toMatchObject({ bankTransactionDate: day(-35), transactionDate: day(-35 + apart) });
+    const beyond = await world.row(far);
+    expect(beyond.transactionDate).toEqual(day(-35));
+    expect(beyond.bankTransactionDate ?? null).toBeNull();
+    await expectChainToHold(world);
+    expect(await world.balance()).toBe(1000);
+  });
+
+  it('takes the bank\'s date for an entry typed on a day still to come', async () => {
+    const world = await matchWorld(db);
+    const entered = await world.enter(-20, 5);
+    await world.sync([bankRow('b', -20, -1)]);
+    await match(world, entered, await keyOf(world, 'b'));
+    const row = await world.row(entered);
+    expect(row.transactionDate).toEqual(day(-1));
+    expect(row.bankTransactionDate ?? null).toBeNull();
+  });
+
+  it('gives its loan repayment the date that stays', async () => {
+    const world = await matchWorld(db);
+    for (const [amount, typed, stays] of [[-20, -10, -10], [-30, -45, -8]] as const) {
+      const entered = await world.enter(amount, typed);
+      const paidOn = await world.repayLoan(entered);
+      await world.sync([bankRow(`b${typed}`, amount, -8)]);
+      await match(world, entered, await keyOf(world, `b${typed}`));
+      expect(await paidOn()).toEqual(day(stays));
+    }
   });
 
   it('refuses a payment a goal still pays for, and takes the goal\'s history along once it no longer does', async () => {

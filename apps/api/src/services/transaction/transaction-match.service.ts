@@ -17,15 +17,19 @@ import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionTag } from '@entity/TransactionTag';
 import { type AccountActor, assertTransactionWritable } from '@service/account/account-access';
+import { rateScope } from '@service/currency/exchange-rate';
 import { keepLoanBalancesCovered, lockLoansRepaidBy, repaysUnlockedLoan } from '@service/loan/loan-balance-guard';
 import { liveLoanLinkWhere } from '@service/loan/loan-link';
 import { assertRepaymentsStayCovered } from '@service/loan/loan-repayment-validity';
 import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
 import { addMoney, subtractMoney, sumMoney, toNumber } from '@utils/money';
 
-import { chainAccountAmount, chainAppuserAmount, isBankLinkedAccount, recalculateChainFromAccountBalance } from './balance-chain.service';
+import { chainAccountAmount, chainAppuserAmount, isBankLinkedAccount, rebuildAroundMove, recalculateChainFromAccountBalance } from './balance-chain.service';
+import { bankDateOf, hasOwnDate, isSameDay, ownDateRefusal } from './bank-transaction-date';
+import { resettleForDate } from './foreign-settlement.service';
 import { PROMOTION_SOURCE } from './pending-posted-match.service';
 import { TransactionAuditService } from './transaction-audit.service';
+import { canEditTransactionDate } from './transaction-date-edit.service';
 import { isBankSyncedTransaction } from './transaction-deletion.service';
 import { lockTransactionRows } from './transaction-lock';
 import { moveCategoryIfMissing, repointToKept } from './transaction-merge';
@@ -38,9 +42,13 @@ import { lockTransferMatchingForEdit, rematchTransfersAfterEdit } from './transf
  * Only ever on a person's word: a suggested pair (`match-suggestion.service.ts`), or two they chose.
  *
  * The entered row stays, so everything that points at it does too (splits, attachments, a loan
- * repayment, a refund...). It takes what the bank says: the ids the sync finds it by, the status, the
- * date and the amounts. The bank's row is soft-deleted without its ids, so the next sync writes to the
- * row that stayed and stores nothing again.
+ * repayment, a refund...). It takes what the bank says: the ids the sync finds it by, the status and
+ * the amounts. The bank's row is soft-deleted without its ids, so the next sync writes to the row that
+ * stayed and stores nothing again.
+ *
+ * The date typed stays, with the bank's beside it (`bank-transaction-date.ts`), when a person could
+ * have chosen it for the bank's row: near the bank's date and not in the future. Otherwise the row takes
+ * the bank's, and so does an imported one, whose date is the file's.
  *
  * What the person entered wins (category, description, merchant, note, "Spent by"); where they left
  * something out, the bank's copy fills it, and its tags and attachments are added. A copy linked to
@@ -70,7 +78,7 @@ const IDENTITY_FIELDS = ['enableBankingEntryReference', 'enableBankingTransactio
 /** What the bank says about the payment, with how it was converted. */
 const BANK_FIELDS = [
   'appuserCurrencyExchangeRate', 'appuserCurrencyKey', 'appuserSettlementAmount', 'bankMerchantName', 'descriptionDirty', 'editedSettlementAmount', 'fxStatus', 'internalTransactionId',
-  'originalAmount', 'originalCurrencyKey', 'settlementAmount', 'settlementBasis', 'settlementCurrencyKey', 'settlementExchangeRate', 'transactionDate', 'transactionStatusKey', 'uneditedSettlementAmount',
+  'originalAmount', 'originalCurrencyKey', 'settlementAmount', 'settlementBasis', 'settlementCurrencyKey', 'settlementExchangeRate', 'transactionStatusKey', 'uneditedSettlementAmount',
 ] as const;
 
 /** What the person typed, which the history keeps whatever the bank says now or later. */
@@ -198,6 +206,12 @@ async function mergeIntoEntered(em: EntityManager, actor: AccountActor, account:
   const removed = snapshot(bank);
   const bankBalance = bank.balance ?? null;
   const countedBefore = countedInDerivedBalance(account, [bank, entered]);
+  const dates = datesAfterMatch({ bank, entered });
+  // An account moved from GoCardless keeps the balances recorded then; its syncs place the later rows. A
+  // date that stays puts the row elsewhere among them.
+  const placeAtOwnDate = account.legacyBankHistoryThrough && dates.transactionDate && bank.transactionDate && dates.transactionDate.getTime() !== bank.transactionDate.getTime()
+    ? await rebuildAroundMove(em, account, new Date(Math.min(dates.transactionDate.getTime(), bank.transactionDate.getTime())))
+    : null;
 
   await fillFromBankCopy(em, { bank, entered });
   const identity = Object.fromEntries(IDENTITY_FIELDS.map((field) => [field, bank[field] ?? entered[field]]));
@@ -209,9 +223,8 @@ async function mergeIntoEntered(em: EntityManager, actor: AccountActor, account:
   if (bankPartner) Object.assign(bankPartner, { transferCounterpartKey: null });
   await em.flush();
 
-  Object.assign(entered, identity, Object.fromEntries(BANK_FIELDS.map((field) => [field, bank[field] ?? null])), {
+  Object.assign(entered, identity, Object.fromEntries(BANK_FIELDS.map((field) => [field, bank[field] ?? null])), dates, {
     appuserCurrencyBalance: null,
-    // An account moved from GoCardless keeps the balances recorded then; its syncs place the later rows.
     balance: account.legacyBankHistoryThrough ? bankBalance : null,
     // An imported entry keeps the line of its file when the bank sent no text.
     descriptionDirty: bank.descriptionDirty ?? entered.descriptionDirty,
@@ -220,6 +233,10 @@ async function mergeIntoEntered(em: EntityManager, actor: AccountActor, account:
     Object.assign(entered, { transferCounterpartKey: bankPartner, transferExchangeRate });
     bankPartner.transferCounterpartKey = entered;
   }
+  // The bank's amount was converted for the day its row had.
+  if (dates.transactionDate && dates.transactionDate.getTime() !== bank.transactionDate?.getTime()) {
+    await resettleForDate(em, entered, account, dates.transactionDate, false, rateScope(actor.tenantKey));
+  }
   await assertRepaymentsStayCovered(em, entered, actor.tenantKey);
   const repayments = await em.find(LoanRepaymentLink, { deletedAt: null, transactionKey: entered }, { filters: false });
   for (const repayment of repayments) if (entered.transactionDate) repayment.paymentDate = entered.transactionDate;
@@ -227,7 +244,8 @@ async function mergeIntoEntered(em: EntityManager, actor: AccountActor, account:
   await reconcileSplitsWithAmount(em, entered, { actorAppuserKey: actor.appuserKey, actorType: TransactionAuditActorType.USER, source: MATCH_SOURCE });
 
   correctDerivedBalance(account, entered, countedBefore);
-  if (!account.legacyBankHistoryThrough) await recalculateChainFromAccountBalance(em, account);
+  if (placeAtOwnDate) await placeAtOwnDate();
+  else if (!account.legacyBankHistoryThrough) await recalculateChainFromAccountBalance(em, account);
   await keepPromotions(em, { bank, entered });
 
   const audit = { accountKey: account.accountKey, actorAppuserKey: actor.appuserKey, actorType: TransactionAuditActorType.USER, source: MATCH_SOURCE, tenantKey: actor.tenantKey };
@@ -245,6 +263,20 @@ async function mergeIntoEntered(em: EntityManager, actor: AccountActor, account:
     eventType: TransactionAuditEventType.SOFT_DELETED,
     transactionKey: bank.transactionKey,
   }, { flush: false });
+}
+
+/**
+ * The dates of the row that stays: the one typed beside the bank's, when a person may date the bank's
+ * row so ({@link ownDateRefusal}); otherwise those of the bank's row, with a date chosen for it before.
+ */
+function datesAfterMatch({ bank, entered }: Pair): Pick<Transaction, 'bankTransactionDate' | 'transactionDate'> {
+  const bankDate = bankDateOf(bank);
+  // An entry that holds a bank's date already (restored from an export) keeps the one a person chose too.
+  const typed = canEditTransactionDate(entered) || hasOwnDate(entered) ? entered.transactionDate : undefined;
+  // The same day for now: it still stays when the bank posts the payment on a later one.
+  if (typed && bankDate && isSameDay(typed, bankDate)) return { bankTransactionDate: bankDate, transactionDate: bankDate };
+  if (typed && bankDate && ownDateRefusal(typed, bankDate) === null) return { bankTransactionDate: bankDate, transactionDate: typed };
+  return { bankTransactionDate: bank.bankTransactionDate ?? null, transactionDate: bank.transactionDate };
 }
 
 /** Everything the bank's copy has and the entry doesn't, before the copy is removed. */
@@ -336,6 +368,7 @@ function changesBetween(before: Record<string, unknown>, after: Record<string, u
 function snapshot(row: Transaction): Record<string, unknown> {
   const amount = (value: null | number | string | undefined) => (value == null ? null : toNumber(value));
   return {
+    bankTransactionDate: row.bankTransactionDate?.toISOString() ?? null,
     description: row.description ?? null,
     editedSettlementAmount: amount(row.editedSettlementAmount),
     incomingEnableBankingTransactionId: row.enableBankingTransactionId ?? null,

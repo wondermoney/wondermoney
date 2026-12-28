@@ -68,7 +68,7 @@ describe.skipIf(!process.env['TEST_POSTGRES_URL'])('a match beside a bank sync',
     expect(result).toMatchObject({ transactionsCreated: 0, transactionsFailed: 0 });
     const [left, ...others] = await world.live();
     expect(others).toEqual([]);
-    expect(left).toMatchObject({ enableBankingTransactionId: now[0][0]!.entryReference, settlementAmount: Number(now[0][0]!.transactionAmount!.amount), transactionDate: day(-1), transactionKey: entered, transactionStatusKey: { name: 'BOOKED' } });
+    expect(left).toMatchObject({ bankTransactionDate: day(-1), enableBankingTransactionId: now[0][0]!.entryReference, settlementAmount: Number(now[0][0]!.transactionAmount!.amount), transactionDate: day(-2), transactionKey: entered, transactionStatusKey: { name: 'BOOKED' } });
     expect(left?.balance).toBe(await world.balance());
   });
 

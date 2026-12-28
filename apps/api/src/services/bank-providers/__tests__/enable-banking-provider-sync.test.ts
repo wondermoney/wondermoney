@@ -22,7 +22,7 @@ vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }))
 
 import type { transactionImport } from '@wondermoney/shared';
 
-import { addAccount, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { updateTransaction } from '@controller/account/transactions';
@@ -32,6 +32,7 @@ import { AccountFinancialInstitution, AccountFinancialInstitutionProvider } from
 import { AccountType } from '@entity/AccountType';
 import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
+import { ExchangeRate } from '@entity/ExchangeRate';
 import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
 import accountInitialSyncAccountService from '@service/account/account-initial-sync-account.service';
@@ -1809,6 +1810,41 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
       await next({ balances: balancesOk('487.50'), transactions: listing(coffee) });
 
       await expect(checksOf(account)).resolves.toEqual([null, 0, 0]);
+    });
+
+    it.each([['no', false], ['a', true]])('notes the same when %s person changes the dates of transactions, or puts one back', async (_who, dated) => {
+      const em = db.em();
+      const [usd, euro] = [await currencyFor(em, 'USD'), await currencyFor(em, 'EUR')];
+      // The day the person chooses has another rate.
+      for (const [days, rate] of [[2, 0.9], [20, 0.5]] as const) em.create(ExchangeRate, { date: new Date(daysAgo(days)), fromCurrency: usd, rate, toCurrency: euro }, { partial: true });
+      await em.flush();
+      const dollars = { ...booked('dollars', daysAgo(2), '10.00', 'DBIT'), transaction_amount: { amount: '10.00', currency: 'USD' } };
+      const { account, household, next } = await synced(
+        { balances: balancesOk('500.00'), transactions: listing() },
+        { balances: balancesOk('457.50'), transactions: listing(coffee, shoes) },
+      );
+      const chooseDate = async (id: string, date: null | string) => {
+        if (!dated) return;
+        const row = (await rowsOf(account)).find((stored) => stored.enableBankingTransactionId === id);
+        const failed = vi.fn();
+        const res = { json: () => res } as unknown as Response;
+        await (updateTransaction as (req: Request, res: Response, next: (error?: unknown) => void) => Promise<unknown>)({ body: { transactionDate: date }, headers: {}, params: { transactionId: String(row?.transactionKey) }, query: {}, tenant: household.tenant, user: household.appuser } as unknown as Request, res, failed);
+        expect(failed).not.toHaveBeenCalled();
+      };
+      // One out of the days counted, one onto today, one to a day with another rate.
+      await chooseDate('coffee', daysAgo(20));
+      await chooseDate('shoes', daysAgo(0));
+      await next({ balances: balancesOk('457.50'), transactions: listing(coffee, shoes) }, { balances: balancesOk('448.50'), transactions: listing(coffee, shoes, dollars) });
+      await chooseDate('dollars', daysAgo(20));
+      await next({ balances: balancesOk('440.00'), transactions: listing(coffee, shoes, dollars) });
+      await chooseDate('coffee', null);
+      await next({ balances: balancesOk('440.00'), transactions: listing(coffee, shoes, dollars) });
+
+      const checks = await db.em().find(AccountBalanceCheck, { accountKey: { accountKey: account.accountKey } }, { filters: false, orderBy: { accountBalanceCheckKey: 'asc' } });
+      expect(new Set(checks.map((check) => check.countedFrom)).size).toBe(1);
+      expect(checks.map((check) => [check.balance, check.openingBalance, check.foreignRows, check.unexplained ?? null])).toEqual([
+        [500, 500, false, null], [457.5, 500, false, 0], [457.5, 500, false, 0], [448.5, 500, true, 0], [440, 491.5, true, -8.5], [440, 491.5, true, 0],
+      ]);
     });
 
     it('notes nothing for a transaction older than the days the first sync asked about', async () => {

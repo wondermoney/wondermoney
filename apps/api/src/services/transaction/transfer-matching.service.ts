@@ -108,7 +108,7 @@ import { recordTransferMatchOutbox } from './transfer-match-outbox';
  *   currencies, also out of tolerance at the stored rate) is dissolved. So is a pair whose dates
  *   are more than {@link TRANSFER_MATCH_WINDOW_DAYS} apart when matching made it on its own (both
  *   sides synced rows whose type no person set; the bank moved a date), or when a person has just
- *   edited the date of one of its rows (only a manual row's date can be edited:
+ *   edited the date of one of its rows (a manual row's, or a date of their own on a bank's:
  *   {@link TransferRow.dateEdited}, also derived from date audits newer than the link); both rows may
  *   then pair again. A pair with a side a person typed is kept when its dates drift apart any other way (a bank date change, a later run). A
  *   synced side gets its

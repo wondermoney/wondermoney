@@ -8082,8 +8082,16 @@
             "type": "boolean",
             "description": "Entered or imported on an account a bank feeds, so a person may match it with the bank’s transaction."
           },
+          "bankTransactionDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The bank’s own date, while `transactionDate` is a date the person chose; null otherwise. The two can be the same day."
+          },
           "dateEditable": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Entered by hand, so its date may be changed to any day."
           },
           "description": {
             "type": [
@@ -8214,6 +8222,10 @@
               "null"
             ],
             "description": "The transaction note, as set by a member. Absent on an opening-balance row."
+          },
+          "ownDateEditable": {
+            "type": "boolean",
+            "description": "The bank sent it, and a person may set a date of their own: at most 31 days from the bank’s date and not in the future. `transactionDate: null` in an update goes back to the bank’s date."
           },
           "recurringSeries": {
             "type": [
@@ -8409,6 +8421,7 @@
           "balance",
           "bankSynced",
           "bankMatchable",
+          "bankTransactionDate",
           "dateEditable",
           "description",
           "descriptionDirty",
@@ -8416,6 +8429,7 @@
           "fxStatus",
           "hidden",
           "installment",
+          "ownDateEditable",
           "recurringSeries",
           "matchSuggestion",
           "reimbursements",
@@ -9001,6 +9015,13 @@
               "null"
             ]
           },
+          "bankTransactionDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The bank’s own date, while `transactionDate` is a date the person chose; null otherwise. The two can be the same day."
+          },
           "description": {
             "type": [
               "string",
@@ -9081,6 +9102,7 @@
           "appuserTransactionCategories",
           "attribution",
           "balance",
+          "bankTransactionDate",
           "description",
           "descriptionDirty",
           "hidden",
@@ -11711,8 +11733,12 @@
                     ]
                   },
                   "transactionDate": {
-                    "type": "string",
-                    "format": "date"
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date",
+                    "description": "The transaction's day. On one the bank sent (`ownDateEditable`), a day of the person's own beside the bank's date, at most 31 days from it and not in the future; null goes back to the bank's date."
                   },
                   "updatedAmount": {
                     "anyOf": [
