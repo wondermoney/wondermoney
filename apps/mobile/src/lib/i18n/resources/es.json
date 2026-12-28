@@ -4830,9 +4830,15 @@
       },
       "computer": {
         "action": "Terminar en un ordenador",
-        "hint": "Envíate un enlace a este paso y continúa en WonderMoney desde el navegador de un ordenador, junto a Enable Banking.",
+        "hint": "Puedes hacer todos los pasos en este teléfono. Si prefieres usar un ordenador, envíate un enlace a este paso.",
         "shareTitle": "Terminar de configurar tu clave bancaria",
-        "failed": "No se pudo abrir el menú para compartir. Abre WonderMoney en un ordenador y continúa desde Inicio."
+        "failed": "No se pudo abrir el menú para compartir. Puedes continuar aquí, o abrir WonderMoney en un navegador y seguir desde Inicio.",
+        "emailAction": "Enviarme un enlace para terminar en un ordenador",
+        "emailHint": "Solo si lo prefieres: puedes hacer todos los pasos en este teléfono.",
+        "sent": "Enviado a {{email}}. El enlace abre este paso en cualquier navegador. También puedes continuar aquí.",
+        "emailRateLimited": "Ya has pedido este correo varias veces. Inténtalo de nuevo más tarde, comparte el enlace o continúa aquí.",
+        "emailFailed": "No se pudo enviar el correo. Inténtalo de nuevo, comparte el enlace o continúa aquí.",
+        "shareInstead": "Compartir el enlace"
       }
     },
     "existingAccountOffers": {

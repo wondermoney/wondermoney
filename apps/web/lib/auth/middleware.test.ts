@@ -54,6 +54,7 @@ test("a logged-out visit from an email keeps the campaign, the page's own query 
   for (const page of [
     `/pt?start=import&${campaign}activation_first_account`,
     `/en?bankKeyStep=resume&${campaign}activation_bank_key_waiting`,
+    "/en?bankKeyStep=application_id",
     `/es/accounts/12?tab=statements&${campaign}card_payment_reminder`,
     `/it/accounts/12?start=import&${campaign}import_reminder`,
     `/it/budgets?${campaign}budget_alert&next=%2Fit%2Fbudgets`,

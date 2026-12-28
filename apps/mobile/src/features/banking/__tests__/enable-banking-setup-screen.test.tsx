@@ -450,32 +450,132 @@ describe('manual setup escape', () => {
   })
 })
 
+const EVERY_STEP = ['sign_in', 'create_application', 'activate', 'application_id'] as const
+const EMAIL_ACTION = 'Email me a link to finish on a computer'
+const SHARE_ACTION = 'Finish on a computer'
+
+describe('Email me a link', () => {
+  const emailTo = (onEmail: jest.Mock, onShare = jest.fn().mockResolvedValue(true)) => ({ onEmail, onShare })
+  const sent = () => jest.fn().mockResolvedValue({ status: 'sent', emailAddress: 'person@example.test' })
+
+  it.each([
+    ['sign_in', 'Continue'], ['create_application', 'Create certificate'], ['activate', 'Continue'], ['application_id', 'Activate'],
+  ] as const)("is offered on the %s step beside its own action, which stays", async (step, own) => {
+    const { view } = await setup({ initialStep: step, handoff: emailTo(sent()) })
+    expect(view.getByRole('button', { name: EMAIL_ACTION })).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: own })).toBeOnTheScreen()
+    expect(view.getByText("Only if you'd like to: every step works on this phone.")).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: SHARE_ACTION })).not.toBeOnTheScreen()
+  })
+
+  it.each(EVERY_STEP)('sends one email for the %s step on one tap, and names the address it went to', async (step) => {
+    const onEmail = sent()
+    const { view } = await setup({ initialStep: step, handoff: emailTo(onEmail) })
+    await press(view, EMAIL_ACTION)
+    expect(onEmail).toHaveBeenCalledTimes(1)
+    expect(onEmail).toHaveBeenCalledWith(step)
+    expect(view.getByText(/^Sent to person@example\.test\./)).toBeOnTheScreen()
+    expect(view.getByTestId(`enable-banking-setup-${step}`)).toBeOnTheScreen()
+  })
+
+  it('sends one email for a double tap', async () => {
+    let finish: (value: unknown) => void = () => undefined
+    const onEmail = jest.fn(() => new Promise((resolve) => { finish = resolve }))
+    const { view } = await setup({ handoff: emailTo(onEmail) })
+    const button = view.getByRole('button', { name: EMAIL_ACTION })
+    await act(async () => {
+      await fireEvent.press(button)
+      await fireEvent.press(button)
+    })
+    expect(onEmail).toHaveBeenCalledTimes(1)
+    expect(view.getByRole('button', { name: EMAIL_ACTION })).toBeDisabled()
+    await act(async () => { finish({ status: 'sent', emailAddress: 'person@example.test' }) })
+    expect(view.getByRole('button', { name: EMAIL_ACTION })).toBeEnabled()
+  })
+
+  it.each([
+    ['failed', "Couldn't send the email. Try again, share the link instead, or carry on here."],
+    ['rate-limited', "You've asked for this email several times. Try again later, share the link instead, or carry on here."],
+  ] as const)('says so when the send is %s, and never that it was sent', async (status, message) => {
+    const { view } = await setup({ handoff: emailTo(jest.fn().mockResolvedValue({ status })) })
+    await press(view, EMAIL_ACTION)
+    expect(view.getByRole('alert')).toHaveTextContent(message)
+    expect(view.queryByText(/^Sent to/)).not.toBeOnTheScreen()
+  })
+
+  it.each(['failed', 'rate-limited'] as const)('offers the share sheet too when the send is %s, and keeps what was said', async (status) => {
+    const onShare = jest.fn().mockResolvedValue(true)
+    const { view } = await setup({ initialStep: 'activate', handoff: emailTo(jest.fn().mockResolvedValue({ status }), onShare) })
+    expect(view.queryByRole('button', { name: 'Share the link instead' })).not.toBeOnTheScreen()
+    await press(view, EMAIL_ACTION)
+    await press(view, 'Share the link instead')
+    expect(onShare).toHaveBeenCalledWith('activate')
+    expect(view.getByRole('alert')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: EMAIL_ACTION })).toBeEnabled()
+  })
+
+  it('says so when neither the email nor the share sheet worked, with both still there, and drops the share once an email goes', async () => {
+    const onEmail = jest.fn().mockResolvedValueOnce({ status: 'failed' }).mockResolvedValueOnce({ status: 'sent', emailAddress: 'person@example.test' })
+    const { view } = await setup({ handoff: emailTo(onEmail, jest.fn().mockResolvedValue(false)) })
+    await press(view, EMAIL_ACTION)
+    await press(view, 'Share the link instead')
+    expect(view.getByRole('alert')).toHaveTextContent(/Couldn't open the share sheet/)
+    expect(view.getByRole('button', { name: 'Share the link instead' })).toBeOnTheScreen()
+    await press(view, EMAIL_ACTION)
+    expect(view.getByText(/^Sent to/)).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Share the link instead' })).not.toBeOnTheScreen()
+  })
+
+  it('keeps the application ID and the code typed on the step, whether or not the email went', async () => {
+    const onEmail = jest.fn().mockResolvedValueOnce({ status: 'failed' }).mockResolvedValueOnce({ status: 'sent', emailAddress: 'person@example.test' })
+    const { view, props } = await setup({ initialStep: 'application_id', certificatePem: CERTIFICATE, askForCode: true, handoff: emailTo(onEmail) })
+    const id = '6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab'
+    await act(async () => {
+      await fireEvent.changeText(view.getByTestId('enable-banking-application-id'), id)
+      await fireEvent.changeText(view.getByLabelText('Authenticator code'), '123456')
+    })
+    await press(view, EMAIL_ACTION)
+    await press(view, EMAIL_ACTION)
+
+    expect(view.getByTestId('enable-banking-setup-application_id')).toBeOnTheScreen()
+    expect(view.getByTestId('enable-banking-application-id').props.value).toBe(id)
+    await press(view, 'Activate')
+    expect(props.onActivate).toHaveBeenCalledWith(id, '123456')
+  })
+
+  it('leaves the confirmation on the step it was asked on', async () => {
+    const { view } = await setup({ handoff: emailTo(sent()) })
+    await press(view, EMAIL_ACTION)
+    await press(view, 'Continue')
+    expect(view.getByTestId('enable-banking-setup-create_application')).toBeOnTheScreen()
+    expect(view.queryByText(/^Sent to/)).not.toBeOnTheScreen()
+  })
+
+  it.each(['read-only', 'sign-in-again'] as const)('is not offered behind the %s notice', async (gate) => {
+    const { view } = await setup({ gate, handoff: emailTo(sent()) })
+    expect(view.queryByRole('button', { name: EMAIL_ACTION })).not.toBeOnTheScreen()
+  })
+})
+
 describe('Finish on a computer', () => {
-  it.each(['create_application', 'activate'] as const)('sends the link to the %s step to the share sheet', async (step) => {
-    const onFinishOnComputer = jest.fn().mockResolvedValue(true)
-    const { view } = await setup({ initialStep: step, certificatePem: CERTIFICATE, onFinishOnComputer })
-    await press(view, 'Finish on a computer')
-    expect(onFinishOnComputer).toHaveBeenCalledWith(step)
-    expect(view.queryByRole('alert', { name: /Couldn't open the share sheet/ })).not.toBeOnTheScreen()
+  it.each(EVERY_STEP)('sends the link to the %s step to the share sheet', async (step) => {
+    const onShare = jest.fn().mockResolvedValue(true)
+    const { view } = await setup({ initialStep: step, certificatePem: CERTIFICATE, handoff: { onShare } })
+    await press(view, SHARE_ACTION)
+    expect(onShare).toHaveBeenCalledWith(step)
+    expect(view.queryByRole('alert')).not.toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: EMAIL_ACTION })).not.toBeOnTheScreen()
   })
 
-  it('is offered only on the steps done in the Control Panel', async () => {
-    const onFinishOnComputer = jest.fn().mockResolvedValue(true)
-    for (const initialStep of ['sign_in', 'application_id'] as const) {
-      const { view } = await setup({ initialStep, onFinishOnComputer })
-      expect(view.queryByRole('button', { name: 'Finish on a computer' })).not.toBeOnTheScreen()
-      await view.unmount()
-    }
-  })
-
-  it('is not offered when the server does not report its web address', async () => {
-    const { view } = await setup({ initialStep: 'activate' })
-    expect(view.queryByRole('button', { name: 'Finish on a computer' })).not.toBeOnTheScreen()
+  it.each(EVERY_STEP)('is not offered on the %s step when the server does not report its web address, nor the email', async (initialStep) => {
+    const { view } = await setup({ initialStep, handoff: null })
+    expect(view.queryByRole('button', { name: SHARE_ACTION })).not.toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: EMAIL_ACTION })).not.toBeOnTheScreen()
   })
 
   it('says so on the step when the share sheet does not open', async () => {
-    const { view } = await setup({ initialStep: 'activate', onFinishOnComputer: jest.fn().mockResolvedValue(false) })
-    await press(view, 'Finish on a computer')
-    expect(view.getByText(/Couldn't open the share sheet\. Open WonderMoney on a computer/)).toBeOnTheScreen()
+    const { view } = await setup({ initialStep: 'activate', handoff: { onShare: jest.fn().mockResolvedValue(false) } })
+    await press(view, SHARE_ACTION)
+    expect(view.getByRole('alert')).toHaveTextContent(/Couldn't open the share sheet\. You can carry on here/)
   })
 })

@@ -5994,6 +5994,16 @@
         }
       }
     },
+    "/v1/user/enable-banking-credential/setup-link": {
+      "post": {
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/v1/user/{userId}": {
       "get": {
         "description": "",

@@ -1,16 +1,17 @@
+import { ApiError } from '@/lib/api/errors'
 import { isPrivateHttpHostname } from '@/lib/api/fetch-transport'
 
 import type { EnableBankingCredential } from './enable-banking-credential-contract'
-import { ENABLE_BANKING_SETUP_STEP, type EnableBankingSetupScreenStepId } from './enable-banking-setup-view-model'
+import type { EnableBankingSetupScreenStepId } from './enable-banking-setup-view-model'
 
-/**
- * The setup steps that move to a computer ("Finish on a computer"): creating the application and
- * activating it, both done in Enable Banking's Control Panel with the certificate at hand.
- */
-export type BankKeyHandoffStep = typeof ENABLE_BANKING_SETUP_STEP.createApplication | typeof ENABLE_BANKING_SETUP_STEP.activate
+/** What came of asking for the link by email: where it went, or why it did not. */
+export type BankKeyLinkEmailResult =
+  | Readonly<{ status: 'sent'; emailAddress: string }>
+  | Readonly<{ status: 'rate-limited' | 'failed' }>
 
-export function isBankKeyHandoffStep(step: EnableBankingSetupScreenStepId): step is BankKeyHandoffStep {
-  return step === ENABLE_BANKING_SETUP_STEP.createApplication || step === ENABLE_BANKING_SETUP_STEP.activate
+/** Why the email did not go: the account asked too often (429), or anything else. */
+export function bankKeyLinkEmailFailure(error: unknown): BankKeyLinkEmailResult {
+  return { status: error instanceof ApiError && error.status === 429 ? 'rate-limited' : 'failed' }
 }
 
 /** The web app's locales; the app's pt-PT reads `pt`, and anything else it has no copy in reads `en`. */
@@ -26,10 +27,10 @@ function webLocale(language: string): (typeof WEB_LOCALES)[number] {
  * app's language, with `?bankKeyStep=<step>`, which opens the Enable Banking setup there (web's
  * `BankKeyWaitingCard`). Null without a web address the link can use: the server's `appUrl` must
  * be https (or plain http on a local-network host, as the app allows its own server), with no
- * credentials. An older server that does not report its web address gives null, and the action
- * is not offered.
+ * credentials. An older server that does not report its web address gives null, and neither the
+ * email nor the share sheet is offered.
  */
-export function bankKeySetupWebUrl(appUrl: string | null | undefined, language: string, step: BankKeyHandoffStep): string | null {
+export function bankKeySetupWebUrl(appUrl: string | null | undefined, language: string, step: EnableBankingSetupScreenStepId): string | null {
   if (!appUrl) return null
   let base: URL
   try {

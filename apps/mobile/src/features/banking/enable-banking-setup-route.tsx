@@ -9,9 +9,10 @@ import { useHousehold } from '@/features/household/use-household'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { useProfile } from '@/features/self/use-self-resource'
 import { requestReturnAfterSignIn, type ReturnAfterSignInHref } from '@/lib/auth/return-after-sign-in'
-import { useEnableBankingSetup, useWebAppUrl } from '@/lib/server/use-instance'
+import { useConfirmedFeature, useEnableBankingSetup, useWebAppUrl } from '@/lib/server/use-instance'
 
-import { bankKeySetupWebUrl } from './bank-key-handoff'
+import { bankKeyLinkEmailFailure, bankKeySetupWebUrl } from './bank-key-handoff'
+import type { BankKeyHandoff } from './bank-key-handoff-action'
 import { copyText, openControlPanel, readClipboardText, shareCertificate, shareLink } from './enable-banking-setup-device'
 import { EnableBankingSetupScreen, type EnableBankingSetupGate } from './enable-banking-setup-screen'
 import {
@@ -33,6 +34,7 @@ import {
 import {
   useActivateEnableBankingCredential,
   useCreateEnableBankingCertificate,
+  useEmailBankKeySetupLink,
   useEnableBankingCredential,
   useInvalidateEnableBankingCredential,
 } from './use-enable-banking-setup'
@@ -61,6 +63,7 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
   const { t, i18n } = useTranslation()
   const { runtime, signOut, sessionStartedAt } = useProductRuntime()
   const webAppUrl = useWebAppUrl()
+  const emailOffered = useConfirmedFeature((features) => features.bankKeySetupEmail)
   const server = useServerSwitch()?.apiBaseUrl ?? null
   const credential = useEnableBankingCredential()
   const setup = useEnableBankingSetup()
@@ -70,6 +73,7 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
   const household = useHouseholdMembers()
   const createCertificate = useCreateEnableBankingCertificate()
   const activate = useActivateEnableBankingCredential()
+  const emailLink = useEmailBankKeySetupLink()
   const invalidateCredential = useInvalidateEnableBankingCredential()
   const [failure, setFailure] = useState<EnableBankingSetupFailure | null>(null)
   const [askForCode, setAskForCode] = useState(false)
@@ -134,6 +138,23 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
     })
   }
 
+  // The setup's web link: emailed where the server can, else, or when the email does not go, handed
+  // to the share sheet; neither without a web address to link to.
+  const handoff: BankKeyHandoff | null = bankKeySetupWebUrl(webAppUrl, i18n.language, 'activate') ? {
+    onEmail: emailOffered ? async (step) => {
+      try {
+        const { emailAddress } = await emailLink.mutateAsync({ step })
+        return { status: 'sent', emailAddress }
+      } catch (error) {
+        return bankKeyLinkEmailFailure(error)
+      }
+    } : undefined,
+    onShare: (step) => {
+      const url = bankKeySetupWebUrl(webAppUrl, i18n.language, step)
+      return url ? shareLink(url, t('banking.keySetup.computer.shareTitle')) : Promise.resolve(false)
+    },
+  } : null
+
   return (
     <EnableBankingSetupScreen
       gate={gate}
@@ -178,11 +199,7 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
       }}
       onCopy={copyText}
       onShareCertificate={() => (certificatePem ? shareCertificate(certificatePem, t('banking.keySetup.create.shareTitle')) : Promise.resolve(false))}
-      // "Finish on a computer": the web link to the same step, offered once the server names its web app.
-      onFinishOnComputer={bankKeySetupWebUrl(webAppUrl, i18n.language, 'activate') ? (step) => {
-        const url = bankKeySetupWebUrl(webAppUrl, i18n.language, step)
-        return url ? shareLink(url, t('banking.keySetup.computer.shareTitle')) : Promise.resolve(false)
-      } : undefined}
+      handoff={handoff}
       onReadClipboard={readClipboardText}
       onSignInAgain={() => {
         // Back to the connect screen as it was opened (still inside first run, when that is where it

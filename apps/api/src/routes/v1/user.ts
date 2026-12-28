@@ -9,6 +9,7 @@ import {
   activateEnableBankingCredential,
   createEnableBankingCertificate,
   deleteEnableBankingCredential,
+  emailBankKeySetupLink,
   getEnableBankingCredential,
   saveEnableBankingCredential,
 } from '@controller/enable-banking-credential';
@@ -28,7 +29,7 @@ import {
   updateData,
 } from '@controller/user';
 import { getPreferences, patchPreferences } from '@controller/user-preferences';
-import { bankConnectRateLimit, dataExportRateLimit, dataRestoreRateLimit, enableBankingActivateRateLimit, enableBankingCertificateRateLimit, pushTestRateLimit } from '@middleware/rate-limit';
+import { bankConnectRateLimit, dataExportRateLimit, dataRestoreRateLimit, enableBankingActivateRateLimit, enableBankingCertificateRateLimit, enableBankingSetupLinkRateLimit, pushTestRateLimit } from '@middleware/rate-limit';
 import { requireSensitiveSession } from '@middleware/sensitive-session';
 
 const router = express.Router();
@@ -97,6 +98,9 @@ router.delete('/enable-banking-credential', requireSensitiveSession, bankConnect
 // limit leaves room for the apps' automatic retries of a refusal (#1591).
 router.post('/enable-banking-credential/certificate', requireSensitiveSession, enableBankingCertificateRateLimit(), createEnableBankingCertificate);
 router.post('/enable-banking-credential/activate', requireSensitiveSession, enableBankingActivateRateLimit(), activateEnableBankingCredential);
+// Emails the setup's web link to the account's own address. It hands out no access (the link carries
+// no token), so it needs no fresh session; the per-account limit is what bounds it.
+router.post('/enable-banking-credential/setup-link', enableBankingSetupLinkRateLimit(), emailBankKeySetupLink);
 router.get('/:userId', getUserAccountInformation);
 router.patch('/:userId', updateData);
 router.get('/:userId/requisitions', getRequisitions);

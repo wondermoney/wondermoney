@@ -84,7 +84,7 @@ flowchart TD
 | Step | Web | Mobile | Message |
 |---|---|---|---|
 | Account created | Lands in onboarding | Lands in onboarding, only the account step if they saw the intro | [Welcome](#welcome), [onboarding](#onboarding-web) |
-| Connects a bank | Bank list, or the key setup first | The same, or "Finish on a computer" | [Waiting bank key card](#waiting-bank-key-card) until the key is active |
+| Connects a bank | Bank list, or the key setup first | The same. Every step of the key setup works on the phone; for someone who would rather use a computer, a quiet second action emails them a link to that step | [Waiting bank key card](#waiting-bank-key-card) until the key is active; [bank key setup link](#bank-key-setup-link), only if asked for |
 | Comes back from the bank | A notice says whether it worked | The same, then an offer of phone alerts | [Bank connection result](#bank-connection-result), [phone alerts offer](#phone-alerts-offer-mobile) |
 | Imports a statement | From onboarding, Home or an account | The same | None while it goes well |
 | Adds an account by hand | The account's page offers its first transactions | The same | [Empty account actions](#empty-account-actions) |
@@ -92,6 +92,13 @@ flowchart TD
 | First data arrives | Home fills in | The same | [Your first transactions are in](#your-first-transactions-are-in) |
 
 After the last reminder nothing more is sent about an empty account.
+
+The link to the key setup opens the web app at the same step, and the setup in the mobile app stays as
+it was. Where the server cannot send email, or the email does not go, the app offers the phone's
+share sheet with the same link; where it has no web address, neither. Asking for the email counts as
+setting something up, so both reminders wait an hour after it. A link that opens one thing on Home
+(this one, or the ways to start in the reminders) comes before onboarding: the page stays, through a
+reload or signing in again, until the person moves on to another page.
 
 ### 3. First data to habit
 
@@ -289,7 +296,7 @@ flowchart TD
 
 | Without | What changes |
 |---|---|
-| An email provider | Nothing is delivered. The reminders to start, first data, quiet, import, monthly story, card payment, API token and account deleted emails are not even prepared. The others (welcome, password reset, security, invitations, budget alerts, weekly insights, bank alerts and so on) are written in full to the server's log, links included |
+| An email provider | Nothing is delivered. The reminders to start, first data, quiet, import, monthly story, card payment, API token and account deleted emails are not even prepared. The mobile app shares the [bank key setup link](#bank-key-setup-link) instead of emailing it. The others (welcome, password reset, security, invitations, budget alerts, weekly insights, bank alerts and so on) are written in full to the server's log, links included |
 | A support inbox (`SUPPORT_EMAIL`) | Emails do not invite a reply, the team alerts are only logged, and the feedback form is not offered |
 | File storage | Statement import is not offered, so the reminders leave that step out and the import reminder never goes. A data export downloads straight away and sends no email |
 | A push setup | Nothing to set up: push is always available, and off until a person turns a category on |
@@ -307,11 +314,13 @@ Each message decides on its own whether to go. Two rules look at the others:
   `apps/api/src/services/email/recent-optional-email.ts`). Only two messages use it: the
   [import reminder](#import-reminder) and [while you were away](#while-you-were-away). Neither goes
   within three days of another optional email. It counts the welcome email too. It does not count
-  the security, password, confirmation, export, invitation, account shared, API token and account
-  deleted emails, nor push.
+  the security, password, confirmation, export, bank key setup link, invitation, account shared, API
+  token and account deleted emails, nor push.
 - **Around the import reminder.** It also waits 30 days after a "while you were away" email.
 
-The [last reminder](#last-reminder) waits two days after the first one, and nothing else.
+The [last reminder](#last-reminder) waits two days after the first one. It and the
+[first reminder](#first-reminder) also wait an hour after the person asks for the
+[bank key setup link](#bank-key-setup-link), as after any other step of setting up.
 **No other message checks what the person already got that day.** There is no daily or weekly limit.
 
 | When | Regular time | Messages |
@@ -367,6 +376,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | [Password reset](#password-reset) | Let them back in | On request |
 | [Security emails](#security-emails) | Warn of a change to how they sign in | At once |
 | [Data export ready](#data-export-ready) | Their file is waiting | When it is done |
+| [Bank key setup link](#bank-key-setup-link) | Continue the bank key setup in a browser elsewhere | On request |
 | [API token expiring](#api-token-expiring) | Avoid a connection stopping by surprise | A week before |
 | [Household invitation](#household-invitation) | Bring someone into a household | When invited |
 | [Account shared](#account-shared) | Say who else now sees an account | When it happens |
@@ -441,6 +451,20 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Languages | All four |
 | How we know it works | Not measured |
 | Code | Template `data-export-ready`; `services/data-export/data-export.service.ts` |
+
+#### Bank key setup link
+
+| Field | |
+|---|---|
+| Purpose | Let someone setting up a bank key in the mobile app carry on in a browser elsewhere, at the same step. An offer, never a need: every step works on the phone |
+| Audience and conditions | Someone who presses "Email me a link to finish on a computer" in the mobile app's key setup, on a server that has an email provider, a web address and Enable Banking on. It goes to the account's own address, confirmed or not, and the link gives no access without signing in |
+| Timing and frequency | At once, on each request: up to five an hour and ten a day for each account, three a day while its address is not confirmed. A send the provider refused does not count, up to twenty attempts a day |
+| Never when | The demo account; a household viewer; the server cannot send it (the app offers the share sheet instead) |
+| Consent | None needed: asked for |
+| Action | Continue the setup (opens the web app at that step, after signing in) |
+| Languages | All four |
+| How we know it works | `bank_key_setup_link_requested` with the step, for each request the server took, sent or not. Whether the link was opened is not measured on its own |
+| Code | Template `bank-key-setup-link`; `services/email/bank-key-setup-link-email.service.ts`, `apps/mobile/src/features/banking/bank-key-handoff-action.tsx` |
 
 #### API token expiring
 
@@ -524,7 +548,7 @@ account.
 |---|---|
 | Purpose | Help someone who signed up and has no data yet, with the step that fits where they stopped |
 | Audience and conditions | Signed up between one hour and four days ago, may change the household, and nobody in it has a bank account linked, a transaction or a linked portfolio. One of three versions: **the bank key is waiting** (they made a key, did not activate it, and need one); **first transactions** (accounts added by hand, all empty); **first account** (no accounts) |
-| Timing and frequency | Checked every 15 minutes, and not while they were setting something up in the last hour. Once ever, whichever version |
+| Timing and frequency | Checked every 15 minutes, and not while they were setting something up in the last hour, asking for the [bank key setup link](#bank-key-setup-link) included. Once ever, whichever version |
 | Never when | A household viewer; the demo; the address is not confirmed on a server that asks |
 | Consent | Email category `GROWTH`, on by default |
 | Action | Continue the key setup; or open the account, import or add a transaction; or connect a bank, import or add an account. "Import" is left out without file storage |
@@ -824,7 +848,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Purpose | Explain read-only bank access, ask for goals and get a first account in |
 | Audience and conditions | Accounts created since 24 August 2026 that have not finished it and have no account yet |
 | Timing and frequency | Welcome, goals, privacy, account, what to expect, done. Goals can be skipped; skipping the bank first offers an import or an account by hand. It comes back on every visit until finished or an account exists. "Finished" is kept on the account |
-| Never when | They finished it on any device; they are in the middle of a result brought from a calculator on the website |
+| Never when | They finished it on any device; they are in the middle of a result brought from a calculator on the website; a link from an email or the mobile app opened one thing on Home, until they move on to another page |
 | Consent | None asked |
 | Action | Connect a bank, import, add by hand, or restore an export from another server |
 | Languages | All four |

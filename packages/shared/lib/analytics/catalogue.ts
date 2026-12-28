@@ -718,6 +718,20 @@ export const ANALYTICS_EVENTS = {
       platform,
     },
   },
+  bank_key_setup_link_requested: {
+    description:
+      'The person asked, in the mobile app, for an email to their own address with a link to the Enable Banking key setup on the web, once per request the server took. A request refused by the rate limit sends nothing. Never the address or the link.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'bank_connections',
+    properties: {
+      step: {
+        type: 'enum',
+        values: ANALYTICS_BANK_KEY_SETUP_STEPS,
+        description: 'The step they were on, which the link opens. Never `done`: the email is offered on the steps before it.',
+      },
+    },
+  },
   bank_key_setup_abandoned: {
     description:
       "The daily bank sync sweep deleted the person's pending Enable Banking key, seven days after its certificate was created, never activated.",

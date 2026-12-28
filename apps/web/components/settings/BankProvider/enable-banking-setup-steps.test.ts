@@ -14,6 +14,7 @@ import {
   landingStepForError,
   readRememberedStep,
   rememberStep,
+  resolveOpeningStep,
   resolveResumeStep,
   revisitStepForError,
   stepNumber,
@@ -69,6 +70,15 @@ test("a pending certificate resumes at the remembered step from 2 to 4, else at 
   assert.equal(resolveResumeStep(pending, STEP.activate), STEP.activate);
   assert.equal(resolveResumeStep(pending, STEP.applicationId), STEP.applicationId);
   assert.equal(resolveResumeStep(pending, STEP.done), STEP.createApplication);
+});
+
+test("a link's step decides ahead of the remembered one, and opens signing in even with a certificate waiting", () => {
+  assert.equal(resolveOpeningStep(pending, STEP.signIn, STEP.activate), STEP.signIn);
+  assert.equal(resolveOpeningStep(pending, STEP.activate, STEP.applicationId), STEP.activate);
+  assert.equal(resolveOpeningStep(null, STEP.applicationId, null), STEP.createApplication);
+  // No step of its own: where they left off.
+  assert.equal(resolveOpeningStep(pending, null, STEP.applicationId), STEP.applicationId);
+  assert.equal(resolveOpeningStep(pending, null, STEP.signIn), STEP.createApplication);
 });
 
 test("the remembered step is per person, ignores junk, and survives blocked storage", () => {

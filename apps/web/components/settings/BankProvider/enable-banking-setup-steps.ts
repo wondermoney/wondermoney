@@ -26,8 +26,8 @@ export const ENABLE_BANKING_SETUP_STEPS: readonly EnableBankingSetupStep[] = [
 
 /**
  * The query parameter that opens the setup on home at a step: the activation nudge's link
- * (`?bankKeyStep=resume`: no step of its own, so where they left off) and the mobile app's
- * "Finish on a computer" use it. Its other values are the setup's step ids.
+ * (`?bankKeyStep=resume`: no step of its own, so where they left off), and the link the mobile app
+ * emails or shares, use it. Its other values are the setup's step ids.
  */
 export const BANK_KEY_STEP_PARAM = "bankKeyStep";
 
@@ -66,6 +66,21 @@ export function resolveResumeStep(
   return remembered === ENABLE_BANKING_SETUP_STEP.done
     ? ENABLE_BANKING_SETUP_STEP.signIn
     : ENABLE_BANKING_SETUP_STEP.createApplication;
+}
+
+/**
+ * Where the wizard opens for a link that names a step (`?bankKeyStep=`), or for nobody's step in
+ * particular (null: where this browser remembers they were). The pending key decides as it does for
+ * a remembered step, except that a link to signing in opens there even with a key waiting: the
+ * person asked for that step, and may still have to sign in to Enable Banking in this browser.
+ */
+export function resolveOpeningStep(
+  credential: EnableBankingCredentialResponse | undefined,
+  requested: EnableBankingSetupStep | null,
+  remembered: EnableBankingSetupStep | null,
+): EnableBankingSetupStep {
+  if (requested === ENABLE_BANKING_SETUP_STEP.signIn) return requested;
+  return resolveResumeStep(credential, requested ?? remembered);
 }
 
 // Per person: without a signed-in id nothing is remembered, so one person's step never reaches

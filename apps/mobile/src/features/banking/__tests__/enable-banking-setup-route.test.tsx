@@ -25,6 +25,9 @@ let mockViewerRole: string | null = 'owner'
 let mockHousehold: { isLoading: boolean; isError: boolean } = { isLoading: false, isError: false }
 let mockWebAppUrl: string | null = null
 const mockShareLink = jest.fn().mockResolvedValue(true)
+let mockFeatures: { bankKeySetupEmail?: boolean } = {}
+const mockEmailLink = jest.fn()
+const EMAIL_ACTION = 'Email me a link to finish on a computer'
 
 const mockScrollTo = jest.fn()
 
@@ -55,6 +58,7 @@ jest.mock('@/features/household/use-household-members', () => ({
 }))
 jest.mock('@/lib/server/use-instance', () => ({
   useWebAppUrl: () => mockWebAppUrl,
+  useConfirmedFeature: (select: (features: { bankKeySetupEmail?: boolean }) => boolean | undefined) => select(mockFeatures) === true,
   useEnableBankingSetup: () => ({
     retry: mockRetryValues,
     status: 'ready',
@@ -69,6 +73,7 @@ jest.mock('@/lib/server/use-instance', () => ({
 }))
 jest.mock('../use-enable-banking-setup', () => ({
   useEnableBankingCredential: () => mockCredential,
+  useEmailBankKeySetupLink: () => ({ mutateAsync: mockEmailLink }),
   useInvalidateEnableBankingCredential: () => mockInvalidate,
   useCreateEnableBankingCertificate: () => ({ data: mockCertificate, isPending: false, mutate: mockCreate, reset: mockCreateReset }),
   useActivateEnableBankingCredential: () => ({
@@ -116,6 +121,8 @@ describe('EnableBankingSetupRoute', () => {
     mockViewerRole = 'owner'
     mockHousehold = { isLoading: false, isError: false }
     mockWebAppUrl = null
+    mockFeatures = {}
+    mockEmailLink.mockReset().mockResolvedValue({ emailAddress: 'person@example.test' })
     mockShareLink.mockClear()
     clearReturnAfterSignIn()
   })
@@ -392,20 +399,51 @@ describe('EnableBankingSetupRoute', () => {
     expect(view.queryByText(/A certificate is already waiting/)).not.toBeOnTheScreen()
   })
 
-  it("finishes on a computer with the web app's link to the same step, once the server names its web app", async () => {
+  it("finishes on a computer through the share sheet, with the web app's link to the same step, when the server does not say it can send the email", async () => {
     mockCredential = { data: PENDING, isLoading: false }
     mockWebAppUrl = 'https://app.example.test'
     const { view } = await renderRoute()
-    await press(view, 'Back')
-    expect(view.getByTestId('enable-banking-setup-activate')).toBeOnTheScreen()
     await press(view, 'Finish on a computer')
-    expect(mockShareLink).toHaveBeenCalledWith('https://app.example.test/en?bankKeyStep=activate', 'Finish setting up your bank key')
+    expect(mockShareLink).toHaveBeenCalledWith('https://app.example.test/en?bankKeyStep=application_id', 'Finish setting up your bank key')
+    await press(view, 'Back')
+    await press(view, 'Finish on a computer')
+    expect(mockShareLink).toHaveBeenLastCalledWith('https://app.example.test/en?bankKeyStep=activate', 'Finish setting up your bank key')
+    expect(view.queryByRole('button', { name: EMAIL_ACTION })).not.toBeOnTheScreen()
+    expect(mockEmailLink).not.toHaveBeenCalled()
   })
 
-  it('does not offer to finish on a computer when the server does not report its web app', async () => {
-    mockCredential = { data: PENDING, isLoading: false }
+  it('emails the link instead where the server can send it, sending only the step', async () => {
+    mockWebAppUrl = 'https://app.example.test'
+    mockFeatures = { bankKeySetupEmail: true }
     const { view } = await renderRoute()
-    await press(view, 'Back')
+    await press(view, EMAIL_ACTION)
+    expect(mockEmailLink.mock.calls).toEqual([[{ step: 'sign_in' }]])
+    expect(view.getByText(/^Sent to person@example\.test\./)).toBeOnTheScreen()
     expect(view.queryByRole('button', { name: 'Finish on a computer' })).not.toBeOnTheScreen()
+    expect(mockShareLink).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [new ApiError('http', 429), /several times/],
+    [new ApiError('http', 502), /Couldn't send the email/],
+    [new ApiError('network'), /Couldn't send the email/],
+  ])('says why the email did not go: %s', async (error, message) => {
+    mockWebAppUrl = 'https://app.example.test'
+    mockFeatures = { bankKeySetupEmail: true }
+    mockEmailLink.mockRejectedValue(error)
+    const { view } = await renderRoute()
+    await press(view, EMAIL_ACTION)
+    expect(view.getByText(message)).toBeOnTheScreen()
+    await press(view, 'Share the link instead')
+    expect(mockShareLink).toHaveBeenCalledWith('https://app.example.test/en?bankKeyStep=sign_in', 'Finish setting up your bank key')
+    expect(view.getByTestId('enable-banking-setup-sign_in')).toBeOnTheScreen()
+  })
+
+  it.each([{}, { bankKeySetupEmail: true }])('offers neither when the server does not report its web app (%j)', async (features) => {
+    mockCredential = { data: PENDING, isLoading: false }
+    mockFeatures = features
+    const { view } = await renderRoute()
+    expect(view.queryByRole('button', { name: 'Finish on a computer' })).not.toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: EMAIL_ACTION })).not.toBeOnTheScreen()
   })
 })

@@ -13,6 +13,7 @@ import { passkeyRelyingParty } from '@service/auth/passkey';
 import { resolveSignupMode } from '@service/auth/signup-policy';
 import { isGoogleSignInConfigured } from '@service/auth/social-sign-in';
 import { bankSyncFeatures } from '@service/bank-providers/registry';
+import { canEmailBankKeySetupLink } from '@service/email/bank-key-setup-link-email.service';
 import { feedbackInbox, resolveEmailDriver, supportInbox } from '@service/email/email-transport';
 import { enableBankingApplicationSetup } from '@service/enable-banking/enable-banking-application-setup';
 import { isMarketDataEnabled, marketDataFeatures } from '@service/market-data/registry';
@@ -46,11 +47,15 @@ export async function getInstance(_req: Request, res: Response) {
   return res.json({
     apiVersion: 1,
     // The web app's address (`APP_URL`), for a link a person opens on another device: the mobile
-    // app's "Finish on a computer" in the bank key setup.
+    // app's "Finish on a computer" in the bank key setup, where the server cannot email the link.
     appUrl: FRONTEND_URL,
     commit,
     features: {
       ai: aiCapabilities(),
+      // Emailing a person the link to the bank key setup on the web
+      // (`POST /v1/user/enable-banking-credential/setup-link`). Absent on an older server, where the
+      // mobile app offers the share sheet instead.
+      bankKeySetupEmail: canEmailBankKeySetupLink(),
       bankSync: bankSync.bankSync,
       // `instance` when the operator set an instance-wide Enable Banking credential, `user` when
       // each user adds their own. Whether the caller's household may use the instance one is on

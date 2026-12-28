@@ -328,6 +328,17 @@ export interface ApiTokenExpiryEmailProps {
   tokenName: string;
 }
 
+/** A link to the web's bank key setup, asked for in the mobile app. Account mail: no unsubscribe. */
+export interface BankKeySetupLinkEmailProps {
+  brandName?: string;
+  firstName?: string;
+  language: TransactionalEmailLanguage;
+  /** Absolute link to the settings. */
+  settingsUrl: string;
+  /** Absolute link that opens the web's bank key setup at the step the person was on. No token: they sign in. */
+  setupUrl: string;
+}
+
 /** A password-reset link. Transactional: sent whatever the person's email preferences. */
 export interface PasswordResetEmailProps {
   /** Instance name (the API's `INSTANCE_NAME`); defaults to WonderMoney. */

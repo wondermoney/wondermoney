@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { enableBankingCredentialKey } from '../query-keys'
-import { useActivateEnableBankingCredential } from '../use-enable-banking-setup'
+import { useActivateEnableBankingCredential, useEmailBankKeySetupLink } from '../use-enable-banking-setup'
 
 const mockWrite = jest.fn()
 const mockRead = jest.fn()
@@ -38,6 +38,29 @@ describe('useActivateEnableBankingCredential', () => {
     expect(mockRead).toHaveBeenCalled()
     expect(client.getQueryData(key)).toEqual(active)
     unsubscribe()
+    await hook.unmount(); client.clear()
+  })
+})
+
+describe('useEmailBankKeySetupLink', () => {
+  it('sends the step alone, once, and answers the address the server named', async () => {
+    const client = new QueryClient()
+    mockWrite.mockReset().mockResolvedValue({ emailAddress: 'person@example.test' })
+    const hook = await renderHook(() => useEmailBankKeySetupLink(), { wrapper: wrap(client) })
+
+    let answer: unknown
+    await act(async () => { answer = await hook.result.current.mutateAsync({ step: 'activate' }) })
+
+    expect(answer).toEqual({ emailAddress: 'person@example.test' })
+    expect(mockWrite).toHaveBeenCalledTimes(1)
+    expect(mockWrite).toHaveBeenCalledWith(
+      expect.objectContaining({ method: 'POST', path: '/v1/user/enable-banking-credential/setup-link' }),
+      expect.objectContaining({ body: { step: 'activate' } }),
+    )
+
+    mockWrite.mockRejectedValue(new Error('offline'))
+    await act(async () => { await hook.result.current.mutateAsync({ step: 'activate' }).catch(() => undefined) })
+    expect(mockWrite).toHaveBeenCalledTimes(2)
     await hook.unmount(); client.clear()
   })
 })

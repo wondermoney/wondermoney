@@ -15,7 +15,7 @@ docker compose up -d
 
 | Ajuste | Qué es |
 |---|---|
-| `APP_URL`, `API_URL` | Las direcciones públicas de la aplicación web y de la API. `GET /v1/instance` informa de `APP_URL` como `appUrl`, y **Terminar en un ordenador** de la app móvil comparte enlaces a ella, así que pon la dirección en la que se abre la aplicación web. Consulta [HTTPS y dominios](/es/docs/self-hosting/https-and-domains) |
+| `APP_URL`, `API_URL` | Las direcciones públicas de la aplicación web y de la API. `GET /v1/instance` informa de `APP_URL` como `appUrl`, y los enlaces a la configuración de la clave bancaria que la app móvil envía por correo o comparte se abren ahí, así que pon la dirección en la que se abre la aplicación web. Consulta [HTTPS y dominios](/es/docs/self-hosting/https-and-domains) |
 | `POSTGRES_PASSWORD` | La contraseña de la base de datos Postgres incluida, que se fija cuando la base de datos se crea por primera vez |
 | `BETTER_AUTH_SECRET` | El secreto de inicio de sesión, que protege las sesiones |
 | `CREDENTIAL_ENCRYPTION_KEY_V1` | Cifra las credenciales bancarias guardadas de cada usuario. No la cambies nunca una vez en uso, y guarda una copia aparte de las copias de seguridad de la base de datos: sin ella, una base de datos restaurada es ilegible |
@@ -48,7 +48,7 @@ O define `RESEND_API_KEY` para usar Resend. Para probar sin un proveedor real, u
 
 La API elige el proveedor a partir de lo que está definido: Resend cuando `RESEND_API_KEY` está definida y, si no, SMTP cuando lo está `SMTP_HOST`. Para elegirlo tú, define `EMAIL_DRIVER` como `smtp`, `resend` o `log`; `log` escribe cada mensaje en el registro de la API en lugar de enviarlo. `EMAIL_FROM_NAME` define el nombre del remitente, que es `INSTANCE_NAME` cuando está vacío.
 
-Sin un proveedor configurado, la API escribe cada mensaje en su registro y el worker no envía recordatorios en segundo plano (recordatorios de pago de la tarjeta, caducidad de tokens de API). Los recordatorios de pago de la tarjeta salen unos días antes del vencimiento de un extracto: define `CREDIT_CARD_DUE_REMINDER_DAYS` en el worker para cambiar la antelación (3 de forma predeterminada, un número entero de días).
+Sin un proveedor configurado, la API escribe cada mensaje en su registro, el worker no envía recordatorios en segundo plano (recordatorios de pago de la tarjeta, caducidad de tokens de API) y la configuración de la clave bancaria, en la app móvil, comparte su enlace en lugar de enviarlo por correo. Los recordatorios de pago de la tarjeta salen unos días antes del vencimiento de un extracto: define `CREDIT_CARD_DUE_REMINDER_DAYS` en el worker para cambiar la antelación (3 de forma predeterminada, un número entero de días).
 
 Un servidor autoalojado con un proveedor de correo también recuerda a quienes se registran y nunca añaden ninguna cuenta. Cada 15 minutos, el worker que ejecuta el programador envía un correo a cada cuenta creada hace al menos una hora, sin ningún paso de configuración en la última hora, cuyo hogar todavía no tiene ninguna cuenta (y, con `AI_REQUIRES_VERIFIED_EMAIL` activado, cuya dirección está confirmada), con las tres formas de añadir la primera. Cada cuenta lo recibe como máximo una vez, y cada persona lo desactiva en **Consejos para empezar** en los ajustes de notificaciones. No hay ningún ajuste para esto: sin proveedor de correo, no se envía nada.
 

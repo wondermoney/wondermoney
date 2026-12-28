@@ -69,7 +69,7 @@ import {
   landingStepForError,
   readRememberedStep,
   rememberStep,
-  resolveResumeStep,
+  resolveOpeningStep,
   retriesRefusedActivation,
   revisitStepForError,
   startActivationRetries,
@@ -130,7 +130,7 @@ interface Props {
   onChooseImport?: () => void;
   /**
    * The step a link asked for (`?bankKeyStep=`), in place of the one this browser remembers. The
-   * server's pending key still decides, as it does for a remembered step (`resolveResumeStep`).
+   * server's pending key still decides, as it does for a remembered step (`resolveOpeningStep`).
    */
   requestedStep?: EnableBankingSetupStep | null;
 }
@@ -224,9 +224,10 @@ export default function EnableBankingSetupWizard({
   const step: EnableBankingSetupStep | null =
     chosenStep ??
     (credentialKnown
-      ? resolveResumeStep(
+      ? resolveOpeningStep(
           credentialQuery.data,
-          requestedStep ?? readRememberedStep(userId),
+          requestedStep,
+          readRememberedStep(userId),
         )
       : null);
   const pendingExpiresAt = credentialQuery.data?.pending?.expiresAt ?? null;
@@ -293,6 +294,10 @@ export default function EnableBankingSetupWizard({
     else rememberStep(userId, next);
   };
 
+  const signInAgainHere = () => {
+    if (step) rememberStep(userId, step);
+    void signInAgain("wizard", entry === "home_card" && step ? step : undefined);
+  };
   // Back from signing in again: open where the person left off.
   useReopenAfterSignIn("wizard", () => onOpenChange(true));
 
@@ -325,6 +330,9 @@ export default function EnableBankingSetupWizard({
         setCertificate(created);
         setReplaceOpen(false);
         rememberStep(userId, STEP.createApplication);
+        // Opened by a link to a later step with no certificate: the certificate just made must be
+        // registered first, so its arrival does not move them on to the link's step.
+        setChosenStep(STEP.createApplication);
       },
       onError: (err) => {
         if (notifyIfRateLimited(err)) return;
@@ -671,7 +679,7 @@ export default function EnableBankingSetupWizard({
       <Button
         type="button"
         className="w-full sm:w-auto"
-        onClick={() => void signInAgain("wizard")}
+        onClick={signInAgainHere}
       >
         {t("signInAgain.action")}
       </Button>
@@ -1001,7 +1009,7 @@ export default function EnableBankingSetupWizard({
                 type="button"
                 variant="secondary"
                 className="self-start"
-                onClick={() => void signInAgain("wizard")}
+                onClick={signInAgainHere}
               >
                 {t("signInAgain.action")}
               </Button>
