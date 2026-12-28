@@ -219,7 +219,7 @@ describe('mobile product i18n', () => {
     ['pt-PT', '1 saldo de empréstimo não está incluído', '2 saldos de empréstimos não estão incluídos'],
     ['es', 'No se incluye 1 saldo de préstamo', 'No se incluyen 2 saldos de préstamos'],
     ['it', '1 saldo di prestito non è incluso', '2 saldi di prestiti non sono inclusi'],
-    ['fr', '1 solde de prêt n’est pas inclus', '2 soldes de prêts ne sont pas inclus'],
+    ['fr', '1 prêt n’est pas inclus', '2 prêts ne sont pas inclus'],
   ])('resolves singular and plural warnings for %s', async (locale, singular, plural) => {
     const i18n = await initMobileI18n(locale)
     expect(i18n.t('netWorth.unsupportedLoan', { count: 1 })).toBe(singular)

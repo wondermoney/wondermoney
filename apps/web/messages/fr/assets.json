@@ -181,7 +181,7 @@
       },
       "publicOnly": {
         "title": "Adresses publiques uniquement",
-        "body": "Saisissez une adresse publique, ou une xpub, ypub ou zpub pour Bitcoin. Ne saisissez jamais de clé privée ni de phrase de récupération : la personne qui les a peut vider votre portefeuille, et cette application n’en a jamais besoin."
+        "body": "Saisissez une adresse publique, ou une xpub, ypub ou zpub pour Bitcoin. Ne saisissez jamais de clé privée ni de phrase de récupération : quiconque en possède une peut vider votre portefeuille, et cette application n’en a jamais besoin."
       },
       "fields": {
         "namePlaceholder": "ex. Portefeuille matériel",

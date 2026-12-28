@@ -215,7 +215,7 @@
       "connecting": "Connexion au serveur…",
       "invalidCode": "Ce n’est pas un code de connexion WonderMoney.",
       "confirmTitle": "Confirmez ce serveur",
-      "confirmBody": "Confirmer connecte ce téléphone au serveur ci-dessus. Ne confirmez que si vous y avez affiché ce code vous-même.",
+      "confirmBody": "En confirmant, vous vous connectez au serveur ci-dessus sur ce téléphone. Ne confirmez que si vous y avez affiché ce code vous-même.",
       "errors": {
         "invalidCode": "Ce code a expiré ou a déjà servi. Affichez-en un nouveau sur le web.",
         "unavailable": "La connexion à ce serveur a échoué. Réessayez."
@@ -351,8 +351,8 @@
     "completeness": {
       "partial": "Partiel : certaines sources sont indisponibles"
     },
-    "unsupportedLoan_one": "{{count}} solde de prêt n’est pas inclus",
-    "unsupportedLoan_other": "{{count}} soldes de prêts ne sont pas inclus",
+    "unsupportedLoan_one": "{{count}} prêt n’est pas inclus",
+    "unsupportedLoan_other": "{{count}} prêts ne sont pas inclus",
     "unsupportedPortfolio_one": "{{count}} portefeuille n’est pas inclus",
     "unsupportedPortfolio_other": "{{count}} portefeuilles ne sont pas inclus",
     "unsupportedManualAsset_one": "{{count}} actif n’est pas inclus",
@@ -550,7 +550,7 @@
       "open": "Relevé en cours, clôture le {{close}}, échéance le {{due}}",
       "installments_one": "{{count}} échéance dans ce relevé : {{amount}}",
       "installments_other": "{{count}} échéances dans ce relevé : {{amount}}",
-      "unpaid": "Reste à payer des relevés clôturés : {{amount}} au plus tard le {{due}}",
+      "unpaid": "Reste à payer sur les relevés clôturés : {{amount}} au plus tard le {{due}}",
       "overdue": "En retard : {{amount}} de relevés clôturés, échéance le {{due}}"
     },
     "latest": {
@@ -569,7 +569,7 @@
       "expiring_one": "{{bank}} : l’autorisation expire dans {{count}} jour",
       "expiring_other": "{{bank}} : l’autorisation expire dans {{count}} jours",
       "expiringSoon": "{{bank}} : l’autorisation expire bientôt",
-      "revoked": "{{bank}} a mis fin à l’autorisation plus tôt",
+      "revoked": "{{bank}} a mis fin à l’autorisation avant son expiration",
       "ended": "WonderMoney n’a plus accès à {{bank}} depuis le {{date}}",
       "endedUnknownDate": "WonderMoney n’a plus accès à {{bank}}",
       "failing": "{{bank}} : pas de mise à jour depuis le {{date}}",
@@ -694,8 +694,8 @@
     "review": "Vérifier le compte",
     "reviewTitle": "Vérifiez les détails du compte",
     "manualTitle": "Mise à jour manuelle",
-    "manualContext": "C’est à vous de tenir le solde de ce compte à jour. Ce solde n’est pas une vraie transaction, et WonderMoney ne peut effectuer aucune opération sur ce compte.",
-    "conversionContext": "Si ce n’est pas votre devise principale, le solde converti peut rester indisponible tant qu’aucun taux de change ne l’est.",
+    "manualContext": "C’est à vous de tenir le solde de ce compte à jour. Ce solde n’est pas une vraie transaction, et WonderMoney ne peut effectuer aucune transaction sur ce compte.",
+    "conversionContext": "Si ce n’est pas votre devise principale, le solde converti peut rester indisponible tant qu’il n’y a pas de taux de change.",
     "edit": "Modifier les détails",
     "confirm": "Créer le compte manuel",
     "creating": "Création du compte…",
@@ -758,8 +758,8 @@
       "message": "Revenez aux comptes et choisissez-en un"
     },
     "invalidResponse": {
-      "title": "Les données des comptes n’ont pas pu être vérifiées",
-      "message": "Les données reçues pour les comptes n’ont pas pu être vérifiées"
+      "title": "Les données du compte n’ont pas pu être vérifiées",
+      "message": "Les données reçues pour ce compte n’ont pas pu être vérifiées"
     }
   },
   "accountForecast": {
@@ -881,7 +881,7 @@
     "states": {
       "errorTitle": "L’éditeur n’a pas pu être chargé",
       "errorMessage": "Vérifiez votre connexion internet, puis réessayez.",
-      "invalid-responseTitle": "Les données des comptes n’ont pas pu être vérifiées",
+      "invalid-responseTitle": "Les données du compte n’ont pas pu être vérifiées",
       "invalid-responseMessage": "L’éditeur n’utilise pas de données de compte non vérifiées.",
       "not-foundTitle": "Compte introuvable",
       "not-foundMessage": "Ce compte a peut-être été supprimé.",
@@ -999,16 +999,16 @@
     "categoriesLoading": "Chargement des catégories",
     "categoriesError": "Les catégories n’ont pas pu être chargées. Les transactions sélectionnées n’ont pas changé",
     "confirmCategoryTitle": "Confirmer le changement de catégorie",
-    "confirmCategoryMessage": "Attribuer {{category}} aux {{count}} transactions sélectionnées ? Elles seront aussi marquées comme vérifiées.",
+    "confirmCategoryMessage": "Attribuer {{category}} à la sélection ({{count}}) ? Les transactions seront aussi marquées comme vérifiées.",
     "confirmCategory": "Attribuer la catégorie",
     "confirmReviewTitle": "Confirmer la vérification groupée",
-    "confirmReviewMessage": "Marquer les {{count}} transactions sélectionnées comme vérifiées ?",
+    "confirmReviewMessage": "Marquer la sélection ({{count}}) comme vérifiée ?",
     "confirmReview": "Marquer comme vérifiées",
     "confirmHideTitle": "Confirmer le masquage groupé",
-    "confirmHideMessage": "Masquer les {{count}} transactions sélectionnées ?",
+    "confirmHideMessage": "Masquer la sélection ({{count}}) ?",
     "confirmHide": "Masquer les transactions",
     "confirmUnhideTitle": "Confirmer le réaffichage groupé",
-    "confirmUnhideMessage": "Réafficher les {{count}} transactions sélectionnées ?",
+    "confirmUnhideMessage": "Réafficher la sélection ({{count}}) ?",
     "confirmUnhide": "Réafficher les transactions",
     "cancel": "Annuler",
     "recurringType": {
@@ -1039,7 +1039,7 @@
       "mfa": "L’authentification à deux facteurs est nécessaire. Les transactions sélectionnées n’ont pas changé",
       "cancelled": "La modification a été annulée, car votre session a changé. Les transactions sélectionnées n’ont pas changé",
       "network": "La connexion a été interrompue et le résultat est incertain. Regardez les transactions sélectionnées avant de réessayer",
-      "in-group": "Cette transaction est partagée dans un groupe : sa division est celle du groupe. Changez-la avec « Modifier les parts ».",
+      "in-group": "Cette transaction est partagée dans un groupe : son partage est celui du groupe. Changez-le avec « Modifier les parts ».",
       "error": "Les transactions sélectionnées n’ont pas pu être modifiées. Réessayez"
     },
     "moreFilters_zero": "Filtres",
@@ -1243,7 +1243,7 @@
       "limit": "Une transaction peut avoir 10 pièces jointes au maximum.",
       "size": "Le fichier dépasse 10 Mo.",
       "type": "Ce type de fichier n’est pas pris en charge.",
-      "access": "Vérifiez votre session et réessayez.",
+      "access": "Reconnectez-vous, puis réessayez.",
       "network": "Vérifiez votre connexion internet, puis réessayez.",
       "listError": "Les pièces jointes n’ont pas pu être chargées.",
       "general": "L’action n’a pas pu aboutir. Réessayez."
@@ -1368,7 +1368,7 @@
     "note": "Note",
     "noteOptional": "Note (facultatif)",
     "descriptionPlaceholder": "Une courte description",
-    "validation": "Vérifiez chaque champ obligatoire. Il faut une date réelle qui n’est pas dans le futur, un montant sans signe supérieur à zéro et un commerçant.",
+    "validation": "Vérifiez chaque champ obligatoire. Il faut une date valide qui n’est pas dans le futur, un montant sans signe supérieur à zéro et un commerçant.",
     "review": "Vérifier la transaction",
     "reviewTitle": "Vérifiez avant d’enregistrer",
     "reviewHelper": "Ces informations seront enregistrées telles quelles. Le type de transaction détermine si le montant est ajouté ou retiré.",
@@ -1425,7 +1425,7 @@
     "today": "Aujourd’hui",
     "errors": {
       "amount": "Saisissez un montant supérieur à zéro, sans signe.",
-      "date": "Saisissez une date réelle qui n’est pas dans le futur."
+      "date": "Saisissez une date valide qui n’est pas dans le futur."
     }
   },
   "transactionImport": {
@@ -1601,7 +1601,7 @@
       "body": "Votre foyer a utilisé toutes ses lectures de reçus du jour. Le compteur repart à minuit UTC. Vous pouvez toujours ajouter la transaction à la main."
     },
     "verifyEmail": {
-      "title": "Vérifiez votre e-mail pour scanner des reçus",
+      "title": "Vérifiez votre adresse e-mail pour scanner des reçus",
       "body": "Pour lire des reçus, votre adresse e-mail doit être vérifiée. Un lien de vérification vient de vous être envoyé. Ouvrez-le, puis réessayez.",
       "resend": "Renvoyer l’e-mail de vérification",
       "sending": "Envoi…",
@@ -1684,7 +1684,7 @@
       "confirmMessage": "Cette recherche peut ajouter de nouvelles propositions ou mettre à jour celles qui existent.",
       "cancel": "Pas maintenant",
       "confirm": "Lancer la recherche",
-      "result": "Recherche terminée · {{created}} créés · {{updated}} mis à jour · {{skipped}} ignorés",
+      "result": "Recherche terminée · Créés : {{created}} · Mis à jour : {{updated}} · Ignorés : {{skipped}}",
       "unknown": "La recherche a peut-être abouti, mais son résultat n’a pas pu être confirmé. Actualisez les paiements récurrents avant de faire des changements ou de relancer la recherche."
     },
     "amountType": {
@@ -1752,7 +1752,7 @@
       "monthly": "Tous les mois",
       "quarterly": "Tous les trimestres",
       "yearly": "Tous les ans",
-      "unknown": "Calendrier indisponible"
+      "unknown": "Fréquence indisponible"
     },
     "status": {
       "candidate": "À confirmer",
@@ -1857,7 +1857,7 @@
     "opensInside": "s’ouvre dans l’application",
     "opensOutside": "s’ouvre en dehors de l’application",
     "opensMail": "ouvre votre application de messagerie",
-    "openError": "Impossible d’ouvrir {{item}}. Réessayez",
+    "openError": "Impossible d’ouvrir « {{item}} ». Réessayez",
     "retryItem": "Réessayer : {{item}}",
     "feedback": {
       "entryPoint": "Donner votre avis",
@@ -1926,7 +1926,7 @@
     "invalidTitle": "Les données des catégories n’ont pas pu être vérifiées",
     "invalidMessage": "Les données de catégories reçues n’ont pas pu être vérifiées",
     "empty": "Aucune catégorie disponible",
-    "systemLabel": "Catégorie du système",
+    "systemLabel": "Catégorie système",
     "customLabel": "Catégorie personnelle",
     "create": "Créer une catégorie",
     "edit": "Modifier",
@@ -1972,7 +1972,7 @@
       "investments-and-savings": "Investissements et épargne",
       "investments": "Investissements",
       "savings": "Épargne",
-      "unknown": "Catégorie du système"
+      "unknown": "Catégorie système"
     },
     "notSpending": "Ne compte pas comme une dépense",
     "countsAsSpendingNamed": "Compte comme une dépense : {{name}}",
@@ -2010,7 +2010,7 @@
     "createTitle": "Créer une catégorie",
     "createHelper": "Donnez à cette catégorie une couleur et une icône, et placez-la si vous voulez sous une catégorie parente visible.",
     "editTitle": "Modifier la catégorie",
-    "editHelper": "Modifiez cette catégorie personnelle. Les catégories du système ne peuvent pas être changées.",
+    "editHelper": "Modifiez cette catégorie personnelle. Les catégories système ne peuvent pas être changées.",
     "back": "Retour aux catégories",
     "discardTitle": "Abandonner les changements de la catégorie ?",
     "discardMessage": "Les détails de la catégorie ne seront pas enregistrés.",
@@ -2053,7 +2053,7 @@
       "error": "Les catégories n’ont pas pu être chargées. Vérifiez votre connexion internet et réessayez.",
       "invalid-response": "La réponse reçue pour les catégories n’a pas pu être vérifiée.",
       "not-found": "Cette catégorie n’est pas disponible. Revenez aux catégories et choisissez une catégorie personnelle visible.",
-      "system": "Les catégories du système ne peuvent pas être modifiées.",
+      "system": "Les catégories système ne peuvent pas être modifiées.",
       "access-transition": "Changement d’accès en cours."
     },
     "failures": {
@@ -2134,7 +2134,7 @@
     "notFoundMessage": "Ce prêt n’est pas disponible",
     "invalidIdTitle": "Prêt indisponible",
     "invalidIdMessage": "Revenez aux prêts et choisissez un prêt disponible",
-    "openingBalance": "Capital à l’ouverture",
+    "openingBalance": "Capital à la date de début",
     "originalPrincipal": "Capital d’origine",
     "regularPayment": "Mensualité",
     "interestRate": "Taux d’intérêt annuel",
@@ -2147,7 +2147,7 @@
     "monthCount_other": "{{count}} mois",
     "progressValue": "{{value}} remboursés par rapport au {{basis}}",
     "progressBasis": {
-      "OPENING_BALANCE": "capital à l’ouverture",
+      "OPENING_BALANCE": "capital à la date de début",
       "ORIGINAL_PRINCIPAL": "capital d’origine",
       "UNKNOWN": "montant de départ inconnu"
     },
@@ -2157,7 +2157,7 @@
       "VARIABLE": "Taux variable"
     },
     "loanDetails": "Détails du prêt",
-    "openingDate": "Date du solde initial",
+    "openingDate": "Date de début",
     "nextPayment": "Prochaine échéance",
     "paymentDay": "Jour d’échéance dans le mois",
     "maturity": "Date de fin",
@@ -2220,7 +2220,7 @@
     "confidence": {
       "HIGH": "Correspondance très probable",
       "MEDIUM": "Correspondance probable",
-      "LOW": "Correspondance peu probable",
+      "LOW": "Correspondance incertaine",
       "UNKNOWN": "Probabilité inconnue"
     },
     "outstandingContext": "Capital restant dû {{amount}}",
@@ -2276,7 +2276,7 @@
     "namePlaceholder": "ex. Prêt immobilier de la maison",
     "type": "Type de prêt",
     "currency": "Devise",
-    "principal": "Capital initial",
+    "principal": "Capital à la date de début",
     "startDate": "Date de début",
     "startDatePlaceholder": "AAAA-MM-JJ",
     "providerOptional": "Prêteur (facultatif)",
@@ -2294,7 +2294,7 @@
     "interestRate": "Taux d’intérêt, %",
     "termMonths": "Durée en mois",
     "notes": "Notes",
-    "validation": "Saisissez un nom, un type de prêt, une devise, un solde initial et une date de début.",
+    "validation": "Saisissez un nom, un type de prêt, une devise, un capital et une date de début.",
     "save": "Ajouter un prêt",
     "saving": "Enregistrement…",
     "failures": {
@@ -2310,11 +2310,11 @@
       "name": "Donnez un nom à ce prêt.",
       "type": "Choisissez un type de prêt.",
       "currency": "Choisissez une devise.",
-      "principal": "Saisissez un solde initial supérieur à 0.",
+      "principal": "Saisissez un capital supérieur à 0.",
       "startDate": "Saisissez une date de début valide (AAAA-MM-JJ).",
       "installment": "Saisissez une mensualité supérieure à 0.",
       "interestRate": "Saisissez un taux de 0 à 100.",
-      "termMonths": "Saisissez un nombre entier de 1 à 1200 mois."
+      "termMonths": "Saisissez un nombre entier de 1 à 1 200 mois."
     }
   },
   "loanEdit": {
@@ -2332,14 +2332,14 @@
     "provider": "Prêteur",
     "providerHint": "Facultatif, 255 caractères au maximum. Laissez vide pour effacer.",
     "type": "Type de prêt",
-    "principal": "Capital initial",
+    "principal": "Capital à la date de début",
     "startDate": "Date de début",
     "startDatePlaceholder": "AAAA-MM-JJ",
     "installmentOptional": "Mensualité (facultatif)",
     "interestRateOptional": "Taux d’intérêt annuel, % (facultatif)",
     "termMonthsOptional": "Durée en mois (facultatif)",
     "notes": "Notes",
-    "notesHint": "Facultatif, 10 000 caractères au maximum. Laissez vide pour effacer.",
+    "notesHint": "Facultatif, 10 000 caractères au maximum. Laissez vide pour effacer.",
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Enregistrer les détails",
     "saving": "Enregistrement…",
@@ -2433,7 +2433,7 @@
       "action": "Modifier le groupe",
       "title": "Modifier le groupe",
       "save": "Enregistrer",
-      "currencyHint": "Les nouveaux règlements l’utilisent. Les dépenses partagées et les règlements déjà enregistrés gardent leur devise, et les soldes restent séparés par devise."
+      "currencyHint": "Les nouveaux règlements l’utilisent par défaut. Les dépenses partagées et les règlements déjà enregistrés gardent leur devise, et les soldes restent séparés par devise."
     },
     "detail": {
       "notFoundTitle": "Groupe introuvable",
@@ -2744,7 +2744,7 @@
   "cryptoWallet": {
     "add": "Ajouter un portefeuille crypto",
     "notValuedYet": "Pas encore évalué",
-    "publicOnly": "Seules les adresses publiques sont acceptées : une adresse Bitcoin ou Ethereum, ou une xpub, ypub ou zpub pour Bitcoin. Ne saisissez jamais de clé privée ni de phrase de récupération : la personne qui les a peut vider votre portefeuille.",
+    "publicOnly": "Seules les adresses publiques sont acceptées : une adresse Bitcoin ou Ethereum, ou une xpub, ypub ou zpub pour Bitcoin. Ne saisissez jamais de clé privée ni de phrase de récupération : quiconque en possède une peut vider votre portefeuille.",
     "secretBlocked": "Cela ressemblait à une clé privée ou à une phrase de récupération : le champ a été effacé et rien n’a été envoyé. Saisissez plutôt une adresse publique.",
     "chain": "Réseau",
     "address": "Adresse",
@@ -2761,7 +2761,7 @@
     },
     "status": {
       "pending": "En attente",
-      "ok": "Synchronisé",
+      "ok": "Synchronisée",
       "failed": "En échec"
     },
     "errors": {
@@ -2812,7 +2812,7 @@
     "detail": {
       "title": "Adresses",
       "lastSynced": "Soldes lus {{time}}. Ils sont relus chaque jour.",
-      "neverSynced": "Les soldes n’ont pas encore été lus. La première lecture est en route.",
+      "neverSynced": "Les soldes n’ont pas encore été lus. La première lecture aura lieu bientôt.",
       "tickHint": "Seuls les jetons cochés comptent dans la valeur. Les jetons trouvés sur une adresse sont ignorés tant que vous ne les cochez pas.",
       "unpriced": "Aucun cours pour {{symbols}} : la valeur du jour n’a pas été mise à jour. Décochez un jeton pour l’exclure.",
       "removeTitle": "Retirer cette adresse ?",
@@ -2822,8 +2822,8 @@
       "addAddress": "Ajouter une adresse",
       "adding": "Ajout…",
       "syncNow": "Synchroniser",
-      "syncQueued": "Synchronisation demandée. Tirez pour actualiser dans un instant et voir les soldes.",
-      "synced": "Synchronisé {{time}}",
+      "syncQueued": "Synchronisation demandée. Dans un instant, tirez pour actualiser et voir les soldes.",
+      "synced": "Synchronisée {{time}}",
       "balancesAsOf": "Soldes lus {{time}}.",
       "pending": "En attente de la première lecture",
       "editLabel": "Modifier le libellé",
@@ -2900,8 +2900,8 @@
     "categoriesHelper": "Le total d’une catégorie parente comprend ses sous-catégories",
     "noCategories": "Aucune catégorie disponible pour ce mois",
     "noCategoriesTitle": "Votre budget n’a pas encore de catégorie",
-    "showCategory": "Afficher les sous-catégories de : {{name}}",
-    "hideCategory": "Masquer les sous-catégories de : {{name}}",
+    "showCategory": "Afficher les sous-catégories de la catégorie {{name}}",
+    "hideCategory": "Masquer les sous-catégories de la catégorie {{name}}",
     "categoryCount_one": "{{count}} sous-catégorie",
     "categoryCount_other": "{{count}} sous-catégories",
     "noSubcategories": "Aucune sous-catégorie",
@@ -2977,7 +2977,7 @@
     "edit": "Modifier le budget de la catégorie {{name}}",
     "editorLabel": "Budget de la catégorie {{name}}",
     "title": "Modifier {{name}}",
-    "rawHelper": "Saisissez le montant pour une fois. Le montant prévu par mois reste calculé à partir de lui.",
+    "rawHelper": "Saisissez le montant prévu à chaque fois. Le montant par mois est calculé à partir de celui-ci.",
     "amount": "Montant à chaque fois",
     "amountHint": "Montant positif obligatoire",
     "recurrence": "Fréquence",
@@ -3066,10 +3066,10 @@
       "monthlyEquivalent": "{{amount}} par mois",
       "total": "Total des revenus par mois",
       "totalAccessible": "Total des revenus par mois : {{amount}}",
-      "safety": "La création est envoyée une seule fois. Si le résultat est incertain, l’application ne réessaie pas et ne suppose pas que c’est réussi"
+      "safety": "La création est envoyée une seule fois. Si le résultat est incertain, l’application ne réessaie pas et ne considère pas la création comme réussie"
     },
     "failures": {
-      "unknown": "Le résultat de la création est inconnu. L’application vérifie les listes de budgets et ne renverra rien",
+      "unknown": "Le résultat de la création est inconnu. L’application vérifie les listes de budgets et n’enverra pas de nouvelle demande",
       "demo": "La démo est en lecture seule. Aucun budget n’a été créé",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Vous n’avez plus l’accès nécessaire pour créer un budget",
@@ -3200,7 +3200,7 @@
     "nameHint": "100 caractères au maximum",
     "description": "Description",
     "carryOverspend": "Reporter le dépassement au mois suivant",
-    "carryOverspendHint": "Ce qui est dépensé au-delà du montant d’une catégorie est retiré du mois suivant. Si désactivé, seul l’argent non dépensé est reporté.",
+    "carryOverspendHint": "Ce qui est dépensé au-delà du montant d’une catégorie est retiré du mois suivant. Si l’option est désactivée, seul l’argent non dépensé est reporté.",
     "periodStartDay": "Le mois commence le",
     "periodStartDayHint": "Le jour 1 suit le calendrier. Si vous choisissez un jour plus tardif, comme celui de la paie, chaque mois de budget commence ce jour-là : avec 25, novembre va du 25 octobre au 24 novembre.",
     "periodStartDayOption": "Jour {{day}}",
@@ -3379,11 +3379,11 @@
     "reviewGoals": "Regardez la liste d’objectifs actualisée. Elle ne peut pas confirmer quelle demande a créé un élément",
     "refreshGoals": "Actualiser les objectifs",
     "refreshingGoals": "Actualisation des objectifs",
-    "noInference": "Un nom, un montant, une date ou un nouvel ID d’objectif identiques ne prouvent pas que la création a réussi",
+    "noInference": "Un nom, un montant ou une date identiques, ou un nouvel ID d’objectif, ne prouvent pas que la création a réussi",
     "detailLoading": "Objectif créé, vérification des détails",
     "detailLoadingMessage": "L’objectif {{id}} a été créé. Ses détails sont en cours de vérification avant son ouverture",
     "detailUnavailableTitle": "Objectif créé, détails indisponibles",
-    "detailUnavailableMessage": "L’objectif {{id}} a été créé, mais ses détails n’ont pas pu être vérifiés. Réessayer relit seulement les détails, sans créer d’autre objectif",
+    "detailUnavailableMessage": "L’objectif {{id}} a été créé, mais ses détails n’ont pas pu être vérifiés. « Relire les détails » ne crée pas d’autre objectif",
     "retryDetails": "Relire les détails",
     "returnGoals": "Revenir aux objectifs",
     "failures": {
@@ -3502,7 +3502,7 @@
     "activityLoading": "Chargement de l’activité de l’objectif",
     "activityEmpty": "Aucune activité pour cet objectif",
     "activityError": "L’activité de l’objectif n’a pas pu être chargée. Vérifiez votre connexion internet et réessayez",
-    "activityCount": "Affichées : {{loaded}} sur {{total}}",
+    "activityCount": "{{loaded}} sur {{total}}",
     "loadMore": "Afficher plus",
     "loadingMore": "Chargement de la suite",
     "loadMoreError": "La suite de l’activité n’a pas pu être chargée. Réessayez",
@@ -3652,7 +3652,7 @@
     },
     "invalidId": {
       "title": "Portefeuille indisponible",
-      "message": "Revenez au portefeuille et choisissez-en un"
+      "message": "Revenez à la liste des portefeuilles et choisissez-en un"
     },
     "invalidResponse": {
       "title": "Les données du portefeuille n’ont pas pu être vérifiées",
@@ -3770,7 +3770,7 @@
     "reconciliationFailed": "Les détails actualisés n’ont pas donné de résultat sûr. L’enregistrement reste bloqué",
     "reconcileRequired": "Actualisez les détails avant d’enregistrer à nouveau",
     "notAppliedMessage": "Aucun champ envoyé ne correspond aux détails actuels. Confirmez que les modifications n’ont pas été appliquées avant de réessayer",
-    "acknowledge": "Confirmer : non appliquées",
+    "acknowledge": "Confirmer et reprendre",
     "appliedTitle": "Modifications confirmées",
     "appliedMessage": "Tous les champs envoyés correspondent aux détails du portefeuille",
     "continue": "Continuer",
@@ -3778,7 +3778,7 @@
     "states": {
       "loadingTitle": "Chargement des réglages du portefeuille",
       "invalidIdTitle": "Portefeuille indisponible",
-      "invalidIdMessage": "Revenez au portefeuille et choisissez-en un",
+      "invalidIdMessage": "Revenez à la liste des portefeuilles et choisissez-en un",
       "notFoundTitle": "Portefeuille introuvable",
       "notFoundMessage": "Ce portefeuille n’est pas disponible",
       "invalidResponseTitle": "Les réglages du portefeuille n’ont pas pu être vérifiés",
@@ -3840,7 +3840,7 @@
     "delete": "Supprimer",
     "deleting": "Suppression…",
     "deleteConfirmTitle": "Supprimer cette transaction ?",
-    "deleteConfirmMessage": "{{name}} sera définitivement supprimé de ce portefeuille. Cette action est irréversible.",
+    "deleteConfirmMessage": "La transaction {{name}} sera définitivement supprimée de ce portefeuille. Cette action est irréversible.",
     "deleteFailures": {
       "demo": "La démo est en lecture seule. Cette transaction n’a pas été supprimée.",
       "read-only": "$t(common.householdReadOnly)",
@@ -3874,7 +3874,7 @@
     "loadMore": "Afficher plus",
     "loadingMore": "Chargement de la suite…",
     "loadMoreError": "La suite de l’activité n’a pas pu être chargée. Réessayez",
-    "shownOfTotal": "Affichées : {{loaded}} sur {{total}}",
+    "shownOfTotal": "{{loaded}} sur {{total}}",
     "empty": "Aucune activité dans ce portefeuille pour cette période",
     "stale": "L’actualisation a échoué. Vous voyez l’activité déjà chargée",
     "stockSplit": "Division d’actions",
@@ -3898,7 +3898,7 @@
     "filters": "Filtres de date",
     "fromDate": "Date de début",
     "toDate": "Date de fin",
-    "invalidDates": "Saisissez des dates valides, avec une date de début avant la date de fin",
+    "invalidDates": "Saisissez des dates valides : la date de début ne peut pas suivre la date de fin",
     "filterType": "Type de transaction",
     "filterTicker": "Symbole",
     "filterPortfolio": "Portefeuille",
@@ -4235,18 +4235,18 @@
     },
     "deleteHeading": "Supprimer le compte",
     "deleteExplainer": "Votre compte WonderMoney et toutes les données associées sont définitivement supprimés de nos systèmes.",
-    "distinctFromSignOut": "Ce n’est pas la même chose que se déconnecter. Se déconnecter garde votre compte et vos données ; la suppression les efface pour de bon.",
-    "distinctFromBank": "Ce n’est pas la même chose que déconnecter une banque. Retirer une connexion bancaire arrête la synchronisation ; la suppression efface tout votre compte.",
+    "distinctFromSignOut": "Supprimer votre compte n’est pas la même chose que vous déconnecter. La déconnexion conserve votre compte et vos données ; la suppression les efface définitivement.",
+    "distinctFromBank": "Supprimer votre compte n’est pas la même chose que déconnecter une banque. Déconnecter une banque arrête la synchronisation ; la suppression efface tout votre compte.",
     "irreversible": "Cette action est définitive et irréversible.",
     "acknowledge": "Je comprends que mon compte sera supprimé définitivement et que cette action est irréversible",
     "deleteAction": "Supprimer définitivement le compte",
     "deleting": "Suppression du compte…",
     "deleteTotpLabel": "Code d’authentification",
-    "deleteTotpHint": "De votre application d’authentification, car l’authentification à deux facteurs est activée.",
+    "deleteTotpHint": "Votre compte utilise l’authentification à deux facteurs : saisissez le code de votre application d’authentification.",
     "deleteStaleSessionTitle": "Reconnectez-vous d’abord",
     "signInAgain": "Se reconnecter",
     "errors": {
-      "unknown": "La suppression de votre compte n’a pas pu être confirmée. Votre compte n’a pas changé. Vérifiez votre connexion internet et réessayez.",
+      "unknown": "La suppression de votre compte n’a pas pu être confirmée : le résultat est inconnu. Vérifiez votre connexion internet, puis rouvrez WonderMoney pour voir si votre compte existe encore.",
       "demo": "La suppression du compte n’est pas disponible dans la démo.",
       "access": "Votre session ne permet pas cette action. Votre compte n’a pas changé.",
       "mfa": "L’authentification à deux facteurs est nécessaire avant de supprimer votre compte.",
@@ -4272,7 +4272,7 @@
       "added": "Clé d’accès ajoutée.",
       "unsupported": "Cet appareil ne peut pas utiliser de clé d’accès ici. Vous pouvez en ajouter une dans l’application web.",
       "totpLabel": "Code d’authentification",
-      "totpHint": "De votre application d’authentification, car l’authentification à deux facteurs est activée.",
+      "totpHint": "Votre compte utilise l’authentification à deux facteurs : saisissez le code de votre application d’authentification.",
       "delete": "Supprimer",
       "deleteNamed": "Supprimer {{name}}",
       "deleteTitle": "Supprimer cette clé d’accès ?",
@@ -4514,7 +4514,7 @@
     },
     "invalidResponse": {
       "title": "La présentation n’a pas pu être vérifiée",
-      "message": "Le contenu reçu n’a pas pu être vérifié. Réessayez pour en charger une nouvelle copie."
+      "message": "Le contenu reçu n’a pas pu être vérifié. Réessayez pour le recharger."
     },
     "completeFailure": {
       "demo": "La démo est en lecture seule : la configuration ne peut pas être terminée. Rien n’a été modifié.",
@@ -4562,7 +4562,7 @@
       },
       "invalidResponse": {
         "title": "Les connexions bancaires n’ont pas pu être vérifiées",
-        "message": "L’état des connexions reçu n’a pas pu être vérifié. Réessayez pour en charger une nouvelle copie."
+        "message": "L’état des connexions reçu n’a pas pu être vérifié. Réessayez pour le recharger."
       },
       "connectCta": "Connecter une banque",
       "simplefinCta": "Connecter avec SimpleFIN",
@@ -4590,7 +4590,7 @@
         "actionLabel": "Déconnecter {{institution}}",
         "disconnecting": "Déconnexion…",
         "confirmTitle": "Déconnecter {{institution}} ?",
-        "confirmMessage": "{{institution}} ne sera plus synchronisée. Vos transactions et vos soldes actuels restent dans votre compte.",
+        "confirmMessage": "La synchronisation avec {{institution}} s’arrêtera. Vos transactions et vos soldes actuels restent dans WonderMoney.",
         "confirmAction": "Déconnecter",
         "consentOpen": {
           "title": "L’autorisation de votre banque est peut-être encore active",
@@ -4616,7 +4616,7 @@
         "expiring_zero": "L’autorisation expire aujourd’hui. Reconnectez la banque pour que vos données restent synchronisées.",
         "expiring_one": "L’autorisation expire dans {{count}} jour. Reconnectez la banque pour que vos données restent synchronisées.",
         "expiring_other": "L’autorisation expire dans {{count}} jours. Reconnectez la banque pour que vos données restent synchronisées.",
-        "revoked": "Votre banque a mis fin à l’autorisation plus tôt. Reconnectez-la pour reprendre la synchronisation.",
+        "revoked": "Votre banque a mis fin à l’autorisation avant son expiration. Reconnectez-la pour reprendre la synchronisation.",
         "expired": "L’autorisation a expiré. Reconnectez la banque pour reprendre la synchronisation."
       },
       "reconnect": {
@@ -4640,7 +4640,7 @@
       "noMatches": "Aucune banque ne correspond à votre recherche.",
       "back": "Retour aux connexions bancaires",
       "selectLabel": "Connecter {{name}}",
-      "starting": "Redirection sécurisée vers {{name}}",
+      "starting": "Connexion à {{name}} en cours…",
       "opening": "Ouverture de votre navigateur pour terminer la connexion…",
       "error": {
         "title": "Les banques n’ont pas pu être chargées",
@@ -4648,7 +4648,7 @@
       },
       "invalidResponse": {
         "title": "La liste des banques n’a pas pu être vérifiée",
-        "message": "La liste des banques reçue n’a pas pu être vérifiée. Réessayez pour en charger une nouvelle copie."
+        "message": "La liste des banques reçue n’a pas pu être vérifiée. Réessayez pour la recharger."
       },
       "applicationInactive": {
         "title": "Votre application Enable Banking n’est pas active",
@@ -4691,7 +4691,7 @@
       "connecting": "Connexion…",
       "failures": {
         "token-invalid": "Ceci n’est pas un jeton de configuration SimpleFIN valide. Copiez le jeton entier depuis SimpleFIN Bridge et réessayez.",
-        "token-already-claimed": "Ce jeton de configuration a déjà été utilisé. Si ce n’était pas par vous, désactivez-le chez SimpleFIN Bridge, car quelqu’un d’autre l’a peut-être, puis créez-en un nouveau.",
+        "token-already-claimed": "Ce jeton de configuration a déjà été utilisé. Si ce n’était pas par vous, désactivez-le chez SimpleFIN Bridge, car quelqu’un d’autre s’en est peut-être servi, puis créez-en un nouveau.",
         "server-not-allowed": "Ce jeton de configuration mène à un serveur SimpleFIN que ce serveur WonderMoney n’autorise pas. Créez-en plutôt un chez SimpleFIN Bridge.",
         "rejected": "SimpleFIN n’a pas accepté ce jeton de configuration. Créez-en un nouveau chez SimpleFIN Bridge et réessayez.",
         "demo": "Cette action n’est pas disponible dans la démo.",
@@ -4768,7 +4768,7 @@
       "copyFailed": "La copie a échoué. Appuyez longuement sur la valeur pour la copier.",
       "activate": {
         "body": "Sur la page de votre application Enable Banking, choisissez « Activate by linking accounts » et associez un de vos propres comptes bancaires. L’application est alors activée pour votre usage personnel.",
-        "warning": "Pas « Request activation » : cette option est réservée aux entreprises et demande des vérifications de société.",
+        "warning": "Pas « Request activation » : cette option est réservée aux entreprises et entraîne des vérifications sur la société.",
         "refused": {
           "title": "Enable Banking a refusé cette application. En général, cela signifie que :",
           "unfinished": "L’activation n’est pas encore terminée.",
@@ -4798,7 +4798,7 @@
         "stopRetrying": "Annuler"
       },
       "totpLabel": "Code d’authentification",
-      "totpHint": "De votre application d’authentification, car l’authentification à deux facteurs est activée.",
+      "totpHint": "Votre compte utilise l’authentification à deux facteurs : saisissez le code de votre application d’authentification.",
       "revisit": "Aller à l’étape {{number}} : {{title}}",
       "signInAgain": "Se reconnecter",
       "errors": {
@@ -4900,7 +4900,7 @@
     },
     "invalidResponse": {
       "title": "Les résultats n’ont pas pu être vérifiés",
-      "message": "Les résultats reçus n’ont pas pu être vérifiés. Réessayez pour en charger une nouvelle copie."
+      "message": "Les résultats reçus n’ont pas pu être vérifiés. Réessayez pour les recharger."
     },
     "watchlistLink": "Liste de suivi",
     "screenerLink": "Filtre d’actions",
@@ -5001,7 +5001,7 @@
     },
     "invalidResponse": {
       "title": "La liste de suivi n’a pas pu être vérifiée",
-      "message": "La liste de suivi reçue n’a pas pu être vérifiée. Réessayez pour en charger une nouvelle copie."
+      "message": "La liste de suivi reçue n’a pas pu être vérifiée. Réessayez pour la recharger."
     },
     "refreshFailed": "La liste de suivi n’a pas pu être actualisée. Vous voyez les symboles enregistrés.",
     "retryQuotes": "Réessayer les cours indisponibles",
@@ -5024,7 +5024,7 @@
   "screener": {
     "title": "Filtre d’actions",
     "back": "Retour",
-    "helper": "Filtrez les actions par cours, capitalisation, secteur, industrie, pays et place de cotation.",
+    "helper": "Filtrez les actions par cours, capitalisation, secteur, branche d’activité, pays et place de cotation.",
     "isEtfLabel": "Inclure les ETF",
     "isActivelyTradingLabel": "Seulement les titres négociés activement",
     "priceMoreThanLabel": "Cours minimum",
@@ -5034,7 +5034,7 @@
     "rangeInvalid": "Le maximum ne peut pas être inférieur au minimum.",
     "numberInvalid": "Saisissez un nombre, par exemple 1500 ou 12,50.",
     "sectorLabel": "Secteur",
-    "industryLabel": "Industrie",
+    "industryLabel": "Branche d’activité",
     "countryLabel": "Pays",
     "exchangeLabel": "Place de cotation",
     "apply": "Appliquer les filtres",
@@ -5058,7 +5058,7 @@
     },
     "invalidResponse": {
       "title": "Les données du filtre n’ont pas pu être vérifiées",
-      "message": "Les résultats reçus n’ont pas pu être vérifiés. Réessayez pour en charger une nouvelle copie."
+      "message": "Les résultats reçus n’ont pas pu être vérifiés. Réessayez pour les recharger."
     },
     "emptyTitle": "Pas encore de résultats"
   },
@@ -5069,7 +5069,7 @@
       "body": "Votre foyer a atteint la limite du jour pour l’association des colonnes par l’IA. Le compteur repart à minuit UTC."
     },
     "verifyEmail": {
-      "title": "Vérifiez votre e-mail pour associer ces colonnes avec l’IA",
+      "title": "Vérifiez votre adresse e-mail pour associer ces colonnes avec l’IA",
       "body": "L’IA peut associer les colonnes de ce fichier une fois votre adresse e-mail vérifiée. Un lien de vérification vient de vous être envoyé. Ouvrez-le, puis réessayez l’association. Pas besoin d’envoyer à nouveau le fichier.",
       "notYet": "Votre adresse e-mail n’est pas encore vérifiée. Ouvrez le lien, puis réessayez.",
       "sent": "E-mail de vérification envoyé. Regardez votre boîte de réception.",
@@ -5134,7 +5134,7 @@
     },
     "states": {
       "invalidIdTitle": "Portefeuille indisponible",
-      "invalidIdMessage": "Revenez au portefeuille et choisissez-en un"
+      "invalidIdMessage": "Revenez à la liste des portefeuilles et choisissez-en un"
     },
     "assetReview": {
       "title": "Précisez les actifs ambigus",
@@ -5228,7 +5228,7 @@
     },
     "states": {
       "invalidIdTitle": "Portefeuille indisponible",
-      "invalidIdMessage": "Revenez au portefeuille et choisissez-en un"
+      "invalidIdMessage": "Revenez à la liste des portefeuilles et choisissez-en un"
     },
     "fieldErrors": {
       "type": "Choisissez un type de transaction.",
@@ -5333,7 +5333,7 @@
     "filters": {
       "title": "Filtres",
       "openLabel": "Filtres{{suffix}}",
-      "activeCount": ", {{count}} actifs",
+      "activeCount": ", actifs : {{count}}",
       "accounts": "Comptes",
       "categories": "Catégories",
       "merchants": "Commerçants",
@@ -5361,7 +5361,7 @@
     "budgetVsActual": {
       "title": "Budget et dépenses réelles",
       "subtitle": "Vos dépenses comparées à votre budget, comptées comme dans le budget : avec les paiements en attente, sans les virements.",
-      "loading": "Chargement du budget et du réel",
+      "loading": "Chargement du budget et des dépenses réelles",
       "budgeted": "Budgété",
       "actual": "Réel",
       "variance": "Écart",
@@ -5560,10 +5560,10 @@
       "heading": "Statistiques d’utilisation et rapports d’erreur",
       "description": "Les deux sont activés par défaut. Votre choix est enregistré avec votre compte : il s’applique sur tous vos appareils et dans l’application web.",
       "analyticsLabel": "Statistiques d’utilisation",
-      "analyticsHint": "Les écrans que vous ouvrez et une liste courte et fixe d’étapes, comme la fin de la présentation ou d’un import, ainsi que les événements du serveur sur votre compte, comme une connexion à WonderMoney ou l’ajout d’un budget. Tant que vous êtes dans votre compte, ils y sont liés par un identifiant aléatoire, jamais par votre e-mail ni votre nom, et ne contiennent jamais de montants, de noms ni d’autre contenu. Désactiver cette option les arrête dans toutes les applications que vous utilisez et supprime ceux qui n’ont pas encore été envoyés.",
+      "analyticsHint": "Les écrans que vous ouvrez et une liste courte et fixe d’étapes, comme la fin de la présentation ou d’un import, ainsi que les événements du serveur sur votre compte, comme une connexion à WonderMoney ou l’ajout d’un budget. Tant que votre session est ouverte, ils sont liés à votre compte par un identifiant aléatoire, jamais par votre e-mail ni votre nom, et ne contiennent jamais de montants, de noms ni d’autre contenu. Désactiver cette option les arrête dans toutes les applications que vous utilisez et supprime ceux qui n’ont pas encore été envoyés.",
       "crashReportsLabel": "Rapports d’erreur",
       "crashReportsHint": "Quand WonderMoney plante ou rencontre une erreur, il envoie à Sentry un rapport technique : l’erreur, l’endroit du code où elle s’est produite et les versions de l’application, de l’appareil et du système. Jamais votre e-mail, vos montants ni d’autre contenu, et rien n’est jamais lié à votre compte.",
-      "none": "L’application n’envoie ni statistiques ni rapports d’erreur tant qu’elle est connectée à ce serveur.",
+      "none": "L’application n’envoie ni statistiques d’utilisation ni rapports d’erreur tant qu’elle est connectée à ce serveur.",
       "saving": "Enregistrement…",
       "saveError": "L’enregistrement a échoué. Réessayez.",
       "loadError": "Vos choix n’ont pas pu être chargés. Vous pourrez les modifier une fois chargés."
@@ -5794,7 +5794,7 @@
     "commitmentError": "Le montant restant à débiter n’a pas pu être chargé.",
     "next": "Prochaine : {{amount}} le {{date}}, {{name}}",
     "nextDate": "Prochaine : {{date}}",
-    "finished": "Remboursé",
+    "finished": "Entièrement payé",
     "plansError": "Les paiements en plusieurs fois n’ont pas pu être chargés.",
     "empty": "Aucun paiement en plusieurs fois sur cette carte.",
     "projectionNote": "Les échéances à venir sont des prévisions : ce ne sont pas des transactions et elles ne comptent pas dans les soldes.",
@@ -5886,14 +5886,14 @@
       "actionsLabel": "Actions pour l’échéance {{number}} sur {{total}}",
       "title": "Associer l’échéance {{number}} sur {{total}}",
       "helper": "Débits comptabilisés sur cette carte à moins d’un mois du {{date}}, pour environ {{amount}}.",
-      "helperAll": "Débits comptabilisés sur cette carte à moins d’un mois du {{date}}, tous montants.",
+      "helperAll": "Débits comptabilisés sur cette carte à moins d’un mois du {{date}}, quel que soit le montant.",
       "showPositivePayments": "Afficher les paiements positifs",
       "hidePositivePayments": "Masquer les paiements positifs",
       "positivePayment": "Paiement positif",
       "positiveHelp": "Si votre banque enregistre le paiement des relevés comme des transactions positives, affichez les paiements positifs. N’associez qu’un paiement de relevé qui règle cette échéance, pas un remboursement ni une entrée sans rapport. Chaque transaction ne peut payer qu’une échéance ; l’associer ne divise pas son montant.",
       "emptyPayments": "Aucune transaction comptabilisée sur cette carte ne correspond à cette échéance.",
       "helperPayments": "Débits et paiements positifs comptabilisés sur cette carte à moins d’un mois du {{date}}, pour environ {{amount}}.",
-      "helperPaymentsAll": "Débits et paiements positifs comptabilisés sur cette carte à moins d’un mois du {{date}}, tous montants.",
+      "helperPaymentsAll": "Débits et paiements positifs comptabilisés sur cette carte à moins d’un mois du {{date}}, quel que soit le montant.",
       "showOther": "Afficher les autres montants",
       "showClose": "Afficher seulement les montants proches",
       "searching": "Recherche de transactions…",
@@ -6064,7 +6064,7 @@
       "inProgress": "Des règles sont déjà en cours d’application. Attendez la fin, puis réessayez.",
       "demo": "La démo est en lecture seule. Les transactions existantes ne peuvent pas être modifiées.",
       "read-only": "$t(common.householdReadOnly)",
-      "access": "Votre session demande votre attention avant d’appliquer des règles.",
+      "access": "Votre session doit être vérifiée avant l’application des règles.",
       "error": "La règle n’a pas pu être appliquée pour le moment."
     },
     "suggestion": {

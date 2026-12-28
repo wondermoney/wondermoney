@@ -3840,7 +3840,7 @@
     "delete": "Eliminar",
     "deleting": "A eliminar…",
     "deleteConfirmTitle": "Eliminar esta transação?",
-    "deleteConfirmMessage": "Esta ação remove permanentemente {{name}} deste portefólio. Não pode ser anulada.",
+    "deleteConfirmMessage": "Esta ação remove permanentemente a transação {{name}} deste portefólio. Não pode ser anulada.",
     "deleteFailures": {
       "demo": "O modo de demonstração é só de leitura. Esta transação não foi eliminada.",
       "read-only": "$t(common.householdReadOnly)",
@@ -4246,7 +4246,7 @@
     "deleteStaleSessionTitle": "Primeiro, inicia sessão novamente",
     "signInAgain": "Iniciar sessão novamente",
     "errors": {
-      "unknown": "Não foi possível confirmar a eliminação da tua conta. A tua conta permanece inalterada. Verifica a ligação e tenta novamente.",
+      "unknown": "Não foi possível confirmar se a tua conta foi eliminada. Verifica a ligação e volta a abrir o WonderMoney para veres se a tua conta ainda existe.",
       "demo": "A eliminação da conta não está disponível no modo de demonstração.",
       "access": "A tua sessão não pôde autorizar esta ação. A tua conta permanece inalterada.",
       "mfa": "É necessária autenticação multifator antes de eliminares a tua conta.",

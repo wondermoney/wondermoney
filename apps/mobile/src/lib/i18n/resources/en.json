@@ -3840,7 +3840,7 @@
     "delete": "Delete",
     "deleting": "Deleting…",
     "deleteConfirmTitle": "Delete this transaction?",
-    "deleteConfirmMessage": "This permanently removes {{name}} from this portfolio. This cannot be undone.",
+    "deleteConfirmMessage": "This permanently removes the {{name}} transaction from this portfolio. This cannot be undone.",
     "deleteFailures": {
       "demo": "Demo mode is read-only. This transaction was not deleted.",
       "read-only": "$t(common.householdReadOnly)",
@@ -4246,7 +4246,7 @@
     "deleteStaleSessionTitle": "Sign in again first",
     "signInAgain": "Sign in again",
     "errors": {
-      "unknown": "We could not confirm your account was deleted. Your account is unchanged. Check your connection and try again.",
+      "unknown": "We couldn't confirm whether your account was deleted. Check your connection, then reopen WonderMoney to see if your account still exists.",
       "demo": "Account deletion is unavailable in demo mode.",
       "access": "Your session could not authorize this action. Your account is unchanged.",
       "mfa": "Multi-factor authentication is required before deleting your account.",

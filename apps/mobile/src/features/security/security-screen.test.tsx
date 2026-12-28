@@ -223,7 +223,7 @@ describe('SecurityScreen', () => {
   })
 
   it.each([
-    ['unknown', /could not confirm your account was deleted/i],
+    ['unknown', /couldn't confirm whether your account was deleted/i],
     ['demo', /unavailable in demo mode/i],
     ['access', /could not authorize this action/i],
     ['mfa', /multi-factor authentication is required/i],

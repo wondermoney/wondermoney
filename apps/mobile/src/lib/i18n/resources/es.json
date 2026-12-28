@@ -3840,7 +3840,7 @@
     "delete": "Eliminar",
     "deleting": "Eliminando…",
     "deleteConfirmTitle": "¿Eliminar esta transacción?",
-    "deleteConfirmMessage": "Esta acción elimina permanentemente {{name}} de esta cartera. No se puede deshacer.",
+    "deleteConfirmMessage": "Esta acción elimina permanentemente la transacción {{name}} de esta cartera. No se puede deshacer.",
     "deleteFailures": {
       "demo": "El modo de demostración es de solo lectura. Esta transacción no se eliminó.",
       "read-only": "$t(common.householdReadOnly)",
@@ -4246,7 +4246,7 @@
     "deleteStaleSessionTitle": "Primero, vuelve a iniciar sesión",
     "signInAgain": "Volver a iniciar sesión",
     "errors": {
-      "unknown": "No pudimos confirmar que tu cuenta se eliminó. Tu cuenta no ha cambiado. Comprueba tu conexión e inténtalo de nuevo.",
+      "unknown": "No pudimos confirmar si tu cuenta se eliminó. Comprueba tu conexión y vuelve a abrir WonderMoney para ver si tu cuenta sigue existiendo.",
       "demo": "La eliminación de la cuenta no está disponible en modo demostración.",
       "access": "Tu sesión no pudo autorizar esta acción. Tu cuenta no ha cambiado.",
       "mfa": "Se requiere autenticación multifactor antes de eliminar tu cuenta.",
