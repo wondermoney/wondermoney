@@ -142,6 +142,7 @@ function renderSheet(
   creditCard: Parameters<typeof AccountEditSheet>[0]["creditCard"] = null,
   accountName = "Everyday card",
   locale: "en" | "pt" = "en",
+  cardChangesDates = false,
 ) {
   return render(
     <NextIntlClientProvider
@@ -156,6 +157,7 @@ function renderSheet(
         accountKey={7}
         accountName={accountName}
         creditCard={creditCard}
+        cardChangesDates={cardChangesDates}
         isOpen
         onOpenChange={() => {}}
       />
@@ -253,6 +255,19 @@ describe("credit card settings in the account edit sheet", () => {
     expect(screen.getByLabelText("Statement closes on")).toBeTruthy();
     expect(screen.getByLabelText("Payment due on")).toBeTruthy();
     expect(screen.getByLabelText("Credit limit")).toBeTruthy();
+  });
+
+  test.each([
+    ["bank-connected", true],
+    ["manual", false],
+  ])("says whether the dates change when a %s account becomes a card", (_kind, changes) => {
+    renderSheet(null, "Everyday card", "en", changes);
+    const note = commonMessages["credit-card-account-dates"];
+    expect(screen.queryByText(note)).toBeNull();
+
+    fireEvent.click(screen.getByRole("switch", { name: "Credit card account" }));
+
+    expect(screen.queryByText(note) !== null).toBe(changes);
   });
 
   test("prefills the cycle of an account that is already a card and locks the toggle", () => {

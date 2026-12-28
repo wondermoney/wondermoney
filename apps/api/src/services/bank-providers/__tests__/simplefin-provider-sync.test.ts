@@ -165,6 +165,43 @@ describe('SimpleFIN syncs through the provider interface', () => {
     expect(rows.map((row) => [row.transactionKey, row.nordigenInternalTransactionId, row.transactionDate?.toISOString().slice(0, 10)])).toEqual([[before?.transactionKey, 'simplefin:TRN-2001', '2026-11-01']]);
   });
 
+  it('reaches back once, in its one request, for a card stored before it was one', async () => {
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS).toISOString().slice(0, 10);
+    const household = await seedHousehold(db.em());
+    const connection = await linkSimplefin(household);
+    const set = accountSetV1();
+    const card = set.accounts[1] as { transactions: { posted: number }[] };
+    const purchase = { amount: '-310.00', description: 'Online Store', id: 'TRN-2001', posted: at(daysAgo(30)), transacted_at: at(daysAgo(34)) };
+    // As the server does, it lists what was posted since the asked day.
+    const syncAgain = async () => {
+      const server = fakeSimplefinServer({ accounts: () => set });
+      const provider = new SimplefinProvider({
+        fetch: (...args: Parameters<typeof server.fetch>) => {
+          const from = Number(new URL(String(args[0])).searchParams.get('start-date'));
+          card.transactions = purchase.posted >= from ? [purchase] : [];
+          return server.fetch(...args);
+        },
+        resolver: publicResolver,
+      });
+      await sync(connection, provider, 5);
+      expect(server.calls).toHaveLength(1);
+      return Math.round((Date.now() / 1000 - Number(new URL(server.calls[0]?.url ?? '').searchParams.get('start-date'))) / 86_400);
+    };
+    await syncAgain();
+    expect((await storedRows('ACT-CARD-1')).map((row) => row.transactionDate?.toISOString().slice(0, 10))).toEqual([daysAgo(30)]);
+    expect(await syncAgain()).toBeLessThan(30);
+
+    const em = db.em();
+    const creditCard = (await em.findOne(AccountType, { description: 'CREDIT_CARD' })) ?? em.create(AccountType, { description: 'CREDIT_CARD' }, { partial: true });
+    await em.flush();
+    await em.nativeUpdate(Account, { accountId: 'ACT-CARD-1' }, { accountTypeKey: creditCard });
+
+    expect(await syncAgain()).toBe(89);
+    expect((await storedRows('ACT-CARD-1')).map((row) => row.transactionDate?.toISOString().slice(0, 10))).toEqual([daysAgo(34)]);
+    expect(await syncAgain()).toBeLessThan(30);
+  });
+
   it('keeps an account the person deleted deleted on every later sync, and still syncs the others', async () => {
     const household = await seedHousehold(db.em());
     const connection = await linkSimplefin(household);
