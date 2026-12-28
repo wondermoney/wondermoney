@@ -114,7 +114,6 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('auth emails in the account lan
     expect(followed.headers['location']).toMatch(new RegExp(`^${APP}/${locale}/auth/reset\\?token=`, 'u'));
   });
 
-  // The web app has no French pages yet (`WEB_LOCALES`), so the link keeps to one that exists.
   it('mails a French account its reset link in French, landing on a reset page the web app has', async () => {
     const email = await accountWith(SupportedLanguages.FR);
 
