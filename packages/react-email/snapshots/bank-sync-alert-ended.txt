@@ -85,15 +85,15 @@ Annulla l'iscrizione agli avvisi sulle connessioni bancarie https://app.wonder.m
 WonderMoney · Radix Catch, Lda. · Portugal
 
 ## fr
-Subject: L’autorisation de lire vos comptes Example Bank a expiré
-Preheader: L’autorisation a expiré le 3 November. Reconnectez la banque pour rester à jour.
+Subject: WonderMoney n’a plus accès à vos comptes Example Bank
+Preheader: L’autorisation a expiré le 3 November. Reconnectez la banque pour garder vos comptes à jour.
 
 Bonjour Marta,
 
 
-L’AUTORISATION DE VOTRE BANQUE A EXPIRÉ
+IL EST TEMPS DE RECONNECTER VOTRE BANQUE
 
-L’autorisation de lire vos comptes Example Bank a expiré le 3 November : les nouvelles transactions et les soldes n’arrivent plus. Reconnectez la banque pour rester à jour. Vos comptes et leur historique sont conservés.
+L’autorisation donnée à WonderMoney de lire vos comptes Example Bank a expiré le 3 November : les nouvelles transactions et les soldes n’arrivent plus. Reconnectez la banque pour les garder à jour. Vos comptes et leur historique sont conservés.
 
 Reconnecter votre banque https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
 

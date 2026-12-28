@@ -264,11 +264,11 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   fr: {
     kinds: {
       access_ended: {
-        subject: (bank) => `L’autorisation de lire vos comptes ${bank} a expiré`,
-        preheader: (_bank, date) => `L’autorisation a expiré le ${date}. Reconnectez la banque pour rester à jour.`,
-        heading: "L’autorisation de votre banque a expiré",
-        intro: (bank, _brand, date) =>
-          `L’autorisation de lire vos comptes ${bank} a expiré le ${date} : les nouvelles transactions et les soldes n’arrivent plus. Reconnectez la banque pour rester à jour. Vos comptes et leur historique sont conservés.`,
+        subject: (bank, brand) => `${brand} n’a plus accès à vos comptes ${bank}`,
+        preheader: (_bank, date) => `L’autorisation a expiré le ${date}. Reconnectez la banque pour garder vos comptes à jour.`,
+        heading: "Il est temps de reconnecter votre banque",
+        intro: (bank, brand, date) =>
+          `L’autorisation donnée à ${brand} de lire vos comptes ${bank} a expiré le ${date} : les nouvelles transactions et les soldes n’arrivent plus. Reconnectez la banque pour les garder à jour. Vos comptes et leur historique sont conservés.`,
       },
       consent_expiring_7d: {
         subject: (bank, _brand, date) => `Connexion bancaire ${bank} à renouveler avant le ${date}`,
