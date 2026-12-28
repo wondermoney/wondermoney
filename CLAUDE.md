@@ -7,7 +7,7 @@ Free, open-source, self-hostable personal finance. One pnpm workspace with Turbo
 | `apps/api` | Express/MikroORM API and pg-boss worker | Its `CLAUDE.md` holds the database safety rules: read it before any DB command |
 | `apps/web` | Next.js 16 web app | Builds with webpack (`next build --webpack`) |
 | `apps/mobile` | Expo SDK 58 app | React Native 0.88 needs React exactly 19.3.0 |
-| `apps/docs` | Fumadocs site (docs.wonder.money) | en, pt and es pages must stay in step |
+| `apps/docs` | Fumadocs site (docs.wonder.money) | en, pt and es pages must stay in step; an it page is optional, but one that exists must match the English one |
 | `apps/landing` | Astro marketing site (wonder.money) | pt, en, es, fr, de and it route trees must stay in step |
 | `apps/posthog-proxy` | Reverse proxy to PostHog EU (e.wonder.money) | Not a workspace package: Caddy container proxy (`Caddyfile` + `Dockerfile`) |
 | `packages/shared` | EODHD client, CSV/broker parsers | Private workspace package, `build:lib` |
