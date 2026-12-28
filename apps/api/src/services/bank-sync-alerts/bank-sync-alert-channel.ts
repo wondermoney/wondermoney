@@ -29,7 +29,7 @@ export type BankSyncAlertChannelOutcome =
 export type BankSyncAlertChannels = Record<BankSyncAlertChannel, BankSyncAlertChannelHandler>;
 
 export interface BankSyncAlertMessage {
-  /** The consent's end date (the consent alerts). */
+  /** The consent's end date (the consent and ended access alerts). */
   accessValidUntil: Date | null;
   /** What fixes it (`bankSyncAlertAction`): a reconnect, or a fix at the bank data provider. */
   action: BankSyncAlertAction;

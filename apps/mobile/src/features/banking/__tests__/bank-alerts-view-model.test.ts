@@ -18,6 +18,8 @@ const alert = (overrides: Partial<BankAlertDto> & Pick<BankAlertDto, 'id' | 'kin
 })
 
 const revoked = alert({ id: 'revoked', kind: 'consent_revoked' })
+const endedLastWeek = alert({ id: 'ended-week', kind: 'access_ended', expiresAt: '2026-11-02T00:00:00.000Z' })
+const endedInMay = alert({ id: 'ended-may', kind: 'access_ended', expiresAt: '2026-05-02T00:00:00.000Z' })
 const endsTomorrow = alert({ id: 'tomorrow', kind: 'consent_expiring', daysUntilExpiry: 1 })
 const endsInWeek = alert({ id: 'week', kind: 'consent_expiring', daysUntilExpiry: 7 })
 const endsInThree = alert({ id: 'three', kind: 'consent_expiring', daysUntilExpiry: 3 })
@@ -26,8 +28,8 @@ const failingNew = alert({ id: 'failing-new', kind: 'sync_failing', failingSince
 
 describe('orderBankAlerts', () => {
   it('puts ended access first, then consent ending within a day, failing syncs, and later consent ends', () => {
-    const ordered = orderBankAlerts([endsInWeek, failingNew, endsInThree, endsTomorrow, failingOld, revoked])
-    expect(ordered.map((item) => item.id)).toEqual(['revoked', 'tomorrow', 'failing-old', 'failing-new', 'three', 'week'])
+    const ordered = orderBankAlerts([endsInWeek, failingNew, endedInMay, endsInThree, endsTomorrow, endedLastWeek, failingOld, revoked])
+    expect(ordered.map((item) => item.id)).toEqual(['revoked', 'ended-week', 'ended-may', 'tomorrow', 'failing-old', 'failing-new', 'three', 'week'])
   })
 
   it('puts the earlier consent deadline first when days remaining tie', () => {

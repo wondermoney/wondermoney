@@ -561,11 +561,14 @@
       "expiring_other": "{{bank}}: o acesso termina dentro de {{count}} dias",
       "expiringSoon": "{{bank}}: o acesso termina em breve",
       "revoked": "{{bank}} terminou o acesso antes do prazo",
+      "ended": "O teu acesso a {{bank}} terminou a {{date}}",
+      "endedUnknownDate": "O teu acesso a {{bank}} terminou",
       "failing": "{{bank}} não sincroniza desde {{date}}",
       "failingUnknownDate": "{{bank}} não sincroniza há algum tempo",
       "hint": {
         "consent_expiring": "Volta a ligar para manter os dados sincronizados.",
         "consent_revoked": "Volta a ligar para retomar a sincronização.",
+        "access_ended": "Volta a ligar para o manteres atualizado.",
         "sync_failing": "Voltar a ligar o banco costuma resolver.",
         "bank_not_responding": "O banco não está a responder. Se o problema continuar, tenta voltar a ligar.",
         "sync_failing_at_provider": "A Enable Banking diz que a tua aplicação deixou de estar ativa. Reativa-a lá. Ou regista uma nova, adiciona a chave dela na web, em Definições → Fornecedor bancário, e volta a ligar cada banco."
@@ -4301,7 +4304,7 @@
     },
     "bankSyncAlerts": {
       "title": "Alertas de ligações bancárias",
-      "description": "Recebe um email quando o acesso a um banco estiver prestes a terminar (7 dias e 1 dia antes), quando um banco terminar o acesso antes do prazo ou quando um banco não sincronizar há mais de 2 dias.",
+      "description": "Recebe um email quando o acesso a um banco estiver prestes a terminar (7 dias e 1 dia antes), quando o acesso tiver terminado há 3 dias e não tiveres voltado a ligar, quando um banco terminar o acesso antes do prazo ou quando um banco não sincronizar há mais de 2 dias.",
       "detail": "Inclui apenas as ligações bancárias que configuraste."
     },
     "creditCardDueReminders": {

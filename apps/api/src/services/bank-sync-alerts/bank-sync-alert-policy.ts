@@ -8,7 +8,11 @@ import { EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
  *
  * - `consent_expiring_7d` / `consent_expiring_1d`: the consent ends within 7 days / within a day.
  * - `consent_revoked`: the bank ended the consent before its end date (the sync worker marks the
- *   connection `EXPIRED` only after Enable Banking confirms the session is no longer authorized).
+ *   connection `EXPIRED` only after Enable Banking confirms the session is no longer authorized). It
+ *   stays this alert once the end date passes: the date is not when access ended, and the person has
+ *   been told of this loss already.
+ * - `access_ended`: the consent reached its end date and nobody renewed it. The banner shows it for as
+ *   long as that is so; the email waits three days ({@link endedAccessEmailTiming}); no push.
  * - `sync_failing`: scheduled syncs have failed for at least 48 hours and the latest failure is one
  *   the user can act on. Transient failures (rate limits, a bank or provider outage, our own errors)
  *   never alert on their own: they clear up without the user. A bank that keeps timing out or
@@ -16,7 +20,9 @@ import { EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
  *   alert is how the user learns their data is stale.
  *
  * A connection has at most one alert at a time; the consent alerts win, since reconnecting fixes a
- * failing sync too. `episodeKey` identifies the occurrence: the consent's end date, or the start
+ * failing sync too. A consent that ended says nothing once another one renewed its connection, even
+ * with an account left behind (one the person did not share again, or was asked about).
+ * `episodeKey` identifies the occurrence: the consent's end date, or the start
  * of the failure streak. A delivery is deduplicated on (connection, event, episode), so a renewed
  * consent or a new failure streak alerts again, and the same one never does.
  */
@@ -37,6 +43,10 @@ export interface ConnectionHealth {
     /** When the first failure after the last success happened. */
     since: Date;
   };
+  /** When a sync last tried to reach the bank: for an `EXPIRED` connection, when it was found to have ended. */
+  lastSyncAttemptAt: Date | null;
+  /** Whether a later connection the person made with Reconnect was linked in its place. */
+  renewed: boolean;
   status: EnableBankingConnectionStatus;
 }
 
@@ -46,6 +56,10 @@ const DAY_MS = 24 * HOUR_MS;
 const CONSENT_EXPIRING_FIRST_WARNING_MS = 7 * DAY_MS;
 const CONSENT_EXPIRING_LAST_WARNING_MS = DAY_MS;
 const SYNC_FAILING_AFTER_MS = 48 * HOUR_MS;
+/** The email about an access that ended goes this long after the end, if nothing was done. */
+const ACCESS_ENDED_EMAIL_AFTER_MS = 3 * DAY_MS;
+/** And at most this long after that: an access that ended long ago (before this alert existed, or while the worker was down) sends nothing. */
+const ACCESS_ENDED_EMAIL_WITHIN_MS = 3 * DAY_MS;
 
 /**
  * Failure codes that clear up without the user, or that nothing the user does here can change
@@ -75,8 +89,13 @@ export function decideBankSyncAlert(health: ConnectionHealth, now: Date): BankSy
   const validUntil = health.accessValidUntil;
   if (validUntil && Number.isFinite(validUntil.getTime())) {
     const remaining = validUntil.getTime() - now.getTime();
-    if (remaining <= 0) return null;
     const episodeKey = validUntil.toISOString();
+    if (remaining <= 0) {
+      if (health.renewed) return null;
+      if (health.status === EnableBankingConnectionStatus.EXPIRED && !foundEndedAfter(health, validUntil)) return { episodeKey, event: BankSyncAlertEventType.CONSENT_REVOKED };
+      if (health.status !== EnableBankingConnectionStatus.EXPIRED && health.status !== EnableBankingConnectionStatus.LINKED) return null;
+      return { episodeKey, event: BankSyncAlertEventType.ACCESS_ENDED };
+    }
     if (health.status === EnableBankingConnectionStatus.EXPIRED) return { episodeKey, event: BankSyncAlertEventType.CONSENT_REVOKED };
     if (health.status !== EnableBankingConnectionStatus.LINKED) return null;
     if (remaining <= CONSENT_EXPIRING_LAST_WARNING_MS) return { episodeKey, event: BankSyncAlertEventType.CONSENT_EXPIRING_1D };
@@ -87,6 +106,20 @@ export function decideBankSyncAlert(health: ConnectionHealth, now: Date): BankSy
   if (!streak || !Number.isFinite(streak.since.getTime()) || isTransientSyncError(streak.latestErrorCode)) return null;
   if (now.getTime() - streak.since.getTime() < SYNC_FAILING_AFTER_MS) return null;
   return { episodeKey: streak.since.toISOString(), event: BankSyncAlertEventType.SYNC_FAILING };
+}
+
+/**
+ * Where an access that ended stands with its email, or null while the access has not ended. Past the
+ * end date only the email goes, never a push, and only while it is `due`: three to six days after the
+ * end. `late` is for good. The banner does not read this.
+ */
+export type EndedAccessEmailTiming = 'due' | 'late' | 'waiting';
+
+export function endedAccessEmailTiming(health: Pick<ConnectionHealth, 'accessValidUntil'>, now: Date): EndedAccessEmailTiming | null {
+  const since = now.getTime() - (health.accessValidUntil?.getTime() ?? Number.NaN);
+  if (!(since >= 0)) return null;
+  if (since < ACCESS_ENDED_EMAIL_AFTER_MS) return 'waiting';
+  return since <= ACCESS_ENDED_EMAIL_AFTER_MS + ACCESS_ENDED_EMAIL_WITHIN_MS ? 'due' : 'late';
 }
 
 /**
@@ -113,6 +146,14 @@ export type BankSyncAlertReason = 'bank-not-responding';
 
 export function bankSyncAlertReason(latestErrorCode: null | string | undefined): BankSyncAlertReason | undefined {
   return latestErrorCode === 'institution_unavailable' || latestErrorCode === 'timeout' ? 'bank-not-responding' : undefined;
+}
+
+/**
+ * Whether an `EXPIRED` connection was found to have ended only once its end date had passed: a sync
+ * queued before the end that ran after it. That is the end date passing, not the bank ending it early.
+ */
+function foundEndedAfter(health: ConnectionHealth, validUntil: Date): boolean {
+  return health.lastSyncAttemptAt !== null && health.lastSyncAttemptAt >= validUntil;
 }
 
 function isTransientSyncError(code: null | string | undefined): boolean {

@@ -31,6 +31,13 @@ interface LanguageCopy {
 export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   en: {
     kinds: {
+      access_ended: {
+        subject: (bank) => `Your access to ${bank} has ended`,
+        preheader: (_bank, date) => `It ended on ${date}. Reconnect to keep it up to date.`,
+        heading: "Your access to the bank has ended",
+        intro: (bank, _brand, date) =>
+          `Your access to ${bank} ended on ${date}, so new transactions and balances no longer arrive. Reconnect to keep it up to date. Your accounts and history stay as they are.`,
+      },
       consent_expiring_7d: {
         subject: (bank, _brand, date) => `Your ${bank} connection ends on ${date}`,
         preheader: (bank, date) => `Reconnect ${bank} before ${date} to keep it syncing.`,
@@ -82,6 +89,13 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   },
   pt: {
     kinds: {
+      access_ended: {
+        subject: (bank) => `O teu acesso ao ${bank} terminou`,
+        preheader: (_bank, date) => `Terminou a ${date}. Volta a ligar para o manteres atualizado.`,
+        heading: "O teu acesso ao banco terminou",
+        intro: (bank, _brand, date) =>
+          `O teu acesso ao ${bank} terminou a ${date}, por isso já não chegam novas transações nem saldos. Volta a ligar para o manteres atualizado. As tuas contas e o histórico ficam como estão.`,
+      },
       consent_expiring_7d: {
         subject: (bank, _brand, date) => `A ligação ao ${bank} termina a ${date}`,
         preheader: (bank, date) => `Volta a ligar o ${bank} antes de ${date} para que continue a sincronizar.`,
@@ -133,6 +147,13 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   },
   es: {
     kinds: {
+      access_ended: {
+        subject: (bank) => `Tu acceso a ${bank} ha terminado`,
+        preheader: (_bank, date) => `Terminó el ${date}. Vuelve a conectar para mantenerlo al día.`,
+        heading: "Tu acceso al banco ha terminado",
+        intro: (bank, _brand, date) =>
+          `Tu acceso a ${bank} terminó el ${date}, así que ya no llegan nuevas transacciones ni saldos. Vuelve a conectar para mantenerlo al día. Tus cuentas y tu historial se quedan como están.`,
+      },
       consent_expiring_7d: {
         subject: (bank, _brand, date) => `Tu conexión con ${bank} termina el ${date}`,
         preheader: (bank, date) => `Vuelve a conectar ${bank} antes del ${date} para que siga sincronizándose.`,
@@ -184,6 +205,13 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   },
   it: {
     kinds: {
+      access_ended: {
+        subject: (bank) => `Il tuo accesso a ${bank} è terminato`,
+        preheader: (_bank, date) => `È terminato il ${date}. Ricollega la banca per mantenerla aggiornata.`,
+        heading: "Il tuo accesso alla banca è terminato",
+        intro: (bank, _brand, date) =>
+          `Il tuo accesso a ${bank} è terminato il ${date}, quindi non arrivano più nuove transazioni e saldi. Ricollega la banca per mantenerla aggiornata. I tuoi conti e lo storico restano come sono.`,
+      },
       consent_expiring_7d: {
         subject: (bank, _brand, date) => `La tua connessione con ${bank} scade il ${date}`,
         preheader: (bank, date) => `Ricollega ${bank} entro il ${date} perché continui a sincronizzarsi.`,
@@ -235,10 +263,10 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   },
 };
 
-/** The date the copy of `kind` names: the consent end, or the first failed sync. */
+/** The date the copy of `kind` names: the consent end, past or to come, or the first failed sync. */
 export function bankSyncAlertDate(props: Pick<BankSyncAlertEmailProps, "expiryDate" | "failingSinceDate" | "kind">): string {
-  if (props.kind === "consent_expiring_7d" || props.kind === "consent_expiring_1d") {
-    if (!props.expiryDate?.trim()) throw new TypeError("expiryDate is required for a consent_expiring alert");
+  if (props.kind === "access_ended" || props.kind === "consent_expiring_7d" || props.kind === "consent_expiring_1d") {
+    if (!props.expiryDate?.trim()) throw new TypeError(`expiryDate is required for a ${props.kind} alert`);
     return props.expiryDate;
   }
   if (props.kind === "sync_failing") {
@@ -268,8 +296,8 @@ export const getBankSyncAlertPreheader = (props: BankSyncAlertEmailProps) =>
   kindCopy(props).preheader(props.bankName, bankSyncAlertDate(props));
 
 /**
- * A bank connection needs the user: its consent ends in about 7 days or within a day, the bank
- * ended it early, or scheduled syncs have kept failing. A failing sync the bank data provider has
+ * A bank connection needs the user: its consent ends in about 7 days or within a day, it ended
+ * three days ago and nobody reconnected, the bank ended it early, or scheduled syncs have kept failing. A failing sync the bank data provider has
  * to clear (`action: "fix-provider-application"`, the Enable Banking application not active) says so and
  * links to the bank provider settings instead of asking for a reconnect. One whose bank kept failing
  * or timing out (`reason: "bank-not-responding"`) says the bank isn't responding and that a reconnect

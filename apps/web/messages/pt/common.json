@@ -2522,7 +2522,7 @@
     },
     "bankSyncAlerts": {
       "title": "Alertas de ligações bancárias",
-      "description": "Um email quando o acesso a um banco está prestes a terminar (7 dias e 1 dia antes), quando o banco termina o acesso mais cedo ou quando um banco não sincroniza há mais de 2 dias.",
+      "description": "Um email quando o acesso a um banco está prestes a terminar (7 dias e 1 dia antes), quando o acesso terminou há 3 dias e não voltaste a ligar, quando o banco termina o acesso mais cedo ou quando um banco não sincroniza há mais de 2 dias.",
       "detail": "No máximo um email por ligação e por evento."
     },
     "creditCardDueReminders": {

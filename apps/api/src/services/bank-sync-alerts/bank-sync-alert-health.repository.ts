@@ -25,7 +25,9 @@ interface RawRow {
   aspspName: string;
   enableBankingConnectionKey: number;
   failingSince: Date | null | string;
+  lastSyncAttemptAt: Date | null | string;
   latestErrorCode: null | string;
+  renewed: boolean;
   status: EnableBankingConnectionStatus;
   tenantKey: null | number;
 }
@@ -33,7 +35,9 @@ interface RawRow {
 /**
  * The health of every Enable Banking connection that could need an alert: linked or ended
  * (`expired`), not deleted, with at least one open account still attached (a reconnect moves the
- * accounts to the new connection, and an emptied one has nothing left to sync).
+ * accounts to the new connection, and an emptied one has nothing left to sync). `renewed` is for a
+ * reconnect that left an account behind: it holds from the moment the new connection was linked, even
+ * if that one has since ended, been renewed in turn or been removed.
  *
  * The failure streak comes from the connection's bank-sync incidents (matched on the requisition
  * id the producers record: the session id, or the pre-link `state`): the final, fully failed runs
@@ -60,6 +64,11 @@ export async function loadConnectionHealth(em: EntityManager, scope: ConnectionH
   const rows: RawRow[] = await em.getConnection().execute(
     `select c.enable_banking_connection_key as "enableBankingConnectionKey", c.appuser_key as "appuserKey", c.tenant_key as "tenantKey",
             c.aspsp_name as "aspspName", c.aspsp_country as "aspspCountry", c.access_valid_until as "accessValidUntil", c.status,
+            c.last_sync_attempt_at as "lastSyncAttemptAt",
+            exists (select 1 from enable_banking_connection n
+                     where n.reconnects_enable_banking_connection_key = c.enable_banking_connection_key
+                       and n.appuser_key = c.appuser_key and n.tenant_key = c.tenant_key
+                       and n.status in ('${EnableBankingConnectionStatus.LINKED}', '${EnableBankingConnectionStatus.EXPIRED}')) as "renewed",
             streak.since as "failingSince", streak.latest_error_code as "latestErrorCode"
      from enable_banking_connection c
      left join lateral (
@@ -92,6 +101,8 @@ export async function loadConnectionHealth(em: EntityManager, scope: ConnectionH
     aspspName: row.aspspName,
     enableBankingConnectionKey: row.enableBankingConnectionKey,
     failureStreak: row.failingSince ? { latestErrorCode: row.latestErrorCode, since: toDate(row.failingSince) ?? new Date(Number.NaN) } : null,
+    lastSyncAttemptAt: toDate(row.lastSyncAttemptAt),
+    renewed: row.renewed,
     status: row.status,
     tenantKey: row.tenantKey,
   }));

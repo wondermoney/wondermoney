@@ -24,6 +24,7 @@ export enum BankSyncAlertDeliveryStatus {
 }
 
 export enum BankSyncAlertEventType {
+  ACCESS_ENDED = 'access_ended',
   CONSENT_EXPIRING_1D = 'consent_expiring_1d',
   CONSENT_EXPIRING_7D = 'consent_expiring_7d',
   CONSENT_REVOKED = 'consent_revoked',

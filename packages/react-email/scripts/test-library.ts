@@ -581,7 +581,7 @@ for (const language of ["en", "pt", "es", "it"] as const) {
 
 // Bank sync alerts: every kind renders in every language with the bank, its date and both links.
 {
-  const kinds = ["consent_expiring_7d", "consent_expiring_1d", "consent_revoked", "sync_failing"] as const;
+  const kinds = ["access_ended", "consent_expiring_7d", "consent_expiring_1d", "consent_revoked", "sync_failing"] as const;
   const subjects = new Set<string>();
   for (const language of ["en", "pt", "es", "it"] as const) {
     for (const kind of kinds) {
@@ -595,7 +595,7 @@ for (const language of ["en", "pt", "es", "it"] as const) {
       assert.ok(alert.text.includes("Banco Exemplo"), `bank-sync-alert ${kind} body missing bank for ${language}`);
       assert.ok(alert.html.includes("tab=connections"), `bank-sync-alert ${kind} reconnect link missing for ${language}`);
       assert.ok(alert.html.includes("tab=notifications"), `bank-sync-alert ${kind} settings link missing for ${language}`);
-      if (kind.startsWith("consent_expiring")) assert.ok(alert.text.includes("14 November"), `bank-sync-alert ${kind} missing expiry date`);
+      if (kind === "access_ended" || kind.startsWith("consent_expiring")) assert.ok(alert.text.includes("14 November"), `bank-sync-alert ${kind} missing expiry date`);
       if (kind === "sync_failing") assert.ok(alert.text.includes("2 November"), "bank-sync-alert sync_failing missing failing-since date");
       assert.ok(alert.html.includes(marked("https://app.wonder.money/en/settings?tab=connections", "bank_connection_alert")), "bank-sync-alert must name its campaign");
       subjects.add(alert.subject);

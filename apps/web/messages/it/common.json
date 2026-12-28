@@ -2522,7 +2522,7 @@
     },
     "bankSyncAlerts": {
       "title": "Avvisi sulle connessioni bancarie",
-      "description": "Un'email quando l'accesso a una banca sta per scadere (7 giorni e 1 giorno prima), quando la banca termina l'accesso in anticipo o quando una banca non si sincronizza da più di 2 giorni.",
+      "description": "Un'email quando l'accesso a una banca sta per scadere (7 giorni e 1 giorno prima), quando l'accesso è terminato da 3 giorni e non hai ricollegato la banca, quando la banca termina l'accesso in anticipo o quando una banca non si sincronizza da più di 2 giorni.",
       "detail": "Al massimo un'email per connessione ed evento."
     },
     "creditCardDueReminders": {

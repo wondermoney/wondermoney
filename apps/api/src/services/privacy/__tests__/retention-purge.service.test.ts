@@ -207,6 +207,24 @@ describe('the daily retention purge', () => {
     });
   });
 
+  describe('the delivery that says the bank ended an access early', () => {
+    it('is kept past the end date while an email about that access could still go, then deleted', async () => {
+      const em = db.em();
+      const household = await seedHousehold(em);
+      const until = daysAgo(4);
+      const detail = em.create(EnableBankingConnection, { accessValidUntil: until, appuserKey: household.appuser, aspspCountry: 'PT', aspspName: 'Example Bank', lastSyncAttemptAt: daysAgo(40), sessionId: 'session-early', state: 'state-early', status: EnableBankingConnectionStatus.EXPIRED, tenantKey: household.tenant }, { partial: true });
+      await em.flush();
+      const account = await addAccount(em, household, { name: 'Bank early' });
+      account.enableBankingConnectionKey = detail;
+      const row = em.create(BankSyncAlertDelivery, { appuserKey: household.appuser, channel: BankSyncAlertChannel.EMAIL, enableBankingConnectionKey: detail, episodeKey: until.toISOString(), event: BankSyncAlertEventType.CONSENT_REVOKED, status: BankSyncAlertDeliveryStatus.SENT }, { partial: true });
+      await em.flush();
+      await age('bank_sync_alert_delivery', 'bank_sync_alert_delivery_key', row.bankSyncAlertDeliveryKey, 'updated_at', daysAgo(39));
+
+      expect(await purgeBankSyncAlertDeliveries(db.em(), now)).toEqual({ deleted: 0, kept: 1 });
+      expect(await purgeBankSyncAlertDeliveries(db.em(), daysAgo(-3))).toEqual({ deleted: 1, kept: 0 });
+    });
+  });
+
   describe('payment-due reminder deliveries', () => {
     async function reminder(household: Household, periodEnd: string, at: Date) {
       const em = db.em();

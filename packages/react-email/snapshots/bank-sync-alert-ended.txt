@@ -1,0 +1,85 @@
+# bank-sync-alert-ended: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Your access to Example Bank has ended
+Preheader: It ended on 3 November. Reconnect to keep it up to date.
+
+Hi Marta,
+
+
+YOUR ACCESS TO THE BANK HAS ENDED
+
+Your access to Example Bank ended on 3 November, so new transactions and balances no longer arrive. Reconnect to keep it up to date. Your accounts and history stay as they are.
+
+Reconnect your bank https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
+
+You're receiving this because a bank is connected to your WonderMoney account.
+
+Unsubscribe from bank connection alerts https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: O teu acesso ao Example Bank terminou
+Preheader: Terminou a 3 November. Volta a ligar para o manteres atualizado.
+
+Olá Marta,
+
+
+O TEU ACESSO AO BANCO TERMINOU
+
+O teu acesso ao Example Bank terminou a 3 November, por isso já não chegam novas transações nem saldos. Volta a ligar para o manteres atualizado. As tuas contas e o histórico ficam como estão.
+
+Voltar a ligar o banco https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
+
+Recebes este email porque tens um banco ligado à tua conta WonderMoney.
+
+Deixar de receber alertas de ligações bancárias https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Tu acceso a Example Bank ha terminado
+Preheader: Terminó el 3 November. Vuelve a conectar para mantenerlo al día.
+
+Hola Marta,
+
+
+TU ACCESO AL BANCO HA TERMINADO
+
+Tu acceso a Example Bank terminó el 3 November, así que ya no llegan nuevas transacciones ni saldos. Vuelve a conectar para mantenerlo al día. Tus cuentas y tu historial se quedan como están.
+
+Volver a conectar el banco https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
+
+Recibes este correo porque tienes un banco conectado a tu cuenta de WonderMoney.
+
+Dejar de recibir alertas de conexiones bancarias https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Il tuo accesso a Example Bank è terminato
+Preheader: È terminato il 3 November. Ricollega la banca per mantenerla aggiornata.
+
+Ciao Marta,
+
+
+IL TUO ACCESSO ALLA BANCA È TERMINATO
+
+Il tuo accesso a Example Bank è terminato il 3 November, quindi non arrivano più nuove transazioni e saldi. Ricollega la banca per mantenerla aggiornata. I tuoi conti e lo storico restano come sono.
+
+Ricollega la tua banca https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
+
+Ricevi questa email perché hai una banca collegata al tuo account WonderMoney.
+
+Annulla l'iscrizione agli avvisi sulle connessioni bancarie https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

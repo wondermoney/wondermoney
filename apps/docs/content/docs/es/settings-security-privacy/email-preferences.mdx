@@ -23,10 +23,11 @@ Puedes activar o desactivar cada categoría de forma independiente. Todas empiez
 - **Correos de recuperación de cuenta** envían un correo alrededor de una hora después de que la primera sincronización de un banco que conectaste falle o traiga solo parte de tus datos, si volver a intentarlo puede resolverlo, con un botón para hacerlo. Si sales de la página del banco antes de terminar, no se envía ningún correo.
 - **Alertas de conexiones bancarias** avisan al miembro que conectó el banco de que la conexión necesita atención:
   - unos 7 días antes de que termine el acceso al banco, y de nuevo en el último día;
+  - 3 días después de que termine el acceso al banco, si no has vuelto a conectar;
   - cuando el banco termina el acceso antes de tiempo;
   - cuando las sincronizaciones llevan dos días fallando, por algo que puedes resolver, como un consentimiento o una clave de Enable Banking rechazados, o porque el banco sigue sin responder.
 
-  Los problemas más cortos, y otros en los que no puedes hacer nada, no envían correo. Recibes cada alerta una vez cada vez que ocurre, así que un acceso renovado o una nueva serie de fallos puede volver a avisarte. Una vez terminado el acceso, las alertas paran.
+  Los problemas más cortos, y otros en los que no puedes hacer nada, no envían correo. Recibes cada alerta una vez cada vez que ocurre, así que un acceso renovado o una nueva serie de fallos puede volver a avisarte. Sobre un acceso que terminó recibes un único correo, y ninguno si el banco lo había terminado antes de tiempo y ya se te avisó.
 - **Recordatorios de pago de la tarjeta** envían un correo por extracto, unos días antes del vencimiento de un extracto cerrado de una tarjeta de crédito tuya, si aún tiene saldo pendiente.
 - **Recordatorios de importación** envían un correo entre el día 4 y el 8 si una cuenta que mantienes importando extractos no tiene el mes que terminó. Indica el nombre de cada cuenta, con un enlace a su importación, y nunca muestra un importe.
   - Una cuenta entra si fuiste la última persona en importar un extracto en ella, en los últimos tres meses, y si está abierta, puedes modificarla, no es una tarjeta de crédito y ninguna conexión bancaria que funcione la sincroniza.
@@ -47,7 +48,7 @@ Las alertas de presupuesto, el resumen semanal y el resumen mensual se envían a
 
 Los correos se envían en el idioma de tu cuenta. Cada categoría muestra si está en **Envío activo**, **En pausa** o **Envío desactivado**. Queda en pausa mientras el interruptor principal pause todos los correos opcionales, o mientras no se pueda entregar correo en tu dirección.
 
-Las alertas de conexiones bancarias aparecen también como un aviso en la pantalla de inicio, en la web y en la aplicación móvil, con un enlace para volver a conectar el banco. Cerrar el aviso oculta esa alerta hasta la siguiente.
+Las alertas de conexiones bancarias aparecen también como un aviso en la pantalla de inicio, en la web y en la aplicación móvil, con un enlace para volver a conectar el banco. Cerrar el aviso oculta esa alerta hasta la siguiente. Cuando un acceso ha terminado, el aviso se queda hasta que vuelvas a conectar el banco, elimines la conexión, cierres sus cuentas o lo descartes.
 
 ### Dejar de recibir un correo
 

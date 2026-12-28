@@ -23,10 +23,11 @@ Podes ligar ou desligar cada categoria de forma independente. Todas começam lig
 - **Emails de recuperação de conta** enviam um email cerca de uma hora depois de a primeira sincronização de um banco que ligaste falhar ou trazer só parte dos dados, se tentar de novo puder resolver, com um botão para o fazeres. Se saíres da página do banco antes de terminar, não é enviado nenhum email.
 - **Alertas de ligações bancárias** avisam o membro que ligou o banco de que a ligação precisa de atenção:
   - cerca de 7 dias antes de o acesso ao banco terminar, e de novo no último dia;
+  - 3 dias depois de o acesso ao banco terminar, se não voltaste a ligar;
   - quando o banco termina o acesso mais cedo;
   - quando as sincronizações falham há dois dias, por algo que podes resolver, como um consentimento ou uma chave da Enable Banking recusados, ou porque o banco continua sem responder.
 
-  Os problemas mais curtos, e outros em que não podes fazer nada, não enviam email. Recebes cada alerta uma vez de cada vez que acontece, por isso um acesso renovado ou uma nova série de falhas pode voltar a avisar-te. Depois de o acesso terminar, os alertas param.
+  Os problemas mais curtos, e outros em que não podes fazer nada, não enviam email. Recebes cada alerta uma vez de cada vez que acontece, por isso um acesso renovado ou uma nova série de falhas pode voltar a avisar-te. Sobre um acesso que terminou recebes um único email, e nenhum se o banco o tiver terminado mais cedo e já tiveres sido avisado disso.
 - **Lembretes de pagamento do cartão** enviam um email por extrato, alguns dias antes do vencimento de um extrato fechado de um cartão de crédito teu, se ainda tiver saldo por pagar.
 - **Lembretes de importação** enviam um email entre o dia 4 e o dia 8 se uma conta que manténs com a importação de extratos não tiver o mês que terminou. Diz o nome de cada conta, com uma ligação para a sua importação, e nunca mostra um valor.
   - Uma conta entra se foste a última pessoa a importar um extrato para ela, nos últimos três meses, e se está aberta, a podes alterar, não é um cartão de crédito e nenhuma ligação bancária a funcionar a sincroniza.
@@ -47,7 +48,7 @@ Os alertas de orçamento, o resumo semanal e a história financeira mensal são 
 
 Os emails são enviados no idioma da tua conta. Cada categoria mostra se está em **Envio ativo**, **Em pausa** ou **Envio desativado**. Fica em pausa enquanto o interruptor principal pausar todos os emails opcionais, ou enquanto não for possível entregar email no teu endereço.
 
-Os alertas de ligações bancárias aparecem também como um aviso no ecrã inicial, na web e na aplicação móvel, com uma ligação para voltar a ligar o banco. Fechar o aviso esconde esse alerta até ao próximo.
+Os alertas de ligações bancárias aparecem também como um aviso no ecrã inicial, na web e na aplicação móvel, com uma ligação para voltar a ligar o banco. Fechar o aviso esconde esse alerta até ao próximo. Depois de um acesso terminar, o aviso fica até voltares a ligar o banco, removeres a ligação, fechares as contas dela ou o dispensares.
 
 ### Deixar de receber um email
 

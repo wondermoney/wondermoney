@@ -102,7 +102,7 @@ const bankAlertsResponseSchema = z.object({
     failingSince: z.string().nullable().optional(),
     id: z.string().min(1),
     institutionName: z.string().nullable().optional(),
-    kind: z.enum(['consent_expiring', 'consent_revoked', 'sync_failing']),
+    kind: z.enum(['access_ended', 'consent_expiring', 'consent_revoked', 'sync_failing']),
   })),
 });
 

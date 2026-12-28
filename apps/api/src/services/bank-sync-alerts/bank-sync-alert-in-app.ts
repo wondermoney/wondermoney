@@ -18,19 +18,21 @@ export interface InAppBankSyncAlertDto {
   bankId: null | string;
   /** Whole days until the consent ends (`consent_expiring`). */
   daysUntilExpiry: null | number;
-  /** When the consent ends (`consent_expiring`). */
+  /** When the consent ends (`consent_expiring`), or ended (`access_ended`). */
   expiresAt: null | string;
   /** The first failed sync of the streak (`sync_failing`). */
   failingSince: null | string;
   /** Opaque and stable for one alert episode and stage: clients key dismissals on it. */
   id: string;
   institutionName: null | string;
-  kind: 'consent_expiring' | 'consent_revoked' | 'sync_failing';
+  /** The mobile app drops an alert whose kind it does not know, so a new one shows nothing on an older app. */
+  kind: 'access_ended' | 'consent_expiring' | 'consent_revoked' | 'sync_failing';
   /** Why a failing sync needs different guidance. */
   reason?: BankSyncAlertReason;
 }
 
 const KIND: Record<BankSyncAlertEvent, InAppBankSyncAlertDto['kind']> = {
+  [BankSyncAlertEventType.ACCESS_ENDED]: 'access_ended',
   [BankSyncAlertEventType.CONSENT_EXPIRING_1D]: 'consent_expiring',
   [BankSyncAlertEventType.CONSENT_EXPIRING_7D]: 'consent_expiring',
   [BankSyncAlertEventType.CONSENT_REVOKED]: 'consent_revoked',
@@ -50,7 +52,7 @@ export function toInAppBankSyncAlerts(connections: readonly ConnectionHealthRow[
       action: bankSyncAlertAction(latestErrorCode),
       bankId: connection.aspspCountry && name ? encodeEnableBankingInstitutionId({ country: connection.aspspCountry, name }) : null,
       daysUntilExpiry: kind === 'consent_expiring' ? daysUntil(connection.accessValidUntil, now) : null,
-      expiresAt: kind === 'consent_expiring' ? (connection.accessValidUntil?.toISOString() ?? null) : null,
+      expiresAt: kind === 'consent_expiring' || kind === 'access_ended' ? (connection.accessValidUntil?.toISOString() ?? null) : null,
       failingSince: kind === 'sync_failing' ? (connection.failureStreak?.since.toISOString() ?? null) : null,
       id: createHash('sha256').update(`${connection.enableBankingConnectionKey}:${decision.event}:${decision.episodeKey}`).digest('hex').slice(0, 16),
       institutionName: name || null,
