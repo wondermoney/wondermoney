@@ -1,0 +1,101 @@
+# bank-key-setup-link-pt: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## pt
+Subject: A tua ligação para continuares a configuração do banco
+Preheader: Abre a configuração no passo em que estavas.
+
+Olá Marta,
+
+
+CONTINUA A CONFIGURAÇÃO DO BANCO
+
+Aqui está a ligação que pediste na aplicação WonderMoney. Abre a configuração do banco no navegador, no passo em que estavas.
+
+Continuar a configuração https://app.wonder.money/pt?bankKeyStep=create_application
+
+Também podes continuar na aplicação, se te der mais jeito.
+
+Se não tiveres sessão iniciada no navegador, inicia sessão primeiro. Se não pediste esta ligação, podes ignorar este email.
+
+Recebes este email porque pediste esta ligação na tua conta WonderMoney.
+
+Definições https://app.wonder.money/pt/settings
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## en
+Subject: Your link to continue the bank setup
+Preheader: It opens the setup at the step you were on.
+
+Hi Marta,
+
+
+CONTINUE THE BANK SETUP
+
+Here's the link you asked for in the WonderMoney app. It opens the bank setup in your browser, at the step you were on.
+
+Continue the setup https://app.wonder.money/pt?bankKeyStep=create_application
+
+You can also carry on in the app, if that suits you better.
+
+If you aren't signed in there, you sign in first. If you didn't ask for this link, you can ignore this email.
+
+You're receiving this because you asked for this link in your WonderMoney account.
+
+Settings https://app.wonder.money/pt/settings
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Tu enlace para continuar la configuración del banco
+Preheader: Abre la configuración en el paso en el que estabas.
+
+Hola Marta,
+
+
+CONTINÚA LA CONFIGURACIÓN DEL BANCO
+
+Aquí tienes el enlace que pediste en la app de WonderMoney. Abre la configuración del banco en tu navegador, en el paso en el que estabas.
+
+Continuar la configuración https://app.wonder.money/pt?bankKeyStep=create_application
+
+También puedes seguir en la app, si te resulta más cómodo.
+
+Si no has iniciado sesión en el navegador, hazlo primero. Si no pediste este enlace, puedes ignorar este correo.
+
+Recibes este correo porque pediste este enlace en tu cuenta de WonderMoney.
+
+Configuración https://app.wonder.money/pt/settings
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Il tuo link per continuare la configurazione della banca
+Preheader: Apre la configurazione al passaggio in cui eri.
+
+Ciao Marta,
+
+
+CONTINUA LA CONFIGURAZIONE DELLA BANCA
+
+Ecco il link che hai chiesto nell'app WonderMoney. Apre la configurazione della banca nel browser, al passaggio in cui eri.
+
+Continua la configurazione https://app.wonder.money/pt?bankKeyStep=create_application
+
+Puoi continuare anche nell'app, se ti è più comodo.
+
+Se non hai già effettuato l'accesso nel browser, accedi prima. Se non hai chiesto questo link, puoi ignorare questa email.
+
+Ricevi questa email perché hai chiesto questo link nel tuo account WonderMoney.
+
+Impostazioni https://app.wonder.money/pt/settings
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

@@ -11,6 +11,7 @@ import {
   renderLastActivationNudgeEmail,
   renderQuietEmail,
   renderApiTokenExpiryEmail,
+  renderBankKeySetupLinkEmail,
   renderBankRecoveryEmail,
   renderBankSyncAlertEmail,
   renderBudgetThresholdAlert,
@@ -325,19 +326,20 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
     const recovery = await renderBankRecoveryEmail({ language, bankName: "Banco Exemplo", recoveryUrl: `https://app.wonder.money/${language}/accounts`, settingsUrl: `https://app.wonder.money/${language}/settings?tab=notifications`, unsubscribeUrl });
     const recoveryReplying = await renderBankRecoveryEmail({ language, bankName: "Banco Exemplo", recoveryUrl: `https://app.wonder.money/${language}/accounts`, settingsUrl: `https://app.wonder.money/${language}/settings?tab=notifications`, unsubscribeUrl, replyEnabled: true });
     const token = await renderApiTokenExpiryEmail({ language, firstName: "Ada", tokenName: "Sheet <x>", expiresAt: "2026-11-20T23:30:00.000Z", settingsUrl: `https://app.wonder.money/${language}/settings?tab=api-tokens` });
+    const setupLink = await renderBankKeySetupLinkEmail({ language, firstName: "Ada", setupUrl: `https://app.wonder.money/${language}/?bankKeyStep=sign_in`, settingsUrl: `https://app.wonder.money/${language}/settings` });
     const shared = await renderAccountSharedEmail({ language, firstName: "Ada", memberName: "Rui <b>", accountName: "Joint & co", sharingUrl: `https://app.wonder.money/${language}/accounts?edit=7`, settingsUrl: `https://app.wonder.money/${language}/settings` });
-    for (const [name, email] of [["welcome", welcome], ["data-export-ready", exportReady], ["bank-recovery", recovery], ["api-token-expiry", token], ["account-shared", shared]] as const) {
+    for (const [name, email] of [["welcome", welcome], ["data-export-ready", exportReady], ["bank-recovery", recovery], ["api-token-expiry", token], ["bank-key-setup-link", setupLink], ["account-shared", shared]] as const) {
       assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(email.html), `${name} must declare ${language}`);
       assert.ok(email.html.includes(`app.wonder.money/${language}/`), `${name} button must open /${language}`);
       if (name === "bank-recovery") assert.ok(email.html.includes(marked(`https://app.wonder.money/${language}/accounts`, "bank_recovery")), `bank-recovery must name its campaign in ${language}`);
       else assert.ok(!/utm_/i.test(email.html), `${name} must not carry campaign tracking`);
       subjects.add(email.subject);
     }
-    for (const [name, email] of [["welcome", welcome], ["data-export-ready", exportReady], ["api-token-expiry", token], ["account-shared", shared]] as const) {
+    for (const [name, email] of [["welcome", welcome], ["data-export-ready", exportReady], ["api-token-expiry", token], ["bank-key-setup-link", setupLink], ["account-shared", shared]] as const) {
       assert.ok(email.text.includes(greeting), `${name} greeting missing for ${language}`);
     }
     // Account mail never offers an unsubscribe; the bank recovery nudge (a notification) does, for its own kind.
-    for (const [name, email] of [["welcome", welcome], ["data-export-ready", exportReady], ["api-token-expiry", token], ["account-shared", shared]] as const) {
+    for (const [name, email] of [["welcome", welcome], ["data-export-ready", exportReady], ["api-token-expiry", token], ["bank-key-setup-link", setupLink], ["account-shared", shared]] as const) {
       assert.ok(!email.html.includes("email-opt-out"), `${name} is account mail: no unsubscribe link in ${language}`);
       assert.ok(email.html.includes(`app.wonder.money/${language}/settings`), `${name} must link the settings in ${language}`);
     }
@@ -362,7 +364,7 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
     assert.ok(token.text.includes("Sheet <x>") && !token.html.includes("Sheet <x>"), `api-token-expiry must print the token name as text in ${language}`);
 
   }
-  assert.equal(subjects.size, 20, "each notice and language needs its own subject");
+  assert.equal(subjects.size, 24, "each notice and language needs its own subject");
 
   // The token's expiry is the calendar day in UTC, written in the email's language.
   const english = await renderApiTokenExpiryEmail({ language: "en", tokenName: "t", expiresAt: new Date("2026-11-20T23:30:00.000Z"), settingsUrl: "https://a.test/" });
@@ -381,6 +383,7 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
     () => renderDataExportReadyEmail({ language: "en", downloadUrl: "data:text/html,x", settingsUrl: "https://a.test/" }),
     () => renderBankRecoveryEmail({ language: "en", recoveryUrl: "ftp://a.test/", settingsUrl: "https://a.test/settings", unsubscribeUrl }),
     () => renderApiTokenExpiryEmail({ language: "en", tokenName: "t", expiresAt: new Date(), settingsUrl: "/settings" }),
+    () => renderBankKeySetupLinkEmail({ language: "en", setupUrl: "/en?bankKeyStep=sign_in", settingsUrl: "https://a.test/" }),
   ]) {
     await assert.rejects(render(), /must be an absolute http\(s\) URL/);
   }
@@ -724,6 +727,7 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
     await renderBudgetThresholdAlert({ ...budgetProps([budgetItem("near")]), ...lan, language: "en", brandName }),
     await renderDataExportReadyEmail({ language: "en", downloadUrl: lan.settingsUrl, settingsUrl: lan.settingsUrl, brandName }),
     await renderApiTokenExpiryEmail({ language: "en", tokenName: "t", expiresAt: new Date(), settingsUrl: lan.settingsUrl, brandName }),
+    await renderBankKeySetupLinkEmail({ language: "en", setupUrl: lan.ctaUrl, settingsUrl: lan.settingsUrl, brandName }),
     await renderBankSyncAlertEmail({ language: "en", kind: "consent_revoked", bankName: "X", reconnectUrl: lan.ctaUrl, settingsUrl: lan.settingsUrl, unsubscribeUrl: lan.unsubscribeUrl, brandName }),
   ];
   for (const email of selfHosted) {
