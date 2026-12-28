@@ -70,6 +70,18 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     goodbye: (brand) => `Grazie per aver usato ${brand}. Puoi tornare quando vuoi: basta creare un nuovo account.`,
     footer: (brand) => `Ricevi questa email perché il tuo account ${brand} è stato eliminato. È l'ultima email che ti inviamo.`,
   },
+  fr: {
+    subject: (brand) => `Votre compte ${brand} a été supprimé`,
+    preheader: "Comme vous l’avez demandé. Voici ce que deviennent vos données.",
+    heading: "Votre compte a été supprimé",
+    deleted: (brand) => `Nous avons supprimé votre compte ${brand}, comme vous l’avez demandé. Cette action est définitive.`,
+    now: "Nous avons aussitôt supprimé vos identifiants de connexion : adresse e-mail, mot de passe, clés d’accès (passkeys) et authentification à deux facteurs. Nous avons aussi retiré votre nom, votre adresse e-mail et votre numéro de téléphone de votre profil, déconnecté vos banques et désactivé vos notifications.",
+    household: "Si vous étiez propriétaire d’un foyer, il a été fermé en même temps que votre compte et ses autres membres n’y ont plus accès. Si vous faisiez partie du foyer d’une autre personne, les comptes et les transactions que vous y avez ajoutés y restent, sans votre nom ni votre adresse e-mail.",
+    later: "Dans 30 jours, nous effacerons définitivement le reste : tout le contenu d’un foyer fermé (ses comptes, transactions, budgets, objectifs et portefeuilles, et leurs pièces jointes) et la fiche anonymisée de votre compte, sauf si un foyer dont vous faisiez partie la conserve avec les transactions que vous y avez ajoutées.",
+    reply: "Des questions sur vos données ? Répondez à cet e-mail et nous vous aiderons.",
+    goodbye: (brand) => `Merci d’avoir utilisé ${brand}. Vous pouvez revenir quand vous voulez : il suffit de créer un nouveau compte.`,
+    footer: (brand) => `Vous recevez cet e-mail car votre compte ${brand} a été supprimé. C’est le dernier que nous vous enverrons.`,
+  },
 };
 
 export const getAccountDeletedSubject = (props: Pick<AccountDeletedEmailProps, "brandName" | "language">) =>

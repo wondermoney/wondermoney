@@ -1,7 +1,7 @@
 import Big from 'big.js';
 
 import type { MonthlyStoryFacts } from '@service/budget/aggregation-types';
-import { formatEmailMoney, INTL_LOCALE } from '@utils/account-language';
+import { type CopyLocale, formatEmailMoney, formatEmailPercent, INTL_LOCALE } from '@utils/account-language';
 
 import { categoryLabel } from './category-label';
 
@@ -17,8 +17,7 @@ export interface NetWorthDriverInput {
  * so every driver sentence must exist in every language. Never add a driver whose sentence
  * is missing from one. An account in any other language reads English.
  */
-export const NARRATIVE_LANGUAGES = ['en', 'pt', 'es', 'it'] as const;
-export type NarrativeLanguage = (typeof NARRATIVE_LANGUAGES)[number];
+export type NarrativeLanguage = CopyLocale;
 
 interface ScoredDriver {
   score: number;
@@ -38,6 +37,8 @@ const COPY: Record<
     budgetNear: string;
     budgetOver: string;
     categoriesExplain: (names: string, plural: boolean, direction: 'decrease' | 'increase') => string;
+    /** How a category's name stands in the sentence; as it is when the language needs nothing around it. */
+    categoryName?: (label: string) => string;
     conjunction: string;
     incomeDown: (delta: string) => string;
     incomeUp: (delta: string) => string;
@@ -58,8 +59,8 @@ const COPY: Record<
     incomeUp: (delta) => `Your income was up ${delta} from usual.`,
     netWorthDown: (delta) => `Your net worth decreased by ${delta} this month.`,
     netWorthUp: (delta) => `Your net worth increased by ${delta} this month.`,
-    savingsRateDown: (baseline, subject) => `Your savings rate dropped from ${baseline}% to ${subject}%.`,
-    savingsRateUp: (baseline, subject) => `Your savings rate rose from ${baseline}% to ${subject}%.`,
+    savingsRateDown: (baseline, subject) => `Your savings rate dropped from ${baseline} to ${subject}.`,
+    savingsRateUp: (baseline, subject) => `Your savings rate rose from ${baseline} to ${subject}.`,
     spendingCheaper: (monthLabel, delta, subjectTotal) => `${monthLabel} was ${delta} cheaper than usual — you spent ${subjectTotal} in total.`,
     spendingMoreExpensive: (monthLabel, delta, subjectTotal) => `${monthLabel} was ${delta} more expensive than usual — you spent ${subjectTotal} in total.`,
   },
@@ -72,10 +73,25 @@ const COPY: Record<
     incomeUp: (delta) => `Tus ingresos subieron ${delta} respecto a lo habitual.`,
     netWorthDown: (delta) => `Tu patrimonio neto bajó ${delta} este mes.`,
     netWorthUp: (delta) => `Tu patrimonio neto aumentó ${delta} este mes.`,
-    savingsRateDown: (baseline, subject) => `Tu tasa de ahorro bajó del ${baseline}% al ${subject}%.`,
-    savingsRateUp: (baseline, subject) => `Tu tasa de ahorro subió del ${baseline}% al ${subject}%.`,
+    savingsRateDown: (baseline, subject) => `Tu tasa de ahorro bajó del ${baseline} al ${subject}.`,
+    savingsRateUp: (baseline, subject) => `Tu tasa de ahorro subió del ${baseline} al ${subject}.`,
     spendingCheaper: (monthLabel, delta, subjectTotal) => `En ${monthLabel} gastaste ${delta} menos de lo habitual: ${subjectTotal} en total.`,
     spendingMoreExpensive: (monthLabel, delta, subjectTotal) => `En ${monthLabel} gastaste ${delta} más de lo habitual: ${subjectTotal} en total.`,
+  },
+  fr: {
+    budgetNear: 'Certaines catégories ont presque atteint le budget prévu.',
+    budgetOver: 'Certaines catégories ont dépassé le budget prévu.',
+    categoriesExplain: (names, plural, direction) => `L’essentiel de la ${direction === 'increase' ? 'hausse' : 'baisse'} vient ${plural ? 'des catégories' : 'de la catégorie'} ${names}.`,
+    categoryName: (label) => `«\u202f${label}\u202f»`,
+    conjunction: ' et ',
+    incomeDown: (delta) => `Vos revenus ont été inférieurs de ${delta} à votre niveau habituel.`,
+    incomeUp: (delta) => `Vos revenus ont été supérieurs de ${delta} à votre niveau habituel.`,
+    netWorthDown: (delta) => `Votre patrimoine net a diminué de ${delta} sur le mois.`,
+    netWorthUp: (delta) => `Votre patrimoine net a augmenté de ${delta} sur le mois.`,
+    savingsRateDown: (baseline, subject) => `Votre taux d’épargne est passé de ${baseline} à ${subject}.`,
+    savingsRateUp: (baseline, subject) => `Votre taux d’épargne est passé de ${baseline} à ${subject}.`,
+    spendingCheaper: (monthLabel, delta, subjectTotal) => `En ${monthLabel}, vous avez dépensé ${delta} de moins que d’habitude\u202f: ${subjectTotal} au total.`,
+    spendingMoreExpensive: (monthLabel, delta, subjectTotal) => `En ${monthLabel}, vous avez dépensé ${delta} de plus que d’habitude\u202f: ${subjectTotal} au total.`,
   },
   it: {
     budgetNear: 'Alcune categorie si sono avvicinate al budget previsto.',
@@ -86,8 +102,8 @@ const COPY: Record<
     incomeUp: (delta) => `Le tue entrate sono salite di ${delta} rispetto al solito.`,
     netWorthDown: (delta) => `Il tuo patrimonio netto è diminuito di ${delta} questo mese.`,
     netWorthUp: (delta) => `Il tuo patrimonio netto è aumentato di ${delta} questo mese.`,
-    savingsRateDown: (baseline, subject) => `Il tuo tasso di risparmio è sceso da ${baseline}% a ${subject}%.`,
-    savingsRateUp: (baseline, subject) => `Il tuo tasso di risparmio è salito da ${baseline}% a ${subject}%.`,
+    savingsRateDown: (baseline, subject) => `Il tuo tasso di risparmio è sceso da ${baseline} a ${subject}.`,
+    savingsRateUp: (baseline, subject) => `Il tuo tasso di risparmio è salito da ${baseline} a ${subject}.`,
     spendingCheaper: (monthLabel, delta, subjectTotal) => `A ${monthLabel} hai speso ${delta} in meno del solito: ${subjectTotal} in totale.`,
     spendingMoreExpensive: (monthLabel, delta, subjectTotal) => `A ${monthLabel} hai speso ${delta} in più del solito: ${subjectTotal} in totale.`,
   },
@@ -100,8 +116,8 @@ const COPY: Record<
     incomeUp: (delta) => `O teu rendimento subiu ${delta} face ao habitual.`,
     netWorthDown: (delta) => `O teu património diminuiu ${delta} este mês.`,
     netWorthUp: (delta) => `O teu património aumentou ${delta} este mês.`,
-    savingsRateDown: (baseline, subject) => `A tua taxa de poupança desceu de ${baseline}% para ${subject}%.`,
-    savingsRateUp: (baseline, subject) => `A tua taxa de poupança subiu de ${baseline}% para ${subject}%.`,
+    savingsRateDown: (baseline, subject) => `A tua taxa de poupança desceu de ${baseline} para ${subject}.`,
+    savingsRateUp: (baseline, subject) => `A tua taxa de poupança subiu de ${baseline} para ${subject}.`,
     spendingCheaper: (monthLabel, delta, subjectTotal) => `Em ${monthLabel} gastaste menos ${delta} do que o habitual: ${subjectTotal} no total.`,
     spendingMoreExpensive: (monthLabel, delta, subjectTotal) => `Em ${monthLabel} gastaste mais ${delta} do que o habitual: ${subjectTotal} no total.`,
   },
@@ -152,7 +168,10 @@ export function buildNarrativeSkeleton(facts: MonthlyStoryFacts, netWorth: NetWo
 
   const topCategories = categoriesBehindTheChange(facts);
   if (topCategories.length > 0) {
-    const names = topCategories.map((c) => categoryLabel(c.displayName, c.isSystemCategory, language)).join(copy.conjunction);
+    const names = topCategories
+      .map((c) => categoryLabel(c.displayName, c.isSystemCategory, language))
+      .map((label) => copy.categoryName?.(label) ?? label)
+      .join(copy.conjunction);
     drivers.push({
       score: Math.max(...topCategories.map((c) => Math.abs(Number(c.percentOfBaseline ?? '0')))),
       sentence: copy.categoriesExplain(names, topCategories.length > 1, topCategories[0]!.direction),
@@ -161,9 +180,11 @@ export function buildNarrativeSkeleton(facts: MonthlyStoryFacts, netWorth: NetWo
 
   if (facts.savingsRateSubject != null && facts.savingsRateBaseline != null) {
     const pointsDelta = Number(facts.savingsRateSubject) - Number(facts.savingsRateBaseline);
+    const baseline = formatEmailPercent(facts.savingsRateBaseline, language);
+    const subject = formatEmailPercent(facts.savingsRateSubject, language);
     drivers.push({
       score: Math.abs(pointsDelta),
-      sentence: pointsDelta >= 0 ? copy.savingsRateUp(facts.savingsRateBaseline, facts.savingsRateSubject) : copy.savingsRateDown(facts.savingsRateBaseline, facts.savingsRateSubject),
+      sentence: pointsDelta >= 0 ? copy.savingsRateUp(baseline, subject) : copy.savingsRateDown(baseline, subject),
     });
   }
 

@@ -57,6 +57,16 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     ignoreNote: (brand) => `Se non hai creato un account su ${brand}, puoi ignorare questa email.`,
     footer: (brand) => `Ricevi questa email perché questo indirizzo è stato usato per un account ${brand}.`,
   },
+  fr: {
+    subject: (brand) => `Confirmez votre adresse e-mail pour ${brand}`,
+    preheader: "Confirmez votre adresse e-mail pour terminer la création de votre compte.",
+    heading: "Confirmez votre adresse e-mail",
+    intro: (brand) => `Bienvenue sur ${brand} ! Confirmez votre adresse e-mail avec le bouton ci-dessous.`,
+    cta: "Confirmer l’adresse e-mail",
+    linkNote: "Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :",
+    ignoreNote: (brand) => `Si vous n’avez pas créé de compte ${brand}, ignorez cet e-mail.`,
+    footer: (brand) => `Vous recevez cet e-mail car cette adresse a été utilisée pour un compte ${brand}.`,
+  },
 };
 
 export const getEmailVerificationSubject = (props: EmailVerificationEmailProps) =>

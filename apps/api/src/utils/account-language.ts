@@ -3,19 +3,30 @@ import { SupportedLanguages } from '@entity/Appuser';
 /** An account language as the enum or as its string value (`'ES'`), which is how jobs carry it. */
 export type AccountLanguage = `${SupportedLanguages}` | SupportedLanguages;
 
-/** The web app's locale segment for an account language; links into the app carry it. */
-export type AccountLocale = 'en' | 'es' | 'it' | 'pt';
+/** The languages every text the server writes for a person has copy in: emails, pushes, the calendar feed, the assistant. */
+export const COPY_LOCALES = ['en', 'pt', 'es', 'it', 'fr'] as const;
+export type CopyLocale = (typeof COPY_LOCALES)[number];
+
+/**
+ * The languages the web app has pages in: the first segment of every link into it. A sign-up can
+ * start from any of them, so adding one here also opens accounts in that language. French copy is
+ * ready before the web app is: add 'fr' once `apps/web` has it, and French accounts' links, the
+ * sign-up locale and `Accept-Language: fr` all follow.
+ */
+export const WEB_LOCALES = ['en', 'pt', 'es', 'it'] as const satisfies readonly CopyLocale[];
+export type WebLocale = (typeof WEB_LOCALES)[number];
 
 /** Keyed by every enum value (`satisfies`); read by any string, so an unknown one misses. */
-const LOCALE_BY_LANGUAGE: Readonly<Partial<Record<string, AccountLocale>>> = {
+const LOCALE_BY_LANGUAGE: Readonly<Partial<Record<string, CopyLocale>>> = {
   [SupportedLanguages.EN]: 'en',
   [SupportedLanguages.ES]: 'es',
+  [SupportedLanguages.FR]: 'fr',
   [SupportedLanguages.IT]: 'it',
   [SupportedLanguages.PT]: 'pt',
-} satisfies Record<SupportedLanguages, AccountLocale>;
+} satisfies Record<SupportedLanguages, CopyLocale>;
 
 /** The `Intl` locale that formats dates and money beside copy in a locale. */
-export const INTL_LOCALE: Readonly<Record<AccountLocale, string>> = { en: 'en-GB', es: 'es-ES', it: 'it-IT', pt: 'pt-PT' };
+export const INTL_LOCALE: Readonly<Record<CopyLocale, string>> = { en: 'en-GB', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', pt: 'pt-PT' };
 
 /**
  * An amount as the emails write it: the account's currency in the copy's `Intl` locale
@@ -25,17 +36,24 @@ export function formatEmailMoney(value: string, currencyCode: string, locale: st
   return new Intl.NumberFormat(locale, { currency: currencyCode, currencyDisplay: 'symbol', style: 'currency' }).format(value as unknown as number);
 }
 
-/** The web locale of an account (`ES` → `es`). Anything unknown reads as English. */
-export function accountLocale(language: AccountLanguage): AccountLocale {
+/** The language a server-side text goes out in for this account (`ES` → `es`). Anything unknown reads as English. */
+export function copyLocale(language: AccountLanguage): CopyLocale {
   return LOCALE_BY_LANGUAGE[language] ?? 'en';
 }
 
-/**
- * The language a server-side text goes out in for this account: the account's own when the text
- * has copy in it, English otherwise. `available` lists the locales the text is written in, so a
- * text with English and Portuguese copy reaches a Spanish account in English, never Portuguese.
- */
-export function copyLocale<const Available extends AccountLocale>(language: AccountLanguage, available: readonly Available[]): 'en' | Available {
-  const locale = accountLocale(language);
-  return (available as readonly AccountLocale[]).includes(locale) ? (locale as Available) : 'en';
+/** The web locale that links into the app carry for this account: its own when the web app has it, English otherwise. */
+export function accountLocale(language: AccountLanguage): WebLocale {
+  const locale = copyLocale(language);
+  return WEB_LOCALES.find((known) => known === locale) ?? 'en';
+}
+
+/** "3 December" in the copy's language; French writes the first as an ordinal ("1er décembre"), which `Intl` does not. */
+export function formatEmailDay(date: Date, locale: CopyLocale, timeZone: string): string {
+  const day = new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: 'numeric', month: 'long', timeZone }).format(date);
+  return locale === 'fr' ? day.replace(/^1(?!\d)/u, '1er') : day;
+}
+
+/** A percentage from the facts ("12.5") beside copy: "12.5%", and in French "12,5 %" with a no-break space. */
+export function formatEmailPercent(value: string, locale: CopyLocale): string {
+  return locale === 'fr' ? `${value.replace('.', ',')}\u00a0%` : `${value}%`;
 }

@@ -64,6 +64,12 @@ interface LanguageCopy {
 
 const count = (value: number, one: string, other: string, written = String(value)) => `${written} ${value === 1 ? one : other}`;
 
+/** French needs its own sentence for a single transaction: "la plus ancienne" has nothing to compare. */
+const frenchArrival = (brand: string, transactions: number, written: string, places: string, since: string) =>
+  transactions === 1
+    ? `1 transaction a été ajoutée dans ${brand}. Elle date du ${since}.`
+    : `${written} transactions de ${places} ont été ajoutées dans ${brand}. La plus ancienne date du ${since}.`;
+
 export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   en: {
     accounts: {
@@ -157,6 +163,29 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     ctaPortfolio: "Vedi il portafoglio",
     footer: (brand) => `Ricevi questa email perché la tua prima sincronizzazione bancaria o importazione su ${brand} ha portato delle transazioni.`,
     unsubscribe: "Annulla l'iscrizione ai consigli per iniziare",
+  },
+  fr: {
+    accounts: {
+      subject: "Vos premières transactions sont arrivées",
+      preheader: "Parcourez vos transactions et vérifiez leurs catégories.",
+      arrived: ({ brand, places, since, transactions, written }) =>
+        frenchArrival(brand, transactions, written, count(places, "compte", "comptes"), since),
+      nextStep: "Prochaine étape : parcourez-les et corrigez les catégories qui vous semblent incorrectes. Vos rapports et vos budgets en dépendent.",
+    },
+    portfolios: {
+      subject: "Vos premières transactions d’investissement sont arrivées",
+      preheader: "Parcourez vos transactions et vérifiez qu’il ne manque rien.",
+      arrived: ({ brand, places, since, transactions, written }) =>
+        frenchArrival(brand, transactions, written, count(places, "portefeuille", "portefeuilles"), since),
+      nextStep: "Prochaine étape : vérifiez qu’il ne manque rien. Vos positions et vos rendements sont calculés à partir de ces transactions.",
+    },
+    heading: "Vos transactions sont arrivées",
+    once: "Nous n’envoyons cet e-mail qu’une seule fois.",
+    reply: "Quelque chose vous semble incorrect ? Répondez à cet e-mail : nous lisons chaque message.",
+    cta: "Voir vos transactions",
+    ctaPortfolio: "Voir votre portefeuille",
+    footer: (brand) => `Vous recevez cet e-mail car votre première synchronisation bancaire ou votre premier import dans ${brand} a apporté des transactions.`,
+    unsubscribe: "Se désabonner des conseils de prise en main",
   },
 };
 

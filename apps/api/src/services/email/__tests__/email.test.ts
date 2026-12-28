@@ -314,7 +314,7 @@ describe('bank recovery email provider seam', () => {
   });
 
   it.each([
-    [{ ...input, language: 'FR' }, 'invalid_language'],
+    [{ ...input, language: 'DE' }, 'invalid_language'],
     [{ ...input, recoveryUrl: 'http://app.wonder.money/accounts' }, 'invalid_recovery_url'],
     [{ ...input, recoveryUrl: 'https://user:secret@app.wonder.money/accounts' }, 'invalid_recovery_url'],
   ])('rejects invalid input before creating a client', async (invalidInput, code) => {
@@ -571,7 +571,7 @@ describe('password reset and email verification in the account language', () => 
   const resetUrl = 'https://api.example.test/api/auth/reset-password/T0K3N?callbackURL=https%3A%2F%2Fapp.example.test%2Fes%2Fauth%2Freset';
   const verificationUrl = 'https://api.example.test/api/auth/verify-email?token=T0K3N&callbackURL=https%3A%2F%2Fapp.example.test%2Fes';
 
-  it.each([['PT', 'pt'], ['ES', 'es'], ['EN', 'en']] as const)('writes a %s account its emails in %s, carrying the link as given', async (language, locale) => {
+  it.each([['PT', 'pt'], ['ES', 'es'], ['FR', 'fr'], ['EN', 'en']] as const)('writes a %s account its emails in %s, carrying the link as given', async (language, locale) => {
     const { sendEmailVerificationEmail, sendPasswordResetEmail } = await loadModule('production');
 
     await sendPasswordResetEmail({ email: 'ana@example.test', name: 'Ana' }, resetUrl, language);
@@ -590,18 +590,18 @@ describe('password reset and email verification in the account language', () => 
   it('gives each language its own subject', async () => {
     const { sendEmailVerificationEmail, sendPasswordResetEmail } = await loadModule('production');
 
-    for (const language of ['EN', 'PT', 'ES'] as const) {
+    for (const language of ['EN', 'PT', 'ES', 'FR'] as const) {
       await sendPasswordResetEmail({ email: 'ana@example.test' }, resetUrl, language);
       await sendEmailVerificationEmail({ email: 'ana@example.test' }, verificationUrl, language);
     }
 
-    expect(new Set(resendSendMock.mock.calls.map(([payload]) => (payload as { subject: string }).subject)).size).toBe(6);
+    expect(new Set(resendSendMock.mock.calls.map(([payload]) => (payload as { subject: string }).subject)).size).toBe(8);
   });
 
   it('reads English for a language it has no copy in', async () => {
     const { sendPasswordResetEmail } = await loadModule('production');
 
-    await sendPasswordResetEmail({ email: 'ana@example.test' }, resetUrl, 'FR' as 'EN');
+    await sendPasswordResetEmail({ email: 'ana@example.test' }, resetUrl, 'DE' as 'EN');
 
     expect(languageOf(lastPayload())).toBe('en');
   });

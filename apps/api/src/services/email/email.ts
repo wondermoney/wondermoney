@@ -28,13 +28,10 @@ import logger from '@utils/logger';
 loadDotenv();
 
 /**
- * The languages the `@wondermoney/react-email` templates are written in (`TransactionalEmailLanguage`):
- * English, Portuguese, Spanish and Italian. An account language outside this list reads English.
- * Links into the app use the account's own locale (`accountLocale`). Every email's subject and copy
+ * An email goes out in the account's language (`copyLocale`), and its links open the web app in it
+ * too, or in English while the web app lacks it (`accountLocale`). Every email's subject and copy
  * live in its template; this file passes facts (names, dates, links) and sends what it renders.
  */
-const COPY_LOCALES = ['en', 'pt', 'es', 'it'] as const;
-const copyLang = (language: LANGUAGE) => copyLocale(language, COPY_LOCALES);
 const appBase = () => FRONTEND_URL.replace(/\/$/u, '');
 const notificationSettingsUrl = (language: LANGUAGE) => `${appBase()}/${accountLocale(language)}/settings?tab=notifications`;
 
@@ -280,7 +277,7 @@ export async function sendAccountDeletedConfirmationEmail(input: AccountDeletedC
   const rendered = await renderAccountDeletedEmail({
     brandName: instanceName(),
     ...(input.firstName ? { firstName: input.firstName } : {}),
-    language: copyLang(input.language),
+    language: copyLocale(input.language),
     replyEnabled: Boolean(inbox),
   });
   return sendRenderedEmail({
@@ -307,7 +304,7 @@ export async function sendApiTokenExpiryEmail(
     brandName: instanceName(),
     expiresAt: data.expiresAt,
     ...(firstName ? { firstName } : {}),
-    language: copyLang(data.language),
+    language: copyLocale(data.language),
     settingsUrl: `${appBase()}/${accountLocale(data.language)}/settings?tab=api-tokens`,
     tokenName: data.tokenName,
   });
@@ -330,7 +327,7 @@ export async function sendPasswordResetEmail(to: { email: string; name?: null | 
   const rendered = await renderPasswordResetEmail({
     brandName: instanceName(),
     ...(firstName ? { firstName } : {}),
-    language: copyLang(language),
+    language: copyLocale(language),
     resetUrl,
   });
   return sendRenderedEmail({ headers: {}, html: rendered.html, subject: rendered.subject, text: rendered.text, to: recipient(to) });
@@ -345,7 +342,7 @@ export async function sendEmailVerificationEmail(to: { email: string; name?: nul
   const rendered = await renderEmailVerificationEmail({
     brandName: instanceName(),
     ...(firstName ? { firstName } : {}),
-    language: copyLang(language),
+    language: copyLocale(language),
     verificationUrl,
   });
   return sendRenderedEmail({ headers: {}, html: rendered.html, subject: rendered.subject, text: rendered.text, to: recipient(to) });
@@ -380,7 +377,7 @@ export async function sendBankRecoveryEmail(
     rendered = await renderBankRecoveryEmail({
       ...(input.bankName ? { bankName: input.bankName } : {}),
       brandName: instanceName(),
-      language: copyLang(input.language),
+      language: copyLocale(input.language),
       recoveryUrl: input.recoveryUrl,
       replyEnabled: Boolean(inbox),
       settingsUrl: notificationSettingsUrl(input.language),
@@ -436,7 +433,7 @@ export async function sendBankRecoveryEmail(
 
 /** Maps a non-Resend transport outcome onto the bank-recovery delivery states. */
 export function sendSignupEmail(data: SignupData, language: LANGUAGE) {
-  return sendInternalAlert({ accountLanguage: copyLang(language), kind: 'user_signup', userEmail: data.userEmail });
+  return sendInternalAlert({ accountLanguage: copyLocale(language), kind: 'user_signup', userEmail: data.userEmail });
 }
 
 /** A message from the landing site's contact form, to `SUPPORT_EMAIL`. Replies go to the person who wrote it. */
@@ -497,7 +494,7 @@ export async function sendWelcomeEmail(input: WelcomeEmailInput) {
     ctaUrl: input.householdOwnerName ? `${appBase()}/${link}` : `${appBase()}/${link}/accounts`,
     ...(input.firstName ? { firstName: input.firstName } : {}),
     ...(input.householdOwnerName ? { householdOwnerName: input.householdOwnerName } : {}),
-    language: copyLang(input.language),
+    language: copyLocale(input.language),
     replyEnabled: Boolean(inbox),
     settingsUrl: `${appBase()}/${link}/settings`,
   });
@@ -528,7 +525,7 @@ export async function sendDataExportReadyEmail(input: TransactionalUserEmailInpu
     brandName: instanceName(),
     downloadUrl: privacyUrl,
     ...(input.firstName ? { firstName: input.firstName } : {}),
-    language: copyLang(input.language),
+    language: copyLocale(input.language),
     settingsUrl: privacyUrl,
   });
   return sendRenderedEmail({ headers: {}, html: rendered.html, subject: rendered.subject, text: rendered.text, to: userRecipient(input) });
@@ -543,7 +540,7 @@ export async function sendAccountSharedEmail(input: AccountSharedEmailInput) {
     ...(input.accountName ? { accountName: input.accountName } : {}),
     brandName: instanceName(),
     ...(input.firstName ? { firstName: input.firstName } : {}),
-    language: copyLang(input.language),
+    language: copyLocale(input.language),
     ...(input.memberName ? { memberName: input.memberName } : {}),
     settingsUrl: `${appBase()}/${link}/settings`,
     sharingUrl: `${appBase()}/${link}/accounts?edit=${input.accountKey}`,

@@ -33,8 +33,6 @@ const AFTER_QUIET_EMAIL_MS = 30 * DAY_MS;
 export const IMPORT_REMINDER_BATCH_SIZE = 100;
 /** Reminders with no import after them, after which they stop. */
 const MAX_UNANSWERED = 2;
-/** The languages the template is written in; any other account language reads English. */
-const COPY_LOCALES = ['en', 'pt', 'es', 'it'] as const;
 
 export interface ImportReminderDeps {
   em: EntityManager;
@@ -248,7 +246,7 @@ export async function sendImportReminderEmail(
     accounts: input.accounts.map(({ accountKey, name }) => ({ importUrl: `${home}/accounts/${accountKey}?start=import`, ...(name ? { name } : {}) })),
     brandName: instanceName(),
     ...(input.firstName ? { firstName: input.firstName } : {}),
-    language: copyLocale(input.language, COPY_LOCALES),
+    language: copyLocale(input.language),
     month: input.month,
     settingsUrl: `${home}/settings?tab=notifications`,
     unsubscribeUrl: unsubscribe.url,

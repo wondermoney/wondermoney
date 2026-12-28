@@ -32,7 +32,7 @@ describe('authEmailLanguage', () => {
   });
 
   it('ignores a stored language it does not know', async () => {
-    expect(await authEmailLanguage({ appUrl, link: resetLink(''), user }, () => Promise.resolve('FR'))).toBeUndefined();
+    expect(await authEmailLanguage({ appUrl, link: resetLink(''), user }, () => Promise.resolve('DE'))).toBeUndefined();
   });
 
   it('never throws when the lookup fails, so an existing address answers like any other', async () => {

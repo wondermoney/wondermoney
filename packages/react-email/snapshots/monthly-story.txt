@@ -411,3 +411,106 @@ Annulla l'iscrizione alla storia finanziaria mensile https://app.wonder.money/en
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Votre bilan du mois : July 2026
+Preheader: July cost €420 more than usual.
+
+Bonjour Marta,
+
+
+VOTRE BILAN DU MOIS
+
+July cost €420 more than usual. Travel and eating out explain most of the increase. Your savings rate went from 28% to 19%.
+
+Revenus, comparés à votre moyenne
+
+----------------------------------------
+
+D’habitude
+
+€2,400.00
+
+
+
+July 2026
+
+€2,400.00
+
+
+
+Dépenses, comparées à votre moyenne
+
+----------------------------------------
+
+D’habitude
+
+€1,680.00
+
+
+
+July 2026
+
+€2,100.00
+
+
+
+Ce qui a le plus changé
+
+----------------------------------------
+
+Travel
+
+€80.00 → €310.00
+
+▲ €230.00
+
+Eating out
+
+€140.00 → €260.00
+
+▲ €120.00
+
+Paiements récurrents
+
+----------------------------------------
+
+Streaming service
+
+€12.99 → €14.99
+
+Gym
+
+Nouveau · €39.90
+
+État du budget
+
+Près de la limite
+
+Vos dépenses du mois ont presque atteint les limites de votre budget.
+
+Vos chiffres
+
+----------------------------------------
+
+Taux d’épargne
+
+contre 28% en moyenne
+
+19%
+
+Patrimoine net
+
+€51,240.00
+
+D’après les transactions disponibles à ce jour.
+
+Voir vos rapports https://app.wonder.money/en/reports?utm_source=wondermoney&utm_medium=email&utm_campaign=monthly_story&next=%2Ffr%2Freports
+
+Vous recevez cet e-mail car le bilan du mois est activé dans WonderMoney.
+
+Se désabonner du bilan du mois https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications · Confidentialité (en anglais) https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

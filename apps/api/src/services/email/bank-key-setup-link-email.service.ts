@@ -16,10 +16,6 @@ import logger from '@utils/logger';
  * name them. The setup's last step, choosing the bank, comes once the key is active: no link to it.
  */
 export const BANK_KEY_SETUP_LINK_STEPS = ['sign_in', 'create_application', 'activate', 'application_id'] as const;
-export type BankKeySetupLinkStep = (typeof BANK_KEY_SETUP_LINK_STEPS)[number];
-
-/** The languages the template is written in; any other account language reads English. */
-const COPY_LOCALES = ['en', 'pt', 'es', 'it'] as const;
 
 export interface BankKeySetupLinkEmailInput {
   emailAddress: string;
@@ -27,6 +23,8 @@ export interface BankKeySetupLinkEmailInput {
   language: AccountLanguage;
   step: BankKeySetupLinkStep;
 }
+
+export type BankKeySetupLinkStep = (typeof BANK_KEY_SETUP_LINK_STEPS)[number];
 
 /**
  * `refused`: the provider did not take it, so nobody got it. `failed`: no answer to say so, and it may
@@ -123,7 +121,7 @@ export async function sendBankKeySetupLinkEmail(input: BankKeySetupLinkEmailInpu
   const rendered = await renderBankKeySetupLinkEmail({
     brandName: instanceName(),
     ...(input.firstName ? { firstName: input.firstName } : {}),
-    language: copyLocale(input.language, COPY_LOCALES),
+    language: copyLocale(input.language),
     settingsUrl: `${home}/settings`,
     // Answered by the web home's `BankKeyWaitingCard`, which opens the setup at the step.
     setupUrl: `${home}?bankKeyStep=${input.step}`,

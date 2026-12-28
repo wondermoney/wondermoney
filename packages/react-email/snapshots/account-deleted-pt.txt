@@ -107,3 +107,30 @@ Ricevi questa email perché il tuo account WonderMoney è stato eliminato. È l'
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Votre compte WonderMoney a été supprimé
+Preheader: Comme vous l’avez demandé. Voici ce que deviennent vos données.
+
+Bonjour Marta,
+
+
+VOTRE COMPTE A ÉTÉ SUPPRIMÉ
+
+Nous avons supprimé votre compte WonderMoney, comme vous l’avez demandé. Cette action est définitive.
+
+Nous avons aussitôt supprimé vos identifiants de connexion : adresse e-mail, mot de passe, clés d’accès (passkeys) et authentification à deux facteurs. Nous avons aussi retiré votre nom, votre adresse e-mail et votre numéro de téléphone de votre profil, déconnecté vos banques et désactivé vos notifications.
+
+Si vous étiez propriétaire d’un foyer, il a été fermé en même temps que votre compte et ses autres membres n’y ont plus accès. Si vous faisiez partie du foyer d’une autre personne, les comptes et les transactions que vous y avez ajoutés y restent, sans votre nom ni votre adresse e-mail.
+
+Dans 30 jours, nous effacerons définitivement le reste : tout le contenu d’un foyer fermé (ses comptes, transactions, budgets, objectifs et portefeuilles, et leurs pièces jointes) et la fiche anonymisée de votre compte, sauf si un foyer dont vous faisiez partie la conserve avec les transactions que vous y avez ajoutées.
+
+Des questions sur vos données ? Répondez à cet e-mail et nous vous aiderons.
+
+Merci d’avoir utilisé WonderMoney. Vous pouvez revenir quand vous voulez : il suffit de créer un nouveau compte.
+
+Vous recevez cet e-mail car votre compte WonderMoney a été supprimé. C’est le dernier que nous vous enverrons.
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

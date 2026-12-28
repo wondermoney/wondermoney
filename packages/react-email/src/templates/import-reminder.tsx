@@ -1,7 +1,7 @@
 import { campaignUrl } from "../campaign-url";
 import { resolveBrandName } from "../components/Brand";
 import { LifecycleNudgeLayout } from "../components/LifecycleNudgeLayout";
-import { INTL_LOCALE } from "../format";
+import { frenchOfMonth, INTL_LOCALE } from "../format";
 import type { TransactionalEmailLanguage } from "../types";
 
 /** The accounts someone keeps by importing statements that do not have the month that ended. */
@@ -89,6 +89,19 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     footer: (brand) => `Ricevi questa email perché importi estratti conto in ${brand}.`,
     unnamed: "Conto senza nome",
     unsubscribe: "Annulla l'iscrizione ai promemoria di importazione",
+  },
+  fr: {
+    subject: (month) => `C’est le moment d’importer votre relevé ${frenchOfMonth(month)}`,
+    preheader: "Gardez à jour les comptes que vous suivez à la main.",
+    heading: (month) => `Le mois ${frenchOfMonth(month)} est terminé`,
+    one: (account, month) => `Le relevé ${frenchOfMonth(month)} du compte « ${account} » n’a pas encore été importé. Téléchargez-le sur le site de votre banque, puis importez-le pour mettre le compte à jour.`,
+    oneUnnamed: (month) => `Le relevé ${frenchOfMonth(month)} de l’un de vos comptes n’a pas encore été importé. Téléchargez-le sur le site de votre banque, puis importez-le pour mettre le compte à jour.`,
+    several: (month) => `Les relevés ${frenchOfMonth(month)} de ces comptes n’ont pas encore été importés. Téléchargez-les sur le site de votre banque, puis choisissez le compte où importer chacun :`,
+    seldom: "Nous envoyons cet e-mail au plus une fois par mois, et nous arrêtons après deux rappels sans import.",
+    cta: "Importer le relevé",
+    footer: (brand) => `Vous recevez cet e-mail car vous importez des relevés dans ${brand}.`,
+    unnamed: "Compte sans nom",
+    unsubscribe: "Se désabonner des rappels d’import",
   },
 };
 

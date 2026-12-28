@@ -154,7 +154,7 @@ export const BACKEND_URL = INSTANCE_URLS.apiUrl;
  * The privacy-policy link in email footers: `PRIVACY_POLICY_URL`, or the app's own privacy
  * settings in the account's locale. The configured URL usually points at the docs site, which is
  * written in English, Portuguese and Spanish, so its `{lang}` placeholder becomes `en`, `pt` or
- * `es`, and any other locale (Italian) reads the English page.
+ * `es`, and any other locale (Italian, French) reads the English page.
  */
 const PRIVACY_POLICY_LANGS: readonly string[] = ['en', 'pt', 'es'];
 

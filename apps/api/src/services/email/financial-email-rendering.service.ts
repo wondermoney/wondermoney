@@ -10,7 +10,7 @@ import type { RenderedEmailInput, RenderedEmailOutcome } from '@service/email/em
 import { EmailGlobalOptOutService } from '@service/email/email-global-opt-out.service';
 import { EmailCategory } from '@service/email/email-preferences';
 import { notificationUnsubscribe, type NotificationUnsubscribe } from '@service/email/notification-unsubscribe';
-import { accountLocale, copyLocale, formatEmailMoney, INTL_LOCALE } from '@utils/account-language';
+import { accountLocale, copyLocale, type CopyLocale, formatEmailMoney, formatEmailPercent, INTL_LOCALE } from '@utils/account-language';
 import { FRONTEND_URL, privacyPolicyUrl } from '@utils/constants';
 
 export interface FinancialRendererDeps {
@@ -25,16 +25,13 @@ export type RenderedEmailAdapter = (input: RenderedEmailInput) => Promise<Render
 type FinancialLanguage = SupportedLanguages;
 
 /**
- * The financial emails ship in EN, PT, ES and IT; an account language outside that list reads
- * English. Each renderer keeps three things apart: the copy language (`lang`, which the
- * react-email template and the formatting follow), its `Intl` locale, and the account's own web
- * locale (`link`), which every link into the app carries. The templates write every word; this
+ * Each renderer keeps three things apart: the copy language (`lang`, which the react-email template
+ * and the formatting follow), its `Intl` locale, and the web locale (`link`) that every link into
+ * the app carries: the account's own, or English while the web app lacks it. The templates write every word; this
  * service passes the facts, with money already formatted in the copy language.
  */
-const COPY_LOCALES = ['en', 'pt', 'es', 'it'] as const;
-type CopyLang = (typeof COPY_LOCALES)[number];
 const languagesFor = (language: FinancialLanguage) => {
-  const lang: CopyLang = copyLocale(language, COPY_LOCALES);
+  const lang = copyLocale(language);
   return { lang, link: accountLocale(language), locale: INTL_LOCALE[lang] };
 };
 
@@ -123,7 +120,7 @@ export class FinancialEmailRenderingService {
       // `formattedBaseline` is only set when a baseline exists — `savingsRateBaseline` can be null
       // (baseline-period income was non-positive) even when the subject rate is present; omitting
       // the optional field avoids rendering a literal "null%".
-      savingsRateMetric: input.facts.savingsRateSubject != null ? { ...(input.facts.savingsRateBaseline != null ? { formattedBaseline: `${input.facts.savingsRateBaseline}%` } : {}), formattedValue: `${input.facts.savingsRateSubject}%`, tone: Number(input.facts.savingsRateSubject) >= Number(input.facts.savingsRateBaseline ?? 0) ? 'positive' : 'negative' } : undefined,
+      savingsRateMetric: input.facts.savingsRateSubject != null ? { ...(input.facts.savingsRateBaseline != null ? { formattedBaseline: formatEmailPercent(input.facts.savingsRateBaseline, lang) } : {}), formattedValue: formatEmailPercent(input.facts.savingsRateSubject, lang), tone: Number(input.facts.savingsRateSubject) >= Number(input.facts.savingsRateBaseline ?? 0) ? 'positive' : 'negative' } : undefined,
       settingsUrl: `${frontendUrl}/${link}/settings?tab=notifications`,
       status: 'sufficient',
       unsubscribeUrl: unsubscribe.url,
@@ -218,7 +215,7 @@ function renderedInput(recipient: string, rendered: { html: string; preheader?: 
   };
 }
 
-function weeklyCategoryLabel(category: WeeklyTopCategory, language: CopyLang): string {
+function weeklyCategoryLabel(category: WeeklyTopCategory, language: CopyLocale): string {
   const name = categoryLabel(category.displayName, category.isSystemCategory, language);
   if (!category.parentCategoryName) return name;
   const parent = categoryLabel(category.parentCategoryName, category.parentIsSystemCategory, language);

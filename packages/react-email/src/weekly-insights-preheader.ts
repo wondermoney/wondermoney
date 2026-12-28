@@ -25,6 +25,12 @@ export const COPY = {
     uncategorizedWithBudget: "Spese e stato dei budget della settimana conclusa.",
     uncategorizedWithoutBudget: "Spese della settimana conclusa.",
   },
+  fr: {
+    withBudget: "Dépenses, principal poste et état des budgets de la semaine écoulée.",
+    withoutBudget: "Dépenses et principal poste de la semaine écoulée.",
+    uncategorizedWithBudget: "Dépenses et état des budgets de la semaine écoulée.",
+    uncategorizedWithoutBudget: "Dépenses de la semaine écoulée.",
+  },
 } as const satisfies Record<TransactionalEmailLanguage, Record<string, string>>;
 
 export function getWeeklyInsightsPreheader(

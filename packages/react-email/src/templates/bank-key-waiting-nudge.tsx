@@ -106,6 +106,20 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     footer: (brand) => `Ricevi questa email perché hai creato un account ${brand} e non hai ancora collegato la tua banca.`,
     unsubscribe: "Annulla l'iscrizione ai consigli per iniziare",
   },
+  fr: {
+    subject: "Votre clé Enable Banking attend d’être activée",
+    preheader: "Une étape chez Enable Banking, puis votre banque se connecte.",
+    heading: "Terminez la connexion de votre banque",
+    intro: "Vous avez créé une clé Enable Banking pour connecter votre banque, et elle attend d’être activée. Il reste deux étapes :",
+    activate: { label: "Activer votre application Enable Banking", detail: "Si vous ne l’avez pas encore créée, la page de configuration affiche toutes les valeurs à copier. Ensuite, dans le panneau de contrôle d’Enable Banking, choisissez « Activate by linking accounts » et associez l’un de vos propres comptes bancaires." },
+    paste: (brand) => ({ label: "Coller l’identifiant de l’application Enable Banking", detail: `Dans ${brand}. Vous choisissez ensuite votre banque.` }),
+    lapses: (date) => `La clé reste en attente jusqu’au ${date}. Ensuite, il faudra recommencer avec un nouveau certificat.`,
+    computer: "C’est plus simple sur un ordinateur, avec Enable Banking et la configuration côte à côte.",
+    reply: "Un problème, ou une fonction qui vous manque ? Répondez à cet e-mail : nous lisons chaque message.",
+    cta: "Continuer la configuration",
+    footer: (brand) => `Vous recevez cet e-mail car vous avez créé un compte ${brand} et n’y avez pas encore connecté votre banque.`,
+    unsubscribe: "Se désabonner des conseils de prise en main",
+  },
 };
 
 export const getBankKeyWaitingNudgeSubject = (props: Pick<BankKeyWaitingNudgeEmailProps, "language">) => COPY[props.language].subject;

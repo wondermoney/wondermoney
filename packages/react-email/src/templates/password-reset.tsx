@@ -57,6 +57,16 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     ignoreNote: "Se non l'hai richiesto tu, puoi ignorare questa email. La tua password resta invariata.",
     footer: (brand) => `Ricevi questa email perché è stata richiesta la reimpostazione della password del tuo account ${brand}.`,
   },
+  fr: {
+    subject: (brand) => `Réinitialisation de votre mot de passe ${brand}`,
+    preheader: "Choisissez un nouveau mot de passe avec le lien de cet e-mail.",
+    heading: "Réinitialisation de votre mot de passe",
+    intro: (brand) => `Nous avons reçu une demande de réinitialisation du mot de passe de votre compte ${brand}. Choisissez-en un nouveau avec le bouton ci-dessous.`,
+    cta: "Choisir un nouveau mot de passe",
+    linkNote: "Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :",
+    ignoreNote: "Si vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail. Votre mot de passe reste inchangé.",
+    footer: (brand) => `Vous recevez cet e-mail car une réinitialisation du mot de passe a été demandée pour votre compte ${brand}.`,
+  },
 };
 
 export const getPasswordResetSubject = (props: PasswordResetEmailProps) =>

@@ -115,3 +115,32 @@ Impostazioni https://app.wonder.money/en/settings?tab=security
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Une clé d’accès a été supprimée de votre compte WonderMoney
+Preheader: Elle ne permet plus de se connecter.
+
+Bonjour Marta,
+
+
+UNE CLÉ D’ACCÈS A ÉTÉ SUPPRIMÉE DE VOTRE COMPTE
+
+Une clé d’accès (passkey) a été supprimée de votre compte WonderMoney. Elle ne permet plus de s’y connecter.
+
+Vérifier les réglages de sécurité https://app.wonder.money/en/settings?tab=security
+
+Date : 30 novembre 2026 à 14:05 UTC
+
+Si c’était vous, vous n’avez rien d’autre à faire.
+
+Si ce n’était pas vous, réinitialisez tout de suite votre mot de passe depuis la page de connexion. Ouvrez ensuite vos réglages de sécurité, déconnectez les appareils que vous ne reconnaissez pas et vérifiez votre authentification à deux facteurs et vos clés d’accès (passkeys).
+
+Besoin d’aide ? Répondez à cet e-mail.
+
+Vous recevez cet e-mail car il concerne la sécurité de votre compte WonderMoney. Les e-mails de sécurité sont toujours envoyés.
+
+Réglages https://app.wonder.money/en/settings?tab=security
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
