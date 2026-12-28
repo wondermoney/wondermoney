@@ -125,7 +125,7 @@ Bonjour Marta,
 
 AJOUTEZ VOS PREMIÈRES TRANSACTIONS
 
-Aucune de vos transactions n’est encore dans WonderMoney. Dès les premières, vous verrez où part votre argent.
+WonderMoney ne contient encore aucune de vos transactions. Dès les premières, vous verrez où part votre argent.
 
 1
 
@@ -139,7 +139,7 @@ Commencer https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_med
 
 Vous recevez cet e-mail car vous avez créé un compte WonderMoney qui ne contient encore aucune de vos transactions.
 
-Se désabonner des conseils pour commencer https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
+Se désabonner des conseils de prise en main https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 

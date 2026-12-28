@@ -423,7 +423,7 @@ VOTRE BILAN DU MOIS
 
 July cost €420 more than usual. Travel and eating out explain most of the increase. Your savings rate went from 28% to 19%.
 
-Revenus et moyenne habituelle
+Revenus, comparés à votre moyenne
 
 ----------------------------------------
 
@@ -439,7 +439,7 @@ July 2026
 
 
 
-Dépenses et moyenne habituelle
+Dépenses, comparées à votre moyenne
 
 ----------------------------------------
 
@@ -487,7 +487,7 @@ Nouveau · €39.90
 
 Près de la limite
 
-Ce mois-ci, vous êtes près des limites de votre budget.
+Vos dépenses du mois ont presque atteint les limites de votre budget.
 
 Vos chiffres
 
@@ -495,7 +495,7 @@ Vos chiffres
 
 Taux d’épargne
 
-contre 28% avant
+contre 28% en moyenne
 
 19%
 

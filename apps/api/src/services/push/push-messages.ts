@@ -124,9 +124,9 @@ const COPY: Record<PushLanguage, Copy> = {
   fr: {
     bank: {
       body: {
-        [BankSyncAlertEventType.CONSENT_EXPIRING_1D]: 'Une connexion bancaire expire demain. Renouvelez-la pour continuer la synchronisation.',
-        [BankSyncAlertEventType.CONSENT_EXPIRING_7D]: 'Une connexion bancaire expire dans 7 jours. Renouvelez-la pour continuer la synchronisation.',
-        [BankSyncAlertEventType.CONSENT_REVOKED]: 'La banque a mis fin à une connexion bancaire. Reconnectez-la pour continuer la synchronisation.',
+        [BankSyncAlertEventType.CONSENT_EXPIRING_1D]: 'L’autorisation d’une connexion bancaire expire demain. Renouvelez-la pour continuer la synchronisation.',
+        [BankSyncAlertEventType.CONSENT_EXPIRING_7D]: 'L’autorisation d’une connexion bancaire expire dans 7 jours. Renouvelez-la pour continuer la synchronisation.',
+        [BankSyncAlertEventType.CONSENT_REVOKED]: 'Une banque a mis fin à sa connexion. Reconnectez-la pour reprendre la synchronisation.',
         [BankSyncAlertEventType.SYNC_FAILING]: 'Une connexion bancaire ne se synchronise plus. Ouvrez l’application pour la vérifier.',
       },
       title: 'Connexion bancaire',
@@ -141,8 +141,8 @@ const COPY: Record<PushLanguage, Copy> = {
       title: 'Alerte de budget',
     },
     card: {
-      body: (days) => (days <= 0 ? 'Un paiement de carte est à effectuer aujourd’hui.' : days === 1 ? 'Un paiement de carte est à effectuer demain.' : `Un paiement de carte est à effectuer dans ${days} jours.`),
-      title: 'Paiement de carte',
+      body: (days) => (days <= 0 ? 'Un relevé de carte est à payer aujourd’hui.' : days === 1 ? 'Un relevé de carte est à payer demain.' : `Un relevé de carte est à payer dans ${days} jours.`),
+      title: 'Relevé de carte à payer',
     },
     test: { body: 'Les notifications push fonctionnent sur ce téléphone.', title: 'Notification de test' },
   },

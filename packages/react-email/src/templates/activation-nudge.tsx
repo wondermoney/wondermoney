@@ -107,17 +107,17 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   },
   fr: {
     subject: (brand) => `Ajoutez votre premier compte dans ${brand}`,
-    preheader: "Trois façons de commencer. Choisissez celle qui vous convient.",
+    preheader: "Trois façons de commencer. Choisissez la méthode qui vous convient.",
     heading: "Il ne manque que votre premier compte",
-    intro: (brand) => `Votre compte ${brand} est prêt. Ajoutez-y un premier compte pour voir vos soldes, vos dépenses et vos budgets. Choisissez la façon qui vous convient :`,
-    connect: { label: "Connecter votre banque", detail: "Les transactions arrivent toutes seules, chaque jour." },
-    import: { label: "Importer un relevé", detail: "Un CSV ou un PDF du site de votre banque." },
+    intro: (brand) => `Votre compte ${brand} est prêt. Ajoutez-y un premier compte pour voir vos soldes, vos dépenses et vos budgets. Choisissez la méthode qui vous convient :`,
+    connect: { label: "Connecter votre banque", detail: "Les transactions arrivent automatiquement, chaque jour." },
+    import: { label: "Importer un relevé", detail: "Un fichier CSV ou PDF téléchargé sur le site de votre banque." },
     manual: { label: "Ajouter un compte à la main", detail: "Pour les espèces, ou une banque qui n’est pas encore prise en charge." },
     free: (brand) => `${brand} est gratuit, sans publicité ni formule payante, et se construit avec les retours des personnes qui l’utilisent.`,
-    reply: "Un blocage, ou quelque chose qui manque ? Répondez à cet e-mail : nous lisons chaque message.",
+    reply: "Un problème, ou une fonction qui vous manque ? Répondez à cet e-mail : nous lisons chaque message.",
     cta: "Ajouter votre premier compte",
     footer: (brand) => `Vous recevez cet e-mail car vous avez créé un compte ${brand} et n’y avez pas encore ajouté de compte.`,
-    unsubscribe: "Se désabonner des conseils pour commencer",
+    unsubscribe: "Se désabonner des conseils de prise en main",
   },
 };
 

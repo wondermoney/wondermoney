@@ -152,7 +152,7 @@ export const COPY = {
     },
     usedOverPlanned: "Dépensé / prévu",
     ariaOf: "sur",
-    ariaCategoriesIncluded: (count: number) => `${count} catégories incluses`,
+    ariaCategoriesIncluded: (count: number) => `${count} ${count < 2 ? "catégorie incluse" : "catégories incluses"}`,
     heading: "Catégories à vérifier dans vos budgets",
     intro: (periodLabel: string) => `Voici le résumé pour ${periodLabel}. Il montre les catégories qui ont atteint 80 % ou 100 % du montant fixé.`,
     ctaLabel: "Voir les budgets",

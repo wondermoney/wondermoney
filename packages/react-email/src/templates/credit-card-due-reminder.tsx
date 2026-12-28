@@ -71,16 +71,16 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   },
   fr: {
     subject: (account, days) =>
-      days <= 0 ? `Paiement à effectuer aujourd’hui pour ${account}`
-        : days === 1 ? `Paiement à effectuer demain pour ${account}` : `Paiement à effectuer dans ${days} jours pour ${account}`,
+      days <= 0 ? `Relevé à payer aujourd’hui pour ${account}`
+        : days === 1 ? `Relevé à payer demain pour ${account}` : `Relevé à payer dans ${days} jours pour ${account}`,
     preheader: (amount, date) => `${amount} à payer au plus tard le ${date}.`,
-    heading: "Le paiement de votre carte arrive à échéance",
+    heading: "Votre relevé de carte est bientôt à payer",
     intro: (account, amount, period, date) =>
-      `Le relevé pour ${account} (${period}) est clos, et il reste ${amount} à payer. Le paiement est à effectuer au plus tard le ${date}. Payer avant cette date vous évite des intérêts et des frais de retard.`,
+      `Le relevé pour ${account} (${period}) est clos, et il reste ${amount} à payer. Le paiement est à effectuer au plus tard le ${date}. Payer dans les délais vous évite des intérêts et des frais de retard.`,
     cta: "Voir le relevé",
-    unsubscribe: "Se désabonner des rappels de paiement de carte",
+    unsubscribe: "Se désabonner des rappels de relevé de carte à payer",
     unnamedCard: "votre carte",
-    footer: (brand) => `Vous recevez cet e-mail car vous avez défini un cycle de relevé pour une carte dans ${brand}.`,
+    footer: (brand) => `Vous recevez cet e-mail car vous avez indiqué les dates de relevé d’une carte dans ${brand}.`,
   },
 };
 

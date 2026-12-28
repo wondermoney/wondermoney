@@ -130,13 +130,13 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     withImport: {
       preheader: "Un relevé de votre banque suffit pour commencer.",
       heading: "Commencez avec un relevé bancaire",
-      intro: (brand) => `Aucune de vos transactions n’est encore dans ${brand}. Pas besoin de connecter votre banque pour commencer : téléchargez un relevé sur son site et importez-le.`,
+      intro: (brand) => `${brand} ne contient encore aucune de vos transactions. Pas besoin de connecter votre banque pour commencer : téléchargez un relevé sur son site et importez-le.`,
       cta: "Importer un relevé",
     },
     noImport: {
       preheader: "Quelques-unes suffisent pour voir où part votre argent.",
       heading: "Ajoutez vos premières transactions",
-      intro: (brand) => `Aucune de vos transactions n’est encore dans ${brand}. Dès les premières, vous verrez où part votre argent.`,
+      intro: (brand) => `${brand} ne contient encore aucune de vos transactions. Dès les premières, vous verrez où part votre argent.`,
       cta: "Commencer",
     },
     last: "C’est le dernier rappel que nous vous enverrons à ce sujet.",

@@ -102,24 +102,24 @@ WonderMoney · Radix Catch, Lda. · Portugal
 
 ## fr
 Subject: Vos premières transactions sont arrivées
-Preheader: Voyez ce qui est arrivé et vérifiez les catégories.
+Preheader: Parcourez vos transactions et vérifiez leurs catégories.
 
 Bonjour Marta,
 
 
 VOS TRANSACTIONS SONT ARRIVÉES
 
-WonderMoney a reçu 312 transactions de 2 comptes, la plus ancienne datant du 8 janvier 2026.
+312 transactions de 2 comptes ont été ajoutées dans WonderMoney. La plus ancienne date du 8 janvier 2026.
 
-Prochaine étape : parcourez-les et corrigez les catégories qui semblent fausses. Vos rapports et vos budgets en dépendent.
+Prochaine étape : parcourez-les et corrigez les catégories qui vous semblent incorrectes. Vos rapports et vos budgets en dépendent.
 
-Nous n’envoyons cet e-mail qu’une seule fois. Quelque chose semble faux ? Répondez à cet e-mail : nous lisons chaque message.
+Nous n’envoyons cet e-mail qu’une seule fois. Quelque chose vous semble incorrect ? Répondez à cet e-mail : nous lisons chaque message.
 
 Voir vos transactions https://app.wonder.money/en/accounts/transactions?utm_source=wondermoney&utm_medium=email&utm_campaign=first_data
 
 Vous recevez cet e-mail car votre première synchronisation bancaire ou votre premier import dans WonderMoney a apporté des transactions.
 
-Se désabonner des conseils pour commencer https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
+Se désabonner des conseils de prise en main https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 

@@ -62,7 +62,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     heading: "Votre export de données est prêt",
     body: [
       (brand) => `L’export de vos données ${brand} que vous avez demandé est prêt.`,
-      "Téléchargez-le dans Réglages > Confidentialité sous 24 heures. Ensuite, le fichier est supprimé et vous pouvez lancer un nouvel export.",
+      "Téléchargez-le dans Réglages > Confidentialité sous 24 heures. Passé ce délai, le fichier sera supprimé et vous pourrez lancer un nouvel export.",
       "Si vous n’avez pas demandé cet export, changez votre mot de passe et vérifiez les appareils connectés à votre compte.",
     ],
     cta: "Télécharger vos données",

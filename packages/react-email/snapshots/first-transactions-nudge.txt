@@ -149,13 +149,13 @@ Bonjour Marta,
 
 AJOUTEZ VOS PREMIÈRES TRANSACTIONS
 
-Vous avez dans WonderMoney un compte encore sans transactions. Avec les premières, vos dépenses, vos budgets et vos rapports prennent forme. Choisissez la façon qui vous convient :
+Votre compte dans WonderMoney ne contient encore aucune transaction. Avec les premières, vos dépenses, vos budgets et vos rapports prennent forme. Choisissez la méthode qui vous convient :
 
 1
 
 Importer un relevé https://app.wonder.money/en/accounts/42?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
-Un CSV ou un PDF du site de votre banque en apporte beaucoup d’un coup.
+Un fichier CSV ou PDF de votre banque, pour en ajouter beaucoup d’un coup.
 
 2
 
@@ -163,13 +163,13 @@ Ajouter une transaction https://app.wonder.money/en/accounts/42?start=add&utm_so
 
 À la main, en quelques secondes.
 
-Un blocage, ou quelque chose qui manque ? Répondez à cet e-mail : nous lisons chaque message.
+Un problème, ou une fonction qui vous manque ? Répondez à cet e-mail : nous lisons chaque message.
 
 Ouvrir votre compte https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
 Vous recevez cet e-mail car vous avez créé un compte WonderMoney et n’y avez pas encore ajouté de transaction.
 
-Se désabonner des conseils pour commencer https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
+Se désabonner des conseils de prise en main https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 

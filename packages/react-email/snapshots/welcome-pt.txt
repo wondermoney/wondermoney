@@ -189,19 +189,19 @@ Bonjour Marta,
 
 BIENVENUE SUR WONDERMONEY
 
-Votre compte est prêt. Commencez par y ajouter un premier compte, de la façon qui vous convient :
+Votre compte est prêt. Commencez par y ajouter un premier compte, avec la méthode qui vous convient :
 
 1
 
 Connecter votre banque
 
-Les transactions arrivent toutes seules, chaque jour.
+Les transactions arrivent automatiquement, chaque jour.
 
 2
 
 Importer un relevé
 
-Un CSV ou un PDF du site de votre banque.
+Un fichier CSV ou PDF téléchargé sur le site de votre banque.
 
 3
 
@@ -213,7 +213,7 @@ WonderMoney est gratuit et open source : pas de publicité, pas de formule pay
 
 Nous n’encombrerons pas votre boîte de réception. Nous vous écrivons uniquement au sujet de votre argent, comme les alertes de budget et le résumé de la semaine, et vous pouvez désactiver chacun de ces e-mails dans les réglages.
 
-WonderMoney se construit avec les personnes qui l’utilisent. Répondez à cet e-mail pour tout nous dire : un bug, une idée, quelque chose de peu clair. Nous lisons chaque message, et c’est ainsi que l’application s’améliore.
+WonderMoney se construit avec les personnes qui l’utilisent. Répondez à cet e-mail pour nous faire part d’un bug, d’une idée ou d’un point peu clair. Nous lisons chaque message, et c’est ainsi que l’application s’améliore.
 
 Ajouter votre premier compte https://app.wonder.money/pt/accounts
 

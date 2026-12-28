@@ -101,7 +101,7 @@ Bonjour Marta,
 
 LE MOIS DE DÉCEMBRE EST TERMINÉ
 
-Le relevé de décembre du compte « Everyday account » n’a pas encore été importé. Téléchargez-le depuis votre banque, puis importez-le pour mettre le compte à jour.
+Le relevé de décembre du compte « Everyday account » n’a pas encore été importé. Téléchargez-le sur le site de votre banque, puis importez-le pour mettre le compte à jour.
 
 Nous envoyons cet e-mail au plus une fois par mois, et nous arrêtons après deux rappels sans import.
 

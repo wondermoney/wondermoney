@@ -182,14 +182,14 @@ WonderMoney · Radix Catch, Lda. · Portugal
 
 ## fr
 Subject: Le résumé de votre semaine
-Preheader: Dépenses, première catégorie et état des budgets de la semaine terminée.
+Preheader: Dépenses, principal poste et état des budgets de la semaine écoulée.
 
 Bonjour Marta,
 
 
 LE RÉSUMÉ DE VOTRE SEMAINE
 
-Semaine terminée, du 6 au 12 juillet 2026. L’essentiel pour voir où est parti votre argent.
+Voici où est parti votre argent, du 6 au 12 juillet 2026.
 
 Total des dépenses
 
@@ -199,7 +199,7 @@ Par rapport à la semaine précédente : 8,04 % de moins
 
 ----------------------------------------
 
-Première catégorie
+Principal poste de dépenses
 
 Food · Groceries
 

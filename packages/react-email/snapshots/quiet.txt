@@ -119,7 +119,7 @@ PENDANT VOTRE ABSENCE
 
 Depuis votre dernière visite sur WonderMoney, 48 nouvelles transactions sont arrivées dans 2 de vos comptes.
 
-Jetez-y un œil et corrigez les catégories qui semblent fausses : vos rapports et vos budgets en dépendent.
+Jetez-y un œil et corrigez les catégories qui vous semblent incorrectes : vos rapports et vos budgets en dépendent.
 
 Quelque chose ne va pas ? Répondez à cet e-mail : nous lisons chaque message.
 
@@ -129,7 +129,7 @@ Voir vos transactions https://app.wonder.money/en/accounts/transactions?utm_sour
 
 Vous recevez cet e-mail car vous n’avez pas utilisé WonderMoney depuis quelques semaines.
 
-Se désabonner des conseils pour commencer https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
+Se désabonner des conseils de prise en main https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 

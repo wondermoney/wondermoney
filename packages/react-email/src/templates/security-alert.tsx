@@ -2,7 +2,7 @@ import { Text } from "react-email";
 
 import { TransactionalEmailLayout } from "../../emails/components/TransactionalEmail";
 import { resolveBrandName } from "../components/Brand";
-import { colon, INTL_LOCALE, toDate } from "../format";
+import { colon, frenchDay, INTL_LOCALE, toDate } from "../format";
 import type {
   EmailDate,
   SecurityAlertDevice,
@@ -271,9 +271,9 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     events: {
       new_sign_in: {
         subject: (brand) => `Nouvelle connexion à votre compte ${brand}`,
-        preheader: "Depuis un appareil ou un navigateur qui n’avait pas servi récemment pour votre compte.",
+        preheader: "Depuis un appareil ou un navigateur qui n’a pas été utilisé récemment avec votre compte.",
         heading: "Nouvelle connexion à votre compte",
-        intro: (brand) => `Une connexion à votre compte ${brand} vient d’avoir lieu depuis un appareil ou un navigateur qui n’avait pas servi récemment.`,
+        intro: (brand) => `Une connexion à votre compte ${brand} vient d’avoir lieu depuis un appareil ou un navigateur qui n’avait pas été utilisé récemment pour y accéder.`,
       },
       password_changed: {
         subject: (brand) => `Le mot de passe de votre compte ${brand} a été modifié`,
@@ -288,13 +288,13 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
         intro: (brand) => `Votre compte ${brand} a désormais un mot de passe : il est donc aussi possible de s’y connecter avec votre adresse e-mail et ce mot de passe.`,
       },
       two_factor_enabled: {
-        subject: (brand) => `Authentification à deux facteurs activée sur votre compte ${brand}`,
+        subject: (brand) => `Activation de l’authentification à deux facteurs sur votre compte ${brand}`,
         preheader: "La connexion demande désormais aussi un code.",
         heading: "L’authentification à deux facteurs est activée",
         intro: (brand) => `L’authentification à deux facteurs a été activée sur votre compte ${brand}. La connexion par mot de passe demande désormais aussi un code de votre application d’authentification.`,
       },
       two_factor_disabled: {
-        subject: (brand) => `Authentification à deux facteurs désactivée sur votre compte ${brand}`,
+        subject: (brand) => `Désactivation de l’authentification à deux facteurs sur votre compte ${brand}`,
         preheader: "La connexion ne demande plus de code.",
         heading: "L’authentification à deux facteurs est désactivée",
         intro: (brand) => `L’authentification à deux facteurs a été désactivée sur votre compte ${brand}. La connexion par mot de passe ne demande plus de code.`,
@@ -303,26 +303,26 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
         subject: (brand) => `Une clé d’accès a été ajoutée à votre compte ${brand}`,
         preheader: "Elle permet désormais de se connecter.",
         heading: "Une clé d’accès a été ajoutée à votre compte",
-        intro: (brand) => `Une nouvelle clé d’accès a été ajoutée à votre compte ${brand}. Elle permet désormais de s’y connecter.`,
+        intro: (brand) => `Une nouvelle clé d’accès (passkey) a été ajoutée à votre compte ${brand}. Elle permet désormais de s’y connecter.`,
       },
       passkey_removed: {
         subject: (brand) => `Une clé d’accès a été supprimée de votre compte ${brand}`,
         preheader: "Elle ne permet plus de se connecter.",
         heading: "Une clé d’accès a été supprimée de votre compte",
-        intro: (brand) => `Une clé d’accès a été supprimée de votre compte ${brand}. Elle ne permet plus de s’y connecter.`,
+        intro: (brand) => `Une clé d’accès (passkey) a été supprimée de votre compte ${brand}. Elle ne permet plus de s’y connecter.`,
       },
     },
-    whenLabel: "Quand",
+    whenLabel: "Date",
     deviceLabel: "Appareil",
     browserOn: (browser, os) => `${browser} sur ${os}`,
     someBrowserOn: (os) => `Un navigateur sur ${os}`,
     app: "L’application mobile",
     appOn: (os) => `L’application mobile sur ${os}`,
     ifYou: "Si c’était vous, vous n’avez rien d’autre à faire.",
-    notYou: "Si ce n’était pas vous, réinitialisez tout de suite votre mot de passe depuis la page de connexion. Ouvrez ensuite vos réglages de sécurité, déconnectez les appareils que vous ne reconnaissez pas et vérifiez votre authentification à deux facteurs et vos clés d’accès.",
+    notYou: "Si ce n’était pas vous, réinitialisez tout de suite votre mot de passe depuis la page de connexion. Ouvrez ensuite vos réglages de sécurité, déconnectez les appareils que vous ne reconnaissez pas et vérifiez votre authentification à deux facteurs et vos clés d’accès (passkeys).",
     reply: "Besoin d’aide ? Répondez à cet e-mail.",
     cta: "Vérifier les réglages de sécurité",
-    footer: (brand) => `Vous recevez cet e-mail en raison d’un changement dans la connexion à votre compte ${brand}. Les e-mails de sécurité sont toujours envoyés.`,
+    footer: (brand) => `Vous recevez cet e-mail car il concerne la sécurité de votre compte ${brand}. Les e-mails de sécurité sont toujours envoyés.`,
   },
 };
 
@@ -330,7 +330,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
 export function formatSecurityAlertTime(value: EmailDate, language: TransactionalEmailLanguage): string {
   const formatted = new Intl.DateTimeFormat(INTL_LOCALE[language], { dateStyle: "long", timeStyle: "short", timeZone: "UTC" })
     .format(toDate(value, "occurredAt"));
-  return `${formatted} UTC`;
+  return `${language === "fr" ? frenchDay(formatted) : formatted} UTC`;
 }
 
 /** "Chrome on macOS", "The mobile app on iOS"; undefined when the device says nothing. */

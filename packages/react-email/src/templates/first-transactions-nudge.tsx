@@ -100,13 +100,13 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     subject: "Votre compte attend ses premières transactions",
     preheader: "Quelques transactions, et vous verrez où part votre argent.",
     heading: "Ajoutez vos premières transactions",
-    intro: (brand) => `Vous avez dans ${brand} un compte encore sans transactions. Avec les premières, vos dépenses, vos budgets et vos rapports prennent forme. Choisissez la façon qui vous convient :`,
-    import: { label: "Importer un relevé", detail: "Un CSV ou un PDF du site de votre banque en apporte beaucoup d’un coup." },
+    intro: (brand) => `Votre compte dans ${brand} ne contient encore aucune transaction. Avec les premières, vos dépenses, vos budgets et vos rapports prennent forme. Choisissez la méthode qui vous convient :`,
+    import: { label: "Importer un relevé", detail: "Un fichier CSV ou PDF de votre banque, pour en ajouter beaucoup d’un coup." },
     add: { label: "Ajouter une transaction", detail: "À la main, en quelques secondes." },
-    reply: "Un blocage, ou quelque chose qui manque ? Répondez à cet e-mail : nous lisons chaque message.",
+    reply: "Un problème, ou une fonction qui vous manque ? Répondez à cet e-mail : nous lisons chaque message.",
     cta: "Ouvrir votre compte",
     footer: (brand) => `Vous recevez cet e-mail car vous avez créé un compte ${brand} et n’y avez pas encore ajouté de transaction.`,
-    unsubscribe: "Se désabonner des conseils pour commencer",
+    unsubscribe: "Se désabonner des conseils de prise en main",
   },
 };
 

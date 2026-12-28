@@ -63,15 +63,15 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     footer: (brand) => `Ricevi questa email perché qualcuno su ${brand} ha invitato questo indirizzo nella sua famiglia.`,
   },
   fr: {
-    subject: (inviter, brand) => `${inviter} vous invite dans son foyer ${brand}`,
-    preheader: (inviter) => `${inviter} souhaite partager ses finances avec vous.`,
+    subject: (inviter, brand) => `${inviter} vous invite à rejoindre son foyer ${brand}`,
+    preheader: (inviter) => `${inviter} souhaite gérer son budget avec vous.`,
     heading: "Vous avez une invitation à rejoindre un foyer",
-    intro: (inviter, brand) => `${inviter} vous invite dans son foyer sur ${brand} pour partager des comptes, des budgets et des objectifs.`,
+    intro: (inviter, brand) => `${inviter} vous invite à rejoindre son foyer sur ${brand} pour partager des comptes, des budgets et des objectifs.`,
     cta: "Accepter l’invitation",
     linkNote: "Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :",
     expiry: (days) => `Ce lien expire dans ${days} jours.`,
     ignoreNote: "Si vous n’attendiez pas cette invitation, ignorez cet e-mail.",
-    footer: (brand) => `Vous recevez cet e-mail car une personne qui utilise ${brand} a invité cette adresse dans son foyer.`,
+    footer: (brand) => `Vous recevez cet e-mail car une personne qui utilise ${brand} a invité cette adresse à rejoindre son foyer.`,
   },
 };
 

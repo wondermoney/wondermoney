@@ -19,6 +19,7 @@ end.
 | balance | solde | a loan's is "capital restant dû" |
 | opening balance | solde initial | |
 | card statement | relevé de carte | its balance is "solde du relevé" |
+| card statement to pay | relevé de carte à payer | "paiement de carte" reads as a purchase by card |
 | due date | échéance | "date d’échéance" in a form |
 | minimum payment | paiement minimum | |
 | transaction | transaction | never "opération" |
@@ -98,8 +99,8 @@ end.
 | share, unit (of a fund) | action, part | |
 | price (market) | cours | the price paid is "prix d’achat" |
 | market value | valeur de marché | |
-| cost basis | prix de revient | (8) |
-| average cost | coût moyen pondéré | (8) |
+| cost basis | prix de revient | the total; (8) |
+| average cost | prix de revient unitaire (PRU) | (8) |
 | gain, loss | gain, perte | |
 | capital gain, capital loss | plus-value, moins-value | |
 | unrealised, realised gain | plus-value latente, plus-value réalisée | |
@@ -136,11 +137,11 @@ end.
 | bank connection | connexion bancaire | |
 | connect, reconnect, disconnect a bank | connecter, reconnecter, déconnecter une banque | |
 | sync | synchronisation, synchroniser | |
-| bank access, consent | accès, autorisation | the bank's consent to share data is "autorisation" |
+| bank access, consent | autorisation | it "expire" or "a expiré"; never "votre accès à {bank}", which reads as the customer losing their bank |
 | expired | expiré | |
 | read-only | lecture seule | |
 | bank key | clé Enable Banking | "clé de connexion bancaire" where the provider can’t be named; never "clé bancaire", which reads as the clé RIB of an account number |
-| bank provider | fournisseur bancaire | |
+| bank provider | fournisseur de connexion bancaire | |
 
 ## Account, security and settings
 
@@ -149,7 +150,7 @@ end.
 | sign up | créer un compte | "s’inscrire" only where space is short |
 | sign in, sign out | se connecter, se déconnecter | always reflexive, so it is not mistaken for connecting a bank |
 | email | e-mail | the address is "adresse e-mail"; never "email", "mail" or "courriel" |
-| passkey | clé d’accès | write it in full, never "clé" alone |
+| passkey | clé d’accès | "clé d’accès (passkey)" at first mention, never "clé" alone |
 | two-factor authentication | authentification à deux facteurs | |
 | backup codes | codes de secours | |
 | device | appareil | |
@@ -160,10 +161,12 @@ end.
 | self-hosted | auto-hébergé | |
 | instance, server | serveur | |
 | API token | jeton d’API | |
+| tips to get started (emails) | conseils de prise en main | |
+| account recovery emails | e-mails sur les synchronisations incomplètes | |
 | calendar feed | flux de calendrier | |
 | export | export, exporter | never "exportation" |
 | AI, assistant | IA, assistant | |
-| preview features | fonctionnalités en avant-première | |
+| preview features | fonctionnalités expérimentales | |
 
 ## Notes
 
@@ -179,7 +182,8 @@ end.
    "hypothèque" is the bank's security on the home, not the loan.
 7. Landing says "placements" about half as often. In the app, "investissements" is the name of the
    section and of what is in it.
-8. Landing also says "coût d’acquisition" and "coût d’achat". The French tax rule is a weighted
+8. Landing also says "coût d’acquisition" and "coût d’achat". French brokers show the average as the
+   "PRU"; "coût moyen pondéré" is stock-accounting language. The French tax rule is a weighted
    average purchase price ("prix moyen pondéré", CGI article 150-0 D); the app's figure is not a
    tax figure, so copy never calls it one.
 9. Landing says "ménage" for statistics and for some household pages. "Foyer fiscal" is a tax

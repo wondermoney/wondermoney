@@ -85,7 +85,7 @@ Annulla l'iscrizione agli avvisi sulle connessioni bancarie https://app.wonder.m
 WonderMoney · Radix Catch, Lda. · Portugal
 
 ## fr
-Subject: Votre connexion à Example Bank prend fin le 16 November
+Subject: Connexion bancaire Example Bank à renouveler avant le 16 November
 Preheader: Reconnectez Example Bank avant le 16 November pour continuer la synchronisation.
 
 Bonjour Marta,

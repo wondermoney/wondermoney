@@ -93,13 +93,13 @@ Impostazioni https://app.wonder.money/en/settings
 WonderMoney · Radix Catch, Lda. · Portugal
 
 ## fr
-Subject: Rui voit maintenant « Joint current account »
+Subject: Rui peut maintenant voir « Joint current account »
 Preheader: Rui a connecté le même compte bancaire à WonderMoney. Au lieu d’en ajouter une deuxième copie, cette personne a choisi d’utiliser le vôtre. Elle peut donc voir « Joint current account », son solde et ses transactions.
 
 Bonjour Marta,
 
 
-RUI VOIT MAINTENANT « JOINT CURRENT ACCOUNT »
+RUI PEUT MAINTENANT VOIR « JOINT CURRENT ACCOUNT »
 
 Rui a connecté le même compte bancaire à WonderMoney. Au lieu d’en ajouter une deuxième copie, cette personne a choisi d’utiliser le vôtre. Elle peut donc voir « Joint current account », son solde et ses transactions.
 

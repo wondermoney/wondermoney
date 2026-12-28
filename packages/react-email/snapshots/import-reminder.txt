@@ -125,7 +125,7 @@ Bonjour Marta,
 
 LE MOIS DE DÉCEMBRE EST TERMINÉ
 
-Les relevés de décembre de ces comptes n’ont pas encore été importés. Téléchargez-les depuis votre banque, puis choisissez le compte où importer chacun :
+Les relevés de décembre de ces comptes n’ont pas encore été importés. Téléchargez-les sur le site de votre banque, puis choisissez le compte où importer chacun :
 
 1
 

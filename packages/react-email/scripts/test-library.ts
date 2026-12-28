@@ -31,6 +31,7 @@ import {
   type MonthlyStoryInsufficientDataProps,
   type WeeklyInsightsProps,
   type EmailCampaign,
+  renderSecurityAlertEmail,
 } from "../src/index";
 import { EMAIL_LANGUAGES } from "../src/types";
 
@@ -678,7 +679,7 @@ for (const language of EMAIL_LANGUAGES) {
   const resetUrl = "https://api.example.test/api/auth/reset-password/T0K3N?callbackURL=https%3A%2F%2Fapp.example.test%2Fes%2Fauth%2Freset";
   const verificationUrl = "https://api.example.test/api/auth/verify-email?token=T0K3N&callbackURL=https%3A%2F%2Fapp.example.test%2Fes";
   const acceptUrl = "https://app.example.test/es/join?token=T0K3N";
-  const words = { en: /^Reset your/, pt: /palavra-passe/i, es: /contraseña/i, it: /^Reimposta la tua password/, fr: /^Réinitialisez votre mot de passe/ } as const;
+  const words = { en: /^Reset your/, pt: /palavra-passe/i, es: /contraseña/i, it: /^Reimposta la tua password/, fr: /^Réinitialisation de votre mot de passe/ } as const;
   const subjects = new Set<string>();
   for (const language of EMAIL_LANGUAGES) {
     const reset = await renderPasswordResetEmail({ language, firstName: "Ada", resetUrl });
@@ -899,6 +900,17 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
 
   const token = await renderApiTokenExpiryEmail({ expiresAt: "2026-07-01T12:00:00Z", language: "fr", settingsUrl: urls.settingsUrl, tokenName: "Tableur" });
   assert.ok(token.text.includes("« Tableur »".replaceAll(" ", "\u202f")) && token.text.includes("le 1er juillet 2026"), token.text);
+
+  const signIn = await renderSecurityAlertEmail({ event: "new_sign_in", language: "fr", occurredAt: "2026-12-01T14:05:00Z", securityUrl: urls.settingsUrl });
+  assert.ok(signIn.text.includes("Date\u202f: 1er décembre 2026 à 14:05 UTC"), signIn.text);
+
+  const arrival = { arrivedIn: "accounts", ctaUrl: "https://app.wonder.money/en/accounts/1", language: "fr", places: 1, settingsUrl: urls.settingsUrl, since: "2026-06-01T12:00:00.000Z", unsubscribeUrl: urls.unsubscribeUrl } as const;
+  assert.ok((await renderFirstDataEmail({ ...arrival, transactions: 1 })).text.includes("1 transaction a été ajoutée dans WonderMoney. Elle date du 1er juin 2026."));
+  assert.ok((await renderFirstDataEmail({ ...arrival, transactions: 214 })).text.includes("214 transactions de 1 compte ont été ajoutées dans WonderMoney. La plus ancienne date du 1er juin 2026."));
+
+  const quiet = { ctaUrl: "https://app.wonder.money/en/accounts/transactions", language: "fr", settingsUrl: urls.settingsUrl, transactions: 3, unsubscribeUrl: urls.unsubscribeUrl } as const;
+  assert.ok((await renderQuietEmail({ ...quiet, accounts: 1 })).text.includes("dans l’un de vos comptes."));
+  assert.ok((await renderQuietEmail({ ...quiet, accounts: 2 })).text.includes("dans 2 de vos comptes."));
 
   const story = await renderMonthlyStory({ ...monthlyStorySufficientProps, ...urls, ctaUrl: "https://app.wonder.money/en/reports", appLocale: "en", language: "fr", monthLabel: "juillet 2026", formattedIncomeBaseline: "1\u202f200,00\u00a0€", formattedIncomeSubject: "800,00\u00a0€" });
   assert.equal(story.subject, "Votre bilan du mois\u202f: juillet 2026");

@@ -38,8 +38,8 @@ export const CALENDAR_TEXT: Readonly<Record<CalendarLocale, CalendarText>> = {
     recurringPayment: 'Pago recurrente',
   },
   fr: {
-    calendarDescription: 'Prochaines factures de WonderMoney',
-    calendarName: 'Factures WonderMoney',
+    calendarDescription: 'Vos prochaines factures, suivies dans WonderMoney',
+    calendarName: 'Mes factures (WonderMoney)',
     recurringPayment: 'Paiement récurrent',
   },
   it: {

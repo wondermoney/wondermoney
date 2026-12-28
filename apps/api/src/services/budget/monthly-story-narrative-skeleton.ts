@@ -37,6 +37,8 @@ const COPY: Record<
     budgetNear: string;
     budgetOver: string;
     categoriesExplain: (names: string, plural: boolean, direction: 'decrease' | 'increase') => string;
+    /** How a category's name stands in the sentence; as it is when the language needs nothing around it. */
+    categoryName?: (label: string) => string;
     conjunction: string;
     incomeDown: (delta: string) => string;
     incomeUp: (delta: string) => string;
@@ -77,16 +79,17 @@ const COPY: Record<
     spendingMoreExpensive: (monthLabel, delta, subjectTotal) => `En ${monthLabel} gastaste ${delta} más de lo habitual: ${subjectTotal} en total.`,
   },
   fr: {
-    budgetNear: 'Certaines catégories sont arrivées près du montant prévu au budget.',
+    budgetNear: 'Certaines catégories ont presque atteint le budget prévu.',
     budgetOver: 'Certaines catégories ont dépassé le budget prévu.',
-    categoriesExplain: (names, plural, direction) => `${names} ${plural ? 'expliquent' : 'explique'} l’essentiel de la ${direction === 'increase' ? 'hausse' : 'baisse'}.`,
+    categoriesExplain: (names, plural, direction) => `L’essentiel de la ${direction === 'increase' ? 'hausse' : 'baisse'} vient ${plural ? 'des catégories' : 'de la catégorie'} ${names}.`,
+    categoryName: (label) => `«\u202f${label}\u202f»`,
     conjunction: ' et ',
-    incomeDown: (delta) => `Vos revenus ont baissé de ${delta} par rapport à d’habitude.`,
-    incomeUp: (delta) => `Vos revenus ont augmenté de ${delta} par rapport à d’habitude.`,
-    netWorthDown: (delta) => `Votre patrimoine net a diminué de ${delta} ce mois-ci.`,
-    netWorthUp: (delta) => `Votre patrimoine net a augmenté de ${delta} ce mois-ci.`,
-    savingsRateDown: (baseline, subject) => `Votre taux d’épargne est passé de ${baseline} à ${subject}, en baisse.`,
-    savingsRateUp: (baseline, subject) => `Votre taux d’épargne est passé de ${baseline} à ${subject}, en hausse.`,
+    incomeDown: (delta) => `Vos revenus ont été inférieurs de ${delta} à votre niveau habituel.`,
+    incomeUp: (delta) => `Vos revenus ont été supérieurs de ${delta} à votre niveau habituel.`,
+    netWorthDown: (delta) => `Votre patrimoine net a diminué de ${delta} sur le mois.`,
+    netWorthUp: (delta) => `Votre patrimoine net a augmenté de ${delta} sur le mois.`,
+    savingsRateDown: (baseline, subject) => `Votre taux d’épargne est passé de ${baseline} à ${subject}.`,
+    savingsRateUp: (baseline, subject) => `Votre taux d’épargne est passé de ${baseline} à ${subject}.`,
     spendingCheaper: (monthLabel, delta, subjectTotal) => `En ${monthLabel}, vous avez dépensé ${delta} de moins que d’habitude\u202f: ${subjectTotal} au total.`,
     spendingMoreExpensive: (monthLabel, delta, subjectTotal) => `En ${monthLabel}, vous avez dépensé ${delta} de plus que d’habitude\u202f: ${subjectTotal} au total.`,
   },
@@ -165,7 +168,10 @@ export function buildNarrativeSkeleton(facts: MonthlyStoryFacts, netWorth: NetWo
 
   const topCategories = categoriesBehindTheChange(facts);
   if (topCategories.length > 0) {
-    const names = topCategories.map((c) => categoryLabel(c.displayName, c.isSystemCategory, language)).join(copy.conjunction);
+    const names = topCategories
+      .map((c) => categoryLabel(c.displayName, c.isSystemCategory, language))
+      .map((label) => copy.categoryName?.(label) ?? label)
+      .join(copy.conjunction);
     drivers.push({
       score: Math.max(...topCategories.map((c) => Math.abs(Number(c.percentOfBaseline ?? '0')))),
       sentence: copy.categoriesExplain(names, topCategories.length > 1, topCategories[0]!.direction),

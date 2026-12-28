@@ -26,10 +26,10 @@ export const COPY = {
     uncategorizedWithoutBudget: "Spese della settimana conclusa.",
   },
   fr: {
-    withBudget: "Dépenses, première catégorie et état des budgets de la semaine terminée.",
-    withoutBudget: "Dépenses et première catégorie de la semaine terminée.",
-    uncategorizedWithBudget: "Dépenses et état des budgets de la semaine terminée.",
-    uncategorizedWithoutBudget: "Dépenses de la semaine terminée.",
+    withBudget: "Dépenses, principal poste et état des budgets de la semaine écoulée.",
+    withoutBudget: "Dépenses et principal poste de la semaine écoulée.",
+    uncategorizedWithBudget: "Dépenses et état des budgets de la semaine écoulée.",
+    uncategorizedWithoutBudget: "Dépenses de la semaine écoulée.",
   },
 } as const satisfies Record<TransactionalEmailLanguage, Record<string, string>>;
 

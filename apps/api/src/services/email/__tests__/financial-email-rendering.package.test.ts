@@ -286,7 +286,7 @@ describe('installed React Email package rendering', () => {
       const facts = { activeBudgetStatus: 'near' as const, comparisonPercentage: '-12.5', comparisonWeekTotal: '80', isoWeek: 23, isoWeekYear: 2026, subjectWeekTotal: '1820', topCategory: { amount: '50', categoryKey: 4, displayName: 'GROCERIES', isSystemCategory: true } };
       const summary = await rendering.renderWeekly({ appuserKey: 7, currencyCode: 'EUR', facts, language: SupportedLanguages.FR, recipient: 'user@example.com', subjectWeek: week });
 
-      expect(summary.text).toContain('Semaine terminée, du 1er au 7 juin 2026.');
+      expect(summary.text).toContain('Voici où est parti votre argent, du 1er au 7 juin 2026.');
       expect(summary.text).toContain('12,5\u00a0%');
       expect(summary.text).toContain('1\u202f820,00\u00a0€');
       expect(summary.text).toContain('Confidentialité (en anglais)');

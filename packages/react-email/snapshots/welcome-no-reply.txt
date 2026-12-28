@@ -181,19 +181,19 @@ Bonjour Marta,
 
 BIENVENUE SUR WONDERMONEY
 
-Votre compte est prêt. Commencez par y ajouter un premier compte, de la façon qui vous convient :
+Votre compte est prêt. Commencez par y ajouter un premier compte, avec la méthode qui vous convient :
 
 1
 
 Connecter votre banque
 
-Les transactions arrivent toutes seules, chaque jour.
+Les transactions arrivent automatiquement, chaque jour.
 
 2
 
 Importer un relevé
 
-Un CSV ou un PDF du site de votre banque.
+Un fichier CSV ou PDF téléchargé sur le site de votre banque.
 
 3
 

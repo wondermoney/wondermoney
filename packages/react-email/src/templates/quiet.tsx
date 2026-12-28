@@ -106,13 +106,13 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     preheader: "De nouvelles transactions sont arrivées depuis votre dernière visite.",
     heading: "Pendant votre absence",
     news: ({ accounts, brand, transactions, written }) =>
-      `Depuis votre dernière visite sur ${brand}, ${written} ${transactions === 1 ? "nouvelle transaction est arrivée" : "nouvelles transactions sont arrivées"} dans ${accounts} de vos comptes.`,
-    nextStep: "Jetez-y un œil et corrigez les catégories qui semblent fausses : vos rapports et vos budgets en dépendent.",
+      `Depuis votre dernière visite sur ${brand}, ${written} ${transactions === 1 ? "nouvelle transaction est arrivée" : "nouvelles transactions sont arrivées"} dans ${accounts === 1 ? "l’un" : accounts} de vos comptes.`,
+    nextStep: "Jetez-y un œil et corrigez les catégories qui vous semblent incorrectes : vos rapports et vos budgets en dépendent.",
     seldom: "Nous envoyons cet e-mail au plus une fois tous les six mois. Pour ne plus le recevoir, utilisez le lien de désabonnement ci-dessous ou les réglages des notifications.",
     reply: "Quelque chose ne va pas ? Répondez à cet e-mail : nous lisons chaque message.",
     cta: "Voir vos transactions",
     footer: (brand) => `Vous recevez cet e-mail car vous n’avez pas utilisé ${brand} depuis quelques semaines.`,
-    unsubscribe: "Se désabonner des conseils pour commencer",
+    unsubscribe: "Se désabonner des conseils de prise en main",
   },
 };
 

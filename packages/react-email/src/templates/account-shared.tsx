@@ -72,8 +72,8 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     footer: (brand) => `Ricevi questa email perché questo conto è tuo nella tua famiglia su ${brand}.`,
   },
   fr: {
-    subject: ({ member, account }) => `${member} voit maintenant « ${account} »`,
-    heading: ({ member, account }) => `${member} voit maintenant « ${account} »`,
+    subject: ({ member, account }) => `${member} peut maintenant voir « ${account} »`,
+    heading: ({ member, account }) => `${member} peut maintenant voir « ${account} »`,
     body: [
       ({ member, account, brand }) => `${member} a connecté le même compte bancaire à ${brand}. Au lieu d’en ajouter une deuxième copie, cette personne a choisi d’utiliser le vôtre. Elle peut donc voir « ${account} », son solde et ses transactions.`,
       () => "Elle ne peut rien y modifier. C’est vous qui décidez qui voit ce compte : ouvrez ses réglages de partage pour permettre à cette personne de le modifier aussi, ou pour le lui masquer de nouveau.",
