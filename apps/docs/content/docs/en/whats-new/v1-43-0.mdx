@@ -1,0 +1,28 @@
+---
+title: WonderMoney 1.43.0
+description: Links in emails open what they promise during the first setup, and calculator results carry into the app from one card.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.43.0)
+
+## Upgrading
+
+One migration, applied when the API starts. It only adds a table. There are no new settings.
+
+The new table records, after each bank sync, the account's balance and how far it moved beyond what its transactions explain. It is there to find out how often banks leave a payment out, and nobody sees it in the app. Rows are deleted after 180 days, and with the account.
+
+## New
+
+- **Calculator results:** on wonder.money, every calculator ends in one card that carries its result into a budget or a goal, or offers a free start.
+- **Demo:** wonder.money's feature, comparison and tool pages now open the demo too.
+- **Bank key setup on a phone:** the next version of the mobile app can email you a link to carry on with the setup in another browser, from every step. The version in the stores (1.0.25) does not have this yet. See [Connect your first bank account](/en/docs/start-here/connect-first-bank-account).
+
+## Fixes
+
+- **Links in emails:** a link to import a file, add an account or connect a bank now opens it, even if you have not finished the first setup. It used to open the setup's first page.
+- **wonder.money on a phone:** the electricity comparison no longer scrolls sideways, and the tables of three calculators can be scrolled to their last column.
+- **How bank access is described:** wonder.money's open banking page said WonderMoney reads your accounts "with your own credentials". You sign in at your own bank, and WonderMoney never sees your bank password. The page now says so.
+
+## Thanks to
+
+- @nip10
