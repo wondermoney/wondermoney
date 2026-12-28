@@ -87,7 +87,7 @@ const LABELS: Readonly<Partial<Record<string, Record<CopyLocale, string>>>> = {
   'rent-and-maintenance': { en: 'Rent and maintenance', es: 'Alquiler y mantenimiento', fr: 'Loyer et entretien', it: 'Affitto e manutenzione', pt: 'Renda e manutenção' },
   'rent-and-utilities': { en: 'Rent & Utilities', es: 'Alquiler y suministros', fr: 'Loyer et charges', it: 'Affitto e bollette', pt: 'Renda e Serviços Públicos' },
   'rent-mortgage': { en: 'Rent & Mortgage', es: 'Alquiler e hipoteca', fr: 'Loyer et prêt immobilier', it: 'Affitto e mutuo', pt: 'Renda & Hipoteca' },
-  'returned-payments': { en: 'Returned Payments', es: 'Pagos devueltos', fr: 'Paiements retournés', it: 'Pagamenti restituiti', pt: 'Pagamentos Devolvidos' },
+  'returned-payments': { en: 'Returned Payments', es: 'Pagos devueltos', fr: 'Paiements rejetés', it: 'Pagamenti restituiti', pt: 'Pagamentos Devolvidos' },
   'salary': { en: 'Salary', es: 'Salario', fr: 'Salaire', it: 'Stipendio', pt: 'Salário' },
   'savings': { en: 'Savings', es: 'Ahorros', fr: 'Épargne', it: 'Risparmi', pt: 'Poupanças' },
   'savings-and-investments': { en: 'Savings & Investments', es: 'Ahorros e inversiones', fr: 'Épargne et investissements', it: 'Risparmi e investimenti', pt: 'Poupanças e Investimentos' },

@@ -8,13 +8,13 @@
       "en": "Royaume-Uni et États-Unis"
     },
     "offer": {
-      "title": "Commencer avec des règles toutes prêtes : {name}",
+      "title": "Commencer avec des règles prédéfinies : {name}",
       "description": "{count, plural, one {# règle reconnaît des enseignes et des fournisseurs connus et leur donne} other {# règles reconnaissent des enseignes et des fournisseurs connus et leur donnent}} une catégorie. Rien ne change tant que vous ne les ajoutez pas.",
       "preview": "Voir les règles",
       "dismiss": "Pas maintenant"
     },
-    "browse": "Règles prêtes",
-    "browse-hint": "Règles toutes prêtes pour les commerçants connus d’un pays",
+    "browse": "Règles prédéfinies",
+    "browse-hint": "Règles prédéfinies pour les commerçants connus d’un pays",
     "dialog": {
       "title": "Règles : {name}",
       "description": "Chaque règle reconnaît un commerçant ou un salaire dans la description de la banque, puis attribue sa catégorie ou son commerçant. Les règles de dépense ne concernent que les sorties d’argent et les règles de salaire que les entrées : un revenu ne reçoit donc jamais une catégorie de dépense. Les virements et ce que vous avez défini à la main ne changent jamais. Les règles s’ajoutent après les vôtres, et vous pouvez ensuite les modifier ou les supprimer.",

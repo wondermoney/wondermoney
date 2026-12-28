@@ -23,7 +23,7 @@
     "delete-named": "Supprimer le taux {pair} du {date}",
     "delete": "Supprimer le taux",
     "delete-title": "Supprimer le taux {pair} du {date} ?",
-    "delete-description": "Les conversions qui l’utilisaient reprennent la source de taux, ou s’affichent non converties si elle n’a pas de taux pour ces devises.",
+    "delete-description": "Les conversions qui l’utilisaient reviennent au taux de la source, ou s’affichent non converties si elle n’a pas de taux pour ces devises.",
     "select-currency": "Choisir une devise",
     "errors": {
       "currency-required": "Choisissez les deux devises.",

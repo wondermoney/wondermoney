@@ -9,7 +9,7 @@
       "viewer": "Lecteur"
     },
     "roleDescriptions": {
-      "owner": "Gère toutes les personnes du foyer et peut transmettre la propriété à quelqu’un d’autre.",
+      "owner": "Gère toutes les personnes du foyer et peut transmettre le rôle de propriétaire à quelqu’un d’autre.",
       "admin": "Invite et gère les membres et les lecteurs, et modifie les finances partagées.",
       "member": "Voit et modifie les comptes, budgets et objectifs partagés.",
       "viewer": "Voit les finances partagées, mais ne peut rien modifier."
@@ -25,7 +25,7 @@
     },
     "invite": {
       "heading": "Inviter quelqu’un",
-      "description": "Cette personne a sa propre connexion et voit vos finances partagées. Les comptes que vous rendez privés restent privés. Si elle a déjà un compte, elle accepte depuis le lien d’invitation.",
+      "description": "Cette personne aura ses propres identifiants et verra vos finances partagées. Les comptes que vous rendez privés restent privés. Si elle a déjà un compte WonderMoney, elle accepte depuis le lien d’invitation.",
       "emailLabel": "E-mail",
       "emailPlaceholder": "nom@example.com",
       "invalidEmail": "Saisissez une adresse e-mail valide",
@@ -60,7 +60,7 @@
     },
     "transferDialog": {
       "title": "Nommer {name} propriétaire ?",
-      "description": "{name} devient propriétaire : cette personne gère tout le foyer, vous compris, et elle seule peut à nouveau transmettre la propriété. Vous devenez administrateur.",
+      "description": "{name} devient propriétaire : cette personne gère tout le foyer, vous compris, et elle seule peut ensuite transmettre ce rôle. Votre rôle devient « Administrateur ».",
       "confirm": "Nommer {name} propriétaire"
     },
     "cancel": "Annuler",
@@ -68,8 +68,8 @@
       "already_household_member": "Cette personne fait déjà partie de ce foyer.",
       "demo_read_only": "Le compte de démonstration est en lecture seule.",
       "household_full": "Ce foyer est complet. Révoquez d’abord une invitation ou retirez quelqu’un.",
-      "household_has_data": "Votre foyer actuel contient déjà des comptes ou des transactions : il ne peut pas encore en rejoindre un autre. Supprimez-les d’abord, ou acceptez avec un autre compte.",
-      "household_has_members": "D’autres personnes partagent votre foyer actuel. Transmettez la propriété à l’une d’elles, ou retirez-les, avant de rejoindre un autre foyer.",
+      "household_has_data": "Votre foyer actuel contient déjà des comptes ou des transactions : vous ne pouvez pas encore en rejoindre un autre. Supprimez-les d’abord, ou acceptez l’invitation avec un autre compte WonderMoney.",
+      "household_has_members": "D’autres personnes partagent votre foyer actuel. Transmettez le rôle de propriétaire à l’une d’elles, ou retirez-les, avant de rejoindre un autre foyer.",
       "household_owner_required": "Seul le propriétaire peut faire cela.",
       "household_role_required": "Votre rôle ne le permet pas. Demandez au propriétaire ou à un administrateur.",
       "invite_already_used": "Cette invitation a déjà été utilisée.",
@@ -95,19 +95,19 @@
       "invalidBody": "L’invitation a peut-être déjà été utilisée, révoquée, ou a expiré. Demandez une nouvelle invitation à la personne qui vous l’a envoyée.",
       "backToApp": "Ouvrir {instanceName}",
       "confirmTitleNamed": "Rejoindre {household} ?",
-      "confirmTitleInviter": "{name} vous invite : rejoindre son foyer ?",
+      "confirmTitleInviter": "Accepter l’invitation envoyée par {name} ?",
       "confirmTitleGeneric": "Rejoindre ce foyer ?",
       "confirmRole": "Votre rôle dans ce foyer : {role}.",
       "signedInAs": "Compte utilisé : {email}",
       "dataHeading": "Ce que devient votre foyer actuel",
       "dataRequirement": "Vous ne pouvez rejoindre ce foyer que si le vôtre n’a ni compte ni transaction.",
       "dataStaysBehind": "Les budgets, catégories, règles et objectifs que vous y avez créés y restent. Ils ne sont pas déplacés.",
-      "dataBanks": "Ses connexions bancaires sont déconnectées.",
-      "dataYours": "Votre profil, votre connexion, vos préférences et vos appareils restent les vôtres.",
+      "dataBanks": "Les connexions bancaires de votre foyer actuel sont déconnectées.",
+      "dataYours": "Votre profil, vos identifiants, vos préférences et vos appareils restent les vôtres.",
       "accept": "Rejoindre le foyer",
       "useDifferentAccount": "Se déconnecter et utiliser un autre compte",
       "emailMismatchTitle": "Cette invitation est destinée à une autre adresse e-mail",
-      "emailMismatchBody": "Elle a été envoyée à {invited}, mais votre compte est {current}. Déconnectez-vous, puis connectez-vous ou créez un compte avec {invited} pour l’accepter.",
+      "emailMismatchBody": "Elle a été envoyée à {invited}, mais vous utilisez le compte {current}. Déconnectez-vous, puis connectez-vous ou créez un compte avec {invited} pour l’accepter.",
       "errorTitle": "Vous ne pouvez pas encore rejoindre ce foyer"
     },
     "toast": {
@@ -127,8 +127,8 @@
       "shared": "Partagé",
       "spentBy": "Dépensé par",
       "spentByDescription": "La personne à qui cette dépense est comptée dans les rapports, les budgets et le filtre par membre.",
-      "accountDefault": "Valeur du compte ({name})",
-      "accountDefaultPlain": "Valeur du compte",
+      "accountDefault": "Par défaut pour ce compte ({name})",
+      "accountDefaultPlain": "Par défaut pour ce compte",
       "spentBySaved": "« Dépensé par » mis à jour",
       "spentByError": "« Dépensé par » n’a pas pu être changé",
       "jointAccount": "Compte joint",

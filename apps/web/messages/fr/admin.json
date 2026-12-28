@@ -38,7 +38,7 @@
   "instanceSetup": {
     "meta-title": "Configurer votre serveur",
     "title": "Bienvenue sur votre serveur {instanceName}",
-    "description": "Personne n’a encore de compte ici. Le compte que vous créez maintenant possède ce serveur : il en est l’administrateur et peut inviter d’autres personnes.",
+    "description": "Personne n’a encore de compte ici. Le compte que vous créez maintenant sera propriétaire de ce serveur : il en sera l’administrateur et pourra inviter d’autres personnes.",
     "description-groups": "Personne n’a encore de compte ici. Le compte que vous créez maintenant possède son foyer et peut inviter d’autres personnes. Les administrateurs de ce serveur dépendent de vos groupes d’authentification unique.",
     "create-account": "Créer un compte",
     "features-title": "Ce qui est activé sur ce serveur",

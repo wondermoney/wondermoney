@@ -24,7 +24,7 @@
       "principal": "Capital",
       "originalPrincipal": "Montant initial du prêt",
       "originalPrincipalHint": "Facultatif. Le montant emprunté au départ, s’il diffère du capital ci-dessus (par exemple pour un prêt que vous remboursez déjà). Sert à calculer la progression du remboursement.",
-      "balance": "Solde",
+      "balance": "Capital restant dû",
       "interestRate": "Taux d’intérêt",
       "installment": "Mensualité",
       "termMonths": "Durée (mois)",
@@ -57,7 +57,7 @@
     },
     "statuses": {
       "active": "En cours",
-      "paid": "Payé",
+      "paid": "Remboursé",
       "closed": "Clôturé",
       "paused": "En pause",
       "overdue": "En retard"
@@ -90,7 +90,7 @@
       "monthlyRepayment": "Mensualités",
       "repaymentsNeedingReview": "À vérifier",
       "outstandingPrincipal": "Capital restant dû",
-      "regularPayment": "Paiement régulier",
+      "regularPayment": "Mensualité",
       "annualRate": "Taux annuel",
       "remainingTerm": "Durée restante",
       "progress": "Progression du remboursement",
@@ -105,7 +105,7 @@
         "title": "Actions du prêt",
         "adjustBalance": "Ajouter un ajustement du solde"
       },
-      "providerUnavailable": "Fournisseur indisponible",
+      "providerUnavailable": "Prêteur non renseigné",
       "providerUnavailableShort": "Informations indisponibles",
       "na": "—",
       "unavailableAccount": "Compte indisponible",
@@ -140,7 +140,7 @@
         "status": "Statut",
         "actions": "Actions",
         "empty": "Aucun remboursement associé pour l’instant.",
-        "noCandidates": "Aucun remboursement possible.",
+        "noCandidates": "Aucune transaction à associer.",
         "candidatesTitle": "Associer des remboursements",
         "candidatesDescription": "Choisissez une transaction à vérifier et à répartir.",
         "reviewTitle": "Vérifier la répartition",
@@ -158,8 +158,8 @@
         "reasons": {
           "amount_match": "Le montant correspond",
           "amount_mismatch": "Le montant est différent",
-          "merchant_match": "Même commerçant que le prêt",
-          "date_match": "Proche du jour de paiement",
+          "merchant_match": "Le commerçant correspond au prêteur",
+          "date_match": "Proche de la date d’échéance",
           "monthly_pattern": "Se répète tous les mois",
           "inflow_ineligible": "Entrée d’argent, pas un paiement"
         },
@@ -182,7 +182,7 @@
       },
       "amortization": {
         "title": "Tableau d’amortissement",
-        "subtitle": "Chaque paiement réparti entre intérêts et capital, avec le solde restant ensuite.",
+        "subtitle": "Chaque échéance répartie entre intérêts et capital, avec le capital restant dû ensuite.",
         "unavailable": "Le tableau d’amortissement est indisponible pour le moment.",
         "missingInputs": "Ajoutez le taux d’intérêt et la durée pour voir l’échéancier du contrat.",
         "empty": "Aucune ligne à afficher.",
@@ -190,10 +190,10 @@
         "totalPaid": "Total payé",
         "principal": "Capital",
         "interest": "Intérêts",
-        "balance": "Solde",
-        "paid": "Payé",
-        "scheduled": "Prévu",
-        "rowLabel": "Paiement {number}",
+        "balance": "Capital restant dû",
+        "paid": "Payée",
+        "scheduled": "Prévue",
+        "rowLabel": "Échéance {number}",
         "split": "<principal></principal> de capital, <interest></interest> d’intérêts",
         "columns": {
           "number": "N°",
@@ -201,10 +201,10 @@
           "payment": "Paiement",
           "principal": "Capital",
           "interest": "Intérêts",
-          "balance": "Solde",
+          "balance": "Capital restant dû",
           "status": "Statut"
         },
-        "showAll": "Afficher les {count} paiements",
+        "showAll": "Afficher les {count} échéances",
         "showLess": "Afficher moins"
       },
       "payoff": {
@@ -221,7 +221,7 @@
         "monthCount": "{count, plural, one {# mois} other {# mois}}",
         "noSavings": "—",
         "never": "Jamais remboursé",
-        "neverBody": "Avec ce paiement, le solde n’est jamais remboursé : il ne couvre pas les intérêts mensuels. Augmentez le paiement ou ajoutez un supplément.",
+        "neverBody": "Avec cette mensualité, le prêt n’est jamais remboursé : elle ne couvre pas les intérêts du mois. Augmentez-la ou ajoutez un supplément.",
         "missingInputs": "Ajoutez le taux d’intérêt et la durée pour prévoir la fin du remboursement.",
         "unavailable": "La projection de remboursement est indisponible pour le moment.",
         "empty": "Aucune projection à afficher."
@@ -233,7 +233,7 @@
         "type": "Type d’ajustement",
         "date": "Date d’effet",
         "amount": "Montant",
-        "balanceAmount": "Solde à cette date",
+        "balanceAmount": "Capital restant dû à cette date",
         "reason": "Raison (facultatif)",
         "history": "Ajustements du solde",
         "loadError": "Les ajustements n’ont pas pu être chargés.",
@@ -292,14 +292,14 @@
     "table": {
       "loan": "Prêt",
       "outstanding": "Capital restant dû",
-      "payment": "Paiement",
+      "payment": "Mensualité",
       "rate": "Taux",
       "term": "Durée restante",
       "progress": "Progression",
       "progressLabel": "Progression",
       "status": "Statut",
       "actions": "Actions",
-      "nextPayment": "Prochain paiement"
+      "nextPayment": "Prochaine échéance"
     },
     "emptyPreview": {
       "title": "Aperçu",

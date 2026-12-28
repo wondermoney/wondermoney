@@ -34,7 +34,7 @@
     },
     "invalid": {
       "title": "Ce lien de désabonnement ne fonctionne plus",
-      "body": "Il a expiré ou est incomplet. Un lien de désabonnement fonctionne pendant 30 jours après l’envoi de l’e-mail. Vous pouvez toujours désactiver n’importe quel e-mail dans vos réglages des notifications, après vous être connecté à votre compte.",
+      "body": "Il a expiré ou est incomplet. Un lien de désabonnement fonctionne pendant 30 jours après l’envoi de l’e-mail. Vous pouvez toujours désactiver chaque e-mail facultatif dans vos réglages des notifications : connectez-vous d’abord à votre compte.",
       "settingsLink": "Ouvrir les réglages des notifications"
     },
     "unavailable": {

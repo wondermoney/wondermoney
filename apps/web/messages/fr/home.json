@@ -9,13 +9,13 @@
         "insights": "À noter",
         "this-month": "Ce mois-ci",
         "credit-cards": "Cartes de crédit",
-        "balance-sheet": "Bilan",
-        "cashflow": "Ce qui est resté",
+        "balance-sheet": "Actifs et dettes",
+        "cashflow": "Reste après dépenses",
         "loans": "Prêts",
         "latest-transactions": "Flux de trésorerie"
       },
-      "moveUp": "Monter {section}",
-      "moveDown": "Descendre {section}",
+      "moveUp": "Monter : {section}",
+      "moveDown": "Descendre : {section}",
       "pinned": "Toujours affiché en premier",
       "reset": "Disposition par défaut",
       "saving": "Enregistrement…",
@@ -27,7 +27,7 @@
     "insights": {
       "title": "À noter",
       "severity": {
-        "critical": "À surveiller",
+        "critical": "Demande votre attention",
         "warning": "À regarder",
         "info": "Bonne nouvelle"
       },
@@ -40,8 +40,8 @@
         }
       },
       "budget": {
-        "pace": "{category} : ce budget va vers un dépassement.",
-        "status": "Ce budget va vers un dépassement."
+        "pace": "{category} : à ce rythme, le budget sera dépassé.",
+        "status": "À ce rythme, le budget sera dépassé."
       },
       "ask": {
         "link": "Demander à l’assistant",
@@ -51,7 +51,7 @@
             "below": "Pourquoi mes dépenses « {category} » sont-elles {percent} en dessous de la normale ce mois-ci ?"
           },
           "budget": "Pourquoi mon budget « {category} » est-il estimé à {projected} pour {budgeted} prévus ce mois-ci ?",
-          "budgetHidden": "Pourquoi mon budget « {category} » va-t-il vers un dépassement ce mois-ci ?"
+          "budgetHidden": "Pourquoi mon budget « {category} » risque-t-il d’être dépassé ce mois-ci ?"
         }
       }
     },
@@ -66,8 +66,8 @@
       "sync-failing-no-date": "{bank} : pas de mise à jour depuis plus de 2 jours. Reconnecter la banque suffit en général.",
       "bank-not-responding": "{bank} ne répond pas. Vos données ne sont plus à jour depuis le {date}. Si cela continue, essayez de reconnecter la banque.",
       "bank-not-responding-no-date": "{bank} ne répond pas. Si cela continue, essayez de reconnecter la banque.",
-      "sync-failing-at-provider": "{bank} : pas de mise à jour depuis le {date}. Enable Banking indique que votre application n’est plus active. Réactivez-la chez eux. Ou créez-en une nouvelle, ajoutez sa clé, puis reconnectez chaque banque.",
-      "sync-failing-at-provider-no-date": "{bank} : pas de mise à jour depuis plus de 2 jours. Enable Banking indique que votre application n’est plus active. Réactivez-la chez eux. Ou créez-en une nouvelle, ajoutez sa clé, puis reconnectez chaque banque.",
+      "sync-failing-at-provider": "{bank} : pas de mise à jour depuis le {date}. Enable Banking indique que votre application n’est plus active. Réactivez-la chez Enable Banking. Ou créez-en une nouvelle, ajoutez sa clé, puis reconnectez chaque banque.",
+      "sync-failing-at-provider-no-date": "{bank} : pas de mise à jour depuis plus de 2 jours. Enable Banking indique que votre application n’est plus active. Réactivez-la chez Enable Banking. Ou créez-en une nouvelle, ajoutez sa clé, puis reconnectez chaque banque.",
       "unknown-bank": "Votre banque",
       "more": "{count, plural, one {Et # autre connexion est à vérifier.} other {Et # autres connexions sont à vérifier.}}",
       "reconnect": "Reconnecter",
@@ -91,13 +91,13 @@
     },
     "month": {
       "title": "Ce mois-ci",
-      "days-left": "{days, plural, =0 {Dernier jour du mois} one {encore # jour en {month}} other {encore # jours en {month}}}",
+      "days-left": "{days, plural, =0 {Dernier jour du mois} one {# jour restant en {month}} other {# jours restants en {month}}}",
       "left": "restants",
       "overspent": "de dépassement",
       "spent-of": "<spent></spent> dépensés sur <planned></planned> prévus",
       "over-plan": "{count, plural, one {# catégorie en dépassement} other {# catégories en dépassement}}",
       "measure-label": "{name} : {spent} dépensés sur {planned} prévus",
-      "row-error": "Ce mois-ci n’a pas pu être chargé.",
+      "row-error": "Les chiffres du mois n’ont pas pu être chargés.",
       "retry": "Réessayer"
     },
     "budget-empty": {
@@ -106,7 +106,7 @@
       "action": "Créer un budget"
     },
     "sheet": {
-      "title": "Bilan",
+      "title": "Actifs et dettes",
       "own": "Vous possédez",
       "owe": "Vous devez",
       "side-empty": "Rien ici.",
@@ -121,7 +121,7 @@
       "share-of-account": "{percent} de ce compte"
     },
     "cashflow": {
-      "title": "Ce qui est resté",
+      "title": "Reste après dépenses",
       "empty-title": "Pas encore de flux de trésorerie",
       "empty-body": "Il apparaîtra dès que vos comptes auront des transactions.",
       "income": "Revenus",
@@ -141,7 +141,7 @@
       "view": "Voir les relevés : {name}",
       "open": "Relevé en cours, clôture le {close}, échéance le {due}",
       "installments": "{count, plural, one {# échéance} other {# échéances}} dans ce relevé : <amount></amount>",
-      "unpaid": "Reste à payer des relevés clôturés : <amount></amount> avant le {due}",
+      "unpaid": "Reste à payer des relevés clôturés : <amount></amount> au plus tard le {due}",
       "overdue": "En retard : <amount></amount> de relevés clôturés, échéance le {due}"
     },
     "loans": {
@@ -184,7 +184,7 @@
       "today": "Aujourd’hui, {day}",
       "until-today": "Jusqu’à aujourd’hui",
       "next": "À venir",
-      "next-empty": "Rien à payer ces prochaines semaines.",
+      "next-empty": "Rien à payer dans les prochaines semaines.",
       "next-partial": "Certains paiements à venir n’ont pas pu être chargés.",
       "all-bills": "Factures et abonnements",
       "list-label": "Entrées et sorties d’argent par jour",

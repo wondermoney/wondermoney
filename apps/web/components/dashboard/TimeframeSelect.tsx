@@ -29,7 +29,7 @@ export default function TimeframeSelect({
       <SelectTrigger
         aria-label={`${t("timeframe")}: ${timeframes.find((option) => option.value === timeframe)?.label ?? timeframe}`}
         title={timeframes.find((option) => option.value === timeframe)?.label}
-        className="w-[180px] max-sm:size-11 max-sm:w-11 max-sm:justify-center max-sm:border-transparent max-sm:p-0 max-sm:[&>svg:last-child]:hidden"
+        className="w-auto min-w-[180px] max-sm:min-w-0 max-sm:size-11 max-sm:w-11 max-sm:justify-center max-sm:border-transparent max-sm:p-0 max-sm:[&>svg:last-child]:hidden"
       >
         <CalendarRange className="size-4 sm:hidden" aria-hidden="true" />
         <span className="max-sm:sr-only">

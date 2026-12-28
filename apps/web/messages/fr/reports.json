@@ -1,7 +1,7 @@
 {
   "reports": {
     "title": "Rapports",
-    "subtitle": "Comprenez votre argent avec des analyses claires, sans distraction.",
+    "subtitle": "Comprenez vos finances grâce à des analyses claires.",
     "filters": {
       "title": "Filtres",
       "accounts": "Comptes",
@@ -44,13 +44,13 @@
       "up": "En hausse",
       "down": "En baisse",
       "flat": "Stable",
-      "vsPriorPeriod": "par rapport à la période précédente"
+      "vsPriorPeriod": "vs période précédente"
     },
     "reports": {
       "spendingByCategory": {
         "title": "Dépenses par catégorie",
         "total": "Total dépensé",
-        "viewTransactions": "Voir les transactions derrière ce total",
+        "viewTransactions": "Voir les transactions comptées dans ce total",
         "noData": {
           "title": "Aucune dépense sur cette période",
           "description": "Essayez une période plus longue ou vérifiez que des comptes sont connectés."
@@ -98,11 +98,11 @@
         "netWorth": "Patrimoine net",
         "noData": {
           "title": "Pas encore d’historique",
-          "description": "Le patrimoine net se remplira avec l’activité de vos comptes."
+          "description": "L’évolution de votre patrimoine net s’affichera avec l’activité de vos comptes."
         }
       },
       "budgetVsActual": {
-        "title": "Budget et réel",
+        "title": "Budget et dépenses réelles",
         "subtitle": "Vos dépenses comparées à votre budget, comptées comme dans le budget : avec les paiements en attente, sans les virements.",
         "budgeted": "Budgété",
         "actual": "Réel",
@@ -124,7 +124,7 @@
         "title": "Performance du portefeuille",
         "subtitle": "L’évolution de la valeur de chaque portefeuille sur la période, hors dépôts et retraits.",
         "portfolio": "Portefeuille",
-        "startValue": "Valeur de départ",
+        "startValue": "Valeur initiale",
         "netContributions": "Versements nets",
         "change": "Variation",
         "dividends": "Dividendes",
@@ -132,8 +132,8 @@
         "total": "Total",
         "unknownValue": "Aucune valeur enregistrée",
         "noExchangeRate": "Pas encore de taux de change",
-        "timeWeighted": "Pondéré dans le temps",
-        "moneyWeighted": "Pondéré par les flux",
+        "timeWeighted": "Pondéré par le temps",
+        "moneyWeighted": "Pondéré par les capitaux",
         "timeWeightedDescription": "Les résultats des investissements, quels que soient vos dépôts et retraits.",
         "moneyWeightedDescription": "Les résultats de votre argent, en tenant compte des dates de vos dépôts et retraits. Un taux annuel à partir d’un an.",
         "perYear": "par an",
@@ -157,7 +157,7 @@
         "savingsRate": "Taux d’épargne",
         "change": "Variation",
         "category": "Catégorie",
-        "viewTransactions": "Voir les transactions derrière ce montant",
+        "viewTransactions": "Voir les transactions comptées dans ce montant",
         "noData": {
           "title": "Aucune dépense sur ces deux mois",
           "description": "Essayez deux autres mois, ou vérifiez que des comptes sont connectés."
@@ -165,8 +165,8 @@
         "percentagePoints": "{value} pt"
       },
       "spendingVsNormal": {
-        "title": "Dépenses et niveau habituel",
-        "subtitle": "Où est allé votre argent ce mois-ci, et quelles catégories sont au-dessus ou en dessous de leur niveau habituel sur trois mois.",
+        "title": "Dépenses comparées à vos habitudes",
+        "subtitle": "Où est allé votre argent sur le mois, et quelles catégories sont au-dessus ou en dessous de leur niveau habituel sur trois mois.",
         "month": "Mois",
         "category": "Catégorie",
         "spent": "Dépensé",
@@ -180,9 +180,9 @@
         "hoverHint": "Pointez une case, ou consultez le tableau, pour voir ses dépenses, son niveau habituel et l’écart.",
         "tableCaption": "Dépenses par catégorie en {month}, comparées aux mêmes jours des trois mois précédents.",
         "subcategoryOf": "Sous-catégorie de : {parent}",
-        "viewTransactions": "Voir les transactions derrière ce montant",
+        "viewTransactions": "Voir les transactions comptées dans ce montant",
         "noData": {
-          "title": "Aucune dépense ce mois-ci",
+          "title": "Aucune dépense sur ce mois",
           "description": "Essayez un autre mois, ou vérifiez que des comptes sont connectés."
         }
       }

@@ -17,7 +17,7 @@
       "owes-label": "Vous devez",
       "owed": "On vous doit <amount></amount>",
       "owes": "Vous devez <amount></amount>",
-      "settled": "Comptes à jour",
+      "settled": "Tout est réglé",
       "not-in-group": "Vous n’êtes pas dans ce groupe"
     },
     "create": {
@@ -82,7 +82,7 @@
       "empty": "Rien de partagé pour l’instant.",
       "owed": "On lui doit",
       "owes": "Doit",
-      "settled": "Comptes à jour",
+      "settled": "Tout est réglé",
       "payments": "Paiements suggérés",
       "payments-empty": "Les comptes de tout le monde sont à jour.",
       "you-owe": "Vous devez à {to}",
@@ -111,7 +111,7 @@
     "settlement": {
       "action": "Enregistrer un règlement",
       "title": "Enregistrer un règlement",
-      "description": "Quelqu’un a remboursé quelqu’un d’autre. Les soldes sont mis à jour dès l’enregistrement.",
+      "description": "Une personne en a remboursé une autre. Les soldes sont mis à jour dès l’enregistrement.",
       "from": "De",
       "to": "À",
       "amount": "Montant",

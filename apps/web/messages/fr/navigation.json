@@ -47,12 +47,12 @@
     "assistant": "Assistant",
     "forgot-password": "Mot de passe oublié",
     "mfa": "Authentification à deux facteurs",
-    "auth-code-error": "Erreur de code d’authentification",
+    "auth-code-error": "Erreur de connexion",
     "group-day-to-day": "Au quotidien",
     "group-investments": "Investissements",
     "group-planning": "Prévoir",
     "settings-group-account": "Compte",
-    "settings-group-money": "Argent",
+    "settings-group-money": "Finances",
     "settings-group-preferences": "Préférences"
   },
   "top-bar": {

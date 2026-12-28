@@ -247,7 +247,7 @@ const ConnectionsTable: React.FC<ConnectionsTableProps> = ({ data }) => {
           case "authorized":
             return <Badge variant="secondary">{t("authorized")}</Badge>;
           case "linked":
-            return <Badge>{t("linked")}</Badge>;
+            return <Badge>{t("connection-linked")}</Badge>;
           case "error":
             return <Badge variant="destructive">{t("error")}</Badge>;
           case "expired":

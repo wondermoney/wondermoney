@@ -6,9 +6,9 @@ import { useMemo } from "react";
 
 import type { ChartConfig } from "@/components/ui/chart";
 import { PieChartBase } from "@/components/ui/charts";
-import { PercentSign } from "@/components/ui/Marks";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
+import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
 import {
   Card,
@@ -27,6 +27,7 @@ interface BudgetPieChartProps {
 const BudgetPieChart = ({ data, currency = "EUR" }: BudgetPieChartProps) => {
   const t = useTranslations();
   const formatCurrency = useFormatCurrency();
+  const formatPercentage = useFormatPercentage();
   const shouldReduceMotion = useReducedMotion();
 
   // Calculate total budget for percentage calculation
@@ -92,7 +93,10 @@ const BudgetPieChart = ({ data, currency = "EUR" }: BudgetPieChartProps) => {
                 </span>
               </div>
               <span className="text-muted-foreground font-mono font-medium tabular-nums">
-                {Number(value).toFixed(1)}<PercentSign />
+                {formatPercentage(Number(value) / 100, {
+                  minimumFractionDigits: 1,
+                  maximumFractionDigits: 1,
+                })}
               </span>
             </div>
           )}

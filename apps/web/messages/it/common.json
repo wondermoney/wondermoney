@@ -979,6 +979,7 @@
   "reconnect-error": "Non siamo riusciti ad avviare il ricollegamento di questa banca. Riprova.",
   "connection-consent-expiring": "Scade tra {days, plural, =0 {meno di un giorno} one {# giorno} other {# giorni}}",
   "connection-consent-revoked": "Interrotta dalla tua banca",
+  "connection-linked": "Collegato",
   "order-type": "Tipo di ordine",
   "min": "Min",
   "max": "Max",

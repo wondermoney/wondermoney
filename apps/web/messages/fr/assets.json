@@ -55,7 +55,7 @@
       "growthStartDate": "Varie à partir du",
       "growthStartDateHint": "Facultatif. La valeur ne change pas avant cette date.",
       "private": "Actif privé",
-      "privateDescription": "Vous seul voyez cet actif. Il n’est pas compté dans le patrimoine net des autres membres du foyer.",
+      "privateDescription": "Cet actif n’est visible que par vous. Il n’est pas compté dans le patrimoine net des autres membres du foyer.",
       "notes": "Notes",
       "notesPlaceholder": "Tout ce qui est utile à retenir sur cet actif",
       "datePlaceholder": "Choisissez une date",
@@ -63,7 +63,7 @@
     },
     "validation": {
       "required": "Ce champ est obligatoire",
-      "growthRange": "Saisissez un pourcentage supérieur à -100 et jusqu’à 1000",
+      "growthRange": "Saisissez un pourcentage supérieur à −100 et ne dépassant pas 1 000",
       "negative": "Saisissez zéro ou plus"
     },
     "valuation": {
@@ -110,7 +110,7 @@
         "growth": "Variation annuelle",
         "growthFrom": "{rate} à partir du {date}",
         "visibility": "Visibilité",
-        "private": "Privé : vous seul",
+        "private": "Privé : visible uniquement par vous",
         "shared": "Partagé avec votre foyer",
         "owner": "Propriétaire",
         "notes": "Notes"

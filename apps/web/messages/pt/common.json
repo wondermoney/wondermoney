@@ -1079,6 +1079,7 @@
   "reconnect-error": "Não foi possível iniciar a nova ligação ao banco. Tenta novamente.",
   "connection-consent-expiring": "Expira {days, plural, =0 {em menos de um dia} one {em # dia} other {em # dias}}",
   "connection-consent-revoked": "Terminada pelo banco",
+  "connection-linked": "Ligada",
   "order-type": "Tipo de ordem",
   "min": "Min",
   "max": "Max",
