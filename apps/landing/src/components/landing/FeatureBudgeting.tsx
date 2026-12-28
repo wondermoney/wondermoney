@@ -52,7 +52,7 @@ function FeatureBudgetingContent({ locale }: { locale: Lang }) {
 			<section className="bg-background py-16 md:py-24">
 				<div className="mx-auto max-w-6xl px-6 lg:px-8">
 					<div className="grid gap-12 lg:grid-cols-2 lg:items-center">
-						<div>
+						<div className="min-w-0">
 							<h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl [text-wrap:balance]">
 								<span className="mb-3 block text-xl tracking-normal text-foreground">{t("lp.featureBudgeting.eyebrow")}</span>{" "}
 								{t("lp.featureBudgeting.heroTitle")}
@@ -62,7 +62,7 @@ function FeatureBudgetingContent({ locale }: { locale: Lang }) {
 							</p>
 							<HeroActions locale={locale} demoPosition="feature_hero" />
 						</div>
-						<div className="lg:pl-4">
+						<div className="min-w-0 lg:pl-4">
 							<BudgetsPreview />
 						</div>
 					</div>

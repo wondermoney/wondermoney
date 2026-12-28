@@ -50,7 +50,7 @@ const flattenStrings = (value, prefix = "") =>
     const path = prefix ? `${prefix}.${key}` : key;
     return typeof child === "string" ? [[path, child]] : flattenStrings(child, path);
   });
-// Verified via: grep -rl "lp.shared.trialNote" src --include="*.tsx" --include="*.astro", plus the pages whose hero prints it through HeroActions.tsx
+// Verified via: grep -rlE "lp\.shared\.trialNote|<HeroActions " src/components/landing --include="*.tsx"
 const trialNoteConsumers = [
   "src/components/landing/BudgetApp.tsx",
   "src/components/landing/EtfTracker.tsx",

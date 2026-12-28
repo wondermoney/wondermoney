@@ -84,6 +84,9 @@ event. The account never holds any of them.
   `roundup_banner` or `tool_banner` (which carries the tool's `landing_source`, like every event of
   its page). The demo link itself carries nothing, so a signup started inside the demo has no
   landing source, referrer class or website visitor.
+  The sign-up buttons beside it on the loans, financial markets, goals, net worth, portfolio and
+  reports feature pages, and the main one on comparison pages, record `cta_click` only since the
+  release that added the demo there: compare those pages by sign-ups, not by clicks, across it.
 - **App** (`apps/web/lib/analytics/landing-source.ts`). The signup page forwards both
   parameters unless analytics is off in the app (`lib/analytics/consent.ts`): in the `POST /v1/auth/callback`
   body for an email signup (`landingSource`, `referrerClass`), and through the `/auth/complete`
