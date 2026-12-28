@@ -1,0 +1,28 @@
+---
+title: WonderMoney 1.43.0
+description: As ligações nos emails abrem o que prometem durante a primeira configuração, e um só cartão leva os resultados das calculadoras para a app.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.43.0)
+
+## Atualizar
+
+Uma migração, aplicada quando a API arranca. Só acrescenta uma tabela. Não há definições novas.
+
+A tabela nova regista, depois de cada sincronização bancária, o saldo da conta e quanto ele mudou além do que as transações explicam. Serve para perceber com que frequência os bancos deixam um pagamento de fora, e ninguém a vê na app. As linhas são apagadas ao fim de 180 dias, e com a conta.
+
+## Novo
+
+- **Resultados das calculadoras:** em wonder.money, todas as calculadoras terminam num cartão que leva o resultado para um orçamento ou um objetivo, ou que te deixa começar grátis.
+- **Demonstração:** as páginas de funcionalidades, comparações e ferramentas de wonder.money também abrem agora a demonstração.
+- **Chave bancária no telemóvel:** a próxima versão da aplicação móvel pode enviar-te por email uma ligação para continuares a configuração noutro navegador, a partir de qualquer passo. A versão que está nas lojas (1.0.25) ainda não o faz. Vê [Ligar a primeira conta bancária](/pt/docs/start-here/connect-first-bank-account).
+
+## Correções
+
+- **Ligações nos emails:** uma ligação para importar um ficheiro, adicionar uma conta ou ligar um banco abre-o agora, mesmo que não tenhas acabado a primeira configuração. Antes abria a primeira página da configuração.
+- **wonder.money no telemóvel:** o comparador de eletricidade já não desliza para o lado, e as tabelas de três calculadoras podem ser deslocadas até à última coluna.
+- **Como descrevemos o acesso ao banco:** a página de open banking de wonder.money dizia que o WonderMoney lê as tuas contas "com as tuas próprias credenciais". Inicias sessão no teu próprio banco, e o WonderMoney nunca vê a palavra-passe do teu banco. A página agora di-lo.
+
+## Agradecimentos
+
+- @nip10
