@@ -35,6 +35,7 @@ import {
   formatFireProgress,
   formatFireRate as rate,
 } from "@/lib/calculators/fireFormat";
+import { buildFireGoalHandoff } from "@/lib/calculatorHandoff";
 import type { Lang } from "@/lib/i18nLocale";
 import { formatMoney, formatPercent } from "@/lib/numberFormat";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
@@ -259,7 +260,7 @@ function FireCalculatorContent() {
             )}
           </div>
 
-          {emptyMessage === null && <ResultSaveCard topic="savings" />}
+          {emptyMessage === null && <ResultSaveCard handoff={buildFireGoalHandoff(locale, result)} topic="savings" />}
           <p className="border-t border-border pt-4 text-sm text-muted-foreground">{t(k("assumptions"))}</p>
         </div>
       </CalculatorLayout>

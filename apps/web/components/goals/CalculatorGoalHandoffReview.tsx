@@ -85,7 +85,12 @@ export function CalculatorGoalHandoffReview({
       : "",
   );
   const [priority, setPriority] = useState<GoalPriority>(0);
-  const [description, setDescription] = useState("");
+  // The FIRE calculator's amounts are in today's money, so the goal says so.
+  const [description, setDescription] = useState(() =>
+    handoff.goal.presetKey === "financial_independence"
+      ? t("calculatorHandoff.todaysMoneyNote")
+      : "",
+  );
   const [showValidation, setShowValidation] = useState(false);
   const [isDiscarding, setIsDiscarding] = useState(false);
 

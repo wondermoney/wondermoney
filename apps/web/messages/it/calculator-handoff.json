@@ -33,6 +33,7 @@
     "duplicateCategory": "Ogni voce selezionata deve usare una categoria diversa.",
     "saveBudgetItems": "Salva voci selezionate",
     "saveBudgetWithIncome": "Crea budget",
+    "todaysMoneyNote": "Importi ai prezzi di oggi. Aumentali man mano che i prezzi salgono.",
     "saveGoal": "Salva obiettivo",
     "discard": "Scarta",
     "budgetSaved": "Budget aggiornato con le voci selezionate dal calcolatore.",
@@ -50,7 +51,8 @@
       "toolNetSalary": "calcolatore dello stipendio netto",
       "toolChristmasAllowance": "calcolatore della tredicesima",
       "toolHolidayAllowance": "calcolatore dell'indennità di ferie",
-      "toolSavingsGoal": "calcolatore dell'obiettivo di risparmio"
+      "toolSavingsGoal": "calcolatore dell'obiettivo di risparmio",
+      "pageFireCalculator": "calcolatore FIRE"
     },
     "items": {
       "mortgage_payment": "Rata mensile del mutuo",
@@ -73,7 +75,8 @@
       "irs_refund": "Risparmio dal rimborso IRS",
       "christmas_allowance": "Risparmio dalla tredicesima",
       "holiday_allowance": "Risparmio dall'indennità di ferie",
-      "savings_goal": "Obiettivo di risparmio"
+      "savings_goal": "Obiettivo di risparmio",
+      "financial_independence": "Indipendenza finanziaria (FIRE)"
     }
   }
 }

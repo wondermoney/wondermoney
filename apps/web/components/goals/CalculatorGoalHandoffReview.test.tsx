@@ -204,6 +204,75 @@ test("names an allowance goal after the allowance", () => {
   assert.equal(nameInput.value, "Christmas allowance savings");
 });
 
+test("a FIRE goal says its amounts are in today's money, and every carried figure can be changed", async () => {
+  const user = userEvent.setup();
+  renderGoalReview({
+    currency: "EUR",
+    goal: {
+      monthlyContributionTarget: 800,
+      presetKey: "financial_independence",
+      targetAmount: 600000,
+    },
+    locale: "en",
+    source: "pageFireCalculator",
+    target: "goal",
+    version: 1,
+  });
+
+  screen.getByText(/^From the FIRE calculator\./);
+  const field = (label: string) =>
+    screen.getByLabelText(label) as HTMLInputElement;
+  const name = field(commonMessages.goals.name);
+  const target = field("Target amount");
+  const monthly = field(commonMessages.goals["monthly-contribution"]);
+  const description = field(commonMessages.goals.description);
+  assert.equal(name.value, "Financial independence (FIRE)");
+  assert.equal(target.value, "600000");
+  assert.equal(monthly.value, "800");
+  assert.equal(
+    description.value,
+    "Amounts are in today's money. Raise them as prices go up.",
+  );
+
+  await user.clear(target);
+  await user.type(target, "650000");
+  await user.clear(monthly);
+  await user.type(monthly, "900");
+  await user.clear(description);
+  await user.type(description, "Retire early");
+  await user.click(screen.getByRole("button", { name: "Save goal" }));
+
+  assert.deepEqual(mocks.createGoal.mock.calls[0]?.[0], {
+    description: "Retire early",
+    monthlyContributionTarget: 900,
+    name: "Financial independence (FIRE)",
+    priority: 0,
+    targetAmount: 650000,
+    targetDate: undefined,
+    type: "save_up",
+  });
+});
+
+test("an allowance in twelfths pre-fills the monthly twelfth beside the year's net", () => {
+  renderGoalReview({
+    currency: "EUR",
+    goal: {
+      monthlyContributionTarget: 93.75,
+      presetKey: "christmas_allowance",
+      targetAmount: 1125,
+    },
+    locale: "en",
+    source: "toolChristmasAllowance",
+    target: "goal",
+    version: 1,
+  });
+  const value = (label: string) =>
+    (screen.getByLabelText(label) as HTMLInputElement).value;
+  assert.equal(value("Target amount"), "1125");
+  assert.equal(value(commonMessages.goals["monthly-contribution"]), "93.75");
+  assert.equal(value(commonMessages.goals.description), "");
+});
+
 test("the goal's amounts are in the viewer's own currency, not the first account's", () => {
   // The first account is a partner's, in EUR; the viewer keeps USD, which the list names.
   mocks.accounts = {

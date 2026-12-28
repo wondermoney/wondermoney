@@ -1,4 +1,5 @@
 import { appLang, type AppLang } from "./appLinks";
+import type { FireResult } from "./calculators/fire";
 import type { Lang } from "./i18nLocale";
 
 /**
@@ -20,6 +21,7 @@ export const CALCULATOR_HANDOFF_TOOLS = [
   "toolChristmasAllowance",
   "toolHolidayAllowance",
   "toolSavingsGoal",
+  "pageFireCalculator",
 ] as const;
 
 export type CalculatorHandoffToolId = (typeof CALCULATOR_HANDOFF_TOOLS)[number];
@@ -68,6 +70,7 @@ export const CALCULATOR_HANDOFF_GOAL_PRESETS = [
   "christmas_allowance",
   "holiday_allowance",
   "savings_goal",
+  "financial_independence",
 ] as const;
 
 export type CalculatorHandoffGoalPresetKey = (typeof CALCULATOR_HANDOFF_GOAL_PRESETS)[number];
@@ -127,6 +130,7 @@ const ANALYTICS_TOOL_NAMES: Record<CalculatorHandoffToolId, string> = {
   toolChristmasAllowance: "christmas_allowance",
   toolHolidayAllowance: "holiday_allowance",
   toolSavingsGoal: "savings_goal",
+  pageFireCalculator: "fire",
 };
 
 /** The longest goal period a handoff carries: 100 years. */
@@ -407,14 +411,21 @@ export function buildNetSalaryBudgetHandoff(
   };
 }
 
-/** Christmas or holiday allowance calculator -> a goal to save the allowance's net amount. */
+/**
+ * Christmas or holiday allowance calculator -> a goal to save the year's net amount. Paid in
+ * twelfths, the calculator's answer is the net of each, so it goes as the monthly contribution.
+ */
 export function buildAllowanceGoalHandoff(
   locale: Lang,
   kind: "christmas" | "holiday",
-  result: Readonly<{ total: Readonly<{ netCents: number }> }>,
+  result: Readonly<{
+    total: Readonly<{ netCents: number }>;
+    twelfth: Readonly<{ netCents: number }> | null;
+  }>,
 ): CalculatorGoalHandoffPayload | null {
   const targetAmount = normalizeAmount(result.total.netCents / 100);
-  if (targetAmount === null) return null;
+  const monthly = result.twelfth ? normalizeAmount(result.twelfth.netCents / 100) : null;
+  if (targetAmount === null || (result.twelfth && monthly === null)) return null;
   return {
     version: CALCULATOR_HANDOFF_VERSION,
     source: kind === "christmas" ? "toolChristmasAllowance" : "toolHolidayAllowance",
@@ -424,6 +435,7 @@ export function buildAllowanceGoalHandoff(
     goal: {
       presetKey: kind === "christmas" ? "christmas_allowance" : "holiday_allowance",
       targetAmount,
+      ...(monthly !== null ? { monthlyContributionTarget: monthly } : {}),
     },
   };
 }
@@ -470,6 +482,34 @@ export function buildSavingsGoalHandoff(
       targetAmount,
       ...(monthly !== null ? { monthlyContributionTarget: monthly } : {}),
       ...(months !== null ? { targetMonths: months } : {}),
+    },
+  };
+}
+
+/**
+ * FIRE calculator -> a long-term goal: the FIRE number, to the euro as the page shows it, and the
+ * monthly amount typed. Both are in today's money, which the app's review screen says. Only while
+ * the plan gets there: a number already covered or never reached has nothing to follow. The
+ * projected date stays on the page, since it rests on a return and on assets the goal does not hold.
+ */
+export function buildFireGoalHandoff(
+  locale: Lang,
+  result: Pick<FireResult, "status" | "fireNumber" | "inputs">,
+): CalculatorGoalHandoffPayload | null {
+  if (result.status !== "projected") return null;
+  const targetAmount = normalizeAmount(Math.round(result.fireNumber));
+  const monthly = normalizeAmount(result.inputs.monthlyContribution);
+  if (targetAmount === null || (result.inputs.monthlyContribution > 0 && monthly === null)) return null;
+  return {
+    version: CALCULATOR_HANDOFF_VERSION,
+    source: "pageFireCalculator",
+    locale: appLang(locale),
+    target: "goal",
+    currency: "EUR",
+    goal: {
+      presetKey: "financial_independence",
+      targetAmount,
+      ...(monthly !== null ? { monthlyContributionTarget: monthly } : {}),
     },
   };
 }

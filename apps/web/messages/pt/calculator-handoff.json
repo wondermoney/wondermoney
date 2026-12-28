@@ -33,6 +33,7 @@
     "duplicateCategory": "Cada item selecionado deve usar uma categoria diferente.",
     "saveBudgetItems": "Guardar itens selecionados",
     "saveBudgetWithIncome": "Criar orçamento",
+    "todaysMoneyNote": "Valores a preços de hoje. Aumenta-os à medida que os preços sobem.",
     "saveGoal": "Guardar objetivo",
     "discard": "Descartar",
     "budgetSaved": "Orçamento atualizado com os itens selecionados da calculadora.",
@@ -50,7 +51,8 @@
       "toolNetSalary": "calculadora de salário líquido",
       "toolChristmasAllowance": "calculadora do subsídio de Natal",
       "toolHolidayAllowance": "calculadora do subsídio de férias",
-      "toolSavingsGoal": "calculadora de objetivo de poupança"
+      "toolSavingsGoal": "calculadora de objetivo de poupança",
+      "pageFireCalculator": "calculadora FIRE"
     },
     "items": {
       "mortgage_payment": "Prestação mensal do crédito habitação",
@@ -73,7 +75,8 @@
       "irs_refund": "Poupança do reembolso de IRS",
       "christmas_allowance": "Poupança do subsídio de Natal",
       "holiday_allowance": "Poupança do subsídio de férias",
-      "savings_goal": "Objetivo de poupança"
+      "savings_goal": "Objetivo de poupança",
+      "financial_independence": "Independência financeira (FIRE)"
     }
   }
 }

@@ -109,7 +109,6 @@ const TOOLS: Array<[string, ComponentType<{ locale: Lang }>]> = [
   ["EuriborCalculatorComp", EuriborCalculatorComp],
   ["FamilyAllowanceCalculatorComp", FamilyAllowanceCalculatorComp],
   ["FinancialInsuranceComp", FinancialInsuranceComp],
-  ["FireCalculatorComp", FireCalculatorComp],
   ["FreeBankAccountsComp", FreeBankAccountsComp],
   ["FuelPricesComp", FuelPricesComp],
   ["GoldPriceComp", GoldPriceComp],
@@ -171,10 +170,13 @@ const carried = () => {
       : { source: payload.source, budget: [...payload.items, ...(payload.incomes ?? [])].map(({ id }) => id) },
   );
 };
-/** The answer of the last ledger above the card, which is what a reader takes "this" to be. */
+/**
+ * The last highlighted answer above the card, which is what a reader takes "this" to be: a ledger's,
+ * or the FIRE calculator's number.
+ */
 const headline = () => {
   const card = cards()[0]!;
-  const above = Array.from(document.querySelectorAll(".calculator-result dd.text-primary")).filter(
+  const above = Array.from(document.querySelectorAll(".calculator-result dd.text-primary, p.text-primary")).filter(
     (value) => card.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_PRECEDING,
   );
   return above.at(-1)?.textContent;
@@ -213,7 +215,14 @@ type Payload = CalculatorHandoffPayload | undefined;
  * amount that is the answer above the card, so a card never offers to save a figure it does not send.
  */
 const HANDOFFS: Array<
-  [string, ReactElement, { source: string; goal: string } | { source: string; budget: string[] }, (sent: Payload) => number]
+  [
+    string,
+    ReactElement,
+    { source: string; goal: string } | { source: string; budget: string[] },
+    (sent: Payload) => number,
+    /** `decimals` the answer is shown with (2 when left out); `prepare` sets the case up. */
+    { decimals?: number; prepare?: () => void }?,
+  ]
 > = [
   [
     "christmas allowance",
@@ -228,10 +237,31 @@ const HANDOFFS: Array<
     (sent) => goalOf(sent).targetAmount,
   ],
   [
+    "christmas allowance in twelfths",
+    <AllowanceCalculatorComp locale="pt" kind="christmas" />,
+    { source: "toolChristmasAllowance", goal: "christmas_allowance" },
+    (sent) => goalOf(sent).monthlyContributionTarget!,
+    { prepare: () => type("#christmasAllowance-mode", "twelfths") },
+  ],
+  [
+    "holiday allowance in twelfths",
+    <AllowanceCalculatorComp locale="pt" kind="holiday" />,
+    { source: "toolHolidayAllowance", goal: "holiday_allowance" },
+    (sent) => goalOf(sent).monthlyContributionTarget!,
+    { prepare: () => type("#holidayAllowance-mode", "twelfths") },
+  ],
+  [
     "annual IRS",
     <IrsAnnualCalculatorComp locale="pt" />,
     { source: "toolIrsAnnual", goal: "irs_refund" },
     (sent) => goalOf(sent).targetAmount,
+  ],
+  [
+    "FIRE",
+    <FireCalculatorComp locale="pt" />,
+    { source: "pageFireCalculator", goal: "financial_independence" },
+    (sent) => goalOf(sent).targetAmount,
+    { decimals: 0 },
   ],
   [
     "mortgage",
@@ -271,17 +301,19 @@ const HANDOFFS: Array<
   ],
 ];
 
-describe.each(HANDOFFS)("the %s calculator", (_name, tool, sent, answer) => {
+describe.each(HANDOFFS)("the %s calculator", (_name, tool, sent, answer, { decimals = 2, prepare } = {}) => {
   it("shows one card that carries the answer above it into the app", () => {
     render(tool);
+    prepare?.();
     expect(carried()).toEqual([sent]);
-    expect(headline()).toBe(money("pt", answer(payloads()[0])));
+    expect(headline()).toBe(formatMoney("pt", answer(payloads()[0]), { decimals }));
     expectOutsideLiveRegion();
   });
 
   it("shows no card while its fields are empty", async () => {
     const user = userEvent.setup();
     render(tool);
+    prepare?.();
     for (const field of screen.getAllByRole("spinbutton") as HTMLInputElement[]) {
       if (field.isConnected && !field.disabled) await user.clear(field);
     }
@@ -405,6 +437,51 @@ describe("the other handoffs, away from their worked example", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Time to the goal" }));
     const months = goalOf(payloads()[0]).targetMonths!;
     expect(headline()).toBe(`${Math.floor(months / 12)} years and ${months % 12} months`);
+  });
+});
+
+describe("the FIRE goal", () => {
+  const expectPlainCard = () => {
+    expect(carried()).toEqual([]);
+    expect(signupLinks()).toHaveLength(1);
+  };
+
+  it("is the number shown, to the euro, and the monthly amount typed", () => {
+    render(<FireCalculatorComp locale="en" />);
+    expect(goalOf(payloads()[0])).toEqual({
+      presetKey: "financial_independence",
+      targetAmount: 600000,
+      monthlyContributionTarget: 800,
+    });
+    type("#fireWithdrawalRate", "3.5");
+    type("#fireMonthlyContribution", "812.5");
+    expect(goalOf(payloads()[0])).toMatchObject({ targetAmount: 685714, monthlyContributionTarget: 812.5 });
+    expect(headline()).toBe("€685,714");
+  });
+
+  it("is not offered once the number is covered, or while the plan never gets there", () => {
+    render(<FireCalculatorComp locale="en" />);
+    type("#fireCurrentAssets", "600000");
+    expectPlainCard();
+    type("#fireCurrentAssets", "0");
+    type("#fireMonthlyContribution", "0");
+    expectPlainCard();
+  });
+
+  it("has no card at all without a rate", () => {
+    render(<FireCalculatorComp locale="en" />);
+    type("#fireRealReturn", "");
+    expect(cards()).toHaveLength(0);
+  });
+});
+
+describe("an allowance in twelfths", () => {
+  it("keeps the year's net as the goal's target beside the monthly twelfth", () => {
+    render(<AllowanceCalculatorComp locale="en" kind="christmas" />);
+    type("#christmasAllowance-mode", "twelfths");
+    const { targetAmount, monthlyContributionTarget } = goalOf(payloads()[0]);
+    expect(targetAmount).toBeCloseTo(monthlyContributionTarget! * 12, 2);
+    expect(document.querySelector(".calculator-result")?.textContent).toContain(money("en", targetAmount));
   });
 });
 
