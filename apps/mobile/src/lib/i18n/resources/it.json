@@ -878,6 +878,7 @@
     },
     "creditCardTitle": "Conto della carta di credito",
     "creditCardHelper": "Segui il ciclo dell'estratto conto della carta: quando si chiude, quando scade il pagamento e quanto credito resta.",
+    "creditCardDates": "Le prossime sincronizzazioni impostano come data delle transazioni recenti il giorno di ogni acquisto, fin dove lo consente la tua banca: di solito circa 3 mesi.",
     "statementCloseDay": "L'estratto conto si chiude il giorno (1–31)",
     "paymentDueDay": "Pagamento in scadenza il giorno (1–31)",
     "creditLimit": "Limite di credito",

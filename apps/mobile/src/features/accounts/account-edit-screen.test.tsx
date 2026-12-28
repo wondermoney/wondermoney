@@ -323,6 +323,21 @@ describe('credit card settings in the editor', () => {
     expect(view.getByLabelText('Credit limit')).toBeOnTheScreen()
   })
 
+  it('says the dates change only while a bank-connected account becomes a card', async () => {
+    const note = /The next syncs change the date/
+    const turnOn = async (model: AccountEditModel) => {
+      const { view } = await renderEditor({ state: { status: 'loaded', model } })
+      expect(view.queryByText(note)).not.toBeOnTheScreen()
+      await fireEvent(view.getByRole('switch', { name: 'Credit card account' }), 'valueChange', true)
+      return view
+    }
+    const linked = await turnOn({ ...ownedModel, cardChangesDates: true })
+    expect(linked.getByText(note)).toBeOnTheScreen()
+    await linked.unmount()
+    const manual = await turnOn({ ...ownedModel, cardChangesDates: false })
+    expect(manual.queryByText(note)).not.toBeOnTheScreen()
+  })
+
   it('saves the card settings before the account metadata', async () => {
     const saveCard = jest.fn().mockResolvedValue(undefined)
     const save = jest.fn().mockResolvedValue(undefined)

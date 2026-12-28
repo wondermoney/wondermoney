@@ -75,6 +75,8 @@ interface AccountEditSheetProps {
   isJoint?: boolean;
   /** The card's cycle and limit, or null when the account is not a credit card. */
   creditCard?: CreditCardSettings | null;
+  /** Bank-connected and not a card yet: turning the card on changes the dates of its transactions. */
+  cardChangesDates?: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
@@ -104,6 +106,7 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
   isOwner = false,
   isJoint = false,
   creditCard = null,
+  cardChangesDates = false,
   onOpenChange,
 }) => {
   const t = useTranslations();
@@ -384,6 +387,12 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
                   onCheckedChange={setIsCreditCard}
                 />
               </div>
+
+              {isCreditCard && cardChangesDates && !savedCard && (
+                <p className="text-muted-foreground mt-3 text-xs" role="status">
+                  {t("credit-card-account-dates")}
+                </p>
+              )}
 
               {isCreditCard && (
                 <div className="mt-6 grid gap-4 sm:grid-cols-2">

@@ -189,6 +189,15 @@ export class Account extends Base {
   @Property({ nullable: true })
   historyWindowDays?: number;
 
+  /**
+   * How many more syncs may ask the bank for this credit card's history, to give the rows stored before
+   * the account was a card the date of their purchase (`cardHistoryDays`). Null while none has asked, 0
+   * once one was answered or none is left. Means nothing on an account that is not a card, and an
+   * account never stops being one.
+   */
+  @Property({ columnType: 'smallint', nullable: true })
+  cardHistoryAttemptsLeft?: null | number;
+
   /** Last day kept from an existing account when it was migrated to Enable Banking. */
   @Property({ columnType: 'date', nullable: true })
   legacyBankHistoryThrough?: null | string;

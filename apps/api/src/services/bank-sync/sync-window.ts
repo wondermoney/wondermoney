@@ -52,6 +52,20 @@ export function fetchWindowFor(account: Pick<Account, 'historyWindowDays' | 'tra
   return historyWindowFor(account, Math.min(maxDays, Math.max(window.minDays, sinceRefresh)));
 }
 
+/** How many syncs may ask a bank for a card's history before the account is left as it is. */
+export const CARD_HISTORY_ATTEMPTS = 3;
+
+/**
+ * How many days back a sync should reach on a credit-card account whose rows may still carry the date
+ * the bank booked them, from before the account was a card: the history a bank serves without fresh
+ * authentication, or less when it served the account less. 0 once that is done, or given up on, and
+ * on any other account.
+ */
+export function cardHistoryDays(account: Pick<Account, 'cardHistoryAttemptsLeft' | 'historyWindowDays'>, card: boolean): number {
+  if (!card || (account.cardHistoryAttemptsLeft ?? CARD_HISTORY_ATTEMPTS) <= 0) return 0;
+  return historyWindowFor(account, SCHEDULED_SYNC_WINDOW.maxFetchWindowDays);
+}
+
 /**
  * A provider's transaction history did not end within the pages it may read for one account: a
  * window too long to page through, or a continuation that never terminates. Our own guard, so it is

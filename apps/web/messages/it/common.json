@@ -255,6 +255,7 @@
   "account-update-error": "Non è stato possibile salvare il conto. Riprova.",
   "credit-card-account": "Conto carta di credito",
   "credit-card-account-description": "Segui il ciclo dell'estratto conto: quando si chiude, quando scade il pagamento e quanto credito resta.",
+  "credit-card-account-dates": "Le prossime sincronizzazioni impostano come data delle transazioni recenti il giorno di ogni acquisto, fin dove lo consente la tua banca: di solito circa 3 mesi.",
   "credit-card-close-day": "L'estratto conto si chiude il giorno",
   "credit-card-due-day": "Pagamento in scadenza il giorno",
   "credit-card-close-day-description": "Entrambi i giorni vanno da 1 a 31. Un giorno oltre la fine di un mese più corto corrisponde al suo ultimo giorno.",
