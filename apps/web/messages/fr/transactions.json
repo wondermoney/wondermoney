@@ -169,6 +169,12 @@
       "load": "Les remboursements associés n’ont pas pu être chargés."
     }
   },
+  "ownDate": {
+    "bank-date": "Date de la banque : {date}",
+    "use-bank-date": "Utiliser la date de la banque",
+    "too-far": "Choisissez une date à {days} jours au plus de celle de la banque.",
+    "future": "La date ne peut pas être dans le futur."
+  },
   "transactionMatch": {
     "badge": "Correspondance possible",
     "badge-label": "Correspondance possible avec {name}. Comparer les deux",
@@ -179,7 +185,7 @@
     "bank": "De votre banque",
     "bank-pending": "De votre banque, en attente",
     "pending": "En attente",
-    "keeps": "Vous gardez votre saisie, avec la date ({date}) et le montant (<amount></amount>) de la banque. Votre catégorie, la description, le commerçant, les notes, les étiquettes, les pièces jointes et les divisions restent.",
+    "keeps": "Vous gardez votre saisie, datée du {date}, avec le montant de la banque (<amount></amount>). Votre catégorie, la description, le commerçant, les notes, les étiquettes, les pièces jointes et les divisions restent.",
     "no-undo": "Cette action est irréversible.",
     "match": "Même paiement",
     "keep-both": "Garder les deux",

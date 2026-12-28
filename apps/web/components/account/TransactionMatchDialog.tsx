@@ -9,6 +9,7 @@ import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import { Input } from "@/components/ui/input";
+import { dateAfterMatch } from "@/lib/account/own-date";
 import {
   enteredSide,
   matchRefusal,
@@ -38,7 +39,7 @@ interface TransactionMatchDialogProps {
 
 /**
  * An entry beside the bank's transaction: the same payment, or two. A match keeps the entry with
- * the bank's date and amount and cannot be undone, so the two are always shown before the answer.
+ * the bank's amount and cannot be undone, so the two are always shown before the answer.
  */
 export function TransactionMatchDialog({
   transaction,
@@ -160,6 +161,7 @@ function MatchDialog({
       {bank ? (
         <Comparison
           bank={bank}
+          date={dateAfterMatch(transaction, bank.transactionDate)}
           entered={enteredSide(transaction)}
           refusal={refusal}
         />
@@ -175,10 +177,13 @@ function MatchDialog({
 
 function Comparison({
   bank,
+  date,
   entered,
   refusal,
 }: {
   bank: MatchTransaction;
+  /** The date the transaction that stays has. */
+  date: string | null;
   entered: MatchTransaction;
   refusal: string | null;
 }) {
@@ -202,7 +207,7 @@ function Comparison({
               className="font-mono"
             />
           ),
-          date: formatDate(bank),
+          date: formatDate({ transactionDate: date }),
         })}
       </p>
       <p className="text-muted-foreground text-sm">{t("no-undo")}</p>

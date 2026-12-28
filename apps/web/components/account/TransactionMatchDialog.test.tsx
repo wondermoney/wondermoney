@@ -59,7 +59,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function open(mode: "choose" | "compare") {
+function open(mode: "choose" | "compare", transaction = entry) {
   const onClose = vi.fn();
   render(
     <NextIntlClientProvider
@@ -71,7 +71,7 @@ function open(mode: "choose" | "compare") {
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
         <TransactionMatchDialog
-          transaction={entry}
+          transaction={transaction}
           mode={mode}
           onClose={onClose}
         />
@@ -99,6 +99,19 @@ test("shows both transactions and which date and amount stay, then matches them"
   assert.deepEqual(apiMock.post.mock.calls, [
     ["/v1/account/transaction/7/match", { bankTransactionId: 8 }],
   ]);
+});
+
+test.each([
+  ["the date typed, near the bank's", "2026-10-02T09:30:00.000Z", true, "Oct 2, 2026"],
+  ["the bank's date, far from the one typed", "2026-08-02T00:00:00.000Z", true, "Oct 4, 2026"],
+  ["the bank's date for an imported entry", "2026-10-02T00:00:00.000Z", false, "Oct 4, 2026"],
+])("says the match keeps %s", (_case, transactionDate, dateEditable, stays) => {
+  open("compare", { ...entry, dateEditable, ownDateEditable: false, transactionDate });
+
+  assert.match(
+    screen.getByText(/You keep your entry/).textContent ?? "",
+    new RegExp(`dated ${stays}`),
+  );
 });
 
 test("keeps both without matching", async () => {

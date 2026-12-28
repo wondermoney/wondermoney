@@ -125,8 +125,12 @@ function ActivityRow({ entry }: { entry: TransactionHistoryEntry }) {
     : config
       ? t(config.labelKey)
       : entry.eventType;
-  // The date typed by hand, which the bank's replaced.
-  const enteredDate = matched && entry.changes?.transactionDate?.from;
+  // The date typed by hand, unless it stayed: the bank's is then kept beside it.
+  const { bankTransactionDate, transactionDate } = entry.changes ?? {};
+  const keptDate =
+    bankTransactionDate?.to != null &&
+    transactionDate?.from === transactionDate?.to;
+  const enteredDate = matched && !keptDate && transactionDate?.from;
 
   return (
     <li className="flex items-start gap-2.5 text-sm">

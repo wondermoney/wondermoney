@@ -169,6 +169,12 @@
       "load": "The reimbursement links could not be loaded."
     }
   },
+  "ownDate": {
+    "bank-date": "Bank’s date: {date}",
+    "use-bank-date": "Use the bank’s date",
+    "too-far": "Choose a date within {days} days of the bank’s date.",
+    "future": "The date can’t be in the future."
+  },
   "transactionMatch": {
     "badge": "Possible match",
     "badge-label": "Possible match with {name}. Compare the two",
@@ -179,7 +185,7 @@
     "bank": "From your bank",
     "bank-pending": "From your bank, pending",
     "pending": "Pending",
-    "keeps": "You keep your entry, with the bank’s date ({date}) and amount (<amount></amount>). Your category, description, merchant, notes, tags, attachments and splits stay.",
+    "keeps": "You keep your entry, dated {date}, with the bank’s amount (<amount></amount>). Your category, description, merchant, notes, tags, attachments and splits stay.",
     "no-undo": "This can’t be undone.",
     "match": "Same payment",
     "keep-both": "Keep both",

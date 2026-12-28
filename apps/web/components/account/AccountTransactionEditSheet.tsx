@@ -10,6 +10,7 @@ import * as z from "zod";
 
 import TransactionActivity from "@/components/account/TransactionActivity";
 import { TransactionAttachments } from "@/components/account/TransactionAttachments";
+import { TransactionDateField } from "@/components/account/TransactionDateField";
 import { TransactionReimbursementField } from "@/components/account/TransactionReimbursementField";
 import { TransactionSpentByField } from "@/components/account/TransactionSpentByField";
 import {
@@ -33,6 +34,11 @@ import {
 } from "@/components/ui/drawer";
 import { Colon } from "@/components/ui/Marks";
 import {
+  bankDayOf,
+  OWN_DATE_LIMIT_DAYS,
+  ownDateRefusal,
+} from "@/lib/account/own-date";
+import {
   refreshAfterTransactionEdit,
   type TransactionEditSaved,
 } from "@/lib/account/transaction-edit-refresh";
@@ -54,7 +60,12 @@ import useEditTransaction from "@/lib/api/account/useEditTransaction";
 import { Transaction } from "@/lib/api/account/useTransactions";
 import { useSetTransactionSplits } from "@/lib/api/account/useTransactionSplits";
 import type { Category } from "@/lib/api/category/useCategories";
-import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
+import {
+  API_ERROR_CODE,
+  getApiErrorCode,
+  getApiErrorMessage,
+  isDemoReadOnlyError,
+} from "@/lib/api/errors";
 import type { Rule } from "@/lib/api/rule/useRules";
 import { useSetTransactionTags } from "@/lib/api/tag/useTags";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
@@ -141,9 +152,11 @@ export function AccountTransactionEditSheet({
     foreign &&
     transaction.fxStatus === "missing" &&
     transaction.bankSynced !== true;
-  const savedDate = transaction.dateEditable
-    ? localCalendarDay(transaction.transactionDate)
-    : undefined;
+  const bankDay = bankDayOf(transaction);
+  const savedDate =
+    transaction.dateEditable || bankDay !== undefined
+      ? localCalendarDay(transaction.transactionDate)
+      : undefined;
   const formSchema = z.object({
     updatedAmount: zLocaleNumber(locale, t("invalid-amount"), {
       expressions: { currency: rowCurrency },
@@ -152,7 +165,20 @@ export function AccountTransactionEditSheet({
       expressions: { currency: accountCurrency },
     }),
     notes: z.string().max(1000, t("invalid-notes")).optional(),
-    transactionDate: z.iso.date(t("invalid-date")).optional(),
+    transactionDate: z.iso
+      .date(t("invalid-date"))
+      .superRefine((day, context) => {
+        const refusal =
+          bankDay !== undefined && day !== savedDate
+            ? ownDateRefusal(day, bankDay)
+            : null;
+        if (refusal)
+          context.addIssue({
+            code: "custom",
+            message: t(`ownDate.${refusal}`, { days: OWN_DATE_LIMIT_DAYS }),
+          });
+      })
+      .optional(),
   });
 
   const form = useForm({
@@ -240,6 +266,21 @@ export function AccountTransactionEditSheet({
     if (isDemoReadOnlyError(error)) {
       toast.error(t("demo-read-only-title"), {
         description: t("demo-read-only-description"),
+        duration: 9000,
+      });
+      return;
+    }
+
+    // The bank changed its date since the row was loaded, or it is still yesterday for the server.
+    const code = getApiErrorCode(error);
+    const refusal =
+      code === API_ERROR_CODE.TRANSACTION_DATE_TOO_FAR
+        ? "too-far"
+        : code === API_ERROR_CODE.TRANSACTION_DATE_IN_FUTURE
+          ? "future"
+          : null;
+    if (refusal) {
+      toast.error(t(`ownDate.${refusal}`, { days: OWN_DATE_LIMIT_DAYS }), {
         duration: 9000,
       });
       return;
@@ -334,7 +375,9 @@ export function AccountTransactionEditSheet({
       if (dateChanged) {
         await editTransactionMutation.mutateAsync({
           transactionKey: transaction.transactionKey,
-          transactionDate: data.transactionDate,
+          // The bank's own day is no date of the person's: the row follows the bank again.
+          transactionDate:
+            data.transactionDate === bankDay ? null : data.transactionDate,
         });
         saved.date = true;
       }
@@ -374,6 +417,8 @@ export function AccountTransactionEditSheet({
           <Form {...form}>
             <form
               className="my-4 w-full space-y-5 md:my-8 md:space-y-6"
+              // The date's limits are explained in the app's language, not by the browser.
+              noValidate
               onSubmit={handleSubmit(onSubmit)}
               id="edit-account-transaction-form"
             >
@@ -382,17 +427,18 @@ export function AccountTransactionEditSheet({
                   control={form.control}
                   name="transactionDate"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t("date")}</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          type="date"
-                          value={field.value ?? ""}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                    <TransactionDateField
+                      bankDay={bankDay}
+                      disabled={isSubmitting}
+                      field={field}
+                      onUseBankDay={() => {
+                        form.setValue("transactionDate", bankDay, {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        });
+                        form.setFocus("transactionDate");
+                      }}
+                    />
                   )}
                 />
               )}
