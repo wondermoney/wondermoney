@@ -129,9 +129,6 @@ function NetWorthTrackerContent() {
             <p className="mb-10 text-center text-base leading-7 text-ink-2">
               {t("lp.netWorthTracker.featuresIntro")}
             </p>
-            <p className="mb-10 text-center text-base leading-7 text-ink-2">
-              {t("lp.netWorthTracker.featuresIntro")}
-            </p>
           <div className="grid gap-4 sm:grid-cols-2">
             {features.map((f, i) => (
               <FeatureItem key={i} text={f} />

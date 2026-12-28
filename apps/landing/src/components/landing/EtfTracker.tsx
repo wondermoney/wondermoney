@@ -92,9 +92,6 @@ function EtfTrackerContent() {
             <p className="mb-10 text-center text-base leading-7 text-ink-2">
               {t("lp.etfTracker.featuresIntro")}
             </p>
-            <p className="mb-10 text-center text-base leading-7 text-ink-2">
-              {t("lp.etfTracker.featuresIntro")}
-            </p>
           </div>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <FeatureCard title={t("lp.etfTracker.feature1Title")} body={t("lp.etfTracker.feature1Body")} />

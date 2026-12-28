@@ -108,9 +108,6 @@ function BudgetAppContent() {
             <p className="mb-10 text-center text-base leading-7 text-ink-2">
               {t("lp.budgetApp.featuresIntro")}
             </p>
-            <p className="mb-10 text-center text-base leading-7 text-ink-2">
-              {t("lp.budgetApp.featuresIntro")}
-            </p>
           </div>
           <div className="grid gap-6 md:grid-cols-2">
             {features.map((feature, i) => (
