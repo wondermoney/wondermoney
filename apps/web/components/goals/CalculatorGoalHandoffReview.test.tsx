@@ -11,15 +11,21 @@ import type { CalculatorGoalHandoffPayload } from "@/lib/calculator-handoff/sche
 
 import calculatorHandoffMessages from "../../messages/en/calculator-handoff.json";
 import commonMessages from "../../messages/en/common.json";
+import homeMessages from "../../messages/en/home.json";
 import { CalculatorGoalHandoffReview } from "./CalculatorGoalHandoffReview";
 
 const mocks = vi.hoisted(() => ({
-  accounts: { accounts: [] } as Record<string, unknown>,
+  accounts: { accounts: [{}] } as Record<string, unknown>,
+  pending: false,
+  viewer: false,
+  imports: true,
+  bank: true,
   clearCookie: vi.fn(async () => undefined),
   createGoal: vi.fn(async (_body: unknown) => ({
     data: { goal: { goalKey: 42 } },
   })),
   replace: vi.fn(),
+  track: vi.fn(),
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
 }));
@@ -28,7 +34,29 @@ vi.mock("@/lib/api/goals/useCreateGoal", () => ({
   default: () => ({ isPending: false, mutateAsync: mocks.createGoal }),
 }));
 vi.mock("@/lib/api/account/useAccounts", () => ({
-  default: () => ({ data: mocks.accounts }),
+  default: () => ({
+    data: mocks.pending ? undefined : mocks.accounts,
+    isPending: mocks.pending,
+    isSuccess: !mocks.pending,
+  }),
+}));
+vi.mock("@/lib/analytics/track", () => ({ track: mocks.track }));
+vi.mock("@/lib/auth/user-context", () => ({
+  useUser: () => ({ id: "new-user" }),
+}));
+vi.mock("@/lib/api/household/useHousehold", () => ({
+  default: () => ({
+    data: {
+      members: [{ appuserKey: 1, role: mocks.viewer ? "viewer" : "owner" }],
+      viewerAppuserKey: 1,
+    },
+    isSuccess: true,
+  }),
+}));
+vi.mock("@/lib/api/instance/useInstance", () => ({
+  useConfirmedFeature: (
+    select: (features: { bankSync: boolean; fileStorage: boolean }) => boolean,
+  ) => select({ bankSync: mocks.bank, fileStorage: mocks.imports }),
 }));
 vi.mock("@/lib/calculator-handoff/client", () => ({
   clearCalculatorHandoffCookie: mocks.clearCookie,
@@ -50,16 +78,22 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
-  mocks.accounts = { accounts: [] };
+  mocks.accounts = { accounts: [{}] };
+  mocks.pending = false;
+  mocks.viewer = false;
+  mocks.imports = true;
+  mocks.bank = true;
   mocks.clearCookie.mockClear();
   mocks.createGoal.mockClear();
   mocks.replace.mockClear();
+  mocks.track.mockClear();
   mocks.toastError.mockClear();
   mocks.toastSuccess.mockClear();
 });
 
 const MESSAGES = {
   ...commonMessages,
+  ...homeMessages,
   ...calculatorHandoffMessages,
 };
 
@@ -76,16 +110,18 @@ const GOAL_HANDOFF: CalculatorGoalHandoffPayload = {
   version: 1,
 };
 
-function renderGoalReview(
-  handoff: CalculatorGoalHandoffPayload = GOAL_HANDOFF,
-) {
-  return render(
+function goalReview(handoff: CalculatorGoalHandoffPayload = GOAL_HANDOFF) {
+  return (
     <QueryClientProvider client={new QueryClient()}>
       <NextIntlClientProvider locale="en" messages={MESSAGES}>
         <CalculatorGoalHandoffReview handoff={handoff} />
       </NextIntlClientProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+}
+
+function renderGoalReview(handoff?: CalculatorGoalHandoffPayload) {
+  return render(goalReview(handoff));
 }
 
 test("pre-fills goal proposal, lets user edit fields, saves only on confirm, and clears cookie", async () => {
@@ -342,4 +378,80 @@ test("the goal's amounts are in the viewer's own currency, not the first account
 
   assert.match(container.textContent ?? "", /USD/);
   assert.doesNotMatch(container.textContent ?? "", /EUR/);
+});
+
+test("saving a goal with no accounts offers a direct bank connection and records only the interaction", async () => {
+  mocks.accounts = { accounts: [] };
+  const user = userEvent.setup();
+  renderGoalReview();
+  await user.click(screen.getByRole("button", { name: "Save goal" }));
+
+  assert.equal(mocks.clearCookie.mock.calls.length, 1);
+  assert.equal(mocks.replace.mock.calls.length, 0);
+  assert.equal(
+    document.activeElement,
+    screen.getByRole("heading", {
+      name: calculatorHandoffMessages.calculatorHandoff.bridge.goal,
+    }),
+  );
+  await user.click(screen.getByRole("button", { name: "Connect a bank" }));
+  assert.deepEqual(mocks.replace.mock.calls, [["/?start=connect"]]);
+  assert.deepEqual(mocks.track.mock.calls, [
+    [
+      "in_app_nudge_interacted",
+      { action: "shown", nudge: "calculator_review" },
+    ],
+    [
+      "in_app_nudge_interacted",
+      { action: "clicked", nudge: "calculator_review" },
+    ],
+    [
+      "in_app_nudge_interacted",
+      { action: "shown", nudge: "calculator_bridge" },
+    ],
+    [
+      "in_app_nudge_interacted",
+      { action: "clicked", nudge: "calculator_bridge" },
+    ],
+  ]);
+});
+
+test("discard waits for accounts and offers manual setup without file storage", async () => {
+  mocks.accounts = { accounts: [] };
+  mocks.pending = true;
+  mocks.imports = false;
+  const user = userEvent.setup();
+  const view = renderGoalReview();
+  await user.click(screen.getByRole("button", { name: "Discard" }));
+  screen.getByRole("status");
+  assert.equal(mocks.replace.mock.calls.length, 0);
+  mocks.pending = false;
+  view.rerender(goalReview());
+  assert.equal(screen.queryByText(/import/i), null);
+  await user.click(
+    screen.getByRole("button", { name: "Add an account by hand" }),
+  );
+  assert.deepEqual(mocks.replace.mock.calls, [["/?start=manual"]]);
+  assert.equal(mocks.createGoal.mock.calls.length, 0);
+});
+
+test("a viewer goes straight to goals even with no visible accounts", async () => {
+  mocks.viewer = true;
+  mocks.accounts = { accounts: [] };
+  const user = userEvent.setup();
+  renderGoalReview();
+  await user.click(screen.getByRole("button", { name: "Discard" }));
+  assert.deepEqual(mocks.replace.mock.calls, [["/goals"]]);
+  assert.equal(mocks.track.mock.calls.length, 2);
+});
+
+test("without bank sync, the first account can still start with an import", async () => {
+  mocks.accounts = { accounts: [] };
+  mocks.bank = false;
+  const user = userEvent.setup();
+  renderGoalReview();
+  await user.click(screen.getByRole("button", { name: "Discard" }));
+  assert.equal(screen.queryByRole("button", { name: "Connect a bank" }), null);
+  await user.click(screen.getByRole("button", { name: "Import a statement" }));
+  assert.deepEqual(mocks.replace.mock.calls, [["/?start=import"]]);
 });
