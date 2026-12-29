@@ -54,15 +54,5 @@ yarn-error.log*
 
 .playwright-mcp
 screenshots
-.worktrees/
-.opencode/secrets/
-
-# BEGIN oh-my-opencode-slim worktrees
-.slim/worktrees/
-.slim/worktrees.json
-.ignore
-# END oh-my-opencode-slim worktrees
 
 .superpowers/
-
-.claude/worktrees/

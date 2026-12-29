@@ -20,7 +20,7 @@ const validEnvironment = (): NodeJS.ProcessEnv => ({
 const validContainer = (overrides: Record<string, unknown> = {}) => ({
   Config: {
     Image: "postgres:17-alpine",
-    Labels: { "opencode.disposable": "true", "opencode.owner": "issue59" },
+    Labels: { "wondermoney.disposable": "true", "wondermoney.owner": "portfolio-import" },
   },
   HostConfig: {
     PortBindings: { "5432/tcp": [{ HostIp: "127.0.0.1", HostPort: "55459" }] },
@@ -56,9 +56,10 @@ describe("portfolio import E2E fixture target guard", () => {
   it("rejects wrong container names, images, or ownership labels", () => {
     const invalidContainers = [
       { ...validContainer(), Name: "/another-postgres" },
+      { ...validContainer(), Config: { ...validContainer().Config, Labels: {} } },
       { ...validContainer(), Config: { ...validContainer().Config, Image: "postgres:16" } },
-      { ...validContainer(), Config: { ...validContainer().Config, Labels: { "opencode.disposable": "true", "opencode.owner": "someone-else" } } },
-      { ...validContainer(), Config: { ...validContainer().Config, Labels: { "opencode.disposable": "false", "opencode.owner": "issue59" } } },
+      { ...validContainer(), Config: { ...validContainer().Config, Labels: { "wondermoney.disposable": "true", "wondermoney.owner": "someone-else" } } },
+      { ...validContainer(), Config: { ...validContainer().Config, Labels: { "wondermoney.disposable": "false", "wondermoney.owner": "portfolio-import" } } },
     ];
     for (const container of invalidContainers) assert.throws(() => invokeGuard(validEnvironment(), container));
   });

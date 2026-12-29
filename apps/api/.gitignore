@@ -121,8 +121,6 @@ temp/
 *.pem
 *.key
 
-.worktrees/
-
 # End of https://www.gitignore.io/api/node
 
 output/
@@ -136,14 +134,6 @@ output/
 # Generated declaration files in source (belong in dist/ only)
 src/database/entity/*.d.ts
 src/database/entity/*.d.ts.map
-.worktrees/
-.opencode/secrets/
-
-# BEGIN oh-my-opencode-slim worktrees
-.slim/worktrees/
-.slim/worktrees.json
-.ignore
-# END oh-my-opencode-slim worktrees
 
 .playwright-mcp
 

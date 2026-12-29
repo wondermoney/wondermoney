@@ -18,8 +18,8 @@ module.exports = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   // jest-expo's environment with a hook that lets a test run in a given time zone (src/test/time-zone.ts).
   testEnvironment: '<rootDir>/jest.environment.js',
-  testPathIgnorePatterns: ['<rootDir>/.slim/', '<rootDir>/.worktrees/', '<rootDir>/.claude/worktrees/'],
-  modulePathIgnorePatterns: ['<rootDir>/.slim/', '<rootDir>/.worktrees/', '<rootDir>/.claude/worktrees/'],
+  testPathIgnorePatterns: ['<rootDir>/\\.worktrees/', '<rootDir>/\\.[^/]+/worktrees/'],
+  modulePathIgnorePatterns: ['<rootDir>/\\.worktrees/', '<rootDir>/\\.[^/]+/worktrees/'],
   moduleNameMapper: {
     // Mirrors tsconfig.json's paths: '@/assets/*' resolves to the repo-root assets
     // folder and must be matched before the general '@/*' -> src/* mapping below.

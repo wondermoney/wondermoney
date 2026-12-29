@@ -45,15 +45,6 @@ example
 /ios
 /android
 
-# BEGIN oh-my-opencode-slim worktrees
-.slim/worktrees/
-.slim/worktrees.json
-# END oh-my-opencode-slim worktrees
-
-# Claude Code worktrees
-.worktrees/
-.claude/worktrees/
-
 # agent-browser session logs
 .playwright-cli/
 

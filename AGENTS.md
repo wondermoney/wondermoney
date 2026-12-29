@@ -18,12 +18,15 @@ This block is written and re-added by `turbo` before repository-scoped commands 
 <!-- BEGIN:app-atlas -->
 ## App Atlas
 
-For UI changes, read `.atlas/config.yaml` and its design guides. Run `atlas` from the project root.
+For UI work, read `.atlas/config.yaml`, its design guides and `.atlas/SETUP.md` if present.
+Run `atlas` from the project root.
 
 - Use `discover-journeys` to map new or changed screens, flows and parity checks in `.atlas/`.
-- Use `capture-screens` after UI changes. Check `atlas doctor --live --json`, then run
-  `atlas capture --changed --profile <profiles> --json` with local test data. For native builds,
-  pass a dedicated simulator or emulator ID with `--ios` or `--android`.
+- Use `capture-screens` for local servers, test accounts, dedicated simulators and cleanup.
+  Confirm ownership before use. Run `atlas doctor --live --profile <profiles> --json`, then
+  `atlas capture --changed --profile <profiles> --json`. Pass `--web-port <port>` to both for
+  a temporary web port. For native capture pass `--ios <udid>` or `--android <serial>`.
+  For interactive discovery use `atlas device` (agent-device). Close it before capture.
 - Use `review-parity` to run `atlas compare --run <id> --json` and inspect the screenshots.
   Generate a local report with `atlas report --run <id> --json`.
 - Use `sync-openpencil` for generated boards (`atlas sync --run <id>`) and `explore-design`

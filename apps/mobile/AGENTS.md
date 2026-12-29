@@ -30,6 +30,12 @@ root; there is no app-local lockfile. Scripts are in `package.json`.
   `; : ! ?` and `%`; `src/lib/i18n/fr-form-of-address.test.ts` enforces both. Its `_one` strings
   also stand for zero, so they write `{{count}}`, never "1".
 
+## UI captures
+
+Follow [WonderMoney UI sessions](../../.atlas/SETUP.md) for the disposable API, test users,
+Metro port and dedicated simulator or emulator. Keep the same UDID or serial throughout a
+run. Close interactive `atlas device` sessions before repeatable native captures.
+
 ## Expo
 
 Read the versioned docs at https://docs.expo.dev/versions/v58.0.0/ before changing Expo or

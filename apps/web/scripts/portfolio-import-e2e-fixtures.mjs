@@ -55,11 +55,11 @@ function assertFixtureTarget({ env = process.env, inspect = inspectDisposableCon
     container?.Id !== expectedContainerId ||
     container?.Name !== `/${disposableContainerName}` ||
     container?.Config?.Image !== 'postgres:17-alpine' ||
-    labels?.['opencode.owner'] !== 'issue59' ||
-    labels?.['opencode.disposable'] !== 'true' ||
+    labels?.['wondermoney.owner'] !== 'portfolio-import' ||
+    labels?.['wondermoney.disposable'] !== 'true' ||
     !hasExactLoopbackBinding
   ) {
-    throw new Error('Docker target does not match the provisioned issue-59 disposable database.');
+    throw new Error('Docker target does not match the provisioned portfolio-import disposable database.');
   }
 }
 
