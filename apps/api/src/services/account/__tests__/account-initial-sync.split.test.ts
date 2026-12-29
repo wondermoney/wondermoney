@@ -13,7 +13,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionType } from '@entity/TransactionType';
-import { connectionRef as conn, providerFromClient } from '@service/bank-providers/__tests__/helpers';
+import { connectionRef as conn, giveBankConnection, providerFromClient } from '@service/bank-providers/__tests__/helpers';
 import { setTransactionSplits } from '@service/transaction/transaction-split.service';
 
 import service, { type BankSyncTransaction } from '../account-initial-sync-transaction.service';
@@ -40,6 +40,7 @@ describe('bank sync of a split transaction', () => {
     const credential = em.create(EnableBankingCredential, { applicationId: `app-${household.appuser.appuserKey}`, appuserKey: household.appuser, encryptionKeyVersion: 1, privateKeyAuthTag: 'tag', privateKeyCiphertext: 'cipher', privateKeyIv: 'iv', tenantKey: household.tenant }, { partial: true });
     const connection = em.create(EnableBankingConnection, { accessValidUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), appuserKey: household.appuser, aspspCountry: 'PT', aspspName: 'Bank', enableBankingCredentialKey: credential, sessionId: 'session-1', state: 'state-1', status: EnableBankingConnectionStatus.LINKED, tenantKey: household.tenant }, { partial: true });
     await em.flush();
+    await giveBankConnection(em, connection);
     const account = await addAccount(em, household, { balance: 1000, name: 'Current' });
     account.accountId = 'acc-split';
     account.enableBankingConnectionKey = connection;

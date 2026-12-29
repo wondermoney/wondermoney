@@ -22,7 +22,7 @@ import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionTag } from '@entity/TransactionTag';
 import { TransactionType } from '@entity/TransactionType';
-import { connectionRef, providerFromClient } from '@service/bank-providers/__tests__/helpers';
+import { connectionRef, giveBankConnection, providerFromClient } from '@service/bank-providers/__tests__/helpers';
 import { setTransactionSplits } from '@service/transaction/transaction-split.service';
 
 import service, { type BankSyncTransaction } from '../account-initial-sync-transaction.service';
@@ -63,6 +63,7 @@ describe('a bank sync that stores its rows in batches', () => {
     const credential = em.create(EnableBankingCredential, { applicationId: `app-${appuser.appuserKey}`, appuserKey: appuser, encryptionKeyVersion: 1, privateKeyAuthTag: 'tag', privateKeyCiphertext: 'cipher', privateKeyIv: 'iv', tenantKey: tenant }, { partial: true });
     const connection = em.create(EnableBankingConnection, { accessValidUntil: new Date('2027-01-01T00:00:00Z'), appuserKey: appuser, aspspCountry: 'PT', aspspName: 'Bank', enableBankingCredentialKey: credential, sessionId: `session-${tenant.tenantKey}`, state: `state-${tenant.tenantKey}`, status: EnableBankingConnectionStatus.LINKED, tenantKey: tenant }, { partial: true });
     await em.flush();
+    await giveBankConnection(em, connection);
     const link = async (name: string, refreshedAt: string) => {
       const account = await addAccount(em, household, { appuserCurrencyBalance: 1000, balance: 1000, name });
       Object.assign(account, { accountId: name, enableBankingConnectionKey: connection, transactionsRefreshedAt: new Date(refreshedAt) });

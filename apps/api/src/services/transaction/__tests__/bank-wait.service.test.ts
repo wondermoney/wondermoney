@@ -708,7 +708,7 @@ describe('any sequence of entries, answers, matches, syncs and disconnects', () 
           if (!connected) { await linkTo(world, await newConnection(world)); connected = true; }
           const { bankConnectionKey } = await db.em().findOneOrFail(Account, { accountKey: world.account.accountKey }, { filters: false });
           // The world's own connection is what its sync reads.
-          await db.em().nativeUpdate(Account, { accountKey: world.account.accountKey }, { enableBankingConnectionKey: world.account.enableBankingConnectionKey }, { filters: false });
+          await db.em().nativeUpdate(Account, { accountKey: world.account.accountKey }, { bankConnectionKey: null, enableBankingConnectionKey: world.account.enableBankingConnectionKey }, { filters: false });
           sent.push(bankRow(`b${index}`, action.amount / 100, action.offset));
           bankBalance = Number((bankBalance + (action.amount + action.drift) / 100).toFixed(2));
           await syncWithBalance(world, bankBalance, sent);

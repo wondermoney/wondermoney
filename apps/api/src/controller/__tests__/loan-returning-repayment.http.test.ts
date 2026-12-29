@@ -20,7 +20,7 @@ import { TransactionType } from '@entity/TransactionType';
 import accountRoutes from '@route/account';
 import loanRoutes from '@route/loan';
 import syncService, { type BankSyncTransaction } from '@service/account/account-initial-sync-transaction.service';
-import { connectionRef, providerFromClient } from '@service/bank-providers/__tests__/helpers';
+import { connectionRef, giveBankConnection, providerFromClient } from '@service/bank-providers/__tests__/helpers';
 import { AccountUnavailableError, ProviderTimeoutError } from '@service/bank-providers/errors';
 import { LoanAllocationSource, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { listTransactions } from '@service/transaction/transaction-list.service';
@@ -53,6 +53,7 @@ describe('a repayment the bank brings back', () => {
     const credential = em.create(EnableBankingCredential, { applicationId: `app-${household.appuser.appuserKey}`, appuserKey: household.appuser, encryptionKeyVersion: 1, privateKeyAuthTag: 'tag', privateKeyCiphertext: 'cipher', privateKeyIv: 'iv', tenantKey: household.tenant }, { partial: true });
     const connection = em.create(EnableBankingConnection, { accessValidUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), appuserKey: household.appuser, aspspCountry: 'PT', aspspName: 'Bank', enableBankingCredentialKey: credential, sessionId: `session-${household.tenant.tenantKey}`, state: `state-${household.tenant.tenantKey}`, status: EnableBankingConnectionStatus.LINKED, tenantKey: household.tenant }, { partial: true });
     await em.flush();
+    await giveBankConnection(em, connection);
     const account = await addAccount(em, household, { balance: 5000, name: 'Synced' });
     account.accountId = `acc-${household.tenant.tenantKey}`;
     account.enableBankingConnectionKey = connection;

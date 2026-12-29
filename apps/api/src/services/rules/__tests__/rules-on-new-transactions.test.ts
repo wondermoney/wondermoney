@@ -36,7 +36,7 @@ import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionTag } from '@entity/TransactionTag';
 import { TransactionType } from '@entity/TransactionType';
 import syncService, { type BankSyncTransaction } from '@service/account/account-initial-sync-transaction.service';
-import { connectionRef as conn, providerFromClient } from '@service/bank-providers/__tests__/helpers';
+import { connectionRef as conn, giveBankConnection, providerFromClient } from '@service/bank-providers/__tests__/helpers';
 import type { Enqueue } from '@service/queue/enqueue';
 import { applyRulesToTransactions } from '@service/rules/rule-application.service';
 import type { RuleAction, RuleCondition } from '@service/rules/rule-schema';
@@ -103,6 +103,7 @@ describe('rules on new transactions', () => {
       const credential = em.create(EnableBankingCredential, { applicationId: `app-${owner.appuser.appuserKey}`, appuserKey: owner.appuser, encryptionKeyVersion: 1, privateKeyAuthTag: 'tag', privateKeyCiphertext: 'cipher', privateKeyIv: 'iv', tenantKey: owner.tenant }, { partial: true });
       const connection = em.create(EnableBankingConnection, { accessValidUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), appuserKey: owner.appuser, aspspCountry: 'PT', aspspName: 'Bank', enableBankingCredentialKey: credential, sessionId: `session-${owner.appuser.appuserKey}`, state: `state-${owner.appuser.appuserKey}`, status: EnableBankingConnectionStatus.LINKED, tenantKey: owner.tenant }, { partial: true });
       await em.flush();
+      await giveBankConnection(em, connection);
       return { connection, owner };
     }
 
