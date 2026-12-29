@@ -17,10 +17,6 @@ export interface LifecycleAddress {
   language: AccountLanguage;
 }
 
-/**
- * A batch can take minutes. After the claim, check the login against the address we are
- * about to send to, even on servers where AI needs no verification. This only selects copy.
- */
 export interface LifecycleProps {
   brandName: string;
   firstName?: string;
@@ -39,6 +35,10 @@ interface LifecycleEmail {
   unsubscribeFor: UnsubscribeFor;
 }
 
+/**
+ * A batch can take minutes. After the claim, check the login against the address we are
+ * about to send to, even on servers where AI needs no verification. This only selects copy.
+ */
 export async function verifiedLifecycleAddress(
   em: EntityManager,
   { appuserKey, emailAddress }: Pick<LifecycleAddress, 'appuserKey' | 'emailAddress'>,
