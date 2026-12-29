@@ -7,6 +7,7 @@ import { Account } from '@entity/Account';
 import { BankConnectionStatus } from '@entity/BankConnection';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { Transaction } from '@entity/Transaction';
+import { lockTenant } from '@service/household/household-membership.service';
 import { OperationSecretService } from '@service/operations/operation-secret.service';
 import { bankDateOf, bankDateSql } from '@service/transaction/bank-transaction-date';
 import { ConflictError, NotFoundError } from '@utils/errors';
@@ -32,6 +33,8 @@ type SessionAccount = z.output<typeof sessionAccount>;
 /** Commits the chosen links and consumes the pending review together, before the first sync. */
 export async function completeLegacyBankMigration(em: EntityManager, scope: MigrationScope, key: number, decisions: readonly LegacyBankMigrationDecision[]) {
   return em.transactional(async (tx) => {
+    // Before the connection and the accounts, as everyone who puts an account on a connection does.
+    await lockTenant(tx, scope.tenantKey);
     const connection = await findConnection(tx, scope, key, true);
     if (connection.status === EnableBankingConnectionStatus.LINKED) {
       return { accountsLinked: await tx.count(Account, { deletedAt: null, enableBankingConnectionKey: connection, tenantKey: { tenantKey: scope.tenantKey } }), bankConnectionKey: connection.bankConnectionKey?.bankConnectionKey };

@@ -10,7 +10,7 @@ import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
 import { Category } from '@entity/Category';
 import { Rule } from '@entity/Rule';
-import { FxStatus, SettlementBasis, Transaction } from '@entity/Transaction';
+import { BankWait, FxStatus, SettlementBasis, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionType } from '@entity/TransactionType';
@@ -23,7 +23,7 @@ import { keepLoanBalancesCovered, lockLoansRepaidBy, repaysUnlockedLoan } from '
 import { assertRepaymentsStayCovered } from '@service/loan/loan-repayment-validity';
 import { loadViewerSpendingLines } from '@service/reports/spending-lines';
 import { type RuleSuggestion, suggestRuleAfterRecategorization } from '@service/rules/rule-suggestion.service';
-import { chainAccountAmount, chainAppuserAmount, isBankLinkedAccount, isForeignToAccount, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
+import { chainAccountAmount, chainAppuserAmount, isBankLinkedAccount, isForeignToAccount, rebuildAroundMembers, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
 import { hasRunningBalance } from '@service/transaction/bank-wait';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
 import { canBeRaised, isEstimated, onEstimate, restateForeignRows } from '@service/transaction/foreign-settlement.service';
@@ -563,6 +563,11 @@ async function applyTransactionUpdate(
           settlementAmount: chainAccountAmount(lockedTransaction),
         };
         const amountBefore = lockedTransaction.settlementAmount;
+        // The bank's balance has this one, whatever amount the person typed: it stays, and the earlier
+        // balances take the difference.
+        const rebuildEarlier = lockedTransaction.bankWait === BankWait.IN_BALANCE && lockedTransaction.transactionDate && isBankLinkedAccount(account)
+          ? await rebuildAroundMembers(em, account, lockedTransaction.transactionDate)
+          : null;
         // A correction of an amount we converted, or were never told, is the amount charged now.
         if (raisesOriginal) lockedTransaction.uneditedSettlementAmount = updatedAmount;
         else lockedTransaction.uneditedSettlementAmount ??= lockedTransaction.settlementAmount;
@@ -589,7 +594,8 @@ async function applyTransactionUpdate(
         // Same chain helper as bank sync, anchored on the edited row so rows before it are
         // untouched. The helper returns the new tail so we can update account.balance.
         // An entry waiting for the bank is in no balance, so none moves with its amount.
-        const { tail } = hasRunningBalance(lockedTransaction)
+        await rebuildEarlier?.();
+        const { tail } = hasRunningBalance(lockedTransaction) && !rebuildEarlier
           ? await recalculateChainFromAccountBalance(em, account, { previous, transactionKey: lockedTransaction.transactionKey })
           : { tail: null };
         // No tail: a bank account that has never had a balance, whose rows hold none either. There is

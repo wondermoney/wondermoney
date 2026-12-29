@@ -67,7 +67,7 @@ export enum SettlementBasis {
  * - `unanswered`: nothing yet. The entry has no running balance and moves no other. Whether it is
  *   waiting for the bank or was not sent by it is not stored: its date says so on the day it is read
  *   (`services/transaction/bank-wait.ts`).
- * - `in_balance`: a person said the bank's balance has it, so it is one of the account's running balances.
+ * - `in_balance`: a person said the bank's balance has it, or imported a statement that shows it, so it is one of the account's running balances.
  *
  * Null on every other row, which never waits: what the bank sent, an entry matched with the bank's copy,
  * one on an account with no bank connection (or whose connection was removed since), an imported one and

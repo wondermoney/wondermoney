@@ -120,9 +120,7 @@ class AccountCsvBalanceRecalculationService {
    * them alone too. A row imported among them moves only the ones before it.
    */
   private planLinkedImports(account: Account, existing: Transaction[], imported: Transaction[]): Omit<AccountCsvBalancePlan, 'openingBalance'> {
-    // The bank's own days: a date a person chose does not say what the bank had counted.
-    const lastSynced = existing.filter((tx) => isBankSyncedTransaction(tx)).map((tx) => isoDay(bankDateOf(tx))).sort().at(-1);
-    const countedThrough = lastSynced && balanceCountsThrough(account, lastSynced);
+    const countedThrough = bankBalanceCountsThrough(account, existing);
     const newer = countedThrough ? imported.filter((tx) => dayOf(tx) > countedThrough) : [];
     if (newer.length === imported.length && imported.every((tx) => sortByDateThenKey(existing.at(-1) ?? tx, tx) < 0)) return this.planNewerImports(account, existing, imported);
 
@@ -243,6 +241,16 @@ function balanceCountsThrough(account: Account, lastSyncedDay: string): string {
   if (account.balanceDerivedAt != null || account.refreshedAt == null) return lastSyncedDay;
   const dayBefore = new Date(account.refreshedAt.getTime() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   return dayBefore > lastSyncedDay ? dayBefore : lastSyncedDay;
+}
+
+/**
+ * The last day whose payments the balance a bank gave `account` counts, `YYYY-MM-DD`, going by the rows it
+ * holds; undefined when the bank sent none, and nothing says that its balance leaves any out.
+ */
+export function bankBalanceCountsThrough(account: Account, rows: readonly Transaction[]): string | undefined {
+  // The bank's own days: a date a person chose does not say what the bank had counted.
+  const lastSynced = rows.filter((tx) => isBankSyncedTransaction(tx)).map((tx) => isoDay(bankDateOf(tx))).sort().at(-1);
+  return lastSynced && balanceCountsThrough(account, lastSynced);
 }
 
 /** The row's UTC day, `YYYY-MM-DD`. */

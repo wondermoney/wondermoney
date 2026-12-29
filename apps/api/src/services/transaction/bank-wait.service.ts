@@ -1,8 +1,8 @@
-import type { EntityManager } from '@mikro-orm/core';
+import type { EntityManager, FilterQuery } from '@mikro-orm/core';
 
 import { Account } from '@entity/Account';
 import { BankWait, Transaction } from '@entity/Transaction';
-import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
+import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { type AccountActor, assertTransactionWritable } from '@service/account/account-access';
 import { ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
 import { addMoney, sumMoney } from '@utils/money';
@@ -19,7 +19,8 @@ import { lockAccounts, lockTransactionRows } from './transaction-lock';
  *
  * - the expected balance, the bank's plus the entries it has not sent yet ({@link expectedBalanceOf}). It is
  *   a figure of its own, worked out when an account is read: no total, chart or forecast counts it;
- * - a person's answer that the bank's balance already has an entry ({@link answerBankWait});
+ * - a person's answer that the bank's balance already has an entry ({@link answerBankWait}), or a statement
+ *   they import that shows the same ({@link recordInBankBalance});
  * - the end of waiting when the account's connection is removed ({@link endBankWaits}).
  */
 
@@ -147,12 +148,32 @@ export async function answerBankWait(em: EntityManager, actor: AccountActor, tra
     if (row.bankWait === answer) return;
     if (!inBalance && !(await isConnectedToBank(tx, account.accountKey))) throw new ConflictError('This account is no longer connected to a bank', ERROR_CODE.TRANSACTION_NOT_WAITING);
 
-    const rebuild = await rebuildAroundMembers(tx, account, row.transactionDate);
-    await logChange(tx, account, row, answer, { actorAppuserKey: actor.appuserKey, actorType: TransactionAuditActorType.USER, source: BANK_WAIT_SOURCE });
-    setBankWait(row, answer);
-    await tx.flush();
-    await rebuild();
+    await setBankWait(tx, account, [row], answer, { actorAppuserKey: actor.appuserKey, actorType: TransactionAuditActorType.USER, source: BANK_WAIT_SOURCE });
   });
+}
+
+/**
+ * A statement a person imported has these entries of `account`, which they left as they are: the bank has
+ * them, as if the person had said so ({@link answerBankWait}). One that waits no more, or on an account with
+ * no bank connection, is left alone. The caller holds the account.
+ */
+export async function recordInBankBalance(em: EntityManager, account: Account, transactionKeys: readonly number[], by: { actorAppuserKey?: number; source: string }): Promise<void> {
+  if (!(await isConnectedToBank(em, account.accountKey))) return;
+  const rows = await unansweredOn(em, account.accountKey, { transactionKey: { $in: [...transactionKeys] } });
+  await setBankWait(em, account, rows, BankWait.IN_BALANCE, { ...by, actorType: TransactionAuditActorType.USER });
+}
+
+/**
+ * When the entry was last said to be in the bank's balance, from its history; null when that has no word of
+ * it (an entry restored from an export).
+ */
+export async function answeredInBalanceAt(em: EntityManager, transaction: Transaction): Promise<Date | null> {
+  const edits = await em.find(
+    TransactionAuditLog,
+    { eventType: TransactionAuditEventType.USER_EDIT, transactionKey: transaction },
+    { fields: ['changes', 'createdAt'], filters: false, orderBy: { createdAt: 'desc', transactionAuditLogKey: 'desc' } },
+  );
+  return edits.find((edit) => edit.changes?.['bankWait']?.to === BankWait.IN_BALANCE)?.createdAt ?? null;
 }
 
 /** The household's accounts on these connections, whichever of the two keys names them, and those one stands by for. */
@@ -181,27 +202,34 @@ export async function endBankWaits(em: EntityManager, tenantKey: number, account
   await lockAccounts(em, tenantKey, accountKeys);
   const connected = await accountsConnectedToBank(em, accountKeys);
   for (const accountKey of [...new Set(accountKeys)].filter((key) => !connected.has(key)).sort((a, b) => a - b)) {
-    const rows = await em.find(
-      Transaction,
-      { accountKey: { accountKey }, bankWait: BankWait.UNANSWERED, deletedAt: null, tenantKey: { tenantKey } },
-      { filters: false, orderBy: { transactionDate: 'asc', transactionKey: 'asc' }, refresh: true },
-    );
-    const from = rows[0]?.transactionDate;
-    if (!from) continue;
+    const rows = await unansweredOn(em, accountKey);
+    if (rows.length === 0) continue;
     // Read again: it may have lost its bank keys by an update of its own.
     const account = await em.findOneOrFail(Account, { accountKey, tenantKey: { tenantKey } }, { filters: false, refresh: true });
-    const rebuild = await rebuildAroundMembers(em, account, from);
-    for (const row of rows) {
-      await logChange(em, account, row, null, { actorType: TransactionAuditActorType.SYSTEM, source: DISCONNECTED_SOURCE });
-      setBankWait(row, null);
-    }
-    await em.flush();
-    await rebuild();
+    await setBankWait(em, account, rows, null, { actorType: TransactionAuditActorType.SYSTEM, source: DISCONNECTED_SOURCE });
   }
 }
 
-/** An entry that waits has no running balance; one that stops waiting gets its own from the rebuild. */
-async function logChange(em: EntityManager, account: Account, row: Transaction, to: BankWait | null, by: { actorAppuserKey?: number; actorType: TransactionAuditActorType; source: string }): Promise<void> {
+/** The account's unanswered entries, oldest first, as they are stored now. */
+interface ChangedBy {
+  actorAppuserKey?: number;
+  actorType: TransactionAuditActorType;
+  source: string;
+}
+
+function unansweredOn(em: EntityManager, accountKey: number, where: FilterQuery<Transaction> = {}): Promise<Transaction[]> {
+  return em.find(
+    Transaction,
+    { $and: [{ accountKey: { accountKey }, bankWait: BankWait.UNANSWERED, deletedAt: null }, where] },
+    { filters: false, orderBy: { transactionDate: 'asc', transactionKey: 'asc' }, refresh: true },
+  );
+}
+
+/**
+ * Change what is known of these entries of `account`, oldest first, and the running balances with it: one
+ * that waits has none, and one that stops waiting gets its own from the rebuild. The caller holds the account.
+ */
+async function logChange(em: EntityManager, account: Account, row: Transaction, to: BankWait | null, by: ChangedBy): Promise<void> {
   const appuserKey = row.appuserKey?.appuserKey ?? by.actorAppuserKey;
   if (appuserKey === undefined) return;
   await TransactionAuditService.log(em, {
@@ -216,6 +244,14 @@ async function logChange(em: EntityManager, account: Account, row: Transaction, 
   }, { flush: false });
 }
 
-function setBankWait(row: Transaction, bankWait: BankWait | null): void {
-  Object.assign(row, { appuserCurrencyBalance: null, balance: null, bankWait });
+async function setBankWait(em: EntityManager, account: Account, rows: readonly Transaction[], to: BankWait | null, by: ChangedBy): Promise<void> {
+  const from = rows[0]?.transactionDate;
+  if (!from) return;
+  const rebuild = await rebuildAroundMembers(em, account, from);
+  for (const row of rows) {
+    await logChange(em, account, row, to, by);
+    Object.assign(row, { appuserCurrencyBalance: null, balance: null, bankWait: to });
+  }
+  await em.flush();
+  await rebuild();
 }

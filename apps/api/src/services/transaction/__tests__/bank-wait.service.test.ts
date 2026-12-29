@@ -12,6 +12,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { Account } from '@entity/Account';
 import { AccountBalanceCheck } from '@entity/AccountBalanceCheck';
+import { AccountFinancialInstitution } from '@entity/AccountFinancialInstitution';
 import { AccountStandbyConnection } from '@entity/AccountStandbyConnection';
 import type { Appuser } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
@@ -31,6 +32,7 @@ import { setAccountShares } from '@service/account/account-share.service';
 import { forecastBalances } from '@service/account/balance-forecast.service';
 import { getBalanceSeries } from '@service/account/balance-series.service';
 import { promoteStandbyConnections } from '@service/enable-banking/account-standby.service';
+import { createInitialEnableBankingAccounts } from '@service/enable-banking/enable-banking-initial-accounts.service';
 import { NetWorthService } from '@service/net-worth/net-worth.service';
 
 import { chainAccountAmount } from '../balance-chain.service';
@@ -346,6 +348,24 @@ describe('saying that the bank\'s balance already has an entry', () => {
     expect(await openingOf(world)).toBe(1120);
   });
 
+  it('keeps the bank\'s balance when the entry\'s amount changes, and the earlier balances take the difference', async () => {
+    const world = await worldWithHistory();
+    const entered = await world.enter(-20, -2);
+    const waiting = await world.enter(-30, -1);
+    await answer(world, entered, true);
+    expect(await openingOf(world)).toBe(1120);
+
+    await edit(world, entered, { updatedAmount: -15 });
+    expect(await world.balance()).toBe(1000);
+    expect(await openingOf(world)).toBe(1115);
+    expect(await stateOf(world, entered)).toEqual(['in_balance', true, 1000]);
+    expect(await counted(world)).toEqual([970, waiting]);
+    // With its date in one request too.
+    await edit(world, entered, { transactionDate: isoDay(-30), updatedAmount: -10 });
+    expect(await world.balance()).toBe(1000);
+    expect(await openingOf(world)).toBe(1110);
+  });
+
   it('is refused for a transaction that never waits', async () => {
     const world = await worldWithHistory();
     const imported = await world.enter(-20, -2, { enteredByHand: false });
@@ -452,6 +472,21 @@ describe('every other figure', () => {
     const without = await checks(false);
     expect(without.at(-1)?.unexplained).toBe(-30);
     expect(await checks(true)).toEqual(without);
+  });
+});
+
+describe('an account the bank has sent nothing for but its balance', () => {
+  it('still shows that balance in its list beside an entry that waits, and what it opened with once one is in it', async () => {
+    const world = await matchWorld(db);
+    const list = async () => {
+      const response = await http.as(world.household.appuser).get(`/v1/account/${world.account.accountKey}/transaction?limit=100`);
+      return (response.body.transactions as (Row & { description: string })[]).map((row) => [row.description, row.balance]);
+    };
+    expect(await list()).toEqual([['Initial balance', 1000]]);
+    const entered = await world.enter(-20, -2, { description: 'Coffee' });
+    expect((await list()).sort()).toEqual([['Coffee', null], ['Initial balance', 1000]]);
+    await answer(world, entered, true);
+    expect(await list()).toEqual([['Coffee', 1000], ['Initial balance', 1020]]);
   });
 });
 
@@ -593,6 +628,47 @@ describe('when the account\'s bank connection is removed', () => {
     await disconnect(world);
     expect((await banking.as(partner).delete(`/v1/banking/requisition/${theirs.enableBankingConnectionKey}`)).status).toBe(200);
     await expectNothingWaits(world);
+  });
+
+  describe('and the connection standing by is retired because its member reconnected', () => {
+    const joint = { iban: 'PT50000201231234567890154' };
+    const session = (uid: string, iban: string) => ({ account_id: { iban }, cash_account_type: 'CACC', currency: 'EUR', name: uid, uid });
+
+    /** The account of a removed connection, which only a partner's expired one still serves. */
+    async function servedByAnExpiredOne() {
+      const world = await worldWithEntries();
+      const partner = await addPartner(db.em(), world.household);
+      const old = await newConnection(world, partner);
+      const em = db.em().fork();
+      await createInitialEnableBankingAccounts(em, await em.findOneOrFail(EnableBankingConnection, { enableBankingConnectionKey: old.enableBankingConnectionKey }, { filters: false }), [session('own', 'PT50000201231234567890999')]);
+      const institution = await em.findOneOrFail(AccountFinancialInstitution, { name: 'Bank' });
+      await em.nativeUpdate(Account, { accountKey: world.account.accountKey }, { accountFinancialInstitutionKey: institution, accountNumber: joint.iban }, { filters: false });
+      em.create(AccountStandbyConnection, { accountId: 'uid-partner', accountKey: world.account, appuserKey: partner, enableBankingConnectionKey: old, tenantKey: world.household.tenant }, { partial: true });
+      await em.flush();
+      await em.nativeUpdate(EnableBankingConnection, { enableBankingConnectionKey: old.enableBankingConnectionKey }, { accessValidUntil: day(-1), status: EnableBankingConnectionStatus.EXPIRED }, { filters: false });
+      await disconnect(world);
+      expect(await counted(world)).toEqual([980, world.waiting]);
+      const reconnect = async (accounts: ReturnType<typeof session>[]) => {
+        const renewed = await newConnection(world, partner);
+        const own = db.em().fork();
+        return createInitialEnableBankingAccounts(own, await own.findOneOrFail(EnableBankingConnection, { enableBankingConnectionKey: renewed.enableBankingConnectionKey }, { filters: false }), accounts);
+      };
+      return { reconnect, world };
+    }
+
+    it('makes them normal ones when the new connection leaves the account out', async () => {
+      const { reconnect, world } = await servedByAnExpiredOne();
+      expect(await reconnect([session('own-2', 'PT50000201231234567890999')])).toMatchObject({ connectionsRetired: 1 });
+      expect(await accountsConnectedToBank(db.em(), [world.account.accountKey])).toEqual(new Set());
+      await expectNothingWaits(world);
+    });
+
+    it('leaves them waiting when the new connection has the account too', async () => {
+      const { reconnect, world } = await servedByAnExpiredOne();
+      expect(await reconnect([session('own-2', 'PT50000201231234567890999'), session('joint-2', joint.iban)])).toMatchObject({ connectionsRetired: 1 });
+      expect(await counted(world)).toEqual([980, world.waiting]);
+      expect(await openingOf(world)).toBe(1140);
+    });
   });
 
   it('leaves another account\'s entries waiting', async () => {

@@ -20,6 +20,7 @@ import { GoalService } from '@service/goal/goal.service';
 import { getCashflowReport } from '@service/reports/cashflow.service';
 import { reportFiltersSchema } from '@validators/reports';
 
+import { answerBankWait } from '../bank-wait.service';
 import { listMatchCandidates } from '../match-suggestion.service';
 import { keepBothTransactions, matchWithBankTransaction } from '../transaction-match.service';
 import { getTransactionReimbursements, linkReimbursement } from '../transaction-reimbursement.service';
@@ -448,6 +449,47 @@ describe('matching an entry with the bank\'s transaction', () => {
 
     expect(await derived()).toBe(before + change);
     await expectChainToHold(world);
+  });
+
+  describe('of an entry said to be in a balance the bank then stops sending', () => {
+    const without = { withoutBalance: true };
+    const old = bankRow('old', -100, -20, 'Rent');
+
+    it.each<[string, 'answered' | 'sent', number]>([
+      ['counts the payment once when the balance had it before the bank sent its copy', 'answered', 1000],
+      ['leaves the balance when it was said of one that counts the bank\'s copy', 'sent', 980],
+    ])('%s', async (_case, first, expected) => {
+      const world = await matchWorld(db);
+      await world.sync([old]);
+      const entered = await world.enter(-20, -2);
+      const answer = () => answerBankWait(db.em(), world.actor, entered, true);
+      if (first === 'answered') await answer();
+      await world.sync([old, bankRow('b', -20, -1)], [], without);
+      expect(await world.balance()).toBe(980);
+      if (first === 'sent') await answer();
+
+      await match(world, entered, await keyOf(world, 'b'));
+      expect(await world.balance()).toBe(expected);
+      await expectChainToHold(world);
+      await world.sync([old, bankRow('b', -20, -1)], [], without);
+      expect(await world.balance()).toBe(expected);
+    });
+
+    it('goes by when the bank posted a payment it sent as pending, on either side of the match', async () => {
+      for (const matchedWhile of ['pending', 'posted']) {
+        const world = await matchWorld(db);
+        await world.sync([old]);
+        const entered = await world.enter(-20, -2);
+        await world.sync([old], [bankRow('p', -20, -1)], without);
+        // The bank's last balance held the payment back already.
+        await answerBankWait(db.em(), world.actor, entered, true);
+        if (matchedWhile === 'pending') await match(world, entered, await keyOf(world, 'p'));
+        await world.sync([old, bankRow('p', -20, -1)], [], without);
+        if (matchedWhile === 'posted') await match(world, entered, await keyOf(world, 'p'));
+        expect([matchedWhile, await world.balance()]).toEqual([matchedWhile, 1000]);
+        await expectChainToHold(world);
+      }
+    });
   });
 
   it('refuses, and changes nothing, when the two cannot be one', async () => {

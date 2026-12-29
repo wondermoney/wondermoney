@@ -27,7 +27,7 @@ import { transactionCalendarDay } from './transaction-date-range';
  * - `upcoming`: dated after that day. It counts from its date on.
  * - `waiting`: counted in the expected balance.
  * - `not_sent`: the bank did not send it in time.
- * - `in_balance`: a person said the bank's balance has it.
+ * - `in_balance`: a person said the bank's balance has it, or imported a statement that shows it.
  */
 export type BankWaitState = 'in_balance' | 'not_sent' | 'upcoming' | 'waiting';
 

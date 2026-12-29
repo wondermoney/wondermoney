@@ -1,4 +1,4 @@
-import { LockMode, UniqueConstraintViolationException } from '@mikro-orm/core';
+import { type EntityManager, LockMode, UniqueConstraintViolationException } from '@mikro-orm/core';
 import { transactionImport } from '@wondermoney/shared';
 
 import { Account } from '@entity/Account';
@@ -10,6 +10,9 @@ import { Currency } from '@entity/Currency';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { ReconnectCardQuestion } from '@entity/ReconnectCardQuestion';
 import { isCardAccount } from '@service/bank-sync/synced-transaction-date';
+import { lockTenant } from '@service/household/household-membership.service';
+import { accountsOnConnections, endBankWaits } from '@service/transaction/bank-wait.service';
+import { lockAccounts } from '@service/transaction/transaction-lock';
 import { accountNameOrNull, bankAccountName } from '@utils/account-name';
 import { buildEnableBankingInstitutionRecordId } from '@utils/enable-banking-institution-id';
 import { ConflictError, InternalServerError } from '@utils/errors';
@@ -95,7 +98,7 @@ interface EntityManagerLike {
   nativeDelete(entityClass: new (...args: never[]) => unknown, where: Record<string, unknown>, options?: Record<string, unknown>): Promise<number>;
   nativeUpdate(entityClass: new (...args: never[]) => unknown, where: Record<string, unknown>, data: Record<string, unknown>, options?: Record<string, unknown>): Promise<number>;
   persist(entity: unknown): { flush(): Promise<void> };
-  transactional<T>(callback: (em: EntityManagerLike) => Promise<T>): Promise<T>;
+  transactional<T>(callback: (em: EntityManager & EntityManagerLike) => Promise<T>): Promise<T>;
 }
 
 const DUPLICATE_ERROR_CODES = new Set(['23505']);
@@ -584,36 +587,43 @@ function primaryKeyOfAppuser(appuser: EnableBankingConnection['appuserKey']): nu
 }
 
 /**
- * Soft-deletes the earlier connections (same owner and household) left with no active account. Each
- * is locked before its accounts are counted, in a short transaction of its own: an answer that moves
- * an account onto it (`reconnect-card-question.service.ts`) holds the same lock, so a connection is
- * never retired while an account is arriving on it, and an answer never lands on a retired one.
+ * Soft-deletes the earlier connections (same owner and household) left with no active account, and moves
+ * the accounts they stood by for, in one transaction: an account that then has no connection waits for no
+ * bank (`endBankWaits`). It locks in the order every removal does (the household, the accounts, the
+ * connections) and counts a connection's accounts once it holds it: an answer that moves an account onto it
+ * (`reconnect-card-question.service.ts`) holds the same lock, so a connection is never retired while an
+ * account is arriving on it, and an answer never lands on a retired one.
  */
-async function retireEmptiedConnections(em: EntityManagerLike, connection: EnableBankingConnection, connectionKeys: Set<number>): Promise<number> {
-  const retiredKeys: number[] = [];
-  for (const enableBankingConnectionKey of connectionKeys) {
-    const retired = await em.transactional(async (tx) => {
+async function retireEmptiedConnections(em: EntityManagerLike, connection: EnableBankingConnection, connectionKeys: ReadonlySet<number>): Promise<number> {
+  if (connectionKeys.size === 0 || !connection.tenantKey) return 0;
+  const tenantKey = primaryKeyOf(connection.tenantKey);
+  const enableBankingConnectionKeys = [...connectionKeys].sort((a, b) => a - b);
+  const retired = await em.transactional(async (tx) => {
+    await lockTenant(tx, tenantKey);
+    const served = await accountsOnConnections(tx, tenantKey, { enableBankingConnectionKeys });
+    await lockAccounts(tx, tenantKey, served);
+    const now = new Date();
+    const retiredKeys: number[] = [];
+    for (const enableBankingConnectionKey of enableBankingConnectionKeys) {
       const previous = await tx.findOne(
         EnableBankingConnection,
         { appuserKey: connection.appuserKey, deletedAt: undefined, enableBankingConnectionKey, tenantKey: connection.tenantKey },
         { lockMode: LockMode.PESSIMISTIC_WRITE },
       );
-      if (!previous) return false;
-      if (await tx.count(Account, { deletedAt: undefined, enableBankingConnectionKey }) > 0) return false;
-      const now = new Date();
+      if (!previous || await tx.count(Account, { deletedAt: undefined, enableBankingConnectionKey }) > 0) continue;
       previous.deletedAt = now;
       // Read on its own: a populated read cannot take the lock (FOR UPDATE on an outer join).
       const bankConnectionKey = (previous.bankConnectionKey as undefined | { bankConnectionKey?: number })?.bankConnectionKey;
       const bankConnection = bankConnectionKey === undefined ? null : await tx.findOne(BankConnection, { bankConnectionKey, deletedAt: undefined });
       if (bankConnection) bankConnection.deletedAt = now;
-      await tx.flush();
-      return true;
-    });
-    if (retired) retiredKeys.push(enableBankingConnectionKey);
-  }
-  if (retiredKeys.length > 0) {
-    await forgetConnectionLinks(em, retiredKeys);
-    logger.info({ connectionsRetired: retiredKeys.length, enableBankingConnectionKey: connection.enableBankingConnectionKey }, 'Enable Banking reconnect moved every account off earlier connections; retired them');
-  }
-  return retiredKeys.length;
+      retiredKeys.push(enableBankingConnectionKey);
+    }
+    if (retiredKeys.length === 0) return 0;
+    await tx.flush();
+    await forgetConnectionLinks(tx, retiredKeys);
+    await endBankWaits(tx, tenantKey, served);
+    return retiredKeys.length;
+  });
+  if (retired > 0) logger.info({ connectionsRetired: retired, enableBankingConnectionKey: connection.enableBankingConnectionKey }, 'Enable Banking reconnect moved every account off earlier connections; retired them');
+  return retired;
 }

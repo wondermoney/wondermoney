@@ -175,6 +175,7 @@ const ALLOWED_CHANGE_FIELDS = new Set([
   'attribution',
   'balance',
   'bankTransactionDate',
+  'bankWait',
   'categoryKey',
   'description',
   'editedSettlementAmount',

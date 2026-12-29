@@ -98,7 +98,7 @@ function notAwaitingSettlement(settling: null | number) {
 }
 
 /** Not an entry the bank's balance may not have yet (`bank-wait.ts`). */
-function hasPlaceInBalance() {
+export function hasPlaceInBalance() {
   return raw((alias: string) => runningBalanceSql(`"${alias}"`));
 }
 

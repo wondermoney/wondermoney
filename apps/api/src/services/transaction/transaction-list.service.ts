@@ -20,7 +20,7 @@ import { liveLoanLinkWhere } from '@service/loan/loan-link';
 import { repaymentApplies } from '@service/loan/loan-repayment-validity';
 import { completenessFromCounts } from '@service/reports/report-currency';
 import { compareTags, type TagDto, toTagDto } from '@service/tag/tag.service';
-import { awaitsAccountAmount, isBankLinkedAccount, loadOldestChainRow, openingBefore } from '@service/transaction/balance-chain.service';
+import { awaitsAccountAmount, hasPlaceInBalance, isBankLinkedAccount, loadOldestChainRow, openingBefore } from '@service/transaction/balance-chain.service';
 import { type BankWaitDay, type BankWaitState, bankWaitStateOf } from '@service/transaction/bank-wait';
 import { accountsConnectedToBank } from '@service/transaction/bank-wait.service';
 import { type CategorySpendingFlags, loadCategorySpendingFlags } from '@service/transaction/category-spending';
@@ -511,10 +511,11 @@ async function syntheticOpeningBalanceRows(accounts: Account[], filters: Transac
       (!fromDate || account.createdAt >= fromDate) &&
       (!toDate || account.createdAt <= toDate),
   );
-  // Hidden rows count: a balance that moved through a hidden row has still moved.
+  // Hidden rows count: a balance that moved through a hidden row has still moved. An entry waiting for the
+  // bank has moved none.
   const transactionCounts = await Promise.all(
     candidates.map((account) =>
-      DI.em.count(Transaction, { accountKey: { accountKey: account.accountKey }, deletedAt: undefined }, { filters: { [HIDDEN_FILTER]: false } }),
+      DI.em.count(Transaction, { accountKey: { accountKey: account.accountKey }, deletedAt: undefined, [hasPlaceInBalance()]: true }, { filters: { [HIDDEN_FILTER]: false } }),
     ),
   );
   const opened = candidates.filter((_, index) => transactionCounts[index] === 0);

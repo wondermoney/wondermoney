@@ -9,7 +9,7 @@ import { GoalActivity } from '@entity/GoalActivity';
 import { GoalTransactionFunding } from '@entity/GoalTransactionFunding';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
-import { Transaction } from '@entity/Transaction';
+import { BankWait, Transaction } from '@entity/Transaction';
 import { TransactionAttachment } from '@entity/TransactionAttachment';
 import { TransactionAttachmentUpload } from '@entity/TransactionAttachmentUpload';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
@@ -27,6 +27,7 @@ import { addMoney, subtractMoney, sumMoney, toNumber } from '@utils/money';
 import { chainAccountAmount, chainAppuserAmount, isBankLinkedAccount, rebuildAroundMove, recalculateChainFromAccountBalance } from './balance-chain.service';
 import { bankDateOf, hasOwnDate, ownDateRefusal } from './bank-transaction-date';
 import { hasRunningBalance } from './bank-wait';
+import { answeredInBalanceAt } from './bank-wait.service';
 import { resettleForDate } from './foreign-settlement.service';
 import { PROMOTION_SOURCE } from './pending-posted-match.service';
 import { TransactionAuditService } from './transaction-audit.service';
@@ -209,7 +210,7 @@ async function mergeIntoEntered(em: EntityManager, actor: AccountActor, account:
   const before = snapshot(entered);
   const removed = snapshot(bank);
   const bankBalance = bank.balance ?? null;
-  const countedBefore = countedInDerivedBalance(account, [bank, entered]);
+  const countedBefore = await countedInDerivedBalance(em, account, { bank, entered });
   const dates = datesAfterMatch({ bank, entered });
   // An account moved from GoCardless keeps the balances recorded then; its syncs place the later rows. A
   // date that stays puts the row elsewhere among them.
@@ -339,7 +340,7 @@ async function keepPromotions(em: EntityManager, { bank, entered }: Pair): Promi
 }
 
 /** Count the matched payment once in a balance that counted both copies (`countedInDerivedBalance`). */
-function correctDerivedBalance(account: Account, entered: Transaction, counted: ReturnType<typeof countedInDerivedBalance>): void {
+function correctDerivedBalance(account: Account, entered: Transaction, counted: Awaited<ReturnType<typeof countedInDerivedBalance>>): void {
   if (!counted) return;
   const posted = isPostedStatusName(entered.transactionStatusKey?.name);
   const now = posted ? chainAccountAmount(entered) : 0;
@@ -349,17 +350,31 @@ function correctDerivedBalance(account: Account, entered: Transaction, counted: 
 }
 
 /** What the two rows add to a balance worked out from the rows, the bank having sent none; null when it sent one. */
-function countedInDerivedBalance(account: Account, rows: readonly Transaction[]): null | { account: number; owner: null | number } {
+async function countedInDerivedBalance(em: EntityManager, account: Account, { bank, entered }: Pair): Promise<null | { account: number; owner: null | number }> {
   const derivedAt = account.balanceDerivedAt;
   if (!derivedAt) return null;
-  // An entry waiting for the bank was in no balance.
-  const counted = rows.filter((row) => hasRunningBalance(row) && isPostedStatusName(row.transactionStatusKey?.name) && row.createdAt <= derivedAt);
+  const rows = (await countedBesideBank(em, { bank, entered })) ? [bank, entered] : [bank];
+  const counted = rows.filter((row) => isPostedStatusName(row.transactionStatusKey?.name) && row.createdAt <= derivedAt);
   if (counted.length === 0) return null;
   const owner = counted.map(chainAppuserAmount);
   return {
     account: sumMoney(counted.map((row) => toNumber(chainAccountAmount(row) ?? 0))),
     owner: owner.some((value) => value == null) ? null : sumMoney(owner.map((value) => toNumber(value ?? 0))),
   };
+}
+
+/**
+ * Whether a balance worked out from the rows counted the entry as well as the bank's copy. Not one waiting
+ * for the bank: it was in no balance. One said to be in the bank's balance was in it when that was said, so a
+ * copy the bank posted later was counted on top, while one there already was all the balance had of the payment.
+ */
+async function countedBesideBank(em: EntityManager, { bank, entered }: Pair): Promise<boolean> {
+  if (entered.bankWait !== BankWait.IN_BALANCE) return hasRunningBalance(entered);
+  // A pending copy is in no balance worked out from the rows.
+  if (!isPostedStatusName(bank.transactionStatusKey?.name)) return true;
+  const answeredAt = await answeredInBalanceAt(em, entered);
+  const [promotion] = await em.find(TransactionAuditLog, { eventType: TransactionAuditEventType.PENDING_PROMOTED, transactionKey: bank }, { filters: false, limit: 1, orderBy: { createdAt: 'desc' } });
+  return answeredAt === null || answeredAt < (promotion?.createdAt ?? bank.createdAt);
 }
 
 function isTransfer(row: Transaction): boolean {
@@ -375,6 +390,7 @@ function snapshot(row: Transaction): Record<string, unknown> {
   const amount = (value: null | number | string | undefined) => (value == null ? null : toNumber(value));
   return {
     bankTransactionDate: row.bankTransactionDate?.toISOString() ?? null,
+    bankWait: row.bankWait ?? null,
     description: row.description ?? null,
     editedSettlementAmount: amount(row.editedSettlementAmount),
     incomingEnableBankingTransactionId: row.enableBankingTransactionId ?? null,
