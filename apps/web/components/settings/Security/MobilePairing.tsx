@@ -116,7 +116,7 @@ export default function MobilePairing() {
         description={t("mobile-pairing-description")}
       >
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor={`${id}-totp`}>{t("mobile-pairing-totp")}</Label>
             <Input
               id={`${id}-totp`}

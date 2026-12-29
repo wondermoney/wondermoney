@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native'
 
+import { fieldFrame } from '@/components/ui/field-frame'
 import { Icon, type IconName } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
@@ -29,7 +30,7 @@ export type SelectTriggerProps = {
 
 /**
  * The closed state of a select — web's `SelectTrigger` (`components/ui/Select.tsx`):
- * 40pt, `input` border, 6pt radius, `px-3`, 14px foreground value, a muted
+ * 40pt, `input` border, 6pt radius, `px-4`, 14px foreground value, a muted
  * chevron at the end. It only draws the trigger; the screen opens its own picker.
  */
 export function SelectTrigger({
@@ -66,8 +67,7 @@ export function SelectTrigger({
         block ? styles.block : small ? styles.hugSmall : styles.hug,
         small && styles.small,
         {
-          borderColor: focused ? palette.ring : invalid ? palette.destructiveText : palette.input,
-          borderWidth: focused ? 2 : 1,
+          ...fieldFrame(palette, focused, invalid),
           backgroundColor: palette.background,
         },
         pressed && styles.pressed,
@@ -92,12 +92,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: themeTokens.spacing[2],
-    paddingHorizontal: themeTokens.spacing[3],
+    paddingHorizontal: themeTokens.layout.fieldInset,
     borderRadius: themeTokens.radius.md,
   },
   hug: { alignSelf: 'flex-start', minWidth: 180 },
   hugSmall: { alignSelf: 'flex-start' },
-  small: { minHeight: themeTokens.size.controlSmall },
+  small: { minHeight: themeTokens.size.controlSmall, paddingHorizontal: themeTokens.spacing[3] },
   block: { alignSelf: 'stretch' },
   value: { flexShrink: 1, flexGrow: 1 },
   // A growing label would stretch a hugging trigger to the row's width.

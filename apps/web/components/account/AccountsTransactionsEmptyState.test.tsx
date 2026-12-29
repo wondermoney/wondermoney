@@ -18,7 +18,10 @@ import { FirstTransactionsActions } from "./FirstTransactionsActions";
 const h = vi.hoisted(() => ({ importAvailable: true }));
 
 vi.mock("@/lib/api/account/useAccounts", () => ({
-  default: () => ({ data: { accounts: [], currencyCode: "EUR" }, isPending: false }),
+  default: () => ({
+    data: { accounts: [], currencyCode: "EUR" },
+    isPending: false,
+  }),
 }));
 vi.mock("@/components/account/StatementImportFlow", () => ({
   useStatementImportAvailable: () => h.importAvailable,
@@ -85,7 +88,23 @@ test("with no account yet, the page asks for one first", () => {
     />,
   );
 
-  screen.getByRole("button", { name: "Add Your First Account" });
+  const action = screen.getByRole("button", { name: "Add Your First Account" });
+  const preview = screen.getByRole("table");
+  assert.ok(
+    action.compareDocumentPosition(preview) & Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+  const headers = screen
+    .getAllByRole("columnheader")
+    .map((header) => header.textContent);
+  const rows = [...preview.querySelectorAll("tbody tr")];
+  assert.ok(rows.length > 0);
+  for (const row of rows) {
+    // When columns stack, every value keeps the label of its desktop column.
+    const labels = [...row.querySelectorAll("td")].map(
+      (cell) => cell.querySelector('[aria-hidden="true"]')?.textContent,
+    );
+    assert.deepEqual(labels, headers);
+  }
   assert.equal(
     screen.queryByRole("button", { name: "Import a statement" }),
     null,

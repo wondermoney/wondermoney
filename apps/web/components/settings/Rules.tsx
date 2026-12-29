@@ -388,7 +388,7 @@ export default function Rules() {
                     <span className="text-muted-foreground w-6 shrink-0 pt-3 text-right font-mono text-xs">
                       {index + 1}
                     </span>
-                    <div className="min-w-0 flex-1 py-1.5">
+                    <div className="min-w-0 flex-1 py-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
                           className={

@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
   contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
-  page: { ...pageColumn, gap: themeTokens.spacing[10] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   key: { paddingTop: themeTokens.spacing[3] },
   empty: { gap: themeTokens.spacing[1], paddingVertical: themeTokens.spacing[6] },
   more: { width: 32, height: 32, marginTop: -4, alignItems: 'center', justifyContent: 'center', borderRadius: themeTokens.radius.md },

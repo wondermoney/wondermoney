@@ -244,7 +244,7 @@ export function TransactionSplitEditor({
         )}
       >
         {remaining === 0n ? (
-          <span className="flex items-center gap-1.5 font-medium">
+          <span className="flex items-center gap-2 font-medium">
             <Check className="size-4" aria-hidden />
             {t("balanced")}
           </span>

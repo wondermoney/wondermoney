@@ -9,8 +9,8 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { PreviewCard } from "@/components/preview/PreviewCard";
 import { Button } from "@/components/ui/button";
-import { PreviewBadge } from "@/components/ui/PreviewBadge";
 import { useSampleMoney } from "@/lib/preview/useSampleMoney";
 import { cn } from "@/lib/utils";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
@@ -78,29 +78,23 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
         <h1 className="text-foreground text-xl font-semibold tracking-tight">
           {t("activation-portfolio-title")}
         </h1>
-        <p className="text-muted-foreground mt-0.5 text-sm">
+        <p className="text-muted-foreground mt-1 text-sm">
           {t("activation-portfolio-description")}
         </p>
       </div>
 
       {/* Primary CTA */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-        <Button size="lg" className="gap-2" onClick={onCreatePortfolio}>
+      <div className="flex flex-wrap gap-2">
+        <Button className="max-sm:min-h-11" onClick={onCreatePortfolio}>
           <Plus className="size-4" />
           {t("portfolio-empty-create-first")}
         </Button>
       </div>
 
       {/* Data-forward preview */}
-      <div className="border-border bg-card rounded-xl border">
-        <div className="border-border flex items-center justify-between border-b px-4 py-3 sm:px-6">
-          <span className="text-foreground text-sm font-medium">
-            {t("portfolio-empty-what-you-get")}
-          </span>
-          <PreviewBadge />
-        </div>
+      <PreviewCard title={t("portfolio-empty-what-you-get")}>
 
-        <div className="p-4 sm:p-6">
+        <div className="p-4">
           {/* Total value preview */}
           <div className="mb-6">
             <p className="text-muted-foreground mb-1 text-sm">
@@ -127,8 +121,8 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
           {/* No second border — the outer card already has one; dividers
               alone carry the internal grouping (No-Nesting rule). */}
           <div className="divide-border mb-6 grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            <div className="p-4">
-              <div className="flex items-center gap-1.5">
+            <div className="py-3 first:pt-0 last:pb-0 sm:px-4 sm:py-0 sm:first:pl-0 sm:last:pr-0">
+              <div className="flex items-center gap-2">
                 <TrendingUp className="text-muted-foreground h-3.5 w-3.5" />
                 <p className="text-muted-foreground text-xs">
                   {t("total-return")}
@@ -138,8 +132,8 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
                 {formatSample(2720.3)}
               </p>
             </div>
-            <div className="p-4">
-              <div className="flex items-center gap-1.5">
+            <div className="py-3 first:pt-0 last:pb-0 sm:px-4 sm:py-0 sm:first:pl-0 sm:last:pr-0">
+              <div className="flex items-center gap-2">
                 <BarChart3 className="text-muted-foreground h-3.5 w-3.5" />
                 <p className="text-muted-foreground text-xs">
                   {t("gain-loss")}
@@ -149,8 +143,8 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
                 {formatSample(1840, { signDisplay: "always" })}
               </p>
             </div>
-            <div className="p-4">
-              <div className="flex items-center gap-1.5">
+            <div className="py-3 first:pt-0 last:pb-0 sm:px-4 sm:py-0 sm:first:pl-0 sm:last:pr-0">
+              <div className="flex items-center gap-2">
                 <PieChart className="text-muted-foreground h-3.5 w-3.5" />
                 <p className="text-muted-foreground text-xs">
                   {t("annual-yield")}
@@ -172,7 +166,7 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
                 {sampleHoldings.map((holding) => (
                   <div
                     key={holding.ticker}
-                    className="flex items-center justify-between px-4 py-3"
+                    className="flex items-center justify-between gap-3 py-3"
                   >
                     <div className="flex items-center gap-3">
                       <div
@@ -196,7 +190,7 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
                       </span>
                       <div
                         className={cn(
-                          "flex items-center justify-end gap-0.5 text-xs",
+                          "flex items-center justify-end gap-1 text-xs",
                           holding.positive
                             ? "text-success-text"
                             : "text-destructive-text",
@@ -242,7 +236,7 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
                 {sampleHoldings.map((holding) => (
                   <div
                     key={holding.ticker}
-                    className="flex items-center justify-between"
+                    className="flex items-center justify-between gap-3 py-2"
                   >
                     <div className="flex items-center gap-2">
                       <div
@@ -262,7 +256,7 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
             </div>
           </div>
         </div>
-      </div>
+      </PreviewCard>
     </div>
   );
 };

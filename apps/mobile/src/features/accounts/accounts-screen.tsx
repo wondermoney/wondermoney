@@ -18,7 +18,7 @@ import { MemberFilterButton } from '@/features/household/member-filter-control'
 import { MemberBadge } from '@/features/household/member-badge'
 import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
-import { PreviewLabel } from '@/components/ui/preview-label'
+import { PreviewCard } from '@/components/ui/preview-card'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { EmptyState, Section } from '@/components/ui/section'
 import { OptionSheet } from '@/components/ui/sheet'
@@ -640,25 +640,20 @@ const AccountRow = memo(function AccountRow({ account, separated, locale, member
  */
 function AccountPreview({ currency, locale }: { currency: string; locale: string }) {
   const { t } = useTranslation()
-  const palette = usePalette()
   const rows = [
     { name: t('accounts.previewMain'), institution: t('accounts.previewBank'), balance: 3280.5 },
     { name: t('accounts.previewSavings'), institution: t('accounts.previewSavingsBank'), balance: 8150 },
     { name: t('accounts.previewCard'), institution: t('accounts.previewCardBank'), balance: -1000.5 },
   ]
   return (
-    <View accessibilityLabel={t('accounts.preview')} style={[styles.preview, { borderColor: palette.border }]}>
-      <View style={styles.previewHead}>
-        <PreviewLabel />
-        <Text tone="muted" variant="label">{t('accounts.previewBalance')}</Text>
-        <Amount currency={currency} locale={locale} size="stat" value={sampleAmount(10430, currency)} />
-      </View>
+    <PreviewCard accessibilityLabel={t('accounts.preview')} title={t('accounts.previewBalance')}>
+      <Amount currency={currency} locale={locale} size="stat" value={sampleAmount(10430, currency)} />
       <List divided>
         {rows.map((row) => (
           <ListRow figure={<Amount currency={currency} locale={locale} value={sampleAmount(row.balance, currency)} />} key={row.name} leading={<EntityMark {...accountMark({ institutionName: row.institution })} />} meta={[row.institution]} title={row.name} />
         ))}
       </List>
-    </View>
+    </PreviewCard>
   )
 }
 
@@ -666,7 +661,7 @@ const styles = StyleSheet.create({
   badges: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
   safeArea: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
-  page: { ...pageColumn, gap: themeTokens.spacing[10] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   headerActions: { flexDirection: 'row', alignItems: 'center', marginRight: -11 },
   lead: { gap: themeTokens.spacing[6] },
   leadFigure: { gap: themeTokens.spacing[2] },
@@ -675,6 +670,4 @@ const styles = StyleSheet.create({
   reorder: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1], marginTop: themeTokens.spacing[1] },
   emptyBlock: { alignItems: 'center', gap: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[6] },
   center: { textAlign: 'center' },
-  preview: { borderWidth: 1, borderRadius: themeTokens.radius.lg, paddingHorizontal: themeTokens.spacing[4] },
-  previewHead: { gap: themeTokens.spacing[1], paddingVertical: themeTokens.spacing[4] },
 })

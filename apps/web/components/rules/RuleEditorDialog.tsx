@@ -575,7 +575,7 @@ export function RuleEditorDialog({
           <form
             id="rule-editor-form"
             onSubmit={onSubmit}
-            className="min-w-0 space-y-5"
+            className="min-w-0 space-y-4"
             noValidate
           >
             <div className="space-y-2">

@@ -64,7 +64,7 @@ export function Pagination<TData extends RowData>({
   const totalCount = serverTotal ?? loadedCount;
 
   return (
-    <div className="flex w-full items-center justify-between gap-6 px-2">
+    <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:flex-1 sm:gap-x-6">
       {/* The result count is unconditional, and leads — not a selection count
           like "0 of 22 row(s) selected", which says nothing about how many
           rows you are actually looking at. § 9 rules 6 and 7: a data surface
@@ -96,7 +96,7 @@ export function Pagination<TData extends RowData>({
             handlePageSizeChange(Number(value));
           }}
         >
-          <SelectTrigger className="h-8">
+          <SelectTrigger className="h-9 w-auto px-3">
             <SelectValue>
               {table.state.pagination.pageSize.toString()}
             </SelectValue>
@@ -122,42 +122,46 @@ export function Pagination<TData extends RowData>({
           total: table.getPageCount() || 1,
         })}
       </div>
-      <div className="flex items-center space-x-2">
+      <div className="flex shrink-0 items-center gap-2">
         <Button
           variant="secondary"
-          className="hidden size-8 p-0 lg:flex"
+          size="icon"
+          className="hidden size-11 sm:size-9 lg:flex"
           onClick={() => handlePageChange(0)}
           disabled={!table.getCanPreviousPage()}
         >
           <span className="sr-only">{t("go-to-first-page")}</span>
-          <ChevronsLeft className="size-4" />
+          <ChevronsLeft className="icon-action" />
         </Button>
         <Button
           variant="secondary"
-          className="size-8 p-0"
+          size="icon"
+          className="size-11 sm:size-9"
           onClick={() => handlePageChange(table.state.pagination.pageIndex - 1)}
           disabled={!table.getCanPreviousPage()}
         >
           <span className="sr-only">{t("go-to-previous-page")}</span>
-          <ChevronLeftIcon className="size-4" />
+          <ChevronLeftIcon className="icon-action" />
         </Button>
         <Button
           variant="secondary"
-          className="size-8 p-0"
+          size="icon"
+          className="size-11 sm:size-9"
           onClick={() => handlePageChange(table.state.pagination.pageIndex + 1)}
           disabled={!table.getCanNextPage()}
         >
           <span className="sr-only">{t("go-to-next-page")}</span>
-          <ChevronRightIcon className="size-4" />
+          <ChevronRightIcon className="icon-action" />
         </Button>
         <Button
           variant="secondary"
-          className="hidden size-8 p-0 lg:flex"
+          size="icon"
+          className="hidden size-11 sm:size-9 lg:flex"
           onClick={() => handlePageChange(table.getPageCount() - 1)}
           disabled={!table.getCanNextPage()}
         >
           <span className="sr-only">{t("go-to-last-page")}</span>
-          <ChevronsRight className="size-4" />
+          <ChevronsRight className="icon-action" />
         </Button>
       </div>
     </div>

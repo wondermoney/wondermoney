@@ -103,7 +103,7 @@ export function ComboboxCreatable({
       ) : (
         <span className="text-muted-foreground">{computedPlaceholder}</span>
       )}
-      <ChevronsUpDown className="text-muted-foreground ml-2 size-4 shrink-0 opacity-50" />
+      <ChevronsUpDown className="text-muted-foreground icon-control opacity-50" />
     </Button>
   ) : (
     <Button

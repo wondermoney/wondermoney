@@ -103,7 +103,7 @@ export default function TransactionActivity({
           {t("transaction-activity-empty")}
         </p>
       ) : (
-        <ol role="list" className="space-y-2.5">
+        <ol role="list" className="space-y-3">
           {data.history.map((entry) => (
             <ActivityRow key={entry.transactionAuditLogKey} entry={entry} />
           ))}
@@ -138,7 +138,7 @@ function ActivityRow({ entry }: { entry: TransactionHistoryEntry }) {
   const enteredDate = matched && !keptDate && transactionDate?.from;
 
   return (
-    <li className="flex items-start gap-2.5 text-sm">
+    <li className="flex items-start gap-3 text-sm">
       <span className="bg-muted text-muted-foreground mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full">
         <Icon className="size-3" aria-hidden />
       </span>

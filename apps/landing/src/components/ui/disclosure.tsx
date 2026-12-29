@@ -50,7 +50,7 @@ export function Disclosure({
           "flex cursor-pointer list-none items-center justify-between gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden",
           variant === "card" && "px-4 py-3 text-sm font-medium text-foreground",
           variant === "muted" && "font-medium text-foreground",
-          variant === "plain" && "inline-flex items-center gap-1.5 font-medium text-primary hover:underline",
+          variant === "plain" && "inline-flex items-center gap-2 font-medium text-primary hover:underline",
           summaryClassName,
         )}
       >

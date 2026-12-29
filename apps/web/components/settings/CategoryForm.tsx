@@ -307,7 +307,7 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
                           type="button"
                         >
                           <div
-                            className="mr-2 size-4 rounded-full border"
+                            className="size-4 rounded-full border"
                             style={{ backgroundColor: value }}
                           />
                           {value}

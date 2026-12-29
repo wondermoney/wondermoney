@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
   // Space, not rules, between the sections: 40pt and a 20/600 heading.
-  page: { ...pageColumn, gap: themeTokens.spacing[10] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   header: { gap: themeTokens.spacing[6] },
   headerActions: { flexDirection: 'row', alignItems: 'center', marginRight: -11 },
   banner: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[4], gap: themeTokens.spacing[3], alignItems: 'flex-start' },

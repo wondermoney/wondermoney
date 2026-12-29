@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     borderRadius: themeTokens.radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: themeTokens.spacing[5],
+    paddingHorizontal: themeTokens.spacing[4],
     flexDirection: 'row',
     gap: themeTokens.spacing[3],
   },

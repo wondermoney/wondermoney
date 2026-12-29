@@ -80,12 +80,12 @@ export function InsightsSection() {
   return (
     <section
       aria-labelledby="insights-heading"
-      className="bg-primary/5 rounded-lg p-5"
+      className="bg-primary/5 rounded-lg p-4"
     >
       <h2 id="insights-heading" className="sr-only">
         {t("title")}
       </h2>
-      <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
+      <ul className="grid gap-x-8 gap-y-4 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
         {insights.map((insight, index) => (
           <InsightCard
             key={insight.id}

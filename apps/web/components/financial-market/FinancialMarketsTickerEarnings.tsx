@@ -116,7 +116,7 @@ const FinancialMarketsTickerEarnings: React.FC<
     return (
       <div className="border-border/50 bg-background min-w-[10rem] rounded-lg border px-3 py-2 text-xs shadow-lg">
         <div className="mb-2 font-medium">{row.date}</div>
-        <div className="grid gap-1.5">
+        <div className="grid gap-2">
           <div className="flex items-center justify-between gap-4">
             <span className="text-muted-foreground">{t("actual")}</span>
             <span className="font-mono font-medium tabular-nums">

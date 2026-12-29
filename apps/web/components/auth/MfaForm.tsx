@@ -62,7 +62,7 @@ export default function MfaForm() {
   // Each method is its own form, mounted only while chosen, so switching drops
   // whatever was typed into the other one.
   return (
-    <div className="mt-10">
+    <div className="mt-8">
       {method === "totp" ? (
         <TotpForm locale={locale} onUseBackupCode={() => setMethod("backup-code")} />
       ) : (

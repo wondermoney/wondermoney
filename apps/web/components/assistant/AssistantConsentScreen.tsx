@@ -22,7 +22,7 @@ export default function AssistantConsentScreen({
 
   return (
     <div
-      className="flex h-full flex-col justify-between gap-6 p-6 md:p-7"
+      className="flex h-full flex-col justify-between gap-6 p-4 md:p-6"
       data-testid="assistant-consent-screen"
     >
       <div className="space-y-6">

@@ -330,7 +330,7 @@ function InstallmentRow({ row, count, currency, locale, onMore }: { row: Install
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
-  page: { ...pageColumn, gap: themeTokens.spacing[10] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   back: { alignItems: 'flex-start' },
   headerBlock: { gap: themeTokens.spacing[4] },
   overflow: { marginRight: -11, marginVertical: -6 },

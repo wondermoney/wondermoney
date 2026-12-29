@@ -229,6 +229,7 @@ The app's radius scale, from one `--radius: 0.5rem`: `sm` 4px (badges), `md` 6px
 - **Type:** the body face, also for a list of years — the component keeps Geist Mono out, since a choice is not a figure.
 
 ### Checkboxes, radio groups, toggle groups and disclosures
+- Keep 8px between a field label, control and help text. Use the same gap between an inline choice and its label, and between preset buttons. Below `sm`, give preset buttons, toggle chips and radio pills at least 44px of height and allow the group to wrap.
 - **Checkboxes:** every React checkbox uses `Checkbox`, `CheckboxField` (inline or card), or `ToggleChip` (`src/components/ui/checkbox.tsx`); `checkboxUsage.test.ts` fails on a raw `<input type="checkbox">` elsewhere in React components.
 - **Radio groups:** every React radio choice uses `RadioGroup` (`pills`, `segmented`, `cards`, or `list`) or `RadioInput` (`src/components/ui/radioGroup.tsx`); `radioUsage.test.ts` fails on a raw `<input type="radio">` elsewhere in React components.
 - **Toggle / preset groups:** use `ToggleGroup` (`src/components/ui/toggleGroup.tsx`) for `role="group"` + `aria-pressed` preset and scenario pill bars.

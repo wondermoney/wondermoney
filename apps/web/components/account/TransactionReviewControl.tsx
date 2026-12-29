@@ -282,7 +282,7 @@ const TransactionReviewControl: React.FC<TransactionReviewControlProps> = ({
                 className="text-foreground"
               >
                 {t("reviewed")}
-                <CheckCircle className="ml-2 size-4" />
+                <CheckCircle className="icon-control" />
               </Button>
             )}
             {allTransactionsVisible && (
@@ -317,7 +317,7 @@ const TransactionReviewControl: React.FC<TransactionReviewControlProps> = ({
               disabled={busy || tooMany || selectedCount === 0}
               className="text-destructive-text"
             >
-              <Trash2 className="mr-2 size-4" />
+              <Trash2 className="icon-control" />
               {tb("delete")}
             </Button>
           </div>

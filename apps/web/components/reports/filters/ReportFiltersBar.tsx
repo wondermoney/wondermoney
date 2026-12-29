@@ -277,7 +277,7 @@ export function ReportFiltersBar({ title, className }: ReportFiltersBarProps) {
               <Filter className="size-4" />
               {t("title")}
               {activeFilterCount > 0 && (
-                <span className="bg-primary text-primary-foreground ml-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-medium">
+                <span className="bg-primary text-primary-foreground flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-medium">
                   {activeFilterCount}
                 </span>
               )}

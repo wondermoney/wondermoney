@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
     backgroundColor: themeTokens.colors.light.scrim,
   },
   // Centred; scrolls when the keyboard or larger text leaves less room than the dialog needs.
-  scrimContent: { flexGrow: 1, justifyContent: 'center', padding: themeTokens.spacing[5] },
+  scrimContent: { flexGrow: 1, justifyContent: 'center', padding: themeTokens.layout.screenPadding },
   sheet: {
     width: '100%',
     maxWidth: 520,

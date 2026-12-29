@@ -202,7 +202,7 @@ export function SpendingByCategoryReport() {
           {rows.map((row, index) => (
             <li
               key={row.key}
-              className="flex break-inside-avoid items-center gap-3 pb-5"
+              className="flex break-inside-avoid items-center gap-3 pb-4"
             >
               <CategoryTile category={row.tile} index={index} />
               <div className="min-w-0 flex-1">

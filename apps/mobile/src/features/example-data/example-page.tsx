@@ -34,6 +34,6 @@ export function ExampleNoBudget() {
 
 export const examplePageStyles = StyleSheet.create({
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingTop: themeTokens.spacing[6], paddingBottom: themeTokens.spacing[12] },
-  page: { ...pageColumn, gap: themeTokens.spacing[10] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   start: { alignItems: 'flex-start' },
 })

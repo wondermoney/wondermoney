@@ -195,7 +195,9 @@ Use sentence case, one `h1` per page, unskipped heading levels, and locale-aware
 
 ## Layout
 
-Mobile is a one-column document with a slim top bar, bottom navigation and at least 16px page padding. Desktop puts a 248px sidebar beside one capped content column; below the `lg` breakpoint its destinations move to the bottom bar, so the 44px touch-target floor applies to the bottom bar.
+The signed-in shell, demo banner and example pages use `pageColumn` from `components/layout/page-column.ts`. Its 85rem cap includes both gutters. Below `lg`, leave 16px on either side and 16px above the content. At `lg`, the 248px sidebar replaces bottom navigation and the gutters and top inset grow to 32px. The shell owns these insets. Start the page title, lead and first ledger column on the same edge.
+
+Use 32px between distinct sections on a phone and 48px for the wider detail layout. A ruled section has a single neutral hairline, then 24px to its heading (32px from `sm`) and 24px from the heading to the content. Keep controls with their heading and let actions wrap before text clips. Loading states use the same column, figure line height and chart height as the result.
 
 Route families carry distinct shapes: **Overview** (dashboard) is stat-led — a headline figure and its trend lead, cards follow. **Ledger** routes (accounts, transactions, budgets, portfolio, goals, reports) are a workbench — the table or chart *is* the content, filters sit adjacent to it. **Flow** routes (auth, onboarding, the budget wizard) are single-column, one decision per screen, with progress stated rather than implied. **Settings** is a long constrained document (`max-w-4xl`), not a grid of cards.
 
@@ -219,6 +221,18 @@ Radius base is 8px (`0.5rem`), with a small/medium/large/extra-large scale of 4/
 
 ## Components
 
+### Shared icons
+
+Use the Lucide roles in `theme/globals.css`. The control owns its hit area and accessible name. Keep a single 8px gap between a label and its icon. `Button` supplies this gap and sizes its direct Lucide children, including the spinner.
+
+| Placement | Utility | Size | Stroke |
+| --- | --- | ---: | ---: |
+| Small metadata and inline help | `icon-meta` | 14px | 2 |
+| Labeled button, field, menu option | `icon-control` | 16px | 2 |
+| Standalone action and navigation | `icon-action` | 20px | 1.75 |
+
+Use `size="icon"` for a standalone button. Keep the bottom bar's active weight and its 44px targets. Brand marks, category artwork and initials have their own geometry.
+
 ### Buttons
 - **Shape:** `rounded-md` (6px) on every size variant.
 - **Primary:** solid Restrained Violet fill with its paired foreground; 40px height at default size (`xs`/`sm`/`lg`/`icon` scale around it); 16px horizontal padding.
@@ -237,10 +251,17 @@ Radius base is 8px (`0.5rem`), with a small/medium/large/extra-large scale of 4/
 - **Internal Padding:** 24px for standalone units; 16px on data-surface cards.
 
 ### Inputs / Fields
-- **Style:** Input Stroke border, transparent/plain background, 6px radius, visible label above the field (placeholders are supplemental, never the only label).
-- **Focus:** a 2px Focus Ring Violet with a ring offset, applied directly via `focus-visible:ring-2` on the control itself.
-- **Error:** the border and focus ring switch to `destructive-text` via `aria-invalid`; validation copy appears immediately below the field.
-- **Disabled:** reduced opacity, hover suppressed.
+
+Use `fieldControl` for a plain input, select or textarea. When a prefix or action shares the box, `fieldGroup` puts the border and focus ring on the wrapper. Keep the visible label above the field and the hint or validation message below. Onboarding helper copy uses the existing 14px body role.
+
+- Draw one 1px Input Stroke border with a 6px radius. A standard single-line field is 40px high. Inset the value 16px horizontally and leave 8px between it and an adornment.
+- On hover use the ring color for the border. Keyboard focus adds a 2px ring with a 2px offset without moving the value.
+- `aria-invalid` keeps the border and focus ring in `destructive-text` through hover. Disabled controls stay dimmed and retain their border.
+- Select and command options have a 44px minimum height below `sm` and 36px above it. Measure virtualized items after layout so longer labels and larger targets fit.
+
+### Empty states
+
+Explain what is missing and put the next action before example data. Use `PreviewCard` for a sample, with a single outer border, 16px horizontal inset, 12px vertical header padding and a visible preview label. Keep supporting labels at 12px. A divider separates the header from the rows. Use `PreviewTable` for transaction samples so the phone layout pairs each value with its column name and keeps amounts visible.
 
 ### Page anatomy
 Every page behind the navigation is built from the same parts, in this order. Use the shared component; a page-local version of one of them is drift.

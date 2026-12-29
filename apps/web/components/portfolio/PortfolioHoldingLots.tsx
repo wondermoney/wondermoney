@@ -161,26 +161,26 @@ export function PortfolioHoldingLots({
                       key={`${lot.transactionKey ?? "pool"}:${lot.date}`}
                       className="border-border/70 border-t"
                     >
-                      <td className="py-2.5 pr-4 font-mono tabular-nums">
+                      <td className="py-3 pr-4 font-mono tabular-nums">
                         {dateFormatter.format(tradeDisplayDate(lot.date))}
                       </td>
-                      <td className="py-2.5 pr-4 text-right font-mono tabular-nums">
+                      <td className="py-3 pr-4 text-right font-mono tabular-nums">
                         {quantityFormatter.format(lot.quantity)}
                       </td>
-                      <td className="py-2.5 pr-4 text-right font-mono tabular-nums">
+                      <td className="py-3 pr-4 text-right font-mono tabular-nums">
                         {quantityFormatter.format(lot.remainingQuantity)}
                       </td>
-                      <td className="py-2.5 pr-4 text-right font-mono tabular-nums">
+                      <td className="py-3 pr-4 text-right font-mono tabular-nums">
                         <Amount
                           value={lot.unitCost}
                           currency={costCurrency}
                           {...unitPriceDigits(lot.unitCost, costCurrency)}
                         />
                       </td>
-                      <td className="py-2.5 pr-4 text-right font-mono tabular-nums">
+                      <td className="py-3 pr-4 text-right font-mono tabular-nums">
                         <Amount value={lot.fees} currency={costCurrency} />
                       </td>
-                      <td className="py-2.5 text-right">
+                      <td className="py-3 text-right">
                         <Badge
                           variant={lot.status === "OPEN" ? "outline" : "muted"}
                         >

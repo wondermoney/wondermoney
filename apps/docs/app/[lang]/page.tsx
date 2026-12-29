@@ -15,11 +15,16 @@ function localizedHref(lang: Locale, href: string) {
   return `/${lang}${href.startsWith('/') ? href : `/${href}`}`;
 }
 
+const panel = 'rounded-lg border border-fd-border bg-fd-background p-4 sm:p-6';
+const action = 'inline-flex min-h-11 items-center justify-center rounded-md px-4 py-2 text-center text-sm font-medium transition';
+const primaryAction = `${action} bg-fd-primary text-fd-primary-foreground hover:opacity-90`;
+const secondaryAction = `${action} border border-fd-border text-fd-foreground hover:bg-fd-accent/40`;
+
 function CardLink({ lang, link }: { lang: Locale; link: LandingLink }) {
   return (
     <Link
       href={localizedHref(lang, link.href)}
-      className="group block rounded-2xl border border-fd-border bg-fd-background p-5 transition hover:border-fd-foreground/20 hover:bg-fd-accent/30"
+      className="group block h-full rounded-lg border border-fd-border bg-fd-background p-4 transition hover:border-fd-foreground/20 hover:bg-fd-accent/30"
     >
       <h3 className="text-base font-semibold text-fd-foreground group-hover:text-fd-primary">{link.title}</h3>
       {link.description ? <p className="mt-2 text-sm leading-6 text-fd-muted-foreground">{link.description}</p> : null}
@@ -30,8 +35,8 @@ function CardLink({ lang, link }: { lang: Locale; link: LandingLink }) {
 function PathStep({ lang, index, link }: { lang: Locale; index: number; link: LandingLink }) {
   return (
     <li>
-      <Link href={localizedHref(lang, link.href)} className="flex items-start gap-3 rounded-xl p-2 transition hover:bg-fd-accent/30">
-        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-fd-border text-xs font-semibold text-fd-foreground">
+      <Link href={localizedHref(lang, link.href)} className="-mx-2 flex min-h-11 items-center gap-3 rounded-md p-2 transition hover:bg-fd-accent/30">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-fd-border text-xs font-semibold text-fd-foreground">
           {index}
         </span>
         <span className="text-sm font-medium leading-6 text-fd-foreground">{link.title}</span>
@@ -369,22 +374,22 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
   const localeCopy = copy[lang];
 
   return (
-    <main className="min-h-screen px-6 py-12 sm:py-16">
-      <div className="mx-auto flex max-w-6xl flex-col gap-12">
-        <section className="rounded-3xl border border-fd-border bg-fd-background p-8 sm:p-10">
+    <main className="min-h-screen px-4 py-8 sm:px-6 sm:py-16">
+      <div className="mx-auto flex max-w-6xl flex-col gap-8 sm:gap-12">
+        <section className={panel}>
           <p className="text-sm font-medium text-fd-muted-foreground">{localeCopy.eyebrow}</p>
           <h1 className="mt-3 text-4xl font-semibold tracking-tight text-fd-foreground sm:text-6xl">{localeCopy.title}</h1>
-          <p className="mt-5 max-w-3xl text-base leading-7 text-fd-muted-foreground sm:text-lg">{localeCopy.description}</p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <p className="mt-4 max-w-3xl text-base leading-7 text-fd-muted-foreground sm:text-lg">{localeCopy.description}</p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Link
               href={localizedHref(lang, '/docs/start-here')}
-              className="rounded-full bg-fd-primary px-5 py-3 text-sm font-medium text-fd-primary-foreground transition hover:opacity-90"
+              className={primaryAction}
             >
               {localeCopy.primaryCta}
             </Link>
             <Link
               href={localizedHref(lang, '/docs')}
-              className="rounded-full border border-fd-border px-5 py-3 text-sm font-medium text-fd-foreground transition hover:bg-fd-accent/40"
+              className={secondaryAction}
             >
               {localeCopy.secondaryCta}
             </Link>
@@ -392,7 +397,7 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
         </section>
 
         <section>
-          <h2 className="mb-5 text-2xl font-semibold text-fd-foreground">{localeCopy.tasksTitle}</h2>
+          <h2 className="mb-4 text-2xl font-semibold text-fd-foreground">{localeCopy.tasksTitle}</h2>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {localeCopy.tasks.map((task) => (
               <li key={task.title}>
@@ -403,7 +408,7 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
         </section>
 
         <section className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-3xl border border-fd-border bg-fd-background p-6 sm:p-8">
+          <div className={panel}>
             <h2 className="text-2xl font-semibold text-fd-foreground">{localeCopy.pathTitle}</h2>
             <p className="mt-3 text-sm leading-6 text-fd-muted-foreground">{localeCopy.pathDescription}</p>
             <ol className="mt-6 space-y-2">
@@ -413,14 +418,14 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
             </ol>
           </div>
 
-          <div className="rounded-3xl border border-fd-border bg-fd-background p-6 sm:p-8">
+          <div className={panel}>
             <h2 className="text-2xl font-semibold text-fd-foreground">{localeCopy.popularTitle}</h2>
-            <ul className="mt-5 space-y-3">
+            <ul className="mt-4 divide-y divide-fd-border">
               {localeCopy.popularLinks.map((link) => (
                 <li key={link.title}>
                   <Link
                     href={localizedHref(lang, link.href)}
-                    className="flex items-center justify-between rounded-xl border border-fd-border px-4 py-3 text-sm font-medium text-fd-foreground transition hover:border-fd-foreground/20 hover:bg-fd-accent/30"
+                    className="-mx-2 flex min-h-11 items-center justify-between gap-3 rounded-md px-2 py-3 text-sm font-medium text-fd-foreground transition hover:bg-fd-accent/30"
                   >
                     <span>{link.title}</span>
                     <span aria-hidden="true">→</span>
@@ -431,22 +436,22 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-fd-border bg-fd-background p-6 sm:p-8">
+        <section className={panel}>
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <h2 className="text-2xl font-semibold text-fd-foreground">{localeCopy.supportTitle}</h2>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-fd-muted-foreground">{localeCopy.supportDescription}</p>
             </div>
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link
                 href={localizedHref(lang, '/docs/troubleshooting/contact-support')}
-                className="rounded-full bg-fd-primary px-5 py-3 text-sm font-medium text-fd-primary-foreground transition hover:opacity-90"
+                className={primaryAction}
               >
                 {localeCopy.supportCta}
               </Link>
               <Link
                 href="https://wonder.money"
-                className="rounded-full border border-fd-border px-5 py-3 text-sm font-medium text-fd-foreground transition hover:bg-fd-accent/40"
+                className={secondaryAction}
               >
                 {localeCopy.mainSiteCta}
               </Link>

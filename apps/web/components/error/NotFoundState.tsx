@@ -31,7 +31,7 @@ export function NotFoundState({ className }: NotFoundStateProps) {
   return (
     <div
       className={cn(
-        "flex min-h-[60vh] items-center justify-center px-4 py-10 sm:px-6",
+        "flex min-h-[60vh] items-center justify-center px-4 py-8 sm:px-6",
         className,
       )}
     >

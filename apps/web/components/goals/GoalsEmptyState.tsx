@@ -3,9 +3,9 @@
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { PreviewCard } from "@/components/preview/PreviewCard";
 import { Button } from "@/components/ui/button";
 import { PercentSign } from "@/components/ui/Marks";
-import { PreviewBadge } from "@/components/ui/PreviewBadge";
 import { useSampleMoney } from "@/lib/preview/useSampleMoney";
 
 // These were pre-formatted strings ("2,400") with no currency, so the preview
@@ -57,15 +57,13 @@ export default function GoalsEmptyState({
         </p>
       </div>
 
-      <div className="border-border bg-card rounded-lg border p-4 sm:p-5">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h3 className="text-foreground text-sm font-medium">
-            {t("goals.title")}
-          </h3>
-          <PreviewBadge />
-        </div>
+      <Button className="w-fit gap-2 max-sm:min-h-11" onClick={onCreateGoal}>
+        <Plus className="size-4" aria-hidden="true" />
+        {t("goals.create")}
+      </Button>
 
-        <div className="space-y-4">
+      <PreviewCard title={<h3>{t("goals.title")}</h3>}>
+        <div className="space-y-4 p-4">
           {sampleGoals.map((goal) => (
             <div key={goal.key} className="space-y-2">
               <div className="flex items-start justify-between gap-4">
@@ -87,7 +85,7 @@ export default function GoalsEmptyState({
                 </div>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <div
                   className="bg-muted h-2 overflow-hidden rounded-full"
                   aria-hidden="true"
@@ -107,17 +105,11 @@ export default function GoalsEmptyState({
               </div>
             </div>
           ))}
+          <p className="text-muted-foreground text-xs leading-5">
+            {t("goals.budget-explainer")}
+          </p>
         </div>
-
-        <p className="text-muted-foreground mt-4 text-xs leading-5">
-          {t("goals.budget-explainer")}
-        </p>
-      </div>
-
-      <Button className="w-fit gap-2 max-sm:min-h-11" onClick={onCreateGoal}>
-        <Plus className="size-4" aria-hidden="true" />
-        {t("goals.create")}
-      </Button>
+      </PreviewCard>
     </div>
   );
 }

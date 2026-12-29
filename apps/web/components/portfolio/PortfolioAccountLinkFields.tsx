@@ -59,7 +59,7 @@ export function PortfolioAccountLinkFields({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <Label htmlFor={`${id}-account`}>{t("account-label")}</Label>
         <Select
           value={value.accountId === null ? NOT_LINKED : String(value.accountId)}

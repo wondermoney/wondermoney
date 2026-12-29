@@ -63,7 +63,7 @@ export default function FirstRunOnboardingShell({
       </header>
 
       <div className="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 pt-20 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6">
-        <div className="mb-5 shrink-0">
+        <div className="mb-6 shrink-0">
           <div className="flex gap-1" aria-hidden>
             {Array.from({ length: totalSteps }).map((_, i) => (
               <span
@@ -85,7 +85,7 @@ export default function FirstRunOnboardingShell({
           </p>
         </div>
 
-        <div className="flex flex-1 items-start py-5">
+        <div className="flex flex-1 items-start py-4">
           <div className="w-full">{children}</div>
         </div>
       </div>

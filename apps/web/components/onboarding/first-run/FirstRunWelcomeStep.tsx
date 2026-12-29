@@ -29,7 +29,7 @@ export default function FirstRunWelcomeStep() {
   return (
     <FirstRunSplit
       copy={
-        <div className="space-y-7">
+        <div className="space-y-8">
           <FirstRunStepIntro
             headline={t("welcome.headline")}
             sub={t("welcome.description")}
@@ -73,7 +73,7 @@ function FactRow({
   description: string;
 }) {
   return (
-    <div className="flex items-start gap-3.5">
+    <div className="flex items-start gap-4">
       <FirstRunIconTile icon={icon} tone={tone} />
       <div className="min-w-0 flex-1">
         <p className="text-foreground text-sm leading-6 font-medium">{title}</p>
@@ -110,7 +110,7 @@ function FirstRunWelcomeFooter() {
         }}
       >
         {t("welcome.cta")}
-        <ChevronRight className="ml-1 size-4" />
+        <ChevronRight className="icon-control" />
       </Button>
     </div>
   );

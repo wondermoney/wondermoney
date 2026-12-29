@@ -35,7 +35,7 @@ const Panel = forwardRef<HTMLDivElement, PanelProps>(({ children }, ref) => {
   return (
     <div
       className={cn(
-        "bg-popover text-popover-foreground absolute z-50 mt-1 max-h-96 min-w-[8rem] overflow-hidden rounded-md border shadow-md",
+        "bg-popover text-popover-foreground absolute z-50 mt-1 max-h-96 min-w-[8rem] overflow-y-auto rounded-md border shadow-lg",
         "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
         "w-full",
       )}
@@ -54,20 +54,20 @@ const Item: React.FC<ItemProps> = ({ hit, onTickerSelected }) => {
   return (
     <div
       className={cn(
-        "focus-visible:bg-accent focus-visible:text-accent-foreground hover:bg-accent hover:text-accent-foreground relative flex w-full cursor-default items-center rounded-sm px-2 py-1.5 text-sm outline-hidden select-none",
+        "focus-visible:bg-accent focus-visible:text-accent-foreground hover:bg-accent hover:text-accent-foreground relative flex min-h-11 w-full cursor-default items-center rounded-sm sm:min-h-9 px-2 py-2 text-sm outline-hidden select-none",
       )}
       onClick={() => onTickerSelected(hit.symbol)}
     >
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2">
         <Image
           src={ticketImgSrc}
           height={16}
           width={16}
           alt=""
-          className="rounded"
+          className="shrink-0 rounded"
           onError={() => setTicketImgSrc("/chart-candlestick.svg")}
         />
-        <Text variant="smallText" className="text-xs font-medium">
+        <Text variant="smallText" className="shrink-0 text-xs font-medium">
           {hit.symbol}
         </Text>
         <Text
@@ -116,7 +116,7 @@ const TickerAutoComplete: React.FC<AutoCompleteProps> = ({
             {...autocomplete.getInputProps({ inputElement })}
             {...inputProps}
             className={cn(
-              "border-input bg-background ring-offset-background text-muted-foreground focus:ring-ring flex h-10 w-full items-center justify-between rounded-md border px-3 py-2 text-sm focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
+              "bg-background text-muted-foreground",
               inputProps?.className,
             )}
           />
@@ -129,7 +129,7 @@ const TickerAutoComplete: React.FC<AutoCompleteProps> = ({
               role="status"
               aria-live="polite"
               variant="smallText"
-              className="text-muted-foreground px-2 py-1.5"
+              className="text-muted-foreground px-2 py-2"
             >
               {t("financial-markets-explorer-no-results")}
             </Text>

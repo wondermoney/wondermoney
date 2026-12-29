@@ -81,7 +81,7 @@ export function RadioCardGroup<T extends string = string>({
             onChange={() => onChange(option.value)}
             className="mt-0.5"
           />
-          <span className="flex flex-col gap-0.5">
+          <span className="flex flex-col gap-1">
             <span className="font-medium">{option.label}</span>
             {option.description ? (
               <span className="text-muted-foreground">

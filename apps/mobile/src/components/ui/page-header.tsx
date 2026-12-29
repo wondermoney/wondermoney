@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
   sheet: {
     borderWidth: 1,
     borderRadius: themeTokens.radius.xl,
-    padding: themeTokens.spacing[5],
+    padding: themeTokens.spacing[6],
     maxWidth: 340,
   },
 })

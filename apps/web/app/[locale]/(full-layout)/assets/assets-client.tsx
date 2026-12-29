@@ -10,7 +10,6 @@ import ManualAssetFormDrawer from "@/components/manual-asset/ManualAssetFormDraw
 import { ManualAssetImportFlow } from "@/components/manual-asset/ManualAssetImportFlow";
 import ManualAssetsTable from "@/components/manual-asset/ManualAssetsTable";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import DataLoadError from "@/components/ui/DataLoadError";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import { LeadFigure, LeadStat, PageLead } from "@/components/ui/PageLead";
@@ -82,41 +81,39 @@ export default function AssetsClient() {
   );
   const importButton = (
     <Button variant="secondary" onClick={() => setImportOpen(true)}>
-      <Upload className="mr-2 size-4" />
+      <Upload className="icon-control" />
       {t("actions.import")}
     </Button>
   );
   const walletButton =
     walletChains.length > 0 ? (
       <Button variant="secondary" onClick={() => setWalletOpen(true)}>
-        <Wallet className="mr-2 size-4" />
+        <Wallet className="icon-control" />
         {t("wallet.actions.add")}
       </Button>
     ) : null;
 
   if (data.assets.length === 0) {
     return (
-      <Card className="border-border p-6">
-        <div className="space-y-4">
-          <div className="space-y-1">
-            <h1 className="text-foreground text-xl font-semibold tracking-tight">
-              {t("empty.title")}
-            </h1>
-            <p className="text-muted-foreground max-w-2xl text-sm">
-              {t("empty.description")}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => setDrawerOpen(true)}>
-              <Plus className="mr-2 size-4" />
-              {t("actions.add")}
-            </Button>
-            {walletButton}
-            {importButton}
-          </div>
+      <div className="flex flex-col gap-6">
+        <div className="space-y-1">
+          <h1 className="text-foreground text-xl font-semibold tracking-tight">
+            {t("empty.title")}
+          </h1>
+          <p className="text-muted-foreground max-w-2xl text-sm">
+            {t("empty.description")}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => setDrawerOpen(true)}>
+            <Plus className="icon-control" />
+            {t("actions.add")}
+          </Button>
+          {walletButton}
+          {importButton}
         </div>
         {drawer}
-      </Card>
+      </div>
     );
   }
 

@@ -179,8 +179,12 @@ export const themeTokens = {
     sectionGap: 12,
     /** A list row. The reference sits at ~52; the app was at 64–104. */
     rowMinHeight: 52,
-    /** Inside a data card. Standalone units may still take `spacing[5]`. */
-    cardPadding: 12,
+    /** Between sections on an overview or detail page. */
+    pageGap: 32,
+    /** Inside a data card. A standalone card uses spacing[6]. */
+    cardPadding: 16,
+    /** From the control border to its value, matching web's px-4. */
+    fieldInset: 16,
     /**
      * The widest a screen's content draws, inside the screen padding. Wider
      * screens (iPad, landscape, split view) centre it on the background;

@@ -151,7 +151,7 @@ function LegendItem({ label, color }: { label: string; color: string }) {
 }
 
 const styles = StyleSheet.create({
-  lead: { gap: themeTokens.spacing[5] },
+  lead: { gap: themeTokens.spacing[4] },
   figure: { gap: themeTokens.spacing[1] },
   chart: { gap: themeTokens.spacing[2] },
   legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[4] },

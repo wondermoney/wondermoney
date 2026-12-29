@@ -23,7 +23,7 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "flex flex-col gap-2 sm:min-h-11 sm:flex-row sm:items-center sm:justify-between",
+        "flex flex-col gap-2 sm:min-h-11 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between",
         className,
       )}
     >
@@ -47,7 +47,7 @@ export function PageHeader({
         {provenance ? <div className="text-xs">{provenance}</div> : null}
       </div>
       {actions ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-3">
+        <div className="flex max-w-full flex-wrap items-center gap-2">
           {actions}
         </div>
       ) : null}

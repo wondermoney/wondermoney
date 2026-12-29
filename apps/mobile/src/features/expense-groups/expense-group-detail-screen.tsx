@@ -474,7 +474,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   flex: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
-  page: { ...pageColumn, gap: themeTokens.spacing[10] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   header: { gap: themeTokens.spacing[4] },
   actions: { flexDirection: 'row', marginRight: -11 },
   standing: { flexDirection: 'row', alignItems: 'baseline', gap: themeTokens.spacing[2] },

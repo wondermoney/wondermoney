@@ -277,7 +277,7 @@ const ConnectionsTable: React.FC<ConnectionsTableProps> = ({ data }) => {
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="gap-1.5"
+                className="gap-2"
                 onClick={() =>
                   setHistoryConnection({
                     connectionId: requisition.enableBankingConnectionKey,
@@ -294,7 +294,7 @@ const ConnectionsTable: React.FC<ConnectionsTableProps> = ({ data }) => {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="gap-1.5"
+                className="gap-2"
                 disabled={isReconnectingThisRow}
                 onClick={() =>
                   onReconnectClick(requisition as EnableBankingRequisition)

@@ -329,7 +329,7 @@ export default function AccountsList({
             }
           />
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <p className="text-foreground min-w-0 text-sm font-medium">
                 {name}
               </p>
@@ -352,7 +352,7 @@ export default function AccountsList({
                 />
               )}
             </div>
-            <div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
+            <div className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
               {!account.isOwnedByViewer && account.ownerFirstName && (
                 <span className="flex items-center gap-1">
                   <Users className="h-2.5 w-2.5" />

@@ -198,7 +198,7 @@ export default function CalendarFeed() {
             </div>
           ) : null}
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor={`${id}-totp`}>{t("totp")}</Label>
             <Input
               id={`${id}-totp`}

@@ -5,11 +5,13 @@ import { useTranslations } from "next-intl";
 
 import { FirstTransactionsActions } from "@/components/account/FirstTransactionsActions";
 import { useSampleTransactions } from "@/components/onboarding/tour-parts";
+import { PreviewCard, PreviewTable } from "@/components/preview/PreviewCard";
 import { Button } from "@/components/ui/button";
-import { PreviewBadge } from "@/components/ui/PreviewBadge";
+import { TableCell } from "@/components/ui/Table/Cell";
+import { TableHead } from "@/components/ui/Table/Head";
+import { TableRow } from "@/components/ui/Table/Row";
 import { PREVIEW_ACCOUNTS } from "@/lib/preview/sample-accounts";
 import { useSampleMoney } from "@/lib/preview/useSampleMoney";
-import { cn } from "@/lib/utils";
 
 interface AccountsTransactionsEmptyStateProps {
   onAddAccount: () => void;
@@ -39,10 +41,10 @@ const AccountsTransactionsEmptyState: React.FC<
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          <h1 className="text-foreground text-xl font-semibold tracking-tight">
             {t("transactions")}
           </h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
+          <p className="text-muted-foreground mt-1 text-sm">
             {noAccounts
               ? t("accounts-transactions-no-account-description")
               : t("accounts-transactions-empty-description")}
@@ -50,75 +52,10 @@ const AccountsTransactionsEmptyState: React.FC<
         </div>
       </div>
 
-      {/* Preview */}
-      <div className="rounded-lg border border-border bg-card">
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <span className="text-sm font-medium text-foreground">
-            {t("transactions")}
-          </span>
-          <PreviewBadge />
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border bg-muted/40">
-                <th className="px-4 py-2.5 text-left text-xs font-medium text-muted-foreground">
-                  {t("date")}
-                </th>
-                <th className="px-4 py-2.5 text-left text-xs font-medium text-muted-foreground">
-                  {t("account")}
-                </th>
-                <th className="px-4 py-2.5 text-left text-xs font-medium text-muted-foreground">
-                  {t("merchant")}
-                </th>
-                <th className="px-4 py-2.5 text-left text-xs font-medium text-muted-foreground">
-                  {t("category")}
-                </th>
-                <th className="px-4 py-2.5 text-right text-xs font-medium text-muted-foreground">
-                  {t("amount")}
-                </th>
-                <th className="px-4 py-2.5 text-right text-xs font-medium text-muted-foreground">
-                  {t("balance")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((tx) => (
-                <tr key={tx.key} className="border-b border-border last:border-0">
-                  <td className="px-4 py-3 text-xs whitespace-nowrap text-muted-foreground">
-                    {tx.date}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-foreground">
-                    {t(`onboarding.samples.accounts.${account.nameKey}`)}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-foreground">
-                    {tx.merchant}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">
-                    {tx.category}
-                  </td>
-                  <td
-                    className={cn(
-                      "px-4 py-3 text-right font-mono text-xs font-medium whitespace-nowrap",
-                      tx.amount > 0 ? "text-success-text" : "text-foreground",
-                    )}
-                  >
-                    {formatSample(tx.amount, { signDisplay: "exceptZero" })}
-                  </td>
-                  <td className="px-4 py-3 text-right font-mono text-xs whitespace-nowrap text-muted-foreground">
-                    {formatSample(tx.balance)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
       {/* CTA: an account first; with one, its first transactions, added or imported. */}
       <div>
         {noAccounts ? (
-          <Button className="gap-2" onClick={onAddAccount}>
+          <Button className="max-sm:min-h-11" onClick={onAddAccount}>
             <Plus className="size-4" />
             {t("add-first-account")}
           </Button>
@@ -130,12 +67,80 @@ const AccountsTransactionsEmptyState: React.FC<
             onImport={onImport}
           />
         ) : (
-          <Button className="gap-2" onClick={onAddTransaction}>
+          <Button className="max-sm:min-h-11" onClick={onAddTransaction}>
             <Plus className="size-4" />
             {t("accounts-transactions-empty-add-first")}
           </Button>
         )}
       </div>
+
+      {/* Preview */}
+      <PreviewCard title={t("transactions")}>
+        <PreviewTable>
+          <thead>
+            <TableRow>
+              <TableHead scope="col">{t("date")}</TableHead>
+              <TableHead scope="col">{t("account")}</TableHead>
+              <TableHead scope="col">{t("merchant")}</TableHead>
+              <TableHead scope="col">{t("category")}</TableHead>
+              <TableHead scope="col" className="text-right">
+                {t("amount")}
+              </TableHead>
+              <TableHead scope="col" className="text-right">
+                {t("balance")}
+              </TableHead>
+            </TableRow>
+          </thead>
+          <tbody>
+            {rows.map((tx) => (
+              <TableRow key={tx.key} className="last:border-0">
+                <TableCell
+                  mobileLabel={t("date")}
+                  className="text-muted-foreground text-xs whitespace-nowrap"
+                >
+                  {tx.date}
+                </TableCell>
+                <TableCell
+                  mobileLabel={t("account")}
+                  className="text-foreground text-xs"
+                >
+                  {t(`onboarding.samples.accounts.${account.nameKey}`)}
+                </TableCell>
+                <TableCell
+                  mobileLabel={t("merchant")}
+                  className="text-foreground text-xs"
+                >
+                  {tx.merchant}
+                </TableCell>
+                <TableCell
+                  mobileLabel={t("category")}
+                  className="text-muted-foreground text-xs"
+                >
+                  {tx.category}
+                </TableCell>
+                <TableCell
+                  mobileLabel={t("amount")}
+                  className="text-right font-mono text-xs font-medium whitespace-nowrap"
+                >
+                  <span
+                    className={
+                      tx.amount > 0 ? "text-success-text" : "text-foreground"
+                    }
+                  >
+                    {formatSample(tx.amount, { signDisplay: "exceptZero" })}
+                  </span>
+                </TableCell>
+                <TableCell
+                  mobileLabel={t("balance")}
+                  className="text-muted-foreground text-right font-mono text-xs whitespace-nowrap"
+                >
+                  {formatSample(tx.balance)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </tbody>
+        </PreviewTable>
+      </PreviewCard>
     </div>
   );
 };

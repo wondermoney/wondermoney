@@ -203,7 +203,7 @@ export function AddressFields({ chains, value, onChange, error, disabled, number
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
+  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn, gap: themeTokens.spacing[4] },
   address: { gap: themeTokens.spacing[2] },
   addressHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: themeTokens.spacing[8] },

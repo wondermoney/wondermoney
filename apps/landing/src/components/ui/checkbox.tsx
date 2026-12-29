@@ -66,11 +66,11 @@ export function CheckboxField({
   const { errorId, helpId, describedBy } = fieldDescribedBy(controlId, { error, help });
 
   return (
-    <div className={cn("space-y-1.5", className)}>
+    <div className={cn("space-y-2", className)}>
       <label
         htmlFor={controlId}
         className={cn(
-          "flex gap-2.5 text-sm text-foreground",
+          "flex gap-2 text-sm text-foreground",
           align === "center" ? "items-center" : "items-start",
           disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer",
           variant === "card" &&
@@ -139,7 +139,7 @@ export function ToggleChip({
     <label
       htmlFor={controlId}
       className={cn(
-        "relative inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2",
+        "relative inline-flex min-h-11 shrink-0 sm:min-h-11 items-center sm:min-h-9 gap-2 whitespace-nowrap rounded-full border px-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2",
         disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer",
         checked
           ? "border-primary bg-primary/10 font-medium text-primary"

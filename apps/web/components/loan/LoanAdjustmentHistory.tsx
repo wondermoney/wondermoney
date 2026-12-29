@@ -71,7 +71,7 @@ export default function LoanAdjustmentHistory({
   const editable = loan.status === "ACTIVE";
   const addButton = editable ? (
     <Button variant="secondary" size="sm" onClick={onAdd}>
-      <Plus className="mr-2 size-4" aria-hidden="true" />
+      <Plus className="size-4" aria-hidden="true" />
       {t("add")}
     </Button>
   ) : undefined;

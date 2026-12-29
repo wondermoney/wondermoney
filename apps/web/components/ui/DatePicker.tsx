@@ -43,7 +43,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
         !value && "text-muted-foreground",
       )}
     >
-      <CalendarIcon className="size-4" />
+      <CalendarIcon className="icon-control" />
       {value ? (
         new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(value)
       ) : (

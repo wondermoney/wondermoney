@@ -55,7 +55,7 @@ export function Section({
  */
 export function SectionRow({ children }: { children: ReactNode }) {
   return (
-    <div className="border-border grid gap-12 border-t pt-6 empty:hidden sm:pt-8 lg:grid-cols-2 lg:gap-16 lg:has-[>:only-child]:grid-cols-1 [&_section]:border-t-0 [&_section]:pt-0 [&>*]:min-w-0 max-lg:[&>*+*]:border-border max-lg:[&>*+*]:border-t! max-lg:[&>*+*]:pt-6! sm:max-lg:[&>*+*]:pt-8!">
+    <div className="border-border grid gap-8 border-t pt-6 empty:hidden sm:gap-12 sm:pt-8 lg:grid-cols-2 lg:gap-16 lg:has-[>:only-child]:grid-cols-1 [&_section]:border-t-0 [&_section]:pt-0 [&>*]:min-w-0 max-lg:[&>*+*]:border-border max-lg:[&>*+*]:border-t! max-lg:[&>*+*]:pt-6! sm:max-lg:[&>*+*]:pt-8!">
       {children}
     </div>
   );

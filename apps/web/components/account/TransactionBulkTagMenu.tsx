@@ -57,7 +57,7 @@ export function TransactionBulkTagMenu({
           disabled={disabled}
           loading={isLoading}
         >
-          <TagIcon className="mr-2 size-4" />
+          <TagIcon className="icon-control" />
           {t("tag")}
         </Button>
       </DropdownMenuTrigger>

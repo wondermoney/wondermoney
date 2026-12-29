@@ -66,7 +66,7 @@ export default function ExplorerClient({ initialTicker }: ExplorerClientProps) {
         title={t("navigation.explorer")}
       />
       {!!selectedTicker ? (
-        <div className="flex flex-col gap-10 lg:gap-12">
+        <div className="flex flex-col gap-8 sm:gap-12">
           <FinancialMarketsExplorerSearch
             onTickerSelected={onTickerSelected}
             selectedTicker={selectedTicker}
@@ -97,7 +97,7 @@ export default function ExplorerClient({ initialTicker }: ExplorerClientProps) {
             }
           />
           <FinancialMarketsTickerPrice ticker={selectedTicker} />
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-3 lg:gap-12">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 lg:gap-12">
             <FinancialMarketsTickerFundamentals ticker={selectedTicker} />
             <FinancialMarketsTickerFinancials ticker={selectedTicker} />
             <FinancialMarketsTickerEarnings ticker={selectedTicker} />

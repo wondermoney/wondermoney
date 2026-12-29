@@ -678,7 +678,7 @@ export function CalculatorBudgetHandoffReview({
                     }
                   >
                     {canReplace ? (
-                      <div className="space-y-1.5">
+                      <div className="space-y-2">
                         <Label htmlFor={`handoff-income-target-${row.id}`}>
                           {t("calculatorHandoff.incomeTargetLabel")}
                         </Label>
@@ -725,7 +725,7 @@ export function CalculatorBudgetHandoffReview({
                         ) : null}
                       </div>
                     ) : null}
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       <Label htmlFor={`handoff-income-amount-${row.id}`}>
                         {t("calculatorHandoff.amountLabel")}
                       </Label>
@@ -754,7 +754,7 @@ export function CalculatorBudgetHandoffReview({
                         </p>
                       ) : null}
                     </div>
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       <Label htmlFor={`handoff-income-recurrency-${row.id}`}>
                         {t("calculatorHandoff.frequencyLabel")}
                       </Label>
@@ -835,7 +835,7 @@ export function CalculatorBudgetHandoffReview({
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-3">
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       <Label htmlFor={`handoff-category-${row.id}`}>
                         {t("calculatorHandoff.categoryLabel")}
                       </Label>
@@ -904,7 +904,7 @@ export function CalculatorBudgetHandoffReview({
                       ) : null}
                     </div>
 
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       <Label htmlFor={`handoff-amount-${row.id}`}>
                         {t("calculatorHandoff.amountLabel")}
                       </Label>
@@ -934,7 +934,7 @@ export function CalculatorBudgetHandoffReview({
                       ) : null}
                     </div>
 
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       <Label htmlFor={`handoff-recurrency-${row.id}`}>
                         {t("calculatorHandoff.frequencyLabel")}
                       </Label>

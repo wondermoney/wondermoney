@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { pageColumn } from "@/components/layout/page-column";
 import {
   Popover,
   PopoverContent,
@@ -87,9 +88,9 @@ export default function DemoBanner({
   return (
     <section
       aria-label={t("banner-label")}
-      className="border-info-text/50 text-info-text hidden border-b px-10 py-2 text-sm lg:block"
+      className="border-info-text/50 text-info-text hidden border-b py-2 text-sm lg:block"
     >
-      <div className="mx-auto flex max-w-[85rem] flex-wrap items-center gap-x-4 gap-y-1">
+      <div className={`${pageColumn} flex flex-wrap items-center gap-x-4 gap-y-1`}>
         <p className="leading-6">{t("banner-message")}</p>
         {actions}
       </div>

@@ -58,7 +58,7 @@ export default function LoanAssumptionsCard({ loan }: { loan: LoanDetail }) {
         {rows.map(([label, value]) => (
           <div
             key={label}
-            className="border-border flex items-start justify-between gap-4 border-b py-2.5 text-sm"
+            className="border-border flex items-start justify-between gap-4 border-b py-3 text-sm"
           >
             <dt className="text-muted-foreground shrink-0">{label}</dt>
             <dd className="text-foreground text-right">{value}</dd>

@@ -60,7 +60,7 @@ const VirtualizedCommand = ({
   const virtualizer = useVirtualizer({
     count: filteredOptions.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => 35,
+    estimateSize: () => 44,
     overscan: 5,
   });
 
@@ -95,14 +95,15 @@ const VirtualizedCommand = ({
               position: "relative",
             }}
           >
-            {virtualOptions.map((virtualOption, i) => (
+            {virtualOptions.map((virtualOption) => (
               <CommandItem
+                ref={virtualizer.measureElement}
+                data-index={virtualOption.index}
                 style={{
                   position: "absolute",
                   top: 0,
                   left: 0,
                   width: "100%",
-                  height: `${virtualOption.size}px`,
                   transform: `translateY(${virtualOption.start}px)`,
                   overflow: "hidden",
                   textOverflow: "ellipsis",
@@ -114,7 +115,7 @@ const VirtualizedCommand = ({
               >
                 <Check
                   className={cn(
-                    "mr-2 h-4 w-4",
+                    "mr-2 icon-control",
                     selectedOption ===
                       filteredOptions[virtualOption.index].value
                       ? "opacity-100"
@@ -174,7 +175,7 @@ export function VirtualizedCombobox({
           ) : (
             <Text variant="mutedText">{searchPlaceholder}</Text>
           )}
-          <ChevronsUpDown className="text-muted-foreground ml-2 size-4 shrink-0 opacity-50" />
+          <ChevronsUpDown className="text-muted-foreground icon-control opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent

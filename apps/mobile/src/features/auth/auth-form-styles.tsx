@@ -11,6 +11,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { fieldFrame } from '@/components/ui/field-frame'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Icon } from '@/components/ui/icon'
 import { PasswordVisibilityToggle } from '@/components/ui/password-visibility-toggle'
@@ -154,7 +155,6 @@ export function AuthTextInput({ invalid = false, style, onFocus, onBlur, editabl
   // A password field (`secureTextEntry`) gets the eye on its right edge; the
   // input keeps 44pt clear on that side so the text never runs under it.
   const [revealed, setRevealed] = useState(false)
-  const inset = focused ? themeTokens.spacing[4] - 1 : themeTokens.spacing[4]
   const input = (
     <TextInput
       allowFontScaling
@@ -169,9 +169,8 @@ export function AuthTextInput({ invalid = false, style, onFocus, onBlur, editabl
         {
           color: palette.foreground,
           backgroundColor: editable === false ? palette.muted : palette.card,
-          borderColor: focused ? palette.ring : invalid ? palette.destructiveText : palette.input,
-          borderWidth: focused ? 2 : 1,
-          paddingHorizontal: inset,
+          ...fieldFrame(palette, focused, invalid),
+          paddingHorizontal: themeTokens.layout.fieldInset,
         },
         secureTextEntry ? { paddingRight: themeTokens.touchTarget.minimum } : null,
         style,

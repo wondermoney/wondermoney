@@ -67,7 +67,7 @@ const SheetContent = React.forwardRef<
       {children}
       {/* Same 16px-target fix as dialog.tsx — see the note there. */}
       <SheetPrimitive.Close className="ring-offset-background focus-visible:ring-ring data-[state=open]:bg-secondary text-muted-foreground absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-md transition-[color,background-color,transform] duration-[var(--duration-micro)] ease-out hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden active:scale-95 disabled:pointer-events-none motion-reduce:transition-none motion-reduce:active:scale-100">
-        <X className="size-4" />
+        <X className="icon-action" />
         <CloseLabel />
       </SheetPrimitive.Close>
     </SheetPrimitive.Content>
@@ -81,7 +81,7 @@ const SheetHeader = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col space-y-2 text-center sm:text-left",
+      "flex flex-col gap-2 pr-8 text-left",
       className,
     )}
     {...props}
@@ -95,7 +95,7 @@ const SheetFooter = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2",
+      "flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end",
       className,
     )}
     {...props}

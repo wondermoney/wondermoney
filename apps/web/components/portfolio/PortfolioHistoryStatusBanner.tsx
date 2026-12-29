@@ -82,7 +82,7 @@ export default function PortfolioHistoryStatusBanner({
   };
 
   const stageTone = (state: StageStatus) =>
-    cn("inline-flex items-center gap-1.5 text-xs", STAGE_STATUS_CLASS[state]);
+    cn("inline-flex items-center gap-2 text-xs", STAGE_STATUS_CLASS[state]);
 
   return (
     <Alert

@@ -134,7 +134,7 @@ export default function Appearance() {
               </Text>
             </div>
 
-            <div className="col-span-full flex min-h-11 items-center justify-between gap-5">
+            <div className="col-span-full flex min-h-11 items-center justify-between gap-4">
               <div>
                 <Label htmlFor="hide-amounts" className="cursor-pointer">
                   {t("privacy-mode.hide-amounts")}
