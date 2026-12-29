@@ -207,6 +207,7 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
         saving: saveOwnKey.isPending,
         failure: ownKeyFailure,
         onPickFile: pickKeyFile,
+        onClose: () => setOwnKeyFailure(null),
         onSave: (applicationId, privateKeyPem, totpCode) => {
           setOwnKeyFailure(null)
           saveOwnKey.mutate({ applicationId, privateKeyPem, totpCode }, {
@@ -216,6 +217,8 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
               if (failureAsksForCode(classified.reason)) setAskForCode(true)
               setOwnKeyFailure(classified)
             },
+            // Its input is the key: the form still has it for another try.
+            onSettled: () => saveOwnKey.reset(),
           })
         },
       }}

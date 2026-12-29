@@ -84,14 +84,17 @@ export function useActivateEnableBankingCredential() {
     ),
     onSuccess: (credential) => {
       queryClient.setQueryData(enableBankingCredentialKey(runtime.epochId), credential)
-      return invalidate()
+      // Not waited for: the active key takes the setup off the screen, and a caller that is gone
+      // by the time the re-read ends is never told that it worked.
+      void invalidate()
     },
   })
 }
 
 /**
  * Saves a key Enable Banking made (its `.pem` file) as the active one, cached as an activation is.
- * The key is this mutation's input, so the mutation is dropped as soon as nothing shows it.
+ * The key is this mutation's input, so the caller resets it once it settles, and nothing is kept
+ * after the setup closes.
  */
 export function useSaveEnableBankingCredential() {
   const { runtime } = useProductRuntime()
@@ -108,7 +111,9 @@ export function useSaveEnableBankingCredential() {
     ),
     onSuccess: (credential) => {
       queryClient.setQueryData(enableBankingCredentialKey(runtime.epochId), credential)
-      return invalidate()
+      // Not waited for: the active key takes the setup off the screen, and a caller that is gone
+      // by the time the re-read ends is never told that it worked.
+      void invalidate()
     },
   })
 }

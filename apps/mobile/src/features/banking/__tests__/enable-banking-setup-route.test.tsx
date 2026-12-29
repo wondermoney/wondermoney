@@ -17,6 +17,7 @@ const mockCreate = jest.fn()
 const mockCreateReset = jest.fn()
 const mockActivate = jest.fn()
 const mockSaveOwnKey = jest.fn()
+const mockResetOwnKey = jest.fn()
 const mockPickKeyFile = jest.fn()
 const mockInvalidate = jest.fn().mockResolvedValue(undefined)
 const mockOpenControlPanel = jest.fn().mockResolvedValue(true)
@@ -75,7 +76,7 @@ jest.mock('@/lib/server/use-instance', () => ({
 }))
 jest.mock('../use-enable-banking-setup', () => ({
   useEnableBankingCredential: () => mockCredential,
-  useSaveEnableBankingCredential: () => ({ isPending: false, mutate: mockSaveOwnKey }),
+  useSaveEnableBankingCredential: () => ({ isPending: false, mutate: mockSaveOwnKey, reset: mockResetOwnKey }),
   useEmailBankKeySetupLink: () => ({ mutateAsync: mockEmailLink }),
   useInvalidateEnableBankingCredential: () => mockInvalidate,
   useCreateEnableBankingCertificate: () => ({ data: mockCertificate, isPending: false, mutate: mockCreate, reset: mockCreateReset }),
@@ -178,7 +179,10 @@ describe('EnableBankingSetupRoute', () => {
     const id = '6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab'
     const key = ['-----BEGIN', 'PRIVATE KEY-----\nfixture\n-----END', 'PRIVATE KEY-----'].join(' ')
     mockPickKeyFile.mockResolvedValue({ status: 'picked', name: `${id}.pem`, text: key })
-    mockSaveOwnKey.mockReset().mockImplementationOnce((_input, { onError }) => onError(new ApiError('http', 401, { serverCode: 'totp_required' })))
+    mockSaveOwnKey.mockReset().mockImplementationOnce((_input, { onError, onSettled }) => {
+      onError(new ApiError('http', 403, { serverCode: 'totp_required' }))
+      onSettled()
+    })
     mockCredential = { data: PENDING, isLoading: false }
     const { view, onActivated } = await renderRoute()
     await press(view, 'Back')
@@ -188,6 +192,13 @@ describe('EnableBankingSetupRoute', () => {
     await press(view, 'Test & Save')
     expect(mockSaveOwnKey).toHaveBeenCalledWith({ applicationId: id, privateKeyPem: key, totpCode: undefined }, expect.anything())
     expect(onActivated).not.toHaveBeenCalled()
+    expect(mockResetOwnKey).toHaveBeenCalledTimes(1)
+    // Left and opened again, the form does not start with the last answer.
+    expect(view.getByText('Enter your authenticator code to continue.')).toBeOnTheScreen()
+    await press(view, 'Back')
+    await press(view, 'I already have a key')
+    expect(view.queryByText('Enter your authenticator code to continue.')).not.toBeOnTheScreen()
+    await press(view, 'Choose the .pem file')
 
     mockSaveOwnKey.mockImplementationOnce((_input, { onSuccess }) => onSuccess())
     await fireEvent.changeText(view.getByLabelText('Authenticator code'), '123456')

@@ -43,7 +43,7 @@ async function setup(overrides: Partial<EnableBankingSetupScreenProps> = {}) {
     onActivate: jest.fn(),
     onCopy: jest.fn().mockResolvedValue(true),
     onShareCertificate: jest.fn().mockResolvedValue(true),
-    ownKey: { saving: false, failure: null, onPickFile: jest.fn().mockResolvedValue({ status: 'canceled' }), onSave: jest.fn() },
+    ownKey: { saving: false, failure: null, onPickFile: jest.fn().mockResolvedValue({ status: 'canceled' }), onClose: jest.fn(), onSave: jest.fn() },
     onReadClipboard: jest.fn().mockResolvedValue(null),
     onSignInAgain: jest.fn(),
     ...overrides,
@@ -592,6 +592,7 @@ describe('a key Enable Banking made', () => {
     saving: false,
     failure: null,
     onPickFile: jest.fn().mockResolvedValue({ status: 'picked', name: `${ID}.pem`, text: `${KEY}\n` }),
+    onClose: jest.fn(),
     onSave: jest.fn(),
     ...overrides,
   })
@@ -664,10 +665,12 @@ describe('a key Enable Banking made', () => {
   })
 
   it('goes back to the step it was opened from, and forgets the key', async () => {
-    const { view } = await setup({ initialStep: 'create_application', ownKey: ownKey() })
+    const own = ownKey()
+    const { view } = await setup({ initialStep: 'create_application', ownKey: own })
     await press(view, 'I already have a key')
     await press(view, 'Choose the .pem file')
     await press(view, 'Back')
+    expect(own.onClose).toHaveBeenCalledTimes(1)
     expect(view.getByTestId('enable-banking-setup-create_application')).toBeOnTheScreen()
     await press(view, 'I already have a key')
     expect(view.getByLabelText('Private key').props.value).toBe('')

@@ -86,9 +86,15 @@ describe('pickKeyFile', () => {
     jest.mocked(File).mockImplementation(() => ({ delete: deleteCopy, size: 0, text }) as never)
   })
 
-  it('reads the chosen file and deletes the copy the picker made', async () => {
+  const originalOS = Platform.OS
+  afterEach(() => { Object.defineProperty(Platform, 'OS', { value: originalOS }) })
+
+  // On iOS the file handed over is already a copy; a second would leave the first behind.
+  it.each([['ios', false], ['android', true]])('reads the chosen file on %s and deletes the only copy', async (os, copyToCacheDirectory) => {
+    Object.defineProperty(Platform, 'OS', { value: os })
     pick(1704)
     await expect(pickKeyFile()).resolves.toEqual({ status: 'picked', name: 'key.pem', text: 'the key' })
+    expect(getDocument).toHaveBeenCalledWith({ type: '*/*', copyToCacheDirectory })
     expect(deleteCopy).toHaveBeenCalledTimes(1)
   })
 

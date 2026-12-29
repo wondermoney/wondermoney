@@ -368,7 +368,10 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
             <BankKeyOwnKeyForm
               askForCode={askForCode}
               initialApplicationId={extractApplicationId(applicationId) ?? ''}
-              onBack={() => setOwnKeyOpen(false)}
+              onBack={() => {
+                setOwnKeyOpen(false)
+                props.ownKey.onClose()
+              }}
               onSignInAgain={props.onSignInAgain}
               ownKey={props.ownKey}
             />

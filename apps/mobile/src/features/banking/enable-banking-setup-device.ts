@@ -41,13 +41,16 @@ const KEY_FILE_MAX_BYTES = 64 * 1024
 
 /**
  * Lets the person choose Enable Banking's `.pem` file and reads it. Every type is offered, as
- * phones have no type of their own for `.pem`. The picker reads through a copy in the app's cache,
- * deleted whatever happens: the key is not left on the phone by the app.
+ * phones have no type of their own for `.pem`.
+ *
+ * What is read is always a copy, deleted whatever happens, so the app leaves no key on the phone.
+ * iOS hands the app a copy of its own; asking Expo for one there would make a second, and leave the
+ * first behind. Android hands over the person's own document, so there Expo's copy is the one used.
  */
 export async function pickKeyFile(): Promise<PickedKeyFile> {
   let copy: File | null = null
   try {
-    const result = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true })
+    const result = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: Platform.OS !== 'ios' })
     const picked = result.canceled ? null : result.assets[0]
     if (!picked) return { status: 'canceled' }
     copy = new File(picked.uri)

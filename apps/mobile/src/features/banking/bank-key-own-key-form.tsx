@@ -20,6 +20,8 @@ export type BankKeyOwnKey = Readonly<{
   saving: boolean
   failure: EnableBankingSetupFailure | null
   onPickFile: () => Promise<PickedKeyFile>
+  /** The form was left: what the last attempt answered goes with it. */
+  onClose: () => void
   onSave: (applicationId: string, privateKeyPem: string, totpCode: string | undefined) => void
 }>
 
@@ -45,6 +47,7 @@ export function BankKeyOwnKeyForm({ ownKey, initialApplicationId, askForCode, on
   // What is wrong before anything is sent; it stands in place of the last answer from the server.
   const [problem, setProblem] = useState<string | null>(null)
   const [edited, setEdited] = useState(false)
+  const [picking, setPicking] = useState(false)
 
   const edit = (apply: () => void) => {
     apply()
@@ -53,7 +56,9 @@ export function BankKeyOwnKeyForm({ ownKey, initialApplicationId, askForCode, on
   }
 
   const chooseFile = async () => {
+    setPicking(true)
     const picked = await ownKey.onPickFile()
+    setPicking(false)
     if (picked.status === 'canceled') return
     if (picked.status !== 'picked') {
       setProblem(t('banking.keySetup.ownKey.fileFailed'))
@@ -97,7 +102,7 @@ export function BankKeyOwnKeyForm({ ownKey, initialApplicationId, askForCode, on
   return (
     <>
       <Text variant="body">{t('banking.keySetup.ownKey.body')}</Text>
-      <Button disabled={saving} icon="file-text" label={t('banking.keySetup.ownKey.chooseFile')} onPress={chooseFile} variant="outline" />
+      <Button disabled={saving || picking} icon="file-text" label={t('banking.keySetup.ownKey.chooseFile')} onPress={chooseFile} variant="outline" />
       <SettingsField label={t('banking.keySetup.ownKey.keyLabel')}>
         <SettingsInput
           accessibilityLabel={t('banking.keySetup.ownKey.keyLabel')}
@@ -175,7 +180,7 @@ export function BankKeyOwnKeyForm({ ownKey, initialApplicationId, askForCode, on
 }
 
 const styles = StyleSheet.create({
-  key: { height: 144, paddingVertical: themeTokens.spacing[3] },
+  key: { ...themeTokens.typography.scale.amountSmall, height: 144, paddingVertical: themeTokens.spacing[3] },
   navigation: { flexDirection: 'row', gap: themeTokens.spacing[2], alignItems: 'center' },
   primary: { flex: 1 },
 })
