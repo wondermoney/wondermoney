@@ -159,7 +159,7 @@ describe('the analytics event catalogue', () => {
       import_mapped: ['kind', 'format'],
       import_reviewed: ['kind', 'format'],
       import_started: ['kind', 'format'],
-      in_app_nudge_interacted: ['nudge', 'action'],
+      in_app_nudge_interacted: ['nudge', 'action', 'choice'],
       onboarding_completed: [],
       onboarding_goals_selected: ['goals'],
       onboarding_step_skipped: ['step'],
@@ -177,6 +177,7 @@ describe('the analytics event catalogue', () => {
     expect(web.map(([name]) => name).sort()).toEqual([
       'bank_connection_started',
       'bank_key_setup_floating_guide_opened',
+      'bank_key_setup_link_opened',
       'bank_key_setup_started',
       'bank_key_setup_step_viewed',
       'email_link_opened',

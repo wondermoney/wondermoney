@@ -10,7 +10,7 @@ function BankKeySetupLinkPreview(props: BankKeySetupLinkEmailProps) {
 BankKeySetupLinkPreview.PreviewProps = {
   language: "en",
   firstName: "Marta",
-  setupUrl: "https://app.wonder.money/en?bankKeyStep=create_application",
+  setupUrl: "https://app.wonder.money/en?bankKeyStep=create_application&bankKeyHandoff=email",
   settingsUrl: "https://app.wonder.money/en/settings",
 } satisfies BankKeySetupLinkEmailProps;
 

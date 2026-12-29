@@ -73,7 +73,7 @@ describe('POST /v1/user/enable-banking-credential/setup-link', () => {
 
     const [email] = sent();
     const links = email?.html.match(/https:\/\/app\.example\.test[^"<\s]*/gu) ?? [];
-    expect(new Set(links)).toEqual(new Set([`https://app.example.test/en?bankKeyStep=${step}`, 'https://app.example.test/en/settings']));
+    expect(new Set(links)).toEqual(new Set([`https://app.example.test/en?bankKeyStep=${step}&amp;bankKeyHandoff=email`, 'https://app.example.test/en/settings']));
     expect(email?.headers).toEqual({});
     expect(email?.html).not.toMatch(/utm_|unsubscribe/iu);
   });

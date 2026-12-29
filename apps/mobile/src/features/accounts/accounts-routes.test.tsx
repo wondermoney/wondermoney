@@ -14,6 +14,8 @@ const mockUseInsights = jest.fn()
 const mockUseAccountMetrics = jest.fn()
 const mockUseRecentTransactions = jest.fn()
 let mockFileStorage = true
+let mockProviders: string[] | undefined
+jest.mock('@/features/preferences/use-ai-hidden', () => ({ useAiHiddenPreference: () => false }))
 const mockUseTransactions = jest.fn()
 const mockUseBalanceSeries = jest.fn()
 let mockAccountsState: unknown
@@ -27,7 +29,7 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ signOut: jest.fn() }),
 }))
 jest.mock('./use-accounts', () => ({ useAccounts: () => mockUseAccounts() }))
-jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: (select: (features: { fileStorage: boolean }) => boolean) => select({ fileStorage: mockFileStorage }) }))
+jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: (select: (features: { fileStorage: boolean; bankSyncProviders?: string[] }) => boolean) => select({ fileStorage: mockFileStorage, bankSyncProviders: mockProviders }) }))
 jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS }))
 jest.mock('./use-reorder-accounts', () => ({ useReorderAccounts: () => ({ mutateAsync: jest.fn() }) }))
 jest.mock('./use-account', () => ({ useAccount: (id: number | null) => mockUseAccount(id) }))
@@ -287,6 +289,17 @@ describe('accounts route adapters', () => {
     expect(mockPush).toHaveBeenCalledWith('/more/banking/connect?entry=add_account')
     await view.unmount()
 
+    mockProviders = ['simplefin']
+    const simplefin = await render(<AccountDetailRoute />)
+    await fireEvent.press(simplefin.getByRole('button', { name: 'Connect instead' }))
+    expect(mockPush).toHaveBeenLastCalledWith('/more/banking/simplefin/connect')
+    await simplefin.unmount()
+
+    mockProviders = []
+    const disabled = await render(<AccountDetailRoute />)
+    expect(disabled.queryByRole('button', { name: 'Connect instead' })).toBeNull()
+    await disabled.unmount()
+    mockProviders = undefined
     mockUseAccount.mockReturnValue(loaded('open_banking'))
     const linked = await render(<AccountDetailRoute />)
     expect(linked.queryByRole('button', { name: 'Connect instead' })).not.toBeOnTheScreen()

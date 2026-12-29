@@ -726,13 +726,14 @@
   },
   "accountDetail": {
     "emptyManual": {
-      "title": "Add this account's transactions",
-      "import": "Import a statement",
-      "importHint": "A file exported from your bank",
+      "title": "Your first transaction",
       "add": "Add a transaction",
-      "addHint": "Type one in by hand",
+      "addHint": "Enter a recent expense in this account",
+      "import": "Import a statement",
+      "importHint": "Choose a CSV or Excel file from this device",
+      "importPdfHint": "Choose a PDF, CSV or Excel file from this device",
       "connect": "Connect your bank instead",
-      "connectHint": "New transactions arrive on their own"
+      "connectHint": "Sync transactions in a separate linked account"
     },
     "back": "Back",
     "loading": "Loading account",
@@ -1484,6 +1485,9 @@
       "unsupported-bank": "This bank format is not supported yet.",
       "general": "Could not complete the import. Check your connection and try again.",
       "unknown-format": "This version of the app can't import into this account. Update the app, or import on the web.",
+      "pdf-verify": "Verify your email to read a PDF with AI, or choose a CSV file.",
+      "pdf-allowance": "Today's PDF allowance is used up. Try again tomorrow or choose a CSV file.",
+      "pdf-size": "This statement is larger than this server accepts.",
       "pdf": "The app can't import a PDF statement. Choose a .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif or .xml file.",
       "unsupported-type": "The app can't import this type of file. Choose a .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif or .xml file.",
       "too-large": "This file is over 5 MB. Export a shorter period and try again.",
@@ -1491,7 +1495,23 @@
       "rate-limited": "Too many attempts. Try again in a few minutes.",
       "conflict": "This import changed in the meantime. Check it and try again."
     },
-    "pdfOnWeb": "The app can't import a PDF statement. Import it on the web, or choose a .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif or .xml file.",
+    "pdfHint": "You can also choose a PDF statement.",
+    "pdfConsent": "Each page of the statement is sent to the AI provider this server is set up with, to read its transactions. Nothing is imported until you review the rows and confirm.",
+    "readPdf": "Read PDF with AI",
+    "pdfLimits": "Up to {{pages}} pages and {{size}} MB.",
+    "balance": {
+      "title": "Balance check",
+      "opening": "Opening balance",
+      "rows": "Transactions read",
+      "closing": "Closing balance",
+      "difference": "Difference",
+      "matched": "The opening balance and the transactions read add up to the closing balance.",
+      "mismatch": "The balances don't add up: a transaction may be missing or misread. Check the rows against your statement before you import them.",
+      "acknowledge": "I've checked the rows and want to import them anyway",
+      "mixed-currencies": "The statement uses more than one currency, so the transactions could not be checked against the balances. Check the amounts against your statement.",
+      "unavailable": "The statement doesn't show both an opening and a closing balance, so the transactions read could not be checked against them. Check the rows against your statement.",
+      "currency": "Some transactions are in {{currency}}, not in the account's currency."
+    },
     "columns": {
       "found_one": "{{count}} transaction",
       "found_other": "{{count}} transactions",
@@ -1545,7 +1565,7 @@
       "expired": "This import expired before it was finished. Start again with the file.",
       "unsupported": "This version of the app can't show this import. Update the app, or finish it on the web.",
       "needsWeb": "This file has its own categories to match, which the app can't do yet. Nothing was imported: cancel this import and import the file on the web.",
-      "needsWebPdf": "This is a PDF statement, whose balances the app can't check yet. Nothing was imported: cancel this import and review the statement on the web.",
+      "needsWebPdf": "This PDF statement has no balance check. Cancel the import and choose a CSV file instead.",
       "loadFailed": "Could not load this import. Check your connection and try again.",
       "unnamed": "Import of {{date}}",
       "summary": "Nothing is imported until you confirm. New transactions are included; ones already in the account are skipped.",
@@ -4901,7 +4921,7 @@
         "failed": "Couldn't open the share sheet. You can carry on here, or open WonderMoney in a browser and continue from Home.",
         "emailAction": "Email me a link to finish on a computer",
         "emailHint": "Only if you'd like to: every step works on this phone.",
-        "sent": "Sent to {{email}}. The link opens this step in any browser. You can also carry on here.",
+        "sent": "Sent to {{email}}. Sign in with the same account to reopen this step, or continue here.",
         "emailRateLimited": "You've asked for this email several times. Try again later, share the link instead, or carry on here.",
         "emailFailed": "Couldn't send the email. Try again, share the link instead, or carry on here.",
         "shareInstead": "Share the link instead"

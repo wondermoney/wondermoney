@@ -801,7 +801,7 @@ describe('the activation nudge email', () => {
     expect(message.text).toContain('5 de dezembro de 2026');
   });
 
-  it("opens the empty account's page to add a transaction or import a statement, as the same one email with the same unsubscribe", async () => {
+  it('links a confirmed recipient directly to add or import in the empty account, with the same unsubscribe', async () => {
     vi.mocked(sendRenderedEmail).mockResolvedValue({ providerMessageIds: ['m'], type: 'accepted' });
     const unsubscribeFor = vi.fn(() => unsubscribe);
 
@@ -813,6 +813,8 @@ describe('the activation nudge email', () => {
     expect(message.headers).toEqual(unsubscribe.headers);
     for (const start of ['add', 'import']) expect(message.html).toMatch(new RegExp(`href="[^"]*/pt/accounts/42\\?start=${start}&amp;utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=activation_first_transactions"`));
     expect(message.html).not.toContain('start=manual');
+    expect(message.html).not.toContain('/pt/accounts/42?utm_');
+    for (const start of ['add', 'import']) expect(message.text).toContain(`/pt/accounts/42?start=${start}&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions`);
     expect(message.text).toContain('Olá Ana');
   });
 

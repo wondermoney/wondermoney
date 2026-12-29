@@ -239,7 +239,6 @@ function renderVariant(input: ActivationNudgeEmailInput, home: string, shared: L
       return renderFirstTransactionsNudgeEmail({
         ...shared,
         addUrl: `${account}?start=add`,
-        ctaUrl: account,
         ...(input.importAvailable ? { importUrl: `${account}?start=import` } : {}),
       });
     }

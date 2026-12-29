@@ -49,7 +49,7 @@ export type TransactionImportReviewAction =
   | Readonly<{ type: 'decide-status'; decision: TransactionImportDecision; status: KnownTransactionImportRowStatus }>
   | Readonly<{ type: 'map'; mapping: Readonly<Record<string, number>> }>
   | Readonly<{ type: 'parse'; dateOrder?: 'day-first' | 'month-first' }>
-  | Readonly<{ type: 'commit' }>
+  | Readonly<{ type: 'commit'; acknowledgeMismatch?: boolean }>
   | Readonly<{ type: 'cancel' }>
 
 function request(id: string, action: TransactionImportReviewAction) {
@@ -63,7 +63,7 @@ function request(id: string, action: TransactionImportReviewAction) {
     case 'parse':
       return { endpoint: createParseTransactionImportEndpoint(id), body: action.dateOrder ? { options: { dateOrder: action.dateOrder } } : {} }
     case 'commit':
-      return { endpoint: createCommitTransactionImportEndpoint(id), body: undefined }
+      return { endpoint: createCommitTransactionImportEndpoint(id), body: action.acknowledgeMismatch ? { acknowledgeMismatch: true } : undefined }
     case 'cancel':
       return { endpoint: createCancelTransactionImportEndpoint(id), body: undefined }
   }

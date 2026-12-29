@@ -139,6 +139,17 @@ const rowCountsSchema = z.record(z.string(), z.unknown()).transform((raw) => Obj
 
 const decisionSchema = tolerantEnum(['import', 'skip'], null).nullable()
 
+const reconciliationSchema = z.object({
+  status: z.enum(['matched', 'mismatch', 'unavailable']),
+  currency: z.string().nullable(),
+  openingBalance: z.number().nullable(),
+  closingBalance: z.number().nullable(),
+  rowsTotal: z.number().nullable(),
+  difference: z.number().nullable(),
+  unavailableReason: z.string().optional(),
+})
+export type StatementReconciliation = z.infer<typeof reconciliationSchema>
+
 const sessionSchema = z.object({
   accountId: z.number().int().nullable(),
   accountMapping: z.record(z.string(), z.number()).catch({}),
@@ -163,6 +174,7 @@ const sessionSchema = z.object({
   })).catch([]),
   /** The categories the file uses, for a format whose categories the session maps (YNAB, Actual Budget); only their number matters here. */
   sourceCategories: z.array(z.object({ label: z.string() })).catch([]).optional().transform((value) => value ?? []),
+  statementExtraction: z.object({ reconciliation: reconciliationSchema.nullish() }).nullish(),
   status: tolerantEnum(TRANSACTION_IMPORT_SESSION_STATUSES, 'unknown'),
   warnings: z.array(z.object({ code: z.string(), detail: z.string().optional(), sourceRow: z.number().optional() })).catch([]),
 })
@@ -206,6 +218,13 @@ export const createTransactionImportSessionEndpoint = writeEndpoint({
   method: 'POST',
   path: SESSIONS_PATH,
   schema: sessionResponseSchema,
+})
+
+// The signed URL is used only for the initial upload, never cached in the review.
+export const createPdfImportEndpoint = writeEndpoint({
+  method: 'POST',
+  path: `${SESSIONS_PATH}/pdf`,
+  schema: z.object({ session: sessionSchema.extend({ upload: z.object({ url: z.string().min(1) }).nullable() }) }),
 })
 
 export type TransactionImportRowQuery = Readonly<{ page: number; pageSize: number; status?: KnownTransactionImportRowStatus }>

@@ -81,6 +81,7 @@ export type AccountDetailScreenProps = {
   onOpenExpectedEntry?: (entry: ExpectedBalanceEntry) => void
   onCreateTransaction?: () => void
   onImportTransactions?: () => void
+  pdfAvailable?: boolean
   /** "Connect your bank instead", offered beside the first transactions of an empty manual account. */
   onConnectBank?: () => void
   /**
@@ -132,7 +133,7 @@ export function AccountDetailScreen(props: AccountDetailScreenProps) {
   )
 }
 
-function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRetryRecent, onRetryStatements, onLogout, onViewTransactions, onOpenExpectedEntry, onCreateTransaction, onImportTransactions, onConnectBank, holdsPortfolio, onEdit, onRecalculate, recalculation, onDismissRecalculation, onOpenInstallmentPlan, onCreateInstallmentPlan, onAcceptInstallmentSuggestion, writable }: AccountDetailScreenProps & { writable: boolean }) {
+function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRetryRecent, onRetryStatements, onLogout, onViewTransactions, onOpenExpectedEntry, onCreateTransaction, onImportTransactions, onConnectBank, pdfAvailable, holdsPortfolio, onEdit, onRecalculate, recalculation, onDismissRecalculation, onOpenInstallmentPlan, onCreateInstallmentPlan, onAcceptInstallmentSuggestion, writable }: AccountDetailScreenProps & { writable: boolean }) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -257,6 +258,10 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
                 />
               ) : null}
             </View>
+            {writable && data.source === 'manual' && !data.closed && !holdsPortfolio && recentTransactions.status === 'loaded'
+              && recentTransactions.rows.every((row) => row.kind === 'synthetic-initial-balance') ? (
+                <EmptyAccountActions onAdd={onCreateTransaction} onConnectBank={onConnectBank} onImport={onImportTransactions} pdfAvailable={pdfAvailable} />
+              ) : null}
             {data.metrics ? <MetricsStats currency={data.primaryCurrencyCode} locale={locale} state={data.metrics} testID="account-metrics" /> : null}
             {data.balance ? (
               data.balance.status === 'loaded'
@@ -287,7 +292,7 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
             title={t('accountsOverview.lastTransactions')}
             variant="open"
           >
-            <RecentRows accountMark={mark} fillable={data.source === 'manual' && !data.closed && !holdsPortfolio} locale={locale} manual={data.source === 'manual'} onConnectBank={onConnectBank} onCreateTransaction={onCreateTransaction} onImportTransactions={onImportTransactions} onRetry={onRetryRecent} state={recentTransactions} />
+            <RecentRows accountMark={mark} locale={locale} manual={data.source === 'manual'} onCreateTransaction={onCreateTransaction} onImportTransactions={onImportTransactions} onRetry={onRetryRecent} state={recentTransactions} />
           </Section>
         </View>
       </ScrollView>
@@ -327,15 +332,7 @@ function RecalculationNotice({ state, locale, onDismiss }: { state: Exclude<Acco
   return <Notice action={dismiss} message={change} testID="account-recalculation" title={t('accountRecalculate.done', { count: result.rowsChanged })} />
 }
 
-/**
- * The account's latest rows. With none, or only a manual account's opening balance, the section
- * offers the first transactions (web's account page): on a manual account that is open and holds
- * no portfolio (`fillable`), a statement to import, one to add, or the bank to connect instead; on
- * a bank-linked one with no rows, one to add or a statement to import. A bank-linked account shows
- * the same opening row before its first sync, which would bring rows typed by hand in again: there
- * the offer stays out.
- */
-function RecentRows({ state, locale, manual, fillable, onRetry, onCreateTransaction, onImportTransactions, onConnectBank, accountMark: openingMark }: { state: RecentTransactionsSectionState; locale: string; manual: boolean; fillable: boolean; onRetry: () => void | Promise<void>; onCreateTransaction?: () => void; onImportTransactions?: () => void; onConnectBank?: () => void; accountMark: EntityMarkSource }) {
+function RecentRows({ state, locale, manual, onRetry, onCreateTransaction, onImportTransactions, accountMark: openingMark }: { state: RecentTransactionsSectionState; locale: string; manual: boolean; onRetry: () => void | Promise<void>; onCreateTransaction?: () => void; onImportTransactions?: () => void; accountMark: EntityMarkSource }) {
   const { t } = useTranslation()
   if (state.status === 'loading') return <SectionMessage loading />
   if (state.status === 'error' || state.status === 'invalid-response') {
@@ -350,7 +347,6 @@ function RecentRows({ state, locale, manual, fillable, onRetry, onCreateTransact
     return manual ? (
       <View style={styles.rows}>
         <Text tone="muted" variant="meta">{t('accountsOverview.emptyTransactions')}</Text>
-        {fillable ? <EmptyAccountActions onAdd={onCreateTransaction} onConnectBank={onConnectBank} onImport={onImportTransactions} /> : null}
       </View>
     ) : (
       <View style={styles.empty}>
@@ -359,14 +355,12 @@ function RecentRows({ state, locale, manual, fillable, onRetry, onCreateTransact
       </View>
     )
   }
-  const openingBalanceOnly = state.rows.every((row) => row.kind === 'synthetic-initial-balance')
   return (
     <View style={styles.rows}>
       {state.stale ? <Text accessibilityRole="alert" tone="muted" variant="label">{t('recentTransactions.stale')}</Text> : null}
       <List>
         {state.rows.slice(0, LAST_TRANSACTIONS).map((row, index) => <RecentRow accountMark={openingMark} index={index} key={index} locale={locale} previous={state.rows[index - 1]} row={row} />)}
       </List>
-      {openingBalanceOnly && fillable ? <EmptyAccountActions onAdd={onCreateTransaction} onConnectBank={onConnectBank} onImport={onImportTransactions} /> : null}
     </View>
   )
 }
