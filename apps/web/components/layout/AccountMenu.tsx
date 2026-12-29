@@ -54,9 +54,9 @@ function ThemeSwitch() {
       onClick={() => setTheme(isDark ? "light" : "dark")}
     >
       {isDark ? (
-        <Sun className="size-4 shrink-0" aria-hidden="true" />
+        <Sun className="icon-control" aria-hidden="true" />
       ) : (
-        <Moon className="size-4 shrink-0" aria-hidden="true" />
+        <Moon className="icon-control" aria-hidden="true" />
       )}
       {isDark ? t("top-bar.light-mode") : t("top-bar.dark-mode")}
     </button>
@@ -125,7 +125,7 @@ export default function AccountMenu({
             ) : null}
           </span>
           <ChevronsUpDown
-            className="text-muted-foreground hidden size-4 sm:block"
+            className="text-muted-foreground hidden icon-control sm:block"
             aria-hidden="true"
           />
         </PopoverTrigger>
@@ -136,7 +136,7 @@ export default function AccountMenu({
         >
           {avatar}
           <ChevronDown
-            className="text-muted-foreground hidden size-4 sm:block"
+            className="text-muted-foreground hidden icon-control sm:block"
             aria-hidden="true"
           />
         </PopoverTrigger>
@@ -152,8 +152,8 @@ export default function AccountMenu({
           </p>
         ) : null}
         {isDemo ? (
-          <p className="bg-primary/10 text-primary mx-1 mb-2 flex items-center gap-2 rounded-md px-2 py-1.5 text-sm">
-            <FlaskConical className="size-4 shrink-0" aria-hidden="true" />
+          <p className="bg-primary/10 text-primary mx-1 mb-2 flex items-center gap-2 rounded-md px-2 py-2 text-sm">
+            <FlaskConical className="icon-control" aria-hidden="true" />
             <span>
               {t("demo-mode")}
               <span className="text-muted-foreground block text-xs">
@@ -173,7 +173,7 @@ export default function AccountMenu({
                 openCommandPalette();
               }}
             >
-              <CommandIcon className="size-4 shrink-0" aria-hidden="true" />
+              <CommandIcon className="icon-control" aria-hidden="true" />
               {t("command-palette.menu-item")}
               <span
                 className="text-muted-foreground ml-auto text-xs"
@@ -190,14 +190,14 @@ export default function AccountMenu({
                 className={menuRowClass}
                 onClick={() => setOpen(false)}
               >
-                <SettingsIcon className="size-4 shrink-0" aria-hidden="true" />
+                <SettingsIcon className="icon-control" aria-hidden="true" />
                 {t("settings")}
               </Link>
             </li>
           )}
           <li>
             <Link href={CHANGELOG_URL} className={menuRowClass}>
-              <Lightbulb className="size-4 shrink-0" aria-hidden="true" />
+              <Lightbulb className="icon-control" aria-hidden="true" />
               {t("whats-new")}
             </Link>
           </li>
@@ -230,7 +230,7 @@ export default function AccountMenu({
           className={menuRowClass}
           onClick={() => void logout()}
         >
-          <LogOut className="size-4 shrink-0" aria-hidden="true" />
+          <LogOut className="icon-control" aria-hidden="true" />
           {t("logout")}
         </button>
         <div className="px-3 pt-1">

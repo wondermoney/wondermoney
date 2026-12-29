@@ -126,6 +126,15 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
 
 ## What the phone adds
 
+- **Page spacing.** Take the 16pt screen inset from `layout.screenPadding` and the 32pt gap
+  between overview or detail sections from `layout.pageGap`. Use 16pt between related blocks
+  and 12pt inside a group. A ruled section uses a single 1pt `border` line and 24pt on each
+  side of its heading. An open heading leads its content by 16pt.
+- **Cards and fields.** Data cards use `layout.cardPadding` (16pt), standalone cards 24pt.
+  Keep the action before any `PreviewCard`. Its header and body share the same left edge.
+  Standard fields use `layout.fieldInset` (16pt). Use `fieldFrame` for a fixed 1pt border
+  with an extra outline on focus. In a clipped form group, `rowFocus` draws the focus
+  indication inside the row. Both preserve the value's position and error colour.
 - **Shell, as web's phone layout.** A top bar with the Wonder wordmark (goes Home) and the person
   avatar menu (Settings, Appearance & Language, Help, Dark/Light mode, Sign out); section tabs
   under it inside Accounts, Portfolio and Financial Markets; a plain bottom bar (Home, Accounts,

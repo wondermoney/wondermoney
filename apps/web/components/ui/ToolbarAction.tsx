@@ -20,7 +20,7 @@ export const ToolbarAction = forwardRef<HTMLButtonElement, ToolbarActionProps>(
       title={label}
       className={cn(
         "shrink-0 max-sm:h-11",
-        !mobileLabel && "max-sm:w-11 max-sm:px-0",
+        !mobileLabel && "max-sm:w-11 max-sm:px-0 max-sm:[&>.lucide]:icon-action",
         variant === "outline" &&
           "max-sm:text-foreground max-sm:hover:bg-accent max-sm:border-transparent max-sm:bg-transparent",
         className,

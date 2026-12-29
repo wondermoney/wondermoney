@@ -642,7 +642,7 @@ export function PortfolioImportColumnMappingStep({
       </div>
 
       {positions ? (
-        <div className="flex flex-col gap-1.5 rounded-md border px-3 py-3">
+        <div className="flex flex-col gap-2 rounded-md border px-3 py-3">
           <div className="text-foreground text-sm font-medium leading-5">
             {t("portfolio-import-positions-as-of-label")}
           </div>

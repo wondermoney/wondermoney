@@ -505,7 +505,7 @@ const styles = StyleSheet.create({
   memberFilter: { flexDirection: 'row' },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   // Space, not rules, between Home's sections: 40pt and a strong heading.
-  page: { ...pageColumn, gap: themeTokens.spacing[10] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   lead: { gap: themeTokens.spacing[6] },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1] },
   chartBlock: { gap: themeTokens.spacing[3] },

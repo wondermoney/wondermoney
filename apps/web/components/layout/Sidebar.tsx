@@ -20,7 +20,7 @@ import {
 import { useVisibleNavigation } from "./useVisibleNavigation";
 
 const rowClass =
-  "flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors duration-[var(--duration-micro)] ease-out motion-reduce:transition-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-hidden";
+  "flex h-9 items-center gap-3 rounded-md px-3 text-sm transition-colors duration-[var(--duration-micro)] ease-out motion-reduce:transition-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-hidden";
 const idleRowClass =
   "text-muted-foreground hover:bg-foreground/5 hover:text-foreground";
 const currentRowClass = "bg-primary/10 text-primary font-medium";
@@ -57,13 +57,13 @@ function Destination({
               : idleRowClass,
         )}
       >
-        <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+        <Icon className="icon-action" aria-hidden="true" />
         {t(item.labelKey)}
       </Link>
       {open ? (
         <ul
           aria-label={t(item.labelKey)}
-          className="mt-0.5 mb-1 ml-8 flex flex-col gap-0.5"
+          className="mt-1 mb-1 ml-8 flex flex-col gap-0.5"
         >
           {item.children?.map((page) => {
             const current = child?.id === page.id;
@@ -102,7 +102,7 @@ export default function Sidebar() {
 
   return (
     <aside className="border-border bg-background sticky top-0 hidden h-dvh w-62 shrink-0 flex-col border-r lg:flex">
-      <div className="px-5.5 pt-4 pb-2">
+      <div className="px-6 pt-4 pb-2">
         <Logo className="h-10 w-28" />
       </div>
       <nav
@@ -122,7 +122,7 @@ export default function Sidebar() {
             <div key={group.id} className="mt-6">
               <p
                 id={headingId}
-                className="text-muted-foreground px-2.5 pb-1.5 text-xs"
+                className="text-muted-foreground px-3 pb-2 text-xs"
               >
                 {t(group.labelKey)}
               </p>
@@ -143,7 +143,7 @@ export default function Sidebar() {
           aria-keyshortcuts="Meta+K Control+K"
           className={cn(rowClass, idleRowClass)}
         >
-          <SearchIcon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+          <SearchIcon className="icon-action" aria-hidden="true" />
           {t("command-palette.footer-cta")}
           <span
             className="text-muted-foreground ml-auto text-xs"
@@ -160,7 +160,7 @@ export default function Sidebar() {
             isWithin(pathname, "/settings") ? currentRowClass : idleRowClass,
           )}
         >
-          <SettingsIcon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+          <SettingsIcon className="icon-action" aria-hidden="true" />
           {t("settings")}
         </Link>
         <Link
@@ -170,8 +170,7 @@ export default function Sidebar() {
           className={cn(rowClass, idleRowClass)}
         >
           <HelpCircleIcon
-            className="size-5"
-            strokeWidth={1.75}
+            className="icon-action"
             aria-hidden="true"
           />
           {t("help")}

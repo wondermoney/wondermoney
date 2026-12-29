@@ -179,7 +179,7 @@ export default function ApiTokens() {
             </div>
           ) : null}
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor={`${id}-name`}>{t("name")}</Label>
             <Input
               id={`${id}-name`}
@@ -257,7 +257,7 @@ export default function ApiTokens() {
             <Text variant="mutedText">{t("scope-mcp-propose-hint")}</Text>
           </fieldset>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor={`${id}-expiry`}>{t("expiry")}</Label>
             <Select
               value={String(expiresInDays)}
@@ -278,7 +278,7 @@ export default function ApiTokens() {
             </Select>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor={`${id}-totp`}>{t("totp")}</Label>
             <Input
               id={`${id}-totp`}

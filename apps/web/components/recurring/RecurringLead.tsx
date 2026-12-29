@@ -31,7 +31,7 @@ function AmountRange({
   return min === max ? (
     <Amount value={min} currency={currency} />
   ) : (
-    <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
+    <span className="inline-flex flex-wrap items-baseline gap-x-2">
       <Amount value={min} currency={currency} />
       <span className="text-muted-foreground">–</span>
       <Amount value={max} currency={currency} />

@@ -83,7 +83,7 @@ export default function ResetPasswordForm() {
   };
 
   return (
-    <div className="mt-10">
+    <div className="mt-8">
       <Form {...form}>
         <form method="post" className="space-y-6" onSubmit={form.handleSubmit(onSubmit)}>
           <FormField

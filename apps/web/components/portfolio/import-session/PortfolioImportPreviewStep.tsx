@@ -91,9 +91,9 @@ export function PortfolioImportPreviewStep({
       </div>
 
       <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-        <span className="inline-flex gap-1.5">{t("portfolio-import-ledger-total")} <span className="text-foreground font-mono tabular-nums">{summary?.totalRows ?? 0}</span></span>
-        <span className="inline-flex gap-1.5">{t("portfolio-import-ledger-duplicates")} <span className="text-foreground font-mono tabular-nums">{summary?.duplicateRows ?? 0}</span></span>
-        <span className="inline-flex gap-1.5">{t("portfolio-import-ledger-invalid")} <span className="text-foreground font-mono tabular-nums">{summary?.invalidRows ?? 0}</span></span>
+        <span className="inline-flex gap-2">{t("portfolio-import-ledger-total")} <span className="text-foreground font-mono tabular-nums">{summary?.totalRows ?? 0}</span></span>
+        <span className="inline-flex gap-2">{t("portfolio-import-ledger-duplicates")} <span className="text-foreground font-mono tabular-nums">{summary?.duplicateRows ?? 0}</span></span>
+        <span className="inline-flex gap-2">{t("portfolio-import-ledger-invalid")} <span className="text-foreground font-mono tabular-nums">{summary?.invalidRows ?? 0}</span></span>
       </div>
 
       <PortfolioImportUnsupportedAssetsAlert

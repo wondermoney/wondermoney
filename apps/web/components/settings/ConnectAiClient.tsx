@@ -120,7 +120,7 @@ export default function ConnectAiClient() {
         description={t("description")}
       >
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor={`${id}-endpoint`}>{t("endpoint")}</Label>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input
@@ -158,7 +158,7 @@ export default function ConnectAiClient() {
             >
               {t("create-token")}
             </Button>
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <Label htmlFor={`${id}-totp`}>{t("totp")}</Label>
               <Input
                 id={`${id}-totp`}
@@ -205,7 +205,7 @@ export default function ConnectAiClient() {
               <Text className="font-medium">{t("config-title")}</Text>
               <Text variant="mutedText">{t("config-description")}</Text>
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <Text className="font-medium">{t("config-claude")}</Text>
               <div className="flex flex-col gap-2">
                 <pre
@@ -225,7 +225,7 @@ export default function ConnectAiClient() {
                 </Button>
               </div>
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <Text className="font-medium">{t("config-http")}</Text>
               <div className="flex flex-col gap-2">
                 <pre

@@ -97,7 +97,7 @@ export default function FirstRunGoalSelector({
                 {getLabel(goal)}
               </span>
               {helper ? (
-                <span className="text-muted-foreground text-[13px] leading-5">
+                <span className="text-muted-foreground text-sm leading-5">
                   {helper}
                 </span>
               ) : null}

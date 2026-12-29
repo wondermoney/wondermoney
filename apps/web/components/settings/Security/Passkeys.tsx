@@ -246,7 +246,7 @@ export default function Passkeys() {
       >
         <form
           id={`${id}-rename`}
-          className="flex flex-col gap-1.5"
+          className="flex flex-col gap-2"
           onSubmit={(event) => {
             event.preventDefault();
             void onRename();

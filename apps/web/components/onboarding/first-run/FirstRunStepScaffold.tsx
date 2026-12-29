@@ -17,7 +17,7 @@ export function FirstRunStepIntro({
   className?: string;
 }) {
   return (
-    <div className={cn("space-y-2.5", className)}>
+    <div className={cn("space-y-3", className)}>
       <h1 className="text-foreground max-w-xl text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
         {headline}
       </h1>

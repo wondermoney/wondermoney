@@ -15,7 +15,7 @@ export function PreviewBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "border-border bg-background text-foreground rounded-md border px-2 py-1 text-xs leading-none font-medium",
+        "border-border bg-background text-foreground rounded-sm border px-2 py-1 text-xs leading-none font-medium",
         className,
       )}
     >

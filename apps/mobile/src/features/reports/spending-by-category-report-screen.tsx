@@ -142,7 +142,7 @@ export function SpendingByCategoryReportScreen({ state, preset, currencyCode, fi
 
 const styles = StyleSheet.create({
   figure: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
-  list: { gap: themeTokens.spacing[5] },
+  list: { gap: themeTokens.spacing[4] },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   barBody: { flex: 1, gap: themeTokens.spacing[2] },
   barHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[3] },

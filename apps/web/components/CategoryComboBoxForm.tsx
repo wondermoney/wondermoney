@@ -163,7 +163,7 @@ export const CategoryComboBoxForm = forwardRef<
                 <>{placeholder ?? t("search-category")}</>
               )}
               <ChevronsUpDown
-                className={cn("ml-2 size-4 shrink-0 opacity-50", {
+                className={cn("icon-control opacity-50", {
                   "opacity-0": isLoadingCategories,
                 })}
               />
@@ -212,7 +212,7 @@ export const CategoryComboBoxForm = forwardRef<
             <>{placeholder ?? t("search-category")}</>
           )}
           <ChevronsUpDown
-            className={cn("ml-2 size-4 shrink-0 opacity-50", {
+            className={cn("icon-control opacity-50", {
               "opacity-0": isLoadingCategories,
             })}
           />

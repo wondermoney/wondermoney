@@ -428,7 +428,7 @@ function StatePage({ palette, title, onBack, progress = false, onRetry, retrying
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
+  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn },
   form: { gap: themeTokens.spacing[4] },
   note: { paddingHorizontal: themeTokens.spacing[4], paddingBottom: themeTokens.spacing[3], alignItems: 'flex-start' },

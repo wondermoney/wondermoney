@@ -75,7 +75,7 @@ export function CustomizeHomeSheet({
         side="right"
         className="flex w-full flex-col gap-0 sm:max-w-md"
       >
-        <SheetHeader className="space-y-2 pb-4">
+        <SheetHeader className="pb-4">
           <SheetTitle className="text-xl font-semibold tracking-tight">
             {t("title")}
           </SheetTitle>

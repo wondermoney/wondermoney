@@ -127,7 +127,7 @@ const BudgetAccountSelectModal = ({
           ? t("link-account")
           : t("linked-accounts", { count: budgetAccounts.length })
         : undefined}
-      <Link size={16} className="ml-2" />
+      <Link className="icon-control" />
     </Button>
   );
 

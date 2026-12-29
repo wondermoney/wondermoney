@@ -93,7 +93,7 @@ export function DemoSignInButton({
   // says why.
   return (
     <>
-      <div className="mt-10 text-center" hidden={hidden}>
+      <div className="mt-8 text-center" hidden={hidden}>
         <p className="text-muted-foreground text-sm leading-6">
           {t("demo.not-ready")}{" "}
           <Button

@@ -1893,7 +1893,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   flex: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8], ...paddedPageColumn },
-  headerGroup: { width: '100%', gap: themeTokens.spacing[5], paddingBottom: themeTokens.spacing[2] },
+  headerGroup: { width: '100%', gap: themeTokens.spacing[4], paddingBottom: themeTokens.spacing[2] },
   titleBlock: { gap: themeTokens.spacing[3] },
   // The glyph's 44pt target overhangs the title row so the drawn glyph sits on the gutter.
   overflow: { marginRight: -11, marginVertical: -6 },

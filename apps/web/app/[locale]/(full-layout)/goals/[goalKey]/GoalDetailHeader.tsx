@@ -92,7 +92,7 @@ export default function GoalDetailHeader({
                 className="text-muted-foreground hover:text-foreground"
               >
                 <MoreHorizontal
-                  className="size-4 sm:mr-2"
+                  className="icon-control"
                   aria-hidden="true"
                 />
                 <span className="max-sm:sr-only">{t("goals.manage")}</span>

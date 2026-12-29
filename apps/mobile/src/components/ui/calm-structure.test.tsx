@@ -136,9 +136,10 @@ describe('FormSwitchRow', () => {
     const style = () => rowStyle(view.getByText('Include ETFs'))
     // Driven through the prop, as for Button: RNTL's focus event does not reach it.
     await act(async () => view.getByRole('switch').props.onFocus({ nativeEvent: {} }))
-    expect(style().borderColor).toBe(palette.ring)
+    expect(style()).toMatchObject({ outlineColor: palette.ring, outlineWidth: 2, outlineOffset: -2 })
+    expect(style().borderWidth).toBeUndefined()
     await act(async () => view.getByRole('switch').props.onBlur({ nativeEvent: {} }))
-    expect(style().borderColor).toBeUndefined()
+    expect(style().outlineColor).toBeUndefined()
   })
 })
 

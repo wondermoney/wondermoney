@@ -129,7 +129,7 @@ const Feedback = () => {
             <button
               className={cn(
                 buttonVariants({ variant: "outline", size: "sm" }),
-                "w-full gap-1.5",
+                "w-full gap-2",
               )}
             >
               <MessageSquareIcon
@@ -161,13 +161,13 @@ const Feedback = () => {
                     key={type}
                     onClick={() => setSelected(type)}
                     className={cn(
-                      "flex flex-col items-center gap-1.5 rounded-lg border px-2 py-3 text-xs font-medium transition-colors",
+                      "flex flex-col items-center gap-2 rounded-lg border px-2 py-3 text-xs font-medium transition-colors",
                       selected === type
                         ? "border-primary bg-primary/10 text-primary"
                         : "border-border text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary",
                     )}
                   >
-                    <Icon className="size-4" strokeWidth={1.5} />
+                    <Icon className="icon-control" />
                     {t(labelKey)}
                   </button>
                 ))}

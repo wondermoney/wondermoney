@@ -2776,11 +2776,6 @@
     "banner-sign-up-compact": "Create account",
     "not-ready": "Not ready?"
   },
-  "pivotBanner": {
-    "message": "WonderMoney is now free and open source. Bank connections use your own Enable Banking key.",
-    "cta": "Read the FAQ",
-    "dismiss": "Dismiss"
-  },
   "bankProvider": {
     "title": "Bank Provider",
     "description": "Connect your own free Enable Banking application so WonderMoney can securely link your bank accounts. This key is yours alone — WonderMoney never shares it.",

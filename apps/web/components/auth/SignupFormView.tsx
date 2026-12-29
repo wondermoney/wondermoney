@@ -154,7 +154,7 @@ export function SignupFormView({
                     disabled={form.formState.isSubmitting}
                     onClick={onRecaptchaRetry}
                   >
-                    <RotateCw className="mr-2 size-4" aria-hidden />
+                    <RotateCw className="icon-control" aria-hidden />
                     {t("try-again")}
                   </Button>
                 )}

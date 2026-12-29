@@ -53,7 +53,7 @@ function MonthlyBudgetTablePreview() {
 
   return (
     <div className="space-y-3">
-      <div className="border-border bg-card flex items-center justify-between rounded-lg border px-4 py-2.5">
+      <div className="border-border bg-card flex items-center justify-between rounded-lg border px-4 py-3">
         <ChevronLeft className="text-muted-foreground h-4 w-4" />
         <p className="text-sm font-medium">{month}</p>
         <ChevronRight className="text-muted-foreground h-4 w-4" />

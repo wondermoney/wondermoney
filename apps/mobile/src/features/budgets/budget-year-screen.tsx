@@ -132,6 +132,6 @@ export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRet
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
-  page: { ...pageColumn, gap: themeTokens.spacing[10] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   empty: { paddingVertical: themeTokens.spacing[6] },
 })

@@ -1045,7 +1045,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                 <div className="flex min-w-36 items-center justify-between gap-2">
                   {/* Who was paid, at a glance: the merchant's logo or initial.
                       A row with no merchant keeps the plain title. */}
-                  <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex min-w-0 items-center gap-3">
                     {merchantRecord?.name.trim() ? (
                       <MerchantAvatar merchant={merchantRecord} />
                     ) : null}
@@ -2132,7 +2132,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
             }
             subtitle={
               inspectedTransaction?.transactionMerchantKey?.name.trim() ? (
-                <span className="flex min-w-0 items-center gap-2.5">
+                <span className="flex min-w-0 items-center gap-3">
                   <MerchantAvatar
                     merchant={inspectedTransaction.transactionMerchantKey}
                     size="md"
@@ -2157,7 +2157,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                       setInspectedTransaction(null);
                     }}
                   >
-                    <Pencil className="mr-2 size-3.5" />
+                    <Pencil className="icon-control" />
                     {t("edit")}
                   </Button>
                   {inspectedTransaction.bankMatchable ? (
@@ -2169,7 +2169,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                         setInspectedTransaction(null);
                       }}
                     >
-                      <Copy className="mr-2 size-3.5" />
+                      <Copy className="icon-control" />
                       {t("transactionMatch.action")}
                     </Button>
                   ) : null}
@@ -2185,7 +2185,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                         )
                       }
                     >
-                      <Landmark className="mr-2 size-3.5" />
+                      <Landmark className="icon-control" />
                       {t(
                         `bankWait.${bankWaitAnswerKey(inspectedBankWaitAnswer)}`,
                       )}

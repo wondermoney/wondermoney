@@ -87,7 +87,7 @@ export default function TransactionReviewInbox({
   );
 
   return (
-    <div className="flex flex-col gap-10 lg:gap-12">
+    <div className="flex flex-col gap-8 sm:gap-12">
       <div className="flex flex-col gap-6">
         <PageHeader
           title={t("transaction-review-title")}

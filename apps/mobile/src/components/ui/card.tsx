@@ -15,11 +15,13 @@ export function Card({
   style,
   /** 16px on a data card; 24px for a standalone unit. */
   density = 'data',
+  accessibilityLabel,
   testID,
 }: {
   children: React.ReactNode
   style?: StyleProp<ViewStyle>
   density?: 'data' | 'standalone'
+  accessibilityLabel?: string
   testID?: string
   /** @deprecated read from the colour scheme now; accepted and ignored. */
   palette?: Palette
@@ -27,6 +29,7 @@ export function Card({
   const palette = usePalette()
   return (
     <View
+      accessibilityLabel={accessibilityLabel}
       testID={testID}
       style={[
         styles.card,
@@ -111,7 +114,7 @@ const styles = StyleSheet.create({
     borderRadius: themeTokens.radius.lg,
     gap: themeTokens.spacing[2],
   },
-  data: { padding: themeTokens.spacing[4] },
+  data: { padding: themeTokens.layout.cardPadding },
   standalone: { padding: themeTokens.spacing[6] },
   valueRow: { flexDirection: 'row', alignItems: 'baseline', gap: themeTokens.spacing[2], flexWrap: 'wrap' },
   comparison: { flexDirection: 'row', alignItems: 'baseline', gap: themeTokens.spacing[2], flexWrap: 'wrap' },

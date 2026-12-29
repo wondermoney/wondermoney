@@ -52,7 +52,7 @@ flowchart LR
 
 | Step | Web | Mobile | Message |
 |---|---|---|---|
-| Finds WonderMoney | The website, with a thin banner about the move to free and open source | An app store | [Announcement banner](#announcement-banner) |
+| Finds WonderMoney | The website | An app store | None |
 | Looks before signing up | "Try the demo" opens the example account | Five screens: what it does, budgets, privacy, goals, "Save your setup" | [Intro before sign-up](#intro-before-sign-up-mobile) |
 | Explores the example | Can look at everything and change nothing | The same | [Demo banner](#demo-banner) |
 | Was invited | The invitation opens a page with their email filled in | The link opens the same web page | [Household invitation](#household-invitation) |
@@ -306,8 +306,7 @@ flowchart TD
 | Email confirmation (`AI_REQUIRES_VERIFIED_EMAIL`) | AI features do not wait for a confirmed address. Even where it is on, no confirmation email goes at sign-up and the tips and import reminder do not wait for it; confirmation is only requested when an unverified account uses an AI feature |
 | The scheduler | None of the timed messages go |
 
-A self-hosted server also shows the [first server setup](#first-server-setup-web) page, and never
-the app's [announcement banner](#announcement-banner) unless its owner turns it on.
+A self-hosted server also shows the [first server setup](#first-server-setup-web) page.
 
 ## When messages meet
 
@@ -778,7 +777,6 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 
 | Message | Where | Goes away when |
 |---|---|---|
-| [Announcement banner](#announcement-banner) | Website, web | Closed |
 | [Demo banner](#demo-banner) | Web, mobile | Leaving the demo |
 | [Intro before sign-up](#intro-before-sign-up-mobile) | Mobile | Skipped or finished |
 | [First server setup](#first-server-setup-web) | Web | The first account exists |
@@ -788,20 +786,6 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | [Setup checklist](#setup-checklist) | Web, mobile | Hidden for 14 days, or all done |
 | [Empty account actions](#empty-account-actions) | Web, mobile | The first transaction |
 | [Page tours](#page-tours-web) | Web | Seen once |
-
-#### Announcement banner
-
-| Field | |
-|---|---|
-| Purpose | Say that WonderMoney is now free and open source, and in the app that bank connections use the person's own key |
-| Audience and conditions | Every visitor of the website. In the web app, every page, signed in or not, only where the server turns it on (`NEXT_PUBLIC_SHOW_PIVOT_BANNER`) |
-| Timing and frequency | Shown until closed. On the website it does not return; in the web app it returns after 14 days |
-| Never when | A self-hosted server, unless its owner turns it on; the mobile app |
-| Consent | None asked |
-| Action | Read the FAQ |
-| Languages | Web app: all four. Website: also French and German |
-| How we know it works | Not measured |
-| Code | `apps/web/components/layout/PivotBanner.tsx`, `apps/landing/src/components/shared/PivotAnnouncementBanner.tsx` |
 
 #### Demo banner
 

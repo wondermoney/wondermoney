@@ -3,12 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { pageColumn } from '@/components/ui/content-column'
 import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { IconButton } from '@/components/ui/icon-button'
 import { PageHeader } from '@/components/ui/page-header'
-import { PreviewLabel } from '@/components/ui/preview-label'
+import { PreviewCard } from '@/components/ui/preview-card'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { OptionSheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
@@ -110,17 +109,13 @@ export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD
         <ScrollView contentContainerStyle={styles.content} refreshControl={refresh}>
           <View style={styles.page}>
             <PageHeader title={t('navigation.portfolio')} />
-            <Card density="standalone" style={styles.empty}>
-              <View style={styles.emptyHeader}>
-                <View style={styles.emptyCopy}>
-                  <Text variant="subheading">{t('portfolios.emptyTitle')}</Text>
-                  <Text tone="muted" variant="meta">{t('portfolios.empty')}</Text>
-                </View>
-                <PreviewLabel />
+            <View style={styles.empty}>
+              <View style={styles.emptyCopy}>
+                <Text variant="subheading">{t('portfolios.emptyTitle')}</Text>
+                <Text tone="muted" variant="meta">{t('portfolios.empty')}</Text>
               </View>
-              {/* Background-step, not a second border — the card already has one (No-Nesting rule). */}
-              <View style={[styles.preview, { backgroundColor: palette.muted }]}>
-                <Text tone="muted" variant="meta">{t('portfolios.previewValue')}</Text>
+              <Button block icon="plus" label={t('portfolios.create')} onPress={onCreatePortfolio} variant="primary" />
+              <PreviewCard title={t('portfolios.previewValue')}>
                 <Text variant="figure">{money(24680.5)}</Text>
                 <View style={styles.previewMetrics}>
                   <Metric label={t('portfolios.gainLoss')} value={money(1840)} palette={palette} tone="positive" />
@@ -131,9 +126,8 @@ export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD
                   {previewHoldings.map((holding) => <View key={holding.symbol} style={[styles.allocationSegment, { flex: holding.allocation, backgroundColor: palette.primary }]} />)}
                 </View>
                 <View style={styles.previewRows}>{previewHoldings.slice(0, 3).map((holding) => <View key={holding.symbol} style={styles.previewRow}><Text variant="metaStrong">{holding.symbol}</Text><Text tone="muted" variant="amount">{percent(holding.allocation)}</Text></View>)}</View>
-              </View>
-              <Button block icon="plus" label={t('portfolios.create')} onPress={onCreatePortfolio} variant="primary" />
-            </Card>
+              </PreviewCard>
+            </View>
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -206,14 +200,12 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
   // Space, not rules, between the page's sections: 40pt and a 20/600 heading.
-  page: { ...pageColumn, gap: themeTokens.spacing[10] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   lead: { gap: themeTokens.spacing[6] },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1], marginRight: -11 },
   banner: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[4] },
-  empty: { gap: themeTokens.spacing[4] },
-  emptyHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
-  emptyCopy: { flex: 1, gap: themeTokens.spacing[2] },
-  preview: { borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[4], gap: themeTokens.spacing[3] },
+  empty: { gap: themeTokens.spacing[6] },
+  emptyCopy: { gap: themeTokens.spacing[2] },
   previewMetrics: { flexDirection: 'row', gap: themeTokens.spacing[4] },
   allocationBar: { height: 8, flexDirection: 'row', overflow: 'hidden', borderRadius: themeTokens.radius.sm, gap: 1 },
   allocationSegment: { height: '100%' },

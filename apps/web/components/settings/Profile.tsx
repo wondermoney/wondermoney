@@ -25,7 +25,7 @@ export default function Profile() {
   const { data: userData, error, isError, isLoading, refetch } = useUserData(user?.id, { enabled: !!user?.id });
 
   return (
-    <div className="flex max-w-2xl flex-col gap-5">
+    <div className="flex max-w-2xl flex-col gap-6">
       <SettingsHeading title={t("personal-information")} />
 
       {isError && !userData ? (

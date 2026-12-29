@@ -65,7 +65,7 @@ export default function FirstRunGoalsStep() {
 
   return (
     <FirstRunCentered>
-      <div className="space-y-7">
+      <div className="space-y-8">
         <FirstRunStepIntro
           headline={t("goals.headline")}
           sub={t("goals.description")}
@@ -82,7 +82,7 @@ export default function FirstRunGoalsStep() {
                 patchFirstRunState({ selectedGoals: goals }, user.id);
             }}
           />
-          <p className="text-muted-foreground flex items-center gap-2 text-[13px]">
+          <p className="text-muted-foreground flex items-center gap-2 text-sm">
             <Info className="size-4 shrink-0" />
             {t("goals.maxSelected")}
           </p>

@@ -63,7 +63,7 @@ export default function FirstRunRestoreStep() {
 
   return (
     <FirstRunCentered>
-      <div className="space-y-7">
+      <div className="space-y-8">
         <FirstRunStepIntro
           headline={tFirstRun("restore.headline")}
           sub={tFirstRun("restore.description")}

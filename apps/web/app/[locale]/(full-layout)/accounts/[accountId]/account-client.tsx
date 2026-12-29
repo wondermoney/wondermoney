@@ -396,7 +396,7 @@ export default function AccountClient({
   const isCreditCard = Boolean(account.creditCard);
 
   return (
-    <div className="flex flex-col gap-10 lg:gap-12">
+    <div className="flex flex-col gap-8 sm:gap-12">
       {/* One header for the object, replacing a name-only header plus a
           separate "Account balance" card below it — the figure a person opens
           this page to see was the third thing on it, boxed on its own.
@@ -612,7 +612,7 @@ export default function AccountClient({
             </TabsTrigger>
           </TabsList>
           <TabsContent value="overview">
-            <div className="flex flex-col gap-10 lg:gap-12">
+            <div className="flex flex-col gap-8 sm:gap-12">
               {overviewSections}
             </div>
           </TabsContent>

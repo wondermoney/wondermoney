@@ -3,10 +3,12 @@
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { PreviewCard, PreviewTable } from "@/components/preview/PreviewCard";
 import { Button } from "@/components/ui/button";
 import { PercentSign } from "@/components/ui/Marks";
-import { PreviewBadge } from "@/components/ui/PreviewBadge";
-import { Text } from "@/components/ui/Typography";
+import { TableCell } from "@/components/ui/Table/Cell";
+import { TableHead } from "@/components/ui/Table/Head";
+import { TableRow } from "@/components/ui/Table/Row";
 import { useSampleMoney } from "@/lib/preview/useSampleMoney";
 
 interface PortfolioHoldingsEmptyStateProps {
@@ -75,81 +77,85 @@ const PortfolioHoldingsEmptyState: React.FC<
         {t("portfolio-holdings-empty-description")}
       </p>
 
-      {/* Preview */}
-      <div className="border-border bg-card rounded-lg border">
-        <div className="border-border flex items-center justify-between border-b px-4 py-3">
-          <span className="text-foreground text-sm font-medium">
-            {t("holdings")}
-          </span>
-          <PreviewBadge />
-        </div>
-        <div className="overflow-hidden">
-          {/* Table header */}
-          <div className="border-border bg-muted/40 grid grid-cols-5 gap-1 border-b px-4 py-2.5">
-            {[
-              t("type"),
-              t("portfolio-overview.asset"),
-              t("weight"),
-              t("quantity"),
-              t("value"),
-            ].map((h, i) => (
-              <Text
-                key={i}
-                className={`text-muted-foreground text-[11px] font-medium ${i >= 3 ? "text-right" : ""}`}
-              >
-                {h}
-              </Text>
-            ))}
-          </div>
-
-          {/* Table rows */}
-          {sampleHoldings.map((holding, index) => (
-            <div
-              key={index}
-              className="border-border grid grid-cols-5 items-center gap-1 border-b px-4 py-3 last:border-0"
-            >
-              <div>
-                <span
-                  className={`inline-block rounded border px-1.5 py-0.5 text-[11px] font-medium ${holding.typeBadgeClass}`}
-                >
-                  {t(holding.type)}
-                </span>
-              </div>
-              <Text className="text-foreground font-mono text-xs font-medium">
-                {holding.ticker}
-              </Text>
-              <div className="flex items-center gap-1.5">
-                <div className="bg-muted h-1.5 w-12 overflow-hidden rounded-full">
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${holding.allocation}%`,
-                      backgroundColor: holding.color,
-                    }}
-                  />
-                </div>
-                <Text className="text-muted-foreground font-mono text-[11px] font-medium">
-                  {holding.allocation}<PercentSign />
-                </Text>
-              </div>
-              <Text className="text-muted-foreground text-right font-mono text-xs">
-                {holding.qty}
-              </Text>
-              <Text className="text-foreground text-right font-mono text-xs font-medium">
-                {formatSample(holding.currentValue)}
-              </Text>
-            </div>
-          ))}
-        </div>
-      </div>
-
       {/* CTA */}
       <div>
-        <Button className="gap-2" onClick={onCreatePortfolio}>
+        <Button className="max-sm:min-h-11" onClick={onCreatePortfolio}>
           <Plus className="size-4" />
           {t("add-transaction")}
         </Button>
       </div>
+
+      {/* Preview */}
+      <PreviewCard title={t("holdings")}>
+        <PreviewTable>
+          <thead>
+            <TableRow>
+              <TableHead scope="col">{t("type")}</TableHead>
+              <TableHead scope="col">{t("portfolio-overview.asset")}</TableHead>
+              <TableHead scope="col" className="text-right">
+                {t("weight")}
+              </TableHead>
+              <TableHead scope="col" className="text-right">
+                {t("quantity")}
+              </TableHead>
+              <TableHead scope="col" className="text-right">
+                {t("value")}
+              </TableHead>
+            </TableRow>
+          </thead>
+          <tbody>
+            {sampleHoldings.map((holding) => (
+              <TableRow key={holding.ticker} className="last:border-0">
+                <TableCell mobileLabel={t("type")}>
+                  <span
+                    className={`inline-block rounded-sm border px-2 py-1 text-xs font-medium ${holding.typeBadgeClass}`}
+                  >
+                    {t(holding.type)}
+                  </span>
+                </TableCell>
+                <TableCell
+                  mobileLabel={t("portfolio-overview.asset")}
+                  className="font-mono text-xs font-medium"
+                >
+                  {holding.ticker}
+                </TableCell>
+                <TableCell
+                  mobileLabel={t("weight")}
+                  className="text-muted-foreground text-right font-mono text-xs font-medium"
+                >
+                  <div className="flex items-center gap-2 sm:justify-end">
+                    <div className="bg-muted h-1.5 w-12 overflow-hidden rounded-full">
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${holding.allocation}%`,
+                          backgroundColor: holding.color,
+                        }}
+                      />
+                    </div>
+                    <span>
+                      {holding.allocation}
+                      <PercentSign />
+                    </span>
+                  </div>
+                </TableCell>
+                <TableCell
+                  mobileLabel={t("quantity")}
+                  className="text-muted-foreground text-right font-mono text-xs"
+                >
+                  {holding.qty}
+                </TableCell>
+                <TableCell
+                  mobileLabel={t("value")}
+                  className="text-right font-mono text-xs font-medium"
+                >
+                  {formatSample(holding.currentValue)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </tbody>
+        </PreviewTable>
+      </PreviewCard>
     </div>
   );
 };

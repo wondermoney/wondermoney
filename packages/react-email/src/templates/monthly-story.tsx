@@ -1,5 +1,6 @@
 import { Column, Hr, Row, Section, Text } from "react-email";
 
+import { emailStyles } from "../components/email-styles";
 import { LifecycleEmailLayout } from "../../emails/components/LifecycleEmail";
 import { campaignUrl } from "../campaign-url";
 import { resolveBrandName } from "../components/Brand";
@@ -223,20 +224,20 @@ function SufficientBody({ language, appLocale = language, ...props }: MonthlySto
       visual={
         <Section>
           <ComparisonBar title={t.income} rows={[{ formattedValue: props.formattedIncomeBaseline, label: t.usual, widthPercent: incomeBaselineWidth }, { formattedValue: props.formattedIncomeSubject, label: props.monthLabel, widthPercent: incomeSubjectWidth }]} />
-          <Section className="mt-[14px]">
+          <Section className="mt-[16px]">
             <ComparisonBar title={t.spending} rows={[{ formattedValue: props.formattedSpendingBaseline, label: t.usual, widthPercent: spendingBaselineWidth }, { formattedValue: props.formattedSpendingSubject, label: props.monthLabel, widthPercent: spendingSubjectWidth }]} />
           </Section>
           {props.categoryDeltas.length > 0 ? (
-            <Section className="mt-[14px] rounded-[10px] border border-solid border-[#e5e7eb] bg-white px-[18px] py-[16px]">
+            <Section className={`mt-[16px] ${emailStyles.panel}`}>
               <Text className="m-0 font-sans text-[12px] font-medium leading-[18px] text-[#374151]">{t.categoryChanges}</Text>
-              <Hr className="my-[11px] border-[#f0f1f3]" />
+              <Hr className="my-[12px] border-[#f0f1f3]" />
               <DeltaPillRow deltas={props.categoryDeltas} />
             </Section>
           ) : null}
           {props.recurringChanges.length > 0 ? (
-            <Section className="mt-[14px] rounded-[10px] border border-solid border-[#e5e7eb] bg-white px-[18px] py-[16px]">
+            <Section className={`mt-[16px] ${emailStyles.panel}`}>
               <Text className="m-0 font-sans text-[12px] font-medium leading-[18px] text-[#374151]">{t.recurringChanges}</Text>
-              <Hr className="my-[11px] border-[#f0f1f3]" />
+              <Hr className="my-[12px] border-[#f0f1f3]" />
               {props.recurringChanges.map((change, index) => (
                 <Row key={change.displayName} className={index < props.recurringChanges.length - 1 ? "mb-[8px]" : ""}>
                   <Column>
@@ -252,12 +253,12 @@ function SufficientBody({ language, appLocale = language, ...props }: MonthlySto
             </Section>
           ) : null}
           {props.budgetPressure ? (
-            <Section className="mt-[14px]">
+            <Section className="mt-[16px]">
               <StatusPanel label={t.budgetPressure} status={t.budgetPressureState[props.budgetPressure].status} detail={t.budgetPressureState[props.budgetPressure].detail} />
             </Section>
           ) : null}
           {props.savingsRateMetric || props.netWorthMetric ? (
-            <Section className="mt-[14px]">
+            <Section className="mt-[16px]">
               <MetricsPanel
                 title={t.metricsSummary}
                 metrics={[
@@ -298,7 +299,7 @@ function InsufficientBody({ language, appLocale = language, ...props }: MonthlyS
           <Section>
             <MetricsPanel title={props.monthLabel} metrics={[{ label: t.monthIncome, value: month.formattedIncome }, { label: t.monthSpending, value: month.formattedSpending }]} />
             {month.topCategories.length > 0 ? (
-              <Section className="mt-[14px]">
+              <Section className="mt-[16px]">
                 <MetricsPanel title={t.monthTopCategories} metrics={month.topCategories.map((category) => ({ label: category.categoryName, value: category.formattedAmount }))} />
               </Section>
             ) : null}

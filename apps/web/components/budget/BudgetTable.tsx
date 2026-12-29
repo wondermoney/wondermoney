@@ -277,7 +277,7 @@ function UnplannedCategories({
           {rows.map((row, index) => (
             <li
               key={row.key}
-              className="border-border flex items-center gap-2 rounded-lg border py-1.5 pr-3 pl-1.5 text-sm"
+              className="border-border flex items-center gap-2 rounded-lg border py-2 pr-3 pl-2 text-sm"
             >
               <CategoryTile category={tileOf(row)} size="sm" index={index} />
               {row.isSystemCategory

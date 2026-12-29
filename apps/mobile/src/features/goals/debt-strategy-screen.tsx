@@ -151,7 +151,7 @@ function Loading({ label, onBack }: { label: string; onBack: () => void }) {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
-  page: { ...pageColumn, gap: themeTokens.spacing[10] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   stack: { gap: themeTokens.spacing[3] },
   hug: { alignSelf: 'flex-start' },
   shrink: { flex: 1 },

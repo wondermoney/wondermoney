@@ -273,7 +273,7 @@ export default function FirstRunAccountStep() {
                   <p className="text-foreground text-sm font-medium">
                     {tCommon("simplefin.name")}
                   </p>
-                  <p className="text-muted-foreground text-[13px] leading-5">
+                  <p className="text-muted-foreground text-sm leading-5">
                     {tCommon("simplefin.offer")}
                   </p>
                 </div>
@@ -304,11 +304,11 @@ export default function FirstRunAccountStep() {
                     <p className="text-foreground text-sm font-medium">
                       {t("account.credentialRequired.title")}
                     </p>
-                    <p className="text-muted-foreground text-[13px] leading-5">
+                    <p className="text-muted-foreground text-sm leading-5">
                       {t("account.credentialRequired.body")}
                     </p>
                     {sharedCredentialUnavailable ? (
-                      <p className="text-muted-foreground text-[13px] leading-5">
+                      <p className="text-muted-foreground text-sm leading-5">
                         {tCommon(
                           "bankProviderCredentialRequired.sharedUnavailable",
                         )}
@@ -360,7 +360,7 @@ export default function FirstRunAccountStep() {
                 <p className="text-foreground text-sm font-medium">
                   {t("account.trustShort")}
                 </p>
-                <p className="text-muted-foreground mt-1 text-[13px] leading-6">
+                <p className="text-muted-foreground mt-1 text-sm leading-6">
                   {t("account.trustLong")}
                 </p>
               </div>
@@ -441,7 +441,7 @@ function HandoffPanel({
   t: ReturnType<typeof useTranslations>;
 }) {
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-10 text-center">
+    <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-8 text-center">
       {error ? (
         <>
           <p className="text-base font-medium">{t("connect.handoffError")}</p>
@@ -545,7 +545,7 @@ function ManualPanel({
         sub={t("connect.manualBody")}
       />
       <div className="space-y-4">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="fr-manual-account-name">
             {t("connect.manualNameLabel")}
           </Label>
@@ -557,7 +557,7 @@ function ManualPanel({
             placeholder={tCommon("account-name")}
           />
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="fr-manual-account-balance">
             {t("connect.manualBalanceLabel")}
           </Label>

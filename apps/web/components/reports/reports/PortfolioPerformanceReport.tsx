@@ -244,7 +244,7 @@ export function PortfolioPerformanceReport() {
           mobileCards
           className={cn(
             REPORT_TABLE_CLASS,
-            "max-sm:[&_tbody_td:first-child]:text-base max-sm:[&_tbody_td:first-child]:font-semibold max-sm:[&_tbody_tr]:gap-y-4 max-sm:[&_tbody_tr]:border-b max-sm:[&_tbody_tr]:py-5",
+            "max-sm:[&_tbody_td:first-child]:text-base max-sm:[&_tbody_td:first-child]:font-semibold max-sm:[&_tbody_tr]:gap-y-4 max-sm:[&_tbody_tr]:border-b max-sm:[&_tbody_tr]:py-4",
           )}
         >
           <TableHeader>

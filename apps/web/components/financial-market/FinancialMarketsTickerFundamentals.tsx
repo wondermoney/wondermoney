@@ -44,7 +44,7 @@ function formatEarningsDate(
 
 function MetricRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="border-border flex w-full items-baseline justify-between gap-4 border-b py-2.5">
+    <div className="border-border flex w-full items-baseline justify-between gap-4 border-b py-3">
       <Text variant="smallText" className="text-muted-foreground">
         {label}
       </Text>

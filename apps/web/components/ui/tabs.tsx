@@ -34,7 +34,7 @@ const TabsTrigger = React.forwardRef<
       // Hover only applies to inactive triggers — `data-[state=inactive]:` — so
       // the selected tab doesn't shift under the pointer. Without it the strip
       // had no pointer feedback at all and read as static text.
-      "ring-offset-background focus-visible:ring-ring data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=inactive]:hover:bg-background/50 data-[state=inactive]:hover:text-foreground inline-flex shrink-0 items-center justify-center rounded-sm px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-[color,background-color] duration-[var(--duration-micro)] ease-out focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 data-[state=active]:shadow-xs",
+      "ring-offset-background focus-visible:ring-ring data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=inactive]:hover:bg-background/50 data-[state=inactive]:hover:text-foreground inline-flex shrink-0 items-center justify-center rounded-sm px-3 min-h-8 py-1 text-sm font-medium whitespace-nowrap transition-[color,background-color] duration-[var(--duration-micro)] ease-out focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 data-[state=active]:shadow-xs",
       className,
     )}
     {...props}

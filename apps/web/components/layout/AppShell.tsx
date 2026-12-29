@@ -6,6 +6,7 @@ import FullLayoutClientOverlays from "@/app/[locale]/(full-layout)/FullLayoutCli
 import BottomNav from "@/components/layout/BottomNav";
 import CommandPalette from "@/components/layout/CommandPalette";
 import DemoBanner from "@/components/layout/DemoBanner";
+import { pageColumn } from "@/components/layout/page-column";
 import { PrivacyModeShortcut } from "@/components/layout/PrivacyModeToggle";
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
@@ -27,7 +28,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <TopBar />
         {/* pb-20 on mobile: the assistant launcher is fixed at bottom-24 above
             the 64px bottom tab bar, so the last row of a page must clear both. */}
-        <main className="mx-auto w-full max-w-[85rem] px-4 pt-6 pb-20 lg:px-10 lg:pt-10 lg:pb-16">
+        <main className={`${pageColumn} pt-4 pb-20 lg:pt-8 lg:pb-16`}>
           {children}
         </main>
       </div>

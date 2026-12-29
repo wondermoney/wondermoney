@@ -225,7 +225,7 @@ function BudgetItemRow({ item, language }: { item: BudgetThresholdItem; language
           </Text>
         </Column>
       </Row>
-      <Row className="mt-[9px]">
+      <Row className="mt-[8px]">
         <Column>
           <Text className="m-0 font-sans text-[10px] leading-[15px] text-[#6b7280]">
             {t.usedOverPlanned}
@@ -292,7 +292,7 @@ export default function BudgetThresholdAlert({
         <Section aria-label={t.ariaCategoriesIncluded(items.length)}>
           {orderedItems.map((item, index) => (
             <Section key={`${index}-${item.budgetName}-${item.categoryName}-${item.threshold}`}>
-              {index > 0 ? <Hr className="my-[15px] border-[#e5e7eb]" /> : null}
+              {index > 0 ? <Hr className="my-[16px] border-[#e5e7eb]" /> : null}
               <BudgetItemRow item={item} language={language} />
             </Section>
           ))}
@@ -304,7 +304,7 @@ export default function BudgetThresholdAlert({
       brandName={brand}
     >
       <p className="m-0">{t.bodyParagraphs[0]}</p>
-      <p className="m-0 mt-[10px]">{t.bodyParagraphs[1]}</p>
+      <p className="m-0 mt-[12px]">{t.bodyParagraphs[1]}</p>
     </LifecycleEmailLayout>
   );
 }

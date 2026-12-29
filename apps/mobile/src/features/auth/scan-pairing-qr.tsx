@@ -83,6 +83,6 @@ export function ScanPairingQr({ visible, onClose, onScanned }: Props) {
 
 const styles = StyleSheet.create({
   camera: { flex: 1, borderRadius: themeTokens.radius.lg, borderWidth: 1, overflow: 'hidden' },
-  container: { flex: 1, gap: themeTokens.spacing[4], padding: themeTokens.spacing[5] },
-  permission: { alignItems: 'center', flex: 1, gap: themeTokens.spacing[4], justifyContent: 'center', padding: themeTokens.spacing[5] },
+  container: { flex: 1, gap: themeTokens.spacing[4], padding: themeTokens.layout.screenPadding },
+  permission: { alignItems: 'center', flex: 1, gap: themeTokens.spacing[4], justifyContent: 'center', padding: themeTokens.layout.screenPadding },
 })

@@ -36,22 +36,30 @@ export const ChartCard = React.forwardRef<HTMLDivElement, ChartCardProps>(
     return (
       <Card ref={ref} className={cn(className)} {...cardProps}>
         {(title || description || actions) && (
-          <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
-            <div className="space-y-1.5">
+          <CardHeader className="flex-row flex-wrap items-start justify-between gap-4 p-4">
+            <div className="space-y-1">
               {title ? <CardTitle>{title}</CardTitle> : null}
               {description ? (
                 <CardDescription>{description}</CardDescription>
               ) : null}
             </div>
             {actions ? (
-              <div className="flex shrink-0 items-center gap-2">{actions}</div>
+              <div className="flex max-w-full flex-wrap items-center gap-2">
+                {actions}
+              </div>
             ) : null}
           </CardHeader>
         )}
-        <CardContent className={cn("pt-4", contentClassName)}>
+        <CardContent
+          className={cn(
+            "p-4",
+            (title || description || actions) && "pt-0",
+            contentClassName,
+          )}
+        >
           {children}
         </CardContent>
-        {footer ? <CardFooter>{footer}</CardFooter> : null}
+        {footer ? <CardFooter className="p-4 pt-0">{footer}</CardFooter> : null}
       </Card>
     );
   },

@@ -223,14 +223,14 @@ export default function FirstRunSyncStep() {
   return (
     <FirstRunSplit
       copy={
-        <div className="space-y-7">
+        <div className="space-y-8">
           <FirstRunStepIntro headline={headline} sub={description} />
           {isConnected ? <ExistingAccountOffers /> : null}
           {statusLine && statusMeta && StatusIcon ? (
             <div
               role="status"
               className={cn(
-                "flex items-center gap-2.5 rounded-lg border px-3.5 py-3 text-sm font-medium",
+                "flex items-center gap-3 rounded-lg border px-4 py-3 text-sm font-medium",
                 statusMeta.classes,
               )}
             >
@@ -249,11 +249,11 @@ export default function FirstRunSyncStep() {
             </div>
           ) : null}
           {showInProgress ? (
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               <p className="text-foreground text-sm font-medium">
                 {t("syncValue.inProgress.title")}
               </p>
-              <ul className="space-y-1.5">
+              <ul className="space-y-2">
                 {[
                   t("syncValue.inProgress.balances"),
                   t("syncValue.inProgress.transactions"),
@@ -261,7 +261,7 @@ export default function FirstRunSyncStep() {
                 ].map((line) => (
                   <li
                     key={line}
-                    className="text-muted-foreground flex gap-2.5 text-sm leading-6"
+                    className="text-muted-foreground flex gap-3 text-sm leading-6"
                   >
                     <span
                       aria-hidden="true"
@@ -280,7 +280,7 @@ export default function FirstRunSyncStep() {
             <div className="divide-border divide-y border-y">
               {cards.map((card) => (
                 <div key={card.label} className="flex items-center gap-3 py-3">
-                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
                     <FirstRunIconTile
                       icon={card.icon}
                       tone={card.tone}
@@ -303,7 +303,7 @@ export default function FirstRunSyncStep() {
             </div>
           </div>
           {showOpenBankingNote ? (
-            <div className="flex items-start gap-3.5">
+            <div className="flex items-start gap-4">
               <FirstRunIconTile icon={Landmark} tone="slate" />
               <div className="min-w-0 flex-1">
                 <p className="text-muted-foreground text-sm leading-6">

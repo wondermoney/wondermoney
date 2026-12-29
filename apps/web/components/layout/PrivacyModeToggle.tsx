@@ -26,7 +26,7 @@ export default function PrivacyModeToggle() {
       aria-label={label}
       className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground focus-visible:ring-ring flex size-11 items-center justify-center rounded-md transition-colors duration-[var(--duration-micro)] ease-out focus-visible:ring-2 focus-visible:outline-hidden motion-reduce:transition-none"
     >
-      <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+      <Icon className="icon-action" aria-hidden="true" />
     </button>
   );
 }

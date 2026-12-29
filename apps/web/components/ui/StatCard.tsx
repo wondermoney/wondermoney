@@ -106,7 +106,7 @@ export function StatCard({
       // Direction A: a cell of a ruled stat row, not a box. The row's
       // hairlines separate the cells; the first cell sits on the margin.
       className={cn(
-        "min-w-0 py-2 sm:px-6 sm:py-0 sm:first:pl-0",
+        "min-w-0 py-2 sm:px-6 sm:py-0 sm:first:pl-0 sm:last:pr-0",
         compactOnMobile && "max-sm:flex max-sm:flex-col max-sm:py-0",
         className,
       )}
@@ -125,7 +125,7 @@ export function StatCard({
           )}
         >
           {Icon ? (
-            <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+            <Icon className="icon-meta" aria-hidden="true" />
           ) : null}
           <span className="sm:truncate">{label}</span>
           {help ? (
@@ -146,7 +146,7 @@ export function StatCard({
               compactOnMobile && "max-sm:order-3 max-sm:mt-1",
             )}
           >
-            <TrendIcon className="size-3" aria-hidden="true" />
+            <TrendIcon className="icon-meta" aria-hidden="true" />
             <span className="tabular-nums">
               {formatPercentage(Math.abs(deltaPercent as number))}
             </span>
@@ -156,7 +156,7 @@ export function StatCard({
 
       <div
         className={cn(
-          "mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5",
+          "mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1",
           compactOnMobile && "max-sm:order-2 max-sm:mt-1",
         )}
       >
@@ -186,7 +186,7 @@ export function StatCard({
       {helper ? (
         <div
           className={cn(
-            "text-muted-foreground mt-0.5 text-xs",
+            "text-muted-foreground mt-1 text-xs",
             compactOnMobile && "max-sm:order-4",
           )}
         >

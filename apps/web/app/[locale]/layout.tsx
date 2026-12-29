@@ -10,7 +10,6 @@ import { setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { InstanceNameProvider } from "@/components/instance/InstanceNameProvider";
-import PivotBanner from "@/components/layout/PivotBanner";
 import { TailwindIndicator } from "@/components/ui/TailwindIndicator";
 import { routing } from "@/i18n/routing";
 import { getInstanceName } from "@/lib/instance-name.server";
@@ -77,7 +76,6 @@ export default async function RootLayout(props: {
             <Providers nonce={nonce}>
               <FeatureScreenView />
               <EmailLinkVisit />
-              <PivotBanner />
               {props.children}
             </Providers>
           </InstanceNameProvider>

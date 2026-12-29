@@ -105,12 +105,7 @@ self.__WM_TRANSLATIONS__.fr = {
       "view": "Voir",
       "feature": "Fonctionnalité"
     },
-    "notABank": "WonderMoney n'est pas une banque, un courtier ou un conseiller financier. Nous sommes une plateforme technologique qui utilise l'Open Banking en lecture seule pour afficher vos données financières en un seul endroit. Nous ne fournissons pas de conseil financier, d'investissement ou fiscal.",
-    "pivotBanner": {
-      "message": "WonderMoney est désormais gratuit et open source.",
-      "linkLabel": "Ce qui a changé",
-      "dismissLabel": "Fermer"
-    }
+    "notABank": "WonderMoney n'est pas une banque, un courtier ou un conseiller financier. Nous sommes une plateforme technologique qui utilise l'Open Banking en lecture seule pour afficher vos données financières en un seul endroit. Nous ne fournissons pas de conseil financier, d'investissement ou fiscal."
   },
   "nav": {
     "home": "Accueil",
