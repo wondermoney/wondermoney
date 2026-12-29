@@ -1,5 +1,13 @@
 {
   "transactionsPage": {
+    "insight": {
+      "top": "Categoría con más gastos en {period}",
+      "review": "Revisar gastos sin categoría",
+      "dismiss": "Descartar resumen de gastos",
+      "confirm": "¿Asignar la categoría {category} a {description} y marcar la transacción como revisada?",
+      "edit": "Elegir una categoría para {description}",
+      "error": "No se han podido cargar los gastos sin categoría."
+    },
     "in-view": "Transacciones en vista",
     "money-in": "Entradas",
     "money-out": "Salidas",

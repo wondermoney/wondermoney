@@ -927,6 +927,14 @@
     "optional": "Opcional"
   },
   "transactions": {
+    "insight": {
+      "edit": "Elegir una categoría para {{description}}",
+      "top": "Categoría con más gastos en {{period}}",
+      "review": "Revisar gastos sin categoría",
+      "dismiss": "Descartar resumen de gastos",
+      "confirm": "¿Asignar la categoría {{category}} a {{description}} y marcar la transacción como revisada?",
+      "showAll": "Mostrar todas las transacciones"
+    },
     "title": "Transacciones",
     "helper": "Actividad reciente de todas tus cuentas",
     "accountHelper": "Actividad reciente de {{account}}",

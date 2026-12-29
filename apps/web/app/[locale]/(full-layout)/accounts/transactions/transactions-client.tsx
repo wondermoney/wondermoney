@@ -1,7 +1,8 @@
 "use client";
 
+import { UNCATEGORIZED } from "@wondermoney/shared/first-spending";
 import { Plus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 import { DateRange } from "react-day-picker";
 
@@ -13,6 +14,7 @@ import AccountsTransactionsEmptyState from "@/components/account/AccountsTransac
 import AccountTransactionAddModal from "@/components/account/AccountTransactionAddModal";
 import AccountTransactionImportModal from "@/components/account/AccountTransactionImportModal";
 import TransactionsTable from "@/components/account/AccountTransactionsTable";
+import { FirstSpendingInsight } from "@/components/account/FirstSpendingInsight";
 import { TransactionsLead } from "@/components/account/TransactionsLead";
 import { TransactionsReportScope } from "@/components/account/TransactionsReportScope";
 import { MemberFilterControl } from "@/components/household/MemberFilterSelect";
@@ -20,6 +22,7 @@ import { ImportTransactionsMenu } from "@/components/layout/PageActionsMenu";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { AccountsTransactionsOnboarding } from "@/components/onboarding/AccountsTransactionsOnboarding";
 import { Button } from "@/components/ui/button";
+import { Link } from "@/components/ui/Link";
 import { Spinner } from "@/components/ui/Spinner";
 import { ToolbarAction } from "@/components/ui/ToolbarAction";
 import {
@@ -73,6 +76,8 @@ export default function AccountsTransactionsClient({
   reportScope = null,
 }: AccountsTransactionsClientProps) {
   const t = useTranslations();
+  const locale = useLocale();
+  const spendingReview = reportScope?.categoryKeys[0] === UNCATEGORIZED;
 
   // Add account modal (when no transactions)
   const [accountAddModalIsOpen, setAccountAddModalIsOpen] = useState(false);
@@ -242,6 +247,8 @@ export default function AccountsTransactionsClient({
     hasNextPage,
     isFetchingNextPage,
     isLoading: isLoadingTransactions,
+    isError: listFailed,
+    refetch,
   } = useInfiniteTransactions(listFilter, {
     enabled: accountsData?.accounts && accountsData.accounts.length > 0,
     // Only seed the query key the server actually rendered.
@@ -419,7 +426,7 @@ export default function AccountsTransactionsClient({
         }
       />
 
-      {reportScope ? (
+      {reportScope && !spendingReview ? (
         <TransactionsReportScope
           totalAmount={transactionsData?.totalAmount}
           completeness={transactionsData?.completeness}
@@ -433,8 +440,34 @@ export default function AccountsTransactionsClient({
         viewTotal={transactionsData?.total}
       />
 
+      {!reportScope && !memberKeys && !hasUsedDateFilter && !hasTableFilters && !showHiddenTransactions && hasAnyTransactions && !listFailed ? (
+        <FirstSpendingInsight writable={editableAccounts.length > 0} />
+      ) : null}
+      {spendingReview ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <div>
+            <h2 className="font-medium">{t("transactionsPage.insight.review")}</h2>
+            {transactionDateRange?.from && transactionDateRange.to ? (
+              <p className="text-muted-foreground">
+                {new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).formatRange(transactionDateRange.from, transactionDateRange.to)}
+              </p>
+            ) : null}
+          </div>
+          <Link href="/accounts/transactions" className="text-primary inline-flex min-h-11 items-center underline">
+            {t("transactionsPage.report-scope.show-all")}
+          </Link>
+        </div>
+      ) : null}
+
       {/* Transactions ledger */}
-      <TransactionsTable
+      {spendingReview && listFailed ? (
+        <div role="alert">
+          {t("transactionsPage.insight.error")}
+          <Button variant="link" onClick={() => void refetch()}>{t("retry")}</Button>
+        </div>
+      ) : <TransactionsTable
+        spendingReview={spendingReview}
+        withFilters={!spendingReview}
         layout="ledger"
         transactions={transactionsData?.transactions ?? []}
         serverTotal={transactionsData?.total}
@@ -468,10 +501,10 @@ export default function AccountsTransactionsClient({
         setTransactionDateRange={handleDateRangeChange}
         showHiddenTransactions={showHiddenTransactions}
         onShowHiddenTransactionsChange={setShowHiddenTransactions}
-        withSelectRow
-        withMultiSelectRow
+        withSelectRow={!spendingReview}
+        withMultiSelectRow={!spendingReview}
         readOnlyAccountKeys={viewOnlyAccountKeys}
-      />
+      />}
       <footer>
         <AccountsFreshness accounts={accountsData?.accounts} />
       </footer>

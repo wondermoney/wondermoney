@@ -1,3 +1,4 @@
+import { UNCATEGORIZED } from "@wondermoney/shared/first-spending";
 import { z } from "zod";
 
 import type { TransactionDateRangeParams } from "@/lib/api/date-range";
@@ -151,7 +152,7 @@ export function parseTransactionReportScope(
     excludeNonSpending,
     direction: direction === "in" || direction === "out" ? direction : undefined,
     accountKeys: keys(params, "accountKeys"),
-    categoryKeys: keys(params, "categoryKeys"),
+    categoryKeys: first(params, "categoryKeys") === UNCATEGORIZED ? [UNCATEGORIZED] : keys(params, "categoryKeys"),
     tagKeys: keys(params, "tagKeys"),
     merchantKeys: keys(params, "merchantKeys"),
     memberCurrency:
