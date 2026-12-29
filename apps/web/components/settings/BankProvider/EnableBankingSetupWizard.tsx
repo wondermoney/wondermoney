@@ -1176,7 +1176,7 @@ export default function EnableBankingSetupWizard({
         ? createPortal(
             <div
               ref={floatingContentRef}
-              className="bg-background text-foreground flex h-dvh flex-col gap-6 overflow-y-auto p-5"
+              className="bg-background text-foreground flex h-dvh flex-col gap-6 overflow-y-auto p-4 sm:p-6"
             >
               <header className="flex flex-col gap-1">
                 {progress ? (

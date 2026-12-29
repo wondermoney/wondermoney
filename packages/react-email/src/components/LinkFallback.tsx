@@ -14,7 +14,7 @@ export function LinkFallback({ label, url, notes }: { label: string; url: string
         </Link>
       </Text>
       {notes.map((note) => (
-        <Text key={note} className="m-0 mt-[14px] font-sans text-[13px] leading-[20px] text-[#6b7280]">
+        <Text key={note} className="m-0 mt-[16px] font-sans text-[13px] leading-[20px] text-[#6b7280]">
           {note}
         </Text>
       ))}

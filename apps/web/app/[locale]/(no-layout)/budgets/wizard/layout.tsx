@@ -58,7 +58,7 @@ export default function BudgetCreateLayout({
               onClick={handleGoBack}
               className="text-muted-foreground pl-0"
             >
-              <ArrowLeft className="mr-2" size="16" />
+              <ArrowLeft className="icon-control" />
               {t("back")}
             </Button>
           </div>

@@ -1074,7 +1074,7 @@ const PortfolioTransactionImportModal: React.FC<
             : trigger
       }
       title={t("import-transactions")}
-      contentClassName="flex max-h-[calc(100dvh-2rem)] max-w-4xl flex-col gap-0 overflow-hidden p-4 sm:p-5 md:max-h-[calc(100dvh-4rem)] max-md:inset-x-3 max-md:bottom-3 max-md:w-auto max-md:rounded-[10px]"
+      contentClassName="flex max-h-[calc(100dvh-2rem)] max-w-4xl flex-col gap-0 overflow-hidden p-4 sm:p-6 md:max-h-[calc(100dvh-4rem)] max-md:inset-x-3 max-md:bottom-3 max-md:w-auto max-md:rounded-lg"
       visuallyHiddenHeader
     >
       <Form {...methods}>

@@ -197,7 +197,7 @@ function ReviewRow({ label, value, data = false, first = false }: { label: strin
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
+  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn },
   form: { gap: themeTokens.spacing[4] },
   reviewHead: { gap: themeTokens.spacing[2], paddingTop: themeTokens.spacing[4] },

@@ -169,7 +169,7 @@ function InsightRow({ label, value, detail, valueMono = true }: InsightRowProps)
       <Column style={{ verticalAlign: "top" }}>
         <Text className="m-0 font-sans text-[12px] leading-[18px] text-[#6b7280]">{label}</Text>
         {detail ? (
-          <Text className="m-0 mt-[3px] font-sans text-[11px] leading-[17px] text-[#4b5563]">{detail}</Text>
+          <Text className="m-0 mt-[4px] font-sans text-[11px] leading-[17px] text-[#4b5563]">{detail}</Text>
         ) : null}
       </Column>
       <Column align="right" style={{ verticalAlign: "top", width: "170px" }}>
@@ -257,7 +257,7 @@ export default function WeeklyInsights({
           />
           {topCategoryDisplay && formattedTopCategoryAmount ? (
             <>
-              <Hr className="my-[15px] border-[#e5e7eb]" />
+              <Hr className="my-[16px] border-[#e5e7eb]" />
               <InsightRow
                 label={t.topCategory}
                 value={formattedTopCategoryAmount}
@@ -267,7 +267,7 @@ export default function WeeklyInsights({
           ) : null}
           {budgetSummary ? (
             <>
-              <Hr className="my-[15px] border-[#e5e7eb]" />
+              <Hr className="my-[16px] border-[#e5e7eb]" />
               <InsightRow
                 label={t.budgets}
                 value={getBudgetStatusCopy(budgetSummary, language)}
@@ -284,7 +284,7 @@ export default function WeeklyInsights({
       brandName={brand}
     >
       <p className="m-0">{t.dataContext}</p>
-      <p className="m-0 mt-[10px]">{topCategoryDisplay || budgetSummary ? t.bodyParagraph : t.bodyParagraphTotalOnly}</p>
+      <p className="m-0 mt-[12px]">{topCategoryDisplay || budgetSummary ? t.bodyParagraph : t.bodyParagraphTotalOnly}</p>
     </LifecycleEmailLayout>
   );
 }

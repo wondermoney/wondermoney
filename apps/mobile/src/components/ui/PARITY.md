@@ -16,7 +16,7 @@ other screens keep the web-parity rules further down until they move over.
 - **Adding** on a list screen is a `FloatingActionButton`. Secondary actions (import, scan) sit
   behind the title row's overflow glyph, which opens an `OptionSheet` in `menu` mode. No icon
   buttons on the title row besides that one.
-- **Sections** are separated by 32–40pt of space and a 20/600 heading (`Section variant="open"`),
+- **Sections** are separated by `layout.pageGap` (32pt) and a 20/600 heading (`Section variant="open"`),
   not by rules or cards. A checklist may stay one quiet bordered block.
 
 ### Text levels
@@ -140,7 +140,7 @@ dot in its tone and the words in muted ink; the deltas under the figure are the 
 ```
 
 ### `Section variant="open"` (`section`)
-No rule, a 20/600 heading, 16pt to the content. The screen spaces sections 32–40pt apart. This
+No rule, a 20/600 heading, 16pt to the content. The screen spaces sections 32pt apart. This
 is a variant rather than a change to `ruled`, because 20 other screens still use `ruled` and
 move over one at a time. `ListGroupHeading variant="heading"` is the same level for a ledger's
 months (pass `first` on the opening one). `ListRow density="comfortable"` is the 16/500 row.
@@ -357,12 +357,14 @@ Props: `options: {value,label}[]`, `value`, `onChange`, `accessibilityLabel`, `s
 track is muted and the selected segment is the canvas colour plus `shadow-xs`. No violet.
 
 #### `Section`, `SectionHeading`, `Divider` (`section`)
-- `Section({ title?, aside?, action?, variant? })`: `variant="ruled"` is web's RuledSection (2pt
-  foreground rule, 18/600 head, 24 to content). The default `plain` has no rule. `open` is the
-  calm-structure section (see above).
+- `Section` with `variant="ruled"` matches web's phone layout with a 1pt neutral hairline,
+  24pt to the 18/600 heading and 24pt to the content. The default `plain` has no rule.
+  Use `open` for the larger heading described above.
 - `SectionHeading({ title, action? })` is web SectionHeader, 14/500.
-- `Divider({ variant? })`: `hairline` (1pt border) | `rule` (2pt foreground, the ledger filter row).
-- `EmptyState` is unchanged.
+- `Divider` draws one 1pt line in the theme's border colour.
+- `EmptyState` puts its action before the sample. With a preview, only `PreviewCard` draws
+  a frame. Its header takes 12pt vertically, and its body and header share the 16pt inset.
+  A message without a preview uses the standard data card.
 
 #### `ListRow`, `List`, `ListGroupHeading` (`list-row`): web mobile transactions list
 `ListRow` props: `title` (14/500), `meta?: string[]` (12 muted), `figure?` (right, on the

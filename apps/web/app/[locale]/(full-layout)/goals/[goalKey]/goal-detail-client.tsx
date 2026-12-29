@@ -67,8 +67,8 @@ export default function GoalDetailClient({ goalKey }: { goalKey: number }) {
         onEdit={() => setEditOpen(true)}
         onMoveMoneyOut={() => setMoveOpen(true)}
       />
-      <div className="grid items-start gap-10 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] xl:gap-12">
-        <div className="flex min-w-0 flex-col gap-10">
+      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] xl:gap-12">
+        <div className="flex min-w-0 flex-col gap-8">
           {isDebt ? (
             <DebtPayoffPanel
               currencyCode={currencyCode}

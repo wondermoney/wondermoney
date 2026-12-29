@@ -125,19 +125,19 @@ export function PortfolioImportTerminalStep({
       {!isFailedTerminalStatus && hasVisibleCounts ? (
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           {summary?.importedRows ? (
-            <span className="inline-flex gap-1.5">
+            <span className="inline-flex gap-2">
               {t("portfolio-import-ledger-imported")}
               <span className="text-foreground font-mono tabular-nums">{summary.importedRows}</span>
             </span>
           ) : null}
           {skippedRows > 0 ? (
-            <span className="inline-flex gap-1.5">
+            <span className="inline-flex gap-2">
               {t("portfolio-import-ledger-skipped")}
               <span className="text-foreground font-mono tabular-nums">{skippedRows}</span>
             </span>
           ) : null}
           {summary?.failedRows ? (
-            <span className="inline-flex gap-1.5">
+            <span className="inline-flex gap-2">
               {t("portfolio-import-ledger-failed")}
               <span className="text-foreground font-mono tabular-nums">{summary.failedRows}</span>
             </span>

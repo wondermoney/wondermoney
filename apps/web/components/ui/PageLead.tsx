@@ -56,6 +56,8 @@ export function PageLead({
   );
 }
 
+const figureSize = "text-4xl leading-tight sm:text-5xl lg:text-6xl";
+
 /** The main figure of a page. One per page. */
 export function LeadFigure({
   className,
@@ -70,7 +72,8 @@ export function LeadFigure({
       <Amount
         {...amount}
         className={cn(
-          "font-mono text-4xl leading-tight font-medium tracking-tight sm:text-5xl lg:text-6xl",
+          figureSize,
+          "font-mono font-medium tracking-tight",
           className,
         )}
       />
@@ -118,11 +121,11 @@ export function PageLeadSkeleton({
 } = {}) {
   return (
     <PageLead
-      figure={<Skeleton className="h-14 w-72 max-w-full" />}
+      figure={<Skeleton className={cn(figureSize, "h-lh w-72 max-w-full")} />}
       stats={
         <div className="flex gap-8" aria-hidden="true">
-          <Skeleton className="h-12 w-28" />
-          <Skeleton className="h-12 w-28" />
+          <Skeleton className="h-[3.25rem] w-28" />
+          <Skeleton className="h-[3.25rem] w-28" />
         </div>
       }
       aside={withAside ? <Skeleton className={LEAD_CHART_CLASS} /> : undefined}

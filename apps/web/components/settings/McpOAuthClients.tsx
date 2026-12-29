@@ -72,7 +72,7 @@ export default function McpOAuthClients({
     >
       <div className="flex flex-col gap-4">
         {oauthEnabled ? (
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Text className="font-medium">{t("oauth-chatgpt-title")}</Text>
             <Text variant="mutedText">
               {t("oauth-chatgpt-steps", { endpoint })}

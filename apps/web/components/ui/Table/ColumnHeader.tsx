@@ -51,28 +51,28 @@ export function ColumnHeader<TData extends RowData, TValue>({
           >
             <span>{title}</span>
             {column.getIsSorted() === "desc" ? (
-              <ArrowDownIcon className="ml-2 size-4" />
+              <ArrowDownIcon className="icon-control" />
             ) : column.getIsSorted() === "asc" ? (
-              <ArrowUpIcon className="ml-2 size-4" />
+              <ArrowUpIcon className="icon-control" />
             ) : (
-              <ArrowUpDownIcon className="ml-2 size-4" />
+              <ArrowUpDownIcon className="icon-control" />
             )}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           <DropdownMenuGroup title={t("sorting")}>
             <DropdownMenuItem onClick={() => column.toggleSorting(false)}>
-              <ArrowUpIcon className="text-muted-foreground/70 mr-2 size-3.5" />
+              <ArrowUpIcon className="text-muted-foreground/70 mr-2 icon-control" />
               Asc
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => column.toggleSorting(true)}>
-              <ArrowDownIcon className="text-muted-foreground/70 mr-2 size-3.5" />
+              <ArrowDownIcon className="text-muted-foreground/70 mr-2 icon-control" />
               Desc
             </DropdownMenuItem>
           </DropdownMenuGroup>
           <DropdownMenuGroup title={t("visibility")}>
             <DropdownMenuItem onClick={() => column.toggleVisibility(false)}>
-              <EyeOffIcon className="text-muted-foreground/70 mr-2 size-3.5" />
+              <EyeOffIcon className="text-muted-foreground/70 mr-2 icon-control" />
               {t("hide")}
             </DropdownMenuItem>
           </DropdownMenuGroup>

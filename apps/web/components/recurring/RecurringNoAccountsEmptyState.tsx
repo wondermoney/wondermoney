@@ -3,18 +3,16 @@
 import { Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { PreviewCard } from "@/components/preview/PreviewCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { PreviewBadge } from "@/components/ui/PreviewBadge";
 import { Separator } from "@/components/ui/separator";
 import { sampleAmount } from "@/lib/preview/useSampleMoney";
-import { cn } from "@/lib/utils";
 import { normalizeFinancialLocale } from "@/lib/utils/formatCurrency";
 import { useFormatCurrency, useFormatCurrencyForScreenReader } from "@/lib/utils/useFormatCurrency";
 
@@ -124,116 +122,102 @@ export function RecurringPaymentsPreview({
   );
 
   return (
-    <Card
-      className={cn(
-        "border-border bg-card overflow-hidden opacity-90 shadow-none",
-        className,
-      )}
-    >
-      <CardContent className="p-0">
-        <div className="border-border bg-muted/30 flex items-center justify-between border-b px-4 py-3">
-          <span className="text-foreground text-sm font-medium">
-            {t("title")}
-          </span>
-          <PreviewBadge />
-        </div>
-
-        <div className="space-y-4 p-4 md:p-6">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="bg-muted rounded-lg p-4">
-              <div className="text-muted-foreground text-xs tracking-wide">
-                {t("noAccountsPreviewMonthlyImpact")}
-              </div>
-              <AccessiblePreviewAmount
-                amount={monthlyImpact}
-                currencyCode={currencyCode}
-                locale={locale}
-                className="text-foreground mt-2 block font-mono text-2xl font-semibold tracking-tight tabular-nums"
-              />
+    <PreviewCard title={t("title")} className={className}>
+      <div className="space-y-4 p-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="bg-muted rounded-lg p-4">
+            <div className="text-muted-foreground text-xs tracking-wide">
+              {t("noAccountsPreviewMonthlyImpact")}
             </div>
-
-            <div className="bg-muted rounded-lg p-4">
-              <div className="text-muted-foreground text-xs tracking-wide">
-                {t("noAccountsPreviewNeedsReview")}
-              </div>
-              <div className="mt-2 flex items-end justify-between gap-3">
-                <div className="text-foreground font-mono text-2xl font-semibold tracking-tight tabular-nums">
-                  1
-                </div>
-                <Badge
-                  variant="outline"
-                  className="border-warning-text/30 text-warning-text"
-                >
-                  {t("needsReview")}
-                </Badge>
-              </div>
-            </div>
+            <AccessiblePreviewAmount
+              amount={monthlyImpact}
+              currencyCode={currencyCode}
+              locale={locale}
+              className="text-foreground mt-2 block font-mono text-2xl font-semibold tracking-tight tabular-nums"
+            />
           </div>
 
-          <Separator />
-
-          <div className="space-y-3">
-            <div className="text-muted-foreground text-xs font-medium tracking-wide">
-              {t("noAccountsPreviewUpcoming")}
+          <div className="bg-muted rounded-lg p-4">
+            <div className="text-muted-foreground text-xs tracking-wide">
+              {t("noAccountsPreviewNeedsReview")}
             </div>
-
-            <ul className="space-y-2">
-              {sampleRecurringItems.map((item) => {
-                const merchant = t(`sampleMerchants.${item.merchantKey}`);
-
-                return (
-                  <li key={item.merchantKey}>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <button
-                          type="button"
-                          className="bg-muted/60 hover:bg-muted focus-visible:ring-ring flex min-h-11 w-full items-center justify-between gap-4 rounded-lg px-3 py-3 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
-                          aria-label={t("previewItemAriaLabel", { merchant })}
-                        >
-                          <div className="min-w-0 space-y-1">
-                            <div className="text-foreground truncate font-medium">
-                              {merchant}
-                            </div>
-                            <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
-                              <span>{typeLabels[item.type]}</span>
-                              <span
-                                aria-hidden="true"
-                                className="bg-border h-3 w-px shrink-0"
-                              />
-                              <span>{dateFormatter.format(item.due)}</span>
-                            </div>
-                          </div>
-
-                          <div className="flex flex-col items-end gap-1">
-                            <RecurringStatusBadge
-                              status={item.status}
-                              confidenceScore={item.confidenceScore}
-                              labels={statusLabels}
-                            />
-                            <AccessiblePreviewAmount
-                              amount={item.amount}
-                              currencyCode={currencyCode}
-                              locale={locale}
-                              className="text-foreground font-mono text-sm font-semibold tracking-tight tabular-nums"
-                            />
-                          </div>
-                        </button>
-                      </PopoverTrigger>
-                      <PopoverContent className="text-sm">
-                        <p className="font-medium">{tCommon("preview")}</p>
-                        <p className="text-muted-foreground mt-1">
-                          {t("previewItemDescription")}
-                        </p>
-                      </PopoverContent>
-                    </Popover>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="mt-2 flex items-end justify-between gap-3">
+              <div className="text-foreground font-mono text-2xl font-semibold tracking-tight tabular-nums">
+                1
+              </div>
+              <Badge
+                variant="outline"
+                className="border-warning-text/30 text-warning-text"
+              >
+                {t("needsReview")}
+              </Badge>
+            </div>
           </div>
         </div>
-      </CardContent>
-    </Card>
+
+        <Separator />
+
+        <div className="space-y-3">
+          <div className="text-muted-foreground text-xs font-medium tracking-wide">
+            {t("noAccountsPreviewUpcoming")}
+          </div>
+
+          <ul className="space-y-2">
+            {sampleRecurringItems.map((item) => {
+              const merchant = t(`sampleMerchants.${item.merchantKey}`);
+
+              return (
+                <li key={item.merchantKey}>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        className="bg-muted/60 hover:bg-muted focus-visible:ring-ring flex min-h-11 w-full items-center justify-between gap-4 rounded-lg px-3 py-3 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                        aria-label={t("previewItemAriaLabel", { merchant })}
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="text-foreground truncate font-medium">
+                            {merchant}
+                          </div>
+                          <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
+                            <span>{typeLabels[item.type]}</span>
+                            <span
+                              aria-hidden="true"
+                              className="bg-border h-3 w-px shrink-0"
+                            />
+                            <span>{dateFormatter.format(item.due)}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col items-end gap-1">
+                          <RecurringStatusBadge
+                            status={item.status}
+                            confidenceScore={item.confidenceScore}
+                            labels={statusLabels}
+                          />
+                          <AccessiblePreviewAmount
+                            amount={item.amount}
+                            currencyCode={currencyCode}
+                            locale={locale}
+                            className="text-foreground font-mono text-sm font-semibold tracking-tight tabular-nums"
+                          />
+                        </div>
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent className="text-sm">
+                      <p className="font-medium">{tCommon("preview")}</p>
+                      <p className="text-muted-foreground mt-1">
+                        {t("previewItemDescription")}
+                      </p>
+                    </PopoverContent>
+                  </Popover>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
+    </PreviewCard>
   );
 }
 
@@ -255,17 +239,17 @@ export function RecurringNoAccountsEmptyState({
         </p>
       </div>
 
-      <RecurringPaymentsPreview
-        currencyCode={currencyCode}
-        referenceTime={referenceTime}
-      />
-
       <div>
         <Button size="lg" className="gap-2" onClick={onAddAccount}>
           <Plus className="size-4" />
           {t("noAccountsAddAccount")}
         </Button>
       </div>
+
+      <RecurringPaymentsPreview
+        currencyCode={currencyCode}
+        referenceTime={referenceTime}
+      />
     </div>
   );
 }

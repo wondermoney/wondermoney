@@ -174,7 +174,7 @@ export default function SimplefinConnectionsTable({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="gap-1.5"
+                        className="gap-2"
                         onClick={() => setHistory(connection)}
                       >
                         <History className="size-4" aria-hidden="true" />
@@ -184,7 +184,7 @@ export default function SimplefinConnectionsTable({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="gap-1.5"
+                        className="gap-2"
                         disabled={disconnect.isPending}
                         onClick={() => setDisconnecting(connection)}
                       >

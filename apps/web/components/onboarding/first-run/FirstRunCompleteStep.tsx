@@ -105,7 +105,7 @@ export default function FirstRunCompleteStep() {
         <span className="bg-primary text-primary-foreground flex size-10 items-center justify-center rounded-md">
           <Check className="size-5" strokeWidth={2.5} />
         </span>
-        <h1 className="text-foreground mt-5 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+        <h1 className="text-foreground mt-6 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
           {t("completion.celebrationHeadline")}
         </h1>
         <p className="text-muted-foreground mt-3 max-w-md text-base leading-7">
@@ -114,7 +114,7 @@ export default function FirstRunCompleteStep() {
             : t("completion.connectedCelebrationDescription")}
         </p>
 
-        <ul className="mt-6 w-full space-y-1.5 text-left">
+        <ul className="mt-6 w-full space-y-2 text-left">
           {rows.map((row, i) => (
             <li
               key={`${row.label}-${i}`}

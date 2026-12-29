@@ -39,7 +39,7 @@ function SectionTabs({ items }: { items: NavigationItem[] }) {
                 href={child.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-11 items-center text-sm font-medium whitespace-nowrap transition-colors duration-[var(--duration-micro)] motion-reduce:transition-none",
+                  "inline-flex h-11 items-center rounded-none text-sm font-medium whitespace-nowrap transition-colors duration-[var(--duration-micro)] motion-reduce:transition-none",
                   active
                     ? "text-foreground shadow-[inset_0_-2px_0_var(--primary)]"
                     : "text-muted-foreground hover:text-foreground",
@@ -82,8 +82,7 @@ export default function TopBar() {
             className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground focus-visible:ring-ring flex size-11 items-center justify-center rounded-md transition-colors duration-[var(--duration-micro)] ease-out focus-visible:ring-2 focus-visible:outline-hidden motion-reduce:transition-none"
           >
             <SearchIcon
-              className="size-5"
-              strokeWidth={1.75}
+              className="icon-action"
               aria-hidden="true"
             />
             <span className="sr-only" aria-hidden="true">

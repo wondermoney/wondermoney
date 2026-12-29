@@ -242,7 +242,7 @@ export default function LoginForm({
   const oidcWithOthers = oidc && passwordSignIn;
 
   return (
-    <div className="mt-10">
+    <div className="mt-8">
       {passwordSignIn ? (
         <Form {...form}>
           <form
@@ -372,7 +372,7 @@ export default function LoginForm({
       )}
 
       {!onPasswordStep && (googleSignIn || oidcWithOthers) && (
-        <div className="mt-10">
+        <div className="mt-8">
           <div className="relative">
             <div
               className="absolute inset-0 flex items-center"
@@ -440,7 +440,7 @@ export default function LoginForm({
       ) : (
         autoStartDemo &&
         demoOff && (
-          <p role="alert" className="text-destructive-text mt-10 text-sm">
+          <p role="alert" className="text-destructive-text mt-4 text-sm">
             {t("demo.sign-in-unavailable")}
           </p>
         )

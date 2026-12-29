@@ -391,10 +391,8 @@ export function Table<TData extends RowData>({
         {(footerActions || withPagination) && (
           <div
             className={cn(
-              "flex items-center justify-between p-2",
-              isLedger
-                ? "border-border border-t px-0"
-                : "border-border border-t",
+              "border-border flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t py-2",
+              !isLedger && "px-3 lg:px-6",
             )}
           >
             {footerActions && <>{footerActions}</>}

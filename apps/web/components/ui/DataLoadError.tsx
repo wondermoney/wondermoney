@@ -68,7 +68,7 @@ export default function DataLoadError({
             className="w-fit"
             onClick={onRetry}
           >
-            <RotateCw className="mr-2 size-4" />
+            <RotateCw className="icon-control" />
             {t("try-again")}
           </Button>
         ) : null}

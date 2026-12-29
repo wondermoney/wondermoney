@@ -31,7 +31,7 @@ export default function SimplefinConnectButton() {
       open={open}
       onOpenChange={setOpen}
       trigger={
-        <Button type="button" variant="secondary" className="gap-1.5">
+        <Button type="button" variant="secondary" className="gap-2">
           <Plus className="size-4" aria-hidden="true" />
           {t("connect")}
         </Button>

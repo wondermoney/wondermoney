@@ -254,7 +254,7 @@ function StartupFailure({ onRetry }: { onRetry: () => void }) {
 const startupStyles = StyleSheet.create({
   container: { flex: 1, justifyContent: 'center', padding: themeTokens.spacing[6] },
   title: { ...textStyles.section, fontWeight: '700' as const, marginBottom: themeTokens.spacing[3] },
-  message: { ...textStyles.body, marginBottom: themeTokens.spacing[5] },
+  message: { ...textStyles.body, marginBottom: themeTokens.spacing[4] },
   button: {
     alignSelf: 'flex-start',
     minHeight: themeTokens.touchTarget.minimum,

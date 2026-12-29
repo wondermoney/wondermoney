@@ -171,7 +171,7 @@ function StatePage({ palette, title, onBack, onRetry, progress = false }: { pale
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
+  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn, gap: themeTokens.spacing[4] },
   state: { flex: 1, alignItems: 'flex-start', gap: themeTokens.spacing[3], padding: themeTokens.layout.screenPadding },
 })

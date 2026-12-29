@@ -33,13 +33,13 @@ export function FirstTransactionsActions({
   return (
     <div className={cn("flex flex-wrap justify-center gap-2", className)}>
       {onAdd ? (
-        <Button className="gap-1.5" onClick={onAdd}>
+        <Button className="max-sm:min-h-11" onClick={onAdd}>
           <Plus className="size-4" aria-hidden />
           {addLabel ?? t("add-transaction")}
         </Button>
       ) : null}
       {importAvailable ? (
-        <Button variant="outline" className="gap-1.5" onClick={onImport}>
+        <Button variant="outline" className="max-sm:min-h-11" onClick={onImport}>
           <Download className="size-4" aria-hidden />
           {t("import-statement-action")}
         </Button>

@@ -25,7 +25,7 @@ export function PortfolioHistoryCurrencyNotice({
     <p
       role="note"
       className={cn(
-        "text-warning-text flex items-start gap-1.5 text-xs leading-5",
+        "text-warning-text flex items-start gap-2 text-xs leading-5",
         className,
       )}
     >

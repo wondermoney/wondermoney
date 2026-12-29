@@ -116,7 +116,7 @@ export function PortfolioLinkSuggestion({ suggested }: { suggested: boolean }) {
           }
         >
           <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <Label htmlFor="portfolio-link-suggestion-portfolio">
                 {t("portfolio-label")}
               </Label>

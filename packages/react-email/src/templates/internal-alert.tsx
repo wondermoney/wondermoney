@@ -14,6 +14,7 @@ import {
   pixelBasedPreset,
 } from "react-email";
 
+import { emailStyles } from "../components/email-styles";
 import { brandFooterText, resolveBrandName } from "../components/Brand";
 import type { InternalAlertDetail, InternalAlertEmailProps } from "../types";
 
@@ -125,10 +126,10 @@ export default function InternalAlertEmail(props: InternalAlertEmailProps) {
           },
         }}
       >
-        <Body className="m-0 bg-[#f7f8fa] px-[12px] py-[28px] font-sans text-[#111111]">
+        <Body className={emailStyles.body}>
           <Container className="mx-auto w-full max-w-[600px]">
             <Section
-              className="border-t-[3px] border-solid border-x-0 border-b-0 bg-white px-[26px] pb-[26px] pt-[20px]"
+              className={emailStyles.frame}
               style={{ borderTopColor: accent }}
             >
               <Text className="m-0 font-sans text-[11px] font-semibold uppercase leading-[16px] tracking-[0.06em]" style={{ color: accent }}>
@@ -138,13 +139,13 @@ export default function InternalAlertEmail(props: InternalAlertEmailProps) {
                 {title}
               </Heading>
               {intro?.trim() ? (
-                <Text className="m-0 mt-[10px] whitespace-pre-line font-sans text-[14px] leading-[22px] text-[#374151]">
+                <Text className="m-0 mt-[12px] whitespace-pre-line font-sans text-[14px] leading-[22px] text-[#374151]">
                   {intro}
                 </Text>
               ) : null}
 
               {details.length > 0 ? (
-                <Section className="mt-[18px] rounded-[8px] border border-solid border-[#e5e7eb] px-[16px] py-[6px]">
+                <Section className="mt-[16px] rounded-[8px] border border-solid border-[#e5e7eb] px-[16px] py-[8px]">
                   {details.map((detail, index) => (
                     <Row key={`${index}-${detail.label}`}>
                       <Column className="py-[8px] align-top" style={{ borderTop: index > 0 ? "1px solid #eef0f2" : undefined, width: "38%" }}>
@@ -159,8 +160,8 @@ export default function InternalAlertEmail(props: InternalAlertEmailProps) {
               ) : null}
             </Section>
 
-            <Section className="px-[20px] pb-[8px] pt-[18px] text-center">
-              <Hr className="my-[10px] border-[#e5e7eb]" />
+            <Section className={emailStyles.footer}>
+              <Hr className="my-[12px] border-[#e5e7eb]" />
               <Text className="m-0 font-sans text-[10px] leading-[16px] text-[#9ca3af]">
                 Automated internal notification · {brandFooterText(brand)}
               </Text>

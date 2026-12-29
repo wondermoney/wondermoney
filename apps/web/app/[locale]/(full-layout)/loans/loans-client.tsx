@@ -7,12 +7,11 @@ import { useState } from "react";
 import LoanFormDrawer from "@/components/loan/LoanFormDrawer";
 import LoansLead from "@/components/loan/LoansLead";
 import LoansTable from "@/components/loan/LoansTable";
+import { PreviewCard } from "@/components/preview/PreviewCard";
 import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import DataLoadError from "@/components/ui/DataLoadError";
 import { PageLeadSkeleton } from "@/components/ui/PageLead";
-import { PreviewBadge } from "@/components/ui/PreviewBadge";
 import { ToolbarAction } from "@/components/ui/ToolbarAction";
 import { useRouter } from "@/i18n/navigation";
 import useLoanOverview from "@/lib/api/loan/useLoanOverview";
@@ -46,64 +45,57 @@ export default function LoansClient() {
 
   if (loans.length === 0) {
     return (
-      <Card className="border-border p-6">
-        <div className="space-y-4">
-          <div>
-            <h1 className="text-foreground text-xl font-semibold tracking-tight">
-              {t("empty.title")}
-            </h1>
-            <p className="text-muted-foreground text-sm">
-              {t("empty.description")}
-            </p>
-          </div>
-          {/* Background-step, not a second border — the outer Card already
-              has one (No-Nesting rule). */}
-          <div className="bg-muted/30 rounded-lg p-4">
-            <div className="border-border/70 flex items-center justify-between gap-3 border-b pb-3 text-sm">
-              <PreviewBadge />
-              <span className="text-muted-foreground">
-                {t("emptyPreview.subtitle")}
-              </span>
-            </div>
-            <div className="mt-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="font-medium">
-                    {t("emptyPreview.sampleName")}
-                  </div>
-                  <div className="text-muted-foreground text-sm">
-                    {t("emptyPreview.sampleProvider")}
-                  </div>
+      <div className="flex flex-col gap-6">
+        <div className="space-y-1">
+          <h1 className="text-foreground text-xl font-semibold tracking-tight">
+            {t("empty.title")}
+          </h1>
+          <p className="text-muted-foreground text-sm">
+            {t("empty.description")}
+          </p>
+        </div>
+        <Button
+          className="w-fit max-sm:min-h-11"
+          onClick={() => setDrawerOpen(true)}
+        >
+          <Plus className="icon-control" />
+          {t("actions.add")}
+        </Button>
+        <PreviewCard title={t("emptyPreview.subtitle")}>
+          <div className="space-y-4 p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="font-medium">
+                  {t("emptyPreview.sampleName")}
                 </div>
                 <div className="text-muted-foreground text-sm">
-                  {t("emptyPreview.sampleStatus")}
+                  {t("emptyPreview.sampleProvider")}
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3 text-sm">
-                <div className="bg-background rounded-md p-3">
-                  <div className="text-muted-foreground">
-                    {t("table.outstanding")}
-                  </div>
-                  <div className="mt-1 font-mono">
-                    <Amount value={0} currency={overview?.currency ?? "EUR"} />
-                  </div>
+              <div className="text-muted-foreground text-sm">
+                {t("emptyPreview.sampleStatus")}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <div className="text-muted-foreground">
+                  {t("table.outstanding")}
                 </div>
-                <div className="bg-background rounded-md p-3">
-                  <div className="text-muted-foreground">{t("table.term")}</div>
-                  <div className="mt-1 font-mono">
-                    {t("emptyPreview.sampleTerm")}
-                  </div>
+                <div className="mt-1 font-mono">
+                  <Amount value={0} currency={overview?.currency ?? "EUR"} />
+                </div>
+              </div>
+              <div>
+                <div className="text-muted-foreground">{t("table.term")}</div>
+                <div className="mt-1 font-mono">
+                  {t("emptyPreview.sampleTerm")}
                 </div>
               </div>
             </div>
           </div>
-          <Button onClick={() => setDrawerOpen(true)}>
-            <Plus className="mr-2 size-4" />
-            {t("actions.add")}
-          </Button>
-        </div>
+        </PreviewCard>
         {drawer}
-      </Card>
+      </div>
     );
   }
 

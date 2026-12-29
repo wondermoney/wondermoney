@@ -440,7 +440,7 @@ const styles = StyleSheet.create({
   body: { paddingTop: themeTokens.spacing[8] },
   // Space, not rules, between sections: 40pt and a 20/600 heading.
   section: { gap: themeTokens.spacing[4] },
-  sectionSpaced: { marginTop: themeTokens.spacing[10] },
+  sectionSpaced: { marginTop: themeTokens.layout.pageGap },
   sectionHead: { gap: themeTokens.spacing[1] },
   subhead: { gap: themeTokens.spacing[1] },
   field: { gap: themeTokens.spacing[2] },

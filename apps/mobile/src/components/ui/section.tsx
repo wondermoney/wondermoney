@@ -1,5 +1,6 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 
+import { Card } from '@/components/ui/card'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -8,13 +9,12 @@ import { usePalette } from '@/theme/use-palette'
  * A section head and its content.
  *
  * `variant="ruled"` is web's `RuledSection` (`components/ui/RuledSection.tsx`):
- * a 2pt foreground rule above, 16pt under the rule, an 18/600 head, 24pt to the
- * content — the page reads as one statement instead of a wall of cards. The
+ * a neutral hairline, 24pt to the 18/600 heading and 24pt to the content. The
  * default `plain` keeps the head without the rule (older call sites).
  *
  * `variant="open"` is the calm-structure section: no rule at all, a 20/600
  * head in full foreground and 16pt to the content. The screen separates open
- * sections with space (32–40pt), not lines. Pilot screens (Home) use it; the
+ * sections with a 32pt gap. Pilot screens (Home) use it; the
  * other screens keep `ruled` until they move over.
  *
  * @param title   sentence case, `section` role. Never uppercase, never tracked.
@@ -44,7 +44,7 @@ export function Section({
   const open = variant === 'open'
   return (
     <View
-      style={[styles.section, ruled && [styles.ruled, { borderTopColor: palette.foreground }], open && styles.open, style]}
+      style={[styles.section, ruled && [styles.ruled, { borderTopColor: palette.border }], open && styles.open, style]}
       testID={testID}
     >
       {title || action || aside ? (
@@ -84,24 +84,10 @@ export function SectionHeading({ title, action, testID }: { title: string; actio
   )
 }
 
-/**
- * A full-width divider. `hairline` (default) is web's `border-border` 1pt rule
- * between rows and stats; `rule` is the 2pt foreground rule that opens a
- * ruled section or a ledger's filter row (`border-foreground border-t-2`).
- */
-export function Divider({ variant = 'hairline', style }: { variant?: 'hairline' | 'rule'; style?: StyleProp<ViewStyle> }) {
+/** The same neutral hairline separates rows, stats and sections. */
+export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {
   const palette = usePalette()
-  return (
-    <View
-      accessible={false}
-      style={[
-        variant === 'rule'
-          ? { height: 2, backgroundColor: palette.foreground }
-          : { height: 1, backgroundColor: palette.border },
-        style,
-      ]}
-    />
-  )
+  return <View accessible={false} style={[{ height: 1, backgroundColor: palette.border }, style]} />
 }
 
 /**
@@ -125,9 +111,10 @@ export function EmptyState({
   action?: React.ReactNode
   testID?: string
 }) {
-  const palette = usePalette()
+  // A sample has its own frame. Keep the title and action on the page above it.
+  const Container = preview ? View : Card
   return (
-    <View style={[styles.empty, { borderColor: palette.border, backgroundColor: palette.card }]} testID={testID}>
+    <Container style={styles.empty} testID={testID}>
       <Text accessibilityRole="header" variant="section">
         {title}
       </Text>
@@ -136,16 +123,16 @@ export function EmptyState({
           {message}
         </Text>
       ) : null}
-      {preview}
       {action}
-    </View>
+      {preview}
+    </Container>
   )
 }
 
 const styles = StyleSheet.create({
-  section: { gap: themeTokens.spacing[3] },
+  section: { gap: themeTokens.layout.sectionGap },
   open: { gap: themeTokens.spacing[4] },
-  ruled: { borderTopWidth: 2, paddingTop: themeTokens.spacing[4], gap: themeTokens.spacing[6] },
+  ruled: { borderTopWidth: 1, paddingTop: themeTokens.spacing[6], gap: themeTokens.spacing[6] },
   head: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -153,10 +140,5 @@ const styles = StyleSheet.create({
     gap: themeTokens.spacing[3],
   },
   title: { flexShrink: 1 },
-  empty: {
-    borderWidth: 1,
-    borderRadius: themeTokens.radius.lg,
-    padding: themeTokens.spacing[5],
-    gap: themeTokens.spacing[3],
-  },
+  empty: { gap: themeTokens.spacing[3] },
 })

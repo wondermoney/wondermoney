@@ -182,7 +182,7 @@ export default function GoalAccountContext({ goal }: { goal: Goal }) {
             {canLink ? null : (
               <p
                 id={linkHintId}
-                className="text-muted-foreground flex items-center gap-1.5 text-sm"
+                className="text-muted-foreground flex items-center gap-2 text-sm"
               >
                 <Info aria-hidden="true" className="size-3.5 shrink-0" />
                 {t("goals.link-account-disabled-hint")}

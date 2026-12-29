@@ -48,7 +48,7 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
               "disabled:cursor-not-allowed",
             )}
           >
-            <Glyph aria-hidden="true" className="size-4" />
+            <Glyph aria-hidden="true" className="icon-control" />
           </button>
         }
         {...props}

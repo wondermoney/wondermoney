@@ -14,7 +14,7 @@
   "app/(legal-pt)/pt/about/privacy-policy/page.mdx": {"date":"2026-12-26","sha256":"943c3a72905aa72140a911a68b2bd228a0f5c9cbf9f94767cb34ffe99fa4c698"},
   "app/(legal-pt)/pt/about/refund-cancellation-policy/page.mdx": {"date":"2026-10-13","sha256":"b649c9af9276cb404a2599a30f4aeb68a447ae2b6b745551c658c774f046d231"},
   "app/(legal-pt)/pt/about/terms-of-service/page.mdx": {"date":"2026-12-06","sha256":"e50202af8324ce7240fbd11b6fdcf1eba32ae0210eb4b26ad4fc9c0898e25b24"},
-  "app/[lang]/page.tsx": {"date":"2026-12-28","sha256":"926ed7364333da61671bb4e71f535cee00f1afcae0526ee5090b343b4f6aabe9"},
+  "app/[lang]/page.tsx": {"date":"2026-12-29","sha256":"d114520f71bcc682c9892c64e93f96d9c2a3b0cabc0b27053eeb8a9dc1421bce"},
   "content/docs/en/accounts-transactions/calendar-feed.mdx": {"date":"2026-11-14","sha256":"73015b70ef6e047ba108a1351e986e05d6b9237e84a063cf66522412b375659d"},
   "content/docs/en/accounts-transactions/categorize-transactions.mdx": {"date":"2026-12-28","sha256":"6d69cc2aa2377c395da0898bbd98505f278b448d888e99300d4c66cdf663157a"},
   "content/docs/en/accounts-transactions/connect-bank-account.mdx": {"date":"2026-12-25","sha256":"ed5d0366b79e0d55c8db0c969cd8e57158bde6c0b07c00aa7de222f057eb0831"},

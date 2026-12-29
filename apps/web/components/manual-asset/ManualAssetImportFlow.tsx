@@ -193,7 +193,7 @@ export function ManualAssetImportFlow({ onClose, onImported }: ManualAssetImport
               {validRows.slice(0, 50).map((row, index) => (
                 <tr key={`${row.name}-${index}`} className="border-b last:border-b-0">
                   <td className="px-3 py-2">
-                    <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-flex items-center gap-2">
                       {row.name}
                       {row.isPrivate ? (
                         <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">

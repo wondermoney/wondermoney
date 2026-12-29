@@ -190,7 +190,7 @@ export function ImportRulesDialog({
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="rules-import-file">{t("file-label")}</Label>
             <Input
               id="rules-import-file"
@@ -204,7 +204,7 @@ export function ImportRulesDialog({
             </Text>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="rules-import-mode">{t("mode-label")}</Label>
             <Select
               value={mode}

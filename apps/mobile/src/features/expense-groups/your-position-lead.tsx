@@ -54,6 +54,6 @@ export function YourPositionLead({ groups, locale }: { groups: readonly ExpenseG
 }
 
 const styles = StyleSheet.create({
-  lead: { gap: themeTokens.spacing[5] },
+  lead: { gap: themeTokens.spacing[4] },
   figure: { gap: themeTokens.spacing[1] },
 })

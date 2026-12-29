@@ -220,7 +220,7 @@ export function OAuthConsent({
       </div>
 
       {twoFactorEnabled ? (
-        <div className="mt-6 flex flex-col gap-1.5">
+        <div className="mt-6 flex flex-col gap-2">
           <Label htmlFor={`${id}-totp`}>{t("totp-label")}</Label>
           <Input
             id={`${id}-totp`}

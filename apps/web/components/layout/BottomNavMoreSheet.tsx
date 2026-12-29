@@ -107,7 +107,7 @@ export default function BottomNavMoreSheet({ open, onOpenChange }: Props) {
                   className={itemClass}
                   data-testid={`more-sheet-${item.id}`}
                 >
-                  <Icon className="size-5 shrink-0" strokeWidth={1.5} />
+                  <Icon className="icon-action" />
                   {t(item.labelKey)}
                 </Link>
               </li>
@@ -129,7 +129,7 @@ export default function BottomNavMoreSheet({ open, onOpenChange }: Props) {
               }}
             >
               <MessageSquareMore
-                className="size-5 shrink-0"
+                className="icon-action"
                 aria-hidden="true"
               />
               {t("assistant.launcher")}
@@ -141,7 +141,7 @@ export default function BottomNavMoreSheet({ open, onOpenChange }: Props) {
         <ul className="py-2">
           <li>
             <Link href="/settings" onClick={close} className={itemClass}>
-              <SettingsIcon className="size-5 shrink-0" strokeWidth={1.5} />
+              <SettingsIcon className="icon-action" />
               {t("settings")}
             </Link>
           </li>
@@ -153,7 +153,7 @@ export default function BottomNavMoreSheet({ open, onOpenChange }: Props) {
               onClick={close}
               className={itemClass}
             >
-              <HelpCircleIcon className="size-5 shrink-0" strokeWidth={1.5} />
+              <HelpCircleIcon className="icon-action" />
               {t("help")}
             </Link>
           </li>
@@ -167,7 +167,7 @@ export default function BottomNavMoreSheet({ open, onOpenChange }: Props) {
               onClick={close}
               className={itemClass}
             >
-              <Lightbulb className="size-5 shrink-0" strokeWidth={1.5} />
+              <Lightbulb className="icon-action" />
               {t("whats-new")}
             </Link>
           </li>
@@ -184,7 +184,7 @@ export default function BottomNavMoreSheet({ open, onOpenChange }: Props) {
                   onClick={close}
                   className={itemClass}
                 >
-                  <BarChart3 className="size-5 shrink-0" strokeWidth={1.5} />
+                  <BarChart3 className="icon-action" />
                   {t("navigation.financial-markets")}
                 </Link>
               </li>
@@ -201,31 +201,31 @@ export default function BottomNavMoreSheet({ open, onOpenChange }: Props) {
               className={itemClass}
               data-testid="more-sheet-loans"
             >
-              <HandCoins className="size-5 shrink-0" strokeWidth={1.5} />
+              <HandCoins className="icon-action" />
               {t("navigation.loans")}
             </Link>
           </li>
           <li>
             <Link href="/groups" onClick={close} className={itemClass}>
-              <Users className="size-5 shrink-0" strokeWidth={1.5} />
+              <Users className="icon-action" />
               {t("navigation.groups")}
             </Link>
           </li>
           <li>
             <Link href="/assets" onClick={close} className={itemClass}>
-              <Building2 className="size-5 shrink-0" strokeWidth={1.5} />
+              <Building2 className="icon-action" />
               {t("navigation.assets")}
             </Link>
           </li>
           <li>
             <Link href="/goals" onClick={close} className={itemClass}>
-              <Target className="size-5 shrink-0" strokeWidth={1.5} />
+              <Target className="icon-action" />
               {t("navigation.goals")}
             </Link>
           </li>
           <li>
             <Link href="/reports" onClick={close} className={itemClass}>
-              <BookOpen className="size-5 shrink-0" strokeWidth={1.5} />
+              <BookOpen className="icon-action" />
               {t("navigation.reports")}
             </Link>
           </li>
@@ -236,7 +236,7 @@ export default function BottomNavMoreSheet({ open, onOpenChange }: Props) {
           <>
             <Separator />
             <div className="bg-primary/10 mx-6 my-3 flex items-center justify-center gap-2 rounded py-2">
-              <FlaskConical className="text-primary size-5" />
+              <FlaskConical className="text-primary icon-action" />
               <Text className="text-primary">{t("demo-mode")}</Text>
             </div>
           </>
@@ -257,7 +257,7 @@ export default function BottomNavMoreSheet({ open, onOpenChange }: Props) {
               className={cn(itemClass, "text-left")}
               data-testid="more-sheet-logout"
             >
-              <LogOut className="size-5 shrink-0" strokeWidth={1.5} />
+              <LogOut className="icon-action" />
               {t("logout")}
             </button>
           </li>

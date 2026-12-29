@@ -178,7 +178,7 @@ export function CalculatorGoalHandoffReview({
               {t("calculatorHandoff.reviewNote")}
             </p>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="handoff-goal-name">{t("goals.name")}</Label>
               <Input
                 id="handoff-goal-name"
@@ -198,7 +198,7 @@ export function CalculatorGoalHandoffReview({
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor="handoff-goal-target">
                   {t("goals.target-amount")}
                 </Label>
@@ -221,7 +221,7 @@ export function CalculatorGoalHandoffReview({
                 ) : null}
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor="handoff-goal-monthly">
                   {t("goals.monthly-contribution")}
                 </Label>
@@ -244,7 +244,7 @@ export function CalculatorGoalHandoffReview({
               </div>
             </div>
 
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <Label>{t("goals.target-date")}</Label>
               <DatePicker
                 value={parseGoalDateInput(targetDate)}
@@ -283,7 +283,7 @@ export function CalculatorGoalHandoffReview({
               </div>
             </fieldset>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="handoff-goal-description">
                 {t("goals.description")}
               </Label>

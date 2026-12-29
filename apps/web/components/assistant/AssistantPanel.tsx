@@ -36,7 +36,7 @@ function PanelChrome({
       className="bg-background flex h-full min-h-0 flex-col overflow-hidden"
       data-testid="assistant-panel"
     >
-      <div className="border-border/70 flex items-center justify-between gap-3 border-b px-5 py-4 md:px-6">
+      <div className="border-border flex items-center justify-between gap-3 border-b p-4 md:px-6">
         <div className="min-w-0">
           <DialogPrimitive.Title
             id="assistant-panel-title"
@@ -108,7 +108,7 @@ function MobilePanel({
 }>) {
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="border-border/70 h-[88dvh] overflow-hidden rounded-t-xl">
+      <DrawerContent className="border-border h-[88dvh] overflow-hidden rounded-t-xl">
         <PanelChrome onClose={onClose}>{children}</PanelChrome>
       </DrawerContent>
     </Drawer>

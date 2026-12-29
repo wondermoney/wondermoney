@@ -312,8 +312,8 @@ export function PortfolioImportAssetGroupCard({
   );
 
   return (
-    <Card className="overflow-hidden border-border/60 shadow-none">
-      <CardHeader className="flex flex-col gap-3 px-3 py-2.5 sm:px-3.5">
+    <Card className="overflow-hidden">
+      <CardHeader className="gap-3 p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1">
             <CardTitle className="text-foreground text-sm font-semibold tracking-tight">
@@ -344,7 +344,7 @@ export function PortfolioImportAssetGroupCard({
         ) : null}
       </CardHeader>
 
-      <CardContent className="flex flex-col gap-3 px-3 pt-0 pb-3 sm:px-3.5 sm:pb-3.5">
+      <CardContent className="flex flex-col gap-3 p-4 pt-0">
         <dl className="grid gap-2 sm:grid-cols-2">
           {[
             [

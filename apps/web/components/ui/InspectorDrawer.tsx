@@ -75,7 +75,7 @@ export function InspectorDrawer({
             openedFrom.current.focus();
         }}
       >
-        <SheetHeader className="space-y-2 pb-4">
+        <SheetHeader className="pb-4">
           {objectType ? (
             <p className="text-muted-foreground text-xs">{objectType}</p>
           ) : null}
@@ -119,7 +119,7 @@ export function PropertyList({
       {items.map((item) => (
         <div
           key={item.key}
-          className="flex items-start justify-between gap-4 py-2.5"
+          className="flex items-start justify-between gap-4 py-3"
         >
           <dt className="text-muted-foreground shrink-0 text-sm">
             {item.label}

@@ -29,7 +29,7 @@ export function SettingsSection({
         description={description}
         action={action}
       />
-      {children ? <div className="mt-5 max-w-2xl">{children}</div> : null}
+      {children ? <div className="mt-6 max-w-2xl">{children}</div> : null}
     </section>
   );
 }
@@ -62,7 +62,7 @@ export function SettingsHeading({
         ) : null}
       </div>
       {action ? (
-        <div className="flex shrink-0 flex-wrap gap-2">{action}</div>
+        <div className="flex max-w-full shrink-0 flex-wrap gap-2">{action}</div>
       ) : null}
     </div>
   );

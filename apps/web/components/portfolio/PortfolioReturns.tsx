@@ -38,7 +38,7 @@ function Row({
   const t = useTranslations();
   return (
     <div className="flex items-baseline justify-between gap-4 py-3 first:pt-0">
-      <dt className="text-foreground flex min-w-0 items-center gap-1.5 text-sm">
+      <dt className="text-foreground flex min-w-0 items-center gap-2 text-sm">
         {label}
         {hint ? (
           <TooltipProvider>

@@ -1,6 +1,7 @@
 import { Children, isValidElement, useRef, useState } from 'react'
 import { Pressable, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native'
 
+import { rowFocus } from '@/components/ui/field-frame'
 import { PasswordVisibilityToggle } from '@/components/ui/password-visibility-toggle'
 import { OptionSheet, type SheetOption } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
@@ -82,7 +83,7 @@ export function FormRow({ label, value, placeholder, onPress, accessibilityLabel
         onPress={onPress}
         style={({ pressed }) => [
           styles.row,
-          focused && [styles.focused, { borderColor: palette.ring }],
+          focused && rowFocus(palette, Boolean(error)),
           pressed && { backgroundColor: palette.muted },
           disabled && styles.disabled,
         ]}
@@ -177,7 +178,7 @@ export function FormTextRow({
         onPress={() => ref.current?.focus()}
         style={[
           multiline ? styles.stacked : styles.row,
-          focused && [styles.focused, { borderColor: palette.ring }],
+          focused && rowFocus(palette, Boolean(error)),
           !editable && styles.disabled,
         ]}
       >
@@ -243,7 +244,7 @@ export function FormSwitchRow({ label, hint, value, onValueChange, disabled = fa
       onPress={() => onValueChange(!value)}
       style={({ pressed }) => [
         styles.row,
-        focused && [styles.focused, { borderColor: palette.ring }],
+        focused && rowFocus(palette),
         pressed && { backgroundColor: palette.muted },
         disabled && styles.disabled,
       ]}
@@ -273,12 +274,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: themeTokens.spacing[4],
-    paddingHorizontal: themeTokens.spacing[4],
+    paddingHorizontal: themeTokens.layout.fieldInset,
     paddingVertical: themeTokens.spacing[2],
   },
-  stacked: { minHeight: FORM_ROW_HEIGHT, gap: themeTokens.spacing[1], paddingHorizontal: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[3] },
-  // Focus draws inside the row so the group's hairlines don't move.
-  focused: { borderWidth: 2, borderRadius: themeTokens.radius.xl },
+  stacked: { minHeight: FORM_ROW_HEIGHT, gap: themeTokens.spacing[1], paddingHorizontal: themeTokens.layout.fieldInset, paddingVertical: themeTokens.spacing[3] },
   // The label never truncates: it keeps its natural width (wrapping only past
   // two thirds of the row) and the value or input beside it shrinks instead.
   label: { flexShrink: 0, maxWidth: '66%' },
@@ -293,6 +292,6 @@ const styles = StyleSheet.create({
   // the 16pt inset, and the gap before it is the row's 16 less the target's
   // own 12pt of padding.
   secureToggle: { marginLeft: -themeTokens.spacing[3], marginRight: -themeTokens.spacing[3] },
-  note: { paddingHorizontal: themeTokens.spacing[4], paddingBottom: themeTokens.spacing[3] },
+  note: { paddingHorizontal: themeTokens.layout.fieldInset, paddingBottom: themeTokens.spacing[3] },
   disabled: { opacity: 0.5 },
 })

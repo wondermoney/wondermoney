@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   // Groups are separated by space, not rules.
-  page: { ...pageColumn, gap: themeTokens.spacing[8] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   lead: { gap: themeTokens.spacing[4] },
   accountHeader: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   accountEmail: { flex: 1 },

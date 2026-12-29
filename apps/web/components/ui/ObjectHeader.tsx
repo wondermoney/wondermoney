@@ -123,7 +123,7 @@ export function ObjectHeader({
               )}
             >
               <Link href={backHref}>
-                <ArrowLeft className="size-4" aria-hidden="true" />
+                <ArrowLeft className="icon-control" aria-hidden="true" />
                 {backLabel}
               </Link>
             </Button>

@@ -173,7 +173,7 @@ const Portfolio = () => {
     <div className="flex flex-col gap-8 sm:gap-12">
       <div className="flex flex-col gap-6">
         <div className="flex min-h-11 items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <h1 className="text-foreground text-base font-medium">
               {t("navigation.portfolio")}
             </h1>

@@ -233,7 +233,7 @@ export default function AssetDetailClient({ assetId }: { assetId: string }) {
               {t("detail.errors.loadFailedBody")}
             </p>
             <Button variant="secondary" onClick={() => router.push("/assets")}>
-              <ArrowLeft className="mr-2 size-4" />
+              <ArrowLeft className="icon-control" />
               {t("actions.back")}
             </Button>
           </div>
@@ -321,7 +321,7 @@ export default function AssetDetailClient({ assetId }: { assetId: string }) {
   const inOtherCurrency = asset.currency !== asset.userCurrency;
 
   return (
-    <div className="flex flex-col gap-10 lg:gap-12">
+    <div className="flex flex-col gap-8 sm:gap-12">
       <ObjectHeader
         backHref="/assets"
         backLabel={t("actions.back")}

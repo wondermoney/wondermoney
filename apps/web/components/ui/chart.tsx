@@ -281,12 +281,12 @@ const ChartTooltipContent = React.forwardRef<
       <div
         ref={ref}
         className={cn(
-          "border-border/50 bg-background grid min-w-[8rem] items-start gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs shadow-xl",
+          "border-border bg-background grid min-w-[8rem] items-start gap-2 rounded-lg border px-3 py-2 text-xs shadow-lg",
           className,
         )}
       >
         {!nestLabel ? tooltipLabel : null}
-        <div className="grid gap-1.5">
+        <div className="grid gap-2">
           {payload.map((item, index) => {
             // A series with no value at this point (the solid line ends where the
             // projection begins) is not a zero: leave it out of the tooltip.
@@ -337,7 +337,7 @@ const ChartTooltipContent = React.forwardRef<
                         nestLabel ? "items-end" : "items-center",
                       )}
                     >
-                      <div className="grid gap-1.5">
+                      <div className="grid gap-2">
                         {nestLabel ? tooltipLabel : null}
                         <span className="text-muted-foreground">
                           {itemConfig?.label || item.name}
@@ -425,7 +425,7 @@ const ChartLegendContent = React.forwardRef<
             <div
               key={`${item.value ?? ""}-${index}`}
               className={cn(
-                "[&>svg]:text-muted-foreground flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3",
+                "[&>svg]:text-muted-foreground flex items-center gap-2 [&>svg]:h-3 [&>svg]:w-3",
               )}
             >
               {!hideIcon ? (

@@ -76,7 +76,7 @@ export function TransactionInstallmentLinkAction({
   return (
     <>
       <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
-        <Link2 className="mr-2 size-3.5" aria-hidden="true" />
+        <Link2 className="icon-control" aria-hidden="true" />
         {t("installments.link-to-installment")}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>

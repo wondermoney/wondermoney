@@ -73,7 +73,7 @@ export default function LoanDetailClient({ loanId }: { loanId: string }) {
               {t("detail.errors.loadFailedBody")}
             </p>
             <Button variant="secondary" onClick={() => router.push("/loans")}>
-              <ArrowLeft className="mr-2 size-4" />
+              <ArrowLeft className="icon-control" />
               {t("detail.actions.back")}
             </Button>
           </div>

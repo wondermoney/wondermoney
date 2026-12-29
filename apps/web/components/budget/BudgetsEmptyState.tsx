@@ -3,8 +3,8 @@
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { PreviewCard } from "@/components/preview/PreviewCard";
 import CategoryIcon from "@/components/ui/CategoryIcon";
-import { PreviewBadge } from "@/components/ui/PreviewBadge";
 import { Text } from "@/components/ui/Typography";
 import { useSampleMoney } from "@/lib/preview/useSampleMoney";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
@@ -60,7 +60,7 @@ const BudgetsEmptyState: React.FC<BudgetsEmptyStateProps> = ({
         <h1 className="text-foreground text-xl font-semibold tracking-tight">
           {t("activation-budget-envelope-title")}
         </h1>
-        <p className="text-muted-foreground mt-0.5 text-sm">
+        <p className="text-muted-foreground mt-1 text-sm">
           {t("activation-budget-envelope-description")}
         </p>
       </div>
@@ -76,21 +76,15 @@ const BudgetsEmptyState: React.FC<BudgetsEmptyStateProps> = ({
       </div>
 
       {/* Preview */}
-      <div className="border-border bg-card rounded-lg border">
-        <div className="border-border flex items-center justify-between border-b px-6 py-3">
-          <span className="text-foreground text-sm font-medium">
-            {t("budgets")}
-          </span>
-          <PreviewBadge />
-        </div>
-        <div className="p-6">
+      <PreviewCard title={t("budgets")}>
+        <div className="p-4">
           <div className="space-y-4">
             {sampleCategories.map((category, index) => {
               const progressPercentage =
                 (category.spent / category.budget) * 100;
               return (
-                <div key={index} className="space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-x-3">
+                <div key={index} className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                     <div className="flex items-center gap-2">
                       <div
                         className="flex h-5 w-5 items-center justify-center rounded-full"
@@ -120,17 +114,16 @@ const BudgetsEmptyState: React.FC<BudgetsEmptyStateProps> = ({
                     </div>
                     <Text className="text-muted-foreground font-mono text-sm font-medium whitespace-nowrap tabular-nums">
                       {fmt(category.spent)}{" "}
-                      <span className="text-muted-foreground/60 text-xs">
+                      <span className="text-muted-foreground text-xs">
                         / {fmt(category.budget)}
                       </span>
                     </Text>
                   </div>
-                  <div className="bg-muted h-1.5 rounded-full">
+                  <div className="bg-muted h-2 rounded-full">
                     <div
-                      className="h-1.5 rounded-full"
+                      className="bg-primary h-2 rounded-full"
                       style={{
                         width: `${Math.min(progressPercentage, 100)}%`,
-                        backgroundColor: category.color,
                       }}
                     />
                   </div>
@@ -138,7 +131,7 @@ const BudgetsEmptyState: React.FC<BudgetsEmptyStateProps> = ({
               );
             })}
             <div className="border-border border-t pt-3">
-              <div className="flex flex-wrap justify-between gap-x-3">
+              <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
                 <Text className="text-foreground text-sm font-medium">
                   {t("total")}
                 </Text>
@@ -160,7 +153,7 @@ const BudgetsEmptyState: React.FC<BudgetsEmptyStateProps> = ({
             </div>
           </div>
         </div>
-      </div>
+      </PreviewCard>
     </div>
   );
 };

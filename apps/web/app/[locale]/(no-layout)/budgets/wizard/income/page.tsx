@@ -236,7 +236,7 @@ export default function IncomePage() {
           {/* Cause before result. The inputs come first and the derived
               figures follow, below, so the reader meets the question before
               the answer. */}
-          <div className="mt-10 flex flex-col gap-4">
+          <div className="mt-8 flex flex-col gap-4">
             {incomes.map((income, index) => {
               const amountControlId = `income-${index}`;
               const paymentsPerYear = income.isRecurrent ? incomePaymentsPerYear(income) : undefined;

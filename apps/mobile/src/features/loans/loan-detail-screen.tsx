@@ -296,7 +296,7 @@ function Allocation({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
-  page: { ...pageColumn, gap: themeTokens.spacing[10] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   header: { gap: themeTokens.spacing[6] },
   figure: { paddingTop: themeTokens.spacing[4], gap: themeTokens.spacing[6] },
   overflow: { marginRight: -11, marginVertical: -6 },

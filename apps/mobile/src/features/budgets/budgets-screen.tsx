@@ -4,13 +4,12 @@ import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { BackControl } from '@/components/ui/back-control'
-import { Card } from '@/components/ui/card'
 import { paddedPageColumn, pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
 import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { List, ListRow } from '@/components/ui/list-row'
 import { PageHeader } from '@/components/ui/page-header'
-import { PreviewLabel } from '@/components/ui/preview-label'
+import { PreviewCard } from '@/components/ui/preview-card'
 import { ProgressBar } from '@/components/ui/progress-bar'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
@@ -212,32 +211,24 @@ function BudgetsEmpty({ locale, onCreateBudget, stale }: { locale: string; onCre
       </View>
       {stale ? <StaleBanner label={t('budgets.stale')} palette={palette} /> : null}
       {onCreateBudget ? <View style={styles.emptyAction}><Button icon="plus" label={t('budgets.createFirst')} onPress={onCreateBudget} /></View> : null}
-      <Card style={styles.previewCard}>
-        <View style={[styles.previewHead, { borderBottomColor: palette.border }]}>
-          <UiText variant="metaStrong">{t('budgets.title')}</UiText>
-          <PreviewLabel />
-        </View>
-        <View style={styles.previewBody}>
-          {categories.map((category) => (
-            <View key={category.name} style={styles.previewRow}>
-              <View style={styles.previewTop}>
-                <View style={styles.previewName}>
-                  <EntityMark icon={{ name: category.icon, bgColor: null, textColor: category.color }} />
-                  <UiText variant="meta">{category.name}</UiText>
-                </View>
-                <UiText tone="muted" variant="amount">{money(category.spent)} <UiText tone="muted" variant="amountSmall">/ {money(category.planned)}</UiText></UiText>
+      <PreviewCard title={t('budgets.title')}>
+        {categories.map((category) => (
+          <View key={category.name} style={styles.previewRow}>
+            <View style={styles.previewTop}>
+              <View style={styles.previewName}>
+                <EntityMark icon={{ name: category.icon, bgColor: null, textColor: category.color }} />
+                <UiText variant="meta">{category.name}</UiText>
               </View>
-              <View style={[styles.previewTrack, { backgroundColor: palette.muted }]}>
-                <View style={[styles.previewFill, { width: `${Math.min((category.spent / category.planned) * 100, 100)}%`, backgroundColor: category.color }]} />
-              </View>
+              <UiText tone="muted" variant="amount">{money(category.spent)} <UiText tone="muted" variant="amountSmall">/ {money(category.planned)}</UiText></UiText>
             </View>
-          ))}
-          <View style={[styles.previewTotal, { borderTopColor: palette.border }]}>
-            <UiText variant="metaStrong">{t('budgets.total')}</UiText>
-            <UiText style={styles.semibold} variant="amount">{money(totalSpent)} <UiText tone="muted" variant="amount">/ {money(totalPlanned)}</UiText></UiText>
+            <ProgressBar color={palette.primary} value={(category.spent / category.planned) * 100} />
           </View>
+        ))}
+        <View style={[styles.previewTotal, { borderTopColor: palette.border }]}>
+          <UiText variant="metaStrong">{t('budgets.total')}</UiText>
+          <UiText style={styles.semibold} variant="amount">{money(totalSpent)} <UiText tone="muted" variant="amount">/ {money(totalPlanned)}</UiText></UiText>
         </View>
-      </Card>
+      </PreviewCard>
     </View>
   )
 }
@@ -269,7 +260,7 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
   contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
   page: { ...pageColumn, gap: themeTokens.spacing[6] },
-  listPage: { gap: themeTokens.spacing[10] },
+  listPage: { gap: themeTokens.layout.pageGap },
   leadBlock: { gap: themeTokens.spacing[4] },
   rowBody: { gap: 6, paddingTop: themeTokens.spacing[2] },
   progress: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
@@ -277,21 +268,16 @@ const styles = StyleSheet.create({
   progressShare: { minWidth: 48 },
   emptyHead: { gap: 2 },
   emptyAction: { flexDirection: 'row' },
-  previewCard: { padding: 0 },
-  previewHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: themeTokens.spacing[6], paddingVertical: themeTokens.spacing[3], borderBottomWidth: 1 },
-  previewBody: { padding: themeTokens.spacing[6], gap: themeTokens.spacing[4] },
-  previewRow: { gap: 6 },
+  previewRow: { gap: themeTokens.spacing[2] },
   // A long currency (KWD, IDR) puts the amounts on a line of their own.
   previewTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: themeTokens.spacing[3], rowGap: themeTokens.spacing[1] },
   previewName: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2], flexShrink: 1 },
-  previewTrack: { height: 6, borderRadius: themeTokens.radius.pill, overflow: 'hidden' },
-  previewFill: { height: '100%', borderRadius: themeTokens.radius.pill },
   previewTotal: { flexDirection: 'row', flexWrap: 'wrap', columnGap: themeTokens.spacing[3], justifyContent: 'space-between', borderTopWidth: 1, paddingTop: themeTokens.spacing[3] },
   semibold: { fontWeight: '600' },
   header: { gap: themeTokens.spacing[4] },
   body: { ...textStyles.body },
   banner: { ...textStyles.body, borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[4] },
-  loading: { flex: 1, ...paddedPageColumn, padding: themeTokens.layout.screenPadding, gap: themeTokens.spacing[5] },
+  loading: { flex: 1, ...paddedPageColumn, padding: themeTokens.layout.screenPadding, gap: themeTokens.spacing[4] },
   skeleton: { height: 72, borderRadius: themeTokens.radius.lg },
   failure: { flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', justifyContent: 'center', padding: themeTokens.layout.screenPadding, gap: themeTokens.spacing[4] },
   failureMarker: { width: 42, height: 3 },
