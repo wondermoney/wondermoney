@@ -234,6 +234,8 @@ export async function findImportReminderRecipients(em: EntityManager, now: Date,
       ...(appuserKey === undefined ? [] : [appuserKey]),
       options.limit ?? IMPORT_REMINDER_BATCH_SIZE,
     ],
+    'all',
+    em.getTransactionContext(),
   );
 }
 
@@ -295,6 +297,7 @@ async function claimImportReminder(em: EntityManager, recipient: ImportReminderR
      select "sent_email_key" as "sentEmailKey" from "taken"`,
     [recipient.appuserKey, importReminderEmailType(month), month.firstDay, now, JSON.stringify(due.accounts.map((account) => account.accountKey))],
     'get',
+    em.getTransactionContext(),
   ) as undefined | { sentEmailKey: number };
   if (!claimed) return null;
   return {
@@ -315,7 +318,7 @@ export async function sendImportReminders(deps: ImportReminderDeps): Promise<Cla
   const month = reminderMonth(now);
   const send = deps.send ?? sendImportReminderEmail;
   return sendClaimedEmails({
-    claim: (recipient) => month ? claimImportReminder(em, recipient, now, month, env) : Promise.resolve(null),
+    claim: (recipient, tx) => month ? claimImportReminder(tx, recipient, now, month, env) : Promise.resolve(null),
     em,
     label: 'Import reminder',
     onAccepted: async (recipient) => {

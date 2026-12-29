@@ -126,6 +126,19 @@ describe('the daily retention purge', () => {
       return row.pushNotificationClaimKey;
     }
 
+    it('preserves last reminders sent before the durable timestamp existed when their records expire', async () => {
+      const promised = await seedHousehold(db.em());
+      const refused = await seedHousehold(db.em());
+      const at = daysAgo(31);
+      await sent(promised, 'activation-nudge-last:v1', at);
+      const failed = await sent(refused, 'activation-nudge-last:v1', at);
+      await query(`update sent_email set status = 'failed' where sent_email_key = ?`, [failed]);
+
+      expect(await purgeSentEmails(db.em(), now)).toEqual({ deleted: 2, more: false });
+      expect((await db.em().findOneOrFail(Appuser, promised.appuser.appuserKey)).lastActivationEmailAt).toEqual(at);
+      expect((await db.em().findOneOrFail(Appuser, refused.appuser.appuserKey)).lastActivationEmailAt).toBeNull();
+    });
+
     it('deletes the records of emails sent over 30 days ago', async () => {
       const household = await seedHousehold(db.em());
       const weekly = await sent(household, 'wi:w:2026-W43', daysAgo(31));

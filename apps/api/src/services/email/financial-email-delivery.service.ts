@@ -1,7 +1,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import type { RenderedEmailOutcome } from '@service/email/email';
-import { isWithinOptionalEmailWeeklyCap } from '@service/email/recent-optional-email';
+import { isWithinOptionalEmailWeeklyCap, withEmailRecipientLock } from '@service/email/recent-optional-email';
 
 export interface CrossingReservation {
   budgetKey: number;
@@ -31,7 +31,7 @@ export class FinancialEmailReservationService {
   constructor(private readonly em: EntityManager) {}
 
   async failBeforeProvider(appuserKey: number, deliveryKey: string, reason: string) {
-    await this.withRecipientLock(appuserKey, async (tx) => {
+    await withEmailRecipientLock(this.em, appuserKey, async (tx) => {
       await tx.getConnection().execute(
         `update "sent_email" set "status" = 'failed', "retryable" = true, "terminal_reason" = ?, "updated_at" = now()
        where "appuser_appuser_key" = ? and ("email_type" = ? or "metadata"->>'ownerDeliveryKey' = ?)
@@ -94,7 +94,7 @@ export class FinancialEmailReservationService {
   }
 
   async persistRenderedSnapshot(appuserKey: number, deliveryKey: string, snapshot: Record<string, unknown>) {
-    return this.withRecipientLock(appuserKey, async (tx) => {
+    return withEmailRecipientLock(this.em, appuserKey, async (tx) => {
       const result = await tx.getConnection().execute<{ affectedRows?: number; rowCount?: number }>(
         `update "sent_email" set "metadata" = ?, "updated_at" = now()
        where "appuser_appuser_key" = ? and "email_type" = ? and "status" = 'sending' and "provider_request_started_at" is null`,
@@ -107,7 +107,7 @@ export class FinancialEmailReservationService {
   }
 
   async recordProviderStart(appuserKey: number, deliveryKey: string, startedAt = new Date()) {
-    return this.withRecipientLock(appuserKey, async (tx) => {
+    return withEmailRecipientLock(this.em, appuserKey, async (tx) => {
       const envelopeResult = await tx.getConnection().execute<{ status: string }>(
         `select "status" from "sent_email" where "appuser_appuser_key" = ? and "email_type" = ?
          and "status" = 'sending' and "provider_request_started_at" is null
@@ -146,7 +146,7 @@ export class FinancialEmailReservationService {
   async reserveBudget(input: { appuserKey: number; crossings: CrossingReservation[]; localDate: string; now?: Date; snapshot: Record<string, unknown> }): Promise<FinancialDeliveryResult> {
     const deliveryKey = budgetEnvelopeKey(input.localDate);
     if (input.crossings.length === 0) return { reason: 'no_new_claims', result: 'suppressed' };
-    return this.withRecipientLock(input.appuserKey, async (tx) => {
+    return withEmailRecipientLock(this.em, input.appuserKey, async (tx) => {
       if (!(await isWithinOptionalEmailWeeklyCap(tx, input.appuserKey, input.now ?? new Date(), { excludeEmailType: deliveryKey }))) {
         return { reason: 'weekly_cap_reached', result: 'suppressed' } as const;
       }
@@ -169,7 +169,7 @@ export class FinancialEmailReservationService {
 
   async reserveMonthly(input: { appuserKey: number; month: number; now?: Date; snapshot: Record<string, unknown>; year: number }): Promise<FinancialDeliveryResult> {
     const deliveryKey = monthlyEnvelopeKey(input.year, input.month);
-    return this.withRecipientLock(input.appuserKey, async (tx) => {
+    return withEmailRecipientLock(this.em, input.appuserKey, async (tx) => {
       if (!(await isWithinOptionalEmailWeeklyCap(tx, input.appuserKey, input.now ?? new Date(), { excludeEmailType: deliveryKey }))) {
         return { reason: 'weekly_cap_reached', result: 'suppressed' } as const;
       }
@@ -180,7 +180,7 @@ export class FinancialEmailReservationService {
 
   async reserveWeekly(input: { appuserKey: number; isoWeek: number; isoWeekYear: number; now?: Date; snapshot: Record<string, unknown> }): Promise<FinancialDeliveryResult> {
     const deliveryKey = weeklyEnvelopeKey(input.isoWeekYear, input.isoWeek);
-    return this.withRecipientLock(input.appuserKey, async (tx) => {
+    return withEmailRecipientLock(this.em, input.appuserKey, async (tx) => {
       if (!(await isWithinOptionalEmailWeeklyCap(tx, input.appuserKey, input.now ?? new Date(), { excludeEmailType: deliveryKey }))) {
         return { reason: 'weekly_cap_reached', result: 'suppressed' } as const;
       }
@@ -191,7 +191,7 @@ export class FinancialEmailReservationService {
 
   async transitionOutcome(appuserKey: number, deliveryKey: string, outcome: RenderedEmailOutcome): Promise<FinancialDeliveryResult> {
     if (outcome.type === 'intercepted') outcome = { type: 'unknown' };
-    return this.withRecipientLock(appuserKey, async (tx) => {
+    return withEmailRecipientLock(this.em, appuserKey, async (tx) => {
       let retryLimitExhausted = false;
       if (outcome.type === 'rejected' && outcome.retryable) {
         const attemptResult = await tx.getConnection().execute<{ attemptCount: number }>(
@@ -226,19 +226,6 @@ export class FinancialEmailReservationService {
         tx.getTransactionContext(),
       );
       return { result: transition.result };
-    });
-  }
-
-  /** Lock the recipient before any envelope or crossing, including a crossing's former owner. */
-  private withRecipientLock<T>(appuserKey: number, work: (tx: EntityManager) => Promise<T>): Promise<T> {
-    return this.em.transactional(async (tx) => {
-      await tx.getConnection().execute(
-        'select "appuser_key" from "appuser" where "appuser_key" = ? for no key update',
-        [appuserKey],
-        'get',
-        tx.getTransactionContext(),
-      );
-      return work(tx);
     });
   }
 }

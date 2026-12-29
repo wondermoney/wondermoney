@@ -1,6 +1,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import type { RenderedEmailOutcome } from '@service/email/email';
+import { withEmailRecipientLock } from '@service/email/recent-optional-email';
 import logger from '@utils/logger';
 
 /** The pause between two sends, which keeps a run inside the email provider's rate limit (Resend's is 2 a second). */
@@ -33,7 +34,7 @@ export interface ClaimedEmailRun {
 
 export interface ClaimedEmailRunInput<Recipient extends { appuserKey: number }> {
   /** Takes the one send for this person; null when another run already has. */
-  claim: (recipient: Recipient) => Promise<EmailClaim | null>;
+  claim: (recipient: Recipient, tx: EntityManager) => Promise<EmailClaim | null>;
   em: EntityManager;
   /** Names the email in the log, as in "Activation nudge". */
   label: string;
@@ -62,6 +63,7 @@ export async function claimSentEmail(em: EntityManager, appuserKey: number, emai
      on conflict ("appuser_appuser_key", "email_type") do nothing returning "sent_email_key" as "sentEmailKey"`,
     [emailType, appuserKey, ...stillDue.params],
     'get',
+    em.getTransactionContext(),
   ) as undefined | { sentEmailKey: number };
   if (!claimed) return null;
   return {
@@ -91,7 +93,7 @@ export async function sendClaimedEmails<Recipient extends { appuserKey: number }
   for (const [index, recipient] of recipients.entries()) {
     if (index > 0 && spacingMs > 0) await new Promise((resolve) => setTimeout(resolve, spacingMs));
     const { appuserKey } = recipient;
-    const claimed = await input.claim(recipient);
+    const claimed = await withEmailRecipientLock(input.em, appuserKey, (tx) => input.claim(recipient, tx));
     if (!claimed) continue;
 
     const record = (status: 'failed' | 'sent' | 'unknown', providerOutcome: 'accepted' | 'rejected' | 'unknown' | null, messageIds: null | string[], terminalReason: null | string) =>

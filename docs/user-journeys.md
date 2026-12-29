@@ -322,7 +322,9 @@ Each message decides on its own whether to go, within four shared rules:
   so the [monthly story](#monthly-story) is the only summary sent that morning.
 - **The weekly limit** (`withinOptionalEmailWeeklyCap` in
   `apps/api/src/services/email/recent-optional-email.ts`). Non-urgent optional emails stop once a
-  person has received three optional emails in the rolling last seven days. It applies to
+  person has received three optional emails in the past seven days. Jobs reserve a slot before
+  sending, so two jobs cannot both take the last one. Failed or suppressed deliveries free the
+  slot. An uncertain outcome counts in case the message arrived. The limit applies to
   [first reminder](#first-reminder), [last reminder](#last-reminder),
   [your first transactions are in](#your-first-transactions-are-in),
   [while you were away](#while-you-were-away), [import reminder](#import-reminder),
@@ -1314,10 +1316,13 @@ sends them, whoever prepares a send must follow the written rule (Decision #6B):
   `appuser.last_activation_email_at` on its recipients so the promise survives the 30-day
   `sent_email` retention purge (`services/privacy/retention-period.ts`).
 
+Before the first manual send after upgrading, check earlier promises against the private sending
+records. The daily purge copies older automated last reminders still on file to the account.
+For earlier manual promises, record the timestamp from the original send on each recipient’s
+account. Keep recipient lists and the per-person 90-day history private.
+
 The three-day rule and the weekly limit count a manual email only if its sending was recorded in
-the server's list of sent emails (`sent_email`). Because `sent_email` rows are purged after 30 days,
-`appuser.last_activation_email_at` and this register are what preserve "last email" promises and
-90-day history. No audience sizes, results or names.
+the server's list of sent emails (`sent_email`). The register describes each send. Keep audience sizes, results and names out of it.
 
 | Date | Email | To whom | Promised |
 |---|---|---|---|
@@ -1328,8 +1333,8 @@ the server's list of sent emails (`sent_email`). Because `sent_email` rows are p
 ## Open decisions
 
 Seven questions for the maintainer. **Questions 1, 2, 5, 6 and 7 are decided. Only 3 and 4 remain open.**
-Each has the context, the options and one recommendation. When one is decided, write "Decided", the
-date and the choice here, and update the entries it changes.
+The open questions include a recommendation. When one is decided, write "Decided", the date and
+the choice here, and update the entries it changes.
 
 ### 1. Which message wins when several are due
 
@@ -1343,9 +1348,6 @@ only digest sent that morning.
 - **A.** Leave it as it is.
 - **B.** When the 1st is a Monday, send only the monthly story and skip that week's summary.
 - **C.** An order for every optional email, one a day: alerts first, then summaries, then tips.
-
-**Recommendation: B**, before 1 February. It fixes the one clash that is sure to happen, for
-everyone at once, with a small change. C can follow if question 2 asks for it.
 
 ### 2. A weekly limit for optional messages
 
@@ -1366,9 +1368,6 @@ never count.
 - **B.** At most three optional emails in seven days. Bank connection alerts, bank recovery and
   card payment reminders are exempt, as they are about something that costs the person if missed.
 - **C.** No limit, but budget alerts at most twice a week, with the crossings gathered.
-
-**Recommendation: B.** It is one rule that is easy to explain, and the shared check
-(`noOptionalEmailSince`) already reads most of what was sent. Always-sent emails never count.
 
 ### 3. Email and push about the same event
 
@@ -1448,10 +1447,6 @@ purge.
   each; recorded in the register above before sending.
 - **C.** No more emails by hand: a message worth sending becomes an entry in the catalogue.
 
-**Recommendation: B.** It protects the promises already made and still leaves room to write to
-people. To keep "the last one" after the 30 days, the promise has to be stored somewhere that
-lasts, which would be its own issue.
-
 ### 7. The test a new message must pass
 
 **Status: Decided (2026-12-29) — B.**
@@ -1470,6 +1465,3 @@ catalogue entry fields in `docs/user-journeys.md`):
   they miss it if it did not come? What stops it? What is the one action? How will we know it
   works, or why is that not measured?
 - **C.** The same, plus the maintainer's approval of the text in every language.
-
-**Recommendation: B.** The answers are the fields of the catalogue entry, so it costs little. C
-suits an email that goes to everyone at once, and question 6 covers those.

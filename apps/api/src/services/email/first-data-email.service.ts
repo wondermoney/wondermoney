@@ -318,6 +318,7 @@ async function claimFirstDataEmail(em: EntityManager, { appuserKey, from }: Pick
      on conflict ("appuser_appuser_key", "email_type") do nothing returning "sent_email_key" as "sentEmailKey"`,
     [appuserKey, ...withinCap.params, FIRST_DATA_EMAIL_TYPE],
     'get',
+    em.getTransactionContext(),
   ) as undefined | { sentEmailKey: number };
   if (!claimed) return null;
   return {
@@ -336,7 +337,7 @@ export async function sendFirstDataEmails(deps: FirstDataEmailDeps): Promise<Cla
   const send = deps.send ?? sendFirstDataEmail;
   await closePassedFirstDataEmails(em, now);
   return sendClaimedEmails({
-    claim: (recipient) => claimFirstDataEmail(em, recipient, now),
+    claim: (recipient, tx) => claimFirstDataEmail(tx, recipient, now),
     em,
     label: 'First data email',
     onAccepted: async (recipient) => {

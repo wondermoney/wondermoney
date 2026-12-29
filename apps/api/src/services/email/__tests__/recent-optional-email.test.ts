@@ -22,6 +22,9 @@ import { sendActivationNudges } from '@service/email/activation-nudge.service';
 import type { RenderedEmailOutcome } from '@service/email/email';
 import { EmailGlobalOptOutService } from '@service/email/email-global-opt-out.service';
 import { FinancialEmailReservationService } from '@service/email/financial-email-delivery.service';
+import { FinancialEmailOrchestrationService } from '@service/email/financial-email-orchestration.service';
+import { FinancialEmailRenderingService } from '@service/email/financial-email-rendering.service';
+import { FinancialEmailUserWorkerService } from '@service/email/financial-email-user-worker.service';
 import { sendFirstDataEmails } from '@service/email/first-data-email.service';
 import { sendImportReminders } from '@service/email/import-reminder.service';
 import { sendLastActivationNudges } from '@service/email/last-activation-nudge.service';
@@ -29,8 +32,6 @@ import { sendQuietEmails } from '@service/email/quiet-email.service';
 import { countOptionalEmailsSince, isWithinOptionalEmailWeeklyCap, OPTIONAL_EMAIL_WEEKLY_CAP } from '@service/email/recent-optional-email';
 import { BANK_KEY_SETUP_LINK_EMAIL_TYPE } from '@service/email/setup-activity';
 import { WELCOME_EMAIL_TYPE } from '@service/email/welcome-email.service';
-
-vi.mock('@utils/logger', () => ({ default: { error: vi.fn(), info: vi.fn(), warn: vi.fn() } }));
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -111,6 +112,27 @@ describe('weekly optional-email cap (max 3 in rolling 7 days)', () => {
     expect(await countOptionalEmailsSince(em, appuser.appuserKey, ago(7 * DAY_MS))).toBe(4);
   });
 
+  it('lets the Monday monthly story reclaim the third slot after a worker stopped before sending', async () => {
+    const em = db.em();
+    const home = await seedHousehold(em);
+    const { appuserKey } = home.appuser;
+    const now = new Date('2027-02-01T10:00:00Z');
+    const scheduledFor = '2027-02-01T09:00:00Z';
+    await addTransaction(em, home, { amount: -10, date: ago(2 * DAY_MS, now), status: 'BOOKED' });
+    await recordSentEmail(em, home.appuser, 'ba:d:20270129', ago(3 * DAY_MS, now));
+    await recordSentEmail(em, home.appuser, 'ba:d:20270130', ago(2 * DAY_MS, now));
+    await recordSentEmail(em, home.appuser, 'ms:m:202701', new Date(scheduledFor), 'sending');
+    await sql(`update sent_email set updated_at = now() - interval '1 hour' where status = 'sending'`);
+
+    const rendering = new FinancialEmailRenderingService({ optOutService: new EmailGlobalOptOutService({ secret: '0'.repeat(32) }) });
+    const send = vi.fn().mockResolvedValue(ACCEPTED);
+    const orchestration = new FinancialEmailOrchestrationService(new FinancialEmailReservationService(em), rendering, send, () => false);
+    const worker = new FinancialEmailUserWorkerService({ em, now: () => now, orchestration, rendering });
+    await expect(worker.process({ appuserKey, scheduledFor, stream: 'weekly' })).resolves.toMatchObject({ reason: 'skipped_monthly_story_day' });
+    await expect(worker.process({ appuserKey, scheduledFor, stream: 'monthlyStory' })).resolves.toMatchObject({ result: 'accepted' });
+    expect(send).toHaveBeenCalledOnce();
+  });
+
   it('blocks the 4th financial email (budget, weekly, monthly) at reservation while allowing the 3rd', async () => {
     const em = db.em();
     const { appuser, tenant } = await seedHousehold(em);
@@ -140,83 +162,75 @@ describe('weekly optional-email cap (max 3 in rolling 7 days)', () => {
     await expect(reservations.reserveWeekly({ appuserKey: appuser.appuserKey, isoWeek: 2, isoWeekYear: 2027, now: NOW, snapshot: {} })).resolves.toEqual({ reason: 'weekly_cap_reached', result: 'suppressed' });
   });
 
-  it('enforces the weekly cap in activation-nudge, last-activation-nudge, first-data, quiet-email, and import-reminder', async () => {
+  it.each([2, 3])('checks both activation nudges, first data, quiet email and import reminders after %i optional emails', async (count) => {
     const em = db.em();
+    const expected = (home: Household) => count === 3 ? [] : [home.appuser.appuserKey];
 
-    // 1. activation-nudge: 3 optional emails in 7 days blocks; 2 allows.
-    const actBlocked = await seedHousehold(em);
-    await sql('delete from "account" where "tenant_key" = ?', [actBlocked.tenant.tenantKey]);
-    await sql('update "appuser" set "created_at" = ? where "appuser_key" = ?', [ago(2 * DAY_MS), actBlocked.appuser.appuserKey]);
-    await recordSentEmail(em, actBlocked.appuser, 'ba:d:20270101', ago(4 * DAY_MS));
-    await recordSentEmail(em, actBlocked.appuser, 'ba:d:20270102', ago(3 * DAY_MS));
-    await recordSentEmail(em, actBlocked.appuser, 'wi:w:2026-W53', ago(2 * DAY_MS));
-    const actAllowed = await seedHousehold(em);
-    await sql('delete from "account" where "tenant_key" = ?', [actAllowed.tenant.tenantKey]);
-    await sql('update "appuser" set "created_at" = ? where "appuser_key" = ?', [ago(2 * DAY_MS), actAllowed.appuser.appuserKey]);
-    await recordSentEmail(em, actAllowed.appuser, 'ba:d:20270101', ago(4 * DAY_MS));
-    await recordSentEmail(em, actAllowed.appuser, 'ba:d:20270102', ago(3 * DAY_MS));
-    await recordSentEmail(em, actAllowed.appuser, WELCOME_EMAIL_TYPE, ago(2 * DAY_MS));
+    const firstReminder = await seedHousehold(em);
+    await sql('delete from "account" where "tenant_key" = ?', [firstReminder.tenant.tenantKey]);
+    await sql('update "appuser" set "created_at" = ? where "appuser_key" = ?', [ago(2 * DAY_MS), firstReminder.appuser.appuserKey]);
+    await recordSentEmail(em, firstReminder.appuser, 'ba:d:20270101', ago(4 * DAY_MS));
+    await recordSentEmail(em, firstReminder.appuser, 'ba:d:20270102', ago(3 * DAY_MS));
+    if (count === 3) await recordSentEmail(em, firstReminder.appuser, 'wi:w:2026-W53', ago(2 * DAY_MS));
     const actSent: number[] = [];
     await sendActivationNudges({ em, env: {}, importAvailable: true, mayUseSharedKey: () => Promise.resolve(false), now: NOW, send: (i) => { actSent.push(i.appuserKey); return Promise.resolve(ACCEPTED); }, spacingMs: 0 });
-    expect(actSent).toEqual([actAllowed.appuser.appuserKey]);
+    expect(actSent).toEqual(expected(firstReminder));
 
-    // 2. last-activation-nudge: first nudge + 2 other optional emails = 3 -> blocked.
-    const lastBlocked = await seedHousehold(em);
-    await sql('delete from "account" where "tenant_key" = ?', [lastBlocked.tenant.tenantKey]);
-    await sql('update "appuser" set "created_at" = ? where "appuser_key" = ?', [ago(4 * DAY_MS), lastBlocked.appuser.appuserKey]);
-    await recordSentEmail(em, lastBlocked.appuser, 'activation-nudge:v2', ago(3 * DAY_MS));
-    await recordSentEmail(em, lastBlocked.appuser, 'ba:d:20270102', ago(2 * DAY_MS));
-    await recordSentEmail(em, lastBlocked.appuser, 'ba:d:20270103', ago(DAY_MS));
+    // The first nudge counts toward the limit for the last one.
+    const lastReminder = await seedHousehold(em);
+    await sql('delete from "account" where "tenant_key" = ?', [lastReminder.tenant.tenantKey]);
+    await sql('update "appuser" set "created_at" = ? where "appuser_key" = ?', [ago(4 * DAY_MS), lastReminder.appuser.appuserKey]);
+    await recordSentEmail(em, lastReminder.appuser, 'activation-nudge:v2', ago(3 * DAY_MS));
+    await recordSentEmail(em, lastReminder.appuser, 'ba:d:20270102', ago(2 * DAY_MS));
+    if (count === 3) await recordSentEmail(em, lastReminder.appuser, 'ba:d:20270103', ago(DAY_MS));
     const lastSent: number[] = [];
     await sendLastActivationNudges({ em, env: {}, importAvailable: true, now: NOW, send: (i) => { lastSent.push(i.appuserKey); return Promise.resolve(ACCEPTED); }, spacingMs: 0 });
-    expect(lastSent).not.toContain(lastBlocked.appuser.appuserKey);
+    expect(lastSent).toEqual(expected(lastReminder));
 
-    // 3. first-data-email: 3 optional emails in 7 days -> blocked.
-    const fdBlocked = await seedHousehold(em);
-    await sql('update "appuser" set "first_data_email_from" = ? where "appuser_key" = ?', [ago(2 * DAY_MS), fdBlocked.appuser.appuserKey]);
-    await sql('update "account" set "created_at" = ? where "account_key" = ?', [ago(DAY_MS), fdBlocked.account.accountKey]);
-    const [bc] = await sql(`insert into "bank_connection" ("appuser_key", "provider", "status", "created_at", "updated_at") values (?, 'enable_banking', 'linked', ?, ?) returning "bank_connection_key" as "key"`, [fdBlocked.appuser.appuserKey, ago(DAY_MS), ago(DAY_MS)]);
-    await sql('update "account" set "bank_connection_key" = ?, "transactions_refreshed_at" = ? where "account_key" = ?', [bc?.['key'], ago(3 * HOUR_MS), fdBlocked.account.accountKey]);
-    const tx = await addTransaction(em, fdBlocked, { amount: -10, date: ago(10 * DAY_MS), enableBankingTransactionId: randomUUID(), status: 'BOOKED' });
+    const firstData = await seedHousehold(em);
+    await sql('update "appuser" set "first_data_email_from" = ? where "appuser_key" = ?', [ago(2 * DAY_MS), firstData.appuser.appuserKey]);
+    await sql('update "account" set "created_at" = ? where "account_key" = ?', [ago(DAY_MS), firstData.account.accountKey]);
+    const [bc] = await sql(`insert into "bank_connection" ("appuser_key", "provider", "status", "created_at", "updated_at") values (?, 'enable_banking', 'linked', ?, ?) returning "bank_connection_key" as "key"`, [firstData.appuser.appuserKey, ago(DAY_MS), ago(DAY_MS)]);
+    await sql('update "account" set "bank_connection_key" = ?, "transactions_refreshed_at" = ? where "account_key" = ?', [bc?.['key'], ago(3 * HOUR_MS), firstData.account.accountKey]);
+    const tx = await addTransaction(em, firstData, { amount: -10, date: ago(10 * DAY_MS), enableBankingTransactionId: randomUUID(), status: 'BOOKED' });
     await sql('update "transaction" set "created_at" = ? where "transaction_key" = ?', [ago(3 * HOUR_MS), tx.transactionKey]);
-    await recordSentEmail(em, fdBlocked.appuser, 'ba:d:20270101', ago(4 * DAY_MS));
-    await recordSentEmail(em, fdBlocked.appuser, 'ba:d:20270102', ago(3 * DAY_MS));
-    await recordSentEmail(em, fdBlocked.appuser, 'ba:d:20270103', ago(2 * DAY_MS));
+    await recordSentEmail(em, firstData.appuser, 'ba:d:20270101', ago(4 * DAY_MS));
+    await recordSentEmail(em, firstData.appuser, 'ba:d:20270102', ago(3 * DAY_MS));
+    if (count === 3) await recordSentEmail(em, firstData.appuser, 'ba:d:20270103', ago(2 * DAY_MS));
     const fdSent: number[] = [];
     await sendFirstDataEmails({ em, env: {}, now: NOW, send: (i) => { fdSent.push(i.appuserKey); return Promise.resolve(ACCEPTED); }, spacingMs: 0 });
-    expect(fdSent).not.toContain(fdBlocked.appuser.appuserKey);
+    expect(fdSent).toEqual(expected(firstData));
 
-    // 4. quiet-email: 3 optional emails 4–6 days ago (outside 3-day rule, inside 7-day cap) -> blocked.
-    const quietBlocked = await seedHousehold(em);
-    await sql('update "appuser" set "last_used_on" = ? where "appuser_key" = ?', [ago(25 * DAY_MS).toISOString().slice(0, 10), quietBlocked.appuser.appuserKey]);
-    const qTx = await addTransaction(em, quietBlocked, { amount: -10, date: ago(2 * DAY_MS), status: 'BOOKED' });
+    // For quiet email and import reminders keep all emails outside the three-day quiet period.
+    const quiet = await seedHousehold(em);
+    await sql('update "appuser" set "last_used_on" = ? where "appuser_key" = ?', [ago(25 * DAY_MS).toISOString().slice(0, 10), quiet.appuser.appuserKey]);
+    const qTx = await addTransaction(em, quiet, { amount: -10, date: ago(2 * DAY_MS), status: 'BOOKED' });
     await sql('update "transaction" set "created_at" = ? where "transaction_key" = ?', [ago(2 * DAY_MS), qTx.transactionKey]);
-    await recordSentEmail(em, quietBlocked.appuser, 'ba:d:20261230', ago(6 * DAY_MS));
-    await recordSentEmail(em, quietBlocked.appuser, 'ba:d:20261231', ago(5 * DAY_MS));
-    await recordSentEmail(em, quietBlocked.appuser, 'ba:d:20270101', ago(4 * DAY_MS));
+    await recordSentEmail(em, quiet.appuser, 'ba:d:20261230', ago(6 * DAY_MS));
+    await recordSentEmail(em, quiet.appuser, 'ba:d:20261231', ago(5 * DAY_MS));
+    if (count === 3) await recordSentEmail(em, quiet.appuser, 'ba:d:20270101', ago(4 * DAY_MS));
     const quietSent: number[] = [];
     await sendQuietEmails({ em, env: {}, now: NOW, send: (i) => { quietSent.push(i.appuserKey); return Promise.resolve(ACCEPTED); }, spacingMs: 0 });
-    expect(quietSent).not.toContain(quietBlocked.appuser.appuserKey);
+    expect(quietSent).toEqual(expected(quiet));
 
-    // 5. import-reminder: 3 optional emails 4–6 days ago (outside 3-day rule, inside 7-day cap) -> blocked.
-    const impBlocked = await seedHousehold(em);
+    const importer = await seedHousehold(em);
     const importAt = new Date('2026-12-20T12:00:00.000Z');
     const session = em.create(TransactionImportSession, {
-      accountKey: impBlocked.account, appuserKey: impBlocked.appuser, committedAt: importAt, createdAt: importAt,
+      accountKey: importer.account, appuserKey: importer.appuser, committedAt: importAt, createdAt: importAt,
       expiresAt: new Date(importAt.getTime() + 7 * DAY_MS), format: 'generic-csv', publicId: randomUUID(),
-      s3Bucket: 'bucket', s3Key: randomUUID(), status: TransactionImportSessionStatus.SUCCEEDED, tenantKey: impBlocked.tenant, updatedAt: importAt,
+      s3Bucket: 'bucket', s3Key: randomUUID(), status: TransactionImportSessionStatus.SUCCEEDED, tenantKey: importer.tenant, updatedAt: importAt,
     }, { partial: true });
     await em.flush();
-    const impTx = await addTransaction(em, impBlocked, { amount: -10, date: new Date('2026-11-20T12:00:00.000Z'), status: 'BOOKED' });
+    const impTx = await addTransaction(em, importer, { amount: -10, date: new Date('2026-11-20T12:00:00.000Z'), status: 'BOOKED' });
     await sql('update "transaction" set "created_at" = ? where "transaction_key" = ?', [importAt, impTx.transactionKey]);
     em.create(TransactionImportRow, { importedTransactionKey: impTx, raw: {}, sourceRow: 1, status: TransactionImportRowStatus.IMPORTED, transactionImportSessionKey: session }, { partial: true });
     await em.flush();
-    await recordSentEmail(em, impBlocked.appuser, 'ba:d:20261230', ago(6 * DAY_MS));
-    await recordSentEmail(em, impBlocked.appuser, 'ba:d:20261231', ago(5 * DAY_MS));
-    await recordSentEmail(em, impBlocked.appuser, 'ba:d:20270101', ago(4 * DAY_MS));
+    await recordSentEmail(em, importer.appuser, 'ba:d:20261230', ago(6 * DAY_MS));
+    await recordSentEmail(em, importer.appuser, 'ba:d:20261231', ago(5 * DAY_MS));
+    if (count === 3) await recordSentEmail(em, importer.appuser, 'ba:d:20270101', ago(4 * DAY_MS));
     const impSent: number[] = [];
     await sendImportReminders({ em, env: {}, now: NOW, send: (i) => { impSent.push(i.appuserKey); return Promise.resolve(ACCEPTED); }, spacingMs: 0 });
-    expect(impSent).not.toContain(impBlocked.appuser.appuserKey);
+    expect(impSent).toEqual(expected(importer));
   });
 
   it('exempts urgent categories (bank sync alerts, account recovery, credit card due reminders) even after 3+ optional emails in 7 days', async () => {

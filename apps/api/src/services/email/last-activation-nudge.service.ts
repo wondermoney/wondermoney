@@ -265,6 +265,7 @@ async function claimLastActivationNudge(em: EntityManager, appuserKey: number, n
      on conflict ("appuser_appuser_key", "email_type") do nothing returning "sent_email_key" as "sentEmailKey"`,
     [now, appuserKey, LAST_ACTIVATION_NUDGE_EMAIL_TYPE, ...noData.params, ...withinCap.params, LAST_ACTIVATION_NUDGE_EMAIL_TYPE],
     'get',
+    em.getTransactionContext(),
   ) as undefined | { sentEmailKey: number };
   if (!claimed) return null;
   return {
@@ -286,7 +287,7 @@ export async function sendLastActivationNudges(deps: LastActivationNudgeDeps): P
   const { em } = deps;
   const send = deps.send ?? sendLastActivationNudgeEmail;
   return sendClaimedEmails({
-    claim: (recipient) => claimLastActivationNudge(em, recipient.appuserKey, deps.now),
+    claim: (recipient, tx) => claimLastActivationNudge(tx, recipient.appuserKey, deps.now),
     em,
     label: 'Last activation nudge',
     onAccepted: async (recipient) => {

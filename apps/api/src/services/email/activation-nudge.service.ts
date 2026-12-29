@@ -297,7 +297,7 @@ export async function sendActivationNudges(deps: ActivationNudgeDeps): Promise<A
 
   const withinCap = withinOptionalEmailWeeklyCap(deps.now);
   return sendClaimedEmails({
-    claim: (recipient) => claimSentEmail(em, recipient.appuserKey, ACTIVATION_NUDGE_EMAIL_TYPE, {
+    claim: (recipient, tx) => claimSentEmail(tx, recipient.appuserKey, ACTIVATION_NUDGE_EMAIL_TYPE, {
       params: withinCap.params,
       sql: `"a"."last_activation_email_at" is null and ${withinCap.sql}`,
     }),

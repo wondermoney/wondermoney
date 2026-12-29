@@ -245,6 +245,7 @@ async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now
      returning "sent_email_key" as "sentEmailKey"`,
     [now, recipient.appuserKey, ...may.params, QUIET_EMAIL_TYPE],
     'get',
+    em.getTransactionContext(),
   ) as undefined | { sentEmailKey: number };
   if (!claimed) return null;
   return {
@@ -265,7 +266,7 @@ export async function sendQuietEmails(deps: QuietEmailDeps): Promise<ClaimedEmai
   const env = deps.env ?? process.env;
   const send = deps.send ?? sendQuietEmail;
   return sendClaimedEmails({
-    claim: (recipient) => claimQuietEmail(em, recipient, now, env),
+    claim: (recipient, tx) => claimQuietEmail(tx, recipient, now, env),
     em,
     label: 'Quiet email',
     onAccepted: async (recipient) => {
