@@ -7,18 +7,20 @@ node_modules/
 !.env.example
 !.env.sample
 *.tsbuildinfo
-# sandbox-dev agent skill state (.opencode/skills/sandbox-dev)
+# Local worktrees and disposable development environments
 .worktrees/
 .sandboxes/
 .sandbox-dev-claims/
 # Maintainer-local agent and tool state: never committed
+**/.*/secrets/
+**/.*/worktrees/
+**/.*/worktrees.json
 .opencode/
+opencode.json
 .infisical.json
 .hallmark*
 .impeccable*
-opencode.json
 .superpowers/
-.slim/
 .husky/_/
 
 # Per-user Claude Code settings (shared project settings live in .claude/settings.json)

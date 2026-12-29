@@ -27,12 +27,9 @@ export default defineConfig({
       "**/node_modules/**",
       "**/.next/**",
       "cypress/**",
-      // Nested git worktrees. `.slim/worktrees/<branch>` holds a full second
-      // copy of this repo, so without this the run globs every test twice —
-      // once here and once against whatever branch that worktree is parked on.
-      // Locally that surfaced as 160 files / 78 failures instead of 84 / 0; CI
-      // never saw it because a fresh clone has no `.slim`.
-      "**/.slim/**",
+      // Skip other branches checked out inside local tool directories.
+      "**/.worktrees/**",
+      "**/.*/worktrees/**",
     ],
     env: {
       // Mirrors the inline env the old `test:*` scripts exported. Several

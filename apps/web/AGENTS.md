@@ -107,10 +107,13 @@ text off disk. Narrow a run by path (`pnpm test lib/budget`), never with Vitest'
 exits 0 when it matches nothing.
 TDD is optional here; validate UI changes by running the app.
 
+For UI captures follow [WonderMoney UI sessions](../../.atlas/SETUP.md) for per-run ports,
+test accounts and device isolation. Use the dedicated portfolio fixture only for that E2E lane.
+
 **Cypress runs against a local stack, never staging or production.** The smoke specs need only
 the web dev server (`pnpm e2e:headless`). The portfolio-import lane needs a disposable local
 Postgres, API, worker and S3-compatible store, set up as in `docs/qa/worktree-e2e.md`
-(`pnpm e2e:worktree:preflight` first; the API is expected on `http://localhost:3001`). Pass
+(`E2E_API_PORT=3101 pnpm e2e:worktree:preflight` for that setup). Pass
 environment on the command line, not through a `.env` that may point at a shared database.
 `cypress/support/better-auth.ts` signs up through `/api/auth/sign-up/email` and provisions the
 user with `POST /v1/auth/callback`. Use a fresh `test+<uuid>@...` account per run.

@@ -1,6 +1,8 @@
 # Worktree E2E setup
 
-This worktree path is intended to make browser E2E runs deterministic.
+This guide covers Cypress. For UI captures, use [WonderMoney UI sessions](../../../../.atlas/SETUP.md).
+The portfolio import fixture requires its own fixed ports and disposable database. If another
+run holds them, wait for that run or use a separate environment. Never adopt its resources.
 
 ## Recommended setup
 
@@ -11,7 +13,7 @@ commands with the web package as their working directory (or use `pnpm --dir`):
 
 ```bash
 WT="$(git rev-parse --show-toplevel)"
-pnpm --dir "$WT/apps/web" e2e:worktree:preflight
+E2E_API_PORT=3101 pnpm --dir "$WT/apps/web" e2e:worktree:preflight
 ```
 
 The headless script starts Webpack with React devtools disabled. Do not run the
@@ -103,19 +105,20 @@ assertion-derived matches.
 Provision a new database container for this run; never adopt an existing
 container, even if its name and port look right. First confirm that
 `127.0.0.1:55459` is unused. Create the required container and capture its full
-ID from Docker's creation output:
+ID from Docker's creation output. Set `POSTGRES_USER` and `POSTGRES_PASSWORD` in the
+private environment first, with the same test-only values as `DB_USERNAME` and `DB_PASSWORD`.
 
 ```bash
 container_id="$(docker create \
   --name wm-e2e-pg-55459 \
-  --label opencode.owner=issue59 \
-  --label opencode.disposable=true \
+  --label wondermoney.owner=portfolio-import \
+  --label wondermoney.disposable=true \
   --publish 127.0.0.1:55459:5432 \
   --env POSTGRES_DB=wm_issue59_e2e \
-  --env POSTGRES_USER=<local-test-user> \
-  --env POSTGRES_PASSWORD=<local-test-password> \
+  --env POSTGRES_USER \
+  --env POSTGRES_PASSWORD \
   postgres:17-alpine)"
-docker start wm-e2e-pg-55459
+docker start "$container_id"
 export WM_E2E_DB_CONTAINER_ID="$container_id"
 ```
 
@@ -131,9 +134,8 @@ the guard to reuse an existing container or remote/shared database.
 ### Local S3-compatible storage
 
 The browser uploads the file directly to the signed S3 URL. An API-only
-connectivity check does not exercise browser CORS. Use the already approved
-temporary S3rver 3.7.1 installation (outside the project; no dependency or
-lockfile changes) with the disposable bucket `wm-issue59-e2e`. Configure the
+connectivity check does not exercise browser CORS. Use a temporary S3rver 3.7.1 installation
+outside the project with the disposable bucket `wm-issue59-e2e`. Configure the
 bucket with an exact local browser origin and the upload method/header used by
 the signed PUT:
 

@@ -1,0 +1,87 @@
+# WonderMoney UI sessions
+
+Use `capture-screens` for local startup, device selection and teardown. Use `discover-journeys`
+to add missing states. The current `sign-in` flow stops on the English login screen before
+typing credentials. A pass there says nothing about authenticated screens. Check
+[the route list](../.claude/skills/app-screenshots/screens.md) for candidates to add.
+
+## Start a private stack
+
+1. Read [API database safety](../apps/api/CLAUDE.md) first. Use Node 26 at the root and
+   Node 24 in `apps/mobile`. Install this checkout's dependencies and run `pnpm build:lib`.
+   Inspect `.env*` and process overrides privately before starting anything. Use a clean
+   environment with local-only values. Never print secrets or use a forwarded database.
+2. Use a fresh local Postgres 18 container for this run. Give it a unique owner label and
+   a random password. Publish only `127.0.0.1::5432` so Docker picks a host port. Keep the
+   full returned container ID, check the label and port with `docker inspect`, and wait for
+   `pg_isready`. Avoid `pnpm bootstrap` in parallel sessions because its Compose stack uses
+   a fixed port. The [portfolio import fixture](../apps/web/docs/qa/worktree-e2e.md) has its
+   own guarded database and fixed ports. Leave those alone.
+3. For API commands set `DOTENV_CONFIG_PATH=/dev/null`, `APP_ENV=development`,
+   `NODE_ENV=development`, `DB_HOST=127.0.0.1`, the assigned `DB_PORT`, `DB_DATABASE`,
+   `DB_USERNAME` and `DB_PASSWORD` for that container. Exclude inherited `DATABASE_URL`,
+   `MIKRO_ORM_*` and `ALLOW_REMOTE_DB`. Generate fresh local `BETTER_AUTH_SECRET`,
+   `EMAIL_OPT_OUT_SIGNING_SECRET`, `ADMIN_API_KEY`, `INTERNAL_SERVICE_API_KEY` and
+   `CREDENTIAL_ENCRYPTION_KEY_V1` (32 random bytes encoded as base64). Use random
+   `SEED_ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD` and `SEED_EMPTY_PASSWORD`. Keep secrets in
+   the private API environment. Leave external services disabled.
+4. Confirm the effective target against the new container, then run
+   `pnpm --dir apps/api migrate:dev` and `pnpm --dir apps/api seed:dev`. Never use `*:fresh`
+   or a shared database. Choose separate free `API_PORT` and `WEB_PORT`
+   values. Run these processes from the root in separate terminals with only the environment
+   each needs. A port check alone doesn't reserve a port. Retry with new ports on conflict.
+
+```sh
+# API terminal
+PORT="$API_PORT" APP_URL="http://127.0.0.1:$WEB_PORT" \
+  BETTER_AUTH_URL="http://127.0.0.1:$API_PORT" pnpm dev:api
+
+# Web terminal
+NEXT_PUBLIC_APP_URL="http://127.0.0.1:$WEB_PORT" NEXT_PUBLIC_API_URL="http://127.0.0.1:$API_PORT" \
+  NEXT_PUBLIC_POSTHOG_KEY=test NEXT_TELEMETRY_DISABLED=1 \
+  pnpm --dir apps/web exec next dev --hostname 127.0.0.1 --port "$WEB_PORT"
+```
+
+Check the listener PIDs and working directories, API `GET /v1/instance` and web
+`/en/auth/login`. Only start `pnpm dev:worker` for background jobs. Give it the same local
+API settings, a separate `WORKER_HEALTH_PORT` and `PGBOSS_MIGRATE=true` on first boot.
+
+## Pick the starting state
+
+| Journey | Local fixture |
+|---|---|
+| Login or intro | Use a clean signed-out client. No reviewer credentials are needed. |
+| Read-only populated screens | Use the development demo. Its onboarding is complete and writes are blocked. |
+| Empty state or onboarding | The development seed's regular Empty user starts with untouched onboarding. See [AppuserSeeder](../apps/api/src/database/seeders/AppuserSeeder.ts) for the address. It stays empty only until someone changes it. |
+| Fresh registration | For every independent run use a new `test+<uuid>@example.invalid` and random password. Follow [Better Auth](../apps/web/cypress/support/better-auth.ts) for `POST /api/auth/sign-up/email` and [the privacy test](../apps/web/cypress/e2e/privacy-mode.cy.ts) for `POST /v1/auth/callback` with that bearer token and the web origin. Stop before it adds an account. |
+| Populated, writable screens | Use [the reviewer seed](../apps/api/README.md) on the owned database. Run `pnpm --dir apps/api review:seed:dev -- --email "$LOCAL_REVIEW_EMAIL"` with a unique test address. Capture stdout privately, as the password prints once. If required prices are missing, report that prerequisite. Never reset a shared reviewer or use store credentials. |
+| Store assets | Follow [app-screenshots](../.claude/skills/app-screenshots/SKILL.md) for the dedicated localized household and composition steps. |
+
+Compare equivalent initial data on every platform. Use a separate equivalent user for each
+mutating run. Signing in interactively does not authenticate a fresh Playwright context.
+Keep credentials out of flows, screenshots and reports. Store test evidence outside Git.
+
+## Capture and finish
+
+```sh
+atlas doctor --live --profile desktop,phone --web-port "$WEB_PORT" --json
+atlas capture --journey sign-in --profile desktop,phone --web-port "$WEB_PORT" --json
+```
+
+For native use a dedicated device per run with `money.wonder.app` installed. Follow the
+`capture-screens` local sessions guide to create one. Point `EXPO_PUBLIC_API_BASE_URL` or
+“Use a different server” at the owned API. On Android use
+`adb -s "$SERIAL" reverse "tcp:$API_PORT" "tcp:$API_PORT"` for device localhost. For a dev
+build start Expo in `apps/mobile` with `pnpm exec expo start --localhost --port "$METRO_PORT"`
+on a separate free port and connect only that build. Confirm the API, bundle, language and theme.
+
+Use `atlas device --ios "$UDID" -- open money.wonder.app` for interactive exploration.
+Inspect with `atlas device --ios "$UDID" -- snapshot`, then `atlas device --ios "$UDID" -- close`.
+Use `--android "$SERIAL"` on Android. Run doctor for the selected native profiles, then
+add them and their device selectors to the same capture command for a cross-platform run.
+Review the returned run ID with `review-parity`. A phone-width browser counts as web only.
+
+On success or failure close your own sessions, stop the exact processes you launched, undo
+your port reversals and dispose of your temporary devices. Recheck the container ID and owner
+label before stopping only that container. Remove private secrets and logs. Report what ran,
+missing coverage, evidence paths and any resources left running.
