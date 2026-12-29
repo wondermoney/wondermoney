@@ -1702,6 +1702,9 @@
   "security-password-description": "Changez le mot de passe de votre compte.",
   "mfa-title": "Authentification à deux facteurs",
   "mfa-description": "Protégez davantage votre compte en activant l’authentification à deux facteurs.",
+  "mfa-no-password": "Pour activer ou désactiver l’authentification à deux facteurs, il faut le mot de passe du compte, et ce compte n’en a pas encore. Pour en définir un, déconnectez-vous, saisissez votre e-mail sur la page de connexion, choisissez « {continueLabel} », puis « {forgotLabel} », et demandez l’e-mail de réinitialisation. Il contient un lien pour choisir un mot de passe. Le définir ferme la session sur tous vos appareils.",
+  "mfa-no-password-on-server": "Pour activer ou désactiver l’authentification à deux facteurs, il faut un mot de passe de compte, et ce serveur n’en utilise pas : la connexion passe par votre organisation ou votre fournisseur. Cherchez une seconde étape dans les paramètres de ce fournisseur.",
+  "mfa-demo-read-only": "Le compte de démonstration est en lecture seule. L’authentification à deux facteurs ne peut pas être modifiée.",
   "assistant": {
     "launcher": "Assistant",
     "title": "Wonder Assistant",
