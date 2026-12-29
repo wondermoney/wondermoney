@@ -3041,6 +3041,19 @@
     "inPercentage": "(in %)",
     "categoryActions": "Actions for {{name}}"
   },
+  "budgetSuggestions": {
+    "title": "Suggest from my spending",
+    "description": "Use the middle month of your last {{months}} complete months of spending. A category needs at least two months of history.",
+    "current": "Current",
+    "applied": "Suggested amounts were saved.",
+    "all": "Select all",
+    "clear": "Clear selection",
+    "total": "Monthly plan",
+    "scope": "Choose amounts to change for this month only. You can edit each amount before saving.",
+    "unavailable": "Couldn’t load suggestions.",
+    "changed": "The budget changed. Close and reopen the review to see the latest amounts.",
+    "saved": "Saved"
+  },
   "budgetCategory": {
     "edit": "Edit {{name}} budget",
     "editorLabel": "Budget editor for {{name}}",

@@ -580,6 +580,14 @@ export const ANALYTICS_EVENTS = {
       },
     },
   },
+  budget_suggestions_completed: {
+    description:
+      'Finished budget setup after successfully applying spending suggestions in the web wizard or saving the first-budget review on mobile.',
+    surfaces: ['web', 'mobile'],
+    tier: 'behavioural',
+    question: 'activation',
+    properties: {},
+  },
   budget_created: {
     description: 'A budget was created.',
     surfaces: ['server'],

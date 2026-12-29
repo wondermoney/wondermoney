@@ -3041,6 +3041,19 @@
     "inPercentage": "(en %)",
     "categoryActions": "Acciones para {{name}}"
   },
+  "budgetSuggestions": {
+    "title": "Sugerir a partir de mis gastos",
+    "description": "Usa el mes central de tus últimos {{months}} meses completos de gastos. Una categoría necesita al menos dos meses de historial.",
+    "current": "Actual",
+    "applied": "Los importes sugeridos se guardaron.",
+    "all": "Seleccionar todo",
+    "clear": "Borrar selección",
+    "total": "Plan mensual",
+    "scope": "Elige los importes que quieres cambiar solo para este mes. Puedes editar cada importe antes de guardar.",
+    "unavailable": "No se pudieron cargar las sugerencias.",
+    "changed": "El presupuesto ha cambiado. Cierra y vuelve a abrir la revisión para ver los importes actuales.",
+    "saved": "Guardado"
+  },
   "budgetCategory": {
     "edit": "Editar presupuesto de {{name}}",
     "editorLabel": "Editor del presupuesto de {{name}}",

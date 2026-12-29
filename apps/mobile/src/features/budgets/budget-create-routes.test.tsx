@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
+import { Text } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
 
@@ -15,6 +16,9 @@ const mockCategoryPayload: BudgetAddCategoryWrite = { categoryKey: 12, amountBud
 const mockCreate = { isPending: false, mutateAsync: jest.fn() }
 const mockAddCategory = { isPending: false, mutateAsync: jest.fn() }
 const mockInventory = jest.fn()
+let mockReadOnly = false
+jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ readOnly: mockReadOnly }) }))
+jest.mock('@/features/navigation/demo-banner', () => ({ useIsDemoAccount: () => false }))
 let mockAccounts: { data?: { accounts: object[]; currencyCode?: string }; isPending: boolean } = { isPending: true }
 const mockUseBudgets = jest.fn()
 const mockUseBudgetMonth = jest.fn()
@@ -74,12 +78,21 @@ const wrapper = ({ children }: { children: ReactNode }) => {
 describe('cancelled budget creation reconciliation', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockReadOnly = false
     mockCreate.isPending = false
     mockCreate.mutateAsync.mockRejectedValue(new ApiError('cancelled'))
     mockInventory.mockReturnValue({ data: { budgets: [{ budgetKey: 7, name: 'Existing', budgetTemplates: [] }] }, isLoading: false, isError: false })
     mockRead.mockImplementation(async (endpoint: { path: string }) => endpoint.path === '/v1/budget/full'
       ? { budgets: [budgetFixture] }
       : { budgets: [{ budgetKey: 7, name: 'Existing', budgetTemplates: [] }, { budgetKey: 9, name: 'Candidate', budgetTemplates: [] }] })
+  })
+
+  it('keeps a viewer out of setup even on direct navigation', async () => {
+    mockReadOnly = true
+    const view = await render(<BudgetCreateRoute />, { wrapper })
+    expect(view.getByText('budgetCreate.failures.read-only')).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Submit create' })).toBeNull()
+    expect(mockCreate.mutateAsync).not.toHaveBeenCalled()
   })
 
   // The API creates a budget in its creator's own currency, the one the accounts answer names.
@@ -118,11 +131,14 @@ describe('cancelled budget creation reconciliation', () => {
     await view.rerender(wrap(<BudgetCreateRoute />))
     await fireEvent.press(view.getByRole('button', { name: 'Submit create' }))
     await waitFor(() => expect(mockReplace).toHaveBeenCalled())
-    await view.rerender(wrap(<FirstBudgetPushOffer />))
+    const review = <FirstBudgetPushOffer budgetId={7}><Text>review</Text></FirstBudgetPushOffer>
+    await view.rerender(wrap(review))
+    expect(view.getByText('review')).toBeOnTheScreen()
     expect(view.getByText('budgetAlerts')).toBeOnTheScreen()
     expect(view.getByText('milestones.first_budget')).toBeOnTheScreen()
     await view.unmount()
-    const replay = await render(wrap(<FirstBudgetPushOffer />))
+    const replay = await render(wrap(review))
+    expect(replay.queryByText('review')).toBeNull()
     expect(replay.queryByText('milestones.first_budget')).toBeNull()
   })
 
