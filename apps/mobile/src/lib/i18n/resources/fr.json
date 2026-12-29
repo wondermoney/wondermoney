@@ -3563,7 +3563,7 @@
     "moveOutTitle": "Retirer de l’argent de l’objectif",
     "editTitle": "Modifier l’objectif",
     "payoffPlan": "Plan de remboursement",
-    "apr": "Taux annuel",
+    "apr": "taux nominal",
     "payoffDate": "Date de fin de remboursement",
     "never": "Jamais",
     "monthlyPayment": "Paiement mensuel",
