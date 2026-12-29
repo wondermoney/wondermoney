@@ -523,12 +523,16 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
                     : t('banking.keySetup.applicationId.notFound.certificate'),
                   t('banking.keySetup.applicationId.notFound.production'),
                 ],
-                props.certificatePem ? (
-                  <View style={styles.group}>
-                    {certificateActions(props.certificatePem)}
-                    {copiedLine('certificate')}
-                  </View>
-                ) : undefined,
+                <View style={styles.group}>
+                  {props.certificatePem ? (
+                    <>
+                      {certificateActions(props.certificatePem)}
+                      {copiedLine('certificate')}
+                    </>
+                  ) : null}
+                  {/* The app has no form for a .pem key: it names the one in the web app. */}
+                  <Text variant="meta">{t('banking.keySetup.applicationId.notFound.pem')}</Text>
+                </View>,
               ) : null}
               {failureNotice}
               {navigation(

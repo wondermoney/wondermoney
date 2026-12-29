@@ -34,6 +34,13 @@ const APPLICATION_NOT_ACTIVATED_CODES = new Set(['NO_ACCOUNTS_ADDED']);
 const APPLICATION_INACTIVE_MESSAGE = /\bapplication is not active\b/i;
 
 /**
+ * What Enable Banking answers when the call was signed with a key other than the one registered on
+ * the application: a 401 with this message and no code. An ID it does not know is a 403,
+ * "Application does not exist".
+ */
+const KEY_MISMATCH_MESSAGE = /\bwrong signature\b/i;
+
+/**
  * The codes that say a session no longer exists or has ended, so there is nothing left to end.
  * `WRONG_SESSION_STATUS` is left out: it doesn't say which status the session has.
  */
@@ -67,6 +74,11 @@ export function enableBankingErrorOf(error: unknown): EnableBankingErrorInfo | u
 export function isEnableBankingApplicationInactive(status: unknown, info: EnableBankingErrorInfo | undefined): boolean {
   if (info?.code && APPLICATION_NOT_ACTIVATED_CODES.has(info.code)) return true;
   return status === 403 && APPLICATION_INACTIVE_MESSAGE.test(info?.message ?? '');
+}
+
+/** The application exists, but the key registered on it is not the one that signed the call. */
+export function isEnableBankingKeyMismatch(info: EnableBankingErrorInfo | undefined): boolean {
+  return info?.status === 401 && KEY_MISMATCH_MESSAGE.test(info.message ?? '');
 }
 
 /** Enable Banking says the session has already ended ({@link SESSION_OVER_CODES}). */

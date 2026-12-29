@@ -2910,7 +2910,8 @@
           "certificate": "Le certificat envoyé à cette application est bien celui de cette configuration.",
           "certificateAgain": "Vous pouvez le télécharger à nouveau ci-dessous.",
           "production": "C’est bien l’application « Production » que vous avez activée en associant des comptes.",
-          "clock": "L’horloge de ce serveur est à l’heure."
+          "clock": "L’horloge de ce serveur est à l’heure.",
+          "pem": "Si votre navigateur a téléchargé un fichier .pem lors de l’enregistrement de l’application, utilisez plutôt cette clé. Vous n’aurez pas à associer à nouveau votre banque."
         },
         "checking": "Vérification auprès d’Enable Banking…",
         "retrying": "Enable Banking prépare encore votre application. Nouvel essai…",

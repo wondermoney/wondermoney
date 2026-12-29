@@ -2912,7 +2912,8 @@
           "certificate": "The certificate uploaded to that application is the one from this setup.",
           "certificateAgain": "You can download it again below.",
           "production": "It's the Production application you activated by linking accounts.",
-          "clock": "This server's clock is right."
+          "clock": "This server's clock is right.",
+          "pem": "If your browser downloaded a .pem file when you registered the application, use that key instead. You won't need to link your bank again."
         },
         "checking": "Checking with Enable Banking…",
         "retrying": "Enable Banking is still setting up your application. Trying again…",

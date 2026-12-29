@@ -375,6 +375,7 @@ describe('EnableBankingSetupScreen', () => {
       expect(view.getByText(/doesn't recognise this application ID with this certificate/)).toBeOnTheScreen()
       expect(view.getByText(/copied from the right application/)).toBeOnTheScreen()
       expect(view.getByText(/Copy or share it again below/)).toBeOnTheScreen()
+      expect(view.getByText(/downloaded a \.pem file.*Settings → Bank Provider/)).toBeOnTheScreen()
       await press(view, 'Copy certificate')
       expect(props.onCopy).toHaveBeenCalledWith(CERTIFICATE)
       expect(view.queryByRole('button', { name: /^Go to step/ })).not.toBeOnTheScreen()
@@ -387,6 +388,7 @@ describe('EnableBankingSetupScreen', () => {
       expect(view.getByText(/the one from this setup/)).toBeOnTheScreen()
       expect(view.queryByText(/again below/)).not.toBeOnTheScreen()
       expect(view.queryByRole('button', { name: 'Copy certificate' })).not.toBeOnTheScreen()
+      expect(view.getByText(/downloaded a \.pem file/)).toBeOnTheScreen()
     })
 
     it('moves a refusal to the activate step with its usual causes, and keeps the ID for the retry', async () => {

@@ -4803,7 +4803,8 @@
           "id": "O ID foi copiado da aplicação certa.",
           "certificate": "O certificado registado nessa aplicação é o desta configuração.",
           "certificateAgain": "Copia-o ou partilha-o novamente abaixo.",
-          "production": "É a aplicação de Production que ativaste ao ligar contas."
+          "production": "É a aplicação de Production que ativaste ao ligar contas.",
+          "pem": "Se o navegador descarregou um ficheiro .pem quando registaste a aplicação, usa essa chave: na aplicação web do WonderMoney, abre Definições → Fornecedor bancário e seleciona “Já tenho uma chave”."
         },
         "waiting": "O certificado espera pelo ID da aplicação até {{date}}.",
         "submit": "Ativar",
