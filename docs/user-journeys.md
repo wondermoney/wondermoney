@@ -27,7 +27,7 @@ This repository is public: no usage figures, audience sizes or names belong in t
 | Optional email | Belongs to a category the person can turn off. All categories start on. |
 | Push | A notification on a phone. All push categories start off. |
 | Pause all | One switch that stops every optional email: "Pause all optional emails" on the web, "Unsubscribe from all marketing emails" in the mobile app. It does not stop always-sent emails or push. |
-| Tips to get started | The name people see for the `GROWTH` category: the reminders to start, "your first transactions are in" and "while you were away". |
+| Tips to get started | The name people see for the `GROWTH` category: the reminders to start, "your first transactions are in", the quiet check-in and "while you were away". |
 | Household viewer | A member who can only look, not change anything. |
 | Demo | The shared, read-only example account. |
 | Bank key | The Enable Banking key a person sets up so the server may connect their bank. |
@@ -201,18 +201,24 @@ flowchart TD
 ```mermaid
 flowchart LR
   last["Last day of use"] --> regular["Weekly, monthly and alerts go on"]
+  last --> manual["14 to 21 days later, manual or imported data and no news"]
+  manual --> due{"Import reminder due within five days?"}
+  due -- "yes" --> reminder["Leave room for the import reminder"]
+  due -- "no" --> checkin["Quiet check-in"]
+  checkin --> back["Comes back"]
   last --> quiet["21 to 35 days later"]
   quiet --> new{"New transactions since?"}
   new -- "yes" --> away["While you were away"]
-  new -- "no" --> none["Nothing"]
-  away --> back["Comes back"]
+  new -- "no" --> none["No news email"]
+  away --> back
   regular --> back
 ```
 
 | Step | What happens |
 |---|---|
 | Stops opening the apps | Nothing changes: the weekly, monthly and alert emails go on, as they do not look at use |
-| 21 to 35 days without use | One [While you were away](#while-you-were-away) email, only if their own accounts have new transactions |
+| 14 to 21 days without use | A [quiet check-in](#quiet-check-in) for someone who adds transactions by hand or imports them, with no bank sync, new transactions or [import reminder](#import-reminder) due within five days |
+| 21 to 35 days without use | One [While you were away](#while-you-were-away) email, only if their own accounts have new transactions. On day 21 this takes priority. The two emails share one six-month limit |
 | After day 35 | The server forgets the day they last used WonderMoney. Nothing more about being away |
 | Keeps accounts by importing and stopped | The [import reminder](#import-reminder) stops after two in a row without an answer |
 | Has no data at all | Nothing after the [last reminder](#last-reminder) |
@@ -321,7 +327,7 @@ flowchart TD
 | A support inbox (`SUPPORT_EMAIL`) | Emails do not invite a reply, the team alerts are only logged, and the feedback form is not offered |
 | File storage | Statement import is not offered, so the reminders leave that step out and the import reminder never goes. A data export downloads straight away and sends no email |
 | A push setup | Nothing to set up: push is always available, and off until a person turns a category on |
-| Email confirmation (`AI_REQUIRES_VERIFIED_EMAIL`) | No confirmation email at sign-up. Where it is on, the tips and the import reminder go only to confirmed addresses, and AI features wait for it |
+| Email confirmation (`AI_REQUIRES_VERIFIED_EMAIL`) | No confirmation email at sign-up. Where it is on, the quiet check-in can still go to an unconfirmed address. The other tips, the import reminder and AI features wait for confirmation |
 | The scheduler | None of the timed messages go |
 
 A self-hosted server also shows the [first server setup](#first-server-setup-web) page.
@@ -341,7 +347,7 @@ Each message decides on its own whether to go, within four shared rules:
   slot. An uncertain outcome counts in case the message arrived. The limit applies to
   [first reminder](#first-reminder), [last reminder](#last-reminder),
   [your first transactions are in](#your-first-transactions-are-in),
-  [while you were away](#while-you-were-away), [import reminder](#import-reminder),
+  [quiet check-in](#quiet-check-in), [while you were away](#while-you-were-away), [import reminder](#import-reminder),
   [budget alert](#budget-alert) (email only; [budget push](#budget-push) is never suppressed),
   [weekly insights](#weekly-insights) and [monthly story](#monthly-story).
   [Bank connection alert](#bank-connection-alert), [bank recovery](#bank-recovery) and
@@ -352,9 +358,10 @@ Each message decides on its own whether to go, within four shared rules:
   removed from household, API token and account deleted) never count and are never blocked, and push never counts.
 - **The three-day rule** (`noOptionalEmailSince` in
   `apps/api/src/services/email/recent-optional-email.ts`). Used by the
-  [import reminder](#import-reminder) and [while you were away](#while-you-were-away). Neither goes
+  [import reminder](#import-reminder), [quiet check-in](#quiet-check-in) and [while you were away](#while-you-were-away). None goes
   within three days of another optional email. Always-sent emails and push do not count.
-- **Around the import reminder.** It also waits 30 days after a "while you were away" email.
+- **Around the import reminder.** The check-in leaves room for a reminder due today or in the next five days.
+  The reminder waits 30 days after either quiet email.
 
 The [last reminder](#last-reminder) waits two days after the first one, and records
 `appuser.last_activation_email_at` so neither activation reminder nor a manual email ever reaches
@@ -372,7 +379,7 @@ There is no per-day cap below the rolling weekly limit of three optional emails.
 | Every day | 09:00 UTC | Card payment reminder, email and push; API token expiring |
 | Mondays | 09:00 Lisbon | Weekly insights (skipped when the Monday is the 1st of the month in Lisbon time) |
 | The 1st | 09:00 Lisbon | Monthly story |
-| Every day | 14:30 Lisbon | While you were away |
+| Every day | 14:30 Lisbon | Quiet check-in or While you were away |
 | The 4th to the 8th | 15:30 Lisbon | Import reminder |
 
 What can still reach one person on the same day:
@@ -607,6 +614,7 @@ account.
 | [First reminder](#first-reminder) | Tips to get started | Help someone who has not started | About an hour after sign-up |
 | [Last reminder](#last-reminder) | Tips to get started | One more try, then silence | Two to five days later |
 | [Your first transactions are in](#your-first-transactions-are-in) | Tips to get started | Bring them back to look | An hour or more after the first data |
+| [Quiet check-in](#quiet-check-in) | Tips to get started | Review the month on Home | After 14 to 21 days |
 | [While you were away](#while-you-were-away) | Tips to get started | Say what is new after an absence | After 21 to 35 days |
 | [Import reminder](#import-reminder) | Import reminders | Keep imported accounts up to date | The 4th to the 8th |
 | [Budget alert](#budget-alert) | Budget alerts | Warn before a budget runs out | Daily check |
@@ -658,13 +666,27 @@ account.
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `first_data` |
 | Code | Template `first-data`, `services/email/first-data-email.service.ts`, `jobs/first-data-email.queue.ts` |
 
+#### Quiet check-in
+
+| Field | |
+|---|---|
+| Purpose | Offer a two-minute look at the month on Home. The same invitation goes to any address, with no name, amounts, activity details or account links |
+| Audience and conditions | Last used the app or API 14 to 21 days ago. They own an open manual or imported account with a visible booked transaction in a regular household where they can make changes. Credit cards count |
+| Timing and frequency | Checked every day at 14:30 Lisbon. At most one quiet email every six months, shared with [While you were away](#while-you-were-away) |
+| Never when | A bank is linked to an open account of theirs or needs attention, there are new transactions, an import or sync is running, or an import reminder is due today or within five days. Also skips the demo, viewers, anyone with no known last use and anyone with an optional email in the last three days or three in the last seven |
+| Consent | Email category `GROWTH`, on by default. Turning off tips clears the day of last use |
+| Action | Open Home |
+| Languages | All five |
+| How we know it works | `comms_email_sent` on provider acceptance and `email_link_opened` with campaign `quiet_check_in` |
+| Code | Template `quiet-check-in`, `services/email/quiet-email.service.ts`, `services/email/import-reminder.service.ts` |
+
 #### While you were away
 
 | Field | |
 |---|---|
 | Purpose | Give someone who stopped coming a reason to look: how many transactions arrived since. Never an amount or a name |
 | Audience and conditions | Last used the web app, the mobile app or the API 21 to 35 days ago, and their own accounts have new transactions since |
-| Timing and frequency | Checked every day at 14:30 Lisbon. At most once every six months |
+| Timing and frequency | Checked every day at 14:30 Lisbon. At most one quiet email every six months, shared with the [quiet check-in](#quiet-check-in) |
 | Never when | Another optional email in the last three days, or three optional emails in the last seven days; nothing new; one of their bank connections needs them; a household viewer; the demo; the address is not confirmed on a server that asks; the server does not know when they last came |
 | Consent | Email category `GROWTH`, on by default. The day of last use is kept only while this category is on |
 | Action | See your transactions |
@@ -679,7 +701,7 @@ account.
 | Purpose | Remind someone who keeps an account by importing that last month is missing. Names the accounts, never an amount |
 | Audience and conditions | They were the last to import into the account, within three months; they may still change it; it is open, not a credit card and has no working bank connection; and it does not have the month that ended |
 | Timing and frequency | 15:30 Lisbon on the 4th to the 8th. At most once a month. Stops after two without an import, until they import again |
-| Never when | Another optional email in the last three days, or three optional emails in the last seven days; a "while you were away" email in the last 30; an import or sync running; the server has no file storage; the demo; the address is not confirmed on a server that asks |
+| Never when | Another optional email in the last three days, or three optional emails in the last seven days; either quiet email in the last 30 days; an import or sync running; the server has no file storage; the demo; the address is not confirmed on a server that asks |
 | Consent | Email category `IMPORT_REMINDERS`, on by default |
 | Action | Import the statement, one link per account |
 | Languages | All five |

@@ -7,6 +7,7 @@ import { addAccount, addPartner, addShare, addTransaction, type Household, seedH
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { handleQuietEmailJob } from '@app/jobs/quiet-email.worker';
 import type { Account } from '@entity/Account';
+import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
 import { type Appuser, AppuserAccountType, SupportedLanguages } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
@@ -111,6 +112,91 @@ describe('the quiet email', () => {
     await run(provider.send);
 
     expect(provider.recipients()).toEqual([last.appuser.appuserKey, first.appuser.appuserKey]);
+  });
+
+  describe('the two-minute check-in', () => {
+    async function manual(em: EntityManager, days = 14) {
+      const home = await seedHousehold(em);
+      await lastUsed(home.appuser, ago(days));
+      await arrived(em, home, days + 1);
+      return home;
+    }
+
+    it('reaches people with manual transactions from day 14 through day 21 even without a verified login', async () => {
+      const em = db.em();
+      await manual(em, 13);
+      const first = await manual(em);
+      const last = await manual(em, 21);
+      await manual(em, 22);
+      const provider = acceptingProvider();
+
+      await run(provider.send, NOW, { env: { AI_REQUIRES_VERIFIED_EMAIL: 'true' } });
+
+      expect(provider.recipients()).toEqual([last.appuser.appuserKey, first.appuser.appuserKey]);
+      expect(provider.sent.map(({ news }) => news)).toEqual([null, null]);
+    });
+
+    it('needs a visible booked transaction in an open account of their own and no bank sync', async () => {
+      const em = db.em();
+      const empty = await seedHousehold(em);
+      await lastUsed(empty.appuser, ago(14));
+      await arrived(em, empty, 20, { hidden: true });
+      await arrived(em, empty, 20, { status: 'PENDING' });
+      const partner = await addPartner(em, empty);
+      await arrived(em, empty, 20, { account: await addAccount(em, empty, { owner: partner }), appuser: partner });
+      (await manual(em)).account.closed = true;
+      (await manual(em)).appuser.accountType = AppuserAccountType.DEMO;
+      const viewer = await manual(em);
+      (await em.findOneOrFail(AppuserTenant, { appuserKey: viewer.appuser })).role = HouseholdRole.VIEWER;
+      const mixed = await manual(em);
+      await link(em, mixed, await addAccount(em, mixed), mixed.appuser);
+      const broken = await manual(em);
+      await link(em, broken, await addAccount(em, broken), broken.appuser, { status: BankConnectionStatus.REVOKED });
+      em.create(EmailNotificationPreference, { appuserKey: (await manual(em)).appuser, growthEmailsEnabled: false }, { partial: true });
+      await em.flush();
+
+      expect(await run(acceptingProvider().send)).toMatchObject({ due: 0 });
+    });
+
+    it('shares the optional email gap and weekly cap, and spends the same six months as the news email', async () => {
+      const em = db.em();
+      const recent = await manual(em);
+      const capped = await manual(em);
+      const eligible = await manual(em);
+      em.create(SentEmail, { appuser: recent.appuser, emailType: 'import-reminder:2026-11', sentAt: ago(2), status: 'sent' }, { partial: true });
+      for (const days of [4, 5, 6]) {
+        em.create(SentEmail, { appuser: capped.appuser, emailType: `ba:d:${day(ago(days))}`, sentAt: ago(days), status: 'sent' }, { partial: true });
+      }
+      await em.flush();
+      const provider = acceptingProvider();
+
+      await Promise.all([run(provider.send), run(provider.send)]);
+      expect(provider.recipients()).toEqual([eligible.appuser.appuserKey]);
+      await arrived(em, eligible, 1);
+      await sql('update "sent_email" set "sent_at" = ? where "email_type" = ?', [NOW, QUIET_EMAIL_TYPE]);
+      await run(provider.send, after(10));
+      expect(provider.sent).toHaveLength(1);
+    });
+
+    it('records only the campaign, category and language on acceptance and respects analytics objections', async () => {
+      const em = db.em();
+      const home = await manual(em);
+      (await manual(em)).appuser.analyticsObjectedAt = NOW;
+      const refused = await manual(em);
+      await em.flush();
+      const provider = acceptingProvider();
+
+      await run((input) => input.appuserKey === refused.appuser.appuserKey
+        ? Promise.resolve({ errorCode: 'smtp_550', recipient: true, retryable: false, type: 'rejected' })
+        : provider.send(input), NOW, { env: { ANALYTICS_OUTBOX_MODE: 'live' } });
+
+      expect(provider.sent).toHaveLength(2);
+      const sends = await db.em().fork().find(AnalyticsOutbox, { eventName: 'comms_email_sent' });
+      expect(sends.map(({ distinctId, properties }) => ({ distinctId, properties }))).toEqual([{
+        distinctId: home.appuser.externalUserId,
+        properties: { $insert_id: expect.any(String), campaign: 'quiet_check_in', category: 'growth', locale: 'EN' },
+      }]);
+    });
   });
 
   it('calls nobody quiet whose last use was never recorded', async () => {
@@ -478,6 +564,16 @@ describe('what the quiet email sends', () => {
     if (!message) throw new Error('Nothing was sent');
     return message;
   };
+
+  it('sends a generic check-in with one localized Home button and the tips unsubscribe', async () => {
+    const message = await send({ firstName: 'ExampleName', news: null });
+    expect(message.to).toEqual({ email: input.emailAddress });
+    expect(message.headers).toEqual({ 'List-Unsubscribe': `<https://app.example.test/${EmailCategory.GROWTH}>` });
+    expect(message.html).toContain(`https://app.example.test/${EmailCategory.GROWTH}`);
+    expect(message.html).toContain('/pt?utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=quiet_check_in');
+    expect(message.html.match(/utm_campaign=/gu)).toHaveLength(1);
+    expect(message.text).not.toMatch(/ExampleName|accounts\/|2026|[€£$]/u);
+  });
 
   it("carries the tips category's own unsubscribe, in the account's language", async () => {
     const message = await send();
