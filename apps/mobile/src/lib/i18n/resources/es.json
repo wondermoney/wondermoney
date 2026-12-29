@@ -760,6 +760,11 @@
     "invalidResponse": {
       "title": "No se pudieron verificar los datos de la cuenta",
       "message": "No se pudieron verificar los datos de la cuenta recibidos"
+    },
+    "expectedBalance": {
+      "title": "Saldo esperado",
+      "description": "El saldo del banco más lo que has añadido y el banco aún no ha enviado.",
+      "bankBalance": "Saldo del banco"
     }
   },
   "accountForecast": {
@@ -1042,6 +1047,7 @@
       "in-group": "Esta transacción está compartida en un grupo, así que su división es del grupo. Cámbiala con Editar partes.",
       "date-too-far": "$t(transactions.ownDate.tooFar)",
       "date-in-future": "$t(transactions.ownDate.future)",
+      "not-waiting": "Lo que registraste ha cambiado, así que tu respuesta no se ha guardado.",
       "error": "No se pudieron modificar las transacciones seleccionadas. Inténtalo de nuevo"
     },
     "moreFilters_zero": "Filtros",
@@ -1222,6 +1228,16 @@
         "pending": "El banco aún no ha confirmado este pago, y lo que registraste paga una cuota. Vincúlalos cuando esté confirmado.",
         "loan-repayment": "La fecha o el importe del banco no encaja con el pago de préstamo vinculado a lo que registraste. Ajusta antes ese pago y vuelve a intentarlo."
       }
+    },
+    "bankWait": {
+      "waiting": "A la espera del banco",
+      "notSent": "No enviado por el banco",
+      "inBalance": "Ya está en el saldo del banco",
+      "notInBalance": "Aún no está en el saldo del banco",
+      "waitingNote": "Cuenta en el saldo esperado durante 7 días desde su fecha, o hasta que el banco lo envíe.",
+      "notSentNote": "El banco no lo envió en 7 días, así que ya no cuenta en el saldo esperado.",
+      "notSentAnswerNote": "Vincúlalo con la transacción del banco o indica que ya está en el saldo del banco.",
+      "upcomingNote": "Cuenta en el saldo esperado a partir de su fecha."
     },
     "transfer": {
       "mark": "Marcar como transferencia",

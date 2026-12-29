@@ -1,12 +1,17 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
 import { ApiError } from '@/lib/api/errors'
 
 import { resolveConnectionsPollIntervalMs } from './connection-poll-policy'
 import { createBankConnectionsEndpoint, type BankConnectionsResponseDto } from './connection-status-contract'
 import { bankConnectionsKey } from './query-keys'
+
+type ConnectionRow = BankConnectionsResponseDto['connections'][number]
+
+const rowKey = (row: ConnectionRow) => JSON.stringify([row.provider, row.connectionId ?? row.bankId ?? row.institutionName])
 
 /**
  * Read-only bank connection status loader. Mirrors the
@@ -21,11 +26,14 @@ import { bankConnectionsKey } from './query-keys'
  * a just-started bank connection finishes syncing, so while any
  * connection reads `processing` this refetches on a fixed interval (see
  * connection-poll-policy.ts) instead of leaving the user staring at a
- * stale status with only a manual pull-to-refresh.
+ * stale status with only a manual pull-to-refresh. Once it settles, the
+ * transactions and balances the sync brought are read again.
  */
 export function useBankConnections() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useBankConnections requires an authenticated runtime')
+  const queryClient = useQueryClient()
+  const syncing = useRef<{ epochId: number; keys: ReadonlySet<string> }>({ epochId: runtime.epochId, keys: new Set() })
   const handledError = useRef<unknown>(null)
   const processing = useRef<{ epochId: number; since: Map<string, number> }>({ epochId: runtime.epochId, since: new Map() })
   const query = useQuery({
@@ -46,7 +54,7 @@ export function useBankConnections() {
       let newestStart: number | null = null
       for (const row of rows ?? []) {
         if (row.status !== 'processing') continue
-        const key = JSON.stringify([row.provider, row.connectionId ?? row.bankId ?? row.institutionName])
+        const key = rowKey(row)
         const start = previous.get(key) ?? now
         since.set(key, start)
         newestStart = newestStart === null ? start : Math.max(newestStart, start)
@@ -55,6 +63,14 @@ export function useBankConnections() {
       return resolveConnectionsPollIntervalMs(rows, newestStart, now)
     },
   })
+
+  const connections = query.data?.connections
+  useEffect(() => {
+    if (!connections) return
+    const before = syncing.current.epochId === runtime.epochId ? syncing.current.keys : new Set<string>()
+    syncing.current = { epochId: runtime.epochId, keys: new Set(connections.filter((row) => row.status === 'processing').map(rowKey)) }
+    if (connections.some((row) => row.status !== 'processing' && before.has(rowKey(row)))) refreshAfterTransactionChange(queryClient, runtime.epochId, 'added')
+  }, [connections, queryClient, runtime.epochId])
 
   useEffect(() => {
     if (query.error === handledError.current) return

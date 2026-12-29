@@ -192,9 +192,21 @@ describe('accounts contract', () => {
     expect(accountDetailResponseSchema.safeParse({}).success).toBe(false)
   })
 
+  it('reads an expected balance with its entries, and none from an older server or in a shape it does not know', () => {
+    const expectedBalance = {
+      appuserCurrencyBalance: null, balance: 80,
+      entries: [{ amount: -20, description: null, merchantName: 'Corner Bistro', transactionDate: '2026-12-28T12:00:00.000Z', transactionKey: 9 }],
+    }
+    const read = (value: object) => accountDetailResponseSchema.parse({ account: { ...account, ...value } }).account.expectedBalance ?? null
+    expect(read({ expectedBalance })).toEqual(expectedBalance)
+    for (const value of [{}, { expectedBalance: null }, { expectedBalance: 80 }, { expectedBalance: { ...expectedBalance, balance: '80' } }, { expectedBalance: { ...expectedBalance, entries: [{}] } }]) {
+      expect(read(value)).toBeNull()
+    }
+  })
+
   it('validates positive safe route ids before building the exact detail endpoint', () => {
     expect(parseAccountId('42')).toBe(42)
-    expect(createAccountDetailEndpoint(42)).toMatchObject({ method: 'GET', path: '/v1/account/42' })
+    expect(createAccountDetailEndpoint(42)).toMatchObject({ method: 'GET', path: expect.stringMatching(/^\/v1\/account\/42\?timezone=/) })
     for (const value of ['0', '-1', '1.2', 'abc', '', '9007199254740992', ['42'], undefined]) {
       expect(parseAccountId(value)).toBeNull()
     }

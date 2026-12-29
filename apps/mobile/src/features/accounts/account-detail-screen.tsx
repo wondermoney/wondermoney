@@ -37,6 +37,7 @@ import { accountFreshness } from './account-freshness'
 import { type AccountDetailViewModel, balanceAsOfDate, bankUnavailableSinceDate } from './account-detail-view-model'
 import { CreditCardStatementSection, type CreditCardStatementState } from './credit-card-statement-section'
 import { EmptyAccountActions } from './empty-account-actions'
+import { ExpectedBalance, type ExpectedBalanceEntry } from './expected-balance'
 import { FirstTransactionsActions } from './first-transactions-actions'
 import { ForecastLine, ForecastUpcoming, type AccountForecastState } from './forecast-card'
 import type { AccountRecalculationState } from './use-account-recalculation'
@@ -76,6 +77,8 @@ export type AccountDetailScreenProps = {
   onRetryStatements?: () => void | Promise<void>
   onLogout: () => void | Promise<void>
   onViewTransactions: () => void
+  /** Opens one of the entries the expected balance counts. */
+  onOpenExpectedEntry?: (entry: ExpectedBalanceEntry) => void
   onCreateTransaction?: () => void
   onImportTransactions?: () => void
   /** "Connect your bank instead", offered beside the first transactions of an empty manual account. */
@@ -106,9 +109,10 @@ const LAST_TRANSACTIONS = 5
  * Web's account page (`accounts/[accountId]/account-client.tsx`) at phone
  * width, in the calm structure: "← Accounts", the account's mark and name
  * with its institution beneath and one overflow glyph (edit, import), the
- * balance with its freshness under it, what came in, went out and was left this
- * month, the balance line and its expected low point, then the payments to come
- * and Last transactions as open sections. Adding a transaction is the floating "+".
+ * balance with its freshness under it and the expected balance when entries wait
+ * for the bank, what came in, went out and was left this month, the balance line
+ * and its expected low point, then the payments to come and Last transactions as
+ * open sections. Adding a transaction is the floating "+".
  */
 export function AccountDetailScreen(props: AccountDetailScreenProps) {
   const { state } = props
@@ -128,7 +132,7 @@ export function AccountDetailScreen(props: AccountDetailScreenProps) {
   )
 }
 
-function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRetryRecent, onRetryStatements, onLogout, onViewTransactions, onCreateTransaction, onImportTransactions, onConnectBank, holdsPortfolio, onEdit, onRecalculate, recalculation, onDismissRecalculation, onOpenInstallmentPlan, onCreateInstallmentPlan, onAcceptInstallmentSuggestion, writable }: AccountDetailScreenProps & { writable: boolean }) {
+function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRetryRecent, onRetryStatements, onLogout, onViewTransactions, onOpenExpectedEntry, onCreateTransaction, onImportTransactions, onConnectBank, holdsPortfolio, onEdit, onRecalculate, recalculation, onDismissRecalculation, onOpenInstallmentPlan, onCreateInstallmentPlan, onAcceptInstallmentSuggestion, writable }: AccountDetailScreenProps & { writable: boolean }) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -223,24 +227,36 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
           ) : null}
 
           <View style={styles.lead}>
-            <HeadlineFigure
-              accessibilityLabel={[`${t('accountsOverview.accountBalance')}, ${primaryText}`, fxCopy ? `${fxCopy.label}. ${fxCopy.hint}` : null].filter(Boolean).join(', ')}
-              currency={primaryCurrency}
-              footer={balanceNote || asOf || goneSince ? (
-                <>
-                  {goneSince ? <Text testID="account-bank-unavailable" tone="warning" variant="label">{t('accountDetail.bankUnavailable', { date: goneSince })}</Text> : null}
-                  {balanceNote}
-                  {asOf ? <Text testID="account-balance-as-of" tone="muted" variant="label">{t('accountsOverview.balanceAsOf', { date: asOf })}</Text> : null}
-                </>
-              ) : undefined}
-              label={t('accountsOverview.accountBalance')}
-              labelBelow
-              locale={locale}
-              secondary={multiCurrency ? { value: data.originalBalance, currency: data.originalCurrencyCode } : null}
-              status={data.source === 'open_banking' ? freshnessStatus(accountFreshness(data), t) : undefined}
-              testID="account-balance"
-              value={primaryValue}
-            />
+            <View style={styles.balance}>
+              <HeadlineFigure
+                accessibilityLabel={[`${t('accountsOverview.accountBalance')}, ${primaryText}`, fxCopy ? `${fxCopy.label}. ${fxCopy.hint}` : null].filter(Boolean).join(', ')}
+                currency={primaryCurrency}
+                footer={balanceNote || asOf || goneSince ? (
+                  <>
+                    {goneSince ? <Text testID="account-bank-unavailable" tone="warning" variant="label">{t('accountDetail.bankUnavailable', { date: goneSince })}</Text> : null}
+                    {balanceNote}
+                    {asOf ? <Text testID="account-balance-as-of" tone="muted" variant="label">{t('accountsOverview.balanceAsOf', { date: asOf })}</Text> : null}
+                  </>
+                ) : undefined}
+                label={t('accountsOverview.accountBalance')}
+                labelBelow
+                locale={locale}
+                secondary={multiCurrency ? { value: data.originalBalance, currency: data.originalCurrencyCode } : null}
+                status={data.source === 'open_banking' ? freshnessStatus(accountFreshness(data), t) : undefined}
+                testID="account-balance"
+                value={primaryValue}
+              />
+              {data.expectedBalance ? (
+                <ExpectedBalance
+                  bankBalance={data.originalBalance}
+                  currency={data.originalCurrencyCode}
+                  expected={data.expectedBalance}
+                  locale={locale}
+                  onOpenEntry={onOpenExpectedEntry}
+                  ownerCurrency={multiCurrency ? data.primaryCurrencyCode : undefined}
+                />
+              ) : null}
+            </View>
             {data.metrics ? <MetricsStats currency={data.primaryCurrencyCode} locale={locale} state={data.metrics} testID="account-metrics" /> : null}
             {data.balance ? (
               data.balance.status === 'loaded'
@@ -400,6 +416,7 @@ const styles = StyleSheet.create({
   badges: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
   overflow: { marginRight: -11, marginVertical: -6 },
   lead: { gap: themeTokens.spacing[6] },
+  balance: { gap: themeTokens.spacing[1] },
   dated: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   day: { width: 36 },
   rows: { gap: themeTokens.spacing[2] },

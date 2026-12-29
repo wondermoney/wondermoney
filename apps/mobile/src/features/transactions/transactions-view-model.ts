@@ -7,7 +7,7 @@ import { type FxState, resolveFxState } from '@/lib/api/fx-status'
 import type { ReimbursementLinkDto } from './reimbursements-contract'
 import type { MatchTransactionDto } from './transaction-match-contract'
 import { transactionMark, transactionMerchantAvatar } from './transaction-mark'
-import { isTransferType, type TransactionDto, type TransactionInstallmentDto, type TransactionSplitLineDto } from './transactions-contract'
+import { type BankWait, isTransferType, type TransactionDto, type TransactionInstallmentDto, type TransactionSplitLineDto } from './transactions-contract'
 
 export type TransactionViewModel = Readonly<{
   id: number
@@ -62,6 +62,10 @@ export type TransactionViewModel = Readonly<{
   bankMatchable?: boolean
   /** The bank's transaction this entry may be the same payment as. */
   matchSuggestion?: MatchTransactionDto | null
+  /** How an entry stands with the bank's balance (`BankWait`); absent when it waits for no bank. */
+  bankWait?: BankWait
+  /** The reader may say whether the bank's balance has the entry, or take that back. */
+  bankWaitAnswerable?: boolean
   /** Who the money is attributed to ("Spent by"); null when the server did not say. */
   attribution?: TransactionAttributionDto | null
   reviewed: boolean
@@ -158,6 +162,7 @@ export function mapTransactions(input: { transactions: readonly TransactionDto[]
       reimbursements: transaction.reimbursements ?? [],
       ...(transaction.bankMatchable === true ? { bankMatchable: true } : {}),
       ...(transaction.matchSuggestion ? { matchSuggestion: transaction.matchSuggestion } : {}),
+      ...(transaction.bankWait ? { bankWait: transaction.bankWait, bankWaitAnswerable: transaction.bankWaitAnswerable === true } : {}),
       attribution: transaction.attribution ?? null,
       reviewed: transaction.reviewed,
       hidden: transaction.hidden ?? false,

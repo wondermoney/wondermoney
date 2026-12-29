@@ -73,7 +73,7 @@ import { canSplitTransaction, splitCategoryCount } from './transactions-split-vi
 import type { TransactionViewModel } from './transactions-view-model'
 import type { TransactionsLeadData } from './use-transactions-lead'
 
-export type ReviewResult = 'success' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'in-group' | 'date-too-far' | 'date-in-future' | 'error'
+export type ReviewResult = 'success' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'in-group' | 'date-too-far' | 'date-in-future' | 'not-waiting' | 'error'
 export type TransactionCategoryState =
   | { status: 'loading' | 'error' }
   | { status: 'loaded'; categories: readonly CategoryViewModel[] }
@@ -176,6 +176,8 @@ type Props = Readonly<{
   onOpenInstallmentPlan?: (transaction: TransactionViewModel) => void
   /** Compare an entry with the bank's transaction, or choose one. Omitted, the action is not offered. */
   onMatchBank?: (transaction: TransactionViewModel) => void
+  /** Say whether the bank's balance already has an entry that waits for the bank. Omitted, the action is not offered. */
+  onAnswerBankWait?: (transactionId: number, included: boolean) => Promise<ReviewResult>
   /** Open "Mark as reimbursement" for an incoming row. Omitted, the action is not offered. */
   onMarkReimbursement?: (transaction: TransactionViewModel) => void
   /**
@@ -277,6 +279,7 @@ function TransactionsContent({
   onSaveSplit,
   onRemoveSplit,
   onMatchBank,
+  onAnswerBankWait,
   onMarkReimbursement,
   onSplitWithGroup,
   onUnlinkReimbursement,
@@ -458,6 +461,14 @@ function TransactionsContent({
       }
     })()
   }, [onEditAmount, amountWire, amountDraft, cancelEditAmount, descriptionDraft, dateDraft])
+  const answerBankWait = useCallback((id: number, included: boolean) => {
+    if (!onAnswerBankWait) return
+    void (async () => {
+      setRowRefusal(null)
+      const result = await onAnswerBankWait(id, included)
+      setRowRefusal(result === 'success' ? null : { transactionId: id, result })
+    })()
+  }, [onAnswerBankWait])
   const openRowMenu = useCallback((id: number) => setRowMenuId(id), [])
   const openTagEditor = useCallback((id: number) => { setTagNotice(null); setTagEditId(id) }, [])
   const openSpentBy = useCallback((id: number) => setSpentById(id), [])
@@ -815,6 +826,7 @@ function TransactionsContent({
       onSplit={openSplit}
       canSplit={Boolean(onSaveSplit) && categories.status === 'loaded'}
       onMatchBank={onMatchBank}
+      onAnswerBankWait={onAnswerBankWait ? answerBankWait : undefined}
       onMarkReimbursement={onMarkReimbursement}
       onSplitWithGroup={onSplitWithGroup}
       onUnlinkReimbursement={onUnlinkReimbursement ? confirmUnlink : undefined}
@@ -1374,6 +1386,8 @@ type TransactionRowProps = Readonly<{
   canSplit: boolean
   /** Compares an entry with the bank's transaction; offered only on `bankMatchable` rows. */
   onMatchBank?: (item: TransactionViewModel) => void
+  /** Says whether the bank's balance already has the entry; offered only on `bankWaitAnswerable` rows. */
+  onAnswerBankWait?: (id: number, included: boolean) => void
   /** Opens "Mark as reimbursement"; offered only on ordinary money in. */
   onMarkReimbursement?: (item: TransactionViewModel) => void
   /** Opens "Split with group", or a shared row's shares. */
@@ -1430,6 +1444,7 @@ const TransactionRow = memo(function TransactionRow({
   onSplit,
   canSplit,
   onMatchBank,
+  onAnswerBankWait,
   onMarkReimbursement,
   onSplitWithGroup,
   onUnlinkReimbursement,
@@ -1479,6 +1494,8 @@ const TransactionRow = memo(function TransactionRow({
   const installment = item.installment ? installmentLabel(item.installment) : null
   const categoryLabel = item.category ? translateCategoryName(item.category, t, item.categoryIsSystem) : null
   const matchLabel = item.matchSuggestion ? t('transactions.match.badge') : null
+  const bankWait = bankWaitCopy(item)
+  const bankWaitMark = bankWait?.mark ? t(bankWait.mark) : null
   const badgeKind = reimbursementBadge(item)
   const badgeLabel = badgeKind ? t(`transactions.reimbursement.badges.${badgeKind}`) : null
   const hasExpiredLink = item.reimbursements.some((link) => link.expired)
@@ -1495,7 +1512,7 @@ const TransactionRow = memo(function TransactionRow({
     <View style={[!monthStart && { borderTopWidth: 1, borderTopColor: palette.border }, item.hidden && styles.hiddenRow]}>
       {monthStart ? <ListGroupHeading first={isFirst} title={formatMonth(item.date, locale)} variant="heading" /> : null}
       <ListRow
-        accessibilityLabel={[title, installment, account, signedAmount, direction, fullDate, splitLabel, matchLabel, badgeLabel, memberName ? `${t('memberAttribution.spentBy')}: ${memberName}` : null, fxCopy ? `${fxCopy.label}. ${fxCopy.hint}` : null].filter(Boolean).join(', ')}
+        accessibilityLabel={[title, installment, account, signedAmount, direction, fullDate, splitLabel, matchLabel, bankWaitMark, badgeLabel, memberName ? `${t('memberAttribution.spentBy')}: ${memberName}` : null, fxCopy ? `${fxCopy.label}. ${fxCopy.hint}` : null].filter(Boolean).join(', ')}
         badge={(
           <>
             <InstallmentBadge installment={item.installment} />
@@ -1541,11 +1558,12 @@ const TransactionRow = memo(function TransactionRow({
           </View>
         ) : null}
         {splitLabel ?? categoryLabel ? <Text numberOfLines={1} tone="muted" variant="meta">{splitLabel ?? categoryLabel}</Text> : null}
-        {matchLabel || !item.reviewed || item.hidden || fxCopy ? (
+        {matchLabel || bankWaitMark || !item.reviewed || item.hidden || fxCopy ? (
           <View style={styles.statusLine}>
             {/* Here and not beside the title, where it would leave a few letters of the merchant's name. */}
             {matchLabel ? <Text style={styles.statusText} testID="transaction-match" tone="warning" variant="meta">{matchLabel}</Text> : null}
             {!item.reviewed ? <Text style={styles.statusText} tone="warning" variant="meta">{t('transactions.needsReview')}</Text> : null}
+            {bankWaitMark ? <Text style={styles.statusText} testID="transaction-bank-wait" tone="muted" variant="meta">{bankWaitMark}</Text> : null}
             {item.hidden ? <Text style={styles.statusText} tone="muted" variant="meta">{t('transactions.hidden')}</Text> : null}
             <FxStatusLabel locale={locale} state={item.fx} testID="transaction-fx-status" />
           </View>
@@ -1567,8 +1585,19 @@ const TransactionRow = memo(function TransactionRow({
           ) : null}
           <Detail label={t('transactions.rawDescription')} value={item.rawDescription ?? t('transactions.unavailable')} />
           <Detail label={t('transactions.settlement')} value={formatAvailableMoney(item.settlementAmount, item.settlementCurrency, locale, t, amountsHidden)} data />
-          <Detail label={t('transactions.balanceAfter')} value={formatAvailableMoney(item.balance, item.balanceCurrency, locale, t, amountsHidden)} data />
-          <Detail label={t('transactions.convertedBalanceAfter')} value={formatAvailableMoney(item.convertedBalance, item.convertedBalanceCurrency, locale, t, amountsHidden)} data />
+          {/* An entry the bank's balance does not have is in no running balance; its state says why. */}
+          {bankWait && item.bankWait !== 'in_balance' ? null : (
+            <>
+              <Detail label={t('transactions.balanceAfter')} value={formatAvailableMoney(item.balance, item.balanceCurrency, locale, t, amountsHidden)} data />
+              <Detail label={t('transactions.convertedBalanceAfter')} value={formatAvailableMoney(item.convertedBalance, item.convertedBalanceCurrency, locale, t, amountsHidden)} data />
+            </>
+          )}
+          {bankWait ? (
+            <View style={styles.detail} testID="transaction-bank-wait-state">
+              {bankWait.state ? <Text variant="metaStrong">{t(bankWait.state)}</Text> : null}
+              {bankWait.notes ? <Text tone="muted" variant="meta">{bankWait.notes.map((note) => t(note)).join(' ')}</Text> : null}
+            </View>
+          ) : null}
           {memberName ? <Detail label={t('memberAttribution.spentBy')} value={memberName} /> : null}
           {item.isTransfer ? <Detail label={t('transactions.transfer.label')} value={transferDetail(item, t)} /> : null}
           {!item.isTransfer && !item.categoryCountsAsSpending ? <Detail label={t('transactions.transfer.spendingLabel')} value={t('transactions.transfer.notSpending')} /> : null}
@@ -1728,6 +1757,15 @@ const TransactionRow = memo(function TransactionRow({
                   variant={item.matchSuggestion ? undefined : 'secondary'}
                 />
               ) : null}
+              {editable && onAnswerBankWait && bankWait && item.bankWaitAnswerable ? (
+                <UiButton
+                  disabled={mutationPending}
+                  label={t(item.bankWait === 'in_balance' ? 'transactions.bankWait.notInBalance' : 'transactions.bankWait.inBalance')}
+                  onPress={() => onAnswerBankWait(item.id, item.bankWait !== 'in_balance')}
+                  size="sm"
+                  variant="secondary"
+                />
+              ) : null}
               {editable && !item.reviewed ? (
                 <UiButton
                   disabled={mutationPending || reviewing}
@@ -1769,6 +1807,27 @@ const TransactionRow = memo(function TransactionRow({
     </View>
   )
 })
+
+/**
+ * What an entry on a bank-connected account says about the bank's balance (`BankWait`): the quiet
+ * mark on its row, and the state and note in its details. An entry still to come says only from when
+ * it counts, and one no expected balance counts, hidden or with no rate, does not say that it does.
+ * What to do about one the bank did not send is said only to who can answer.
+ */
+function bankWaitCopy({ bankWait, bankWaitAnswerable, chargedCurrency, hidden }: TransactionViewModel): Readonly<{ mark?: string; notes?: readonly string[]; state?: string }> | null {
+  const counts = !hidden && chargedCurrency === null
+  switch (bankWait) {
+    case 'waiting': return { mark: 'transactions.bankWait.waiting', state: 'transactions.bankWait.waiting', ...(counts ? { notes: ['transactions.bankWait.waitingNote'] } : {}) }
+    case 'not_sent': return {
+      mark: 'transactions.bankWait.notSent',
+      notes: ['transactions.bankWait.notSentNote', ...(bankWaitAnswerable ? ['transactions.bankWait.notSentAnswerNote'] : [])],
+      state: 'transactions.bankWait.notSent',
+    }
+    case 'upcoming': return counts ? { notes: ['transactions.bankWait.upcomingNote'] } : {}
+    case 'in_balance': return { state: 'transactions.bankWait.inBalance' }
+    default: return null
+  }
+}
 
 function formatAvailableMoney(
   value: number | null,

@@ -31,6 +31,17 @@ describe('useBankConnectionDisconnectMutation', () => {
     await hook.unmount(); client.clear()
   })
 
+  it('reads the accounts and the rows again, as their entries wait for the bank no more', async () => {
+    const { client, wrapper } = setup()
+    const stale = [['account', 8, 3], ['transactions', 8, 'aggregate']]
+    stale.forEach((key) => client.setQueryData(key, {}))
+    mockWrite.mockImplementation(async (_endpoint, options) => { options.commit(undefined); return undefined })
+    const hook = await renderHook(() => useBankConnectionDisconnectMutation(), { wrapper })
+    await act(async () => { await hook.result.current.mutateAsync({ connectionId: 42, provider: 'EnableBanking' }) })
+    expect(stale.map((key) => client.getQueryState(key)?.isInvalidated)).toEqual([true, true])
+    await hook.unmount(); client.clear()
+  })
+
   it('disconnects a SimpleFIN connection through the SimpleFIN route', async () => {
     const { client, wrapper } = setup()
     const invalidate = jest.spyOn(client, 'invalidateQueries')

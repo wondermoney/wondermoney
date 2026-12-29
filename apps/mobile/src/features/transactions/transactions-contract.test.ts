@@ -3,12 +3,14 @@ import {
   aggregateTransactionsResponseSchema,
   createAccountTransactionsEndpoint,
   createAggregateTransactionsEndpoint,
+  createAnswerBankWaitEndpoint,
   createEditTransactionAmountEndpoint,
   createRemoveTransactionSplitsEndpoint,
   createSetTransactionSplitsEndpoint,
   freezeEditTransactionAmount,
   freezeSetTransactionSplits,
   MAX_SPLIT_LINES,
+  transactionFilterParams,
   transactionReviewSummaryEndpoint,
   transactionReviewSummarySchema,
 } from './transactions-contract'
@@ -176,6 +178,20 @@ describe('transactions endpoint contracts', () => {
     expect(accountTransactionsResponseSchema.parse({ transactions: [{ ...transactionFixture, loanRepayment: { unsafe: true } }] }).transactions[0]).not.toHaveProperty('loanRepayment')
   })
 
+  it('reads how a row stands with the bank, and none from an older server or a state it does not know', () => {
+    const read = (value: object) => {
+      const [row] = aggregateTransactionsResponseSchema.parse({ transactions: [{ ...transactionFixture, ...value }] }).transactions
+      return [row!.bankWait ?? null, row!.bankWaitAnswerable ?? false]
+    }
+    for (const state of ['waiting', 'upcoming', 'not_sent', 'in_balance']) expect(read({ bankWait: state, bankWaitAnswerable: true })).toEqual([state, true])
+    for (const value of [{}, { bankWait: null }, { bankWait: 'later' }, { bankWait: 3, bankWaitAnswerable: 'yes' }]) expect(read(value)).toEqual([null, false])
+  })
+
+  it('answers on the row\u2019s own path', () => {
+    expect(createAnswerBankWaitEndpoint(42)).toMatchObject({ method: 'PUT', path: '/v1/account/transaction/42/bank-balance' })
+    expect(() => createAnswerBankWaitEndpoint(0)).toThrow()
+  })
+
   it('builds actual aggregate and account URLs with server-side filters', () => {
     const filters = { fromDate: '2026-07-01T00:00:00.000Z', toDate: '2026-07-18T00:00:00.000Z', needsReview: true }
     expect(createAggregateTransactionsEndpoint(filters, 'Europe/Lisbon').path).toBe('/v1/account/transaction?fromDate=1782864000000&toDate=1784332800000&timezone=Europe%2FLisbon&unreviewedOnly=true')
@@ -193,15 +209,16 @@ describe('transactions endpoint contracts', () => {
       expect(account.get('timezone')).toBe('Asia/Tokyo')
     })
 
-    it('sends no time zone without a date range', () => {
-      expect(createAggregateTransactionsEndpoint({ needsReview: true }).path).toBe('/v1/account/transaction?unreviewedOnly=true')
+    it('sends it with no dates too, for the days an entry waits for the bank, but not in a bulk change\u2019s filter', () => {
+      expect(createAggregateTransactionsEndpoint({ needsReview: true }).path).toBe('/v1/account/transaction?unreviewedOnly=true&timezone=Asia%2FTokyo')
+      expect(transactionFilterParams({ needsReview: true })).not.toHaveProperty('timezone')
     })
   })
 
   it('includes includeHidden in the query string only when requested', () => {
-    expect(createAggregateTransactionsEndpoint({ includeHidden: true }).path).toBe('/v1/account/transaction?includeHidden=true')
-    expect(createAggregateTransactionsEndpoint({ includeHidden: false }).path).toBe('/v1/account/transaction')
-    expect(createAggregateTransactionsEndpoint({}).path).toBe('/v1/account/transaction')
+    expect(createAggregateTransactionsEndpoint({ includeHidden: true }, 'Europe/Lisbon').path).toBe('/v1/account/transaction?includeHidden=true&timezone=Europe%2FLisbon')
+    expect(createAggregateTransactionsEndpoint({ includeHidden: false }, 'Europe/Lisbon').path).toBe('/v1/account/transaction?timezone=Europe%2FLisbon')
+    expect(createAggregateTransactionsEndpoint({}, 'Europe/Lisbon').path).toBe('/v1/account/transaction?timezone=Europe%2FLisbon')
   })
 
   it('accepts an explicit hidden flag and defaults it to undefined when omitted', () => {

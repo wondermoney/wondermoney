@@ -1,11 +1,17 @@
-import type { AccountSummaryDto } from './accounts-contract'
+import type { AccountSummaryDto, ExpectedBalanceDto } from './accounts-contract'
 import { mapAccountSummary } from './accounts-view-model'
 
-export type AccountDetailViewModel = ReturnType<typeof mapAccountSummary>
+/** `expectedBalance` is here and not on the summary: only the account's own screen shows it. */
+export type AccountDetailViewModel = ReturnType<typeof mapAccountSummary> & Readonly<{
+  /** The bank's balance with the entries it has not sent yet; `null` when there is nothing to show. */
+  expectedBalance?: ExpectedBalanceDto | null
+}>
 
-export const mapAccountDetail = (dto: AccountSummaryDto): AccountDetailViewModel => (
-  mapAccountSummary(dto)
-)
+export const mapAccountDetail = (dto: AccountSummaryDto): AccountDetailViewModel => ({
+  ...mapAccountSummary(dto),
+  // The figure is the bank's balance plus the entries: without one of them there is nothing to explain.
+  expectedBalance: dto.balance !== null && dto.expectedBalance?.entries.length ? dto.expectedBalance : null,
+})
 
 export function formatAccountFreshness(value: string | null, locale: string): string | null {
   if (!value) return null

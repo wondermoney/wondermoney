@@ -1,4 +1,5 @@
 import type { AccountSummaryDto } from './accounts-contract'
+import { mapAccountSummary } from './accounts-view-model'
 import { balanceAsOfDate, bankUnavailableSinceDate, formatAccountFreshness, mapAccountDetail } from './account-detail-view-model'
 
 const dto: AccountSummaryDto = {
@@ -44,6 +45,7 @@ describe('account detail view model', () => {
       myAccess: 'owner',
       closed: false,
       fx: { status: 'exact' },
+      expectedBalance: null,
     })
     expect(mapAccountDetail(dto)).not.toHaveProperty('logoUrl')
   })
@@ -52,6 +54,24 @@ describe('account detail view model', () => {
     const formatted = formatAccountFreshness(dto.refreshedAt!, 'en')
     expect(formatted).toContain('2026')
     expect(formatAccountFreshness(null, 'en')).toBeNull()
+  })
+})
+
+describe('expected balance', () => {
+  const entry = { amount: -20, description: 'Lunch', merchantName: null, transactionDate: '2026-12-28T12:00:00.000Z', transactionKey: 9 }
+  const expectedBalance = { appuserCurrencyBalance: 72, balance: 80, entries: [entry] }
+
+  it('is the server\u2019s, for the account\u2019s own screen only', () => {
+    expect(mapAccountDetail({ ...dto, expectedBalance }).expectedBalance).toEqual(expectedBalance)
+    expect(mapAccountSummary({ ...dto, expectedBalance })).not.toHaveProperty('expectedBalance')
+  })
+
+  it.each([
+    ['the server has none', dto],
+    ['it counts no entry', { ...dto, expectedBalance: { ...expectedBalance, entries: [] } }],
+    ['there is no bank\u2019s balance to add to', { ...dto, balance: null, expectedBalance }],
+  ])('is nothing when %s', (_name, account) => {
+    expect(mapAccountDetail(account).expectedBalance).toBeNull()
   })
 })
 

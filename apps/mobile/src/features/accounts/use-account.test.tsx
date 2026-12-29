@@ -4,6 +4,8 @@ import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
 
+import { inTimeZone } from '@/test/time-zone'
+
 import { useAccount } from './use-account'
 
 const mockRead = jest.fn()
@@ -27,6 +29,8 @@ const setup = () => {
 }
 
 describe('useAccount', () => {
+  inTimeZone('Asia/Tokyo')
+
   beforeEach(() => {
     mockEpochId = 7
     mockRead.mockReset()
@@ -39,7 +43,7 @@ describe('useAccount', () => {
     const { client, wrapper } = setup()
     const hook = await renderHook(() => useAccount(42), { wrapper })
     await waitFor(() => expect(hook.result.current.data).toEqual(value))
-    expect(mockRead).toHaveBeenCalledWith(expect.objectContaining({ method: 'GET', path: '/v1/account/42' }))
+    expect(mockRead).toHaveBeenCalledWith(expect.objectContaining({ method: 'GET', path: '/v1/account/42?timezone=Asia%2FTokyo' }))
     expect(client.getQueryData(['account', 7, 42])).toEqual(value)
     expect(client.getQueryCache().find({ queryKey: ['account', 7, 42] })?.options).toMatchObject({
       retry: false,

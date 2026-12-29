@@ -9,6 +9,7 @@ import { summarizeMetrics } from '@/features/account-insights/metrics-summary'
 import { useAccountMetrics } from '@/features/account-insights/use-account-metrics'
 import type { RecentTransactionsSectionState } from '@/features/transactions/recent-transactions-section'
 import { mapRecentTransactions } from '@/features/transactions/recent-transactions-view-model'
+import { transactionHref } from '@/features/transactions/transactions-link'
 import { useRecentTransactions } from '@/features/transactions/use-recent-transactions'
 import type { InstallmentPlansSectionState } from '@/features/installments/installment-plans-section'
 import { useInstallmentCommitments, useInstallmentPlans, useInstallmentSuggestions } from '@/features/installments/use-installment-plans'
@@ -136,6 +137,7 @@ export function AccountDetailRoute() {
         pathname: '/accounts/[accountId]/transactions',
         params: { accountId: String(accountId) },
       })}
+      onOpenExpectedEntry={(entry) => router.push(transactionHref({ ...entry, accountKey: accountId }))}
       onCreateTransaction={() => router.push({ pathname: '/accounts/transactions/create', params: { accountId: String(accountId) } })}
       onConnectBank={query.data?.account.source === 'manual' ? () => router.push(connectBankHref('add_account')) : undefined}
       holdsPortfolio={holdsPortfolio !== false}
