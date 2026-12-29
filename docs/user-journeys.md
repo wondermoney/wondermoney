@@ -1317,7 +1317,8 @@ sends them, whoever prepares a send must follow the written rule (Decision #6B):
   `sent_email` retention purge (`services/privacy/retention-period.ts`).
 
 Before the first manual send after upgrading, check earlier promises against the private sending
-records. The daily purge copies older automated last reminders still on file to the account.
+records. The daily purge preserves promises still on file from the original one-off reminder
+and the automated last reminder.
 For earlier manual promises, record the timestamp from the original send on each recipient’s
 account. Keep recipient lists and the per-person 90-day history private.
 

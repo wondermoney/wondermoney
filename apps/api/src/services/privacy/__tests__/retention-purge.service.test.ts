@@ -126,17 +126,17 @@ describe('the daily retention purge', () => {
       return row.pushNotificationClaimKey;
     }
 
-    it('preserves last reminders sent before the durable timestamp existed when their records expire', async () => {
+    it.each(['activation-nudge-last:v1', 'activation-nudge:v1'])('preserves the promise made by %s before the durable timestamp existed', async (emailType) => {
       const promised = await seedHousehold(db.em());
       const refused = await seedHousehold(db.em());
       const at = daysAgo(31);
-      await sent(promised, 'activation-nudge-last:v1', at);
-      const failed = await sent(refused, 'activation-nudge-last:v1', at);
+      await sent(promised, emailType, at);
+      const failed = await sent(refused, emailType, at);
       await query(`update sent_email set status = 'failed' where sent_email_key = ?`, [failed]);
 
       expect(await purgeSentEmails(db.em(), now)).toEqual({ deleted: 2, more: false });
-      expect((await db.em().findOneOrFail(Appuser, promised.appuser.appuserKey)).lastActivationEmailAt).toEqual(at);
-      expect((await db.em().findOneOrFail(Appuser, refused.appuser.appuserKey)).lastActivationEmailAt).toBeNull();
+      expect((await db.em().findOneOrFail(Appuser, { appuserKey: promised.appuser.appuserKey })).lastActivationEmailAt).toEqual(at);
+      expect((await db.em().findOneOrFail(Appuser, { appuserKey: refused.appuser.appuserKey })).lastActivationEmailAt).toBeNull();
     });
 
     it('deletes the records of emails sent over 30 days ago', async () => {

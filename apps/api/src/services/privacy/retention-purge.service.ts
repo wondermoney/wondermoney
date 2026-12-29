@@ -237,12 +237,12 @@ const crossingMonthOver = (column: string) => `coalesce(
  * An import reminder's (`import-reminder:<yyyy-mm>`) names its month, which goes on for days, not weeks.
  */
 export async function purgeSentEmails(em: EntityManager, now: Date, limits: Limits = defaultLimits()): Promise<BatchedDelete> {
-  // Older workers recorded the promise only in sent_email. Preserve any still on file before
-  // deleting them, without overwriting a manual promise or restoring data to an erased account.
+  // Both the original one-off nudge and the later last reminder promised silence. Preserve
+  // older sends without overwriting a manual promise or restoring data to an erased account.
   await em.getConnection().execute(
     `update appuser a set last_activation_email_at = s.sent_at
        from sent_email s
-      where s.email_type = 'activation-nudge-last:v1' and s.status <> 'failed'
+      where s.email_type in ('activation-nudge:v1', 'activation-nudge-last:v1') and s.status <> 'failed'
         and a.appuser_key = s.appuser_appuser_key and a.deleted_at is null and a.last_activation_email_at is null`,
   );
   return deleteInBatches(em, 'sent_email', 'sent_email_key', `t.updated_at < ? and ${crossingMonthOver('email_type')}`, [retentionCutoff(now), now], limits);

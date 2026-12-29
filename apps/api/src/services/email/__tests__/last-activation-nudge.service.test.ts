@@ -193,6 +193,15 @@ describe('the last activation reminder', () => {
     expect(afterRetry?.['at']).not.toBeNull();
   });
 
+  it('keeps a permanent refusal final without recording a promise that never arrived', async () => {
+    const { appuser } = await newcomer(db.em());
+    const refused = await run(() => Promise.resolve({ errorCode: 'smtp_550', recipient: true, retryable: false, type: 'rejected' }));
+    expect(refused.failed).toBe(1);
+    const [row] = await sql('select last_activation_email_at from appuser where appuser_key = ?', [appuser.appuserKey]);
+    expect(row?.['last_activation_email_at']).toBeNull();
+    expect(await run(acceptingProvider().send)).toMatchObject({ due: 0 });
+  });
+
   it('sends one email when two runs overlap', async () => {
     await newcomer(db.em());
     const provider = acceptingProvider();

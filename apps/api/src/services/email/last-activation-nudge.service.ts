@@ -255,6 +255,7 @@ async function claimLastActivationNudge(em: EntityManager, appuserKey: number, n
     `with "taken" as (
        update "appuser" "a" set "last_activation_email_at" = ?
         where "a"."appuser_key" = ? and "a"."last_activation_email_at" is null
+          and "a"."deleted_at" is null and "a"."record_active" = true
           and not exists (
             select 1 from "sent_email" "s" where "s"."appuser_appuser_key" = "a"."appuser_key" and "s"."email_type" = ?)
           and ${noData.sql}
@@ -269,11 +270,15 @@ async function claimLastActivationNudge(em: EntityManager, appuserKey: number, n
   ) as undefined | { sentEmailKey: number };
   if (!claimed) return null;
   return {
+    onRecipientRefusal: () => connection.execute(
+      'update "appuser" set "last_activation_email_at" = null where "appuser_key" = ? and "last_activation_email_at" = ?',
+      [appuserKey, now],
+    ),
     release: () => connection.execute(
       `with "returned" as (delete from "sent_email" where "sent_email_key" = ? returning "appuser_appuser_key")
        update "appuser" set "last_activation_email_at" = null from "returned"
-        where "appuser"."appuser_key" = "returned"."appuser_appuser_key"`,
-      [claimed.sentEmailKey],
+        where "appuser"."appuser_key" = "returned"."appuser_appuser_key" and "appuser"."last_activation_email_at" = ?`,
+      [claimed.sentEmailKey, now],
     ),
     sentEmailKey: claimed.sentEmailKey,
   };

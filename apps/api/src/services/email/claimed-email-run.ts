@@ -47,6 +47,8 @@ export interface ClaimedEmailRunInput<Recipient extends { appuserKey: number }> 
 
 /** One person's claim on an email: their `sent_email` row, and how to give the claim back. */
 export interface EmailClaim {
+  /** Undo any provisional promise while keeping the failed row that rules out a retry. */
+  onRecipientRefusal?: () => Promise<unknown>;
   release: () => Promise<unknown>;
   sentEmailKey: number;
 }
@@ -135,6 +137,7 @@ export async function sendClaimedEmails<Recipient extends { appuserKey: number }
     } else if (outcome.recipient) {
       logger.warn({ appuserKey, errorCode: outcome.errorCode }, `${label} refused for its recipient; it will not be retried`);
       await record('failed', 'rejected', null, outcome.errorCode ?? 'provider_rejected');
+      await claimed.onRecipientRefusal?.();
       run.failed += 1;
     } else {
       logger.warn({ appuserKey, errorCode: outcome.errorCode, retryable: outcome.retryable }, `${label} not accepted; a later run tries it again`);
