@@ -55,7 +55,7 @@ loadDotenv();
 export async function createOfflineAccount(req: Request, res: Response, next: NextFunction) {
   const authedUser_ = authedUser(req);
   const {
-    body: { accountTypeId, currencyId, currentBalance, financialInstitutionId, name },
+    body: { accountTypeId, currencyId, currentBalance, financialInstitutionId, name, returnAccountKey },
   } = await zParse(createOfflineAccountRequestSchema, req);
   const user = await DI.em.getRepository(Appuser).getUserById(authedUser_.appuserKey);
   if (!user) {
@@ -108,6 +108,8 @@ export async function createOfflineAccount(req: Request, res: Response, next: Ne
   }
   await DI.em.persist(account).flush();
   await recordAccountCreated(DI.em, user, { method: 'manual', platform: requestPlatform(req) });
+  // Installed clients expect no JSON. Only return the new key to a caller that asked for it.
+  if (returnAccountKey) return res.status(201).json({ accountKey: account.accountKey });
   return res.sendStatus(201);
 }
 

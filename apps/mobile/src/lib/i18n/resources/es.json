@@ -722,6 +722,8 @@
     "manualContext": "Eres responsable de mantener actualizado el saldo de esta cuenta. El saldo no es una transacción real y WonderMoney no puede realizar transacciones con ella.",
     "conversionContext": "Si esta no es tu moneda principal, el saldo convertido puede no estar disponible hasta que exista un tipo de cambio.",
     "edit": "Editar datos",
+    "saveAndAdd": "Guardar y añadir una transacción",
+    "saveOnly": "Guardar solo la cuenta",
     "confirm": "Crear cuenta manual",
     "creating": "Creando cuenta",
     "unknownTitle": "El resultado es desconocido",

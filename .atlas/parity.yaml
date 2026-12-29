@@ -5,6 +5,16 @@ sign-in:
   notes:
     - Compare signed-out English builds with password sign-in enabled and an existing account on the server.
     - The password field appears after the email step. Provider buttons depend on server settings.
+manual-account-review:
+  checks:
+    - label: Continue to the first transaction
+      any: [Save and add a transaction]
+    - label: Finish with just the account
+      any: [Save account only]
+    - label: Return to editing
+      any: [Edit details]
+  notes:
+    - Use an English build signed in to a fresh local account with onboarding required. Stop before writing.
 household-joined:
   checks:
     - label: View members
