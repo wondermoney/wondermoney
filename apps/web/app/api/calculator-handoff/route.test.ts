@@ -174,6 +174,163 @@ test("POST ignores the website's attribution for a signed-in person", async () =
   assert.equal(location.search, "");
 });
 
+const FIRE_HANDOFF = {
+  currency: "EUR",
+  goal: {
+    monthlyContributionTarget: 812.5,
+    presetKey: "financial_independence",
+    targetAmount: 685714,
+  },
+  locale: "pt",
+  source: "pageFireCalculator",
+  target: "goal",
+  version: 1,
+};
+
+test("POST carries the FIRE goal to its review screen, signed in and through signup", async () => {
+  const signedIn = new NextRequest("https://app.wonder.money/api/calculator-handoff", {
+    body: new URLSearchParams({ payload: JSON.stringify(FIRE_HANDOFF) }).toString(),
+    headers: { "content-type": "application/x-www-form-urlencoded", ...SIGNED_IN },
+    method: "POST",
+  });
+  const signedOut = signedOutHandoff({
+    landing_source: "pageFireCalculator",
+    payload: JSON.stringify(FIRE_HANDOFF),
+  });
+
+  for (const [request, path] of [
+    [signedIn, "/pt/goals/from-calculator"],
+    [signedOut, "/pt/auth/signup"],
+  ] as const) {
+    const response = await POST(request);
+    const location = new URL(response.headers.get("location") ?? "");
+    assert.equal(response.status, 303);
+    assert.equal(location.pathname, path);
+    assert.doesNotMatch(location.toString(), /685714|812/);
+    assert.deepEqual(
+      decodeCalculatorHandoffCookie(
+        response.cookies.get(CALCULATOR_HANDOFF_COOKIE_NAME)?.value,
+      ),
+      FIRE_HANDOFF,
+    );
+  }
+});
+
+const ELECTRICITY_HANDOFF = {
+  currency: "EUR",
+  items: [
+    {
+      amount: 47.83,
+      id: "electricity",
+      recurrency: "MONTHLY",
+      suggestedCategory: "ELECTRICITY",
+    },
+  ],
+  locale: "es",
+  source: "toolElectricityTariffComparison",
+  target: "budget",
+  version: 1,
+};
+
+const COMPOUND_INTEREST_HANDOFF = {
+  ...FIRE_HANDOFF,
+  goal: {
+    monthlyContributionTarget: 212.5,
+    presetKey: "investment_goal",
+    targetAmount: 144573,
+    targetMonths: 240,
+  },
+  source: "toolCompoundInterest",
+};
+
+const PORTA65_HANDOFF = {
+  ...ELECTRICITY_HANDOFF,
+  items: [
+    {
+      amount: 540.35,
+      id: "rent_to_pay",
+      recurrency: "MONTHLY",
+      suggestedCategory: "RENT_AND_MAINTENANCE",
+    },
+  ],
+  locale: "pt",
+  source: "toolPorta65",
+};
+
+const EARLY_REPAYMENT_HANDOFF = {
+  ...ELECTRICITY_HANDOFF,
+  items: [
+    {
+      amount: 650.81,
+      id: "loan_payment",
+      recurrency: "MONTHLY",
+      suggestedCategory: "LOAN",
+    },
+  ],
+  source: "toolEarlyRepayment",
+};
+
+test("POST carries the electricity, rent and loan lines and the investment goal to their review screens, signed in and through signup", async () => {
+  for (const [handoff, review] of [
+    [ELECTRICITY_HANDOFF, "/es/budgets/from-calculator"],
+    [COMPOUND_INTEREST_HANDOFF, "/pt/goals/from-calculator"],
+    [PORTA65_HANDOFF, "/pt/budgets/from-calculator"],
+    [EARLY_REPAYMENT_HANDOFF, "/es/budgets/from-calculator"],
+    [
+      { ...EARLY_REPAYMENT_HANDOFF, locale: "it", source: "toolPersonalLoan" },
+      "/it/budgets/from-calculator",
+    ],
+  ] as const) {
+    const fields = { payload: JSON.stringify(handoff) };
+    const signedIn = new NextRequest("https://app.wonder.money/api/calculator-handoff", {
+      body: new URLSearchParams(fields).toString(),
+      headers: { "content-type": "application/x-www-form-urlencoded", ...SIGNED_IN },
+      method: "POST",
+    });
+    for (const request of [signedIn, signedOutHandoff(fields)]) {
+      const response = await POST(request);
+      const location = new URL(response.headers.get("location") ?? "");
+      assert.equal(response.status, 303);
+      assert.equal(location.searchParams.get("next") ?? location.pathname, review);
+      assert.doesNotMatch(location.toString(), /47|144573|212|240|540|650|35|81/);
+      assert.deepEqual(
+        decodeCalculatorHandoffCookie(
+          response.cookies.get(CALCULATOR_HANDOFF_COOKIE_NAME)?.value,
+        ),
+        handoff,
+      );
+    }
+  }
+});
+
+test("POST sends a form from a calculator this version does not know to its own empty review screen, in its language", async () => {
+  // The website can be a release ahead of the app.
+  const unknown = { source: "toolFromTheFuture" };
+  for (const [payload, path] of [
+    [{ ...FIRE_HANDOFF, ...unknown }, "/pt/goals/from-calculator"],
+    [{ ...FIRE_HANDOFF, ...unknown, locale: "it", version: 2 }, "/it/goals/from-calculator"],
+    [{ ...FIRE_HANDOFF, ...unknown, locale: "fr", version: 2 }, "/fr/goals/from-calculator"],
+    [{ ...ELECTRICITY_HANDOFF, ...unknown }, "/es/budgets/from-calculator"],
+    // Whatever it does not say falls back on its own: the browser's language, and budgets.
+    [{ ...FIRE_HANDOFF, ...unknown, locale: "//evil.example" }, "/es/goals/from-calculator"],
+    [{ ...FIRE_HANDOFF, ...unknown, target: "portfolio" }, "/pt/budgets/from-calculator"],
+    ["not json", "/es/budgets/from-calculator"],
+    [null, "/es/budgets/from-calculator"],
+  ] as const) {
+    const request = signedOutHandoff({
+      payload: typeof payload === "string" ? payload : JSON.stringify(payload),
+    });
+    request.cookies.set("NEXT_LOCALE", "es");
+    const response = await POST(request);
+    const location = new URL(response.headers.get("location") ?? "");
+    assert.equal(response.status, 303);
+    assert.equal(location.pathname, path);
+    assert.doesNotMatch(location.toString(), /evil/);
+    assert.equal(location.search, "");
+    assert.equal(response.cookies.get(CALCULATOR_HANDOFF_COOKIE_NAME)?.value, "");
+  }
+});
+
 test("POST rejects invalid JSON payloads with 400 and clears any handoff cookie", async () => {
   const request = new NextRequest("https://app.wonder.money/api/calculator-handoff", {
     body: JSON.stringify({ target: "budget", items: [] }),

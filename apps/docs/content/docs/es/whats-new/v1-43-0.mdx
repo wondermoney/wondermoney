@@ -1,0 +1,28 @@
+---
+title: WonderMoney 1.43.0
+description: Los enlaces de los correos abren lo que prometen durante la primera configuración, y una sola tarjeta lleva los resultados de las calculadoras a la app.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.43.0)
+
+## Actualizar
+
+Una migración, que se aplica cuando arranca la API. Solo añade una tabla. No hay ajustes nuevos.
+
+La tabla nueva registra, después de cada sincronización bancaria, el saldo de la cuenta y cuánto cambió más allá de lo que explican sus transacciones. Sirve para saber con qué frecuencia los bancos dejan fuera un pago, y nadie la ve en la app. Las filas se borran a los 180 días, y con la cuenta.
+
+## Nuevo
+
+- **Resultados de las calculadoras:** en wonder.money, todas las calculadoras terminan en una tarjeta que lleva el resultado a un presupuesto o a un objetivo, o que te deja empezar gratis.
+- **Demostración:** las páginas de funciones, comparaciones y herramientas de wonder.money también abren ahora la demostración.
+- **Clave bancaria en el móvil:** la próxima versión de la aplicación móvil puede enviarte por correo un enlace para seguir con la configuración en otro navegador, desde cualquier paso. La versión de las tiendas (1.0.25) todavía no lo hace. Consulta [Conecta tu primera cuenta bancaria](/es/docs/start-here/connect-first-bank-account).
+
+## Correcciones
+
+- **Enlaces en los correos:** un enlace para importar un archivo, añadir una cuenta o conectar un banco ahora lo abre, aunque no hayas terminado la primera configuración. Antes abría la primera página de la configuración.
+- **wonder.money en el móvil:** el comparador de electricidad ya no se desplaza hacia los lados, y las tablas de tres calculadoras se pueden desplazar hasta la última columna.
+- **Cómo describimos el acceso al banco:** la página de open banking de wonder.money decía que WonderMoney lee tus cuentas "con tus propias credenciales". Inicias sesión en tu propio banco, y WonderMoney nunca ve la contraseña de tu banco. Ahora la página lo dice.
+
+## Agradecimientos
+
+- @nip10

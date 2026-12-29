@@ -18,7 +18,7 @@
     "scope-mcp-read": "Client IA (MCP)",
     "scope-mcp-read-hint": "Il permesso Client IA dà accesso solo all'endpoint MCP in sola lettura. Non può leggere le normali route dei dati, e un token di lettura non può accedere a MCP.",
     "scope-mcp-propose": "Proposte del client IA (MCP)",
-    "scope-mcp-propose-hint": "Il permesso Proposte consente a un client MCP di preparare modifiche a categorie, stato di revisione e note. Restano in attesa in Impostazioni › Assistente › Modifiche in sospeso; il client non può mai applicarle, solo tu puoi farlo.",
+    "scope-mcp-propose-hint": "Il permesso Proposte consente a un client MCP di preparare modifiche a categorie, stato di controllo e note. Restano in attesa in Impostazioni › Assistente › Modifiche in sospeso; il client non può mai applicarle, solo tu puoi farlo.",
     "expiry": "Scadenza",
     "expiry-days": "{days} giorni",
     "totp": "Codice di autenticazione",

@@ -392,6 +392,15 @@
     "unsupportedAccount_other": "{{count}} saldos de conta não estão incluídos",
     "unconvertedCurrencies": "Ainda não há taxa de câmbio para {{currencies}}."
   },
+  "exampleData": {
+    "option": "Dar uma vista de olhos com dados de exemplo",
+    "optionHint": "Um agregado inventado, só para veres.",
+    "bar": "Dados de exemplo. Nada disto é teu.",
+    "action": "Adicionar os meus dados",
+    "nav": "Ecrãs de exemplo",
+    "household": "Agregado inventado",
+    "lastDays": "Últimos {{days}} dias"
+  },
   "home": {
     "customize": {
       "action": "Personalizar",
@@ -561,11 +570,14 @@
       "expiring_other": "{{bank}}: o acesso termina dentro de {{count}} dias",
       "expiringSoon": "{{bank}}: o acesso termina em breve",
       "revoked": "{{bank}} terminou o acesso antes do prazo",
+      "ended": "O acesso do WonderMoney a {{bank}} terminou a {{date}}",
+      "endedUnknownDate": "O acesso do WonderMoney a {{bank}} terminou",
       "failing": "{{bank}} não sincroniza desde {{date}}",
       "failingUnknownDate": "{{bank}} não sincroniza há algum tempo",
       "hint": {
         "consent_expiring": "Volta a ligar para manter os dados sincronizados.",
         "consent_revoked": "Volta a ligar para retomar a sincronização.",
+        "access_ended": "Volta a ligar para manteres as contas atualizadas.",
         "sync_failing": "Voltar a ligar o banco costuma resolver.",
         "bank_not_responding": "O banco não está a responder. Se o problema continuar, tenta voltar a ligar.",
         "sync_failing_at_provider": "A Enable Banking diz que a tua aplicação deixou de estar ativa. Reativa-a lá. Ou regista uma nova, adiciona a chave dela na web, em Definições → Fornecedor bancário, e volta a ligar cada banco."
@@ -971,7 +983,7 @@
     "selected": "Selecionada",
     "selectTransaction": "Selecionar {{name}}",
     "bulkActions": "Ações para as transações selecionadas",
-    "selectedCount_one": "1 transação selecionada",
+    "selectedCount_one": "{{count}} transação selecionada",
     "selectedCount_other": "{{count}} transações selecionadas",
     "selectionScope": "Só podes selecionar transações desta lista, não saldos iniciais.",
     "reviewSelected": "Rever selecionadas",
@@ -1028,6 +1040,8 @@
       "cancelled": "A alteração foi cancelada porque a tua sessão mudou. As transações selecionadas não foram alteradas",
       "network": "O resultado do pedido na rede é incerto. Verifica as transações selecionadas antes de tentares novamente",
       "in-group": "Esta transação está partilhada num grupo, por isso a divisão é do grupo. Altera-a com Editar partes.",
+      "date-too-far": "$t(transactions.ownDate.tooFar)",
+      "date-in-future": "$t(transactions.ownDate.future)",
       "error": "Não foi possível alterar as transações selecionadas. Tenta novamente"
     },
     "moreFilters_zero": "Filtros",
@@ -1037,7 +1051,7 @@
     "moneyIn": "Entradas",
     "moneyOut": "Saídas",
     "reviewLink": "Rever",
-    "needReviewCount_one": "1 por rever",
+    "needReviewCount_one": "{{count}} por rever",
     "needReviewCount_other": "{{count}} por rever",
     "balancesUpdated": "Saldos atualizados {{time}}",
     "balancesStale": "Algumas ligações precisam de atenção",
@@ -1159,6 +1173,12 @@
         "error": "Não foi possível guardar a alteração. Tenta novamente."
       }
     },
+    "ownDate": {
+      "bankDate": "Data do banco: {{date}}",
+      "useBankDate": "Usar a data do banco",
+      "tooFar": "Escolhe uma data a {{days}} dias, no máximo, da data do banco.",
+      "future": "A data não pode ser no futuro."
+    },
     "match": {
       "badge": "Possível duplicado",
       "action": "Associar a uma transação do banco",
@@ -1170,7 +1190,7 @@
       "bank": "Do teu banco",
       "bankPending": "Do teu banco, pendente",
       "pending": "Pendente",
-      "keeps": "Ficas com o que registaste, com a data ({{date}}) e o montante ({{amount}}) do banco. A tua categoria, descrição, comerciante, notas, etiquetas, anexos e divisões mantêm-se.",
+      "keeps": "Ficas com o que registaste, com a data {{date}} e o montante do banco ({{amount}}). A tua categoria, descrição, comerciante, notas, etiquetas, anexos e divisões mantêm-se.",
       "noUndo": "Não é possível anular.",
       "match": "É o mesmo",
       "keepBoth": "Manter os dois",
@@ -1898,7 +1918,8 @@
       "en": "English",
       "pt-PT": "Português (Portugal)",
       "es": "Español",
-      "it": "Italiano"
+      "it": "Italiano",
+      "fr": "Français"
     },
     "languageScope": "O idioma altera a interface da aplicação neste dispositivo e o idioma dos teus emails. Os emails que ainda não estão traduzidos chegam em inglês."
   },
@@ -1920,7 +1941,7 @@
     "editNamed": "Editar {{name}}",
     "writeBlocked": "As alterações estão suspensas enquanto é verificado o resultado de um pedido anterior.",
     "demoWriteBlocked": "Os perfis de demonstração são só de leitura. As alterações de categorias estão indisponíveis neste início de sessão.",
-    "subcategories_one": "1 subcategoria",
+    "subcategories_one": "{{count}} subcategoria",
     "subcategories_other": "{{count}} subcategorias",
     "noSubcategories": "Sem subcategorias",
     "system": {
@@ -3402,11 +3423,11 @@
     "accountsContext": "Os nomes das contas servem apenas de contexto",
     "archive": {
       "title": "Arquivar objetivo",
-      "helper": "Os objetivos arquivados ficam ocultos da lista ativa. Podes restaurar este objetivo mais tarde a partir do separador Arquivados",
+      "helper": "Os objetivos arquivados ficam ocultos da lista ativa. Para restaurares este objetivo mais tarde, ativa Mostrar arquivados nos filtros dos Objetivos",
       "action": "Arquivar objetivo",
       "archiving": "A arquivar…",
       "confirmTitle": "Arquivar este objetivo?",
-      "confirmMessage": "Este objetivo vai passar para o separador Arquivados. Podes restaurá-lo a qualquer momento.",
+      "confirmMessage": "Este objetivo vai sair da lista ativa. Podes restaurá-lo a qualquer momento: ativa Mostrar arquivados nos filtros dos Objetivos.",
       "confirm": "Arquivar objetivo",
       "balanceTitle": "Move o dinheiro primeiro",
       "balanceMessage": "Este objetivo ainda tem um montante disponível. Move-o antes de arquivares."
@@ -3827,7 +3848,7 @@
     "delete": "Eliminar",
     "deleting": "A eliminar…",
     "deleteConfirmTitle": "Eliminar esta transação?",
-    "deleteConfirmMessage": "Esta ação remove permanentemente {{name}} deste portefólio. Não pode ser anulada.",
+    "deleteConfirmMessage": "Esta ação remove permanentemente a transação {{name}} deste portefólio. Não pode ser anulada.",
     "deleteFailures": {
       "demo": "O modo de demonstração é só de leitura. Esta transação não foi eliminada.",
       "read-only": "$t(common.householdReadOnly)",
@@ -4210,9 +4231,15 @@
       "confirm": "Confirmar código",
       "confirming": "A confirmar…",
       "cancel": "Cancelar configuração",
+      "passwordHelper": "Introduz a palavra-passe da tua conta para continuar.",
+      "noPassword": "Para ativar ou desativar a autenticação de dois fatores é precisa a palavra-passe da conta, e esta conta ainda não tem uma. Para a definires, termina sessão, introduz o teu email no ecrã de início de sessão e escolhe “{{link}}”. O email que recebes tem uma ligação para escolheres uma palavra-passe. Ao defini-la, a sessão termina em todos os teus dispositivos.",
+      "noPasswordOnServer": "Para ativar ou desativar a autenticação de dois fatores é precisa uma palavra-passe da conta, e este servidor não usa palavras-passe: inicias sessão através da tua organização ou fornecedor. Procura um segundo passo nas definições desse fornecedor.",
+      "demoReadOnly": "Os perfis de demonstração são só de leitura. A autenticação de dois fatores não pode ser alterada.",
       "errors": {
         "validation": "Introduz o código de 6 dígitos da tua aplicação de autenticação.",
         "invalidCode": "Esse código não estava correto. Tenta novamente.",
+        "invalidPassword": "Palavra-passe inválida",
+        "sessionNotFresh": "Termina sessão e volta a iniciar sessão antes de alterares a autenticação de dois fatores.",
         "unavailable": "Não foi possível concluir essa ação. Verifica a tua ligação e tenta novamente."
       },
       "backupCodesTitle": "Guarda os teus códigos de recuperação",
@@ -4233,7 +4260,7 @@
     "deleteStaleSessionTitle": "Primeiro, inicia sessão novamente",
     "signInAgain": "Iniciar sessão novamente",
     "errors": {
-      "unknown": "Não foi possível confirmar a eliminação da tua conta. A tua conta permanece inalterada. Verifica a ligação e tenta novamente.",
+      "unknown": "Não foi possível confirmar se a tua conta foi eliminada. Verifica a ligação e volta a abrir o WonderMoney para veres se a tua conta ainda existe.",
       "demo": "A eliminação da conta não está disponível no modo de demonstração.",
       "access": "A tua sessão não pôde autorizar esta ação. A tua conta permanece inalterada.",
       "mfa": "É necessária autenticação multifator antes de eliminares a tua conta.",
@@ -4281,7 +4308,7 @@
     "description": "Escolhe as atualizações financeiras que recebes por email.",
     "budgetAlerts": {
       "title": "Alertas de orçamento",
-      "description": "Recebe um email agregado quando uma categoria do orçamento atingir 80% ou 100% do valor planeado.",
+      "description": "Recebe um email agregado quando uma categoria do orçamento atingir 80% ou 100% do que tem para o mês, incluindo o dinheiro que transitou.",
       "detail": "É enviado, no máximo, um email de orçamento por dia."
     },
     "weeklyInsights": {
@@ -4296,12 +4323,12 @@
     },
     "accountRecovery": {
       "title": "Emails de recuperação de conta",
-      "description": "Alertas quando uma ligação bancária precisa de ser restabelecida, com os passos para resolver.",
+      "description": "Um email, cerca de uma hora depois de a primeira sincronização de um banco que ligaste falhar ou trazer só parte dos dados.",
       "detail": "Não inclui alertas de segurança sobre o teu início de sessão, que são sempre enviados."
     },
     "bankSyncAlerts": {
       "title": "Alertas de ligações bancárias",
-      "description": "Recebe um email quando o acesso a um banco estiver prestes a terminar (7 dias e 1 dia antes), quando um banco terminar o acesso antes do prazo ou quando um banco não sincronizar há mais de 2 dias.",
+      "description": "Recebe um email quando o acesso a um banco estiver prestes a terminar (7 dias e 1 dia antes), quando o acesso tiver terminado há 3 dias e não tiveres voltado a ligar, quando um banco terminar o acesso antes do prazo ou quando as sincronizações estiverem a falhar há 2 dias por algo que podes resolver ou porque o banco não responde.",
       "detail": "Inclui apenas as ligações bancárias que configuraste."
     },
     "creditCardDueReminders": {
@@ -4332,7 +4359,7 @@
       "off": "Envio desativado"
     },
     "pauseReason": {
-      "delivery": "A entrega deste tipo de email está atualmente disponível apenas em português (Portugal).",
+      "delivery": "Não conseguimos enviar estes emails para o endereço da tua conta. Confirma que é um endereço de email válido.",
       "marketingOptOut": "Esta preferência está ativa, mas cancelaste a subscrição de todos os emails de marketing.",
       "generic": "Esta preferência está ativa, mas a entrega por email encontra-se em pausa."
     },
@@ -4355,7 +4382,7 @@
       "description": "Recebe alertas neste telemóvel. Cada um fica desligado até o ligares, e o telemóvel pede autorização na primeira vez.",
       "budgetAlerts": {
         "title": "Alertas de orçamento",
-        "description": "Quando uma categoria do orçamento atinge 80% ou 100% do valor planeado."
+        "description": "Quando uma categoria do orçamento atinge 80% ou 100% do que tem para o mês."
       },
       "creditCardDueReminders": {
         "title": "Lembretes de pagamento do cartão",
@@ -5684,7 +5711,7 @@
       "authentication": "O acesso ao teu banco tem de ser configurado novamente.",
       "balance-unavailable": "As tuas transações foram sincronizadas, mas o teu banco não enviou o saldo.",
       "cancelled": "A ligação ao banco foi cancelada antes de terminar.",
-      "consent-expired": "O teu acesso a este banco expirou.",
+      "consent-expired": "O acesso do WonderMoney a este banco expirou.",
       "data-validation": "O teu banco enviou dados que não conseguimos ler.",
       "institution-action-required": "Um banco dentro do teu fornecedor de dados bancários precisa da tua atenção. Volta a iniciar sessão nele lá, por exemplo no SimpleFIN Bridge.",
       "institution-unavailable": "O teu banco não está disponível neste momento.",

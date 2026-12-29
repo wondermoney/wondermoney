@@ -392,6 +392,15 @@
     "unsupportedAccount_other": "{{count}} account balances are not included",
     "unconvertedCurrencies": "No exchange rate yet for {{currencies}}."
   },
+  "exampleData": {
+    "option": "Look around with example data",
+    "optionHint": "A made-up household, only to look at.",
+    "bar": "Example data. None of this is yours.",
+    "action": "Add my own data",
+    "nav": "Example screens",
+    "household": "Made-up household",
+    "lastDays": "Last {{days}} days"
+  },
   "home": {
     "customize": {
       "action": "Customize",
@@ -561,11 +570,14 @@
       "expiring_other": "{{bank}}: access ends in {{count}} days",
       "expiringSoon": "{{bank}}: access ends soon",
       "revoked": "{{bank}} ended access early",
+      "ended": "WonderMoney's access to {{bank}} ended on {{date}}",
+      "endedUnknownDate": "WonderMoney's access to {{bank}} has ended",
       "failing": "{{bank}} hasn't updated since {{date}}",
       "failingUnknownDate": "{{bank}} hasn't updated recently",
       "hint": {
         "consent_expiring": "Reconnect to keep your data syncing.",
         "consent_revoked": "Reconnect to resume syncing.",
+        "access_ended": "Reconnect to keep your accounts up to date.",
         "sync_failing": "Reconnecting the bank usually fixes this.",
         "bank_not_responding": "The bank isn’t responding. If this continues, try reconnecting.",
         "sync_failing_at_provider": "Enable Banking says your application is no longer active. Reactivate it there. Or register a new one, add its key on the web in Settings → Bank Provider, then reconnect each bank."
@@ -971,7 +983,7 @@
     "selected": "Selected",
     "selectTransaction": "Select {{name}}",
     "bulkActions": "Actions for selected transactions",
-    "selectedCount_one": "1 transaction selected",
+    "selectedCount_one": "{{count}} transaction selected",
     "selectedCount_other": "{{count}} transactions selected",
     "selectionScope": "Only transactions in this list can be selected, not opening balances.",
     "reviewSelected": "Review selected",
@@ -1028,6 +1040,8 @@
       "cancelled": "The change was cancelled because your session changed. The selected transactions were not changed",
       "network": "The request had an uncertain network result. Inspect the selected transactions before trying again",
       "in-group": "This transaction is shared in a group, so its split is the group’s. Change it with Edit shares.",
+      "date-too-far": "$t(transactions.ownDate.tooFar)",
+      "date-in-future": "$t(transactions.ownDate.future)",
       "error": "The selected transactions could not be changed. Try again"
     },
     "moreFilters_zero": "Filters",
@@ -1037,7 +1051,7 @@
     "moneyIn": "Money in",
     "moneyOut": "Money out",
     "reviewLink": "Review them",
-    "needReviewCount_one": "1 needs review",
+    "needReviewCount_one": "{{count}} needs review",
     "needReviewCount_other": "{{count}} need review",
     "balancesUpdated": "Balances updated {{time}}",
     "balancesStale": "Some connections need attention",
@@ -1159,6 +1173,12 @@
         "error": "The change could not be saved. Try again."
       }
     },
+    "ownDate": {
+      "bankDate": "Bank’s date: {{date}}",
+      "useBankDate": "Use the bank’s date",
+      "tooFar": "Choose a date within {{days}} days of the bank’s date.",
+      "future": "The date can’t be in the future."
+    },
     "match": {
       "badge": "Possible match",
       "action": "Match with a bank transaction",
@@ -1170,7 +1190,7 @@
       "bank": "From your bank",
       "bankPending": "From your bank, pending",
       "pending": "Pending",
-      "keeps": "You keep your entry, with the bank’s date ({{date}}) and amount ({{amount}}). Your category, description, merchant, notes, tags, attachments and splits stay.",
+      "keeps": "You keep your entry, dated {{date}}, with the bank’s amount ({{amount}}). Your category, description, merchant, notes, tags, attachments and splits stay.",
       "noUndo": "This can’t be undone.",
       "match": "Same payment",
       "keepBoth": "Keep both",
@@ -1898,7 +1918,8 @@
       "en": "English",
       "pt-PT": "Português (Portugal)",
       "es": "Español",
-      "it": "Italiano"
+      "it": "Italiano",
+      "fr": "Français"
     },
     "languageScope": "Language changes the app interface on this device and the language of your emails. Emails that are not translated yet arrive in English."
   },
@@ -1920,7 +1941,7 @@
     "editNamed": "Edit {{name}}",
     "writeBlocked": "Category changes are paused while the result of an earlier request is checked.",
     "demoWriteBlocked": "Demo profiles are read-only. Category changes are unavailable for this sign-in.",
-    "subcategories_one": "1 subcategory",
+    "subcategories_one": "{{count}} subcategory",
     "subcategories_other": "{{count}} subcategories",
     "noSubcategories": "No subcategories",
     "system": {
@@ -3402,11 +3423,11 @@
     "accountsContext": "Account names are context only",
     "archive": {
       "title": "Archive goal",
-      "helper": "Archived goals are hidden from the active list. You can restore this goal later from the Archived tab",
+      "helper": "Archived goals are hidden from the active list. To restore this goal later, turn on Show archived in the Goals filters",
       "action": "Archive goal",
       "archiving": "Archiving…",
       "confirmTitle": "Archive this goal?",
-      "confirmMessage": "This goal will move to the Archived tab. You can restore it at any time.",
+      "confirmMessage": "This goal will leave the active list. You can restore it at any time: turn on Show archived in the Goals filters.",
       "confirm": "Archive goal",
       "balanceTitle": "Move money out first",
       "balanceMessage": "This goal still has an available balance. Move it out below before archiving."
@@ -3827,7 +3848,7 @@
     "delete": "Delete",
     "deleting": "Deleting…",
     "deleteConfirmTitle": "Delete this transaction?",
-    "deleteConfirmMessage": "This permanently removes {{name}} from this portfolio. This cannot be undone.",
+    "deleteConfirmMessage": "This permanently removes the {{name}} transaction from this portfolio. This cannot be undone.",
     "deleteFailures": {
       "demo": "Demo mode is read-only. This transaction was not deleted.",
       "read-only": "$t(common.householdReadOnly)",
@@ -4210,9 +4231,15 @@
       "confirm": "Confirm code",
       "confirming": "Confirming…",
       "cancel": "Cancel setup",
+      "passwordHelper": "Enter your account password to continue.",
+      "noPassword": "Turning two-factor authentication on or off takes your account password, and this account doesn't have one yet. To set one, sign out, enter your email on the sign-in screen and choose “{{link}}”. The email you receive has a link to choose a password. Setting it signs you out on every device.",
+      "noPasswordOnServer": "Turning two-factor authentication on or off takes an account password, and this server doesn't use passwords: you sign in through your organisation or provider. Look for a second step in that provider's settings.",
+      "demoReadOnly": "Demo profiles are read-only. Two-factor authentication can't be changed.",
       "errors": {
         "validation": "Enter the 6-digit code from your authenticator app.",
         "invalidCode": "That code was not correct. Try again.",
+        "invalidPassword": "Invalid password",
+        "sessionNotFresh": "Sign out and sign in again before changing two-factor authentication.",
         "unavailable": "Could not complete that action. Check your connection and try again."
       },
       "backupCodesTitle": "Save your backup codes",
@@ -4233,7 +4260,7 @@
     "deleteStaleSessionTitle": "Sign in again first",
     "signInAgain": "Sign in again",
     "errors": {
-      "unknown": "We could not confirm your account was deleted. Your account is unchanged. Check your connection and try again.",
+      "unknown": "We couldn't confirm whether your account was deleted. Check your connection, then reopen WonderMoney to see if your account still exists.",
       "demo": "Account deletion is unavailable in demo mode.",
       "access": "Your session could not authorize this action. Your account is unchanged.",
       "mfa": "Multi-factor authentication is required before deleting your account.",
@@ -4281,7 +4308,7 @@
     "description": "Choose which financial updates you receive by email.",
     "budgetAlerts": {
       "title": "Budget alerts",
-      "description": "Get one aggregated email when a budget category reaches 80% or 100% of its planned amount.",
+      "description": "Get one aggregated email when a budget category reaches 80% or 100% of what it has for the month, money carried over included.",
       "detail": "At most one budget email is sent each day."
     },
     "weeklyInsights": {
@@ -4296,12 +4323,12 @@
     },
     "accountRecovery": {
       "title": "Account recovery emails",
-      "description": "Alerts when a bank connection needs reconnecting, with steps to fix it.",
+      "description": "One email, about an hour after the first sync of a bank you connected fails or brings only part of your data.",
       "detail": "This does not include security alerts about your login, which are always sent."
     },
     "bankSyncAlerts": {
       "title": "Bank connection alerts",
-      "description": "Get an email when a bank's access is about to end (7 days and 1 day before), when a bank ends access early, or when a bank has failed to sync for more than 2 days.",
+      "description": "Get an email when a bank's access is about to end (7 days and 1 day before), when access ended 3 days ago and you haven't reconnected, when a bank ends access early, or when syncs have failed for 2 days because of something you can fix or because the bank isn't answering.",
       "detail": "Only the bank connections you set up are included."
     },
     "creditCardDueReminders": {
@@ -4332,7 +4359,7 @@
       "off": "Off"
     },
     "pauseReason": {
-      "delivery": "Delivery for this email stream is currently available only in Portuguese (Portugal).",
+      "delivery": "We can't send these emails to your account's address. Check that it's a valid email address.",
       "marketingOptOut": "This preference is on, but you're unsubscribed from all marketing emails.",
       "generic": "This preference is on, but email delivery is currently paused."
     },
@@ -4355,7 +4382,7 @@
       "description": "Get alerts on this phone. Each one is off until you turn it on, and the phone asks for permission the first time.",
       "budgetAlerts": {
         "title": "Budget alerts",
-        "description": "When a budget category reaches 80% or 100% of its plan."
+        "description": "When a budget category reaches 80% or 100% of what it has for the month."
       },
       "creditCardDueReminders": {
         "title": "Card payment reminders",
@@ -5684,7 +5711,7 @@
       "authentication": "Your bank sign-in needs to be set up again.",
       "balance-unavailable": "Your transactions synced, but your bank didn't send a balance.",
       "cancelled": "The bank connection was cancelled before it finished.",
-      "consent-expired": "Your access to this bank has expired.",
+      "consent-expired": "WonderMoney's access to this bank has expired.",
       "data-validation": "Your bank sent data we couldn't read.",
       "institution-action-required": "A bank inside your bank data provider needs your attention. Sign in to it again there, for example at SimpleFIN Bridge.",
       "institution-unavailable": "Your bank isn't available right now.",

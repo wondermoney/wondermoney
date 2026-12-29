@@ -32,7 +32,7 @@ export const COPY = {
     heading: "Categories to review in your budgets",
     intro: (periodLabel: string) => `This is the aggregated summary for ${periodLabel}. It shows the categories that reached 80% or 100% of their set amount.`,
     ctaLabel: "View budgets",
-    footer: (brand: string) => `You're receiving this summary because you turned on budget alerts in ${brand}.`,
+    footer: (brand: string) => `You're receiving this because budget alerts are on in ${brand}.`,
     unsubscribe: "Unsubscribe from budget alerts",
     bodyParagraphs: [
       "The amounts are based on the transactions currently available. Review the transactions included in each category to confirm the summary matches what you expected.",
@@ -63,7 +63,7 @@ export const COPY = {
     heading: "Categorias a rever nos teus orçamentos",
     intro: (periodLabel: string) => `Este é o resumo agregado de ${periodLabel}. Mostra as categorias que chegaram a 80% ou 100% do valor definido.`,
     ctaLabel: "Ver orçamentos",
-    footer: (brand: string) => `Recebeste este resumo porque ativaste os alertas de orçamento na ${brand}.`,
+    footer: (brand: string) => `Recebeste este email porque os alertas de orçamento estão ativos no ${brand}.`,
     unsubscribe: "Deixar de receber alertas de orçamento",
     bodyParagraphs: [
       "Os valores baseiam-se nas transações atualmente disponíveis. Revê os movimentos incluídos em cada categoria para confirmares se o resumo corresponde ao que esperavas.",
@@ -94,7 +94,7 @@ export const COPY = {
     heading: "Categorías para revisar en tus presupuestos",
     intro: (periodLabel: string) => `Este es el resumen agregado de ${periodLabel}. Muestra las categorías que llegaron al 80% o al 100% del importe fijado.`,
     ctaLabel: "Ver presupuestos",
-    footer: (brand: string) => `Recibes este resumen porque activaste las alertas de presupuesto en ${brand}.`,
+    footer: (brand: string) => `Recibes este correo porque las alertas de presupuesto están activadas en ${brand}.`,
     unsubscribe: "Dejar de recibir alertas de presupuesto",
     bodyParagraphs: [
       "Los importes se basan en las transacciones disponibles actualmente. Revisa las transacciones incluidas en cada categoría para confirmar que el resumen coincide con lo que esperabas.",
@@ -125,11 +125,42 @@ export const COPY = {
     heading: "Categorie da controllare nei tuoi budget",
     intro: (periodLabel: string) => `Questo è il riepilogo aggregato di ${periodLabel}. Mostra le categorie che hanno raggiunto l'80% o il 100% dell'importo impostato.`,
     ctaLabel: "Vedi i budget",
-    footer: (brand: string) => `Ricevi questo riepilogo perché hai attivato gli avvisi sui budget su ${brand}.`,
+    footer: (brand: string) => `Ricevi questa email perché gli avvisi sui budget sono attivi su ${brand}.`,
     unsubscribe: "Annulla l'iscrizione agli avvisi sul budget",
     bodyParagraphs: [
       "Gli importi si basano sulle transazioni attualmente disponibili. Controlla le transazioni incluse in ogni categoria per verificare che il riepilogo corrisponda a quanto ti aspettavi.",
       "Questa email può riunire categorie di budget diversi per evitare più notifiche nello stesso giorno.",
+    ],
+  },
+  fr: {
+    subject: {
+      empty: "Du nouveau sur vos budgets",
+      over: "Des catégories dépassent le montant prévu",
+      atLimit: "Des catégories ont atteint le montant fixé",
+      near: "Des catégories approchent du montant fixé",
+    },
+    preheader: {
+      empty: "Vérifiez les montants et les transactions pris en compte dans vos budgets.",
+      over: "Certaines catégories dépassent le montant prévu pour ce mois-ci.",
+      atLimit: "Certaines catégories ont atteint le montant fixé pour ce mois-ci.",
+      near: "Certaines catégories approchent du montant fixé pour ce mois-ci.",
+    },
+    status: {
+      near: { suffix: "près de la limite", secondaryLabel: "Encore disponible", ariaState: "près du montant fixé" },
+      at_limit: { suffix: "montant fixé atteint", secondaryLabel: "Disponible", ariaState: "montant fixé atteint" },
+      over: { suffix: "budget dépassé", secondaryLabel: "Dépassement", ariaState: "montant prévu dépassé" },
+    },
+    usedOverPlanned: "Dépensé / prévu",
+    ariaOf: "sur",
+    ariaCategoriesIncluded: (count: number) => `${count} ${count < 2 ? "catégorie incluse" : "catégories incluses"}`,
+    heading: "Catégories à vérifier dans vos budgets",
+    intro: (periodLabel: string) => `Voici le résumé pour ${periodLabel}. Il montre les catégories qui ont atteint 80 % ou 100 % du montant fixé.`,
+    ctaLabel: "Voir les budgets",
+    footer: (brand: string) => `Vous recevez cet e-mail car les alertes de budget sont activées dans ${brand}.`,
+    unsubscribe: "Se désabonner des alertes de budget",
+    bodyParagraphs: [
+      "Les montants reposent sur les transactions disponibles à ce jour. Vérifiez les transactions prises en compte dans chaque catégorie pour confirmer que le résumé correspond à vos attentes.",
+      "Cet e-mail peut réunir des catégories de plusieurs budgets, pour éviter plusieurs notifications le même jour.",
     ],
   },
 } as const satisfies Record<TransactionalEmailLanguage, unknown>;

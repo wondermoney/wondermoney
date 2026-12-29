@@ -15,18 +15,21 @@ async function renderSection(overrides: Partial<React.ComponentProps<typeof MfaS
   const i18n = await initMobileI18n('en')
   const props: React.ComponentProps<typeof MfaSecuritySection> = {
     status: 'off',
+    blocked: null,
     enrollment: null,
     enrollBusy: false,
-    enrollFailed: false,
+    enrollFailure: null,
     confirmBusy: false,
     confirmFailure: null,
     unenrollBusy: false,
-    unenrollFailed: false,
+    unenrollFailure: null,
     onRetryStatus: jest.fn(),
     onTurnOn: jest.fn(),
+    onCancelTurnOn: jest.fn(),
     onConfirm: jest.fn(),
     onCancelEnrollment: jest.fn(),
     onTurnOff: jest.fn(),
+    onCancelTurnOff: jest.fn(),
     palette,
     ...overrides,
   }
@@ -50,17 +53,75 @@ describe('MfaSecuritySection', () => {
     expect(onRetryStatus).toHaveBeenCalledTimes(1)
   })
 
-  it('offers to turn on two-factor authentication when it is off', async () => {
+  it('asks for the account password before turning two-factor on, and sends it once', async () => {
     const onTurnOn = jest.fn()
     const { view } = await renderSection({ status: 'off', onTurnOn })
     expect(view.getByText('Two-factor authentication is off')).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Turn on two-factor authentication' }))
+    expect(onTurnOn).not.toHaveBeenCalled()
+
+    const field = view.getByLabelText('Password')
+    expect(field.props).toMatchObject({ autoComplete: 'current-password', secureTextEntry: true, textContentType: 'password' })
+    await fireEvent.changeText(field, 'account-password')
+    await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
     expect(onTurnOn).toHaveBeenCalledTimes(1)
+    expect(onTurnOn).toHaveBeenCalledWith('account-password')
+    // Gone from the form as soon as it is sent.
+    expect(view.getByLabelText('Password').props.value).toBe('')
   })
 
-  it('surfaces a failure to start enrollment', async () => {
-    const { view } = await renderSection({ status: 'off', enrollFailed: true })
-    expect(view.getByRole('alert')).toHaveTextContent(/could not complete that action/i)
+  it('sends nothing without a password', async () => {
+    const onTurnOn = jest.fn()
+    const { view } = await renderSection({ status: 'off', onTurnOn })
+    await fireEvent.press(view.getByRole('button', { name: 'Turn on two-factor authentication' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+    expect(onTurnOn).not.toHaveBeenCalled()
+    expect(view.getByRole('alert')).toHaveTextContent('Invalid password')
+  })
+
+  it('leaves the password step on Cancel, dropping what was typed', async () => {
+    const onCancelTurnOn = jest.fn()
+    const { view } = await renderSection({ status: 'off', onCancelTurnOn })
+    await fireEvent.press(view.getByRole('button', { name: 'Turn on two-factor authentication' }))
+    await fireEvent.changeText(view.getByLabelText('Password'), 'account-password')
+    await fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
+    expect(onCancelTurnOn).toHaveBeenCalledTimes(1)
+    expect(view.queryByLabelText('Password')).not.toBeOnTheScreen()
+
+    await fireEvent.press(view.getByRole('button', { name: 'Turn on two-factor authentication' }))
+    expect(view.getByLabelText('Password').props.value).toBe('')
+  })
+
+  it.each([
+    ['invalid-password', 'Invalid password'],
+    ['rate-limited', /too many attempts/i],
+    ['session-not-fresh', /sign out and sign in again/i],
+    ['unavailable', /check your connection/i],
+  ] as const)('says why turning on or off failed: %s', async (failure, message) => {
+    for (const [props, open] of [
+      [{ status: 'off', enrollFailure: failure }, 'Turn on two-factor authentication'],
+      [{ status: 'on', unenrollFailure: failure }, 'Turn off two-factor authentication'],
+    ] as const) {
+      const { view } = await renderSection(props)
+      await fireEvent.press(view.getByRole('button', { name: open }))
+      expect(view.getAllByRole('alert')).toHaveLength(1)
+      expect(view.getByRole('alert')).toHaveTextContent(message)
+      expect(view.getByLabelText('Password')).toBeOnTheScreen()
+      await view.unmount()
+    }
+  })
+
+  it.each([
+    ['no-password', /doesn't have one yet.*“Forgot your password\?”/],
+    ['no-password-sso', /this server doesn't use passwords/],
+    ['demo', /read-only/],
+  ] as const)('explains %s instead of offering a button that can only fail', async (blocked, message) => {
+    for (const status of ['off', 'on'] as const) {
+      const { view } = await renderSection({ status, blocked })
+      expect(view.getByText(message)).toBeOnTheScreen()
+      expect(view.queryByRole('button')).toBeNull()
+      await view.unmount()
+    }
   })
 
   it('shows the setup secret for manual entry and validates the code before confirming', async () => {
@@ -101,12 +162,17 @@ describe('MfaSecuritySection', () => {
     expect(view.getByRole('alert')).toHaveTextContent(/that code was not correct/i)
   })
 
-  it('shows enabled status with a way to turn it off', async () => {
+  it('asks for the account password before turning two-factor off', async () => {
     const onTurnOff = jest.fn()
     const { view } = await renderSection({ status: 'on', onTurnOff })
     expect(view.getByText('Two-factor authentication is on')).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Turn off two-factor authentication' }))
-    expect(onTurnOff).toHaveBeenCalledTimes(1)
+    expect(onTurnOff).not.toHaveBeenCalled()
+
+    await fireEvent.changeText(view.getByLabelText('Password'), 'account-password')
+    await fireEvent.press(view.getByRole('button', { name: 'Turn off two-factor authentication' }))
+    expect(onTurnOff).toHaveBeenCalledWith('account-password')
+    expect(view.getByLabelText('Password').props.value).toBe('')
   })
 
   it('never renders the setup secret once two-factor authentication is on', async () => {
@@ -114,9 +180,14 @@ describe('MfaSecuritySection', () => {
     expect(view.queryByText(/otpauth:\/\//)).not.toBeOnTheScreen()
   })
 
-  it('surfaces a failure to turn off', async () => {
-    const { view } = await renderSection({ status: 'on', unenrollFailed: true })
-    expect(view.getByRole('alert')).toHaveTextContent(/could not complete that action/i)
+  it('says to wait when there were too many wrong codes', async () => {
+    const { view } = await renderSection({
+      status: 'enrolling',
+      enrollment: { secret: 'secret', uri: 'uri', backupCodes: ['abcde-12345'] },
+      confirmFailure: 'rate-limited',
+    })
+    expect(view.getByRole('alert')).toHaveTextContent(/too many attempts/i)
+    expect(view.getByText('abcde-12345')).toBeOnTheScreen()
   })
 
   it('shows the backup codes during setup, with a way to copy them', async () => {

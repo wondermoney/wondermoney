@@ -32,6 +32,12 @@ import { toIntlLocale } from "../numberFormat";
 /** Days in a month: a twelfth of the 365-day year (ERSE's "1 mês"). */
 export const MONTH_DAYS = DAYS_PER_YEAR / 12;
 
+/** A year's total as the monthly cost the page shows, to the cent. */
+export function monthlyCost(yearlyTotal: number): number {
+  // Divided in whole cents: a total that ends on half a cent a month would otherwise round either way.
+  return Math.round(Math.round(yearlyTotal * 100) / 12) / 100;
+}
+
 /** The number of energy prices (periods) of each option. */
 export const OPTION_PERIODS: Record<TariffOption, number> = { simple: 1, biHourly: 2, triHourly: 3 };
 
@@ -389,6 +395,30 @@ export function runComparator(request: ComparatorRequest): ComparatorOutcome {
       socialTariffApplied: list.result.socialTariffApplied,
     },
   };
+}
+
+/** The month the page's card puts in a budget, and whether it is the visitor's own tariff's. */
+export interface BudgetCost {
+  monthly: number;
+  own: boolean;
+}
+
+/**
+ * The cost to budget for: the cheapest of the listed offers, on the year the list shows, or the
+ * visitor's own tariff when it costs less than all of them. Panels in the solar estimate are ones
+ * they do not have yet, so with them the own tariff's cost is not what they pay and is left out.
+ */
+export function budgetCost(
+  view: Pick<ComparatorView, "results" | "mine">,
+  sortBy: ComparisonSort,
+  { withSolar }: { withSolar: boolean },
+): BudgetCost | null {
+  if (view.results.length === 0) return null;
+  const cheapest = Math.min(...view.results.map((result) => result[sortBy].total));
+  const mine = withSolar ? undefined : view.mine?.[sortBy].total;
+  return mine !== undefined && mine < cheapest
+    ? { monthly: monthlyCost(mine), own: true }
+    : { monthly: monthlyCost(cheapest), own: false };
 }
 
 // ---------------------------------------------------------------------------------------------

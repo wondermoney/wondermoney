@@ -1,0 +1,12 @@
+{
+  "exampleData": {
+    "option": "Look around with example data",
+    "option-hint": "A made-up household, only to look at.",
+    "label": "Example data",
+    "bar": "Example data. None of this is yours.",
+    "action": "Add my own data",
+    "nav": "Example screens",
+    "household": "Made-up household",
+    "last-days": "Last {days} days"
+  }
+}

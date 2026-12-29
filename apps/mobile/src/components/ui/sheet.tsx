@@ -23,6 +23,7 @@ import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 're
 import { Button } from '@/components/ui/button'
 import { useSheetPanelStyle } from '@/components/ui/content-column'
 import { Icon } from '@/components/ui/icon'
+import { useReportOverlay } from '@/components/ui/open-overlays'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
@@ -203,6 +204,7 @@ export function SheetModal({
   dismissRole?: AccessibilityRole
   children: ReactNode
 }) {
+  useReportOverlay(visible)
   return (
     <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
       <SheetScrim dismissLabel={dismissLabel} dismissRole={dismissRole} onClose={onClose}>

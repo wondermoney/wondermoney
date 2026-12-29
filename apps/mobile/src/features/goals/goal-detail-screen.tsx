@@ -23,6 +23,7 @@ import { Divider, Section } from '@/components/ui/section'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { useReadingNote } from '@/components/ui/use-reading-note'
+import { labelValue } from '@/lib/formatters/label-value'
 import { ApiError } from '@/lib/api/errors'
 import { formatNumberInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
@@ -199,7 +200,7 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
               <LeadStat label={t('goalDetail.targetAmount')} text={money(goal.targetAmount)} />
               {goal.targetDate ? <LeadStat label={t('goalDetail.targetDateLabel')} text={formatGoalDate(goal.targetDate, locale, 'UTC')} /> : null}
             </LeadStats>
-            <LeadProgress start={`${t('goalDetail.progress')}: ${progressLabel}`} testID="goal-detail-progress-fill" value={progress ?? 0} />
+            <LeadProgress start={labelValue(t('goalDetail.progress'), progressLabel, locale)} testID="goal-detail-progress-fill" value={progress ?? 0} />
             {goal.editable ? (
               <View style={styles.actionRow}>
                 <Button disabled={mutationDisabled} label={t('goalDetail.assignMoney')} onPress={() => setSheet('assign')} style={styles.flex} />

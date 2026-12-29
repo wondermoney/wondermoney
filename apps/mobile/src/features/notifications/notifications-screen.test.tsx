@@ -80,7 +80,7 @@ describe('NotificationsScreen', () => {
   it('surfaces a delivery pause reason and disables a delivery-unsupported stream', async () => {
     const { view } = await renderScreen()
     // weeklyInsights stored on but delivery unsupported → paused + delivery reason, non-changeable via enable path
-    expect(view.getByText(/available only in Portuguese/i)).toBeOnTheScreen()
+    expect(view.getByText(/can't send these emails to your account's address/i)).toBeOnTheScreen()
   })
 
   it('toggling a category requests the inverse of its stored value', async () => {

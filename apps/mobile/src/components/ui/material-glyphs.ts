@@ -109,6 +109,7 @@ export const MATERIAL_GLYPHS = {
   restaurant: 0xe56c,
   savings: 0xe2eb,
   school: 0xe80c,
+  science: 0xea4b,
   search: 0xe8b6,
   sell: 0xf05b,
   sentiment_satisfied: 0xe813,

@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
+import { noteFailure } from '@/lib/rating/run-failures'
 
 import { shareReportCsv } from './report-csv-export'
 import { createReportCsvEndpoint, type ReportFilters, type ReportSlug } from './reports-contract'
@@ -26,6 +27,7 @@ export function useReportExport(slug: ReportSlug, filters: ReportFilters) {
       await shareReportCsv(csv, `${slug}-${now.getFullYear()}-${month}-${day}.csv`)
       setState({ status: 'idle' })
     } catch (error) {
+      noteFailure(error)
       if (error instanceof ApiError && error.code === 'mfa-required') {
         blockAccess('mfa-required')
         setState({ status: 'idle' })

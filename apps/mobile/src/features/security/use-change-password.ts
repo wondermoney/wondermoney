@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useRenewPushRegistration } from '@/features/notifications/use-push-lifecycle'
 import type { ChangePasswordOutcome } from '@/lib/auth/app-auth'
 
 export type ChangePasswordPayload = Readonly<{
@@ -15,12 +16,15 @@ export type ChangePasswordPayload = Readonly<{
  */
 export function useChangePassword() {
   const { changePassword } = useProductRuntime()
+  const renewPushRegistration = useRenewPushRegistration()
 
   return useMutation({
     retry: false,
     networkMode: 'always',
-    mutationFn: ({ email, currentPassword, newPassword }: ChangePasswordPayload): Promise<ChangePasswordOutcome> => (
-      changePassword(email, currentPassword, newPassword)
-    ),
+    mutationFn: async ({ email, currentPassword, newPassword }: ChangePasswordPayload): Promise<ChangePasswordOutcome> => {
+      const outcome = await changePassword(email, currentPassword, newPassword)
+      if (outcome.status === 'updated') renewPushRegistration()
+      return outcome
+    },
   })
 }

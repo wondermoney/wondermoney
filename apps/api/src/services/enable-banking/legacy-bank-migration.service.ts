@@ -1,4 +1,4 @@
-import { LockMode } from '@mikro-orm/core';
+import { LockMode, raw } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { transactionImport } from '@wondermoney/shared';
 import { z } from 'zod';
@@ -8,6 +8,7 @@ import { BankConnectionStatus } from '@entity/BankConnection';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { Transaction } from '@entity/Transaction';
 import { OperationSecretService } from '@service/operations/operation-secret.service';
+import { bankDateOf, bankDateSql } from '@service/transaction/bank-transaction-date';
 import { ConflictError, NotFoundError } from '@utils/errors';
 
 import { type ConfirmedBankAccountMigration, createInitialEnableBankingAccounts } from './enable-banking-initial-accounts.service';
@@ -141,19 +142,20 @@ export async function stageLegacyBankMigration(em: EntityManager, connection: En
 
 async function buildReview(em: EntityManager, legacy: Account[], incoming: SessionAccount[], tenantKey: number) {
   const old = await Promise.all(legacy.map(async (account) => {
+    // By the bank's date: it is what later syncs leave out, so a date a person chose must not move it.
     const latest = await em.findOne(Transaction, {
       accountKey: account,
       deletedAt: null,
       tenantKey: { tenantKey },
       transactionDate: { $ne: null },
       transactionStatusKey: { name: { $in: ['BOOKED', 'PENDING'] } },
-    }, { fields: ['transactionDate'], filters: false, orderBy: { transactionDate: 'DESC' } });
+    }, { fields: ['bankTransactionDate', 'transactionDate'], filters: false, orderBy: { [raw((alias) => bankDateSql(`"${alias}"`))]: 'DESC' } });
     const iban = transactionImport.normalizeIban(account.accountNumber);
     return {
       accountKey: account.accountKey,
       accountName: account.accountName || null,
       currency: account.currencyKey.code,
-      historyThrough: latest?.transactionDate?.toISOString().slice(0, 10) ?? null,
+      historyThrough: (latest ? bankDateOf(latest) : undefined)?.toISOString().slice(0, 10) ?? null,
       iban,
       lastFour: iban?.slice(-4) ?? account.accountNumber?.trim().match(/\d{4}$/)?.[0] ?? null,
     };

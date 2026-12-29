@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Modal, Pressable, StyleSheet, View } from 'react-native'
 
 import { Icon } from '@/components/ui/icon'
+import { useReportOverlay } from '@/components/ui/open-overlays'
 import { Text } from '@/components/ui/text'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -22,6 +23,7 @@ function HelpControl({ helpText, showLabel }: { helpText: string; showLabel: boo
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [focused, setFocused] = useState(false)
+  useReportOverlay(open)
 
   // Web's help hint: a 14pt circle-help glyph and "Help" in muted 12px
   // (`components/ui/help-hint.tsx`). The explanation opens on demand.

@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/Label";
+import { Colon } from "@/components/ui/Marks";
 import {
   Select,
   SelectContent,
@@ -257,7 +258,7 @@ export function ImportRulesDialog({
                         <li
                           key={`${item.ruleName}-${item.kind}-${item.reference}-${index}`}
                         >
-                          {t(`kind.${item.kind}`)}: {item.reference} —{" "}
+                          {t(`kind.${item.kind}`)}<Colon /> {item.reference} —{" "}
                           {item.ruleName}
                         </li>
                       ))}

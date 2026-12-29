@@ -163,3 +163,44 @@ Annulla l'iscrizione ai consigli per iniziare https://app.wonder.money/en/unsubs
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Vos transactions ne sont pas encore dans WonderMoney
+Preheader: Un relevé de votre banque suffit pour commencer.
+
+Bonjour Marta,
+
+
+COMMENCEZ AVEC UN RELEVÉ BANCAIRE
+
+WonderMoney ne contient encore aucune de vos transactions. Pas besoin de connecter votre banque pour commencer : téléchargez un relevé sur son site et importez-le.
+
+1
+
+Importer un relevé https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Un fichier CSV ou PDF de votre banque, pour en ajouter beaucoup d’un coup.
+
+2
+
+Connecter votre banque https://app.wonder.money/en?start=connect&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Les transactions arrivent automatiquement, chaque jour.
+
+3
+
+Ajouter un compte à la main https://app.wonder.money/en?start=manual&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Pour les espèces, ou une banque qui n’est pas encore prise en charge.
+
+C’est le dernier rappel que nous vous enverrons à ce sujet. Qu’est-ce qui vous a posé problème ? Répondez à cet e-mail pour nous le dire : nous lisons chaque message.
+
+Importer un relevé https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Vous recevez cet e-mail car vous avez créé un compte WonderMoney qui ne contient encore aucune de vos transactions.
+
+Se désabonner des conseils de prise en main https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

@@ -164,6 +164,7 @@
   "transaction-activity-empty": "No activity yet",
   "transaction-activity-created": "Created",
   "transaction-activity-edited": "Amount edited",
+  "transaction-activity-dated": "Date changed",
   "transaction-activity-recategorized": "Recategorized",
   "transaction-activity-updated": "Updated",
   "transaction-activity-promoted": "Posted (was pending)",
@@ -221,12 +222,13 @@
   "add-linked-account-description": "Automatically import cleared transactions for easy reconciliation.",
   "add-unlinked-account-description": "Start with your current balance and take control by entering your own transactions.",
   "email-sent": "Email sent successfully",
-  "reset-email-sent": "If we found an account associated with that username, we've sent password reset instructions to the primary email address on the account.",
+  "reset-email-sent": "If an account uses this email address, we've sent it a reset link. Check your spam folder too.",
   "email-sent-note": "If you don't receive the email in a short moment, check the Spam folder or request a new email again.",
   "send-reset-email": "Send email reset",
   "reset-success": "Your new password has been set!",
   "you-may-now": "You may now",
-  "reset-password": "Send reset email",
+  "reset-password": "Reset password",
+  "send-reset-email": "Send reset email",
   "passwords-match-error": "Passwords don't match",
   "password-too-short": "Use at least {min} characters.",
   "enter-otp": "Enter the code from your authentication app below:",
@@ -433,7 +435,6 @@
   "faq-open-banking-body-2": "Access is read-only: WonderMoney can read your account details, balances and transactions, and cannot make payments or move money. Your consent lasts for the period your bank allows, and Settings > Connections shows when it expires; after that, reconnect the bank to keep it syncing. You can withdraw your consent with your bank at any time, or remove the connection in Settings > Connections to stop syncing it.",
   "faq-open-banking-legal": "See the <termsLink>Terms of Service</termsLink> and <privacyLink>Privacy Policy</privacyLink>.",
   "faq-provider-link": "https://enablebanking.com/",
-  "faq-linked-accounts-link": "https://docs.wonder.money/en/docs/accounts-transactions/connect-bank-account",
   "activation-setup-title": "Get started with WonderMoney",
   "activation-setup-description": "Follow these steps to set up your accounts, review transactions, and start budgeting with confidence.",
   "activation-setup-progress-title": "Finish setting up your dashboard",
@@ -979,6 +980,7 @@
   "reconnect-error": "We couldn't start reconnecting this bank. Please try again.",
   "connection-consent-expiring": "Expires in {days, plural, =0 {less than a day} one {# day} other {# days}}",
   "connection-consent-revoked": "Ended by your bank",
+  "connection-linked": "Linked",
   "order-type": "Order type",
   "min": "Min",
   "max": "Max",
@@ -1500,7 +1502,7 @@
   "appearance-description": "Change the appearance of the app.",
   "language-email-hint": "Your emails follow this language where they have been translated, and arrive in English otherwise.",
   "language-email-save-error": "Your emails could not be switched to this language. Pick it again to retry.",
-  "locale": "{locale, select, pt {🇵🇹 Português} en {🇺🇸 English} es {🇪🇸 Español} it {🇮🇹 Italiano} other {Unknown}}",
+  "locale": "{locale, select, pt {🇵🇹 Português} en {🇺🇸 English} es {🇪🇸 Español} it {🇮🇹 Italiano} fr {🇫🇷 Français} other {Unknown}}",
   "current-month": "Current month",
   "last-month": "Last month",
   "last-3-months": "Last 3 months",
@@ -2502,7 +2504,7 @@
     "description": "Choose which financial updates you receive by email.",
     "budgetAlerts": {
       "title": "Budget alerts",
-      "description": "Get one aggregated email when a budget category reaches 80% or 100% of its planned amount.",
+      "description": "Get one aggregated email when a budget category reaches 80% or 100% of what it has for the month, money carried over included.",
       "detail": "At most one budget email is sent each day."
     },
     "weeklyInsights": {
@@ -2517,12 +2519,12 @@
     },
     "accountRecovery": {
       "title": "Account recovery emails",
-      "description": "Alerts when a bank connection needs reconnecting, with steps to fix it.",
+      "description": "One email, about an hour after the first sync of a bank you connected fails or brings only part of your data.",
       "detail": "This does not include security alerts about your login, which are always sent."
     },
     "bankSyncAlerts": {
       "title": "Bank connection alerts",
-      "description": "An email when a bank's access is about to end (7 days and 1 day before), when the bank ends access early, or when a bank has failed to sync for more than 2 days.",
+      "description": "An email when a bank's access is about to end (7 days and 1 day before), when access ended 3 days ago and you haven't reconnected, when the bank ends access early, or when syncs have failed for 2 days because of something you can fix or because the bank isn't answering.",
       "detail": "At most one email per connection and event."
     },
     "creditCardDueReminders": {
@@ -3201,7 +3203,7 @@
       "authentication": "Your bank sign-in needs to be set up again.",
       "balance-unavailable": "Your transactions synced, but your bank didn't send a balance.",
       "cancelled": "The bank connection was cancelled before it finished.",
-      "consent-expired": "Your access to this bank has expired.",
+      "consent-expired": "WonderMoney's access to this bank has expired.",
       "data-validation": "Your bank sent data we couldn't read.",
       "institution-action-required": "One of your banks needs attention at your bank data provider.",
       "institution-unavailable": "Your bank isn't available right now.",

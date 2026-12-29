@@ -1,7 +1,7 @@
 # api-token-expiry-pt: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
 
 ## pt
-Subject: O teu token de API da WonderMoney expira em breve
+Subject: O teu token de API do WonderMoney expira em breve
 Preheader: Deixa de funcionar a 6 de dezembro de 2026.
 
 Olá Marta,
@@ -9,7 +9,7 @@ Olá Marta,
 
 O TEU TOKEN DE API EXPIRA EM BREVE
 
-O token de API "Folha de orçamento" que criaste na WonderMoney expira a 6 de dezembro de 2026.
+O token de API "Folha de orçamento" que criaste no WonderMoney expira a 6 de dezembro de 2026.
 
 Abrir tokens de API https://app.wonder.money/pt/settings?tab=api-tokens
 
@@ -95,6 +95,31 @@ Se non ti serve più, puoi revocarlo subito nello stesso punto.
 Ricevi questa email perché un token API del tuo account WonderMoney sta per scadere.
 
 Impostazioni https://app.wonder.money/pt/settings?tab=api-tokens
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Votre jeton d’API WonderMoney expire bientôt
+Preheader: Il cessera de fonctionner le 6 décembre 2026.
+
+Bonjour Marta,
+
+
+VOTRE JETON D’API EXPIRE BIENTÔT
+
+Le jeton d’API « Folha de orçamento » que vous avez créé dans WonderMoney expire le 6 décembre 2026.
+
+Ouvrir les jetons d’API https://app.wonder.money/pt/settings?tab=api-tokens
+
+Si un script, un tableur ou un tableau de bord l’utilise, créez-en un nouveau d’ici là dans Réglages → Jetons d’API. L’ancien jeton cesse de fonctionner à sa date d’expiration.
+
+Si vous n’en avez plus besoin, vous pouvez le révoquer dès maintenant au même endroit.
+
+Vous recevez cet e-mail car un jeton d’API de votre compte WonderMoney va bientôt expirer.
+
+Réglages https://app.wonder.money/pt/settings?tab=api-tokens
 
 ----------------------------------------
 

@@ -17,12 +17,13 @@ test("every web locale maps to the account language the API stores", () => {
       ["pt", "PT"],
       ["es", "ES"],
       ["it", "IT"],
+      ["fr", "FR"],
     ],
   );
 });
 
 test("a locale the account cannot hold reads as English", () => {
-  assert.equal(toAccountLanguage("fr"), "EN");
+  assert.equal(toAccountLanguage("nl"), "EN");
   assert.equal(toAccountLanguage("toString"), "EN");
 });
 

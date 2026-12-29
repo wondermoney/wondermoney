@@ -76,14 +76,16 @@ describe('editing a transaction amount', () => {
     await expect(stored(household, deposit.transactionKey)).resolves.toMatchObject({ balance: 1050 });
   });
 
-  it('refuses to change a bank-synced date even when the request also edits the amount', async () => {
+  it('edits nothing when the date of a bank-synced transaction is refused beside its amount', async () => {
     const em = db.em();
     const household = await seedHousehold(em);
     const charge = await addTransaction(em, household, { amount: -100, date: new Date('2026-07-30'), enableBankingTransactionId: 'provider-entry', status: 'BOOKED' });
     const res = { json: () => res } as unknown as Response;
-    const req = { body: { transactionDate: '2026-08-01', updatedAmount: -50 }, headers: {}, params: { transactionId: String(charge.transactionKey) }, query: {}, tenant: household.tenant, user: household.appuser } as unknown as Request;
+    const req = { body: { transactionDate: '2026-09-01', updatedAmount: -50 }, headers: {}, params: { transactionId: String(charge.transactionKey) }, query: {}, tenant: household.tenant, user: household.appuser } as unknown as Request;
 
-    await expect(updateTransaction(req, res, vi.fn())).rejects.toBeInstanceOf(BadRequestError);
+    const next = vi.fn();
+    await (updateTransaction as Handler)(req, res, next);
+    expect(next.mock.calls[0]?.[0]).toBeInstanceOf(BadRequestError);
 
     const unchanged = await db.em().findOneOrFail(Transaction, { transactionKey: charge.transactionKey });
     expect(unchanged.transactionDate?.toISOString()).toBe('2026-07-30T00:00:00.000Z');

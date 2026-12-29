@@ -12,7 +12,7 @@ const at = (days: number) => new Date(NOW.getTime() + days * DAY);
 function row(overrides: Partial<ConnectionHealthRow> = {}): ConnectionHealthRow {
   return {
     accessValidUntil: at(90), appuserKey: 1, aspspCountry: 'PT', aspspName: 'Banco Exemplo', enableBankingConnectionKey: 7,
-    failureStreak: null, status: EnableBankingConnectionStatus.LINKED, tenantKey: 3, ...overrides,
+    failureStreak: null, lastSyncAttemptAt: null, renewed: false, status: EnableBankingConnectionStatus.LINKED, tenantKey: 3, ...overrides,
   };
 }
 
@@ -30,6 +30,16 @@ describe('toInAppBankSyncAlerts', () => {
       { action: 'reconnect', bankId: expect.any(String), daysUntilExpiry: null, expiresAt: null, failingSince: at(-3).toISOString(), id: expect.any(String), institutionName: 'Banco Exemplo', kind: 'sync_failing' },
       { action: 'reconnect', bankId: expect.any(String), daysUntilExpiry: null, expiresAt: null, failingSince: null, id: expect.any(String), institutionName: 'Banco Exemplo', kind: 'consent_revoked' },
     ]);
+  });
+
+  it('says when an access ended, for as long as nobody reconnects, under one id', () => {
+    const ended = row({ accessValidUntil: at(-1) });
+    const [alert] = toInAppBankSyncAlerts([ended], NOW);
+
+    expect(alert).toMatchObject({ action: 'reconnect', daysUntilExpiry: null, expiresAt: at(-1).toISOString(), failingSince: null, institutionName: 'Banco Exemplo', kind: 'access_ended' });
+    expect(toInAppBankSyncAlerts([ended], at(200))).toEqual([alert]);
+    // Dismissing the last-day warning does not hide it.
+    expect(toInAppBankSyncAlerts([ended], at(-1.5))[0]?.id).not.toBe(alert?.id);
   });
 
   it('asks for a fix at the bank data provider, not a reconnect, when the provider refuses the application', () => {

@@ -5,6 +5,7 @@ import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Transaction } from '@entity/Transaction';
 import { accountAccessOf } from '@service/account/account-access';
+import { bankDatedIn, bankDateOf } from '@service/transaction/bank-transaction-date';
 import { excludeExpired } from '@service/transaction/transaction-status';
 import { addMoney, roundMoney, subtractMoney } from '@utils/money';
 
@@ -50,14 +51,15 @@ export async function findLikelyDuplicateCandidates(
       accountKey: account.accountKey,
       deletedAt: null,
       tenantKey: scope.tenantKey,
-      transactionDate: { $gte: from, $lt: to },
+      ...bankDatedIn({ $gte: from, $lt: to }),
     } as FilterQuery<Transaction>;
     const transactions = await em.find(Transaction, excludeExpired(where), { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['originalCurrencyKey', 'settlementCurrencyKey', 'transactionMerchantKey'] });
     for (const transaction of transactions) found.set(transaction.transactionKey, transaction);
   }
   return [...found.values()].flatMap((transaction) => {
     const candidate = {
-      date: transaction.transactionDate ?? null,
+      // A file has the bank's date, not one a person chose here.
+      date: bankDateOf(transaction) ?? null,
       name: transaction.transactionMerchantKey?.name ?? transaction.description ?? transaction.descriptionDirty ?? null,
       transactionKey: transaction.transactionKey,
     };

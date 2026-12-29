@@ -70,7 +70,7 @@ const CASES: ReadonlyArray<readonly [unknown, string | null]> = [
   ["/api/auth/sign-out", null],
   ["/health", null],
   ["/_next/static/chunks/app.js", null],
-  ["/fr/settings", null],
+  ["/nl/settings", null],
   ["/EN/settings", null],
   ["/english/settings", null],
   ["/en-evil/settings", null],

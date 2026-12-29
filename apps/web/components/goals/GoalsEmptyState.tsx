@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import { PercentSign } from "@/components/ui/Marks";
 import { PreviewBadge } from "@/components/ui/PreviewBadge";
 import { useSampleMoney } from "@/lib/preview/useSampleMoney";
 
@@ -100,7 +101,7 @@ export default function GoalsEmptyState({
                     above it, so every row showed its numbers twice. */}
                 <div className="text-muted-foreground flex items-center justify-between text-xs">
                   <span className="font-mono tabular-nums">
-                    {goal.progress}%
+                    {goal.progress}<PercentSign />
                   </span>
                 </div>
               </div>

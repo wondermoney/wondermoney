@@ -21,6 +21,7 @@ import {
   FormMessage,
 } from "@/components/ui/Form";
 import { Input } from "@/components/ui/input";
+import { percentSignFor } from "@/components/ui/Marks";
 import { RowsSkeleton, Section } from "@/components/ui/RuledSection";
 import {
   getApiErrorMessage,
@@ -124,7 +125,7 @@ export default function LoanRateHistory({ loan }: { loan: LoanDetail }) {
     }
   };
   const percent = (bps: number) =>
-    `${formatLocaleNumberInput(bps / 100, locale)}%`;
+    `${formatLocaleNumberInput(bps / 100, locale)}${percentSignFor(locale)}`;
 
   return (
     <Section id="loan-rate-history-heading" title={t("title")} busy={isLoading}>

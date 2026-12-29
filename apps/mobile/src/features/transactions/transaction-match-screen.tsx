@@ -16,6 +16,7 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { TextField } from './form-field'
+import { dateAfterMatch } from './own-date'
 import type { MatchAnswer, MatchTransactionDto } from './transaction-match-contract'
 import { classifyMatchFailure, enteredSide, matchTransactionTitle } from './transaction-match-view-model'
 import { formatShortDate } from './transactions-date-range'
@@ -35,7 +36,7 @@ export type TransactionMatchScreenProps = Readonly<{
 /**
  * An entry beside the bank's transaction, full screen: the same payment, or two. With no suggestion
  * on the row the person first chooses the bank's transaction. A match keeps the entry with the
- * bank's date and amount and cannot be undone, so the two are always shown before the answer.
+ * bank's amount and cannot be undone, so the two are always shown before the answer.
  */
 export function TransactionMatchScreen({ transaction, locale, onClose }: TransactionMatchScreenProps) {
   const { t } = useTranslation()
@@ -84,7 +85,7 @@ export function TransactionMatchScreen({ transaction, locale, onClose }: Transac
               <Text variant="meta">
                 {t('transactions.match.keeps', {
                   amount: matchMoney(bank, locale, amountsHidden),
-                  date: matchDate(bank, locale),
+                  date: matchDate({ transactionDate: dateAfterMatch(transaction, bank) }, locale),
                 })}
               </Text>
               <Text tone="muted" variant="meta">{t('transactions.match.noUndo')}</Text>
@@ -201,7 +202,7 @@ function Side({ label, transaction, first, locale }: Readonly<{ label: string; t
 const matchMoney = ({ settlementAmount, settlementCurrencyKey }: MatchTransactionDto, locale: string, hidden: boolean) => (
   settlementAmount === null ? '—' : formatTransactionMoney(settlementAmount, locale, settlementCurrencyKey?.code ?? null, hidden)
 )
-const matchDate = ({ transactionDate }: MatchTransactionDto, locale: string) => (transactionDate ? formatShortDate(transactionDate, locale) : '—')
+const matchDate = ({ transactionDate }: Pick<MatchTransactionDto, 'transactionDate'>, locale: string) => (transactionDate ? formatShortDate(transactionDate, locale) : '—')
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },

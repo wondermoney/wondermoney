@@ -11,6 +11,7 @@ import { buildHoldingPositionSummary } from "@/lib/portfolio/holding-detail-summ
 
 import enMessages from "../../messages/en/common.json";
 import esMessages from "../../messages/es/common.json";
+import frMessages from "../../messages/fr/common.json";
 import itMessages from "../../messages/it/common.json";
 import ptMessages from "../../messages/pt/common.json";
 import { HoldingPositionMetrics } from "./HoldingPositionMetrics";
@@ -43,7 +44,11 @@ const locales = [
   { locale: "pt", messages: ptMessages },
   { locale: "es", messages: esMessages },
   { locale: "it", messages: itMessages },
+  { locale: "fr", messages: frMessages },
 ] as const;
+
+/** French copy holds narrow no-break spaces, which a search would otherwise read as plain ones. */
+const AS_WRITTEN = { collapseWhitespace: false } as const;
 
 const holding = {
   allocation: 100,
@@ -85,7 +90,7 @@ for (const { locale, messages } of locales) {
       />,
     );
 
-    const marked = screen.getAllByText(messages["holding-price-stale"]);
+    const marked = screen.getAllByText(messages["holding-price-stale"], AS_WRITTEN);
     assert.equal(marked.length, 1);
     assert.ok(marked[0].closest("tr")?.textContent?.includes("GONE"));
   });
@@ -99,7 +104,7 @@ for (const { locale, messages } of locales) {
       />,
     );
 
-    assert.ok(screen.getByText(messages["holding-price-stale"]));
+    assert.ok(screen.getByText(messages["holding-price-stale"], AS_WRITTEN));
   });
 }
 
@@ -113,7 +118,7 @@ test("no stale-price hint when the API does not send the flag", () => {
     </>,
   );
 
-  assert.equal(screen.queryByText(enMessages["holding-price-stale"]), null);
+  assert.equal(screen.queryByText(enMessages["holding-price-stale"], AS_WRITTEN), null);
 });
 
 const unpriced = {
@@ -140,7 +145,7 @@ for (const { locale, messages } of locales) {
       />,
     );
 
-    const marked = screen.getAllByText(messages["holding-symbol-unrecognised"]);
+    const marked = screen.getAllByText(messages["holding-symbol-unrecognised"], AS_WRITTEN);
     assert.equal(marked.length, 1);
     const row = marked[0].closest("tr");
     assert.ok(row?.textContent?.includes("NOPE"));
@@ -159,9 +164,9 @@ for (const { locale, messages } of locales) {
       assert.ok(!row?.textContent?.includes(messages[key]), key);
     }
     // A holding without the flag is still waiting for its price.
-    const pending = screen.getByText(messages["portfolio-holdings-price-pending"]);
+    const pending = screen.getByText(messages["portfolio-holdings-price-pending"], AS_WRITTEN);
     assert.ok(pending.closest("tr")?.textContent?.includes("WAIT"));
-    assert.ok(screen.getByText(messages["portfolio-holdings-partial-note"]));
+    assert.ok(screen.getByText(messages["portfolio-holdings-partial-note"], AS_WRITTEN));
   });
 
   test(`the "still need prices" note leaves out a holding whose symbol is not recognised, in ${locale}`, () => {
@@ -173,9 +178,9 @@ for (const { locale, messages } of locales) {
       />,
     );
 
-    assert.ok(screen.getByText(messages["holding-symbol-unrecognised"]));
+    assert.ok(screen.getByText(messages["holding-symbol-unrecognised"], AS_WRITTEN));
     assert.equal(
-      screen.queryByText(messages["portfolio-holdings-partial-note"]),
+      screen.queryByText(messages["portfolio-holdings-partial-note"], AS_WRITTEN),
       null,
     );
   });
@@ -192,8 +197,8 @@ for (const { locale, messages } of locales) {
       />,
     );
 
-    assert.ok(screen.getByText(messages["holding-symbol-unrecognised"]));
-    assert.equal(screen.queryByText(messages["market-data-unavailable"]), null);
+    assert.ok(screen.getByText(messages["holding-symbol-unrecognised"], AS_WRITTEN));
+    assert.equal(screen.queryByText(messages["market-data-unavailable"], AS_WRITTEN), null);
   });
 }
 
@@ -207,10 +212,10 @@ test("a missing price reads as pending when the API does not send the flag", () 
     </>,
   );
 
-  assert.ok(screen.getByText(enMessages["portfolio-holdings-price-pending"]));
-  assert.ok(screen.getByText(enMessages["market-data-unavailable"]));
+  assert.ok(screen.getByText(enMessages["portfolio-holdings-price-pending"], AS_WRITTEN));
+  assert.ok(screen.getByText(enMessages["market-data-unavailable"], AS_WRITTEN));
   assert.equal(
-    screen.queryByText(enMessages["holding-symbol-unrecognised"]),
+    screen.queryByText(enMessages["holding-symbol-unrecognised"], AS_WRITTEN),
     null,
   );
 });

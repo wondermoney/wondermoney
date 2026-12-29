@@ -10,6 +10,7 @@ import {
   type IdTokenSignInOutcome,
   type MfaChallengeOutcome,
   type MfaListFactorsOutcome,
+  type MfaPasswordRefusal,
   type MfaTotpEnrollOutcome,
   type MfaUnenrollOutcome,
   type MfaVerifyOutcome,
@@ -75,10 +76,10 @@ export type BetterAuthClientPort = Readonly<{
     revokeOtherSessions?: boolean
   }) => Promise<AuthResult<unknown>>
   twoFactor: Readonly<{
-    enable: (input: { password?: string; method?: 'totp' | 'otp' }) => Promise<
+    enable: (input: { password: string; method?: 'totp' | 'otp' }) => Promise<
       AuthResult<{ method: string; totpURI?: string; backupCodes?: string[] }>
     >
-    disable: (input: { password?: string }) => Promise<AuthResult<{ status: boolean }>>
+    disable: (input: { password: string }) => Promise<AuthResult<{ status: boolean }>>
     verifyTotp: (input: { code: string; trustDevice?: boolean }) => Promise<AuthResult<unknown>>
     verifyBackupCode: (input: { code: string; trustDevice?: boolean }) => Promise<AuthResult<unknown>>
   }>
@@ -89,7 +90,8 @@ export type BetterAuthClientPort = Readonly<{
   /**
    * better-auth's raw request, through the client's plugins (the Expo plugin sends and stores
    * the cookies, the passkey challenge cookie among them). Used for the passkey endpoints, whose
-   * client plugin drives the browser's WebAuthn and so can't run here.
+   * client plugin drives the browser's WebAuthn and so can't run here, and for the list of the
+   * account's sign-in methods.
    */
   $fetch?: (path: string, options: {
     method: 'GET' | 'POST'
@@ -162,6 +164,16 @@ const classifyMfaVerifyError = (error: unknown): Exclude<MfaVerifyOutcome, { sta
   if (code !== null && INVALID_CODE_CODES.has(code)) return { status: 'invalid-code' }
   if (code !== null && CHALLENGE_EXPIRED_CODES.has(code)) return { status: 'challenge-expired' }
   if (code === 'ACCOUNT_TEMPORARILY_LOCKED' || errorStatus(error) === 429) return { status: 'rate-limited' }
+  return { status: 'unavailable' }
+}
+
+/** better-auth's refusals of the password that turning two-factor on or off takes. */
+const classifyMfaPasswordError = (error: unknown): MfaPasswordRefusal => {
+  const code = errorCode(error)
+  // Too long to be any account's password: the server says so before it checks.
+  if (code === 'INVALID_PASSWORD' || code === 'PASSWORD_TOO_LONG') return { status: 'invalid-password' }
+  if (code === 'SESSION_NOT_FRESH' || errorStatus(error) === 401) return { status: 'session-not-fresh' }
+  if (errorStatus(error) === 429) return { status: 'rate-limited' }
   return { status: 'unavailable' }
 }
 
@@ -591,10 +603,13 @@ export function createAppAuthAdapter(
       }
     },
 
-    mfaEnrollTotp: async (): Promise<MfaTotpEnrollOutcome> => {
+    mfaEnrollTotp: async (password): Promise<MfaTotpEnrollOutcome> => {
       try {
-        const { data, error } = await client.twoFactor.enable({ method: 'totp' })
-        if (error || !data || data.method !== 'totp' || typeof data.totpURI !== 'string') {
+        const { data, error } = await client.twoFactor.enable({ method: 'totp', password })
+        if (error) {
+          return errorCode(error) === 'TOTP_ALREADY_ENABLED' ? { status: 'already-on' } : classifyMfaPasswordError(error)
+        }
+        if (!data || data.method !== 'totp' || typeof data.totpURI !== 'string') {
           return { status: 'unavailable' }
         }
         return {
@@ -645,10 +660,10 @@ export function createAppAuthAdapter(
       }
     },
 
-    mfaUnenroll: async (): Promise<MfaUnenrollOutcome> => {
+    mfaUnenroll: async (_factorId, password): Promise<MfaUnenrollOutcome> => {
       try {
-        const { error } = await client.twoFactor.disable({})
-        return error ? { status: 'unavailable' } : { status: 'unenrolled' }
+        const { error } = await client.twoFactor.disable({ password })
+        return error ? classifyMfaPasswordError(error) : { status: 'unenrolled' }
       } catch {
         return { status: 'unavailable' }
       }
@@ -669,6 +684,18 @@ export function createAppAuthAdapter(
         }
       } catch {
         return { status: 'unavailable' }
+      }
+    },
+
+    hasPassword: async (): Promise<boolean | null> => {
+      const request = client.$fetch
+      if (!request) return null
+      try {
+        const { data, error } = await request('/list-accounts', { method: 'GET', throw: false })
+        if (error || !Array.isArray(data)) return null
+        return data.some((account: { providerId?: unknown } | null) => account?.providerId === 'credential')
+      } catch {
+        return null
       }
     },
 

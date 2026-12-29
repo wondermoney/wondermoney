@@ -12,7 +12,7 @@ import type {
 const SIGN_IN_METHODS = ['email', 'google', 'apple', 'oidc', 'other'] as const;
 
 /** `Appuser.language`, as the API stores it. */
-const LOCALES = ['EN', 'PT', 'ES', 'IT'] as const;
+const LOCALES = ['EN', 'PT', 'ES', 'IT', 'FR'] as const;
 
 /**
  * The transaction import formats (`IMPORT_FORMATS` in `lib/import/types.ts`; this entry is
@@ -881,6 +881,21 @@ export const ANALYTICS_EVENTS = {
     question: 'activation',
     properties: { step: onboardingStep },
   },
+  example_data_opened: {
+    description:
+      'Someone without an account of their own opened the example data, once per visit to it. Looking around finishes no step of onboarding and is not counted as using the app: the example screens send no `feature_screen_viewed`.',
+    surfaces: ['web', 'mobile'],
+    tier: 'behavioural',
+    question: 'activation',
+    properties: {
+      source: {
+        type: 'enum',
+        values: ['first_run', 'home'],
+        description:
+          'Where they opened it: the account step of the first run, or Home while the household has no accounts.',
+      },
+    },
+  },
   onboarding_completed: {
     description: 'The person finished onboarding.',
     surfaces: ['web', 'mobile'],
@@ -1043,6 +1058,14 @@ export const ANALYTICS_EVENTS = {
         description: 'The kind of feedback chosen.',
       },
     },
+  },
+  rating_prompt_requested: {
+    description:
+      "The app asked the phone's system for its own store rating prompt, at most once per app version. It says that the app asked, never that the prompt showed or what the person did: the store does not say.",
+    surfaces: ['mobile'],
+    tier: 'behavioural',
+    question: 'retention',
+    properties: {},
   },
   email_link_opened: {
     description:

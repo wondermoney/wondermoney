@@ -212,6 +212,89 @@ describe("public claims alignment", () => {
     });
   });
 
+  describe("how investments and loans get in", () => {
+    const rulesOf = (line: string) =>
+      scanContent("src/components/Claim.astro", line).filter(({ classification }) => classification === "claim").map(({ rule }) => rule);
+
+    // What the net worth, fragmentation, personal finance and open banking pages said until #2105. A
+    // bank connection brings in the bank's accounts; portfolios are filled in by hand or from a
+    // broker's file, and loans by hand.
+    it.each([
+      ["en", [
+        "Link your bank accounts, investment portfolios, and loans via read-only Open Banking.",
+        "Link your bank accounts and investment platforms via secure, read-only Open Banking — no more switching apps.",
+        "WonderMoney connects to your bank accounts, credit cards, and investment platforms through read-only open banking.",
+        "WonderMoney connects to your bank accounts and investment portfolios to calculate your complete net worth automatically.",
+        "WonderMoney connects your accounts and investments to show you the number that actually matters.",
+        "Connect current accounts, savings, credit cards, and loans via Open Banking.",
+        "Current accounts, savings, credit cards, and loans — connect them all through Open Banking and see every balance in one place.",
+      ]],
+      ["pt", [
+        "Liga as tuas contas bancárias, carteiras de investimento e empréstimos via Open Banking só de leitura.",
+        "Liga as tuas contas bancárias e plataformas de investimento através de Open Banking seguro e apenas de leitura.",
+        "O WonderMoney liga-se às tuas contas bancárias e carteiras de investimento para calcular o teu património líquido completo automaticamente.",
+        "Liga contas à ordem, poupanças, cartões de crédito e empréstimos via Open Banking.",
+        "Contas à ordem, poupanças, cartões de crédito e empréstimos — liga tudo através do Open Banking e vê cada saldo num só lugar.",
+      ]],
+      ["es", [
+        "Vincula tus cuentas bancarias, carteras de inversión y préstamos mediante Open Banking de solo lectura.",
+        "Conecta tus cuentas bancarias y plataformas de inversión mediante Open Banking seguro y de solo lectura.",
+        "WonderMoney se conecta a tus cuentas bancarias y carteras de inversión para calcular tu patrimonio neto completo automáticamente.",
+        "WonderMoney conecta tus cuentas e inversiones y te muestra el número que de verdad importa.",
+        "Conecta cuentas corrientes, ahorros, tarjetas de crédito y préstamos mediante Open Banking.",
+        "Cuentas corrientes, ahorros, tarjetas de crédito y préstamos: conéctalos todos mediante Open Banking y ve cada saldo en un solo lugar.",
+      ]],
+      ["fr", [
+        "Reliez vos comptes bancaires, portefeuilles d'investissement et prêts via l'Open Banking en lecture seule.",
+        "Connectez vos comptes bancaires et vos plateformes d'investissement via un Open Banking sécurisé, en lecture seule.",
+        "WonderMoney se connecte à vos comptes bancaires et portefeuilles d'investissement pour calculer automatiquement votre patrimoine net complet.",
+        "WonderMoney relie vos comptes et vos investissements pour vous montrer le chiffre qui compte vraiment.",
+        "Connectez comptes courants, épargne, cartes de crédit et prêts via Open Banking.",
+        "Comptes courants, épargne, cartes de crédit et prêts — connectez-les tous via Open Banking et retrouvez chaque solde au même endroit.",
+      ]],
+      ["de", [
+        "Verknüpfen Sie Ihre Bankkonten, Investitionsportfolios und Kredite über Nur-Lese-Open-Banking.",
+        "Verbinden Sie Ihre Bankkonten und Investmentplattformen über sicheres, reines Lese-Open-Banking.",
+        "WonderMoney verbindet sich mit Ihren Bankkonten und Anlagedepots, um Ihr vollständiges Nettovermögen automatisch zu berechnen.",
+        "WonderMoney verbindet Ihre Konten und Investitionen und zeigt Ihnen die Zahl, die wirklich zählt.",
+        "Verbinden Sie Girokonten, Sparkonten, Kreditkarten und Kredite über Open Banking.",
+        "Girokonten, Sparkonten, Kreditkarten und Kredite — verbinden Sie alles über Open Banking und sehen Sie jeden Saldo an einem Ort.",
+      ]],
+      ["it", [
+        "Collega i tuoi conti bancari, portafogli di investimento e prestiti tramite Open Banking in sola lettura.",
+        "Collega i tuoi conti bancari e le piattaforme di investimento tramite Open Banking sicuro e in sola lettura.",
+        "WonderMoney si connette ai tuoi conti bancari e portafogli di investimento per calcolare il tuo patrimonio netto completo automaticamente.",
+        "WonderMoney collega i tuoi conti e investimenti e ti mostra il numero che conta davvero.",
+        "Collega conti correnti, risparmi, carte di credito e prestiti tramite Open Banking.",
+        "Conti correnti, risparmi, carte di credito e prestiti — collegali tutti tramite Open Banking e vedi ogni saldo in un unico posto.",
+      ]],
+    ])("%s: fails on every retired sentence", (_locale, lines) => {
+      for (const line of lines) expect(rulesOf(line), line).toEqual(["investments or loans linked by the bank"]);
+    });
+
+    it.each(locales)("%s: passes the pages that say how each kind gets in, or only that it is tracked", (locale) => {
+      const t = getTranslations(locale as Lang);
+      for (const key of [
+        "lp.featureNetWorth.step1Body", "lp.featureNetWorth.faq1A", "lp.adNetWorth.heroSubtitle", "lp.adNetWorth.how1Body",
+        "lp.adFragmentation.how1Body", "lp.adFragmentation.how2Body", "lp.netWorthTracker.heroSubtitle",
+        "lp.netWorthTracker.how1Body", "lp.personalFinanceApp.feature1Body", "lp.openBankingApp.feature4Body",
+        "lp.howToCalculateNetWorth.autoBody", "lp.fireCalculator.track1Body", "lp.personalFinanceApp.heroSubtitle",
+        "homepage.worksWith.body", "homepage.faq.faq8.answer", "global.ctaBanner.description",
+      ]) {
+        expect(t(key), key).not.toBe(key);
+        expect(rulesOf(t(key)), key).toEqual([]);
+      }
+    });
+
+    it("lets a competitor's cell say its investment accounts are linked, and WonderMoney's column not", () => {
+      const line = "Link your bank accounts and investment platforms via Open Banking";
+      const catalogue = JSON.stringify({
+        lp: { compareFinary: { rows: { investments: line } }, comparison: { rows: { investments: { wonderMoney: line } } } },
+      }, null, 2);
+      expect(scanContent("src/locales/en/common.json", catalogue).map(({ classification }) => classification)).toEqual(["not-claim", "claim"]);
+    });
+  });
+
   it("detects expanded timing, security, and crypto variants", () => {
     const matches = scanContent("src/components/Claim.astro", [
       "Connect in minutes.",

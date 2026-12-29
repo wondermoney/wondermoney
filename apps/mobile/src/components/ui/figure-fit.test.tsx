@@ -36,7 +36,7 @@ describe('a figure in a narrow column', () => {
     expect(view.getByText(figure).props).toMatchObject(FITS)
   })
 
-  it.each(['en', 'es', 'pt-PT', 'it'].flatMap((locale) => ['EUR', 'USD', 'BRL', 'CHF', 'KWD'].map((currency) => [locale, currency] as const)))('stays on one line in %s with %s', async (locale, currency) => {
+  it.each(['en', 'es', 'pt-PT', 'it', 'fr'].flatMap((locale) => ['EUR', 'USD', 'BRL', 'CHF', 'KWD'].map((currency) => [locale, currency] as const)))('stays on one line in %s with %s', async (locale, currency) => {
     for (const notation of ['standard', 'compact'] as const) {
       const figure = new Intl.NumberFormat(locale, { currency, notation, style: 'currency' }).format(-1234567.89)
       const view = await render(<Text variant="amount">{figure}</Text>)

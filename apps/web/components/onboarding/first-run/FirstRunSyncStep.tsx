@@ -294,7 +294,7 @@ export default function FirstRunSyncStep() {
                         {card.description}
                       </span>
                     </span>
-                    <span className="ml-auto font-mono text-sm font-semibold tabular-nums">
+                    <span className="ml-auto shrink-0 font-mono text-sm font-semibold whitespace-nowrap tabular-nums">
                       {card.value}
                     </span>
                   </div>

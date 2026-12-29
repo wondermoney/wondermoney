@@ -22,9 +22,10 @@ describe('bank alerts contract', () => {
         expiring,
         { ...expiring, id: 'alert-2', kind: 'consent_revoked', expiresAt: null, daysUntilExpiry: null },
         { ...expiring, id: 'alert-3', kind: 'sync_failing', expiresAt: null, daysUntilExpiry: null, failingSince: '2026-11-05T08:00:00.000Z' },
+        { ...expiring, id: 'alert-4', kind: 'access_ended', daysUntilExpiry: null },
       ],
     })
-    expect(parsed.alerts.map((alert) => alert.kind)).toEqual(['consent_expiring', 'consent_revoked', 'sync_failing'])
+    expect(parsed.alerts.map((alert) => alert.kind)).toEqual(['consent_expiring', 'consent_revoked', 'sync_failing', 'access_ended'])
     expect(parsed.alerts[0]).toEqual({ ...expiring, action: 'reconnect' })
   })
 

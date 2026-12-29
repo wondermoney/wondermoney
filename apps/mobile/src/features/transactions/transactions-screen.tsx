@@ -58,10 +58,12 @@ import { canSplitWithGroup, groupShareOf } from '@/features/expense-groups/expen
 
 import { FormNotice, TextField } from './form-field'
 import { OpeningBalanceDetails, type SaveOpeningBalance } from './opening-balance-details'
+import { bankDayOf, dateDraftRefusal, editableDayOf, OWN_DATE_LIMIT_DAYS } from './own-date'
 import type { LinkedTransactionDto, ReimbursementLinkDto } from './reimbursements-contract'
 import { canMarkAsReimbursement, isReducedReimbursementLink, linkedSide, linkedTitle, reimbursementBadge, reimbursementLinkAmount, reimbursementRoleOf, unlinkDescriptionKey, type ReimbursementFailure } from './reimbursements-view-model'
 import { SelectField } from './select-field'
 import { TransactionAttachmentsSection } from './transaction-attachments-section'
+import { TransactionDateField } from './transaction-date-field'
 import { TransactionSplitScreen } from './transaction-split-screen'
 import { BULK_TRANSACTION_LIMIT, signedAmountEdit, type TransactionFilters, type TransactionSplitLineRequest, type TransferDestinationType, type TransferEditDraft } from './transactions-contract'
 import { DEFAULT_RANGE_DAYS, formatMonth, formatRange, formatShortDate, monthKey, presetFor, presetRange, RANGE_PRESETS, type RangePreset } from './transactions-date-range'
@@ -71,7 +73,7 @@ import { canSplitTransaction, splitCategoryCount } from './transactions-split-vi
 import type { TransactionViewModel } from './transactions-view-model'
 import type { TransactionsLeadData } from './use-transactions-lead'
 
-export type ReviewResult = 'success' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'in-group' | 'error'
+export type ReviewResult = 'success' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'in-group' | 'date-too-far' | 'date-in-future' | 'error'
 export type TransactionCategoryState =
   | { status: 'loading' | 'error' }
   | { status: 'loaded'; categories: readonly CategoryViewModel[] }
@@ -155,7 +157,7 @@ type Props = Readonly<{
   onBulkDelete?: (transactionIds: BulkScope) => Promise<BulkDeleteOutcome>
   /** Delete one row from its menu. Omitted, the action is not offered. */
   onDeleteOne?: (transactionId: number) => Promise<DeleteOneResult>
-  onEditAmount?: (transactionId: number, updatedAmount: string | undefined, description?: string, transactionDate?: string, settlementCurrency?: string) => Promise<ReviewResult>
+  onEditAmount?: (transactionId: number, updatedAmount: string | undefined, description?: string, transactionDate?: string | null, settlementCurrency?: string) => Promise<ReviewResult>
   /** The household's tags, for the filter and the picker. Omitted or failed, both stay hidden. */
   tags?: TagsState
   /** Replace a transaction's tags. Omitted, rows show their tags read-only. */
@@ -409,7 +411,7 @@ function TransactionsContent({
     setEditingAmountId(item.id)
     setAmountDraft(item.settlementAmount !== null && item.chargedCurrency === null ? formatNumberInput(item.settlementAmount, locale) : '')
     setDescriptionDraft(item.description ?? '')
-    setDateDraft(item.dateEditable ? localCalendarDay(item.date) : null)
+    setDateDraft(editableDayOf(item))
   }, [locale])
   const cancelEditAmount = useCallback(() => {
     setRowRefusal(null)
@@ -421,8 +423,9 @@ function TransactionsContent({
   const editedRow = editingAmountId === null ? undefined : loaded.find((item) => item.id === editingAmountId)
   const amountWire = parseAmountInput(amountDraft, locale, editedRow && editedCurrency(editedRow))
   const saveEditAmount = useCallback((item: TransactionViewModel) => {
+    const savedDay = editableDayOf(item)
     const amountMissing = (item.settlementAmount === null || item.chargedCurrency !== null) && amountDraft.trim() === ''
-    if (!onEditAmount || (!amountMissing && amountWire === null) || (item.dateEditable && !dateDraft)) return
+    if (!onEditAmount || (!amountMissing && amountWire === null) || (savedDay !== null && !dateDraft) || dateDraftRefusal(item, dateDraft)) return
     // The editor shows the size alone: what was typed takes the row's direction, and "-50" over an expense of 50 is no change.
     const edited = amountWire === null || Number(amountWire) === item.settlementAmount ? undefined : signedAmountEdit(amountWire, item.uneditedAmount)
     const changedEdit = edited !== undefined && Number(edited) !== item.storedAmount ? edited : undefined
@@ -432,7 +435,8 @@ function TransactionsContent({
     const amountCurrency = changedAmount === undefined || item.settlementCurrency === item.balanceCurrency ? undefined : item.chargedCurrency ?? item.settlementCurrency ?? undefined
     const description = descriptionDraft.trim()
     const changedDescription = description !== (item.description ?? '').trim() ? description : undefined
-    const changedDate = item.dateEditable && dateDraft && dateDraft !== localCalendarDay(item.date) ? dateDraft : undefined
+    // The bank's own day is no date of the person's: the row follows the bank again.
+    const changedDate = savedDay === null || !dateDraft || dateDraft === savedDay ? undefined : dateDraft === bankDayOf(item) ? null : dateDraft
     if (changedAmount === undefined && changedDescription === undefined && changedDate === undefined) {
       cancelEditAmount()
       return
@@ -442,7 +446,7 @@ function TransactionsContent({
       setRowRefusal(null)
       const result = amountCurrency
         ? await onEditAmount(item.id, changedAmount, changedDescription, changedDate, amountCurrency)
-        : changedDate
+        : changedDate !== undefined
         ? await onEditAmount(item.id, changedAmount, changedDescription, changedDate)
         : await onEditAmount(item.id, changedAmount, changedDescription)
       setRowRefusal(result === 'success' ? null : { transactionId: item.id, result })
@@ -816,7 +820,7 @@ function TransactionsContent({
       onUnlinkReimbursement={onUnlinkReimbursement ? confirmUnlink : undefined}
       onOpenLinked={openLinked}
       unlinkPending={unlinkingKey !== null}
-      refusal={rowRefusal?.transactionId === item.id ? t(`transactions.reviewResult.${rowRefusal.result}`) : null}
+      refusal={rowRefusal?.transactionId === item.id ? t(`transactions.reviewResult.${rowRefusal.result}`, { days: OWN_DATE_LIMIT_DAYS }) : null}
       unlinkError={unlinkError?.transactionId === item.id ? unlinkError.message : null}
       members={members}
       onSpentBy={canSetSpentBy ? openSpentBy : undefined}
@@ -874,7 +878,7 @@ function TransactionsContent({
   const rowActions: { value: RowAction; label: string }[] = menuRow ? [
     { value: 'details', label: expandedId === menuRow.id ? t('transactions.hideDetails') : t('transactions.showDetails') },
     ...(menuEditable && !menuRow.reviewed && !mutationPending ? [{ value: 'review' as const, label: t('transactions.markReviewed') }] : []),
-    ...(menuEditable && canEditAmount && !mutationPending ? [{ value: 'edit' as const, label: t(menuRow.dateEditable ? 'transactions.editTransaction' : 'transactions.editAmount') }] : []),
+    ...(menuEditable && canEditAmount && !mutationPending ? [{ value: 'edit' as const, label: t(editableDayOf(menuRow) !== null ? 'transactions.editTransaction' : 'transactions.editAmount') }] : []),
     ...(menuEditable && canEditTags && !mutationPending ? [{ value: 'tags' as const, label: t('tags.edit') }] : []),
     ...(menuEditable && canSetSpentBy && !mutationPending ? [{ value: 'spentBy' as const, label: t('memberAttribution.spentByAction') }] : []),
     ...(canRetype && !menuRow.isTransfer ? [{ value: 'transfer' as const, label: t('transactions.transfer.mark') }] : []),
@@ -1464,6 +1468,8 @@ const TransactionRow = memo(function TransactionRow({
   const stored = isSelectable(item)
   const editable = stored && !readOnly
   const selectable = selecting && editable
+  const dateEditable = editableDayOf(item) !== null
+  const dateRefusal = editing ? dateDraftRefusal(item, editing.dateDraft) : null
   // A row shared in an expense group: its split is the group's, one line per person.
   const groupShare = groupShareOf(item)
   // A split row shows its count in place of the one category, as web's ledger does.
@@ -1671,7 +1677,16 @@ const TransactionRow = memo(function TransactionRow({
           {stored ? <TransactionAttachmentsSection readOnly={readOnly} transactionId={item.id} /> : null}
           {editable && canEditAmount && editing ? (
             <View style={styles.amountEdit}>
-              {item.dateEditable ? <DateField disabled={editing.amountSubmitting} label={t('transactionCreate.date')} onChange={editing.onDateChange} value={editing.dateDraft} /> : null}
+              {dateEditable ? (
+                <TransactionDateField
+                  bankDay={bankDayOf(item)}
+                  disabled={editing.amountSubmitting}
+                  locale={locale}
+                  onChange={editing.onDateChange}
+                  refusal={dateRefusal}
+                  value={editing.dateDraft}
+                />
+              ) : null}
               <TextField
                 editable={!editing.amountSubmitting}
                 hint={amountExpressionHint ?? (item.chargedCurrency ? t('transactionCreate.chargedAmountHint') : null)}
@@ -1698,7 +1713,7 @@ const TransactionRow = memo(function TransactionRow({
               {refusal ? <FormNotice tone="destructive">{refusal}</FormNotice> : null}
               <View style={styles.inlineActions}>
                 <UiButton disabled={editing.amountSubmitting} label={t('transactions.cancel')} onPress={editing.onCancel} variant="secondary" />
-                <UiButton disabled={editing.amountSubmitting || (!editing.amountReadable && ((item.settlementAmount !== null && item.chargedCurrency === null) || editing.amountDraft.trim() !== '')) || (item.dateEditable && !editing.dateDraft)} label={editing.amountSubmitting ? t('transactions.updating') : t(item.dateEditable || editing.descriptionDraft.trim() !== (item.description ?? '').trim() ? 'transactions.saveChanges' : 'transactions.saveAmount')} onPress={() => editing.onSave(item)} />
+                <UiButton disabled={editing.amountSubmitting || (!editing.amountReadable && ((item.settlementAmount !== null && item.chargedCurrency === null) || editing.amountDraft.trim() !== '')) || (dateEditable && !editing.dateDraft) || dateRefusal !== null} label={editing.amountSubmitting ? t('transactions.updating') : t(dateEditable || editing.descriptionDraft.trim() !== (item.description ?? '').trim() ? 'transactions.saveChanges' : 'transactions.saveAmount')} onPress={() => editing.onSave(item)} />
               </View>
             </View>
           ) : (
@@ -1722,7 +1737,7 @@ const TransactionRow = memo(function TransactionRow({
                 />
               ) : null}
               {editable && canEditAmount ? (
-                <UiButton disabled={mutationPending} icon="pencil" label={t(item.dateEditable ? 'transactions.editTransaction' : 'transactions.editAmount')} onPress={() => onStartEditAmount(item)} size="sm" variant="secondary" />
+                <UiButton disabled={mutationPending} icon="pencil" label={t(dateEditable ? 'transactions.editTransaction' : 'transactions.editAmount')} onPress={() => onStartEditAmount(item)} size="sm" variant="secondary" />
               ) : null}
               {editable && canEditTags ? (
                 <UiButton disabled={mutationPending} icon="tag" label={t('tags.edit')} onPress={() => onEditTags(item.id)} size="sm" variant="secondary" />

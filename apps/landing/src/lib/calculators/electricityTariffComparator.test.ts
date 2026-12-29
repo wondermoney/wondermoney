@@ -9,8 +9,10 @@ import {
   DEFAULT_OFFER_FILTERS,
   MONTH_DAYS,
   MY_TARIFF_ID,
+  budgetCost,
   comparisonCsv,
   filterOffers,
+  monthlyCost,
   monthlyKwhFromBill,
   myTariffErrors,
   myTariffOffer,
@@ -229,6 +231,32 @@ describe("the visitor's own tariff", () => {
 });
 
 describe("the comparison the page shows", () => {
+  it("budgets for the cheapest listed offer whatever the list's order, or the visitor's own tariff below them all", () => {
+    const bill = (firstYear: number, laterYears = firstYear) => ({ firstYear: { total: firstYear }, laterYears: { total: laterYears } });
+    // The new-client discount makes one offer the cheapest at first, and the other afterwards.
+    const offers = [bill(600, 720), bill(480, 840), bill(660, 660)];
+    const view = (mine: ReturnType<typeof bill> | null, results = offers) => ({ results, mine }) as unknown as Parameters<typeof budgetCost>[0];
+    const plain = { withSolar: false };
+    for (const results of [offers, [...offers].reverse()]) {
+      expect(budgetCost(view(null, results), "firstYear", plain)).toEqual({ monthly: 40, own: false });
+      expect(budgetCost(view(null, results), "laterYears", plain)).toEqual({ monthly: 55, own: false });
+    }
+    // Cheaper than every offer from the second year only; at the same price, the offer goes.
+    expect(budgetCost(view(bill(600)), "firstYear", plain)).toEqual({ monthly: 40, own: false });
+    expect(budgetCost(view(bill(600)), "laterYears", plain)).toEqual({ monthly: 50, own: true });
+    expect(budgetCost(view(bill(480)), "firstYear", plain)).toEqual({ monthly: 40, own: false });
+    // With panels they do not have yet, it is not what they pay.
+    expect(budgetCost(view(bill(240)), "firstYear", { withSolar: true })).toEqual({ monthly: 40, own: false });
+    expect(budgetCost(view(bill(240), []), "firstYear", plain)).toBeNull();
+  });
+
+  it("shows a year's total as whole cents a month, half a cent up", () => {
+    expect(monthlyCost(574)).toBe(47.83);
+    // 1.74 / 12 is 0.145, which floating point rounds down; 0.30 / 12 is 0.02499…, up.
+    expect(monthlyCost(1.74)).toBe(0.15);
+    expect(monthlyCost(0.3)).toBe(0.03);
+  });
+
   it("lists the visitor's option only, cheapest first, with the page filters applied", () => {
     const result = view({ option: "biHourly", filters: { ...DEFAULT_OFFER_FILTERS, allowMandatoryServices: false } });
     expect(result.results.every((row) => row.option === "biHourly")).toBe(true);

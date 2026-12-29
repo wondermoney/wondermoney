@@ -68,6 +68,18 @@ export type SignUpOutcome =
   | { status: 'app-check-failed' }
   | { status: 'unavailable' }
 
+/**
+ * Why the server would not turn two-factor on or off. Both take the account password:
+ * `invalid-password` is a wrong one, and also what an account without a password always gets
+ * (`hasPassword` tells the two apart). `session-not-fresh` is a session the server no longer
+ * accepts for this: only signing in again helps.
+ */
+export type MfaPasswordRefusal =
+  | { status: 'invalid-password' }
+  | { status: 'rate-limited' }
+  | { status: 'session-not-fresh' }
+  | { status: 'unavailable' }
+
 export type MfaTotpEnrollOutcome =
   | {
       status: 'enrolled'
@@ -80,7 +92,9 @@ export type MfaTotpEnrollOutcome =
       /** One-time recovery codes returned by `twoFactor.enable`; never logged. */
       backupCodes: readonly string[]
     }
-  | { status: 'unavailable' }
+  /** Turned on somewhere else (the web app, say) since this screen last looked. */
+  | { status: 'already-on' }
+  | MfaPasswordRefusal
 
 export type MfaChallengeOutcome =
   | { status: 'challenged'; challengeId: string }
@@ -102,7 +116,7 @@ export type MfaVerifyOutcome =
 
 export type MfaUnenrollOutcome =
   | { status: 'unenrolled' }
-  | { status: 'unavailable' }
+  | MfaPasswordRefusal
 
 export type ChangePasswordOutcome =
   | { status: 'updated' }
@@ -225,9 +239,10 @@ export type AppAuthAdapter = AuthSessionPort<AuthSession>
     /**
      * Enrolls a TOTP factor on the caller's current session. The secret is
      * returned once, for manual entry into an authenticator app; callers must
-     * never log it.
+     * never log it. The server asks for the account password, which is sent once
+     * and never logged or kept.
      */
-    mfaEnrollTotp: () => Promise<MfaTotpEnrollOutcome>
+    mfaEnrollTotp: (password: string) => Promise<MfaTotpEnrollOutcome>
     mfaChallenge: (factorId: string) => Promise<MfaChallengeOutcome>
     /** The code parameter is never logged by this adapter. */
     mfaVerify: (factorId: string, challengeId: string, code: string) => Promise<MfaVerifyOutcome>
@@ -236,8 +251,14 @@ export type AppAuthAdapter = AuthSessionPort<AuthSession>
      * (`twoFactor.verifyBackupCode`). Each code works once. The code is never logged.
      */
     mfaVerifyBackupCode: (code: string) => Promise<MfaVerifyOutcome>
-    mfaUnenroll: (factorId: string) => Promise<MfaUnenrollOutcome>
+    /** Turns two-factor off. Takes the account password, like `mfaEnrollTotp`. */
+    mfaUnenroll: (factorId: string, password: string) => Promise<MfaUnenrollOutcome>
     mfaListFactors: () => Promise<MfaListFactorsOutcome>
+    /**
+     * Whether the signed-in account has a password: one that only ever signed in with Google,
+     * Apple or single sign-on has none. Null when the server could not say.
+     */
+    hasPassword: () => Promise<boolean | null>
     /**
      * Re-verifies the current password via a fresh sign-in before applying the
      * new one, matching web's confirm-then-update flow. Neither password is logged.

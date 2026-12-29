@@ -115,3 +115,32 @@ Annulla l'iscrizione ai promemoria di importazione https://app.wonder.money/en/u
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: C’est le moment d’importer votre relevé de décembre
+Preheader: Gardez à jour les comptes que vous suivez à la main.
+
+Bonjour Marta,
+
+
+LE MOIS DE DÉCEMBRE EST TERMINÉ
+
+Les relevés de décembre de ces comptes n’ont pas encore été importés. Téléchargez-les sur le site de votre banque, puis choisissez le compte où importer chacun :
+
+1
+
+Everyday account https://app.wonder.money/en/accounts/12?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=import_reminder
+
+2
+
+Savings https://app.wonder.money/en/accounts/15?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=import_reminder
+
+Nous envoyons cet e-mail au plus une fois par mois, et nous arrêtons après deux rappels sans import.
+
+Vous recevez cet e-mail car vous importez des relevés dans WonderMoney.
+
+Se désabonner des rappels d’import https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

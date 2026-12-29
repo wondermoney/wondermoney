@@ -1,13 +1,14 @@
 import type { BetterAuthPlugin } from 'better-auth';
 import { escape } from 'lodash-es';
 
-import type { SignupRouteLocale } from '@validators/auth';
+import type { CopyLocale } from '@utils/account-language';
 
 import { callbackLocale } from './auth-email-language';
 
-const copy: Record<SignupRouteLocale, { button: string; note: string; title: string }> = {
+const copy: Record<CopyLocale, { button: string; note: string; title: string }> = {
   en: { button: 'Confirm and continue', note: "If you didn't request this, you can close this page.", title: 'Confirm your email address' },
   es: { button: 'Confirmar y continuar', note: 'Si no lo has solicitado, puedes cerrar esta página.', title: 'Confirma tu dirección de correo' },
+  fr: { button: 'Confirmer et continuer', note: 'Si vous n’avez rien demandé, vous pouvez fermer cette page.', title: 'Confirmez votre adresse e-mail' },
   it: { button: 'Conferma e continua', note: 'Se non hai richiesto la conferma, puoi chiudere questa pagina.', title: 'Conferma il tuo indirizzo email' },
   pt: { button: 'Confirmar e continuar', note: 'Se não pediste esta confirmação, podes fechar esta página.', title: 'Confirma o teu endereço de email' },
 };
@@ -16,7 +17,7 @@ const copy: Record<SignupRouteLocale, { button: string; note: string; title: str
  * The form submits to its own URL, including the original token and destination. Neither
  * value is interpolated into the page, and even a browser with JavaScript off can confirm.
  */
-function confirmationPage(locale: SignupRouteLocale, appName: string): Response {
+function confirmationPage(locale: CopyLocale, appName: string): Response {
   const { button, note, title } = copy[locale];
   return new Response(`<!doctype html>
 <html lang="${locale}">

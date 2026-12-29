@@ -28,6 +28,7 @@ import { useRuleSuggestionPrompt } from "@/components/rules/useRuleSuggestionPro
 import { CategoryTile } from "@/components/ui/CategoryTile";
 import DatePickerRange from "@/components/ui/DatePickerRange";
 import { IconTile } from "@/components/ui/IconTile";
+import { Colon } from "@/components/ui/Marks";
 import { Table } from "@/components/ui/Table";
 import {
   type ColumnDef,
@@ -1274,7 +1275,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                           <Info className="size-4" aria-hidden="true" />
                         </TooltipTrigger>
                         <TooltipContent>
-                          {t("original-amount")}:{" "}
+                          {t("original-amount")}<Colon />{" "}
                           <Amount
                             value={info.row.original.uneditedSettlementAmount}
                             currency={info.row.original.settlementCurrencyKey.code}

@@ -3,8 +3,8 @@
     "in-view": "Transazioni visualizzate",
     "money-in": "Entrate",
     "money-out": "Uscite",
-    "needs-review": "Da rivedere",
-    "review-link": "Rivedile",
+    "needs-review": "Da controllare",
+    "review-link": "Controllale",
     "flows-caption": "Tutti i conti in queste date, senza i trasferimenti tra i tuoi conti né le categorie che non contano come spesa.",
     "report-scope": {
       "title": "Transazioni dietro il totale di un report",
@@ -12,7 +12,7 @@
       "sum": "Il totale è",
       "show-all": "Mostra tutte le transazioni"
     },
-    "review-count": "{count, plural, one {# transazione da rivedere} other {# transazioni da rivedere}}"
+    "review-count": "{count, plural, one {# transazione da controllare} other {# transazioni da controllare}}"
   },
   "transactionTags": {
     "label": "Tag",
@@ -169,6 +169,12 @@
       "load": "Non è stato possibile caricare i collegamenti di rimborso."
     }
   },
+  "ownDate": {
+    "bank-date": "Data della banca: {date}",
+    "use-bank-date": "Usa la data della banca",
+    "too-far": "Scegli una data entro {days} giorni da quella della banca.",
+    "future": "La data non può essere futura."
+  },
   "transactionMatch": {
     "badge": "Possibile doppione",
     "badge-label": "Possibile doppione di {name}. Confronta i due",
@@ -179,7 +185,7 @@
     "bank": "Dalla tua banca",
     "bank-pending": "Dalla tua banca, in sospeso",
     "pending": "In sospeso",
-    "keeps": "Tieni la transazione che hai inserito, con la data ({date}) e l’importo (<amount></amount>) della banca. Categoria, descrizione, commerciante, note, etichette, allegati e suddivisioni restano i tuoi.",
+    "keeps": "Tieni la transazione che hai inserito, con data {date} e l’importo della banca (<amount></amount>). Categoria, descrizione, commerciante, note, tag, allegati e suddivisioni restano i tuoi.",
     "no-undo": "Non si può annullare.",
     "match": "È lo stesso",
     "keep-both": "Tieni entrambe",

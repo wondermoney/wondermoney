@@ -6,7 +6,7 @@ import { type RenderedEmailInput, type RenderedEmailOutcome, sendRenderedEmail }
 import { EmailGlobalOptOutService } from '@service/email/email-global-opt-out.service';
 import { categoryEnabled, EmailCategory, isRecipientReachable } from '@service/email/email-preferences';
 import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
-import { accountLocale, copyLocale, INTL_LOCALE } from '@utils/account-language';
+import { accountLocale, copyLocale, formatEmailDay } from '@utils/account-language';
 import { FRONTEND_URL } from '@utils/constants';
 
 import type { BankSyncAlertChannelHandler, BankSyncAlertChannelOutcome, BankSyncAlertMessage } from './bank-sync-alert-channel';
@@ -19,9 +19,8 @@ interface EmailChannelDependencies {
 const trimSlash = (url: string) => url.replace(/\/$/u, '');
 
 /**
- * Bank sync alerts by email, in the owner's language: EN, PT or ES, the languages this template is
- * written in. Any other account language reads English, with links that open the app in its own
- * locale.
+ * Bank sync alerts by email, in the owner's language, with links that open the web app in it too
+ * where the web app has it (`accountLocale`).
  * Optional mail: the bank-sync-alerts category and the account-wide unsubscribe both stop it, and
  * every message carries a one-click unsubscribe for its category.
  */
@@ -31,11 +30,9 @@ export function createBankSyncAlertEmailChannel(dependencies: EmailChannelDepend
 
   return {
     async deliver(message: BankSyncAlertMessage): Promise<BankSyncAlertChannelOutcome> {
-      const lang = copyLocale(message.recipient.language, ['en', 'pt', 'es', 'it']);
+      const lang = copyLocale(message.recipient.language);
       const link = accountLocale(message.recipient.language);
-      const date = (value: Date | null) => (value
-        ? new Intl.DateTimeFormat(INTL_LOCALE[lang], { day: 'numeric', month: 'long', timeZone: FINANCIAL_EMAIL_TIME_ZONE }).format(value)
-        : undefined);
+      const date = (value: Date | null) => (value ? formatEmailDay(value, lang, FINANCIAL_EMAIL_TIME_ZONE) : undefined);
       const app = trimSlash(FRONTEND_URL);
       const unsubscribe = notificationUnsubscribe(message.recipient.appuserKey, EmailCategory.BANK_SYNC_ALERTS, message.recipient.language, optOut);
       const rendered = await renderBankSyncAlertEmail({

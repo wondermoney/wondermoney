@@ -1,0 +1,12 @@
+{
+  "exampleData": {
+    "option": "Découvrir avec des données d’exemple",
+    "option-hint": "Un foyer fictif, juste pour voir.",
+    "label": "Données d’exemple",
+    "bar": "Données d’exemple. Rien de tout cela n’est à vous.",
+    "action": "Ajouter mes données",
+    "nav": "Écrans d’exemple",
+    "household": "Foyer fictif",
+    "last-days": "{days} derniers jours"
+  }
+}

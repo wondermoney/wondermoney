@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
+import { hasAnythingFailed, resetFailures } from '@/lib/rating/run-failures'
 import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
 
 import { useRuleApply } from './use-rules'
@@ -35,18 +36,20 @@ async function runApply(status: string) {
 }
 
 describe('useRuleApply', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => { jest.clearAllMocks(); resetFailures() })
 
   // Settings › Rules and the transactions screen both start it: the hook refreshes for both.
   it.each(['succeeded', 'partial'])('refreshes every screen built from the changed transactions when the run %s', async (status) => {
     const { phase, invalidated } = await runApply(status)
     expect(phase).toBe('done')
+    expect(hasAnythingFailed()).toBe(false)
     expect(invalidated).toEqual(affected)
   })
 
   it.each(['failed', 'needs_action', 'stale'])('refreshes nothing when the run ends %s', async (status) => {
     const { phase, invalidated } = await runApply(status)
     expect(phase).toBe('error')
+    expect(hasAnythingFailed()).toBe(true)
     expect(invalidated).toEqual([])
   })
 })

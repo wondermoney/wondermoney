@@ -14,7 +14,7 @@
  * `PENDING_LOOKBACK_DAYS`; past that a pending the feed does not show expires whether it was asked
  * about or not, so none lingers.
  */
-import { type EntityManager, QueryOrder } from '@mikro-orm/core';
+import type { EntityManager } from '@mikro-orm/core';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import type { Account } from '@entity/Account';
@@ -23,6 +23,7 @@ import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/Tr
 import type { TransactionStatus } from '@entity/TransactionStatus';
 import logger from '@utils/logger';
 
+import { bankDatedIn, bankDateOf } from './bank-transaction-date';
 import { TransactionAuditService } from './transaction-audit.service';
 
 /** Default grace period before a dropped pending is considered expired. */
@@ -80,17 +81,18 @@ export function daysSince(date: Date, now: Date): number {
 export async function oldestPendingDate(em: Pick<EntityManager, 'find'>, accountKeys: number[], now: Date, notBefore?: Date): Promise<Date | undefined> {
   if (accountKeys.length === 0) return undefined;
   const lookback = new Date((Math.floor(now.getTime() / MS_PER_DAY) - PENDING_LOOKBACK_DAYS) * MS_PER_DAY);
-  const [oldest] = await em.find(
+  const pendings = await em.find(
     Transaction,
     {
       accountKey: { accountKey: { $in: accountKeys } },
       deletedAt: null,
-      transactionDate: { $gte: notBefore && notBefore > lookback ? notBefore : lookback },
       transactionStatusKey: { name: 'PENDING' },
+      ...bankDatedIn({ $gte: notBefore && notBefore > lookback ? notBefore : lookback }),
     },
-    { fields: ['transactionDate'], filters: { [HIDDEN_FILTER]: false }, limit: 1, orderBy: { transactionDate: QueryOrder.ASC } },
+    { fields: ['bankTransactionDate', 'transactionDate'], filters: { [HIDDEN_FILTER]: false } },
   );
-  return oldest?.transactionDate;
+  const days = pendings.flatMap((pending) => bankDateOf(pending)?.getTime() ?? []);
+  return days.length > 0 ? new Date(Math.min(...days)) : undefined;
 }
 
 /**
@@ -110,7 +112,7 @@ export async function logDryRunExpirations(
     const expirable = pendings.map((pending) => ({
       // `enableBankingTransactionId` too, as the live path (`applyExpirations`) does.
       identities: [pending.nordigenInternalTransactionId, pending.externalTransactionId, pending.enableBankingTransactionId],
-      transactionDate: pending.transactionDate ?? new Date(0),
+      transactionDate: bankDateOf(pending) ?? new Date(0),
       transactionKey: pending.transactionKey,
     }));
 

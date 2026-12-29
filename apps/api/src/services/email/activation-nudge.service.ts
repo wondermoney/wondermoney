@@ -47,8 +47,6 @@ export const ACTIVATION_NUDGE_QUIET_MS = HOUR_MS;
 export const ACTIVATION_NUDGE_UNTIL_MS = 4 * DAY_MS;
 /** At most this many a run; a run's sign-ups are far fewer. Any left over go in the next run, inside the window. */
 export const ACTIVATION_NUDGE_BATCH_SIZE = 300;
-/** The languages the template is written in; any other account language reads English. */
-const COPY_LOCALES = ['en', 'pt', 'es', 'it'] as const;
 export interface ActivationNudgeDeps {
   em: EntityManager;
   env?: NodeJS.ProcessEnv;
@@ -223,7 +221,7 @@ export async function sendActivationNudgeEmail(
   const shared = {
     brandName: instanceName(),
     ...(input.firstName ? { firstName: input.firstName } : {}),
-    language: copyLocale(input.language, COPY_LOCALES),
+    language: copyLocale(input.language),
     replyEnabled: Boolean(inbox),
     settingsUrl: `${home}/settings?tab=notifications`,
     unsubscribeUrl: unsubscribe.url,

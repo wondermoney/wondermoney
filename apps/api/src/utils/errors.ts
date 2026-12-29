@@ -124,6 +124,13 @@ export const ERROR_CODE = {
    * seeded yet, or it failed a safety check) (503). Nobody was signed in.
    */
   DEMO_UNAVAILABLE: 'demo_unavailable',
+  /**
+   * The example household (`/v1/example`) is not there for this person (404): the server has no demo
+   * household, or their own household has an account now. Go back to their own account.
+   */
+  EXAMPLE_UNAVAILABLE: 'example_unavailable',
+  /** Anything under `/v1/example` that is not one of the reads its screens need (403). */
+  EXAMPLE_READ_ONLY: 'example_read_only',
   /** A per-user Enable Banking credential is missing, invalid or undecryptable. */
   BANK_CREDENTIAL_INVALID: 'bank_credential_invalid',
   /**
@@ -221,6 +228,10 @@ export const ERROR_CODE = {
    * when every selected row is one.
    */
   TRANSACTION_BANK_SYNCED: 'transaction_bank_synced',
+  /** Dating a transaction the bank sent on a day more than 31 days from the bank's date (400). */
+  TRANSACTION_DATE_TOO_FAR: 'transaction_date_too_far',
+  /** Dating a transaction the bank sent on a day that has not come yet (400). */
+  TRANSACTION_DATE_IN_FUTURE: 'transaction_date_in_future',
   /**
    * Matching a typed or imported transaction with the bank's copy (409): the two cannot be one. They
    * are on different accounts, in different currencies or directions, one is not from the bank or the

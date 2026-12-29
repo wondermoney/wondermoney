@@ -4,7 +4,7 @@ import { Appuser } from '@entity/Appuser';
 import { BankSyncAlertChannel, BankSyncAlertDelivery, BankSyncAlertDeliveryStatus, BankSyncAlertEventType } from '@entity/BankSyncAlertDelivery';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
 import { loadConnectionHealth } from '@service/bank-sync-alerts/bank-sync-alert-health.repository';
-import { bankSyncAlertAction, bankSyncAlertReason, decideBankSyncAlert } from '@service/bank-sync-alerts/bank-sync-alert-policy';
+import { bankSyncAlertAction, bankSyncAlertReason, decideBankSyncAlert, endedAccessEmailTiming } from '@service/bank-sync-alerts/bank-sync-alert-policy';
 
 import type { BankSyncAlertChannelOutcome, BankSyncAlertChannels } from './bank-sync-alert-channel';
 
@@ -19,7 +19,8 @@ export interface SweepBankSyncAlertsInput {
 const BANK_SYNC_ALERT_CHANNELS: readonly BankSyncAlertChannel[] = [BankSyncAlertChannel.EMAIL, BankSyncAlertChannel.PUSH];
 
 /**
- * The daily pass: decide every connection's alert and record one delivery per channel. A delivery
+ * The daily pass: decide every connection's alert and record one delivery per channel. Once an access
+ * has ended, only an email, in its few days (`endedAccessEmailTiming`). A delivery
  * already recorded for the same connection, event and episode is left alone, so a repeat sweep
  * sends nothing new; one still pending (its job lost or still queued) is queued again.
  */
@@ -44,7 +45,9 @@ export async function sweepBankSyncAlerts(input: SweepBankSyncAlertsInput): Prom
     const decision = decideBankSyncAlert(connection, input.now);
     if (!decision) continue;
     alerts += 1;
-    for (const channel of BANK_SYNC_ALERT_CHANNELS) {
+    const ended = endedAccessEmailTiming(connection, input.now);
+    const channels = ended === null ? BANK_SYNC_ALERT_CHANNELS : ended === 'due' ? [BankSyncAlertChannel.EMAIL] : [];
+    for (const channel of channels) {
       await input.em.getConnection().execute(
         `insert into bank_sync_alert_delivery (appuser_key, enable_banking_connection_key, event, episode_key, channel, status, created_at, updated_at)
          values (?, ?, ?, ?, ?, ?, ?, ?)
@@ -99,6 +102,9 @@ export async function sendBankSyncAlert(deliveryKey: number, dependencies: SendB
   const [health] = await loadConnectionHealth(em, { enableBankingConnectionKey: connectionKey, scope: 'connection' });
   const decision = health ? decideBankSyncAlert(health, now()) : null;
   if (!health || decision?.event !== delivery.event || decision.episodeKey !== delivery.episodeKey) return suppress('resolved');
+  // The access may have ended, or its email's days gone by, while the job waited.
+  const ended = endedAccessEmailTiming(health, now());
+  if (ended === 'never' || (ended !== null && delivery.channel !== BankSyncAlertChannel.EMAIL)) return suppress('too_late');
   if (health.appuserKey !== relationKey(delivery.appuserKey, 'appuserKey')) return suppress('owner_changed');
 
   const recipient = await em.findOne(Appuser, { appuserKey: health.appuserKey });

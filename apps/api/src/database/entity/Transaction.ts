@@ -81,6 +81,11 @@ export enum SettlementBasis {
   expression: 'CREATE INDEX transaction_installment_unlinked_plan_index ON "transaction" (installment_unlinked_plan_key) WHERE installment_unlinked_plan_key IS NOT NULL',
   name: 'transaction_installment_unlinked_plan_index',
 })
+// The few rows a person dated: a sync finds stored payments by the bank's date, which these hold apart.
+@Index({
+  expression: 'CREATE INDEX transaction_account_bank_date_index ON "transaction" (account_key, bank_transaction_date) WHERE bank_transaction_date IS NOT NULL',
+  name: 'transaction_account_bank_date_index',
+})
 // The entries a person may have typed, for the bank's copy to be looked up beside them (`match-suggestion.service.ts`).
 @Index({
   expression:
@@ -121,10 +126,19 @@ export class Transaction extends Base {
   transactionDate?: Date;
 
   /**
-   * Moves this row to the credit-card statement that contains this date, instead of the one its
-   * `transactionDate` falls in — for when the bank's own statement disagrees. Read only by the
-   * statement totals (`services/account/credit-card-statement.service.ts`); null means the
-   * transaction date decides.
+   * The bank's own date, held only while `transactionDate` is a date the person chose or typed, even
+   * where the two are the same day for now; null when `transactionDate` is the bank's, or no bank sent the row. Sync reads and writes the bank's date
+   * and nothing else does: read it with `bankDateOf` or `bankDateSql`
+   * (`services/transaction/bank-transaction-date.ts`), never this column alone.
+   */
+  @Property({ columnType: 'timestamptz', nullable: true })
+  bankTransactionDate?: Date | null;
+
+  /**
+   * Moves this row to the credit-card statement that contains this date, instead of the one the
+   * bank's date falls in — for when the bank's own statement disagrees. Read only by the statement
+   * totals (`services/account/credit-card-statement.service.ts`); null means the bank's date decides
+   * (`bankTransactionDate`, or `transactionDate` while that is empty).
    */
   @Property({ columnType: 'date', nullable: true })
   statementDateOverride?: Date;

@@ -27,6 +27,14 @@ Each transaction holds up to 10 files of up to 10 MB each: JPEG, PNG, WebP, HEIC
 
 Attachments need file storage on the server. If your instance has none, the section stays hidden.
 
+## Change a transaction's date
+
+Choose **Edit** on a transaction to change its date. One you entered by hand can have any date.
+
+A transaction from your bank can be moved up to 31 days either way from the bank's date, but not into the future: a dinner on Friday that the bank dated Monday goes back to Friday. The list, budgets, reports and running balances then use your date. The account's balance today does not change, and bank syncs keep your date. The bank's date shows below yours while they differ, and **Use the bank's date** goes back to it. In the mobile app this works in versions after 1.0.25.
+
+The date follows the same rules everywhere else. A loan repayment moves with its transaction, an amount in another currency is converted at the rate of the new day, and a transfer WonderMoney paired by itself comes apart when its two sides are more than 3 days apart. A credit card statement still counts the purchase by the bank's date. A transaction imported from a file keeps the date in the file.
+
 ## Change several transactions at once
 
 Select transactions to categorize them, mark them as reviewed, hide or unhide them, add or remove a tag, or delete them in one step.
@@ -133,7 +141,7 @@ For example, a 20 refund linked to a 50 purchase in Groceries leaves 30 spent in
 
 ## Typing amounts
 
-Amount fields read numbers the way your app language writes them. In Portuguese, Spanish and Italian, the comma is the decimal separator and the dot groups thousands: `1.234,56` is one thousand two hundred thirty-four and 56 cents, and `1.000` is one thousand. In English it is the other way round: `1,234.56`, and `1.000` is one.
+Amount fields read numbers the way your app language writes them. In Portuguese, Spanish, Italian and French, the comma is the decimal separator and the dot groups thousands: `1.234,56` is one thousand two hundred thirty-four and 56 cents, and `1.000` is one thousand. The space French puts between thousands, as in `1 234,56`, is read too. In English it is the other way round: `1,234.56`, and `1.000` is one.
 
 - A number with both separators, such as `1.234,56` or `1,234.56`, is read the same way in every language.
 - Spaces and apostrophes can group thousands (`1 234,56`, `1'234.56`).

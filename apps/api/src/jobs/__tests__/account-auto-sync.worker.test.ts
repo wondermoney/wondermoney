@@ -312,7 +312,7 @@ describe('scheduled bank sync producer contract worker', () => {
         const [recorded] = h.bankSyncIncidentService.finalizeAttempt.mock.calls[0] as unknown as [{ errorCode: string; final: boolean }];
         expect(recorded).toMatchObject({ errorCode: 'institution_unavailable', final: true });
         const now = new Date('2026-11-09T09:00:00.000Z');
-        const decision = decideBankSyncAlert({ accessValidUntil: new Date(now.getTime() + 90 * DAY_MS), failureStreak: { latestErrorCode: recorded.errorCode, since: new Date(now.getTime() - 2 * DAY_MS) }, status: EnableBankingConnectionStatus.LINKED }, now);
+        const decision = decideBankSyncAlert({ accessValidUntil: new Date(now.getTime() + 90 * DAY_MS), failureStreak: { latestErrorCode: recorded.errorCode, since: new Date(now.getTime() - 2 * DAY_MS) }, lastSyncAttemptAt: now, renewed: false, status: EnableBankingConnectionStatus.LINKED }, now);
         expect(decision?.event).toBe('sync_failing');
       });
     });
@@ -371,7 +371,7 @@ describe('scheduled bank sync producer contract worker', () => {
         // its code is one the alert acts on once the streak is 48 hours old.
         const [recorded] = h.bankSyncIncidentService.finalizeAttempt.mock.calls[0] as unknown as [{ errorCode: string }];
         const now = new Date('2026-11-09T09:00:00.000Z');
-        const decision = decideBankSyncAlert({ accessValidUntil: new Date(now.getTime() + 90 * DAY_MS), failureStreak: { latestErrorCode: recorded.errorCode, since: new Date(now.getTime() - 2 * DAY_MS) }, status: EnableBankingConnectionStatus.LINKED }, now);
+        const decision = decideBankSyncAlert({ accessValidUntil: new Date(now.getTime() + 90 * DAY_MS), failureStreak: { latestErrorCode: recorded.errorCode, since: new Date(now.getTime() - 2 * DAY_MS) }, lastSyncAttemptAt: now, renewed: false, status: EnableBankingConnectionStatus.LINKED }, now);
         expect(decision?.event).toBe('sync_failing');
       });
 
@@ -427,7 +427,7 @@ describe('scheduled bank sync producer contract worker', () => {
 
         const [recorded] = h.bankSyncIncidentService.finalizeAttempt.mock.calls[0] as unknown as [{ errorCode: string }];
         const now = new Date('2026-11-09T09:00:00.000Z');
-        const decision = decideBankSyncAlert({ accessValidUntil: new Date(now.getTime() + 90 * DAY_MS), failureStreak: { latestErrorCode: recorded.errorCode, since: new Date(now.getTime() - 2 * DAY_MS) }, status: EnableBankingConnectionStatus.LINKED }, now);
+        const decision = decideBankSyncAlert({ accessValidUntil: new Date(now.getTime() + 90 * DAY_MS), failureStreak: { latestErrorCode: recorded.errorCode, since: new Date(now.getTime() - 2 * DAY_MS) }, lastSyncAttemptAt: now, renewed: false, status: EnableBankingConnectionStatus.LINKED }, now);
         expect(decision?.event).toBe('sync_failing');
       });
 

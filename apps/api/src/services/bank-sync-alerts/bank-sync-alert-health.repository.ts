@@ -25,7 +25,9 @@ interface RawRow {
   aspspName: string;
   enableBankingConnectionKey: number;
   failingSince: Date | null | string;
+  lastSyncAttemptAt: Date | null | string;
   latestErrorCode: null | string;
+  renewed: boolean;
   status: EnableBankingConnectionStatus;
   tenantKey: null | number;
 }
@@ -33,7 +35,13 @@ interface RawRow {
 /**
  * The health of every Enable Banking connection that could need an alert: linked or ended
  * (`expired`), not deleted, with at least one open account still attached (a reconnect moves the
- * accounts to the new connection, and an emptied one has nothing left to sync).
+ * accounts to the new connection, and an emptied one has nothing left to sync). `renewed` is for a
+ * reconnect that left an account behind: a connection made with Reconnect from this one, directly or
+ * through others since renewed in turn, that is not removed (it may have ended: it then alerts
+ * itself) and holds an account of the person older than the reconnect, so one it took over. A
+ * reconnect with another login that brought only new accounts renewed nothing, nor did one since
+ * removed. Which connection an account was on before is not stored, so one taken from a third
+ * connection of the same bank counts too.
  *
  * The failure streak comes from the connection's bank-sync incidents (matched on the requisition
  * id the producers record: the session id, or the pre-link `state`): the final, fully failed runs
@@ -58,8 +66,25 @@ export async function loadConnectionHealth(em: EntityManager, scope: ConnectionH
   }
 
   const rows: RawRow[] = await em.getConnection().execute(
-    `select c.enable_banking_connection_key as "enableBankingConnectionKey", c.appuser_key as "appuserKey", c.tenant_key as "tenantKey",
+    `with recursive successor as (
+       select n.reconnects_enable_banking_connection_key as first_key, n.enable_banking_connection_key as connection_key,
+              n.appuser_key, n.tenant_key, n.deleted_at, n.created_at as reconnected_at
+       from enable_banking_connection n
+       where n.reconnects_enable_banking_connection_key is not null and n.status in ('${EnableBankingConnectionStatus.LINKED}', '${EnableBankingConnectionStatus.EXPIRED}')
+       union
+       select s.first_key, n.enable_banking_connection_key, n.appuser_key, n.tenant_key, n.deleted_at, s.reconnected_at
+       from successor s
+       join enable_banking_connection n on n.reconnects_enable_banking_connection_key = s.connection_key and n.appuser_key = s.appuser_key and n.tenant_key = s.tenant_key
+       where n.status in ('${EnableBankingConnectionStatus.LINKED}', '${EnableBankingConnectionStatus.EXPIRED}')
+     )
+     select c.enable_banking_connection_key as "enableBankingConnectionKey", c.appuser_key as "appuserKey", c.tenant_key as "tenantKey",
             c.aspsp_name as "aspspName", c.aspsp_country as "aspspCountry", c.access_valid_until as "accessValidUntil", c.status,
+            c.last_sync_attempt_at as "lastSyncAttemptAt",
+            exists (
+              select 1 from successor s join account a on a.enable_banking_connection_key = s.connection_key
+              where s.first_key = c.enable_banking_connection_key and s.appuser_key = c.appuser_key and s.tenant_key = c.tenant_key
+                and s.deleted_at is null and a.account_owner_appuser_key = c.appuser_key and a.created_at < s.reconnected_at
+            ) as "renewed",
             streak.since as "failingSince", streak.latest_error_code as "latestErrorCode"
      from enable_banking_connection c
      left join lateral (
@@ -92,6 +117,8 @@ export async function loadConnectionHealth(em: EntityManager, scope: ConnectionH
     aspspName: row.aspspName,
     enableBankingConnectionKey: row.enableBankingConnectionKey,
     failureStreak: row.failingSince ? { latestErrorCode: row.latestErrorCode, since: toDate(row.failingSince) ?? new Date(Number.NaN) } : null,
+    lastSyncAttemptAt: toDate(row.lastSyncAttemptAt),
+    renewed: row.renewed,
     status: row.status,
     tenantKey: row.tenantKey,
   }));

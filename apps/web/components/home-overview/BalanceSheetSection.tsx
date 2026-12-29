@@ -19,8 +19,9 @@ import { IconTile } from "@/components/ui/IconTile";
 import { RowsSkeleton, Section } from "@/components/ui/RuledSection";
 import { UnconvertedTotalWarning } from "@/components/ui/UnconvertedTotalWarning";
 import useAccounts from "@/lib/api/account/useAccounts";
-import useNetWorth from "@/lib/api/net-worth/useNetWorth";
+import useNetWorth, { type NetWorth } from "@/lib/api/net-worth/useNetWorth";
 import {
+  type BalanceSheet,
   balanceSheet,
   type BalanceSheetGroup,
   type BalanceSheetRow,
@@ -150,6 +151,79 @@ function Side({
 }
 
 /**
+ * The two sides of a balance sheet, with nothing on them but figures to open: what is owned and
+ * what is owed. `logoFor` gives an account's bank; without it every account has the wallet.
+ */
+export function BalanceSheetSides({
+  netWorth,
+  sheet,
+  logoFor,
+}: {
+  netWorth: NetWorth;
+  sheet: BalanceSheet;
+  logoFor?: (
+    accountKey: number,
+  ) =>
+    { displayName?: string | null; logoUrl?: string | null } | null | undefined;
+}) {
+  const t = useTranslations("homeOverview.sheet");
+  const currency = netWorth.currencyCode ?? "EUR";
+  // Each row's mark: the bank's logo for an account (a wallet without one),
+  // a briefcase for a portfolio, a building for a manually valued asset and a
+  // receipt for a loan.
+  const markFor: MarkFor = (type, row) => {
+    const bank =
+      type === "accounts" && row.recordId !== undefined
+        ? logoFor?.(row.recordId)
+        : undefined;
+    return (
+      <AccountMark
+        className="size-6 rounded-md"
+        logoUrl={bank?.logoUrl}
+        label={bank?.displayName ?? row.label}
+        fallbackIcon={
+          type === "portfolios"
+            ? Briefcase
+            : type === "manualAssets"
+              ? Building2
+              : type === "loans"
+                ? ReceiptText
+                : undefined
+        }
+      />
+    );
+  };
+
+  const countedInName: CountedInName = (accountKey) =>
+    netWorth.rows?.find(
+      (row) => row.key.startsWith("accounts:") && row.recordId === accountKey,
+    )?.label;
+
+  return (
+    <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
+      <Side
+        id="sheet-own"
+        title={t("own")}
+        groups={sheet.own}
+        total={sheet.ownTotal}
+        currency={currency}
+        markFor={markFor}
+        countedInName={countedInName}
+      />
+      <Side
+        id="sheet-owe"
+        title={t("owe")}
+        groups={sheet.owe}
+        total={sheet.oweTotal}
+        currency={currency}
+        markFor={markFor}
+        countedInName={countedInName}
+      />
+    </div>
+  );
+}
+
+/**
  * What makes up net worth: each side of the balance sheet by kind, with its
  * total; a kind opens to the accounts, assets or loans in it.
  */
@@ -191,38 +265,6 @@ export function BalanceSheetSection({
       account,
     ]),
   );
-  // Each row's mark: the bank's logo for an account (a wallet without one),
-  // a briefcase for a portfolio, a building for a manually valued asset and a
-  // receipt for a loan.
-  const markFor: MarkFor = (type, row) => {
-    const account =
-      type === "accounts" && row.recordId !== undefined
-        ? accountsByKey.get(row.recordId)
-        : undefined;
-    return (
-      <AccountMark
-        className="size-6 rounded-md"
-        logoUrl={account?.accountFinancialInstitutionKey?.logoUrl}
-        label={
-          account?.accountFinancialInstitutionKey?.displayName ?? row.label
-        }
-        fallbackIcon={
-          type === "portfolios"
-            ? Briefcase
-            : type === "manualAssets"
-              ? Building2
-              : type === "loans"
-                ? ReceiptText
-                : undefined
-        }
-      />
-    );
-  };
-
-  const countedInName: CountedInName = (accountKey) =>
-    netWorth.rows?.find(
-      (row) => row.key.startsWith("accounts:") && row.recordId === accountKey,
-    )?.label;
 
   // The net worth hero carries the empty state and its action.
   if (sheet.own.length === 0 && sheet.owe.length === 0) return null;
@@ -239,30 +281,13 @@ export function BalanceSheetSection({
         variant="note"
         className="mb-4"
       />
-      <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-        <div className="min-w-0">
-          <Side
-            id="sheet-own"
-            title={t("own")}
-            groups={sheet.own}
-            total={sheet.ownTotal}
-            currency={currency}
-            markFor={markFor}
-            countedInName={countedInName}
-          />
-        </div>
-        <div className="min-w-0">
-          <Side
-            id="sheet-owe"
-            title={t("owe")}
-            groups={sheet.owe}
-            total={sheet.oweTotal}
-            currency={currency}
-            markFor={markFor}
-            countedInName={countedInName}
-          />
-        </div>
-      </div>
+      <BalanceSheetSides
+        netWorth={netWorth}
+        sheet={sheet}
+        logoFor={(accountKey) =>
+          accountsByKey.get(accountKey)?.accountFinancialInstitutionKey
+        }
+      />
     </Section>
   );
 }

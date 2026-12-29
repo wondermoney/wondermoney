@@ -169,6 +169,12 @@
       "load": "No se pudieron cargar los vínculos de reembolso."
     }
   },
+  "ownDate": {
+    "bank-date": "Fecha del banco: {date}",
+    "use-bank-date": "Usar la fecha del banco",
+    "too-far": "Elige una fecha a {days} días como máximo de la del banco.",
+    "future": "La fecha no puede ser futura."
+  },
   "transactionMatch": {
     "badge": "Posible duplicado",
     "badge-label": "Posible duplicado de {name}. Comparar los dos",
@@ -179,7 +185,7 @@
     "bank": "De tu banco",
     "bank-pending": "De tu banco, pendiente",
     "pending": "Pendiente",
-    "keeps": "Te quedas con lo que registraste, con la fecha ({date}) y el importe (<amount></amount>) del banco. Tu categoría, descripción, comercio, notas, etiquetas, archivos adjuntos y divisiones se mantienen.",
+    "keeps": "Te quedas con lo que registraste, con fecha {date} y el importe del banco (<amount></amount>). Tu categoría, descripción, comercio, notas, etiquetas, archivos adjuntos y divisiones se mantienen.",
     "no-undo": "No se puede deshacer.",
     "match": "Es el mismo",
     "keep-both": "Conservar los dos",

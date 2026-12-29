@@ -5,11 +5,16 @@ import { resolveFeatureScreen } from "./feature-screen";
 
 /**
  * Routes walked from the app that are deliberately not counted. The check-email screen is
- * part of account recovery, and the unsubscribe address holds the email's token.
+ * part of account recovery, the example data is not the person's own use of the app, and the
+ * unsubscribe address holds the email's token.
  */
 const NOT_COUNTED = new Set([
   "/admin/bank-sync",
   "/auth/check-email",
+  "/example",
+  "/example/budgets",
+  "/example/portfolio",
+  "/example/transactions",
   "/sample-rest",
   "/unsubscribe",
 ]);

@@ -14,6 +14,7 @@ import {
   type PersonalLoanInput,
   type PersonalLoanResult,
 } from "@/lib/calculators/personalLoan";
+import { buildPersonalLoanBudgetHandoff } from "@/lib/calculatorHandoff";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
 import { formatMoney, formatNumber, formatPercent } from "@/lib/numberFormat";
@@ -136,7 +137,7 @@ function PersonalLoanCalculatorContent() {
               {t(k("errors.summary"))}
             </p>
           )}
-          {result && <ResultSaveCard topic="loans" />}
+          {result && <ResultSaveCard handoff={buildPersonalLoanBudgetHandoff(locale, result)} topic="loans" />}
           <p className="border-t border-border pt-4 text-sm leading-6 text-muted-foreground">
             {t(k("estimateNote"))}
           </p>

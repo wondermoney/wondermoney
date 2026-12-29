@@ -36,8 +36,6 @@ export const LAST_ACTIVATION_NUDGE_UNTIL_MS = 5 * DAY_MS;
 export const LAST_ACTIVATION_NUDGE_QUIET_MS = HOUR_MS;
 /** At most this many a run; any left over go in the next one. */
 export const LAST_ACTIVATION_NUDGE_BATCH_SIZE = 300;
-/** The languages the template is written in; any other account language reads English. */
-const COPY_LOCALES = ['en', 'pt', 'es', 'it'] as const;
 
 export interface LastActivationNudgeDeps {
   em: EntityManager;
@@ -217,7 +215,7 @@ export async function sendLastActivationNudgeEmail(
     ...startLinks(input.start, home, input.importAvailable),
     brandName: instanceName(),
     ...(input.firstName ? { firstName: input.firstName } : {}),
-    language: copyLocale(input.language, COPY_LOCALES),
+    language: copyLocale(input.language),
     replyEnabled: Boolean(inbox),
     settingsUrl: `${home}/settings?tab=notifications`,
     unsubscribeUrl: unsubscribe.url,

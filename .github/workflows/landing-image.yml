@@ -101,6 +101,7 @@ jobs:
           build-args: |
             LANDING_DAILY_SNAPSHOTS=${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || inputs.refresh_daily) && '1' || '0' }}
             PUBLIC_VERCEL_ENV=${{ (github.ref == 'refs/heads/main' || inputs.promote) && 'production' || 'preview' }}
+            PUBLIC_APP_STORE_PROVIDER_TOKEN=${{ vars.APP_STORE_PROVIDER_TOKEN }}
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
           cache-from: type=gha,scope=landing
           # Only pushes to main write BuildKit cache, with mode=min: PR mode=max blobs (>1.2 GB

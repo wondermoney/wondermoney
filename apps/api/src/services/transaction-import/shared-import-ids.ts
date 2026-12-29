@@ -2,6 +2,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { csv, type transactionImport } from '@wondermoney/shared';
 
 import type { Transaction } from '@entity/Transaction';
+import { bankDateOf } from '@service/transaction/bank-transaction-date';
 import { findTransactionsSharingIds, type SharedIdHolder } from '@service/transaction/transaction-dedup.service';
 import { roundMoney } from '@utils/money';
 
@@ -167,7 +168,7 @@ function agreement({ identity, normalized }: IdentifiedRow, { transaction }: Sha
     if (imported === null) return isPaymentOf(transaction, normalized.amount) ? 'no' : 'undescribed';
     return imported === csv.bankRowText(normalized.description) ? 'same' : 'partly';
   }
-  const sameDate = transaction.transactionDate?.toISOString().slice(0, 10) === normalized.date.slice(0, 10);
+  const sameDate = bankDateOf(transaction)?.toISOString().slice(0, 10) === normalized.date.slice(0, 10);
   const sameAmount = statedAmounts(transaction).some((amount) => roundMoney(amount, 2) === roundMoney(normalized.amount, 2));
   if (sameDate && sameAmount) return 'same';
   return sameDate || sameAmount ? 'partly' : 'no';

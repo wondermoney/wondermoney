@@ -16,18 +16,21 @@ async function renderScreen(overrides: Partial<React.ComponentProps<typeof Secur
     onDelete: jest.fn(),
     mfa: {
       status: 'off',
+      blocked: null,
       enrollment: null,
       enrollBusy: false,
-      enrollFailed: false,
+      enrollFailure: null,
       confirmBusy: false,
       confirmFailure: null,
       unenrollBusy: false,
-      unenrollFailed: false,
+      unenrollFailure: null,
       onRetryStatus: jest.fn(),
       onTurnOn: jest.fn(),
+      onCancelTurnOn: jest.fn(),
       onConfirm: jest.fn(),
       onCancelEnrollment: jest.fn(),
       onTurnOff: jest.fn(),
+      onCancelTurnOff: jest.fn(),
     },
     password: {
       pending: false,
@@ -223,7 +226,7 @@ describe('SecurityScreen', () => {
   })
 
   it.each([
-    ['unknown', /could not confirm your account was deleted/i],
+    ['unknown', /couldn't confirm whether your account was deleted/i],
     ['demo', /unavailable in demo mode/i],
     ['access', /could not authorize this action/i],
     ['mfa', /multi-factor authentication is required/i],
@@ -267,21 +270,26 @@ describe('SecurityScreen', () => {
     const onTurnOn = jest.fn()
     const { view } = await renderScreen({ mfa: {
       status: 'off',
+      blocked: null,
       enrollment: null,
       enrollBusy: false,
-      enrollFailed: false,
+      enrollFailure: null,
       confirmBusy: false,
       confirmFailure: null,
       unenrollBusy: false,
-      unenrollFailed: false,
+      unenrollFailure: null,
       onRetryStatus: jest.fn(),
       onTurnOn,
+      onCancelTurnOn: jest.fn(),
       onConfirm: jest.fn(),
       onCancelEnrollment: jest.fn(),
       onTurnOff: jest.fn(),
+      onCancelTurnOff: jest.fn(),
     } })
     expect(view.getByRole('header', { name: 'Two-factor authentication' })).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Turn on two-factor authentication' }))
-    expect(onTurnOn).toHaveBeenCalledTimes(1)
+    await fireEvent.changeText(view.getByLabelText('Password'), 'account-password')
+    await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+    expect(onTurnOn).toHaveBeenCalledWith('account-password')
   })
 })

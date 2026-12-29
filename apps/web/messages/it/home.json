@@ -60,6 +60,8 @@
       "consent-expiring-no-days": "L'accesso a {bank} termina a breve. Ricollega la banca per mantenere aggiornate le tue transazioni.",
       "consent-expiring": "{days, plural, =0 {L'accesso a {bank} termina entro un giorno.} one {L'accesso a {bank} termina tra # giorno.} other {L'accesso a {bank} termina tra # giorni.}} Ricollega la banca per mantenere aggiornate le tue transazioni.",
       "consent-revoked": "{bank} ha interrotto l'accesso ai tuoi conti. Ricollega la banca per mantenere aggiornate le tue transazioni.",
+      "access-ended": "L'accesso di WonderMoney a {bank} è terminato il {date}. Ricollega la banca per mantenere aggiornati i conti.",
+      "access-ended-no-date": "L'accesso di WonderMoney a {bank} è terminato. Ricollega la banca per mantenere aggiornati i conti.",
       "sync-failing": "{bank} non si aggiorna dal {date}. Di solito ricollegare la banca risolve il problema.",
       "sync-failing-no-date": "{bank} non si aggiorna da più di 2 giorni. Di solito ricollegare la banca risolve il problema.",
       "bank-not-responding": "{bank} non risponde. I tuoi dati non si aggiornano dal {date}. Se il problema persiste, prova a ricollegare la banca.",
@@ -153,8 +155,8 @@
       "action": "Vai ai prestiti"
     },
     "latest": {
-      "review-summary": "{count, plural, one {# transazione da rivedere} other {# transazioni da rivedere}} · {amount} in totale",
-      "review-now": "Rivedi ora",
+      "review-summary": "{count, plural, one {# transazione da controllare} other {# transazioni da controllare}} · {amount} in totale",
+      "review-now": "Controlla ora",
       "all": "Tutte le transazioni",
       "empty-title": "Ancora nessuna transazione",
       "empty-body": "Collega una banca o aggiungi una transazione per vederla qui.",

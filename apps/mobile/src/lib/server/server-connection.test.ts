@@ -65,6 +65,17 @@ describe('checkServer', () => {
     await expect(check({ statementImport: 'yes' })).resolves.toBeUndefined()
   })
 
+  it('reads whether the server offers the example data, and nothing from an older server or a malformed value', async () => {
+    const check = async (features: Record<string, unknown>) => {
+      const result = await checkServer('https://money.example.com', { appVersion: '1.0.0', fetchImpl: respond(instance({ features: { ...instance().features, ...features } })) })
+      return result.status === 'ok' ? result.instance.features.exampleData : 'rejected'
+    }
+    await expect(check({ exampleData: true })).resolves.toBe(true)
+    await expect(check({ exampleData: false })).resolves.toBe(false)
+    await expect(check({})).resolves.toBeUndefined()
+    await expect(check({ exampleData: 'yes' })).resolves.toBeUndefined()
+  })
+
   it('accepts a WonderMoney server and returns its description', async () => {
     const fetchImpl = respond(instance())
     await expect(checkServer('https://money.example.com', { appVersion: '1.0.0', fetchImpl })).resolves.toEqual({ instance: expect.objectContaining({ name: 'Casa' }), status: 'ok' })

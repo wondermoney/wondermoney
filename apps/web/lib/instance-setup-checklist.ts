@@ -1,5 +1,5 @@
 import type { InstanceDescription } from "@/lib/api/instance/useInstance";
-import { type DocsLocale, docsLocaleFor } from "@/lib/docs-links";
+import { type DocsLocale, docsLocaleFor, docsPageUrl } from "@/lib/docs-links";
 
 /** The optional parts of a server the setup page lists, in the order it lists them. */
 export const SETUP_FEATURES = [
@@ -21,23 +21,24 @@ export interface SetupChecklistItem {
   on: boolean;
 }
 
+const ENGLISH_ANCHORS = {
+  ai: "ai-features",
+  bankSync: "bank-sync",
+  email: "email",
+  fileStorage: "file-storage",
+  googleSignIn: "google-sign-in",
+  marketData: "market-data",
+};
 
 /**
  * The heading anchors of `self-hosting/configure` in each docs locale. The docs slug the localized
- * heading, so the anchor differs per language.
+ * heading, so the anchor differs per language; the Italian headings keep the English anchors.
  */
 const CONFIGURE_ANCHORS: Record<
   DocsLocale,
   Record<Exclude<SetupFeature, "singleSignOn">, string>
 > = {
-  en: {
-    ai: "ai-features",
-    bankSync: "bank-sync",
-    email: "email",
-    fileStorage: "file-storage",
-    googleSignIn: "google-sign-in",
-    marketData: "market-data",
-  },
+  en: ENGLISH_ANCHORS,
   es: {
     ai: "funciones-de-ia",
     bankSync: "sincronización-bancaria",
@@ -46,6 +47,7 @@ const CONFIGURE_ANCHORS: Record<
     googleSignIn: "inicio-de-sesión-con-google",
     marketData: "datos-de-mercado",
   },
+  it: ENGLISH_ANCHORS,
   pt: {
     ai: "funcionalidades-de-ia",
     bankSync: "sincronização-bancária",
@@ -88,13 +90,15 @@ export function setupChecklist(
   locale: string,
   docsUrl: string,
 ): SetupChecklistItem[] {
-  const docsLocale = docsLocaleFor(locale);
-  const selfHosting = `${docsUrl.replace(/\/+$/u, "")}/${docsLocale}/docs/self-hosting`;
+  const anchors = CONFIGURE_ANCHORS[docsLocaleFor(locale)];
   return SETUP_FEATURES.map((feature) => ({
-    docsHref:
+    docsHref: docsPageUrl(
       feature === "singleSignOn"
-        ? `${selfHosting}/single-sign-on`
-        : `${selfHosting}/configure#${CONFIGURE_ANCHORS[docsLocale][feature]}`,
+        ? "self-hosting/single-sign-on"
+        : `self-hosting/configure#${anchors[feature]}`,
+      locale,
+      docsUrl,
+    ),
     feature,
     on: isOn(feature, features),
   }));

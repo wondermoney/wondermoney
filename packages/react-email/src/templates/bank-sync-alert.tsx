@@ -31,6 +31,13 @@ interface LanguageCopy {
 export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   en: {
     kinds: {
+      access_ended: {
+        subject: (bank, brand) => `${brand} can no longer read ${bank}`,
+        preheader: (_bank, date) => `Its permission ended on ${date}. Reconnect to keep your accounts up to date.`,
+        heading: "Time to reconnect your bank",
+        intro: (bank, brand, date) =>
+          `${brand}'s permission to read your ${bank} accounts ended on ${date}, so new transactions and balances no longer arrive. Reconnect to keep them up to date. Your accounts and history stay as they are.`,
+      },
       consent_expiring_7d: {
         subject: (bank, _brand, date) => `Your ${bank} connection ends on ${date}`,
         preheader: (bank, date) => `Reconnect ${bank} before ${date} to keep it syncing.`,
@@ -82,12 +89,19 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   },
   pt: {
     kinds: {
+      access_ended: {
+        subject: (bank, brand) => `O ${brand} já não consegue ler o ${bank}`,
+        preheader: (_bank, date) => `A autorização terminou a ${date}. Volta a ligar para manteres as contas atualizadas.`,
+        heading: "Está na hora de voltar a ligar o teu banco",
+        intro: (bank, brand, date) =>
+          `A autorização do ${brand} para ler as tuas contas do ${bank} terminou a ${date}, por isso já não chegam novas transações nem saldos. Volta a ligar para as manteres atualizadas. As tuas contas e o histórico ficam como estão.`,
+      },
       consent_expiring_7d: {
         subject: (bank, _brand, date) => `A ligação ao ${bank} termina a ${date}`,
         preheader: (bank, date) => `Volta a ligar o ${bank} antes de ${date} para que continue a sincronizar.`,
         heading: "Está na hora de renovar a ligação ao banco",
         intro: (bank, brand, date) =>
-          `A ${brand} pode ler o ${bank} até ${date}. Depois disso, as novas transações e saldos deixam de sincronizar. Voltar a ligar demora um minuto e mantém as tuas contas e o histórico.`,
+          `O ${brand} pode ler o ${bank} até ${date}. Depois disso, as novas transações e saldos deixam de sincronizar. Voltar a ligar demora um minuto e mantém as tuas contas e o histórico.`,
       },
       consent_expiring_1d: {
         subject: (bank) => `A ligação ao ${bank} termina em menos de um dia`,
@@ -97,11 +111,11 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
           `O acesso ao ${bank} termina a ${date}. Volta a ligar agora para que as novas transações e saldos continuem a sincronizar. As tuas contas e o histórico ficam como estão.`,
       },
       consent_revoked: {
-        subject: (bank, brand) => `O ${bank} deixou de partilhar dados com a ${brand}`,
+        subject: (bank, brand) => `O ${bank} deixou de partilhar dados com o ${brand}`,
         preheader: (bank) => `O ${bank} terminou a ligação mais cedo. Volta a ligar para retomar a sincronização.`,
         heading: "O teu banco terminou a ligação",
         intro: (bank, brand) =>
-          `O ${bank} terminou o acesso da ${brand} antes do prazo, por isso as tuas contas nesse banco deixaram de atualizar. Volta a ligar para retomar a sincronização. As tuas contas e o histórico ficam como estão.`,
+          `O ${bank} terminou o acesso do ${brand} antes do prazo, por isso as tuas contas nesse banco deixaram de atualizar. Volta a ligar para retomar a sincronização. As tuas contas e o histórico ficam como estão.`,
       },
       sync_failing: {
         subject: (bank) => `Não conseguimos atualizar o ${bank}`,
@@ -133,6 +147,13 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   },
   es: {
     kinds: {
+      access_ended: {
+        subject: (bank, brand) => `${brand} ya no puede leer ${bank}`,
+        preheader: (_bank, date) => `La autorización terminó el ${date}. Vuelve a conectar para mantener tus cuentas al día.`,
+        heading: "Es hora de volver a conectar tu banco",
+        intro: (bank, brand, date) =>
+          `La autorización de ${brand} para leer tus cuentas de ${bank} terminó el ${date}, así que ya no llegan nuevas transacciones ni saldos. Vuelve a conectar para mantenerlas al día. Tus cuentas y tu historial se quedan como están.`,
+      },
       consent_expiring_7d: {
         subject: (bank, _brand, date) => `Tu conexión con ${bank} termina el ${date}`,
         preheader: (bank, date) => `Vuelve a conectar ${bank} antes del ${date} para que siga sincronizándose.`,
@@ -184,6 +205,13 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   },
   it: {
     kinds: {
+      access_ended: {
+        subject: (bank, brand) => `${brand} non può più leggere i dati di ${bank}`,
+        preheader: (_bank, date) => `L'autorizzazione è scaduta il ${date}. Ricollega la banca per mantenere aggiornati i conti.`,
+        heading: "È ora di ricollegare la tua banca",
+        intro: (bank, brand, date) =>
+          `L'autorizzazione di ${brand} a leggere i tuoi conti ${bank} è scaduta il ${date}, quindi non arrivano più nuove transazioni e saldi. Ricollega la banca per mantenerli aggiornati. I tuoi conti e lo storico restano come sono.`,
+      },
       consent_expiring_7d: {
         subject: (bank, _brand, date) => `La tua connessione con ${bank} scade il ${date}`,
         preheader: (bank, date) => `Ricollega ${bank} entro il ${date} perché continui a sincronizzarsi.`,
@@ -233,12 +261,70 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     unsubscribe: "Annulla l'iscrizione agli avvisi sulle connessioni bancarie",
     footer: (brand) => `Ricevi questa email perché hai una banca collegata al tuo account ${brand}.`,
   },
+  fr: {
+    kinds: {
+      access_ended: {
+        subject: (bank, brand) => `${brand} n’a plus accès à vos comptes ${bank}`,
+        preheader: (_bank, date) => `L’autorisation a expiré le ${date}. Reconnectez la banque pour garder vos comptes à jour.`,
+        heading: "Il est temps de reconnecter votre banque",
+        intro: (bank, brand, date) =>
+          `L’autorisation donnée à ${brand} de lire vos comptes ${bank} a expiré le ${date} : les nouvelles transactions et les soldes n’arrivent plus. Reconnectez la banque pour les garder à jour. Vos comptes et leur historique sont conservés.`,
+      },
+      consent_expiring_7d: {
+        subject: (bank, _brand, date) => `Connexion bancaire ${bank} à renouveler avant le ${date}`,
+        preheader: (bank, date) => `Reconnectez ${bank} avant le ${date} pour continuer la synchronisation.`,
+        heading: "Renouvelez votre connexion bancaire",
+        intro: (bank, brand, date) =>
+          `${brand} peut lire vos comptes ${bank} jusqu’au ${date}. Ensuite, les nouvelles transactions et les soldes n’arriveront plus. La reconnexion prend une minute et conserve vos comptes et leur historique.`,
+      },
+      consent_expiring_1d: {
+        subject: (bank) => `Votre connexion bancaire ${bank} expire dans moins de 24 heures`,
+        preheader: (bank, date) => `L’autorisation de lire vos comptes ${bank} expire le ${date}. Reconnectez la banque dès maintenant pour continuer la synchronisation.`,
+        heading: "L’autorisation de votre banque expire bientôt",
+        intro: (bank, _brand, date) =>
+          `L’autorisation de lire vos comptes ${bank} expire le ${date}. Reconnectez la banque dès maintenant pour que les nouvelles transactions et les soldes continuent d’arriver. Vos comptes et leur historique sont conservés.`,
+      },
+      consent_revoked: {
+        subject: (bank, brand) => `${bank} ne partage plus de données avec ${brand}`,
+        preheader: (bank) => `${bank} a mis fin à la connexion plus tôt que prévu. Reconnectez la banque pour reprendre la synchronisation.`,
+        heading: "Votre banque a mis fin à la connexion",
+        intro: (bank, brand) =>
+          `${bank} a mis fin à l’autorisation accordée à ${brand} avant la date prévue : vos comptes dans cette banque ne sont plus mis à jour. Reconnectez-la pour reprendre la synchronisation. Vos comptes et leur historique sont conservés.`,
+      },
+      sync_failing: {
+        subject: (bank) => `Impossible de mettre à jour ${bank}`,
+        preheader: (bank, date) => `Aucune synchronisation avec ${bank} depuis le ${date}. En général, il suffit de reconnecter la banque.`,
+        heading: "Votre banque ne se synchronise plus",
+        intro: (bank, _brand, date) =>
+          `Nous n’arrivons plus à mettre à jour vos comptes ${bank} depuis le ${date}. En général, il suffit de reconnecter la banque. Si le problème persiste, vérifiez votre clé Enable Banking dans les réglages.`,
+      },
+    },
+    syncFailingAtProvider: {
+      subject: (bank) => `${bank} : votre application Enable Banking n’est plus active`,
+      preheader: (bank, date) => `Aucune synchronisation avec ${bank} depuis le ${date}. Votre application Enable Banking n’est plus active.`,
+      heading: "Votre application Enable Banking n’est pas active",
+      intro: (bank, _brand, date) =>
+        `Nous n’arrivons plus à mettre à jour vos comptes ${bank} depuis le ${date}, car Enable Banking indique que votre application n’est plus active. Reconnecter la banque ne suffira pas. Réactivez l’application dans le panneau de contrôle d’Enable Banking. Vous pouvez aussi en enregistrer une nouvelle, ajouter sa clé dans Réglages → Fournisseur de connexion bancaire, puis reconnecter chaque banque.`,
+    },
+    syncFailingBankNotResponding: {
+      subject: (bank) => `${bank} ne répond pas`,
+      preheader: (bank, date) => `${bank} ne répond plus depuis le ${date}. Si le problème persiste, reconnecter la banque peut aider.`,
+      heading: "Votre banque ne répond pas",
+      intro: (bank, _brand, date) =>
+        `Nous n’arrivons plus à mettre à jour vos comptes ${bank} depuis le ${date}, car la banque ne répond pas. En général, le problème vient de la banque et se résout tout seul, et nous continuons d’essayer. Si le problème persiste, reconnecter la banque peut aider.`,
+    },
+    cta: "Reconnecter votre banque",
+    ctaAtProvider: "Ouvrir les réglages du fournisseur de connexion bancaire",
+    reconnectAtProvider: { lead: "Vous avez ajouté une nouvelle clé ?", link: "Reconnectez vos banques" },
+    unsubscribe: "Se désabonner des alertes de connexion bancaire",
+    footer: (brand) => `Vous recevez cet e-mail car une banque est connectée à votre compte ${brand}.`,
+  },
 };
 
-/** The date the copy of `kind` names: the consent end, or the first failed sync. */
+/** The date the copy of `kind` names: the consent end, past or to come, or the first failed sync. */
 export function bankSyncAlertDate(props: Pick<BankSyncAlertEmailProps, "expiryDate" | "failingSinceDate" | "kind">): string {
-  if (props.kind === "consent_expiring_7d" || props.kind === "consent_expiring_1d") {
-    if (!props.expiryDate?.trim()) throw new TypeError("expiryDate is required for a consent_expiring alert");
+  if (props.kind === "access_ended" || props.kind === "consent_expiring_7d" || props.kind === "consent_expiring_1d") {
+    if (!props.expiryDate?.trim()) throw new TypeError(`expiryDate is required for a ${props.kind} alert`);
     return props.expiryDate;
   }
   if (props.kind === "sync_failing") {
@@ -268,8 +354,8 @@ export const getBankSyncAlertPreheader = (props: BankSyncAlertEmailProps) =>
   kindCopy(props).preheader(props.bankName, bankSyncAlertDate(props));
 
 /**
- * A bank connection needs the user: its consent ends in about 7 days or within a day, the bank
- * ended it early, or scheduled syncs have kept failing. A failing sync the bank data provider has
+ * A bank connection needs the user: its consent ends in about 7 days or within a day, it ended
+ * three days ago and nobody reconnected, the bank ended it early, or scheduled syncs have kept failing. A failing sync the bank data provider has
  * to clear (`action: "fix-provider-application"`, the Enable Banking application not active) says so and
  * links to the bank provider settings instead of asking for a reconnect. One whose bank kept failing
  * or timing out (`reason: "bank-not-responding"`) says the bank isn't responding and that a reconnect

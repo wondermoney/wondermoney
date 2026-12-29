@@ -49,6 +49,7 @@ event. The account never holds any of them.
 | Visit | website, PostHog | `$pageview` with `landing_source` and `referrer_class` | site **Analytics** off |
 | Use | website | `tool_used` (tools), `curated_list_viewed` and `curated_list_entry_click` (lists) | site **Analytics** off |
 | Next step | website | `cta_click` (`cta_position` `cta_banner`, or `result` for the card under a tool's result), `calculator_handoff_started` (a calculator's result carried into the app) | site **Analytics** off |
+| App store | website | `store_cta_click` (`cta_position`, `store`: `app_store` or `google_play`) | site **Analytics** off |
 | Signup | API outbox | `signup` with `landing_source` and `referrer_class` | site **or** app analytics off |
 | Visitor to account | API, `analytics.visitor-alias` job | PostHog `alias`: the website visitor's id joins the new account's person | site **or** app analytics off, or the account's **Usage analytics** off |
 | Signup page to account | web, then the API's `analytics.visitor-alias` job | `signup_started`, `signup_submitted` (`method`: `email`, `google`, `oidc`) and `signup_failed` on the signup page; PostHog `alias`: the page's own id joins the new account's person | app analytics off, or the account's **Usage analytics** off |
@@ -102,6 +103,33 @@ event. The account never holds any of them.
   goals before these events existed gets a "first" on their next one; the funnel counts only signups in its
   window, so they don't reach it. Like every outbox event, they exist only with
   `ANALYTICS_OUTBOX_MODE=live`, so a self-hosted server records none of this.
+
+## The app store links
+
+The homepage's hero and app question and the footer of every page link the app's store listings
+(`apps/landing/src/lib/storeLinks.ts`, `components/shared/StoreLinks.tsx`). The page's HTML holds
+both; a script in the `<head>` marks a phone's own store on `<html>` before the first paint, and the
+stylesheet hides the other one.
+
+A click records `store_cta_click` with `store`, `page_type` and a `cta_position` per place:
+`homepage_hero`, `homepage_faq` or `footer`. As the link is followed (click, middle click, context
+menu), it gets a tag if the site's analytics is on at that moment, and loses it otherwise:
+
+| Store | Tag | Read in |
+|---|---|---|
+| Google Play | the install referrer, `referrer=utm_source%3D<page id>%26utm_campaign%3D<position>` | Play Console, by UTM source and UTM campaign |
+| App Store | a campaign link, `pt=<provider token>&ct=<position>.<page id>&mt=8`, with `ct` cut at Apple's 30 characters | App Store Connect, by campaign, from five first-time downloads per campaign |
+
+- **Page id** (`<body data-page-id>`, `pageIdForPathname` in `routes.ts`): the page's route id, the
+  same in every locale, or `pageHome`, `pageToolsHub`, `pageLearn` and `pageGlossary` (every learn or
+  glossary page) for the pages that have none. The tag holds this and the position only: nothing
+  about the visitor, not even the referrer class.
+- **The App Store tag is off** until the site is built with a provider token: the repository variable
+  `APP_STORE_PROVIDER_TOKEN` (`apps/landing/COOLIFY.md`). Until then the App Store link is plain.
+- **The app does not read the install referrer yet** (#2089), so a signup in the app has no landing
+  source. When it does, only a referrer whose `utm_campaign` is one of the positions above is ours:
+  Google Play writes one of its own for organic installs, and other links can carry theirs. The
+  privacy policy has to describe it before that ships.
 
 ## One person from the first visit
 

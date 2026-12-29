@@ -17,6 +17,13 @@ const FORMAL_ADDRESS = [
   /(?:^|[.!?:…]\s+|\n)(?:Clique|Toque|Adicione|Escolha|Selecione|Digite|Escreva|Insira|Introduza|Confirme|Verifique|Tente|Utilize|Aceda|Experimente|Certifique-se|Inicie|Registe-se|Contacte|Aguarde|Reveja|Volte|Abra|Crie|Guarde|Ligue|Faça|Veja|Consulte|Descarregue|Elimine|Mantenha)(?![\p{L}-])/u,
 ];
 
+/**
+ * The product is masculine, "o WonderMoney": never "a/na/da/pela WonderMoney". A feminine noun
+ * before the name ("a tua conta WonderMoney", "a app WonderMoney") is right and passes.
+ */
+const FEMININE_PRODUCT =
+  /(?<!\p{L})(?:a|à|na|da|pela|numa|duma|esta|nesta|desta) WonderMoney(?!\p{L})/iu;
+
 /** `file:key` of pt messages that match on purpose, with the reason. */
 const EXCEPTIONS: Record<string, string> = {};
 
@@ -50,6 +57,22 @@ test("pt messages address the reader as tu", () => {
     [],
     "Use the tu form (CONTRIBUTING.md), or list the key in EXCEPTIONS with a reason",
   );
+});
+
+test("pt messages call the product o WonderMoney", () => {
+  const found = Object.entries(catalogFiles).flatMap(([path, messages]) =>
+    leaves(messages)
+      .filter(([, message]) => FEMININE_PRODUCT.test(message))
+      .map(([key, message]) => `${path.split("/").at(-1)!}:${key}: ${message}`),
+  );
+  assert.deepEqual(found, [], "The product is masculine: o/no/do/pelo WonderMoney");
+
+  for (const wrong of ["A WonderMoney é", "na WonderMoney", "conta da WonderMoney", "pela WonderMoney", "Bem-vindo à WonderMoney"]) {
+    assert.match(wrong, FEMININE_PRODUCT);
+  }
+  for (const right of ["o WonderMoney", "a app WonderMoney", "a tua conta WonderMoney", "na aplicação WonderMoney"]) {
+    assert.doesNotMatch(right, FEMININE_PRODUCT);
+  }
 });
 
 test("every pt form-of-address exception still exists and still matches", () => {

@@ -9,16 +9,19 @@ export type BankAlertBannerModel = Readonly<{
 }>
 
 /**
- * Urgency rank: access the bank already ended first, then consent ending
- * within a day, then a failing sync, then consent ending later. Within a rank
- * the sooner end or the older failure comes first, and the id breaks ties so
+ * Urgency rank: access the bank already ended first, then consent with a day or
+ * less left, which can still be renewed in time, then access that reached its
+ * end date, then a failing sync, then
+ * consent ending later. Within a rank the latest access to end, the sooner end
+ * or the older failure comes first, and the id breaks ties so
  * the order is stable between renders.
  */
 function rank(alert: BankAlertDto): number {
   switch (alert.kind) {
     case 'consent_revoked': return 0
-    case 'consent_expiring': return alert.daysUntilExpiry !== null && alert.daysUntilExpiry <= 1 ? 1 : 3
-    case 'sync_failing': return 2
+    case 'access_ended': return 2
+    case 'consent_expiring': return alert.daysUntilExpiry !== null && alert.daysUntilExpiry <= 1 ? 1 : 4
+    case 'sync_failing': return 3
   }
 }
 
@@ -32,6 +35,10 @@ const timeOf = (iso: string | null): number => {
 function compareAlerts(a: BankAlertDto, b: BankAlertDto): number {
   const byRank = rank(a) - rank(b)
   if (byRank !== 0) return byRank
+  if (a.kind === 'access_ended' && b.kind === 'access_ended') {
+    const byEnd = timeOf(b.expiresAt) - timeOf(a.expiresAt)
+    if (byEnd !== 0) return byEnd
+  }
   if (a.kind === 'consent_expiring' && b.kind === 'consent_expiring') {
     const byDays = (a.daysUntilExpiry ?? UNKNOWN_LAST) - (b.daysUntilExpiry ?? UNKNOWN_LAST)
     if (byDays !== 0) return byDays

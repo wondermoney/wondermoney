@@ -58,6 +58,16 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     cta: "Continua la configurazione",
     footer: (brand) => `Ricevi questa email perché hai chiesto questo link nel tuo account ${brand}.`,
   },
+  fr: {
+    subject: "Votre lien pour reprendre la connexion de votre banque",
+    preheader: "Il ouvre la configuration à l’étape où vous étiez.",
+    heading: "Reprenez la connexion de votre banque",
+    intro: (brand) => `Voici le lien que vous avez demandé dans l’application ${brand}. Il ouvre la configuration dans votre navigateur, à l’étape où vous étiez.`,
+    either: "Vous pouvez aussi continuer dans l’application, si vous préférez.",
+    ignore: "Si vous n’avez pas de session ouverte dans votre navigateur, vous devrez d’abord vous connecter. Si vous n’avez pas demandé ce lien, ignorez cet e-mail.",
+    cta: "Continuer la configuration",
+    footer: (brand) => `Vous recevez cet e-mail car vous avez demandé ce lien dans votre compte ${brand}.`,
+  },
 };
 
 export const getBankKeySetupLinkSubject = (props: Pick<BankKeySetupLinkEmailProps, "language">) => COPY[props.language].subject;

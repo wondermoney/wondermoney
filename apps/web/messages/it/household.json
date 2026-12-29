@@ -9,7 +9,7 @@
       "viewer": "Osservatore"
     },
     "roleDescriptions": {
-      "owner": "Gestisce tutti i membri della famiglia e può cedere la proprietà a un'altra persona.",
+      "owner": "Gestisce tutti i membri della famiglia e può rendere proprietario un altro membro.",
       "admin": "Invita e gestisce membri e osservatori, e modifica le finanze condivise.",
       "member": "Vede e modifica conti, budget e obiettivi condivisi.",
       "viewer": "Vede le finanze condivise ma non può modificare nulla."
@@ -20,7 +20,7 @@
       "seats": "{used} posti occupati su {max}, inviti in sospeso inclusi",
       "actionsLabel": "Azioni per {name}",
       "changeRole": "Cambia ruolo",
-      "makeOwner": "Cedi la proprietà",
+      "makeOwner": "Rendi proprietario",
       "remove": "Rimuovi dalla famiglia"
     },
     "invite": {
@@ -59,9 +59,9 @@
       "save": "Salva ruolo"
     },
     "transferDialog": {
-      "title": "Cedere la proprietà a {name}?",
-      "description": "La proprietà passa a {name}: gestirà tutti i membri della famiglia, anche te, e solo questa persona potrà cederla di nuovo. Tu diventi amministratore.",
-      "confirm": "Cedi la proprietà a {name}"
+      "title": "Rendere {name} proprietario?",
+      "description": "{name} diventa proprietario: gestirà tutti i membri della famiglia, anche te, e solo questa persona potrà rendere proprietario qualcun altro. Tu diventi amministratore.",
+      "confirm": "Rendi {name} proprietario"
     },
     "cancel": "Annulla",
     "errors": {
@@ -69,7 +69,7 @@
       "demo_read_only": "L'account demo è in sola lettura.",
       "household_full": "Questa famiglia è al completo. Prima revoca un invito o rimuovi qualcuno.",
       "household_has_data": "La tua famiglia attuale contiene già conti o transazioni, quindi per ora non può unirsi a un'altra. Eliminali prima, oppure accetta con un altro account.",
-      "household_has_members": "Altre persone condividono la tua famiglia attuale. Cedi la proprietà a una di loro, o rimuovile, prima di unirti a un'altra famiglia.",
+      "household_has_members": "Altre persone condividono la tua famiglia attuale. Rendi proprietaria una di loro, o rimuovile, prima di unirti a un'altra famiglia.",
       "household_owner_required": "Solo il proprietario può farlo.",
       "household_role_required": "Il tuo ruolo non lo consente. Chiedi al proprietario o a un amministratore.",
       "invite_already_used": "Questo invito è già stato usato.",
@@ -116,7 +116,7 @@
       "inviteRevoked": "Invito revocato",
       "memberRemoved": "Hai rimosso {name} dalla famiglia",
       "roleChanged": "Il ruolo di {name} ora è {role}",
-      "ownershipTransferred": "La proprietà è passata a {name}",
+      "ownershipTransferred": "Ora il proprietario è {name}",
       "left": "Hai lasciato la famiglia",
       "error": "Qualcosa è andato storto. Riprova."
     },

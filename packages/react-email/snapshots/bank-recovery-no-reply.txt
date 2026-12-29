@@ -1,33 +1,33 @@
 # bank-recovery-no-reply: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
 
 ## en
-Subject: Your bank connection needs another try
-Preheader: Your bank connection didn't finish, so your accounts may be out of date in WonderMoney.
+Subject: Your bank's first sync is incomplete
+Preheader: Your bank is connected, but its first sync failed or brought only part of your data, so your accounts may be incomplete in WonderMoney.
 
 Hi there,
 
 
-LET'S FINISH CONNECTING YOUR BANK
+LET'S BRING IN YOUR BANK DATA
 
-Your bank connection didn't finish, so your accounts may be out of date in WonderMoney.
+Your bank is connected, but its first sync failed or brought only part of your data, so your accounts may be incomplete in WonderMoney.
 
 1
 
-Attempt interrupted
+First sync incomplete
 
-Attempt with Example Bank
+Connected to Example Bank
 
 2
 
-Resume the connection
+Check your accounts
 
-Confirm the authorization with your bank again
+See what came in and what is missing
 
-Reopen WonderMoney and retry the connection from the app. It only takes a moment.
+The button opens your accounts, where you can connect the bank again if something is missing.
 
-Retry the connection https://app.wonder.money/en/accounts?utm_source=wondermoney&utm_medium=email&utm_campaign=bank_recovery
+View your accounts https://app.wonder.money/en/accounts?utm_source=wondermoney&utm_medium=email&utm_campaign=bank_recovery
 
-You're receiving this because a bank connection you started in WonderMoney didn't finish.
+You're receiving this because the first sync of a bank you connected in WonderMoney didn't complete.
 
 Unsubscribe from account recovery emails https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
 
@@ -36,33 +36,33 @@ Unsubscribe from account recovery emails https://app.wonder.money/en/unsubscribe
 WonderMoney · Radix Catch, Lda. · Portugal
 
 ## pt
-Subject: A tua ligação bancária precisa de nova tentativa
-Preheader: A tua ligação bancária não ficou concluída, por isso as tuas contas podem não estar atualizadas na WonderMoney.
+Subject: A primeira sincronização do teu banco está incompleta
+Preheader: O teu banco está ligado, mas a primeira sincronização falhou ou trouxe só parte dos dados, por isso as tuas contas podem estar incompletas no WonderMoney.
 
 Olá,
 
 
-VAMOS CONCLUIR A LIGAÇÃO AO TEU BANCO
+VAMOS TRAZER OS DADOS DO TEU BANCO
 
-A tua ligação bancária não ficou concluída, por isso as tuas contas podem não estar atualizadas na WonderMoney.
+O teu banco está ligado, mas a primeira sincronização falhou ou trouxe só parte dos dados, por isso as tuas contas podem estar incompletas no WonderMoney.
 
 1
 
-Tentativa interrompida
+Primeira sincronização incompleta
 
-Tentativa com Example Bank
+Banco ligado: Example Bank
 
 2
 
-Retomar a ligação
+Verifica as tuas contas
 
-Volta a confirmar a autorização junto do banco
+Vê o que chegou e o que falta
 
-Volta a abrir a WonderMoney e tenta novamente a ligação a partir da aplicação. Demora só um momento.
+O botão abre as tuas contas, onde podes voltar a ligar o banco se faltar alguma coisa.
 
-Tentar novamente https://app.wonder.money/en/accounts?utm_source=wondermoney&utm_medium=email&utm_campaign=bank_recovery
+Ver as tuas contas https://app.wonder.money/en/accounts?utm_source=wondermoney&utm_medium=email&utm_campaign=bank_recovery
 
-Recebes este email porque uma ligação bancária que começaste na WonderMoney não ficou concluída.
+Recebes este email porque a primeira sincronização de um banco que ligaste no WonderMoney não ficou completa.
 
 Deixar de receber emails de recuperação de conta https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
 
@@ -71,33 +71,33 @@ Deixar de receber emails de recuperação de conta https://app.wonder.money/en/u
 WonderMoney · Radix Catch, Lda. · Portugal
 
 ## es
-Subject: Tu conexión bancaria necesita otro intento
-Preheader: Tu conexión bancaria no llegó a completarse, así que es posible que tus cuentas no estén al día en WonderMoney.
+Subject: La primera sincronización de tu banco está incompleta
+Preheader: Tu banco está conectado, pero la primera sincronización falló o trajo solo parte de los datos, así que tus cuentas pueden estar incompletas en WonderMoney.
 
 Hola,
 
 
-TERMINEMOS DE CONECTAR TU BANCO
+VAMOS A TRAER LOS DATOS DE TU BANCO
 
-Tu conexión bancaria no llegó a completarse, así que es posible que tus cuentas no estén al día en WonderMoney.
+Tu banco está conectado, pero la primera sincronización falló o trajo solo parte de los datos, así que tus cuentas pueden estar incompletas en WonderMoney.
 
 1
 
-Intento interrumpido
+Primera sincronización incompleta
 
-Intento con Example Bank
+Banco conectado: Example Bank
 
 2
 
-Retomar la conexión
+Revisa tus cuentas
 
-Vuelve a confirmar la autorización con tu banco
+Mira qué ha llegado y qué falta
 
-Vuelve a abrir WonderMoney e intenta de nuevo la conexión desde la aplicación. Solo lleva un momento.
+El botón abre tus cuentas, donde puedes volver a conectar el banco si falta algo.
 
-Reintentar la conexión https://app.wonder.money/en/accounts?utm_source=wondermoney&utm_medium=email&utm_campaign=bank_recovery
+Ver tus cuentas https://app.wonder.money/en/accounts?utm_source=wondermoney&utm_medium=email&utm_campaign=bank_recovery
 
-Recibes este correo porque una conexión bancaria que empezaste en WonderMoney no llegó a completarse.
+Recibes este correo porque la primera sincronización de un banco que conectaste en WonderMoney no se completó.
 
 Dejar de recibir correos de recuperación de cuenta https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
 
@@ -106,35 +106,70 @@ Dejar de recibir correos de recuperación de cuenta https://app.wonder.money/en/
 WonderMoney · Radix Catch, Lda. · Portugal
 
 ## it
-Subject: La tua connessione bancaria ha bisogno di un nuovo tentativo
-Preheader: La connessione con la tua banca non è stata completata, quindi i tuoi conti in WonderMoney potrebbero non essere aggiornati.
+Subject: La prima sincronizzazione della tua banca è incompleta
+Preheader: La tua banca è collegata, ma la prima sincronizzazione non è riuscita o ha portato solo una parte dei dati, quindi i tuoi conti in WonderMoney potrebbero essere incompleti.
 
 Ciao,
 
 
-COMPLETIAMO LA CONNESSIONE CON LA TUA BANCA
+RECUPERIAMO I DATI DELLA TUA BANCA
 
-La connessione con la tua banca non è stata completata, quindi i tuoi conti in WonderMoney potrebbero non essere aggiornati.
+La tua banca è collegata, ma la prima sincronizzazione non è riuscita o ha portato solo una parte dei dati, quindi i tuoi conti in WonderMoney potrebbero essere incompleti.
 
 1
 
-Tentativo interrotto
+Prima sincronizzazione incompleta
 
-Tentativo con Example Bank
+Banca collegata: Example Bank
 
 2
 
-Riprendi la connessione
+Controlla i tuoi conti
 
-Conferma di nuovo l'autorizzazione con la tua banca
+Guarda cosa è arrivato e cosa manca
 
-Riapri WonderMoney e riprova la connessione dall'app. Ci vuole solo un attimo.
+Il pulsante apre i tuoi conti, dove puoi collegare di nuovo la banca se manca qualcosa.
 
-Riprova la connessione https://app.wonder.money/en/accounts?utm_source=wondermoney&utm_medium=email&utm_campaign=bank_recovery
+Vedi i tuoi conti https://app.wonder.money/en/accounts?utm_source=wondermoney&utm_medium=email&utm_campaign=bank_recovery
 
-Ricevi questa email perché una connessione bancaria che hai avviato su WonderMoney non è stata completata.
+Ricevi questa email perché la prima sincronizzazione di una banca che hai collegato a WonderMoney non è stata completata.
 
 Annulla l'iscrizione alle email per il ripristino dei conti https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: La première synchronisation de votre banque est incomplète
+Preheader: Votre banque est connectée, mais sa première synchronisation a échoué ou n’a importé qu’une partie de vos données. Vos comptes sont donc peut-être incomplets dans WonderMoney.
+
+Bonjour,
+
+
+COMPLÉTONS VOS COMPTES
+
+Votre banque est connectée, mais sa première synchronisation a échoué ou n’a importé qu’une partie de vos données. Vos comptes sont donc peut-être incomplets dans WonderMoney.
+
+1
+
+Première synchronisation incomplète
+
+Connexion établie avec Example Bank
+
+2
+
+Vérifier vos comptes
+
+Voyez ce qui a été importé et ce qui manque
+
+Le bouton ouvre vos comptes. S’il manque quelque chose, vous pouvez y reconnecter la banque.
+
+Voir vos comptes https://app.wonder.money/en/accounts?utm_source=wondermoney&utm_medium=email&utm_campaign=bank_recovery
+
+Vous recevez cet e-mail car la première synchronisation d’une banque connectée dans WonderMoney ne s’est pas terminée.
+
+Se désabonner des e-mails sur les synchronisations incomplètes https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 

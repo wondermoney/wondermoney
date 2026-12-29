@@ -123,3 +123,34 @@ Impostazioni https://app.wonder.money/en/settings?tab=security
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Désactivation de l’authentification à deux facteurs sur votre compte WonderMoney
+Preheader: La connexion ne demande plus de code.
+
+Bonjour Marta,
+
+
+L’AUTHENTIFICATION À DEUX FACTEURS EST DÉSACTIVÉE
+
+L’authentification à deux facteurs a été désactivée sur votre compte WonderMoney. La connexion par mot de passe ne demande plus de code.
+
+Vérifier les réglages de sécurité https://app.wonder.money/en/settings?tab=security
+
+Date : 30 novembre 2026 à 14:05 UTC
+
+Appareil : Un navigateur sur Linux
+
+Si c’était vous, vous n’avez rien d’autre à faire.
+
+Si ce n’était pas vous, réinitialisez tout de suite votre mot de passe depuis la page de connexion. Ouvrez ensuite vos réglages de sécurité, déconnectez les appareils que vous ne reconnaissez pas et vérifiez votre authentification à deux facteurs et vos clés d’accès (passkeys).
+
+Besoin d’aide ? Répondez à cet e-mail.
+
+Vous recevez cet e-mail car il concerne la sécurité de votre compte WonderMoney. Les e-mails de sécurité sont toujours envoyés.
+
+Réglages https://app.wonder.money/en/settings?tab=security
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

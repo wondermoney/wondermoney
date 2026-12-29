@@ -137,13 +137,15 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * keeps the original timestamp for restore.
  * 1.27 added `data/transaction-match-dismissals.json`: the pairs of a transaction entered by hand and
  * one from the bank that a person kept as two payments.
+ * 1.28 added `bankDate` to `data/transactions.json`: the bank's own date of a transaction whose `date` a
+ * person chose instead, or null when `date` is the bank's or the row's only one.
  *
  * Since every live merchant has a household (wondermoney/wondermoney#1509), an export writes
  * `global: false` for each merchant, and a restore gives a `global: true` merchant of an older export
  * to the household as its own, like any other. The format did not change, so the version did not
  * either.
  */
-export const EXPORT_FORMAT_VERSION = '1.27';
+export const EXPORT_FORMAT_VERSION = '1.28';
 
 export interface ExportManifest {
   appVersion: string;
@@ -214,6 +216,15 @@ I file di questo archivio sono cifrati con AES-256 (WinZip AES). Aprilo con 7-Zi
 che hai scelto quando hai avviato l'esportazione. Gli strumenti zip integrati di alcuni sistemi
 non aprono gli archivi cifrati. Una password dimenticata non si può recuperare: avvia una nuova
 esportazione.
+
+---
+
+Export de données WonderMoney (protégé par mot de passe)
+
+Les fichiers de cette archive sont chiffrés en AES-256 (WinZip AES). Ouvrez-la avec 7-Zip
+(Windows, Linux), Keka (macOS), WinRAR ou la restauration de WonderMoney, puis saisissez le mot de
+passe choisi au lancement de l’export. Les outils zip intégrés de certains systèmes n’ouvrent pas
+les archives chiffrées. Un mot de passe oublié ne peut pas être récupéré\u202f: lancez un nouvel export.
 `;
 
 /** `wondermoney-export-2026-11-08.zip`, dated in UTC. */

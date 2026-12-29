@@ -21,6 +21,7 @@ import { SignInDevice } from '@entity/SignInDevice';
 import { TransactionAttachment } from '@entity/TransactionAttachment';
 import { TransactionAttachmentUpload } from '@entity/TransactionAttachmentUpload';
 import { TransactionOCRImport, TransactionOCRImportStatus } from '@entity/TransactionOCRImport';
+import { loadConnectionHealth } from '@service/bank-sync-alerts/bank-sync-alert-health.repository';
 
 import {
   purgeAssistantAuditLog,
@@ -204,6 +205,46 @@ describe('the daily retention purge', () => {
       const [kept] = await query('select provider_message_id from bank_sync_alert_delivery where bank_sync_alert_delivery_key = ?', [stillRevoked]);
       expect(kept?.['provider_message_id'] ?? null).toBeNull();
       expect(resolved).toBeGreaterThan(0);
+    });
+  });
+
+  describe('the delivery that says the bank ended an access early', () => {
+    it('is kept past the end date while an email about that access could still go, then deleted', async () => {
+      const em = db.em();
+      const household = await seedHousehold(em);
+      const until = daysAgo(4);
+      const detail = em.create(EnableBankingConnection, { accessValidUntil: until, appuserKey: household.appuser, aspspCountry: 'PT', aspspName: 'Example Bank', lastSyncAttemptAt: daysAgo(24), sessionId: 'session-early', state: 'state-early', status: EnableBankingConnectionStatus.EXPIRED, tenantKey: household.tenant }, { partial: true });
+      await em.flush();
+      const account = await addAccount(em, household, { name: 'Bank early' });
+      account.enableBankingConnectionKey = detail;
+      const row = em.create(BankSyncAlertDelivery, { appuserKey: household.appuser, channel: BankSyncAlertChannel.EMAIL, enableBankingConnectionKey: detail, episodeKey: until.toISOString(), event: BankSyncAlertEventType.CONSENT_REVOKED, status: BankSyncAlertDeliveryStatus.SENT }, { partial: true });
+      await em.flush();
+      await age('bank_sync_alert_delivery', 'bank_sync_alert_delivery_key', row.bankSyncAlertDeliveryKey, 'updated_at', daysAgo(39));
+
+      expect(await purgeBankSyncAlertDeliveries(db.em(), now)).toEqual({ deleted: 0, kept: 1 });
+      // Found long before the end date, no email about it can go after that date.
+      await em.nativeUpdate(EnableBankingConnection, { enableBankingConnectionKey: detail.enableBankingConnectionKey }, { lastSyncAttemptAt: daysAgo(40) });
+      expect(await purgeBankSyncAlertDeliveries(db.em(), now)).toEqual({ deleted: 1, kept: 0 });
+    });
+
+    it('is kept while a reconnect silences the alert, which returns if that connection is removed', async () => {
+      const em = db.em();
+      const household = await seedHousehold(em);
+      const until = daysAgo(-60);
+      const early = (id: string, input: { reconnects?: EnableBankingConnection } = {}) => em.create(EnableBankingConnection, { accessValidUntil: until, appuserKey: household.appuser, aspspCountry: 'PT', aspspName: 'Example Bank', lastSyncAttemptAt: daysAgo(40), reconnectsEnableBankingConnectionKey: input.reconnects, sessionId: `session-${id}`, state: `state-${id}`, status: input.reconnects ? EnableBankingConnectionStatus.LINKED : EnableBankingConnectionStatus.EXPIRED, tenantKey: household.tenant }, { partial: true });
+      const detail = early('first');
+      await em.flush();
+      const [left, taken] = [await addAccount(em, household, { name: 'Card' }), await addAccount(em, household, { name: 'Current' })];
+      left.enableBankingConnectionKey = detail;
+      const successor = early('second', { reconnects: detail });
+      await em.flush();
+      em.assign(taken, { createdAt: daysAgo(200), enableBankingConnectionKey: successor });
+      const row = em.create(BankSyncAlertDelivery, { appuserKey: household.appuser, channel: BankSyncAlertChannel.EMAIL, enableBankingConnectionKey: detail, episodeKey: until.toISOString(), event: BankSyncAlertEventType.CONSENT_REVOKED, status: BankSyncAlertDeliveryStatus.SENT }, { partial: true });
+      await em.flush();
+      await age('bank_sync_alert_delivery', 'bank_sync_alert_delivery_key', row.bankSyncAlertDeliveryKey, 'updated_at', daysAgo(39));
+
+      expect((await loadConnectionHealth(db.em(), { enableBankingConnectionKey: detail.enableBankingConnectionKey, scope: 'connection' }))[0]?.renewed).toBe(true);
+      expect(await purgeBankSyncAlertDeliveries(db.em(), now)).toEqual({ deleted: 0, kept: 1 });
     });
   });
 

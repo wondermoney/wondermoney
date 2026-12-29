@@ -9,6 +9,7 @@ import { afterEach, beforeEach, test, vi } from "vitest";
 import type { BankingAlert } from "@/lib/api/banking/useBankingAlerts";
 
 import homeMessages from "../../messages/en/home.json";
+import ptHomeMessages from "../../messages/pt/home.json";
 import { BANK_ALERTS_DISMISSED_KEY } from "./bank-alerts";
 import { BankAlertsBanner } from "./BankAlertsBanner";
 
@@ -50,9 +51,9 @@ const alert = (overrides: Partial<BankingAlert> & Pick<BankingAlert, "id" | "kin
   ...overrides,
 });
 
-function renderBanner() {
+function renderBanner(locale: "en" | "pt" = "en") {
   return render(
-    <NextIntlClientProvider locale="en" messages={homeMessages}>
+    <NextIntlClientProvider locale={locale} messages={locale === "pt" ? ptHomeMessages : homeMessages}>
       <BankAlertsBanner />
     </NextIntlClientProvider>,
   );
@@ -107,6 +108,30 @@ test("names the bank and the days left, counts the rest, and links to connection
     screen.getByRole("link", { name: "Reconnect" }).getAttribute("href"),
     "/settings?tab=connections",
   );
+});
+
+test("says when an access ended, links to connections and can be dismissed", async () => {
+  state.query = { data: { alerts: [alert({ id: "ended", kind: "access_ended", expiresAt: "2025-11-01T12:00:00Z" })] } };
+  renderBanner();
+
+  assert.match(
+    screen.getByRole("status").textContent ?? "",
+    /WonderMoney's access to Millennium BCP ended on Nov 1, 2025\. Reconnect to keep your accounts up to date\./,
+  );
+  assert.equal(
+    screen.getByRole("link", { name: "Reconnect" }).getAttribute("href"),
+    "/settings?tab=connections",
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+  assert.equal(screen.queryByRole("status"), null);
+});
+
+test("ends the sentence about an ended access with one dot in Portuguese", () => {
+  const expiresAt = `${new Date().getFullYear()}-12-22T12:00:00Z`;
+  state.query = { data: { alerts: [alert({ id: "ended", kind: "access_ended", expiresAt })] } };
+  renderBanner("pt");
+
+  assert.match(screen.getByRole("status").textContent ?? "", /terminou a 22 de dez\. Volta a ligar/);
 });
 
 test("points a sync Enable Banking refuses to the bank provider settings first, then a reconnect and the setup guide", () => {

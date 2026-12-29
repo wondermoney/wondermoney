@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SupportedLanguages } from '@entity/Appuser';
+import { accountLocale } from '@utils/account-language';
 
 import { EmailGlobalOptOutService } from '../email-global-opt-out.service';
 import { FinancialEmailOrchestrationService } from '../financial-email-orchestration.service';
@@ -129,7 +130,7 @@ describe('installed React Email package rendering', () => {
     expect(spanish.text).toContain('Este es el resumen agregado de julio de 2026.');
     expect(spanish.text).toContain('100\u00a0% · importe fijado alcanzado');
     expect(spanish.text).toContain('100,00\u00a0€ / 100,00\u00a0€');
-    expect(spanish.text).toContain('Recibes este resumen porque activaste las alertas de presupuesto en WonderMoney.');
+    expect(spanish.text).toContain('Recibes este correo porque las alertas de presupuesto están activadas en WonderMoney.');
     expect(spanish.html).toContain('/es/settings?tab=notifications');
     expect(spanish.html).toContain('https://docs.wonder.money/es/about/privacy-policy');
     expect(spanish.html).toContain('next=%2Fes%2Fbudgets');
@@ -243,7 +244,7 @@ describe('installed React Email package rendering', () => {
       expect(italian.html).not.toContain('/en/settings');
     });
 
-    // The docs site has no Italian, so the configured privacy policy opens in English; links into the app stay Italian.
+    // The privacy policy is not in Italian yet, so the configured one opens in English; links into the app stay Italian.
     it('links the privacy policy in English and the app in Italian', async () => {
       const alert = await budget(SupportedLanguages.IT);
 
@@ -273,6 +274,33 @@ describe('installed React Email package rendering', () => {
       ['a week to the 11th', { end: new Date('2026-05-11T23:00:00Z'), start: new Date('2026-05-04T23:00:00Z') }, "dal 5 all'11 maggio 2026"],
     ] as const)('names %s with the Italian prepositions', async (_shape, subjectWeek, range) => {
       expect((await weekly(SupportedLanguages.IT, subjectWeek)).text).toContain(`Settimana conclusa: ${range}.`);
+    });
+  });
+
+  describe('for a French account', () => {
+    const week = { end: new Date('2026-06-07T23:00:00Z'), start: new Date('2026-05-31T23:00:00Z') };
+    const link = accountLocale(SupportedLanguages.FR);
+
+    it('writes the weekly summary and its figures as French does', async () => {
+      const facts = { activeBudgetStatus: 'near' as const, comparisonPercentage: '-12.5', comparisonWeekTotal: '80', isoWeek: 23, isoWeekYear: 2026, subjectWeekTotal: '1820', topCategory: { amount: '50', categoryKey: 4, displayName: 'GROCERIES', isSystemCategory: true } };
+      const summary = await rendering.renderWeekly({ appuserKey: 7, currencyCode: 'EUR', facts, language: SupportedLanguages.FR, recipient: 'user@example.com', subjectWeek: week });
+
+      expect(summary.text).toContain('Voici où est parti votre argent, du 1er au 7 juin 2026.');
+      expect(summary.text).toContain('12,5\u00a0%');
+      expect(summary.text).toContain('1\u202f820,00\u00a0€');
+      expect(summary.text).toContain('Confidentialité (en anglais)');
+      expect(summary.html).toContain(`/${link}/settings?tab=notifications`);
+      expect(summary.html).toContain('https://docs.wonder.money/en/about/privacy-policy');
+    });
+
+    it('writes the monthly story with French percentages', async () => {
+      const facts = { budgetPressure: 'near' as const, categoryDeltas: [], incomeBaseline: '2000', incomeSubject: '2000', recurringChanges: [], savingsRateBaseline: '28.5', savingsRateSubject: '19', spendingBaseline: '1400', spendingSubject: '1820' };
+      const story = await rendering.renderMonthlyStory({ appuserKey: 7, currencyCode: 'EUR', facts, language: SupportedLanguages.FR, monthLabel: 'juillet 2026', narrativeSentences: [], netWorth: { subject: '50100', tone: 'positive' }, recipient: 'user@example.com' });
+
+      expect(story.subject).toBe('Votre bilan du mois\u202f: juillet 2026');
+      expect(story.text).toContain('19\u00a0%');
+      expect(story.text).toContain('28,5\u00a0%');
+      expect(story.html).toContain(`next=%2F${link}%2Freports`);
     });
   });
 

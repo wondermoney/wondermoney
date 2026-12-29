@@ -19,6 +19,7 @@ import {
 	type Porta65Input,
 } from "@/lib/calculators/porta65";
 import { PORTA65_REFERENCE_RENTS_SOURCE } from "@/lib/calculators/data/porta65ReferenceRents";
+import { buildPorta65BudgetHandoff } from "@/lib/calculatorHandoff";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
 import { formatMoney, formatNumber, formatPercent } from "@/lib/numberFormat";
@@ -289,7 +290,11 @@ function Porta65Calculator() {
 							]}
 						/>
 
-						<ResultSaveCard topic="budget" />
+						<ResultSaveCard
+							handoff={buildPorta65BudgetHandoff(locale, result)}
+							variant={result.eligible ? undefined : "rentWhole"}
+							topic="budget"
+						/>
 						<section aria-labelledby="porta65-conditions-title">
 							<h2 id="porta65-conditions-title" className="text-base font-semibold text-foreground">
 								{t(k("conditions.title"))}

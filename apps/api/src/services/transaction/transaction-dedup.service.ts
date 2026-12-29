@@ -7,6 +7,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
 import { roundMoney } from '@utils/money';
 
+import { bankDatedIn } from './bank-transaction-date';
 import { signTransactionAmount } from './transaction-direction';
 import { excludeExpired, isExpiredStatusName } from './transaction-status';
 
@@ -226,7 +227,7 @@ export async function findTransactionsSharingIds(em: Pick<EntityManager, 'find'>
 }
 
 /** What says which statement line a transaction is; its other fields stay unread, as a file has thousands. */
-const LINE_FIELDS = ['descriptionDirty', 'enableBankingTransactionId', 'externalTransactionId', 'internalTransactionId', 'nordigenInternalTransactionId', 'originalAmount', 'originalCurrencyKey', 'settlementAmount', 'settlementCurrencyKey', 'transactionDate', 'transactionStatusKey.name', 'uneditedSettlementAmount'] as const;
+const LINE_FIELDS = ['bankTransactionDate', 'descriptionDirty', 'enableBankingTransactionId', 'externalTransactionId', 'internalTransactionId', 'nordigenInternalTransactionId', 'originalAmount', 'originalCurrencyKey', 'settlementAmount', 'settlementCurrencyKey', 'transactionDate', 'transactionStatusKey.name', 'uneditedSettlementAmount'] as const;
 
 /**
  * For a statement import (`statement-line-ids.ts`): every live transaction of the account under one
@@ -264,7 +265,7 @@ export async function findStatementLines(em: Pick<EntityManager, 'find'>, accoun
       accountKey,
       deletedAt: undefined,
       nordigenInternalTransactionId: { $re: '^ref:.{1,20}$' },
-      transactionDate: { $gte: from, $lt: to },
+      ...bankDatedIn({ $gte: from, $lt: to }),
       ...(cents.length <= MOST_AMOUNTS ? { $or: [amountIn((alias) => `coalesce("${alias}".unedited_settlement_amount, "${alias}".settlement_amount)`), amountIn((alias) => `"${alias}".original_amount`)] } : {}),
     } as FilterQuery<Transaction>),
     { fields: LINE_FIELDS, filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['transactionStatusKey'] },

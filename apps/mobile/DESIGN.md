@@ -17,6 +17,8 @@ colors:
   info-text: "#006da3"
   success: "#4ac06c"
   success-text: "#007932"
+  example: "#d5e52a"
+  example-foreground: "#262a01"
   overlay-scrim: "#0a090f"
   border: "#e5e4ea"
   input-stroke: "#8c8b93"
@@ -155,6 +157,12 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   converted from web's OKLCH, which is kept beside it in `colorSources`. `design-system-sync.test.ts`
   reconverts every hex and checks the contrast floors on both halves. Change the OKLCH, never the
   hex.
+- **Example data.** Web's Example Rule holds: `example` / `exampleForeground` are the frame and bar
+  round the made-up household (`features/example-data`) and nothing else, the same in both themes,
+  and no other token comes within 20 degrees of the hue. On the phone the frame fills the safe areas
+  too, and its four screens are state inside one route: none has an address, a sheet or a detail
+  page, so a screen without the frame cannot be reached. A new one takes its data as props, holds no
+  control that writes, and links nowhere but "Add my own data".
 - **Native pieces.** Selects and menus open as bottom sheets (`OptionSheet`), web dialogs as
   `Sheet`; icons are web's lucide names mapped to SF Symbols / Material (`Icon`); relative times
   ("Balances updated 1 day ago") come from `lib/formatters/relative-time`, worded as web words

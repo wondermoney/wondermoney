@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import type { MfaVerifyOutcome } from '@/lib/auth/app-auth'
+import { noteFailure } from '@/lib/rating/run-failures'
 
 export type MfaChallengeFailure = Exclude<MfaVerifyOutcome['status'], 'verified'>
 
@@ -23,6 +24,7 @@ export function useMfaChallenge() {
     try {
       const outcome = await verify()
       if (outcome.status !== 'verified') {
+        if (outcome.status === 'unavailable') noteFailure()
         setFailure(outcome.status)
         return
       }

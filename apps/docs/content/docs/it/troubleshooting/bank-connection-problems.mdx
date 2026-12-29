@@ -1,0 +1,80 @@
+---
+title: Problemi di connessione bancaria
+description: Risolvi i problemi di collegamento di un conto bancario o di configurazione della chiave Enable Banking in WonderMoney.
+---
+
+Prima di passare alla banca, WonderMoney spiega cosa succederà, compreso l'accesso in sola lettura e dove vanno le tue credenziali.
+
+## Sintomi [#symptoms]
+
+- Il collegamento con la banca non si completa.
+- La connessione non riesce dopo che hai autorizzato l'accesso presso la banca.
+- I conti non compaiono dopo il collegamento.
+- I conti già collegati smettono di aggiornarsi.
+- La chiave Enable Banking non si salva, oppure WonderMoney la segnala come non valida.
+
+## Cosa controllare [#what-to-check]
+
+- Se hai salvato una chiave Enable Banking funzionante in Impostazioni → Provider bancario: senza, una connessione bancaria non può partire, a meno che il server non offra una chiave condivisa o tu non ti colleghi tramite SimpleFIN.
+- Se la banca supporta al momento il metodo di collegamento che stai usando.
+- Se hai completato tutti i passaggi di autorizzazione presso la banca.
+- Se il conto bancario è associato al conto giusto.
+- Se la connessione è scaduta o è stata revocata. Quando nessun conto risponde più, WonderMoney chiede alla banca se il tuo consenso è ancora valido. Se la banca l'ha chiuso in anticipo, la connessione risulta interrotta dalla banca e smette di aggiornarsi finché non la ricolleghi. Vedi più sotto Durata del consenso e ricollegamento.
+- Se la banca sta limitando gli aggiornamenti. Le banche possono consentire solo pochi aggiornamenti automatici al giorno. Quando una banca chiede a WonderMoney di rallentare, il successivo aggiornamento automatico attende l'ora indicata dalla banca, o circa un giorno se non ne indica una.
+
+## Cosa provare [#what-to-try]
+
+1. Avvia di nuovo il collegamento dalla pagina delle connessioni bancarie.
+2. Accedi con attenzione alla banca e conferma ogni schermata di autorizzazione.
+3. Attendi qualche minuto e aggiorna l'elenco dei conti.
+4. Se la procedura è bloccata, rimuovi la connessione e collegala di nuovo.
+
+## Durata del consenso e ricollegamento [#consent-length-and-reconnecting]
+
+Le banche danno a WonderMoney un accesso in sola lettura per un periodo limitato. Secondo la PSD2 un consenso dura al massimo 180 giorni, e ogni banca fissa il proprio limite, spesso 90 o 180 giorni. L'elenco delle connessioni nelle Impostazioni mostra quando termina ogni consenso.
+
+- **In scadenza.** Negli ultimi 14 giorni prima della fine di un consenso, la connessione mostra quanti giorni restano e propone **Ricollega**, sul web e nell'app mobile.
+- **Scaduto.** Il consenso ha raggiunto la data di fine. I dati smettono di aggiornarsi finché non ricolleghi la banca.
+- **Interrotta dalla tua banca.** La banca ha chiuso il consenso prima della data di fine, per esempio dopo che hai cambiato la password dell'home banking o revocato l'accesso nell'app della banca. I dati smettono di aggiornarsi finché non la ricolleghi.
+
+WonderMoney ti avvisa anche via email circa 7 giorni prima della fine di un consenso, di nuovo nell'ultimo giorno, una volta 3 giorni dopo la fine se non hai ricollegato la banca, e quando la banca lo chiude in anticipo. Per disattivare questi avvisi, vedi [Preferenze email](/it/docs/settings-security-privacy/email-preferences).
+
+Quando ricolleghi una banca, parte un nuovo consenso con la stessa banca. Al termine, WonderMoney abbina i conti della banca a quelli che hai già tramite l'identificativo che la banca dà a ogni conto o il numero di conto (IBAN), e tramite la valuta: conti, saldi e storico delle transazioni restano come sono. Un conto che la banca condivide senza numero di conto, come una carta, viene abbinato in base al nome, alla valuta e al fatto di essere o no una carta, e solo con i conti della connessione su cui hai selezionato **Ricollega**. Se aggiungi la banca come nuova connessione, invece di usare **Ricollega**, nessun conto viene abbinato in base al nome. Le versioni meno recenti dell'app mobile non dicono quale connessione stai ricollegando: un collegamento fatto da una di queste può ancora riutilizzare una carta della tua unica connessione terminata con quella banca. Una carta che hai rinominato viene abbinata solo tramite l'identificativo della banca, che WonderMoney salva per le carte collegate o ricollegate a partire da questa versione; una carta rinominata e collegata prima ricompare come nuovo conto la prima volta che la ricolleghi. La vecchia connessione esce dall'elenco quando tutti i suoi conti sono passati alla nuova. Un conto che hai rimosso non viene ripristinato. Quando WonderMoney non può capire quale dei tuoi conti sia, per esempio con due carte dallo stesso nome, lo aggiunge come nuovo conto con il suo storico e mantiene quello vecchio, con il proprio storico, sulla vecchia connessione.
+
+## Problemi con la chiave Enable Banking [#enable-banking-key-problems]
+
+La maggior parte dei problemi di connessione dipende da come è stata configurata l'applicazione Enable Banking, non dalla banca. Prima di riprovare, controlla questi punti:
+
+- **Applicazione creata con Sandbox invece di Production.** Sandbox si collega solo a dati bancari finti, quindi non può mai collegare un conto reale. Controlla la pagina dell'applicazione nel Control Panel di Enable Banking: se l'ambiente è Sandbox, registra una nuova applicazione scegliendo **Production**. Per la configurazione completa, vedi [Collega il primo conto bancario](/it/docs/start-here/connect-first-bank-account).
+- **Il modulo dell'applicazione non si inviava.** Con **Production** selezionato, Enable Banking richiede tutti i campi del modulo, compresi **Email for data protection matters**, **Privacy URL of the application** e **Terms URL of the application**. Se uno è vuoto non registra l'applicazione, quindi controlla di aver compilato tutti e sei i campi. La procedura guidata mostra ogni valore nell'ordine del modulo.
+- **È stato scelto "Request activation" invece di "Activate by linking accounts".** Il Control Panel di Enable Banking mostra entrambi i pulsanti dopo la registrazione di un'applicazione. "Request activation" avvia una verifica aziendale (KYB) che non serve per l'uso personale e che, da sola, non attiva un'applicazione personale. Usa invece "Activate by linking accounts", che attiva l'applicazione guidandoti nel collegamento di uno dei tuoi conti bancari.
+- **Una seconda banca non si collega, oppure compare "Nessun conto è stato condiviso".** La tua applicazione Enable Banking è in modalità personale limitata: può leggere solo i conti collegati a essa nel Control Panel di Enable Banking, che esclude tutti gli altri. Attivando l'applicazione hai collegato solo la prima banca. Quando una banca si collega ma nessun conto arriva a WonderMoney, compare **Nessun conto è stato condiviso** e non viene aggiunto nulla. Apri la tua applicazione nel Control Panel, seleziona **Link accounts**, collega i conti di quella banca, poi collega di nuovo la banca in WonderMoney. Lo stesso messaggio compare se non hai condiviso nessun conto nella schermata della tua banca. Vedi [Aggiungere altre banche in seguito](/it/docs/start-here/connect-first-bank-account#add-more-banks-later). Se il tuo server condivide una sola chiave con la famiglia, chiedi a chi lo gestisce di collegare i conti.
+- **Enable Banking dice che la tua applicazione non è più attiva.** Nessuna sincronizzazione delle tue banche riesce, e la cronologia dice che la tua applicazione Enable Banking non è più attiva. Enable Banking ha smesso di accettarla, quindi attendere o ricollegare una banca non basta. Riattiva l'applicazione nel Control Panel di Enable Banking e le tue banche torneranno a sincronizzarsi. Oppure registrane una nuova, aggiungi la sua chiave in **Impostazioni → Provider bancario**, poi ricollega ogni banca in **Impostazioni → Connessioni**: una connessione bancaria conserva la chiave con cui è stata creata, quindi una nuova chiave serve solo per le banche che colleghi dopo averla aggiunta. [Collega il primo conto bancario](/it/docs/start-here/connect-first-bank-account) spiega come fare. I tuoi conti e lo storico restano come sono. Dopo due giorni di sincronizzazioni non riuscite, WonderMoney ti avvisa anche via email e nella schermata Home, con un link a **Impostazioni → Provider bancario**. Se il tuo server condivide una sola chiave con la famiglia, chiedi a chi lo gestisce.
+
+<Callout type="error" title="Hai perso la chiave privata scaricata">
+  Enable Banking mostra la chiave privata una volta sola, nel momento in cui viene generata, e non può mostrarla di nuovo, nemmeno tramite la propria assistenza. Se non hai una copia del file `.pem` e non lo trovi più, non c'è modo di recuperarlo. L'unica soluzione è registrare una nuova applicazione nel Control Panel. Questa volta lascia che sia WonderMoney a creare la chiave (**Impostazioni → Provider bancario → Lascia che WonderMoney crei la chiave**): registri solo il suo certificato, e non c'è nessun file di chiave da perdere.
+</Callout>
+
+## Errori e cronologia delle sincronizzazioni [#sync-errors-and-history]
+
+Una sincronizzazione non riuscita viene annotata nella cronologia della connessione. Seleziona **Cronologia sincronizzazioni** sulla connessione, sul web o nell'app mobile, per vedere le ultime 20 volte in cui WonderMoney ha provato a sincronizzarla e com'è andata. **Errore** in **Impostazioni → Connessioni** significa che non è stato possibile completare la connessione stessa, non che una sincronizzazione non è riuscita. WonderMoney sincronizza ogni connessione automaticamente circa una volta al giorno, e una sincronizzazione non riuscita può essere ripetuta una volta, mezz'ora dopo. Una connessione che continua a non riuscire di solito ha bisogno di **Ricollega**.
+
+A volte una banca invia le transazioni ma non il saldo del conto. WonderMoney sincronizza comunque le transazioni e calcola il saldo a partire da quelle, e la cronologia dice **Le tue transazioni sono state sincronizzate, ma la tua banca non ha inviato il saldo.** Finché la banca non invia di nuovo un saldo, la pagina del conto mostra sotto il saldo **Saldo al** e la data dell'ultimo inviato dalla banca, sul web e nell'app mobile. La nota sparisce alla prima sincronizzazione in cui la banca invia un saldo; non devi ricollegare nulla.
+
+Quando la tua banca non dà più accesso a uno dei conti di una connessione, di solito perché è stato chiuso, gli altri conti continuano a sincronizzarsi e la connessione dice **Uno dei tuoi conti non è più disponibile presso la tua banca.** Lo dice anche il conto stesso, con la data in cui la banca l'ha comunicato per la prima volta: **Non disponibile presso la tua banca** nell'elenco dei conti sul web, e una nota sotto il saldo nella pagina del conto, sul web e nell'app mobile. La nota sparisce alla prima sincronizzazione in cui la banca dà di nuovo accesso al conto.
+
+Durante un'interruzione del provider, come Enable Banking, l'elenco delle banche non può essere caricato: l'app mobile lo segnala e propone **Riprova**, mentre sul web l'elenco resta vuoto. I dati che hai già non cambiano. Puoi avviare di nuovo il collegamento quando il provider torna disponibile.
+
+Per la procedura completa, vedi [Gestisci le connessioni bancarie](/it/docs/accounts-transactions/manage-bank-connections).
+
+## Quando contattare l'assistenza [#when-to-contact-support]
+
+Contatta l'assistenza se la banca risulta supportata ma la connessione non riesce nemmeno dopo un nuovo tentativo, oppure se il conto si collega ma dopo un'attesa ragionevole non arriva nessun dato.
+
+
+## Pagine correlate [#related-pages]
+
+- [Collega il primo conto bancario](/it/docs/start-here/connect-first-bank-account)
+- [Problemi di accesso](/it/docs/troubleshooting/sign-in-problems)
+- [Problemi di configurazione del budget](/it/docs/troubleshooting/budget-setup-problems)
+- [Contatta l'assistenza](/it/docs/troubleshooting/contact-support)

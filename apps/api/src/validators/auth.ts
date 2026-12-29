@@ -3,10 +3,11 @@ import { z } from 'zod';
 
 import { SupportedLanguages } from '@entity/Appuser';
 import { LANDING_VISITOR_ID_PATTERN } from '@service/analytics/analytics-ids';
+import { type CopyLocale, WEB_LOCALES, type WebLocale } from '@utils/account-language';
 
 /** The web locales a signup can start from. */
-export const SIGNUP_ROUTE_LOCALES = ['en', 'pt', 'es', 'it'] as const;
-export type SignupRouteLocale = (typeof SIGNUP_ROUTE_LOCALES)[number];
+export const SIGNUP_ROUTE_LOCALES = WEB_LOCALES;
+export type SignupRouteLocale = WebLocale;
 
 /**
  * The wonder.money page a signup came from: the route id of a landing tool or curated list
@@ -52,9 +53,10 @@ export const authCallbackRequestSchema = z.object({
   }),
 });
 
-const EMAIL_LANGUAGE_BY_ROUTE_LOCALE: Readonly<Record<SignupRouteLocale, SupportedLanguages>> = {
+const EMAIL_LANGUAGE_BY_ROUTE_LOCALE: Readonly<Record<CopyLocale, SupportedLanguages>> = {
   en: SupportedLanguages.EN,
   es: SupportedLanguages.ES,
+  fr: SupportedLanguages.FR,
   it: SupportedLanguages.IT,
   pt: SupportedLanguages.PT,
 };

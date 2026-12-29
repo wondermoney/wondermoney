@@ -1,0 +1,106 @@
+# bank-sync-alert-ended: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: WonderMoney can no longer read Example Bank
+Preheader: Its permission ended on 3 November. Reconnect to keep your accounts up to date.
+
+Hi Marta,
+
+
+TIME TO RECONNECT YOUR BANK
+
+WonderMoney's permission to read your Example Bank accounts ended on 3 November, so new transactions and balances no longer arrive. Reconnect to keep them up to date. Your accounts and history stay as they are.
+
+Reconnect your bank https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
+
+You're receiving this because a bank is connected to your WonderMoney account.
+
+Unsubscribe from bank connection alerts https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: O WonderMoney já não consegue ler o Example Bank
+Preheader: A autorização terminou a 3 November. Volta a ligar para manteres as contas atualizadas.
+
+Olá Marta,
+
+
+ESTÁ NA HORA DE VOLTAR A LIGAR O TEU BANCO
+
+A autorização do WonderMoney para ler as tuas contas do Example Bank terminou a 3 November, por isso já não chegam novas transações nem saldos. Volta a ligar para as manteres atualizadas. As tuas contas e o histórico ficam como estão.
+
+Voltar a ligar o banco https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
+
+Recebes este email porque tens um banco ligado à tua conta WonderMoney.
+
+Deixar de receber alertas de ligações bancárias https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: WonderMoney ya no puede leer Example Bank
+Preheader: La autorización terminó el 3 November. Vuelve a conectar para mantener tus cuentas al día.
+
+Hola Marta,
+
+
+ES HORA DE VOLVER A CONECTAR TU BANCO
+
+La autorización de WonderMoney para leer tus cuentas de Example Bank terminó el 3 November, así que ya no llegan nuevas transacciones ni saldos. Vuelve a conectar para mantenerlas al día. Tus cuentas y tu historial se quedan como están.
+
+Volver a conectar el banco https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
+
+Recibes este correo porque tienes un banco conectado a tu cuenta de WonderMoney.
+
+Dejar de recibir alertas de conexiones bancarias https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: WonderMoney non può più leggere i dati di Example Bank
+Preheader: L'autorizzazione è scaduta il 3 November. Ricollega la banca per mantenere aggiornati i conti.
+
+Ciao Marta,
+
+
+È ORA DI RICOLLEGARE LA TUA BANCA
+
+L'autorizzazione di WonderMoney a leggere i tuoi conti Example Bank è scaduta il 3 November, quindi non arrivano più nuove transazioni e saldi. Ricollega la banca per mantenerli aggiornati. I tuoi conti e lo storico restano come sono.
+
+Ricollega la tua banca https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
+
+Ricevi questa email perché hai una banca collegata al tuo account WonderMoney.
+
+Annulla l'iscrizione agli avvisi sulle connessioni bancarie https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: WonderMoney n’a plus accès à vos comptes Example Bank
+Preheader: L’autorisation a expiré le 3 November. Reconnectez la banque pour garder vos comptes à jour.
+
+Bonjour Marta,
+
+
+IL EST TEMPS DE RECONNECTER VOTRE BANQUE
+
+L’autorisation donnée à WonderMoney de lire vos comptes Example Bank a expiré le 3 November : les nouvelles transactions et les soldes n’arrivent plus. Reconnectez la banque pour les garder à jour. Vos comptes et leur historique sont conservés.
+
+Reconnecter votre banque https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
+
+Vous recevez cet e-mail car une banque est connectée à votre compte WonderMoney.
+
+Se désabonner des alertes de connexion bancaire https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

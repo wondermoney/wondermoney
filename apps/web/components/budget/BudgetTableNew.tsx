@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronRight, Trash } from "lucide-react";
+import { Trash } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   CSSProperties,
@@ -48,6 +48,7 @@ import {
 } from "../../lib/utils/currencySymbol";
 import { Button } from "../ui/button";
 import CellNumeric from "../ui/Table/Cell/CellNumeric";
+import { ExpandButton } from "./ExpandButton";
 
 const FOOTER_DIGITS = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
 
@@ -138,7 +139,7 @@ function MobileBudgetEditorList({
                       className="text-current"
                     />
                   </div>
-                  <Text className="min-w-0 truncate font-medium">
+                  <Text className="min-w-0 font-medium break-words">
                     {parentRow.isSystemCategory
                       ? t(getCategoryTranslationKey(parentRow.name))
                       : parentRow.name}
@@ -168,7 +169,7 @@ function MobileBudgetEditorList({
 
             <div className="mt-3 grid grid-cols-3 gap-3 text-sm">
               <div>
-                <Text variant="smallText" className="text-muted-foreground">
+                <Text variant="smallText" className="text-muted-foreground block">
                   {t("monthly")}
                 </Text>
                 <Text className="font-mono text-sm whitespace-nowrap">
@@ -179,7 +180,7 @@ function MobileBudgetEditorList({
                 </Text>
               </div>
               <div>
-                <Text variant="smallText" className="text-muted-foreground">
+                <Text variant="smallText" className="text-muted-foreground block">
                   {t("monthly-percentage")}
                 </Text>
                 <Text className="font-mono text-sm whitespace-nowrap">
@@ -190,7 +191,7 @@ function MobileBudgetEditorList({
                 </Text>
               </div>
               <div>
-                <Text variant="smallText" className="text-muted-foreground">
+                <Text variant="smallText" className="text-muted-foreground block">
                   {t("annually")}
                 </Text>
                 <Text className="font-mono text-sm whitespace-nowrap">
@@ -224,7 +225,7 @@ function MobileBudgetEditorList({
                                 className="text-current"
                               />
                             </div>
-                            <Text className="min-w-0 truncate font-medium">
+                            <Text className="min-w-0 font-medium break-words">
                               {row.isSystemCategory
                                 ? t(getCategoryTranslationKey(row.name))
                                 : row.name}
@@ -242,7 +243,7 @@ function MobileBudgetEditorList({
                                 </span>
                               </div>
                             )}
-                            <div className="flex items-center justify-between gap-3">
+                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                               <span>
                                 {isMonthlyRow(row)
                                   ? t("monthly")
@@ -617,33 +618,22 @@ const BudgetTable: React.FC<BudgetTableProps> = ({
         id: "expander", // Make sure it has an ID
         size: 50,
         header: ({ table }) => (
-          <Button
-            variant="ghost"
+          <ExpandButton
+            expanded={table.getIsAllRowsExpanded()}
             onClick={table.getToggleAllRowsExpandedHandler()}
             size={isDesktop ? "default" : "xs"}
-          >
-            {table.getIsAllRowsExpanded() ? (
-              <ChevronDown className="size-4" />
-            ) : (
-              <ChevronRight className="size-4" />
-            )}
-          </Button>
+          />
         ),
         cell: (info) => {
           return (
             <div className={info.row.depth === 1 ? "pl-2" : ""}>
               {info.row.getCanExpand() ? (
-                <Button
-                  variant="ghost"
+                <ExpandButton
+                  expanded={info.row.getIsExpanded()}
+                  category={info.row.original}
                   onClick={info.row.getToggleExpandedHandler()}
                   size={isDesktop ? "default" : "xs"}
-                >
-                  {info.row.getIsExpanded() ? (
-                    <ChevronDown className="size-4" />
-                  ) : (
-                    <ChevronRight className="size-4" />
-                  )}
-                </Button>
+                />
               ) : null}
             </div>
           );

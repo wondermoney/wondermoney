@@ -88,6 +88,7 @@ flowchart TD
 | Comes back from the bank | A notice says whether it worked | The same, then an offer of phone alerts | [Bank connection result](#bank-connection-result), [phone alerts offer](#phone-alerts-offer-mobile) |
 | Imports a statement | From onboarding, Home or an account | The same | None while it goes well |
 | Adds an account by hand | The account's page offers its first transactions | The same | [Empty account actions](#empty-account-actions) |
+| Not ready to add an account | A quiet option below the ways in opens a made-up household to look at | The same | [Example data](#example-data) |
 | Does nothing | Home shows three ways to start | The same | [First account card](#first-account-card), then the [first reminder](#first-reminder) and the [last reminder](#last-reminder) |
 | First data arrives | Home fills in | The same | [Your first transactions are in](#your-first-transactions-are-in) |
 
@@ -122,6 +123,7 @@ flowchart LR
 | Creates a first budget | None | None | None |
 | Creates a first goal | None | None | None |
 | Adds a portfolio | If an account may hold the same money, a question | The same | [Is this the same money?](#is-this-the-same-money) |
+| Has opened the app on three days, with data in it | None | The phone's own prompt to rate the app, at most once per version | [Store rating prompt](#store-rating-prompt-mobile) |
 | Gets a first summary | None | None | [Weekly insights](#weekly-insights), [monthly story](#monthly-story) |
 
 ### 4. Regular use
@@ -162,7 +164,8 @@ flowchart TD
   revoked --> alert
   failing --> alert
   alert --> reconnect["Reconnect"]
-  ending -- "nobody acts" --> ended["Access has ended: no further alert"]
+  ending -- "nobody acts" --> ended["Access has ended: banner, and one email after 3 days"]
+  ended --> reconnect
   firstfail --> recovery["Recovery email, 1 hour later"]
   cancelled --> notice["Notice on screen only"]
   imp["Import"] --> ifail["Stops with an error"]
@@ -171,8 +174,8 @@ flowchart TD
 
 | What broke | What the person is told | If they do nothing |
 |---|---|---|
-| Access ends soon | [Bank connection alert](#bank-connection-alert) at 7 days and in the last day, [push](#bank-push), [banner](#bank-alert-banner) | After the end date all three stop. The account's badge and the connection's status in Settings are the only signs left. |
-| The bank ended access early | One alert, push and banner | The same, once the original end date passes |
+| Access ends soon | [Bank connection alert](#bank-connection-alert) at 7 days and in the last day, [push](#bank-push), [banner](#bank-alert-banner) | From the end date the [banner](#bank-alert-banner) says the access ended, until they reconnect, remove the connection, close its accounts or dismiss it. One [email](#bank-connection-alert) three days after the end, and no push |
+| The bank ended access early | One alert, push and banner | The banner stays, also past the original end date. No second email |
 | Syncs failing for 2 days | One alert, push and banner, if it is something the person can act on or the bank is not answering | The banner stays until dismissed or fixed |
 | Syncs failing for another reason | Nothing by email or push. The [account sync badge](#account-sync-badge) turns old after a day | Nothing |
 | The first sync after connecting failed | [Bank recovery](#bank-recovery) email an hour later | Nothing more |
@@ -353,8 +356,8 @@ What can reach one person on the same day:
 Every entry has the same nine fields. "None" and "not measured" are answers, not gaps.
 
 **Languages.** The emails, the push texts and both apps exist in English, Portuguese, Spanish and
-Italian ("all four"). An email uses the language of the person's account unless its entry says
-otherwise.
+Italian ("all four"), and in French too. A French account's links open the web app in French. An email uses the language of the person's account
+unless its entry says otherwise.
 
 **How we know it works.** Opening an email is never tracked, and there is no click rate. For the
 optional emails the web app counts visits that came from a link in one, as `email_link_opened`
@@ -659,9 +662,9 @@ account.
 | Field | |
 |---|---|
 | Purpose | Get a bank connection renewed or repaired before data goes missing |
-| Audience and conditions | Only the member who connected the bank. One of four: access ends within seven days; within a day; the bank ended it early; or syncs have failed for 48 hours for something the person can act on, or because the bank is not answering |
-| Timing and frequency | Checked every day at 08:00 UTC. Once per stage of each consent, and once per run of failures: a renewed consent or a new run of failures can alert again |
-| Never when | The access end date has passed; the failure is one the person cannot change; it was fixed before sending; the connection has no open account |
+| Audience and conditions | Only the member who connected the bank. One of five: access ends within seven days; within a day; it ended three days ago and nobody reconnected; the bank ended it early; or syncs have failed for 48 hours for something the person can act on, or because the bank is not answering |
+| Timing and frequency | Checked every day at 08:00 UTC. Once per stage of each consent, and once per run of failures: a renewed consent or a new run of failures can alert again. The one about an ended access goes three to six days after the end, or not at all |
+| Never when | The access ended more than six days ago; it ended, on its date or early, and was [reconnected](#bank-alert-banner); the bank ended it early and that was already said; the failure is one the person cannot change; it was fixed before sending; the connection has no open account |
 | Consent | Email category `BANK_SYNC_ALERTS`, on by default |
 | Action | Reconnect your bank, or open the bank provider settings when Enable Banking refuses the key |
 | Languages | All four |
@@ -675,9 +678,9 @@ account.
 | Purpose | Bring back someone whose new bank connection did not load |
 | Audience and conditions | The bank was linked, but its first sync ended without all the data. It is not about someone who left the bank's page before finishing: nothing was linked then |
 | Timing and frequency | One hour after the failure, once per failure |
-| Never when | It worked in the meantime; trying again cannot help (the bank no longer has the account, or it belongs to another household, or Enable Banking refuses the key) |
+| Never when | That same first sync was run again and finished in the meantime (a later regular sync that works does not stop the email); trying again cannot help (the bank no longer has the account, or it belongs to another household, or Enable Banking refuses the key) |
 | Consent | Email category `ACCOUNT_RECOVERY`, on by default |
-| Action | Retry the connection (opens Accounts) |
+| Action | View your accounts (opens Accounts), to see what came in and connect the bank again if something is missing |
 | Languages | All four |
 | How we know it works | `email_link_opened` with campaign `bank_recovery`; [`bank-sync-incidents.sql`](analytics/bank-sync-incidents.sql) for the failures |
 | Code | Template `bank-recovery`; `services/bank-sync/bank-recovery.service.ts`, `services/bank-sync/bank-sync-incident.service.ts` |
@@ -729,9 +732,9 @@ all" does not stop them.
 | Field | |
 |---|---|
 | Purpose | The same as the bank connection alert email. Does not name the bank |
-| Audience and conditions | The same four events as the [bank connection alert](#bank-connection-alert) |
+| Audience and conditions | The same events as the [bank connection alert](#bank-connection-alert), except an access that ended on its date |
 | Timing and frequency | With the daily check at 08:00 UTC. Once per event |
-| Never when | The category is off; no phone is registered; the cases of the email |
+| Never when | The access end date has passed; the category is off; no phone is registered; the cases of the email |
 | Consent | Push category `bankSyncAlerts`, off by default, and the phone's permission. The only one the app [offers](#phone-alerts-offer-mobile) |
 | Action | Opens the bank connections |
 | Languages | All four |
@@ -781,6 +784,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | [First server setup](#first-server-setup-web) | Web | The first account exists |
 | [Onboarding](#onboarding-web) | [Web](#onboarding-web), [mobile](#onboarding-mobile) | Skipped or finished |
 | [First account card](#first-account-card) | Web, mobile | The first account exists |
+| [Example data](#example-data) | Web, mobile | Leaving it, or the first account exists |
 | [Setup checklist](#setup-checklist) | Web, mobile | Hidden for 14 days, or all done |
 | [Empty account actions](#empty-account-actions) | Web, mobile | The first transaction |
 | [Page tours](#page-tours-web) | Web | Seen once |
@@ -883,6 +887,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | How we know it works | `bank_key_setup_started` from `home_card`, and `first_account_created` with the way in. The card itself is not measured |
 | Code | `apps/web/components/activation/NoAccountsCard.tsx`, `apps/mobile/src/features/net-worth/no-accounts-card.tsx` |
 
+#### Example data
+
+| Field | |
+|---|---|
+| Purpose | Let someone who has just signed up see what WonderMoney does before adding an account, and never let it pass for their own data |
+| Audience and conditions | The household has no account, on the account step of [onboarding](#onboarding-web) or under the [first account card](#first-account-card), on a server with its demo on |
+| Timing and frequency | An option, not a message: nothing opens by itself. In the example a frame and a bar in a colour of their own stay on every screen and cannot be dismissed. A reload, a link or a new tab shows the person's own Home. On mobile so does coming back from the background, a tapped notification and a locked app |
+| Never when | The household has an account; the server has no demo household; the demo account |
+| Consent | None asked |
+| Action | "Look around with example data" opens Home, transactions, budgets and portfolio of the demo household, to read only. "Add my own data" goes back to the ways to add an account |
+| Languages | All four |
+| How we know it works | `example_data_opened`, by where it was opened. It counts neither as onboarding done nor as a first account |
+| Code | `apps/web/components/example/`, `apps/web/lib/example/`, `apps/mobile/src/features/example-data/`, `apps/api/src/middleware/example-household.ts` |
+
 #### Setup checklist
 
 | Field | |
@@ -957,14 +975,19 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Field | |
 |---|---|
 | Purpose | The [bank connection alert](#bank-connection-alert) on Home: the most urgent one in words, and how many more |
-| Audience and conditions | The same decision as the email, for the person's own connections. It does not depend on the email or push switches |
+| Audience and conditions | The same decision as the email, for the person's own connections. From the end date on it says the access ended, or, if the bank ended it early, still that. It does not depend on the email or push switches |
 | Timing and frequency | On Home until fixed or dismissed. Dismissing hides those alerts on that browser or phone; the next stage, or a new failure, shows again |
-| Never when | The access end date has passed; the list could not load |
+| Never when | The access ended, on its date or early, and a Reconnect took over any of its accounts, even if one stayed behind, for as long as that connection is not removed; the connection was removed or has no open account; the list could not load. A mobile app older than the ended access alert leaves it out |
 | Consent | None asked |
 | Action | Reconnect, or open the bank provider settings and the guide when Enable Banking refuses the key |
 | Languages | All four |
 | How we know it works | Not measured |
 | Code | `apps/web/components/home-overview/BankAlertsBanner.tsx`, `apps/mobile/src/features/net-worth/bank-alert-banner.tsx`, `services/bank-sync-alerts/bank-sync-alert-in-app.ts` |
+
+Adding the same bank again without Reconnect does not count as reconnecting: if it leaves an account
+behind, such as a card, the banner about the old access stays, because that account no longer
+updates. The same goes for a Reconnect that signed in with another login and brought only new
+accounts.
 
 #### Bank connection result
 
@@ -1063,6 +1086,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | [Confirm your email notice](#confirm-your-email-notice) | Web, mobile | Confirmed |
 | [AI allowance notice](#ai-allowance-notice) | Web, mobile | The next day |
 | [Portfolio status notices](#portfolio-status-notices-web) | Web | The data is complete |
+| [Store rating prompt](#store-rating-prompt-mobile) | Mobile | Answered or closed; at most once per app version |
 
 #### Home insights
 
@@ -1190,6 +1214,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | How we know it works | Not measured |
 | Code | `apps/web/components/portfolio/PortfolioHistoryStatusBanner.tsx`, `apps/web/components/portfolio/PortfolioUnclassifiedHoldingsBanner.tsx` |
 
+#### Store rating prompt (mobile)
+
+| Field | |
+|---|---|
+| Purpose | Get ratings in the App Store and on Google Play from people the app already works for |
+| Audience and conditions | Their own account shows transactions a bank sync brought, or an import on this phone wrote rows; and they opened the app on at least three different days |
+| Timing and frequency | On Home with its figures loaded, after four seconds without a touch and at least 15 seconds after the app opened or came back. At most once per app version and once in 14 days. It is the phone's own prompt, with no question of ours before it and no button that opens it. The store decides whether it shows, and never says |
+| Never when | Onboarding is not finished; the demo or the [example data](#example-data); anything failed since the app started, or Home shows a bank problem; the app lock is turned on; a TestFlight build, a phone without the Play Store, or an older development build. The app asks only when Home is in front with no sheet or menu open; the phone shows its prompt a moment later, so on Android it can still cover something opened in between |
+| Consent | None asked. The phone keeps, and sends nowhere: how many days the app was opened (up to three) with the last of them, whether an import brought data, and the version and day of the last request. All but the last request, which belongs to the phone, is cleared when the session ends or another account takes over |
+| Action | Rate, or close it |
+| Languages | The phone's; the text is Apple's or Google's |
+| How we know it works | `rating_prompt_requested` says that the app asked. Ratings are read in App Store Connect and the Play Console |
+| Code | `apps/mobile/src/features/rating/use-rating-prompt.ts`, `apps/mobile/src/lib/rating/rating-rule.ts` |
+
 ### Emails to the team
 
 To the server's support inbox (`SUPPORT_EMAIL`), never to a user.
@@ -1310,24 +1348,27 @@ reason is clear. C asks before there is anything to be told about.
 
 **Status: open.**
 
+**Decided 2026-12-28, for one of them:** a bank access that ended keeps its
+[banner](#bank-alert-banner) and sends one [email](#bank-connection-alert) three days later, so it is
+no longer in this list. The rest is open.
+
 **Today:** each of these passes in silence.
 
 | Moment | What exists |
 |---|---|
 | Someone accepts an invitation | They appear in the household settings |
 | A member leaves or is removed | They disappear from the household settings |
-| Bank access has ended and nobody reconnected | The account badge and the connection's status |
 | An import fails after the person left | Nothing. The mobile app reopens an unfinished one |
 | A bank key lapses | The card on Home goes away |
 | First budget or first goal | Nothing beyond the page itself |
 | A goal is reached | The goal shows its progress |
 
 - **A.** Leave them all.
-- **B.** Three messages: an email to the inviter when an invitation is accepted, one to a person
-  who was removed, and a notice on Home while a bank connection has ended.
+- **B.** Two messages: an email to the inviter when an invitation is accepted, and one to a person
+  who was removed.
 - **C.** All of them, celebrations included.
 
-**Recommendation: B.** Those three tell someone a fact they need and cannot easily find. The first
+**Recommendation: B.** Those two tell someone a fact they need and cannot easily find. The first
 budget, first goal and goal reached belong on the screen where they happen, if anywhere.
 
 ### 6. Rules for emails sent by hand

@@ -1,7 +1,7 @@
 import { TransactionalEmailLayout } from "../../emails/components/TransactionalEmail";
 import { campaignUrl } from "../campaign-url";
 import { resolveBrandName } from "../components/Brand";
-import type { CreditCardDueReminderEmailProps } from "../types";
+import type { CreditCardDueReminderEmailProps, TransactionalEmailLanguage } from "../types";
 
 export type { CreditCardDueReminderEmailProps } from "../types";
 
@@ -17,7 +17,7 @@ interface LanguageCopy {
   subject: (account: string, days: number) => string;
 }
 
-export const COPY: Record<"en" | "pt" | "es" | "it", LanguageCopy> = {
+export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   en: {
     subject: (account, days) =>
       days <= 0 ? `Your ${account} payment is due today`
@@ -42,7 +42,7 @@ export const COPY: Record<"en" | "pt" | "es" | "it", LanguageCopy> = {
     cta: "Ver extrato",
     unsubscribe: "Deixar de receber lembretes de pagamento do cartão",
     unnamedCard: "cartão",
-    footer: (brand) => `Recebes este email porque definiste um ciclo de extrato num cartão na ${brand}.`,
+    footer: (brand) => `Recebes este email porque definiste um ciclo de extrato num cartão no ${brand}.`,
   },
   es: {
     subject: (account, days) =>
@@ -68,6 +68,19 @@ export const COPY: Record<"en" | "pt" | "es" | "it", LanguageCopy> = {
     unsubscribe: "Annulla l'iscrizione ai promemoria di pagamento della carta",
     unnamedCard: "carta",
     footer: (brand) => `Ricevi questa email perché hai impostato un ciclo di estratto conto per una carta su ${brand}.`,
+  },
+  fr: {
+    subject: (account, days) =>
+      days <= 0 ? `Relevé à payer aujourd’hui pour ${account}`
+        : days === 1 ? `Relevé à payer demain pour ${account}` : `Relevé à payer dans ${days} jours pour ${account}`,
+    preheader: (amount, date) => `${amount} à payer au plus tard le ${date}.`,
+    heading: "Votre relevé de carte est bientôt à payer",
+    intro: (account, amount, period, date) =>
+      `Le relevé pour ${account} (${period}) est clos, et il reste ${amount} à payer. Le paiement est à effectuer au plus tard le ${date}. Payer dans les délais vous évite des intérêts et des frais de retard.`,
+    cta: "Voir le relevé",
+    unsubscribe: "Se désabonner des rappels de relevé de carte à payer",
+    unnamedCard: "votre carte",
+    footer: (brand) => `Vous recevez cet e-mail car vous avez indiqué les dates de relevé d’une carte dans ${brand}.`,
   },
 };
 

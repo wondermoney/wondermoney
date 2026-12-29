@@ -189,13 +189,15 @@ const CategoriesTable: React.FC<CategoriesTableProps> = ({
               : undefined
           }
         >
+          {/* The narrowest phones have room for the name or the tile, not both. */}
           <CategoryTile
             category={info.row.original}
             size={info.row.depth === 0 ? "default" : "sm"}
+            className="max-[359px]:hidden"
           />
           <span
             className={cn(
-              "min-w-0 text-sm break-words",
+              "min-w-0 text-sm break-words hyphens-auto",
               info.row.depth === 0 && "font-medium",
             )}
           >
@@ -275,7 +277,7 @@ const CategoriesTable: React.FC<CategoriesTableProps> = ({
   return (
     // On a phone the columns are fixed so the name wraps and every control
     // stays on screen, instead of the table scrolling sideways.
-    <div className="max-sm:[&_table]:table-fixed max-sm:[&_td]:px-1 max-sm:[&_th]:px-1 max-sm:[&_th:first-child]:w-12 max-sm:[&_th:last-child]:w-23 max-sm:[&_th:nth-child(3)]:w-16">
+    <div className="max-sm:[&_table]:table-fixed max-sm:[&_td]:px-1 max-sm:[&_th]:px-1 max-sm:[&_th:first-child]:w-12 max-[359px]:[&_th:first-child]:w-10 max-sm:[&_th:last-child]:w-23 max-sm:[&_th:nth-child(3)]:w-16">
       <Table
         columns={columns}
         data={categories}

@@ -9,6 +9,7 @@ import { Icon, type IconName } from '@/components/ui/icon'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { NoAccountOptionList } from '@/features/accounts/no-account-options'
+import { ExampleDataOption } from '@/features/example-data/example-data-option'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 import { GoalOptions, IconTile, toneColor, type Tone, useGoalsDraft } from './goal-options'
@@ -222,6 +223,9 @@ function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, 
           ]}
         />
       ) : null}
+
+      {/* Below every real way in, on the account step and on its no-bank choice. */}
+      {accountStep ? <ExampleDataOption source="first_run" /> : null}
     </View></ScrollView>
 
     <View style={[styles.footer, { borderTopColor: palette.border, backgroundColor: palette.background }]}>

@@ -44,7 +44,7 @@ Unsubscribe from tips to get started https://app.wonder.money/en/unsubscribe?tok
 WonderMoney · Radix Catch, Lda. · Portugal
 
 ## pt
-Subject: Adiciona a tua primeira conta à WonderMoney
+Subject: Adiciona a tua primeira conta ao WonderMoney
 Preheader: Três formas de começar. Escolhe a que te der mais jeito.
 
 Olá Marta,
@@ -52,7 +52,7 @@ Olá Marta,
 
 FALTA SÓ A TUA PRIMEIRA CONTA
 
-A tua conta na WonderMoney está pronta. Tudo começa pela primeira conta: assim que a adicionares, vês os teus saldos, gastos e orçamentos. Escolhe a forma que te der mais jeito:
+A tua conta no WonderMoney está pronta. Tudo começa pela primeira conta: assim que a adicionares, vês os teus saldos, gastos e orçamentos. Escolhe a forma que te der mais jeito:
 
 1
 
@@ -72,7 +72,7 @@ Cria uma conta à mão https://app.wonder.money/en?start=manual&utm_source=wonde
 
 Para dinheiro, ou um banco que ainda não é suportado.
 
-A WonderMoney é gratuita, sem anúncios nem planos pagos, e é feita com as sugestões de quem a usa.
+O WonderMoney é gratuito, sem anúncios nem planos pagos, e é feito com as sugestões de quem o usa.
 
 Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.
 
@@ -167,6 +167,49 @@ Aggiungi il tuo primo conto https://app.wonder.money/en?utm_source=wondermoney&u
 Ricevi questa email perché hai creato un account WonderMoney e non hai ancora aggiunto nessun conto.
 
 Annulla l'iscrizione ai consigli per iniziare https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Ajoutez votre premier compte dans WonderMoney
+Preheader: Trois façons de commencer. Choisissez la méthode qui vous convient.
+
+Bonjour Marta,
+
+
+IL NE MANQUE QUE VOTRE PREMIER COMPTE
+
+Votre compte WonderMoney est prêt. Ajoutez-y un premier compte pour voir vos soldes, vos dépenses et vos budgets. Choisissez la méthode qui vous convient :
+
+1
+
+Connecter votre banque https://app.wonder.money/en?start=connect&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
+
+Les transactions arrivent automatiquement, chaque jour.
+
+2
+
+Importer un relevé https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
+
+Un fichier CSV ou PDF téléchargé sur le site de votre banque.
+
+3
+
+Ajouter un compte à la main https://app.wonder.money/en?start=manual&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
+
+Pour les espèces, ou une banque qui n’est pas encore prise en charge.
+
+WonderMoney est gratuit, sans publicité ni formule payante, et se construit avec les retours des personnes qui l’utilisent.
+
+Un problème, ou une fonction qui vous manque ? Répondez à cet e-mail : nous lisons chaque message.
+
+Ajouter votre premier compte https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
+
+Vous recevez cet e-mail car vous avez créé un compte WonderMoney et n’y avez pas encore ajouté de compte.
+
+Se désabonner des conseils de prise en main https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 

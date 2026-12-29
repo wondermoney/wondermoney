@@ -2,6 +2,7 @@ import { ApiError } from '@/lib/api/errors'
 import { ANALYTICS_BANK_KEY_SETUP_STEPS } from '@wondermoney/shared/analytics'
 import enMessages from '@/lib/i18n/resources/en.json'
 import esMessages from '@/lib/i18n/resources/es.json'
+import frMessages from '@/lib/i18n/resources/fr.json'
 import itMessages from '@/lib/i18n/resources/it.json'
 import ptMessages from '@/lib/i18n/resources/pt-PT.json'
 
@@ -182,7 +183,7 @@ describe('classifyEnableBankingSetupFailure', () => {
     'invalid-totp', 'session-not-fresh', 'rate-limited', 'demo', 'read-only', 'network', 'unavailable', 'general',
   ]
 
-  it.each([['en', enMessages], ['es', esMessages], ['pt-PT', ptMessages], ['it', itMessages]] as const)(
+  it.each([['en', enMessages], ['es', esMessages], ['pt-PT', ptMessages], ['it', itMessages], ['fr', frMessages]] as const)(
     'gives every failure its own message in %s',
     (_locale, messages) => {
       const texts = reasons.map((reason) => lookup(messages, enableBankingSetupFailureMessageKey(reason)))
@@ -193,7 +194,7 @@ describe('classifyEnableBankingSetupFailure', () => {
     },
   )
 
-  it.each([['es', esMessages], ['pt-PT', ptMessages], ['it', itMessages]] as const)(
+  it.each([['es', esMessages], ['pt-PT', ptMessages], ['it', itMessages], ['fr', frMessages]] as const)(
     'has every step title in %s',
     (_locale, messages) => {
       for (const step of ENABLE_BANKING_SETUP_STEPS) {

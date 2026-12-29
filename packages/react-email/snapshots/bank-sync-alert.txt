@@ -30,7 +30,7 @@ Olá Marta,
 
 ESTÁ NA HORA DE RENOVAR A LIGAÇÃO AO BANCO
 
-A WonderMoney pode ler o Example Bank até 16 November. Depois disso, as novas transações e saldos deixam de sincronizar. Voltar a ligar demora um minuto e mantém as tuas contas e o histórico.
+O WonderMoney pode ler o Example Bank até 16 November. Depois disso, as novas transações e saldos deixam de sincronizar. Voltar a ligar demora um minuto e mantém as tuas contas e o histórico.
 
 Voltar a ligar o banco https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
 
@@ -79,6 +79,27 @@ Ricollega la tua banca https://app.wonder.money/en/settings?tab=connections&utm_
 Ricevi questa email perché hai una banca collegata al tuo account WonderMoney.
 
 Annulla l'iscrizione agli avvisi sulle connessioni bancarie https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Connexion bancaire Example Bank à renouveler avant le 16 November
+Preheader: Reconnectez Example Bank avant le 16 November pour continuer la synchronisation.
+
+Bonjour Marta,
+
+
+RENOUVELEZ VOTRE CONNEXION BANCAIRE
+
+WonderMoney peut lire vos comptes Example Bank jusqu’au 16 November. Ensuite, les nouvelles transactions et les soldes n’arriveront plus. La reconnexion prend une minute et conserve vos comptes et leur historique.
+
+Reconnecter votre banque https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
+
+Vous recevez cet e-mail car une banque est connectée à votre compte WonderMoney.
+
+Se désabonner des alertes de connexion bancaire https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 

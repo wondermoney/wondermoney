@@ -189,7 +189,8 @@ function optOutApp() {
   return app;
 }
 
-const LOCALE: Record<SupportedLanguages, string> = { EN: 'en', ES: 'es', IT: 'it', PT: 'pt' };
+/** The web app's locale the links open in. */
+const LOCALE: Record<SupportedLanguages, string> = { EN: 'en', ES: 'es', FR: 'fr', IT: 'it', PT: 'pt' };
 
 /**
  * The two ways out of a notification email: the footer's link to the web app's confirmation page,

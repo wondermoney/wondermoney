@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Colon } from "@/components/ui/Marks";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
 import { getApiErrorCode } from "@/lib/api/errors";
@@ -184,7 +185,7 @@ export default function EnableBankingKeySettings() {
         </Text>
       ) : null}
       <div className="flex items-center gap-2">
-        <Text>{t("statusLabel")}:</Text>
+        <Text>{t("statusLabel")}<Colon /></Text>
         <Badge variant={status ? badgeVariantForStatus(status) : "muted"}>
           {statusLabel}
         </Badge>

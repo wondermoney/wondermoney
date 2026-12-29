@@ -6,7 +6,7 @@ import type { BankRecoveryEmailProps, TransactionalEmailLanguage } from "../type
 export type { BankRecoveryEmailProps } from "../types";
 
 interface LanguageCopy {
-  body: [(brand: string) => string, (brand: string) => string];
+  body: [(brand: string) => string, string];
   cta: string;
   footer: (brand: string) => string;
   heading: string;
@@ -23,71 +23,88 @@ interface LanguageCopy {
 export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   en: {
     body: [
-      (brand) => `Your bank connection didn't finish, so your accounts may be out of date in ${brand}.`,
-      (brand) => `Reopen ${brand} and retry the connection from the app. It only takes a moment.`,
+      (brand) => `Your bank is connected, but its first sync failed or brought only part of your data, so your accounts may be incomplete in ${brand}.`,
+      "The button opens your accounts, where you can connect the bank again if something is missing.",
     ],
-    cta: "Retry the connection",
-    heading: "Let's finish connecting your bank",
-    step1DetailFallback: "The last attempt didn't reach linked status",
-    step1DetailWithBank: (bank) => `Attempt with ${bank}`,
-    step1Label: "Attempt interrupted",
-    step2Detail: "Confirm the authorization with your bank again",
-    step2Label: "Resume the connection",
-    subject: "Your bank connection needs another try",
+    cta: "View your accounts",
+    heading: "Let's bring in your bank data",
+    step1DetailFallback: "Your bank is connected",
+    step1DetailWithBank: (bank) => `Connected to ${bank}`,
+    step1Label: "First sync incomplete",
+    step2Detail: "See what came in and what is missing",
+    step2Label: "Check your accounts",
+    subject: "Your bank's first sync is incomplete",
     unsubscribe: "Unsubscribe from account recovery emails",
     reply: "If it still doesn't work, just reply and we'll help.",
-    footer: (brand) => `You're receiving this because a bank connection you started in ${brand} didn't finish.`,
+    footer: (brand) => `You're receiving this because the first sync of a bank you connected in ${brand} didn't complete.`,
   },
   pt: {
     body: [
-      (brand) => `A tua ligação bancária não ficou concluída, por isso as tuas contas podem não estar atualizadas na ${brand}.`,
-      (brand) => `Volta a abrir a ${brand} e tenta novamente a ligação a partir da aplicação. Demora só um momento.`,
+      (brand) => `O teu banco está ligado, mas a primeira sincronização falhou ou trouxe só parte dos dados, por isso as tuas contas podem estar incompletas no ${brand}.`,
+      "O botão abre as tuas contas, onde podes voltar a ligar o banco se faltar alguma coisa.",
     ],
-    cta: "Tentar novamente",
-    heading: "Vamos concluir a ligação ao teu banco",
-    step1DetailFallback: "A última tentativa não chegou ao estado ligado",
-    step1DetailWithBank: (bank) => `Tentativa com ${bank}`,
-    step1Label: "Tentativa interrompida",
-    step2Detail: "Volta a confirmar a autorização junto do banco",
-    step2Label: "Retomar a ligação",
-    subject: "A tua ligação bancária precisa de nova tentativa",
+    cta: "Ver as tuas contas",
+    heading: "Vamos trazer os dados do teu banco",
+    step1DetailFallback: "O teu banco está ligado",
+    step1DetailWithBank: (bank) => `Banco ligado: ${bank}`,
+    step1Label: "Primeira sincronização incompleta",
+    step2Detail: "Vê o que chegou e o que falta",
+    step2Label: "Verifica as tuas contas",
+    subject: "A primeira sincronização do teu banco está incompleta",
     unsubscribe: "Deixar de receber emails de recuperação de conta",
     reply: "Se continuar a falhar, responde a este email e ajudamos.",
-    footer: (brand) => `Recebes este email porque uma ligação bancária que começaste na ${brand} não ficou concluída.`,
+    footer: (brand) => `Recebes este email porque a primeira sincronização de um banco que ligaste no ${brand} não ficou completa.`,
   },
   es: {
     body: [
-      (brand) => `Tu conexión bancaria no llegó a completarse, así que es posible que tus cuentas no estén al día en ${brand}.`,
-      (brand) => `Vuelve a abrir ${brand} e intenta de nuevo la conexión desde la aplicación. Solo lleva un momento.`,
+      (brand) => `Tu banco está conectado, pero la primera sincronización falló o trajo solo parte de los datos, así que tus cuentas pueden estar incompletas en ${brand}.`,
+      "El botón abre tus cuentas, donde puedes volver a conectar el banco si falta algo.",
     ],
-    cta: "Reintentar la conexión",
-    heading: "Terminemos de conectar tu banco",
-    step1DetailFallback: "El último intento no llegó a quedar conectado",
-    step1DetailWithBank: (bank) => `Intento con ${bank}`,
-    step1Label: "Intento interrumpido",
-    step2Detail: "Vuelve a confirmar la autorización con tu banco",
-    step2Label: "Retomar la conexión",
-    subject: "Tu conexión bancaria necesita otro intento",
+    cta: "Ver tus cuentas",
+    heading: "Vamos a traer los datos de tu banco",
+    step1DetailFallback: "Tu banco está conectado",
+    step1DetailWithBank: (bank) => `Banco conectado: ${bank}`,
+    step1Label: "Primera sincronización incompleta",
+    step2Detail: "Mira qué ha llegado y qué falta",
+    step2Label: "Revisa tus cuentas",
+    subject: "La primera sincronización de tu banco está incompleta",
     unsubscribe: "Dejar de recibir correos de recuperación de cuenta",
     reply: "Si sigue sin funcionar, responde a este correo y te ayudamos.",
-    footer: (brand) => `Recibes este correo porque una conexión bancaria que empezaste en ${brand} no llegó a completarse.`,
+    footer: (brand) => `Recibes este correo porque la primera sincronización de un banco que conectaste en ${brand} no se completó.`,
   },
   it: {
     body: [
-      (brand) => `La connessione con la tua banca non è stata completata, quindi i tuoi conti in ${brand} potrebbero non essere aggiornati.`,
-      (brand) => `Riapri ${brand} e riprova la connessione dall'app. Ci vuole solo un attimo.`,
+      (brand) => `La tua banca è collegata, ma la prima sincronizzazione non è riuscita o ha portato solo una parte dei dati, quindi i tuoi conti in ${brand} potrebbero essere incompleti.`,
+      "Il pulsante apre i tuoi conti, dove puoi collegare di nuovo la banca se manca qualcosa.",
     ],
-    cta: "Riprova la connessione",
-    heading: "Completiamo la connessione con la tua banca",
-    step1DetailFallback: "L'ultimo tentativo non è arrivato al collegamento",
-    step1DetailWithBank: (bank) => `Tentativo con ${bank}`,
-    step1Label: "Tentativo interrotto",
-    step2Detail: "Conferma di nuovo l'autorizzazione con la tua banca",
-    step2Label: "Riprendi la connessione",
-    subject: "La tua connessione bancaria ha bisogno di un nuovo tentativo",
+    cta: "Vedi i tuoi conti",
+    heading: "Recuperiamo i dati della tua banca",
+    step1DetailFallback: "La tua banca è collegata",
+    step1DetailWithBank: (bank) => `Banca collegata: ${bank}`,
+    step1Label: "Prima sincronizzazione incompleta",
+    step2Detail: "Guarda cosa è arrivato e cosa manca",
+    step2Label: "Controlla i tuoi conti",
+    subject: "La prima sincronizzazione della tua banca è incompleta",
     unsubscribe: "Annulla l'iscrizione alle email per il ripristino dei conti",
     reply: "Se ancora non funziona, rispondi a questa email e ti aiutiamo.",
-    footer: (brand) => `Ricevi questa email perché una connessione bancaria che hai avviato su ${brand} non è stata completata.`,
+    footer: (brand) => `Ricevi questa email perché la prima sincronizzazione di una banca che hai collegato a ${brand} non è stata completata.`,
+  },
+  fr: {
+    body: [
+      (brand) => `Votre banque est connectée, mais sa première synchronisation a échoué ou n’a importé qu’une partie de vos données. Vos comptes sont donc peut-être incomplets dans ${brand}.`,
+      "Le bouton ouvre vos comptes. S’il manque quelque chose, vous pouvez y reconnecter la banque.",
+    ],
+    cta: "Voir vos comptes",
+    heading: "Complétons vos comptes",
+    step1DetailFallback: "Votre banque est connectée",
+    step1DetailWithBank: (bank) => `Connexion établie avec ${bank}`,
+    step1Label: "Première synchronisation incomplète",
+    step2Detail: "Voyez ce qui a été importé et ce qui manque",
+    step2Label: "Vérifier vos comptes",
+    subject: "La première synchronisation de votre banque est incomplète",
+    unsubscribe: "Se désabonner des e-mails sur les synchronisations incomplètes",
+    reply: "Si cela ne marche toujours pas, répondez à cet e-mail et nous vous aiderons.",
+    footer: (brand) => `Vous recevez cet e-mail car la première synchronisation d’une banque connectée dans ${brand} ne s’est pas terminée.`,
   },
 };
 
@@ -95,7 +112,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
 const paragraphs = (language: TransactionalEmailLanguage, brand: string, replyEnabled = false) => {
   const t = COPY[language];
   const [first, second] = t.body;
-  return [first(brand), replyEnabled ? `${second(brand)} ${t.reply}` : second(brand)];
+  return [first(brand), replyEnabled ? `${second} ${t.reply}` : second];
 };
 
 export const getBankRecoverySubject = (props: Pick<BankRecoveryEmailProps, "language">) => COPY[props.language].subject;
@@ -104,8 +121,9 @@ export const getBankRecoveryPreheader = (props: Pick<BankRecoveryEmailProps, "br
   paragraphs(props.language, resolveBrandName(props.brandName))[0] as string;
 
 /**
- * A bank connection the person started did not finish; the button reopens it. Notification mail
- * (account recovery emails): its unsubscribe turns off that kind only.
+ * The first sync of a bank the person connected failed or brought only part of the data; the button
+ * opens their accounts. Not about someone who left the bank's page: nothing was connected then.
+ * Notification mail (account recovery emails): its unsubscribe turns off that kind only.
  */
 export default function BankRecoveryEmail(props: BankRecoveryEmailProps) {
   const t = COPY[props.language];

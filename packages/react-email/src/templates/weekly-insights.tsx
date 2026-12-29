@@ -3,7 +3,7 @@ import { Column, Hr, Row, Section, Text } from "react-email";
 import { LifecycleEmailLayout } from "../../emails/components/LifecycleEmail";
 import { campaignUrl } from "../campaign-url";
 import { resolveBrandName } from "../components/Brand";
-import { INTL_LOCALE, toDate } from "../format";
+import { frenchDay, INTL_LOCALE, labelled, toDate } from "../format";
 import type { TransactionalEmailLanguage, WeeklyBudgetSummary, WeeklyInsightsProps } from "../types";
 import { getWeeklyInsightsPreheader } from "../weekly-insights-preheader";
 
@@ -27,7 +27,7 @@ export const COPY = {
     budgetStatus: { over: "Some categories are over plan", near: "Some categories are close to the set amount", within: "Within the planned amounts" },
     budgetCount: { within: (n: number) => `${n} within plan`, near: (n: number) => `${n} close to set`, over: (n: number) => `${n} over plan` },
     ctaLabel: "View summary",
-    footer: (brand: string) => `You're receiving this summary because you turned on weekly insights in ${brand}.`,
+    footer: (brand: string) => `You're receiving this because weekly insights are on in ${brand}.`,
     unsubscribe: "Unsubscribe from weekly insights",
     bodyParagraph: "In the full summary you can review the transactions included and see the detail of the categories and budgets shown.",
     bodyParagraphTotalOnly: "In the full summary you can review the transactions included.",
@@ -53,7 +53,7 @@ export const COPY = {
     budgetStatus: { over: "Há categorias acima do valor planeado", near: "Há categorias perto do valor definido", within: "Dentro dos valores planeados" },
     budgetCount: { within: (n: number) => `${n} dentro do planeado`, near: (n: number) => `${n} perto do definido`, over: (n: number) => `${n} acima do planeado` },
     ctaLabel: "Ver resumo",
-    footer: (brand: string) => `Recebeste este resumo porque ativaste os insights semanais na ${brand}.`,
+    footer: (brand: string) => `Recebeste este email porque o resumo semanal está ativo no ${brand}.`,
     unsubscribe: "Deixar de receber o resumo semanal",
     bodyParagraph: "No resumo completo podes rever as transações incluídas e consultar o detalhe das categorias e dos orçamentos apresentados.",
     bodyParagraphTotalOnly: "No resumo completo podes rever as transações incluídas.",
@@ -79,7 +79,7 @@ export const COPY = {
     budgetStatus: { over: "Hay categorías por encima de lo planificado", near: "Hay categorías cerca del importe fijado", within: "Dentro de los importes planificados" },
     budgetCount: { within: (n: number) => `${n} dentro de lo planificado`, near: (n: number) => `${n} cerca del límite`, over: (n: number) => `${n} por encima de lo planificado` },
     ctaLabel: "Ver resumen",
-    footer: (brand: string) => `Recibes este resumen porque activaste el resumen semanal en ${brand}.`,
+    footer: (brand: string) => `Recibes este correo porque el resumen semanal está activado en ${brand}.`,
     unsubscribe: "Dejar de recibir el resumen semanal",
     bodyParagraph: "En el resumen completo puedes revisar las transacciones incluidas y ver el detalle de las categorías y los presupuestos que aparecen.",
     bodyParagraphTotalOnly: "En el resumen completo puedes revisar las transacciones incluidas.",
@@ -106,7 +106,7 @@ export const COPY = {
     budgetStatus: { over: "Alcune categorie sono oltre il previsto", near: "Alcune categorie sono vicine all'importo impostato", within: "Entro gli importi previsti" },
     budgetCount: { within: (n: number) => `${n} entro il previsto`, near: (n: number) => `${n} vicine al limite`, over: (n: number) => `${n} oltre il previsto` },
     ctaLabel: "Vedi il riepilogo",
-    footer: (brand: string) => `Ricevi questo riepilogo perché hai attivato il riepilogo settimanale su ${brand}.`,
+    footer: (brand: string) => `Ricevi questa email perché il riepilogo settimanale è attivo su ${brand}.`,
     unsubscribe: "Annulla l'iscrizione al riepilogo settimanale",
     bodyParagraph: "Nel riepilogo completo puoi controllare le transazioni incluse e vedere il dettaglio delle categorie e dei budget mostrati.",
     bodyParagraphTotalOnly: "Nel riepilogo completo puoi controllare le transazioni incluse.",
@@ -120,6 +120,32 @@ export const COPY = {
       sameMonth: (startDay: string, endDay: string, endMonth: string, endYear: string) => `${itFrom(startDay)} ${itTo(endDay)} ${endMonth} ${endYear}`,
       sameYear: (startDay: string, startMonth: string, endDay: string, endMonth: string, endYear: string) => `${itFrom(startDay)} ${startMonth} ${itTo(endDay)} ${endMonth} ${endYear}`,
       otherYear: (startDay: string, startMonth: string, startYear: string, endDay: string, endMonth: string, endYear: string) => `${itFrom(startDay)} ${startMonth} ${startYear} ${itTo(endDay)} ${endMonth} ${endYear}`,
+    },
+  },
+  fr: {
+    subject: "Le résumé de votre semaine",
+    heading: "Le résumé de votre semaine",
+    intro: (weekDateRange: string) => `Voici où est parti votre argent, ${weekDateRange}.`,
+    ariaSummary: (weekDateRange: string) => `Résumé financier de la semaine ${weekDateRange}`,
+    totalSpending: "Total des dépenses",
+    topCategory: "Principal poste de dépenses",
+    budgets: "Budgets",
+    budgetStatus: { over: "Des catégories dépassent le montant prévu", near: "Des catégories approchent du montant fixé", within: "Montants prévus respectés" },
+    budgetCount: { within: (n: number) => `${n} dans le budget`, near: (n: number) => `${n} près de la limite`, over: (n: number) => `${n} en dépassement` },
+    ctaLabel: "Voir le résumé",
+    footer: (brand: string) => `Vous recevez cet e-mail car le résumé de la semaine est activé dans ${brand}.`,
+    unsubscribe: "Se désabonner du résumé de la semaine",
+    bodyParagraph: "Dans le résumé complet, vous pouvez vérifier les transactions prises en compte et voir le détail des catégories et des budgets affichés.",
+    bodyParagraphTotalOnly: "Dans le résumé complet, vous pouvez vérifier les transactions prises en compte.",
+    dataContext: "D’après les transactions disponibles à ce jour.",
+    comparison: "Par rapport à la semaine précédente",
+    above: (percent: string) => `${percent} de plus`,
+    below: (percent: string) => `${percent} de moins`,
+    noChange: "aucun changement",
+    weekRange: {
+      sameMonth: (startDay: string, endDay: string, endMonth: string, endYear: string) => `du ${frenchDay(startDay)} au ${endDay} ${endMonth} ${endYear}`,
+      sameYear: (startDay: string, startMonth: string, endDay: string, endMonth: string, endYear: string) => `du ${frenchDay(startDay)} ${startMonth} au ${frenchDay(endDay)} ${endMonth} ${endYear}`,
+      otherYear: (startDay: string, startMonth: string, startYear: string, endDay: string, endMonth: string, endYear: string) => `du ${frenchDay(startDay)} ${startMonth} ${startYear} au ${frenchDay(endDay)} ${endMonth} ${endYear}`,
     },
   },
 } as const satisfies Record<TransactionalEmailLanguage, unknown>;
@@ -190,7 +216,7 @@ function comparisonDetailFor(changePercent: number | undefined, language: Transa
   const t = COPY[language];
   const percent = new Intl.NumberFormat(INTL_LOCALE[language], { maximumFractionDigits: 2, minimumFractionDigits: 0, style: "percent" }).format(Math.abs(changePercent) / 100);
   const value = changePercent === 0 ? t.noChange : changePercent > 0 ? t.above(percent) : t.below(percent);
-  return `${t.comparison}: ${value}`;
+  return labelled(language, t.comparison, value);
 }
 
 export default function WeeklyInsights({

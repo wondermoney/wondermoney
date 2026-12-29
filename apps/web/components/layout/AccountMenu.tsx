@@ -13,7 +13,7 @@ import {
   SettingsIcon,
   Sun,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { useState } from "react";
 
@@ -27,6 +27,7 @@ import { Separator } from "@/components/ui/separator";
 import { useIsDemoProfile } from "@/lib/api/user/useProfile";
 import { useUser } from "@/lib/auth/user-context";
 import { useSignOut } from "@/lib/auth/useSignOut";
+import { docsHomeUrl } from "@/lib/docs-links";
 import { instanceConfig } from "@/lib/instance";
 import { useHydrated } from "@/lib/utils/useHydrated";
 
@@ -74,6 +75,7 @@ export default function AccountMenu({
   placement: "sidebar" | "bar";
 }) {
   const t = useTranslations();
+  const locale = useLocale();
   const signOut = useSignOut();
   const user = useUser();
   const isDemoProfile = useIsDemoProfile({ fetch: false });
@@ -202,7 +204,7 @@ export default function AccountMenu({
           {inSidebar ? null : (
             <li>
               <Link
-                href={instanceConfig.docsUrl}
+                href={docsHomeUrl(locale)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={menuRowClass}

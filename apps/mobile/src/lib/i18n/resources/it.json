@@ -392,6 +392,15 @@
     "unsupportedAccount_other": "{{count}} saldi di conti non sono inclusi",
     "unconvertedCurrencies": "Ancora nessun tasso di cambio per {{currencies}}."
   },
+  "exampleData": {
+    "option": "Dai un'occhiata con dati di esempio",
+    "optionHint": "Una famiglia inventata, solo da guardare.",
+    "bar": "Dati di esempio. Niente di questo è tuo.",
+    "action": "Aggiungi i miei dati",
+    "nav": "Schermate di esempio",
+    "household": "Famiglia inventata",
+    "lastDays": "Ultimi {{days}} giorni"
+  },
   "home": {
     "customize": {
       "action": "Personalizza",
@@ -545,9 +554,9 @@
       "overdue": "Scaduto: {{amount}} degli estratti conto chiusi, scadenza il {{due}}"
     },
     "latest": {
-      "reviewSummary_one": "{{count}} transazione da rivedere · {{amount}} in totale",
-      "reviewSummary_other": "{{count}} transazioni da rivedere · {{amount}} in totale",
-      "reviewNow": "Rivedi ora",
+      "reviewSummary_one": "{{count}} transazione da controllare · {{amount}} in totale",
+      "reviewSummary_other": "{{count}} transazioni da controllare · {{amount}} in totale",
+      "reviewNow": "Controlla ora",
       "all": "Tutte le transazioni",
       "uncategorised": "Senza categoria",
       "emptyTitle": "Ancora nessuna transazione",
@@ -561,11 +570,14 @@
       "expiring_other": "{{bank}}: l'accesso termina tra {{count}} giorni",
       "expiringSoon": "{{bank}}: l'accesso termina a breve",
       "revoked": "{{bank}} ha interrotto l'accesso in anticipo",
+      "ended": "L'accesso di WonderMoney a {{bank}} è terminato il {{date}}",
+      "endedUnknownDate": "L'accesso di WonderMoney a {{bank}} è terminato",
       "failing": "{{bank}} non si aggiorna dal {{date}}",
       "failingUnknownDate": "{{bank}} non si aggiorna da un po'",
       "hint": {
         "consent_expiring": "Ricollegala per continuare a sincronizzare i tuoi dati.",
         "consent_revoked": "Ricollegala per riprendere la sincronizzazione.",
+        "access_ended": "Ricollega la banca per mantenere aggiornati i conti.",
         "sync_failing": "Di solito basta ricollegare la banca.",
         "bank_not_responding": "La banca non risponde. Se il problema persiste, prova a ricollegarla.",
         "sync_failing_at_provider": "Enable Banking dice che la tua applicazione non è più attiva. Riattivala lì. Oppure registrane una nuova, aggiungi la sua chiave dal web, in Impostazioni → Provider bancario, e ricollega ogni banca."
@@ -894,7 +906,7 @@
     "filters": "Filtri delle transazioni",
     "allDates": "Tutte le date",
     "last30Days": "Ultimi 30 giorni",
-    "needsReview": "Da rivedere",
+    "needsReview": "Da controllare",
     "showHidden": "Mostra le transazioni nascoste",
     "customRange": "Intervallo di date personalizzato",
     "customRangeFrom": "Data di inizio dell'intervallo personalizzato",
@@ -935,11 +947,11 @@
         "dateRangeMessage": "Prova un intervallo di date più ampio."
       }
     },
-    "emptyReview": "Al momento nessuna transazione è da rivedere",
+    "emptyReview": "Al momento nessuna transazione è da controllare",
     "clearFilters": "Cancella i filtri",
     "unnamed": "Transazione",
     "uncategorized": "Senza categoria",
-    "reviewed": "Rivista",
+    "reviewed": "Controllata",
     "credit": "Accredito",
     "debit": "Addebito",
     "amount": "Importo",
@@ -955,10 +967,10 @@
     "repayment": "Contesto del rimborso del prestito",
     "repaymentUnnamed": "Rimborso del prestito",
     "repaymentValue": "{{name}} · {{amount}} di interessi e commissioni",
-    "repaymentPausedValue": "{{name}} · da rivedere, l’intero pagamento di {{amount}} conta come spesa",
+    "repaymentPausedValue": "{{name}} · da controllare, l’intero pagamento di {{amount}} conta come spesa",
     "unavailable": "Non disponibile",
-    "markReviewed": "Segna come rivista",
-    "markingReviewed": "Contrassegno come rivista in corso",
+    "markReviewed": "Segna come controllata",
+    "markingReviewed": "Contrassegno come controllata in corso",
     "editTransaction": "Modifica transazione",
     "editAmount": "Modifica l'importo",
     "editAmountInput": "Importo della transazione",
@@ -971,10 +983,10 @@
     "selected": "Selezionata",
     "selectTransaction": "Seleziona {{name}}",
     "bulkActions": "Azioni per le transazioni selezionate",
-    "selectedCount_one": "1 transazione selezionata",
+    "selectedCount_one": "{{count}} transazione selezionata",
     "selectedCount_other": "{{count}} transazioni selezionate",
     "selectionScope": "Puoi selezionare solo le transazioni di questo elenco, non i saldi iniziali.",
-    "reviewSelected": "Rivedi le selezionate",
+    "reviewSelected": "Controlla le selezionate",
     "chooseCategory": "Scegli la categoria",
     "hideSelected": "Nascondi le selezionate",
     "unhideSelected": "Mostra le selezionate",
@@ -987,11 +999,11 @@
     "categoriesLoading": "Caricamento delle categorie",
     "categoriesError": "Impossibile caricare le categorie. Le transazioni selezionate non sono state modificate",
     "confirmCategoryTitle": "Conferma il cambio di categoria",
-    "confirmCategoryMessage": "Assegnare {{category}} alle {{count}} transazioni selezionate? Verranno anche segnate come riviste.",
+    "confirmCategoryMessage": "Assegnare {{category}} alle {{count}} transazioni selezionate? Verranno anche segnate come controllate.",
     "confirmCategory": "Assegna la categoria",
-    "confirmReviewTitle": "Conferma la revisione in blocco",
-    "confirmReviewMessage": "Segnare come riviste le {{count}} transazioni selezionate?",
-    "confirmReview": "Segna come riviste",
+    "confirmReviewTitle": "Conferma il controllo in blocco",
+    "confirmReviewMessage": "Segnare come controllate le {{count}} transazioni selezionate?",
+    "confirmReview": "Segna come controllate",
     "confirmHideTitle": "Conferma l'occultamento in blocco",
     "confirmHideMessage": "Nascondere le {{count}} transazioni selezionate?",
     "confirmHide": "Nascondi le transazioni",
@@ -1028,6 +1040,8 @@
       "cancelled": "La modifica è stata annullata perché la tua sessione è cambiata. Le transazioni selezionate non sono state modificate",
       "network": "L'esito della richiesta di rete è incerto. Controlla le transazioni selezionate prima di riprovare",
       "in-group": "Questa transazione è condivisa in un gruppo, quindi la sua divisione appartiene al gruppo. Cambiala con Modifica quote.",
+      "date-too-far": "$t(transactions.ownDate.tooFar)",
+      "date-in-future": "$t(transactions.ownDate.future)",
       "error": "Impossibile modificare le transazioni selezionate. Riprova"
     },
     "moreFilters_zero": "Filtri",
@@ -1036,9 +1050,9 @@
     "inView": "Transazioni visualizzate",
     "moneyIn": "Entrate",
     "moneyOut": "Uscite",
-    "reviewLink": "Rivedile",
-    "needReviewCount_one": "1 da rivedere",
-    "needReviewCount_other": "{{count}} da rivedere",
+    "reviewLink": "Controllale",
+    "needReviewCount_one": "{{count}} da controllare",
+    "needReviewCount_other": "{{count}} da controllare",
     "balancesUpdated": "Saldi aggiornati {{time}}",
     "balancesStale": "Alcune connessioni richiedono attenzione",
     "last60Days": "Ultimi 60 giorni",
@@ -1159,6 +1173,12 @@
         "error": "Impossibile salvare la modifica. Riprova."
       }
     },
+    "ownDate": {
+      "bankDate": "Data della banca: {{date}}",
+      "useBankDate": "Usa la data della banca",
+      "tooFar": "Scegli una data entro {{days}} giorni da quella della banca.",
+      "future": "La data non può essere futura."
+    },
     "match": {
       "badge": "Possibile doppione",
       "action": "Abbina a una transazione della banca",
@@ -1170,7 +1190,7 @@
       "bank": "Dalla tua banca",
       "bankPending": "Dalla tua banca, in sospeso",
       "pending": "In sospeso",
-      "keeps": "Tieni la transazione che hai inserito, con la data ({{date}}) e l’importo ({{amount}}) della banca. Categoria, descrizione, commerciante, note, etichette, allegati e suddivisioni restano i tuoi.",
+      "keeps": "Tieni la transazione che hai inserito, con data {{date}} e l’importo della banca ({{amount}}). Categoria, descrizione, commerciante, note, tag, allegati e suddivisioni restano i tuoi.",
       "noUndo": "Non si può annullare.",
       "match": "È lo stesso",
       "keepBoth": "Tieni entrambe",
@@ -1638,7 +1658,7 @@
   },
   "recurring": {
     "title": "Bollette e abbonamenti",
-    "helper": "Rivedi e perfeziona le attività ricorrenti individuate nelle transazioni registrate",
+    "helper": "Controlla e perfeziona le attività ricorrenti individuate nelle transazioni registrate",
     "confirm": "Conferma",
     "dismiss": "Ignora",
     "dismissing": "Rimozione in corso",
@@ -1647,7 +1667,7 @@
     "demoReadOnly": "I profili demo sono in sola lettura. Non è possibile modificare i dettagli ricorrenti",
     "dismissConfirm": {
       "title": "Ignorare questo candidato?",
-      "message": "{{name}} verrà rimosso dalla revisione e dai risultati del rilevamento delle attività ricorrenti.",
+      "message": "{{name}} verrà rimosso dai pagamenti da controllare e dai risultati del rilevamento delle attività ricorrenti.",
       "keep": "Mantieni candidato",
       "action": "Ignora candidato"
     },
@@ -1715,7 +1735,7 @@
     "subscriptions": "Abbonamenti",
     "bills": "Bollette",
     "includedCount": "Serie incluse",
-    "reviewCount": "Da rivedere",
+    "reviewCount": "Da controllare",
     "currencyRange": "Intervallo in {{currency}}",
     "amountUnavailable": "Importo non disponibile",
     "currencyUnavailable": "Valuta non disponibile",
@@ -1726,7 +1746,7 @@
     "accountId": "Conto {{id}}",
     "nextExpectedValue": "Prossimo previsto {{date}}",
     "lastSeenValue": "Ultimo rilevato {{date}}",
-    "needsReview": "Da rivedere · affidabilità inferiore al 90%",
+    "needsReview": "Da controllare · affidabilità inferiore al 90%",
     "included": "Incluso nel riepilogo mensile",
     "notIncluded": "Non incluso nel riepilogo mensile",
     "type": {
@@ -1768,8 +1788,8 @@
     },
     "monthlyEstimate": "Totale mensile stimato",
     "estimateHint": "Include i pagamenti confermati e quelli rilevati con alta affidabilità",
-    "reviewActionLabel": "Rivedi i pagamenti ricorrenti rilevati",
-    "needsReviewTitle": "Da rivedere",
+    "reviewActionLabel": "Controlla i pagamenti ricorrenti rilevati",
+    "needsReviewTitle": "Da controllare",
     "notRecurring": "Non ricorrente",
     "markNotRecurring": "Segna come non ricorrente",
     "confirmMerchant": "Conferma {{merchant}}",
@@ -1798,7 +1818,7 @@
     "badge": {
       "confirmed": "Confermato",
       "detected": "Rilevato",
-      "needsReview": "Da rivedere",
+      "needsReview": "Da controllare",
       "paused": "In pausa",
       "ended": "Terminato",
       "dismissed": "Ignorato"
@@ -1898,7 +1918,8 @@
       "en": "English",
       "pt-PT": "Português (Portugal)",
       "es": "Español",
-      "it": "Italiano"
+      "it": "Italiano",
+      "fr": "Français"
     },
     "languageScope": "La lingua cambia l'interfaccia dell'app su questo dispositivo e la lingua delle tue email. Le email non ancora tradotte arrivano in inglese."
   },
@@ -1920,7 +1941,7 @@
     "editNamed": "Modifica {{name}}",
     "writeBlocked": "Le modifiche alle categorie sono sospese mentre viene controllato il risultato di una richiesta precedente.",
     "demoWriteBlocked": "I profili demo sono in sola lettura. Le modifiche alle categorie non sono disponibili per questo accesso.",
-    "subcategories_one": "1 sottocategoria",
+    "subcategories_one": "{{count}} sottocategoria",
     "subcategories_other": "{{count}} sottocategorie",
     "noSubcategories": "Nessuna sottocategoria",
     "system": {
@@ -2101,7 +2122,7 @@
       "outstandingDebt": "Debito residuo",
       "monthlyRepayments": "Rate mensili",
       "interestFees": "Interessi e commissioni di questo mese",
-      "needReview": "Da rivedere",
+      "needReview": "Da controllare",
       "repaidOf": "{{repaid}} di {{borrowed}}",
       "unconverted_one": "{{count}} prestito resta fuori dal totale: non c'è ancora un tasso di cambio per la valuta.",
       "unconverted_other": "{{count}} prestiti restano fuori dal totale: non c'è ancora un tasso di cambio per la valuta."
@@ -2164,7 +2185,7 @@
     "fee": "Commissioni",
     "totalNote": "Il pagamento totale include capitale, interessi e commissioni. Solo il capitale riduce il saldo del prestito",
     "transactionDate": "Data della transazione {{date}}",
-    "needsReview": "Ripartizione da rivedere",
+    "needsReview": "Ripartizione da controllare",
     "edit": "Modifica dettagli del prestito",
     "reopen": {
       "action": "Riapri prestito",
@@ -2183,14 +2204,14 @@
     "statusLabel": "Stato",
     "description": "Descrizione",
     "repaymentsTitle": "Rimborsi",
-    "payoff": "Proiezione di estinzione",
+    "payoff": "Previsione di estinzione",
     "payoffDate": "Estinzione prevista",
     "monthsSaved": "Mesi risparmiati",
     "interestSaved": "Interessi risparmiati",
     "never": "Non si estingue",
-    "payoffLoading": "Caricamento della proiezione di estinzione",
-    "payoffStale": "Impossibile aggiornare. È visibile la proiezione di estinzione precedente.",
-    "payoffUnavailable": "La proiezione di estinzione al momento non è disponibile."
+    "payoffLoading": "Caricamento della previsione di estinzione",
+    "payoffStale": "Impossibile aggiornare. È visibile la previsione di estinzione precedente.",
+    "payoffUnavailable": "La previsione di estinzione al momento non è disponibile."
   },
   "loanRepayment": {
     "title": "Abbinamento dei rimborsi",
@@ -2214,11 +2235,11 @@
     "transactionAmountUnknownCurrency": "Importo della transazione registrata {{amount}} · valuta non disponibile",
     "allocateLink": "Ripartisci il rimborso candidato",
     "allocateEdit": "Modifica la ripartizione del rimborso",
-    "readOnlyClassification": "Le note e la classificazione di revisione provengono dal server, ma questa API non consente di modificarle.",
+    "readOnlyClassification": "Le note e lo stato di controllo provengono dal server, ma questa API non consente di modificarli.",
     "manualAmount": "Inserisci gli importi dell’estratto del prestito in {{currency}}.",
-    "suggestionNeedsReview": "Il server segnala che questa ripartizione suggerita va rivista.",
+    "suggestionNeedsReview": "Il server segnala che questa ripartizione suggerita va controllata.",
     "serverNotes": "Note del server: {{notes}}",
-    "serverNeedsReview": "Questa ripartizione collegata è segnata come da rivedere.",
+    "serverNeedsReview": "Questa ripartizione collegata è segnata come da controllare.",
     "total": "Pagamento totale",
     "validation": "Inserisci importi finiti senza segno. Capitale e totale devono essere positivi, le componenti devono corrispondere al totale e la ripartizione non può superare il capitale residuo attuale né l'importo della transazione.",
     "review": "Rivedi ripartizione",
@@ -2948,7 +2969,7 @@
     "accountsLinked_other": "Conti collegati",
     "measureLabel": "{{name}}: {{spent}} spesi su {{planned}} previsti",
     "rolledOverSurplus": "+{{amount}} dal mese scorso",
-    "rolledOverOverspent": "−{{amount}} di sforamento il mese scorso",
+    "rolledOverOverspent": "−{{amount}} di spesa in eccesso il mese scorso",
     "rolledOverIncomplete": "Potrebbe essere troppo alto: non è stato possibile convertire parte delle spese del mese scorso nella valuta di questo budget.",
     "keyLabel": "Come leggere le barre",
     "keyPlan": "Piano",
@@ -3186,7 +3207,7 @@
     "name": "Nome",
     "nameHint": "Fino a 100 caratteri",
     "description": "Descrizione",
-    "carryOverspend": "Riporta lo sforamento al mese successivo",
+    "carryOverspend": "Riporta la spesa in eccesso al mese successivo",
     "carryOverspendHint": "La spesa oltre l’importo di una categoria viene sottratta dal mese successivo. Se disattivato, viene riportato solo il denaro non speso.",
     "periodStartDay": "Il mese inizia il",
     "periodStartDayHint": "Il giorno 1 segue il calendario. Un giorno successivo, come quello dello stipendio, diventa l'inizio di ogni mese del budget: con 25, novembre va dal 25 ottobre al 24 novembre.",
@@ -3402,11 +3423,11 @@
     "accountsContext": "I nomi dei conti servono solo come contesto",
     "archive": {
       "title": "Archivia obiettivo",
-      "helper": "Gli obiettivi archiviati non compaiono nell'elenco degli attivi. Puoi ripristinare questo obiettivo più tardi dalla scheda Archiviati",
+      "helper": "Gli obiettivi archiviati non compaiono nell'elenco degli attivi. Per ripristinare questo obiettivo più tardi, attiva Mostra archiviati nei filtri degli Obiettivi",
       "action": "Archivia obiettivo",
       "archiving": "Archiviazione…",
       "confirmTitle": "Archiviare questo obiettivo?",
-      "confirmMessage": "Questo obiettivo passerà nella scheda Archiviati. Puoi ripristinarlo in qualsiasi momento.",
+      "confirmMessage": "Questo obiettivo uscirà dall'elenco degli attivi. Puoi ripristinarlo in qualsiasi momento: attiva Mostra archiviati nei filtri degli Obiettivi.",
       "confirm": "Archivia obiettivo",
       "balanceTitle": "Prima sposta fuori il denaro",
       "balanceMessage": "Questo obiettivo ha ancora un saldo disponibile. Spostalo fuori qui sotto prima di archiviarlo."
@@ -3542,7 +3563,7 @@
     "moveOutTitle": "Sposta denaro fuori dall'obiettivo",
     "editTitle": "Modifica obiettivo",
     "payoffPlan": "Piano di estinzione",
-    "apr": "TAEG",
+    "apr": "TAN",
     "payoffDate": "Data di estinzione",
     "never": "Mai",
     "monthlyPayment": "Pagamento mensile",
@@ -3827,7 +3848,7 @@
     "delete": "Elimina",
     "deleting": "Eliminazione…",
     "deleteConfirmTitle": "Eliminare questa transazione?",
-    "deleteConfirmMessage": "{{name}} verrà rimossa definitivamente da questo portafoglio. L'operazione non può essere annullata.",
+    "deleteConfirmMessage": "La transazione {{name}} verrà rimossa definitivamente da questo portafoglio. L'operazione non può essere annullata.",
     "deleteFailures": {
       "demo": "La modalità demo è in sola lettura. Questa transazione non è stata eliminata.",
       "read-only": "$t(common.householdReadOnly)",
@@ -4111,7 +4132,7 @@
       "failureTitle": "Non è stato possibile unirti a questa famiglia",
       "failures": {
         "household-has-data": "La tua famiglia attuale ha conti o transazioni. Eliminali prima, oppure accetta con un altro account.",
-        "household-has-members": "Hai la proprietà di una famiglia con altri membri. Trasferisci prima la proprietà o rimuovili.",
+        "household-has-members": "Hai la proprietà di una famiglia con altri membri. Prima rendi proprietario uno di loro, o rimuovili.",
         "already-member": "Fai già parte di questa famiglia.",
         "household-full": "Questa famiglia è al completo. Chiedi a chi ha inviato l'invito di fare spazio.",
         "email-mismatch": "Questo invito è per un altro indirizzo email. Accedi con l'email invitata per unirti.",
@@ -4210,9 +4231,15 @@
       "confirm": "Conferma il codice",
       "confirming": "Conferma in corso…",
       "cancel": "Annulla la configurazione",
+      "passwordHelper": "Inserisci la password del tuo account per continuare.",
+      "noPassword": "Per attivare o disattivare l'autenticazione a due fattori serve la password dell'account, e questo account non ne ha ancora una. Per impostarla, esci, inserisci la tua email nella schermata di accesso e scegli “{{link}}”. L'email che ricevi contiene un link per scegliere una password. Quando la imposti, la sessione viene chiusa su tutti i tuoi dispositivi.",
+      "noPasswordOnServer": "Per attivare o disattivare l'autenticazione a due fattori serve una password dell'account, e questo server non usa password: accedi tramite la tua organizzazione o il tuo provider. Cerca un secondo passaggio nelle impostazioni di quel provider.",
+      "demoReadOnly": "I profili demo sono in sola lettura. L'autenticazione a due fattori non può essere modificata.",
       "errors": {
         "validation": "Inserisci il codice di 6 cifre della tua app di autenticazione.",
         "invalidCode": "Il codice non è corretto. Riprova.",
+        "invalidPassword": "Password non valida",
+        "sessionNotFresh": "Esci e accedi di nuovo prima di modificare l'autenticazione a due fattori.",
         "unavailable": "Non è stato possibile completare l'azione. Controlla la connessione e riprova."
       },
       "backupCodesTitle": "Salva i tuoi codici di backup",
@@ -4233,7 +4260,7 @@
     "deleteStaleSessionTitle": "Prima accedi di nuovo",
     "signInAgain": "Accedi di nuovo",
     "errors": {
-      "unknown": "Non abbiamo potuto confermare l'eliminazione del tuo account. Il tuo account non è cambiato. Controlla la connessione e riprova.",
+      "unknown": "Non abbiamo potuto confermare se il tuo account è stato eliminato. Controlla la connessione, poi riapri WonderMoney per vedere se il tuo account esiste ancora.",
       "demo": "L'eliminazione dell'account non è disponibile in modalità demo.",
       "access": "La tua sessione non ha potuto autorizzare questa azione. Il tuo account non è cambiato.",
       "mfa": "Per eliminare l'account serve l'autenticazione a più fattori.",
@@ -4281,7 +4308,7 @@
     "description": "Scegli quali aggiornamenti finanziari ricevere via email.",
     "budgetAlerts": {
       "title": "Avvisi sul budget",
-      "description": "Ricevi un'unica email riepilogativa quando una categoria del budget raggiunge l'80% o il 100% dell'importo previsto.",
+      "description": "Ricevi un'unica email riepilogativa quando una categoria del budget raggiunge l'80% o il 100% di quanto ha per il mese, incluso il denaro riportato.",
       "detail": "Viene inviata al massimo un'email sul budget al giorno."
     },
     "weeklyInsights": {
@@ -4296,12 +4323,12 @@
     },
     "accountRecovery": {
       "title": "Email di ripristino dei conti",
-      "description": "Avvisi quando una connessione bancaria va ricollegata, con i passaggi per risolvere.",
+      "description": "Un'email, circa un'ora dopo che la prima sincronizzazione di una banca che hai collegato non è riuscita o ha portato solo una parte dei dati.",
       "detail": "Non include gli avvisi di sicurezza sul tuo accesso, che vengono sempre inviati."
     },
     "bankSyncAlerts": {
       "title": "Avvisi sulle connessioni bancarie",
-      "description": "Ricevi un'email quando l'accesso a una banca sta per scadere (7 giorni e 1 giorno prima), quando una banca chiude l'accesso in anticipo o quando una banca non si sincronizza da più di 2 giorni.",
+      "description": "Ricevi un'email quando l'accesso a una banca sta per scadere (7 giorni e 1 giorno prima), quando l'accesso è terminato da 3 giorni e non hai ricollegato la banca, quando una banca chiude l'accesso in anticipo o quando le sincronizzazioni non riescono da 2 giorni per qualcosa che puoi risolvere o perché la banca non risponde.",
       "detail": "Sono incluse solo le connessioni bancarie che hai configurato tu."
     },
     "creditCardDueReminders": {
@@ -4332,7 +4359,7 @@
       "off": "Disattivate"
     },
     "pauseReason": {
-      "delivery": "Al momento queste email vengono inviate solo in portoghese (Portogallo).",
+      "delivery": "Non riusciamo a inviare queste email all'indirizzo del tuo account. Verifica che sia un indirizzo email valido.",
       "marketingOptOut": "Questa preferenza è attiva, ma hai annullato l'iscrizione a tutte le email di marketing.",
       "generic": "Questa preferenza è attiva, ma l'invio delle email è al momento in pausa."
     },
@@ -4355,7 +4382,7 @@
       "description": "Ricevi avvisi su questo telefono. Ognuno resta disattivato finché non lo attivi, e la prima volta il telefono ti chiede il permesso.",
       "budgetAlerts": {
         "title": "Avvisi sul budget",
-        "description": "Quando una categoria del budget raggiunge l'80% o il 100% del piano."
+        "description": "Quando una categoria del budget raggiunge l'80% o il 100% di quanto ha per il mese."
       },
       "creditCardDueReminders": {
         "title": "Promemoria di pagamento della carta",
@@ -5081,7 +5108,7 @@
     "readyRows": "Pronte da importare",
     "duplicateRows": "Già importate",
     "invalidRows": "Non leggibili",
-    "needsAssetReviewRows": "Da rivedere a mano",
+    "needsAssetReviewRows": "Da controllare a mano",
     "notTradesTitle": "Righe che non sono operazioni",
     "notTrades": {
       "cash_movement": "Denaro entrato o uscito",
@@ -5684,7 +5711,7 @@
       "authentication": "L'accesso alla tua banca va configurato di nuovo.",
       "balance-unavailable": "Le tue transazioni sono state sincronizzate, ma la tua banca non ha inviato il saldo.",
       "cancelled": "La connessione bancaria è stata annullata prima di terminare.",
-      "consent-expired": "Il tuo accesso a questa banca è scaduto.",
+      "consent-expired": "L'accesso di WonderMoney a questa banca è scaduto.",
       "data-validation": "La tua banca ha inviato dati che non siamo riusciti a leggere.",
       "institution-action-required": "Una banca nel tuo fornitore di dati bancari richiede la tua attenzione. Accedi di nuovo da lì, ad esempio su SimpleFIN Bridge.",
       "institution-unavailable": "La tua banca non è disponibile in questo momento.",
@@ -5874,8 +5901,8 @@
       "title": "Collega la rata {{number}} di {{total}}",
       "helper": "Addebiti contabilizzati su questa carta entro un mese dal {{date}}, per circa {{amount}}.",
       "helperAll": "Addebiti contabilizzati su questa carta entro un mese dal {{date}}, di qualsiasi importo.",
-      "showPositivePayments": "Mostrare pagamenti positivi",
-      "hidePositivePayments": "Nascondere pagamenti positivi",
+      "showPositivePayments": "Mostra i pagamenti positivi",
+      "hidePositivePayments": "Nascondi i pagamenti positivi",
       "positivePayment": "Pagamento positivo",
       "positiveHelp": "Se la tua banca registra i pagamenti dell’estratto conto come transazioni positive, mostra i pagamenti positivi. Collega solo un pagamento dell’estratto conto che salda questa rata, non un rimborso o un’altra entrata. Ogni transazione può pagare una sola rata; il collegamento non ne divide l’importo.",
       "emptyPayments": "Nessuna transazione contabilizzata su questa carta corrisponde a questa rata.",
@@ -5886,7 +5913,7 @@
       "searching": "Ricerca delle transazioni…",
       "loadFailed": "Impossibile caricare le transazioni.",
       "empty": "Nessun addebito contabilizzato su questa carta corrisponde a questa rata.",
-      "emptyHint": "Mostrare altri importi per rimuovere il filtro dell’importo.",
+      "emptyHint": "Mostra altri importi per rimuovere il filtro dell’importo.",
       "more": "{{amount}} in più della rata",
       "less": "{{amount}} in meno della rata",
       "confirm": "Collega",
@@ -5951,7 +5978,7 @@
       "setDescription": "rinomina in \"{{value}}\"",
       "setNotes": "aggiungi le note \"{{value}}\"",
       "addTags": "aggiungi tag",
-      "markReviewed": "segna come rivista",
+      "markReviewed": "segna come controllata",
       "hide": "nascondi",
       "unsupportedCondition": "una condizione che questa app non mostra",
       "unsupportedAction": "un'azione che questa app non mostra"
@@ -5979,7 +6006,7 @@
     "actions": {
       "set_category": "Imposta categoria",
       "set_merchant": "Imposta commerciante",
-      "mark_reviewed": "Segna come rivista"
+      "mark_reviewed": "Segna come controllata"
     },
     "editor": {
       "createTitle": "Nuova regola",
@@ -6091,14 +6118,14 @@
       "categorize_other": "Categorizza {{count}} transazioni come {{category}}",
       "categorizeUnnamed_one": "Categorizza {{count}} transazione",
       "categorizeUnnamed_other": "Categorizza {{count}} transazioni",
-      "review_one": "Segna {{count}} transazione come rivista",
-      "review_other": "Segna {{count}} transazioni come riviste",
+      "review_one": "Segna {{count}} transazione come controllata",
+      "review_other": "Segna {{count}} transazioni come controllate",
       "note": "Aggiorna la nota di una transazione"
     },
     "value": {
       "uncategorized": "Senza categoria",
-      "reviewed": "Rivista",
-      "notReviewed": "Non rivista",
+      "reviewed": "Controllata",
+      "notReviewed": "Non controllata",
       "noNote": "Nessuna nota"
     },
     "failure": {

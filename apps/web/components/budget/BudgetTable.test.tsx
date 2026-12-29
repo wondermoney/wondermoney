@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { NextIntlClientProvider } from "next-intl";
+import { type AbstractIntlMessages, NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
 import budgetMessages from "../../messages/en/budget.json";
@@ -36,7 +36,11 @@ const child = (overrides: Partial<BudgetRow>) => ({
   ...overrides,
 });
 
-function renderTable(subRows: ReturnType<typeof child>[]) {
+function renderTable(
+  subRows: ReturnType<typeof child>[],
+  tableMessages: AbstractIntlMessages = messages,
+  locale = "en",
+) {
   const rolledOver = subRows.reduce((sum, row) => sum + (row.rolledOver ?? 0), 0);
   const budget: BudgetRow[] = [
     {
@@ -49,7 +53,7 @@ function renderTable(subRows: ReturnType<typeof child>[]) {
     },
   ];
   render(
-    <NextIntlClientProvider locale="en" messages={messages}>
+    <NextIntlClientProvider locale={locale} messages={tableMessages}>
       <BudgetTable
         budget={budget}
         budgetKey={3}
@@ -170,4 +174,46 @@ test("categories with nothing planned or spent sit apart until shown", async () 
       }),
     );
   assert.deepEqual(names(), ["Food", "Travel"]);
+});
+
+for (const [locale, open, close] of [
+  ["en", "Expand Living", "Collapse Living"],
+  ["pt", "Expandir Living", "Recolher Living"],
+  ["es", "Expandir Living", "Contraer Living"],
+  ["it", "Espandi Living", "Comprimi Living"],
+  ["fr", "Déplier Living", "Replier Living"],
+] as const) {
+  test(`the button that opens a category is named after it, and says whether it is open (${locale})`, async () => {
+    const [common, budget] = await Promise.all([
+      import(`../../messages/${locale}/common.json`),
+      import(`../../messages/${locale}/budget.json`),
+    ]);
+    renderTable([child({})], { ...common.default, ...budget.default }, locale);
+
+    const button = screen.getByRole("button", { name: open });
+    assert.equal(button.getAttribute("aria-expanded"), "false");
+
+    await userEvent.click(button);
+
+    assert.equal(
+      screen.getByRole("button", { name: close }).getAttribute("aria-expanded"),
+      "true",
+    );
+  });
+}
+
+test("the header's button opens and closes every category", async () => {
+  renderTable([child({})]);
+
+  const button = screen.getByRole("button", { name: "Expand all categories" });
+  assert.equal(button.getAttribute("aria-expanded"), "false");
+  await userEvent.click(button);
+
+  assert.ok(screen.getByRole("button", { name: "Collapse Living" }));
+  assert.equal(
+    screen
+      .getByRole("button", { name: "Collapse all categories" })
+      .getAttribute("aria-expanded"),
+    "true",
+  );
 });

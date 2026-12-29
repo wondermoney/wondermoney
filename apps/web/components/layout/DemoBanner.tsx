@@ -11,8 +11,7 @@ import {
 import { useSignupMode } from "@/lib/api/instance/useInstance";
 import { useIsDemoProfile } from "@/lib/api/user/useProfile";
 import { useSignOut } from "@/lib/auth/useSignOut";
-import { docsLocaleFor } from "@/lib/docs-links";
-import { instanceConfig } from "@/lib/instance";
+import { getDocsLink } from "@/lib/docs-links";
 
 const linkClass =
   "ring-offset-background focus-visible:ring-ring inline-flex min-h-11 items-center rounded-md font-medium underline underline-offset-4 hover:decoration-2 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:opacity-50 lg:min-h-0";
@@ -56,7 +55,7 @@ export default function DemoBanner({
         </button>
       ) : null}
       <a
-        href={`${instanceConfig.docsUrl}/${docsLocaleFor(locale)}/docs/self-hosting`}
+        href={getDocsLink("selfHosting", locale)}
         target="_blank"
         rel="noreferrer"
         className={linkClass}

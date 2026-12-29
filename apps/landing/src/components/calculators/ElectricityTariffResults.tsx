@@ -32,15 +32,18 @@ import type { MarketView, OffersSource } from "./ElectricityTariffComparisonComp
 import type { ElectricityOffer } from "@/lib/calculators/electricityOfferTypes";
 import { supplierName } from "@/lib/calculators/electricitySuppliers";
 import {
+  budgetCost,
   comparisonCsv,
   formatIsoDate,
   formatIsoMonth,
   MONTH_DAYS,
+  monthlyCost,
   type ComparatorView,
   type CsvLabels,
   type RankedOffer,
 } from "@/lib/calculators/electricityTariffComparator";
 import type { ComparisonSort, OfferComparison, TariffBreakdown, TariffOption } from "@/lib/calculators/electricityTariffComparison";
+import { buildElectricityBudgetHandoff } from "@/lib/calculatorHandoff";
 import { ERSE_TARIFFS } from "@/lib/calculators/data/erseTariffs";
 import type { Lang } from "@/lib/i18nLocale";
 import { formatMoney, formatNumber } from "@/lib/numberFormat";
@@ -81,6 +84,8 @@ interface Props {
   sortBy: ComparisonSort;
   socialTariffAsked: boolean;
   myTariffOn: boolean;
+  /** True when the offers are ranked on what panels the visitor may add would leave to buy. */
+  withSolar?: boolean;
   /** The OMIE basis indexed offers were priced on, or null for ERSE's estimate. */
   market?: MarketView | null;
   /** True when the list keeps only each supplier's cheapest offer. */
@@ -147,6 +152,7 @@ export default function ElectricityTariffResults({
   sortBy,
   socialTariffAsked,
   myTariffOn,
+  withSolar = false,
   market = null,
   cheapestPerSupplier = false,
   toolbar,
@@ -156,6 +162,7 @@ export default function ElectricityTariffResults({
   const [shown, setShown] = useState(PAGE_SIZE);
   const [compared, setCompared] = useState<string[]>([]);
   const date = formatIsoDate(locale, source.exportedOn);
+  const cost = outcome && budgetCost(outcome, sortBy, { withSolar });
 
   // An offer the filters or the inputs took out of the list leaves the comparison too.
   const byKey = useMemo(() => new Map((outcome?.results ?? []).map((result) => [rowKey(result), result])), [outcome]);
@@ -270,7 +277,13 @@ export default function ElectricityTariffResults({
             )}
           </section>
           {selected.length > 0 && <CompareTray selected={selected} view={outcome} sortBy={sortBy} onClear={() => setCompared([])} />}
-          {outcome.results.length > 0 && <ResultSaveCard topic="electricity" />}
+          {cost && (
+            <ResultSaveCard
+              handoff={buildElectricityBudgetHandoff(locale, cost.monthly)}
+              variant={cost.own ? "electricityOwn" : undefined}
+              topic="electricity"
+            />
+          )}
         </>
       )}
       <SourceNote source={source} date={date} market={market} />
@@ -307,7 +320,7 @@ function OptionComparison({ outcome, option, sortBy }: { outcome: ComparatorView
                 <>
                   {/* The amount never breaks; on a phone "/month" wraps under it rather than overflowing. */}
                   <p className="mt-1 font-mono text-lg font-semibold text-foreground max-sm:leading-tight sm:text-xl">
-                    <span className="whitespace-nowrap">{euro(best[sortBy].total / 12)}</span>
+                    <span className="whitespace-nowrap">{euro(monthlyCost(best[sortBy].total))}</span>
                     <wbr />
                     <span className="ml-0.5 whitespace-nowrap font-sans text-xs font-normal text-muted-foreground">{t(k("row.perMonth"))}</span>
                   </p>
@@ -468,7 +481,7 @@ function ResultRow({
             </div>
             <div className="contents sm:block sm:shrink-0 sm:text-right">
               <p className={`col-start-2 row-start-1 whitespace-nowrap text-right font-mono text-xl font-semibold leading-tight sm:text-2xl ${rank === 1 ? "text-primary" : "text-foreground"}`}>
-                {euro(result[sortBy].total / 12)}
+                {euro(monthlyCost(result[sortBy].total))}
                 <span className="ml-0.5 font-sans text-xs font-normal text-muted-foreground">{t(k("row.perMonth"))}</span>
               </p>
               {delta && Math.abs(delta.amount) > 0.005 && (
@@ -816,7 +829,7 @@ function CompareTable({ selected, view, sortBy }: { selected: RankedOffer[]; vie
   const cheapest = Math.min(...selected.map((result) => result[sortBy].total));
   const option = selected[0].option;
   const rows: { key: string; label: string; cells: (result: RankedOffer) => ReactNode; group?: string }[] = [
-    { key: "month", label: t(k("results.periodMonth")), cells: (result) => euro(result[sortBy].total / 12) },
+    { key: "month", label: t(k("results.periodMonth")), cells: (result) => euro(monthlyCost(result[sortBy].total)) },
     { key: "firstYear", label: t(k("results.firstYear")), cells: (result) => euro(result.firstYear.total) },
     { key: "laterYears", label: t(k("results.laterYears")), cells: (result) => euro(result.laterYears.total) },
     {

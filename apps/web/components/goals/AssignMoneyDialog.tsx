@@ -18,6 +18,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/Form";
+import { Colon } from "@/components/ui/Marks";
 import { isDemoReadOnlyError } from "@/lib/api/errors";
 import useAssignGoalMoney from "@/lib/api/goals/useAssignGoalMoney";
 import useAvailableToAssign from "@/lib/api/goals/useAvailableToAssign";
@@ -120,7 +121,7 @@ export default function AssignMoneyDialog({
                   />
                 ) : (
                   <p className="text-muted-foreground text-sm">
-                    {t("goals.available-to-assign")}:{" "}
+                    {t("goals.available-to-assign")}<Colon />{" "}
                     {availableQuery.data
                       ? formatGoalCurrency(availableToAssign, currencyCode, locale)
                       : "—"}

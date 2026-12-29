@@ -54,6 +54,8 @@ const SCREENS: readonly (readonly [RegExp, WebFeatureScreen | null])[] = [
   [/^\/portfolio\/[^/]+\/holdings$/u, "portfolio_holdings"],
   [/^\/reports$/u, "reports"],
   [/^\/settings$/u, "settings"],
+  // Example data is not the person's own use of the app: `example_data_opened` counts the visit.
+  [/^\/example(?:\/.*)?$/u, null],
   // The operators' bank sync console: not part of the product.
   [/^\/admin(?:\/.*)?$/u, null],
 ];

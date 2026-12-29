@@ -28,13 +28,13 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     footer: (brand) => `You're receiving this because this address was used for a ${brand} account.`,
   },
   pt: {
-    subject: (brand) => `Confirma o teu email na ${brand}`,
+    subject: (brand) => `Confirma o teu email no ${brand}`,
     preheader: "Confirma o teu endereço de email para concluíres a configuração da conta.",
     heading: "Confirma o teu endereço de email",
-    intro: (brand) => `Bem-vindo à ${brand}! Confirma o teu endereço de email com o botão abaixo.`,
+    intro: (brand) => `Bem-vindo ao ${brand}! Confirma o teu endereço de email com o botão abaixo.`,
     cta: "Confirmar endereço de email",
     linkNote: "Se o botão não funcionar, copia este link para o teu navegador:",
-    ignoreNote: (brand) => `Se não criaste uma conta na ${brand}, podes ignorar este email.`,
+    ignoreNote: (brand) => `Se não criaste uma conta no ${brand}, podes ignorar este email.`,
     footer: (brand) => `Recebes este email porque este endereço foi usado numa conta ${brand}.`,
   },
   es: {
@@ -56,6 +56,16 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     linkNote: "Se il pulsante non funziona, copia questo link nel tuo browser:",
     ignoreNote: (brand) => `Se non hai creato un account su ${brand}, puoi ignorare questa email.`,
     footer: (brand) => `Ricevi questa email perché questo indirizzo è stato usato per un account ${brand}.`,
+  },
+  fr: {
+    subject: (brand) => `Confirmez votre adresse e-mail pour ${brand}`,
+    preheader: "Confirmez votre adresse e-mail pour terminer la création de votre compte.",
+    heading: "Confirmez votre adresse e-mail",
+    intro: (brand) => `Bienvenue sur ${brand} ! Confirmez votre adresse e-mail avec le bouton ci-dessous.`,
+    cta: "Confirmer l’adresse e-mail",
+    linkNote: "Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :",
+    ignoreNote: (brand) => `Si vous n’avez pas créé de compte ${brand}, ignorez cet e-mail.`,
+    footer: (brand) => `Vous recevez cet e-mail car cette adresse a été utilisée pour un compte ${brand}.`,
   },
 };
 

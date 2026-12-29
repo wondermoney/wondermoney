@@ -35,6 +35,14 @@ function useAlertMessage() {
         });
       case "consent_revoked":
         return t("consent-revoked", { bank });
+      case "access_ended":
+        return alert.expiresAt
+          ? t("access-ended", {
+              bank,
+              // The date ends its sentence, and Portuguese short months end in a dot.
+              date: formatShortDateForLocale(alert.expiresAt, locale).replace(/\.$/, ""),
+            })
+          : t("access-ended-no-date", { bank });
       case "sync_failing":
       default: {
         const date = alert.failingSince

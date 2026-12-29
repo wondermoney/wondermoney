@@ -71,6 +71,18 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     unnamedAccount: "uno dei tuoi conti",
     footer: (brand) => `Ricevi questa email perché questo conto è tuo nella tua famiglia su ${brand}.`,
   },
+  fr: {
+    subject: ({ member, account }) => `${member} peut maintenant voir « ${account} »`,
+    heading: ({ member, account }) => `${member} peut maintenant voir « ${account} »`,
+    body: [
+      ({ member, account, brand }) => `${member} a connecté le même compte bancaire à ${brand}. Au lieu d’en ajouter une deuxième copie, cette personne a choisi d’utiliser le vôtre. Elle peut donc voir « ${account} », son solde et ses transactions.`,
+      () => "Elle ne peut rien y modifier. C’est vous qui décidez qui voit ce compte : ouvrez ses réglages de partage pour permettre à cette personne de le modifier aussi, ou pour le lui masquer de nouveau.",
+    ],
+    cta: "Vérifier qui voit ce compte",
+    someMember: "Un membre du foyer",
+    unnamedAccount: "l’un de vos comptes",
+    footer: (brand) => `Vous recevez cet e-mail car ce compte vous appartient dans votre foyer ${brand}.`,
+  },
 };
 
 const factsOf = (props: Pick<AccountSharedEmailProps, "accountName" | "brandName" | "language" | "memberName">): Facts => ({

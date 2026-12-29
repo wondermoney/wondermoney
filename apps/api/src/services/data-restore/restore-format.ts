@@ -184,6 +184,8 @@ const transaction = z.object({
   attributedMemberId: ref.optional(),
   attributedToShared: z.boolean().optional(),
   balance: optionalDecimal,
+  /** The bank's own date, where `date` is one a person chose (1.28). */
+  bankDate: optionalTimestamp.optional(),
   /** The bank's own merchant name (1.17), independent of a rule's or person's choice. */
   bankMerchantName: text(255).optional(),
   /** Before 1.19, true for a row imported from a statement file too. */

@@ -1,5 +1,5 @@
 /**
- * Keep every transactional email's copy in en, pt, es and it with the same shape.
+ * Keep every transactional email's copy in en, pt, es, it and fr with the same shape.
  *
  * Each template keeps its copy in a table beside the component, one entry per
  * language. Nothing connects those tables, so a language can be added to the
@@ -7,18 +7,23 @@
  * date)` arguments its subject interpolates: the build stays green while a
  * reader gets an English sentence or a literal missing value.
  *
- * Every template must carry en, pt, es and it copy. A missing language fails
- * the check, so a template cannot ship English to a Spanish or Italian account
- * by omission.
+ * Every template must carry copy in every language of `EMAIL_LANGUAGES`. A missing
+ * language fails the check, so a template cannot ship English to a Spanish,
+ * Italian or French account by omission.
  *
  * Portuguese copy addresses the reader as "tu" ("Recebes este email…"), never
  * as "você" or in the formal third person (CONTRIBUTING.md has the rule), so
  * the pt entries also fail on "você" or a formal imperative opening a sentence.
- * The same patterns guard the web and mobile copy. Spanish copy uses "tú" too,
+ * The same patterns guard the web and mobile copy. They also fail on the product
+ * in the feminine ("na WonderMoney"): it is "o WonderMoney". Spanish copy uses "tú" too,
  * so the es entries fail on "usted" or "Ud.". Italian copy uses "tu" as well,
  * never the formal "Lei", so the it entries fail on a formal imperative opening
  * a sentence ("Scelga", "Inserisca", "Si assicuri"…) or a capitalised courtesy
  * pronoun (Lei, Suo, Sua, Suoi, Sue) in the middle of a sentence.
+ *
+ * French copy uses "vous", without a gender and with French typography
+ * (CONTRIBUTING.md), so the fr entries fail on "tu", on "prêt(e)" and "prêt·e",
+ * on a straight apostrophe and on a missing narrow no-break space.
  *
  *   tsx scripts/check-copy-parity.ts
  */
@@ -27,6 +32,7 @@ import { basename, resolve } from "node:path";
 
 import { SHELL_COPY as lifecycleShell } from "../emails/components/LifecycleEmail";
 import { FOOTER_COPY as emailFooter } from "../src/components/EmailFooter";
+import { EMAIL_LANGUAGES } from "../src/types";
 import { COPY as weeklyInsightsPreheader } from "../src/weekly-insights-preheader";
 
 type CopyTable = Record<string, unknown>;
@@ -62,12 +68,18 @@ for (const file of templateFiles) {
   templates.push({ file: `src/templates/${file}`, copy: module.COPY });
 }
 
-const LOCALES = ["en", "pt", "es", "it"] as const;
 
 const FORMAL_ADDRESS = [
   /(?<!\p{L})[Vv]ocê(?!\p{L})/u,
   /(?:^|[.!?:…]\s+|\n|`)(?:Clique|Toque|Adicione|Escolha|Selecione|Digite|Escreva|Insira|Introduza|Confirme|Verifique|Tente|Utilize|Aceda|Experimente|Certifique-se|Inicie|Registe-se|Contacte|Aguarde|Reveja|Volte|Abra|Crie|Guarde|Ligue|Faça|Veja|Consulte|Descarregue|Elimine|Mantenha)(?![\p{L}-])/u,
 ];
+
+/**
+ * The product is masculine, "o WonderMoney": never "a/na/da/pela WonderMoney". A feminine noun
+ * before the name ("a tua conta WonderMoney", "a app WonderMoney") is right and passes. Copy
+ * functions are read as source, so the name is also `${brand}`.
+ */
+const FEMININE_PRODUCT = /(?<!\p{L})(?:a|à|na|da|pela|numa|duma|esta|nesta|desta) (?:WonderMoney(?!\p{L})|\$\{brand\})/iu;
 
 const SPANISH_FORMAL_ADDRESS = /(?<!\p{L})(?:[Uu]sted(?:es)?|Uds?\.)(?!\p{L})/u;
 
@@ -75,6 +87,22 @@ const ITALIAN_FORMAL_ADDRESS = [
   /(?:^|[.!?:…]\s+|\n|`)(?:Scelga|Inserisca|Apra|Attenda|Faccia|Veda|Mantenga|Acceda|Scriva|Aggiunga|Si assicuri|Si registri|Legga|Prema)(?!\p{L})/u,
   /(?<=[\p{L}\d,;]\s+)(?:Lei|Suo|Sua|Suoi|Sue)(?!\p{L})/u,
 ];
+
+const FRENCH_RULES: ReadonlyArray<[RegExp, string]> = [
+  [/(?<!\p{L})(?:tu|toi|te|ton|tes)(?!\p{L})|(?<!\p{L})t[’'](?=\p{L})/iu, 'addresses the reader as "tu"; use "vous"'],
+  [/\p{L}\((?:e|ne|se|te|trice|euse)s?\)|\p{L}·\p{L}/u, "writes both genders; reword it so nothing agrees with the reader"],
+  [/'/u, "has a straight apostrophe; use ’"],
+  [/[^\u202f][;:!?»]|«(?!\u202f)/u, "lacks the narrow no-break space (U+202F) before ; : ! ? or inside « »"],
+  [/\S (?:%|€)/u, "lacks the no-break space (U+00A0) before % or €"],
+  [/(?<!\p{L})emails?(?!\p{L})/iu, 'writes "email"; use "e-mail"'],
+];
+
+/** What a copy entry says: a string as it is, a function's string literals with each `${…}` as a letter. */
+function frenchLiterals(text: string, isFunction: boolean): string[] {
+  if (!isFunction) return [text];
+  const flat = text.replace(/\$\{[^{}]*\}/gu, "X");
+  return [...flat.matchAll(/`([^`]*)`|"((?:[^"\\]|\\.)*)"/gu)].map((match) => match[1] ?? match[2] ?? "");
+}
 
 function describe(value: unknown): string {
   if (Array.isArray(value)) return "an array";
@@ -162,10 +190,14 @@ function compare(
   }
 }
 
+/** The compiled source of a function writes "ê" as `\xEA` and U+202F as `\u202F`; this reads them back. */
+const unescaped = (source: string) =>
+  source.replace(/\\(?:u([\da-f]{4})|x([\da-f]{2}))/giu, (_, wide?: string, narrow?: string) => String.fromCharCode(parseInt(wide ?? narrow ?? "", 16)));
+
 /** Every string in a copy entry, and the source of every copy function (its template literal). */
-function copyText(value: unknown, path: string): Array<[string, string]> {
-  if (typeof value === "string") return [[path, value]];
-  if (typeof value === "function") return [[path, value.toString()]];
+function copyText(value: unknown, path: string): Array<[path: string, text: string, isFunction: boolean]> {
+  if (typeof value === "string") return [[path, value, false]];
+  if (typeof value === "function") return [[path, unescaped(value.toString()), true]];
   if (Array.isArray(value)) return value.flatMap((item, index) => copyText(item, `${path}[${index}]`));
   if (value && typeof value === "object") {
     return Object.entries(value).flatMap(([key, child]) => copyText(child, `${path}.${key}`));
@@ -177,6 +209,9 @@ for (const { file, copy } of templates) {
   for (const [path, text] of copyText(copy.pt, "pt")) {
     if (FORMAL_ADDRESS.some((pattern) => pattern.test(text))) {
       failures.push(`${file}: ${path} addresses the reader formally; use the "tu" form (CONTRIBUTING.md).`);
+    }
+    if (FEMININE_PRODUCT.test(text)) {
+      failures.push(`${file}: ${path} puts the product in the feminine; it is "o WonderMoney" (CONTRIBUTING.md).`);
     }
   }
 
@@ -192,13 +227,19 @@ for (const { file, copy } of templates) {
     }
   }
 
+  for (const [path, text, isFunction] of copyText(copy.fr, "fr")) {
+    for (const [pattern, problem] of FRENCH_RULES) {
+      if (frenchLiterals(text, isFunction).some((literal) => pattern.test(literal))) failures.push(`${file}: ${path} ${problem} (CONTRIBUTING.md).`);
+    }
+  }
+
   if (!copy.en) {
     failures.push(`${file}: no English copy to compare against.`);
     continue;
   }
   if (!copy.pt) failures.push(`${file}: Portuguese copy is missing.`);
 
-  for (const locale of LOCALES) {
+  for (const locale of EMAIL_LANGUAGES) {
     if (locale === "en") continue;
 
     const translation = copy[locale];
@@ -218,5 +259,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `Email copy parity check passed — ${templates.length} copy tables in en, pt, es and it with matching placeholders, ${ENGLISH_ONLY.size} English-only template.`,
+  `Email copy parity check passed — ${templates.length} copy tables in ${EMAIL_LANGUAGES.join(", ")} with matching placeholders, ${ENGLISH_ONLY.size} English-only template.`,
 );

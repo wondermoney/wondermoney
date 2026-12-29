@@ -67,7 +67,7 @@ WonderMoney supports two common methods:
 - **French (level payment).** The instalment stays the same for the whole term. Early payments are mostly interest; later ones are mostly principal.
 - **Constant principal (SAC).** The same principal is repaid every month. Interest falls with the balance, so the instalment starts higher and falls over time.
 
-Choose the method when you add or edit a loan. The schedule uses the original loan amount, interest rate and term; if one of them is missing, the page explains what to add.
+Choose the method when you add or edit a loan. The schedule uses the original loan amount (or the principal, if you left it out), interest rate and term; if the rate or the term is missing, the page explains what to add.
 
 ## Payoff projection
 
@@ -75,7 +75,7 @@ The loan page projects when the balance reaches zero at the contract payment, an
 Enter an extra amount to compare the two balance lines; the projection updates as you type.
 
 The projection starts from the current outstanding principal, so linked repayments and balance adjustments are already reflected.
-It uses the contract instalment from the schedule and adds the extra each month.
+It uses the monthly instalment saved on the loan or, if there is none, the one from the schedule, and adds the extra each month.
 The summary shows the projected payoff date, the months saved and the interest saved against the contract-only plan.
 
 If the payment does not cover the monthly interest, the page says the loan does not pay off instead of showing an impossible date.

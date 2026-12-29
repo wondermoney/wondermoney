@@ -37,7 +37,7 @@ In the full summary you can review the transactions included and see the detail 
 
 View summary https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=weekly_insights&next=%2Fen
 
-You're receiving this summary because you turned on weekly insights in WonderMoney.
+You're receiving this because weekly insights are on in WonderMoney.
 
 Unsubscribe from weekly insights https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
 
@@ -82,7 +82,7 @@ No resumo completo podes rever as transações incluídas e consultar o detalhe 
 
 Ver resumo https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=weekly_insights&next=%2Fpt
 
-Recebeste este resumo porque ativaste os insights semanais na WonderMoney.
+Recebeste este email porque o resumo semanal está ativo no WonderMoney.
 
 Deixar de receber o resumo semanal https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications · Privacidade https://docs.wonder.money/en/about/privacy-policy
 
@@ -127,7 +127,7 @@ En el resumen completo puedes revisar las transacciones incluidas y ver el detal
 
 Ver resumen https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=weekly_insights&next=%2Fes
 
-Recibes este resumen porque activaste el resumen semanal en WonderMoney.
+Recibes este correo porque el resumen semanal está activado en WonderMoney.
 
 Dejar de recibir el resumen semanal https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications · Privacidad https://docs.wonder.money/en/about/privacy-policy
 
@@ -172,9 +172,54 @@ Nel riepilogo completo puoi controllare le transazioni incluse e vedere il detta
 
 Vedi il riepilogo https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=weekly_insights&next=%2Fit
 
-Ricevi questo riepilogo perché hai attivato il riepilogo settimanale su WonderMoney.
+Ricevi questa email perché il riepilogo settimanale è attivo su WonderMoney.
 
 Annulla l'iscrizione al riepilogo settimanale https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Le résumé de votre semaine
+Preheader: Dépenses, principal poste et état des budgets de la semaine écoulée.
+
+Bonjour Marta,
+
+
+LE RÉSUMÉ DE VOTRE SEMAINE
+
+Voici où est parti votre argent, du 6 au 12 juillet 2026.
+
+Total des dépenses
+
+Par rapport à la semaine précédente : 8,04 % de moins
+
+€436.80
+
+----------------------------------------
+
+Principal poste de dépenses
+
+Food · Groceries
+
+€168.45
+
+----------------------------------------
+
+Budgets
+
+Des catégories approchent du montant fixé
+
+D’après les transactions disponibles à ce jour.
+
+Dans le résumé complet, vous pouvez vérifier les transactions prises en compte et voir le détail des catégories et des budgets affichés.
+
+Voir le résumé https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=weekly_insights&next=%2Ffr
+
+Vous recevez cet e-mail car le résumé de la semaine est activé dans WonderMoney.
+
+Se désabonner du résumé de la semaine https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications · Confidentialité (en anglais) https://docs.wonder.money/en/about/privacy-policy
 
 ----------------------------------------
 

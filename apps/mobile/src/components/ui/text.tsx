@@ -34,8 +34,8 @@ const FIGURE_ROLES: ReadonlySet<Role> = new Set<Role>(['display', 'figure', 'sta
 // The spaces a line can't break at, which Intl puts inside a figure.
 const NBSP = '[\\u00a0\\u202f]'
 const SIGN = '[+\\-\\u2212]?'
-// A symbol ("€", "US$") touches the digits or not; letters ("CHF", "Mln") are always apart from them.
-const SYMBOL = '\\p{L}{0,3}\\p{Sc}'
+// A symbol ("€", "US$", French "$US") touches the digits or not; letters ("CHF", "Mln") are always apart from them.
+const SYMBOL = '(?:\\p{L}{0,3}\\p{Sc}|\\p{Sc}\\p{L}{2})'
 const UNIT = `(?:${NBSP}?${SYMBOL}|${NBSP}\\p{L}{1,4}\\.?)`
 // Digits with their separators, or the dots that stand for them in privacy mode.
 const DIGITS = "(?:\\d+(?:[.,'\\u2019\\u00a0\\u202f]\\d+)*|\\u2022+)"

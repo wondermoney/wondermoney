@@ -6,6 +6,8 @@ import { importReviewReason, recordTransactionImportState } from '@wondermoney/s
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { importFailureReason } from '@/features/imports/import-failure-analytics'
+import { rememberImportedData } from '@/lib/rating/rating-record'
+import { noteFailure } from '@/lib/rating/run-failures'
 
 import type { TransactionImportDecision } from './transaction-import-contract'
 import { transactionImportFunnel } from './transaction-import-funnel'
@@ -97,6 +99,9 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = fa
   // Once per session: the outcome is seen (not resumed again), and an import that wrote rows
   // refreshes what it changed.
   const wroteRows = stage?.kind === 'done' && stage.outcome !== 'failed'
+  // The rating prompt's rule: an import has brought data, and nobody is asked after one that failed.
+  const importedRows = stage?.kind === 'done' ? stage.imported : 0
+  const stopped = stage?.kind === 'read-failed' || stage?.kind === 'needs-web' || stage?.kind === 'unsupported' || (stage?.kind === 'done' && stage.outcome !== 'succeeded')
   const finishedRef = useRef(false)
   useEffect(() => {
     if (!finished || finishedRef.current) return
@@ -104,6 +109,9 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = fa
     if (wroteRows && runtime) refreshAfterTransactionChange(queryClient, runtime.epochId, 'added')
     onFinished()
   }, [finished, onFinished, queryClient, runtime, wroteRows])
+
+  useEffect(() => { if (finished && importedRows > 0) rememberImportedData() }, [finished, importedRows])
+  useEffect(() => { if (stopped) noteFailure() }, [stopped])
 
   const rows = query.data?.rows
   const pages = rows ? pageCount(rows.total, rows.pageSize) : 1

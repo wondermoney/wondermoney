@@ -255,7 +255,8 @@ export function PortfolioPositionsSection({ allocation, holdings, locale, onOpen
   allocation?: PortfolioResourceState<PortfolioAllocationDto>
   holdings: PortfolioResourceState<readonly HoldingViewModel[]>
   locale: string
-  onOpen: (holding: HoldingViewModel) => void
+  /** Opens a holding; without it the rows are only read. */
+  onOpen?: (holding: HoldingViewModel) => void
 }) {
   const { t } = useTranslation()
   const palette = usePalette()
@@ -268,11 +269,11 @@ export function PortfolioPositionsSection({ allocation, holdings, locale, onOpen
   const options: { value: AllocationView; label: string }[] = [
     { value: 'asset', label: t('portfolioSections.byAsset') },
     ...(data?.bySector?.length ? [{ value: 'sector' as const, label: t('portfolioSections.bySector') }] : []),
-    { value: 'type', label: t('portfolioSections.byType') },
+    ...(data?.byType.length ? [{ value: 'type' as const, label: t('portfolioSections.byType') }] : []),
   ]
   return (
     <Section title={t('portfolioSections.holdings')} variant="open" testID="portfolio-holdings">
-      {data?.byAsset?.length ? <SegmentedControl accessibilityLabel={t('portfolioSections.allocationView')} fill onChange={setView} options={options} value={view} /> : null}
+      {data?.byAsset?.length && options.length > 1 ? <SegmentedControl accessibilityLabel={t('portfolioSections.allocationView')} fill onChange={setView} options={options} value={view} /> : null}
       {segments.length > 0 ? (
         <View style={styles.stack}>
           <View
@@ -305,7 +306,7 @@ export function PortfolioPositionsSection({ allocation, holdings, locale, onOpen
             ? <Text tone="muted" variant="meta">{t('portfolioSections.noHoldings')}</Text>
             : (
               <List divided>
-                {rows.map((holding) => <HoldingRow color={colors?.get(holding.symbol)} holding={holding} key={`${holding.portfolioId ?? ''}-${holding.id}`} locale={locale} onPress={() => onOpen(holding)} />)}
+                {rows.map((holding) => <HoldingRow color={colors?.get(holding.symbol)} holding={holding} key={`${holding.portfolioId ?? ''}-${holding.id}`} locale={locale} onPress={onOpen ? () => onOpen(holding) : undefined} />)}
               </List>
             )
         }}
@@ -410,7 +411,7 @@ export function DividendIncomeSection({ data, holdings = [], locale }: { data: D
  * One position: its colour in the bar, its mark, symbol and name, then what it is worth with what
  * it has made under it. Price, average cost and quantity live on the holding screen it opens.
  */
-function HoldingRow({ holding, color, locale, onPress }: { holding: HoldingViewModel; color?: string; locale: string; onPress: () => void }) {
+function HoldingRow({ holding, color, locale, onPress }: { holding: HoldingViewModel; color?: string; locale: string; onPress?: () => void }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const unavailable = t('portfolioDetail.unavailable')

@@ -24,6 +24,7 @@ import {
   type EarlyRepaymentScenario,
   type LoanOutlook,
 } from "@/lib/calculators/earlyRepayment";
+import { buildEarlyRepaymentBudgetHandoff } from "@/lib/calculatorHandoff";
 import { targetMonthFrom } from "@/lib/calculators/emergencyFund";
 import { formatFireDuration as formatDuration } from "@/lib/calculators/fireFormat";
 import type { Lang } from "@/lib/i18nLocale";
@@ -213,7 +214,16 @@ function EarlyRepaymentCalculatorContent() {
           ) : (
             <p className="text-sm text-muted-foreground">{t(k("errors.summary"))}</p>
           )}
-          {result && <ResultSaveCard topic="loans" />}
+          {result && (
+            <ResultSaveCard
+              handoff={
+                scenariosFor(outcome).includes("lowerPayment")
+                  ? buildEarlyRepaymentBudgetHandoff(locale, result)
+                  : null
+              }
+              topic="loans"
+            />
+          )}
         </div>
       </CalculatorLayout>
 

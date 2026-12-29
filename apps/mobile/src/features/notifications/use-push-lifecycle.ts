@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications'
 import { useRouter } from 'expo-router'
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { expoPushDevice } from '@/lib/push/push-device'
@@ -37,14 +37,24 @@ export function usePushNotificationNavigation() {
   }, [router])
 }
 
-/** Once per sign-in, keeps an opted-in phone registered (a token can rotate). Never prompts. */
-export function usePushRegistrationRefresh() {
+/**
+ * Registers an opted-in phone again, without prompting or waiting. For use after a change that gives
+ * the person a new session in place of the old one (their password, two-factor on or off): the server
+ * drops a session's phones with it.
+ */
+export function useRenewPushRegistration(): () => void {
   const { runtime } = useProductRuntime()
   const pushOn = useConfirmedFeature((features) => features.push)
-  const epochId = runtime?.epochId
   const apiClient = runtime?.apiClient
-  useEffect(() => {
+  return useCallback(() => {
     if (!pushOn || !apiClient) return
     void refreshPushRegistration({ api: apiClient, device: expoPushDevice, store: securePushTokenStore }).catch(() => undefined)
-  }, [apiClient, epochId, pushOn])
+  }, [apiClient, pushOn])
+}
+
+/** Once per sign-in, keeps an opted-in phone registered (a token can rotate). Never prompts. */
+export function usePushRegistrationRefresh() {
+  const epochId = useProductRuntime().runtime?.epochId
+  const renew = useRenewPushRegistration()
+  useEffect(() => { renew() }, [epochId, renew])
 }

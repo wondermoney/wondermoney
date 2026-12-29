@@ -9,6 +9,8 @@ import { setPendingInviteToken, takePendingInviteToken } from '@/lib/auth/invite
 import { SERVER_ANSWER_DEADLINE_MS } from '@/lib/async/with-deadline'
 import { provisionAppUser } from '@/lib/auth/provision-app-user'
 import { createSessionOperationScope } from '@/lib/auth/session-operation-scope'
+import { forgetRatingProgress } from '@/lib/rating/rating-record'
+import { hasAnythingFailed, resetFailures } from '@/lib/rating/run-failures'
 
 import { AppSessionProvider } from './app-session-context'
 import { AuthenticatedRouteBoundary } from './authenticated-route-boundary'
@@ -20,6 +22,7 @@ import {
   type ProductRuntimeContextValue,
 } from './product-runtime-provider'
 
+jest.mock('@/lib/rating/rating-record', () => ({ forgetRatingProgress: jest.fn() }))
 jest.mock('@/lib/auth/provision-app-user', () => ({
   provisionAppUser: jest.fn(),
   authCallbackEndpoint: { method: 'POST', path: '/v1/auth/callback' },
@@ -57,6 +60,7 @@ const createAuth = () => ({
   mfaVerifyBackupCode: jest.fn(),
   mfaUnenroll: jest.fn(),
   mfaListFactors: jest.fn(),
+  hasPassword: jest.fn(),
   changePassword: jest.fn(),
   sendVerificationEmail: jest.fn(),
 })
@@ -164,11 +168,14 @@ describe('ProductRuntimeProvider integration', () => {
     })
     view = harness.view
     queryClient.setQueryData(['sensitive'], 'secret')
+    expect(forgetRatingProgress).not.toHaveBeenCalled()
 
     let logout!: Promise<void>
     await act(() => { logout = harness.current().signOut() })
     await act(async () => { await logout })
 
+    // The next person to sign in on this phone starts from nothing in the rating prompt's rule.
+    expect(forgetRatingProgress).toHaveBeenCalledTimes(1)
     expect(events).toEqual([
       'child-mounted',
       'invalidate',
@@ -350,11 +357,15 @@ describe('ProductRuntimeProvider integration', () => {
     const harness = await createHarness(session('a'), { queryClient, createRuntime })
     expect(harness.view.getByText('authenticated:a:1')).toBeOnTheScreen()
 
+    ;(forgetRatingProgress as jest.Mock).mockClear()
     await harness.rerenderSession(session('a', 'refreshed-token'))
     expect(createRuntime).toHaveBeenCalledTimes(1)
+    expect(forgetRatingProgress).not.toHaveBeenCalled()
 
     await harness.rerenderSession(session('b'))
     await waitFor(() => expect(harness.view.getByText('authenticated:b:2')).toBeOnTheScreen())
+    // B has not opened the app on A's days.
+    expect(forgetRatingProgress).toHaveBeenCalledTimes(1)
     expect(clear.mock.invocationCallOrder[0]).toBeLessThan(createRuntime.mock.invocationCallOrder[1]!)
     await harness.cleanup()
   })
@@ -559,6 +570,41 @@ describe('ProductRuntimeProvider integration', () => {
     queryClient.clear()
   })
 
+  it.each([
+    ['a session that was revoked', true],
+    ['a second factor still due, by the same person', false],
+  ])('after %s, clears the rating progress: %s', async (_reason, cleared) => {
+    const auth = createAuth()
+    let transition!: (reason: 'session-revoked') => Promise<void>
+    const harness = await createHarness(session('a'), {
+      auth,
+      createRuntime: (input) => {
+        transition = input.transition
+        return { epochId: input.epochId, principalId: input.principalId, apiClient: {} as never }
+      },
+    })
+    ;(forgetRatingProgress as jest.Mock).mockClear()
+
+    // Not awaited inside `act`: it waits for the signed-in screens to unmount.
+    await act(() => {
+      if (cleared) void transition('session-revoked')
+      else harness.current().blockAccess('mfa-required')
+    })
+
+    await waitFor(() => expect(harness.current().routeState.status).toBe(cleared ? 'signed-out' : 'mfa-required'))
+    expect(forgetRatingProgress).toHaveBeenCalledTimes(cleared ? 1 : 0)
+    await harness.cleanup()
+  })
+
+  it('clears the rating progress when the session is simply gone', async () => {
+    const harness = await createHarness(session('a'))
+    ;(forgetRatingProgress as jest.Mock).mockClear()
+    await harness.rerenderSession(null)
+    await waitFor(() => expect(harness.current().routeState.status).toBe('signed-out'))
+    expect(forgetRatingProgress).toHaveBeenCalledTimes(1)
+    await harness.cleanup()
+  })
+
   it('invalidates operations and purges the stable QueryClient on provider unmount', async () => {
     const realScope = createSessionOperationScope()
     const operationScope = {
@@ -604,6 +650,7 @@ describe('ProductRuntimeProvider integration', () => {
 
   it('on provisioning failure, signs out and surfaces activationError', async () => {
     ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue('failed')
+    ;(forgetRatingProgress as jest.Mock).mockClear()
     const auth = createAuth()
     let latest!: ProductRuntimeContextValue
     const queryClient = new QueryClient()
@@ -620,11 +667,13 @@ describe('ProductRuntimeProvider integration', () => {
     await waitFor(() => expect(latest.routeState.status).toBe('signed-out'))
     expect(latest.activationError).toBe('provision-failed')
     expect(auth.signOutLocal).toHaveBeenCalledTimes(1)
+    expect(forgetRatingProgress).toHaveBeenCalled()
     await view.unmount()
     queryClient.clear()
   })
 
   it('on a transient provisioning failure, keeps the stored session (no sign-out)', async () => {
+    resetFailures()
     ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue('unavailable')
     const auth = createAuth()
     let latest!: ProductRuntimeContextValue
@@ -641,6 +690,8 @@ describe('ProductRuntimeProvider integration', () => {
 
     // Starting with a stored session: the start can be tried again.
     await waitFor(() => expect(latest.routeState.status).toBe('unreachable'))
+    // The person saw that the server could not be reached: no rating prompt in this run.
+    expect(hasAnythingFailed()).toBe(true)
     expect(latest.runtime).toBeNull()
     expect(auth.signOutLocal).not.toHaveBeenCalled()
 
@@ -1014,8 +1065,15 @@ describe('ProductRuntimeProvider sign-up language', () => {
     expect(provision).toEqual([[expect.anything(), 'es', undefined]])
   })
 
-  it('falls back to English for a language the app does not have', async () => {
+  it('signs up in French on a phone set to French', async () => {
     const { signUp, provision } = await signUpWith({ deviceLocale: 'fr-FR' })
+
+    expect(signUp).toEqual([['ana@example.com', 'pw12345678', 'fr']])
+    expect(provision).toEqual([[expect.anything(), 'fr', undefined]])
+  })
+
+  it('falls back to English for a language the app does not have', async () => {
+    const { signUp, provision } = await signUpWith({ deviceLocale: 'de-DE' })
 
     expect(signUp).toEqual([['ana@example.com', 'pw12345678', 'en']])
     expect(provision).toEqual([[expect.anything(), 'en', undefined]])
@@ -1033,15 +1091,16 @@ describe('ProductRuntimeProvider MFA', () => {
     auth.mfaListFactors.mockResolvedValue({ status: 'available', totpFactors: [] })
     const harness = await createHarness(session('a'), { auth })
 
-    await expect(harness.current().mfaEnrollTotp()).resolves.toEqual({ status: 'enrolled', factorId: 'f1', totp: { qrCode: 'x', secret: 's', uri: 'u' } })
+    await expect(harness.current().mfaEnrollTotp('pw')).resolves.toEqual({ status: 'enrolled', factorId: 'f1', totp: { qrCode: 'x', secret: 's', uri: 'u' } })
     await expect(harness.current().mfaChallenge('f1')).resolves.toEqual({ status: 'challenged', challengeId: 'c1' })
     expect(auth.mfaChallenge).toHaveBeenCalledWith('f1')
     await expect(harness.current().mfaVerify('f1', 'c1', '123456')).resolves.toEqual({ status: 'verified' })
     expect(auth.mfaVerify).toHaveBeenCalledWith('f1', 'c1', '123456')
     await expect(harness.current().mfaVerifyBackupCode('abcde-12345')).resolves.toEqual({ status: 'verified' })
     expect(auth.mfaVerifyBackupCode).toHaveBeenCalledWith('abcde-12345')
-    await expect(harness.current().mfaUnenroll('f1')).resolves.toEqual({ status: 'unenrolled' })
-    expect(auth.mfaUnenroll).toHaveBeenCalledWith('f1')
+    await expect(harness.current().mfaUnenroll('f1', 'pw')).resolves.toEqual({ status: 'unenrolled' })
+    expect(auth.mfaUnenroll).toHaveBeenCalledWith('f1', 'pw')
+    expect(auth.mfaEnrollTotp).toHaveBeenCalledWith('pw')
     await expect(harness.current().mfaListFactors()).resolves.toEqual({ status: 'available', totpFactors: [] })
     await harness.cleanup()
   })

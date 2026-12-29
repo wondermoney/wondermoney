@@ -21,6 +21,7 @@ import useCreateGoal from "@/lib/api/goals/useCreateGoal";
 import { clearCalculatorHandoffCookie } from "@/lib/calculator-handoff/client";
 import {
   type CalculatorGoalHandoffPayload,
+  type CalculatorHandoffGoalPresetKey,
   positiveHandoffAmount,
 } from "@/lib/calculator-handoff/schema";
 import {
@@ -43,6 +44,14 @@ function addMonths(date: Date, months: number): Date {
   result.setDate(Math.min(date.getDate(), lastDay));
   return result;
 }
+
+/** What a goal's amounts rest on, for the calculators whose amounts need saying: its description. */
+const GOAL_NOTES: Partial<
+  Record<CalculatorHandoffGoalPresetKey, "assumedReturnNote" | "todaysMoneyNote">
+> = {
+  financial_independence: "todaysMoneyNote",
+  investment_goal: "assumedReturnNote",
+};
 
 interface CalculatorGoalHandoffReviewProps {
   readonly handoff: CalculatorGoalHandoffPayload;
@@ -78,14 +87,17 @@ export function CalculatorGoalHandoffReview({
       ? formatLocaleNumberInput(handoff.goal.monthlyContributionTarget, locale)
       : "",
   );
-  // A period from the calculator (the savings goal's) becomes the target date, counted from today.
+  // A period from the calculator becomes the target date, counted from today.
   const [targetDate, setTargetDate] = useState(() =>
     handoff.goal.targetMonths
       ? formatGoalDateInput(addMonths(new Date(), handoff.goal.targetMonths))
       : "",
   );
   const [priority, setPriority] = useState<GoalPriority>(0);
-  const [description, setDescription] = useState("");
+  const [description, setDescription] = useState(() => {
+    const note = GOAL_NOTES[handoff.goal.presetKey];
+    return note ? t(`calculatorHandoff.${note}`) : "";
+  });
   const [showValidation, setShowValidation] = useState(false);
   const [isDiscarding, setIsDiscarding] = useState(false);
 

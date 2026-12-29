@@ -1,0 +1,107 @@
+---
+title: Panoramica dei prestiti
+description: Capisci come WonderMoney gestisce i prestiti e le linee di credito.
+---
+
+In WonderMoney puoi seguire nel tempo i prestiti e le linee di credito.
+Usa questa sezione per tenere d'occhio quanto devi, quanto hai già rimborsato e quali transazioni possono corrispondere a un rimborso.
+
+<DocsImage
+  src="/images/docs/goals-loans/loans-overview-list.png"
+  alt="Pagina dei prestiti con il debito residuo, le rate mensili, gli interessi e le commissioni del mese, la quota già rimborsata e una tabella con due prestiti."
+  caption="La pagina dei prestiti riassume il debito residuo ed elenca ogni prestito o linea di credito (schermata in inglese)."
+  width={1440}
+  height={900}
+/>
+
+In sintesi, un prestito registrato ti aiuta a:
+
+- tenere in vista il debito residuo
+- annotare il piano dei rimborsi o la loro frequenza prevista
+- rivedere i rimborsi man mano che li fai
+- collegare le transazioni dei conti che possono corrispondere a un rimborso
+
+Il saldo è la cifra che WonderMoney calcola per te, e non sostituisce l'estratto ufficiale del finanziatore.
+Se i numeri non coincidono, fa fede quello che dice il finanziatore.
+
+## Rimborsi e saldi [#repayments-and-balances]
+
+Ogni rimborso riduce il saldo nel tempo.
+Per registrarne uno, colleghi una delle tue transazioni al prestito e la dividi in capitale, interessi e commissioni; la parte di capitale riduce il saldo.
+
+Quando aggiorni un rimborso, l'importante è che il saldo residuo e lo storico dei pagamenti restino facili da rivedere.
+Serve soprattutto quando un prestito ha rate variabili, rimborsi extra o spese irregolari.
+
+Un prestito segnato come estinto o chiuso conta nello storico del patrimonio netto fino al suo ultimo rimborso o all'ultima rettifica del saldo, convertito al tasso di cambio di ogni data, e non oltre; uno senza nulla di registrato resta fuori dallo storico.
+Per usarlo di nuovo, apri il prestito e scegli **Riapri prestito**, sul web o nell'app mobile. Il saldo e i rimborsi restano come sono, e il prestito torna a contare nei totali dei tuoi prestiti e, se vi è incluso, nel tuo patrimonio netto, anche nei mesi successivi al suo ultimo rimborso o all'ultima rettifica.
+
+## Possibili rimborsi e collegamenti [#repayment-candidates-and-links]
+
+WonderMoney può proporti dei possibili rimborsi tra le transazioni dei tuoi conti.
+Sono transazioni che sembrano corrispondere alla rata di un prestito per importo, data o commerciante.
+
+Controllali con attenzione prima di collegarli.
+Collegare una transazione non cambia i dati del finanziatore; aiuta solo WonderMoney ad associarla al prestito.
+
+Usa i collegamenti quando vuoi:
+
+- abbinare una transazione bancaria a un rimborso preciso
+- evitare di contare due volte lo stesso pagamento
+- rendere più facile seguire la storia del prestito
+
+<DocsImage
+  src="/images/docs/goals-loans/loans-overview-empty.png"
+  alt="Pagina dei prestiti vuota, con una scheda di anteprima e il pulsante per aggiungere un prestito."
+  caption="Con un nuovo account la pagina dei prestiti è vuota e propone di aggiungerne uno (schermata in inglese)."
+  width={1440}
+  height={900}
+/>
+
+## Metodi di ammortamento [#amortization-methods]
+
+Il piano di ammortamento mostra ogni rata: quanto è di interessi, quanto riduce il capitale e il debito che resta dopo. Si apre sulle prossime 12 rate; il pulsante sotto le mostra tutte.
+Le righe con un rimborso collegato sono segnate come pagate, così vedi se il prestito è in anticipo o in ritardo rispetto al contratto.
+
+WonderMoney prevede due metodi comuni:
+
+- **Alla francese (rata costante).** La rata resta uguale per tutta la durata. All'inizio è fatta soprattutto di interessi, alla fine soprattutto di capitale.
+- **All'italiana (quota capitale costante).** Ogni mese si rimborsa la stessa quota di capitale. Gli interessi calano con il debito, quindi la rata parte più alta e diminuisce nel tempo.
+
+Scegli il metodo quando aggiungi o modifichi un prestito. Il piano usa l'importo originario del prestito (o il capitale, se non l'hai indicato), il tasso di interesse e la durata; se mancano il tasso o la durata, la pagina spiega cosa aggiungere.
+
+## Previsione di estinzione [#payoff-projection]
+
+La pagina del prestito prevede quando il saldo arriva a zero con la rata del contratto, e quanto prima ci arrivi con un versamento extra ogni mese.
+Inserisci un importo extra per confrontare le due linee del saldo; la previsione si aggiorna mentre scrivi.
+
+La previsione parte dal capitale residuo attuale, quindi tiene già conto dei rimborsi collegati e delle rettifiche del saldo.
+Usa la rata mensile che hai indicato per il prestito o, se manca, quella del piano di ammortamento, e aggiunge l'extra ogni mese.
+Il riepilogo mostra la data di estinzione prevista, i mesi risparmiati e gli interessi risparmiati rispetto alla sola rata del contratto.
+
+Se la rata non copre gli interessi del mese, la pagina dice che il prestito non si estingue, invece di mostrare una data impossibile.
+È una stima basata sui dati salvati in WonderMoney, non un conteggio di estinzione del finanziatore.
+
+## Collega un prestito al bene che finanzia [#link-a-loan-to-the-asset-it-finances]
+
+Un mutuo finanzia una casa, un prestito auto finanzia un'auto. Quando aggiungi o modifichi un prestito, scegli il bene in **Garantito da**: una delle [case, dei veicoli e degli altri beni](/it/docs/portfolio-investments/manual-assets) della tua famiglia. Scegli Nessuno per togliere il collegamento.
+
+- Un prestito è garantito da un solo bene al massimo. Un bene può avere più prestiti, come un primo e un secondo mutuo.
+- La pagina del bene mostra allora il suo valore attuale, quanto resta da pagare sui prestiti che garantisce, e il valore netto: il valore meno quel debito. La pagina del prestito indica il bene.
+- Il debito è il capitale residuo di ogni prestito a oggi, dopo i rimborsi collegati e le rettifiche del saldo. Un prestito in un'altra valuta viene convertito in quella del bene all'ultimo tasso di cambio, compreso un tasso impostato dalla tua famiglia. Quando non esiste un tasso, la pagina del bene dice quale valuta manca e non mostra il valore netto, invece di sommare importi in valute diverse.
+- I prestiti sono personali, quindi il valore netto che vedi conta solo i tuoi prestiti su quel bene.
+- Il collegamento non cambia il tuo patrimonio netto: il bene conta sempre per il suo valore e il prestito per il suo saldo, una volta ciascuno.
+- Se elimini il bene, il collegamento scompare e il prestito resta com'è.
+- L'app mobile ha la stessa scelta nel modulo del prestito e mostra il valore netto nella pagina del bene.
+
+## Cosa non fa [#what-this-does-not-do]
+
+WonderMoney non è un finanziatore e non sostituisce il contratto di prestito, gli avvisi di pagamento o l'estratto ufficiale.
+È uno strumento per tenere in ordine la tua visione del debito.
+
+
+## Pagine correlate [#related-pages]
+
+- [Crea un obiettivo](/it/docs/goals-loans/create-fund-goal)
+- [Aggiungi un prestito o una linea di credito](/it/docs/goals-loans/add-loan-credit-facility)
+- [Collega un conto a un obiettivo](/it/docs/goals-loans/link-accounts-goals)
+- [Registra i rimborsi di un prestito](/it/docs/goals-loans/track-repayments)

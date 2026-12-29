@@ -34,6 +34,7 @@ describe('ProfileScreen', () => {
     ['pt-PT', 'Versão da aplicação', 'ID da atualização'],
     ['es', 'Versión de la aplicación', 'ID de la actualización'],
     ['it', 'Versione dell’app', 'ID dell’aggiornamento'],
+    ['fr', 'Version', 'ID de mise à jour'],
   ] as const)('shows the native build and downloaded update ID in %s', async (locale, versionLabel, updateLabel) => {
     jest.mocked(getRuntimeAppVersion).mockReturnValue({
       version: '1.0.13', buildNumber: '37', updateId: '01234567-abcd-4567-89ab-cdef01234567',

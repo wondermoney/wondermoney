@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import EmailCaptureForm from "./EmailCaptureForm";
+import StoreLinks from "./StoreLinks";
 import logo from "../../assets/logo.png";
 import us from "@/assets/flag/us.svg";
 import pt from "@/assets/flag/pt.svg";
@@ -281,7 +282,7 @@ export default function Footer({ className, locale }: Props) {
           ))}
         </div>
 
-        {/* The wordmark and what WonderMoney is */}
+        {/* The wordmark, what WonderMoney is and the app's store listings */}
         <div className="mt-16 flex flex-col gap-4 border-t border-border pt-8 sm:flex-row sm:items-center sm:gap-8">
           <img
             className="h-7 w-auto self-start sm:self-center"
@@ -293,6 +294,7 @@ export default function Footer({ className, locale }: Props) {
           <p className="max-w-xl text-sm leading-6 text-muted-foreground">
             {t("footer.description")}
           </p>
+          <StoreLinks locale={locale} position="footer" className="sm:ml-auto" />
         </div>
 
         {/* Legal row: the legal documents and copyright, then the language switcher */}

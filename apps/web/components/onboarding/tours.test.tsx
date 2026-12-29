@@ -17,6 +17,10 @@ import esBudget from "../../messages/es/budget.json";
 import esCategories from "../../messages/es/categories.json";
 import esCommon from "../../messages/es/common.json";
 import esOnboarding from "../../messages/es/onboarding.json";
+import frBudget from "../../messages/fr/budget.json";
+import frCategories from "../../messages/fr/categories.json";
+import frCommon from "../../messages/fr/common.json";
+import frOnboarding from "../../messages/fr/onboarding.json";
 import itBudget from "../../messages/it/budget.json";
 import itCategories from "../../messages/it/categories.json";
 import itCommon from "../../messages/it/common.json";
@@ -51,6 +55,7 @@ const locales = {
   pt: { ...ptCommon, ...ptBudget, ...ptCategories, ...ptOnboarding },
   es: { ...esCommon, ...esBudget, ...esCategories, ...esOnboarding },
   it: { ...itCommon, ...itBudget, ...itCategories, ...itOnboarding },
+  fr: { ...frCommon, ...frBudget, ...frCategories, ...frOnboarding },
 };
 type Locale = keyof typeof locales;
 
@@ -132,13 +137,14 @@ const words = (texts: string[]) =>
   texts.filter((text) => /\p{L}{3}/u.test(text));
 
 for (const tour of tourNames) {
-  for (const locale of ["pt", "es", "it"] as const) {
+  for (const locale of ["pt", "es", "it", "fr"] as const) {
     test(`the ${tour} tour has no English text in ${locale}`, () => {
       const english = new Set(words(textsOf(tour, "en")));
       // Bank names and words both languages share.
       const shared = new Set(
         ["Banco BPI", "Revolut", "ActivoBank", "Total"].concat(
           locale === "pt" ? [] : ["Taxi"],
+          locale === "fr" ? ["Date"] : [],
         ),
       );
 

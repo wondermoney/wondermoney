@@ -30,10 +30,10 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     footer: (brand) => `You're receiving this because an API token on your ${brand} account is about to expire.`,
   },
   pt: {
-    subject: (brand) => `O teu token de API da ${brand} expira em breve`,
+    subject: (brand) => `O teu token de API do ${brand} expira em breve`,
     preheader: (date) => `Deixa de funcionar a ${date}.`,
     heading: "O teu token de API expira em breve",
-    intro: (token, brand, date) => `O token de API "${token}" que criaste na ${brand} expira a ${date}.`,
+    intro: (token, brand, date) => `O token de API "${token}" que criaste no ${brand} expira a ${date}.`,
     replace: "Se um script, folha de cálculo ou dashboard o utiliza, cria um substituto em Definições → Tokens de API antes dessa data. O token antigo deixa de funcionar no dia em que expira.",
     revoke: "Se já não precisas dele, podes revogá-lo agora no mesmo sítio.",
     cta: "Abrir tokens de API",
@@ -58,6 +58,16 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     revoke: "Se non ti serve più, puoi revocarlo subito nello stesso punto.",
     cta: "Apri i token API",
     footer: (brand) => `Ricevi questa email perché un token API del tuo account ${brand} sta per scadere.`,
+  },
+  fr: {
+    subject: (brand) => `Votre jeton d’API ${brand} expire bientôt`,
+    preheader: (date) => `Il cessera de fonctionner le ${date}.`,
+    heading: "Votre jeton d’API expire bientôt",
+    intro: (token, brand, date) => `Le jeton d’API « ${token} » que vous avez créé dans ${brand} expire le ${date}.`,
+    replace: "Si un script, un tableur ou un tableau de bord l’utilise, créez-en un nouveau d’ici là dans Réglages → Jetons d’API. L’ancien jeton cesse de fonctionner à sa date d’expiration.",
+    revoke: "Si vous n’en avez plus besoin, vous pouvez le révoquer dès maintenant au même endroit.",
+    cta: "Ouvrir les jetons d’API",
+    footer: (brand) => `Vous recevez cet e-mail car un jeton d’API de votre compte ${brand} va bientôt expirer.`,
   },
 };
 

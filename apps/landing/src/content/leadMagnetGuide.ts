@@ -63,7 +63,7 @@ export const leadMagnetGuide: LeadMagnetGuideContent = {
 			heading: "Step 2: Pull today's balance for each one",
 			paragraphs: [
 				"For every account on your list, note today's balance. Assets — cash, savings, investments, property you'd actually sell — go in one column. Liabilities — credit card balances, loans, mortgages — go in another.",
-				"If you're doing this manually, this is the step that eats your evening: logging into five separate banking apps, screenshotting balances, and re-typing them into a spreadsheet that's already out of date by the time you finish. Open banking aggregation exists to remove exactly this step: connect each account once, and every balance updates automatically from then on.",
+				"If you're doing this manually, this is the step that eats your evening: logging into five separate banking apps, screenshotting balances, and re-typing them into a spreadsheet that's already out of date by the time you finish. Open banking aggregation exists to remove exactly this step: connect each bank account once, and its balance updates automatically from then on.",
 			],
 		},
 		{
@@ -91,7 +91,7 @@ export const leadMagnetGuide: LeadMagnetGuideContent = {
 			heading: "Make the next check-in take ten seconds, not ten minutes",
 			paragraphs: [
 				"The manual version of this exercise works, but it doesn't survive a busy month — and skipped check-ins are exactly how people lose sight of their finances.",
-				"WonderMoney connects to your bank accounts, credit cards, and investment platforms through read-only open banking, converts every balance to your reporting currency automatically, and keeps your net worth chart up to date as new data arrives. The ten-minute version becomes a ten-second glance.",
+				"WonderMoney connects to your bank accounts and credit cards through read-only open banking, adds the investments and loans you enter, converts every balance to your reporting currency automatically, and keeps your net worth chart up to date as new data arrives. The ten-minute version becomes a ten-second glance.",
 			],
 		},
 	],

@@ -15,64 +15,84 @@ The email preference center controls which emails WonderMoney sends to your acco
 
 ## Email categories
 
-Each email category covers a set of related messages. You can enable or disable every category independently.
+You can turn each category on or off on its own. All of them start on.
 
-- **Budget alerts** send one aggregated email when a budget category reaches 80% or 100% of its planned amount. They cover every budget you can see: the household's budgets, whoever created them, and your personal ones. At most one budget email is sent each day.
-- **Weekly insights** send a summary of the previous complete week on Mondays. Its spending counts transactions without a category and pending ones too.
-- **Monthly money story** sends a summary of the month that just ended on the 1st of each month, at 09:00 Lisbon time: your income and spending compared with your usual, the categories that changed the most, new or changed recurring payments, budget pressure, and your savings rate and net worth. It is not sent for a month with no transactions you can see in the household (hidden transactions and transfers between accounts do not count). Until there are three earlier months to compare with, it tells the month itself: what came in, what went out and your biggest categories. Income and spending count transactions without a category and pending ones too. If the server has an AI provider set up, a model rephrases its opening sentences with the same facts; with **Settings > Privacy > Hide AI features** on, they stay plain sentences. At most one email is sent each month.
-- **Account recovery emails** send one email when a bank connection you started did not finish, with a button to try again.
-- **Bank connection alerts** tell you when a bank connection needs you. You get one email about 7 days and another within the last day before a bank's access ends, one when the bank ends access early, and one when a bank has failed to sync for more than 2 days for a reason that needs you, such as a rejected consent or Enable Banking key. Temporary problems, like the bank being briefly unavailable or limiting requests, do not send an email. Each alert is sent once per connection, and only to the household member who connected the bank.
-- **Card payment reminders** send an email a few days before a closed credit card statement is due, if it still has a balance to pay. At most one email is sent per statement.
-- **Import reminders** send an email in the first days of a month, between the 4th and the 8th, if an account you keep by importing statements doesn't have the month that just ended. It names each account and links to its import, and never shows an amount or a balance. An account counts if a statement was imported into it in the last three months, you were the last to do so, you can still change it, it is open, it is not a credit card, and no working bank connection syncs it. It has the month if anyone imported a file into it after the month ended, whatever the dates in the file, or if a file or a bank brought something dated from the 16th of the month on. A file you open and don't import because everything in it for that account is already there counts too. At most one email is sent each month, and not in the three days after another email in these categories, or in the 30 days after the one about what arrived while you were away. After two reminders with no import into an account they named, it is not named again until you import into one of them; after two with no import at all, the reminders stop until your next one. If the server asks people to confirm their email address, it goes only to a confirmed one. To know when to stop, the server keeps which accounts it named and when for three months, and deletes it with your account. To know which accounts have the month, it keeps the accounts each import reached and the newest date in each, for three months after the import. For a file you didn't import because everything in it was already there, it keeps them until the 9th of the month, or of the next month if you last worked on it on the 9th or later. It keeps them for a week from the start of the import if that is longer. If you delete your account, it deletes them at once.
-- **Tips to get started** sends one email about an hour after you sign up, once you've stopped setting up, if your household has no account yet, with the three ways to add your first one: connect your bank, import a statement or add an account by hand. If you have started connecting your bank and your Enable Banking key is still waiting for activation, the email speaks of that instead: what is left to do, the day the key lapses, and a link that opens the setup where you left off. If your household has accounts, all of them added by hand and none with a transaction yet, the email speaks of adding the first transactions instead: import a statement (on a server that can import files) or add a transaction, each opening the account's page. A household with a bank-linked account, an account that holds an investment portfolio, or any transaction gets no such email. This first reminder is sent once.
+- **Budget alerts** send an email when a budget category reaches 80% or 100% of what it has for the month, including any money carried over from earlier months. Each category warns you at most once at each level in a month, and you get at most one budget email a day. They cover every budget you can see: the household's, whoever created them, and your personal ones.
+- **Weekly insights** send a summary of the week that ended, on Mondays. A week with no spending sends none.
+- **Monthly money story** sends a summary of the month that ended, on the 1st: your income and spending compared with your usual, what changed the most, recurring payments, budgets, savings rate and net worth. Until there are three earlier months to compare with, it tells the month itself. A month with no transactions you can see sends none. If the server has an AI provider, a model may reword the opening sentences; with **Settings > Privacy > Hide AI features** on, it doesn't.
+- **Account recovery emails** send one email about an hour after the first sync of a bank you connected fails or brings only part of your data, if connecting the bank again can help, with a button that opens your accounts, where you can do it. If you leave the bank's page before finishing, no email is sent.
+- **Bank connection alerts** tell the member who connected the bank that it needs attention:
+  - about 7 days before the bank's access ends, and again in the last day;
+  - 3 days after the bank's access ended, if you haven't reconnected;
+  - when the bank ends access early;
+  - when syncs have failed for two days, because of something you can fix, such as a rejected consent or Enable Banking key, or because the bank is still not answering.
 
-  About three days after you sign up, a second and last reminder goes if you got the first one and there are still no transactions you can see: none in your own accounts and portfolios, and none in what your household shares with you, whoever added them. It waits while a sync or import of yours is running. It goes at least two days, and at most five, after the first reminder, never within about an hour of you adding an account or working on an import, and once ever. On a server that can import files it leads with importing a statement, unless the only accounts you see belong to other members. If the server asks people to confirm their email address, it goes only to a confirmed one.
+  Shorter problems, and others you can't do anything about, send no email. You get each alert once each time it happens, so a renewed access or a new run of failures can alert you again. For an access that ended you get one email and no more, and none if the bank had ended it early and you were already told.
+- **Card payment reminders** send one email per statement, a few days before a closed credit card statement of yours is due, if it still has a balance to pay.
+- **Import reminders** send an email between the 4th and the 8th if an account you keep by importing statements doesn't have the month that ended. It names each account and links to its import, and never shows an amount.
+  - An account counts if you were the last to import a statement into it, in the last three months, and it is open, yours to change, not a credit card and not synced by a working bank connection.
+  - It has the month once anyone imports a file into it after the month ended, or once a file or a bank brings something dated from the 16th on. Opening a file with nothing new in it counts too.
+  - You get at most one a month, and none in the three days after another email in these categories or the 30 days after a **while you were away** email (below).
+  - After two reminders with no import into any account they named, those accounts are left out until you import into one of them. If you import nothing at all, the reminders stop until you do.
+- **Tips to get started** covers four emails:
+  - **A first reminder**, about an hour after you sign up and never after your first four days, if your household has no accounts, or only empty ones added by hand. It shows the next step: add an account, finish setting up your bank key, or add your first transactions. It waits until you've stopped setting up.
+  - **A last reminder**, two to five days after the first and at least three days after you signed up, if you still have no transactions and can't see any in your household. Neither reminder goes to a household viewer.
+  - **Your first transactions are in**, when your first bank sync or import brings transactions: how many, in how many of your accounts and since when. It waits for about an hour without a sync, a sign-in or a change from you, and never goes more than four days after they arrived. Transactions typed by hand don't send it.
+  - **While you were away**, 21 to 35 days after you last used WonderMoney, if new transactions have arrived in your own accounts: how many, and in how many accounts. It goes at most once every six months, never in the three days after another email in these categories, and not while a bank connection of yours needs you. Accounts in a household where you are a viewer don't count.
 
-  The same category sends one more email, once ever, when your first bank sync or import brings transactions: how many arrived, in how many accounts (or portfolios) and since when, with a button to see them (or their portfolio, when all of them are more than 60 days old). It never shows an amount or a balance. It waits until no sync or import is running and, for about an hour, the server has recorded nothing you did, such as signing in, adding an account, importing a file or editing a transaction. Of you only looking around, the server records the day but not the hour, so the email can arrive while you have WonderMoney open. If the server asks people to confirm their email address, it also waits until you have confirmed yours. It is not sent more than four days after the first transactions arrived. It counts only your own accounts and portfolios, without hidden transactions, and the other members of your household do not get it. Transactions you type by hand do not send it, and neither does a sync or import that brings none.
+  The first three are sent once ever. None of them shows an amount or a balance.
 
-  If you then stop using WonderMoney, the category sends an email when there is something new: how many transactions have arrived in your own accounts since the day you last used it, and in how many accounts, with a button to see them. It never shows an amount, a balance or the name of an account or merchant. It goes once, between 21 and 35 days after you last used the web app, the mobile app or the API, including through an AI client you connected (a calendar app reading your calendar feed does not count), and at most once every six months. It is not sent when nothing new has arrived, in the three days after another email in these categories, while a bank connection of yours needs you, or, on a server that asks people to confirm their email address, until you have confirmed yours. It leaves out hidden and pending transactions and other members' accounts, and the accounts in a household where you are a viewer. To know when you last used WonderMoney, the server keeps the day, never the hour or what you did, and deletes it after 35 days without use. It also keeps the date it last sent you this email, for six months. If you turn off **Tips to get started** or unsubscribe from every optional email, the server deletes the day you last used WonderMoney and stops recording it. If you turn them on again, it starts from nothing.
+If the server asks people to confirm their email address, import reminders and tips go only to a confirmed one.
 
-Budget alerts, weekly insights and the monthly money story count the same transactions as the reports: every transaction you can see in the household, whoever added or categorized it, and never a hidden one or another member's private account they have not shared with you.
+Budget alerts, weekly insights and the monthly money story go out at 09:00 Lisbon time. They count the same transactions as the reports: every one you can see in the household, including pending ones and those without a category, and never a hidden one or another member's private account they have not shared with you. None of the three is sent while your household has an open account still connected through GoCardless, because its figures would be out of date: [reconnect it](/en/docs/accounts-transactions/manage-bank-connections#reconnect-an-account-from-gocardless).
 
-Every category is on by default, so its emails are sent unless you turn it off. Emails are sent in your account language. Each category shows whether it is **Active**, **Paused** or **Off**; a category is paused while you are unsubscribed from all marketing emails, or while email cannot be delivered to your address.
+Emails are sent in your account language. Each category shows whether it is **Active**, **Paused** or **Off**. It is paused while the master switch pauses every optional email, or while email cannot be delivered to your address.
 
-The bank connection alerts also appear as a banner on the home screen, on the web and in the mobile app, with a link to reconnect. Dismissing the banner hides that alert until the next one.
+The bank connection alerts also appear as a banner on the home screen, on the web and in the mobile app, with a link to reconnect. Dismissing the banner hides that alert until the next one. Once an access has ended, the banner stays until you reconnect the bank, remove the connection, close its accounts or dismiss it.
 
-To stop one of these emails, you have three ways, and each turns off that category only:
+### Stop an email
+
+You can stop these emails in three ways, and each turns off that category only:
 
 - the unsubscribe button your mail app shows for the email;
-- the unsubscribe link at the bottom of the email, which opens a page in your account language that names the emails it turns off. Nothing changes until you press **Unsubscribe** on that page, and you do not need to be signed in;
-- switching the category off here. Each email also links to these settings.
+- the unsubscribe link at the bottom of the email. It opens a page that names the emails it turns off, and nothing changes until you press **Unsubscribe** there. You do not need to be signed in;
+- the category's switch in the settings, which each email also links to.
 
-Unsubscribe links work for 30 days after the email was sent. An expired or incomplete link opens a page that says so and links to these settings, where you can sign in and turn the category off. An older budget alert or weekly insights email may carry the earlier unsubscribe, which turns off both of those categories together; it is still accepted until it expires.
+Unsubscribe links work for 30 days after the email was sent. After that, the link opens a page that takes you to the settings.
 
-If the server has a support inbox, replying to an account recovery email or to a tips to get started email reaches the team that runs it.
+### What the server keeps for these emails
+
+- For **while you were away**: the day you last used WonderMoney, on the web, in the mobile app or through the API or an AI client you connected, never the hour or what you did. It is deleted after 35 days without use, or as soon as you turn off **Tips to get started** or pause every optional email, and then no longer recorded. The date you were last sent that email is kept for six months.
+- For the import reminders: which accounts they named and when, and which accounts each import reached with the newest date in each, for three months. For a file you didn't import because it had nothing new, the accounts are kept until the 9th of the month, or of the next month if you last worked on it on the 9th or later, and for at least a week from the start of the import.
+
+Deleting your account deletes all of this at once.
 
 ## Master switch
 
-The master switch (**Pause all optional emails** on the web, **Unsubscribe from all marketing emails** in the mobile app) turns off every category above at once. Your choice for each category is kept, and applies again when you turn the master switch off. It does not stop the emails that are always sent.
+The master switch (**Pause all optional emails** on the web, **Unsubscribe from all marketing emails** in the mobile app) turns off every category above at once. Your choice for each category is kept, and applies again when you turn the master switch off. It does not stop the emails that are always sent, or push notifications.
 
 ## Emails that are always sent
 
 Some emails are about your account itself, so no category or master switch stops them, and they have no unsubscribe link:
 
-- the welcome email, sent once when you create your account (also when you join a household through an invitation);
-- the email that confirms your address;
-- the password reset email;
-- the email saying the data export you asked for is ready;
+- the welcome email, once, when you create your account (also when you join a household through an invitation);
+- the email that confirms your address, when you sign up on a server that asks for it, or when you ask for it again;
+- the password reset email, when you ask for it;
+- the email saying the data export you asked for is ready. On a server without file storage the export downloads straight away, so there is no email;
 - the link to the bank key setup, when you ask for it in the mobile app;
-- the warning that one of your API tokens expires in a week;
-- a household invitation, sent to the address you invite;
-- the confirmation that your account was deleted, sent once to the address it had;
+- the warning that one of your API tokens expires within a week;
+- a household invitation, sent to the address you invite, in your account language;
+- the email that tells you another member now sees an account of yours, when they connect the same bank account and choose to use the one you already had. Sharing an account yourself sends none;
+- the confirmation that your account was deleted, once, to the address it had;
 - the security emails below.
 
-Each says at the bottom why you got it.
+Each says at the bottom why you got it. When an email invites you to reply, your reply reaches the team that runs the server.
 
 ### Security emails
 
 You get an email when something changes how your account is signed in to:
 
-- **New sign-in**: your account was signed in to from a device it hasn't been used on in the last 30 days. A device here is a kind of browser on a system, such as Firefox on Windows, or the mobile app on iOS or Android, so a browser update is not a new device. The sign-in that creates your account sends none. When this email was introduced, the devices you had signed in on in the previous 30 days counted as known; if there were none, the first device you then signed in on did. Each device sends at most one, and only another one after 30 days without using it. A sign-in from a browser or app that doesn't say what it is always sends one;
+- **New sign-in**: your account was signed in to from a device it hasn't been used on in the last 30 days. A device here is a kind of browser on a system, such as Firefox on Windows, or the mobile app on iOS or Android, so a browser update is not a new device. The first device you use sends none. A browser or app that doesn't say what it is always sends one;
 - **Password changed**: your password was changed in the settings or reset from the sign-in page;
 - **Password added**: an account that signed in only with Google, Apple or single sign-on got a password through a reset;
 - **Two-factor authentication turned on** or **turned off**;

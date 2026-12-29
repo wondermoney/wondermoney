@@ -1,7 +1,7 @@
 # email-verification-pt: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
 
 ## pt
-Subject: Confirma o teu email na WonderMoney
+Subject: Confirma o teu email no WonderMoney
 Preheader: Confirma o teu endereço de email para concluíres a configuração da conta.
 
 Olá Marta,
@@ -9,7 +9,7 @@ Olá Marta,
 
 CONFIRMA O TEU ENDEREÇO DE EMAIL
 
-Bem-vindo à WonderMoney! Confirma o teu endereço de email com o botão abaixo.
+Bem-vindo ao WonderMoney! Confirma o teu endereço de email com o botão abaixo.
 
 Confirmar endereço de email https://api.wonder.money/api/auth/verify-email?token=EXAMPLE&callbackURL=https%3A%2F%2Fapp.wonder.money%2Fpt
 
@@ -17,7 +17,7 @@ Se o botão não funcionar, copia este link para o teu navegador:
 
 https://api.wonder.money/api/auth/verify-email?token=EXAMPLE&callbackURL=https%3A%2F%2Fapp.wonder.money%2Fpt
 
-Se não criaste uma conta na WonderMoney, podes ignorar este email.
+Se não criaste uma conta no WonderMoney, podes ignorar este email.
 
 Recebes este email porque este endereço foi usado numa conta WonderMoney.
 
@@ -95,6 +95,31 @@ https://api.wonder.money/api/auth/verify-email?token=EXAMPLE&callbackURL=https%3
 Se non hai creato un account su WonderMoney, puoi ignorare questa email.
 
 Ricevi questa email perché questo indirizzo è stato usato per un account WonderMoney.
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Confirmez votre adresse e-mail pour WonderMoney
+Preheader: Confirmez votre adresse e-mail pour terminer la création de votre compte.
+
+Bonjour Marta,
+
+
+CONFIRMEZ VOTRE ADRESSE E-MAIL
+
+Bienvenue sur WonderMoney ! Confirmez votre adresse e-mail avec le bouton ci-dessous.
+
+Confirmer l’adresse e-mail https://api.wonder.money/api/auth/verify-email?token=EXAMPLE&callbackURL=https%3A%2F%2Fapp.wonder.money%2Fpt
+
+Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :
+
+https://api.wonder.money/api/auth/verify-email?token=EXAMPLE&callbackURL=https%3A%2F%2Fapp.wonder.money%2Fpt
+
+Si vous n’avez pas créé de compte WonderMoney, ignorez cet e-mail.
+
+Vous recevez cet e-mail car cette adresse a été utilisée pour un compte WonderMoney.
 
 ----------------------------------------
 

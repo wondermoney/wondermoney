@@ -1,0 +1,67 @@
+---
+title: Autenticazione a due fattori all'accesso
+description: Configura e usa l'autenticazione a due fattori quando accedi.
+---
+
+L'autenticazione a due fattori aggiunge un secondo controllo all'accesso. Quando è attiva, dopo la password ti viene chiesto anche il codice a 6 cifre della tua app di autenticazione, oppure uno dei tuoi codici di backup se non hai l'app con te.
+
+## Prima di iniziare [#before-you-start]
+
+Conserva l'accesso al telefono e all'app di autenticazione legati all'account. Se stai cambiando dispositivo, assicurati che il vecchio metodo funzioni finché il nuovo non è pronto.
+
+## Attivala [#turn-it-on]
+
+1. Apri **Impostazioni → Sicurezza** e trova **Autenticazione a due fattori**.
+2. Seleziona **Attiva l'autenticazione a due fattori** e inserisci la password del tuo account.
+3. Scansiona il codice QR con la tua app di autenticazione.
+4. Sotto **Salva i tuoi codici di backup**, seleziona **Copia codici** e conservali in un posto raggiungibile anche senza telefono, per esempio un gestore di password. Vengono mostrati solo questa volta.
+5. Per finire, inserisci il codice a 6 cifre mostrato dalla tua app di autenticazione.
+
+Per disattivarla, seleziona **Disattiva l'autenticazione a due fattori** nella stessa sezione e inserisci la password del tuo account. Per l'app mobile, vedi [Autenticazione a due fattori](/it/docs/settings-security-privacy/two-factor-authentication).
+
+## Passaggi [#steps]
+
+1. Accedi con email e password.
+2. Inserisci il codice a 6 cifre della tua app di autenticazione.
+3. Se non hai l'app con te, seleziona **Usa un codice di backup** e inserisci uno dei codici che hai salvato. **Usa invece la tua app di autenticazione** ti riporta al codice a 6 cifre.
+4. Verifica che la sessione si apra normalmente.
+
+L'accesso con una passkey non chiede il codice; vedi [Passkey](/it/docs/settings-security-privacy/passkeys).
+
+<DocsImage
+  src="/images/docs/start-here/multi-factor-authentication-otp.png"
+  alt="Campo a sei caselle per il codice dell'app di autenticazione, con sotto il link per usare un codice di backup."
+  width={1440}
+  height={900}
+  caption="Inserisci il codice della tua app di autenticazione o usa un codice di backup (schermata in inglese)."
+/>
+
+## Codici di backup [#backup-codes]
+
+- Ogni codice di backup funziona una sola volta. Dopo averlo usato per accedere, non potrai più usarlo.
+- Inserisci il codice come ti è stato mostrato, rispettando maiuscole e minuscole. Il trattino si può omettere.
+- Se disattivi e riattivi l'autenticazione a due fattori ricevi una nuova serie di codici, e quelli vecchi smettono di funzionare.
+- Anche l'app mobile offre **Usa un codice di backup** nella schermata di verifica, nelle versioni successive alla 1.0.3.
+
+## Controlla la configurazione [#review-your-setup]
+
+Dopo la configurazione, prova una volta l'accesso: così sai che il secondo fattore funziona prima di averne bisogno. Conserva i codici di backup in un posto sicuro, separato dal dispositivo che usi ogni giorno. Prima di sostituire o ripristinare il telefono, sposta l'app di autenticazione sul nuovo dispositivo, oppure disattiva e riattiva l'autenticazione a due fattori mentre la sessione è ancora aperta.
+
+## Problemi comuni [#common-issues]
+
+- Il codice è scaduto prima di essere inserito.
+- L'app di autenticazione è su un dispositivo sostituito o ripristinato: accedi con un codice di backup, poi configura di nuovo l'autenticazione a due fattori sul nuovo dispositivo.
+- L'orologio del dispositivo che genera i codici non è sincronizzato.
+- **Questo codice di backup non è valido o è già stato usato**: il codice è stato scritto male oppure è servito per un accesso precedente. Provane un altro.
+- **Troppi codici errati**: dopo cinque codici sbagliati l'accesso si interrompe. Torna alla pagina di accesso e accedi di nuovo.
+- **Troppi tentativi non riusciti**: dopo ripetuti codici sbagliati, il secondo passaggio resta bloccato per circa 15 minuti. Attendi, poi riprova.
+- Il browser chiede una nuova verifica dopo l'uscita dall'account.
+
+Senza l'app di autenticazione o un codice di backup non ancora usato, il secondo passaggio non può essere completato.
+
+## Link correlati [#related-links]
+
+- [Accedi e recupera la password](/it/docs/start-here/sign-in-password-recovery)
+- [Impostazioni dell'autenticazione a due fattori](/it/docs/settings-security-privacy/two-factor-authentication)
+- [Crea un account](/it/docs/start-here/create-account)
+- [Capisci la dashboard](/it/docs/start-here/understand-dashboard)

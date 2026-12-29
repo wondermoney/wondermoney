@@ -182,6 +182,7 @@
   "transaction-activity-empty": "Sin actividad todavía",
   "transaction-activity-created": "Creada",
   "transaction-activity-edited": "Importe editado",
+  "transaction-activity-dated": "Fecha cambiada",
   "transaction-activity-recategorized": "Recategorizada",
   "transaction-activity-updated": "Actualizada",
   "transaction-activity-promoted": "Contabilizada (estaba pendiente)",
@@ -239,12 +240,13 @@
   "add-linked-account-description": "Importa automáticamente las transacciones liquidadas para conciliarlo todo con facilidad.",
   "add-unlinked-account-description": "Empieza con tu saldo actual y toma el control introduciendo tus propias transacciones.",
   "email-sent": "Correo enviado correctamente",
-  "reset-email-sent": "Si hemos encontrado una cuenta asociada a ese usuario, hemos enviado instrucciones para restablecer la contraseña al correo principal de la cuenta.",
+  "reset-email-sent": "Si hay una cuenta con este correo, hemos enviado un enlace para restablecer la contraseña. Revisa también la carpeta de spam.",
   "email-sent-note": "Si no recibes el correo en unos minutos, revisa la carpeta de spam o vuelve a solicitarlo.",
   "send-reset-email": "Enviar correo de restablecimiento",
   "reset-success": "¡Tu nueva contraseña ya está lista!",
   "you-may-now": "Ahora puedes",
-  "reset-password": "Enviar correo de restablecimiento",
+  "reset-password": "Restablecer contraseña",
+  "send-reset-email": "Enviar correo de restablecimiento",
   "passwords-match-error": "Las contraseñas no coinciden",
   "password-too-short": "Usa al menos {min} caracteres.",
   "enter-otp": "Introduce a continuación el código de tu app de autenticación:",
@@ -451,7 +453,6 @@
   "faq-open-banking-body-2": "El acceso es de solo lectura: WonderMoney puede leer los datos de tus cuentas, los saldos y los movimientos, y no puede realizar pagos ni mover dinero. Tu consentimiento dura el periodo que permita tu banco, y en Configuración > Conexiones puedes ver cuándo caduca; después, vuelve a conectar el banco para que siga sincronizándose. Puedes retirar tu consentimiento en tu banco en cualquier momento, o eliminar la conexión en Configuración > Conexiones para dejar de sincronizarlo.",
   "faq-open-banking-legal": "Consulta los <termsLink>Términos del servicio</termsLink> y la <privacyLink>Política de privacidad</privacyLink>.",
   "faq-provider-link": "https://enablebanking.com/",
-  "faq-linked-accounts-link": "https://docs.wonder.money/en/docs/accounts-transactions/connect-bank-account",
   "activation-setup-title": "Empieza con WonderMoney",
   "activation-setup-description": "Sigue estos pasos para configurar tus cuentas, revisar transacciones y empezar a presupuestar con confianza.",
   "activation-setup-progress-title": "Termina de configurar tu dashboard",
@@ -1097,6 +1098,7 @@
   "reconnect-error": "No hemos podido iniciar la reconexión con el banco. Inténtalo de nuevo.",
   "connection-consent-expiring": "Caduca {days, plural, =0 {en menos de un día} one {en # día} other {en # días}}",
   "connection-consent-revoked": "Finalizada por tu banco",
+  "connection-linked": "Vinculada",
   "order-type": "Tipo de orden",
   "min": "Mín.",
   "max": "Máx.",
@@ -1621,7 +1623,7 @@
   "appearance-description": "Cambia el aspecto de la aplicación.",
   "language-email-hint": "Tus correos siguen este idioma cuando ya están traducidos; si no, llegan en inglés.",
   "language-email-save-error": "No se pudo cambiar el idioma de tus correos. Vuelve a elegirlo para intentarlo de nuevo.",
-  "locale": "{locale, select, pt {🇵🇹 Portugués} en {🇺🇸 Inglés} es {🇪🇸 Español} it {🇮🇹 Italiano} other {Desconocido}}",
+  "locale": "{locale, select, pt {🇵🇹 Portugués} en {🇺🇸 Inglés} es {🇪🇸 Español} it {🇮🇹 Italiano} fr {🇫🇷 Francés} other {Desconocido}}",
   "current-month": "Mes actual",
   "last-month": "Mes pasado",
   "last-3-months": "Últimos 3 meses",
@@ -2502,7 +2504,7 @@
     "description": "Elige qué actualizaciones financieras recibes por correo electrónico.",
     "budgetAlerts": {
       "title": "Alertas de presupuesto",
-      "description": "Recibe un correo agregado cuando una categoría del presupuesto alcance el 80% o el 100% del importe planificado.",
+      "description": "Recibe un correo agregado cuando una categoría del presupuesto alcance el 80% o el 100% de lo que tiene para el mes, incluido el dinero traspasado.",
       "detail": "Se envía, como máximo, un correo de presupuesto al día."
     },
     "weeklyInsights": {
@@ -2517,12 +2519,12 @@
     },
     "accountRecovery": {
       "title": "Correos de recuperación de cuenta",
-      "description": "Alertas cuando una conexión bancaria necesita reconectarse, con los pasos para solucionarlo.",
+      "description": "Un correo, alrededor de una hora después de que la primera sincronización de un banco que conectaste falle o traiga solo parte de tus datos.",
       "detail": "No incluyen alertas de seguridad sobre tu inicio de sesión, que siempre se envían."
     },
     "bankSyncAlerts": {
       "title": "Alertas de conexiones bancarias",
-      "description": "Un correo cuando el acceso a un banco está a punto de terminar (7 días y 1 día antes), cuando el banco termina el acceso antes de tiempo o cuando un banco lleva más de 2 días sin sincronizarse.",
+      "description": "Un correo cuando el acceso a un banco está a punto de terminar (7 días y 1 día antes), cuando el acceso terminó hace 3 días y no has vuelto a conectar, cuando el banco termina el acceso antes de tiempo o cuando las sincronizaciones llevan 2 días fallando por algo que puedes resolver o porque el banco no responde.",
       "detail": "Como máximo un correo por conexión y evento."
     },
     "creditCardDueReminders": {
@@ -3201,7 +3203,7 @@
       "authentication": "Hay que volver a configurar el acceso a tu banco.",
       "balance-unavailable": "Tus transacciones se sincronizaron, pero tu banco no envió el saldo.",
       "cancelled": "La conexión con el banco se canceló antes de terminar.",
-      "consent-expired": "Tu acceso a este banco ha caducado.",
+      "consent-expired": "El acceso de WonderMoney a este banco ha caducado.",
       "data-validation": "Tu banco envió datos que no pudimos leer.",
       "institution-action-required": "Uno de tus bancos necesita atención en tu proveedor de datos bancarios.",
       "institution-unavailable": "Tu banco no está disponible ahora mismo.",

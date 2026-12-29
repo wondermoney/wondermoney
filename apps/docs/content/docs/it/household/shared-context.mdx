@@ -1,0 +1,49 @@
+---
+title: Dati condivisi
+description: Scopri come conti, budget, obiettivi e patrimonio netto condivisi compaiono nella vista di ogni membro.
+---
+
+I dati condivisi compaiono nella vista di ogni membro. Quando un conto, un budget, un obiettivo o una cifra del patrimonio netto è condiviso, ogni membro vede gli stessi numeri della famiglia dal proprio accesso.
+
+La famiglia contiene conti, transazioni, categorie, obiettivi, budget, portafoglio, flusso di cassa e patrimonio netto, quindi tutti lavorano sugli stessi dati.
+
+<DocsImage
+  src="/images/docs/household/shared-context-shared-accounts.png"
+  alt="Elenco dei conti visto da un altro membro, con ogni conto condiviso contrassegnato dal nome di chi lo condivide."
+  caption="I conti condivisi compaiono nella vista di ogni membro (schermata in inglese)."
+  width={524}
+  height={299}
+/>
+
+## Cosa è condiviso [#what-is-shared]
+
+- I conti condivisi con la famiglia, con le loro transazioni e i loro saldi, e i conti privati condivisi con te.
+- I budget e le [categorie](/it/docs/settings-security-privacy/manage-categories), quando appartengono alla famiglia.
+- Gli obiettivi e il loro avanzamento.
+- Portafoglio, flusso di cassa e patrimonio netto, calcolati sui conti che puoi vedere.
+
+Poiché tutti leggono gli stessi dati, le modifiche di un membro compaiono nella vista di tutti gli altri. Gli osservatori vedono i dati condivisi ma non possono modificarli, e nemmeno un membro che può solo vedere un conto privato può modificarlo.
+
+## Quando i membri usano valute diverse [#when-members-use-different-currencies]
+
+Ogni membro sceglie la propria valuta e vede tutti i totali in quella. Il patrimonio netto, il flusso di cassa, le spese per categoria, le entrate e le uscite nella pagina delle transazioni e il denaro disponibile da assegnare agli obiettivi convertono nella tua valuta i saldi e le transazioni degli altri membri, al tasso di cambio del giorno, prima di sommarli. Così il totale è espresso in un'unica valuta.
+
+Il budget fa eccezione: mantiene la valuta in cui è stato creato, perché i suoi importi pianificati sono in quella valuta. Tutti ne vedono le spese nella valuta del budget, con le transazioni degli altri membri convertite al tasso di cambio della loro data. La rata di un prestito conta per gli interessi e le commissioni, convertiti dalla valuta del prestito al tasso di cambio della data del pagamento. Anche il report Budget e consuntivo segue il budget: i suoi importi sono nella valuta del budget, chiunque lo guardi. Le spese per categoria, nel loro report e nella pagina dei conti, contano le rate dei prestiti allo stesso modo, nella tua valuta. Il reddito da dividendi converte ogni dividendo nella tua valuta al tasso di cambio del giorno in cui è stato pagato.
+
+Quando per una valuta non esiste un tasso di cambio, gli importi in quella valuta restano fuori invece di essere sommati così come sono, e il totale è segnalato come incompleto. Nei report Spese per categoria e Budget e consuntivo, nelle spese per categoria della pagina dei conti, nelle entrate e uscite della pagina delle transazioni e nel reddito da dividendi, una nota dice quanti importi sono rimasti fuori e in quali valute. I report Flusso di cassa e Diagramma Sankey del flusso di cassa mostrano la stessa nota, sul web e nell'app mobile.
+
+Il grafico dello storico del portafoglio funziona allo stesso modo: il valore dei portafogli di ogni membro in un certo giorno viene convertito nella tua valuta al tasso di cambio di quel giorno. In un giorno senza tasso, quel portafoglio resta fuori dal totale del giorno, e una nota sotto il grafico dice che lo storico è parziale.
+
+Lo storico del patrimonio netto e il rendimento del periodo nella dashboard dei portafogli convertono i valori dei portafogli allo stesso modo, ognuno al tasso di cambio del giorno in cui è stato registrato. Gli acquisti e le vendite fatti nel periodo vengono convertiti al tasso di cambio della loro data. Un dividendo viene convertito al tasso di cambio del giorno in cui è stato pagato, anche quando è in una valuta che nessun membro usa. Se in un punto dello storico del patrimonio netto il valore di un portafoglio non si può convertire, quel portafoglio resta fuori e il punto è segnalato come incompleto; il rendimento di un periodo di cui non si può convertire il valore iniziale, o uno degli acquisti o delle vendite, non viene mostrato.
+
+Il rendimento annuo, la volatilità e il drawdown massimo del portafoglio leggono nella tua valuta ogni acquisto, vendita e dividendo, e i valori giornalieri del portafoglio, convertiti allo stesso modo. Quando per uno di questi manca il tasso di cambio, la cifra non viene mostrata, invece di essere calcolata su due valute.
+
+## Cosa resta separato [#what-stays-separate]
+
+Un conto privato resta fuori dalla vista di ogni membro con cui non è condiviso. Non compare nei suoi elenchi, totali, budget, report o nel suo patrimonio netto. Per sapere come si imposta, vedi [Privacy del conto](/it/docs/household/account-privacy).
+
+## Pagine correlate [#related-pages]
+
+- [Famiglia e condivisione tra utenti](/it/docs/household)
+- [Privacy del conto](/it/docs/household/account-privacy)
+- [Cos'è una famiglia](/it/docs/household/what-is-a-household)

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
+import { Colon } from "@/components/ui/Marks";
 import { Text } from "@/components/ui/Typography";
 import useDeleteRequisition from "@/lib/api/banking/useDeleteRequisition";
 
@@ -83,7 +84,7 @@ const BankConnectionUnsyncModal: React.FC<BankConnectionUnsyncModalProps> = ({
           {t("account-unsync-note")}
         </Text>
         <Text className="mt-4 font-semibold">
-          {t("accounts")}: {formatter.format(requisitionData.accountNames)}
+          {t("accounts")}<Colon /> {formatter.format(requisitionData.accountNames)}
         </Text>
         {/* <Checkbox mt={4}>Also delete existing account data</Checkbox> */}
       </div>

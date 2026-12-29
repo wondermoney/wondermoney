@@ -139,3 +139,38 @@ Annulla l'iscrizione ai consigli per iniziare https://app.wonder.money/en/unsubs
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Votre compte attend ses premières transactions
+Preheader: Quelques transactions, et vous verrez où part votre argent.
+
+Bonjour Marta,
+
+
+AJOUTEZ VOS PREMIÈRES TRANSACTIONS
+
+Votre compte dans WonderMoney ne contient encore aucune transaction. Avec les premières, vos dépenses, vos budgets et vos rapports prennent forme. Choisissez la méthode qui vous convient :
+
+1
+
+Importer un relevé https://app.wonder.money/en/accounts/42?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
+
+Un fichier CSV ou PDF de votre banque, pour en ajouter beaucoup d’un coup.
+
+2
+
+Ajouter une transaction https://app.wonder.money/en/accounts/42?start=add&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
+
+À la main, en quelques secondes.
+
+Un problème, ou une fonction qui vous manque ? Répondez à cet e-mail : nous lisons chaque message.
+
+Ouvrir votre compte https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
+
+Vous recevez cet e-mail car vous avez créé un compte WonderMoney et n’y avez pas encore ajouté de transaction.
+
+Se désabonner des conseils de prise en main https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

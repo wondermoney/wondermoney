@@ -11,7 +11,7 @@ export const externalDestinations = {
   bankConsents: 'https://enablebanking.com/data-sharing-consents/',
 } as const
 
-/** The self-hosting guide in each docs language (the docs site always prefixes the locale). */
+/** The self-hosting guide in each language it is written in (the docs site always prefixes the locale). */
 export const selfHostingDocs = {
   en: 'https://docs.wonder.money/en/docs/self-hosting',
   es: 'https://docs.wonder.money/es/docs/self-hosting',
@@ -19,8 +19,8 @@ export const selfHostingDocs = {
 } as const
 
 /**
- * The self-hosting guide in the app's language: pt-PT reads the pt docs, and Italian, which the
- * docs are not written in, or anything unknown reads en.
+ * The self-hosting guide in the app's language: pt-PT reads the pt docs, and Italian and
+ * French, which this guide is not written in, or anything unknown reads en.
  */
 export function selfHostingDocsUrl(locale: string): string {
   const base = locale.trim().toLowerCase().split(/[-_]/)[0]

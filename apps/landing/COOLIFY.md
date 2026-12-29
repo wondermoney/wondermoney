@@ -6,6 +6,9 @@ build sets the LANDING_DAILY_SNAPSHOTS build argument to 1; each source still ke
 its validated committed fallback when a fetch fails. `PUBLIC_VERCEL_ENV` sets the
 `environment` tag on analytics events: `production` by default, and the workflow passes
 `preview` (reported as `staging`) for any build that is neither from main nor promoted.
+`PUBLIC_APP_STORE_PROVIDER_TOKEN` turns on the App Store campaign links (`src/lib/storeLinks.ts`):
+the workflow passes the repository variable `APP_STORE_PROVIDER_TOKEN`, the digits after `pt=` in a
+campaign link generated in App Store Connect. Without it the App Store links are plain.
 
 The image uses Node 26 and the frozen pnpm lockfile. ASTRO_ADAPTER=node selects the
 standalone Node adapter only in this build. nginx serves port 8080, proxies to the loopback Node server, and retains

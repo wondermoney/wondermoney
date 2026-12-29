@@ -13,6 +13,13 @@ const FORMAL_ADDRESS = [
   /(?:^|[.!?:…]\s+|\n)(?:Clique|Toque|Adicione|Escolha|Selecione|Digite|Escreva|Insira|Introduza|Confirme|Verifique|Tente|Utilize|Aceda|Experimente|Certifique-se|Inicie|Registe-se|Contacte|Aguarde|Reveja|Volte|Abra|Crie|Guarde|Ligue|Faça|Veja|Consulte|Descarregue|Elimine|Mantenha)(?![\p{L}-])/u,
 ]
 
+/**
+ * The product is masculine, "o WonderMoney": never "a/na/da/pela WonderMoney". A feminine noun
+ * before the name ("a tua conta WonderMoney", "a app WonderMoney") is right and passes.
+ */
+const FEMININE_PRODUCT =
+  /(?<!\p{L})(?:a|à|na|da|pela|numa|duma|esta|nesta|desta) WonderMoney(?!\p{L})/iu
+
 /** Keys of pt-PT strings that match on purpose, with the reason. */
 const EXCEPTIONS: Record<string, string> = {}
 
@@ -35,6 +42,25 @@ describe('pt-PT form of address', () => {
     // Use the tu form (CONTRIBUTING.md), or list the key in EXCEPTIONS with a reason.
     expect(found).toEqual([])
   })
+
+  it('calls the product o WonderMoney', () => {
+    const found = leaves(ptPT)
+      .filter(([, message]) => FEMININE_PRODUCT.test(message))
+      .map(([key, message]) => `${key}: ${message}`)
+
+    // The product is masculine: o/no/do/pelo WonderMoney.
+    expect(found).toEqual([])
+  })
+
+  it.each(['A WonderMoney é', 'na WonderMoney', 'conta da WonderMoney', 'pela WonderMoney', 'Bem-vindo à WonderMoney'])(
+    'finds the feminine in "%s"',
+    (text) => expect(text).toMatch(FEMININE_PRODUCT),
+  )
+
+  it.each(['o WonderMoney', 'a app WonderMoney', 'a tua conta WonderMoney', 'na aplicação WonderMoney'])(
+    'accepts "%s"',
+    (text) => expect(text).not.toMatch(FEMININE_PRODUCT),
+  )
 
   it('lists only exceptions that still exist and still match', () => {
     const all = new Map(leaves(ptPT))

@@ -2,7 +2,7 @@ import { NextFetchEvent, NextRequest, NextResponse } from 'next/server';
 import { isMarkdownPreferred, rewritePath } from 'fumadocs-core/negotiation';
 import { createI18nMiddleware } from 'fumadocs-core/i18n/middleware';
 import { docsContentRoute, docsRoute } from '@/lib/shared';
-import { i18n, locales } from '@/lib/i18n';
+import { i18n, isLocale, locales } from '@/lib/i18n';
 
 // rewritePath patterns are path-to-regexp v8 syntax: `:lang` is a named
 // parameter, `{...}` is an optional *group* (so `{lang}` would be the literal
@@ -43,6 +43,27 @@ const legalPaths = new Set(
 // has no prefix, so redirect there.
 const englishLegalPaths = new Set(legalPages.map((page) => `/en/about/${page}`));
 
+// The legal pages are not in Italian: the English ones stand in until a reviewed translation
+// ships, so this redirect is temporary and the pages that link to them say they are in English.
+const untranslatedLegalPaths = new Set(legalPages.map((page) => `/it/about/${page}`));
+
+/**
+ * Where `?lang=<locale>` goes: the same docs page, or the front page, in that locale. The web app
+ * links Italian readers to `/en/docs/...?lang=it`, which a docs deployment without Italian answers
+ * with the English page and this one with the Italian page (or its English stand-in).
+ */
+function requestedLanguageUrl(url: NextRequest['nextUrl']) {
+  const lang = url.searchParams.get('lang');
+  const page = /^\/(?:([^/]+)(\/docs(?:\/.*)?)?)?$/.exec(url.pathname);
+  if (!lang || !page || !isLocale(lang)) return undefined;
+  const [, current, path = ''] = page;
+  if (current !== undefined && (!isLocale(current) || current === lang)) return undefined;
+  const target = url.clone();
+  target.pathname = `/${lang}${path}`;
+  target.searchParams.delete('lang');
+  return target;
+}
+
 function hasSupportedLocale(pathname: string) {
   return locales.some((locale) => pathname === `/${locale}` || pathname.startsWith(`/${locale}/`));
 }
@@ -59,6 +80,15 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
     url.pathname = pathname.slice('/en'.length);
     return NextResponse.redirect(url, 308);
   }
+
+  if (untranslatedLegalPaths.has(pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname.slice('/it'.length);
+    return NextResponse.redirect(url, 307);
+  }
+
+  const requested = requestedLanguageUrl(request.nextUrl);
+  if (requested) return NextResponse.redirect(requested, 307);
 
   if (hasSupportedLocale(request.nextUrl.pathname)) {
     const result = rewriteSuffix(request.nextUrl.pathname);

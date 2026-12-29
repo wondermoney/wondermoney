@@ -4,6 +4,7 @@ import { LifecycleEmailLayout } from "../../emails/components/LifecycleEmail";
 import { campaignUrl } from "../campaign-url";
 import { resolveBrandName } from "../components/Brand";
 import { ComparisonBar, DeltaPillRow, MetricsPanel, StatusPanel } from "../components/LifecycleVisuals";
+import { labelled } from "../format";
 import type { MonthlyStoryDataSufficientProps, MonthlyStoryInsufficientDataProps, MonthlyStoryProps, TransactionalEmailLanguage } from "../types";
 
 export type { MonthlyStoryCategoryDelta, MonthlyStoryDataSufficientProps, MonthlyStoryInsufficientDataProps, MonthlyStoryMetric, MonthlyStoryProps, MonthlyStoryRecurringChange } from "../types";
@@ -67,7 +68,7 @@ export const COPY = {
     savingsRate: "Taxa de poupança",
     netWorth: "Património",
     ctaLabel: "Ver os teus relatórios",
-    footer: (brand: string) => `Recebeste este email porque a história financeira mensal está ativa na ${brand}.`,
+    footer: (brand: string) => `Recebeste este email porque a história financeira mensal está ativa no ${brand}.`,
     unsubscribe: "Deixar de receber a história financeira mensal",
     dataContext: "Com base nas transações atualmente disponíveis.",
   },
@@ -133,12 +134,43 @@ export const COPY = {
     unsubscribe: "Annulla l'iscrizione alla storia finanziaria mensile",
     dataContext: "In base alle transazioni attualmente disponibili.",
   },
+  fr: {
+    heading: "Votre bilan du mois",
+    insufficientHeading: "Votre bilan du mois se prépare",
+    insufficientBody: (monthsNeeded: number) => `Il nous faut encore ${monthsNeeded} mois d’historique pour comparer ce mois à vos habitudes. Votre bilan apparaîtra ici ensuite.`,
+    monthHeading: "Votre mois en chiffres",
+    monthLine: ({ formattedIncome, formattedSpending, monthLabel }: { formattedIncome: string; formattedSpending: string; monthLabel: string }) => `En ${monthLabel} : ${formattedIncome} de revenus et ${formattedSpending} de dépenses.`,
+    monthComparedLater: "Dès que nous aurons trois mois antérieurs pour comparer, cet e-mail montrera aussi ce qui a changé par rapport à vos habitudes.",
+    monthIncome: "Revenus",
+    monthSpending: "Dépenses",
+    monthTopCategories: "Vos principales catégories",
+    zeroActivityBody: "Nous n’avons trouvé aucune transaction pour ce mois : il n’y a encore rien à comparer. Si cela vous semble anormal, vérifiez que vos comptes sont toujours connectés.",
+    income: "Revenus, comparés à votre moyenne",
+    spending: "Dépenses, comparées à votre moyenne",
+    usual: "D’habitude",
+    previousValue: (formattedBaseline: string) => `contre ${formattedBaseline} en moyenne`,
+    metricsSummary: "Vos chiffres",
+    categoryChanges: "Ce qui a le plus changé",
+    recurringChanges: "Paiements récurrents",
+    recurringNew: "Nouveau",
+    budgetPressure: "État du budget",
+    budgetPressureState: {
+      near: { detail: "Vos dépenses du mois ont presque atteint les limites de votre budget.", status: "Près de la limite" },
+      over: { detail: "Vous avez dépassé le budget du mois dans une ou plusieurs catégories.", status: "Budget dépassé" },
+    },
+    savingsRate: "Taux d’épargne",
+    netWorth: "Patrimoine net",
+    ctaLabel: "Voir vos rapports",
+    footer: (brand: string) => `Vous recevez cet e-mail car le bilan du mois est activé dans ${brand}.`,
+    unsubscribe: "Se désabonner du bilan du mois",
+    dataContext: "D’après les transactions disponibles à ce jour.",
+  },
 } as const satisfies Record<TransactionalEmailLanguage, unknown>;
 
 export function getMonthlyStorySubject(props: Pick<MonthlyStoryProps, "language" | "monthLabel" | "status"> & { month?: MonthlyStoryInsufficientDataProps["month"] }) {
   const t = COPY[props.language];
-  if (props.status === "sufficient") return `${t.heading}: ${props.monthLabel}`;
-  return props.month ? `${t.monthHeading}: ${props.monthLabel}` : t.insufficientHeading;
+  if (props.status === "sufficient") return labelled(props.language, t.heading, props.monthLabel);
+  return props.month ? labelled(props.language, t.monthHeading, props.monthLabel) : t.insufficientHeading;
 }
 
 export function getMonthlyStoryPreheader(props: MonthlyStoryProps) {
@@ -159,7 +191,7 @@ function widthPercent(baseline: number, subject: number): [number, number] {
  * Parses a pre-formatted money string (e.g. `formatMoney` output) back into a
  * plain number, honoring the thousands/decimal separator convention of the
  * given language. `en` uses `,` for thousands and `.` for decimals (e.g.
- * `"1,200.50"`); `pt`, `es` and `it` use `.` for thousands and `,` for decimals (e.g.
+ * `"1,200.50"`); `pt`, `es`, `it` and `fr` use `.` or a space for thousands and `,` for decimals (e.g.
  * `"1.200,50 €"`, and es-ES and it-IT leave four-digit amounts ungrouped: `"1200,50 €"`) —
  * a locale-blind digit strip mis-parses either one.
  */

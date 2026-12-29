@@ -22,6 +22,8 @@ import { resolveSignupLocale, type SignupLocale, toSignupLocale } from '@/lib/au
 import { expoPushDevice } from '@/lib/push/push-device'
 import { securePushTokenStore } from '@/lib/push/push-token-store'
 import { unregisterPushDevice } from '@/lib/push/push-sign-out'
+import { forgetRatingProgress } from '@/lib/rating/rating-record'
+import { noteFailure } from '@/lib/rating/run-failures'
 import {
   createSessionOperationScope,
   createTransitionAuthenticatedContext,
@@ -115,12 +117,14 @@ export type ProductRuntimeContextValue = Readonly<{
   activationError: 'provision-failed' | null
   clearActivationError: () => void
   /** Thin proxies to the injected auth adapter's MFA operations; usable in any route state. */
-  mfaEnrollTotp: () => Promise<MfaTotpEnrollOutcome>
+  mfaEnrollTotp: (password: string) => Promise<MfaTotpEnrollOutcome>
   mfaChallenge: (factorId: string) => Promise<MfaChallengeOutcome>
   mfaVerify: (factorId: string, challengeId: string, code: string) => Promise<MfaVerifyOutcome>
   mfaVerifyBackupCode: (code: string) => Promise<MfaVerifyOutcome>
-  mfaUnenroll: (factorId: string) => Promise<MfaUnenrollOutcome>
+  mfaUnenroll: (factorId: string, password: string) => Promise<MfaUnenrollOutcome>
   mfaListFactors: () => Promise<MfaListFactorsOutcome>
+  /** Whether the account has a password; null when the server could not say. */
+  hasPassword: () => Promise<boolean | null>
   /** Thin proxy to the injected auth adapter's password-change operation; usable in any route state. */
   changePassword: (email: string, currentPassword: string, newPassword: string) => Promise<ChangePasswordOutcome>
   /** Thin proxies to the injected auth adapter's passkey management (Settings, Security). */
@@ -297,6 +301,9 @@ export function ProductRuntimeProvider({
     overdueCheck.current = null
     // A sign-up left at its second factor: its invite is not for whoever signs in next.
     if (reason === 'logout') takePendingInviteToken()
+    // The next person to sign in here has not used the app for days yet. Someone who still owes
+    // their second factor is the same person.
+    if (reason !== 'mfa-required') forgetRatingProgress()
     let resolveFlight!: () => void
     const flight = new Promise<void>((resolve) => { resolveFlight = resolve })
     // Publish before transition invalidation/deactivation, which may synchronously
@@ -377,6 +384,7 @@ export function ProductRuntimeProvider({
       setRouteState({ status: 'authenticated' })
     }
     if (outcome === 'unavailable') {
+      noteFailure()
       if (overdue) {
         // A slow server is not a down one: its good answer still opens the app when it comes.
         const check = Symbol('overdue account check')
@@ -400,6 +408,7 @@ export function ProductRuntimeProvider({
     }
     if (outcome === 'failed') {
       starting.current = false
+      forgetRatingProgress()
       await auth.signOutLocal().catch(() => undefined)
       // Re-check staleness across the async signOutLocal boundary so a newer activation
       // started while signing out is never clobbered.
@@ -426,6 +435,8 @@ export function ProductRuntimeProvider({
     const current = runtimeRef.current
     if (session && current?.principalId === session.user.id) return
     if (terminalLocked.current) return
+    // The session is gone (it expired, say), or it is another account's.
+    if (!session || current) forgetRatingProgress()
 
     const replace = async () => {
       if (current) {
@@ -533,15 +544,16 @@ export function ProductRuntimeProvider({
     resolve?.()
   }, [])
 
-  const mfaEnrollTotp = useCallback(() => auth.mfaEnrollTotp(), [auth])
+  const mfaEnrollTotp = useCallback((password: string) => auth.mfaEnrollTotp(password), [auth])
   const mfaChallenge = useCallback((factorId: string) => auth.mfaChallenge(factorId), [auth])
   const mfaVerify = useCallback(
     (factorId: string, challengeId: string, code: string) => auth.mfaVerify(factorId, challengeId, code),
     [auth],
   )
   const mfaVerifyBackupCode = useCallback((code: string) => auth.mfaVerifyBackupCode(code), [auth])
-  const mfaUnenroll = useCallback((factorId: string) => auth.mfaUnenroll(factorId), [auth])
+  const mfaUnenroll = useCallback((factorId: string, password: string) => auth.mfaUnenroll(factorId, password), [auth])
   const mfaListFactors = useCallback(() => auth.mfaListFactors(), [auth])
+  const hasPassword = useCallback(() => auth.hasPassword(), [auth])
   const changePassword = useCallback(
     (email: string, currentPassword: string, newPassword: string) => auth.changePassword(email, currentPassword, newPassword),
     [auth],
@@ -597,6 +609,7 @@ export function ProductRuntimeProvider({
     mfaVerifyBackupCode,
     mfaUnenroll,
     mfaListFactors,
+    hasPassword,
     changePassword,
     sendVerificationEmail,
     listPasskeys,
@@ -617,6 +630,7 @@ export function ProductRuntimeProvider({
     changePassword,
     clearActivationError,
     completeMfaVerification,
+    hasPassword,
     mfaChallenge,
     mfaEnrollTotp,
     mfaListFactors,

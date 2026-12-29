@@ -1,4 +1,9 @@
 import { appLang, type AppLang } from "./appLinks";
+import type { CompoundInterestResult } from "./calculators/compoundInterest";
+import type { EarlyRepaymentResult } from "./calculators/earlyRepayment";
+import type { FireResult } from "./calculators/fire";
+import type { PersonalLoanResult } from "./calculators/personalLoan";
+import type { Porta65Result } from "./calculators/porta65";
 import type { Lang } from "./i18nLocale";
 
 /**
@@ -20,6 +25,12 @@ export const CALCULATOR_HANDOFF_TOOLS = [
   "toolChristmasAllowance",
   "toolHolidayAllowance",
   "toolSavingsGoal",
+  "pageFireCalculator",
+  "toolElectricityTariffComparison",
+  "toolCompoundInterest",
+  "toolPorta65",
+  "toolEarlyRepayment",
+  "toolPersonalLoan",
 ] as const;
 
 export type CalculatorHandoffToolId = (typeof CALCULATOR_HANDOFF_TOOLS)[number];
@@ -35,6 +46,8 @@ export const CALCULATOR_HANDOFF_CATEGORIES = [
   "HEALTH",
   "EDUCATION",
   "HOUSING",
+  "ELECTRICITY",
+  "LOAN",
 ] as const;
 
 export type CalculatorHandoffCategoryKey = (typeof CALCULATOR_HANDOFF_CATEGORIES)[number];
@@ -48,6 +61,9 @@ export const CALCULATOR_HANDOFF_ITEM_KEYS = [
   "irs_rent",
   "irs_health",
   "irs_education",
+  "electricity",
+  "rent_to_pay",
+  "loan_payment",
 ] as const;
 
 export type CalculatorHandoffItemKey = (typeof CALCULATOR_HANDOFF_ITEM_KEYS)[number];
@@ -68,6 +84,8 @@ export const CALCULATOR_HANDOFF_GOAL_PRESETS = [
   "christmas_allowance",
   "holiday_allowance",
   "savings_goal",
+  "financial_independence",
+  "investment_goal",
 ] as const;
 
 export type CalculatorHandoffGoalPresetKey = (typeof CALCULATOR_HANDOFF_GOAL_PRESETS)[number];
@@ -127,6 +145,12 @@ const ANALYTICS_TOOL_NAMES: Record<CalculatorHandoffToolId, string> = {
   toolChristmasAllowance: "christmas_allowance",
   toolHolidayAllowance: "holiday_allowance",
   toolSavingsGoal: "savings_goal",
+  pageFireCalculator: "fire",
+  toolElectricityTariffComparison: "electricity_tariff_comparison",
+  toolCompoundInterest: "compound_interest",
+  toolPorta65: "porta65",
+  toolEarlyRepayment: "early_repayment",
+  toolPersonalLoan: "personal_loan",
 };
 
 /** The longest goal period a handoff carries: 100 years. */
@@ -407,14 +431,21 @@ export function buildNetSalaryBudgetHandoff(
   };
 }
 
-/** Christmas or holiday allowance calculator -> a goal to save the allowance's net amount. */
+/**
+ * Christmas or holiday allowance calculator -> a goal to save the year's net amount. Paid in
+ * twelfths, the calculator's answer is the net of each, so it goes as the monthly contribution.
+ */
 export function buildAllowanceGoalHandoff(
   locale: Lang,
   kind: "christmas" | "holiday",
-  result: Readonly<{ total: Readonly<{ netCents: number }> }>,
+  result: Readonly<{
+    total: Readonly<{ netCents: number }>;
+    twelfth: Readonly<{ netCents: number }> | null;
+  }>,
 ): CalculatorGoalHandoffPayload | null {
   const targetAmount = normalizeAmount(result.total.netCents / 100);
-  if (targetAmount === null) return null;
+  const monthly = result.twelfth ? normalizeAmount(result.twelfth.netCents / 100) : null;
+  if (targetAmount === null || (result.twelfth && monthly === null)) return null;
   return {
     version: CALCULATOR_HANDOFF_VERSION,
     source: kind === "christmas" ? "toolChristmasAllowance" : "toolHolidayAllowance",
@@ -424,6 +455,7 @@ export function buildAllowanceGoalHandoff(
     goal: {
       presetKey: kind === "christmas" ? "christmas_allowance" : "holiday_allowance",
       targetAmount,
+      ...(monthly !== null ? { monthlyContributionTarget: monthly } : {}),
     },
   };
 }
@@ -472,6 +504,153 @@ export function buildSavingsGoalHandoff(
       ...(months !== null ? { targetMonths: months } : {}),
     },
   };
+}
+
+/**
+ * FIRE calculator -> a long-term goal: the FIRE number, to the euro as the page shows it, and the
+ * monthly amount typed. Both are in today's money, which the app's review screen says. Only while
+ * the plan gets there: a number already covered or never reached has nothing to follow. The
+ * projected date stays on the page, since it rests on a return and on assets the goal does not hold.
+ */
+export function buildFireGoalHandoff(
+  locale: Lang,
+  result: Pick<FireResult, "status" | "fireNumber" | "inputs">,
+): CalculatorGoalHandoffPayload | null {
+  if (result.status !== "projected") return null;
+  const targetAmount = normalizeAmount(Math.round(result.fireNumber));
+  const monthly = normalizeAmount(result.inputs.monthlyContribution);
+  if (targetAmount === null || (result.inputs.monthlyContribution > 0 && monthly === null)) return null;
+  return {
+    version: CALCULATOR_HANDOFF_VERSION,
+    source: "pageFireCalculator",
+    locale: appLang(locale),
+    target: "goal",
+    currency: "EUR",
+    goal: {
+      presetKey: "financial_independence",
+      targetAmount,
+      ...(monthly !== null ? { monthlyContributionTarget: monthly } : {}),
+    },
+  };
+}
+
+/**
+ * Electricity tariff comparison -> a monthly budget line for electricity: a month's cost, taxes
+ * included as the page shows it. The page has no chosen offer (the tick on a row only compares), so
+ * the cost is the cheapest listed offer's, or the visitor's own tariff's when that costs less
+ * (`budgetCost`), and the card says which.
+ */
+export function buildElectricityBudgetHandoff(
+  locale: Lang,
+  monthlyCost: number,
+): CalculatorBudgetHandoffPayload | null {
+  const amount = normalizeAmount(monthlyCost);
+  if (amount === null) return null;
+  return {
+    version: CALCULATOR_HANDOFF_VERSION,
+    source: "toolElectricityTariffComparison",
+    locale: appLang(locale),
+    target: "budget",
+    currency: "EUR",
+    items: [{ id: "electricity", suggestedCategory: "ELECTRICITY", amount, recurrency: "MONTHLY" }],
+  };
+}
+
+/**
+ * Compound interest calculator -> an investment goal: the final value the page highlights, which is
+ * nominal and counts the assumed return (the app's review screen says both), and the monthly amount
+ * and period typed. Without a monthly amount the period stays on the page: from a date alone the app
+ * works out what to put in each month, and here growth does it all.
+ */
+export function buildCompoundInterestGoalHandoff(
+  locale: Lang,
+  result: Pick<CompoundInterestResult, "status" | "nominal" | "inputs">,
+): CalculatorGoalHandoffPayload | null {
+  if (result.status !== "ok" || !result.nominal) return null;
+  const targetAmount = normalizeAmount(result.nominal.finalValue);
+  const monthly = normalizeAmount(result.inputs.monthlyContribution);
+  // An amount above the app's limit would be lost on the way.
+  if (targetAmount === null || (monthly === null && result.inputs.monthlyContribution > MAX_HANDOFF_AMOUNT)) return null;
+  return {
+    version: CALCULATOR_HANDOFF_VERSION,
+    source: "toolCompoundInterest",
+    locale: appLang(locale),
+    target: "goal",
+    currency: "EUR",
+    goal: {
+      presetKey: "investment_goal",
+      targetAmount,
+      ...(monthly !== null
+        ? { monthlyContributionTarget: monthly, targetMonths: result.inputs.years * 12 }
+        : {}),
+    },
+  };
+}
+
+/**
+ * Porta 65 Jovem -> a monthly budget line for the rent the visitor still pays, as the page's "Rent
+ * left for you" shows it: what the estimated grant leaves, or the whole rent when there is none, which
+ * is then what they pay. The grant itself is not sent as an income, since it is already taken off.
+ */
+export function buildPorta65BudgetHandoff(
+  locale: Lang,
+  result: Pick<Porta65Result, "outOfPocketCents">,
+): CalculatorBudgetHandoffPayload | null {
+  const amount = normalizeAmount(result.outOfPocketCents / 100);
+  if (amount === null) return null;
+  return {
+    version: CALCULATOR_HANDOFF_VERSION,
+    source: "toolPorta65",
+    locale: appLang(locale),
+    target: "budget",
+    currency: "EUR",
+    items: [{ id: "rent_to_pay", suggestedCategory: "RENT_AND_MAINTENANCE", amount, recurrency: "MONTHLY" }],
+  };
+}
+
+/** A loan's instalment as a monthly budget line. The loan can be for anything, so not "MORTGAGE". */
+function loanPaymentHandoff(
+  locale: Lang,
+  source: "toolEarlyRepayment" | "toolPersonalLoan",
+  monthlyPayment: number,
+): CalculatorBudgetHandoffPayload | null {
+  const amount = normalizeAmount(monthlyPayment);
+  if (amount === null) return null;
+  return {
+    version: CALCULATOR_HANDOFF_VERSION,
+    source,
+    locale: appLang(locale),
+    target: "budget",
+    currency: "EUR",
+    items: [{ id: "loan_payment", suggestedCategory: "LOAN", amount, recurrency: "MONTHLY" }],
+  };
+}
+
+/**
+ * Early repayment calculator -> the loan's new instalment, when the repayment lowers it and more than
+ * one is left. Only for that outcome: with a shorter term the instalment is the one already paid, so a
+ * budget has nothing new to hold, and the answer (the time saved) is not an amount. The repayment and
+ * its fee are paid once, so they are never sent.
+ */
+export function buildEarlyRepaymentBudgetHandoff(
+  locale: Lang,
+  result: Pick<EarlyRepaymentResult, "lowerPayment">,
+): CalculatorBudgetHandoffPayload | null {
+  const { monthlyPayment, months, paymentReduction } = result.lowerPayment;
+  if (months <= 1 || paymentReduction <= 0) return null;
+  return loanPaymentHandoff(locale, "toolEarlyRepayment", monthlyPayment);
+}
+
+/**
+ * Personal loan calculator -> the instalment of the loan entered, monthly fees included as the page
+ * shows it. The offers compared further down are never sent: the page has no chosen one, and taking
+ * the cheapest would read as a recommendation.
+ */
+export function buildPersonalLoanBudgetHandoff(
+  locale: Lang,
+  result: Pick<PersonalLoanResult, "monthlyPayment">,
+): CalculatorBudgetHandoffPayload | null {
+  return loanPaymentHandoff(locale, "toolPersonalLoan", result.monthlyPayment);
 }
 
 /** Compact JSON serialization sent inside a hidden POST form field (never in a URL). */

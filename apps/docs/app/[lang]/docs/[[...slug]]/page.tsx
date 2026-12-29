@@ -1,4 +1,4 @@
-import { getPageImage, getPageMarkdownUrl, source } from '@/lib/source';
+import { canonicalUrl, contentLocale, getPageImage, getPageMarkdownUrl, pageLocales, source } from '@/lib/source';
 import {
   DocsBody,
   DocsDescription,
@@ -8,14 +8,15 @@ import {
   ViewOptionsPopover,
 } from 'fumadocs-ui/layouts/docs/page';
 import { notFound } from 'next/navigation';
-import { getMDXComponents } from '@/components/mdx';
+import { getMDXComponents, withLocaleLinks } from '@/components/mdx';
 import type { Metadata } from 'next';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
 import { gitConfig } from '@/lib/shared';
 import { isLocale } from '@/lib/i18n';
-import { absoluteUrl, docsLanguageAlternates } from '@/lib/metadata';
+import { docsLanguageAlternates } from '@/lib/metadata';
 import { breadcrumbJsonLd, docsBreadcrumbItems, docsPageJsonLd } from '@/lib/schema';
 import { JsonLd } from '@/components/json-ld';
+import { UntranslatedNotice } from '@/components/untranslated-notice';
 
 export default async function Page(props: PageProps<'/[lang]/docs/[[...slug]]'>) {
   const params = await props.params;
@@ -26,16 +27,21 @@ export default async function Page(props: PageProps<'/[lang]/docs/[[...slug]]'>)
 
   const MDX = page.data.body;
   const markdownUrl = getPageMarkdownUrl(page).url;
-  const pageUrl = absoluteUrl(page.url);
-  const breadcrumbItems = docsBreadcrumbItems(params.lang, page.slugs, page.data.title);
+  // Another language's page stands in for one this language does not have yet.
+  const textLocale = contentLocale(page);
+  const isStandIn = textLocale !== params.lang;
+  const pageUrl = canonicalUrl(page);
+  const breadcrumbItems = docsBreadcrumbItems(textLocale, page.slugs, page.data.title);
+  const RelativeLink = createRelativeLink(source, page);
 
   return (
     <>
-      <JsonLd data={docsPageJsonLd({ locale: params.lang, title: page.data.title, description: page.data.description, url: pageUrl })} />
+      <JsonLd data={docsPageJsonLd({ locale: textLocale, title: page.data.title, description: page.data.description, url: pageUrl })} />
       <JsonLd data={breadcrumbJsonLd(breadcrumbItems)} />
       <DocsPage toc={page.data.toc} full={page.data.full}>
-        <DocsTitle>{page.data.title}</DocsTitle>
-        <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
+        {isStandIn ? <UntranslatedNotice locale={params.lang} /> : null}
+        <DocsTitle lang={textLocale}>{page.data.title}</DocsTitle>
+        <DocsDescription lang={textLocale} className="mb-0">{page.data.description}</DocsDescription>
         <div className="flex flex-row items-center gap-2 border-b pb-6">
           <MarkdownCopyButton markdownUrl={markdownUrl} />
           <ViewOptionsPopover
@@ -43,10 +49,10 @@ export default async function Page(props: PageProps<'/[lang]/docs/[[...slug]]'>)
             githubUrl={`https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/${gitConfig.branch}/content/docs/${page.path}`}
           />
         </div>
-        <DocsBody>
+        <DocsBody lang={textLocale}>
           <MDX
             components={getMDXComponents({
-              a: createRelativeLink(source, page),
+              a: isStandIn ? withLocaleLinks(RelativeLink, textLocale, params.lang) : RelativeLink,
             })}
           />
         </DocsBody>
@@ -72,13 +78,13 @@ export async function generateMetadata(
     title: page.data.title,
     description: page.data.description,
     alternates: {
-      canonical: absoluteUrl(page.url),
-      languages: docsLanguageAlternates(page.slugs),
+      canonical: canonicalUrl(page),
+      languages: docsLanguageAlternates(page.slugs, pageLocales(page.slugs)),
     },
     openGraph: {
       title: page.data.title,
       description: page.data.description,
-      url: absoluteUrl(page.url),
+      url: canonicalUrl(page),
       images: getPageImage(page).url,
     },
   };

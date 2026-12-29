@@ -34,7 +34,7 @@ O extrato do Gold Card de 1 October – 31 October fechou com €428.30 por paga
 
 Ver extrato https://app.wonder.money/en/accounts/12?tab=statements&utm_source=wondermoney&utm_medium=email&utm_campaign=card_payment_reminder
 
-Recebes este email porque definiste um ciclo de extrato num cartão na WonderMoney.
+Recebes este email porque definiste um ciclo de extrato num cartão no WonderMoney.
 
 Deixar de receber lembretes de pagamento do cartão https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
 
@@ -79,6 +79,27 @@ Vedi l'estratto conto https://app.wonder.money/en/accounts/12?tab=statements&utm
 Ricevi questa email perché hai impostato un ciclo di estratto conto per una carta su WonderMoney.
 
 Annulla l'iscrizione ai promemoria di pagamento della carta https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Relevé à payer dans 3 jours pour Gold Card
+Preheader: €428.30 à payer au plus tard le 25 November.
+
+Bonjour Marta,
+
+
+VOTRE RELEVÉ DE CARTE EST BIENTÔT À PAYER
+
+Le relevé pour Gold Card (1 October – 31 October) est clos, et il reste €428.30 à payer. Le paiement est à effectuer au plus tard le 25 November. Payer dans les délais vous évite des intérêts et des frais de retard.
+
+Voir le relevé https://app.wonder.money/en/accounts/12?tab=statements&utm_source=wondermoney&utm_medium=email&utm_campaign=card_payment_reminder
+
+Vous recevez cet e-mail car vous avez indiqué les dates de relevé d’une carte dans WonderMoney.
+
+Se désabonner des rappels de relevé de carte à payer https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 

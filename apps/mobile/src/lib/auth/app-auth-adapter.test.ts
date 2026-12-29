@@ -198,7 +198,7 @@ describe('app auth adapter — TOTP lifecycle', () => {
     })
     const adapter = createAppAuthAdapter(createPort({ twoFactorEnable }))
 
-    await expect(adapter.mfaEnrollTotp()).resolves.toEqual({
+    await expect(adapter.mfaEnrollTotp('account-password')).resolves.toEqual({
       status: 'enrolled',
       factorId: 'totp',
       totp: {
@@ -208,7 +208,7 @@ describe('app auth adapter — TOTP lifecycle', () => {
       },
       backupCodes: ['abc', 'def'],
     })
-    expect(twoFactorEnable).toHaveBeenCalledWith({ method: 'totp' })
+    expect(twoFactorEnable).toHaveBeenCalledWith({ method: 'totp', password: 'account-password' })
   })
 
   it('verifies a TOTP code, clears the pending flag, and refreshes the session', async () => {
@@ -289,8 +289,34 @@ describe('app auth adapter — TOTP lifecycle', () => {
     const twoFactorDisable = jest.fn().mockResolvedValue({ data: { status: true }, error: null })
     const adapter = createAppAuthAdapter(createPort({ twoFactorDisable }))
 
-    await expect(adapter.mfaUnenroll('totp')).resolves.toEqual({ status: 'unenrolled' })
-    expect(twoFactorDisable).toHaveBeenCalledWith({})
+    await expect(adapter.mfaUnenroll('totp', 'account-password')).resolves.toEqual({ status: 'unenrolled' })
+    expect(twoFactorDisable).toHaveBeenCalledWith({ password: 'account-password' })
+  })
+
+  const refusals = [
+    ['a wrong password', errorLike(400, 'INVALID_PASSWORD'), 'invalid-password'],
+    ['a password too long to be one', errorLike(400, 'PASSWORD_TOO_LONG'), 'invalid-password'],
+    ['the API limiter', errorLike(429), 'rate-limited'],
+    ['a session that ended', errorLike(401, 'UNAUTHORIZED'), 'session-not-fresh'],
+    ['a session too old', errorLike(403, 'SESSION_NOT_FRESH'), 'session-not-fresh'],
+    ['anything else', errorLike(500), 'unavailable'],
+  ] as const
+  it.each(refusals)('tells %s apart, turning two-factor on and off', async (_name, error, status) => {
+    const refuse = jest.fn().mockResolvedValue({ data: null, error })
+    const adapter = createAppAuthAdapter(createPort({ twoFactorEnable: refuse, twoFactorDisable: refuse }))
+
+    await expect(adapter.mfaEnrollTotp('p')).resolves.toEqual({ status })
+    await expect(adapter.mfaUnenroll('totp', 'p')).resolves.toEqual({ status })
+  })
+
+  it('reports no connection as unavailable, and two-factor turned on elsewhere as already on', async () => {
+    const offline = jest.fn().mockRejectedValue(new TypeError('Network request failed'))
+    const adapter = createAppAuthAdapter(createPort({ twoFactorEnable: offline, twoFactorDisable: offline }))
+    await expect(adapter.mfaEnrollTotp('p')).resolves.toEqual({ status: 'unavailable' })
+    await expect(adapter.mfaUnenroll('totp', 'p')).resolves.toEqual({ status: 'unavailable' })
+
+    const alreadyOn = jest.fn().mockResolvedValue({ data: null, error: errorLike(400, 'TOTP_ALREADY_ENABLED') })
+    await expect(createAppAuthAdapter(createPort({ twoFactorEnable: alreadyOn })).mfaEnrollTotp('p')).resolves.toEqual({ status: 'already-on' })
   })
 })
 

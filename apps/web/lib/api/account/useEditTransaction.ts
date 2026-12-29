@@ -9,7 +9,8 @@ export interface TransactionEditRequest extends TransferEdit {
   transactionKey: number;
   categoryKey?: string;
   notes?: string | null;
-  transactionDate?: string;
+  /** `YYYY-MM-DD`; null goes back to the bank's own date. */
+  transactionDate?: string | null;
   updatedAmount?: number;
   /**
    * The currency `updatedAmount` is in, for a row in another currency than its account's: the row's,

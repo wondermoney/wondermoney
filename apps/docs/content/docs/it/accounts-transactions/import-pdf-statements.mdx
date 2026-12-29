@@ -1,0 +1,61 @@
+---
+title: Importa estratti conto PDF
+description: Trasforma un estratto conto PDF in transazioni con un modello di IA che legge ogni pagina, poi rivedi le righe e verifica i saldi prima di importare.
+---
+
+Molte banche offrono gli estratti conto solo in PDF. Con l'importazione da PDF, un modello di IA legge l'estratto conto pagina per pagina ed elenca le transazioni che ha trovato, così puoi rivederle. Nulla viene importato finché non confermi.
+
+## Prima di iniziare [#before-you-start]
+
+- All'istanza servono l'archiviazione dei file e un modello di IA che legga le immagini. Su un'istanza in self-hosting, vedi [Configura la tua istanza](/it/docs/self-hosting/configure#ai-features) per sapere quale modello usa. Se manca uno dei due, **Importa estratto conto PDF** non compare.
+- Se hai attivato **Impostazioni > Privacy > Nascondi le funzionalità IA**, l'importazione non è visibile e il server la rifiuta per il tuo account.
+- L'estratto conto deve essere un PDF di massimo 10 MB e 20 pagine, a meno che chi gestisce l'istanza non abbia impostato altri limiti: la finestra di importazione li mostra. La tua famiglia può importare 10 estratti conto al giorno, a meno che chi gestisce l'istanza non abbia impostato un altro limite; ognuno conta come uno, qualunque sia il numero di pagine.
+- È pensata per gli estratti conto dei conti correnti. Quelli di investimenti e carte di credito, che hanno un'impaginazione diversa, potrebbero non essere letti bene.
+
+## Cosa viene inviato e cosa viene conservato [#what-is-sent-and-what-is-kept]
+
+Ogni pagina dell'estratto conto viene trasformata in un'immagine e inviata, una pagina alla volta, al fornitore di IA usato dall'istanza. La finestra di importazione indica quel fornitore prima che tu carichi qualsiasi cosa; per un server che usa un proprio endpoint compatibile con OpenAI, dice che le pagine vanno al fornitore di IA configurato sul server. Le pagine contengono i tuoi dati, inviati perché il modello possa leggere le transazioni: la data, la descrizione, l'importo e, quando sono stampati, la valuta e il saldo progressivo di ogni riga, oltre al saldo iniziale e a quello finale dell'estratto conto.
+
+Il PDF e le immagini delle pagine vengono eliminati appena la lettura termina, che sia riuscita o no. Le immagini delle pagine non vengono mai scritte su disco. WonderMoney conserva solo le righe trovate, perché tu possa rivederle, e i saldi dell'estratto conto per la verifica descritta sotto. Un'importazione che non completi scade dopo sette giorni, come qualsiasi [importazione](/it/docs/accounts-transactions/import-transactions-csv).
+
+## Passaggi [#steps]
+
+1. Apri il conto e scegli **Importa transazioni**, poi **Importa estratto conto PDF**.
+2. Leggi a quale fornitore vanno le pagine e aggiungi il PDF.
+3. Scegli **Rivedi transazioni**. L'estratto conto viene caricato e il modello lo legge pagina per pagina; la revisione mostra quante pagine sono state lette finora. Scegli **Annulla importazione** per fermarla: si interrompe al termine della pagina in corso e il PDF viene eliminato.
+4. Guarda la verifica del saldo in cima alla revisione (vedi sotto).
+5. Confronta le righe con il tuo estratto conto, come per qualsiasi importazione: quelle nuove sono incluse, quelle già nel conto vengono saltate, e anche i possibili duplicati, a meno che tu non li includa. Una riga che il modello non è riuscito a leggere bene compare come **Non leggibile**, con il motivo, e non viene mai importata.
+6. Scegli **Importa**. L'importazione avviene in background.
+
+## La verifica del saldo [#the-balance-check]
+
+Un estratto conto contiene già la propria verifica: il saldo iniziale più tutte le transazioni dà il saldo finale. WonderMoney confronta i saldi e le righe lette dal modello usando fino a quattro cifre decimali.
+
+- **I saldi tornano.** Il saldo iniziale più le righe lette corrisponde al saldo finale.
+- **I saldi non tornano.** La revisione mostra il saldo iniziale, le righe lette, il saldo finale e la differenza. Di solito una differenza significa che una transazione è stata saltata, letta due volte o letta male. Confronta le righe con il tuo estratto conto: deseleziona una riga sbagliata e aggiungi a mano quella mancante dopo l'importazione. Il pulsante per importare resta disattivato finché non selezioni **Ho controllato le righe e voglio importarle comunque**.
+- **Nulla da verificare.** Manca un saldo, oppure l'estratto conto usa più di una valuta. Confronta le righe con il tuo estratto conto prima di importarle.
+
+Le righe che salti non cambiano la verifica: riguarda quello che dice l'estratto conto, non quello che importi.
+
+## Duplicati [#duplicates]
+
+Un estratto conto PDF non contiene identificativi delle transazioni, quindi ogni riga viene riconosciuta dalla data e dall'importo all'interno del conto. Se importi di nuovo lo stesso estratto conto, le righe risultano già nel conto e vengono saltate, anche quando il modello scrive una descrizione in modo diverso. Una riga con lo stesso importo di una transazione già nel conto, a una distanza massima di 3 giorni (per esempio una arrivata con la sincronizzazione bancaria), è un [possibile duplicato](/it/docs/accounts-transactions/import-transactions-csv#possible-duplicates): viene saltata, a meno che tu non la includa.
+
+## Nell'app mobile [#in-the-mobile-app]
+
+Dall'app mobile non si può avviare l'importazione di un estratto conto PDF: se scegli un PDF, l'app lo segnala e ti indirizza al web quando l'istanza offre l'importazione. Un'importazione avviata sul web si rivede e si completa sul web, dove si trova la verifica del saldo.
+
+## Problemi comuni [#common-issues]
+
+- L'estratto conto ha più pagine di quelle che l'istanza legge. Scarica un periodo più breve dalla tua banca, oppure dividi il PDF.
+- Il PDF è protetto da una password. Scarica una copia senza password.
+- Non è stata trovata nessuna transazione. Il PDF potrebbe essere una scansione troppo chiara per essere letta, oppure non essere un estratto conto.
+- Il modello non è riuscito a leggere una pagina dopo alcuni tentativi. Nulla viene importato e il PDF viene eliminato: riprova più tardi.
+- Alcune righe sono in una valuta diversa da quella del conto. La revisione lo segnala: controlla che gli importi siano quelli addebitati sul conto.
+
+## Link correlati [#related-links]
+
+- [Importa transazioni da CSV, OFX, QIF o CAMT.053](/it/docs/accounts-transactions/import-transactions-csv)
+- [Privacy dei dati](/it/docs/settings-security-privacy/data-privacy)
+- [Configura la tua istanza](/it/docs/self-hosting/configure#ai-features)
+- [Problemi di importazione delle transazioni](/it/docs/troubleshooting/transaction-import-problems)

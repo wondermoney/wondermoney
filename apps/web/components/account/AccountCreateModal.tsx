@@ -1,7 +1,7 @@
 "use client";
 
 import { KeyRound, Link as LinkIcon, Plus, Unlink } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import EnableBankingSetupWizard from "@/components/settings/BankProvider/EnableBankingSetupWizard";
@@ -13,6 +13,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { Heading, Text } from "@/components/ui/Typography";
 import { useFeature } from "@/lib/api/instance/useInstance";
 import useBankLinkCredential from "@/lib/api/user/useBankLinkCredential";
+import { getDocsLink } from "@/lib/docs-links";
 import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +41,7 @@ const AccountAddModal: React.FC<AccountAddModalProps> = ({
   trigger,
 }) => {
   const t = useTranslations();
-  const linkedAccountsLink = t("faq-linked-accounts-link");
+  const linkedAccountsLink = getDocsLink("connectBankAccount", useLocale());
   // The user's own Enable Banking key, or the server's shared one when it covers this household.
   const {
     credentialRequired,

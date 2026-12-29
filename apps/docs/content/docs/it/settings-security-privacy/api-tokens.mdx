@@ -1,0 +1,46 @@
+---
+title: Token API
+description: Dai a uno script, a un foglio di calcolo o a una dashboard l'accesso in lettura o in scrittura alle tue finanze senza condividere la password.
+---
+
+Un token API permette a uno script, a un foglio di calcolo, a una dashboard di casa o a uno strumento IA di usare l'API di WonderMoney a nome tuo. È un'alternativa all'accesso con la password: lo strumento invia il token in un'intestazione `Authorization: Bearer`.
+
+Un token non è un account separato. Vede gli stessi dati della famiglia che vede la tua sessione, compresi i tuoi conti privati e quelli condivisi con te, e solo quelli che puoi vedere tu, ed è legato alla famiglia in cui è stato creato.
+
+## Crea un token [#create-a-token]
+
+1. Apri **Impostazioni → Token API**.
+2. Dagli un nome che riconoscerai in seguito, per esempio "Dashboard di casa".
+3. Scegli i permessi e quanto deve durare.
+4. Seleziona **Crea token** e copia subito il valore.
+
+Il token viene mostrato una sola volta. WonderMoney conserva solo un hash SHA-256, quindi nessuno, nemmeno l'assistenza, può mostrarlo di nuovo. Se lo perdi, revocalo e creane uno nuovo.
+
+Per creare un token serve un accesso recente. Se usi l'autenticazione a due fattori, inserisci anche il codice della tua app di autenticazione.
+
+## Permessi [#permissions]
+
+- **Lettura** permette `GET` sui percorsi dei dati: conti, transazioni, categorie, budget, obiettivi, report, patrimonio netto, portafogli e le altre aree di sola consultazione.
+- **Scrittura** permette di creare e aggiornare transazioni, conti, categorie, budget e obiettivi. Permette anche di leggere quelle risorse, perché di solito uno script che scrive una transazione poi la rilegge.
+
+Nessuno dei due permessi consente di eliminare, importare, ricalcolare, gestire la famiglia o la connessione bancaria, o gestire i token API. Un token non può mai raggiungere `/api/auth`, `/v1/admin`, `/v1/user`, `/v1/household` o `/v1/banking`.
+
+## Scadenza [#expiry]
+
+Ogni token scade. Scegli 30, 90 o 365 giorni. Se sul server è configurato l'invio delle email, WonderMoney manda un promemoria sette giorni prima della scadenza di un token. Un token scaduto viene rifiutato con `401 Unauthorized`.
+
+## Revoca un token [#revoke-a-token]
+
+Seleziona **Revoca** accanto al token in **Impostazioni → Token API**. La revoca è immediata: la richiesta successiva con quel token riceve `401 Unauthorized`.
+
+Revoca un token quando uno script non ne ha più bisogno, quando perdi un portatile o un altro dispositivo, o quando sospetti che il valore sia finito in mani altrui.
+
+## Limiti di frequenza [#rate-limits]
+
+Il traffico dei token ha un proprio limite, contato per ogni token: 1.200 richieste ogni 15 minuti. Una richiesta oltre il limite riceve `429 Too Many Requests` con un'intestazione `Retry-After`. Il limite è separato dalla sessione del browser, quindi uno script molto attivo non ti rallenta l'app.
+
+## Pagine correlate [#related-pages]
+
+- [Autenticazione a due fattori](/it/docs/settings-security-privacy/two-factor-authentication)
+- [Privacy dei dati](/it/docs/settings-security-privacy/data-privacy)
+- [Impostazioni, sicurezza e privacy](/it/docs/settings-security-privacy)

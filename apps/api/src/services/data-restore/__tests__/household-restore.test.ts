@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { describe, expect, it, vi } from 'vitest';
 
-import { addAccount, addMerchant, addOwnership, addPartner, addTransaction, currencyFor, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addMerchant, addOwnership, addPartner, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { allRowCounts, dataFiles, emptyHousehold, exportBytes, householdRowCounts, linkToBank, linkToSimplefin, RICH_APP_PREFERENCES, richHousehold, type Scope, scopeOf } from '@app/__tests__/__helpers__/restore-fixtures';
 import { DI } from '@app/database/di';
@@ -22,7 +22,7 @@ import { Goal } from '@entity/Goal';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { Rule } from '@entity/Rule';
 import { Tenant } from '@entity/Tenant';
-import { FxStatus } from '@entity/Transaction';
+import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { Watchlist } from '@entity/Watchlist';
 import { recalculateAccount } from '@service/account/account-recalculation.service';
@@ -136,6 +136,28 @@ describe('household restore', () => {
       const exportedAgain = await parsedExportOf(scopeOf(target));
       expect(exportedAgain.rows.transactions[0]).toMatchObject({ bankMerchantName: 'BANK SHOP 4321' });
       expect(exportedAgain.rows.merchants).toContainEqual(expect.objectContaining({ name: 'Family groceries' }));
+    });
+
+    it('keeps both dates of a transaction a person dated, and puts either back', async () => {
+      const em = db.em();
+      const owner = await seedHousehold(em);
+      const row = await addTransaction(em, owner, { amount: -12, date: new Date('2026-07-10T00:00:00Z'), enableBankingTransactionId: 'b', status: 'BOOKED' });
+      row.bankTransactionDate = new Date('2026-07-12T00:00:00Z');
+      await addTransaction(em, owner, { amount: -5, date: new Date('2026-07-01T00:00:00Z'), enableBankingTransactionId: 'c', status: 'BOOKED' });
+      const parsed = await parsedExportOf(scopeOf(owner));
+      expect(parsed.rows.transactions.map((exported) => [exported.date, exported.bankDate])).toEqual([['2026-07-10T00:00:00.000Z', '2026-07-12T00:00:00.000Z'], ['2026-07-01T00:00:00.000Z', null]]);
+
+      const target = await emptyHousehold(db.em());
+      await restore(scopeOf(target), parsed);
+      const stored = async (household: Pick<Household, 'tenant'>) => (await db.em().find(Transaction, { tenantKey: household.tenant }, { filters: false, orderBy: { transactionKey: 'asc' } }))
+        .map((transaction) => [transaction.transactionDate?.toISOString().slice(0, 10), transaction.bankTransactionDate?.toISOString().slice(0, 10) ?? null]);
+      expect(await stored(target)).toEqual([['2026-07-10', '2026-07-12'], ['2026-07-01', null]]);
+
+      // A version from before a person could choose a date wrote one.
+      const older = await emptyHousehold(db.em());
+      const transactions = parsed.rows.transactions.map(({ bankDate: _bankDate, ...rest }) => DATA_FILES.transactions.parse(rest));
+      await restore(scopeOf(older), { ...parsed, manifest: { ...parsed.manifest, formatVersion: '1.27' }, rows: { ...parsed.rows, transactions } });
+      expect(await stored(older)).toEqual([['2026-07-10', null], ['2026-07-01', null]]);
     });
 
     it('gives back the same export, file for file, from a fresh household', async () => {
@@ -758,7 +780,7 @@ describe('household restore', () => {
       const newFiles: DataFileName[] = ['credit-cards', 'exchange-rate-overrides', 'installment-plans', 'installments', 'price-overrides'];
       const newFields: Partial<Record<DataFileName, string[]>> = {
         accounts: ['position'], 'budget-categories': ['rolloverEnabled'], budgets: ['rolloverCarriesOverspend'], loans: ['amortizationMethod', 'firstPaymentDate'], portfolios: ['costBasisMethod'],
-        transactions: ['installmentNumber', 'installmentPlanId', 'installmentUnlinkedPlanId', 'statementDateOverride', 'transferExchangeRate'],
+        transactions: ['bankDate', 'installmentNumber', 'installmentPlanId', 'installmentUnlinkedPlanId', 'statementDateOverride', 'transferExchangeRate'],
       };
       const rows = { ...parsed.rows } as Record<DataFileName, Record<string, unknown>[]>;
       for (const name of newFiles) rows[name] = [];
@@ -1046,7 +1068,7 @@ describe('household restore', () => {
 
       it('keeps the member\'s own language for one this server does not have', async () => {
         const language = await restoredLanguage((parsed) => {
-          for (const row of parsed.rows.preferences) row.language = 'FR';
+          for (const row of parsed.rows.preferences) row.language = 'DE';
         });
         expect(language).toBe(SupportedLanguages.EN);
       });

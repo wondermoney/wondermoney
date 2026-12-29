@@ -173,6 +173,10 @@ export const API_ERROR_CODE = {
   TRANSACTION_IN_EXPENSE_GROUP: "transaction_in_expense_group",
   /** Deleting a transaction the bank sent (409); hide it instead. A bulk delete skips such rows. */
   TRANSACTION_BANK_SYNCED: "transaction_bank_synced",
+  /** A date more than 31 days from the bank's, on a transaction the bank sent (400). */
+  TRANSACTION_DATE_TOO_FAR: "transaction_date_too_far",
+  /** A date still to come, on a transaction the bank sent (400). */
+  TRANSACTION_DATE_IN_FUTURE: "transaction_date_in_future",
   /** Matching an entry with a bank transaction linked elsewhere (409); `details.links` says to what. */
   TRANSACTION_MATCH_LINKED: "transaction_match_linked",
   /** The transaction is still pending at the bank, and an installment is only paid by a posted one (409). */

@@ -24,6 +24,8 @@ declare global {
       tenant?: Tenant;
       /** The caller's role in `tenant`, set with it by `resolveTenantForRequest`. */
       householdRole?: HouseholdRole;
+      /** Set under `/v1/example`, where a read may not write either: a handler that would skips it. */
+      isExampleRequest?: boolean;
       enqueue?: Enqueue;
       /** The token and household behind an MCP request, set by `requireMcpToken`. */
       mcpIdentity?: McpRequestIdentity;

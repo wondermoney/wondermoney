@@ -18,6 +18,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/Form";
+import { Colon } from "@/components/ui/Marks";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Text } from "@/components/ui/Typography";
 import { authClient } from "@/lib/auth/client";
@@ -122,7 +123,7 @@ export default function TwoFactorAuth() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
-        <Text>{t("status")}:</Text>
+        <Text>{t("status")}<Colon /></Text>
         <Badge variant={hasFactor ? "success" : "destructive"}>
           {hasFactor ? t("enabled") : t("disabled")}
         </Badge>

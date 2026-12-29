@@ -7,6 +7,7 @@ import { useMemo } from "react";
 import { ASSET_KIND_ICON } from "@/components/manual-asset/asset-kind-icon";
 import { Amount } from "@/components/ui/Amount";
 import { IconTile } from "@/components/ui/IconTile";
+import { Colon } from "@/components/ui/Marks";
 import { Table } from "@/components/ui/Table";
 import type { ManualAsset } from "@/lib/api/manual-asset/types";
 import { calendarDay } from "@/lib/manual-assets/asset-view";
@@ -57,7 +58,7 @@ export default function ManualAssetsTable({
               {/* On a phone the date has no column of its own: beside it, the values were cut off. */}
               {row.original.lastValuation ? (
                 <div className="text-muted-foreground text-xs sm:hidden">
-                  {t("table.lastValued")}:{" "}
+                  {t("table.lastValued")}<Colon />{" "}
                   {formatShortDate(calendarDay(row.original.lastValuation.date))}
                 </div>
               ) : null}

@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Colon } from "@/components/ui/Marks";
 import Text from "@/components/ui/Typography/Text";
 import useBudgetSuggestions, {
   type BudgetSuggestionMonths,
@@ -133,7 +134,7 @@ export function BudgetSuggestionsCard({
                     </span>
                     <div className="flex flex-wrap items-center gap-3 text-sm">
                       <span className="text-muted-foreground">
-                        {t("budget-suggestions-current")}:{" "}
+                        {t("budget-suggestions-current")}<Colon />{" "}
                         {current === undefined ? (
                           "—"
                         ) : (current.recurrency ?? 12) !== 12 ? (
@@ -148,7 +149,7 @@ export function BudgetSuggestionsCard({
                       {offer ? (
                         <>
                           <span className="font-mono font-medium">
-                            {t("budget-suggestions-suggested")}:{" "}
+                            {t("budget-suggestions-suggested")}<Colon />{" "}
                             {offer.label}
                           </span>
                           <Button

@@ -1,0 +1,51 @@
+---
+title: Collega un conto bancario
+description: Avvia una nuova connessione bancaria e scegli i conti da importare.
+---
+
+Usa il collegamento bancario quando vuoi che WonderMoney importi saldi e transazioni da una banca supportata tramite Open Banking. È la strada principale per i conti che devono sincronizzarsi da soli.
+
+Durante la configurazione iniziale, quando è disponibile una chiave Enable Banking, puoi collegare una banca direttamente nel passaggio del conto, senza passare di qui. Questa pagina descrive il collegamento fatto dall'app, che funziona allo stesso modo.
+
+Le connessioni alle banche europee passano da Enable Banking e sono in sola lettura. Ti colleghi con una chiave Enable Banking tua, che aggiungi una volta sola in **Impostazioni → Provider bancario**; la guida è in [Collega il primo conto bancario](/it/docs/start-here/connect-first-bank-account). Un server in self-hosting può condividere una sola chiave con tutta la famiglia, e in quel caso puoi saltare questo passaggio.
+
+## Prima di iniziare [#before-you-start]
+
+Verifica che la banca sia supportata e di poter autorizzare la connessione con le credenziali della banca. Finché non è disponibile una chiave Enable Banking, l'opzione **Collegato** apre **Configura la sincronizzazione bancaria**, una breve procedura che crea la chiave e poi passa all'elenco delle banche.
+
+Con una chiave tua, la tua applicazione Enable Banking legge solo i conti collegati a essa nel Control Panel di Enable Banking. Attivandola hai collegato la prima banca; ogni altra banca va collegata lì con **Link accounts** prima di collegarla qui. Vedi [Aggiungere altre banche in seguito](/it/docs/start-here/connect-first-bank-account#add-more-banks-later). Dalla seconda banca in poi, il passaggio di conferma mostra **Prima collega la banca su Enable Banking**, con il pulsante **Apri Enable Banking**.
+
+## Passaggi [#steps]
+
+1. Apri **Conti**, seleziona **Aggiungi conto** e scegli **Collegato**.
+2. Scegli il **Paese** della tua banca, poi la banca dall'elenco.
+3. Leggi cosa succede dopo e seleziona **Continua verso la banca**. Lasci WonderMoney e accedi presso la tua banca.
+4. Autorizza l'accesso in sola lettura. Se la banca ti chiede quali conti condividere, sceglili lì: WonderMoney aggiunge tutti i conti che la banca condivide.
+5. Torni a WonderMoney automaticamente. I conti e le transazioni recenti vengono importati in background e compaiono in **Conti** dopo poco.
+
+Nell'app mobile, apri **Altro → Connessioni bancarie**, seleziona **Collega una banca**, scegli la banca e completa il consenso nel browser. La chiave Enable Banking si aggiunge sul web. La prima volta che una banca si collega, l'app propone di attivare gli [avvisi sulle connessioni bancarie](/it/docs/settings-security-privacy/email-preferences#push-notifications-in-the-mobile-app) come notifiche push: seleziona **Attiva** o **Non ora**. Il collegamento prosegue in ogni caso.
+
+## Banche negli Stati Uniti e in Canada [#banks-in-the-united-states-and-canada]
+
+Su un'istanza in self-hosting che attiva SimpleFIN, **Collega con SimpleFIN** compare nella finestra **Aggiungi conto** e in **Impostazioni → Connessioni** sul web, e in **Connessioni bancarie** nell'app mobile. Incolla un token di configurazione di SimpleFIN Bridge e seleziona **Collega**; i conti compaiono dopo la prima sincronizzazione. Vedi [SimpleFIN per le banche di Stati Uniti e Canada](/it/docs/self-hosting/simplefin).
+
+## Controlla [#review]
+
+Quando la connessione è stata creata, controlla i saldi e le transazioni importati per i conti che hai scelto. Se usi anche conti manuali, tienili separati da quelli sincronizzati.
+
+## Problemi comuni [#common-issues]
+
+- La banca richiede un secondo passaggio di autorizzazione.
+- Nella scelta sono stati inclusi i conti sbagliati.
+- La connessione è stata creata, ma la sincronizzazione è ancora in corso.
+- Il conto esiste già come conto manuale.
+- **Nessun conto è stato condiviso**: la banca si è collegata, ma nessun conto è arrivato a WonderMoney, quindi non è stato aggiunto nulla. La banca non è ancora collegata alla tua applicazione Enable Banking, oppure non hai condiviso nessun conto presso la banca. Collegala con **Link accounts**, poi ripeti il collegamento qui.
+
+## Link correlati [#related-links]
+
+- [Collega il primo conto bancario](/it/docs/start-here/connect-first-bank-account)
+- [Problemi di connessione bancaria](/it/docs/troubleshooting/bank-connection-problems)
+- [Gestisci le connessioni bancarie](/it/docs/accounts-transactions/manage-bank-connections)
+- [Privacy dei dati](/it/docs/settings-security-privacy/data-privacy)
+- [Conto manuale](/it/docs/accounts-transactions/manual-offline-account)
+- [SimpleFIN per le banche di Stati Uniti e Canada](/it/docs/self-hosting/simplefin), sulle istanze in self-hosting che lo attivano

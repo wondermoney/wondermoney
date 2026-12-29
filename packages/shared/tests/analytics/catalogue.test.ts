@@ -138,7 +138,7 @@ describe('the analytics event catalogue', () => {
     },
   );
 
-  it("sends from mobile its ADR's events, less the facts the server records, the import, bank and key setup steps, and the onboarding goals (#626, #737, #1640)", () => {
+  it("sends from mobile its ADR's events, less the facts the server records, the import, bank and key setup steps, the onboarding goals and the rating prompt (#626, #737, #1640, #2089)", () => {
     const mobile = entries.filter(([, spec]) =>
       spec.surfaces.includes('mobile'),
     );
@@ -151,6 +151,7 @@ describe('the analytics event catalogue', () => {
       bank_connection_started: ['provider'],
       bank_key_setup_started: ['entry'],
       bank_key_setup_step_viewed: ['step'],
+      example_data_opened: ['source'],
       feature_screen_viewed: ['screen'],
       feedback_submitted: ['category'],
       import_failed: ['kind', 'format', 'step', 'phase', 'reason'],
@@ -159,6 +160,7 @@ describe('the analytics event catalogue', () => {
       import_started: ['kind', 'format'],
       onboarding_completed: [],
       onboarding_goals_selected: ['goals'],
+      rating_prompt_requested: [],
     });
   });
 
@@ -170,6 +172,7 @@ describe('the analytics event catalogue', () => {
       'bank_key_setup_started',
       'bank_key_setup_step_viewed',
       'email_link_opened',
+      'example_data_opened',
       'feature_screen_viewed',
       'feedback_submitted',
       'import_failed',

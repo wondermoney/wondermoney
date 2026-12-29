@@ -12,7 +12,7 @@ import { isAiHidden } from '@service/ai/ai-availability';
 import { type InstantRange, LISBON_TIME_ZONE, type LisbonWeeklyPeriod, monthlyStorySubjectPeriod } from '@service/budget/aggregation-periods';
 import type { AggregationSuppressedResult, BudgetAggregationResult, MonthlyStoryAggregationResult, MonthlyStoryFacts, MonthlyStoryInsufficientResult, WeeklyAggregationResult, WeeklyInsightFacts, WeeklyTopCategory } from '@service/budget/aggregation-types';
 import { householdsWithStoryActivity } from '@service/budget/monthly-story-activity';
-import { NARRATIVE_LANGUAGES, type NarrativeLanguage, type NetWorthDriverInput } from '@service/budget/monthly-story-narrative-skeleton';
+import { type NarrativeLanguage, type NetWorthDriverInput } from '@service/budget/monthly-story-narrative-skeleton';
 import { MonthlyStoryNarrativeService } from '@service/budget/monthly-story-narrative.service';
 import { computeMonthlyRecurringChanges } from '@service/budget/monthly-story-recurring-changes';
 import { TenantFinancialAggregationService } from '@service/budget/tenant-financial-aggregation.service';
@@ -152,7 +152,7 @@ export class FinancialEmailUserWorkerService {
         const recurringChanges = await computeMonthlyRecurringChanges(em, combined.tenantKey, input.appuserKey, combined.period.monthRange);
         const factsWithRecurring: MonthlyStoryFacts = { ...combined.facts, recurringChanges };
         const monthLabel = monthLabelFor(combined.period, fresh.language);
-        const narrativeLanguage: NarrativeLanguage = copyLocale(fresh.language, NARRATIVE_LANGUAGES);
+        const narrativeLanguage: NarrativeLanguage = copyLocale(fresh.language);
         const narrative = await this.narrative.generate(factsWithRecurring, netWorthInput, monthLabel, narrativeLanguage, fresh.currencyCode, { allowModel: !isAiHidden(appuser) });
         return this.rendering.renderMonthlyStory({ appuserKey: input.appuserKey, currencyCode: fresh.currencyCode, facts: factsWithRecurring, firstName: fresh.firstName ?? undefined, language: fresh.language, monthLabel, narrativeSentences: narrative.sentences, netWorth: netWorthInput ? { subject: netWorthInput.subject, tone: netWorthTone(netWorthInput) } : null, recipient: fresh.emailAddress });
       });
@@ -350,9 +350,9 @@ function monthsStillNeeded(result: MonthlyStoryInsufficientResult): number {
   return Math.max(result.monthsNeeded - result.monthsAvailable, 1);
 }
 
-/** In the monthly story's copy language (EN, PT, ES or IT), like the rest of the email; any other account language reads an English month. */
+/** In the monthly story's copy language, like the rest of the email. */
 function monthLabelFor(period: { month: number; year: number }, language: SupportedLanguages): string {
-  const locale = INTL_LOCALE[copyLocale(language, NARRATIVE_LANGUAGES)];
+  const locale = INTL_LOCALE[copyLocale(language)];
   return new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC', year: 'numeric' }).format(new Date(Date.UTC(period.year, period.month - 1, 1)));
 }
 

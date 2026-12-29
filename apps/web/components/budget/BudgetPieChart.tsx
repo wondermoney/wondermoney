@@ -6,8 +6,10 @@ import { useMemo } from "react";
 
 import type { ChartConfig } from "@/components/ui/chart";
 import { PieChartBase } from "@/components/ui/charts";
+import { shareOf } from "@/lib/utils/budget";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
+import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
 import {
   Card,
@@ -26,30 +28,24 @@ interface BudgetPieChartProps {
 const BudgetPieChart = ({ data, currency = "EUR" }: BudgetPieChartProps) => {
   const t = useTranslations();
   const formatCurrency = useFormatCurrency();
+  const formatPercentage = useFormatPercentage();
   const shouldReduceMotion = useReducedMotion();
 
-  // Calculate total budget for percentage calculation
   const totalBudget = data.reduce((sum, row) => sum + row.budgeted, 0);
 
   const chartData = useMemo(
     () =>
-      data.map((row, index) => {
-        // Calculate percentage (handle division by zero)
-        const percentage =
-          totalBudget > 0 ? Math.round((row.budgeted / totalBudget) * 100) : 0;
-
-        return {
-          chartKey: `category-${index}`,
-          name: row.name,
-          label: row.isSystemCategory
-            ? t(getCategoryTranslationKey(row.name))
-            : row.name,
-          value: percentage,
-          fill: row.bgColor,
-          originalValue: row.budgeted, // Keep original value for tooltip
-          originalFormattedValue: formatCurrency(row.budgeted, currency),
-        };
-      }),
+      data.map((row, index) => ({
+        chartKey: `category-${index}`,
+        name: row.name,
+        label: row.isSystemCategory
+          ? t(getCategoryTranslationKey(row.name))
+          : row.name,
+        value: shareOf(row.budgeted, totalBudget) ?? 0,
+        fill: row.bgColor,
+        originalValue: row.budgeted, // Keep original value for tooltip
+        originalFormattedValue: formatCurrency(row.budgeted, currency),
+      })),
     [data, currency, formatCurrency, t, totalBudget],
   );
 
@@ -77,7 +73,8 @@ const BudgetPieChart = ({ data, currency = "EUR" }: BudgetPieChartProps) => {
           nameKey="chartKey"
           valueKey="value"
           isAnimationActive={!shouldReduceMotion}
-          className="mx-auto h-[280px] md:h-[320px]"
+          // Taller on phones, where the legend wraps to five rows.
+          className="mx-auto h-[350px] md:h-[320px]"
           tooltipFormatter={(value, name, item) => (
             <div className="flex w-full items-start justify-between gap-3">
               <div className="grid gap-0.5">
@@ -91,7 +88,10 @@ const BudgetPieChart = ({ data, currency = "EUR" }: BudgetPieChartProps) => {
                 </span>
               </div>
               <span className="text-muted-foreground font-mono font-medium tabular-nums">
-                {Number(value).toFixed(1)}%
+                {formatPercentage(Number(value), {
+                  minimumFractionDigits: 1,
+                  maximumFractionDigits: 1,
+                })}
               </span>
             </div>
           )}

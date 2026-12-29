@@ -7,10 +7,13 @@ import { Account } from '@entity/Account';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { EnableBankingCredential } from '@entity/EnableBankingCredential';
+import { Loan } from '@entity/Loan';
+import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
 import syncService, { type BankSyncTransaction } from '@service/account/account-initial-sync-transaction.service';
 import { connectionRef, providerFromClient } from '@service/bank-providers/__tests__/helpers';
+import { LoanAllocationSource, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 
 import { transactionCreationService, type TransactionData } from '../transaction-creation.service';
 import { listTransactions, type TransactionListRequest } from '../transaction-list.service';
@@ -64,6 +67,16 @@ export async function matchWorld(db: ReturnType<typeof useTestDatabase>) {
     household,
     list: (overrides: Partial<TransactionListRequest> = {}) => RequestContext.create(DI.em, () => listTransactions({ filters: {}, householdRole: HouseholdRole.OWNER, limit: 100, scope: { accountKey: account.accountKey }, tenantKey: tenant.tenantKey, viewerAppuserKey: appuser.appuserKey, ...overrides })),
     merchant,
+    /** Link the row to a loan as a repayment of it all. Returns the date that repayment then has. */
+    repayLoan: async (transactionKey: number) => {
+      const own = db.em();
+      const row = await own.findOneOrFail(Transaction, { transactionKey }, { filters: false });
+      const amount = Math.abs(row.settlementAmount ?? 0);
+      const loan = own.create(Loan, { amortizationMethod: LoanAmortizationMethod.FRENCH, annualInterestRateBps: 500, currencyKey: household.currency, includeInNetWorth: true, name: 'Car', openingBalanceDate: day(-300), openingPrincipalBalance: 1000, ownerAppuserKey: appuser, paymentFrequency: LoanPaymentFrequency.MONTHLY, rateType: LoanRateType.FIXED, status: LoanStatus.ACTIVE, tenantKey: tenant, type: LoanType.AUTO_LOAN }, { partial: true });
+      const link = own.create(LoanRepaymentLink, { allocationSource: LoanAllocationSource.MANUAL, feeAmount: 0, interestAmount: 0, linkedByAppuserKey: appuser, loanKey: loan, paymentDate: row.transactionDate!, principalAmount: amount, tenantKey: tenant, totalPaymentAmount: amount, transactionKey: row }, { partial: true });
+      await own.flush();
+      return async () => (await db.em().findOneOrFail(LoanRepaymentLink, { loanRepaymentLinkKey: link.loanRepaymentLinkKey }, { filters: false })).paymentDate;
+    },
     row: async (transactionKey: number) => { const row = await find({ transactionKey }); if (!row) throw new Error('No such transaction'); return row; },
     sync: (booked: BankSyncTransaction[], pending: BankSyncTransaction[] = []) => syncService.syncTransactionsForRequisition(
       { connection: connectionRef(connection.enableBankingConnectionKey, { appuserId: appuser.appuserKey, tenantId: tenant.tenantKey }), fetchWindowDays: 60 },

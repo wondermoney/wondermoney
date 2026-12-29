@@ -963,6 +963,7 @@ function ElectricityTariffComparison({
               sortBy={form.sortBy}
               socialTariffAsked={form.socialTariff}
               myTariffOn={form.myTariffOn}
+              withSolar={Boolean(solar.result)}
               market={indexedPricing ? marketView : null}
               cheapestPerSupplier={form.cheapestPerSupplier}
               toolbar={toolbar}

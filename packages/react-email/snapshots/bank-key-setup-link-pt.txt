@@ -99,3 +99,28 @@ Impostazioni https://app.wonder.money/pt/settings
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Votre lien pour reprendre la connexion de votre banque
+Preheader: Il ouvre la configuration à l’étape où vous étiez.
+
+Bonjour Marta,
+
+
+REPRENEZ LA CONNEXION DE VOTRE BANQUE
+
+Voici le lien que vous avez demandé dans l’application WonderMoney. Il ouvre la configuration dans votre navigateur, à l’étape où vous étiez.
+
+Continuer la configuration https://app.wonder.money/pt?bankKeyStep=create_application
+
+Vous pouvez aussi continuer dans l’application, si vous préférez.
+
+Si vous n’avez pas de session ouverte dans votre navigateur, vous devrez d’abord vous connecter. Si vous n’avez pas demandé ce lien, ignorez cet e-mail.
+
+Vous recevez cet e-mail car vous avez demandé ce lien dans votre compte WonderMoney.
+
+Réglages https://app.wonder.money/pt/settings
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

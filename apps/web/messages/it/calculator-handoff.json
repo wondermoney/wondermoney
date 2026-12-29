@@ -33,6 +33,8 @@
     "duplicateCategory": "Ogni voce selezionata deve usare una categoria diversa.",
     "saveBudgetItems": "Salva voci selezionate",
     "saveBudgetWithIncome": "Crea budget",
+    "todaysMoneyNote": "Importi ai prezzi di oggi. Aumentali man mano che i prezzi salgono.",
+    "assumedReturnNote": "L'importo include il rendimento ipotizzato nel calcolatore, che non è garantito. Non è ai prezzi di oggi.",
     "saveGoal": "Salva obiettivo",
     "discard": "Scarta",
     "budgetSaved": "Budget aggiornato con le voci selezionate dal calcolatore.",
@@ -50,7 +52,13 @@
       "toolNetSalary": "calcolatore dello stipendio netto",
       "toolChristmasAllowance": "calcolatore della tredicesima",
       "toolHolidayAllowance": "calcolatore dell'indennità di ferie",
-      "toolSavingsGoal": "calcolatore dell'obiettivo di risparmio"
+      "toolSavingsGoal": "calcolatore dell'obiettivo di risparmio",
+      "pageFireCalculator": "calcolatore FIRE",
+      "toolElectricityTariffComparison": "confronto delle tariffe elettriche",
+      "toolCompoundInterest": "calcolatore dell'interesse composto",
+      "toolPorta65": "calcolatore del Porta 65 Jovem",
+      "toolEarlyRepayment": "calcolatore di estinzione anticipata",
+      "toolPersonalLoan": "calcolatore del prestito personale"
     },
     "items": {
       "mortgage_payment": "Rata mensile del mutuo",
@@ -60,7 +68,10 @@
       "irs_payable": "IRS annuale da pagare",
       "irs_rent": "Affitto mensile (dall'IRS)",
       "irs_health": "Spese sanitarie mensili (dall'IRS)",
-      "irs_education": "Spese di istruzione mensili (dall'IRS)"
+      "irs_education": "Spese di istruzione mensili (dall'IRS)",
+      "electricity": "Luce al mese",
+      "rent_to_pay": "Affitto mensile che paghi",
+      "loan_payment": "Rata mensile del prestito"
     },
     "incomes": {
       "net_salary": "Stipendio netto",
@@ -73,7 +84,9 @@
       "irs_refund": "Risparmio dal rimborso IRS",
       "christmas_allowance": "Risparmio dalla tredicesima",
       "holiday_allowance": "Risparmio dall'indennità di ferie",
-      "savings_goal": "Obiettivo di risparmio"
+      "savings_goal": "Obiettivo di risparmio",
+      "financial_independence": "Indipendenza finanziaria (FIRE)",
+      "investment_goal": "Obiettivo di investimento"
     }
   }
 }

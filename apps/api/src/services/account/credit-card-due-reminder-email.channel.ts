@@ -6,7 +6,7 @@ import { EmailGlobalOptOutService } from '@service/email/email-global-opt-out.se
 import { categoryEnabled, EmailCategory, isRecipientReachable } from '@service/email/email-preferences';
 import { isEmailConfigured } from '@service/email/email-transport';
 import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
-import { accountLocale, copyLocale, INTL_LOCALE } from '@utils/account-language';
+import { accountLocale, copyLocale, formatEmailDay, INTL_LOCALE } from '@utils/account-language';
 import { FRONTEND_URL } from '@utils/constants';
 
 import type { CreditCardDueReminderChannelHandler, CreditCardDueReminderChannelOutcome, CreditCardDueReminderMessage } from './credit-card-due-reminder.service';
@@ -21,8 +21,7 @@ interface EmailChannelDependencies {
 const trimSlash = (url: string) => url.replace(/\/$/u, '');
 
 /**
- * Payment-due reminders by email, in the owner's language: EN, PT or ES, the languages the template
- * is written in.
+ * Payment-due reminders by email, in the owner's language.
  * Optional mail: the credit-card-due-reminders category and the account-wide unsubscribe both stop
  * it, and every message carries a one-click unsubscribe for its category. With no email provider
  * configured (`EMAIL_DRIVER=log` or nothing set) the channel is unavailable and nothing is sent: a
@@ -36,11 +35,11 @@ export function createCreditCardDueReminderEmailChannel(dependencies: EmailChann
   return {
     available: configured,
     async deliver(message: CreditCardDueReminderMessage): Promise<CreditCardDueReminderChannelOutcome> {
-      const lang = copyLocale(message.recipient.language, ['en', 'pt', 'es', 'it']);
+      const lang = copyLocale(message.recipient.language);
       const link = accountLocale(message.recipient.language);
       const intlLocale = INTL_LOCALE[lang];
       const app = trimSlash(FRONTEND_URL);
-      const formatDate = (value: string) => new Intl.DateTimeFormat(intlLocale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00.000Z`));
+      const formatDate = (value: string) => formatEmailDay(new Date(`${value}T00:00:00.000Z`), lang, 'UTC');
       const unsubscribe = notificationUnsubscribe(message.recipient.appuserKey, EmailCategory.CREDIT_CARD_DUE_REMINDERS, message.recipient.language, optOut);
       const rendered = await renderCreditCardDueReminderEmail({
         // Without a name, the template calls it "the card" in the email's language.

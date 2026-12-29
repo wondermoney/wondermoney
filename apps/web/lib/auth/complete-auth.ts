@@ -5,6 +5,7 @@ import { SIGNUP_COMPLETION_QUERY_PARAMS } from "@/lib/analytics/signup";
 import api from "@/lib/api/api";
 import { API_ERROR_CODE, getApiErrorCode } from "@/lib/api/errors";
 import { buildLocalizedCheckEmailPath } from "@/lib/auth/auth-error-redirect";
+import { setProvisioning } from "@/lib/auth/provisioning";
 import { getSafeNextPath, withNextParam } from "@/lib/auth/safe-next-path";
 import { signOutOnPurpose } from "@/lib/auth/sign-out-state";
 
@@ -83,6 +84,8 @@ function buildPostAuthRedirectUrl(
  * says it created the account, analytics identify it before the page navigates
  * (`lib/analytics/identify-new-account.ts`).
  *
+ * Until the call answers, requests that need the household wait (`lib/auth/provisioning.ts`).
+ *
  * If an older account needs verification, signs out the provisional session and sends
  * the browser to the email instructions. Other failures return the original error.
  */
@@ -94,6 +97,7 @@ export async function completeAuthAndRedirect(
   options: { readonly accountId?: string } = {},
 ): Promise<{ ok: true } | { ok: false; error: unknown }> {
   const safeNext = getSafeNextPath(next, window.location.origin);
+  setProvisioning(true);
   try {
     const { data } = await api.post<AuthCallbackResponse | undefined>(
       "/v1/auth/callback",
@@ -102,6 +106,7 @@ export async function completeAuthAndRedirect(
     if (data?.outcome === "signup" && options.accountId) {
       identifyNewAccount(options.accountId);
     }
+    setProvisioning(false);
     window.location.assign(
       buildPostAuthRedirectUrl(locale, signupSource, data, safeNext),
     );

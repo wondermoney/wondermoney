@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { type AnalyticsEventProperties, ImportFunnel, recordPortfolioImportState } from '@wondermoney/shared/analytics'
 
@@ -8,6 +8,8 @@ import type { AiNotUsedReason } from '@/features/imports/ai-not-used-reason'
 import type { ColumnMatchProblem } from '@/features/imports/column-match-notice'
 import { importFailureReason } from '@/features/imports/import-failure-analytics'
 import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
+import { rememberImportedData } from '@/lib/rating/rating-record'
+import { noteFailure } from '@/lib/rating/run-failures'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import { decisionBatches, type PortfolioImportExistingAsset } from './portfolio-import-asset-review-view-model'
@@ -154,6 +156,11 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
   const funnelRef = useRef<ImportFunnel | null>(null)
   const startedConfirmFor = useRef<number | null>(null)
   const retryingMatch = useRef(false)
+  // The rating prompt's rule: an import has brought data, and nobody is asked after one that failed.
+  const importedRows = state.phase === 'succeeded' ? state.preview.summary.importedRows : 0
+  const stopped = (state.phase === 'failed' && state.reason !== 'cancelled') || (state.phase === 'succeeded' && state.preview.status === 'partial')
+  useEffect(() => { if (importedRows > 0) rememberImportedData() }, [importedRows])
+  useEffect(() => { if (stopped) noteFailure() }, [stopped])
   const pollIntervalMs = options.pollIntervalMs ?? 2000
   const maxPollAttempts = options.maxPollAttempts ?? 60
   const wait = options.wait ?? defaultWait

@@ -9,7 +9,7 @@
     "copy-failed": "Impossibile copiare. Seleziona il testo e copialo a mano.",
     "create-token": "Crea un token per il client IA",
     "allow-proposals": "Consenti al client di proporre modifiche da confermare",
-    "allow-proposals-hint": "Il client può suggerire categorie, segnare transazioni come riviste o modificare una nota. Ogni suggerimento resta in attesa in Impostazioni › Assistente › Modifiche in sospeso finché non lo applichi o lo scarti.",
+    "allow-proposals-hint": "Il client può suggerire categorie, segnare transazioni come controllate o modificare una nota. Ogni suggerimento resta in attesa in Impostazioni › Assistente › Modifiche in sospeso finché non lo applichi o lo scarti.",
     "totp": "Codice di autenticazione",
     "totp-hint": "Serve solo se usi l'autenticazione a due fattori.",
     "token-created-title": "Il token del tuo client IA",

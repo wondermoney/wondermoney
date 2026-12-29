@@ -1,15 +1,19 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 
-import { usePushNotificationNavigation } from './use-push-lifecycle'
+import { usePushNotificationNavigation, usePushRegistrationRefresh, useRenewPushRegistration } from './use-push-lifecycle'
 
 const mockPush = jest.fn()
 type Listener = (response: unknown) => void
 const mockListeners: Listener[] = []
 let mockLastResponse: unknown = null
+let mockRuntime: { apiClient: object; epochId: number } | null = null
+let mockPushOn = false
+const mockRefresh = jest.fn()
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
-jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: null }) }))
-jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: () => false }))
+jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: mockRuntime }) }))
+jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: () => mockPushOn }))
+jest.mock('./push-registration', () => ({ refreshPushRegistration: (deps: unknown) => mockRefresh(deps) }))
 jest.mock('expo-notifications', () => ({
   DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT',
   addNotificationResponseReceivedListener: (listener: Listener) => {
@@ -68,5 +72,32 @@ describe('usePushNotificationNavigation', () => {
     mockListeners[0]?.(tap('/budgets', 'expo.modules.notifications.actions.DISMISS'))
 
     expect(mockPush).not.toHaveBeenCalled()
+  })
+})
+
+describe('push registration', () => {
+  beforeEach(() => {
+    mockRefresh.mockReset().mockResolvedValue('registered')
+    mockRuntime = { apiClient: {}, epochId: 1 }
+    mockPushOn = true
+  })
+  afterAll(() => { mockRuntime = null; mockPushOn = false })
+
+  it('registers the phone once per sign-in, and again when asked to', async () => {
+    const hook = await renderHook(() => { usePushRegistrationRefresh(); return useRenewPushRegistration() })
+    expect(mockRefresh).toHaveBeenCalledTimes(1)
+    await hook.rerender(undefined)
+    expect(mockRefresh).toHaveBeenCalledTimes(1)
+
+    await act(async () => { hook.result.current() })
+    expect(mockRefresh).toHaveBeenCalledTimes(2)
+    expect(mockRefresh).toHaveBeenLastCalledWith(expect.objectContaining({ api: mockRuntime?.apiClient }))
+  })
+
+  it('asks a server without push for nothing', async () => {
+    mockPushOn = false
+    const hook = await renderHook(() => { usePushRegistrationRefresh(); return useRenewPushRegistration() })
+    await act(async () => { hook.result.current() })
+    expect(mockRefresh).not.toHaveBeenCalled()
   })
 })

@@ -4,6 +4,8 @@ import { I18nextProvider } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import { rememberImportedData } from '@/lib/rating/rating-record'
+import { hasAnythingFailed, resetFailures } from '@/lib/rating/run-failures'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import { forgetTransactionImportFunnel } from './transaction-import-funnel'
@@ -17,6 +19,7 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ runtime: { epochId: 9, principalId: 'person-1', apiClient: { read: mockRead, write: mockWrite } }, blockAccess: mockBlockAccess }),
 }))
 
+jest.mock('@/lib/rating/rating-record', () => ({ rememberImportedData: jest.fn() }))
 jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: jest.fn() }))
 const captured = jest.mocked(captureAnalyticsEvent)
 
@@ -111,7 +114,7 @@ const transactionInvalidations = (invalidate: jest.SpyInstance) => invalidate.mo
 const failures = () => captured.mock.calls.flatMap(([event, properties]) => (event === 'import_failed' ? [[properties.step, properties.reason]] : []))
 
 describe('TransactionImportReviewRoute', () => {
-  beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset(); mockBlockAccess.mockReset(); captured.mockReset(); forgetTransactionImportFunnel() })
+  beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset(); mockBlockAccess.mockReset(); captured.mockReset(); forgetTransactionImportFunnel(); jest.mocked(rememberImportedData).mockReset(); resetFailures() })
 
   it('asks for another try later when the spreadsheet reader stayed busy', async () => {
     const server = fakeServer({ status: 'failed' })
@@ -154,6 +157,7 @@ describe('TransactionImportReviewRoute', () => {
     expect(server.state.rows.some((row) => row.status === 'imported')).toBe(false)
     expect(transactionInvalidations(invalidate)).toHaveLength(0)
     expect(props.onFinished).not.toHaveBeenCalled()
+    expect(rememberImportedData).not.toHaveBeenCalled()
 
     await fireEvent.press(await view.findByRole('button', { name: 'Import 2 transactions' }))
     await waitFor(() => expect(server.writes()).toContain('POST commit'))
@@ -164,6 +168,9 @@ describe('TransactionImportReviewRoute', () => {
     expect(await view.findByText('2 transactions imported, 1 skipped.', {}, { timeout: 5000 })).toBeOnTheScreen()
     expect(server.state.rows.filter((row) => row.status === 'imported').map((row) => row.id)).toEqual([1, 3])
     await waitFor(() => expect(props.onFinished).toHaveBeenCalledTimes(1))
+    // The rating prompt's rule: an import brought data, and nothing went wrong.
+    expect(rememberImportedData).toHaveBeenCalledTimes(1)
+    expect(hasAnythingFailed()).toBe(false)
     expect(transactionInvalidations(invalidate)).toHaveLength(1)
     client.clear()
   })
@@ -334,6 +341,8 @@ describe('TransactionImportReviewRoute', () => {
     expect(await view.findByRole('alert')).toHaveTextContent('0 transactions imported, 0 skipped.')
     expect(view.getByText("2 rows couldn't be imported.")).toBeOnTheScreen()
     await waitFor(() => expect(props.onFinished).toHaveBeenCalled())
+    expect(rememberImportedData).not.toHaveBeenCalled()
+    expect(hasAnythingFailed()).toBe(true)
     expect(transactionInvalidations(invalidate)).toHaveLength(0)
     client.clear()
   })

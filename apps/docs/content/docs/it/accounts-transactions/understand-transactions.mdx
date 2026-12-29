@@ -1,0 +1,170 @@
+---
+title: Capisci le transazioni
+description: Leggi, filtra e rivedi le transazioni che compaiono in WonderMoney.
+---
+
+Le transazioni registrano il denaro che entra o esce da un conto. Usa l'elenco per rivedere i movimenti importati, individuare quelli che mancano e tenere aggiornate le categorie.
+
+## Il percorso di una transazione [#transaction-lifecycle]
+
+Una transazione segue un percorso preciso:
+
+- **In sospeso.** La banca ha segnalato il pagamento ma non lo ha ancora confermato. Di solito i pagamenti con carta partono da qui.
+- **Contabilizzata.** La banca ha confermato la transazione. Un pagamento in sospeso viene abbinato automaticamente alla sua versione contabilizzata, quindi le due voci non restano separate a lungo.
+- **Scaduta.** Una transazione in sospeso che la banca smette di elencare senza confermarla risulta scaduta quando ha più di 7 giorni, ed esce dall'elenco. Così non restano in giro vecchie voci in sospeso.
+
+Il saldo disponibile è il saldo attuale al netto dei movimenti in sospeso, quindi quello che vedi tiene già conto del denaro in sospeso.
+
+## Registro attività [#audit-log]
+
+Ogni modifica a una transazione, compresi la gestione dei duplicati e i cambi di stato, viene annotata in un registro attività. Se devi capire perché una transazione si trova in un certo stato, lo trovi lì: sul web, scegli **Modifica** su una transazione per vederlo in **Attività**. L'app mobile non lo mostra.
+
+## Allegati [#attachments]
+
+Allega alla transazione i documenti di un acquisto: uno scontrino, una fattura, una garanzia. Apri la transazione e usa **Allegati** per trascinare i file o sceglierli; nell'app mobile, scatta una foto o seleziona i file dal dispositivo. Seleziona un file per aprirlo, e rimuovilo con il suo comando di eliminazione.
+
+Ogni transazione può contenere fino a 10 file da 10 MB al massimo ciascuno: JPEG, PNG, WebP, HEIC o PDF. Il server controlla il contenuto del file, quindi rinominarlo non cambia quello che è. Gli allegati sono privati: i link per scaricarli durano poco e può vederli solo la tua famiglia. Quando scansioni uno scontrino per creare una transazione, l'immagine viene allegata automaticamente.
+
+Gli allegati richiedono l'archiviazione dei file sul server. Se la tua istanza non ce l'ha, la sezione resta nascosta.
+
+## Cambiare la data di una transazione [#change-a-transactions-date]
+
+Scegli **Modifica** su una transazione per cambiarne la data. Una che hai inserito a mano può avere qualsiasi data.
+
+Una transazione della banca può essere spostata fino a 31 giorni prima o dopo la data della banca, ma non nel futuro: una cena di venerdì che la banca ha datato lunedì torna a venerdì. L'elenco, i budget, i report e i saldi progressivi usano allora la tua data. Il saldo attuale del conto non cambia, e le sincronizzazioni mantengono la tua data. La data della banca compare sotto la tua finché sono diverse, e **Usa la data della banca** torna a quella. Nell'app mobile funziona nelle versioni successive alla 1.0.25.
+
+Per il resto, la data segue le stesse regole. La rata di un prestito si sposta con la sua transazione, un importo in un'altra valuta viene convertito al tasso del nuovo giorno, e un trasferimento che WonderMoney ha abbinato da solo si separa quando i suoi due lati distano più di 3 giorni. L'estratto conto della carta di credito continua a contare l'acquisto secondo la data della banca. Una transazione importata da un file mantiene la data del file.
+
+## Modificare più transazioni insieme [#change-several-transactions-at-once]
+
+Seleziona più transazioni per assegnare loro una categoria, segnarle come controllate, nasconderle o mostrarle di nuovo, aggiungere o rimuovere un tag, o eliminarle in un colpo solo.
+
+- **Sul web**, spunta le righe nell'elenco delle transazioni; la casella nell'intestazione seleziona tutte le righe della pagina. Sotto l'elenco compare una barra con le azioni.
+- **Nell'app mobile**, apri il menu di una riga e scegli **Seleziona**, poi spunta altre righe, o scegli **Seleziona tutte le transazioni caricate**.
+
+Quando hai selezionato tutte le righe della pagina (nell'app mobile, tutte quelle caricate) e il periodo e i filtri ne trovano altre, scegli **Seleziona tutte le transazioni corrispondenti**. L'azione riguarda allora tutte le transazioni trovate dall'elenco, comprese quelle non ancora caricate, e nulla al di fuori: mai le transazioni di un'altra famiglia, né i conti privati che non puoi vedere. Nell'app mobile non viene proposta quando è attivo un filtro che restringe solo i risultati caricati (commerciante, conto, categoria o tipo).
+
+Un'azione riguarda al massimo 5.000 transazioni. Se i filtri ne trovano di più, restringili prima.
+
+## Eliminare le transazioni [#delete-transactions]
+
+Puoi eliminare le transazioni che hai aggiunto a mano, importato da un file o creato da uno scontrino.
+
+- **Sul web**, apri il menu di una transazione e scegli **Elimina**, o selezionane più di una e scegli **Elimina** nella barra.
+- **Nell'app mobile**, apri il menu di una riga e scegli **Elimina**, o selezionane più di una e scegli **Elimina**.
+
+WonderMoney chiede prima conferma e dice quante transazioni verranno eliminate. Una transazione eliminata esce da tutti gli elenchi, i totali e i report, e i saldi progressivi del conto vengono ricalcolati senza di essa: il saldo dopo ogni transazione successiva, e quello di un conto che aggiorni a mano, diventano quelli che sarebbero stati se non fosse mai stata inserita. Il registro attività conserva traccia dell'eliminazione, ma una transazione eliminata non si può ripristinare.
+
+Le transazioni inviate dalla banca non si possono eliminare, perché la sincronizzazione successiva le invierebbe di nuovo. Quando una selezione ne comprende qualcuna, vengono saltate e WonderMoney propone di nasconderle. Una transazione nascosta resta fuori da elenchi e totali; attiva **Mostra transazioni nascoste** nei filtri per rivederla.
+
+## Loghi dei commercianti [#merchant-logos]
+
+Una transazione con un commerciante lo rappresenta con un piccolo cerchio nei suoi dettagli e, sul web, nella schermata Da controllare e, su uno schermo ampio, nell'elenco. Senza un logo, il cerchio contiene l'iniziale del commerciante e il suo colore dipende dal nome, quindi lo stesso commerciante ha sempre lo stesso colore.
+
+Su un telefono, nell'elenco sul web e nell'app mobile, ogni riga mostra invece l'icona della sua categoria, e il giorno e il mese compaiono una volta sola, prima delle transazioni di quel giorno.
+
+Per dare un logo a un commerciante sul web, apri una delle sue transazioni e, in **Commerciante**, scegli **Modifica i dettagli del commerciante**:
+
+- **Sito web**: il sito del commerciante, come `https://example.com`. Se la tua istanza ha attivato i loghi dei commercianti, è WonderMoney a scaricare il logo di quel sito e a mostrartelo; il servizio dei loghi non viene mai a sapere chi sei. Su un'istanza che non li ha, il sito viene solo salvato.
+- **URL del logo**: l'indirizzo di un'immagine da usare al suo posto. Deve iniziare con `https://`. Tutti i membri della famiglia che vedono il commerciante caricano l'immagine direttamente da quell'indirizzo, quindi usane solo una di un sito di cui ti fidi.
+
+Lascia vuoto un campo per rimuoverlo. I dettagli del commerciante sono condivisi con la famiglia, e tutti i suoi membri tranne gli osservatori possono cambiarli. L'app mobile mostra gli stessi loghi e le stesse iniziali. Quando un'immagine non si carica, al suo posto compare l'iniziale.
+
+## Prima di iniziare [#before-you-start]
+
+Assicurati che il conto abbia completato la prima sincronizzazione o contenga voci inserite a mano. Se stai rivedendo il mese di un budget, controlla prima il periodo.
+
+## Passaggi [#steps]
+
+1. Apri l'elenco delle transazioni di un conto.
+2. Se serve, filtra per data, categoria o conto.
+3. Apri una transazione per controllarne importo, commerciante e note.
+4. Aggiorna la categoria, la descrizione o i tag quando serve.
+
+<DocsImage
+  src="/images/docs/accounts-transactions/understand-transactions-list.png"
+  alt="Elenco delle transazioni con i totali di entrate e uscite, il numero di quelle da controllare e le colonne di data, commerciante e conto, categoria e importo."
+  caption="Ogni riga mostra il commerciante, la categoria e l'importo di una transazione. Il saldo progressivo è nei suoi dettagli e nell'elenco della pagina del conto (schermata in inglese)."
+  width={1440}
+  height={900}
+/>
+
+## Date e periodi [#dates-and-date-ranges]
+
+Un periodo copre giorni interi nel tuo fuso orario. Di solito le banche inviano una data contabile senza orario, e WonderMoney conta quella transazione in quella data ovunque ti trovi: un periodo che inizia o finisce quel giorno la comprende, uno che finisce il giorno prima no. Una transazione con un orario, come una che aggiungi tu, conta a quell'ora nel tuo fuso orario. Gli elenchi e i dettagli delle transazioni, sul web e nell'app mobile, mostrano una data contabile così com'è, e una transazione con un orario nel suo giorno nel tuo fuso orario.
+
+Anche i periodi della pagina dei conti seguono il tuo calendario: **1 mese** inizia lo stesso giorno del mese precedente, e **Da inizio anno** il 1° gennaio, nel tuo fuso orario. Nei pagamenti ricorrenti, **Ultimo pagamento** e **Prossimo previsto** mostrano una data contabile così com'è, e un pagamento atteso in una data contabile resta in **In arrivo** per tutto quel giorno.
+
+## Saldo iniziale [#opening-balance]
+
+Le transazioni di un singolo conto terminano con una riga **Saldo iniziale**, sotto la transazione meno recente: quanto c'era sul conto prima di quella. Il saldo iniziale più tutte le transazioni contabilizzate dà il saldo del conto.
+
+La riga compare quando il periodo arriva fino alla transazione meno recente del conto e non è attivo nessun altro filtro, nella pagina delle transazioni del conto e quando l'elenco di tutti i conti è filtrato su uno solo. Non è una transazione. Non conta mai come entrata o spesa, e nessun report, totale, categoria o esportazione la comprende.
+
+- **In un conto collegato alla banca** il saldo iniziale si ricava dal saldo indicato dalla banca, meno le tue transazioni. Non puoi modificarlo. Quando importi transazioni meno recenti, si sposta indietro nel tempo e cambia, mentre il saldo del conto resta quello indicato dalla banca. In un conto passato da GoCardless a Enable Banking, le transazioni precedenti al passaggio mantengono i saldi registrati allora. Se intorno al passaggio mancano dei giorni, il saldo iniziale e le transazioni potrebbero non corrispondere esattamente al saldo del conto.
+- **In un conto manuale o importato** puoi correggerlo. Apri la riga, inserisci il saldo e scegli **Salva** (nell'app mobile, **Salva modifiche**). WonderMoney ricalcola poi il saldo dopo ogni transazione e quello del conto. Chi può solo vedere il conto non può cambiarlo.
+
+Non aggiungere il saldo iniziale come transazione in un conto collegato alla banca. Il saldo della banca comprende già quel denaro, quindi la transazione conterebbe come un'entrata che non hai mai avuto, e il saldo iniziale diminuirebbe dello stesso importo.
+
+## Totali [#totals]
+
+Per la rata collegata a un prestito, sul web, passa sopra l'icona informativa accanto all'importo, portaci il focus o toccala per vedere il nome del prestito e la parte che conta come spesa.
+
+Ogni totale che WonderMoney mostra per un periodo somma transazioni che puoi elencare, e per ognuno è chiaro quali:
+
+- **Entrate** e **Uscite** sopra l'elenco delle transazioni sommano le transazioni del periodo, su tutti i conti e qualunque siano i filtri della tabella, nella tua valuta. I trasferimenti tra i tuoi conti e le categorie che non contano come spesa restano fuori, e le transazioni degli altri membri vengono convertite al tasso di cambio della loro data.
+- I **Report** contano solo le transazioni contabilizzate, a meno che tu non attivi **Includi transazioni in sospeso**, ed escludono i trasferimenti tra i tuoi conti, a meno che tu non attivi **Includi trasferimenti**.
+- **Nella Home**, il flusso di cassa e le spese per categoria contano anche le transazioni in sospeso, e mai i trasferimenti tra i tuoi conti.
+
+Le transazioni nascoste e scadute, e le parti di una transazione in una categoria che non conta come spesa, non sono mai in un totale dei report o della Home.
+
+Nel report sulle spese per categoria, seleziona il totale per aprire l'elenco con esattamente le transazioni che lo compongono: stesse date, stessi filtri e stessi interruttori, solo le uscite. L'elenco mostra la loro somma, che è il totale del report. I tuoi filtri nell'elenco le restringono ulteriormente, e **Mostra tutte le transazioni** torna all'elenco completo.
+
+## Rimborsi [#reimbursements]
+
+Un rimborso, o il denaro che ti restituisce un amico, arriva come un'entrata, mentre l'acquisto che copre conta ancora per intero. Collega i due e WonderMoney conta solo quanto hai speso davvero: l'importo collegato viene tolto dalla categoria della spesa e dalle tue entrate.
+
+- **Sul web**, apri la transazione in entrata e scegli **Segna come rimborso**. **Nell'app mobile**, aprila e scegli **Segna come rimborso**.
+- Scegli la spesa che rimborsa. WonderMoney suggerisce le spese dei 60 giorni precedenti, dello stesso commerciante o di importo almeno uguale; cerca per descrizione o commerciante per andare più indietro.
+- Inserisci l'importo da collegare. Parte da quello ancora libero in entrambe le transazioni; un rimborso può coprire una parte di una spesa.
+
+Per esempio, un rimborso di 20 collegato a un acquisto di 50 in Spesa alimentare lascia 30 spesi in Spesa alimentare e 20 in meno di entrate. I budget, i report, la Home e i totali sopra l'elenco delle transazioni contano tutti così. I saldi dei conti non cambiano: il denaro si è mosso davvero.
+
+- Una spesa può avere più rimborsi, e un rimborso può coprire più spese. Se una delle due transazioni viene contabilizzata per un importo più basso, WonderMoney riduce le compensazioni in proporzione ai collegamenti salvati. Vale anche dopo che modifichi l'importo di una transazione. Uno storno della banca sospende la compensazione. Ogni collegamento toglie sempre lo stesso importo dalle spese e dalle entrate. Rimuovi un collegamento per liberare l'importo salvato e poterlo collegare di nuovo.
+- Se una delle due transazioni diventa un trasferimento o cambia direzione, il collegamento salvato resta visibile e smette di incidere sui totali.
+- Quando la spesa è suddivisa, l'importo collegato viene tolto da ogni riga in proporzione.
+- La spesa mostra **Rimborsata** e il rimborso **Rimborso**. Seleziona l'etichetta per aprire l'altra transazione. Apri una delle due per vedere i suoi collegamenti, e scegli **Scollega** per rimuoverne uno; i totali tornano quelli di prima.
+- Eliminare una delle due transazioni rimuove i suoi collegamenti.
+- Se la banca annulla una delle due transazioni e questa scade, il collegamento smette di contare nei totali ma continua a riservare il suo importo finché non lo scolleghi. La transazione lo mostra come **Collegamento scaduto** con **Scollega**, e la sua etichetta conta solo i collegamenti ancora attivi.
+- Per ora, le due transazioni devono essere nella stessa valuta. Una transazione di un conto privato si può collegare solo a una di un conto che possono vedere esattamente le stesse persone, così nessuno nella famiglia vede metà di un collegamento. Devi anche poter modificare entrambi i conti.
+- Una transazione condivisa in un [gruppo di spese](/it/docs/accounts-transactions/shared-expense-groups), o una che salda un debito nel gruppo, non può essere anche un rimborso: la parte dei tuoi amici è già fuori dai tuoi totali. Non può esserlo nemmeno la [rata di un prestito](/it/docs/goals-loans/track-repayments). WonderMoney non suggerisce queste transazioni.
+
+## Scrivere gli importi [#typing-amounts]
+
+I campi degli importi leggono i numeri come li scrive la lingua dell'app. In portoghese, spagnolo, italiano e francese la virgola separa i decimali e il punto le migliaia: `1.234,56` è milleduecentotrentaquattro e 56 centesimi, e `1.000` è mille. Viene letto anche lo spazio che il francese mette tra le migliaia, come in `1 234,56`. In inglese è il contrario: `1,234.56`, e `1.000` è uno.
+
+- Un numero con entrambi i separatori, come `1.234,56` o `1,234.56`, viene letto allo stesso modo in tutte le lingue.
+- Spazi e apostrofi possono separare le migliaia (`1 234,56`, `1'234.56`).
+- Sono accettati il segno meno iniziale, le parentesi e il simbolo o il codice di una valuta (`-12,30 €`, `(12.30)`, `EUR 12,30`).
+- La maggior parte dei campi degli importi accetta anche un calcolo, come `12.40+3.15` o `100/3`. Il risultato viene arrotondato una volta sola, alla più piccola unità della valuta del campo: `100/3` è 33,33 in euro e 33 in yen.
+- Un valore che WonderMoney non riesce a leggere con certezza, come `1.2.3` o `12,`, mostra un errore sotto il campo invece di essere salvato come un importo diverso.
+
+## Controlla [#review]
+
+Cerca le transazioni senza categoria, le voci duplicate e quelle che fanno parte di un pagamento ricorrente. Un breve controllo ogni settimana mantiene lo storico del conto utile per budget e riepiloghi.
+
+## Problemi comuni [#common-issues]
+
+- Un pagamento con carta in sospeso non è ancora stato abbinato alla sua versione contabilizzata.
+- Una transazione in sospeso risulta scaduta perché la banca non l'ha mai confermata.
+- Nei dati importati manca un pagamento recente.
+- Un pagamento che hai inserito a mano è arrivato anche dalla banca. [Abbina i due](/it/docs/accounts-transactions/missing-duplicate-transactions#an-entry-you-added-and-the-banks-copy) per tenerne uno solo.
+- Una correzione è stata inserita a mano due volte.
+- Il periodo selezionato nasconde la transazione che cerchi.
+
+## Link correlati [#related-links]
+
+- [Assegna le categorie alle transazioni](/it/docs/accounts-transactions/categorize-transactions)
+- [Transazioni mancanti o duplicate](/it/docs/accounts-transactions/missing-duplicate-transactions)
+- [Problemi di importazione delle transazioni](/it/docs/troubleshooting/transaction-import-problems)
+- [Pagamenti ricorrenti](/it/docs/accounts-transactions/recurring-payments)

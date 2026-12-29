@@ -44,13 +44,13 @@ Settings https://app.wonder.money/en/settings
 WonderMoney · Radix Catch, Lda. · Portugal
 
 ## pt
-Subject: Bem-vindo à WonderMoney
+Subject: Bem-vindo ao WonderMoney
 Preheader: A tua conta está pronta. Começa por aqui.
 
 Olá Marta,
 
 
-BEM-VINDO À WONDERMONEY
+BEM-VINDO AO WONDERMONEY
 
 A tua conta está pronta. Começa por adicionar a tua primeira conta, da forma que te der mais jeito:
 
@@ -72,7 +72,7 @@ Cria uma conta à mão
 
 Para dinheiro, ou um banco que ainda não é suportado.
 
-A WonderMoney é gratuita e de código aberto: sem anúncios, sem planos pagos, e os teus dados nunca são vendidos.
+O WonderMoney é gratuito e de código aberto: sem anúncios, sem planos pagos, e os teus dados nunca são vendidos.
 
 Não vamos encher a tua caixa de correio. Só te escrevemos sobre o teu dinheiro, como alertas de orçamento e o resumo semanal, e podes desligar qualquer um nas Definições.
 
@@ -167,6 +167,49 @@ Aggiungi il tuo primo conto https://app.wonder.money/en/accounts
 Ricevi questa email perché hai creato un account WonderMoney.
 
 Impostazioni https://app.wonder.money/en/settings
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Bienvenue sur WonderMoney
+Preheader: Votre compte est prêt. Voici comment commencer.
+
+Bonjour Marta,
+
+
+BIENVENUE SUR WONDERMONEY
+
+Votre compte est prêt. Commencez par y ajouter un premier compte, avec la méthode qui vous convient :
+
+1
+
+Connecter votre banque
+
+Les transactions arrivent automatiquement, chaque jour.
+
+2
+
+Importer un relevé
+
+Un fichier CSV ou PDF téléchargé sur le site de votre banque.
+
+3
+
+Ajouter un compte à la main
+
+Pour les espèces, ou une banque qui n’est pas encore prise en charge.
+
+WonderMoney est gratuit et open source : pas de publicité, pas de formule payante, et vos données ne sont jamais vendues.
+
+Nous n’encombrerons pas votre boîte de réception. Nous vous écrivons uniquement au sujet de votre argent, comme les alertes de budget et le résumé de la semaine, et vous pouvez désactiver chacun de ces e-mails dans les réglages.
+
+Ajouter votre premier compte https://app.wonder.money/en/accounts
+
+Vous recevez cet e-mail car vous avez créé un compte WonderMoney.
+
+Réglages https://app.wonder.money/en/settings
 
 ----------------------------------------
 
