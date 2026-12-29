@@ -4807,6 +4807,14 @@
           "then": "Quando a aplicação estiver ativa na Enable Banking, continua e cola o ID novamente."
         }
       },
+      "troubleshooting": {
+        "title": "A chave ainda aguarda ativação",
+        "delay": "A Enable Banking pode demorar alguns minutos a reconhecer uma chave nova. Tenta novamente daqui a pouco.",
+        "environment": "Copia o ID da aplicação de Production. Um ID de Sandbox só funciona para testes.",
+        "link": "Confirma que já terminaste de associar uma conta a essa aplicação na Enable Banking.",
+        "paste": "Colar uma chave existente",
+        "import": "Importar um extrato bancário em alternativa"
+      },
       "applicationId": {
         "body": "Copia o ID da aplicação da página dela na Enable Banking e cola-o aqui.",
         "label": "ID da aplicação",

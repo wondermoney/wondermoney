@@ -8,7 +8,7 @@ and the notices inside the web and mobile apps.
 - [When messages meet](#when-messages-meet): which ones can arrive on the same day.
 - [The catalogue](#the-catalogue): one entry per message.
 - [Emails sent by hand](#emails-sent-by-hand): the register of one-off emails.
-- [Open decisions](#open-decisions): questions for the maintainer, none decided yet.
+- [Open decisions](#open-decisions): questions for the maintainer and decisions so far.
 
 **Keeping it true.** Everything here was read from the code, not from the public docs. A pull
 request that adds or changes a message updates its entry here in the same pull request. A test
@@ -27,7 +27,7 @@ This repository is public: no usage figures, audience sizes or names belong in t
 | Optional email | Belongs to a category the person can turn off. All categories start on. |
 | Push | A notification on a phone. All push categories start off. |
 | Pause all | One switch that stops every optional email: "Pause all optional emails" on the web, "Unsubscribe from all marketing emails" in the mobile app. It does not stop always-sent emails or push. |
-| Tips to get started | The name people see for the `GROWTH` category: the reminders to start, "your first transactions are in" and "while you were away". |
+| Tips to get started | The name people see for the `GROWTH` category: the reminders to start, bank key lapse rescue, "your first transactions are in" and "while you were away". |
 | Household viewer | A member who can only look, not change anything. |
 | Demo | The shared, read-only example account. |
 | Bank key | The Enable Banking key a person sets up so the server may connect their bank. |
@@ -77,7 +77,12 @@ flowchart TD
   bank --> key{"Bank key needed?"}
   key -- "yes" --> setup["Key setup, 7 days to finish"]
   key -- "no" --> consent["The bank's own page"]
-  setup --> consent
+  setup -- "activated" --> consent
+  setup -- "two manual failures" --> help["Check the key or paste an existing one"]
+  help --> import
+  setup -- "lapses without data" --> rescue["Optional bank key lapse email"]
+  rescue --> import
+  rescue --> setup
   consent --> data["First transactions"]
   import --> data
   hand --> empty["Account with no transactions"]
@@ -93,6 +98,7 @@ flowchart TD
 | Brings a calculator result | Review a budget or goal, then choose how to add a first account | Web only | [Calculator handoff review](#calculator-handoff-review), [calculator account bridge](#calculator-account-bridge) |
 | Connects a bank | Bank list, or the key setup first | The same. Every step of the key setup works on the phone; for someone who would rather use a computer, a quiet second action emails them a link to that step | [Waiting bank key card](#waiting-bank-key-card) until the key is active; [bank key setup link](#bank-key-setup-link), only if asked for |
 | Checks what a bank connection allows | Expand the explanation when adding an account | A short note in Settings under Connections | [Open banking read-only notice](#open-banking-read-only-notice) |
+| Cannot activate the key | Checks the application or pastes an existing key, with a statement import option where available | The same | [Bank key troubleshooting](#bank-key-troubleshooting) after two manual failures, then [bank key lapse rescue](#bank-key-lapse-rescue) if the key expires without data |
 | Comes back from the bank | A notice says whether it worked | The same, then an offer of phone alerts | [Bank connection result](#bank-connection-result), [phone alerts offer](#phone-alerts-offer-mobile) |
 | Imports a statement | From onboarding, Home or an account | The same | None while it goes well |
 | Adds an account by hand | The account's page offers its first transactions | The same | [Empty account actions](#empty-account-actions) |
@@ -100,7 +106,8 @@ flowchart TD
 | Does nothing | Home shows three ways to start | The same | [First account card](#first-account-card), then the [first reminder](#first-reminder) and the [last reminder](#last-reminder) |
 | First data arrives | Home fills in | The same | [Your first transactions are in](#your-first-transactions-are-in) |
 
-After the last reminder nothing more is sent about an empty account.
+The last reminder ends the sign-up reminders. A pending bank key that later expires can still
+trigger one email about that key.
 
 The link to the key setup opens the web app at the same step, and the setup in the mobile app stays as
 it was. Where the server cannot send email, or the email does not go, the app offers the phone's
@@ -179,6 +186,8 @@ flowchart TD
   ended --> reconnect
   firstfail -- "Eligible failure" --> recovery["Recovery email, 1 hour later"]
   cancelled --> notice["Notice on screen only"]
+  key["Bank key setup"] -- "two manual failures" --> checks["Inline checks and alternatives"]
+  key -- "lapses at 7 days" --> lapse["Optional email if the household has no data"]
   imp["Import"] --> ifail["Stops with an error"]
   ifail --> iscreen["Shown on screen only"]
 ```
@@ -193,7 +202,8 @@ flowchart TD
 | The bank stopped sharing one account | [Account bank unavailable notice](#account-bank-unavailable-notice) with the date | Stays until the bank gives access again |
 | Enable Banking refused an inactive application | [Bank application inactive notice](#bank-application-inactive-notice) | They cannot connect a bank with that application |
 | The person left the bank's page before finishing | A [notice](#bank-connection-result) when they come back | Nothing by email: no connection was made |
-| The bank key was never activated | [Waiting bank key card](#waiting-bank-key-card), and the [first reminder](#first-reminder) if sign-up was recent | The key lapses after 7 days, without a message |
+| The key is refused or the application ID is unknown | [Bank key troubleshooting](#bank-key-troubleshooting) after two manual failures | Automatic retries never count |
+| The bank key was never activated | [Waiting bank key card](#waiting-bank-key-card), and the [first reminder](#first-reminder) if sign-up was recent | The key lapses after 7 days. [Bank key lapse rescue](#bank-key-lapse-rescue) can offer a statement import or a fresh key |
 | An import failed | An error on the import screen. The mobile app reopens an import left unfinished; the web app does not | Nothing |
 
 ### 6. Going quiet and coming back
@@ -215,7 +225,7 @@ flowchart LR
 | 21 to 35 days without use | One [While you were away](#while-you-were-away) email, only if their own accounts have new transactions |
 | After day 35 | The server forgets the day they last used WonderMoney. Nothing more about being away |
 | Keeps accounts by importing and stopped | The [import reminder](#import-reminder) stops after two in a row without an answer |
-| Has no data at all | Nothing after the [last reminder](#last-reminder) |
+| Has no data at all | No further sign-up reminders after the [last reminder](#last-reminder). A [key lapse](#bank-key-lapse-rescue) can still trigger its own message |
 | Comes back | Home as usual. No "welcome back" message |
 
 ### 7. Household
@@ -317,7 +327,7 @@ flowchart TD
 
 | Without | What changes |
 |---|---|
-| An email provider | Nothing is delivered. The reminders to start, first data, quiet, import, monthly story, card payment, API token, household invitation accepted, removed from household and account deleted emails are not even prepared. The mobile app shares the [bank key setup link](#bank-key-setup-link) instead of emailing it. The others (welcome, password reset, security, invitations, budget alerts, weekly insights, bank alerts and so on) are written in full to the server's log, links included |
+| An email provider | Nothing is delivered. The reminders to start, bank key lapse rescue, first data, quiet, import, monthly story, card payment, API token, household invitation accepted, removed from household and account deleted emails are not even prepared. The mobile app shares the [bank key setup link](#bank-key-setup-link) instead of emailing it. The others (welcome, password reset, security, invitations, budget alerts, weekly insights, bank alerts and so on) are written in full to the server's log, links included |
 | A support inbox (`SUPPORT_EMAIL`) | Emails do not invite a reply, the team alerts are only logged, and the feedback form is not offered |
 | File storage | Statement import is not offered, so the reminders leave that step out and the import reminder never goes. A data export downloads straight away and sends no email |
 | A push setup | Nothing to set up: push is always available, and off until a person turns a category on |
@@ -340,6 +350,7 @@ Each message decides on its own whether to go, within four shared rules:
   sending, so two jobs cannot both take the last one. Failed or suppressed deliveries free the
   slot. An uncertain outcome counts in case the message arrived. The limit applies to
   [first reminder](#first-reminder), [last reminder](#last-reminder),
+  [bank key lapse rescue](#bank-key-lapse-rescue),
   [your first transactions are in](#your-first-transactions-are-in),
   [while you were away](#while-you-were-away), [import reminder](#import-reminder),
   [budget alert](#budget-alert) (email only; [budget push](#budget-push) is never suppressed),
@@ -351,8 +362,9 @@ Each message decides on its own whether to go, within four shared rules:
   confirmation, export, bank key setup link, invitation, invitation accepted, account shared,
   removed from household, API token and account deleted) never count and are never blocked, and push never counts.
 - **The three-day rule** (`noOptionalEmailSince` in
-  `apps/api/src/services/email/recent-optional-email.ts`). Used by the
-  [import reminder](#import-reminder) and [while you were away](#while-you-were-away). Neither goes
+  `apps/api/src/services/email/recent-optional-email.ts`). The
+  [import reminder](#import-reminder), [bank key lapse rescue](#bank-key-lapse-rescue) and
+  [while you were away](#while-you-were-away) never go
   within three days of another optional email. Always-sent emails and push do not count.
 - **Around the import reminder.** It also waits 30 days after a "while you were away" email.
 
@@ -367,7 +379,7 @@ There is no per-day cap below the rolling weekly limit of three optional emails.
 |---|---|---|
 | Every 15 minutes | At 00, 15, 30 and 45 minutes past the hour (`*/15 * * * *`) | First reminder, last reminder |
 | Every 15 minutes | At 07, 22, 37 and 52 minutes past the hour (`7-59/15 * * * *`) | Your first transactions are in |
-| Every day | 08:00 UTC | Bank connection alert, email and push |
+| Every day | 08:00 UTC | Bank connection alert, email and push, and bank key lapse rescue email |
 | Every day | 09:00 Lisbon | Budget alert, email and push |
 | Every day | 09:00 UTC | Card payment reminder, email and push; API token expiring |
 | Mondays | 09:00 Lisbon | Weekly insights (skipped when the Monday is the 1st of the month in Lisbon time) |
@@ -605,7 +617,8 @@ account.
 | Message | Category people see | Why | When |
 |---|---|---|---|
 | [First reminder](#first-reminder) | Tips to get started | Help someone who has not started | About an hour after sign-up |
-| [Last reminder](#last-reminder) | Tips to get started | One more try, then silence | Two to five days later |
+| [Last reminder](#last-reminder) | Tips to get started | End the sign-up reminders | Two to five days later |
+| [Bank key lapse rescue](#bank-key-lapse-rescue) | Tips to get started | Offer an alternative when a key expires | After 7 days without activation |
 | [Your first transactions are in](#your-first-transactions-are-in) | Tips to get started | Bring them back to look | An hour or more after the first data |
 | [While you were away](#while-you-were-away) | Tips to get started | Say what is new after an absence | After 21 to 35 days |
 | [Import reminder](#import-reminder) | Import reminders | Keep imported accounts up to date | The 4th to the 8th |
@@ -643,6 +656,20 @@ account.
 | Languages | All five |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `activation_last_reminder` |
 | Code | Template `last-activation-nudge`; `services/email/last-activation-nudge.service.ts` |
+
+#### Bank key lapse rescue
+
+| Field | |
+|---|---|
+| Purpose | Explain why the pending key disappeared and offer a way to bring in transactions |
+| Audience and conditions | The person's own pending Enable Banking key lapsed after seven days. The household still has no transactions or trades, including in private accounts |
+| Timing and frequency | At the daily 08:00 UTC bank sweep that removes the key. Once per lapse, at most once per person in 90 days. Delivery details expire after 30 days and the claim lasts 90 days |
+| Never when | An active or replacement key, previous personal data, an import or sync in progress, another optional email in three days or three in seven days. No demo, viewer, inactive account, unconfirmed address where confirmation is required, or server without an email provider |
+| Consent | Email category `GROWTH`, on by default. Pause all and the category unsubscribe both stop it |
+| Action | Import a bank statement, or start a fresh key. Without file storage, only start a fresh key |
+| Languages | English, Portuguese, Spanish, Italian and French |
+| How we know it works | `bank_key_setup_abandoned` records the lapse. `email_link_opened` with campaign `bank_key_lapse_rescue` records a visit from the email |
+| Code | Template `bank-key-lapse-rescue`, `jobs/bank-sync-alert.worker.ts`, `services/email/bank-key-lapse-rescue.service.ts` |
 
 #### Your first transactions are in
 
@@ -1050,6 +1077,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 |---|---|---|
 | [Open banking read-only notice](#open-banking-read-only-notice) | Web, mobile | Collapsed or leaving the screen |
 | [Bank application inactive notice](#bank-application-inactive-notice) | Web, mobile | The error clears or they leave setup |
+| [Bank key troubleshooting](#bank-key-troubleshooting) | Web, mobile | The person moves on or closes setup |
 | [Waiting bank key card](#waiting-bank-key-card) | Web, mobile | The key is active, or lapses |
 | [Bank alert banner](#bank-alert-banner) | Web, mobile | Dismissed or fixed |
 | [Bank connection result](#bank-connection-result) | Web, mobile | Leaving the page |
@@ -1087,6 +1115,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Languages | All five |
 | How we know it works | Not measured |
 | Code | `apps/web/components/account/BankApplicationInactiveNotice.tsx`, `apps/mobile/src/features/banking/connect-bank-screen.tsx`, `apps/mobile/src/features/banking/use-start-bank-connection.ts` |
+
+#### Bank key troubleshooting
+
+| Field | |
+|---|---|
+| Purpose | Explain the delay before a new key works, the difference between Production and Sandbox IDs, and how to check that an account is linked in Enable Banking |
+| Audience and conditions | Someone activating a generated key in the setup wizard on web or mobile |
+| Timing and frequency | With the second and subsequent manual failures in the same setup, once any automatic retries finish |
+| Never when | Automatic retries and errors other than `credential_refused` and `application_not_found` do not count |
+| Consent | Shown in the setup the person opened |
+| Action | Check the application, paste an existing key or import a bank statement where file storage is available |
+| Languages | English, Portuguese, Spanish, Italian and French |
+| How we know it works | `bank_key_activation_failed` with the two reasons above and `automatic` false. The notice itself is not measured |
+| Code | `apps/web/components/settings/BankProvider/EnableBankingSetupWizard.tsx`, `apps/mobile/src/features/banking/enable-banking-setup-route.tsx` and `enable-banking-setup-screen.tsx` |
 
 #### Waiting bank key card
 
@@ -1508,7 +1550,7 @@ A rolling seven-day cap of at most three optional emails per person
 (`withinOptionalEmailWeeklyCap` / `optionalEmailCountSince` in
 `apps/api/src/services/email/recent-optional-email.ts`) is enforced across non-urgent optional
 senders: `activation-nudge`, `last-activation-nudge`, `first-data-email`, `quiet-email`,
-`import-reminder`, `weekly-insights`, `monthly-story` and `budget-alert` (email only — budget push
+`bank-key-lapse-rescue`, `import-reminder`, `weekly-insights`, `monthly-story` and `budget-alert` (email only — budget push
 is never suppressed). Urgent/actionable categories (`BANK_SYNC_ALERTS`, `ACCOUNT_RECOVERY`,
 `CREDIT_CARD_DUE_REMINDERS`) and always-sent emails are exempt from being blocked by the cap.
 Urgent optional emails sent in the window still count toward the seven-day total for non-urgent
@@ -1562,13 +1604,15 @@ reason is clear. C asks before there is anything to be told about.
   member sends [Removed from household](#removed-from-household) to the removed person (leaving
   voluntarily stays silent).
 
+**A bank key lapses.** The Home card goes away after seven days. The [bank key lapse rescue](#bank-key-lapse-rescue)
+email can go once if the household still has no data. This resolves that moment only.
+
 **Today:** the remaining moments pass in silence.
 
 | Moment | What exists |
 |---|---|
 | A member leaves voluntarily | They disappear from the household settings |
 | An import fails after the person left | Nothing. The mobile app reopens an unfinished one |
-| A bank key lapses | The card on Home goes away |
 | First budget or first goal | Nothing beyond the page itself |
 | A goal is reached | The goal shows its progress |
 

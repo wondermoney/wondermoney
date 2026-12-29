@@ -30,8 +30,8 @@ import { NoAccountOptionList } from "./NoAccountOptions";
  * this server has. The other two are the ones first run offers after skipping the bank.
  *
  * A link can open one of the three straight away with `?start=connect`, `import` or `manual` (the
- * activation email links each), once the card shows; the parameter then leaves the address, so a
- * reload does not open it again.
+ * activation email links each). Statement links also work with existing accounts. The parameter
+ * then leaves the address, so a reload does not open it again.
  *
  * It shows only while the account list is loaded and empty, so the first account takes it
  * away, and never to a household viewer, who cannot add one. A dialog already open stays mounted after that, until it is closed: importing a
@@ -44,7 +44,7 @@ import { NoAccountOptionList } from "./NoAccountOptions";
 export function NoAccountsCard() {
   const t = useTranslations("homeOverview.noAccounts");
   const openCreatedAccount = useOpenCreatedAccount();
-  const visible = useNoAccountsCardShown();
+  const { visible, canImport } = useAccountOptions();
   const headingId = useId();
   const importAvailable = useStatementImportAvailable();
   const [addOpen, setAddOpen] = useState(false);
@@ -72,7 +72,9 @@ export function NoAccountsCard() {
   const [connectRequested, setConnectRequested] = useState(false);
   const start = useSearchParams().get("start");
   const [startHandled, setStartHandled] = useState(false);
-  if (start && !startHandled && visible && instanceKnown) {
+  // A lapse email can arrive after an account was added. The same flow handles both cases.
+  const canStart = visible || (start === "import" && canImport);
+  if (start && !startHandled && canStart && instanceKnown) {
     setStartHandled(true);
     if (start === "connect") setConnectRequested(true);
     else if (start === "import" && importAvailable) setImportOpen(true);
@@ -191,7 +193,12 @@ export function NoAccountsCard() {
  * loads, nor after it failed), and the person may add an account (not a household viewer).
  */
 export function useNoAccountsCardShown(): boolean {
+  return useAccountOptions().visible;
+}
+
+function useAccountOptions() {
   const { data, isSuccess } = useAccounts();
   const viewer = useIsHouseholdViewer();
-  return isSuccess && (data?.accounts?.length ?? 0) === 0 && !viewer;
+  const canImport = isSuccess && !viewer;
+  return { canImport, visible: canImport && (data?.accounts?.length ?? 0) === 0 };
 }

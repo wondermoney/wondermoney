@@ -376,6 +376,40 @@ test("an unknown application with a key the server keeps no certificate for offe
   assert.equal(screen.queryByRole("button", { name: /Download/ }), null);
 });
 
+test("two manual key failures offer an import even when they land on different steps", async () => {
+  h.credential = PENDING_WITH_CERTIFICATE;
+  h.accounts = [{ accountKey: 10 }];
+  window.localStorage.setItem(STORAGE_KEY, "application_id");
+  for (const code of ["enable_banking_application_not_activated", "enable_banking_application_not_found", "enable_banking_credential_refused"]) {
+    h.activate.mockImplementationOnce((_input, { onError }) => onError?.(apiError(code)));
+  }
+  const { user } = await openWizard();
+  const submit = () => user.click(screen.getByRole("button", { name: "Activate" }));
+  await user.type(screen.getByLabelText("Application ID"), APPLICATION_ID);
+  await submit();
+  await submit();
+  assert.equal(screen.queryByText("Paste an existing key"), null);
+  await submit();
+  heading("Activate the application");
+  assert.match(screen.getByRole("status").textContent ?? "", /Sandbox/);
+  await user.click(screen.getByRole("button", { name: "Import a bank statement instead" }));
+  screen.getByTestId("statement-import");
+});
+
+test("after two unknown IDs, pasting a key is available even without storage", async () => {
+  h.credential = PENDING_WITH_CERTIFICATE;
+  h.importAvailable = false;
+  window.localStorage.setItem(STORAGE_KEY, "application_id");
+  h.activate.mockImplementation((_input, { onError }) => onError?.(apiError("enable_banking_application_not_found")));
+  const { user } = await openWizard();
+  await user.type(screen.getByLabelText("Application ID"), APPLICATION_ID);
+  await user.click(screen.getByRole("button", { name: "Activate" }));
+  await user.click(screen.getByRole("button", { name: "Activate" }));
+  assert.equal(screen.queryByRole("button", { name: /Import/ }), null);
+  await user.click(screen.getByRole("button", { name: "Paste an existing key" }));
+  screen.getByTestId("paste-key-form");
+});
+
 test("a refusal moves to the activate step with its usual causes, and the ID is kept for the retry", async () => {
   h.credential = PENDING_WITH_CERTIFICATE;
   h.activate.mockImplementation((_input, { onError }) => onError?.(apiError("enable_banking_credential_refused")));
@@ -469,8 +503,12 @@ describe("a refusal of a key created minutes ago (#1591)", () => {
     assert.ok(h.activate.mock.calls.slice(1).every(([input]) => (input as { automatic?: boolean }).automatic === true));
     await waitFor(() => heading("Activate the application"));
     assert.match(screen.getByRole("alert").textContent ?? "", /refused this application/);
+    assert.equal(screen.queryByText("Paste an existing key"), null);
     await wait(5 * MINUTE);
     assert.equal(h.activate.mock.calls.length, 11);
+    await user.click(next());
+    await user.click(screen.getByRole("button", { name: "Activate" }));
+    screen.getByRole("button", { name: "Paste an existing key" });
   });
 
   test("Cancel stops the retries and explains the refusal", async () => {

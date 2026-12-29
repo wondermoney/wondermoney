@@ -7,6 +7,7 @@ import { CREDIT_CARD_STATEMENT_WINDOW_DAYS } from '@service/account/credit-card-
 import { ImportSessionCounts, logUncommittedImportsDeleted } from '@service/analytics/import-diagnostics';
 import { loadConnectionHealth } from '@service/bank-sync-alerts/bank-sync-alert-health.repository';
 import { decideBankSyncAlert, endedAccessEmailTiming } from '@service/bank-sync-alerts/bank-sync-alert-policy';
+import { BANK_KEY_LAPSE_RESCUE_COOLDOWN_MS, BANK_KEY_LAPSE_RESCUE_EMAIL_TYPE } from '@service/email/bank-key-lapse-rescue-window';
 import { IMPORTED_WITHIN, reviewsReadFrom } from '@service/email/import-reminder-window';
 import { QUIET_EMAIL_EVERY, QUIET_UNTIL_DAYS } from '@service/email/quiet-email-window';
 import { importedAtSql } from '@service/transaction-import/reached-accounts';
@@ -226,8 +227,9 @@ const crossingMonthOver = (column: string) => `coalesce(
 /**
  * Sent email records (`sent_email`), 30 days after the last attempt. They are the dedupe of the
  * budget, weekly and monthly emails, each keyed to its day, week or month, which is over by then,
- * except a budget crossing still in its month (see {@link crossingMonthOver}). That row keeps only
- * the user key, its key, its status and its times. The welcome email's row (`welcome:v1`) goes too:
+ * except a budget crossing still in its month (see {@link crossingMonthOver}) and the bank key
+ * lapse rescue email (`bank-key-lapse-rescue:v1`), which is kept for its 90-day cooldown. That row
+ * keeps only the user key, its key, its status and its times. The welcome email's row (`welcome:v1`) goes too:
  * it guards the sign-up that created the account, and no later sign-in sends a welcome. So does the
  * activation nudge's (`activation-nudge:v2`, `v1` before it): the nudge goes only in an account's first four days.
  * The last reminder's (`activation-nudge-last:v1`) too: `appuser.last_activation_email_at` keeps its
@@ -245,7 +247,22 @@ export async function purgeSentEmails(em: EntityManager, now: Date, limits: Limi
       where s.email_type in ('activation-nudge:v1', 'activation-nudge-last:v1') and s.status <> 'failed'
         and a.appuser_key = s.appuser_appuser_key and a.deleted_at is null and a.last_activation_email_at is null`,
   );
-  return deleteInBatches(em, 'sent_email', 'sent_email_key', `t.updated_at < ? and ${crossingMonthOver('email_type')}`, [retentionCutoff(now), now], limits);
+  // The cooldown needs only a claim. Provider identifiers and delivery diagnostics expire as usual.
+  await em.getConnection().execute(
+    `update "sent_email" set "provider_message_ids" = null, "provider_outcome" = null, "terminal_reason" = null
+      where "email_type" = ? and "updated_at" < ?
+        and ("provider_message_ids" is not null or "provider_outcome" is not null or "terminal_reason" is not null)`,
+    [BANK_KEY_LAPSE_RESCUE_EMAIL_TYPE, retentionCutoff(now)],
+  );
+  return deleteInBatches(
+    em,
+    'sent_email',
+    'sent_email_key',
+    `t.updated_at < ? and ${crossingMonthOver('email_type')} and (t.email_type <> ? or t.sent_at <= ?
+      or exists (select 1 from appuser a where a.appuser_key = t.appuser_appuser_key and a.deleted_at is not null))`,
+    [retentionCutoff(now), now, BANK_KEY_LAPSE_RESCUE_EMAIL_TYPE, new Date(now.getTime() - BANK_KEY_LAPSE_RESCUE_COOLDOWN_MS)],
+    limits,
+  );
 }
 
 /**

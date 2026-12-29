@@ -14,6 +14,7 @@ export const ANALYTICS_EMAIL_CAMPAIGNS = [
   'activation_first_transactions',
   'activation_last_reminder',
   'bank_connection_alert',
+  'bank_key_lapse_rescue',
   'bank_recovery',
   'budget_alert',
   'card_payment_reminder',

@@ -32,6 +32,7 @@ import {
   renderAccountSharedEmail,
   renderActivationNudgeEmail,
   renderApiTokenExpiryEmail,
+  renderBankKeyLapseRescueEmail,
   renderBankKeySetupLinkEmail,
   renderBankKeyWaitingNudgeEmail,
   renderBankRecoveryEmail,
@@ -74,6 +75,7 @@ const RENDERERS: Record<string, (props: any) => Promise<RenderedEmail>> = {
   "account-shared": renderAccountSharedEmail,
   "activation-nudge": renderActivationNudgeEmail,
   "api-token-expiry": renderApiTokenExpiryEmail,
+  "bank-key-lapse-rescue": renderBankKeyLapseRescueEmail,
   "bank-key-setup-link": renderBankKeySetupLinkEmail,
   "bank-key-waiting-nudge": renderBankKeyWaitingNudgeEmail,
   "bank-recovery": renderBankRecoveryEmail,
@@ -101,6 +103,7 @@ const RENDERERS: Record<string, (props: any) => Promise<RenderedEmail>> = {
 /** The campaign each optional email's links carry, by template. */
 const CAMPAIGNS: Record<string, EmailCampaign> = {
   "activation-nudge": "activation_first_account",
+  "bank-key-lapse-rescue": "bank_key_lapse_rescue",
   "bank-key-waiting-nudge": "activation_bank_key_waiting",
   "bank-recovery": "bank_recovery",
   "bank-sync-alert": "bank_connection_alert",

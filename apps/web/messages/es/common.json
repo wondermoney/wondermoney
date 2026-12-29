@@ -2896,6 +2896,14 @@
           "then": "Cuando la aplicación esté activa en Enable Banking, continúa y pega el ID de nuevo."
         }
       },
+      "troubleshooting": {
+        "title": "La clave sigue pendiente de activación",
+        "delay": "Enable Banking puede tardar unos minutos en reconocer una clave nueva. Vuelve a intentarlo en unos minutos.",
+        "environment": "Copia el ID de la aplicación de Production. Un ID de Sandbox solo sirve para pruebas.",
+        "link": "Comprueba que has terminado de vincular una cuenta a esa aplicación en Enable Banking.",
+        "paste": "Pegar una clave existente",
+        "import": "Importar un extracto bancario en su lugar"
+      },
       "applicationId": {
         "title": "Pegar el ID de la aplicación",
         "label": "ID de la aplicación",
