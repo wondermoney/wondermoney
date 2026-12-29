@@ -1495,6 +1495,7 @@
       "rate-limited": "Troppi tentativi. Riprova tra qualche minuto.",
       "conflict": "Questa importazione è cambiata nel frattempo. Controllala e riprova."
     },
+    "sendConfirmation": "Invia email di conferma",
     "pdfHint": "Puoi anche scegliere un estratto conto in PDF.",
     "pdfConsent": "Ogni pagina dell'estratto conto viene inviata al fornitore di IA configurato su questo server per leggerne le transazioni. Nulla viene importato finché non rivedi le righe e confermi.",
     "readPdf": "Leggi PDF con IA",

@@ -1495,6 +1495,7 @@
       "rate-limited": "Demasiados intentos. Inténtalo de nuevo en unos minutos.",
       "conflict": "Esta importación cambió mientras tanto. Revísala e inténtalo de nuevo."
     },
+    "sendConfirmation": "Enviar correo de confirmación",
     "pdfHint": "También puedes elegir un extracto en PDF.",
     "pdfConsent": "Cada página del extracto se envía al proveedor de IA configurado en este servidor para leer sus movimientos. No se importa nada hasta que revises las filas y confirmes.",
     "readPdf": "Leer PDF con IA",

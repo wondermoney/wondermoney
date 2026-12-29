@@ -1495,6 +1495,7 @@
       "rate-limited": "Too many attempts. Try again in a few minutes.",
       "conflict": "This import changed in the meantime. Check it and try again."
     },
+    "sendConfirmation": "Send confirmation email",
     "pdfHint": "You can also choose a PDF statement.",
     "pdfConsent": "Each page of the statement is sent to the AI provider this server is set up with, to read its transactions. Nothing is imported until you review the rows and confirm.",
     "readPdf": "Read PDF with AI",

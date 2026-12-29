@@ -8,13 +8,13 @@ import { initMobileI18n } from '@/lib/i18n'
 import { AccountDetailScreen, type AccountDetailData } from './account-detail-screen'
 import { touchHeight } from '@/test/touch-target'
 
-const mockCapture = jest.fn()
-jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args: unknown[]) => mockCapture(...args) }))
-
 const mockStatementDetail = jest.fn()
 jest.mock('./use-credit-card-statement-detail', () => ({
   useCreditCardStatementDetail: () => mockStatementDetail(),
 }))
+
+const mockCapture = jest.fn()
+jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args: unknown[]) => mockCapture(...args) }))
 
 const openBanking: AccountDetailData = {
   accountId: 42,

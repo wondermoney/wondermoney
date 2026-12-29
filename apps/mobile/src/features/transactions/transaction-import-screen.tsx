@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
 
@@ -125,11 +126,23 @@ export function TransactionImportScreen({
 function VerifyPdfEmail() {
   const { t } = useTranslation()
   const resend = useResendVerificationEmail()
-  if (resend.data?.status === 'sent') return <Text accessibilityRole="alert" variant="meta">{t('columnMatch.verifyEmail.sent')}</Text>
+  const [hasSent, setHasSent] = useState(false)
+  const sent = resend.data?.status === 'sent'
+  const failed = !resend.isPending && !sent && (resend.isError || resend.data !== undefined)
+  const label = resend.isPending
+    ? t('columnMatch.verifyEmail.sending')
+    : t(hasSent || sent ? 'columnMatch.verifyEmail.resend' : 'transactionImport.sendConfirmation')
   return (
     <>
-      {resend.isError || resend.data ? <Text accessibilityRole="alert" variant="meta">{t('columnMatch.verifyEmail.failed')}</Text> : null}
-      <Button block variant="outline" loading={resend.isPending} label={t('columnMatch.verifyEmail.resend')} onPress={() => resend.mutate()} />
+      {sent ? <Text accessibilityRole="alert" variant="meta">{t('columnMatch.verifyEmail.sent')}</Text> : null}
+      {failed ? <Text accessibilityRole="alert" variant="meta">{t('columnMatch.verifyEmail.failed')}</Text> : null}
+      <Button
+        block
+        variant="outline"
+        loading={resend.isPending}
+        label={label}
+        onPress={() => resend.mutate(undefined, { onSuccess: (result) => { if (result.status === 'sent') setHasSent(true) } })}
+      />
     </>
   )
 }

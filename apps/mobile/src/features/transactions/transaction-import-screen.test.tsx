@@ -5,6 +5,12 @@ import { initMobileI18n } from '@/lib/i18n'
 
 import { TransactionImportScreen, type TransactionImportScreenProps } from './transaction-import-screen'
 
+const mockSend = jest.fn()
+const mockVerification = jest.fn()
+jest.mock('@/features/auth/use-resend-verification-email', () => ({
+  useResendVerificationEmail: () => ({ mutate: mockSend, ...mockVerification() }),
+}))
+
 const accounts = [{ id: 7, name: 'Daily account' }, { id: 8, name: 'Savings' }]
 
 async function renderScreen(state: TransactionImportScreenProps['state'], overrides: Partial<TransactionImportScreenProps> = {}, translations?: Awaited<ReturnType<typeof initMobileI18n>>) {
@@ -91,6 +97,24 @@ describe('TransactionImportScreen', () => {
   it('keeps the file picker off while it looks for an unfinished import', async () => {
     const { view } = await renderScreen({ phase: 'idle' }, { selectedAccountId: 7, checkingResume: true })
     expect(view.getByRole('button', { name: 'Choose file' })).toBeDisabled()
+  })
+
+  it('offers confirmation only on request for AI and keeps the file picker accessible without verification', async () => {
+    mockVerification.mockReturnValue({})
+    const { view, props } = await renderScreen({ phase: 'error', reason: 'pdf-verify' })
+    expect(mockSend).not.toHaveBeenCalled()
+    expect(view.getByText(/or choose a CSV file/)).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Send confirmation email' }))
+    expect(mockSend).toHaveBeenCalledTimes(1)
+    await fireEvent.press(view.getByRole('button', { name: 'Try again' }))
+    expect(props.onReset).toHaveBeenCalledTimes(1)
+  })
+
+  it('only offers to resend after an email has been sent', async () => {
+    mockVerification.mockReturnValue({ data: { status: 'sent' } })
+    const { view } = await renderScreen({ phase: 'error', reason: 'pdf-verify' })
+    expect(view.getByRole('button', { name: /Resend/ })).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Send confirmation email' })).toBeNull()
   })
 
   it('shows a failure reason and retries via onReset', async () => {

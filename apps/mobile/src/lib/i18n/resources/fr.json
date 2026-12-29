@@ -1495,6 +1495,7 @@
       "rate-limited": "Trop de tentatives. Réessayez dans quelques minutes.",
       "conflict": "Cet import a changé entre-temps. Vérifiez-le et réessayez."
     },
+    "sendConfirmation": "Envoyer l’e-mail de confirmation",
     "pdfHint": "Vous pouvez aussi choisir un relevé PDF.",
     "pdfConsent": "Chaque page du relevé est envoyée au fournisseur d’IA configuré sur ce serveur pour en lire les transactions. Rien n’est importé tant que vous n’avez pas vérifié et confirmé les lignes.",
     "readPdf": "Lire le PDF avec l’IA",
