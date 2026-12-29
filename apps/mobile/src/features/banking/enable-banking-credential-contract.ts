@@ -82,6 +82,18 @@ export const activateEnableBankingCredentialEndpoint = writeEndpoint({
 })
 
 /**
+ * `POST /v1/user/enable-banking-credential` with `{ applicationId, privateKeyPem }`: a key Enable
+ * Banking made, from the `.pem` file it downloaded. The server checks it against Enable Banking
+ * before keeping it, encrypted, as the active key; it is never answered back. A refusal has the
+ * activation's codes, and the session and authenticator rules are the same.
+ */
+export const saveEnableBankingCredentialEndpoint = writeEndpoint({
+  method: 'POST',
+  path: '/v1/user/enable-banking-credential',
+  schema: credentialObjectSchema,
+})
+
+/**
  * `POST /v1/user/enable-banking-credential/setup-link` with `{ step }`: emails the person a link to
  * the web's setup at that step, to the account's own address, which the answer names. Offered only
  * where `GET /v1/instance` says the server can send it (`features.bankKeySetupEmail`). Limited per

@@ -13,7 +13,7 @@ import { useConfirmedFeature, useEnableBankingSetup, useWebAppUrl } from '@/lib/
 
 import { bankKeyLinkEmailFailure, bankKeySetupWebUrl } from './bank-key-handoff'
 import type { BankKeyHandoff } from './bank-key-handoff-action'
-import { copyText, openControlPanel, readClipboardText, shareCertificate, shareLink } from './enable-banking-setup-device'
+import { copyText, openControlPanel, pickKeyFile, readClipboardText, shareCertificate, shareLink } from './enable-banking-setup-device'
 import { EnableBankingSetupScreen, type EnableBankingSetupGate } from './enable-banking-setup-screen'
 import {
   type ActivationRetries,
@@ -37,6 +37,7 @@ import {
   useEmailBankKeySetupLink,
   useEnableBankingCredential,
   useInvalidateEnableBankingCredential,
+  useSaveEnableBankingCredential,
 } from './use-enable-banking-setup'
 
 export type EnableBankingSetupRouteProps = Readonly<{
@@ -73,9 +74,11 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
   const household = useHouseholdMembers()
   const createCertificate = useCreateEnableBankingCertificate()
   const activate = useActivateEnableBankingCredential()
+  const saveOwnKey = useSaveEnableBankingCredential()
   const emailLink = useEmailBankKeySetupLink()
   const invalidateCredential = useInvalidateEnableBankingCredential()
   const [failure, setFailure] = useState<EnableBankingSetupFailure | null>(null)
+  const [ownKeyFailure, setOwnKeyFailure] = useState<EnableBankingSetupFailure | null>(null)
   const [askForCode, setAskForCode] = useState(false)
   // A refusal of a just-created key, retried on its own for a few minutes (#1591): the run, and
   // whether one is under way. Leaving the screen ends it without a word.
@@ -200,6 +203,25 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
       onCopy={copyText}
       onShareCertificate={() => (certificatePem ? shareCertificate(certificatePem, t('banking.keySetup.create.shareTitle')) : Promise.resolve(false))}
       handoff={handoff}
+      ownKey={{
+        saving: saveOwnKey.isPending,
+        failure: ownKeyFailure,
+        onPickFile: pickKeyFile,
+        onClose: () => setOwnKeyFailure(null),
+        onSave: (applicationId, privateKeyPem, totpCode) => {
+          setOwnKeyFailure(null)
+          saveOwnKey.mutate({ applicationId, privateKeyPem, totpCode }, {
+            onSuccess: onActivated,
+            onError: (error) => {
+              const classified = classifyEnableBankingSetupFailure(error)
+              if (failureAsksForCode(classified.reason)) setAskForCode(true)
+              setOwnKeyFailure(classified)
+            },
+            // Its input is the key: the form still has it for another try.
+            onSettled: () => saveOwnKey.reset(),
+          })
+        },
+      }}
       onReadClipboard={readClipboardText}
       onSignInAgain={() => {
         // Back to the connect screen as it was opened (still inside first run, when that is where it
