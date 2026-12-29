@@ -1,3 +1,4 @@
+import { UNCATEGORIZED } from '@wondermoney/shared/first-spending'
 import { z } from 'zod'
 
 import { parseRuleSuggestion } from '@/features/rules/rules-contract'
@@ -224,6 +225,7 @@ export type TransactionFilters = Readonly<{
   tagIds?: readonly number[]
   /** Category keys; the server returns rows assigned to any of them. */
   categoryIds?: readonly number[]
+  uncategorized?: boolean
   /** Account keys; the server returns rows on any of them (the all-accounts ledger only). */
   accountIds?: readonly number[]
   /** `TransactionType.name` values; the server returns rows of any of them. */
@@ -262,7 +264,8 @@ export const transactionFilterParams = (filters: TransactionFilters, timeZone: s
   if (filters.needsReview) values.unreviewedOnly = 'true'
   if (filters.includeHidden) values.includeHidden = 'true'
   if (filters.tagIds && filters.tagIds.length > 0) values.tagKeys = filters.tagIds.join(',')
-  if (filters.categoryIds && filters.categoryIds.length > 0) values.categoryKeys = filters.categoryIds.join(',')
+  if (filters.uncategorized) values.categoryKeys = UNCATEGORIZED
+  else if (filters.categoryIds && filters.categoryIds.length > 0) values.categoryKeys = filters.categoryIds.join(',')
   if (filters.accountIds && filters.accountIds.length > 0) values.accountKeys = filters.accountIds.join(',')
   if (filters.transactionTypes && filters.transactionTypes.length > 0) values.transactionTypes = filters.transactionTypes.join(',')
   if (filters.merchantSearch?.trim()) values.merchantSearch = filters.merchantSearch.trim()

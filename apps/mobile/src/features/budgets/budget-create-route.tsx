@@ -7,6 +7,8 @@ import { useColorScheme } from 'react-native'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useAccounts } from '@/features/accounts/use-accounts'
 import { viewerCurrencyCode } from '@/features/accounts/viewer-currency'
+import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useIsDemoAccount } from '@/features/navigation/demo-banner'
 import { themeTokens } from '@/theme/tokens'
 
 import { BudgetCreateScreen } from './budget-create-screen'
@@ -20,6 +22,8 @@ import { useBudgetInventory } from './use-budget-inventory'
 export function BudgetCreateRoute() {
   const mutation = useCreateBudget()
   const inventory = useBudgetInventory()
+  const { readOnly } = useHouseholdMembers()
+  const demo = useIsDemoAccount()
   // The API gives a new budget its creator's own currency, which the accounts answer names.
   const currency = viewerCurrencyCode(useAccounts().data)
   const { runtime } = useProductRuntime()
@@ -47,7 +51,7 @@ export function BudgetCreateRoute() {
       // offer restricted to an empty inventory, also the fallback for older servers.
       const offer = inventory.data?.budgets.length === 0 && !inventory.isError && !inventory.isFetching
       const firstBudget = response.firstBudget ?? offer
-      if (firstBudget) queryClient.setQueryData(firstBudgetVisitKey(runtime.epochId), { visit, offer })
+      if (firstBudget) queryClient.setQueryData(firstBudgetVisitKey(runtime.epochId), { visit, offer, budgetId: response.budgetKey })
       const list = firstBudget ? { pathname: '/budgets' as const, params: { firstBudget: visit } } : '/budgets'
       const [fullResult] = await Promise.allSettled([
         queryClient.fetchQuery({ queryKey: budgetsKey(runtime.epochId), queryFn: () => runtime.apiClient.read(budgetsEndpoint), staleTime: 0 }),
@@ -76,6 +80,7 @@ export function BudgetCreateRoute() {
       else setCandidates(newBudgetCandidates(inventoryResult.value, before))
     }
   }
+  if (readOnly || demo) return <BudgetFailure title={t('budgetCreate.title')} message={t(demo ? 'budgetCreate.failures.demo' : 'budgetCreate.failures.read-only')} onBack={() => router.replace('/budgets')} palette={palette} />
   if (inventory.isLoading) return <BudgetLoading label={t('budgetCreate.inventoryLoading')} palette={palette} />
   if (!inventory.data && inventory.isError) return <BudgetFailure title={t('budgetCreate.inventoryErrorTitle')} message={t('budgetCreate.inventoryErrorMessage')} onRetry={async () => { await inventory.refetch() }} onBack={() => router.replace('/budgets')} palette={palette} />
   return <BudgetCreateScreen key={generation} currency={currency} pending={mutation.isPending} failure={failure} candidates={candidates} reconciliationFailed={reconciliationFailed} onBack={() => router.replace('/budgets')} onSubmit={submit} onCreateAnother={() => { submissionGate.current = false; setFailure(null); setCandidates(null); setReconciliationFailed(false); setGeneration((value) => value + 1) }} />

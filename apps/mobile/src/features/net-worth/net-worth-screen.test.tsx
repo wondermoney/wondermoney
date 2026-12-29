@@ -570,6 +570,12 @@ describe('NetWorthScreen (Home)', () => {
     })
   })
 
+  it('opens the required budget setup from the collapsed spending goal', async () => {
+    const { view, props } = await renderScreen({}, { setup: { account: true, transactions: true, budget: false, onboardingGoals: ['spending'] } })
+    await fireEvent.press(view.getByRole('link', { name: 'Build a budget from your spending, Incomplete' }))
+    expect(props.onNavigate).toHaveBeenCalledWith('/budgets/create')
+  })
+
   it('shows the setup checklist until every step is done, with its steps behind a toggle', async () => {
     const { view, props } = await renderScreen({}, { setup: { account: true, transactions: true, budget: true, portfolio: false } })
     expect(view.getByText('Finish setting up your dashboard')).toBeOnTheScreen()

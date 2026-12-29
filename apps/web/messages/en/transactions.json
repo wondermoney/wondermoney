@@ -1,5 +1,13 @@
 {
   "transactionsPage": {
+    "insight": {
+      "top": "Largest spending category in {period}",
+      "review": "Review uncategorized spending",
+      "dismiss": "Dismiss spending insight",
+      "confirm": "Assign {category} to {description} and mark it as reviewed?",
+      "edit": "Choose a category for {description}",
+      "error": "Could not load uncategorized spending."
+    },
     "in-view": "Transactions in view",
     "money-in": "Money in",
     "money-out": "Money out",

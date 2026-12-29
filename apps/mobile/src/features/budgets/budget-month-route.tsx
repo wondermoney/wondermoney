@@ -9,6 +9,7 @@ import { BudgetMonthScreen, type BudgetMonthViewState } from './budget-month-scr
 import { parseBudgetId, parseBudgetPeriodPart } from './budgets-contract'
 import { adjacentBudgetPeriod, mapBudget, mapBudgetYear } from './budgets-view-model'
 import { FirstBudgetPushOffer } from './first-budget-push-offer'
+import { FirstBudgetReview } from './first-budget-review'
 import { useBudgetCategoryDeleteMutation } from './use-budget-category-delete-mutation'
 import { useBudgetCategoryMutation } from './use-budget-category-mutation'
 import { useBudgetMonth } from './use-budget-month'
@@ -54,12 +55,35 @@ export function BudgetMonthRoute() {
     router.replace({ pathname: '/budgets/[budgetId]/[year]/[month]', params: { budgetId: String(budgetId), year: String(next.year), month: String(next.month) } })
   }
   const yearTotals = yearQuery.data && year !== null ? mapBudgetYear(yearQuery.data.budget, t, year).totals : null
-  const suggestions = suggestionsQuery.data
+  const matchesMonth = suggestionsQuery.data?.targetMonth.year === year
+    && suggestionsQuery.data?.targetMonth.month === month
+    && suggestionsQuery.data?.currencyCode === query.data?.budget.currencyCode
+  const suggestions = matchesMonth && suggestionsQuery.data
     ? new Map(suggestionsQuery.data.categories.map((suggestion) => [suggestion.categoryKey, suggestion]))
     : undefined
   return <BudgetMonthScreen
     state={state}
-    pushOffer={<FirstBudgetPushOffer />}
+    pushOffer={(
+      <FirstBudgetPushOffer budgetId={budgetId ?? undefined}>
+        {budgetId !== null && year !== null && month !== null && (state.status === 'loaded' || state.status === 'refresh-error') ? (
+          <FirstBudgetReview
+            budget={state.budget}
+            suggestions={suggestions}
+            onSave={async review => {
+              await categoryMutation.mutateAsync({ budgetId, year, month, ...review })
+            }}
+            onRefresh={async () => {
+              const result = await query.refetch()
+              return result.data && !result.isError ? mapBudget(result.data.budget, t, { year, month }) : null
+            }}
+            onRetry={suggestionsQuery.isError || state.status === 'refresh-error' ? () => {
+              void query.refetch()
+              void suggestionsQuery.refetch()
+            } : undefined}
+          />
+        ) : null}
+      </FirstBudgetPushOffer>
+    )}
     yearTotals={yearTotals}
     completeness={query.data?.completeness}
     yearCompleteness={yearQuery.data?.completeness}

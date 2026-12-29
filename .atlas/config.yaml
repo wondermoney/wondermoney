@@ -12,3 +12,13 @@ journeys:
     screens: [sign-in]
     flows: { web: sign-in-web }
     sources: [apps/web/components/auth, apps/mobile/src/features/auth, apps/mobile/src/app/sign-in.tsx]
+  first-spending:
+    title: Review uncategorized spending
+    screens: [first-spending, uncategorized-spending]
+    flows: { web: first-spending-web }
+    sources:
+      - apps/web/components/account/FirstSpendingInsight.tsx
+      - apps/web/components/account/ReviewCategoryPicker.tsx
+      - apps/mobile/src/features/transactions/first-spending-insight.tsx
+      - apps/mobile/src/features/transactions/review-category-picker.tsx
+      - packages/shared/lib/first-spending

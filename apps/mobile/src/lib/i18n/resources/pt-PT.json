@@ -927,6 +927,14 @@
     "optional": "Opcional"
   },
   "transactions": {
+    "insight": {
+      "edit": "Escolher uma categoria para {{description}}",
+      "top": "Categoria com mais despesas em {{period}}",
+      "review": "Rever despesas sem categoria",
+      "dismiss": "Dispensar resumo de despesas",
+      "confirm": "Atribuir a categoria {{category}} a {{description}} e marcar a transação como revista?",
+      "showAll": "Mostrar todas as transações"
+    },
     "title": "Transações",
     "helper": "Atividade recente em todas as tuas contas",
     "accountHelper": "Atividade recente de {{account}}",
@@ -3046,6 +3054,19 @@
     "remaining": "Restante",
     "inPercentage": "(em %)",
     "categoryActions": "Ações para {{name}}"
+  },
+  "budgetSuggestions": {
+    "title": "Sugerir a partir dos meus gastos",
+    "description": "Usa o mês do meio dos últimos {{months}} meses completos de gastos. Uma categoria precisa de pelo menos dois meses de histórico.",
+    "current": "Atual",
+    "applied": "Os valores sugeridos foram guardados.",
+    "all": "Selecionar tudo",
+    "clear": "Limpar seleção",
+    "total": "Plano mensal",
+    "scope": "Escolhe os valores a alterar apenas neste mês. Podes editar cada valor antes de guardar.",
+    "unavailable": "Não foi possível carregar as sugestões.",
+    "changed": "O orçamento mudou. Fecha e volta a abrir a revisão para veres os valores atuais.",
+    "saved": "Guardado"
   },
   "budgetCategory": {
     "edit": "Editar orçamento de {{name}}",

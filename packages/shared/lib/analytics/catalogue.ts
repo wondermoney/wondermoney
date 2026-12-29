@@ -255,6 +255,7 @@ export const ANALYTICS_IN_APP_NUDGES = [
   'setup_checklist',
   'mobile_companion',
   'home_insights',
+  'first_spending',
   'rule_suggestion',
   'ready_made_rules',
   'passkey_offer',
@@ -274,6 +275,7 @@ export type AnalyticsInAppNudge = (typeof ANALYTICS_IN_APP_NUDGES)[number];
 export const ANALYTICS_IN_APP_NUDGE_ACTIONS = [
   'shown',
   'clicked',
+  'completed',
   'dismissed',
 ] as const;
 
@@ -579,6 +581,14 @@ export const ANALYTICS_EVENTS = {
         description: 'The language of the account, which the notification was written in.',
       },
     },
+  },
+  budget_suggestions_completed: {
+    description:
+      'Finished budget setup after successfully applying spending suggestions in the web wizard or saving the first-budget review on mobile.',
+    surfaces: ['web', 'mobile'],
+    tier: 'behavioural',
+    question: 'activation',
+    properties: {},
   },
   budget_created: {
     description: 'A budget was created.',
@@ -1285,7 +1295,7 @@ export const ANALYTICS_EVENTS = {
       action: {
         type: 'enum',
         values: ANALYTICS_IN_APP_NUDGE_ACTIONS,
-        description: 'Whether the nudge was shown, clicked or dismissed.',
+        description: 'Whether the nudge was shown, clicked or dismissed, or its review completed (first_spending only, after confirmation and a successful category response).',
       },
       choice: {
         type: 'enum',
