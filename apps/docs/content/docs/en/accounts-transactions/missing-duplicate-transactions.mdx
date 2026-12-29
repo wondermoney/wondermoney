@@ -30,6 +30,8 @@ When WonderMoney suggests nothing, for example because the amounts differ or you
 
 If the bank's transaction is linked to a loan repayment, a reimbursement, an expense group, an installment plan or a goal, WonderMoney says which link to remove first. A match does not change the account's balance today, and you need to be able to edit the account to match its transactions.
 
+Until the bank sends the payment, your entry counts in the account's [expected balance](/en/docs/accounts-transactions/understand-transactions#expected-balance) for 7 days from its date. **Same payment** ends that, because the bank has sent it. **Keep both** does not: it says that the bank has yet to send the payment you entered.
+
 ## Before you start
 
 Confirm the account, date range, and category filters before looking deeper. If the bank connection is stale, refresh it first.
@@ -56,6 +58,7 @@ After you correct the issue, check the account again after the next sync. The sa
 ## Common issues
 
 - A manual entry was added before the bank import arrived, and a hint suggests it may be a duplicate.
+- An entry says **Not sent by the bank**: 7 days passed and the bank has not sent it. Match it with the bank's transaction, or say that it is already in the bank's balance.
 - A pending transaction left the list because the bank never confirmed it and it expired.
 - The bank omitted a transaction until the next refresh.
 - The wrong date filter made the transaction look missing.

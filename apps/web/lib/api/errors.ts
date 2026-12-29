@@ -181,6 +181,8 @@ export const API_ERROR_CODE = {
   TRANSACTION_MATCH_LINKED: "transaction_match_linked",
   /** The transaction is still pending at the bank, and an installment is only paid by a posted one (409). */
   TRANSACTION_PENDING: "transaction_pending",
+  /** Saying whether the bank's balance has an entry that no longer waits for the bank (409). */
+  TRANSACTION_NOT_WAITING: "transaction_not_waiting",
   /** Two transactions that cannot be one: another currency, direction, or neither from the bank (409). */
   TRANSACTION_MATCH_NOT_POSSIBLE: "transaction_match_not_possible",
   /** A bulk change whose filter matches more than 5,000 transactions (400). */

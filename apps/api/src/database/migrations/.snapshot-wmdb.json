@@ -29245,6 +29245,26 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "bank_wait": {
+          "name": "bank_wait",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [
+            "in_balance",
+            "unanswered"
+          ],
+          "mappedType": "enum"
+        },
         "categorization_confidence": {
           "name": "categorization_confidence",
           "type": "text",
@@ -30051,6 +30071,15 @@
           "columnNames": [],
           "composite": false,
           "constraint": false,
+          "keyName": "transaction_bank_wait_unanswered_index",
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX transaction_bank_wait_unanswered_index ON \"transaction\" (account_key, transaction_date) WHERE bank_wait = 'unanswered' AND deleted_at IS NULL"
+        },
+        {
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
           "keyName": "transaction_entered_by_hand_index",
           "primary": false,
           "unique": false,
@@ -30171,6 +30200,12 @@
           "name": "transaction_attribution_single_check",
           "expression": "not (\"attributed_to_shared\" and \"attributed_appuser_key\" is not null)",
           "definition": "check (not (\"attributed_to_shared\" and \"attributed_appuser_key\" is not null))"
+        },
+        {
+          "name": "transaction_bank_wait_check",
+          "expression": "\"bank_wait\" in ('in_balance', 'unanswered')",
+          "definition": "check (\"bank_wait\" in ('in_balance', 'unanswered'))",
+          "columnName": "bank_wait"
         },
         {
           "name": "transaction_categorization_confidence_check",

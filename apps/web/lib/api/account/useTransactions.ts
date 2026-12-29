@@ -6,8 +6,10 @@ import {
 } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
+import type { BankWaitState } from "@/lib/account/bank-wait";
 import type { TransferDestinationRow } from "@/lib/account/transaction-transfer";
 import type { FxFields } from "@/lib/fx/fx-status";
+import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
 import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
 
 import api from "../api";
@@ -132,6 +134,13 @@ export interface Transaction extends FxFields {
    * account. Null or absent when there is none.
    */
   matchSuggestion?: MatchTransaction | null;
+  /**
+   * How an entry typed on a bank-connected account stands with the bank's balance; null for every
+   * other row. Optional because an older API does not send it; read it through `bankWaitState`.
+   */
+  bankWait?: BankWaitState | null;
+  /** The viewer may say whether the bank's balance has the entry (`bankWaitAnswer`). */
+  bankWaitAnswerable?: boolean;
   categorizationConfidence?: "high" | "medium" | "low" | "none" | null;
   categorizationReason?: string | null;
   /**
@@ -319,7 +328,8 @@ export async function getTransactions(
 ): Promise<GetTransactionsResponse> {
   const { data } = await apiClient.get<GetTransactionsResponse>(
     "/v1/account/transaction",
-    { params: transactionListParams(params) },
+    // The time zone goes without a date range too: an entry waits for the bank by the viewer's days.
+    { params: { ...viewerTimeZoneParams(), ...transactionListParams(params) } },
   );
   return data;
 }

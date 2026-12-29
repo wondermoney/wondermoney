@@ -2912,7 +2912,8 @@
           "certificate": "O certificado registado nessa aplicação é o desta configuração.",
           "certificateAgain": "Podes transferi-lo novamente abaixo.",
           "production": "É a aplicação de Production que ativaste ao ligar contas.",
-          "clock": "O relógio deste servidor está certo."
+          "clock": "O relógio deste servidor está certo.",
+          "pem": "Se o navegador descarregou um ficheiro .pem quando registaste a aplicação, usa essa chave. Não precisas de voltar a ligar o teu banco."
         },
         "checking": "A verificar com a Enable Banking…",
         "retrying": "A Enable Banking ainda está a preparar a tua aplicação. A tentar novamente…",

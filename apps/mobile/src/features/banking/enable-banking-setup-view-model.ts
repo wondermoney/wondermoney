@@ -148,6 +148,11 @@ export function extractApplicationId(raw: string): string | null {
   return UUID_IN_TEXT.exec(raw.replace(/\s+/g, ''))?.[0] ?? null
 }
 
+/** Whether the text is a private key in PEM, as the API checks it (a certificate's `.pem` is not). */
+export function isPrivateKeyPem(text: string): boolean {
+  return text.includes('-----BEGIN') && text.includes('PRIVATE KEY-----')
+}
+
 export type EnableBankingSetupFailureReason =
   | 'application-not-found'
   | 'sandbox'

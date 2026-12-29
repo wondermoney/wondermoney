@@ -8,7 +8,7 @@ import { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { Category } from '@entity/Category';
 import { Currency } from '@entity/Currency';
-import { SettlementBasis, Transaction } from '@entity/Transaction';
+import { BankWait, SettlementBasis, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionType } from '@entity/TransactionType';
@@ -17,7 +17,8 @@ import { convertWithStatus, rateScope } from '@service/currency/exchange-rate';
 import { triggerRecurringDetectionAfterTransactionIngestion } from '@service/recurring/post-transaction-ingestion-detection.service';
 import { applyRulesToNewTransactions } from '@service/rules/rule-application.service';
 import { linkTags, resolveTags } from '@service/tag/tag.service';
-import { accumulateChain, awaitsAccountAmount, chainAccountAmount, chainAppuserAmount, isBankLinkedAccount, loadChainRows, recalculateChainFromAccountBalance, SETTLED_TRANSACTION_STATUSES, storedAppuserBalance } from '@service/transaction/balance-chain.service';
+import { accumulateChain, awaitsAccountAmount, chainAccountAmount, chainAppuserAmount, chainWhere, isBankLinkedAccount, loadChainRows, recalculateChainFromAccountBalance, storedAppuserBalance } from '@service/transaction/balance-chain.service';
+import { isConnectedToBank } from '@service/transaction/bank-wait.service';
 import { settleInAccountCurrency } from '@service/transaction/foreign-settlement.service';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
@@ -45,7 +46,8 @@ export interface TransactionData {
   description?: string;
   /**
    * A person typed this entry (manual or confirmed OCR entry), so the description and merchant
-   * they gave are theirs: rules never change them. False for file imports.
+   * they gave are theirs: rules never change them. On a bank-connected account the entry waits for the
+   * bank to send it (`bank-wait.ts`). False for file imports.
    */
   enteredByHand?: boolean;
   exchangeRate?: number;
@@ -125,6 +127,13 @@ class TransactionCreationService {
         const account = await em.refresh(prepared.account, { lockMode: LockMode.PESSIMISTIC_WRITE });
         if (!account) throw new NotFoundError(`Account not found: ${data.accountId}`);
         if (account.closed) throw new ConflictError('This account is closed');
+        // The bank sends its own copy of what a person types here, and its balance may not have it yet:
+        // the entry has no running balance and moves none until that is known.
+        if (data.enteredByHand && await isConnectedToBank(em, account.accountKey)) {
+          prepared.transaction.bankWait = BankWait.UNANSWERED;
+          await em.persist(prepared.transaction).flush();
+          return;
+        }
         await this.calculateAndSetBalance(em, prepared.transaction, account);
         await em.persist(prepared.transaction).flush();
         // The bank's balance already counts what the account did, this row included, so the rows on
@@ -400,7 +409,7 @@ class TransactionCreationService {
     if (!isBankLinkedAccount(account) || account.balance != null) return false;
     const withBalance = await em.count(
       Transaction,
-      { accountKey: account, balance: { $ne: null }, deletedAt: null, transactionStatusKey: { name: { $in: [...SETTLED_TRANSACTION_STATUSES] } } },
+      chainWhere(account, { balance: { $ne: null } }),
       { filters: { [HIDDEN_FILTER]: false } },
     );
     return withBalance === 0;
@@ -426,15 +435,9 @@ class TransactionCreationService {
     // A new row always sorts last within its own date (serial key), so same-date rows precede it.
     const mostRecentOlder = await em.findOne(
       Transaction,
-      {
-        accountKey: account,
-        balance: { $ne: null },
-        // Same membership as the rest of the chain — live, settled rows only, so neither a deleted
-        // row nor a PENDING row with no stored balance can be picked as a predecessor.
-        deletedAt: null,
-        transactionDate: { $lte: transaction.transactionDate },
-        transactionStatusKey: { name: { $in: [...SETTLED_TRANSACTION_STATUSES] } },
-      },
+      // The chain's own membership, so nothing outside it (a deleted, pending or waiting row) can be
+      // picked as a predecessor.
+      chainWhere(account, { balance: { $ne: null }, transactionDate: { $lte: transaction.transactionDate } }),
       {
         // The chain is physical, so hidden rows count here too.
         filters: { [HIDDEN_FILTER]: false },
@@ -455,13 +458,7 @@ class TransactionCreationService {
 
     const firstNewer = await em.findOne(
       Transaction,
-      {
-        accountKey: account,
-        balance: { $ne: null },
-        deletedAt: null,
-        transactionDate: { $gt: transaction.transactionDate },
-        transactionStatusKey: { name: { $in: [...SETTLED_TRANSACTION_STATUSES] } },
-      },
+      chainWhere(account, { balance: { $ne: null }, transactionDate: { $gt: transaction.transactionDate } }),
       {
         filters: { [HIDDEN_FILTER]: false },
         orderBy: { transactionDate: QueryOrder.ASC, transactionKey: QueryOrder.ASC },

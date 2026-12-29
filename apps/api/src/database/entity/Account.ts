@@ -95,7 +95,8 @@ export class Account extends Base {
   /**
    * What the account held, in the account currency, before its first transaction: the balance
    * typed when a manual account is created, or the provider's balance the first time a synced
-   * account is seen. Net worth history counts the account at this value from
+   * account is seen, until that account loses its bank link and it is worked out from the rows
+   * (`releaseAccountsFromLostAccess`). Net worth history counts the account at this value from
    * `openingBalanceDate` until a transaction carries a running balance. Null when unknown.
    */
   @Property({ columnType: 'numeric(18, 4)', nullable: true })

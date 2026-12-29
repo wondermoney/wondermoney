@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { PortfolioCostBasisMethod } from '@app/constants/portfolio-cost-basis';
+import { BankWait } from '@entity/Transaction';
 import { BUDGET_PERIOD_START_DAY_MAX, BUDGET_PERIOD_START_DAY_MIN } from '@service/budget/budget-period';
 import { EXPORT_FORMAT } from '@service/data-export/export-format';
 import { MAX_LOAN_TERM_MONTHS } from '@service/loan/amortization-schedule';
@@ -190,6 +191,8 @@ const transaction = z.object({
   bankMerchantName: text(255).optional(),
   /** Before 1.19, true for a row imported from a statement file too. */
   bankSynced: z.boolean(),
+  /** Whether the bank's balance has an entry typed on a connected account (1.29). */
+  bankWait: z.enum(BankWait).nullable().optional(),
   createdAt: optionalTimestamp,
   date: optionalTimestamp,
   description: text(10_000),

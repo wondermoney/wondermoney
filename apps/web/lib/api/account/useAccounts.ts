@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient, type UseQueryOptions } from "@ta
 import type { AxiosInstance } from "axios";
 
 import type { FxStatus } from "@/lib/fx/fx-status";
+import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
 import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
 
 import api from "../api";
@@ -78,6 +79,12 @@ export interface Account {
   /** Current balance net of pending transactions. Null when unknown. */
   availableBalance: number | null;
   appuserCurrencyAvailableBalance: number | null;
+  /**
+   * The bank's balance plus the entries people typed that the bank has not sent yet; null when it is no
+   * different. Shown on the account's own page only: no list, total or chart counts it. Optional so older
+   * fixtures still type-check; `normalizeAccount` always fills it.
+   */
+  expectedBalance?: ExpectedBalance | null;
   /** Sync freshness signal for open-banking accounts. Null for manual/unknown. */
   syncStatus: SyncStatus | null;
   /**
@@ -89,6 +96,25 @@ export interface Account {
   fxRateDate?: string | null;
   /** The card's cycle and limit, or null when the account is not a credit card. */
   creditCard?: CreditCardSettings | null;
+}
+
+export interface ExpectedBalance {
+  /** In the account's currency. */
+  balance: number;
+  /** In the owner's currency, like `appuserCurrencyBalance`; null when a rate is missing. */
+  appuserCurrencyBalance: number | null;
+  /** Newest first. The bank's balance plus their amounts is `balance`. */
+  entries: ExpectedBalanceEntry[];
+}
+
+export interface ExpectedBalanceEntry {
+  /** What it adds, signed, in the account's currency. */
+  amount: number;
+  description: string | null;
+  merchantName: string | null;
+  /** ISO. */
+  transactionDate: string;
+  transactionKey: number;
 }
 
 export type AccountCsvImportFormat = "bank" | "generic";
@@ -290,6 +316,44 @@ function normalizeCreditCardSettings(
   };
 }
 
+const isFiniteNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
+const textOrNull = (value: unknown): string | null =>
+  typeof value === "string" ? value : null;
+
+// Lenient: an older API sends none. A figure whose entries can't all be read is left out, since it
+// would not add up to what the list under it says.
+function normalizeExpectedBalance(value: unknown): ExpectedBalance | null {
+  if (!isRecord(value) || !isFiniteNumber(value.balance)) return null;
+  if (!Array.isArray(value.entries) || value.entries.length === 0) return null;
+  const entries: ExpectedBalanceEntry[] = [];
+  for (const entry of value.entries as unknown[]) {
+    if (
+      !isRecord(entry) ||
+      !isFiniteNumber(entry.amount) ||
+      !isFiniteNumber(entry.transactionKey) ||
+      typeof entry.transactionDate !== "string"
+    ) {
+      return null;
+    }
+    entries.push({
+      amount: entry.amount,
+      description: textOrNull(entry.description),
+      merchantName: textOrNull(entry.merchantName),
+      transactionDate: entry.transactionDate,
+      transactionKey: entry.transactionKey,
+    });
+  }
+  return {
+    balance: value.balance,
+    appuserCurrencyBalance: isFiniteNumber(value.appuserCurrencyBalance)
+      ? value.appuserCurrencyBalance
+      : null,
+    entries,
+  };
+}
+
 function normalizeAccount(account: unknown): Account {
   if (!isRecord(account)) throw invalidAccountsResponse();
 
@@ -393,6 +457,7 @@ function normalizeAccount(account: unknown): Account {
     appuserCurrencyAvailableBalance: normalizeNullableBalance(
       account.appuserCurrencyAvailableBalance,
     ),
+    expectedBalance: normalizeExpectedBalance(account.expectedBalance),
     syncStatus: normalizeSyncStatus(account.syncStatus),
     // Lenient: an unknown or absent status reads as "not said".
     fxStatus: VALID_FX_STATUS.has(account.fxStatus as FxStatus)
@@ -482,7 +547,9 @@ export function normalizeAccountsResponse(
 export async function getAccounts(
   apiClient: AxiosInstance = api,
 ): Promise<GetAccountsResponse> {
-  const response = await apiClient.get<GetAccountsWireResponse>("/v1/account");
+  const response = await apiClient.get<GetAccountsWireResponse>("/v1/account", {
+    params: viewerTimeZoneParams(),
+  });
   return normalizeAccountsResponse(response?.data);
 }
 

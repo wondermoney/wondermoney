@@ -49,7 +49,7 @@ import {
 } from '@controller/account';
 import { getCreditCardStatementDetailHandler, getCreditCardStatementsHandler, getCreditCardSummariesHandler, putCreditCardSettings } from '@controller/account/credit-card';
 import { setTransactionTags } from '@controller/tag';
-import { dismissTransactionMatch, getMatchCandidates, matchTransaction } from '@controller/transaction-match';
+import { dismissTransactionMatch, getMatchCandidates, matchTransaction, putBankBalanceAnswer } from '@controller/transaction-match';
 import { getReimbursementSuggestions, getTransactionReimbursements, linkReimbursement, unlinkReimbursement } from '@controller/transaction-reimbursement';
 import { removeTransactionSplits, setTransactionSplits } from '@controller/transaction-split';
 import { requireWritableAccount, requireWritableTransaction } from '@middleware/account-access';
@@ -87,6 +87,7 @@ router.delete('/transaction/:transactionId/splits', requireWritableTransaction, 
 router.get('/transaction/:transactionId/match/candidates', getMatchCandidates);
 router.post('/transaction/:transactionId/match', requireWritableTransaction, matchTransaction);
 router.post('/transaction/:transactionId/match/dismiss', requireWritableTransaction, dismissTransactionMatch);
+router.put('/transaction/:transactionId/bank-balance', requireWritableTransaction, putBankBalanceAnswer);
 router.get('/transaction/:transactionId/reimbursements/suggestions', getReimbursementSuggestions);
 router.get('/transaction/:transactionId/reimbursements', getTransactionReimbursements);
 router.post('/transaction/:transactionId/reimbursements', requireWritableTransaction, linkReimbursement);

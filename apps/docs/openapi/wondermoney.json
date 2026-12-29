@@ -273,6 +273,69 @@
               "code"
             ]
           },
+          "expectedBalance": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "appuserCurrencyBalance": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "In the owner’s currency; null when `appuserCurrencyBalance` or an entry has no rate."
+              },
+              "balance": {
+                "type": "number",
+                "description": "The bank’s `balance` plus the `amount` of every entry, in the account’s currency."
+              },
+              "entries": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "type": "number",
+                      "description": "Signed, in the account’s currency."
+                    },
+                    "description": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "merchantName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "transactionDate": {
+                      "type": "string"
+                    },
+                    "transactionKey": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "description",
+                    "merchantName",
+                    "transactionDate",
+                    "transactionKey"
+                  ]
+                },
+                "description": "The entries it counts, newest first."
+              }
+            },
+            "required": [
+              "appuserCurrencyBalance",
+              "balance",
+              "entries"
+            ],
+            "description": "On a bank-connected account: the bank’s balance plus the entries typed by hand that the bank has not sent yet, each for 7 days from its date by the calendar of `timezone`. Null when that is no different from `balance`. No other balance or total counts them."
+          },
           "fxRateDate": {
             "type": [
               "string",
@@ -393,6 +456,7 @@
           "creditCard",
           "csvImportFormat",
           "currencyKey",
+          "expectedBalance",
           "fxRateDate",
           "fxStatus",
           "isJoint",
@@ -8053,7 +8117,7 @@
               "number",
               "null"
             ],
-            "description": "The running balance after this row, in the account’s currency."
+            "description": "The running balance after this row, in the account’s currency; null for one in no balance (pending, or see `bankWait`)."
           },
           "bankSynced": {
             "type": "boolean",
@@ -8088,6 +8152,24 @@
               "null"
             ],
             "description": "The bank’s own date, while `transactionDate` is a date the person chose; null otherwise. The two can be the same day."
+          },
+          "bankWait": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "in_balance",
+              "not_sent",
+              "upcoming",
+              "waiting",
+              null
+            ],
+            "description": "How an entry typed by hand on a bank-connected account stands with the bank’s balance: `waiting` for the bank to send it and counted in the account’s `expectedBalance`; `upcoming`, to be counted from its date on; `not_sent` within 7 days, so counted no more; or `in_balance`, as a person said. All but `in_balance` have a null `balance`. Null for every other transaction, an entry matched with the bank’s copy included."
+          },
+          "bankWaitAnswerable": {
+            "type": "boolean",
+            "description": "The caller may say whether the bank’s balance already has the entry, or take that back."
           },
           "dateEditable": {
             "type": "boolean",
@@ -8430,6 +8512,8 @@
           "bankSynced",
           "bankMatchable",
           "bankTransactionDate",
+          "bankWait",
+          "bankWaitAnswerable",
           "dateEditable",
           "description",
           "descriptionDirty",
@@ -9226,6 +9310,16 @@
         "x-required-scopes": [
           "read",
           "write"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
+          }
         ],
         "responses": {
           "200": {
@@ -12800,6 +12894,14 @@
             "required": true,
             "name": "accountId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
           }
         ],
         "responses": {

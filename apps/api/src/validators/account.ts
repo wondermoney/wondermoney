@@ -316,7 +316,9 @@ export const getAccountPresignedUrlForUploadRequestSchema = z.object({ params: z
 export const startAccountCsvImportRequestSchema = z.object({ body: z.object({ bankName: z.string().optional(), correlationId: z.string().optional(), fileName: importFileNameInput.optional(), key: z.string().min(1), mapping: statementMappingSchema.optional() }), params: z.object({ accountId: positiveIntId }) });
 export const previewAccountCsvImportRequestSchema = z.object({ body: z.object({ key: z.string().min(1), mapping: statementMappingSchema.optional() }), params: z.object({ accountId: positiveIntId }) });
 export const getCategorySpendingRequestSchema = z.object({ query: z.object({ fromDate: validDate.optional(), limit: boundedLimit({ defaultValue: 100, max: 500 }).optional().default(100), memberKeys: csvMemberList, timezone: viewerTimeZone, toDate: validDate.optional() }) });
-export const getAccountRequestSchema = z.object({ params: z.object({ accountId: positiveIntId }) });
+/** `timezone` is the calendar an entry waits for the bank by (`expectedBalance`); UTC without one. */
+export const getAccountRequestSchema = z.object({ params: z.object({ accountId: positiveIntId }), query: z.object({ timezone: viewerTimeZone }) });
+export const getAccountsRequestSchema = z.object({ query: z.object({ timezone: viewerTimeZone }) });
 export const getAccountSharesRequestSchema = z.object({ params: z.object({ accountId: positiveIntId }) });
 /**
  * `PUT /v1/account/:accountId/shares`: who sees and who changes the account, replaced as a whole.

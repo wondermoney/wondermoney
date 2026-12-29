@@ -4803,13 +4803,25 @@
           "id": "El ID se copió de la aplicación correcta.",
           "certificate": "El certificado registrado en esa aplicación es el de esta configuración.",
           "certificateAgain": "Cópialo o compártelo de nuevo abajo.",
-          "production": "Es la aplicación de Production que activaste vinculando cuentas."
+          "production": "Es la aplicación de Production que activaste vinculando cuentas.",
+          "pem": "Si el navegador descargó un archivo .pem cuando registraste la aplicación, usa esa clave. No tendrás que volver a vincular tu banco."
         },
         "waiting": "El certificado espera su ID de aplicación hasta el {{date}}.",
         "submit": "Activar",
         "submitting": "Activando…",
         "retrying": "Enable Banking todavía está preparando tu aplicación. Volviendo a intentarlo…",
         "stopRetrying": "Cancelar"
+      },
+      "ownKey": {
+        "action": "Ya tengo una clave",
+        "title": "Añade tu clave",
+        "body": "Cuando registras una aplicación con “Generate in the browser”, Enable Banking descarga su clave en un archivo .pem. Elige ese archivo o pega su contenido.",
+        "chooseFile": "Elegir el archivo .pem",
+        "keyLabel": "Clave privada",
+        "submit": "Probar y guardar",
+        "fileFailed": "No se pudo leer ese archivo. Pega su contenido.",
+        "invalid": "Esto no parece una clave privada. Usa el archivo .pem que descargó Enable Banking.",
+        "notFound": "Enable Banking no reconoce este ID de aplicación con esta clave. Comprueba que el archivo .pem es el de esta aplicación."
       },
       "totpLabel": "Código del autenticador",
       "totpHint": "De tu app de autenticación, porque tienes activada la autenticación en dos pasos.",

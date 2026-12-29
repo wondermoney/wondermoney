@@ -78,8 +78,9 @@ export async function matchWorld(db: ReturnType<typeof useTestDatabase>) {
       return async () => (await db.em().findOneOrFail(LoanRepaymentLink, { loanRepaymentLinkKey: link.loanRepaymentLinkKey }, { filters: false })).paymentDate;
     },
     row: async (transactionKey: number) => { const row = await find({ transactionKey }); if (!row) throw new Error('No such transaction'); return row; },
-    sync: (booked: BankSyncTransaction[], pending: BankSyncTransaction[] = []) => syncService.syncTransactionsForRequisition(
-      { connection: connectionRef(connection.enableBankingConnectionKey, { appuserId: appuser.appuserKey, tenantId: tenant.tenantKey }), fetchWindowDays: 60 },
+    /** `withoutBalance`: the bank gave no balance this time, so one is worked out from the rows. */
+    sync: (booked: BankSyncTransaction[], pending: BankSyncTransaction[] = [], { withoutBalance = false } = {}) => syncService.syncTransactionsForRequisition(
+      { connection: connectionRef(connection.enableBankingConnectionKey, { appuserId: appuser.appuserKey, tenantId: tenant.tenantKey }), fetchWindowDays: 60, ...(withoutBalance ? { staleBalanceAccountIds: [account.accountId ?? ''] } : {}) },
       { em: db.em(), provider: providerFromClient({ account: () => ({ getTransactions: () => Promise.resolve({ transactions: { booked, pending } }) }) }), reportAccountFailure: () => undefined },
     ),
   };

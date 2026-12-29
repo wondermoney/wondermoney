@@ -1,3 +1,4 @@
+import type { EntityManager as CoreEntityManager } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { Account } from '@entity/Account';
@@ -8,6 +9,8 @@ import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/
 import { ExistingAccountOffer } from '@entity/ExistingAccountOffer';
 import { ReconnectCardQuestion } from '@entity/ReconnectCardQuestion';
 import { enableBankingConsentOf } from '@service/enable-banking/enable-banking-consent';
+import { endRowsOnAccountBalance } from '@service/transaction/balance-chain.service';
+import { endBankWaits } from '@service/transaction/bank-wait.service';
 import logger from '@utils/logger';
 
 /**
@@ -201,9 +204,10 @@ export async function promoteStandbyConnections(em: EntityManager, now = new Dat
  * After a change of who sees `accountKeys` (shares replaced, the account made private): the members
  * who no longer see an account stop serving it. Their standby rows go, and an account that sits on a
  * connection of theirs moves to another live one that serves it (its owner's first), or back onto its
- * owner's ended one, unsynced until they reconnect, or, with neither, off any connection.
+ * owner's ended one, unsynced until they reconnect, or, with neither, off any connection. Its balance
+ * then follows its transactions. Call it in a transaction, with the account's changes flushed.
  */
-export async function releaseAccountsFromLostAccess(em: EntityManagerLike, accountKeys: readonly number[], now = new Date()): Promise<void> {
+export async function releaseAccountsFromLostAccess(em: CoreEntityManager & EntityManagerLike, accountKeys: readonly number[], now = new Date()): Promise<void> {
   for (const accountKey of new Set(accountKeys)) {
     const account = await em.findOne(Account, { accountKey, deletedAt: null }, { filters: false });
     if (!account) continue;
@@ -218,27 +222,48 @@ export async function releaseAccountsFromLostAccess(em: EntityManagerLike, accou
     if (own && ownMember !== undefined && !await memberServesAccount(em, account, ownMember)) lost.add(own.enableBankingConnectionKey);
     if (lost.size === 0) continue;
     // Their connection is live: the account must leave it, even to no connection at all.
-    if (own && lost.has(own.enableBankingConnectionKey)) await moveOff(em, account, [...lost], now, { detach: true });
+    const unlinked = own && lost.has(own.enableBankingConnectionKey) && await moveOff(em, account, [...lost], now, { detach: true }) === 'unlinked';
     await em.nativeDelete(AccountStandbyConnection, { accountKey, enableBankingConnectionKey: { $in: [...lost] } }, { filters: false });
+    // Left with no connection, what was typed on it waits for no bank and joins its balances.
+    const tenantKey = keyOf(account.tenantKey, 'tenantKey');
+    if (tenantKey !== undefined) await endBankWaits(em, tenantKey, [accountKey]);
+    // Last: it reads the account's rows as they are left.
+    if (unlinked) await openOnItsRows(em, accountKey);
   }
 }
 
 /**
- * Moves the account off `leaving` connections: onto a live one that serves it, else onto its owner's.
- * With neither, `detach` takes it off any connection; otherwise it stays where it is (a removed
- * connection syncs nothing).
+ * An account that has just lost its bank link opens on what it held before its oldest row, so that its
+ * opening balance plus its rows is the balance the bank last gave. What it opened on as a bank account
+ * (the bank's first balance, or a figure a person stated before linking it) says nothing about that.
+ *
+ * Taking it off its connection updated its row, which holds the account until this transaction commits:
+ * it is read again, not locked again (`transaction-lock.ts`).
  */
-async function moveOff(em: EntityManagerLike, account: Account, leaving: readonly number[], now: Date, options: { detach?: boolean } = {}): Promise<void> {
+async function openOnItsRows(em: EntityManagerLike, accountKey: number): Promise<void> {
+  const account = await em.findOne(Account, { accountKey }, { filters: false, refresh: true });
+  if (account?.balance == null) return;
+  account.openingBalanceStatedAt = undefined;
+  await endRowsOnAccountBalance(em, account, { $ne: null });
+}
+
+/**
+ * Moves the account off `leaving` connections: onto a live one that serves it, else onto its owner's.
+ * With neither, `detach` takes it off any connection (`unlinked`); otherwise it stays where it is (a
+ * removed connection syncs nothing).
+ */
+async function moveOff(em: EntityManagerLike, account: Account, leaving: readonly number[], now: Date, options: { detach?: boolean } = {}): Promise<'moved' | 'stayed' | 'unlinked'> {
   const target = await standbyToMoveTo(em, account, leaving, now, true);
   if (!target && !options.detach) {
     logger.warn({ accountKey: account.accountKey }, 'Account sits on a removed connection and no other serves it; it waits unsynced for its owner to reconnect');
-    return;
+    return 'stayed';
   }
   const moved = await moveAccountTo(em, account, target?.enableBankingConnectionKey ?? null, target?.accountId ?? null);
-  if (!moved) return;
+  if (!moved) return 'stayed';
   const live = target ? isLiveConnection(target.enableBankingConnectionKey, now) : false;
   if (live) logger.info({ accountKey: account.accountKey }, 'Account moved back off a connection whose member no longer serves it');
   else logger.warn({ accountKey: account.accountKey }, 'Account moved off a connection whose member no longer serves it; it waits unsynced for its owner to reconnect');
+  return target ? 'moved' : 'unlinked';
 }
 
 /**

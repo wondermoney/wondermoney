@@ -26,6 +26,7 @@ import { portfolioCountedInAccount, type PortfolioLinkFields, shouldSuggestPortf
 import { type PortfolioSnapshotValue, snapshotInViewerCurrency, historyRatePairs as snapshotRatePairs, storedSnapshotValue } from '@service/portfolio/portfolio-history-currency';
 import portfolioHoldingsService from '@service/portfolio/portfolio-holdings.service';
 import portfolioSnapshotService from '@service/portfolio/portfolio-snapshot.service';
+import { runningBalanceSql } from '@service/transaction/bank-wait';
 import { transactionCalendarDay } from '@service/transaction/transaction-date-range';
 import { excludeExpired, notExpiredTransactionSql, postedTransactionSql } from '@service/transaction/transaction-status';
 import { accountNameOrNull } from '@utils/account-name';
@@ -981,6 +982,7 @@ function nextUtcDay(date: Date) { return new Date(Date.UTC(date.getUTCFullYear()
  * (`balance-series.service.ts`). When one of those amounts is not known, the evening's balances are
  * not either: the account closes on its newest balance before them plus the evening's own amounts,
  * or on that balance alone, marked incomplete, when one of these is not known as well.
+ * An entry the bank's balance may not have yet has no part in any of it (`bank-wait.ts`).
  * Even without a next-day booking, an evening amount missing after the last usable running
  * balance leaves the point incomplete. An amount already covered by that balance does not.
  *
@@ -1022,6 +1024,7 @@ async function prefetchAccountBalancesByPoint(
              and t."tenant_key" = ${tenant}
              and t."deleted_at" is null
              and ${sql.raw(postedTransactionSql('t'))}
+             and ${sql.raw(runningBalanceSql('t'))}
              and t."transaction_date" = p.next_day
          ) booking
        ) next_day_bookings
@@ -1058,6 +1061,7 @@ async function prefetchAccountBalancesByPoint(
              and t."tenant_key" = ${tenant}
              and t."deleted_at" is null
              and ${sql.raw(postedTransactionSql('t'))}
+             and ${sql.raw(runningBalanceSql('t'))}
              and t."transaction_date" > p.next_day
              and t."transaction_date" < p.close
          ) entry

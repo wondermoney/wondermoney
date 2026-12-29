@@ -97,7 +97,7 @@ Anche i periodi della pagina dei conti seguono il tuo calendario: **1 mese** ini
 
 ## Saldo iniziale [#opening-balance]
 
-Le transazioni di un singolo conto terminano con una riga **Saldo iniziale**, sotto la transazione meno recente: quanto c'era sul conto prima di quella. Il saldo iniziale più tutte le transazioni contabilizzate dà il saldo del conto.
+Le transazioni di un singolo conto terminano con una riga **Saldo iniziale**, sotto la transazione meno recente: quanto c'era sul conto prima di quella. Il saldo iniziale più tutte le transazioni contabilizzate dà il saldo del conto, escluse le voci che [la banca non ha ancora inviato](#expected-balance).
 
 La riga compare quando il periodo arriva fino alla transazione meno recente del conto e non è attivo nessun altro filtro, nella pagina delle transazioni del conto e quando l'elenco di tutti i conti è filtrato su uno solo. Non è una transazione. Non conta mai come entrata o spesa, e nessun report, totale, categoria o esportazione la comprende.
 
@@ -105,6 +105,25 @@ La riga compare quando il periodo arriva fino alla transazione meno recente del 
 - **In un conto manuale o importato** puoi correggerlo. Apri la riga, inserisci il saldo e scegli **Salva** (nell'app mobile, **Salva modifiche**). WonderMoney ricalcola poi il saldo dopo ogni transazione e quello del conto. Chi può solo vedere il conto non può cambiarlo.
 
 Non aggiungere il saldo iniziale come transazione in un conto collegato alla banca. Il saldo della banca comprende già quel denaro, quindi la transazione conterebbe come un'entrata che non hai mai avuto, e il saldo iniziale diminuirebbe dello stesso importo.
+
+## Saldo atteso [#expected-balance]
+
+Il saldo di un conto collegato alla banca è la cifra che la banca comunica. Quando aggiungi un pagamento a mano o da uno scontrino prima che la banca lo invii, quella cifra non lo comprende ancora. La pagina del conto mostra allora una seconda cifra, più piccola, sotto il saldo: il **Saldo atteso**, cioè il saldo della banca più ciò che hai aggiunto e che la banca non ha ancora inviato. Selezionalo per vedere il saldo della banca, ogni voce che conta e il totale. Quando i due coincidono, compare solo il saldo.
+
+Una voce conta per 7 giorni dalla sua data, e una con una data futura conta a partire da quella data. Nel frattempo la sua riga dice **In attesa della banca**. Smette di contare prima quando:
+
+- la banca invia il pagamento e tu [abbini le due voci](/it/docs/accounts-transactions/missing-duplicate-transactions#an-entry-you-added-and-the-banks-copy);
+- indichi che il saldo della banca la comprende già. Alcune banche abbassano il saldo prima di inviare il pagamento. Apri la voce, o il menu della sua riga, e scegli **Già nel saldo della banca**. Per tornare indietro, scegli **Non ancora nel saldo della banca**;
+- importi un estratto conto che mostra il pagamento, escludi quella riga perché è un duplicato e il saldo della banca è di quel giorno o successivo;
+- la elimini o la nascondi.
+
+Dopo 7 giorni la voce non conta più e la sua riga dice **Non inviato dalla banca**. Puoi ancora abbinarla, o indicare che è già nel saldo della banca. WonderMoney non lo decide al posto tuo. Chi può solo vedere il conto vede tutto questo, ma non può rispondere.
+
+- **Tutte le altre cifre restano quelle della banca.** Il saldo e il saldo disponibile del conto, il patrimonio netto, la pagina iniziale e le previsioni non contano la voce. Le spese, i budget e i report la contano come qualsiasi altra transazione, come hanno sempre fatto.
+- **La voce non ha un saldo progressivo** mentre aspetta, né quando è segnata come **Non inviato dalla banca**. Lo riceve quando la abbini o indichi che è nel saldo della banca.
+- **Quando scolleghi la banca**, nessuna banca invierà più queste voci, quindi quelle ancora in attesa o non inviate diventano transazioni normali, con il loro saldo progressivo. Il saldo del conto resta l'ultimo comunicato dalla banca, e il saldo atteso scompare. Una connessione che va solo rinnovata non cambia nulla.
+
+Le transazioni importate da un file non aspettano mai la banca, e nemmeno le voci che hai aggiunto prima che WonderMoney avesse il saldo atteso. In un conto che tieni a mano, il saldo segue già le tue transazioni. Nell'app mobile funziona nelle versioni successive alla 1.0.26.
 
 ## Totali [#totals]
 

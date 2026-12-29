@@ -97,7 +97,7 @@ The accounts page's periods follow your calendar too: **1 Month** starts on the 
 
 ## Opening balance
 
-One account's transactions end with an **Opening balance** row, below the oldest transaction: what the account held before it. The opening balance plus every posted transaction is the account's balance.
+One account's transactions end with an **Opening balance** row, below the oldest transaction: what the account held before it. The opening balance plus every posted transaction is the account's balance, leaving out entries [the bank hasn't sent](#expected-balance).
 
 The row appears when the date range reaches the account's oldest transaction and no other filter is on, on the account's own transactions page and when the list of all accounts is filtered to one. It is not a transaction. It never counts as income or spending, and no report, total, category or export includes it.
 
@@ -105,6 +105,25 @@ The row appears when the date range reaches the account's oldest transaction and
 - **On a manual or imported account** you can correct it. Open the row, enter the balance and choose **Save** (in the mobile app, **Save changes**). WonderMoney then recalculates the balance after each transaction, and the account's own. Someone who can only view the account cannot change it.
 
 Don't add an opening balance as a transaction on a bank-connected account. The bank's balance already includes that money, so the transaction would count as income you never had, and the opening balance would drop by the same amount.
+
+## Expected balance
+
+The balance of a bank-connected account is the figure your bank reports. When you add a payment by hand or from a receipt before the bank sends it, that figure does not include it yet. The account's page then shows a second, smaller one under the balance: **Expected balance**, the bank's balance plus what you added that the bank hasn't sent yet. Select it to see the bank's balance, each entry it counts and the total. When the two are the same, only the balance shows.
+
+An entry counts for 7 days from its date, and one dated in the future counts from its date on. Meanwhile its row says **Waiting for the bank**. It stops counting sooner when:
+
+- the bank sends the payment and you [match the two](/en/docs/accounts-transactions/missing-duplicate-transactions#an-entry-you-added-and-the-banks-copy);
+- you say that the bank's balance already has it. Some banks lower the balance before they send the payment. Open the entry, or its row's menu, and choose **Already in the bank's balance**. To take that back, choose **Not in the bank's balance yet**;
+- you import a statement that shows the payment, leave that row out as a duplicate, and the bank's balance is from that day or later;
+- you delete or hide it.
+
+After 7 days the entry no longer counts, and its row says **Not sent by the bank**. You can still match it, or say that it is already in the bank's balance. WonderMoney does not decide that for you. Someone who can only view the account sees all this and cannot answer.
+
+- **Every other figure stays the bank's.** The account's balance and available balance, net worth, the home page and forecasts do not count the entry. Spending, budgets and reports count it like any other transaction, as they always did.
+- **The entry has no running balance** while it waits, or once it is marked **Not sent by the bank**. It gets one when you match it or say that it is in the bank's balance.
+- **When you disconnect the bank**, no bank will send the entries any more, so those still waiting or not sent become normal transactions with a running balance. The account's balance stays the last one the bank reported, and the expected balance goes away. A connection that only needs to be renewed changes nothing.
+
+Transactions imported from a file never wait for the bank, nor do entries you added before WonderMoney had the expected balance. On an account you keep by hand, the balance already follows your transactions. In the mobile app this works in versions after 1.0.26.
 
 ## Totals
 

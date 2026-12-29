@@ -1,5 +1,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import { runningBalanceSql } from '@service/transaction/bank-wait';
+
 /**
  * Give every account without an opening balance the one it can be derived from, and return how
  * many accounts changed.
@@ -7,7 +9,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
  * Accounts created before `Account.openingBalance` existed have none, so net worth history could
  * not count them before their first transaction. The opening balance is:
  *   - with settled rows: the balance before the oldest one in chain order
- *     (`balance - settlementAmount` of the first BOOKED, dated row; see `balance-chain.service.ts`);
+ *     (`balance - settlementAmount` of the first BOOKED, dated row of the chain; see `balance-chain.service.ts`);
  *   - with none: the balance the account holds now (a manual account's typed balance, or a synced
  *     account's provider balance).
  * Either way it is dated when the account was created. An account whose oldest row carries no
@@ -35,6 +37,7 @@ export async function backfillAccountOpeningBalances(em: EntityManager): Promise
            and t."deleted_at" is null
            and ts."name" = 'BOOKED'
            and t."transaction_date" is not null
+           and ${runningBalanceSql('t')}
          order by t."transaction_date" asc, t."transaction_key" asc
          limit 1
        ) first_row on true

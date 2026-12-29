@@ -12,7 +12,7 @@ import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
 import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAttachment } from '@entity/TransactionAttachment';
-import { loadSharedAccountKeys, visibleAccountWhere } from '@service/account/account-access';
+import { type AccountActor, loadSharedAccountKeys, visibleAccountWhere, writableAccountKeys } from '@service/account/account-access';
 import { type RateScope, rateScope } from '@service/currency/exchange-rate';
 import { describeFx, type FxDisplay, UNKNOWN_FX } from '@service/currency/fx-display';
 import { accountAttributionDto, loadActiveMembers, transactionAttributionDto, type TransactionAttributionDto } from '@service/household/member-attribution';
@@ -20,7 +20,9 @@ import { liveLoanLinkWhere } from '@service/loan/loan-link';
 import { repaymentApplies } from '@service/loan/loan-repayment-validity';
 import { completenessFromCounts } from '@service/reports/report-currency';
 import { compareTags, type TagDto, toTagDto } from '@service/tag/tag.service';
-import { awaitsAccountAmount, isBankLinkedAccount, loadOldestChainRow, openingBefore } from '@service/transaction/balance-chain.service';
+import { awaitsAccountAmount, hasPlaceInBalance, isBankLinkedAccount, loadOldestChainRow, openingBefore } from '@service/transaction/balance-chain.service';
+import { type BankWaitDay, type BankWaitState, bankWaitStateOf } from '@service/transaction/bank-wait';
+import { accountsConnectedToBank } from '@service/transaction/bank-wait.service';
 import { type CategorySpendingFlags, loadCategorySpendingFlags } from '@service/transaction/category-spending';
 import { describeMatchSuggestions, findMatchSuggestions, type MatchSuggestionDto } from '@service/transaction/match-suggestion.service';
 import { toMerchantDto } from '@service/transaction/merchant-logo';
@@ -85,7 +87,7 @@ export interface TransactionRecurringSeriesDto {
  * currency, with their `completeness`) are the first page's too, summed by the same query as the
  * count; they add real transactions only.
  */
-type TransactionRow = Omit<ReturnType<typeof toTransactionRow>, 'appuserCurrencyKey' | 'settlementCurrencyKey'> & {
+type TransactionRow = BankWaitDto & Omit<ReturnType<typeof toTransactionRow>, 'appuserCurrencyKey' | 'bankWait' | 'settlementCurrencyKey'> & {
   appuserCurrencyKey: Pick<Currency, 'code'>;
   matchSuggestion: MatchSuggestionDto | null;
   settlementCurrencyKey: Pick<Currency, 'code'>;
@@ -143,12 +145,14 @@ export async function listTransactions(request: TransactionListRequest) {
   const spendingFlags = await loadCategorySpendingFlags(DI.em, tenantKey);
   const fx = await describeTransactionsFx(transactions, rateScope(tenantKey));
   const members = await loadActiveMembers(DI.em, tenantKey);
+  const waits = await describeBankWaits(transactions, { appuserKey: viewerAppuserKey, householdRole, tenantKey }, { now: new Date(), timeZone: request.filters.timeZone });
   const rows = transactions.map((transaction, index) => {
     const row = {
       ...toTransactionRow(transaction, viewerAppuserKey, sharedAccountKeys, spendingFlags, members),
       ...(fx[index] ?? UNKNOWN_FX),
       // The ledger shows a paperclip only when there is something behind it.
       attachmentCount: attachmentCounts.get(transaction.transactionKey) ?? 0,
+      ...(waits.get(transaction.transactionKey) ?? NEVER_WAITS),
       // The bank's transaction this entry may be the same payment as; only for who may change the account.
       matchSuggestion: matches.get(transaction.transactionKey) ?? null,
       reimbursements: reimbursements.get(transaction.transactionKey) ?? [],
@@ -222,6 +226,30 @@ async function describeTransactionsFx(transactions: Transaction[], scope: RateSc
     })),
     scope,
   );
+}
+
+/** How a row stands with the bank's balance (`bank-wait.ts`), and whether the viewer can say so. */
+interface BankWaitDto {
+  bankWait: BankWaitState | null;
+  bankWaitAnswerable: boolean;
+}
+
+const NEVER_WAITS: BankWaitDto = { bankWait: null, bankWaitAnswerable: false };
+
+/**
+ * The page's entries that wait, or waited, for the bank. Answering takes a member who may change the
+ * account, and a bank connection: once that is gone an answer stands.
+ */
+async function describeBankWaits(transactions: Transaction[], actor: AccountActor, day: BankWaitDay): Promise<Map<number, BankWaitDto>> {
+  const states = transactions.flatMap((row) => {
+    const bankWait = bankWaitStateOf(row, day);
+    return bankWait && row.accountKey ? [{ accountKey: row.accountKey.accountKey, bankWait, transactionKey: row.transactionKey }] : [];
+  });
+  if (states.length === 0) return new Map();
+  const accountKeys = [...new Set(states.map((state) => state.accountKey))];
+  const writable = await writableAccountKeys(DI.em, accountKeys, actor);
+  const connected = await accountsConnectedToBank(DI.em, accountKeys);
+  return new Map(states.map(({ accountKey, bankWait, transactionKey }) => [transactionKey, { bankWait, bankWaitAnswerable: writable.has(accountKey) && connected.has(accountKey) }]));
 }
 
 async function loadLoanRepayments(transactions: Transaction[]): Promise<Map<number, LoanRepaymentLink[]>> {
@@ -483,10 +511,11 @@ async function syntheticOpeningBalanceRows(accounts: Account[], filters: Transac
       (!fromDate || account.createdAt >= fromDate) &&
       (!toDate || account.createdAt <= toDate),
   );
-  // Hidden rows count: a balance that moved through a hidden row has still moved.
+  // Hidden rows count: a balance that moved through a hidden row has still moved. An entry waiting for the
+  // bank has moved none.
   const transactionCounts = await Promise.all(
     candidates.map((account) =>
-      DI.em.count(Transaction, { accountKey: { accountKey: account.accountKey }, deletedAt: undefined }, { filters: { [HIDDEN_FILTER]: false } }),
+      DI.em.count(Transaction, { accountKey: { accountKey: account.accountKey }, deletedAt: undefined, [hasPlaceInBalance()]: true }, { filters: { [HIDDEN_FILTER]: false } }),
     ),
   );
   const opened = candidates.filter((_, index) => transactionCounts[index] === 0);
@@ -565,6 +594,7 @@ function initialBalanceRow(account: Account, opening: { appuserCurrencyBalance: 
     bankMatchable: false,
     bankSynced: isBankLinkedAccount(account),
     bankTransactionDate: null,
+    ...NEVER_WAITS,
     dateEditable: false,
     description: 'Initial balance',
     descriptionDirty: 'Initial balance',

@@ -36,7 +36,11 @@
  *     their nulls never count as a link that "diverges";
  *   - rows a statement import has stored but not settled yet. They have no balance until the import
  *     settles, which places them in the chain under the account's lock. Counting them earlier puts
- *     their amounts into the balance twice, or loses the change being made.
+ *     their amounts into the balance twice, or loses the change being made;
+ *   - entries a person typed on a bank-connected account that nothing says the bank's balance has
+ *     (`bank-wait.ts`). They carry `balance = null` like a pending row, move no other row's balance, and
+ *     join the chain when they are matched, when a person says that the balance has them, or when the
+ *     account's bank connection is removed ({@link rebuildAroundMembers}).
  * Manual and CSV accounts only ever hold BOOKED rows, so the settled restriction is a no-op there
  * and the three writers share one definition.
  *
@@ -48,6 +52,11 @@
  *   - bank-synced accounts anchor at the *tail*: the provider is the source of truth for
  *     `account.balance`, so the chain is rebuilt backwards from it and `account.balance` is never
  *     overwritten. This is what makes the newest row's balance equal the figure on the accounts list.
+ *     Their `openingBalance` is the first balance the bank gave, which already counts the rows of
+ *     its history, and nothing here reads it.
+ *   - an account that loses its bank keys (`releaseAccountsFromLostAccess`) changes from the tail to
+ *     the head, so its opening balance is worked out from its rows at that moment
+ *     ({@link endRowsOnAccountBalance}). Its balance stays.
  *
  * The tail anchor has a known cost, stated here so it is a choice and not an accident: if the
  * provider balance moves for a reason that is not a booked row (a pending authorisation clearing
@@ -61,11 +70,13 @@
 
 import { QueryOrder, raw, wrap } from '@mikro-orm/core';
 
-import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
+import { HIDDEN_FILTER, TENANT_FILTER } from '@app/database/filters/tenant-filter';
 import type { Account } from '@entity/Account';
 import { FxStatus, Transaction } from '@entity/Transaction';
 import { SIMPLEFIN_ID_PREFIX } from '@service/simplefin/simplefin-mapping';
 import { big, moneyEquals, toNumber } from '@utils/money';
+
+import { runningBalanceSql } from './bank-wait';
 
 /**
  * Transaction statuses whose money has actually moved and therefore participate in the chain.
@@ -84,6 +95,11 @@ function notAwaitingSettlement(settling: null | number) {
     where import_row.imported_transaction_key = "${alias}"."transaction_key" and import_row.status = 'imported' and import_session.status = 'importing'
       and import_session.transaction_import_session_key is distinct from ?::int
   )`, [settling]);
+}
+
+/** Not an entry the bank's balance may not have yet (`bank-wait.ts`). */
+export function hasPlaceInBalance() {
+  return raw((alias: string) => runningBalanceSql(`"${alias}"`));
 }
 
 /** The chain's total order. The transactions list renders its exact reverse. */
@@ -316,15 +332,18 @@ export function openingFromTail(rows: ChainRow[], tail: ChainBalance): ChainBala
  *
  * `extraWhere` narrows the *set* (the callers that only need a suffix pass a `transactionDate`
  * predicate); it must never widen it, and it must never reintroduce the hidden filter. `settling`
- * is the key of the import session that is settling, whose rows are otherwise left out.
+ * is the key of the import session that is settling, whose rows are otherwise left out. `anyViewer`
+ * reads the rows of an account that the member making the request may have just hidden from
+ * themselves: the tenant filter would leave them all out. The caller has checked that they may.
  */
 export async function loadChainRows(
   em: ChainEntityManager,
   account: Account,
   extraWhere: Record<string, unknown> = {},
-  { settling = null }: { settling?: null | number } = {},
+  { anyViewer = false, settling = null }: { anyViewer?: boolean; settling?: null | number } = {},
 ): Promise<Transaction[]> {
-  return em.find(Transaction, chainWhere(account, extraWhere, settling), CHAIN_FIND_OPTIONS);
+  const options = anyViewer ? { ...CHAIN_FIND_OPTIONS, filters: { ...CHAIN_FIND_OPTIONS.filters, [TENANT_FILTER]: false } } : CHAIN_FIND_OPTIONS;
+  return em.find(Transaction, chainWhere(account, extraWhere, settling), options);
 }
 
 /** The account's oldest chain row, which its opening balance comes before; undefined when it has none. */
@@ -339,12 +358,17 @@ export function openingBefore(oldest: ChainRow): ChainBalance | null {
   return openingFromTail([oldest], { appuserCurrencyBalance: storedAppuserBalance(oldest, oldest.balance), balance: oldest.balance });
 }
 
-function chainWhere(account: Account, extraWhere: Record<string, unknown>, settling: null | number): Record<string, unknown> {
+/**
+ * The chain's membership as a condition on `Transaction`: what every read of the chain through the ORM
+ * goes by. Read with {@link HIDDEN_FILTER} off. `extraWhere` narrows it, as for {@link loadChainRows}.
+ */
+export function chainWhere(account: Account, extraWhere: Record<string, unknown>, settling: null | number = null): Record<string, unknown> {
   return {
     accountKey: account,
     deletedAt: null,
     transactionStatusKey: { name: { $in: [...SETTLED_TRANSACTION_STATUSES] } },
     ...extraWhere,
+    [hasPlaceInBalance()]: true,
     [notAwaitingSettlement(settling)]: true,
   };
 }
@@ -380,8 +404,8 @@ function chainWhere(account: Account, extraWhere: Record<string, unknown>, settl
  *
  * A bank account that has never had a balance (`account.balance` null) and whose rows hold none
  * either has nothing to anchor on: every balance stays null and `tail` is null, so a caller writes
- * no balance rather than one the rows merely add up to from 0. The same goes for an `anchor` on an
- * account with no chain rows.
+ * no balance rather than one the rows merely add up to from 0. The same goes for one that lost its
+ * bank link like that, which has no opening balance, and for an `anchor` on an account with no chain rows.
  *
  * Returns the new tail balance plus the number of rows whose stored balance actually moved. The
  * tail is what an edit-transaction caller needs to assign to `account.balance` after the chain has
@@ -407,7 +431,7 @@ export async function recalculateChainFromAccountBalance(
   const rows = await loadChainRows(em, account, { transactionDate: { $ne: null } });
   // An edited row that is no chain member, on an account with none, moves no balance.
   if (rows.length === 0) return { changed: 0, tail: anchor ? null : { appuserCurrencyBalance: 0, balance: 0 } };
-  if (account.balance == null && isBankLinkedAccount(account) && rows.every((row) => row.balance == null)) return { changed: 0, tail: null };
+  if (account.balance == null && (isBankLinkedAccount(account) || account.openingBalance == null) && rows.every((row) => row.balance == null)) return { changed: 0, tail: null };
 
   const anchorIndex = anchor === undefined ? -1 : rows.findIndex((row) => row.transactionKey === anchor.transactionKey);
 
@@ -538,11 +562,23 @@ export async function rebuildChainAt(em: ChainEntityManager, account: Account, f
   await em.flush();
 }
 
-/** End the account's rows dated `transactionDate` on the balance it holds, which stays as it is. */
-export async function endRowsOnAccountBalance(em: ChainEntityManager, account: Account, transactionDate: { $gte: Date } | { $ne: null }): Promise<void> {
+/**
+ * End the account's rows dated `transactionDate` on the balance it holds, which stays as it is.
+ *
+ * With no bank link the account opens on its opening balance, so there it is every row, and the opening
+ * balance becomes what the account held before the oldest: with it unchanged, the next rebuild would
+ * move the balance. One a person has stated (`openingBalanceStatedAt`) is kept: rows count on top of it.
+ */
+export async function endRowsOnAccountBalance(em: ChainEntityManager, account: Account, transactionDate: { $gte: Date } | { $ne: null }, { anyViewer = false }: { anyViewer?: boolean } = {}): Promise<void> {
   if (account.balance == null) return;
-  const rows = await loadChainRows(em, account, { transactionDate });
-  accumulateChain(rows, openingFromTail(rows, { appuserCurrencyBalance: accountAppuserTail(account), balance: account.balance }));
+  const manual = isManualAccount(account);
+  const rows = await loadChainRows(em, account, { transactionDate: manual ? { $ne: null } : transactionDate }, { anyViewer: anyViewer || manual });
+  const opening = openingFromTail(rows, { appuserCurrencyBalance: accountAppuserTail(account), balance: account.balance });
+  accumulateChain(rows, opening);
+  if (manual && account.openingBalanceStatedAt == null) {
+    account.openingBalance = opening.balance;
+    account.openingBalanceDate ??= account.createdAt;
+  }
   await em.flush();
 }
 
@@ -560,21 +596,37 @@ function firstDayAfter(historyThrough: string): Date {
  * days between that history and the first new row may be missing payments, and the recorded balances
  * must not take the difference. Its later rows end on the bank's balance.
  */
-export async function rebuildAroundMove(em: ChainEntityManager, account: Account, from: Date): Promise<() => Promise<void>> {
+export async function rebuildAroundMove(em: ChainEntityManager, account: Account, from: Date, viewer: { anyViewer?: boolean } = {}): Promise<() => Promise<void>> {
   const historyThrough = account.legacyBankHistoryThrough;
   if (!historyThrough) return async () => { await recalculateChainFromAccountBalance(em, account); };
   const firstNewDay = firstDayAfter(historyThrough);
   const recordedFrom = { $gte: from, $lt: firstNewDay };
-  const [lastBefore] = from < firstNewDay ? (await loadChainRows(em, account, { transactionDate: { $lt: from } })).slice(-1) : [];
-  const opening = openingFromFirstStoredBalance(await loadChainRows(em, account, { transactionDate: recordedFrom }))
+  const [lastBefore] = from < firstNewDay ? (await loadChainRows(em, account, { transactionDate: { $lt: from } }, viewer)).slice(-1) : [];
+  const opening = openingFromFirstStoredBalance(await loadChainRows(em, account, { transactionDate: recordedFrom }, viewer))
     ?? (lastBefore?.balance == null ? null : { appuserCurrencyBalance: storedAppuserBalance(lastBefore, lastBefore.balance), balance: lastBefore.balance });
   return async () => {
-    const recorded = await loadChainRows(em, account, { transactionDate: recordedFrom });
+    const recorded = await loadChainRows(em, account, { transactionDate: recordedFrom }, viewer);
     if (opening) accumulateChain(recorded, opening);
     // With no balance recorded before it, a row moved into the old history has only the bank's to end on.
-    await endRowsOnAccountBalance(em, account, { $gte: opening || recorded.length === 0 ? firstNewDay : from });
+    await endRowsOnAccountBalance(em, account, { $gte: opening || recorded.length === 0 ? firstNewDay : from }, viewer);
     await em.flush();
   };
+}
+
+/**
+ * Rebuild a bank account's balances around entries that join its chain or leave it, the earliest of them
+ * dated `from`: call it before `Transaction.bankWait` changes, and the function it returns after. The
+ * account's balance is the bank's and stays, so it is the earlier balances, and what the account opened
+ * with, that take the difference. It holds as well for an account that has just lost its bank keys, whose
+ * balance is still the bank's last figure. An account moved from GoCardless keeps its old history, as in
+ * {@link rebuildAroundMove}.
+ *
+ * It reads the rows whoever asks can see or not, as a member who leaves takes private accounts off their
+ * bank with them: the caller has checked that they may change the account, or changes it for the system.
+ */
+export async function rebuildAroundMembers(em: ChainEntityManager, account: Account, from: Date): Promise<() => Promise<void>> {
+  if (account.legacyBankHistoryThrough) return rebuildAroundMove(em, account, from, { anyViewer: true });
+  return () => endRowsOnAccountBalance(em, account, { $ne: null }, { anyViewer: true });
 }
 
 /** Whether two balances differ at the money columns' scale, compared exactly. */
