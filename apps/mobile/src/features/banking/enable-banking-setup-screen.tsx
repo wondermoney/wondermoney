@@ -1,3 +1,4 @@
+import { looksLikePem } from '@wondermoney/shared/enable-banking'
 import { type ComponentRef, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, Alert, Platform, StyleSheet, View } from 'react-native'
@@ -65,7 +66,8 @@ export type EnableBankingSetupScreenProps = Readonly<{
   pendingExpiresAt: string | null
   creatingCertificate: boolean
   activating: boolean
-  repeatedActivationFailure?: boolean
+  manualFailures?: number
+  onEditApplicationId?: () => void
   /**
    * Enable Banking refused a just-created key, and the activation is being retried on its own
    * (#1591): said on the application-ID step, with Cancel (`onStopRetrying`).
@@ -149,6 +151,17 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
       if (ok) copied.add(key)
       return { copied, failed: ok ? null : key }
     })
+  }
+
+  const editId = (value: string) => {
+    props.onEditApplicationId?.()
+    setNotice(null)
+    setApplicationId(value)
+  }
+
+  const invalidId = (value: string) => {
+    props.onEditApplicationId?.()
+    setNotice(t(looksLikePem(value) ? 'banking.keySetup.applicationId.pem' : 'banking.keySetup.applicationId.invalid'))
   }
 
   const goTo = (next: EnableBankingSetupScreenStepId) => {
@@ -310,14 +323,20 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
     <View style={styles.navigation}>
       {previous ? (
         // Not while a refusal is being retried: the retries and their Cancel live on this step.
-        <Button disabled={props.retrying} label={t('banking.keySetup.previous')} onPress={() => goTo(previous)} variant="outline" />
+        <Button disabled={props.activating || props.retrying} label={t('banking.keySetup.previous')} onPress={() => goTo(previous)} variant="outline" />
       ) : null}
       <View style={styles.navigationPrimary}>{primary}</View>
     </View>
   )
 
+  const refused = step === ENABLE_BANKING_SETUP_STEP.activate && failure?.reason === 'refused'
   const continueButton = (disabled = false) => (
-    <Button block disabled={disabled} label={t('banking.keySetup.continue')} onPress={() => goTo(nextEnableBankingSetupStep(step))} />
+    <Button
+      block
+      disabled={disabled}
+      label={t(refused ? 'banking.keySetup.applicationId.review' : 'banking.keySetup.continue')}
+      onPress={() => goTo(nextEnableBankingSetupStep(step))}
+    />
   )
 
   const stepsShown = props.gate === 'steps' && !ownKeyOpen
@@ -332,7 +351,20 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
     />
   )
 
-  const troubleshooting = props.repeatedActivationFailure && failure && enableBankingSetupFailureLanding(failure.reason) === step ? (
+  const actionable = failure && enableBankingSetupFailureLanding(failure.reason) === step
+  const manualFailures = props.manualFailures ?? 0
+  const retry = manualFailures > 0 || failure?.reason === 'network' || failure?.reason === 'unavailable'
+  const alternativeAction = props.onChooseImport ?? props.onChooseManual
+  const alternative = actionable && manualFailures < 2 && alternativeAction ? (
+    <Button
+      disabled={busy}
+      label={t(props.onChooseImport ? 'banking.keySetup.troubleshooting.import' : 'banking.keySetup.manual.action')}
+      onPress={alternativeAction}
+      variant="ghost"
+    />
+  ) : null
+
+  const troubleshooting = manualFailures >= 2 && actionable ? (
     <SettingsNotice
       title={t('banking.keySetup.troubleshooting.title')}
       message={[
@@ -503,16 +535,17 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
 
           {stepsShown && step === ENABLE_BANKING_SETUP_STEP.activate ? (
             <>
-              <Text variant="body">{t('banking.keySetup.activate.body')}</Text>
-              <Banner message={t('banking.keySetup.activate.warning')} tone="warning" />
-              {troubleshooting ?? (failure?.reason === 'refused' ? explainedFailure(
+              {troubleshooting ?? (refused ? explainedFailure(
                 t('banking.keySetup.activate.refused.title'),
                 [t('banking.keySetup.activate.refused.unfinished'), t('banking.keySetup.activate.refused.requested'), t('banking.keySetup.activate.refused.linking')],
                 <Text variant="meta">{t('banking.keySetup.activate.refused.then')}</Text>,
               ) : null)}
+              {alternative}
+              <Text variant="body">{t('banking.keySetup.activate.body')}</Text>
+              <Banner message={t('banking.keySetup.activate.warning')} tone="warning" />
               {failureNotice}
               {openControlPanel}
-              <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.activateReturn')}</Text>
+              {refused ? null : <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.activateReturn')}</Text>}
               {navigation(continueButton())}
             </>
           ) : null}
@@ -534,7 +567,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
                       autoCorrect={false}
                       editable={!props.activating && !props.retrying}
                       importantForAutofill="no"
-                      onChangeText={setApplicationId}
+                      onChangeText={editId}
                       placeholder={t('banking.keySetup.applicationId.placeholder')}
                       spellCheck={false}
                       testID="enable-banking-application-id"
@@ -542,16 +575,18 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
                     />
                   </View>
                   <Button
+                    disabled={props.activating || props.retrying}
                     icon="clipboard-paste"
                     label={t('banking.keySetup.applicationId.paste')}
                     onPress={async () => {
                       const pasted = await props.onReadClipboard()
                       const extracted = pasted ? extractApplicationId(pasted) : null
                       if (extracted) {
-                        setNotice(null)
-                        setApplicationId(extracted)
+                        editId(extracted)
+                      } else if (pasted) {
+                        invalidId(pasted)
                       } else {
-                        setNotice(t(pasted ? 'banking.keySetup.applicationId.invalid' : 'banking.keySetup.applicationId.pasteEmpty'))
+                        setNotice(t('banking.keySetup.applicationId.pasteEmpty'))
                       }
                     }}
                     variant="outline"
@@ -589,18 +624,19 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
                   {ownKeyButton('outline')}
                 </View>,
               ) : null)}
+              {alternative}
               {failureNotice}
               {navigation(
                 <Button
                   block
                   disabled={applicationId.trim().length === 0 || props.retrying}
-                  label={t(props.activating ? 'banking.keySetup.applicationId.submitting' : 'banking.keySetup.applicationId.submit')}
+                  label={t(props.activating ? 'banking.keySetup.applicationId.submitting' : retry ? 'banking.keySetup.applicationId.retry' : 'banking.keySetup.applicationId.submit')}
                   loading={props.activating}
                   onPress={() => {
                     // The first UUID in the field is the ID; without one, nothing is sent.
                     const extracted = extractApplicationId(applicationId)
                     if (!extracted) {
-                      setNotice(t('banking.keySetup.applicationId.invalid'))
+                      invalidId(applicationId)
                       return
                     }
                     setNotice(null)
@@ -617,14 +653,18 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
           {stepsShown && props.onChooseManual ? (
             <View style={[styles.group, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border, paddingTop: themeTokens.spacing[4] }]}>
               <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.resume')}</Text>
-              {props.onChooseImport && !troubleshooting ? (
+              {props.onChooseImport && !alternative && !troubleshooting ? (
                 <>
-                  <Button disabled={busy} label={t('banking.keySetup.import.action')} onPress={props.onChooseImport} variant="ghost" />
+                  <Button disabled={busy || props.retrying} label={t('banking.keySetup.import.action')} onPress={props.onChooseImport} variant="ghost" />
                   <Text tone="muted" variant="meta">{t('banking.keySetup.import.hint')}</Text>
                 </>
               ) : null}
-              <Button disabled={busy} label={t('banking.keySetup.manual.action')} onPress={props.onChooseManual} variant="ghost" />
-              <Text tone="muted" variant="meta">{t('banking.keySetup.manual.hint')}</Text>
+              {alternative && !props.onChooseImport ? null : (
+                <>
+                  <Button disabled={busy || props.retrying} label={t('banking.keySetup.manual.action')} onPress={props.onChooseManual} variant="ghost" />
+                  <Text tone="muted" variant="meta">{t('banking.keySetup.manual.hint')}</Text>
+                </>
+              )}
             </View>
           ) : null}
         </View>

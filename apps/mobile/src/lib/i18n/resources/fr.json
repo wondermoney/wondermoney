@@ -4858,7 +4858,7 @@
           "unfinished": "L’activation n’est pas encore terminée.",
           "requested": "« Request activation » a été choisi au lieu de « Activate by linking accounts ».",
           "linking": "L’association de votre compte bancaire est encore en cours à la banque.",
-          "then": "Une fois votre application Enable Banking active, continuez et collez à nouveau son ID."
+          "then": "Terminez la liaison de votre compte dans Enable Banking. L’identifiant est toujours ici. Vous pouvez le vérifier et réessayer."
         }
       },
       "troubleshooting": {
@@ -4888,7 +4888,10 @@
         "submit": "Activer",
         "submitting": "Activation…",
         "retrying": "Enable Banking prépare encore votre application. Nouvel essai…",
-        "stopRetrying": "Annuler"
+        "stopRetrying": "Annuler",
+        "pem": "Ceci ressemble à une clé ou à un certificat. Copiez l’identifiant en haut de la page de l’application dans Enable Banking.",
+        "review": "Vérifier l’identifiant",
+        "retry": "Réessayer"
       },
       "ownKey": {
         "action": "J’ai déjà une clé",
@@ -4898,7 +4901,7 @@
         "keyLabel": "Clé privée",
         "submit": "Tester et enregistrer",
         "fileFailed": "Impossible de lire ce fichier. Collez plutôt son contenu.",
-        "invalid": "Cela ne ressemble pas à une clé privée. Utilisez le fichier .pem téléchargé par Enable Banking.",
+        "invalid": "Ceci ne semble pas être une clé privée. Collez tout le contenu du fichier .pem d’Enable Banking, y compris les lignes BEGIN et END.",
         "notFound": "Enable Banking ne reconnaît pas cet ID d’application avec cette clé. Vérifiez que le fichier .pem est bien celui de cette application."
       },
       "totpLabel": "Code d’authentification",

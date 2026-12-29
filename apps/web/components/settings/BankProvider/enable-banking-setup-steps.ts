@@ -274,18 +274,7 @@ export function startActivationRetries<T>({
   };
 }
 
-/** Enable Banking's application IDs are UUIDs; its Control Panel shows one beside a label. */
-const UUID_IN_TEXT =
-  /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
-
-/**
- * The application ID in what the person pasted or typed: the first UUID once whitespace is
- * removed, so the text a paste brings along is dropped and a line break inside the ID is
- * mended. Null when there is none, and nothing is sent to the server.
- */
-export function extractApplicationId(value: string): string | null {
-  return UUID_IN_TEXT.exec(value.replace(/\s+/g, ""))?.[0] ?? null;
-}
+export { extractApplicationId } from "@wondermoney/shared/enable-banking";
 
 /** Whether the error asks for the authenticator code, so the wizard shows its field. */
 export function isTotpError(error: unknown): boolean {

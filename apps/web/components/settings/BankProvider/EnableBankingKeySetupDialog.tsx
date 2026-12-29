@@ -1,6 +1,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  extractApplicationId,
+  isPrivateKeyPem,
+  looksLikePem,
+} from "@wondermoney/shared/enable-banking";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -23,17 +28,11 @@ import { Link } from "@/components/ui/Link";
 import { Textarea } from "@/components/ui/textarea";
 import { Text } from "@/components/ui/Typography";
 import { getApiErrorCode } from "@/lib/api/errors";
-import {
-  type EnableBankingCredentialApiError,
-  useSaveEnableBankingCredential,
-} from "@/lib/api/user/useEnableBankingCredential";
+import { useSaveEnableBankingCredential } from "@/lib/api/user/useEnableBankingCredential";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
 
 import AuthenticatorCodeField from "./AuthenticatorCodeField";
-import {
-  enableBankingErrorKey,
-  isKnownEnableBankingError,
-} from "./enable-banking-errors";
+import { enableBankingErrorKey } from "./enable-banking-errors";
 import { isTotpError } from "./enable-banking-setup-steps";
 import {
   useReopenAfterSignIn,
@@ -43,9 +42,6 @@ import {
 
 const FORM_ID = "enable-banking-key-setup-form";
 
-const apiMessage = (error: unknown): string | undefined =>
-  (error as EnableBankingCredentialApiError)?.response?.data?.message;
-
 const emptyValues = { applicationId: "", privateKeyPem: "" };
 
 interface Props {
@@ -54,6 +50,7 @@ interface Props {
   /** `outline` when it sits beside the generated-key path, the primary way in. */
   triggerVariant?: "default" | "outline";
   isUpdate: boolean;
+  initialApplicationId?: string;
   /** Optional extra hook for callers — the query itself is already
    * invalidated by the mutation, so most callers don't need this. */
   onSaved?: () => void;
@@ -83,6 +80,7 @@ export default function EnableBankingKeySetupDialog({
   triggerLabel,
   triggerVariant = "default",
   isUpdate,
+  initialApplicationId = "",
   onSaved,
   open: controlledOpen,
   onOpenChange,
@@ -113,12 +111,25 @@ export default function EnableBankingKeySetupDialog({
     applicationId: z
       .string()
       .trim()
-      .min(1, { message: t("setup.applicationIdRequired") }),
+      .min(1, { message: t("setup.applicationIdRequired") })
+      .transform((value, ctx) => {
+        const id = extractApplicationId(value);
+        if (id) return id;
+        ctx.addIssue({
+          code: "custom",
+          message: t(
+            looksLikePem(value)
+              ? "wizard.applicationId.pem"
+              : "wizard.applicationId.invalid",
+          ),
+        });
+        return z.NEVER;
+      }),
     privateKeyPem: z
       .string()
       .trim()
       .min(1, { message: t("setup.privateKeyRequired") })
-      .refine((value) => value.includes("-----BEGIN"), {
+      .refine(isPrivateKeyPem, {
         message: t("setup.privateKeyInvalidFormat"),
       }),
   });
@@ -126,7 +137,7 @@ export default function EnableBankingKeySetupDialog({
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: emptyValues,
+    defaultValues: { ...emptyValues, applicationId: initialApplicationId },
   });
 
   const saveCredential = useSaveEnableBankingCredential();
@@ -169,12 +180,8 @@ export default function EnableBankingKeySetupDialog({
             setStaleSession(true);
             return;
           }
-          // An unknown, Sandbox or not yet activated application has its own message.
-          setError(
-            isKnownEnableBankingError(err)
-              ? t(`generated.${enableBankingErrorKey(err)}`)
-              : (apiMessage(err) ?? t("setup.genericError")),
-          );
+          // Never display a raw server response, even for an unrecognised error.
+          setError(t(`generated.${enableBankingErrorKey(err)}`));
         },
       },
     );
@@ -243,6 +250,7 @@ export default function EnableBankingKeySetupDialog({
             <form
               id={FORM_ID}
               onSubmit={onSubmit}
+              onChange={() => setError(null)}
               className="flex flex-col gap-4"
             >
               <FormField
@@ -254,13 +262,14 @@ export default function EnableBankingKeySetupDialog({
                     <FormControl>
                       <Input
                         {...field}
+                        readOnly={saveCredential.isPending}
                         type="text"
                         autoComplete="off"
                         spellCheck={false}
                         placeholder={t("setup.applicationIdPlaceholder")}
                       />
                     </FormControl>
-                    <FormMessage />
+                    <FormMessage role="alert" />
                   </FormItem>
                 )}
               />
@@ -273,6 +282,7 @@ export default function EnableBankingKeySetupDialog({
                     <FormControl>
                       <Textarea
                         {...field}
+                        readOnly={saveCredential.isPending}
                         rows={8}
                         className="font-mono text-xs"
                         autoComplete="off"
@@ -285,7 +295,7 @@ export default function EnableBankingKeySetupDialog({
                     <Text variant="mutedText" className="text-xs">
                       {t("setup.privateKeyHint")}
                     </Text>
-                    <FormMessage />
+                    <FormMessage role="alert" />
                   </FormItem>
                 )}
               />

@@ -1,6 +1,7 @@
 "use client";
 
 import type { AnalyticsBankKeySetupEntry } from "@wondermoney/shared/analytics";
+import { looksLikePem } from "@wondermoney/shared/enable-banking";
 import {
   ArrowLeft,
   Check,
@@ -57,7 +58,10 @@ import { useFloatingWindow } from "@/lib/hooks/use-floating-window";
 import { usePageStart } from "@/lib/hooks/use-page-start";
 
 import AuthenticatorCodeField from "./AuthenticatorCodeField";
-import { enableBankingErrorKey } from "./enable-banking-errors";
+import {
+  type EnableBankingErrorKey,
+  enableBankingErrorKey,
+} from "./enable-banking-errors";
 import {
   type ActivationRetries,
   ENABLE_BANKING_SETUP_STEP as STEP,
@@ -194,11 +198,7 @@ export default function EnableBankingSetupWizard({
   const [certificateError, setCertificateError] = useState<string | null>(null);
   const [manualFailures, setManualFailures] = useState(0);
   const [activateError, setActivateError] = useState<{
-    /**
-     * An unknown application, or a refusal: each shown with the checks that usually fix it,
-     * the unknown one on the application-ID step, the refusal on the activate step.
-     */
-    kind: "notFound" | "refused" | null;
+    kind: "invalid" | EnableBankingErrorKey;
     message: string;
     revisit: EnableBankingSetupStep | null;
     signInAgain: boolean;
@@ -209,7 +209,8 @@ export default function EnableBankingSetupWizard({
     () => new Set(),
   );
   const [copyFailedField, setCopyFailedField] = useState<string | null>(null);
-  const [pasteOpen, setPasteOpen] = useState(false);
+  // Null when closed. Pass only a recognised ID to the existing-key form in memory.
+  const [pasteId, setPasteId] = useState<string | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
   const importAvailable = useStatementImportAvailable();
   const [importOpen, setImportOpen] = useState(false);
@@ -360,14 +361,10 @@ export default function EnableBankingSetupWizard({
       setChosenStep(landing);
       rememberStep(userId, landing);
     }
+    const errorKey = enableBankingErrorKey(err);
     setActivateError({
-      kind:
-        code === API_ERROR_CODE.ENABLE_BANKING_APPLICATION_NOT_FOUND
-          ? "notFound"
-          : code === API_ERROR_CODE.ENABLE_BANKING_CREDENTIAL_REFUSED
-            ? "refused"
-            : null,
-      message: tGenerated(enableBankingErrorKey(err)),
+      kind: errorKey,
+      message: tGenerated(errorKey),
       revisit: revisitStepForError(err),
       signInAgain: code === "session_not_fresh",
     });
@@ -409,8 +406,10 @@ export default function EnableBankingSetupWizard({
     // Nothing that looks like an ID: said here, without asking the server.
     if (!extracted) {
       setActivateError({
-        kind: null,
-        message: t("applicationId.invalid"),
+        kind: "invalid",
+        message: t(
+          looksLikePem(value) ? "applicationId.pem" : "applicationId.invalid",
+        ),
         revisit: null,
         signInAgain: false,
       });
@@ -455,7 +454,8 @@ export default function EnableBankingSetupWizard({
     if (!pasted) return;
     event.preventDefault();
     const extracted = extractApplicationId(pasted);
-    setApplicationId(extracted ?? pasted);
+    if (!looksLikePem(pasted) || extracted)
+      setApplicationId(extracted ?? pasted);
     if (!extracted) {
       onActivate(pasted);
       return;
@@ -471,7 +471,7 @@ export default function EnableBankingSetupWizard({
 
   const openPasteForm = () => {
     handleOpenChange(false);
-    setPasteOpen(true);
+    setPasteId(extractApplicationId(applicationId) ?? "");
   };
 
   // From the floating window, its own clipboard: the click that allows the copy happened there.
@@ -646,8 +646,29 @@ export default function EnableBankingSetupWizard({
     else setImportOpen(true);
   };
 
+  const chooseManual = () => {
+    handleOpenChange(false);
+    if (onChooseManual) onChooseManual();
+    else setManualOpen(true);
+  };
+
   const errorId = `${id}-application-id-error`;
-  const troubleshooting = manualFailures >= 2 && activateError?.kind ? (
+  const unknownId = activateError?.kind === "errorApplicationNotFound";
+  const refused = activateError?.kind === "errorRefused";
+  const inputError = activateError?.kind === "invalid" || unknownId;
+  const actionable = unknownId || refused;
+  const firstRecovery = actionable && manualFailures < 2;
+  const alternative = firstRecovery ? (
+    <Button
+      type="button"
+      variant="ghost"
+      className="h-auto min-h-11 self-start text-left whitespace-normal"
+      onClick={importAvailable ? chooseImport : chooseManual}
+    >
+      {t(importAvailable ? "troubleshooting.import" : "manual.action")}
+    </Button>
+  ) : null;
+  const troubleshooting = manualFailures >= 2 && actionable ? (
     <Alert role="status" className="flex flex-col gap-2 text-sm">
       <p id={errorId} className="font-medium">{t("troubleshooting.title")}</p>
       {checkList([
@@ -688,7 +709,7 @@ export default function EnableBankingSetupWizard({
     <Button
       type="button"
       variant="ghost"
-      disabled={retrying}
+      disabled={activate.isPending || retrying}
       onClick={() => goTo(backTo)}
     >
       <ArrowLeft className="size-4" aria-hidden />
@@ -705,7 +726,7 @@ export default function EnableBankingSetupWizard({
 
   const nextButton = (next: EnableBankingSetupStep, disabled = false) => (
     <Button type="button" disabled={disabled} onClick={() => goTo(next)}>
-      {t("next")}
+      {t(refused ? "applicationId.review" : "next")}
     </Button>
   );
 
@@ -902,7 +923,7 @@ export default function EnableBankingSetupWizard({
     body = (
       <div className="flex flex-col gap-4">
         {/* First, since the step opens at its top: it is why the person is back here. */}
-        {troubleshooting ?? (activateError?.kind === "refused" ? (
+        {troubleshooting ?? (refused ? (
           <Alert variant="destructive" className="text-sm">
             <div className="flex flex-col gap-2">
               <p className="font-medium">{t("activate.refused.title")}</p>
@@ -915,13 +936,16 @@ export default function EnableBankingSetupWizard({
             </div>
           </Alert>
         ) : null)}
+        {alternative}
         <Text variant="mutedText" className="text-sm">
           {t("activate.body")}
         </Text>
         {controlPanelLink}
-        <Text variant="mutedText" className="text-sm">
-          {t("handoff.activateReturn")}
-        </Text>
+        {!refused ? (
+          <Text variant="mutedText" className="text-sm">
+            {t("handoff.activateReturn")}
+          </Text>
+        ) : null}
         {/* The two buttons the application's page shows, drawn with our own parts: the one to
             press, and the one to skip. */}
         <ul className="divide-border divide-y">
@@ -979,11 +1003,11 @@ export default function EnableBankingSetupWizard({
             value={applicationId}
             autoComplete="off"
             spellCheck={false}
-            disabled={retrying}
+            disabled={activate.isPending || retrying}
             placeholder={tGenerated("applicationIdPlaceholder")}
             className="font-mono"
-            aria-invalid={activateError ? true : undefined}
-            aria-describedby={activateError ? errorId : undefined}
+            aria-invalid={inputError || undefined}
+            aria-describedby={inputError ? errorId : undefined}
             onPaste={onPasteApplicationId}
             onChange={(event) => {
               setApplicationId(event.target.value);
@@ -1030,11 +1054,11 @@ export default function EnableBankingSetupWizard({
               role="alert"
               className="text-destructive-text text-sm"
             >
-              {activateError.kind === "notFound"
+              {unknownId
                 ? t("applicationId.notFound.title")
                 : activateError.message}
             </p>
-            {activateError.kind === "notFound" ? (
+            {unknownId ? (
               <>
                 {checkList([
                   t("applicationId.notFound.id"),
@@ -1063,6 +1087,7 @@ export default function EnableBankingSetupWizard({
                 )}
               </>
             ) : null}
+            {alternative}
             {activateError.signInAgain ? (
               <Button
                 type="button"
@@ -1100,7 +1125,9 @@ export default function EnableBankingSetupWizard({
           applicationId.trim().length === 0 || activate.isPending || retrying
         }
       >
-        {tGenerated("activate")}
+        {manualFailures > 0 || activateError?.kind === "errorUnavailable"
+          ? t("applicationId.retry")
+          : tGenerated("activate")}
       </Button>,
     );
   } else if (step === STEP.done) {
@@ -1171,7 +1198,7 @@ export default function EnableBankingSetupWizard({
                 <Text variant="mutedText" className="text-sm">
                   {t("handoff.resume")}
                 </Text>
-                {importAvailable && !troubleshooting ? (
+                {importAvailable && !alternative && !troubleshooting ? (
                   <>
                     <Button
                       type="button"
@@ -1191,24 +1218,26 @@ export default function EnableBankingSetupWizard({
                     </Text>
                   </>
                 ) : null}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="min-h-11 self-start"
-                  disabled={
-                    createCertificate.isPending || activate.isPending || retrying
-                  }
-                  onClick={() => {
-                    handleOpenChange(false);
-                    if (onChooseManual) onChooseManual();
-                    else setManualOpen(true);
-                  }}
-                >
-                  {t("manual.action")}
-                </Button>
-                <Text variant="mutedText" className="text-xs">
-                  {t("manual.hint")}
-                </Text>
+                {alternative && !importAvailable ? null : (
+                  <>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-auto min-h-11 self-start text-left whitespace-normal"
+                      disabled={
+                        createCertificate.isPending ||
+                        activate.isPending ||
+                        retrying
+                      }
+                      onClick={chooseManual}
+                    >
+                      {t("manual.action")}
+                    </Button>
+                    <Text variant="mutedText" className="text-xs">
+                      {t("manual.hint")}
+                    </Text>
+                  </>
+                )}
               </section>
             ) : null}
           </div>
@@ -1288,8 +1317,10 @@ export default function EnableBankingSetupWizard({
         </AlertDialogContent>
       </AlertDialog>
       <EnableBankingKeySetupDialog
-        open={pasteOpen}
-        onOpenChange={setPasteOpen}
+        key={pasteId === null ? "closed" : "open"}
+        initialApplicationId={pasteId ?? ""}
+        open={pasteId !== null}
+        onOpenChange={(next) => setPasteId(next ? "" : null)}
         isUpdate={credentialQuery.data?.status === "active"}
         onSaved={() => {
           forgetRememberedStep(userId);

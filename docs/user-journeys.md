@@ -99,7 +99,7 @@ flowchart TD
 | Brings a calculator result | Review a budget or goal, then choose how to add a first account | Web only | [Calculator handoff review](#calculator-handoff-review), [calculator account bridge](#calculator-account-bridge) |
 | Connects a bank | Bank list, or the key setup first | The same. Every step of the key setup works on the phone; for someone who would rather use a computer, a quiet second action emails them a link to that step | [Waiting bank key card](#waiting-bank-key-card) until the key is active; [bank key setup link](#bank-key-setup-link), only if asked for |
 | Checks what a bank connection allows | Expand the explanation when adding an account | A short note in Settings under Connections | [Open banking read-only notice](#open-banking-read-only-notice) |
-| Cannot activate the key | Checks the application or pastes an existing key, with a statement import option where available | The same | [Bank key troubleshooting](#bank-key-troubleshooting) after two manual failures, then [bank key lapse rescue](#bank-key-lapse-rescue) if the key expires without data |
+| Cannot activate the key | Checks the application or pastes an existing key, with a statement import option where available | The same | [Bank key troubleshooting](#bank-key-troubleshooting) from the first failed attempt, then [bank key lapse rescue](#bank-key-lapse-rescue) if the key expires without data |
 | Comes back from the bank | A notice says whether it worked | The same, then an offer of phone alerts | [Bank connection result](#bank-connection-result), [phone alerts offer](#phone-alerts-offer-mobile) |
 | Imports a statement | From onboarding, Home or an account | The same | None while it goes well |
 | Adds an account by hand | The account's page offers its first transactions | The same | [Empty account actions](#empty-account-actions) |
@@ -194,7 +194,8 @@ flowchart TD
   ended --> reconnect
   firstfail -- "Eligible failure" --> recovery["Recovery email, 1 hour later"]
   cancelled --> notice["Notice on screen only"]
-  key["Bank key setup"] -- "two manual failures" --> checks["Inline checks and alternatives"]
+  key["Bank key setup"] -- "first refusal or unknown ID after retries" --> retry["Check the application, retry or continue another way"]
+  retry -- "second manual failure" --> checks["More checks and alternatives"]
   key -- "lapses at 7 days" --> lapse["Optional email if the household has no data"]
   imp["Import"] --> ifail["Stops with an error"]
   ifail --> iscreen["Format guidance"]
@@ -214,7 +215,7 @@ flowchart TD
 | The bank stopped sharing one account | [Account bank unavailable notice](#account-bank-unavailable-notice) with the date | Stays until the bank gives access again |
 | Enable Banking refused an inactive application | [Bank application inactive notice](#bank-application-inactive-notice) | They cannot connect a bank with that application |
 | The person left the bank's page before finishing | A [notice](#bank-connection-result) when they come back | Nothing by email: no connection was made |
-| The key is refused or the application ID is unknown | [Bank key troubleshooting](#bank-key-troubleshooting) after two manual failures | Automatic retries never count |
+| The key is refused or the application ID is unknown | [Bank key troubleshooting](#bank-key-troubleshooting) after the first failed check, with more help after two manual failures | Automatic retries never count |
 | The bank key was never activated | [Waiting bank key card](#waiting-bank-key-card), and the [first reminder](#first-reminder) if sign-up was recent | The key lapses after 7 days. [Bank key lapse rescue](#bank-key-lapse-rescue) can offer a statement import or a fresh key |
 | An import failed or was left unfinished | [Import help and resume](#import-help-and-resume) on the import screen and web Home | [Import recovery](#import-recovery) after an hour if the first import left them without data |
 
@@ -1256,15 +1257,15 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 
 | Field | |
 |---|---|
-| Purpose | Explain the delay before a new key works, the difference between Production and Sandbox IDs, and how to check that an account is linked in Enable Banking |
-| Audience and conditions | Someone activating a generated key in the setup wizard on web or mobile |
-| Timing and frequency | With the second and subsequent manual failures in the same setup, once any automatic retries finish |
-| Never when | Automatic retries and errors other than `credential_refused` and `application_not_found` do not count |
-| Consent | Shown in the setup the person opened |
-| Action | Check the application, paste an existing key or import a bank statement where file storage is available |
+| Purpose | Help someone correct an application ID or key without replacing a working certificate |
+| Audience and conditions | Someone allowed to set up a bank key on web or mobile, using a generated certificate or a private key from Enable Banking |
+| Timing and frequency | Check the ID and any pasted key locally before submission. For a generated key, explain the first refusal or unknown application once automatic retries have finished or been cancelled. Show the longer troubleshooting list after two manual failures in the same setup |
+| Never when | No input diagnosis for an outage, timeout or rate limit. Only manual `credential_refused` and `application_not_found` failures count towards the longer list. Stop on success or leaving setup. A new certificate starts a new count |
+| Consent | Inline in the setup the person opened. Analytics settings never affect the help. No new email or push |
+| Action | Copy the application ID from the Control Panel or paste a complete private key. Check that the Production application uses this certificate and has a linked account. Review the retained ID and try again, import a statement where available or add an account by hand. The phone still offers the optional [computer handoff](#bank-key-setup-link) |
 | Languages | English, Portuguese, Spanish, Italian and French |
-| How we know it works | `bank_key_activation_failed` with the two reasons above and `automatic` false. The notice itself is not measured |
-| Code | `apps/web/components/settings/BankProvider/EnableBankingSetupWizard.tsx`, `apps/mobile/src/features/banking/enable-banking-setup-route.tsx` and `enable-banking-setup-screen.tsx` |
+| How we know it works | [Bank key setup funnel](analytics/bank-key-setup-funnel.sql) counts `bank_key_activation_failed` for those two reasons with `automatic` false followed by `bank_key_activated` before replacement or lapse. `activated_after_retry` includes automatic success and pasted keys, split by certificate platform. Local errors and notice views send nothing |
+| Code | `apps/web/components/settings/BankProvider/EnableBankingSetupWizard.tsx` and `EnableBankingKeySetupDialog.tsx`, `apps/mobile/src/features/banking/enable-banking-setup-route.tsx`, `enable-banking-setup-screen.tsx` and `bank-key-own-key-form.tsx`, `packages/shared/lib/enable-banking/index.ts` |
 
 #### Waiting bank key card
 

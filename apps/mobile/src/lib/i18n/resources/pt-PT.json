@@ -4858,7 +4858,7 @@
           "unfinished": "A ativação ainda não terminou.",
           "requested": "Foi escolhido “Request activation” em vez de “Activate by linking accounts”.",
           "linking": "A ligação da tua conta bancária ainda está em curso no banco.",
-          "then": "Quando a aplicação estiver ativa na Enable Banking, continua e cola o ID novamente."
+          "then": "Termina de associar a tua conta na Enable Banking. O ID continua aqui. Podes verificá-lo e tentar novamente."
         }
       },
       "troubleshooting": {
@@ -4888,7 +4888,10 @@
         "submit": "Ativar",
         "submitting": "A ativar…",
         "retrying": "A Enable Banking ainda está a preparar a tua aplicação. A tentar novamente…",
-        "stopRetrying": "Cancelar"
+        "stopRetrying": "Cancelar",
+        "pem": "Isto parece uma chave ou um certificado. Copia o ID da aplicação no topo da página da aplicação na Enable Banking.",
+        "review": "Rever ID",
+        "retry": "Tentar novamente"
       },
       "ownKey": {
         "action": "Já tenho uma chave",
@@ -4898,7 +4901,7 @@
         "keyLabel": "Chave privada",
         "submit": "Testar e guardar",
         "fileFailed": "Não foi possível ler esse ficheiro. Cola antes o conteúdo dele.",
-        "invalid": "Isto não parece uma chave privada. Usa o ficheiro .pem que a Enable Banking descarregou.",
+        "invalid": "Isto não parece uma chave privada. Cola todo o conteúdo do ficheiro .pem da Enable Banking, incluindo as linhas BEGIN e END.",
         "notFound": "A Enable Banking não reconhece este ID de aplicação com esta chave. Verifica se o ficheiro .pem é o desta aplicação."
       },
       "totpLabel": "Código do autenticador",
