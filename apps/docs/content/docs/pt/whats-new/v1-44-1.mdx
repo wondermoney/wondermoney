@@ -1,0 +1,27 @@
+---
+title: WonderMoney 1.44.1
+description: Os pagamentos recorrentes de contas eliminadas desaparecem, e a taxa das dívidas tem o nome certo.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.44.1)
+
+## Atualizar
+
+Não tens nada a fazer. Não há migrações nem definições novas.
+
+## Confirma a taxa das tuas dívidas
+
+Um objetivo de dívida e um empréstimo usam a taxa anual **sem encargos** (TAN), mas o campo chamava-se TAEG, que os inclui. Agora diz TAN. Se escreveste a TAEG, troca-a pela TAN: a projeção estava a mostrar juros a mais.
+
+## Correções
+
+- **Pagamentos recorrentes de uma conta eliminada:** continuavam na lista, e confirmar ou ignorar um deles dava erro. Agora desaparecem, e voltam se ligares a conta outra vez.
+- **Idioma da aplicação web:** abrir o endereço da aplicação sem idioma mostrava sempre a página de início de sessão em inglês. Agora abre no último idioma que usaste ou, se não houver, no do teu navegador.
+- **Autenticação de dois fatores sem palavra-passe:** se só inicias sessão com a Google ou a Apple, a aplicação web pedia uma palavra-passe que não tens. Agora explica como definir uma primeiro.
+- **Resultados das calculadoras:** um resultado que não pode ser lido abre agora no idioma que usas, e não sempre em inglês.
+
+Na aplicação móvel, o nome novo chega com a versão a seguir à 1.0.26.
+
+## Agradecimentos
+
+- @nip10
