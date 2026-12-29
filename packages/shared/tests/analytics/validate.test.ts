@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import {
+  ANALYTICS_EVENTS,
   type AnalyticsCaptureArgs,
   type AnalyticsCatalogue,
   analyticsEventProblems,
@@ -82,6 +83,21 @@ const FIXTURE = {
 } as const satisfies AnalyticsCatalogue;
 
 describe('analyticsEventProblems', () => {
+  it('refuses free-form campaign, push, nudge and demo attribution data', () => {
+    for (const [surface, event, properties] of [
+      ['server', 'comms_email_sent', { campaign: 'weekly_insights', category: 'weekly_insights', locale: 'DE' }],
+      ['server', 'comms_push_sent', { category: 'bankSyncAlerts', locale: 'PT', amount: 10 }],
+      ['mobile', 'email_link_opened', { campaign: 'https://example.test' }],
+      ['mobile', 'push_category_toggled', { category: 'budgetAlerts', enabled: 'yes' }],
+      ['mobile', 'push_notification_opened', { category: 'personal category' }],
+      ['web', 'in_app_nudge_interacted', { nudge: 'home_insights', action: 'free text' }],
+      ['web', 'in_app_nudge_interacted', { nudge: 'personal name', action: 'shown' }],
+      ['mobile', 'signup_started', { from_demo: '1' }],
+    ] as const) {
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, properties)).not.toEqual([]);
+    }
+  });
+
   it('accepts an event with exactly its properties', () => {
     expect(
       analyticsEventProblems(FIXTURE, 'web', 'report_viewed', {
@@ -317,6 +333,7 @@ describe('createCatalogueCapture', () => {
       | 'push_notification_opened'
       | 'push_offer_shown'
       | 'rating_prompt_requested'
+      | 'signup_started'
     >();
   });
 });
