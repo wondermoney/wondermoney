@@ -7,8 +7,9 @@ import { ApiError } from '@/lib/api/errors'
 import { useAcceptHouseholdInvite } from './use-accept-household-invite'
 
 const mockWrite = jest.fn()
+const mockJoin = jest.fn()
 const mockBlockAccess = jest.fn()
-jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: { epochId: 8, apiClient: { write: mockWrite } }, blockAccess: mockBlockAccess }) }))
+jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: { epochId: 8, apiClient: { write: mockWrite } }, blockAccess: mockBlockAccess, setJoinScope: mockJoin }) }))
 
 const setup = () => {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false, gcTime: 0 } } })
@@ -16,7 +17,7 @@ const setup = () => {
 }
 
 describe('useAcceptHouseholdInvite', () => {
-  beforeEach(() => { mockWrite.mockReset(); mockBlockAccess.mockReset() })
+  beforeEach(() => { mockWrite.mockReset(); mockBlockAccess.mockReset(); mockJoin.mockReset() })
 
   it('POSTs accept for the token with no body and resets every query after commit', async () => {
     const { client, wrapper } = setup()
@@ -24,9 +25,19 @@ describe('useAcceptHouseholdInvite', () => {
     mockWrite.mockImplementation(async (_endpoint, options) => { options.commit(undefined); return undefined })
     const hook = await renderHook(() => useAcceptHouseholdInvite(), { wrapper })
     await act(async () => { await hook.result.current.mutateAsync('tok/1') })
-    expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'POST', path: '/v1/household/invites/tok%2F1/accept' })
+    expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'POST', path: '/v1/household/invites/tok%2F1/accept?guide=1' })
     expect(mockWrite.mock.calls[0][1].body).toBeUndefined()
     expect(reset).toHaveBeenCalledWith()
+    await hook.unmount(); client.clear()
+  })
+
+  it('offers the guide only after a successful join from a supporting API', async () => {
+    const { client, wrapper } = setup()
+    const joinScope = 'b'.repeat(64)
+    mockWrite.mockImplementation(async (_endpoint, options) => { options.commit({ joinScope }) })
+    const hook = await renderHook(() => useAcceptHouseholdInvite(), { wrapper })
+    await act(async () => { await hook.result.current.mutateAsync('synthetic') })
+    expect(mockJoin).toHaveBeenCalledWith(joinScope)
     await hook.unmount(); client.clear()
   })
 
@@ -37,6 +48,7 @@ describe('useAcceptHouseholdInvite', () => {
     const hook = await renderHook(() => useAcceptHouseholdInvite(), { wrapper })
     await act(async () => { await expect(hook.result.current.mutateAsync('tok')).rejects.toMatchObject({ serverCode: 'household_has_data' }) })
     expect(reset).not.toHaveBeenCalled()
+    expect(mockJoin).not.toHaveBeenCalled()
     await hook.unmount(); client.clear()
   })
 

@@ -4091,6 +4091,18 @@
     }
   },
   "household": {
+    "guide": {
+      "title": "Te has unido al hogar",
+      "location": "En Configuración, abre Hogar para ver quién forma parte del hogar.",
+      "admin": "Puedes gestionar miembros y observadores. Algunas cuentas pueden ser de solo lectura.",
+      "member": "Puedes cambiar presupuestos y objetivos compartidos. Algunas cuentas pueden ser de solo lectura.",
+      "viewer": "Puedes ver las finanzas compartidas, pero no hacer cambios.",
+      "empty": "Aún no hay cuentas visibles para ti.",
+      "accounts": "Ver cuentas",
+      "members": "Ver miembros",
+      "skip": "Omitir",
+      "checking": "Comprobando tu acceso…"
+    },
     "title": "Hogar",
     "helper": "Comparte tu plan de WonderMoney con las personas de tu hogar",
     "loading": "Cargando tu hogar…",

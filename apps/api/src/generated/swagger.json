@@ -3426,6 +3426,16 @@
         }
       }
     },
+    "/v1/household/join-guide": {
+      "get": {
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/v1/household/invites": {
       "post": {
         "description": "",
@@ -3490,8 +3500,8 @@
           }
         ],
         "responses": {
-          "default": {
-            "description": ""
+          "200": {
+            "description": "OK"
           }
         }
       }

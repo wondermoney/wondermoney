@@ -267,6 +267,7 @@ export const ANALYTICS_IN_APP_NUDGES = [
   'demo_banner',
   'calculator_review',
   'calculator_bridge',
+  'household_join',
 ] as const;
 
 export type AnalyticsInAppNudge = (typeof ANALYTICS_IN_APP_NUDGES)[number];

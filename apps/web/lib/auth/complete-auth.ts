@@ -8,10 +8,12 @@ import { buildLocalizedCheckEmailPath } from "@/lib/auth/auth-error-redirect";
 import { setProvisioning } from "@/lib/auth/provisioning";
 import { getSafeNextPath, withNextParam } from "@/lib/auth/safe-next-path";
 import { signOutOnPurpose } from "@/lib/auth/sign-out-state";
+import { rememberJoin } from "@/lib/household/join-guide";
 
 export type AuthCallbackOutcome = "demo" | "login" | "signup";
 
 export type AuthCallbackResponse = {
+  readonly joinScope?: string;
   readonly method?: string;
   readonly outcome?: AuthCallbackOutcome;
 };
@@ -47,7 +49,7 @@ function buildPostAuthRedirectUrl(
   next: string | null,
 ): string {
   const url = new URL(
-    next ?? `/${locale}`,
+    rememberJoin(locale, callbackResult?.joinScope) ?? next ?? `/${locale}`,
     window.location.origin,
   );
   // Markers on `next` itself would let a crafted link fake a signup event.

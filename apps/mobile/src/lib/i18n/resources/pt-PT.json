@@ -4091,6 +4091,18 @@
     }
   },
   "household": {
+    "guide": {
+      "title": "Já fazes parte do agregado familiar",
+      "location": "Em Definições, abre Agregado familiar para veres quem faz parte do agregado.",
+      "admin": "Podes gerir membros e observadores. Algumas contas podem ser só de leitura.",
+      "member": "Podes alterar orçamentos e objetivos partilhados. Algumas contas podem ser só de leitura.",
+      "viewer": "Podes consultar as finanças partilhadas, mas não podes fazer alterações.",
+      "empty": "Ainda não tens contas visíveis.",
+      "accounts": "Ver contas",
+      "members": "Ver membros",
+      "skip": "Ignorar",
+      "checking": "A verificar o teu acesso…"
+    },
     "title": "Agregado familiar",
     "helper": "Partilha o teu plano do WonderMoney com as pessoas do teu agregado",
     "loading": "A carregar o teu agregado familiar…",
