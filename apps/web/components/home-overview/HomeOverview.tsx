@@ -25,6 +25,7 @@ import useGoals from "@/lib/api/goals/useGoals";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import useUserPreferences from "@/lib/api/user-preferences/useUserPreferences";
 import type { MemberFilter } from "@/lib/household/member-attribution";
+import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import { useMemberFilter } from "@/lib/household/useMemberFilter";
 import type { MobileStoreLinks } from "@/lib/mobile-app/store-links";
 import { useHydrated } from "@/lib/utils/useHydrated";
@@ -57,6 +58,7 @@ function HomeActivation({
   latestVisible: boolean;
 }) {
   const noAccountsCard = useNoAccountsCardShown();
+  const readOnly = useIsHouseholdViewer();
   const { data: accountsData, isSuccess: accountsLoaded } = useAccounts();
   const { data: portfoliosData } = usePortfolios();
   const { data: budgetsData } = useBudgetsFull();
@@ -64,7 +66,7 @@ function HomeActivation({
 
   const { data: goals } = useGoals(
     { includeArchived: true },
-    { enabled: hasTransactions && !!onboardingGoals?.includes("financial_freedom") },
+    { enabled: !readOnly && hasTransactions && !!onboardingGoals?.includes("financial_freedom") },
   );
   const accountCount = accountsData?.accounts?.length ?? 0;
   const portfolioCount = portfoliosData?.portfolios?.length ?? 0;
@@ -72,7 +74,7 @@ function HomeActivation({
   return (
     <>
       <NoAccountsCard />
-      {accountsLoaded ? (
+      {accountsLoaded && !readOnly ? (
         <SetupChecklistCard
           hasAccount={accountCount > 0}
           hideAccountStep={noAccountsCard}

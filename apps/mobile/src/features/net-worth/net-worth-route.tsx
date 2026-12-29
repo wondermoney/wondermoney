@@ -14,11 +14,11 @@ import { useBankLinkCredential } from '@/features/banking/use-bank-link-credenti
 import { useEnableBankingCredential } from '@/features/banking/use-enable-banking-setup'
 import { mapBudget } from '@/features/budgets/budgets-view-model'
 import { useBudgets } from '@/features/budgets/use-budgets'
+import { useGoals } from '@/features/goals/use-goals'
 import { effectiveMemberFilter, memberKeysParam, type MemberFilter } from '@/features/household/member-attribution'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { useLoans } from '@/features/loans/use-loans'
 import { classifyPortfolioLinkFailure, useLinkPortfolioAccount } from '@/features/portfolios/use-portfolio-account-link'
-import { useGoals } from '@/features/goals/use-goals'
 import { useDashboardLayout } from '@/features/preferences/use-dashboard-layout'
 import { useRatingPrompt } from '@/features/rating/use-rating-prompt'
 import { useRecurringOccurrences } from '@/features/recurring/use-recurring-occurrences'
@@ -231,7 +231,7 @@ export function NetWorthRoute() {
 
   const freshness = accounts.data ? oldestRefresh(accounts.data.accounts, new Date()) : null
 
-  const setupReady = accounts.data !== undefined && !setupDismissal.dismissed
+  const setupReady = !members.readOnly && accounts.data !== undefined && !setupDismissal.dismissed
   const hasTransactions = hasRealTransaction(latest.data?.transactions)
   const { onboardingGoals } = dashboardLayout
   const goals = useGoals(true, setupReady && hasTransactions && !!onboardingGoals?.includes('financial_freedom'))

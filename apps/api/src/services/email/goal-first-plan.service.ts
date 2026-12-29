@@ -34,12 +34,6 @@ interface Recipient extends Omit<Input, 'step'> {
   hasCard: boolean;
 }
 
-/**
- * The worker is outside tenant context. Only an owned booked row in a current writable household
- * can start this invitation. Older data, even deleted or in a former household, rules out a new
- * first arrival. A portfolio already supplies a plan, so a trade can only disqualify someone.
- * Last use is a UTC date. Exclude unknown dates and all of yesterday to guarantee 24 hours.
- */
 export async function sendGoalFirstPlan(
   input: Input,
   unsubscribeFor: (appuserKey: number, category: EmailCategory, language: AccountLanguage) => NotificationUnsubscribe = notificationUnsubscribe,
@@ -120,6 +114,12 @@ export async function sendGoalFirstPlans(deps: {
   });
 }
 
+/**
+ * The worker is outside tenant context. Only an owned booked row in a current writable household
+ * can start this invitation. Older data, even deleted or in a former household, rules out a new
+ * first arrival. A portfolio already supplies a plan, so a trade can only disqualify someone.
+ * Last use is a UTC date. Exclude unknown dates and all of yesterday to guarantee 24 hours.
+ */
 function eligible(now: Date) {
   const oldest = new Date(now.getTime() - 5 * DAY);
   const youngest = new Date(now.getTime() - 3 * DAY);

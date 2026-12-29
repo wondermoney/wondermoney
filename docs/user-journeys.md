@@ -1030,7 +1030,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Purpose | Show the next unfinished choice above the remaining account, transaction, budget and portfolio steps |
 | Audience and conditions | At least one step is missing. After a real transaction arrives, the saved onboarding choices set the order and can add a goal or credit card step. An opening balance does not count |
 | Timing and frequency | On Home. "Hide for now" hides it for 14 days on that browser or phone, then it returns. Gone when all are done |
-| Never when | The demo on the web. The account step is left out while the [first account card](#first-account-card) shows |
+| Never when | Household viewers and the demo on the web. The account step is left out while the [first account card](#first-account-card) shows |
 | Consent | None asked |
 | Action | The collapsed checklist links to the first unfinished choice. Spending, budgeting and all-in-one start a budget, investments open a portfolio, financial freedom starts a goal and credit card opens account setup. Exploring or no choice defaults to budgeting. On the web the wizard asks for visibility and budget details before showing spending suggestions first. On mobile, suggestions appear in the category editor |
 | Languages | All five |

@@ -417,6 +417,7 @@ describe('NetWorthRoute', () => {
       })
       mockBankKey = waiting
       const view = await renderRoute()
+      expect(view.queryByTestId('home-setup-checklist')).toBeNull()
       expect(view.queryByTestId('home-bank-key-waiting')).toBeNull()
     })
 

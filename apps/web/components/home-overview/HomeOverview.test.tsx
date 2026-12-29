@@ -12,6 +12,7 @@ import { HomeOverview } from "./HomeOverview";
 const state = vi.hoisted(() => ({
   preferences: {} as Record<string, unknown>,
   noAccounts: true,
+  readOnly: false,
   heroHidesEmptyAction: undefined as boolean | undefined,
   checklistHidesAccount: undefined as boolean | undefined,
   checklistHasTransactions: undefined as boolean | undefined,
@@ -24,6 +25,9 @@ vi.mock("@/lib/api/user-preferences/useUserPreferences", () => ({
   default: () => state.preferences,
 }));
 vi.mock("@/lib/utils/useHydrated", () => ({ useHydrated: () => true }));
+vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
+  useIsHouseholdViewer: () => state.readOnly,
+}));
 vi.mock("@/lib/household/useMemberFilter", () => ({
   useMemberFilter: () => ({
     filter: null,
@@ -132,6 +136,7 @@ vi.mock("./LatestTransactionsSection", () => ({
 afterEach(() => {
   cleanup();
   state.noAccounts = true;
+  state.readOnly = false;
   state.heroHidesEmptyAction = undefined;
   state.checklistHidesAccount = undefined;
   state.checklistHasTransactions = undefined;
@@ -260,4 +265,11 @@ test("when Latest is hidden the checklist checks the household immediately", () 
   state.pending = true;
   renderHome([{ id: "latest-transactions", hidden: true }]);
   assert.equal(state.fallbackReads, 1);
+});
+
+test("a household viewer is not offered setup actions that require write access", () => {
+  state.readOnly = true;
+  state.noAccounts = false;
+  renderHome();
+  assert.equal(state.checklistHasTransactions, undefined);
 });

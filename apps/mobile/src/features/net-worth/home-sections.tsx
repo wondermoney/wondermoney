@@ -96,7 +96,7 @@ const destinations: Record<SetupStep, string> = {
 }
 
 const createPaths = {
-  budget: '/budgets/create', portfolio: '/portfolio/create', goal: '/goals/create', card: '/accounts/create',
+  budget: '/budgets/create', portfolio: '/portfolio/create', goal: '/goals/create', card: '/accounts/create?then=card',
 }
 
 export function SetupChecklist({ steps, onDismiss, onNavigate, hideAccount = false }: { steps: SetupSteps; onDismiss: () => void; onNavigate: Navigate; /** Left out while Home's no-accounts card asks for it. */ hideAccount?: boolean }) {
