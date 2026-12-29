@@ -12,7 +12,10 @@ import {
 } from "@/components/activation/NoAccountOptions";
 import { useSimplefinAvailable } from "@/components/settings/Connections/SimplefinConnectButton";
 import SimplefinConnectDialog from "@/components/settings/Connections/SimplefinConnectDialog";
-import { useFeature } from "@/lib/api/instance/useInstance";
+import { track } from "@/lib/analytics/track";
+import { useTrackNudgeShown } from "@/lib/analytics/use-track-nudge-shown";
+import { useFeature, useStatementImport } from "@/lib/api/instance/useInstance";
+import useAiHidden from "@/lib/api/user-preferences/useAiHidden";
 
 /**
  * An account added by hand that holds no transaction yet: the ways to fill it, as one list with
@@ -37,6 +40,8 @@ export function EmptyAccountActions({
 }) {
   const t = useTranslations("emptyManualAccount");
   const headingId = useId();
+  const pdf = useStatementImport();
+  const aiHidden = useAiHidden();
   const importAvailable = useStatementImportAvailable();
   // Off when the operator's BANK_PROVIDERS leaves Enable Banking out; an older API without the
   // list only had Enable Banking, so a missing list reads as on.
@@ -53,50 +58,55 @@ export function EmptyAccountActions({
   const [connectUsed, setConnectUsed] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
 
+  useTrackNudgeShown("empty_account_actions", true);
+
   const options: NoAccountOption[] = [
-    ...(importAvailable
-      ? [
-          {
-            key: "import",
-            icon: FileText,
-            label: t("import"),
-            hint: t("importHint"),
-            onSelect: onImport,
-          },
-        ]
-      : []),
     {
       key: "add",
       icon: Pencil,
       label: t("add"),
       hint: t("addHint"),
-      onSelect: onAdd,
+      onSelect: () => {
+        track("in_app_nudge_interacted", { nudge: "empty_account_actions", action: "clicked", choice: "add" });
+        onAdd();
+      },
     },
-    ...(connect
-      ? [
-          {
-            key: "connect",
-            icon: Landmark,
-            label: t("connect"),
-            hint: t("connectHint"),
-            onSelect: () => {
-              setConnectUsed(true);
-              setConnectOpen(true);
-            },
-          },
-        ]
-      : []),
   ];
+  if (importAvailable) {
+    options.push({
+      key: "import",
+      icon: FileText,
+      label: t("import"),
+      hint: t(pdf && !aiHidden ? "importPdfHint" : "importHint"),
+      onSelect: () => {
+        track("in_app_nudge_interacted", { nudge: "empty_account_actions", action: "clicked", choice: "import" });
+        onImport();
+      },
+    });
+  }
+  if (connect) {
+    options.push({
+      key: "connect",
+      icon: Landmark,
+      label: t("connect"),
+      hint: t("connectHint"),
+      onSelect: () => {
+        track("in_app_nudge_interacted", { nudge: "empty_account_actions", action: "clicked", choice: "connect" });
+        setConnectUsed(true);
+        setConnectOpen(true);
+      },
+    });
+  }
 
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-2"
+      className="mt-4 flex flex-col gap-2"
       data-testid="empty-account-actions"
     >
-      <h3 id={headingId} className="text-foreground text-sm font-medium">
+      <h2 id={headingId} className="text-foreground text-lg font-semibold">
         {t("title")}
-      </h3>
+      </h2>
       <NoAccountOptionList options={options} />
       {connectUsed && connect === "enable_banking" ? (
         <AccountAddSyncModal isOpen={connectOpen} setOpen={setConnectOpen} />

@@ -7,31 +7,65 @@ import type { BankSyncAlertChannels } from '@service/bank-sync-alerts/bank-sync-
 import { createBankSyncAlertEmailChannel } from '@service/bank-sync-alerts/bank-sync-alert-email.channel';
 import { createBankSyncAlertPushChannel } from '@service/bank-sync-alerts/bank-sync-alert-push.channel';
 import { sendBankSyncAlert, sweepBankSyncAlerts } from '@service/bank-sync-alerts/bank-sync-alert.service';
+import { type BankKeyLapseRescueDeps, sendBankKeyLapseRescueEmails } from '@service/email/bank-key-lapse-rescue.service';
+import type { ClaimedEmailRun } from '@service/email/claimed-email-run';
+import { isEmailConfigured } from '@service/email/email-transport';
 import { EnableBankingCredentialService } from '@service/enable-banking/enable-banking-credential.service';
 import type { Enqueue } from '@service/queue/enqueue';
+import { resolveStorageConfig } from '@service/storage/s3';
 import logger from '@utils/logger';
 
 /**
  * The daily bank sync pass: first it deletes the generated Enable Banking keys whose seven days ran
- * out unactivated (their encrypted private key has no further use), then it decides the alerts.
+ * out unactivated (their encrypted private key has no further use), emails eligible owners whose
+ * household still has no data a single rescue option, and then decides the bank connection alerts.
  */
-export async function handleBankSyncAlertSweepJob(deps: { enqueue: Enqueue; logger?: Pick<Logger, 'info' | 'warn'>; now?: Date }) {
+export async function handleBankSyncAlertSweepJob(deps: {
+  enqueue: Enqueue;
+  env?: NodeJS.ProcessEnv;
+  logger?: Pick<Logger, 'info' | 'warn'>;
+  now?: Date;
+  sendLapseRescue?: BankKeyLapseRescueDeps['send'];
+  spacingMs?: number;
+}) {
   const now = deps.now ?? new Date();
+  const env = deps.env ?? process.env;
   const log = deps.logger ?? logger;
   // A failed purge waits for tomorrow's run; it never costs today's alerts. The rows hold only
   // ciphertext, and the error is logged by its message alone.
   let purgedPendingCredentials: null | number = null;
+  let lapsedAppuserKeys: readonly number[] = [];
   try {
-    purgedPendingCredentials = await new EnableBankingCredentialService(DI.em).purgeLapsedPendingCredentials(now);
+    purgedPendingCredentials = await new EnableBankingCredentialService(DI.em).purgeLapsedPendingCredentials(now, {
+      onLapsed: (keys) => { lapsedAppuserKeys = keys; },
+    });
   } catch (error) {
     log.warn({ error: error instanceof Error ? error.message : String(error), queue: 'bank-sync-alert.sweep' }, 'Purging lapsed pending Enable Banking keys failed');
   }
+
+  let lapseRescueEmails: ClaimedEmailRun | null = null;
+  if (lapsedAppuserKeys.length > 0 && isEmailConfigured(env)) {
+    try {
+      lapseRescueEmails = await sendBankKeyLapseRescueEmails({
+        appuserKeys: lapsedAppuserKeys,
+        em: DI.em,
+        env,
+        importAvailable: resolveStorageConfig(env) !== null,
+        now,
+        ...(deps.sendLapseRescue ? { send: deps.sendLapseRescue } : {}),
+        ...(deps.spacingMs === undefined ? {} : { spacingMs: deps.spacingMs }),
+      });
+    } catch (error) {
+      log.warn({ error: error instanceof Error ? error.message : String(error), queue: 'bank-sync-alert.sweep' }, 'Sending bank key lapse rescue emails failed');
+    }
+  }
+
   const result = await sweepBankSyncAlerts({
     em: DI.em,
     enqueueSend: (deliveryKey) => enqueueBankSyncAlertSend(deliveryKey, { enqueue: deps.enqueue }),
     now,
   });
-  log.info({ ...result, purgedPendingCredentials, queue: 'bank-sync-alert.sweep' }, 'Bank sync alert sweep finished');
+  log.info({ ...result, lapseRescueEmails, purgedPendingCredentials, queue: 'bank-sync-alert.sweep' }, 'Bank sync alert sweep finished');
   return result;
 }
 

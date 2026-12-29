@@ -280,7 +280,20 @@ test("a used ?start= link does not come back with the next filter", () => {
   assert.equal(router.searchParams().toString(), "member=7");
 });
 
-test("a link opens nothing for a household that already has an account, or an import this server cannot do", () => {
+test("a statement link still starts the import with an existing account, except for viewers", () => {
+  h.search = "start=import";
+  h.accounts = { data: { accounts: [{ accountKey: 1 }] }, isSuccess: true };
+  h.viewer = true;
+  const viewer = renderCard();
+  assert.equal(screen.queryByTestId("statement-import"), null);
+  viewer.unmount();
+  h.viewer = false;
+  renderCard();
+  screen.getByTestId("statement-import");
+  assert.equal(screen.queryByRole("heading", { name: copy.title }), null);
+});
+
+test("a manual link needs an empty household and an import link needs storage", () => {
   h.search = "start=manual";
   h.accounts = { data: { accounts: [{ accountKey: 1 }] }, isSuccess: true };
   const withAccount = renderCard();

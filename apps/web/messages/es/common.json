@@ -1338,13 +1338,14 @@
   "import-transactions": "Importar transacciones",
   "import-statement-action": "Importar un extracto",
   "emptyManualAccount": {
-    "title": "Añade las transacciones de esta cuenta",
-    "import": "Importar un extracto",
-    "importHint": "Un archivo exportado de tu banco",
+    "title": "Tu primera transacción",
     "add": "Añadir una transacción",
-    "addHint": "Introduce una a mano",
+    "addHint": "Registra un gasto reciente en esta cuenta",
+    "import": "Importar un extracto",
+    "importHint": "Elige un archivo CSV o Excel de este dispositivo",
+    "importPdfHint": "Elige un archivo PDF, CSV o Excel de este dispositivo",
     "connect": "Conectar tu banco en su lugar",
-    "connectHint": "Las nuevas transacciones llegan solas"
+    "connectHint": "Sincroniza las transacciones en otra cuenta conectada"
   },
   "add-portfolio": "Añadir cartera",
   "fee-amount": "Importe de la comisión",
@@ -2898,6 +2899,14 @@
           "linking": "La vinculación de tu cuenta bancaria aún está en curso en el banco.",
           "then": "Cuando la aplicación esté activa en Enable Banking, continúa y pega el ID de nuevo."
         }
+      },
+      "troubleshooting": {
+        "title": "La clave sigue pendiente de activación",
+        "delay": "Enable Banking puede tardar unos minutos en reconocer una clave nueva. Vuelve a intentarlo en unos minutos.",
+        "environment": "Copia el ID de la aplicación de Production. Un ID de Sandbox solo sirve para pruebas.",
+        "link": "Comprueba que has terminado de vincular una cuenta a esa aplicación en Enable Banking.",
+        "paste": "Pegar una clave existente",
+        "import": "Importar un extracto bancario en su lugar"
       },
       "applicationId": {
         "title": "Pegar el ID de la aplicación",

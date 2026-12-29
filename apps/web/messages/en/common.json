@@ -1220,13 +1220,14 @@
   "import-transactions": "Import transactions",
   "import-statement-action": "Import a statement",
   "emptyManualAccount": {
-    "title": "Add this account's transactions",
-    "import": "Import a statement",
-    "importHint": "A file exported from your bank",
+    "title": "Your first transaction",
     "add": "Add a transaction",
-    "addHint": "Type one in by hand",
+    "addHint": "Enter a recent expense in this account",
+    "import": "Import a statement",
+    "importHint": "Choose a CSV or Excel file from this device",
+    "importPdfHint": "Choose a PDF, CSV or Excel file from this device",
     "connect": "Connect your bank instead",
-    "connectHint": "New transactions arrive on their own"
+    "connectHint": "Sync transactions in a separate linked account"
   },
   "add-portfolio": "Add Portfolio",
   "fee-amount": "Fee amount",
@@ -2898,6 +2899,14 @@
           "linking": "Linking your bank account is still in progress at the bank.",
           "then": "Once the application is active in Enable Banking, go on and paste its ID again."
         }
+      },
+      "troubleshooting": {
+        "title": "The key is still waiting for activation",
+        "delay": "Enable Banking can take a few minutes to recognise a new key. Try again shortly.",
+        "environment": "Copy the ID of the Production application. A Sandbox ID only works for testing.",
+        "link": "Check that you’ve finished linking an account to that application in Enable Banking.",
+        "paste": "Paste an existing key",
+        "import": "Import a bank statement instead"
       },
       "applicationId": {
         "title": "Paste the application ID",

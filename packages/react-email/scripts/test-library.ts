@@ -4,6 +4,7 @@ import {
   renderAccountDeletedEmail,
   getWeeklyInsightsPreheader,
   renderActivationNudgeEmail,
+  renderBankKeyLapseRescueEmail,
   renderBankKeyWaitingNudgeEmail,
   renderFirstDataEmail,
   renderGoalFirstPlanEmail,
@@ -427,6 +428,44 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
   );
 }
 
+// The bank key lapse rescue email: in every language its own subject, leads with importing a
+// statement when file storage is available (with starting a fresh key as secondary option), or
+// leads with starting a fresh key when import is unavailable, never carries amounts, and links
+// the GROWTH unsubscribe beside the notification settings.
+{
+  const subjects = new Set<string>();
+  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"]] as const) {
+    const app = `https://app.wonder.money/${language}`;
+    const importUrl = `${app}?start=import`;
+    const freshKeyUrl = `${app}?bankKeyStep=create_application`;
+    const shared = { language, firstName: "Ada", freshKeyUrl, settingsUrl: `${app}/settings?tab=notifications`, unsubscribeUrl };
+    const withImport = await renderBankKeyLapseRescueEmail({ ...shared, importUrl });
+    const noImport = await renderBankKeyLapseRescueEmail(shared);
+    const replying = await renderBankKeyLapseRescueEmail({ ...shared, importUrl, replyEnabled: true });
+    subjects.add(withImport.subject);
+    assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(withImport.html), `bank-key-lapse-rescue must declare ${language}`);
+    assert.ok(withImport.text.includes(greeting), `bank-key-lapse-rescue greeting missing for ${language}`);
+    const first = withImport.html.match(/href="[^"]*utm_[^"]*"/)?.[0];
+    assert.equal(first, marked(importUrl, "bank_key_lapse_rescue"), `bank-key-lapse-rescue must lead with import in ${language}`);
+    assert.equal(withImport.html.split(marked(importUrl, "bank_key_lapse_rescue")).length - 1, 2, `bank-key-lapse-rescue button must open import in ${language}`);
+    assert.equal(withImport.html.split(marked(freshKeyUrl, "bank_key_lapse_rescue")).length - 1, 1, `bank-key-lapse-rescue must offer fresh key as secondary option in ${language}`);
+    assert.ok(!noImport.html.includes("start=import"), `bank-key-lapse-rescue omits import when unavailable in ${language}`);
+    assert.equal(noImport.html.split(marked(freshKeyUrl, "bank_key_lapse_rescue")).length - 1, 1, `bank-key-lapse-rescue button opens fresh key without import in ${language}`);
+    assert.ok(withImport.html.includes(unsubscribeUrl) && withImport.html.includes("tab=notifications"), `bank-key-lapse-rescue must carry its unsubscribe and settings links in ${language}`);
+    assert.ok(withImport.text.length < replying.text.length, `bank-key-lapse-rescue invites a reply only when replies are read (${language})`);
+    assert.ok(!/[€$£]/.test(withImport.text + noImport.text), `bank-key-lapse-rescue must not carry an amount (${language})`);
+  }
+  assert.equal(subjects.size, EMAIL_LANGUAGES.length, "bank-key-lapse-rescue needs its own subject in each language");
+  await assert.rejects(
+    renderBankKeyLapseRescueEmail({ language: "en", freshKeyUrl: "javascript:alert(1)", settingsUrl: "https://a.test/", unsubscribeUrl }),
+    /must be an absolute http\(s\) URL/,
+  );
+  await assert.rejects(
+    renderBankKeyLapseRescueEmail({ language: "en", freshKeyUrl: "https://a.test/", importUrl: "javascript:alert(1)", settingsUrl: "https://a.test/", unsubscribeUrl }),
+    /must be an absolute http\(s\) URL/,
+  );
+}
+
 // The activation nudge for a waiting bank key: in every language its own subject, the button to the
 // setup's activate step, the day the key lapses in the reader's language, the reply sentence only
 // when replies are read, and the unsubscribe for tips to get started beside the notification settings.
@@ -456,13 +495,13 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
 
 // The activation nudge for accounts that are still empty: in every language its own subject, the
 // import and add steps on the account's page (the import only when the server imports files), the
-// button to that page, the reply sentence only when replies are read, and the unsubscribe for tips
+// button to add a transaction, the reply sentence only when replies are read, and the unsubscribe for tips
 // to get started beside the notification settings.
 {
   const subjects = new Set<string>();
   for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"]] as const) {
     const account = `https://app.wonder.money/${language}/accounts/42`;
-    const props = { language, firstName: "Ada", addUrl: `${account}?start=add`, ctaUrl: account, importUrl: `${account}?start=import`, settingsUrl: `https://app.wonder.money/${language}/settings?tab=notifications`, unsubscribeUrl };
+    const props = { language, firstName: "Ada", addUrl: `${account}?start=add`, importUrl: `${account}?start=import`, settingsUrl: `https://app.wonder.money/${language}/settings?tab=notifications`, unsubscribeUrl };
     const nudge = await renderFirstTransactionsNudgeEmail(props);
     const replying = await renderFirstTransactionsNudgeEmail({ ...props, replyEnabled: true });
     const { importUrl: _importUrl, ...withoutImport } = props;
@@ -473,7 +512,8 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
     for (const start of ["add", "import"]) {
       assert.ok(nudge.html.includes(marked(`${account}?start=${start}`, "activation_first_transactions")), `first-transactions-nudge must link ${start} in ${language}`);
     }
-    assert.ok(nudge.html.includes(marked(account, "activation_first_transactions")), `first-transactions-nudge button must open the account in ${language}`);
+    assert.ok(!nudge.html.includes(marked(account, "activation_first_transactions")), `no generic account link in ${language}`);
+    assert.ok(nudge.html.indexOf("start=add") < nudge.html.indexOf("start=import"), `add comes before the alternative in ${language}`);
     assert.ok(!noImport.html.includes("start=import") && noImport.html.includes("start=add"), `first-transactions-nudge drops only the import step without imports (${language})`);
     assert.ok(!nudge.html.includes("start=manual"), `first-transactions-nudge speaks only of the account's transactions (${language})`);
     assert.ok(nudge.html.includes(unsubscribeUrl) && nudge.html.includes("tab=notifications"), `first-transactions-nudge must carry its unsubscribe and settings links in ${language}`);
@@ -481,7 +521,7 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
   }
   assert.equal(subjects.size, EMAIL_LANGUAGES.length, "first-transactions-nudge needs its own subject in each language");
   await assert.rejects(
-    renderFirstTransactionsNudgeEmail({ language: "en", addUrl: "javascript:alert(1)", ctaUrl: "https://a.test/", settingsUrl: "https://a.test/", unsubscribeUrl }),
+    renderFirstTransactionsNudgeEmail({ language: "en", addUrl: "javascript:alert(1)", settingsUrl: "https://a.test/", unsubscribeUrl }),
     /must be an absolute http\(s\) URL/,
   );
 }
@@ -937,11 +977,12 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
     ["card payment reminders", await renderCreditCardDueReminderEmail({ language: "en", amountDue: "€1.00", periodLabel: "p", dueDate: "d", daysUntilDue: 3, statementUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("CARD") }), own("CARD")],
     ["account recovery emails", await renderBankRecoveryEmail({ language: "en", recoveryUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("RECOVERY") }), own("RECOVERY")],
     ["tips to get started", await renderActivationNudgeEmail({ language: "en", ctaUrl: "https://a.test/", connectUrl: "https://a.test/", manualUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
+    ["tips to get started", await renderBankKeyLapseRescueEmail({ language: "en", freshKeyUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
     ["tips to get started", await renderBankKeyWaitingNudgeEmail({ language: "en", ctaUrl: "https://a.test/", keyExpiresAt: new Date(), settingsUrl, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
     ["tips to get started", await renderFirstDataEmail({ language: "en", arrivedIn: "accounts", ctaUrl: "https://a.test/", places: 1, settingsUrl, since: new Date(), transactions: 3, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
     ["tips to get started", await renderQuietEmail({ language: "en", accounts: 1, ctaUrl: "https://a.test/", settingsUrl, transactions: 3, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
     ["import reminders", await renderImportReminderEmail({ language: "en", accounts: [{ importUrl: "https://a.test/" }], month: "2026-12-01", settingsUrl, unsubscribeUrl: own("IMPORT_REMINDERS") }), own("IMPORT_REMINDERS")],
-    ["tips to get started", await renderFirstTransactionsNudgeEmail({ language: "en", addUrl: "https://a.test/", ctaUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
+    ["tips to get started", await renderFirstTransactionsNudgeEmail({ language: "en", addUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
   ] as const;
   for (const [kind, email, url] of notifications) {
     assert.ok(email.html.includes(`href="${url}"`), `the ${kind} email must link its own unsubscribe`);

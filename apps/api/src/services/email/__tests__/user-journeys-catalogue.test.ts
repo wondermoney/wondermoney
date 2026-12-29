@@ -79,6 +79,12 @@ describe('the catalogue of messages in docs/user-journeys.md', () => {
     expect(plan?.fields.get('How we know it works')).toContain('campaign `goal_first_plan`');
   });
 
+  it('documents the consent and campaign alongside the bank key lapse template', () => {
+    const rescue = entries.find(({ fields }) => fields.get('Code')?.includes('`bank-key-lapse-rescue`'));
+    expect(rescue?.fields.get('Consent')).toContain(`Email category \`${EmailCategory.GROWTH}\``);
+    expect(rescue?.fields.get('How we know it works')).toContain('campaign `bank_key_lapse_rescue`');
+  });
+
   it('fills every field of every entry', () => {
     const incomplete = entries.flatMap(({ fields, title }) => FIELDS
       .filter((name) => !fields.get(name))

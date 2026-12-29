@@ -1219,13 +1219,14 @@
   "import-transactions": "Importer des transactions",
   "import-statement-action": "Importer un relevé",
   "emptyManualAccount": {
-    "title": "Ajoutez les transactions de ce compte",
-    "import": "Importer un relevé",
-    "importHint": "Un fichier exporté depuis votre banque",
+    "title": "Votre première transaction",
     "add": "Ajouter une transaction",
-    "addHint": "Saisissez-la à la main",
+    "addHint": "Saisissez une dépense récente sur ce compte",
+    "import": "Importer un relevé",
+    "importHint": "Choisissez un fichier CSV ou Excel sur cet appareil",
+    "importPdfHint": "Choisissez un fichier PDF, CSV ou Excel sur cet appareil",
     "connect": "Connecter plutôt votre banque",
-    "connectHint": "Les nouvelles transactions arrivent automatiquement"
+    "connectHint": "Synchronisez les transactions dans un compte connecté distinct"
   },
   "add-portfolio": "Ajouter un portefeuille",
   "fee-amount": "Montant des frais",
@@ -2896,6 +2897,14 @@
           "linking": "L’association de votre compte bancaire est encore en cours à la banque.",
           "then": "Une fois l’application active dans Enable Banking, continuez et collez à nouveau son ID."
         }
+      },
+      "troubleshooting": {
+        "title": "Votre clé est toujours en attente d’activation",
+        "delay": "Enable Banking peut mettre quelques minutes à reconnaître une nouvelle clé. Réessayez dans un instant.",
+        "environment": "Copiez l’identifiant de l’application en mode Production. Un identifiant Sandbox sert uniquement aux tests.",
+        "link": "Vérifiez que vous avez terminé de lier un compte à cette application dans Enable Banking.",
+        "paste": "Coller une clé existante",
+        "import": "Importer plutôt un relevé bancaire"
       },
       "applicationId": {
         "title": "Collez l’ID de l’application Enable Banking",

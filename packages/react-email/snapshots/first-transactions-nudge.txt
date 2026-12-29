@@ -1,31 +1,21 @@
 # first-transactions-nudge: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
 
 ## en
-Subject: Your account is waiting for its first transactions
-Preheader: A few transactions, and you'll see where your money goes.
+Subject: Start with one transaction
+Preheader: Your account is already selected. No bank connection needed.
 
 Hi Marta,
 
 
-ADD YOUR FIRST TRANSACTIONS
+WHAT DID YOU LAST PAY FOR?
 
-You have an account in WonderMoney with no transactions yet. Once a few are in, your spending, budgets and reports take shape. Pick whichever way suits you:
-
-1
-
-Import a statement https://app.wonder.money/en/accounts/42?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
-
-A CSV or PDF from your bank's website brings in many at once.
-
-2
-
-Add a transaction https://app.wonder.money/en/accounts/42?start=add&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
-
-Type one in by hand, in a few seconds.
+Add a recent expense to the account you created in WonderMoney. Enter the amount, check the date and save.
 
 Stuck, or missing something? Reply to this email: we read every message.
 
-Open your account https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
+Add my first transaction https://app.wonder.money/en/accounts/42?start=add&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
+
+Or import a statement from your files https://app.wonder.money/en/accounts/42?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
 You're receiving this because you created a WonderMoney account and haven't added a transaction to it yet.
 
@@ -36,31 +26,21 @@ Unsubscribe from tips to get started https://app.wonder.money/en/unsubscribe?tok
 WonderMoney · Radix Catch, Lda. · Portugal
 
 ## pt
-Subject: A tua conta está à espera das primeiras transações
-Preheader: Com algumas transações, vês para onde vai o teu dinheiro.
+Subject: Começa com uma transação
+Preheader: A conta já está selecionada. Não precisas de ligar o banco.
 
 Olá Marta,
 
 
-ADICIONA AS TUAS PRIMEIRAS TRANSAÇÕES
+QUAL FOI A TUA ÚLTIMA DESPESA?
 
-Tens uma conta no WonderMoney ainda sem transações. Assim que tiver algumas, os teus gastos, orçamentos e relatórios ganham forma. Escolhe a forma que te der mais jeito:
-
-1
-
-Importa um extrato https://app.wonder.money/en/accounts/42?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
-
-Um CSV ou PDF do site do teu banco traz muitas de uma vez.
-
-2
-
-Adiciona uma transação https://app.wonder.money/en/accounts/42?start=add&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
-
-Escreve-a à mão, em poucos segundos.
+Adiciona uma despesa recente à conta que criaste no WonderMoney. Introduz o valor, confirma a data e guarda.
 
 Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.
 
-Abrir a conta https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
+Adicionar a primeira transação https://app.wonder.money/en/accounts/42?start=add&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
+
+Ou importar um extrato dos teus ficheiros https://app.wonder.money/en/accounts/42?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
 Recebes este email porque criaste uma conta WonderMoney e ainda não lhe adicionaste nenhuma transação.
 
@@ -71,31 +51,21 @@ Deixar de receber dicas para começar https://app.wonder.money/en/unsubscribe?to
 WonderMoney · Radix Catch, Lda. · Portugal
 
 ## es
-Subject: Tu cuenta está esperando sus primeras transacciones
-Preheader: Con unas pocas transacciones, verás adónde va tu dinero.
+Subject: Empieza con una transacción
+Preheader: Tu cuenta ya está seleccionada. No necesitas conectar el banco.
 
 Hola Marta,
 
 
-AÑADE TUS PRIMERAS TRANSACCIONES
+¿CUÁL FUE TU ÚLTIMO GASTO?
 
-Tienes una cuenta en WonderMoney que todavía no tiene transacciones. En cuanto tenga unas pocas, tus gastos, presupuestos e informes toman forma. Elige la forma que mejor te venga:
-
-1
-
-Importa un extracto https://app.wonder.money/en/accounts/42?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
-
-Un CSV o PDF de la web de tu banco trae muchas de una vez.
-
-2
-
-Añade una transacción https://app.wonder.money/en/accounts/42?start=add&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
-
-Escríbela a mano, en pocos segundos.
+Añade un gasto reciente a la cuenta que creaste en WonderMoney. Introduce el importe, comprueba la fecha y guarda la transacción.
 
 ¿Te has atascado o echas algo en falta? Responde a este correo: leemos todos los mensajes.
 
-Abrir la cuenta https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
+Añadir mi primera transacción https://app.wonder.money/en/accounts/42?start=add&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
+
+O importar un extracto de tus archivos https://app.wonder.money/en/accounts/42?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
 Recibes este correo porque creaste una cuenta de WonderMoney y todavía no le has añadido ninguna transacción.
 
@@ -106,31 +76,21 @@ Dejar de recibir consejos para empezar https://app.wonder.money/en/unsubscribe?t
 WonderMoney · Radix Catch, Lda. · Portugal
 
 ## it
-Subject: Il tuo conto aspetta le prime transazioni
-Preheader: Con qualche transazione, vedrai dove vanno i tuoi soldi.
+Subject: Inizia con una transazione
+Preheader: Il conto è già selezionato. Non serve collegare la banca.
 
 Ciao Marta,
 
 
-AGGIUNGI LE TUE PRIME TRANSAZIONI
+QUAL È STATA LA TUA ULTIMA SPESA?
 
-Hai un conto su WonderMoney che non ha ancora transazioni. Appena ne aggiungi qualcuna, spese, budget e report prendono forma. Scegli il modo che preferisci:
-
-1
-
-Importa un estratto conto https://app.wonder.money/en/accounts/42?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
-
-Un CSV o un PDF dal sito della tua banca ne porta molte in una volta.
-
-2
-
-Aggiungi una transazione https://app.wonder.money/en/accounts/42?start=add&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
-
-Scrivila a mano, in pochi secondi.
+Aggiungi una spesa recente al conto che hai creato su WonderMoney. Inserisci l’importo, controlla la data e salva.
 
 Qualcosa non è chiaro o ti manca qualcosa? Rispondi a questa email: leggiamo ogni messaggio.
 
-Apri il conto https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
+Aggiungi la prima transazione https://app.wonder.money/en/accounts/42?start=add&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
+
+Oppure importa un estratto conto dai tuoi file https://app.wonder.money/en/accounts/42?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
 Ricevi questa email perché hai creato un account WonderMoney e non hai ancora aggiunto nessuna transazione.
 
@@ -141,31 +101,21 @@ Annulla l'iscrizione ai consigli per iniziare https://app.wonder.money/en/unsubs
 WonderMoney · Radix Catch, Lda. · Portugal
 
 ## fr
-Subject: Votre compte attend ses premières transactions
-Preheader: Quelques transactions, et vous verrez où part votre argent.
+Subject: Commencez par une transaction
+Preheader: Votre compte est déjà sélectionné. Vous pouvez commencer sans connecter votre banque.
 
 Bonjour Marta,
 
 
-AJOUTEZ VOS PREMIÈRES TRANSACTIONS
+QUELLE ÉTAIT VOTRE DERNIÈRE DÉPENSE ?
 
-Votre compte dans WonderMoney ne contient encore aucune transaction. Avec les premières, vos dépenses, vos budgets et vos rapports prennent forme. Choisissez la méthode qui vous convient :
-
-1
-
-Importer un relevé https://app.wonder.money/en/accounts/42?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
-
-Un fichier CSV ou PDF de votre banque, pour en ajouter beaucoup d’un coup.
-
-2
-
-Ajouter une transaction https://app.wonder.money/en/accounts/42?start=add&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
-
-À la main, en quelques secondes.
+Ajoutez une dépense récente au compte que vous avez créé dans WonderMoney. Saisissez le montant, vérifiez la date et enregistrez la transaction.
 
 Un problème, ou une fonction qui vous manque ? Répondez à cet e-mail : nous lisons chaque message.
 
-Ouvrir votre compte https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
+Ajouter ma première transaction https://app.wonder.money/en/accounts/42?start=add&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
+
+Ou importer un relevé depuis vos fichiers https://app.wonder.money/en/accounts/42?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
 Vous recevez cet e-mail car vous avez créé un compte WonderMoney et n’y avez pas encore ajouté de transaction.
 

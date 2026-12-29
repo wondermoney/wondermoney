@@ -5,6 +5,12 @@ import { initMobileI18n } from '@/lib/i18n'
 
 import { TransactionImportScreen, type TransactionImportScreenProps } from './transaction-import-screen'
 
+const mockSend = jest.fn()
+const mockVerification = jest.fn()
+jest.mock('@/features/auth/use-resend-verification-email', () => ({
+  useResendVerificationEmail: () => ({ mutate: mockSend, ...mockVerification() }),
+}))
+
 const accounts = [{ id: 7, name: 'Daily account' }, { id: 8, name: 'Savings' }]
 
 async function renderScreen(state: TransactionImportScreenProps['state'], overrides: Partial<TransactionImportScreenProps> = {}, translations?: Awaited<ReturnType<typeof initMobileI18n>>) {
@@ -15,7 +21,6 @@ async function renderScreen(state: TransactionImportScreenProps['state'], overri
     accountsLoading: false,
     selectedAccountId: null,
     formatUnknown: false,
-    pdfOnWeb: false,
     onSelectAccount: jest.fn(),
     onPickFile: jest.fn(),
     onReset: jest.fn(),
@@ -67,20 +72,18 @@ describe('TransactionImportScreen', () => {
     expect(view.getByText(/as CSV, Excel, OFX, QFX, QIF or CAMT.053 XML/)).toBeOnTheScreen()
   })
 
-  it.each(['en', 'es', 'fr', 'it', 'pt-PT'] as const)('refuses a file it cannot import by naming the types it takes, and sends a PDF to the web only where it works (%s)', async (locale) => {
+  it.each(['en', 'es', 'fr', 'it', 'pt-PT'] as const)('refuses a file it cannot import by naming the types it takes without pushing the web app (%s)', async (locale) => {
     const types = ['.csv', '.xls', '.xlsx', '.ofx', '.qfx', '.qif', '.xml']
     const i18n = await initMobileI18n(locale)
-    const messageOf = async (reason: 'pdf' | 'unsupported-type', pdfOnWeb: boolean) => {
-      const { view } = await renderScreen({ phase: 'error', reason }, { pdfOnWeb }, i18n)
+    const messageOf = async (reason: 'pdf' | 'unsupported-type') => {
+      const { view } = await renderScreen({ phase: 'error', reason }, {}, i18n)
       const message = String(view.getByRole('alert').props.accessibilityLabel ?? view.getByText(/\.csv/).props.children)
       await view.unmount()
       return message
     }
-    const other = await messageOf('unsupported-type', true)
-    const pdf = await messageOf('pdf', false)
-    const pdfOnWeb = await messageOf('pdf', true)
-    for (const message of [other, pdf, pdfOnWeb]) for (const type of types) expect(message).toContain(type)
-    expect(pdfOnWeb).toMatch(/\bweb\b/)
+    const other = await messageOf('unsupported-type')
+    const pdf = await messageOf('pdf')
+    for (const message of [other, pdf]) for (const type of types) expect(message).toContain(type)
     expect(pdf).not.toMatch(/\bweb\b/)
     expect(other).not.toMatch(/\bweb\b/)
   })
@@ -94,6 +97,24 @@ describe('TransactionImportScreen', () => {
   it('keeps the file picker off while it looks for an unfinished import', async () => {
     const { view } = await renderScreen({ phase: 'idle' }, { selectedAccountId: 7, checkingResume: true })
     expect(view.getByRole('button', { name: 'Choose file' })).toBeDisabled()
+  })
+
+  it('offers confirmation only on request for AI and keeps the file picker accessible without verification', async () => {
+    mockVerification.mockReturnValue({})
+    const { view, props } = await renderScreen({ phase: 'error', reason: 'pdf-verify' })
+    expect(mockSend).not.toHaveBeenCalled()
+    expect(view.getByText(/or choose a CSV file/)).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Send confirmation email' }))
+    expect(mockSend).toHaveBeenCalledTimes(1)
+    await fireEvent.press(view.getByRole('button', { name: 'Try again' }))
+    expect(props.onReset).toHaveBeenCalledTimes(1)
+  })
+
+  it('only offers to resend after an email has been sent', async () => {
+    mockVerification.mockReturnValue({ data: { status: 'sent' } })
+    const { view } = await renderScreen({ phase: 'error', reason: 'pdf-verify' })
+    expect(view.getByRole('button', { name: /Resend/ })).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Send confirmation email' })).toBeNull()
   })
 
   it('shows a failure reason and retries via onReset', async () => {

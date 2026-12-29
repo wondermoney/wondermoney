@@ -37,6 +37,7 @@ offline at sign-up (`signup-country.ts` in the API), when it is known.
 | `bank_key_certificate_created` | server | service | Bank connection health | WonderMoney generated an Enable Banking key pair for the person and handed out its certificate to register: their pending key, which lapses after seven days unless activated. Creating another replaces it, and sends this again.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
 | `bank_key_setup_abandoned` | server | service | Bank connection health | The daily bank sync sweep deleted the person's pending Enable Banking key, seven days after its certificate was created, never activated.<br>none |
 | `bank_key_setup_floating_guide_opened` | web | behavioural | Bank connection health | The Enable Banking key setup was moved into a small window that stays on top of other windows (Document Picture-in-Picture, desktop Chrome and Edge), so its steps stay visible over Enable Banking. Once per move.<br>`step`: `sign_in`, `create_application`, `activate`, `application_id`, `done`. The step shown when it moved. |
+| `bank_key_setup_link_opened` | web | behavioural | Bank connection health | The signed-in web app opened the setup from a link explicitly requested by email in the mobile app. The step actually shown is recorded by `bank_key_setup_step_viewed`.<br>`step`: `sign_in`, `create_application`, `activate`, `application_id`. The step requested on the phone. |
 | `bank_key_setup_link_requested` | server | service | Bank connection health | The person asked, in the mobile app, for an email to their own address with a link to the Enable Banking key setup on the web, once per request the server took. A request refused by the rate limit sends nothing. Never the address or the link.<br>`step`: `sign_in`, `create_application`, `activate`, `application_id`, `done`. The step they were on, which the link opens. Never `done`: the email is offered on the steps before it. |
 | `bank_key_setup_started` | web, mobile | behavioural | Bank connection health | The Enable Banking key setup opened, once per opening: the web wizard, or the mobile bank picker showing the setup. A household viewer, who can only read, sends nothing on mobile. The certificate and the activation are the service events `bank_key_certificate_created` and `bank_key_activated`.<br>`entry`: `first_run`, `add_account`, `home_card`, `bank_picker`, `settings`. Where it was opened from: first-run onboarding's account step, the add account dialog (the Accounts screen on mobile), the home page's no-accounts card, the bank picker, or Settings (Bank connections on mobile). |
 | `bank_key_setup_step_viewed` | web, mobile | behavioural | Bank connection health | A step of the Enable Banking key setup was shown, once per step and opening, on web or mobile. A step behind the "sign in again" notice is not shown. On mobile, `done` is the bank list taking over once the key is active.<br>`step`: `sign_in`, `create_application`, `activate`, `application_id`, `done`. The step's stable id. |
@@ -61,7 +62,7 @@ offline at sign-up (`signup-country.ts` in the API), when it is known.
 | `import_mapped` | web, mobile | behavioural | Imports | The file was read and its columns matched, so the import is ready for review. A file whose columns the format fixes (OFX, QIF, CAMT.053, YNAB, Actual, a PDF) reaches this step as soon as it is read. Sent once per import, and never for a file that could not be read. Before the release with #1698, statement imports sent it when the file was handed over, before the read.<br>`kind`: `transactions`, `portfolio`. Transactions into accounts, or a portfolio from a broker export.<br>`format` (optional): one of 9 values, [listed below](#import_mapped-format). The file format, once known (`statement` is a bank CSV, `pdf` the AI statement import). |
 | `import_reviewed` | web, mobile | behavioural | Imports | The person confirmed the review and asked to import. The rows written are the service event `import_committed`.<br>`kind`: `transactions`, `portfolio`. Transactions into accounts, or a portfolio from a broker export.<br>`format` (optional): one of 9 values, [listed below](#import_reviewed-format). The file format, once known (`statement` is a bank CSV, `pdf` the AI statement import). |
 | `import_started` | web, mobile | behavioural | Imports | A file was chosen to import.<br>`kind`: `transactions`, `portfolio`. Transactions into accounts, or a portfolio from a broker export.<br>`format` (optional): one of 9 values, [listed below](#import_started-format). The file format, once known (`statement` is a bank CSV, `pdf` the AI statement import). |
-| `in_app_nudge_interacted` | web, mobile | behavioural | Retention | An in-app nudge, card, banner or offer was shown (once per mount/session), clicked or dismissed.<br>`nudge`: one of 11 values, [listed below](#in_app_nudge_interacted-nudge). Which in-app nudge was shown or acted on.<br>`action`: `shown`, `clicked`, `dismissed`. Whether the nudge was shown, clicked or dismissed. |
+| `in_app_nudge_interacted` | web, mobile | behavioural | Retention | An in-app nudge, card, banner or offer was shown (once per mount/session), clicked or dismissed.<br>`nudge`: one of 12 values, [listed below](#in_app_nudge_interacted-nudge). Which in-app nudge was shown or acted on.<br>`action`: `shown`, `clicked`, `dismissed`. Whether the nudge was shown, clicked or dismissed.<br>`choice` (optional): `add`, `import`, `connect`. The option clicked on an empty manual account. |
 | `login` | server | service | Retention | An existing account signed in, once per session.<br>`method`: `email`, `google`, `apple`, `oidc`, `other`. How the person signed in.<br>`locale`: `EN`, `PT`, `ES`, `IT`, `FR`. The language of the account.<br>`platform` (optional): `web`, `mobile`, `api`. Which app the person signed in from: the web app or the mobile app. |
 | `onboarding_completed` | web, mobile | behavioural | Activation | The person finished onboarding.<br>none |
 | `onboarding_goals_selected` | web, mobile | behavioural | Activation | The person's onboarding goals ("What do you want to improve first?") were saved to their account: chosen in onboarding, or the answer the browser or phone kept from before uploaded once, while the account held none. Sent by the clients rather than the server, so the answer joins the person's usage events.<br>`goals`: a list of up to 2 of `all_in_one`, `spending`, `budget`, `credit_card`, `investments_net_worth`, `financial_freedom`, `exploring`. The goals, in the order they were chosen.<br>Sets the person property `onboarding_goals` to `goals`, once the person is identified. |
@@ -229,6 +230,7 @@ Values of `campaign` on `comms_email_sent`:
 - `activation_first_transactions`
 - `activation_last_reminder`
 - `bank_connection_alert`
+- `bank_key_lapse_rescue`
 - `bank_recovery`
 - `budget_alert`
 - `card_payment_reminder`
@@ -249,6 +251,7 @@ Values of `campaign` on `email_link_opened`:
 - `activation_first_transactions`
 - `activation_last_reminder`
 - `bank_connection_alert`
+- `bank_key_lapse_rescue`
 - `bank_recovery`
 - `budget_alert`
 - `card_payment_reminder`
@@ -490,6 +493,7 @@ Values of `nudge` on `in_app_nudge_interacted`:
 - `passkey_offer`
 - `bank_alert_banner`
 - `waiting_bank_key_card`
+- `empty_account_actions`
 - `demo_banner`
 - `calculator_review`
 - `calculator_bridge`
