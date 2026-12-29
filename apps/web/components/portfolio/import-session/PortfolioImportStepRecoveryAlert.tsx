@@ -31,12 +31,12 @@ export function PortfolioImportStepRecoveryAlert({
       <AlertTitle>{t(titleKey)}</AlertTitle>
       <AlertDescription className="flex flex-col gap-3">
         <span>{t(descriptionKey)}</span>
-        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" onClick={onRetry}>
+        <div className="flex flex-col flex-wrap gap-2 sm:flex-row sm:justify-end">
+          <Button className="h-auto min-h-11 whitespace-normal py-2" type="button" onClick={onRetry}>
             {t(primaryActionKey)}
           </Button>
           {onDiscard && secondaryActionKey ? (
-            <Button type="button" variant="secondary" onClick={onDiscard}>
+            <Button className="h-auto min-h-11 whitespace-normal py-2" type="button" variant="secondary" onClick={onDiscard}>
               {t(secondaryActionKey)}
             </Button>
           ) : null}

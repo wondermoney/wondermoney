@@ -1312,6 +1312,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | How we know it works | `in_app_nudge_interacted` for `import_guidance` and `import_resume` alongside `import_failed` and `import_committed` |
 | Code | `apps/web/components/home-overview/ImportResumeBanner.tsx`, `apps/web/components/import/ImportGuidance.tsx` and `apps/mobile/src/features/imports/import-guidance.tsx` |
 
+#### Portfolio file selection and review
+
+| Field | |
+|---|---|
+| Purpose | Get a broker export to review without losing the upload when a preview stalls |
+| Audience and conditions | A person with write access selects a portfolio file on web or mobile, with file storage available |
+| Timing and frequency | On selection, show progress through upload, reading and column matching. Offer recovery at a refusal or a preview timeout. Stop on discard, expiry or completion |
+| Never when | No upload on picker cancellation, an empty file or an unsupported extension. No automatic retry of a commit. No email, push or analytics requirement |
+| Consent | Only an explicit request can send column names and data patterns to an available AI provider. The existing preference, verification and allowance checks apply. Usage analytics follow the person’s choice |
+| Action | Choose another export, retry reading or check the same preview. Review suggested columns or match them manually, resolve ambiguous assets and confirm once. After an uncertain commit check the portfolio first |
+| Languages | English, European Portuguese, Spanish, Italian and French |
+| How we know it works | Compare `import_started` with `import_cancelled`, `import_failed`, `import_mapped` (ready for review), `import_reviewed` and the existing server `import_committed`. Client events use the portfolio kind and broker CSV format, with fixed failure classes only. No filenames, row contents or broker identifiers |
+| Code | `apps/web/components/portfolio/PortfolioTransactionImportModal.tsx`, `apps/mobile/src/features/portfolios/use-portfolio-import.ts`, `apps/api/src/controller/portfolio-import-session.ts`, `packages/shared/lib/analytics/import-funnel.ts` |
+
 #### Bank alert banner
 
 | Field | |

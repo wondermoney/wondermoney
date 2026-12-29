@@ -32,17 +32,17 @@ describe('portfolio import session column mapping controller', () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it('suggest requires user', async () => {
-    mocked.zParse.mockResolvedValueOnce({ body: {}, params: { importSessionId: 11 } });
+    mocked.zParse.mockResolvedValueOnce({ body: { allowAi: true }, params: { importSessionId: 11 } });
     await expect(suggestPortfolioImportSessionColumnMapping(Object.assign(mockReq({ params: { importSessionId: '11' } }), { tenant: { tenantKey: 1 } }), mockRes())).rejects.toThrow('Unauthorized');
   });
 
   it('suggest requires tenant', async () => {
-    mocked.zParse.mockResolvedValueOnce({ body: {}, params: { importSessionId: 11 } });
+    mocked.zParse.mockResolvedValueOnce({ body: { allowAi: true }, params: { importSessionId: 11 } });
     await expect(suggestPortfolioImportSessionColumnMapping(Object.assign(mockReq({ params: { importSessionId: '11' } }), { user: { appuserKey: 2 } }), mockRes())).rejects.toThrow('Tenant not found');
   });
 
   it('suggest calls service and returns mapping warning status', async () => {
-    mocked.zParse.mockResolvedValueOnce({ body: {}, params: { importSessionId: 11 } });
+    mocked.zParse.mockResolvedValueOnce({ body: { allowAi: true }, params: { importSessionId: 11 } });
     mocked.suggestColumnMapping.mockResolvedValueOnce({ columnMapping: { columnMapping: {}, confidence: 0.9, transformations: { decimalSeparator: '.', thousandsSeparator: 'none' }, warnings: [] }, importSessionId: 11, mappingSource: 'llm', status: 'needs_column_mapping', warning: 'low confidence' });
     const status = vi.fn().mockReturnThis(); const json = vi.fn();
     await suggestPortfolioImportSessionColumnMapping(Object.assign(mockReq({ params: { importSessionId: '11' } }), { tenant: { tenantKey: 1 }, user: { appuserKey: 2 } }), mockRes({ json, status }));
@@ -54,7 +54,7 @@ describe('portfolio import session column mapping controller', () => {
   it('suggest still runs, without the model, on a server with no AI provider', async () => {
     vi.stubEnv('AI_BASE_URL', '');
     vi.stubEnv('AI_MODEL', '');
-    mocked.zParse.mockResolvedValueOnce({ body: {}, params: { importSessionId: 11 } });
+    mocked.zParse.mockResolvedValueOnce({ body: { allowAi: true }, params: { importSessionId: 11 } });
     mocked.suggestColumnMapping.mockResolvedValueOnce({ columnMapping: { columnMapping: {}, confidence: 0.6, transformations: {}, warnings: [] }, importSessionId: 11, mappingSource: 'local_heuristic', status: 'needs_column_mapping' });
     const status = vi.fn().mockReturnThis(); const json = vi.fn();
     await suggestPortfolioImportSessionColumnMapping(Object.assign(mockReq({ params: { importSessionId: '11' } }), { tenant: { tenantKey: 1 }, user: { appuserKey: 2 } }), mockRes({ json, status }));
@@ -64,7 +64,7 @@ describe('portfolio import session column mapping controller', () => {
   });
 
   it('suggest still runs, without the model, for a person who hid AI', async () => {
-    mocked.zParse.mockResolvedValueOnce({ body: {}, params: { importSessionId: 11 } });
+    mocked.zParse.mockResolvedValueOnce({ body: { allowAi: true }, params: { importSessionId: 11 } });
     mocked.suggestColumnMapping.mockResolvedValueOnce({ importSessionId: 11, mappingSource: 'disabled', status: 'needs_column_mapping', warning: 'Automatic column mapping suggestion is unavailable' });
     const status = vi.fn().mockReturnThis(); const json = vi.fn();
     await suggestPortfolioImportSessionColumnMapping(Object.assign(mockReq({ params: { importSessionId: '11' } }), { tenant: { tenantKey: 1 }, user: { appuserKey: 2, preferences: { aiHidden: true } } }), mockRes({ json, status }));

@@ -6,6 +6,8 @@ describe("importFailureReason", () => {
   it.each([
     [undefined, "unknown"],
     [null, "unknown"],
+    [{ code: "ECONNABORTED" }, "timeout"],
+    [{ code: "ETIMEDOUT" }, "timeout"],
     [new Error("private.pdf account 123 balance 99"), "unknown"],
     [{ response: { status: 413 } }, "size_limit"],
     [

@@ -157,6 +157,7 @@ export interface PortfolioImportSessionParseResponse {
 }
 
 export interface PortfolioImportSessionSuggestColumnMappingResponse {
+  columns?: string[];
   /** Without a suggestion: why AI was not asked, when it would have been. */
   aiNotUsedReason?: AiNotUsedReason;
   columnMapping?: PortfolioColumnMappingSuggestion;
@@ -248,6 +249,8 @@ export interface PortfolioImportPreviewRow {
 }
 
 export interface PortfolioImportSessionPreviewResponse {
+  /** Absent on servers that might ask AI automatically. */
+  aiMappingAvailable?: boolean;
   assetGroups: PortfolioImportAssetGroupPreview[];
   broker?: { id: number; name: string };
   columnMapping?: PortfolioImportColumnMappingPreview;
@@ -323,6 +326,7 @@ export interface PortfolioImportSessionParseRequest {
 }
 
 export interface PortfolioImportSessionSuggestColumnMappingRequest {
+  allowAi?: boolean;
   importSessionId: string | number;
 }
 
