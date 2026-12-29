@@ -73,7 +73,7 @@ export function TransactionImportScreen({
             <View style={styles.form}>
               <Text variant="metaStrong">{pickedPdf.name}</Text>
               {pickedPdf.size <= 0 || pickedPdf.size > pdf.maxBytes ? (
-                <FormNotice tone="destructive">{t(pickedPdf.size <= 0 ? 'transactionImport.failures.unreadable' : 'transactionImport.failures.pdf-size')}</FormNotice>
+                <FormNotice tone="destructive">{t(pickedPdf.size <= 0 ? 'transactionImport.failures.empty' : 'transactionImport.failures.pdf-size')}</FormNotice>
               ) : (
                 <>
                   <Text variant="meta">{t('transactionImport.pdfConsent')}</Text>

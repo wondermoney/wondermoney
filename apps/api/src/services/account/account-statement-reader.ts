@@ -4,6 +4,7 @@ import { decimalSeparatorForLocale, detectDecimalSeparator, parseDecimal, plainA
 import { parse } from 'csv-parse/sync';
 
 import { CsvLimitError, DEFAULT_CSV_UPLOAD_LIMITS, isSpreadsheetUpload, parseSpreadsheetRows } from '@service/account/csv-upload-boundary.service';
+import { BadRequestError, ERROR_CODE } from '@utils/errors';
 import { big } from '@utils/money';
 import { isSmallNumber } from '@utils/small-number';
 
@@ -65,16 +66,26 @@ export async function readStatementGrid(buffer: Buffer): Promise<StatementGrid> 
   return grid.map((row) => row.map((cell) => (typeof cell === 'string' ? cell.slice(0, DEFAULT_CSV_UPLOAD_LIMITS.maxFieldLength).trim() : cell)));
 }
 
-/** UTF-8 when the bytes are valid UTF-8, otherwise Windows-1252, which Portuguese and Spanish banks still export. */
+// A byte order mark declares the encoding. Only unmarked legacy exports may fall back to Windows-1252.
 export function decodeText(buffer: Buffer): string {
+  const utf16 = buffer[0] === 0xff && buffer[1] === 0xfe ? 'utf-16le' : buffer[0] === 0xfe && buffer[1] === 0xff ? 'utf-16be' : undefined;
+  let text: string;
   try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+    text = new TextDecoder(utf16 ?? 'utf-8', { fatal: true }).decode(buffer);
   } catch {
+    if (utf16 || buffer.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf]))) throw new BadRequestError('Invalid statement encoding', ERROR_CODE.IMPORT_FILE_UNREADABLE);
     return new TextDecoder('windows-1252').decode(buffer);
   }
+  // The format-specific readers run first on the original bytes. A newly visible template
+  // must not lose its transaction type (and therefore the sign) to the bank CSV fallback.
+  if (utf16 && transactionImport.detectImportFormat(Buffer.from(text)) !== 'statement') {
+    throw new BadRequestError('Unsupported statement encoding for this format', ERROR_CODE.IMPORT_FILE_UNSUPPORTED);
+  }
+  return text;
 }
 
 function parseDelimitedText(text: string): StatementGrid {
+  if (text.includes('\0') || text.trimStart().startsWith('%PDF-')) throw new BadRequestError('Unsupported statement format', ERROR_CODE.IMPORT_FILE_UNSUPPORTED);
   const rows: StatementGrid = parse(text, { bom: true, delimiter: sniffDelimiter(text), relax_column_count: true, relax_quotes: true, skip_empty_lines: false });
   return rows;
 }
@@ -259,16 +270,16 @@ export function normalizeHeader(value: string) {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-// Column names banks use, in Portuguese, English, Spanish, French and German. Earlier names win a tie,
+// Column names banks use, in Portuguese, English, Spanish, Italian, French and German. Earlier names win a tie,
 // so the booking date beats the value date.
 const HEADER_NAMES: Record<Exclude<StatementColumnField, 'direction'>, string[]> = {
-  amount: ['montante', 'amount', 'importe', 'valor', 'betrag', 'montant', 'quantia', 'transaction amount', 'valor eur', 'montante eur', 'importe eur', 'amount eur', 'total amount', 'value'],
+  amount: ['montante', 'amount', 'importe', 'valor', 'betrag', 'montant', 'quantia', 'transaction amount', 'valor eur', 'montante eur', 'importe eur', 'amount eur', 'total amount', 'value', 'importo'],
   balance: ['saldo', 'balance', 'saldo contabilistico', 'saldo disponivel', 'saldo apos movimento', 'running balance', 'kontostand', 'solde', 'balance eur'],
   credit: ['credito', 'credit', 'abono', 'abonos', 'money in', 'paid in', 'entradas', 'entrada', 'haben', 'credit amount', 'creditos', 'ingresos', 'receitas'],
   currency: ['moeda', 'currency', 'divisa', 'wahrung', 'waehrung', 'devise', 'ccy', 'moneda'],
-  date: ['data movimento', 'data mov', 'data de movimento', 'data lancamento', 'data operacao', 'data da operacao', 'booking date', 'transaction date', 'date', 'data', 'fecha', 'fecha operacion', 'datum', 'buchungstag', 'started date', 'completed date', 'posting date', 'date operation', 'data valor', 'value date', 'fecha valor', 'valuta'],
+  date: ['data movimento', 'data mov', 'data de movimento', 'data lancamento', 'data operacao', 'data da operacao', 'data operazione', 'booking date', 'transaction date', 'date', 'data', 'fecha', 'fecha operacion', 'datum', 'buchungstag', 'started date', 'completed date', 'posting date', 'date operation', 'data valor', 'value date', 'fecha valor', 'valuta'],
   debit: ['debito', 'debit', 'cargo', 'cargos', 'money out', 'paid out', 'saidas', 'saida', 'soll', 'debit amount', 'debitos', 'gastos', 'despesas'],
-  description: ['descricao', 'description', 'descripcion', 'descritivo', 'movimento', 'concepto', 'details', 'detalhes', 'narrative', 'memo', 'payee', 'beneficiary', 'libelle', 'verwendungszweck', 'buchungstext', 'merchant', 'designacao', 'observacoes', 'texto', 'name', 'transaction', 'counterparty'],
+  description: ['descricao', 'description', 'descripcion', 'descritivo', 'movimento', 'concepto', 'details', 'detalhes', 'narrative', 'memo', 'payee', 'beneficiary', 'libelle', 'verwendungszweck', 'buchungstext', 'merchant', 'designacao', 'observacoes', 'texto', 'name', 'transaction', 'counterparty', 'causale', 'descrizione'],
   // Only names for the bank's own line id: a payment reference ("Salary", an MB reference) repeats from month to month.
   reference: ['transaction id', 'id', 'n operacao', 'numero operacao', 'numero de operacao', 'referencia operacao', 'id transacao', 'id operacion'],
 };
@@ -347,14 +358,14 @@ function directionOf(value: string): -1 | 1 | undefined {
 }
 
 /**
- * Columns their names did not settle, judged by their values alone: the first column of dates, a lone
+ * Columns their names did not settle, judged by their values alone: a lone column of dates, a lone
  * column of numbers (two could be the amount and the balance, which only the names or the model can
  * tell apart), and the longest text column as the description.
  */
 function fillColumnsByValues(grid: StatementGrid, headerRowIndex: number, profiles: StatementColumnProfile[], columns: Partial<StatementColumns>, taken: Set<number>, language?: string) {
   if (columns.date === undefined) {
-    const dates = profiles.find((profile) => !taken.has(profile.index) && profile.dateShare >= 0.9);
-    if (dates) { columns.date = dates.index; taken.add(dates.index); }
+    const dates = profiles.filter((profile) => !taken.has(profile.index) && profile.dateShare >= 0.9);
+    if (dates.length === 1 && dates[0]) { columns.date = dates[0].index; taken.add(dates[0].index); }
   }
   if (columns.amount === undefined && columns.debit === undefined && columns.credit === undefined) {
     const numbers = profiles.filter((profile) => !taken.has(profile.index) && profile.numberShare >= 0.9 && profile.emptyShare < 0.1);
@@ -516,17 +527,22 @@ export function reconcileColumns(grid: StatementGrid, headerRowIndex: number, gu
 }
 
 /** `language` decides the decimal separator when the values do not (`inferDecimalSeparator`). */
-export function suggestColumnsByName(grid: StatementGrid, headerRowIndex: number, language?: string): Partial<StatementColumns> {
+export function matchStatementColumns(grid: StatementGrid, headerRowIndex: number, language?: string) {
   const profiles = profileColumns(grid, headerRowIndex);
   const taken = new Set<number>();
   const columns: Partial<StatementColumns> = {};
+  const ties = new Set<string>();
   const fields: (keyof typeof HEADER_NAMES)[] = ['date', 'debit', 'credit', 'amount', 'balance', 'currency', 'reference', 'description'];
   for (const field of fields) {
     let best: undefined | { index: number; score: number };
     for (const profile of profiles) {
       if (taken.has(profile.index) || !fitsKind(profile, field)) continue;
       const score = headerScore(profile.header, field);
-      if (score > 0 && (!best || score > best.score)) best = { index: profile.index, score };
+      if (score <= 0) continue;
+      if (!best || score > best.score) {
+        best = { index: profile.index, score };
+        ties.delete(field);
+      } else if (score === best.score) ties.add(field);
     }
     if (best) { columns[field] = best.index; taken.add(best.index); }
   }
@@ -539,7 +555,21 @@ export function suggestColumnsByName(grid: StatementGrid, headerRowIndex: number
   placeCombinedColumn(grid, headerRowIndex, columns, direction !== undefined);
   placeSignedLoneColumn(grid, headerRowIndex, columns, language);
   if (direction && columns.amount !== undefined) columns.direction = direction.index;
-  return columns;
+  // A second equally plausible column needs a choice, not a tie-break by file order.
+  // Leave both halves of a split amount open so a partial choice cannot drop money in or out.
+  if (ties.has('debit') || ties.has('credit')) {
+    ties.add('debit');
+    ties.add('credit');
+    ties.add('amount');
+  }
+  if (ties.has('amount')) ties.add('direction');
+  const settled: Partial<StatementColumns> = Object.fromEntries(Object.entries(columns).filter(([field]) => !ties.has(field)));
+  const competingDates = settled.date === undefined && profiles.filter((profile) => profile.dateShare >= 0.9).length > 1;
+  return { columns: settled, needsChoice: competingDates || (ties.size > 0 && !isMappingComplete(settled)) };
+}
+
+export function suggestColumnsByName(grid: StatementGrid, headerRowIndex: number, language?: string): Partial<StatementColumns> {
+  return matchStatementColumns(grid, headerRowIndex, language).columns;
 }
 
 /** Date format and decimal separator read from the values of the mapped columns. */
@@ -548,7 +578,15 @@ export function inferFormats(grid: StatementGrid, headerRowIndex: number, column
   const values = (index: number | undefined) => (index === undefined ? [] : rows.map((row) => row[index] ?? '').filter((value) => value !== ''));
   const dates = inferDateFormat(values(columns.date).map(cellText));
   const amounts = [...values(columns.amount), ...values(columns.debit), ...values(columns.credit), ...values(columns.balance)];
-  return { ambiguousDateFormat: dates.ambiguous, dateFormat: dates.format, decimalSeparator: inferCellDecimalSeparator(amounts, language) };
+  // Only warn when the language fallback matters. Whole numbers have the same value either way.
+  const numbers = amounts.filter((cell) => typeof cell === 'string').map(bareNumber);
+  const ambiguousDecimalSeparator = detectDecimalSeparator(numbers) === null && numbers.some((text) => {
+    if (!/[.,]/.test(text)) return false;
+    const dot = parseDecimal(text, { decimalSeparator: '.' });
+    const comma = parseDecimal(text, { decimalSeparator: ',' });
+    return dot !== null && comma !== null && dot !== comma;
+  });
+  return { ambiguousDateFormat: dates.ambiguous, ambiguousDecimalSeparator, dateFormat: dates.format, decimalSeparator: inferCellDecimalSeparator(amounts, language) };
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -25,6 +25,9 @@ const h = vi.hoisted(() => ({
   accounts: { accounts: [] } as Record<string, unknown>,
   previewCurrency: null as null | string | undefined,
   push: vi.fn(),
+  track: vi.fn(),
+  confirm: vi.fn(),
+  dismiss: vi.fn(),
   items: [] as RecurringItem[],
   summary: undefined as Partial<RecurringSummary> | undefined,
   occurrences: undefined as GetRecurringOccurrencesResponse | undefined,
@@ -36,6 +39,7 @@ const h = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("@/lib/analytics/track", () => ({ track: h.track }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: h.push, replace: vi.fn() }),
 }));
@@ -68,8 +72,8 @@ vi.mock("@/lib/api/recurring/useRecurringOccurrences", () => ({
   }),
 }));
 vi.mock("@/lib/api/recurring/useRecurringMutations", () => ({
-  useConfirmRecurring: () => ({ mutateAsync: vi.fn() }),
-  useDismissRecurring: () => ({ mutateAsync: vi.fn() }),
+  useConfirmRecurring: () => ({ mutateAsync: h.confirm }),
+  useDismissRecurring: () => ({ mutateAsync: h.dismiss }),
   useUpdateRecurring: () => ({ mutateAsync: vi.fn() }),
 }));
 vi.mock("@/components/recurring/RecurringNoAccountsEmptyState", () => ({
@@ -125,10 +129,13 @@ afterEach(() => {
   h.calendarError = null;
   h.retryCalendar.mockClear();
   h.push.mockReset();
+  h.track.mockReset();
+  h.confirm.mockReset();
+  h.dismiss.mockReset();
   h.offline = null;
 });
 
-function renderCalendar() {
+function renderCalendar(fromBudget = false) {
   h.accounts = { accounts: [{ accountKey: 1 }] };
   return render(
     <NextIntlClientProvider
@@ -137,6 +144,7 @@ function renderCalendar() {
       timeZone="UTC"
     >
       <RecurringClient
+        fromBudget={fromBudget}
         serverRenderedAt={0}
         initialAccountsData={h.accounts as never}
         initialRecurringItemsData={{ items: h.items }}
@@ -303,4 +311,40 @@ test("with no account at all, the sample payments are in the viewer's own curren
   );
 
   assert.equal(h.previewCurrency, "USD");
+});
+
+test("only successful queue decisions from Budgets count as completed reviews", async () => {
+  h.items = [
+    {
+      recurringSeriesKey: 7,
+      type: "bill",
+      status: "candidate",
+      source: "detected",
+      confidenceScore: 80,
+      displayName: "Rent",
+      normalizedMerchantKey: "rent",
+      cadence: "monthly",
+      cadenceConfidence: 100,
+      amountType: "fixed",
+      occurrenceCount: 3,
+    },
+  ];
+  const confirm = () =>
+    userEvent.click(screen.getByRole("button", { name: "Confirm Rent" }));
+  const regular = renderCalendar();
+  await confirm();
+  regular.unmount();
+  renderCalendar(true);
+  h.confirm.mockRejectedValueOnce(new Error("unavailable"));
+  await confirm();
+  assert.equal(h.track.mock.calls.length, 0);
+  await confirm();
+  await userEvent.click(
+    screen.getByRole("button", { name: "Not recurring: Rent" }),
+  );
+  const completed = [
+    "in_app_nudge_interacted",
+    { nudge: "recurring_review", action: "completed" },
+  ];
+  assert.deepEqual(h.track.mock.calls, [completed, completed]);
 });

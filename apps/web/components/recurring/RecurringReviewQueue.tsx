@@ -1,5 +1,6 @@
 "use client";
 
+import { needsRecurringReview } from "@wondermoney/shared/recurring-review";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -36,9 +37,6 @@ export interface RecurringReviewQueueProps {
   className?: string;
 }
 
-const isReviewCandidate = (item: ReviewItem) =>
-  item.status === "candidate" && item.confidenceScore < 90;
-
 const sortQueueItems = (items: ReviewItem[]) =>
   [...items].sort((left, right) => {
     if (right.occurrenceCount !== left.occurrenceCount) {
@@ -58,7 +56,7 @@ export function RecurringReviewQueue({
   isItemPending,
   className,
 }: RecurringReviewQueueProps) {
-  const orderedItems = sortQueueItems(items.filter(isReviewCandidate));
+  const orderedItems = sortQueueItems(items.filter(needsRecurringReview));
 
   if (orderedItems.length === 0) {
     return labels.emptyState ? <>{labels.emptyState}</> : null;

@@ -15,7 +15,10 @@ const mockMutation = jest.fn()
 const mockBlockAccess = jest.fn()
 const mockPush = jest.fn()
 let mockScreenProps: Record<string, unknown>
-jest.mock('expo-router', () => ({ useRouter: () => ({ replace: jest.fn(), push: mockPush }) }))
+const mockTrack = jest.fn()
+let mockReview: string | undefined
+jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args: unknown[]) => mockTrack(...args) }))
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({ review: mockReview }), useRouter: () => ({ replace: jest.fn(), push: mockPush }) }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ blockAccess: mockBlockAccess }) }))
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => mockAccounts() }))
 jest.mock('@/features/categories/use-categories', () => ({ useCategories: () => mockCategories() }))
@@ -28,6 +31,31 @@ jest.mock('./recurring-screen', () => ({ RecurringScreen: (props: { state: { sta
 const base = { isAccessTransition: false, isLoading: false, isRefreshFailure: false, isRefreshing: false, error: null, refetch: jest.fn() }
 describe('RecurringRoute', () => {
   beforeEach(() => { mockAccounts.mockReset(); mockItems.mockReset(); mockSummary.mockReset(); mockOccurrences.mockReset(); mockOccurrences.mockReturnValue({ ...base, refetch: jest.fn().mockResolvedValue({ isError: false }), data: { items: [] } }); mockBlockAccess.mockReset(); mockPush.mockReset(); mockCategories.mockReturnValue({ ...base, data: { categories: [] }, isError: false }); mockMutation.mockReturnValue({ isPending: false, variables: undefined, mutateAsync: jest.fn() }) })
+  it('counts acknowledged Budget queue decisions separately from opening, failing or editing history', async () => {
+    mockAccounts.mockReturnValue({ ...base, data: { accounts: [{ accountKey: 2 }] } })
+    mockItems.mockReturnValue({ ...base, data: { items: [
+      { ...recurringItemFixture, status: 'candidate', confidenceScore: 80 },
+      { ...recurringItemFixture, recurringSeriesKey: 8 },
+    ] } })
+    mockSummary.mockReturnValue({ ...base, data: recurringSummaryFixture })
+    const mutateAsync = jest.fn()
+    mockMutation.mockReturnValue({ mutateAsync })
+    const view = await render(<RecurringRoute />)
+    const decide = (action: string, id: number) => (mockScreenProps[action] as (key: number) => Promise<string>)(id)
+    await decide('onConfirm', 7)
+    mockReview = 'budget'
+    await view.rerender(<RecurringRoute />)
+    expect(mockScreenProps.openReview).toBe(true)
+    mutateAsync.mockRejectedValueOnce(new ApiError('network'))
+    await decide('onConfirm', 7)
+    await decide('onDismiss', 8)
+    expect(mockTrack).not.toHaveBeenCalled()
+    await decide('onConfirm', 7)
+    await decide('onDismiss', 7)
+    const completed = ['in_app_nudge_interacted', { nudge: 'recurring_review', action: 'completed' }]
+    expect(mockTrack.mock.calls).toEqual([completed, completed])
+    mockReview = undefined
+  })
   it('maps no-account separately from an empty recurring list', async () => {
     mockAccounts.mockReturnValue({ ...base, data: { accounts: [] } })
     mockItems.mockReturnValue({ ...base, data: { items: [] } })

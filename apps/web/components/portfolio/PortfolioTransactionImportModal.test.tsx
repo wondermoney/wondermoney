@@ -11,6 +11,7 @@ import messages from "../../messages/en/common.json";
 import PortfolioTransactionImportModal from "./PortfolioTransactionImportModal";
 
 const server = vi.hoisted(() => ({
+  suggestionRequests: [] as unknown[],
   suggestions: [] as Record<string, unknown>[],
   suggestion: undefined as unknown,
   posts: [] as string[],
@@ -56,6 +57,7 @@ vi.mock("@/lib/api/api", () => ({
           : undefined;
       return {
         data: {
+          aiMappingAvailable: true,
           assetGroups: [],
           columnMapping: server.suggestion
             ? { suggestion: server.suggestion }
@@ -80,11 +82,19 @@ vi.mock("@/lib/api/api", () => ({
         },
       };
     },
-    post: async (url: string) => {
+    patch: async (url: string) => {
+      refuse(url);
+      server.posts.push(url);
+      return { data: {} };
+    },
+    post: async (url: string, body: unknown) => {
       server.attempts += 1;
       refuse(url);
       server.posts.push(url);
+      if (url.endsWith("/confirm"))
+        server.outcome = { status: "succeeded", summary: { importedRows: 1 } };
       if (url === SUGGEST) {
+        server.suggestionRequests.push(body);
         const answer = server.suggestions.shift() ?? {};
         server.suggestion = answer.columnMapping;
         return { data: answer };
@@ -140,6 +150,7 @@ beforeAll(() => {
 });
 beforeEach(() => {
   server.posts = [];
+  server.suggestionRequests = [];
   server.attempts = 0;
   server.previewRefusal = undefined;
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -157,8 +168,7 @@ const m = messages as unknown as Record<string, string>;
 
 let client: QueryClient;
 
-/** Picks a file and sends it. */
-async function analyze(file = new File(["Booked on,Paper,Units,Cost each\n"], "trades.csv", { type: "text/csv" })) {
+async function selectFile(file = new File(["Booked on,Paper,Units,Cost each\n"], "trades.csv", { type: "text/csv" })) {
   render(
     <QueryClientProvider client={client}>
       <NextIntlClientProvider locale="en" messages={messages}>
@@ -175,6 +185,17 @@ async function analyze(file = new File(["Booked on,Paper,Units,Cost each\n"], "t
   const input = document.querySelector<HTMLInputElement>('input[type="file"]');
   assert.ok(input, "no file input");
   await user.upload(input, file);
+  return user;
+}
+
+test("selection starts a private import before any upload", async () => {
+  await selectFile();
+  assert.deepEqual(server.track.mock.calls, [["import_started", source]]);
+  assert.equal(server.attempts, 0);
+});
+
+async function analyze(file?: File) {
+  const user = await selectFile(file);
   await user.click(
     screen.getByRole("button", { name: m["portfolio-import-upload-analyze"] }),
   );
@@ -384,12 +405,93 @@ test("a poll that fails while the file is read is no failure: the person sees no
 
 test("an import whose preview never loads is one failed read", async () => {
   server.previewRefusal = 503;
-  await analyze();
+  const user = await analyze();
   await waitFor(() =>
     assert.deepEqual(failures(), [
       ["import_failed", { ...source, step: "read", reason: "server_error" }],
     ]),
   );
+  server.previewRefusal = undefined;
+  await user.click(await screen.findByRole("button", { name: "Check preview again" }));
+  await screen.findByText(m["portfolio-import-column-mapping-title"]);
+  assert.equal(server.uploads, 1);
+  assert.equal(server.posts.filter((post) => post.endsWith("/parse")).length, 1);
+});
+
+test("a refused parse can be retried on the uploaded file", async () => {
+  server.refusals = { "/parse": 503 };
+  const user = await analyze();
+  const retry = await screen.findByRole("button", { name: m["portfolio-import-parse-error-retry"] });
+  server.refusals = {};
+  await user.click(retry);
+  await screen.findByText(m["portfolio-import-column-mapping-title"]);
+  assert.equal(server.uploads, 1);
+});
+
+test("a selected file starts once and cancelling a pending read ends it without a failure", async () => {
+  server.skipMapping = true;
+  server.outcome = { status: "parsing" };
+  const user = await analyze();
+  await user.click(await screen.findByRole("button", { name: m.cancel }));
+  await screen.findByRole("button", { name: m["portfolio-import-upload-analyze"] });
+  assert.deepEqual(server.track.mock.calls, [["import_started", source], ["import_cancelled", source]]);
+  assert.ok(!server.posts.includes(SUGGEST));
+});
+
+test("a slow preview pauses until the person checks the existing session again", async () => {
+  let timeout: (() => void) | undefined;
+  const original = globalThis.setTimeout;
+  const timer = vi.spyOn(globalThis, "setTimeout").mockImplementation(((fn: () => void, ms: number, ...args: unknown[]) => {
+    if (ms === 120_000) timeout = fn;
+    return original(fn, ms, ...args);
+  }) as typeof setTimeout);
+  try {
+    server.skipMapping = true;
+    server.outcome = { status: "parsing" };
+    const user = await analyze();
+    await waitFor(() => assert.ok(timeout));
+    act(() => timeout!());
+    assert.deepEqual(failures(), [["import_failed", { ...source, step: "read", reason: "timeout" }]]);
+    server.skipMapping = false;
+    await user.click(await screen.findByRole("button", { name: m["portfolio-import-recheck"] }));
+    await screen.findByText(m["portfolio-import-column-mapping-title"]);
+    assert.equal(server.uploads, 1);
+  } finally {
+    timer.mockRestore();
+  }
+});
+
+test("only an explicit AI request sends consent and retrying the first mapping advances to a single commit", async () => {
+  const columnMapping = {
+    currency: "Money", quantity: "Units", transactionDate: "Booked on",
+    ticker: "Paper", transactionType: "Side", unitPrice: "Cost each",
+  };
+  const columns = Object.values(columnMapping);
+  server.suggestions = [{ columns }, { columns, columnMapping: { columnMapping } }];
+  server.outcome = { status: "ready_to_import", summary: { canConfirm: true, readyRows: 1 } };
+  const user = await analyze(new File([columns.join(","), "\nEUR,2,2026-01-02,XYZ,BUY,4"], "synthetic.csv"));
+  const ask = await screen.findByRole("button", { name: m["portfolio-import-ai-action"] });
+  assert.deepEqual(server.suggestionRequests, [{}]);
+  await user.click(ask);
+  await screen.findByRole("button", { name: /more fields/i });
+  assert.deepEqual(server.suggestionRequests, [{}, { allowAi: true }]);
+  server.refusals = { "/column-mapping": 503 };
+  await user.click(screen.getByRole("button", { name: m["portfolio-import-column-mapping-save"] }));
+  const retry = await screen.findByRole("button", { name: m["portfolio-import-column-mapping-error-retry"] });
+  server.refusals = {};
+  server.previewRefusal = 503;
+  await user.click(retry);
+  const check = await screen.findByRole("button", { name: m["portfolio-import-recheck"] });
+  server.previewRefusal = undefined;
+  await user.click(check);
+  assert.equal(server.posts.filter((post) => post.endsWith("/column-mapping")).length, 1);
+  const commit = await screen.findByRole("button", { name: m["portfolio-import-confirm-action"] });
+  assert.equal(server.posts.filter((post) => post.endsWith("/confirm")).length, 0);
+  await user.dblClick(commit);
+  await screen.findByText(m["portfolio-import-terminal-success"]);
+  assert.equal(server.posts.filter((post) => post.endsWith("/confirm")).length, 1);
+  assert.equal(server.uploads, 1);
+  assert.deepEqual(events().filter((event) => event.startsWith("import_")), ["import_started", "import_failed", "import_failed", "import_mapped", "import_reviewed"]);
 });
 
 test("a file read by its own layout is mapped once it is read", async () => {
@@ -417,11 +519,11 @@ test("a refused suggestion is one failure at the columns, not one per try", asyn
   server.refusals = { "/suggest": 503 };
   const user = await analyze();
   const retry = await screen.findByRole("button", {
-    name: m["portfolio-import-column-mapping-error-retry"],
+    name: m["try-again"],
   });
   await user.click(retry);
   await screen.findByRole("button", {
-    name: m["portfolio-import-column-mapping-error-retry"],
+    name: m["try-again"],
   });
 
   assert.deepEqual(failures(), [
@@ -456,5 +558,6 @@ test("a refused file starts no request and says why", async () => {
       ["in_app_nudge_interacted", { action: "shown", nudge: "import_guidance" }],
     ]),
   );
+  assert.ok(screen.getByText(m["portfolio-import-unsupported"]));
   assert.deepEqual(server.posts, []);
 });

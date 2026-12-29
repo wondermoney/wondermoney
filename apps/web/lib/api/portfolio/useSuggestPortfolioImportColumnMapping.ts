@@ -10,7 +10,7 @@ import type {
 export const buildSuggestPortfolioImportColumnMappingUrl = (importSessionId: string | number) =>
   `/v1/portfolio-import-sessions/${importSessionId}/column-mapping/suggest`;
 
-export const buildSuggestPortfolioImportColumnMappingPayload = () => ({});
+export const buildSuggestPortfolioImportColumnMappingPayload = (allowAi = false) => allowAi ? { allowAi: true } : {};
 
 /**
  * Whether an older API refused the suggestion because AI is off: it gated the whole route on AI
@@ -26,10 +26,11 @@ export function isSuggestionRefusedWithoutAi(error: unknown): boolean {
 
 export default function useSuggestPortfolioImportColumnMapping() {
   return useMutation({
-    mutationFn: ({ importSessionId }: PortfolioImportSessionSuggestColumnMappingRequest) =>
+    mutationFn: ({ allowAi, importSessionId }: PortfolioImportSessionSuggestColumnMappingRequest) =>
       api.post<PortfolioImportSessionSuggestColumnMappingResponse>(
         buildSuggestPortfolioImportColumnMappingUrl(importSessionId),
-        buildSuggestPortfolioImportColumnMappingPayload(),
+        buildSuggestPortfolioImportColumnMappingPayload(allowAi),
+        { timeout: 60_000 },
       ),
   });
 }

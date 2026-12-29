@@ -27,6 +27,24 @@ uncategorized-spending:
       any: [Show all transactions]
   notes:
     - Check that the list contains only missing categories for the same dates. Choose a category, check the review and cancel without saving.
+budget-review-link:
+  checks:
+    - label: Review detected recurring payments
+      any: [Review detected recurring payments]
+    - label: Hide for now
+      any: [Hide for now]
+  notes:
+    - Use an English signed-in household with a budget and an editable candidate below 90 confidence. Show amounts and select Everyone.
+recurring-queue:
+  checks:
+    - label: Needs review
+      any: [Needs review]
+    - label: Confirm
+      any: [Confirm]
+    - label: Not recurring
+      any: [Not recurring]
+  notes:
+    - Stop before changing any payment. Mobile asks for confirmation before marking a payment as not recurring.
 return-review:
   checks:
     - label: Review waiting transactions

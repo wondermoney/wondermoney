@@ -11,6 +11,7 @@ const mockReplace = jest.fn()
 const mockUsePreventRemove = jest.fn((_preventRemove: boolean, _onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => jest.fn())
 const mockGetDocumentAsync = jest.fn()
 const mockStart = jest.fn()
+const mockPickerFailed = jest.fn()
 const mockConfirm = jest.fn()
 const mockReset = jest.fn()
 const mockUseExistingAssets = jest.fn((_portfolioId: number, _enabled: boolean) => [] as readonly { financialAssetId: number; name: string; symbol: string }[])
@@ -24,7 +25,7 @@ jest.mock('expo-document-picker', () => ({ getDocumentAsync: (...args: unknown[]
 // The review's ticker search is network-backed and tested on its own (portfolio-ticker-search-field.test.tsx).
 jest.mock('./portfolio-ticker-search-field', () => ({ PortfolioTickerSearchField: () => null }))
 jest.mock('./use-portfolio-import', () => ({
-  usePortfolioImport: () => mockImportState,
+  usePortfolioImport: () => ({ ...mockImportState, pickerFailed: mockPickerFailed }),
   usePortfolioImportExistingAssets: (portfolioId: number, enabled: boolean) => mockUseExistingAssets(portfolioId, enabled),
 }))
 
@@ -57,6 +58,14 @@ describe('PortfolioImportRoute', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Choose CSV file' }))
     expect(mockGetDocumentAsync).toHaveBeenCalledWith(expect.objectContaining({ type: expect.arrayContaining(['text/csv']) }))
     expect(mockStart).toHaveBeenCalledWith({ uri: 'file:///a.csv', name: 'a.csv' })
+  })
+
+  it('recovers when the picker cannot open the export', async () => {
+    mockGetDocumentAsync.mockRejectedValueOnce(new Error('private file path'))
+    const view = await renderRoute()
+    await fireEvent.press(view.getByRole('button', { name: 'Choose CSV file' }))
+    expect(mockPickerFailed).toHaveBeenCalledTimes(1)
+    expect(mockStart).not.toHaveBeenCalled()
   })
 
   it('never starts the import when the picker is cancelled', async () => {

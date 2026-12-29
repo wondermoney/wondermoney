@@ -84,7 +84,9 @@ export function TransactionImportRoute() {
     const check = checkImportFile(file)
     if (pdf && !check.ok && check.reason === 'pdf') {
       // The upload is signed for the exact size. Some document providers omit it.
-      setPickedPdf({ ...file, accountId: selectedAccount.accountId, size: picked.size ?? new File(picked.uri).size })
+      const size = picked.size ?? new File(picked.uri).size
+      importState.selectPdf(size, pdf.maxBytes)
+      setPickedPdf({ ...file, accountId: selectedAccount.accountId, size })
       return
     }
     await openReview(await importState.start(selectedAccount.accountId, file))

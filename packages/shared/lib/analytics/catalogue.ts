@@ -250,6 +250,7 @@ export type AnalyticsPushCategory = (typeof ANALYTICS_PUSH_CATEGORIES)[number];
 /** The in-app nudges measured by `in_app_nudge_interacted`. */
 export const ANALYTICS_IN_APP_NUDGES = [
   'ai_connections',
+  'recurring_review',
   'first_budget',
   'goal_reached',
   'setup_checklist',
@@ -1154,6 +1155,13 @@ export const ANALYTICS_EVENTS = {
     question: 'imports',
     properties: importProperties,
   },
+  import_cancelled: {
+    description: 'The person discarded a selected portfolio file before committing it, or the session was cancelled. Closing a picker without choosing a file or leaving a review to resume later does not count.',
+    surfaces: ['web', 'mobile'],
+    tier: 'behavioural',
+    question: 'imports',
+    properties: importProperties,
+  },
   import_mapped: {
     description:
       "The file was read and its columns matched, so the import is ready for review. A file whose columns the format fixes (OFX, QIF, CAMT.053, YNAB, Actual, a PDF) reaches this step as soon as it is read. Sent once per import, and never for a file that could not be read. Before the release with #1698, statement imports sent it when the file was handed over, before the read.",
@@ -1297,7 +1305,7 @@ export const ANALYTICS_EVENTS = {
       action: {
         type: 'enum',
         values: ANALYTICS_IN_APP_NUDGE_ACTIONS,
-        description: 'Whether the nudge was shown, clicked or dismissed, or its review completed (first_spending after saving a confirmed category, return_review after successfully marking a transaction as reviewed).',
+        description: 'Shown, clicked, dismissed or completed. For first_spending, completion follows a successful response to a confirmed category choice. For recurring_review, it follows a successful Confirm or Not recurring decision in the queue opened from Budgets. For return_review, it follows the first successful mark as reviewed in the inbox opened from the Home offer.',
       },
       choice: {
         type: 'enum',

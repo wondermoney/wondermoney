@@ -24,7 +24,7 @@ let mockResume: { checking: boolean; pending: { sessionId: string; expiresAt: st
 let mockReviewProps: Record<string, unknown> | null = null
 let mockParams: Record<string, string | string[] | undefined> = {}
 let mockUseAccounts: () => unknown = () => ({ data: undefined, isLoading: true })
-const importStateOf = (state: { phase: string; [key: string]: unknown }) => ({ state, start: mockStart, startPdf: mockStartPdf, reset: mockReset, confirmColumns: mockConfirm, changeMapping: mockChangeMapping, retryRead: jest.fn(), retryMatch: jest.fn() })
+const importStateOf = (state: { phase: string; [key: string]: unknown }) => ({ state, start: mockStart, selectPdf: jest.fn(), startPdf: mockStartPdf, reset: mockReset, confirmColumns: mockConfirm, changeMapping: mockChangeMapping, retryRead: jest.fn(), retryMatch: jest.fn() })
 let mockImportState = importStateOf({ phase: 'idle' })
 
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ push: mockPush, replace: mockReplace }), usePreventRemove: (preventRemove: boolean, onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => mockUsePreventRemove(preventRemove, onPrevented) }))
@@ -172,7 +172,7 @@ describe('TransactionImportRoute', () => {
     mockStart.mockResolvedValue(null)
     const view = await renderRoute()
     await fireEvent.press(view.getByRole('button', { name: 'Choose file' }))
-    expect(mockGetDocumentAsync.mock.calls[0]?.[0].type).toEqual(expect.arrayContaining([xlsx, 'application/vnd.ms-excel']))
+    expect(mockGetDocumentAsync.mock.calls[0]?.[0].type).toEqual(expect.arrayContaining([xlsx, 'application/vnd.ms-excel', 'application/zip']))
     expect(mockStart).toHaveBeenCalledWith(7, { uri: 'file:///a.xlsx', name: 'a.xlsx', mimeType: xlsx, size: 2048 })
   })
 
@@ -201,6 +201,8 @@ describe('TransactionImportRoute', () => {
     const view = await renderRoute()
     await fireEvent.press(view.getByRole('button', { name: 'Choose file' }))
     expect(view.getByText(/AI provider/)).toBeOnTheScreen()
+    expect(view.getByText(/10 pages/)).toBeOnTheScreen()
+    expect(mockImportState.selectPdf).toHaveBeenCalledWith(4000, 5000)
     expect(mockStart).not.toHaveBeenCalled()
     expect(mockStartPdf).not.toHaveBeenCalled()
     await fireEvent.press(view.getByTestId('read-pdf'))

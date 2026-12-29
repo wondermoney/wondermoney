@@ -20,7 +20,13 @@ import BudgetsTable from "./BudgetsTable";
  * budgets both present they are two sections, household first; with one kind
  * there is nothing to tell apart, so it stays the one list.
  */
-export function BudgetsSections({ budgets }: { budgets: BudgetFull[] }) {
+export function BudgetsSections({
+  budgets,
+  reviewLink,
+}: {
+  budgets: BudgetFull[];
+  reviewLink?: React.ReactNode;
+}) {
   const t = useTranslations();
   const locale = useLocale();
   const groups = groupBudgetsByVisibility(budgets);
@@ -61,6 +67,7 @@ export function BudgetsSections({ budgets }: { budgets: BudgetFull[] }) {
           <BudgetsTable budgets={group.budgets} />
         </Section>
       ))}
+      {reviewLink}
       <SectionRow>
         <BudgetsNearLimit budgets={budgets} monthName={monthName} />
         <GoalsBudgetSection />

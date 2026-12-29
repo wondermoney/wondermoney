@@ -57,6 +57,11 @@ the old names and what replaced them.
 client receiving a successful response to a confirmed category choice in that review.
 No additional properties, financial details, identifiers or text are sent.
 
+**Record (2026-12-29, #2229)** The Budgets link uses `in_app_nudge_interacted` with
+`recurring_review` and `shown`, `clicked`, `dismissed` or `completed`. Completion is the
+client receiving success for a queue decision after this entry path. No outcome, series,
+account, household, merchant, amount or count is included.
+
 **Record (2026-12-29, #2230)** The Home catch-up uses `in_app_nudge_interacted` with
 `return_review`. The `completed` action requires a successful transaction review after following
 the offer. The local visit, scope, transaction details and review count stay out of analytics.
@@ -171,6 +176,11 @@ someone presses "Look around with example data", with `source` (`first_run` or `
 about what they looked at. The example's route has no screen identifier on purpose, so looking at
 the made-up household records no `feature_screen_viewed`; `screen-analytics.test.tsx` names it as
 the one exception.
+
+**Record (2026-12-29, #2228)** With usage analytics enabled, discarding a selected portfolio
+file before confirmation sends `import_cancelled` once with `kind` and `format` only. Closing the
+picker without choosing a file sends nothing. Checking the same preview again keeps the existing
+import. Completion remains the server’s `import_committed` event.
 
 ## Why this exists
 

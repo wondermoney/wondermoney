@@ -101,7 +101,7 @@ flowchart TD
 | Checks what a bank connection allows | Expand the explanation when adding an account | A short note in Settings under Connections | [Open banking read-only notice](#open-banking-read-only-notice) |
 | Cannot activate the key | Checks the application or pastes an existing key, with a statement import option where available | The same | [Bank key troubleshooting](#bank-key-troubleshooting) from the first failed attempt, then [bank key lapse rescue](#bank-key-lapse-rescue) if the key expires without data |
 | Comes back from the bank | A notice says whether it worked | The same, then an offer of phone alerts | [Bank connection result](#bank-connection-result), [phone alerts offer](#phone-alerts-offer-mobile) |
-| Imports a statement | From onboarding, Home or an account | The same | None while it goes well |
+| Imports a statement | [Statement file and column preview](#statement-file-and-column-preview) from onboarding, Home or an account | The same | None while it goes well |
 | Adds an account by hand | The account's page offers its first transactions | The same | [Empty account actions](#empty-account-actions) |
 | Not ready to add an account | A quiet option below the ways in opens a made-up household to look at | The same | [Example data](#example-data) |
 | Does nothing | Home shows three ways to start | The same | [First account card](#first-account-card), then the [first reminder](#first-reminder) and the [last reminder](#last-reminder) |
@@ -141,6 +141,7 @@ flowchart LR
 | Has one month of spending | Transactions shows the largest spending category and offers to review missing categories | The same | [First spending insight](#first-spending-insight) |
 | Fixes categories | After three alike, an offer to make it a rule | The same | [Rule suggestion](#rule-suggestion) |
 | Saves a rule | Offers to update matching transactions if the rule is active | Offers to update matching transactions | [Rule apply offer](#rule-apply-offer) |
+| Checks a budget | Review detected recurring payments | The same | [Recurring expense review](#recurring-expense-review) |
 | Plans category amounts | Suggestions in the budget wizard and category editor | First-budget review and category editor | [Budget suggestions card](#budget-suggestions-card) |
 | Uses the app regularly or arrives from an AI assistant | Reports offers a read-only connection | None | [AI connections](#ai-connections-web) |
 | Saves a first budget | Confirmation on Budgets | Confirmation and an optional [budget alerts offer](#budget-alerts-offer-mobile) | [First budget saved](#first-budget-saved) |
@@ -438,7 +439,7 @@ campaign name, unless the person turned usage analytics off. The query is
 [`docs/analytics/email-campaigns.sql`](analytics/email-campaigns.sql). Push notifications record
 provider-accepted sends as `comms_push_sent` on the server and `push_offer_shown`,
 `push_category_toggled` and `push_notification_opened` in the mobile app. Key in-app nudges record
-`in_app_nudge_interacted` (`shown`, `clicked`, `dismissed` and, for the return review and first spending insight, `completed`) on web and mobile. All events are in
+`in_app_nudge_interacted` (`shown`, `clicked`, `dismissed` and, for the first spending insight, recurring review and return review, `completed`) on web and mobile. All events are in
 [`docs/analytics-events.md`](analytics-events.md).
 
 **Code.** Email templates are in `packages/react-email/src/templates/`. Paths that start with
@@ -1313,6 +1314,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | How we know it works | `in_app_nudge_interacted` (`waiting_bank_key_card`); [`bank-key-setup-funnel.sql`](analytics/bank-key-setup-funnel.sql); `bank_key_setup_abandoned` counts the lapsed ones |
 | Code | `apps/web/components/activation/BankKeyWaitingCard.tsx`, `apps/mobile/src/features/net-worth/bank-key-waiting-card.tsx` |
 
+#### Statement file and column preview
+
+| Field | |
+|---|---|
+| Purpose | Help the person check a bank export before reviewing transactions |
+| Audience and conditions | On web or mobile, someone chooses a file for an open account they can edit. File storage must be available |
+| Timing and frequency | On selection and after each column or format change. A new file clears the old preview. Stop on leaving or moving to review |
+| Never when | No import for viewers, demo users or read-only accounts. Unsupported, empty or oversized files cannot proceed. Portfolio imports have their own flow |
+| Consent | File selection alone sends no PDF pages. Reading a PDF requires enabled statement AI, explicit consent, verification and the server’s allowance and file and page limits. Optional analytics never decide access |
+| Action | For a local rejection, choose a supported file or export a shorter period. Check the suggested columns and sample, choose between tied columns, and correct the date order or decimal separator if needed. Retry a failed read with the same upload. Review duplicate decisions and confirm before any transaction is written |
+| Languages | English, Portuguese (Portugal), Spanish, Italian and French |
+| How we know it works | With analytics consent, compare `import_started` on selection, `import_mapped` when the staged file is ready for review, `import_reviewed` on confirmation and `import_committed` when at least one row was written. Group `import_failed` by step and fixed reason. No filenames, headers or values |
+| Code | `apps/api/src/services/account/account-statement-detection.service.ts`, `apps/web/components/account/AccountTransactionImportModal.tsx`, `apps/mobile/src/features/transactions/use-transaction-import.ts` |
+
 #### Import help and resume
 
 | Field | |
@@ -1326,6 +1341,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Languages | English, Portuguese, Spanish, Italian and French |
 | How we know it works | `in_app_nudge_interacted` for `import_guidance` and `import_resume` alongside `import_failed` and `import_committed` |
 | Code | `apps/web/components/home-overview/ImportResumeBanner.tsx`, `apps/web/components/import/ImportGuidance.tsx` and `apps/mobile/src/features/imports/import-guidance.tsx` |
+
+#### Portfolio file selection and review
+
+| Field | |
+|---|---|
+| Purpose | Get a broker export to review without losing the upload when a preview stalls |
+| Audience and conditions | A person with write access selects a portfolio file on web or mobile, with file storage available |
+| Timing and frequency | On selection, show progress through upload, reading and column matching. Offer recovery at a refusal or a preview timeout. Stop on discard, expiry or completion |
+| Never when | No upload on picker cancellation, an empty file or an unsupported extension. No automatic retry of a commit. No email, push or analytics requirement |
+| Consent | Only an explicit request can send column names and data patterns to an available AI provider. The existing preference, verification and allowance checks apply. Usage analytics follow the person’s choice |
+| Action | Choose another export, retry reading or check the same preview. Review suggested columns or match them manually, resolve ambiguous assets and confirm once. After an uncertain commit check the portfolio first |
+| Languages | English, European Portuguese, Spanish, Italian and French |
+| How we know it works | Compare `import_started` with `import_cancelled`, `import_failed`, `import_mapped` (ready for review), `import_reviewed` and the existing server `import_committed`. Client events use the portfolio kind and broker CSV format, with fixed failure classes only. No filenames, row contents or broker identifiers |
+| Code | `apps/web/components/portfolio/PortfolioTransactionImportModal.tsx`, `apps/mobile/src/features/portfolios/use-portfolio-import.ts`, `apps/api/src/controller/portfolio-import-session.ts`, `packages/shared/lib/analytics/import-funnel.ts` |
 
 #### Bank alert banner
 
@@ -1456,6 +1485,7 @@ accounts.
 | [Rule suggestion](#rule-suggestion) | Web, mobile | Answered or ignored |
 | [Ready-made rules offer](#ready-made-rules-offer) | Web, mobile | Installed or declined |
 | [Rule apply offer](#rule-apply-offer) | Web, mobile | Answered or closed |
+| [Recurring expense review](#recurring-expense-review) | Web, mobile | No eligible payments left or hidden for 14 days |
 | [Budget suggestions card](#budget-suggestions-card) | Web, mobile | Finishing the wizard, leaving the first saved month or closing the category editor |
 | [Passkey offer](#passkey-offer-web) | Web | Answered; once |
 | [Assistant introduction](#assistant-introduction-web) | Web | Answered |
@@ -1576,6 +1606,20 @@ accounts.
 | Languages | All five |
 | How we know it works | Not measured |
 | Code | `apps/web/components/rules/ApplyRulesDialog.tsx`, `apps/mobile/src/features/rules/rule-apply-offer.tsx`, `services/rules/rule-run.service.ts` |
+
+#### Recurring expense review
+
+| Field | |
+|---|---|
+| Purpose | Find bills and subscriptions that still need a decision while planning spending |
+| Audience and conditions | A household owner, admin or member viewing Budgets for everyone with at least one budget and one detected candidate below 90 confidence on a visible, open account they can edit |
+| Timing and frequency | One link after the budget list. Hide for now silences it for 14 days on this device for this person and household. It disappears when the last eligible payment leaves the queue |
+| Never when | Amounts are hidden, a member filter is active, the account is read-only, the person is a viewer or in the demo, or the required data is unavailable. Skip confirmed, dismissed, paused, ended and already included payments |
+| Consent | Optional in the app. Analytics follow the person's choice and never determine eligibility |
+| Action | Open Needs review in Bills & subscriptions. Only an explicit Confirm or Not recurring decision changes a payment. Opening or hiding the link never scans, confirms or changes a budget |
+| Languages | All five |
+| How we know it works | Compare `in_app_nudge_interacted` for `recurring_review` by platform. Count `shown`, `clicked` and `dismissed` separately from `completed`, sent for each successful queue decision reached from Budgets. No payment details or identifiers |
+| Code | `apps/web/components/budget/RecurringReviewLink.tsx`, `apps/mobile/src/features/budgets/recurring-review-link.tsx`, `packages/shared/lib/recurring-review/index.ts`, `apps/web/app/[locale]/(full-layout)/accounts/recurring/recurring-client.tsx`, `apps/mobile/src/features/recurring/recurring-route.tsx` |
 
 #### Budget suggestions card
 

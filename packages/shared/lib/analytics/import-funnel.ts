@@ -15,7 +15,7 @@ import {
 type Failure = AnalyticsEventProperties<'import_failed'>;
 type ImportStep = Failure['step'];
 
-type ImportEventName = 'import_failed' | 'import_mapped' | 'import_reviewed' | 'import_started';
+type ImportEventName = 'import_cancelled' | 'import_failed' | 'import_mapped' | 'import_reviewed' | 'import_started';
 
 /** The client's capture function: web's `track`, mobile's `captureAnalyticsEvent`. */
 export type SendImportEvent = (
@@ -68,6 +68,12 @@ export class ImportFunnel {
 
   started(): void {
     this.send('import_started', this.source());
+  }
+
+  cancelled(): void {
+    if (this.isOver || this.step === 'commit') return;
+    this.isOver = true;
+    this.send('import_cancelled', this.source());
   }
 
   /** The API reads the file's format from its content; one this build does not know changes nothing. */
@@ -264,6 +270,8 @@ export function recordPortfolioImportState(funnel: ImportFunnel, preview: { stat
   const { status, summary } = preview;
   switch (status) {
     case 'cancelled':
+      funnel.cancelled();
+      return;
     case 'succeeded':
       funnel.ended();
       return;
