@@ -11,7 +11,7 @@ import { PrivacyModeShortcut } from "@/components/layout/PrivacyModeToggle";
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 import useConfigs from "@/lib/api/configs/useConfigs";
-import { useRecordWebDay } from "@/lib/home/mcp-discovery";
+import { useRecordWebDay } from "@/lib/reports/mcp-discovery";
 
 /**
  * The signed-in product shell: the grouped sidebar beside one capped content

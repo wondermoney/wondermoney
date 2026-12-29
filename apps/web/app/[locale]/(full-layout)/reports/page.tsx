@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { McpDiscoveryCard } from "@/components/activation/McpDiscoveryCard";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageShell } from "@/components/layout/PageShell";
 import { ReportFiltersBar } from "@/components/reports/filters/ReportFiltersBar";
@@ -40,6 +41,7 @@ export default function ReportsPage() {
               </Button>
             }
           />
+          <McpDiscoveryCard />
         </>
       ) : (
         <>
@@ -49,6 +51,7 @@ export default function ReportsPage() {
                 comparisons. The tables are five and six columns: side by
                 side, each was cut off at 1280. */}
             <CashflowReport />
+            <McpDiscoveryCard />
             <SpendingByCategoryReport />
             <SankeyReport />
             <MonthComparisonReport />

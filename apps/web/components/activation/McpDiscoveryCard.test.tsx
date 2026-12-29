@@ -23,7 +23,7 @@ import {
   completeAiSignup,
   recordWebDay,
   rememberAiSignup,
-} from "@/lib/home/mcp-discovery";
+} from "@/lib/reports/mcp-discovery";
 
 import messages from "../../messages/en/connect-ai-client.json";
 import { McpDiscoveryCard } from "./McpDiscoveryCard";
@@ -44,12 +44,13 @@ vi.mock("@/i18n/navigation", () => ({
 
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, "", "/");
   sessionStorage.clear();
   localStorage.clear();
   vi.resetAllMocks();
 });
 
-function home({
+function renderDiscovery({
   hidden = false,
   dismissed = false,
   oauth = true,
@@ -90,11 +91,11 @@ test("only distinct active days for this account count, then the CTA opens OAuth
   days(5, "other");
   days(4);
   days(4);
-  const first = home();
+  const first = renderDiscovery();
   assert.equal(get.mock.calls.length, 0);
   first.unmount();
   days(5);
-  home();
+  renderDiscovery();
   const link = await screen.findByRole("link");
   assert.equal(
     link.getAttribute("href"),
@@ -119,30 +120,38 @@ test("only distinct active days for this account count, then the CTA opens OAuth
 test("a consented AI signup can see the offer early, but only after activation and without a connection", async () => {
   rememberAiSignup(true);
   completeAiSignup("member");
-  const blocked = home({ eligible: false });
+  const blocked = renderDiscovery({ eligible: false });
   await waitFor(() => assert.equal(get.mock.calls.length, 1));
   assert.equal(screen.queryByRole("link"), null);
   blocked.unmount();
-  home();
+  renderDiscovery();
+  await screen.findByRole("link");
+});
+
+test("a consented AI arrival on another page carries through to Reports in the same session", async () => {
+  window.history.replaceState(null, "", "/?referrer_class=ai_assistant");
+  days(1);
+  window.history.replaceState(null, "", "/reports");
+  renderDiscovery();
   await screen.findByRole("link");
 });
 
 test("no attribution shortcut without consent or across accounts", () => {
   rememberAiSignup(true);
   completeAiSignup("other");
-  const first = home();
+  const first = renderDiscovery();
   assert.equal(get.mock.calls.length, 0);
   first.unmount();
   rememberAiSignup(true);
   localStorage.setItem(ANALYTICS_CONSENT_KEY, "off");
   completeAiSignup("member");
-  home();
+  renderDiscovery();
   assert.equal(get.mock.calls.length, 0);
 });
 
 test("a failed dismissal leaves a retry and does not report a saved preference", async () => {
   days(5);
-  home();
+  renderDiscovery();
   patch.mockRejectedValueOnce(new Error("offline"));
   fireEvent.click(await screen.findByRole("button"));
   await screen.findByRole("alert");
@@ -154,7 +163,7 @@ test.each([{ hidden: true }, { dismissed: true }, { oauth: false }])(
   "skips the check entirely for %o",
   (options) => {
     days(5);
-    home(options);
+    renderDiscovery(options);
     assert.equal(get.mock.calls.length, 0);
     assert.equal(track.mock.calls.length, 0);
   },

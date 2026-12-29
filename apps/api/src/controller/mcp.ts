@@ -18,7 +18,7 @@ import { zParse } from '@validators/parser';
 import { userPreferencesSchema } from '@validators/preferences';
 
 /**
- * Home needs only the decision. Keep client metadata, tokens and activation evidence off the page.
+ * Reports needs only the decision. Keep client metadata, tokens and activation evidence off the page.
  * As in activation-reporting.md, only this member's own account or portfolio can qualify them.
  */
 export async function getMcpDiscovery(req: Request, res: Response) {

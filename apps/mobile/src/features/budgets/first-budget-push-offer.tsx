@@ -24,9 +24,8 @@ export function FirstBudgetPushOffer() {
   }, [client, saved])
   if (!saved || saved.epoch !== epoch || saved.visit !== firstBudget) return null
   return (
-    <>
-      <MilestoneNotice milestone="first_budget" />
-      {saved.offer ? <PushOffer category="budgetAlerts" /> : null}
-    </>
+    <MilestoneNotice milestone="first_budget">
+      {saved.offer ? (message) => <PushOffer category="budgetAlerts" confirmation={message} /> : undefined}
+    </MilestoneNotice>
   )
 }

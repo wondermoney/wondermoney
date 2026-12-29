@@ -34,7 +34,7 @@ import {
   getSignupProviderErrorKey,
   getSignupProviderRecaptchaFailure,
 } from "@/lib/auth/signup-error";
-import { rememberAiSignup } from "@/lib/home/mcp-discovery";
+import { rememberAiSignup } from "@/lib/reports/mcp-discovery";
 import {
   captureSignupFunnelEvent,
   consentedLandingVisitorId,

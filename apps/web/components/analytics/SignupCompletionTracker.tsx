@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 import { useUser } from "@/lib/auth/user-context";
-import { completeAiSignup } from "@/lib/home/mcp-discovery";
+import { completeAiSignup } from "@/lib/reports/mcp-discovery";
 import {
   captureSignupFunnelEvent,
   SIGNUP_FUNNEL_EVENTS,

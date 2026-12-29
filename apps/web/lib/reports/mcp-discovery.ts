@@ -23,13 +23,17 @@ export function rememberAiSignup(fromAssistant: boolean) {
   }
 }
 
+function rememberArrival(id: string) {
+  sessionStorage.setItem(referral(id), "1");
+  window.dispatchEvent(new Event(changed));
+}
+
 export function completeAiSignup(id: string) {
   try {
     const fromAssistant = sessionStorage.getItem(pending);
     sessionStorage.removeItem(pending);
     if (fromAssistant && getAnalyticsConsent() === "granted") {
-      sessionStorage.setItem(referral(id), "1");
-      window.dispatchEvent(new Event(changed));
+      rememberArrival(id);
     }
   } catch {
     // No early offer without a known referral.
@@ -39,6 +43,14 @@ export function completeAiSignup(id: string) {
 /** Local UI timing only. Keep the last day and a capped count, then only a ready flag. */
 export function recordWebDay(id: string, today: string) {
   try {
+    // A signed-in arrival can land anywhere before opening Reports.
+    if (
+      window.location.search &&
+      getConsentedReferrerClass(new URLSearchParams(window.location.search)) ===
+        "ai_assistant"
+    ) {
+      rememberArrival(id);
+    }
     const key = activity(id);
     const previous = localStorage.getItem(key);
     if (previous === "ready") return;
@@ -86,11 +98,7 @@ export function useMcpDiscoveryReady() {
       try {
         return (
           localStorage.getItem(activity(id)) === "ready" ||
-          (consent === "granted" &&
-            (sessionStorage.getItem(referral(id)) === "1" ||
-              getConsentedReferrerClass(
-                new URLSearchParams(window.location.search),
-              ) === "ai_assistant"))
+          (consent === "granted" && sessionStorage.getItem(referral(id)) === "1")
         );
       } catch {
         return false;

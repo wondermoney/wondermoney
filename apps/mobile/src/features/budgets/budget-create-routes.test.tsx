@@ -24,9 +24,9 @@ const mockUsePreventRemove = jest.fn((_preventRemove: boolean, _onPrevented?: (o
 let mockParams: { firstBudget?: string; budgetId: string; year?: string; month?: string } = { budgetId: '7' }
 
 jest.mock('@/features/notifications/push-offer', () => ({
-  PushOffer: ({ category }: { category: string }) => {
+  PushOffer: ({ category, confirmation }: { category: string; confirmation?: string }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
-    return <Native.Text>{category}</Native.Text>
+    return <><Native.Text>{confirmation}</Native.Text><Native.Text>{category}</Native.Text></>
   },
 }))
 jest.mock('expo-router', () => ({

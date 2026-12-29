@@ -130,7 +130,7 @@ flowchart LR
 | Fixes categories | After three alike, an offer to make it a rule | The same | [Rule suggestion](#rule-suggestion) |
 | Saves a rule | Offers to update matching transactions if the rule is active | Offers to update matching transactions | [Rule apply offer](#rule-apply-offer) |
 | Plans category amounts | Suggestions in the budget wizard and category editor | Suggestions in the category editor | [Budget suggestions card](#budget-suggestions-card) |
-| Uses the app regularly or arrives from an AI assistant | Home offers a read-only connection | None | [AI connections](#ai-connections-web) |
+| Uses the app regularly or arrives from an AI assistant | Reports offers a read-only connection | None | [AI connections](#ai-connections-web) |
 | Saves a first budget | Confirmation on Budgets | Confirmation and an optional [budget alerts offer](#budget-alerts-offer-mobile) | [First budget saved](#first-budget-saved) |
 | Reaches a savings or debt target | Confirmation beside the goal | The same | [Goal reached](#goal-reached) |
 | Creates a first goal | None | None | None |
@@ -1052,13 +1052,13 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 |---|---|
 | Purpose | Explain how to let an external AI assistant read data with OAuth |
 | Audience and conditions | A member with a booked transaction in an account they own or a transaction in their own portfolio, on a server offering MCP with OAuth |
-| Timing and frequency | Home after five distinct signed-in days in this browser, or earlier on an AI assistant referral. The browser keeps only the last UTC day and a count until the threshold, then a flag |
+| Timing and frequency | Reports after five distinct signed-in days in this browser, or earlier on an AI assistant referral. The browser keeps only the last UTC day and a count until the threshold, then a flag |
 | Never when | Demo, AI hidden, an OAuth grant or active MCP read token exists, the check fails, or the member dismissed the card on any device |
 | Consent | The early offer uses only a consented referral class. Opening settings grants no access. Each client needs separate approval |
 | Action | Open the OAuth instructions in Settings or dismiss permanently for this account |
 | Languages | All five |
 | How we know it works | With usage analytics enabled, `in_app_nudge_interacted` with `ai_connections` records shown, clicked and dismissed |
-| Code | `apps/web/components/activation/McpDiscoveryCard.tsx`, `apps/web/lib/home/mcp-discovery.ts`, `apps/api/src/controller/mcp.ts` |
+| Code | `apps/web/components/activation/McpDiscoveryCard.tsx`, `apps/web/lib/reports/mcp-discovery.ts`, `apps/api/src/controller/mcp.ts` |
 
 #### First budget saved
 
@@ -1068,7 +1068,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Audience and conditions | The member who created their first budget in this household, shared or personal |
 | Timing and frequency | Once on the first view of the saved budget, in the same browser tab or mobile session. The overview can show it when the month does not open |
 | Never when | A failed save, an edit, another member’s save or a later budget |
-| Consent | In the app only. No email or change to push settings. The separate [budget alerts offer](#budget-alerts-offer-mobile) needs a tap to enable alerts |
+| Consent | In the app only. No email or change to push settings. When available, the [budget alerts offer](#budget-alerts-offer-mobile) shares the confirmation and needs a tap to enable alerts |
 | Action | Review the plan and adjust it as needed |
 | Languages | All five |
 | How we know it works | With usage analytics enabled, `in_app_nudge_interacted` with `first_budget` records the impression |

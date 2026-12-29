@@ -11,7 +11,7 @@ import { useConfirmedFeature } from "@/lib/api/instance/useInstance";
 import { useMcpDiscovery } from "@/lib/api/user/useMcpDiscovery";
 import useUpdateUserPreferences from "@/lib/api/user-preferences/useUpdateUserPreferences";
 import useUserPreferences from "@/lib/api/user-preferences/useUserPreferences";
-import { useMcpDiscoveryReady } from "@/lib/home/mcp-discovery";
+import { useMcpDiscoveryReady } from "@/lib/reports/mcp-discovery";
 
 export function McpDiscoveryCard() {
   const t = useTranslations("connectAiClient");

@@ -10,7 +10,6 @@ import { Fragment, type ReactNode, useState } from "react";
 
 import AccountsFreshness from "@/components/account/AccountsFreshness";
 import { BankKeyWaitingCard } from "@/components/activation/BankKeyWaitingCard";
-import { McpDiscoveryCard } from "@/components/activation/McpDiscoveryCard";
 import {
   NoAccountsCard,
   useNoAccountsCardShown,
@@ -200,7 +199,6 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
       })}
 
       {hydrated && stores ? <MobileCompanionCard stores={stores} /> : null}
-      {hydrated ? <McpDiscoveryCard /> : null}
       <CustomizeHomeSheet open={customizing} onOpenChange={setCustomizing} />
       {hydrated ? (
         <footer>
