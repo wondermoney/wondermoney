@@ -1680,6 +1680,9 @@
   "security-password-description": "Update the password associated with your account.",
   "mfa-title": "Two-factor authentication",
   "mfa-description": "Add an extra layer of security to your account by enabling two-factor authentication.",
+  "mfa-no-password": "Turning two-factor authentication on or off takes your account password, and this account doesn't have one yet. To set one, sign out, enter your email on the sign-in page, select “{continueLabel}”, then “{forgotLabel}”, and ask for the reset email. It has a link to choose a password. Setting it signs you out on every device.",
+  "mfa-no-password-on-server": "Turning two-factor authentication on or off takes an account password, and this server doesn't use passwords: you sign in through your organisation or provider. Look for a second step in that provider's settings.",
+  "mfa-demo-read-only": "The demo account is read-only. Two-factor authentication can't be changed.",
   "assistant": {
     "launcher": "Assistant",
     "title": "Wonder Assistant",

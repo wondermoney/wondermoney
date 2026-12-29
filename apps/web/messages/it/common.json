@@ -1680,6 +1680,9 @@
   "security-password-description": "Aggiorna la password associata al tuo account.",
   "mfa-title": "Autenticazione a due fattori",
   "mfa-description": "Aggiungi un ulteriore livello di sicurezza al tuo account attivando l'autenticazione a due fattori.",
+  "mfa-no-password": "Per attivare o disattivare l'autenticazione a due fattori serve la password dell'account, e questo account non ne ha ancora una. Per impostarla, esci, inserisci la tua email nella pagina di accesso, seleziona “{continueLabel}”, poi “{forgotLabel}”, e richiedi l'email di reimpostazione. Contiene un link per scegliere una password. Quando la imposti, la sessione viene chiusa su tutti i tuoi dispositivi.",
+  "mfa-no-password-on-server": "Per attivare o disattivare l'autenticazione a due fattori serve una password dell'account, e questo server non usa password: accedi tramite la tua organizzazione o il tuo provider. Cerca un secondo passaggio nelle impostazioni di quel provider.",
+  "mfa-demo-read-only": "L'account demo è in sola lettura. L'autenticazione a due fattori non può essere modificata.",
   "assistant": {
     "launcher": "Assistente",
     "title": "Wonder Assistant",
