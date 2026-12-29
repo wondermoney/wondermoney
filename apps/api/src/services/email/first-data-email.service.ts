@@ -13,6 +13,7 @@ import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/ema
 import { EmailCategory } from '@service/email/email-preferences';
 import { supportInbox } from '@service/email/email-transport';
 import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
+import { withinOptionalEmailWeeklyCap } from '@service/email/recent-optional-email';
 import { noArrivalInProgress, noSetupStepSince } from '@service/email/setup-activity';
 import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
 import { FRONTEND_URL } from '@utils/constants';
@@ -152,6 +153,7 @@ export async function findFirstDataRecipients(em: EntityManager, now: Date, limi
   const quietSince = new Date(now.getTime() - FIRST_DATA_QUIET_MS);
   const noRecentSetupStep = noSetupStepSince({ appuserKey: '"a"."appuser_key"', tenantKey: '"mine"."tenant_key"' }, quietSince, now);
   const nothingInProgress = noArrivalInProgress(now);
+  const withinCap = withinOptionalEmailWeeklyCap(now);
   const rows = await em.getConnection().execute<RecipientRow[]>(
     `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."external_user_id" as "externalUserId",
             "a"."first_name" as "firstName", "a"."language", "a"."analytics_objected_at" as "analyticsObjectedAt",
@@ -199,6 +201,7 @@ export async function findFirstDataRecipients(em: EntityManager, now: Date, limi
         and "a"."marketing_opt_out" is null
         ${confirmedAddressSql(env)}
         and coalesce("p"."growth_emails_enabled", true)
+        and ${withinCap.sql}
         and greatest("cash"."arrived_at", "trades"."arrived_at") <= ?
         and ${nothingInProgress.sql}
         and not exists (
@@ -223,7 +226,7 @@ export async function findFirstDataRecipients(em: EntityManager, now: Date, limi
     [
       now, TenantType.REGULAR, TransactionImportSessionStatus.SUCCEEDED, TransactionImportSessionStatus.PARTIAL,
       now, TenantType.REGULAR, PortfolioImportSessionStatus.SUCCEEDED, PortfolioImportSessionStatus.PARTIAL,
-      AppuserAccountType.DEMO, quietSince,
+      AppuserAccountType.DEMO, ...withinCap.params, quietSince,
       ...nothingInProgress.params,
       ...noRecentSetupStep.params, quietSince, now,
       quietSince, now, quietSince, now, quietSince, now, quietSince, now, quietSince, now, limit,
@@ -304,16 +307,18 @@ export async function sendFirstDataEmail(
  * `sent_email` row in one statement, so two runs at once never both get it. Null when it was already
  * taken. Giving it back undoes both.
  */
-async function claimFirstDataEmail(em: EntityManager, { appuserKey, from }: Pick<FirstDataRecipient, 'appuserKey' | 'from'>): Promise<EmailClaim | null> {
+async function claimFirstDataEmail(em: EntityManager, { appuserKey, from }: Pick<FirstDataRecipient, 'appuserKey' | 'from'>, now: Date): Promise<EmailClaim | null> {
   const connection = em.getConnection();
+  const withinCap = withinOptionalEmailWeeklyCap(now);
   const claimed = await connection.execute<{ sentEmailKey: number }>(
     `with "taken" as (
-       update "appuser" set "first_data_email_from" = null where "appuser_key" = ? and "first_data_email_from" is not null returning "appuser_key")
+       update "appuser" "a" set "first_data_email_from" = null where "a"."appuser_key" = ? and "a"."first_data_email_from" is not null and ${withinCap.sql} returning "a"."appuser_key")
      insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at")
      select "appuser_key", ?, now(), 'sending', 1, now(), now() from "taken"
      on conflict ("appuser_appuser_key", "email_type") do nothing returning "sent_email_key" as "sentEmailKey"`,
-    [appuserKey, FIRST_DATA_EMAIL_TYPE],
+    [appuserKey, ...withinCap.params, FIRST_DATA_EMAIL_TYPE],
     'get',
+    em.getTransactionContext(),
   ) as undefined | { sentEmailKey: number };
   if (!claimed) return null;
   return {
@@ -332,7 +337,7 @@ export async function sendFirstDataEmails(deps: FirstDataEmailDeps): Promise<Cla
   const send = deps.send ?? sendFirstDataEmail;
   await closePassedFirstDataEmails(em, now);
   return sendClaimedEmails({
-    claim: (recipient) => claimFirstDataEmail(em, recipient),
+    claim: (recipient, tx) => claimFirstDataEmail(tx, recipient, now),
     em,
     label: 'First data email',
     onAccepted: async (recipient) => {

@@ -11,6 +11,7 @@ import { SENTRY_SERVER_ENABLED } from "@/lib/utils/sentry-enabled";
 
 Sentry.init({
   dsn: instanceConfig.sentryDsn ?? undefined,
+  release: process.env.PKG_SENTRY_RELEASE || undefined,
 
   // Adjust this value in production, or use tracesSampler for greater control
   tracesSampleRate: 0.8,

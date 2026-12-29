@@ -12,6 +12,7 @@ import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/ema
 import { EmailCategory } from '@service/email/email-preferences';
 import { supportInbox } from '@service/email/email-transport';
 import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
+import { withinOptionalEmailWeeklyCap } from '@service/email/recent-optional-email';
 import { noSetupStepSince } from '@service/email/setup-activity';
 import { PENDING_ENABLE_BANKING_CREDENTIAL_TTL_MS } from '@service/enable-banking/enable-banking-credential.service';
 import { mayUseInstanceEnableBankingCredential } from '@service/enable-banking/instance-credential-policy';
@@ -147,6 +148,7 @@ export function activationNudgeVariant(recipient: Pick<ActivationNudgeRecipient,
  */
 export async function findActivationNudgeRecipients(em: EntityManager, now: Date, limit = ACTIVATION_NUDGE_BATCH_SIZE, env: NodeJS.ProcessEnv = process.env): Promise<ActivationNudgeRecipient[]> {
   const noRecentSetupStep = noSetupStepSince({ appuserKey: '"a"."appuser_key"', tenantKey: '"home"."tenant_key"' }, new Date(now.getTime() - ACTIVATION_NUDGE_QUIET_MS), now);
+  const withinCap = withinOptionalEmailWeeklyCap(now);
   return em.getConnection().execute<ActivationNudgeRecipient[]>(
     `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."external_user_id" as "externalUserId",
             "a"."first_name" as "firstName", "a"."language", "a"."analytics_objected_at" as "analyticsObjectedAt",
@@ -173,10 +175,12 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
         and "a"."deleted_at" is null and "a"."record_active" = true
         and "a"."account_type" <> ?
         and "a"."marketing_opt_out" is null
+        and "a"."last_activation_email_at" is null
         and coalesce("p"."growth_emails_enabled", true)
         ${confirmedAddressSql(env)}
         and "home"."tenant_key" is not null
         and ${noRecentSetupStep.sql}
+        and ${withinCap.sql}
         and not exists (
           select 1 from "appuser_tenant" "m"
             join "account" "acc" on "acc"."tenant_key" = "m"."tenant_key" and "acc"."deleted_at" is null
@@ -196,7 +200,7 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
     [
       EnableBankingCredentialStatus.PENDING, new Date(now.getTime() - PENDING_ENABLE_BANKING_CREDENTIAL_TTL_MS), EnableBankingCredentialStatus.ACTIVE,
       new Date(now.getTime() - ACTIVATION_NUDGE_AFTER_MS), new Date(now.getTime() - ACTIVATION_NUDGE_UNTIL_MS), AppuserAccountType.DEMO,
-      ...noRecentSetupStep.params, ACTIVATION_NUDGE_EMAIL_TYPE, ONLY_ACTIVATION_NUDGE_EMAIL_TYPE, limit,
+      ...noRecentSetupStep.params, ...withinCap.params, ACTIVATION_NUDGE_EMAIL_TYPE, ONLY_ACTIVATION_NUDGE_EMAIL_TYPE, limit,
     ],
   );
 }
@@ -291,8 +295,12 @@ export async function sendActivationNudges(deps: ActivationNudgeDeps): Promise<A
   const recipients = await findActivationNudgeRecipients(em, deps.now, deps.limit, deps.env);
   const variants = new Map<number, ActivationNudgeVariant>();
 
+  const withinCap = withinOptionalEmailWeeklyCap(deps.now);
   return sendClaimedEmails({
-    claim: (recipient) => claimSentEmail(em, recipient.appuserKey, ACTIVATION_NUDGE_EMAIL_TYPE),
+    claim: (recipient, tx) => claimSentEmail(tx, recipient.appuserKey, ACTIVATION_NUDGE_EMAIL_TYPE, {
+      params: withinCap.params,
+      sql: `"a"."last_activation_email_at" is null and ${withinCap.sql}`,
+    }),
     em,
     label: 'Activation nudge',
     onAccepted: async (recipient) => {
