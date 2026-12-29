@@ -19,16 +19,13 @@ export const ToolbarAction = forwardRef<HTMLButtonElement, ToolbarActionProps>(
       aria-label={label}
       title={label}
       className={cn(
-        "shrink-0 max-sm:h-11",
-        !mobileLabel && "max-sm:w-11 max-sm:px-0 max-sm:[&>.lucide]:icon-action",
-        variant === "outline" &&
-          "max-sm:text-foreground max-sm:hover:bg-accent max-sm:border-transparent max-sm:bg-transparent",
+        "h-auto min-h-11 max-w-full min-w-0 [overflow-wrap:anywhere] whitespace-normal lg:min-h-10",
         className,
       )}
       {...props}
     >
       {icon}
-      <span className={mobileLabel ? "hidden sm:inline" : "max-sm:sr-only"}>
+      <span className={mobileLabel ? "hidden sm:inline" : undefined}>
         {label}
       </span>
       {mobileLabel ? <span className="sm:hidden">{mobileLabel}</span> : null}

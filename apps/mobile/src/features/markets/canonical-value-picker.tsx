@@ -96,7 +96,7 @@ export function CanonicalValuePicker({ label, options, selected, onSelect }: Can
 
 const styles = StyleSheet.create({
   body: { gap: themeTokens.spacing[3], paddingBottom: themeTokens.spacing[4] },
-  search: { ...textStyles.body, minHeight: themeTokens.touchTarget.minimum, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[3] },
+  search: { ...textStyles.input, minHeight: themeTokens.touchTarget.minimum, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[3] },
   clear: { alignItems: 'flex-start' },
   option: { minHeight: themeTokens.touchTarget.minimum, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[3] },
   optionLabel: { flex: 1 },

@@ -40,7 +40,7 @@ export function PageLead({
       )}
     >
       <div className="flex min-w-0 flex-col gap-6">
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1">
           {figure}
           {children}
         </div>
@@ -56,7 +56,7 @@ export function PageLead({
   );
 }
 
-const figureSize = "text-4xl leading-tight sm:text-5xl lg:text-6xl";
+const figureSize = "text-4xl/11 sm:text-5xl/14 lg:text-6xl/17";
 
 /** The main figure of a page. One per page. */
 export function LeadFigure({
@@ -73,7 +73,7 @@ export function LeadFigure({
         {...amount}
         className={cn(
           figureSize,
-          "font-mono font-medium tracking-tight",
+          "font-mono font-medium tracking-[-0.035em]",
           className,
         )}
       />

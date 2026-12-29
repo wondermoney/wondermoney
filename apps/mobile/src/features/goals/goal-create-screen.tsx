@@ -105,6 +105,7 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
         onClose={props.onBack}
         onSave={!effectiveReviewed ? stageReview : confirming ? () => void props.onSubmit(effectiveReviewed) : undefined}
         saveDisabled={!effectiveReviewed ? !ready : props.pending}
+        next={!effectiveReviewed}
         saveLabel={!effectiveReviewed ? t('goalCreate.review') : props.pending ? t('goalCreate.creating') : t('goalCreate.confirm')}
         saving={confirming && props.pending}
         title={t('goalCreate.title')}

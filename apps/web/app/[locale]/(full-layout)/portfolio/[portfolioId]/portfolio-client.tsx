@@ -1,12 +1,15 @@
 "use client";
 
 import { keepPreviousData } from "@tanstack/react-query";
-import { Plus, Settings } from "lucide-react";
+import { Plus, Settings, Upload } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import TimeframeSelect from "@/components/dashboard/TimeframeSelect";
+import {
+  PageActionsMenu,
+  useTimeframeOptions,
+} from "@/components/layout/PageActionsMenu";
 import PortfolioAllocationEmptyState from "@/components/portfolio/PortfolioAllocationEmptyState";
 import PortfolioAllocationGuidance from "@/components/portfolio/PortfolioAllocationGuidance";
 import PortfolioBenchmarkChart from "@/components/portfolio/PortfolioBenchmarkChart";
@@ -61,6 +64,7 @@ export default function PortfolioClient({
   const locale = useLocale();
   const router = useRouter();
   const isHouseholdViewer = useIsHouseholdViewer();
+  const timeframes = useTimeframeOptions();
   const [period, setPeriod] = useState<Period>("YTD");
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isTargetEditorOpen, setIsTargetEditorOpen] = useState(false);
@@ -124,14 +128,6 @@ export default function PortfolioClient({
     holdingsData?.holdings !== undefined &&
     holdingsData.holdings.length === 0;
 
-  const timeframes = [
-    { label: t("timeframe-1m"), value: "1M" },
-    { label: t("timeframe-3m"), value: "3M" },
-    { label: t("timeframe-6m"), value: "6M" },
-    { label: t("timeframe-ytd"), value: "YTD" },
-    { label: t("timeframe-1y"), value: "1Y" },
-    { label: t("timeframe-all"), value: "ALL" },
-  ];
   const periodLabel =
     timeframes.find((option) => option.value === period)?.label ?? "";
   const summary = dashboardData?.summary;
@@ -141,19 +137,30 @@ export default function PortfolioClient({
       {/* Same header shell as the account and goal detail pages. No `value`: the
           lead below it is the portfolio's figure. */}
       <ObjectHeader
-        mobileActionsWithBack
         backHref="/portfolio"
         backLabel={t("portfolio")}
         title={portfolioData.portfolio.name}
         actions={
           <>
-            {hasNoHoldings ? null : (
-              <TimeframeSelect
-                timeframes={timeframes}
-                timeframe={period}
-                setTimeframe={(value) => setPeriod(value as Period)}
-              />
-            )}
+            <PageActionsMenu
+              actions={[
+                {
+                  icon: Upload,
+                  label: t("import-transactions"),
+                  onSelect: () => setIsImportTransactionOpen(true),
+                },
+                {
+                  icon: Settings,
+                  label: t("portfolio-settings"),
+                  onSelect: () => setIsSettingsOpen(true),
+                },
+              ]}
+              timeframe={
+                hasNoHoldings
+                  ? undefined
+                  : { options: timeframes, value: period, onChange: setPeriod }
+              }
+            />
             <PortfolioTransactionAddModal
               isOpen={isAddTransactionOpen}
               setOpen={setIsAddTransactionOpen}
@@ -166,14 +173,6 @@ export default function PortfolioClient({
                 />
               }
             />
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t("portfolio-settings")}
-              onClick={() => setIsSettingsOpen(true)}
-            >
-              <Settings className="size-4" aria-hidden="true" />
-            </Button>
           </>
         }
       />
@@ -212,13 +211,6 @@ export default function PortfolioClient({
               {t("portfolio-empty-state-description")}
             </p>
           </div>
-          <Button
-            className="gap-2"
-            onClick={() => setIsAddTransactionOpen(true)}
-          >
-            <Plus className="size-4" />
-            {t("add-transaction")}
-          </Button>
         </div>
       )}
 

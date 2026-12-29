@@ -97,7 +97,7 @@ function ReportFilterToggle({ label, value, onToggle }: { label: string; value: 
       style={({ pressed }) => [styles.toggleRow, pressed && styles.pressed]}
     >
       <View style={[styles.checkbox, { borderColor: value ? palette.primary : palette.input, backgroundColor: value ? palette.primary : 'transparent' }]}>
-        {value ? <Icon color={palette.primaryForeground} name="check" size={12} /> : null}
+        {value ? <Icon color={palette.primaryForeground} name="check" size={14} /> : null}
       </View>
       <Text style={styles.toggleLabel} variant="meta">{label}</Text>
     </Pressable>

@@ -35,13 +35,12 @@ const DrawerOverlay: React.ForwardRefExoticComponent<
 ));
 DrawerOverlay.displayName = DrawerPrimitive.Overlay.displayName;
 
-const DrawerContent: React.ForwardRefExoticComponent<
-  React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content> &
-    React.RefAttributes<React.ElementRef<typeof DrawerPrimitive.Content>>
-> = React.forwardRef<
+const DrawerContent = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content>
->(({ className, children, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content> & {
+    showHandle?: boolean;
+  }
+>(({ className, children, showHandle = true, ...props }, ref) => (
   <DrawerPortal>
     <DrawerOverlay />
     <DrawerPrimitive.Content
@@ -52,7 +51,9 @@ const DrawerContent: React.ForwardRefExoticComponent<
       )}
       {...props}
     >
-      <div className="bg-muted mx-auto mt-4 mb-6 h-2 w-25 rounded-full" />
+      {showHandle && (
+        <div className="bg-muted mx-auto mt-4 mb-6 h-2 w-25 rounded-full" />
+      )}
       {children}
     </DrawerPrimitive.Content>
   </DrawerPortal>

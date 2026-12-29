@@ -131,7 +131,7 @@ export function EntityMark({ image, icon, initials, glyph, size = 'md', testID }
       {kind === 'initials' ? (
         <Text maxFontSizeMultiplier={1} numberOfLines={1} tone="muted" variant="amountSmall">{letters}</Text>
       ) : kind === 'glyph' && glyph ? (
-        <Icon color={palette.mutedForeground} name={glyph} size={iconSize} />
+        <Icon color={palette.mutedForeground} name={glyph} size={size === 'md' ? themeTokens.size.iconSmall : themeTokens.size.iconMeta} />
       ) : null}
     </View>
   )

@@ -20,7 +20,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   useConfigs();
 
   return (
-    <div className="bg-background min-h-dvh pb-16 lg:flex lg:pb-0">
+    <div className="bg-background min-h-dvh pb-[calc(4rem+env(safe-area-inset-bottom))] lg:flex lg:pb-0">
       <Sidebar />
       <div className="min-w-0 flex-1">
         {/* Above the top bar, which then sticks once the page scrolls past it. */}

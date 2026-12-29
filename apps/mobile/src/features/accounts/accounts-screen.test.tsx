@@ -63,12 +63,8 @@ describe('AccountsScreen', () => {
     const onCreateTransaction = jest.fn()
     const { view } = await renderScreen({ status: 'loaded', data: { ...complete, insights } }, { onTimeframeChange, onCreateTransaction })
     expect(view.getByRole('header', { name: 'Accounts' })).toBeOnTheScreen()
-    expect(view.getByRole('button', { name: 'Period, Year to Date' })).toBeOnTheScreen()
-    // The floating "+" holds both add actions.
-    expect(view.queryByRole('button', { name: 'Add account' })).not.toBeOnTheScreen()
-    expect(view.getByTestId('accounts-add').props.accessibilityLabel).toBe('Add')
-    await fireEvent.press(view.getByRole('button', { name: 'Add' }))
-    expect(view.getByRole('menuitem', { name: /^Add account/ })).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Add account' })).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'More actions' }))
     await fireEvent.press(view.getByRole('menuitem', { name: 'Add transaction' }))
     expect(onCreateTransaction).toHaveBeenCalledTimes(1)
     expect(view.getByTestId('accounts-total-balance')).toHaveTextContent(/in 2 accounts/)
@@ -76,9 +72,11 @@ describe('AccountsScreen', () => {
     expect(view.getByTestId('accounts-change')).toHaveTextContent('+€180.00this year')
     expect(view.getByTestId('accounts-metrics')).toHaveTextContent('Inflow€300.00Outflow€120.00Saved€180.00')
     const headers = view.getAllByRole('header').map((node) => node.props.children)
-    expect(headers).toEqual(['Accounts', 'Balances', 'What was left', 'Last transactions', 'Spending by category'])
+    expect(headers).toEqual(['Accounts', 'Balances', 'Last transactions', 'Spending by category'])
+    expect(view.queryByText('This fills in once there are transactions.')).toBeNull()
     expect(view.getByText('Groceries')).toBeOnTheScreen()
-    await fireEvent.press(view.getByRole('button', { name: 'Period, Year to Date' }))
+    await fireEvent.press(view.getByRole('button', { name: 'More actions' }))
+    await fireEvent.press(view.getByRole('menuitem', { name: 'Period, Year to Date' }))
     await fireEvent.press(view.getByRole('radio', { name: '1 Month' }))
     expect(onTimeframeChange).toHaveBeenCalledWith('1M')
   })
@@ -190,12 +188,11 @@ describe('AccountsScreen', () => {
     expect(view.getAllByRole('menuitem').map((item) => item.props.accessibilityLabel)).toEqual(['Account details'])
   })
 
-  it('adds a manual account from the floating add, and keeps linking a bank and import behind the overflow menu', async () => {
+  it('adds a manual account from the title row, and keeps linking a bank and import behind the overflow menu', async () => {
     const onConnectBank = jest.fn()
     const onImportTransactions = jest.fn()
     const { view, createAccount } = await renderScreen({ status: 'loaded', data }, { onConnectBank, onImportTransactions, onCreateTransaction: jest.fn() })
-    await fireEvent.press(view.getByRole('button', { name: 'Add' }))
-    await fireEvent.press(view.getByRole('menuitem', { name: /^Add account/ }))
+    await fireEvent.press(view.getByRole('button', { name: 'Add account' }))
     expect(createAccount).toHaveBeenCalledTimes(1)
     await fireEvent.press(view.getByRole('button', { name: 'More actions' }))
     await fireEvent.press(view.getByRole('menuitem', { name: /^Link a bank account/ }))
@@ -287,7 +284,7 @@ describe('AccountsScreen', () => {
 
   it('keeps primary actions scalable and at least 44dp to the finger', async () => {
     const { view } = await renderScreen({ status: 'loaded', data }, { onCreateTransaction: jest.fn() })
-    expect(touchHeight(view.getByRole('button', { name: 'Add' }))).toBeGreaterThanOrEqual(44)
+    expect(touchHeight(view.getByRole('button', { name: 'Add account' }))).toBeGreaterThanOrEqual(44)
   })
 
   it('uses pull-to-refresh instead of a persistent refresh button', async () => {

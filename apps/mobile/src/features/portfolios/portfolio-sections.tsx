@@ -28,7 +28,7 @@ import type { PortfolioResourceState } from './use-portfolio-resource'
 /**
  * The sections web's portfolio pages (`app/[locale]/(full-layout)/portfolio/page.tsx`,
  * `[portfolioId]/portfolio-client.tsx`) stack at phone width: each one an open section
- * (no rule, a 20/600 heading, space between sections), figures in Geist Mono, rows on the
+ * (no rule, a 18/600 heading, space between sections), figures in Geist Mono, rows on the
  * canvas with hairlines between them. No cards around figures, no card inside a card.
  */
 

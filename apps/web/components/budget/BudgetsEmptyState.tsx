@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { PageHeader } from "@/components/layout/PageHeader";
 import { PreviewCard } from "@/components/preview/PreviewCard";
 import CategoryIcon from "@/components/ui/CategoryIcon";
 import { Text } from "@/components/ui/Typography";
@@ -54,16 +55,11 @@ const BudgetsEmptyState: React.FC<BudgetsEmptyStateProps> = ({
   const fmt = useSampleMoney();
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-foreground text-xl font-semibold tracking-tight">
-          {t("activation-budget-envelope-title")}
-        </h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          {t("activation-budget-envelope-description")}
-        </p>
-      </div>
+    <div className="flex flex-col gap-4 sm:gap-6">
+      <PageHeader
+        title={t("activation-budget-envelope-title")}
+        description={t("activation-budget-envelope-description")}
+      />
 
       {/* Primary CTA — above the preview, matching the accounts and portfolio
           empty states, so the action is reachable without reading past a

@@ -222,3 +222,13 @@ test("a month with no income shows an em dash for the rate, not a zero", () => {
   assert.match(text, /Savings rate\s*—/);
   assert.doesNotMatch(text, /Savings rate\s*0%/);
 });
+
+test("first Home hides an empty cash flow when the account prompt is already present", () => {
+  state.response = { cashflow: [] };
+  const {container} = render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <CashflowSection hideEmpty />
+    </NextIntlClientProvider>,
+  );
+  assert.equal(container.querySelector("section"), null);
+});

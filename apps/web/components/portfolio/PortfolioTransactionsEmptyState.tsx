@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { PageHeader } from "@/components/layout/PageHeader";
 import { PreviewCard, PreviewTable } from "@/components/preview/PreviewCard";
 import { Button } from "@/components/ui/button";
 import { TableCell } from "@/components/ui/Table/Cell";
@@ -64,20 +65,15 @@ const PortfolioTransactionsEmptyState: React.FC<
   const formatSample = useSampleMoney();
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-foreground text-xl font-semibold tracking-tight">
-            {t("transactions")}
-          </h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            {noPortfolios
-              ? t("portfolio-transactions-no-portfolio-description")
-              : t("portfolio-transactions-empty-description")}
-          </p>
-        </div>
-      </div>
+    <div className="flex flex-col gap-4 sm:gap-6">
+      <PageHeader
+        title={t("transactions")}
+        description={
+          noPortfolios
+            ? t("portfolio-transactions-no-portfolio-description")
+            : t("portfolio-transactions-empty-description")
+        }
+      />
 
       {/* CTA */}
       <div>

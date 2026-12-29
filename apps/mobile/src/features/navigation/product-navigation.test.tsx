@@ -1,18 +1,16 @@
 import path from 'node:path'
 
 import { createCanvas, GlobalFonts } from '@napi-rs/canvas'
-import { I18nextProvider, useTranslation } from 'react-i18next'
+import { I18nextProvider } from 'react-i18next'
 import type { ReactNode } from 'react'
 import { StyleSheet, Text } from 'react-native'
 import { router, Slot } from 'expo-router'
 import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library'
 
 import AuthenticatedLayout from '@/app/(app)/_layout'
-import { contentGutter } from '@/components/ui/content-column'
-import { FloatingActionButton } from '@/components/ui/floating-action-button'
 import { foundationResources, initMobileI18n } from '@/lib/i18n'
 
-import { ProductNavigation } from './product-navigation'
+import ProductTabsLayout from '@/app/(app)/(tabs)/_layout'
 
 jest.mock('@/components/providers/authenticated-route-boundary', () => ({
   AuthenticatedRouteBoundary: ({ children }: { children: ReactNode }) => children,
@@ -26,7 +24,7 @@ jest.mock('@/features/security/app-lock-gate', () => ({
   AppLockGate: ({ children }: { children: ReactNode }) => children,
 }))
 
-// The window the floating action button lines up in (the tabs take `availableWidth`).
+// Exercise the same shell in compact and wide windows.
 const mockWindow = { width: 390, height: 844, scale: 3, fontScale: 1 }
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -36,21 +34,18 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 async function renderShell(width: number, locale = 'en') {
   const i18n = await initMobileI18n(locale)
   const Root = () => <I18nextProvider i18n={i18n}><Slot /></I18nextProvider>
-  const Layout = () => {
-    const { t } = useTranslation()
-    return <ProductNavigation labels={{ home: t('navigation.home'), accounts: t('navigation.accounts'), budgets: t('navigation.budgets'), portfolio: t('navigation.portfolio'), more: t('navigation.more') }} availableWidth={width} />
-  }
+  mockWindow.width = width
   const router = await renderRouter({
     _layout: Root,
     '(app)/_layout': AuthenticatedLayout,
-    '(app)/(tabs)/_layout': Layout,
-    '(app)/(tabs)/index': () => <><Text>home screen</Text><FloatingActionButton accessibilityLabel="Add on home" aboveTabBar onPress={() => {}} /></>,
+    '(app)/(tabs)/_layout': ProductTabsLayout,
+    '(app)/(tabs)/index': () => <Text>home screen</Text>,
     '(app)/(tabs)/accounts': () => <Text>accounts screen</Text>,
     '(app)/(tabs)/budgets': () => <Text>budgets screen</Text>,
     '(app)/goals/index': () => <Text>goals screen</Text>,
     '(app)/(tabs)/portfolio': () => <Text>portfolio screen</Text>,
     '(app)/(tabs)/more': () => <Text>more screen</Text>,
-    '(app)/accounts/[accountId]': () => <><Text>account detail screen</Text><FloatingActionButton accessibilityLabel="Add on detail" onPress={() => {}} /></>,
+    '(app)/accounts/[accountId]': () => <Text>account detail screen</Text>,
     '(app)/portfolio/[portfolioId]': () => <Text>portfolio detail screen</Text>,
     '(app)/settings/profile': () => <Text>profile screen</Text>,
     '(app)/settings/subscription-status': () => <Text>subscription screen</Text>,
@@ -93,7 +88,7 @@ describe('ProductNavigation', () => {
   })
 
   it('renders one scrollable wide rail with five 44dp targets', async () => {
-    await renderShell(768)
+    await renderShell(1024)
     const rail = screen.getByTestId('product-rail')
     expect(screen.queryByTestId('product-bottom-bar')).not.toBeOnTheScreen()
     expect(within(rail).getAllByRole('tab')).toHaveLength(5)
@@ -189,58 +184,45 @@ describe('ProductNavigation', () => {
     }
   })
 
-  it('pushes account detail outside the tab bar without creating a third destination', async () => {
+  it('keeps Accounts selected when drilling in and lets the user return through the tab', async () => {
     const rendered = await renderShell(390)
     await act(() => router.navigate('/accounts/42'))
     expect(rendered.getPathname()).toBe('/accounts/42')
     expect(screen.getByText('account detail screen')).toBeOnTheScreen()
-    expect(screen.queryByTestId('product-bottom-bar')).not.toBeOnTheScreen()
-    expect(screen.queryAllByRole('tab')).toHaveLength(0)
+    const bar = screen.getByTestId('product-bottom-bar')
+    expect(within(bar).getAllByRole('tab')).toHaveLength(5)
+    const accounts = within(bar).getByRole('tab', { name: 'Accounts', selected: true })
+    await fireEvent.press(accounts)
+    expect(rendered.getPathname()).toBe('/accounts')
   })
 
-  it('pushes portfolio detail outside the adaptive navigation', async () => {
+  it('keeps the active portfolio destination on a detail screen', async () => {
     const rendered = await renderShell(320)
     await act(() => router.navigate('/portfolio/42'))
     expect(rendered.getPathname()).toBe('/portfolio/42')
     expect(screen.getByText('portfolio detail screen')).toBeOnTheScreen()
-    expect(screen.queryAllByRole('tab')).toHaveLength(0)
+    expect(screen.getByRole('tab', { name: 'Portfolio', selected: true })).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('tab', { name: 'Budgets' }))
+    expect(rendered.getPathname()).toBe('/budgets')
   })
 
   it.each([
     ['/settings/profile', 'profile screen'],
     ['/settings/subscription-status', 'subscription screen'],
-  ])('keeps pushed self route %s outside tab navigation', async (path, text) => {
+  ])('keeps More selected on %s', async (path, text) => {
     await renderShell(390)
     await act(() => router.navigate(path as never))
     expect(screen.getByText(text)).toBeOnTheScreen()
-    expect(screen.queryAllByRole('tab')).toHaveLength(0)
+    expect(screen.getByRole('tab', { name: 'More', selected: true })).toBeOnTheScreen()
   })
 
-  describe('content column', () => {
-    const fabRight = (name: string) => StyleSheet.flatten(screen.getByRole('button', { name }).props.style).right
-
-    afterEach(() => { mockWindow.width = 390; mockWindow.height = 844 })
-
-    it.each([320, 390, 440])('keeps the add button in the corner of a %ipt phone, on a tab and on a pushed page', async (width) => {
-      mockWindow.width = width
-      await renderShell(width)
-      expect(fabRight('Add on home')).toBe(16)
-      await act(() => router.navigate('/accounts/42'))
-      expect(fabRight('Add on detail')).toBe(16)
-    })
-
-    it.each([
-      ['portrait', 1032, 1376],
-      ['landscape', 1376, 1032],
-    ])('lines the add button up with the column beside the rail and on a pushed page on an iPad 13" in %s', async (_, width, height) => {
-      mockWindow.width = width
-      mockWindow.height = height
-      await renderShell(width)
-      expect(screen.getByTestId('product-rail')).toBeOnTheScreen()
-      expect(fabRight('Add on home')).toBe(16 + contentGutter(width - 220))
-      await act(() => router.navigate('/accounts/42'))
-      expect(screen.queryByTestId('product-rail')).not.toBeOnTheScreen()
-      expect(fabRight('Add on detail')).toBe(16 + contentGutter(width))
-    })
+  it.each([390, 768, 1023, 1024, 1376])('uses the same navigation on the root and a detail at %ipt', async (width) => {
+    await renderShell(width)
+    const testID = width < 1024 ? 'product-bottom-bar' : 'product-rail'
+    expect(screen.getByTestId(testID)).toBeOnTheScreen()
+    await act(() => router.navigate('/accounts/42'))
+    const bar = within(screen.getByTestId(testID))
+    expect(bar.getByRole('tab', { name: 'Accounts', selected: true })).toBeOnTheScreen()
+    expect(bar.getAllByRole('tab')).toHaveLength(5)
   })
 })

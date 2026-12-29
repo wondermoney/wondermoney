@@ -3,7 +3,6 @@ import { RefreshControl, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { EntityMark } from '@/components/ui/entity-mark'
-import { FloatingActionButton } from '@/components/ui/floating-action-button'
 import { Icon } from '@/components/ui/icon'
 import { ListRow } from '@/components/ui/list-row'
 import { Text } from '@/components/ui/text'
@@ -22,7 +21,7 @@ export type CategoriesViewState =
  * Settings › Categories (web `components/settings/Categories.tsx`): the section head,
  * then each parent category as one group of rows with its subcategories indented
  * beneath. Web adds a category in a form below the table; mobile opens its own create
- * screen from the floating "+".
+ * screen from a title action.
  */
 export function CategoriesScreen({ state, createBlocked = false, demoLocked = false, togglePending = false, onBack, onRetry, onCreate = () => undefined, onEdit = () => undefined, onToggleCountsAsSpending = () => undefined }: { state: CategoriesViewState; createBlocked?: boolean; demoLocked?: boolean; togglePending?: boolean; onBack: () => void; onRetry: () => void | Promise<void>; onCreate?: () => void; onEdit?: (categoryId: number) => void; onToggleCountsAsSpending?: (categoryId: number, countsAsSpending: boolean) => void }) {
   const { t } = useTranslation()
@@ -35,7 +34,7 @@ export function CategoriesScreen({ state, createBlocked = false, demoLocked = fa
       onBack={onBack}
       refreshControl={loaded ? <RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={onRetry} tintColor={palette.primary} /> : undefined}
       section="categories"
-      floatingAction={<FloatingActionButton accessibilityLabel={t('categories.create')} disabled={createBlocked || !loaded} onPress={onCreate} testID="categories-create" />}
+      primaryAction={<Button icon="plus" label={t('categories.create')} disabled={createBlocked || !loaded} onPress={onCreate} testID="categories-create" />}
     >
       <SettingsSection first title={t('categories.title')} description={t('settings.categories.description')}>
         {createBlocked ? <Text accessibilityRole="alert" tone="muted" variant="meta">{t(demoLocked ? 'categories.demoWriteBlocked' : 'categories.writeBlocked')}</Text> : null}

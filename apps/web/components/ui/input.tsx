@@ -38,7 +38,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <div
             className={cn(
               fieldGroup,
-              "h-10 items-center justify-center bg-transparent",
+              "h-11 lg:h-10 items-center justify-center bg-transparent",
               wrapperClassName,
             )}
             data-disabled={props.disabled}
@@ -60,7 +60,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 // so text lines up with every other input in the form.
                 startAdornment ? "pl-2" : "pl-4",
                 endAdornment ? "pr-2" : "pr-4",
-                "placeholder:text-muted-foreground flex size-full min-w-0 flex-1 rounded-md border-none bg-transparent py-2 text-sm shadow-none outline-hidden file:bg-transparent file:text-sm file:font-medium focus:ring-0 focus:ring-offset-0 focus-visible:border-none focus-visible:shadow-none focus-visible:outline-hidden",
+                "placeholder:text-muted-foreground flex size-full min-w-0 flex-1 rounded-md border-none bg-transparent py-2 text-base lg:text-sm shadow-none outline-hidden file:bg-transparent file:text-sm file:font-medium focus:ring-0 focus:ring-offset-0 focus-visible:border-none focus-visible:shadow-none focus-visible:outline-hidden",
                 className,
               )}
               ref={ref}
@@ -82,7 +82,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             type={type}
             className={cn(
               fieldControl,
-              "placeholder:text-muted-foreground h-10 bg-transparent file:border-0 file:bg-transparent file:text-sm file:font-medium",
+              "placeholder:text-muted-foreground h-11 lg:h-10 bg-transparent file:border-0 file:bg-transparent file:text-sm file:font-medium",
               className,
             )}
             ref={ref}

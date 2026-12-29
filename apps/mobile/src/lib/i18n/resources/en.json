@@ -11,6 +11,8 @@
     "home": "Go home"
   },
   "common": {
+    "next": "Next",
+    "save": "Save",
     "back": "Back",
     "selectDate": "Select a date",
     "clearDate": "Clear date",
@@ -63,6 +65,9 @@
     "accountReadOnly": "You can view this account but not change it."
   },
   "navigation": {
+    "search": "Search",
+    "findPage": "Find a page",
+    "noMatches": "No matching pages",
     "home": "Home",
     "accounts": "Accounts",
     "budgets": "Budgets",

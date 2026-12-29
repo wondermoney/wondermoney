@@ -6,10 +6,10 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 /**
- * A bare glyph control: the form bar's close and save, a title row's overflow
- * menu. No fill and no border, a 44pt square target, the glyph at 22pt.
+ * A bare glyph control for standalone actions such as the title row's overflow
+ * menu. The target is a 44pt square with a 20pt glyph.
  *
- * - `tone="primary"` draws the glyph in violet (the form bar's save); the
+ * - `tone="primary"` draws the glyph in violet. The
  *   default is foreground ink.
  * - `loading` swaps the glyph for a spinner and announces busy; the control
  *   stays the same size so nothing shifts while a save runs.
@@ -50,19 +50,17 @@ export function IconButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.target,
-        focused && { borderWidth: 2, borderColor: palette.ring },
+        focused && { outlineWidth: 2, outlineColor: palette.ring },
         pressed && styles.pressed,
         disabled && !loading && styles.disabled,
         style,
       ]}
       testID={testID}
     >
-      {loading ? <ActivityIndicator color={ink} size="small" /> : <Icon color={ink} name={icon} size={GLYPH} weight={tone === 'primary' ? 'semibold' : 'regular'} />}
+      {loading ? <ActivityIndicator color={ink} size="small" /> : <Icon color={ink} name={icon} size={themeTokens.size.icon} />}
     </Pressable>
   )
 }
-
-const GLYPH = 22
 
 const styles = StyleSheet.create({
   target: {

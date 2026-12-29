@@ -360,6 +360,7 @@ const PortfolioTransactionAddModal: React.FC<
 
   return (
     <DrawerDialog
+      mobileForm="multiple-actions"
       open={isOpen}
       onOpenChange={(open) => {
         if (!open) {

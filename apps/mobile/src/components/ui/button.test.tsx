@@ -36,13 +36,13 @@ describe('Button', () => {
     expect(style.borderWidth).toBe(1)
   })
 
-  it('draws at web\'s 40pt, reaches the 44pt floor with slop, and invokes its action', async () => {
+  it('draws at web\'s 44pt minimum, and invokes its action', async () => {
     const onPress = jest.fn()
     const view = await render(<Button label="Save" onPress={onPress} />)
     const button = view.getByRole('button', { name: 'Save' })
 
     expect(StyleSheet.flatten(button.props.style)).toMatchObject({
-      minHeight: themeTokens.size.control,
+      minHeight: 44,
       borderRadius: themeTokens.radius.md,
     })
     expect(touchHeight(button)).toBeGreaterThanOrEqual(themeTokens.touchTarget.minimum)
@@ -95,7 +95,7 @@ describe('Button', () => {
     expect(onPress).not.toHaveBeenCalled()
   })
 
-  it('shows the focus ring instantly, without animating it in', async () => {
+  it('shows the focus ring without resizing the button', async () => {
     const view = await render(<Button label="Save" onPress={jest.fn()} />)
     const style = () => StyleSheet.flatten(view.getByRole('button', { name: 'Save' }).props.style)
     // `fireEvent(el, 'focus')` does not reach a Pressable's focus handler under
@@ -107,10 +107,12 @@ describe('Button', () => {
     }
 
     await focus('onFocus')
-    expect(style().borderColor).toBe(palette.ring)
-    expect(style().borderWidth).toBe(2)
+    expect(style().outlineColor).toBe(palette.ring)
+    expect(style().outlineWidth).toBe(2)
+    expect(style().borderWidth).toBe(0)
 
     await focus('onBlur')
-    expect(style().borderColor).not.toBe(palette.ring)
+    expect(style().outlineWidth).toBe(0)
+    expect(style().borderWidth).toBe(0)
   })
 })

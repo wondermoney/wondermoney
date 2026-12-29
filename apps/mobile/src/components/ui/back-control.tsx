@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
-import { Pressable, StyleSheet } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { useRouter, type Href } from 'expo-router'
 
+import { pageColumn } from '@/components/ui/content-column'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
@@ -23,19 +24,17 @@ export type BackLinkProps = {
  * Web's back link on a detail page (`ObjectHeader`'s ghost `sm` button):
  * an arrow-left and the parent's name, muted 14px, sitting just above the
  * page title. Pressing it is navigation, not decoration, so it has a 44pt
- * target (drawn 36, plus `hitSlop`) and a visible focus ring.
+ * target and a visible focus ring.
  */
 export function BackLink({ label, onPress, accessibilityLabel, disabled = false, testID }: BackLinkProps) {
   const palette = usePalette()
   const [focused, setFocused] = useState(false)
-  const slop = (themeTokens.touchTarget.minimum - themeTokens.size.controlSmall) / 2
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="button"
       accessibilityState={{ disabled, busy: false }}
       disabled={disabled}
-      hitSlop={{ top: slop, bottom: slop }}
       onBlur={() => setFocused(false)}
       onFocus={() => setFocused(true)}
       onPress={onPress}
@@ -100,6 +99,21 @@ export function BackControl({ fallback, onPress, disabled = false, label, destin
   )
 }
 
+/**
+ * The detail page's named parent link in place of the overview's section tabs.
+ * The full-width rule stays outside the 44pt touch target.
+ */
+export function BackBar(props: BackControlProps) {
+  const palette = usePalette()
+  return (
+    <View style={[styles.bar, { borderBottomColor: palette.border }]}>
+      <View style={pageColumn}>
+        <BackControl {...props} />
+      </View>
+    </View>
+  )
+}
+
 /** Longest-prefix-first: a fallback names the page it returns to. */
 const DESTINATIONS: [prefix: string, key: string][] = [
   ['/accounts/transactions', 'navigation.transactions'],
@@ -109,6 +123,8 @@ const DESTINATIONS: [prefix: string, key: string][] = [
   ['/portfolio', 'navigation.portfolio'],
   ['/budgets', 'navigation.budgets'],
   ['/goals', 'navigation.goals'],
+  ['/assets', 'navigation.assets'],
+  ['/groups', 'navigation.groups'],
   ['/loans', 'navigation.loans'],
   ['/reports', 'navigation.reports'],
   ['/markets/watchlist', 'navigation.watchlist'],
@@ -116,6 +132,7 @@ const DESTINATIONS: [prefix: string, key: string][] = [
   ['/more/banking', 'more.bankConnections'],
   ['/settings/categories', 'more.categories'],
   ['/settings/profile', 'more.profile'],
+  ['/settings/household', 'more.household'],
   ['/more', 'navigation.more'],
 ]
 
@@ -128,9 +145,10 @@ export function destinationKeyFor(fallback: Href): string | null {
 }
 
 const styles = StyleSheet.create({
+  bar: { paddingHorizontal: themeTokens.layout.screenPadding, borderBottomWidth: 1 },
   control: {
     alignSelf: 'flex-start',
-    minHeight: themeTokens.size.controlSmall,
+    minHeight: themeTokens.touchTarget.minimum,
     flexDirection: 'row',
     alignItems: 'center',
     gap: themeTokens.spacing[2],

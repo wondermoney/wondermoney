@@ -1,7 +1,7 @@
 "use client";
 
 import { startOfDay, subDays } from "date-fns";
-import { Eye, Lock, Plus, Upload, Users } from "lucide-react";
+import { Eye, Lock, Plus, Users } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
@@ -24,13 +24,18 @@ import ProjectedTransactions from "@/components/account/ProjectedTransactions";
 import { useStatementImportAvailable } from "@/components/account/StatementImportFlow";
 import { clampSyncedAt } from "@/components/account/sync-time";
 import CardInstallments from "@/components/installments/CardInstallments";
+import { ImportTransactionsMenu } from "@/components/layout/PageActionsMenu";
 import { Amount } from "@/components/ui/Amount";
 import DataLoadError from "@/components/ui/DataLoadError";
 import { DataProvenance } from "@/components/ui/DataProvenance";
 import { FxStatusBadge } from "@/components/ui/FxStatusBadge";
 import { Link } from "@/components/ui/Link";
 import { ObjectHeader } from "@/components/ui/ObjectHeader";
-import { LEAD_CHART_CLASS, LeadStat, PageLeadSkeleton } from "@/components/ui/PageLead";
+import {
+  LEAD_CHART_CLASS,
+  LeadStat,
+  PageLeadSkeleton,
+} from "@/components/ui/PageLead";
 import { RowsSkeleton, Section } from "@/components/ui/RuledSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -194,18 +199,12 @@ export default function AccountClient({
   const openAddManualTransactionModal = () => {
     setIsAddManualTransactionOpen(true);
   };
-  const closeAddManualTransactionModal = () => {
-    setIsAddManualTransactionOpen(false);
-  };
 
   // Import transaction modal
   const [isImportTransactionModalOpen, setIsImportTransactionModalOpen] =
     useState(false);
   const openImportTransactionModal = () => {
     setIsImportTransactionModalOpen(true);
-  };
-  const closeImportTransactionModal = () => {
-    setIsImportTransactionModalOpen(false);
   };
 
   const loadedAccount = accountsData?.account;
@@ -402,7 +401,6 @@ export default function AccountClient({
           this page to see was the third thing on it, boxed on its own.
           § 9 ObjectHeader. */}
       <ObjectHeader
-        mobileActionsWithBack
         backHref="/accounts"
         backLabel={t("accounts")}
         title={accountName}
@@ -561,33 +559,16 @@ export default function AccountClient({
         actions={
           transactionAccount && canEdit ? (
             <>
+              <ImportTransactionsMenu onImport={openImportTransactionModal} />
               <AccountTransactionImportModal
                 isOpen={isImportTransactionModalOpen}
-                setOpen={(open) => {
-                  if (!open) {
-                    closeImportTransactionModal();
-                  } else {
-                    openImportTransactionModal();
-                  }
-                }}
+                setOpen={setIsImportTransactionModalOpen}
                 accounts={[transactionAccount]}
-                trigger={
-                  <ToolbarAction
-                    variant="outline"
-                    label={t("import-transactions")}
-                    icon={<Upload className="size-4" />}
-                  />
-                }
+                trigger={null}
               />
               <AccountTransactionAddModal
                 isOpen={isAddManualTransactionModalOpen}
-                setOpen={(open) => {
-                  if (!open) {
-                    closeAddManualTransactionModal();
-                  } else {
-                    openAddManualTransactionModal();
-                  }
-                }}
+                setOpen={setIsAddManualTransactionOpen}
                 accounts={[transactionAccount]}
                 trigger={
                   <ToolbarAction

@@ -154,7 +154,7 @@ export function MarketsSearchScreen({ state, query, onQueryChange, onRetry, onSe
 
 const styles = StyleSheet.create({
   search: {
-    ...textStyles.meta,
+    ...textStyles.input,
     minHeight: themeTokens.size.control,
     borderRadius: themeTokens.radius.md,
     paddingHorizontal: themeTokens.spacing[4],

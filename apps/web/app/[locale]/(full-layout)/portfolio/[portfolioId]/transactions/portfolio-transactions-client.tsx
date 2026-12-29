@@ -1,10 +1,12 @@
 "use client";
 
-import { Download, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DateRange } from "react-day-picker";
 
+import { ImportTransactionsMenu } from "@/components/layout/PageActionsMenu";
+import { PageHeader } from "@/components/layout/PageHeader";
 import PortfolioTransactionAddModal from "@/components/portfolio/PortfolioTransactionAddModal";
 import PortfolioTransactionImportModal from "@/components/portfolio/PortfolioTransactionImportModal";
 import PortfolioTransactionsEmptyState from "@/components/portfolio/PortfolioTransactionsEmptyState";
@@ -12,6 +14,7 @@ import PortfolioTransactionsTable from "@/components/portfolio/PortfolioTransact
 import { Button } from "@/components/ui/button";
 import DataLoadError from "@/components/ui/DataLoadError";
 import { Spinner } from "@/components/ui/Spinner";
+import { ToolbarAction } from "@/components/ui/ToolbarAction";
 import type { GetPortfolioTransactionsResponse } from "@/lib/api/portfolio/usePortfolioTransactions";
 import usePortfolioTransactions from "@/lib/api/portfolio/usePortfolioTransactions";
 import { createPortfolioImportHandoff } from "@/lib/portfolio/portfolio-modal-transition";
@@ -130,53 +133,38 @@ export default function PortfolioTransactionsClient({
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-2 sm:items-start">
-        <h1 className="text-foreground text-base font-medium">
-          {t("transactions")}
-        </h1>
-        <div className="flex items-center gap-2">
-          <PortfolioTransactionAddModal
-            isOpen={isAddManualTransactionModalOpen}
-            setOpen={setIsAddManualTransactionOpen}
-            trigger={
-              <Button
-                aria-label={t("add-transaction")}
-                className="gap-2 max-sm:size-11 max-sm:p-0"
-              >
-                <Plus className="size-4" />
-
-                <span className="sr-only sm:not-sr-only">
-                  {t("add-transaction")}
-                </span>
-              </Button>
-            }
-            defaultPortfolioId={portfolioId}
-            onImportTransactions={createPortfolioImportHandoff(
-              setIsAddManualTransactionOpen,
-              setImportTransactionModalOpen,
-            )}
-          />
-          <PortfolioTransactionImportModal
-            trigger={
-              <Button
-                variant="outline"
-                aria-label={t("import-transactions")}
-                title={t("import-transactions")}
-                className="size-11 p-0 sm:h-10 sm:w-auto sm:px-4"
-              >
-                <Download className="size-4" />
-                <span className="hidden sm:inline">
-                  {t("import-transactions")}
-                </span>
-              </Button>
-            }
-            defaultPortfolioId={portfolioId}
-            isOpen={isImportTransactionModalOpen}
-            setOpen={setImportTransactionModalOpen}
-          />
-        </div>
-      </div>
+    <div className="flex flex-col gap-4 sm:gap-6">
+      <PageHeader
+        title={t("transactions")}
+        actions={
+          <>
+            <ImportTransactionsMenu
+              onImport={() => setImportTransactionModalOpen(true)}
+            />
+            <PortfolioTransactionAddModal
+              isOpen={isAddManualTransactionModalOpen}
+              setOpen={setIsAddManualTransactionOpen}
+              trigger={
+                <ToolbarAction
+                  label={t("add-transaction")}
+                  icon={<Plus aria-hidden />}
+                />
+              }
+              defaultPortfolioId={portfolioId}
+              onImportTransactions={createPortfolioImportHandoff(
+                setIsAddManualTransactionOpen,
+                setImportTransactionModalOpen,
+              )}
+            />
+            <PortfolioTransactionImportModal
+              trigger={null}
+              defaultPortfolioId={portfolioId}
+              isOpen={isImportTransactionModalOpen}
+              setOpen={setImportTransactionModalOpen}
+            />
+          </>
+        }
+      />
       <section aria-label={t("all-transactions")} className="min-w-0">
         <PortfolioTransactionsTable
           transactions={portfolioTransactionsData?.transactions ?? []}

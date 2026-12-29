@@ -182,6 +182,7 @@ export function PortfolioSettingsScreen({
         onClose={onBack}
         onSave={blocked ? undefined : reviewed ? () => void onSave(reviewed) : buildReview}
         saveDisabled={reviewed ? pending : !parsed.success || pending}
+        next={!reviewed}
         saveLabel={reviewed ? (pending ? t('portfolioSettings.saving') : t('portfolioSettings.confirm')) : t('portfolioSettings.review')}
         saving={reviewed !== null && pending}
         title={t('portfolioSettings.title')}

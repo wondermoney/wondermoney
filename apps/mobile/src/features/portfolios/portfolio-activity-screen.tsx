@@ -10,7 +10,6 @@ import { assetMark, EntityMark } from '@/components/ui/entity-mark'
 import { Button } from '@/components/ui/button'
 import { DateBlock } from '@/components/ui/date-block'
 import { DateField } from '@/components/ui/date-field'
-import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { FormGroup, FormTextRow } from '@/components/ui/form-row'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
@@ -99,13 +98,15 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
   const filtered = activeRowFilterCount(rowFilters) > 0
   const paging = state.paging
   return (
-    <View style={styles.safeArea}>
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <FormScrollView contentContainerStyle={[styles.content, canAdd && styles.contentUnderButton]} refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}>
+      <FormScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}>
         <View style={styles.page}>
           {/* The aggregate page is a section tab (Overview | Transactions), as web: no back link. */}
           {!aggregate ? <BackControl fallback="/portfolio" onPress={onBack} label={t('portfolioActivity.back')} /> : null}
-          <PageHeader title={aggregate ? t('portfolioActivity.aggregateTitle') : t('portfolioActivity.portfolioTitle')} />
+          <PageHeader
+            primaryAction={canAdd ? <Button icon="plus" label={t('portfolioActivity.addTransaction')} onPress={add} testID="portfolio-activity-add" /> : null}
+            title={aggregate ? t('portfolioActivity.aggregateTitle') : t('portfolioActivity.portfolioTitle')}
+          />
           <PortfolioActivityToolbar aggregate={aggregate} choices={filterChoices} filters={filters} onApply={onApplyFilters} onRowFiltersChange={setRowFilters} rowFilters={rowFilters} rows={state.rows} />
           {state.status === 'rate-limited-cached' ? <RateLimitBanner onRetry={onRefresh} palette={palette} /> : null}
           {state.status === 'refresh-error' ? <Notice message={t('portfolioActivity.stale')} /> : null}
@@ -134,8 +135,6 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
       </FormScrollView>
       <OptionSheet mode="menu" onClose={() => setPicking(false)} onSelect={(id) => onAddTransaction?.(id)} options={portfolioOptions} title={t('portfolios.selectPortfolio')} visible={picking} />
     </SafeAreaView>
-    {canAdd ? <FloatingActionButton accessibilityLabel={t('portfolioActivity.addTransaction')} onPress={add} testID="portfolio-activity-add" /> : null}
-    </View>
   )
 }
 
@@ -341,11 +340,10 @@ function RateLimitBanner({ onRetry, palette }: { onRetry: () => void | Promise<u
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
-  contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
+  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
   page: { ...pageColumn, gap: themeTokens.spacing[6] },
   title: { ...textStyles.title }, body: { ...textStyles.body },
-  // The ledger: months under a 20/600 heading with space above, hairlines between rows, no rules.
+  // The ledger: months under a 18/600 heading with space above, hairlines between rows, no rules.
   list: { width: '100%' },
   row: { gap: themeTokens.spacing[2] },
   dated: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },

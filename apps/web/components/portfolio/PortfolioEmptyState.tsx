@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { PageHeader } from "@/components/layout/PageHeader";
 import { PreviewCard } from "@/components/preview/PreviewCard";
 import { Button } from "@/components/ui/button";
 import { useSampleMoney } from "@/lib/preview/useSampleMoney";
@@ -72,16 +73,11 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
   const formatSample = useSampleMoney();
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-foreground text-xl font-semibold tracking-tight">
-          {t("activation-portfolio-title")}
-        </h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          {t("activation-portfolio-description")}
-        </p>
-      </div>
+    <div className="flex flex-col gap-4 sm:gap-6">
+      <PageHeader
+        title={t("activation-portfolio-title")}
+        description={t("activation-portfolio-description")}
+      />
 
       {/* Primary CTA */}
       <div className="flex flex-wrap gap-2">
@@ -93,7 +89,6 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
 
       {/* Data-forward preview */}
       <PreviewCard title={t("portfolio-empty-what-you-get")}>
-
         <div className="p-4">
           {/* Total value preview */}
           <div className="mb-6">

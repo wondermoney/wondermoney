@@ -132,9 +132,9 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
     "this-month": <ThisMonthSection />,
     "credit-cards": <CreditCardsSection member={member} />,
     "balance-sheet": <BalanceSheetSection member={member} />,
-    cashflow: <CashflowSection member={member} />,
+    cashflow: <CashflowSection member={member} hideEmpty={noAccounts} />,
     loans: <LoansSection />,
-    "latest-transactions": <LatestTransactionsSection member={member} />,
+    "latest-transactions": <LatestTransactionsSection member={member} hideEmpty={noAccounts} />,
   };
 
   return (
@@ -159,7 +159,7 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
                 className="size-11"
                 onClick={() => setCustomizing(true)}
               >
-                <SlidersHorizontal className="size-4" aria-hidden="true" />
+                <SlidersHorizontal className="icon-action" aria-hidden="true" />
               </Button>
             </>
           }
@@ -186,6 +186,7 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
           return (
             <LatestTransactionsSection
               key={first}
+              hideEmpty={noAccounts}
               member={member}
               aside={sections["this-month"]}
             />

@@ -87,7 +87,7 @@ export function IntroScreen({ goals, onToggleGoal, onSignIn, onReachSave, saveAc
           <NetWorthExample />
           <View style={styles.grow} />
           <View style={styles.intro}>
-            <Text accessibilityRole="header" variant="title">{t('auth.intro.welcome.headline')}</Text>
+            <Text accessibilityRole="header" variant="welcome">{t('auth.intro.welcome.headline')}</Text>
             <Text tone="muted" variant="body">{t('auth.intro.welcome.description')}</Text>
           </View>
           <View style={styles.actions}>
@@ -145,7 +145,7 @@ export function IntroScreen({ goals, onToggleGoal, onSignIn, onReachSave, saveAc
 
         {step === 'privacy' ? (
           <>
-            <Text accessibilityRole="header" variant="title">{t('onboarding.firstRun.privacy.headline')}</Text>
+            <Text accessibilityRole="header" variant="welcome">{t('onboarding.firstRun.privacy.headline')}</Text>
             <View style={styles.points}>
               {PRIVACY_POINTS.map((point) => (
                 <View key={point.key} style={styles.point}>
@@ -160,7 +160,7 @@ export function IntroScreen({ goals, onToggleGoal, onSignIn, onReachSave, saveAc
         {step === 'goals' ? (
           <>
             <View style={styles.intro}>
-              <Text accessibilityRole="header" variant="title">{t('onboarding.firstRun.goals.headline')}</Text>
+              <Text accessibilityRole="header" variant="welcome">{t('onboarding.firstRun.goals.headline')}</Text>
               <Text tone="muted" variant="meta">{t('onboarding.firstRun.goals.description')}</Text>
             </View>
             <GoalOptions goals={goals} onToggle={onToggleGoal} />
@@ -170,7 +170,7 @@ export function IntroScreen({ goals, onToggleGoal, onSignIn, onReachSave, saveAc
         {onSave ? (
           <>
             <View style={styles.intro}>
-              <Text accessibilityRole="header" variant="title">{t('auth.intro.save.headline')}</Text>
+              <Text accessibilityRole="header" variant="welcome">{t('auth.intro.save.headline')}</Text>
               <Text tone="muted" variant="body">{t('auth.intro.save.description')}</Text>
             </View>
             <ChosenGoals goals={goals} />
@@ -181,7 +181,7 @@ export function IntroScreen({ goals, onToggleGoal, onSignIn, onReachSave, saveAc
 
         {step === 'budget' ? (
           <View style={styles.intro}>
-            <Text accessibilityRole="header" variant="title">{t('auth.intro.budget.headline')}</Text>
+            <Text accessibilityRole="header" variant="welcome">{t('auth.intro.budget.headline')}</Text>
             <Text tone="muted" variant="body">{t('auth.intro.budget.description')}</Text>
           </View>
         ) : null}

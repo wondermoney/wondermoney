@@ -164,7 +164,7 @@ describe('AccountDetailScreen', () => {
     expect(view.queryByTestId('account-balance-fx-status')).not.toBeOnTheScreen()
   })
 
-  it('adds a transaction from the floating "+" and keeps edit and import behind the overflow menu', async () => {
+  it('adds a transaction from the title row and keeps edit and import behind the overflow menu', async () => {
     const onCreateTransaction = jest.fn()
     const onImportTransactions = jest.fn()
     const { view, edit } = await renderScreen({ status: 'loaded', data: openBanking }, { onCreateTransaction, onImportTransactions })

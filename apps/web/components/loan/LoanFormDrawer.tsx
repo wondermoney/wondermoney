@@ -348,6 +348,7 @@ export default function LoanFormDrawer({
   };
   return (
     <DrawerDialog
+      mobileForm="single-action"
       open={open}
       onOpenChange={onOpenChange}
       title={loan ? t("actions.edit") : t("actions.add")}
