@@ -52,6 +52,10 @@ only the app sees. SimpleFIN's `bank_connection_started` is sent with the token,
 (`signup`, `login`), so the catalogue keeps nine mobile events. `docs/analytics-events.md` lists
 the old names and what replaced them.
 
+**Record (2026-12-29, #2188)** Import help uses `in_app_nudge_interacted` with
+`import_guidance` and a fixed action when shown or opened. The support address, message,
+file information, import identifier and errors stay out of analytics.
+
 **Record (2026-11-23, #647):** the bank statement import screen is gone: it called API routes that
 never existed. A failed sync's "Import a statement" opens the transaction import, which sends the
 import funnel above, and the `bank_statement_import` screen identifier is retired.

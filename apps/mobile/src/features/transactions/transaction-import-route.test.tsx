@@ -31,7 +31,7 @@ jest.mock('expo-document-picker', () => ({ getDocumentAsync: (...args: unknown[]
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => mockUseAccounts() }))
 jest.mock('./use-transaction-import', () => ({ useTransactionImport: () => mockImportState }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: { epochId: 9, principalId: 'person-1', apiClient: { read: mockRead } } }) }))
-jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: (select: (features: { statementImport?: object | null }) => boolean) => select({ statementImport: mockStatementImport }) }))
+jest.mock('@/lib/server/use-instance', () => ({ useSupportEmail: () => null, useConfirmedFeature: (select: (features: { statementImport?: object | null; fileStorage: boolean }) => boolean) => select({ statementImport: mockStatementImport, fileStorage: true }) }))
 jest.mock('@/features/preferences/use-ai-hidden', () => ({ useAiHiddenPreference: () => mockAiHidden }))
 jest.mock('./transaction-import-resume', () => ({
   useTransactionImportResume: (principalId: string | null) => ({ ...mockResume, principalId, remember: mockRemember, forget: mockForget }),

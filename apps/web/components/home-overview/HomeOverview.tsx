@@ -33,6 +33,7 @@ import { BankAlertsBanner } from "./BankAlertsBanner";
 import { CashflowSection } from "./CashflowSection";
 import { CreditCardsSection } from "./CreditCardsSection";
 import { CustomizeHomeSheet } from "./CustomizeHomeSheet";
+import { ImportResumeBanner } from "./ImportResumeBanner";
 import { InsightsSection } from "./InsightsSection";
 import { LatestTransactionsSection } from "./LatestTransactionsSection";
 import { LegacyBankMigrationBanner } from "./LegacyBankMigrationBanner";
@@ -140,6 +141,7 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
   return (
     <div className="flex flex-col gap-8 sm:gap-12">
       {hydrated ? <BankAlertsBanner /> : null}
+      {hydrated ? <ImportResumeBanner /> : null}
       {hydrated ? <BankKeyWaitingCard /> : null}
       {hydrated ? <ExistingAccountOffers /> : null}
       {hydrated ? <LegacyBankMigrationBanner /> : null}

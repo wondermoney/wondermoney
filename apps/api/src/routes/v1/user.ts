@@ -18,6 +18,7 @@ import { createPairingCodeController, getMobileCompanion, listDevices, revokeDev
 import { completeOnboarding, getOnboardingBootstrap } from '@controller/onboarding';
 import { getPushPreferences, patchPushPreferences, registerPushDevice, sendTestPush, unregisterPushDevice } from '@controller/push';
 import { getServiceAnalytics, putServiceAnalytics } from '@controller/service-analytics';
+import { getUnfinishedImport } from '@controller/transaction-import';
 import {
   completeOnboardingStep,
   deleteCurrentUserAccount,
@@ -38,6 +39,7 @@ const router = express.Router();
 // household. Needs a fresh session and TOTP when two-factor authentication is enabled.
 router.delete('/me', requireSensitiveSession, deleteCurrentUserAccount);
 router.get('/me/profile', getCurrentUserProfile);
+router.get('/me/unfinished-import', getUnfinishedImport);
 // Personal API tokens. Registered before `/:userId` (single path segment, would otherwise
 // shadow it). Tokens themselves can never reach this mount: the API-token scope allowlist
 // excludes `/v1/user`, and `requireSensitiveSession` rejects a token bearer explicitly.

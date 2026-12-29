@@ -114,7 +114,7 @@ vi.mock("axios", async (importOriginal) => {
     default: Object.assign(upload, { post: upload, put: upload }),
   };
 });
-vi.mock("@/lib/api/instance/useInstance", () => ({ useFeature: () => true }));
+vi.mock("@/lib/api/instance/useInstance", () => ({ useSupportEmail: () => null, useFeature: () => true }));
 vi.mock("@/lib/analytics/track", () => ({ track: server.track }));
 vi.mock("@/lib/auth/client", () => ({ authClient: {} }));
 vi.mock("@/lib/auth/user-context", () => ({
@@ -409,7 +409,8 @@ test("columns left to the person are neither mapped nor a failure", async () => 
     { importSessionId: 11, mappingSource: "none", status: "needs_column_mapping" },
   ];
   await toColumnStep();
-  assert.deepEqual(events(), ["import_started"]);
+  await screen.findByText(messages.importRecovery.tradesGuide);
+  assert.deepEqual(events(), ["import_started", "in_app_nudge_interacted"]);
 });
 
 test("a refused suggestion is one failure at the columns, not one per try", async () => {
@@ -452,6 +453,7 @@ test("a refused file starts no request and says why", async () => {
     assert.deepEqual(server.track.mock.calls, [
       ["import_started", source],
       ["import_failed", { ...source, step: "upload", reason: "unsupported_file" }],
+      ["in_app_nudge_interacted", { action: "shown", nudge: "import_guidance" }],
     ]),
   );
   assert.deepEqual(server.posts, []);

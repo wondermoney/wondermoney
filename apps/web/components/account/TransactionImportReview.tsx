@@ -9,6 +9,7 @@ import { suggestCategory } from "@wondermoney/shared/name-match";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { ImportGuidance } from "@/components/import/ImportGuidance";
 import { Alert, AlertDescription } from "@/components/ui/Alert";
 import { Amount } from "@/components/ui/Amount";
 import { Badge } from "@/components/ui/badge";
@@ -97,6 +98,8 @@ interface TransactionImportReviewProps {
   onFinished: (session: TransactionImportSession) => void;
   /** Called when the person cancels before committing. */
   onCancelled: () => void;
+  onSwitch?: (format: "statement" | "pdf") => void;
+  pdfAvailable?: boolean;
 }
 
 /**
@@ -116,6 +119,8 @@ export default function TransactionImportReview({
   accounts,
   onFinished,
   onCancelled,
+  onSwitch,
+  pdfAvailable,
 }: TransactionImportReviewProps) {
   const t = useTranslations();
   const formatDate = useFormatShortDate();
@@ -272,6 +277,14 @@ export default function TransactionImportReview({
       <div className="flex flex-col gap-3">
         <ImportName session={session} />
         <Outcome status={session.status} session={session} />
+        {session.status === "failed" && session.errorCode && ![ACCOUNT_ACCESS_ERROR, "rate_limited"].includes(session.errorCode) && (
+          <ImportGuidance
+            format={session.format === "pdf" ? "pdf" : "statement"}
+            onSwitch={onSwitch && (session.format === "pdf" || pdfAvailable)
+              ? () => onSwitch(session.format === "pdf" ? "statement" : "pdf")
+              : undefined}
+          />
+        )}
       </div>
     );
   }

@@ -180,7 +180,11 @@ flowchart TD
   firstfail -- "Eligible failure" --> recovery["Recovery email, 1 hour later"]
   cancelled --> notice["Notice on screen only"]
   imp["Import"] --> ifail["Stops with an error"]
-  ifail --> iscreen["Shown on screen only"]
+  ifail --> iscreen["Format guidance"]
+  imp --> review["Unfinished review on web Home for up to 48 hours"]
+  ifail --> empty["First import, still no data"]
+  review --> empty
+  empty --> help["One recovery email after a quiet hour"]
 ```
 
 | What broke | What the person is told | If they do nothing |
@@ -194,7 +198,7 @@ flowchart TD
 | Enable Banking refused an inactive application | [Bank application inactive notice](#bank-application-inactive-notice) | They cannot connect a bank with that application |
 | The person left the bank's page before finishing | A [notice](#bank-connection-result) when they come back | Nothing by email: no connection was made |
 | The bank key was never activated | [Waiting bank key card](#waiting-bank-key-card), and the [first reminder](#first-reminder) if sign-up was recent | The key lapses after 7 days, without a message |
-| An import failed | An error on the import screen. The mobile app reopens an import left unfinished; the web app does not | Nothing |
+| An import failed or was left unfinished | [Import help and resume](#import-help-and-resume) on the import screen and web Home | [Import recovery](#import-recovery) after an hour if the first import left them without data |
 
 ### 6. Going quiet and coming back
 
@@ -312,14 +316,14 @@ flowchart TD
   inbox -- "no" --> noreply["No invitation to reply, no team alerts, no feedback form"]
   inbox -- "yes" --> full["As the hosted service"]
   list --> f{"File storage?"}
-  f -- "no" --> noimport["No statement import offered, no import reminder, no export email"]
+  f -- "no" --> noimport["No statement import offered, no import reminder or recovery, no export email"]
 ```
 
 | Without | What changes |
 |---|---|
-| An email provider | Nothing is delivered. The reminders to start, first data, quiet, import, monthly story, card payment, API token, household invitation accepted, removed from household and account deleted emails are not even prepared. The mobile app shares the [bank key setup link](#bank-key-setup-link) instead of emailing it. The others (welcome, password reset, security, invitations, budget alerts, weekly insights, bank alerts and so on) are written in full to the server's log, links included |
+| An email provider | Nothing is delivered. The reminders to start, first data, quiet, import reminder, import recovery, monthly story, card payment, API token, household invitation accepted, removed from household and account deleted emails are not even prepared. The mobile app shares the [bank key setup link](#bank-key-setup-link) instead of emailing it. The others (welcome, password reset, security, invitations, budget alerts, weekly insights, bank alerts and so on) are written in full to the server's log, links included |
 | A support inbox (`SUPPORT_EMAIL`) | Emails do not invite a reply, the team alerts are only logged, and the feedback form is not offered |
-| File storage | Statement import is not offered, so the reminders leave that step out and the import reminder never goes. A data export downloads straight away and sends no email |
+| File storage | Statement import is not offered, so the reminders leave that step out and neither import reminders nor import recovery emails go. A data export downloads straight away and sends no email |
 | A push setup | Nothing to set up: push is always available, and off until a person turns a category on |
 | Email confirmation (`AI_REQUIRES_VERIFIED_EMAIL`) | No confirmation email at sign-up. Where it is on, the tips and the import reminder go only to confirmed addresses, and AI features wait for it |
 | The scheduler | None of the timed messages go |
@@ -344,8 +348,8 @@ Each message decides on its own whether to go, within four shared rules:
   [while you were away](#while-you-were-away), [import reminder](#import-reminder),
   [budget alert](#budget-alert) (email only; [budget push](#budget-push) is never suppressed),
   [weekly insights](#weekly-insights) and [monthly story](#monthly-story).
-  [Bank connection alert](#bank-connection-alert), [bank recovery](#bank-recovery) and
-  [card payment reminder](#card-payment-reminder) are exempt from being blocked because missing them
+  [Bank connection alert](#bank-connection-alert), [bank recovery](#bank-recovery),
+  [import recovery](#import-recovery) and [card payment reminder](#card-payment-reminder) are exempt from being blocked because missing them
   can cost the person data or money, though when sent they still count toward the seven-day total
   for non-urgent emails. Always-sent emails (including [welcome](#welcome), security, password,
   confirmation, export, bank key setup link, invitation, invitation accepted, account shared,
@@ -367,6 +371,7 @@ There is no per-day cap below the rolling weekly limit of three optional emails.
 |---|---|---|
 | Every 15 minutes | At 00, 15, 30 and 45 minutes past the hour (`*/15 * * * *`) | First reminder, last reminder |
 | Every 15 minutes | At 07, 22, 37 and 52 minutes past the hour (`7-59/15 * * * *`) | Your first transactions are in |
+| Every 15 minutes | At 12, 27, 42 and 57 minutes past the hour (`12-59/15 * * * *`) | Import recovery |
 | Every day | 08:00 UTC | Bank connection alert, email and push |
 | Every day | 09:00 Lisbon | Budget alert, email and push |
 | Every day | 09:00 UTC | Card payment reminder, email and push; API token expiring |
@@ -384,7 +389,7 @@ What can still reach one person on the same day:
 | Several card reminders | One per card statement, not one per person, and exempt from the weekly limit |
 | Email and push about the same event | Two separate switches; with both on, both go (and the weekly limit never suppresses push) |
 | Welcome and the first reminder | About an hour apart on the day of sign-up; welcome is an always-sent email and does not count toward the weekly limit |
-| Bank recovery and any other email | It goes an hour after the failure and is exempt from the weekly limit |
+| Bank or import recovery and any other email | Recovery goes an hour after the failure and is exempt from the weekly limit |
 | "Your first transactions are in" and a summary or alert | It waits for the person to stop, not for other emails, while under the weekly limit |
 | An email sent by hand and any of these | Manual emails follow the 90-day rule below and count toward the three-day and weekly limits only if recorded in `sent_email` |
 
@@ -613,6 +618,7 @@ account.
 | [Weekly insights](#weekly-insights) | Weekly insights | Last week in short | Mondays |
 | [Monthly story](#monthly-story) | Monthly money story | Last month in short | The 1st |
 | [Bank connection alert](#bank-connection-alert) | Bank connection alerts | Keep the data coming | Daily check |
+| [Import recovery](#import-recovery) | Account recovery emails | Help after an unfinished first import | After an hour |
 | [Bank recovery](#bank-recovery) | Account recovery emails | Rescue a first connection that failed | An hour after |
 | [Card payment reminder](#card-payment-reminder) | Card payment reminders | Avoid a missed payment | Up to three days before |
 
@@ -741,6 +747,20 @@ account.
 | Languages | All five |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `bank_connection_alert`; [`bank-connections.sql`](analytics/bank-connections.sql) and [`bank-sync-failures.sql`](analytics/bank-sync-failures.sql) for the connections |
 | Code | Template `bank-sync-alert`; `services/bank-sync-alerts/bank-sync-alert-policy.ts`, `services/bank-sync-alerts/bank-sync-alert-email.channel.ts` |
+
+#### Import recovery
+
+| Field | |
+|---|---|
+| Purpose | Give general CSV tips without disclosing setup progress, files or accounts, even to an unconfirmed address |
+| Audience and conditions | A statement preview, transaction import or broker import failed or was left unfinished. The person still belongs to the household and has no transactions or trades of their own |
+| Timing and frequency | Every 15 minutes, once an hour has passed since the last attempt and before 48 hours. At most one email per person, even after the delivery log expires |
+| Never when | A successful import or bank sync, an active job, cancellation or expiry, a viewer, the demo, no storage or no email provider |
+| Consent | Email category `ACCOUNT_RECOVERY`, on by default. Pausing all optional email also stops it |
+| Action | Open Home to resume an available review or try a fresh CSV |
+| Languages | English, Portuguese, Spanish, Italian and French |
+| How we know it works | `comms_email_sent` on acceptance and `email_link_opened` with campaign `import_recovery`, followed by `import_committed` |
+| Code | Template `import-recovery`, `services/email/import-recovery.service.ts` |
 
 #### Bank recovery
 
@@ -1116,6 +1136,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Languages | All five |
 | How we know it works | `in_app_nudge_interacted` (`waiting_bank_key_card`); [`bank-key-setup-funnel.sql`](analytics/bank-key-setup-funnel.sql); `bank_key_setup_abandoned` counts the lapsed ones |
 | Code | `apps/web/components/activation/BankKeyWaitingCard.tsx`, `apps/mobile/src/features/net-worth/bank-key-waiting-card.tsx` |
+
+#### Import help and resume
+
+| Field | |
+|---|---|
+| Purpose | Explain the expected columns after a read failure and reopen an unfinished review |
+| Audience and conditions | The importer in the current household, on web or mobile. Web Home offers the most recently updated review |
+| Timing and frequency | Help appears with the problem. The Home banner lasts up to 48 hours from the last update, until dismissal, completion or expiry. Mobile keeps its existing on-device transaction review |
+| Never when | Home offers no review to a viewer or after write access is lost. No PDF suggestion without storage and enabled statement AI. No feedback link without a support inbox |
+| Consent | The person opens their own mail app to ask for help. Only the format appears in the subject. Usage analytics follow their choice |
+| Action | Check the CSV columns, change format, ask for help or resume the review |
+| Languages | English, Portuguese, Spanish, Italian and French |
+| How we know it works | `in_app_nudge_interacted` for `import_guidance` and `import_resume` alongside `import_failed` and `import_committed` |
+| Code | `apps/web/components/home-overview/ImportResumeBanner.tsx`, `apps/web/components/import/ImportGuidance.tsx` and `apps/mobile/src/features/imports/import-guidance.tsx` |
 
 #### Bank alert banner
 
@@ -1531,7 +1565,7 @@ senders; always-sent emails (`welcome:v1`, `security:*`, `bank-key-setup-link:v1
 never count.
 
 - **A.** No limit.
-- **B.** At most three optional emails in seven days. Bank connection alerts, bank recovery and
+- **B.** At most three optional emails in seven days. Bank connection alerts, recovery emails and
   card payment reminders are exempt, as they are about something that costs the person if missed.
 - **C.** No limit, but budget alerts at most twice a week, with the crossings gathered.
 
@@ -1576,13 +1610,13 @@ reason is clear. C asks before there is anything to be told about.
   [Household invitation accepted](#household-invitation-accepted) to the inviter, and removing a
   member sends [Removed from household](#removed-from-household) to the removed person (leaving
   voluntarily stays silent).
+- [Import recovery](#import-recovery) covers a failed or unfinished first import.
 
 **Today:** the remaining moments pass in silence.
 
 | Moment | What exists |
 |---|---|
 | A member leaves voluntarily | They disappear from the household settings |
-| An import fails after the person left | Nothing. The mobile app reopens an unfinished one |
 | A bank key lapses | The card on Home goes away |
 | First budget or first goal | Nothing beyond the page itself |
 | A goal is reached | The goal shows its progress |

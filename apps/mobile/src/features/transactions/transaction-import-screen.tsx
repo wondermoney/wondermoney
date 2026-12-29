@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
 
+import { ImportGuidance } from '@/features/imports/import-guidance'
 import { BackControl } from '@/components/ui/back-control'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
@@ -93,7 +94,10 @@ export function TransactionImportScreen({
           {state.phase === 'error' ? (
             <View style={styles.form}>
               <FormNotice tone="destructive">{t(state.reason === 'pdf' && pdfOnWeb ? 'transactionImport.pdfOnWeb' : `transactionImport.failures.${state.reason}`)}</FormNotice>
-              <Button block label={t('transactionImport.tryAgain')} onPress={onReset} />
+              {['unreadable', 'unsupported-type', 'pdf', 'unsupported-bank'].includes(state.reason) ? (
+                <ImportGuidance format={state.reason === 'pdf' ? 'pdf' : 'statement'} pdfOnWeb={pdfOnWeb} />
+              ) : null}
+              <Button block label={t(state.reason === 'pdf' ? 'importRecovery.useCsv' : 'transactionImport.tryAgain')} onPress={onReset} />
             </View>
           ) : null}
         </View>

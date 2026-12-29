@@ -36,6 +36,7 @@ const mocks = vi.hoisted(() => ({
   toastError: vi.fn(),
   track: vi.fn(),
   reviewAccounts: [] as { accountKey: number }[],
+  inbox: null as string | null,
   aiHidden: false,
   statementImport: null as null | {
     maxBytes: number;
@@ -101,6 +102,7 @@ vi.mock("./TransactionImportReview", () => ({
   },
 }));
 vi.mock("@/lib/api/instance/useInstance", () => ({
+  useSupportEmail: () => mocks.inbox,
   useFeature: () => true,
   useStatementImport: () => mocks.statementImport,
 }));
@@ -1354,6 +1356,22 @@ test.each([
   assert.deepEqual(mocks.track.mock.calls, [
     ["import_started", source],
     ["import_failed", { ...source, step: "upload", reason }],
+    ...(reason === "unsupported_file" ? [["in_app_nudge_interacted", { action: "shown", nudge: "import_guidance" }]] : []),
   ]);
   assert.equal(mocks.presign.mock.calls.length, 0);
+});
+
+test("an unsupported file offers a clean switch to PDF and a format-only feedback draft", async () => {
+  mocks.statementImport = { maxBytes: 5000000, maxPages: 12, providerKind: "anthropic" };
+  mocks.inbox = "help@example.test";
+  renderModal(manualAccount);
+  const user = userEvent.setup({ applyAccept: false });
+  await user.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, new File(["x"], "private.zip"));
+  const link = await screen.findByRole("link", { name: messages.importRecovery.feedback });
+  assert.equal(decodeURIComponent(link.getAttribute("href")!), "mailto:help@example.test?subject=Import help – Bank CSV");
+  await user.click(screen.getByRole("button", { name: messages.importRecovery.usePdf }));
+  screen.getByText(messages["import-pdf-title"]);
+  assert.equal(mocks.createPdfImport.mock.calls.length, 0);
+  assert.equal(JSON.stringify(mocks.track.mock.calls).includes("private"), false);
+  mocks.inbox = null;
 });

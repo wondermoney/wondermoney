@@ -60,6 +60,7 @@ describe('deleteWonderMoneyAccount', () => {
       emailAddress: 'real.user@example.com',
       externalUserId: 'better-auth-user-123',
       firstName: 'Real',
+      importRecoveryClaimed: true,
       lastActivationEmailAt: new Date('2026-01-04T00:00:00.000Z'),
       lastName: 'User',
       lastUsedOn: '2026-01-02',
@@ -71,7 +72,7 @@ describe('deleteWonderMoneyAccount', () => {
       recordActive: true,
     };
 
-    const tenantMembership = { appuserTenantKey: 1, deletedAt: null, recordActive: true, tenantKey: { tenantKey: 3 } };
+    const tenantMembership = { appuserTenantKey: 1, deletedAt: null, recordActive: true, statementPreviewAt: new Date(), tenantKey: { tenantKey: 3 } };
     const requisition = { deletedAt: null, nordigenRequisitionKey: 2, requisitionId: 'req_1' };
     const assistantConsent = { assistantConsentKey: 5, assistantEnabled: true, deletedAt: null, disabledAt: null };
     const retryableSentEmail = { deletedAt: null, sentEmailKey: 6, status: 'failed' };
@@ -113,11 +114,12 @@ describe('deleteWonderMoneyAccount', () => {
       recordActive: false,
     });
     expect(appuser.marketingOptIn).toBeNull();
+    expect(appuser.importRecoveryClaimed).toBe(false);
     expect(appuser.lastActivationEmailAt).toBeNull();
     expect(appuser.lastUsedOn).toBeNull();
     expect(appuser.quietEmailAt).toBeNull();
 
-    expect(tenantMembership).toMatchObject({ deletedAt: now, recordActive: false });
+    expect(tenantMembership).toMatchObject({ deletedAt: now, recordActive: false, statementPreviewAt: null });
     expect(requisition).toMatchObject({ deletedAt: now });
     expect(assistantConsent).toMatchObject({ assistantEnabled: false, deletedAt: now, disabledAt: now });
     expect(retryableSentEmail).toMatchObject({ deletedAt: now });

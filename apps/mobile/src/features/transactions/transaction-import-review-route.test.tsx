@@ -113,6 +113,8 @@ const transactionInvalidations = (invalidate: jest.SpyInstance) => invalidate.mo
 
 const failures = () => captured.mock.calls.flatMap(([event, properties]) => (event === 'import_failed' ? [[properties.step, properties.reason]] : []))
 
+jest.mock('@/lib/server/use-instance', () => ({ useSupportEmail: () => null }))
+
 describe('TransactionImportReviewRoute', () => {
   beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset(); mockBlockAccess.mockReset(); captured.mockReset(); forgetTransactionImportFunnel(); jest.mocked(rememberImportedData).mockReset(); resetFailures() })
 
@@ -469,9 +471,12 @@ describe('TransactionImportReviewRoute', () => {
       const server = fakeServer({ status: 'failed' })
       server.state.errorCode = errorCode
       const { client } = await renderReview({ mapped: false })
-      await waitFor(() => expect(captured.mock.calls).toEqual([['import_failed', { kind: 'transactions', format: 'statement', step: 'read', reason }]]))
+      await waitFor(() => expect(captured.mock.calls).toEqual(expect.arrayContaining([
+        ['import_failed', { kind: 'transactions', format: 'statement', step: 'read', reason }],
+        ['in_app_nudge_interacted', { nudge: 'import_guidance', action: 'shown' }],
+      ])))
       await act(async () => { await client.invalidateQueries() })
-      expect(captured).toHaveBeenCalledTimes(1)
+      expect(captured).toHaveBeenCalledTimes(2)
       client.clear()
     })
 

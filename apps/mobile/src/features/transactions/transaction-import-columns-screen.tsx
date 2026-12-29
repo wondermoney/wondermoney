@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
 
 import { Amount, MISSING } from '@/components/ui/amount'
+import { ImportGuidance } from '@/features/imports/import-guidance'
 import { BackControl } from '@/components/ui/back-control'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
@@ -24,6 +25,7 @@ import { formatImportDay } from './transaction-import-day'
 import type { TransactionImportColumnsPhase } from './use-transaction-import'
 
 export type TransactionImportColumnsScreenProps = Readonly<{
+  pdfOnWeb?: boolean
   state: TransactionImportColumnsPhase
   locale: string
   onMappingChange: (mapping: StatementMapping) => void
@@ -51,7 +53,7 @@ const NO_COLUMN = -1
  * transactions over which dates, how the columns were found, the first few rows, and the column
  * pickers to correct it. The pickers are open from the start when the columns were not found.
  */
-export function TransactionImportColumnsScreen({ state, locale, onMappingChange, onRetryRead, onRetryMatch, onContinue, onChooseAnother, onBack }: TransactionImportColumnsScreenProps) {
+export function TransactionImportColumnsScreen({ pdfOnWeb, state, locale, onMappingChange, onRetryRead, onRetryMatch, onContinue, onChooseAnother, onBack }: TransactionImportColumnsScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
   const { busy, failure, mapping, preview, unmatched } = state
@@ -87,6 +89,8 @@ export function TransactionImportColumnsScreen({ state, locale, onMappingChange,
               tone="destructive"
             />
           ) : null}
+
+          {readFailed || (preview.source === 'none' && !canReadAgain) ? <ImportGuidance format="statement" pdfOnWeb={pdfOnWeb} /> : null}
 
           {matchable ? (
             <ColumnMatchNotice

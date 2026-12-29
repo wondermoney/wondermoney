@@ -1,4 +1,19 @@
 {
+  "importRecovery": {
+    "unfinished": "Hai un’importazione in sospeso.",
+    "resume": "Riprendi importazione",
+    "bankGuide": "Usa un CSV con una riga di intestazioni e colonne per data, descrizione e importo. Usa sempre lo stesso separatore decimale.",
+    "tradesGuide": "Includi la data dell’operazione, il simbolo o ISIN, l’acquisto o la vendita, la quantità e il prezzo unitario o totale. Usa sempre lo stesso separatore decimale.",
+    "positionsGuide": "Includi il simbolo o ISIN, la quantità, il costo medio e la valuta. Usa sempre lo stesso separatore decimale.",
+    "statement": "CSV della banca",
+    "pdf": "Estratto conto PDF",
+    "broker": "CSV del broker",
+    "positions": "CSV delle posizioni",
+    "subject": "Assistenza per l’importazione – {format}",
+    "feedback": "Chiedi aiuto",
+    "useCsv": "Prova con un CSV",
+    "usePdf": "Prova con un estratto conto PDF"
+  },
   "legacy-bank-migration": {
     "access-approved": "L’accesso alla banca è stato autorizzato. Gli eventuali conti ancora da rivedere appariranno qui.",
     "title": "Ricollega la tua banca",
@@ -2522,7 +2537,7 @@
     },
     "accountRecovery": {
       "title": "Email per il ripristino dei conti",
-      "description": "Un'email, circa un'ora dopo che la prima sincronizzazione di una banca che hai collegato non è riuscita o ha portato solo una parte dei dati.",
+      "description": "Una sola email circa un’ora dopo una prima importazione rimasta in sospeso o una prima sincronizzazione bancaria non riuscita o incompleta.",
       "detail": "Non include gli avvisi di sicurezza sul tuo accesso, che vengono sempre inviati."
     },
     "bankSyncAlerts": {

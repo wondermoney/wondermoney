@@ -51,6 +51,8 @@ async function pick(view: View, field: RegExp, option: string) {
   await fireEvent.press(view.getByRole('radio', { name: option }))
 }
 
+jest.mock('@/lib/server/use-instance', () => ({ useSupportEmail: () => null }))
+
 describe('TransactionImportColumnsScreen', () => {
   it('shows how many transactions were found, their dates and the first rows', async () => {
     const { view, props } = await renderScreen()

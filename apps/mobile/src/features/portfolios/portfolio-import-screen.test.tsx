@@ -51,6 +51,8 @@ async function renderScreen(state: PortfolioImportPhase, overrides: Partial<Reac
   return { view, props, i18n }
 }
 
+jest.mock('@/lib/server/use-instance', () => ({ useSupportEmail: () => null }))
+
 describe('PortfolioImportScreen', () => {
   it('offers to choose a file when idle', async () => {
     const onPickFile = jest.fn()

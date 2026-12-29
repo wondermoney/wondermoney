@@ -1,4 +1,19 @@
 {
+  "importRecovery": {
+    "unfinished": "You have an unfinished import.",
+    "resume": "Resume import",
+    "bankGuide": "Use a CSV with a header row and columns for date, description and amount. Use the same decimal separator throughout.",
+    "tradesGuide": "Include the trade date, ticker or ISIN, buy or sell, quantity and unit price or total. Use the same decimal separator throughout.",
+    "positionsGuide": "Include the ticker or ISIN, quantity, average cost and currency. Use the same decimal separator throughout.",
+    "statement": "Bank CSV",
+    "pdf": "PDF statement",
+    "broker": "Broker CSV",
+    "positions": "Positions CSV",
+    "subject": "Import help – {format}",
+    "feedback": "Ask for help",
+    "useCsv": "Try a CSV",
+    "usePdf": "Try a PDF statement"
+  },
   "legacy-bank-migration": {
     "access-approved": "Bank access is approved. Any remaining account choices will appear here.",
     "title": "Reconnect your bank",
@@ -2522,7 +2537,7 @@
     },
     "accountRecovery": {
       "title": "Account recovery emails",
-      "description": "One email, about an hour after the first sync of a bank you connected fails or brings only part of your data.",
+      "description": "One email about an hour after an unfinished first import or a failed or incomplete first bank sync.",
       "detail": "This does not include security alerts about your login, which are always sent."
     },
     "bankSyncAlerts": {

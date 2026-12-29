@@ -30,6 +30,7 @@ import { classifyTransactionImportFailure } from './use-transaction-import'
 import { type TransactionImportReviewAction, useTransactionImportSession, useTransactionImportSessionActions } from './use-transaction-import-session'
 
 export type TransactionImportReviewRouteProps = Readonly<{
+  pdfOnWeb?: boolean
   sessionId: string
   /** When the session expires, as last read; tells one the sweep removed after it expired from one that is just gone. */
   expiresAt: string | null
@@ -55,7 +56,7 @@ export type TransactionImportReviewRouteProps = Readonly<{
  * Leaving it keeps the session: the import screen resumes it until it ends. A commit carries on
  * in the background; coming back shows its progress, then its outcome.
  */
-export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = false, onMapped, accounts, onFinished, onGone, onDone, onImportAnother, onBack, now = () => new Date() }: TransactionImportReviewRouteProps) {
+export function TransactionImportReviewRoute({ pdfOnWeb, sessionId, expiresAt, mapped = false, onMapped, accounts, onFinished, onGone, onDone, onImportAnother, onBack, now = () => new Date() }: TransactionImportReviewRouteProps) {
   const { i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const { runtime } = useProductRuntime()
@@ -144,6 +145,8 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = fa
       dateOrder={session ? dateOrderPrompt(session) : null}
       failure={finished || gone ? null : actions.failure}
       fileName={session?.fileName ?? null}
+      pdfOnWeb={pdfOnWeb}
+      pdf={session?.format === 'pdf'}
       filter={filter}
       filters={session ? filterOptions(session.counts, filter) : []}
       loadFailed={query.isError && !query.isNotFound}

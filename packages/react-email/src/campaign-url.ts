@@ -13,6 +13,7 @@ export const EMAIL_CAMPAIGNS = [
   "budget_alert",
   "card_payment_reminder",
   "first_data",
+  "import_recovery",
   "import_reminder",
   "monthly_story",
   "weekly_insights",

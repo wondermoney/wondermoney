@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   validateCsvObjectKey: vi.fn(),
 }));
 
-vi.mock('../../../app.js', () => ({ DI: { em: { findOne: mocks.findOne } } }));
+vi.mock('../../../app.js', () => ({ DI: { em: { findOne: mocks.findOne, nativeUpdate: vi.fn() } } }));
 vi.mock('@service/account/account-statement-detection.service', () => ({
   detectStatement: mocks.detectStatement,
   toStatementPreview: mocks.toStatementPreview,

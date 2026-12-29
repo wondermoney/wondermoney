@@ -1,4 +1,16 @@
 {
+  "importRecovery": {
+    "bankGuide": "Usa um CSV com uma linha de cabeçalho e colunas para a data, a descrição e o montante. Usa sempre o mesmo separador decimal.",
+    "tradesGuide": "Inclui a data da operação, o símbolo ou ISIN, a compra ou venda, a quantidade e o preço unitário ou total. Usa sempre o mesmo separador decimal.",
+    "statement": "CSV do banco",
+    "pdf": "Extrato em PDF",
+    "broker": "CSV da corretora",
+    "subject": "Ajuda com a importação – {{format}}",
+    "feedback": "Pedir ajuda",
+    "useCsv": "Tentar com um CSV",
+    "pdfWeb": "Também podes importar um extrato em PDF na versão web.",
+    "mailError": "Não foi possível abrir a aplicação de email."
+  },
   "loading": "A carregar",
   "error": "Não foi possível carregar a aplicação",
   "retry": "Tentar novamente",
@@ -4339,7 +4351,7 @@
     },
     "accountRecovery": {
       "title": "Emails de recuperação de conta",
-      "description": "Um email, cerca de uma hora depois de a primeira sincronização de um banco que ligaste falhar ou trazer só parte dos dados.",
+      "description": "Um email cerca de uma hora depois de a primeira importação ficar por concluir ou de a primeira sincronização bancária falhar ou ficar incompleta.",
       "detail": "Não inclui alertas de segurança sobre o teu início de sessão, que são sempre enviados."
     },
     "bankSyncAlerts": {

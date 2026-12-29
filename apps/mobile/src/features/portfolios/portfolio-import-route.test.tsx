@@ -33,6 +33,8 @@ async function renderRoute() {
   return render(<I18nextProvider i18n={i18n}><PortfolioImportRoute /></I18nextProvider>)
 }
 
+jest.mock('@/lib/server/use-instance', () => ({ useSupportEmail: () => null }))
+
 describe('PortfolioImportRoute', () => {
   beforeEach(() => {
     mockReplace.mockReset(); mockUsePreventRemove.mockClear()

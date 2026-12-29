@@ -26,7 +26,31 @@ async function renderScreen(state: TransactionImportScreenProps['state'], overri
   return { view, props }
 }
 
+let mockInbox: string | null = null
+const mockOpenUrl = jest.fn()
+jest.mock('expo-linking', () => ({ openURL: (url: string) => mockOpenUrl(url) }))
+jest.mock('@/lib/server/use-instance', () => ({ useSupportEmail: () => mockInbox }))
+
 describe('TransactionImportScreen', () => {
+  beforeEach(() => { mockInbox = null; mockOpenUrl.mockReset() })
+
+  it('offers CSV guidance and sends only the format to the mail app on request', async () => {
+    mockInbox = 'help@example.test'
+    const { view } = await renderScreen({ phase: 'error', reason: 'unreadable' }, { pdfOnWeb: true })
+    expect(view.getByText(/decimal separator/)).toBeOnTheScreen()
+    expect(view.getByText(/PDF statement on the web/)).toBeOnTheScreen()
+    expect(mockOpenUrl).not.toHaveBeenCalled()
+    await fireEvent.press(view.getByRole('button', { name: 'Ask for help' }))
+    expect(decodeURIComponent(mockOpenUrl.mock.calls[0][0])).toBe('mailto:help@example.test?subject=Import help – Bank CSV')
+  })
+
+  it('keeps help local without an inbox or PDF support', async () => {
+    const { view } = await renderScreen({ phase: 'error', reason: 'unsupported-type' })
+    expect(view.queryByText('Ask for help')).toBeNull()
+    expect(view.queryByText(/PDF statement on the web/)).toBeNull()
+    expect(view.getByText(/decimal separator/)).toBeOnTheScreen()
+  })
+
   it('lists accounts, disables choose-file until one is selected, and selects on press', async () => {
     const onSelectAccount = jest.fn()
     const { view } = await renderScreen({ phase: 'idle' }, { onSelectAccount })

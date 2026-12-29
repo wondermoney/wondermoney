@@ -48,6 +48,10 @@ export function useConfirmedFeature(select: (features: Features) => boolean | un
   return data ? select(data.features) === true : false
 }
 
+export function useSupportEmail(): string | null {
+  return useInstance().data?.supportEmail ?? null
+}
+
 /** The server's single sign-on provider, once it has said it has one. */
 export function useOidcProvider(): { name: string } | null {
   const { data } = useInstance()

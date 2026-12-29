@@ -35,7 +35,7 @@ export function TransactionImportRoute() {
   const { t, i18n } = useTranslation()
   const { runtime } = useProductRuntime()
   // Web offers a PDF statement only where the server reads them, and not to a person who hid AI.
-  const readsPdf = useConfirmedFeature((features) => Boolean(features.statementImport))
+  const readsPdf = useConfirmedFeature((features) => features.fileStorage && Boolean(features.statementImport))
   const aiHidden = useAiHiddenPreference()
   // The staged import on screen: the one just staged, or the unfinished one found on return.
   const resume = useTransactionImportResume(runtime?.principalId ?? null)
@@ -80,6 +80,7 @@ export function TransactionImportRoute() {
   if (review) {
     return (
       <TransactionImportReviewRoute
+        pdfOnWeb={readsPdf && !aiHidden}
         accounts={accounts}
         expiresAt={review.expiresAt}
         key={review.sessionId}
@@ -99,6 +100,7 @@ export function TransactionImportRoute() {
   if (importState.state.phase === 'columns') {
     return (
       <TransactionImportColumnsScreen
+        pdfOnWeb={readsPdf && !aiHidden}
         locale={i18n.resolvedLanguage ?? i18n.language ?? 'en'}
         onBack={back}
         onChooseAnother={importState.reset}
