@@ -158,7 +158,7 @@ describe('the import reminder', () => {
 
     expect(provider.sent).toEqual([{
       accounts: [{ accountKey: savings.accountKey, name: 'Savings' }, { accountKey: home.account.accountKey, name: 'Current account' }],
-      appuserKey: home.appuser.appuserKey, emailAddress: home.appuser.emailAddress, firstName: 'Owner', language: SupportedLanguages.EN, month: '2026-12-01',
+      appuserKey: home.appuser.appuserKey, emailAddress: home.appuser.emailAddress, emailVerified: false, firstName: 'Owner', language: SupportedLanguages.EN, month: '2026-12-01',
     }]);
     expect(await sentRow(home.appuser)).toMatchObject({ providerMessageIds: ['message-1'], status: 'sent' });
   });
@@ -683,7 +683,7 @@ describe('the import reminder email', () => {
     const unsubscribeFor = vi.fn(() => ({ headers: { 'List-Unsubscribe': '<https://money.example.test/one-click>' }, url: 'https://money.example.test/unsubscribe' }));
 
     await sendImportReminderEmail({
-      accounts: [{ accountKey: 12, name: 'Everyday' }, { accountKey: 15, name: null }], appuserKey: 7, emailAddress: 'owner@example.test', language, month: '2026-12-01',
+      accounts: [{ accountKey: 12, name: 'Everyday' }, { accountKey: 15, name: null }], appuserKey: 7, emailAddress: 'owner@example.test', emailVerified: true, language, month: '2026-12-01',
     }, unsubscribeFor);
 
     const email = vi.mocked(sendRenderedEmail).mock.calls[0]?.[0];

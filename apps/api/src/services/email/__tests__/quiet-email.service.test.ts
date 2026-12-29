@@ -94,7 +94,7 @@ describe('the quiet email', () => {
     expect(await run(provider.send)).toMatchObject({ due: 1, sent: 1 });
 
     expect(provider.sent).toEqual([{
-      appuserKey: home.appuser.appuserKey, emailAddress: home.appuser.emailAddress, firstName: 'Owner', language: SupportedLanguages.EN,
+      appuserKey: home.appuser.appuserKey, emailAddress: home.appuser.emailAddress, emailVerified: false, firstName: 'Owner', language: SupportedLanguages.EN,
       lastUsedOn: day(ago(25)), news: { accounts: 2, newestAccountKey: savings.accountKey, transactions: 3 },
     }]);
     expect(await sentRow(home.appuser)).toMatchObject({ providerMessageIds: ['message-1'], status: 'sent' });
@@ -471,7 +471,7 @@ describe('the quiet email', () => {
 });
 
 describe('what the quiet email sends', () => {
-  const input: QuietEmailInput = { appuserKey: 7, emailAddress: 'ada@example.test', language: SupportedLanguages.PT, lastUsedOn: '2026-11-25', news: { accounts: 1, newestAccountKey: 42, transactions: 48 } };
+  const input: QuietEmailInput = { appuserKey: 7, emailAddress: 'ada@example.test', emailVerified: true, language: SupportedLanguages.PT, lastUsedOn: '2026-11-25', news: { accounts: 1, newestAccountKey: 42, transactions: 48 } };
   const unsubscribeFor = (_appuserKey: number, category: EmailCategory) => ({ headers: { 'List-Unsubscribe': `<https://app.example.test/${category}>` }, url: `https://app.example.test/${category}` });
   const send = async (overrides: Partial<QuietEmailInput> = {}) => {
     vi.mocked(sendRenderedEmail).mockReset().mockResolvedValue({ providerMessageIds: ['id'], type: 'accepted' });

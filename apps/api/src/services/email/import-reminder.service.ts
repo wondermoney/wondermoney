@@ -1,7 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { renderImportReminderEmail } from '@wondermoney/react-email';
 
-import { instanceName } from '@config/instance-name';
 import { AppuserAccountType } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { BankConnectionStatus } from '@entity/BankConnection';
@@ -9,16 +8,15 @@ import { TenantType } from '@entity/Tenant';
 import { TransactionImportSessionStatus } from '@entity/TransactionImportSession';
 import { writableAccountToPersonSql } from '@service/account/account-visibility-sql';
 import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
-import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
-import { EmailCategory } from '@service/email/email-preferences';
+import type { RenderedEmailOutcome } from '@service/email/email';
 import { IMPORTED_WITHIN, type ReminderMonth, reminderMonth } from '@service/email/import-reminder-window';
-import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
+import { type LifecycleAddress, sendLifecycleEmail, type UnsubscribeFor, verifiedLifecycleAddress } from '@service/email/lifecycle-email';
+import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
 import { noOptionalEmailSince } from '@service/email/recent-optional-email';
 import { noArrivalInProgress } from '@service/email/setup-activity';
 import { fromFileSql } from '@service/transaction-import/imported-transaction';
 import { committedReachSql, importedAtSql, reviewedReachSql } from '@service/transaction-import/reached-accounts';
-import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
-import { FRONTEND_URL } from '@utils/constants';
+import type { AccountLanguage } from '@utils/account-language';
 
 /** The reminder's `sent_email` key, one per month: `import-reminder:2026-12` asks for December's statement. */
 export const importReminderEmailType = (month: Pick<ReminderMonth, 'firstDay'>) => `import-reminder:${month.firstDay.slice(0, 7)}`;
@@ -42,12 +40,8 @@ export interface ImportReminderDeps {
   spacingMs?: number;
 }
 
-export interface ImportReminderEmailInput {
+export interface ImportReminderEmailInput extends LifecycleAddress {
   accounts: RemindedAccount[];
-  appuserKey: number;
-  emailAddress: string;
-  firstName?: string;
-  language: AccountLanguage;
   /** The first day of the month to import, `yyyy-mm-dd`. */
   month: string;
 }
@@ -234,27 +228,17 @@ export async function findImportReminderRecipients(em: EntityManager, now: Date,
  */
 export async function sendImportReminderEmail(
   input: ImportReminderEmailInput,
-  unsubscribeFor: (appuserKey: number, category: EmailCategory, language: AccountLanguage) => NotificationUnsubscribe = notificationUnsubscribe,
+  unsubscribeFor: UnsubscribeFor = notificationUnsubscribe,
 ): Promise<RenderedEmailOutcome> {
-  const home = `${FRONTEND_URL.replace(/\/$/u, '')}/${accountLocale(input.language)}`;
-  const unsubscribe = unsubscribeFor(input.appuserKey, EmailCategory.IMPORT_REMINDERS, input.language);
-  const rendered = await renderImportReminderEmail({
-    accounts: input.accounts.map(({ accountKey, name }) => ({ importUrl: `${home}/accounts/${accountKey}?start=import`, ...(name ? { name } : {}) })),
-    brandName: instanceName(),
-    ...(input.firstName ? { firstName: input.firstName } : {}),
-    language: copyLocale(input.language),
-    month: input.month,
-    settingsUrl: `${home}/settings?tab=notifications`,
-    unsubscribeUrl: unsubscribe.url,
-  });
-  return sendRenderedEmail({
-    headers: unsubscribe.headers,
-    html: rendered.html,
-    // One per month: a send the provider accepted but answered with an error is not repeated.
+  return sendLifecycleEmail(input, {
+    campaign: 'import_reminder',
     idempotencyKey: `${importReminderEmailType({ firstDay: input.month })}:${input.appuserKey}`,
-    subject: rendered.subject,
-    text: rendered.text,
-    to: { email: input.emailAddress, ...(input.firstName ? { name: input.firstName } : {}) },
+    renderDetailed: (home, shared) => renderImportReminderEmail({
+      ...shared,
+      accounts: input.accounts.map(({ accountKey, name }) => ({ importUrl: `${home}/accounts/${accountKey}?start=import`, ...(name ? { name } : {}) })),
+      month: input.month,
+    }),
+    unsubscribeFor,
   });
 }
 
@@ -309,10 +293,11 @@ export async function sendImportReminders(deps: ImportReminderDeps): Promise<Cla
     em,
     label: 'Import reminder',
     recipients: await findImportReminderRecipients(em, now, { limit: deps.limit }),
-    send: (recipient) => send({
+    send: async (recipient) => send({
       accounts: recipient.accounts,
       appuserKey: recipient.appuserKey,
       emailAddress: recipient.emailAddress,
+      emailVerified: await verifiedLifecycleAddress(em, recipient),
       ...(recipient.firstName?.trim() ? { firstName: recipient.firstName.trim() } : {}),
       language: recipient.language,
       month: month?.firstDay ?? '',

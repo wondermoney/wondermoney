@@ -1,7 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { renderQuietEmail } from '@wondermoney/react-email';
 
-import { instanceName } from '@config/instance-name';
 import { AppuserAccountType } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { BankConnectionStatus } from '@entity/BankConnection';
@@ -10,14 +9,12 @@ import { TenantType } from '@entity/Tenant';
 import { loadConnectionHealth } from '@service/bank-sync-alerts/bank-sync-alert-health.repository';
 import { decideBankSyncAlert } from '@service/bank-sync-alerts/bank-sync-alert-policy';
 import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
-import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
-import { EmailCategory } from '@service/email/email-preferences';
-import { supportInbox } from '@service/email/email-transport';
-import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
+import type { RenderedEmailOutcome } from '@service/email/email';
+import { type LifecycleAddress, sendLifecycleEmail, type UnsubscribeFor, verifiedLifecycleAddress } from '@service/email/lifecycle-email';
+import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
 import { QUIET_AFTER_DAYS, QUIET_EMAIL_EVERY, QUIET_UNTIL_DAYS } from '@service/email/quiet-email-window';
 import { noOptionalEmailSince } from '@service/email/recent-optional-email';
-import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
-import { FRONTEND_URL } from '@utils/constants';
+import type { AccountLanguage } from '@utils/account-language';
 
 /** The email's `sent_email` key. `appuser.quiet_email_at` is what keeps it to one in six months. */
 export const QUIET_EMAIL_TYPE = 'quiet:v1';
@@ -42,11 +39,7 @@ export interface QuietEmailDeps {
   spacingMs?: number;
 }
 
-export interface QuietEmailInput {
-  appuserKey: number;
-  emailAddress: string;
-  firstName?: string;
-  language: AccountLanguage;
+export interface QuietEmailInput extends LifecycleAddress {
   lastUsedOn: string;
   news: QuietNews;
 }
@@ -183,32 +176,18 @@ async function ownersOfTroubledConnections(em: EntityManager, now: Date): Promis
  */
 export async function sendQuietEmail(
   input: QuietEmailInput,
-  unsubscribeFor: (appuserKey: number, category: EmailCategory, language: AccountLanguage) => NotificationUnsubscribe = notificationUnsubscribe,
+  unsubscribeFor: UnsubscribeFor = notificationUnsubscribe,
 ): Promise<RenderedEmailOutcome> {
-  const { news } = input;
-  const home = `${FRONTEND_URL.replace(/\/$/u, '')}/${accountLocale(input.language)}`;
-  const unsubscribe = unsubscribeFor(input.appuserKey, EmailCategory.GROWTH, input.language);
-  const inbox = supportInbox();
-  const rendered = await renderQuietEmail({
-    accounts: news.accounts,
-    brandName: instanceName(),
-    ctaUrl: `${home}/accounts/${news.accounts > 1 ? 'transactions' : news.newestAccountKey}`,
-    ...(input.firstName ? { firstName: input.firstName } : {}),
-    language: copyLocale(input.language),
-    replyEnabled: Boolean(inbox),
-    settingsUrl: `${home}/settings?tab=notifications`,
-    transactions: news.transactions,
-    unsubscribeUrl: unsubscribe.url,
-  });
-  return sendRenderedEmail({
-    headers: unsubscribe.headers,
-    html: rendered.html,
-    // One per quiet spell: a send the provider accepted but answered with an error is not repeated.
+  return sendLifecycleEmail(input, {
+    campaign: 'while_away',
     idempotencyKey: `${QUIET_EMAIL_TYPE}:${input.appuserKey}:${input.lastUsedOn}`,
-    ...(inbox ? { replyTo: { email: inbox } } : {}),
-    subject: rendered.subject,
-    text: rendered.text,
-    to: { email: input.emailAddress, ...(input.firstName ? { name: input.firstName } : {}) },
+    renderDetailed: (home, shared) => renderQuietEmail({
+      ...shared,
+      accounts: input.news.accounts,
+      ctaUrl: `${home}/accounts/${input.news.accounts > 1 ? 'transactions' : input.news.newestAccountKey}`,
+      transactions: input.news.transactions,
+    }),
+    unsubscribeFor,
   });
 }
 
@@ -256,9 +235,10 @@ export async function sendQuietEmails(deps: QuietEmailDeps): Promise<ClaimedEmai
     em,
     label: 'Quiet email',
     recipients: await findQuietRecipients(em, now, deps.limit),
-    send: (recipient) => send({
+    send: async (recipient) => send({
       appuserKey: recipient.appuserKey,
       emailAddress: recipient.emailAddress,
+      emailVerified: await verifiedLifecycleAddress(em, recipient),
       ...(recipient.firstName?.trim() ? { firstName: recipient.firstName.trim() } : {}),
       language: recipient.language,
       lastUsedOn: recipient.lastUsedOn,

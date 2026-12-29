@@ -155,7 +155,7 @@ describe('the first-data email', () => {
     expect(provider.sent).toEqual([{
       appuserKey: home.appuser.appuserKey,
       arrival: { arrivedIn: 'accounts', newest: ago(2 * DAY_MS), newestPlaceKey: savings.accountKey, places: 2, since: ago(300 * DAY_MS), transactions: 3 },
-      emailAddress: home.appuser.emailAddress, firstName: 'Owner', language: SupportedLanguages.EN, now: NOW,
+      emailAddress: home.appuser.emailAddress, emailVerified: false, firstName: 'Owner', language: SupportedLanguages.EN, now: NOW,
     }]);
     expect(await sentRow(home.appuser)).toMatchObject({ providerMessageIds: ['message-1'], status: 'sent' });
   });
@@ -408,6 +408,36 @@ describe('the first-data email', () => {
     expect(provider.recipients()).toEqual([unconfirmed.appuser.appuserKey, confirmed.appuser.appuserKey]);
   });
 
+  it('only personalizes mail for the login that verified the delivery address', async () => {
+    const em = db.em();
+    const unverified = await firstSync(em);
+    const missing = await firstSync(em);
+    const mismatch = await firstSync(em);
+    const verified = await firstSync(em);
+    // A verified address on a different login does not authenticate either destination.
+    for (const [user, address, confirmed] of [
+      [unverified.appuser, unverified.appuser.emailAddress, false],
+      [mismatch.appuser, missing.appuser.emailAddress, true],
+      [verified.appuser, verified.appuser.emailAddress, true],
+    ] as const) {
+      await sql('insert into "better_auth"."user" ("id", "name", "email", "emailVerified") values (?, ?, ?, ?)', [user.externalUserId, 'Owner', address, confirmed]);
+    }
+    const transport = vi.mocked(sendRenderedEmail).mockReset().mockResolvedValue({ providerMessageIds: ['id'], type: 'accepted' });
+
+    const result = await run((input) => sendFirstDataEmail(input, () => ({ headers: {}, url: 'https://app.example.test/unsubscribe' })));
+
+    expect(result.sent).toBe(4);
+    const delivered = new Map(transport.mock.calls.map(([message]) => [message.to.email, message]));
+    for (const { appuser } of [unverified, missing, mismatch]) {
+      const message = delivered.get(appuser.emailAddress);
+      expect(message?.to).toEqual({ email: appuser.emailAddress });
+      expect(message?.text).not.toMatch(/Owner|accounts\/\d+/);
+    }
+    const detailed = delivered.get(verified.appuser.emailAddress);
+    expect(detailed?.to.name).toBe('Owner');
+    expect(detailed?.text).toContain(`/accounts/${verified.account.accountKey}?`);
+  });
+
   describe('waits', () => {
     it('until an hour after the last transaction arrived, and then counts the whole sync', async () => {
       const em = db.em();
@@ -511,7 +541,7 @@ describe('what the first-data email sends', () => {
     vi.mocked(sendRenderedEmail).mockResolvedValue({ providerMessageIds: ['id'], type: 'accepted' });
     const unsubscribeFor = vi.fn((_appuserKey: number, category: EmailCategory) => ({ headers: { 'List-Unsubscribe': `<https://app.example.test/${category}>` }, url: `https://app.example.test/${category}` }));
 
-    await sendFirstDataEmail({ appuserKey: 7, arrival, emailAddress: 'ada@example.test', language: SupportedLanguages.PT, now: NOW }, unsubscribeFor);
+    await sendFirstDataEmail({ appuserKey: 7, arrival, emailAddress: 'ada@example.test', emailVerified: true, language: SupportedLanguages.PT, now: NOW }, unsubscribeFor);
 
     const message = vi.mocked(sendRenderedEmail).mock.lastCall?.[0];
     expect(message?.headers).toEqual({ 'List-Unsubscribe': `<https://app.example.test/${EmailCategory.GROWTH}>` });
@@ -537,7 +567,7 @@ describe('what the first-data email sends', () => {
     vi.mocked(sendRenderedEmail).mockResolvedValue({ providerMessageIds: ['id'], type: 'accepted' });
 
     await sendFirstDataEmail({
-      appuserKey: 7, arrival: { ...arrival, arrivedIn: 'portfolios', newest: ago(61 * DAY_MS) }, emailAddress: 'ada@example.test', language: SupportedLanguages.EN, now: NOW,
+      appuserKey: 7, arrival: { ...arrival, arrivedIn: 'portfolios', newest: ago(61 * DAY_MS) }, emailAddress: 'ada@example.test', emailVerified: true, language: SupportedLanguages.EN, now: NOW,
     }, (() => ({ headers: {}, url: 'https://app.example.test/unsubscribe' })));
 
     const message = vi.mocked(sendRenderedEmail).mock.lastCall?.[0];

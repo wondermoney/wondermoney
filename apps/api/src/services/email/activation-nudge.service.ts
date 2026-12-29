@@ -1,20 +1,17 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { type ActivationNudgeEmailProps, renderActivationNudgeEmail, renderBankKeyWaitingNudgeEmail, renderFirstTransactionsNudgeEmail } from '@wondermoney/react-email';
+import { renderActivationNudgeEmail, renderBankKeyWaitingNudgeEmail, renderFirstTransactionsNudgeEmail } from '@wondermoney/react-email';
 
-import { instanceName } from '@config/instance-name';
 import { AppuserAccountType } from '@entity/Appuser';
 import { EnableBankingCredentialStatus } from '@entity/EnableBankingCredential';
 import { recordServiceEvent } from '@service/analytics/service-events.service';
 import { type ClaimedEmailRun, claimSentEmail, sendClaimedEmails } from '@service/email/claimed-email-run';
-import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
-import { EmailCategory } from '@service/email/email-preferences';
-import { supportInbox } from '@service/email/email-transport';
-import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
+import type { RenderedEmailOutcome } from '@service/email/email';
+import { type LifecycleAddress, type LifecycleProps, sendLifecycleEmail, type UnsubscribeFor, verifiedLifecycleAddress } from '@service/email/lifecycle-email';
+import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
 import { noSetupStepSince } from '@service/email/setup-activity';
 import { PENDING_ENABLE_BANKING_CREDENTIAL_TTL_MS } from '@service/enable-banking/enable-banking-credential.service';
 import { mayUseInstanceEnableBankingCredential } from '@service/enable-banking/instance-credential-policy';
-import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
-import { FRONTEND_URL } from '@utils/constants';
+import type { AccountLanguage } from '@utils/account-language';
 
 /**
  * The first reminder's `sent_email` key: one row per account, so it goes once. The second and last
@@ -59,13 +56,9 @@ export interface ActivationNudgeDeps {
   spacingMs?: number;
 }
 
-export interface ActivationNudgeEmailInput {
-  appuserKey: number;
-  emailAddress: string;
-  firstName?: string;
+export interface ActivationNudgeEmailInput extends LifecycleAddress {
   /** Whether the server can import files (file storage is configured); without it the import step is left out. */
   importAvailable: boolean;
-  language: AccountLanguage;
   variant: ActivationNudgeVariant;
 }
 
@@ -211,44 +204,18 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
  */
 export async function sendActivationNudgeEmail(
   input: ActivationNudgeEmailInput,
-  unsubscribeFor: (appuserKey: number, category: EmailCategory, language: AccountLanguage) => NotificationUnsubscribe = notificationUnsubscribe,
+  unsubscribeFor: UnsubscribeFor = notificationUnsubscribe,
 ): Promise<RenderedEmailOutcome> {
-  const home = `${FRONTEND_URL.replace(/\/$/u, '')}/${accountLocale(input.language)}`;
-  const unsubscribe = unsubscribeFor(input.appuserKey, EmailCategory.GROWTH, input.language);
-  const inbox = supportInbox();
-  const shared = {
-    brandName: instanceName(),
-    ...(input.firstName ? { firstName: input.firstName } : {}),
-    language: copyLocale(input.language),
-    replyEnabled: Boolean(inbox),
-    settingsUrl: `${home}/settings?tab=notifications`,
-    unsubscribeUrl: unsubscribe.url,
-  };
-  const rendered = await renderVariant(input, home, shared);
-  return sendRenderedEmail({
-    headers: unsubscribe.headers,
-    html: rendered.html,
-    // One per account: a send the provider accepted but answered with an error is not repeated.
+  return sendLifecycleEmail(input, {
+    campaign: 'activation_first_account',
     idempotencyKey: `${ACTIVATION_NUDGE_EMAIL_TYPE}:${input.appuserKey}`,
-    ...(inbox ? { replyTo: { email: inbox } } : {}),
-    subject: rendered.subject,
-    text: rendered.text,
-    to: { email: input.emailAddress, ...(input.firstName ? { name: input.firstName } : {}) },
+    renderDetailed: (home, shared) => renderVariant(input, home, shared),
+    unsubscribeFor,
   });
 }
 
-/** What every variant of the email carries alike. */
-interface SharedNudgeProps {
-  brandName: string;
-  firstName?: string;
-  language: ActivationNudgeEmailProps['language'];
-  replyEnabled: boolean;
-  settingsUrl: string;
-  unsubscribeUrl: string;
-}
-
 /** Renders the email of the variant chosen for the account; `home` is the web app's home in its locale. */
-function renderVariant(input: ActivationNudgeEmailInput, home: string, shared: SharedNudgeProps) {
+function renderVariant(input: ActivationNudgeEmailInput, home: string, shared: LifecycleProps) {
   const { variant } = input;
   switch (variant.kind) {
     case 'bank_key_waiting':
@@ -307,6 +274,7 @@ export async function sendActivationNudges(deps: ActivationNudgeDeps): Promise<A
       return send({
         appuserKey: recipient.appuserKey,
         emailAddress: recipient.emailAddress,
+        emailVerified: await verifiedLifecycleAddress(em, recipient),
         ...(recipient.firstName?.trim() ? { firstName: recipient.firstName.trim() } : {}),
         importAvailable: deps.importAvailable,
         language: recipient.language,

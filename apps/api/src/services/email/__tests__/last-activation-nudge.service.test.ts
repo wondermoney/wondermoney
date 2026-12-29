@@ -96,7 +96,7 @@ describe('the last activation reminder', () => {
     expect(await run(provider.send, after(HOUR_MS))).toMatchObject({ due: 1, sent: 1 });
     expect(await run(provider.send, after(2 * HOUR_MS))).toMatchObject({ due: 0 });
 
-    expect(provider.sent).toEqual([{ appuserKey: appuser.appuserKey, emailAddress: appuser.emailAddress, firstName: 'Owner', importAvailable: true, language: SupportedLanguages.EN, start: { accountKey: account.accountKey, kind: 'own_account' } }]);
+    expect(provider.sent).toEqual([{ appuserKey: appuser.appuserKey, emailAddress: appuser.emailAddress, emailVerified: true, firstName: 'Owner', importAvailable: true, language: SupportedLanguages.EN, start: { accountKey: account.accountKey, kind: 'own_account' } }]);
     expect(await db.em().fork().findOne(SentEmail, { appuser: { appuserKey: appuser.appuserKey }, emailType: LAST_ACTIVATION_NUDGE_EMAIL_TYPE })).toMatchObject({ providerOutcome: 'accepted', status: 'sent' });
   });
 
@@ -432,7 +432,7 @@ describe('the last activation reminder', () => {
 
 describe('the last activation reminder email', () => {
   const unsubscribe = { headers: { 'List-Unsubscribe': '<https://api.example.test/v1/marketing/email-opt-out?token=T>' }, url: 'https://app.example.test/pt/unsubscribe?token=T' };
-  const input = { appuserKey: 7, emailAddress: 'ana@example.test', firstName: 'Ana', importAvailable: true, language: SupportedLanguages.PT, start: { kind: 'first_account' } } satisfies LastActivationNudgeEmailInput;
+  const input = { appuserKey: 7, emailAddress: 'ana@example.test', emailVerified: true, firstName: 'Ana', importAvailable: true, language: SupportedLanguages.PT, start: { kind: 'first_account' } } satisfies LastActivationNudgeEmailInput;
 
   /** Sends the email and answers its message, with the app links in the order they come. */
   async function send(overrides: Partial<LastActivationNudgeEmailInput> = {}) {

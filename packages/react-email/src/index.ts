@@ -90,6 +90,7 @@ import WelcomeEmail, {
   getWelcomePreheader,
   getWelcomeSubject,
 } from "./templates/welcome.js";
+import LifecycleTipEmail, { COPY as LIFECYCLE_TIPS, type LifecycleTipEmailProps } from "./templates/lifecycle-tip.js";
 import QuietEmail, {
   type QuietEmailProps,
   getQuietPreheader,
@@ -131,6 +132,7 @@ export type { FirstDataEmailProps } from "./templates/first-data.js";
 export type { FirstTransactionsNudgeEmailProps } from "./templates/first-transactions-nudge.js";
 export type { ImportReminderEmailProps } from "./templates/import-reminder.js";
 export type { LastActivationNudgeEmailProps } from "./templates/last-activation-nudge.js";
+export type { LifecycleTipEmailProps } from "./templates/lifecycle-tip.js";
 export type { QuietEmailProps } from "./templates/quiet.js";
 export type { SecurityAlertBrowser, SecurityAlertDevice, SecurityAlertEmailProps, SecurityAlertEvent, SecurityAlertOs } from "./types.js";
 export { EMAIL_CAMPAIGNS, type EmailCampaign } from "./campaign-url.js";
@@ -186,6 +188,15 @@ async function renderElement(element: ReactElement): Promise<Pick<RenderedEmail,
   ]);
 
   return { html, text };
+}
+
+export async function renderLifecycleTipEmail(props: LifecycleTipEmailProps): Promise<RenderedEmail> {
+  for (const field of ["ctaUrl", "settingsUrl", "unsubscribeUrl"] as const) {
+    assertWebUrl(field, props[field]);
+  }
+  const [subject, preheader] = LIFECYCLE_TIPS[props.language][props.campaign];
+  const output = await renderElement(createElement(LifecycleTipEmail, props));
+  return { subject, preheader, ...output };
 }
 
 export async function renderActivationNudgeEmail(

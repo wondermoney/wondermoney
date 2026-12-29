@@ -544,75 +544,83 @@ account.
 | [Bank recovery](#bank-recovery) | Account recovery emails | Rescue a first connection that failed | An hour after |
 | [Card payment reminder](#card-payment-reminder) | Card payment reminders | Avoid a missed payment | Up to three days before |
 
+The two reminders to get started, the first data email, the email after an absence and the
+import reminder go on the same schedule whether or not the address is confirmed. Only a login
+that has verified the delivery address gets the personal version. If the login is missing,
+unverified or has a different address, the email gives a general tip in the same language.
+It leaves the name out of the greeting and To header and keeps activity, setup progress and
+account identifiers out of the message and links. The category unsubscribe still works.
+None of these emails asks for verification, even when AI requires it.
+
 #### First reminder
 
 | Field | |
 |---|---|
 | Purpose | Help someone who signed up and has no data yet, with the step that fits where they stopped |
-| Audience and conditions | Signed up between one hour and four days ago, may change the household, and nobody in it has a bank account linked, a transaction or a linked portfolio. One of three versions: **the bank key is waiting** (they made a key, did not activate it, and need one); **first transactions** (accounts added by hand, all empty); **first account** (no accounts) |
+| Audience and conditions | Signed up between one hour and four days ago, may change the household, and nobody in it has a bank account linked, a transaction or a linked portfolio. For a confirmed address, the reminder covers a pending bank key they still need, the first transactions for empty accounts or adding a first account |
 | Timing and frequency | Checked every 15 minutes, and not while they were setting something up in the last hour, asking for the [bank key setup link](#bank-key-setup-link) included. Once ever, whichever version |
 | Never when | A household viewer; the demo |
 | Consent | Email category `GROWTH`, on by default |
-| Action | Continue the key setup; or open the account, import or add a transaction; or connect a bank, import or add an account. "Import" is left out without file storage |
-| Languages | All four |
-| How we know it works | `activation_email_sent` with the version sent; `email_link_opened` with campaign `activation_bank_key_waiting`, `activation_first_transactions` or `activation_first_account`; before and after in [`activation-reporting.md`](analytics/activation-reporting.md) |
-| Code | Template `bank-key-waiting-nudge`, template `first-transactions-nudge`, template `activation-nudge`; `services/email/activation-nudge.service.ts` |
+| Action | Open the app to connect a bank or add an account by hand. A confirmed address gets links to resume setup or add transactions, including an import option when file storage is available |
+| Languages | English, Portuguese, Spanish, Italian and French |
+| How we know it works | `activation_email_sent` with the selected setup variant. The general tip always uses `activation_first_account` to keep setup progress out of the link. We count `email_link_opened` with campaign `activation_bank_key_waiting`, `activation_first_transactions` or `activation_first_account`. See the before and after comparison in [`activation-reporting.md`](analytics/activation-reporting.md) |
+| Code | Template `bank-key-waiting-nudge`, template `first-transactions-nudge`, template `activation-nudge`, template `lifecycle-tip`. `services/email/activation-nudge.service.ts` |
 
 #### Last reminder
 
 | Field | |
 |---|---|
-| Purpose | One last offer of help, leading with importing a statement |
+| Purpose | One last offer of help getting started |
 | Audience and conditions | Got the first reminder two to five days ago, signed up at least three days ago, and still sees no transaction or trade, their own or shared with them |
 | Timing and frequency | Checked every 15 minutes, after an hour without setting anything up. Once ever |
 | Never when | They ever had data of their own, even if deleted; a sync or import is running; a household viewer; the demo |
 | Consent | Email category `GROWTH`, on by default |
-| Action | Import a statement, or get started |
-| Languages | All four |
+| Action | Open the app to enter a purchase by hand. For a confirmed address, open the appropriate setup step, leading with a statement import when available |
+| Languages | English, Portuguese, Spanish, Italian and French |
 | How we know it works | `email_link_opened` with campaign `activation_last_reminder`. The sending itself is not measured |
-| Code | Template `last-activation-nudge`; `services/email/last-activation-nudge.service.ts` |
+| Code | Template `last-activation-nudge`, template `lifecycle-tip`. `services/email/last-activation-nudge.service.ts` |
 
 #### Your first transactions are in
 
 | Field | |
 |---|---|
-| Purpose | Tell someone who left while the data was loading that it has arrived: how many transactions, in how many accounts, since when. Never an amount |
+| Purpose | Explain how to check transactions against a statement. A confirmed address also gets transaction and account or portfolio counts and the earliest date. Never an amount |
 | Audience and conditions | Their first bank sync or their own import brought transactions or trades |
 | Timing and frequency | At least an hour after the last row arrived and after an hour with no activity the server recorded; at most four days after the first data. Once ever |
 | Never when | They had data before; everything was typed by hand; the demo |
 | Consent | Email category `GROWTH`, on by default |
-| Action | See your transactions, or your portfolio |
-| Languages | All four |
+| Action | Open the app. A confirmed address gets a direct link to transactions or a portfolio |
+| Languages | English, Portuguese, Spanish, Italian and French |
 | How we know it works | `email_link_opened` with campaign `first_data`. The sending itself is not measured |
-| Code | Template `first-data`; `services/email/first-data-email.service.ts` |
+| Code | Template `first-data`, template `lifecycle-tip`. `services/email/first-data-email.service.ts` |
 
 #### While you were away
 
 | Field | |
 |---|---|
-| Purpose | Give someone who stopped coming a reason to look: how many transactions arrived since. Never an amount or a name |
+| Purpose | Explain how categories affect spending reports. A confirmed address also gets the number of new transactions and accounts involved. Never an amount or account name |
 | Audience and conditions | Last used the web app, the mobile app or the API 21 to 35 days ago, and their own accounts have new transactions since |
 | Timing and frequency | Checked every day at 14:30 Lisbon. At most once every six months |
 | Never when | Another optional email in the last three days; nothing new; one of their bank connections needs them; a household viewer; the demo; the server does not know when they last came |
 | Consent | Email category `GROWTH`, on by default. The day of last use is kept only while this category is on |
-| Action | See your transactions |
-| Languages | All four |
+| Action | Open the transactions list. The personal version can link straight to the account |
+| Languages | English, Portuguese, Spanish, Italian and French |
 | How we know it works | `email_link_opened` with campaign `while_away`; [`retention.sql`](analytics/retention.sql) for the wider picture |
-| Code | Template `quiet`; `services/email/quiet-email.service.ts` |
+| Code | Template `quiet`, template `lifecycle-tip`. `services/email/quiet-email.service.ts` |
 
 #### Import reminder
 
 | Field | |
 |---|---|
-| Purpose | Remind someone who keeps an account by importing that last month is missing. Names the accounts, never an amount |
+| Purpose | Explain how to import a statement. A confirmed address also gets the missing month and account names. Never an amount |
 | Audience and conditions | They were the last to import into the account, within three months; they may still change it; it is open, not a credit card and has no working bank connection; and it does not have the month that ended |
 | Timing and frequency | 15:30 Lisbon on the 4th to the 8th. At most once a month. Stops after two without an import, until they import again |
 | Never when | Another optional email in the last three days; a "while you were away" email in the last 30; an import or sync running; the server has no file storage; the demo |
 | Consent | Email category `IMPORT_REMINDERS`, on by default |
-| Action | Import the statement, one link per account |
-| Languages | All four |
+| Action | Open Accounts and choose where to import the statement. A confirmed address gets one import link per account |
+| Languages | English, Portuguese, Spanish, Italian and French |
 | How we know it works | `email_link_opened` with campaign `import_reminder`; [`imports.sql`](analytics/imports.sql) for imports in general |
-| Code | Template `import-reminder`; `services/email/import-reminder.service.ts`, `services/email/import-reminder-window.ts` |
+| Code | Template `import-reminder`, template `lifecycle-tip`. `services/email/import-reminder.service.ts`, `services/email/import-reminder-window.ts` |
 
 #### Budget alert
 
