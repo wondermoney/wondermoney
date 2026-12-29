@@ -22,7 +22,7 @@ import { Goal } from '@entity/Goal';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { Rule } from '@entity/Rule';
 import { Tenant } from '@entity/Tenant';
-import { FxStatus, Transaction } from '@entity/Transaction';
+import { BankWait, FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { Watchlist } from '@entity/Watchlist';
 import { recalculateAccount } from '@service/account/account-recalculation.service';
@@ -158,6 +158,37 @@ describe('household restore', () => {
       const transactions = parsed.rows.transactions.map(({ bankDate: _bankDate, ...rest }) => DATA_FILES.transactions.parse(rest));
       await restore(scopeOf(older), { ...parsed, manifest: { ...parsed.manifest, formatVersion: '1.27' }, rows: { ...parsed.rows, transactions } });
       expect(await stored(older)).toEqual([['2026-07-10', null], ['2026-07-01', null]]);
+    });
+
+    it('restores an entry that waited for the bank into the balances, ending on the exported one, and keeps a person\'s answer', async () => {
+      const em = db.em();
+      const owner = await seedHousehold(em);
+      const { account } = owner;
+      await linkToBank(em, owner, account.accountKey);
+      Object.assign(account, { appuserCurrencyBalance: 1000, balance: 1000 });
+      await addTransaction(em, owner, { amount: -100, appuserCurrencyBalance: 1040, date: new Date('2026-07-01T00:00:00Z'), enableBankingTransactionId: 'a', status: 'BOOKED' });
+      const waiting = await addTransaction(em, owner, { amount: -20, date: new Date('2026-07-02T00:00:00Z'), status: 'BOOKED' });
+      const answered = await addTransaction(em, owner, { amount: -40, appuserCurrencyBalance: 1000, date: new Date('2026-07-03T00:00:00Z'), status: 'BOOKED' });
+      Object.assign(waiting, { bankWait: BankWait.UNANSWERED });
+      Object.assign(answered, { bankWait: BankWait.IN_BALANCE });
+      await em.flush();
+      const parsed = await parsedExportOf(scopeOf(owner));
+      expect(parsed.rows.transactions.map((row) => [row.bankWait, row.balance])).toEqual([[null, '1040'], ['unanswered', null], ['in_balance', '1000']]);
+      const stored = async (household: Pick<Household, 'tenant'>) => {
+        const rows = await db.em().find(Transaction, { tenantKey: household.tenant }, { filters: false, orderBy: { transactionDate: 'asc' }, populate: ['accountKey'] });
+        const restored = rows[0]?.accountKey;
+        return { account: [restored?.openingBalance, restored?.balance], rows: rows.map((row) => [row.bankWait ?? null, row.balance ?? null, row.appuserCurrencyBalance ?? null]) };
+      };
+
+      const target = await emptyHousehold(db.em());
+      await restore(scopeOf(target), parsed);
+      expect(await stored(target)).toEqual({ account: [1160, 1000], rows: [[null, 1060, 1060], [null, 1040, 1040], ['in_balance', 1000, 1000]] });
+
+      // Every entry of an export from before was one of the balance.
+      const older = await emptyHousehold(db.em());
+      const transactions = parsed.rows.transactions.map(({ bankWait: _bankWait, ...rest }, index) => DATA_FILES.transactions.parse({ ...rest, balance: [1060, 1040, 1000][index]?.toFixed(4) }));
+      await restore(scopeOf(older), { ...parsed, manifest: { ...parsed.manifest, formatVersion: '1.28' }, rows: { ...parsed.rows, transactions } });
+      expect(await stored(older)).toEqual({ account: [1160, 1000], rows: [[null, 1060, 1060], [null, 1040, 1040], [null, 1000, 1000]] });
     });
 
     it('gives back the same export, file for file, from a fresh household', async () => {

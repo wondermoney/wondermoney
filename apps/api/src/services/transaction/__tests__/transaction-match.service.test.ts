@@ -194,8 +194,8 @@ describe('matching an entry with the bank\'s transaction', () => {
     expect((await world.live()).length).toBe(3);
     expect(await expenses(world)).toBe(125);
     expect(await world.balance()).toBe(1000);
-    // The payment no longer sits twice between the oldest row and the bank's balance.
-    expect((await world.row(await keyOf(world, 'old'))).balance).toBe((opening ?? 0) - 20);
+    // The entry was in no balance while it waited for the bank, and has the bank's copy's place in them now.
+    expect((await world.row(await keyOf(world, 'old'))).balance).toBe(opening);
     await expectChainToHold(world);
     expect(await db.em().count(AppuserTransactionCategory, { categoryKey: groceries, deletedAt: null, transactionKey: { transactionKey: entered } }, { filters: false })).toBe(1);
     const history = await db.em().find(TransactionAuditLog, { source: 'transaction-match', transactionKey: { transactionKey: entered } }, { filters: false });
@@ -432,10 +432,13 @@ describe('matching an entry with the bank\'s transaction', () => {
     expect(await world.row(entered)).toMatchObject({ enableBankingTransactionId: 'b', externalTransactionId: 'fitid-1' });
   });
 
-  it('takes one of the two off a balance worked out from the rows', async () => {
+  it.each([
+    ['takes one of the two off a balance worked out from the rows', false, 20],
+    ['leaves a balance worked out from the rows without the entry as it was', true, 0],
+  ])('%s', async (_case, enteredByHand, change) => {
     const world = await matchWorld(db);
     await world.sync([bankRow('old', -100, -20, 'Rent')]);
-    const entered = await world.enter(-20, -10);
+    const entered = await world.enter(-20, -10, { enteredByHand });
     await world.sync([bankRow('old', -100, -20, 'Rent'), bankRow('b', -20, -10)]);
     const derived = async () => { const { balance } = await db.em().findOneOrFail(Account, { accountKey: world.account.accountKey }, { filters: false }); return balance ?? 0; };
     const before = await derived();
@@ -443,7 +446,7 @@ describe('matching an entry with the bank\'s transaction', () => {
 
     await match(world, entered, await keyOf(world, 'b'));
 
-    expect(await derived()).toBe(before + 20);
+    expect(await derived()).toBe(before + change);
     await expectChainToHold(world);
   });
 

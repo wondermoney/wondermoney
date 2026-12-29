@@ -11,6 +11,7 @@ import { ConflictError, ERROR_CODE } from '@utils/errors';
 
 import { isBankLinkedAccount, recalculateChainFromAccountBalance, removeFromChain } from './balance-chain.service';
 import { bankDateOf, bankDateSql } from './bank-transaction-date';
+import { hasRunningBalance } from './bank-wait';
 import { TransactionAuditService } from './transaction-audit.service';
 import { lockTransactionRows } from './transaction-lock';
 import { removeReimbursementLinksOf } from './transaction-reimbursement.service';
@@ -42,7 +43,7 @@ import { rematchTransfersAfterEdit } from './transfer-matching.service';
  * - the account's running balances are rebuilt without the rows (`removeFromChain`), so each later
  *   row's balance, and a manual account's own balance, is what it would have been had the rows
  *   never been entered. A bank-linked account keeps the bank's balance and is rebuilt backwards
- *   from it, as sync does;
+ *   from it, as sync does. An entry still waiting for the bank leaves its expected balance and no other;
  * - each row is soft-deleted (`deletedAt`) and gets a `soft_deleted` audit entry with its amount
  *   and balance. The audit log keeps the record; there is no undo;
  * - a loan repayment link on the row is removed, so the loan stops counting a payment that is gone;
@@ -193,7 +194,8 @@ export async function deleteTransactions(em: EntityManager, actor: Actor, transa
         if (manualTail.tail.appuserCurrencyBalance === null) account.fxStatus = FxStatus.MISSING;
       } else if (account && isBankLinkedAccount(account)) {
         // The bank owns this account's balance: the chain is rebuilt backwards from it, as sync does.
-        await recalculateChainFromAccountBalance(tx, account);
+        // Entries that were waiting for the bank had no place in it.
+        if (rows.some(hasRunningBalance)) await recalculateChainFromAccountBalance(tx, account);
       }
       await tx.flush();
     }

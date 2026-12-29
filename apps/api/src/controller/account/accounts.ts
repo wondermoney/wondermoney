@@ -30,6 +30,7 @@ import { releaseAccountsFromLostAccess } from '@service/enable-banking/account-s
 import { getAccountOwnership, setAccountOwnership } from '@service/household/account-ownership';
 import { accountAttributionDto, loadActiveMembers } from '@service/household/member-attribution';
 import { CHAIN_ACCOUNT_AMOUNT_FIELDS, chainAccountAmount, isBankLinkedAccount } from '@service/transaction/balance-chain.service';
+import { expectedBalanceOf, loadWaitingEntries } from '@service/transaction/bank-wait.service';
 import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import { accountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ERROR_CODE, ForbiddenError, InternalServerError, NotFoundError } from '@utils/errors';
@@ -45,7 +46,7 @@ import { BadRequestError, ERROR_CODE, ForbiddenError, InternalServerError, NotFo
 import { authedUser } from '@middleware/authed-context';
 import { recordAccountCreated, requestPlatform } from '@service/analytics/service-events.service';
 import { getFullName } from '@utils/misc';
-import { createOfflineAccountRequestSchema, deleteAccountRequestSchema, getAccountOwnershipRequestSchema, getAccountRequestSchema, getAccountSharesRequestSchema, putAccountOwnershipRequestSchema, putAccountSharesRequestSchema, recalculateAccountRequestSchema, reorderAccountsRequestSchema, updateAccountRequestSchema } from '@validators/account';
+import { createOfflineAccountRequestSchema, deleteAccountRequestSchema, getAccountOwnershipRequestSchema, getAccountRequestSchema, getAccountSharesRequestSchema, getAccountsRequestSchema, putAccountOwnershipRequestSchema, putAccountSharesRequestSchema, recalculateAccountRequestSchema, reorderAccountsRequestSchema, updateAccountRequestSchema } from '@validators/account';
 import { zParse } from '@validators/parser';
 
 import { DI } from '../../app.js';
@@ -130,6 +131,7 @@ export async function deleteAccount(req: Request, res: Response, next: NextFunct
 export async function getAccount(req: Request, res: Response) {
   const {
     params: { accountId },
+    query,
   } = await zParse(getAccountRequestSchema, req);
   if (!req.user || !req.tenant) {
     throw new InternalServerError('Authenticated user and tenant are required');
@@ -157,15 +159,17 @@ export async function getAccount(req: Request, res: Response) {
     throw new NotFoundError('Account not found');
   }
 
-  const [syncIncidentContext, pendingSumsByAccount, [fx], accessByAccount, members] = await Promise.all([
+  const now = new Date();
+  const [syncIncidentContext, pendingSumsByAccount, waitingByAccount, [fx], accessByAccount, members] = await Promise.all([
     loadSyncIncidentContext(req.user),
     loadPendingSumsByAccount([account.accountKey]),
+    loadWaitingEntries(DI.em, [account.accountKey], { now, timeZone: query.timezone }),
     describeAccountsFx([account], rateScope(req.tenant)),
     loadAccountAccess(DI.em, [account.accountKey], accountActor(req)),
     loadActiveMembers(DI.em, req.tenant.tenantKey),
   ]);
   const creditCard = await DI.em.findOne(CreditCardDetail, { accountKey: { accountKey: account.accountKey }, deletedAt: undefined });
-  return res.json({ account: mapAccountSummary(account, { ...syncIncidentContext, accessByAccount, members, now: new Date(), pendingSumsByAccount, viewerAppuserKey: req.user.appuserKey }, fx, creditCard ? mapCreditCardDetail(creditCard) : null) });
+  return res.json({ account: mapAccountSummary(account, { ...syncIncidentContext, accessByAccount, members, now, pendingSumsByAccount, viewerAppuserKey: req.user.appuserKey, waitingByAccount }, fx, creditCard ? mapCreditCardDetail(creditCard) : null) });
 }
 
 export async function getAccountFinancialInstitutions(_req: Request, res: Response) {
@@ -185,6 +189,7 @@ export async function getAccountFinancialInstitutions(_req: Request, res: Respon
 }
 
 export async function getAccounts(req: Request, res: Response) {
+  const { query } = await zParse(getAccountsRequestSchema, req);
   if (!req.user || !req.tenant) {
     throw new InternalServerError('Authenticated user and tenant are required');
   }
@@ -212,9 +217,10 @@ export async function getAccounts(req: Request, res: Response) {
     resolveViewerCurrencyCode(req.user),
   ]);
   const scope = rateScope(req.tenant);
-  const [syncIncidentContext, pendingSumsByAccount, fx, accessByAccount, members, valuation] = await Promise.all([
+  const [syncIncidentContext, pendingSumsByAccount, waitingByAccount, fx, accessByAccount, members, valuation] = await Promise.all([
     loadSyncIncidentContext(req.user),
     loadPendingSumsByAccount(accounts.map((account) => account.accountKey)),
+    loadWaitingEntries(DI.em, accounts.map((account) => account.accountKey), { now, timeZone: query.timezone }),
     describeAccountsFx(accounts, scope),
     loadAccountAccess(DI.em, accounts.map((account) => account.accountKey), accountActor(req)),
     loadActiveMembers(DI.em, req.tenant.tenantKey),
@@ -230,7 +236,7 @@ export async function getAccounts(req: Request, res: Response) {
   // An account this member has not placed (a new one) sorts after every placed one.
   accounts.sort((a, b) => (positionByAccount.get(a.accountKey) ?? Number.MAX_SAFE_INTEGER) - (positionByAccount.get(b.accountKey) ?? Number.MAX_SAFE_INTEGER));
   const creditCards = await loadCreditCardDetailsByAccount(accounts.map((account) => account.accountKey));
-  const syncContext = { ...syncIncidentContext, accessByAccount, members, now, pendingSumsByAccount, viewerAppuserKey: req.user.appuserKey };
+  const syncContext = { ...syncIncidentContext, accessByAccount, members, now, pendingSumsByAccount, viewerAppuserKey: req.user.appuserKey, waitingByAccount };
   const transformedData = accounts.map((account, index) => mapAccountSummary(account, syncContext, fx[index], creditCards.get(account.accountKey) ?? null));
   return res.json({
     accounts: transformedData,
@@ -326,6 +332,8 @@ export interface AccountSyncContext {
   accessByAccount?: Map<number, AccountAccess>;
   /** The household's active members by key, for the account's attribution (`member-attribution.ts`). */
   members?: ReadonlyMap<number, string>;
+  /** The entries of each account waiting for the bank (`bank-wait.service.ts`), for the expected balance. */
+  waitingByAccount?: ReadonlyMap<number, readonly Transaction[]>;
 }
 
 /**
@@ -392,6 +400,9 @@ export function mapAccountSummary(account: Account, syncContext?: AccountSyncCon
     // Which file the account's CSV import reads: the bank's statement export, or the generic format.
     csvImportFormat: resolveAccountCsvImportFormat(institution?.name).format,
     currencyKey: { code: currencyCode },
+    // The bank's balance plus the entries typed here that the bank has not sent yet; null when that is no
+    // different from `balance`. Nothing else counts them: every other figure is the bank's.
+    expectedBalance: expectedBalanceOf({ account: account.balance, owner: ownerBalance }, syncContext?.waitingByAccount?.get(account.accountKey) ?? []),
     fxRateDate: fx.fxRateDate,
     fxStatus: fx.fxStatus,
     // Household: privacy state + who owns the account, for the privacy

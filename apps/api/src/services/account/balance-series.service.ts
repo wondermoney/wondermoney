@@ -12,6 +12,7 @@ import { ACCOUNT_BALANCE_POPULATE, valueAccountsIn } from '@service/currency/acc
 import { loadRateTable, rateScope, type RateTable } from '@service/currency/exchange-rate';
 import { SIMPLEFIN_ID_PREFIX } from '@service/simplefin/simplefin-mapping';
 import { NOT_COUNTED } from '@service/transaction/balance-chain.service';
+import { runningBalanceSql } from '@service/transaction/bank-wait';
 import { postedTransactionSql } from '@service/transaction/transaction-status';
 import { NotFoundError } from '@utils/errors';
 import { Money } from '@utils/money';
@@ -27,7 +28,7 @@ import { Money } from '@utils/money';
  * balance header sums) less the amounts of its balance chain's rows after that day
  * (`balance-chain.service.ts`), so the line always ends where the header does. Chain rows are the
  * posted ones, hidden ones included (hiding a row does not mean the money did not move), never a
- * pending, expired or deleted one; a row stored before amounts were converted counts at its
+ * pending, expired or deleted one, nor an entry the bank's balance may not have yet (`bank-wait.ts`); a row stored before amounts were converted counts at its
  * settlement amount, as the chain counts it. An account with no row counts at its current balance
  * throughout.
  *
@@ -301,7 +302,7 @@ function windowStart(window: ChainWindow): Date | null {
 /**
  * SQL: the transaction aliased `t` is a member of the balance chain (`balance-chain.service.ts`) of
  * the visible household account aliased `member_account`: live, dated, posted (neither pending nor
- * expired; hidden rows count), on a live account of the household that is visible to the viewer.
+ * expired; hidden rows count), not an entry still unanswered (`bank-wait.ts`), on a live account of the household that is visible to the viewer.
  * Hand-written queries skip the tenant filter, so the predicates are all here.
  */
 function chainMemberSql(window: ChainWindow): RawBuilder<unknown> {
@@ -310,6 +311,7 @@ function chainMemberSql(window: ChainWindow): RawBuilder<unknown> {
     and t.deleted_at is null
     and t.transaction_date is not null
     and ${sql.raw(postedTransactionSql('t'))}
+    and ${sql.raw(runningBalanceSql('t'))}
     and member_account.tenant_key = ${window.tenantKey}
     and member_account.deleted_at is null
     and ${sql.raw(visibleAccountSql('member_account', window.viewerAppuserKey))}`;

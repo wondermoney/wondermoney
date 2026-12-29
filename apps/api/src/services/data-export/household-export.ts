@@ -606,6 +606,8 @@ class HouseholdExport {
         bankDate: str(row['bank_transaction_date']),
         bankMerchantName: str(row['bank_merchant_name']),
         bankSynced: bool(row['bank_synced']),
+        // Whether the bank's balance has an entry typed on a connected account (1.29).
+        bankWait: str(row['bank_wait']),
         createdAt: str(row['created_at']),
         date: str(row['transaction_date']),
         description: str(row['description']),
@@ -653,7 +655,7 @@ class HouseholdExport {
   private transactionRows(): AsyncGenerator<Row> {
     return paged(this.db, (after) => sql`
       select t.transaction_key as k, t.account_key, t.appuser_key, ${sql.raw(tsx('t.transaction_date'))} as transaction_date, ${sql.raw(tsx('t.bank_transaction_date'))} as bank_transaction_date, t.description, t.description_dirty, t.notes,
-        t.transaction_merchant_key, t.bank_merchant_name, tt.name as type, st.name as status,
+        t.transaction_merchant_key, t.bank_merchant_name, t.bank_wait, tt.name as type, st.name as status,
         t.original_amount::text as original_amount, oc.code as original_currency,
         t.settlement_amount::text as settlement_amount, sc.code as settlement_currency, t.settlement_exchange_rate::text as settlement_exchange_rate,
         t.edited_settlement_amount::text as edited_settlement_amount, t.unedited_settlement_amount::text as unedited_settlement_amount,

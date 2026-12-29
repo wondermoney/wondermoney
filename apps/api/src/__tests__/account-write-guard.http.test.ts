@@ -91,6 +91,7 @@ const GUARDED: Record<string, WriteCase> = {
   'POST /v1/recurring/:recurringSeriesId/confirm': { path: (ids) => `/v1/recurring/${ids.series}/confirm` },
   'POST /v1/recurring/:recurringSeriesId/dismiss': { path: (ids) => `/v1/recurring/${ids.series}/dismiss` },
   'PUT /v1/account/:accountId/credit-card': { body: {}, path: (ids) => `/v1/account/${ids.account}/credit-card` },
+  'PUT /v1/account/transaction/:transactionId/bank-balance': { body: { included: true }, path: (ids) => `/v1/account/transaction/${ids.transaction}/bank-balance` },
   'PUT /v1/account/transaction/:transactionId/splits': { body: [], path: (ids) => `/v1/account/transaction/${ids.transaction}/splits` },
   'PUT /v1/account/transaction/:transactionId/tags': { body: { tagIds: [] }, path: (ids) => `/v1/account/transaction/${ids.transaction}/tags` },
   'PUT /v1/account/transaction/ocr/:transactionOCRImportId/confirm': {

@@ -10,6 +10,7 @@ import { BadRequestError, ERROR_CODE } from '@utils/errors';
 
 import { accumulateChain, isBankLinkedAccount, loadChainRows, rebuildAroundMove, wholeChainOpening } from './balance-chain.service';
 import { bankDateOf, hasOwnDate, isSameDay, OWN_DATE_LIMIT_DAYS, ownDateRefusal } from './bank-transaction-date';
+import { hasRunningBalance } from './bank-wait';
 import { isWorkedOut, resettleForDate } from './foreign-settlement.service';
 import { type TransactionAuditLogInput, TransactionAuditService } from './transaction-audit.service';
 import { isBankSyncedTransaction } from './transaction-deletion.service';
@@ -88,7 +89,8 @@ export async function editTransactionDate(em: EntityManager, input: { account: A
   // Capture the opening before changing the FX amount or moving the row. The manual
   // account's tail can change in the owner's currency if the new day has a different rate.
   const bankLinked = isBankLinkedAccount(account);
-  const rebuildBankChain = bankLinked ? await rebuildAroundMove(em, account, new Date(Math.min(previous.getTime(), date.getTime()))) : null;
+  // An entry waiting for the bank is in no balance, so none moves with its date.
+  const rebuildBankChain = bankLinked && hasRunningBalance(row) ? await rebuildAroundMove(em, account, new Date(Math.min(previous.getTime(), date.getTime()))) : null;
   const opening = bankLinked ? null : wholeChainOpening(account, await loadChainRows(em, account, { transactionDate: { $ne: null } }));
   await em.populate(account, ['currencyKey'], { filters: false });
   const scope = rateScope(tenantKey);

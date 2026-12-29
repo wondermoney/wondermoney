@@ -24,6 +24,7 @@ import { assertRepaymentsStayCovered } from '@service/loan/loan-repayment-validi
 import { loadViewerSpendingLines } from '@service/reports/spending-lines';
 import { type RuleSuggestion, suggestRuleAfterRecategorization } from '@service/rules/rule-suggestion.service';
 import { chainAccountAmount, chainAppuserAmount, isBankLinkedAccount, isForeignToAccount, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
+import { hasRunningBalance } from '@service/transaction/bank-wait';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
 import { canBeRaised, isEstimated, onEstimate, restateForeignRows } from '@service/transaction/foreign-settlement.service';
 import { findAssignableCategory } from '@service/transaction/household-category';
@@ -587,11 +588,10 @@ async function applyTransactionUpdate(
 
         // Same chain helper as bank sync, anchored on the edited row so rows before it are
         // untouched. The helper returns the new tail so we can update account.balance.
-        const { tail } = await recalculateChainFromAccountBalance(
-          em,
-          account,
-          { previous, transactionKey: lockedTransaction.transactionKey },
-        );
+        // An entry waiting for the bank is in no balance, so none moves with its amount.
+        const { tail } = hasRunningBalance(lockedTransaction)
+          ? await recalculateChainFromAccountBalance(em, account, { previous, transactionKey: lockedTransaction.transactionKey })
+          : { tail: null };
         // No tail: a bank account that has never had a balance, whose rows hold none either. There is
         // nothing to write, and 0 would be a balance nobody reported.
         if (tail) {

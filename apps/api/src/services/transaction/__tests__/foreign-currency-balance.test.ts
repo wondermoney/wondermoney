@@ -39,6 +39,7 @@ import { loadLoanBalances } from '@service/loan/loan-balance';
 import { LoanAllocationSource, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { TransactionImportService } from '@service/transaction-import/transaction-import.service';
 import { recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
+import { answerBankWait } from '@service/transaction/bank-wait.service';
 import { transactionCreationService } from '@service/transaction/transaction-creation.service';
 import { deleteTransactions } from '@service/transaction/transaction-deletion.service';
 
@@ -855,7 +856,8 @@ describe('a transaction in another currency than its account', () => {
     it('is right on both sides of a typed row at once', async () => {
       await rate(usd, h.currency, 0.9);
       const account = await bankAccount();
-      await enter(account, 5, 42.5);
+      const typed = await enter(account, 5, 42.5);
+      await answerBankWait(db.em(), { appuserKey: h.appuser.appuserKey, householdRole: HouseholdRole.OWNER, tenantKey: h.tenant.tenantKey }, typed, true);
       const at = await stored(account);
       expect(at).toMatchObject({ balance: 1000, owned: 1000, rows: [{ balance: 1048.25, owned: 1048.25 }, { amount: '-38.25 EUR', balance: 1010, owned: 1010 }, { balance: 1000, owned: 1000 }] });
       await recalculate(account);

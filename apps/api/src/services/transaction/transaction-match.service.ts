@@ -26,6 +26,7 @@ import { addMoney, subtractMoney, sumMoney, toNumber } from '@utils/money';
 
 import { chainAccountAmount, chainAppuserAmount, isBankLinkedAccount, rebuildAroundMove, recalculateChainFromAccountBalance } from './balance-chain.service';
 import { bankDateOf, hasOwnDate, ownDateRefusal } from './bank-transaction-date';
+import { hasRunningBalance } from './bank-wait';
 import { resettleForDate } from './foreign-settlement.service';
 import { PROMOTION_SOURCE } from './pending-posted-match.service';
 import { TransactionAuditService } from './transaction-audit.service';
@@ -53,6 +54,9 @@ import { lockTransferMatchingForEdit, rematchTransfersAfterEdit } from './transf
  * What the person entered wins (category, description, merchant, note, "Spent by"); where they left
  * something out, the bank's copy fills it, and its tags and attachments are added. A copy linked to
  * something that can't be combined (`TRANSACTION_MATCH_LINKED`) refuses the match.
+ *
+ * An entry that was waiting for the bank (`bank-wait.ts`) stops, and keeping both leaves it waiting: the
+ * bank's copy of it is still to come.
  *
  * The account's balance is the bank's and stays; the running balances are rebuilt back from it. Only a
  * balance worked out from the rows (`balanceDerivedAt`: the bank sent none) counted both, and loses one.
@@ -226,6 +230,8 @@ async function mergeIntoEntered(em: EntityManager, actor: AccountActor, account:
   Object.assign(entered, identity, Object.fromEntries(BANK_FIELDS.map((field) => [field, bank[field] ?? null])), dates, {
     appuserCurrencyBalance: null,
     balance: account.legacyBankHistoryThrough ? bankBalance : null,
+    // The bank has sent it: it waits no more, and takes the bank's copy's place in the running balances.
+    bankWait: null,
     // An imported entry keeps the line of its file when the bank sent no text.
     descriptionDirty: bank.descriptionDirty ?? entered.descriptionDirty,
   });
@@ -346,7 +352,8 @@ function correctDerivedBalance(account: Account, entered: Transaction, counted: 
 function countedInDerivedBalance(account: Account, rows: readonly Transaction[]): null | { account: number; owner: null | number } {
   const derivedAt = account.balanceDerivedAt;
   if (!derivedAt) return null;
-  const counted = rows.filter((row) => isPostedStatusName(row.transactionStatusKey?.name) && row.createdAt <= derivedAt);
+  // An entry waiting for the bank was in no balance.
+  const counted = rows.filter((row) => hasRunningBalance(row) && isPostedStatusName(row.transactionStatusKey?.name) && row.createdAt <= derivedAt);
   if (counted.length === 0) return null;
   const owner = counted.map(chainAppuserAmount);
   return {

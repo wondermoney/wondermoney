@@ -8,6 +8,12 @@ export const matchTransactionRequestSchema = z.object({
   params: z.object({ transactionId: positiveIntId }),
 });
 
+/** `PUT /v1/account/transaction/:transactionId/bank-balance`: whether the bank's balance already has the entry. */
+export const bankBalanceAnswerRequestSchema = z.object({
+  body: z.object({ included: z.boolean() }),
+  params: z.object({ transactionId: positiveIntId }),
+});
+
 /** `GET /v1/account/transaction/:transactionId/match/candidates`: the bank's transactions it may be matched with. */
 export const matchCandidatesRequestSchema = z.object({
   params: z.object({ transactionId: positiveIntId }),
