@@ -85,6 +85,7 @@ flowchart TD
 |---|---|---|---|
 | Account created | Lands in onboarding | Lands in onboarding, only the account step if they saw the intro | [Welcome](#welcome), [onboarding](#onboarding-web) |
 | Connects a bank | Bank list, or the key setup first | The same. Every step of the key setup works on the phone; for someone who would rather use a computer, a quiet second action emails them a link to that step | [Waiting bank key card](#waiting-bank-key-card) until the key is active; [bank key setup link](#bank-key-setup-link), only if asked for |
+| Checks what a bank connection allows | Expand the explanation when adding an account | A short note in Settings under Connections | [Open banking read-only notice](#open-banking-read-only-notice) |
 | Comes back from the bank | A notice says whether it worked | The same, then an offer of phone alerts | [Bank connection result](#bank-connection-result), [phone alerts offer](#phone-alerts-offer-mobile) |
 | Imports a statement | From onboarding, Home or an account | The same | None while it goes well |
 | Adds an account by hand | The account's page offers its first transactions | The same | [Empty account actions](#empty-account-actions) |
@@ -120,6 +121,8 @@ flowchart LR
 | Sees Home with data | Checklist with what is left: transactions, budget, portfolio | The same | [Setup checklist](#setup-checklist) |
 | Opens a page for the first time | A short tour opens by itself on Accounts, Transactions and Budgets | None | [Page tours](#page-tours-web) |
 | Fixes categories | After three alike, an offer to make it a rule | The same | [Rule suggestion](#rule-suggestion) |
+| Saves a rule | Offers to update matching transactions if the rule is active | Offers to update matching transactions | [Rule apply offer](#rule-apply-offer) |
+| Plans category amounts | Suggestions in the budget wizard and category editor | Suggestions in the category editor | [Budget suggestions card](#budget-suggestions-card) |
 | Creates a first budget | None | None | None |
 | Creates a first goal | None | None | None |
 | Adds a portfolio | If an account may hold the same money, a question | The same | [Is this the same money?](#is-this-the-same-money) |
@@ -149,6 +152,7 @@ flowchart TD
 | Last month's statement is missing | [Import reminder](#import-reminder) | None | None |
 | A budget category nears or passes its limit | [Budget alert](#budget-alert) | [Budget push](#budget-push) | [Home insights](#home-insights), and the budget itself |
 | A card payment is close | [Card payment reminder](#card-payment-reminder) | [Card payment push](#card-payment-push) | The card on Home shows the due date |
+| A total or chart lacks exchange rates | None | None | [Unconverted amounts and FX notices](#unconverted-amounts-and-fx-notices) |
 | Spending is unusual | None | None | [Home insights](#home-insights) |
 
 ### 5. Something broke
@@ -166,7 +170,7 @@ flowchart TD
   alert --> reconnect["Reconnect"]
   ending -- "nobody acts" --> ended["Access has ended: banner, and one email after 3 days"]
   ended --> reconnect
-  firstfail --> recovery["Recovery email, 1 hour later"]
+  firstfail -- "Eligible failure" --> recovery["Recovery email, 1 hour later"]
   cancelled --> notice["Notice on screen only"]
   imp["Import"] --> ifail["Stops with an error"]
   ifail --> iscreen["Shown on screen only"]
@@ -178,7 +182,9 @@ flowchart TD
 | The bank ended access early | One alert, push and banner | The banner stays, also past the original end date. No second email |
 | Syncs failing for 2 days | One alert, push and banner, if it is something the person can act on or the bank is not answering | The banner stays until dismissed or fixed |
 | Syncs failing for another reason | Nothing by email or push. The [account sync badge](#account-sync-badge) turns old after a day | Nothing |
-| The first sync after connecting failed | [Bank recovery](#bank-recovery) email an hour later | Nothing more |
+| The first sync after connecting failed | [Bank recovery](#bank-recovery) email an hour later for eligible failures | Nothing more |
+| The bank stopped sharing one account | [Account bank unavailable notice](#account-bank-unavailable-notice) with the date | Stays until the bank gives access again |
+| Enable Banking refused an inactive application | [Bank application inactive notice](#bank-application-inactive-notice) | They cannot connect a bank with that application |
 | The person left the bank's page before finishing | A [notice](#bank-connection-result) when they come back | Nothing by email: no connection was made |
 | The bank key was never activated | [Waiting bank key card](#waiting-bank-key-card), and the [first reminder](#first-reminder) if sign-up was recent | The key lapses after 7 days, without a message |
 | An import failed | An error on the import screen. The mobile app reopens an import left unfinished; the web app does not | Nothing |
@@ -255,6 +261,7 @@ flowchart TD
 | Step | Message |
 |---|---|
 | Signs in with a password on the web, without a passkey | [Passkey offer](#passkey-offer-web), once |
+| Opens a pairing link or scans a pairing code on the phone | [Mobile pairing confirmation](#mobile-pairing-confirmation) before sign-in |
 | Signs in from a new kind of device | [Security email](#security-emails) |
 | Changes the password, adds or removes a passkey, turns two-factor on or off | [Security email](#security-emails) |
 | Forgets the password | [Password reset](#password-reset), then a security email once it is changed |
@@ -331,7 +338,8 @@ The [last reminder](#last-reminder) waits two days after the first one. It and t
 
 | When | Regular time | Messages |
 |---|---|---|
-| Every 15 minutes | All day | First reminder, last reminder, your first transactions are in |
+| Every 15 minutes | At 00, 15, 30 and 45 minutes past the hour (`*/15 * * * *`) | First reminder, last reminder |
+| Every 15 minutes | At 07, 22, 37 and 52 minutes past the hour (`7-59/15 * * * *`) | Your first transactions are in |
 | Every day | 08:00 UTC | Bank connection alert, email and push |
 | Every day | 09:00 Lisbon | Budget alert, email and push |
 | Every day | 09:00 UTC | Card payment reminder, email and push; API token expiring |
@@ -358,9 +366,9 @@ What can reach one person on the same day:
 
 Every entry has the same nine fields. "None" and "not measured" are answers, not gaps.
 
-**Languages.** The emails, the push texts and both apps exist in English, Portuguese, Spanish and
-Italian ("all four"), and in French too. A French account's links open the web app in French. An email uses the language of the person's account
-unless its entry says otherwise.
+**Languages.** "All five" means English (`en`), Portuguese (`pt`), Spanish (`es`), Italian (`it`)
+and French (`fr`). Both apps, emails and push notifications support all five. Emails and their links
+into the web app use the language of the person's account unless the entry says otherwise.
 
 **How we know it works.** Opening an email is never tracked. For optional emails the API records
 provider-accepted sends as `comms_email_sent` (`campaign`, `category`, `locale`), and both the web
@@ -404,7 +412,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The demo account |
 | Consent | None needed: about the account |
 | Action | Add your first account (opens Accounts), or open the app for a household member |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | Template `welcome`; `services/email/welcome-email.service.ts` |
 
@@ -418,7 +426,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | At sign-up on a server that does not ask |
 | Consent | None needed: about the account |
 | Action | Confirm email address |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | Template `email-verification`; `services/auth/better-auth.ts` |
 
@@ -432,7 +440,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The address has no account |
 | Consent | None needed: asked for |
 | Action | Choose a new password. Using it signs the account out everywhere |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | Template `password-reset`; `services/auth/better-auth.ts` |
 
@@ -446,7 +454,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The demo account; the account's first device |
 | Consent | None needed: about the account's safety |
 | Action | Open the security settings. The email says what to do if it was not them |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | Template `security-alert`; `services/email/security-email.service.ts`, `services/auth/security-alerts.ts`, `services/auth/sign-in-device.service.ts` |
 
@@ -460,7 +468,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The server has no file storage (the export downloads straight away); the export failed |
 | Consent | None needed: asked for |
 | Action | Download your data (opens the privacy settings) |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | Template `data-export-ready`; `services/data-export/data-export.service.ts` |
 
@@ -474,7 +482,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The demo account; a household viewer; the server cannot send it (the app offers the share sheet instead) |
 | Consent | None needed: asked for |
 | Action | Continue the setup (opens the web app at that step, after signing in) |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `bank_key_setup_link_requested` with the step, for each request the server took, sent or not. Whether the link was opened is not measured on its own |
 | Code | Template `bank-key-setup-link`; `services/email/bank-key-setup-link-email.service.ts`, `apps/mobile/src/features/banking/bank-key-handoff-action.tsx` |
 
@@ -488,7 +496,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The token was revoked; the server has no email provider |
 | Consent | None needed: about the account |
 | Action | Open API tokens |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | Template `api-token-expiry`; `jobs/api-token-expiry.worker.ts` |
 
@@ -502,7 +510,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The address is the demo account or the inviter's own; the household is full |
 | Consent | None from the person invited: a member asked for it, and they may have no account |
 | Action | Accept the invitation |
-| Languages | All four, in the language of the person who invites |
+| Languages | All five, in the language of the person who invites |
 | How we know it works | `household_invite_sent` and `household_invite_accepted` |
 | Code | Template `household-invite`; `services/household/household-invite.service.ts` |
 
@@ -516,7 +524,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The demo account; the inviter's account is no longer active; the server has no email provider |
 | Consent | None needed: about the household |
 | Action | Choose accounts to share (opens Accounts) |
-| Languages | English, Portuguese, Spanish, Italian and French |
+| Languages | All five |
 | How we know it works | Not measured (the acceptance itself is `household_invite_accepted`) |
 | Code | Template `household-invite-accepted`; `services/household/household-invite.service.ts` |
 
@@ -530,7 +538,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The other member added a separate copy instead |
 | Consent | None needed: about who sees their data |
 | Action | Review who sees this account |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | Template `account-shared`; `jobs/account-share-notice.worker.ts` |
 
@@ -544,7 +552,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The member left voluntarily, has a demo or inactive account, or the server has no email provider |
 | Consent | None needed: about the account |
 | Action | None |
-| Languages | English, Portuguese, Spanish, Italian and French |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | Template `household-member-removed`; `services/household/household-membership.service.ts` |
 
@@ -558,7 +566,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The demo account; the server has no email provider |
 | Consent | None needed: about the account |
 | Action | None |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured (the deletion itself is `account_deleted`) |
 | Code | Template `account-deleted`; `services/account/account-deletion.service.ts` |
 
@@ -592,7 +600,7 @@ account.
 | Never when | A household viewer; the demo; the address is not confirmed on a server that asks |
 | Consent | Email category `GROWTH`, on by default |
 | Action | Continue the key setup; or open the account, import or add a transaction; or connect a bank, import or add an account. "Import" is left out without file storage |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `activation_email_sent` with the version sent; `comms_email_sent` and `email_link_opened` with campaign `activation_bank_key_waiting`, `activation_first_transactions` or `activation_first_account`; before and after in [`activation-reporting.md`](analytics/activation-reporting.md) |
 | Code | Template `bank-key-waiting-nudge`, template `first-transactions-nudge`, template `activation-nudge`; `services/email/activation-nudge.service.ts` |
 
@@ -606,7 +614,7 @@ account.
 | Never when | They ever had data of their own, even if deleted; a sync or import is running; a household viewer; the demo; the address is not confirmed on a server that asks |
 | Consent | Email category `GROWTH`, on by default |
 | Action | Import a statement, or get started |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `activation_last_reminder` |
 | Code | Template `last-activation-nudge`; `services/email/last-activation-nudge.service.ts` |
 
@@ -620,9 +628,9 @@ account.
 | Never when | They had data before; everything was typed by hand; the demo; the address is not confirmed on a server that asks |
 | Consent | Email category `GROWTH`, on by default |
 | Action | See your transactions, or your portfolio |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `first_data` |
-| Code | Template `first-data`; `services/email/first-data-email.service.ts` |
+| Code | Template `first-data`, `services/email/first-data-email.service.ts`, `jobs/first-data-email.queue.ts` |
 
 #### While you were away
 
@@ -634,7 +642,7 @@ account.
 | Never when | Another optional email in the last three days; nothing new; one of their bank connections needs them; a household viewer; the demo; the address is not confirmed on a server that asks; the server does not know when they last came |
 | Consent | Email category `GROWTH`, on by default. The day of last use is kept only while this category is on |
 | Action | See your transactions |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `while_away`; [`retention.sql`](analytics/retention.sql) for the wider picture |
 | Code | Template `quiet`; `services/email/quiet-email.service.ts` |
 
@@ -648,7 +656,7 @@ account.
 | Never when | Another optional email in the last three days; a "while you were away" email in the last 30; an import or sync running; the server has no file storage; the demo; the address is not confirmed on a server that asks |
 | Consent | Email category `IMPORT_REMINDERS`, on by default |
 | Action | Import the statement, one link per account |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `import_reminder`; [`imports.sql`](analytics/imports.sql) for imports in general |
 | Code | Template `import-reminder`; `services/email/import-reminder.service.ts`, `services/email/import-reminder-window.ts` |
 
@@ -662,7 +670,7 @@ account.
 | Never when | The category has nothing available, or its figures are incomplete; the household still has an account on the old bank provider; the demo |
 | Consent | Email category `BUDGET_ALERTS`, on by default |
 | Action | View budgets |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `budget_alert` |
 | Code | Template `budget-threshold-alert`; `jobs/financial-emails.coordinator.ts`, `services/email/financial-email-user-worker.service.ts`, `services/budget/tenant-financial-aggregation.service.ts` |
 
@@ -676,7 +684,7 @@ account.
 | Never when | Nothing was spent that week; the household still has an account on the old bank provider; the demo |
 | Consent | Email category `WEEKLY_INSIGHTS`, on by default |
 | Action | View summary (opens Home) |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `weekly_insights` |
 | Code | Template `weekly-insights`; `jobs/financial-emails.coordinator.ts`, `services/email/financial-email-user-worker.service.ts` |
 
@@ -690,7 +698,7 @@ account.
 | Never when | The month had no activity; the household still has an account on the old bank provider; the demo; the server has no email provider |
 | Consent | Email category `MONTHLY_STORY`, on by default |
 | Action | See your reports |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `monthly_story` |
 | Code | Template `monthly-story`; `jobs/financial-emails.coordinator.ts`, `services/email/financial-email-user-worker.service.ts` |
 
@@ -704,7 +712,7 @@ account.
 | Never when | The access ended more than six days ago; it ended, on its date or early, and was [reconnected](#bank-alert-banner); the bank ended it early and that was already said; the failure is one the person cannot change; it was fixed before sending; the connection has no open account |
 | Consent | Email category `BANK_SYNC_ALERTS`, on by default |
 | Action | Reconnect your bank, or open the bank provider settings when Enable Banking refuses the key |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `bank_connection_alert`; [`bank-connections.sql`](analytics/bank-connections.sql) and [`bank-sync-failures.sql`](analytics/bank-sync-failures.sql) for the connections |
 | Code | Template `bank-sync-alert`; `services/bank-sync-alerts/bank-sync-alert-policy.ts`, `services/bank-sync-alerts/bank-sync-alert-email.channel.ts` |
 
@@ -714,13 +722,13 @@ account.
 |---|---|
 | Purpose | Bring back someone whose new bank connection did not load |
 | Audience and conditions | The bank was linked, but its first sync ended without all the data. It is not about someone who left the bank's page before finishing: nothing was linked then |
-| Timing and frequency | One hour after the failure, once per failure |
-| Never when | That same first sync was run again and finished in the meantime (a later regular sync that works does not stop the email); trying again cannot help (the bank no longer has the account, or it belongs to another household, or Enable Banking refuses the key) |
+| Timing and frequency | Once per incident. The initial sync queues `bank-recovery.send` directly for one hour after the final failure. The backup `bank-recovery.dispatch` worker is registered but unscheduled, so it does not periodically pick up missed jobs |
+| Never when | The same first sync succeeded before sending (a later regular sync does not count), or the failure is in `NO_RECOVERY_ERROR_CODES`. The account belongs to another household (`account_in_other_household`), the bank no longer shares it (`account_unavailable`), only the balance is missing (`balance_unavailable`) or the Enable Banking application is inactive (`provider_application_inactive`) |
 | Consent | Email category `ACCOUNT_RECOVERY`, on by default |
 | Action | View your accounts (opens Accounts), to see what came in and connect the bank again if something is missing |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `bank_recovery`; [`bank-sync-incidents.sql`](analytics/bank-sync-incidents.sql) for the failures |
-| Code | Template `bank-recovery`; `services/bank-sync/bank-recovery.service.ts`, `services/bank-sync/bank-sync-incident.service.ts` |
+| Code | Template `bank-recovery`, `services/bank-sync/bank-recovery.service.ts`, `services/bank-sync/bank-sync-incident.service.ts`, `jobs/account-initial-sync.worker.ts`, `jobs/worker.ts` |
 
 #### Card payment reminder
 
@@ -732,7 +740,7 @@ account.
 | Never when | The statement is paid; the owner left the household; the server has no email provider |
 | Consent | Email category `CREDIT_CARD_DUE_REMINDERS`, on by default |
 | Action | View statement |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `card_payment_reminder` |
 | Code | Template `credit-card-due-reminder`; `services/account/credit-card-due-reminder-email.channel.ts` |
 
@@ -760,7 +768,7 @@ all" does not stop them.
 | Never when | The category is off; no phone is registered; the cases of the email |
 | Consent | Push category `budgetAlerts`, off by default, and the phone's permission |
 | Action | Opens the budget's month |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `comms_push_sent`, `push_category_toggled` and `push_notification_opened` (`budgetAlerts`) |
 | Code | `services/push/budget-push.ts`, `services/push/push-messages.ts` |
 
@@ -774,7 +782,7 @@ all" does not stop them.
 | Never when | The access end date has passed; the category is off; no phone is registered; the cases of the email |
 | Consent | Push category `bankSyncAlerts`, off by default, and the phone's permission. The only one the app [offers](#phone-alerts-offer-mobile) |
 | Action | Opens the bank connections |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `comms_push_sent`, `push_offer_shown`, `push_category_toggled` and `push_notification_opened` (`bankSyncAlerts`) |
 | Code | `services/bank-sync-alerts/bank-sync-alert-push.channel.ts`, `services/push/push-messages.ts` |
 
@@ -788,7 +796,7 @@ all" does not stop them.
 | Never when | The category is off; no phone is registered; the statement is paid |
 | Consent | Push category `creditCardDueReminders`, off by default, and the phone's permission |
 | Action | Opens the card |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `comms_push_sent`, `push_category_toggled` and `push_notification_opened` (`creditCardDueReminders`) |
 | Code | `services/push/push-messages.ts`, `services/account/credit-card-due-reminder.service.ts` |
 
@@ -802,7 +810,7 @@ all" does not stop them.
 | Never when | No phone is registered |
 | Consent | None beyond the phone's permission: asked for |
 | Action | Opens the notification settings |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | `services/push/push-messages.ts`, `services/push/push-notifier.ts` |
 
@@ -810,13 +818,14 @@ all" does not stop them.
 
 Notices, cards, tours and offers. Error messages next to a form or a failed page load are not
 listed. In these entries **Timing and frequency** says how it goes away and whether it returns.
-Consent is "none asked" because the person is already using the app and nothing is sent to them.
+"None asked" means the notice appears in the app. Each entry says when an action needs confirmation.
 A dismissal is remembered on that browser or phone, not on the account, unless the entry says so.
 
 | Message | Where | Goes away when |
 |---|---|---|
 | [Demo banner](#demo-banner) | Web, mobile | Leaving the demo |
 | [Intro before sign-up](#intro-before-sign-up-mobile) | Mobile | Skipped or finished |
+| [Mobile pairing confirmation](#mobile-pairing-confirmation) | Mobile | Confirmed or cancelled |
 | [First server setup](#first-server-setup-web) | Web | The first account exists |
 | [Onboarding](#onboarding-web) | [Web](#onboarding-web), [mobile](#onboarding-mobile) | Skipped or finished |
 | [First account card](#first-account-card) | Web, mobile | The first account exists |
@@ -835,7 +844,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | Any other account |
 | Consent | None asked |
 | Action | Create an account (only where sign-up is open), or read how to host your own |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `demo_session_started` counts the demo sessions; `in_app_nudge_interacted` (`demo_banner`) tracks impressions and clicks; `from_demo` on `signup_started` and `signup` attributes sign-ups from the banner |
 | Code | `apps/web/components/layout/DemoBanner.tsx`, `apps/mobile/src/features/navigation/demo-banner.tsx` |
 
@@ -849,9 +858,23 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | Someone signed in on the phone before, or the app points at another server: those go straight to sign-in |
 | Consent | None asked. The goals are kept on the phone until there is an account |
 | Action | Sign up with Apple, Google or email; sign in; or open the demo |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `onboarding_step_viewed`, `onboarding_step_skipped` and `onboarding_goals_selected` (once the goals reach the account) |
 | Code | `apps/mobile/src/app/welcome.tsx`, `apps/mobile/src/features/intro/intro-screen.tsx`, `apps/mobile/src/lib/auth/first-run-intro.ts` |
+
+#### Mobile pairing confirmation
+
+| Field | |
+|---|---|
+| Purpose | Let the person check which server the phone will sign in to |
+| Audience and conditions | They open a pairing link at sign-in or scan a QR code from the server selection screen |
+| Timing and frequency | Once per request. The single-use code expires after two minutes. Confirming closes the sheet and shows progress or an error on the original screen. Cancel or Android Back drops the code |
+| Never when | There is no pending pairing request |
+| Consent | The phone shows the full server address and waits for confirmation before contacting the server or saving a session |
+| Action | Check the address, then confirm to exchange the code and sign in, or cancel |
+| Languages | All five |
+| How we know it works | Not measured |
+| Code | `apps/mobile/src/features/auth/pairing-confirm.tsx`, `apps/mobile/src/features/auth/pairing-notice.ts`, `apps/mobile/src/features/auth/use-pairing.ts`, `services/auth/mobile-pairing.service.ts` |
 
 #### First server setup (web)
 
@@ -863,7 +886,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | The server has an account |
 | Consent | None asked |
 | Action | Create the account; a link to the docs for each part that is off |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | `apps/web/app/[locale]/(no-layout)/setup/page.tsx`, `apps/web/components/instance-setup/InstanceSetupChecklist.tsx` |
 
@@ -877,7 +900,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | They finished it on any device; they are in the middle of a result brought from a calculator on the website; a link from an email or the mobile app opened one thing on Home, until they move on to another page |
 | Consent | None asked |
 | Action | Connect a bank, import, add by hand, or restore an export from another server |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `onboarding_started`, `onboarding_step_viewed`, `onboarding_step_skipped`, `onboarding_goals_selected`, `onboarding_completed` |
 | Code | `apps/web/components/onboarding/first-run/`, `apps/api/src/controller/onboarding.ts` |
 
@@ -891,7 +914,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | It was finished or skipped on any device |
 | Consent | None asked |
 | Action | Connect a bank, import, or add by hand |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `onboarding_step_viewed`, `onboarding_step_skipped`, `onboarding_goals_selected` and `onboarding_completed` |
 | Code | `apps/mobile/src/features/onboarding/onboarding-screen.tsx`, `apps/mobile/src/features/onboarding/onboarding-gate.hook.ts` |
 
@@ -905,7 +928,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | A household viewer; while the accounts load or failed to load |
 | Consent | None asked |
 | Action | Add an account by hand, import a statement (only with file storage), or connect a bank |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `bank_key_setup_started` from `home_card`, and `first_account_created` with the way in. The card itself is not measured |
 | Code | `apps/web/components/activation/NoAccountsCard.tsx`, `apps/mobile/src/features/net-worth/no-accounts-card.tsx` |
 
@@ -919,7 +942,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | The household has an account; the server has no demo household; the demo account |
 | Consent | None asked |
 | Action | "Look around with example data" opens Home, transactions, budgets and portfolio of the demo household, to read only. "Add my own data" goes back to the ways to add an account |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `example_data_opened`, by where it was opened. It counts neither as onboarding done nor as a first account |
 | Code | `apps/web/components/example/`, `apps/web/lib/example/`, `apps/mobile/src/features/example-data/`, `apps/api/src/middleware/example-household.ts` |
 
@@ -933,7 +956,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | The demo on the web. The account step is left out while the [first account card](#first-account-card) shows |
 | Consent | None asked |
 | Action | Opens the page of each step |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `in_app_nudge_interacted` (`setup_checklist`); the steps are `first_account_created`, `first_budget_created`, `first_portfolio_created` |
 | Code | `apps/web/components/activation/SetupChecklistCard.tsx`, `apps/mobile/src/features/net-worth/home-sections.tsx` |
 
@@ -947,7 +970,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | A household viewer, or an account shared to look at only |
 | Consent | None asked |
 | Action | Import a statement (only with file storage), add a transaction, or connect the bank instead |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | `apps/web/components/account/EmptyAccountActions.tsx`, `apps/mobile/src/features/accounts/empty-account-actions.tsx` |
 
@@ -961,7 +984,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | It was seen on any browser |
 | Consent | None asked |
 | Action | Next, then "Got it" |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | `apps/web/components/onboarding/AccountsOnboarding.tsx`, `AccountsTransactionsOnboarding.tsx`, `BudgetsMonthlyViewOnboarding.tsx` and `BudgetsYearlyViewOnboarding.tsx` beside it |
 
@@ -969,14 +992,45 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 
 | Message | Where | Goes away when |
 |---|---|---|
+| [Open banking read-only notice](#open-banking-read-only-notice) | Web, mobile | Collapsed or leaving the screen |
+| [Bank application inactive notice](#bank-application-inactive-notice) | Web, mobile | The error clears or they leave setup |
 | [Waiting bank key card](#waiting-bank-key-card) | Web, mobile | The key is active, or lapses |
 | [Bank alert banner](#bank-alert-banner) | Web, mobile | Dismissed or fixed |
 | [Bank connection result](#bank-connection-result) | Web, mobile | Leaving the page |
 | [Phone alerts offer](#phone-alerts-offer-mobile) | Mobile | Answered; shown once |
 | [Account sync badge](#account-sync-badge) | Web, mobile | The next good sync |
+| [Account bank unavailable notice](#account-bank-unavailable-notice) | Web, mobile | The bank shares the account again |
 | [Joint account question](#joint-account-question) | Web, mobile | Answered |
 | [Same card question](#same-card-question) | Web, mobile | Answered |
 | [Old provider banner](#old-provider-banner-web) | Web | The move is finished |
+
+#### Open banking read-only notice
+
+| Field | |
+|---|---|
+| Purpose | Explain that WonderMoney can read account details, balances and transactions but cannot move money or make payments |
+| Audience and conditions | On the web, someone adding an account from Accounts or a budget. On mobile, anyone viewing Connections in Settings |
+| Timing and frequency | Expand the Open Banking question each time on the web. The shorter mobile note stays on the Connections screen |
+| Never when | The web question is closed. The terms and privacy links appear only when the server provides both |
+| Consent | Reading the notice grants no access. The person authorizes access at their bank and can withdraw it there |
+| Action | Read about Enable Banking, consent expiry and how to stop syncing. The mobile note has no action |
+| Languages | All five |
+| How we know it works | Not measured |
+| Code | `apps/web/components/account/OpenBankingNotice.tsx`, `apps/mobile/src/features/banking/connections-screen.tsx` |
+
+#### Bank application inactive notice
+
+| Field | |
+|---|---|
+| Purpose | Explain why the household cannot connect a bank with its current Enable Banking application |
+| Audience and conditions | Enable Banking reports `enable_banking_application_not_activated` when listing banks or starting a connection |
+| Timing and frequency | Each time the error occurs, until it clears or the person leaves the screen |
+| Never when | The request succeeds or fails for another reason |
+| Consent | None asked |
+| Action | Reactivate the application in Enable Banking or register a new one and add its key. The web notice links to the setup guide and, outside onboarding, bank provider settings. Mobile gives instructions |
+| Languages | All five |
+| How we know it works | Not measured |
+| Code | `apps/web/components/account/BankApplicationInactiveNotice.tsx`, `apps/mobile/src/features/banking/connect-bank-screen.tsx`, `apps/mobile/src/features/banking/use-start-bank-connection.ts` |
 
 #### Waiting bank key card
 
@@ -988,7 +1042,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | A household viewer; the server's shared key covers the household |
 | Consent | None asked |
 | Action | Continue, at the step where they left off |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `in_app_nudge_interacted` (`waiting_bank_key_card`); [`bank-key-setup-funnel.sql`](analytics/bank-key-setup-funnel.sql); `bank_key_setup_abandoned` counts the lapsed ones |
 | Code | `apps/web/components/activation/BankKeyWaitingCard.tsx`, `apps/mobile/src/features/net-worth/bank-key-waiting-card.tsx` |
 
@@ -1002,7 +1056,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | The access ended, on its date or early, and a Reconnect took over any of its accounts, even if one stayed behind, for as long as that connection is not removed; the connection was removed or has no open account; the list could not load. A mobile app older than the ended access alert leaves it out |
 | Consent | None asked |
 | Action | Reconnect, or open the bank provider settings and the guide when Enable Banking refuses the key |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `in_app_nudge_interacted` (`bank_alert_banner`) |
 | Code | `apps/web/components/home-overview/BankAlertsBanner.tsx`, `apps/mobile/src/features/net-worth/bank-alert-banner.tsx`, `services/bank-sync-alerts/bank-sync-alert-in-app.ts` |
 
@@ -1021,7 +1075,7 @@ accounts.
 | Never when | They closed the bank's page and did not come back through it. On mobile the connection list then shows what happened |
 | Consent | None asked |
 | Action | Try again, add by hand or import; for no accounts, open Enable Banking to link the bank |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `bank_connection_completed`, `bank_connection_failed`, and on mobile `bank_connection_abandoned`; [`bank-connection-failures.sql`](analytics/bank-connection-failures.sql) |
 | Code | `apps/web/components/settings/BankConnectionReturn.tsx`, `apps/web/components/account/BankConnectionResultNotice.tsx`, `apps/web/components/account/BankAccountSyncStatusBanner.tsx`, `apps/mobile/src/features/banking/connections-route.tsx` |
 
@@ -1035,7 +1089,7 @@ accounts.
 | Never when | The demo; a server too old for push; the offer was made on this phone before |
 | Consent | "Turn on" asks for the phone's permission and turns on that category only |
 | Action | Turn on, not now, or open the notification settings |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `push_offer_shown` and `push_category_toggled` (`bankSyncAlerts`) |
 | Code | `apps/mobile/src/features/notifications/bank-alerts-push-offer.tsx`, `apps/mobile/src/features/notifications/use-bank-alerts-push-offer.ts` |
 
@@ -1049,9 +1103,23 @@ accounts.
 | Never when | Accounts added by hand |
 | Consent | None asked |
 | Action | None on the badge itself |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | `apps/web/components/account/AccountSyncBadge.tsx`, `services/account/account-sync-status.service.ts`, `apps/mobile/src/features/accounts/` |
+
+#### Account bank unavailable notice
+
+| Field | |
+|---|---|
+| Purpose | Identify the account the bank stopped sharing and say since when |
+| Audience and conditions | They open a linked account that may have closed at the bank or no longer be covered by their consent |
+| Timing and frequency | On the account page until the bank gives access again. The web [account sync badge](#account-sync-badge) shows a shorter warning in the list |
+| Never when | The account has no valid `bankUnavailableSince` date |
+| Consent | None asked |
+| Action | None |
+| Languages | All five |
+| How we know it works | Not measured |
+| Code | `apps/web/components/account/AccountBankUnavailable.tsx`, `apps/mobile/src/features/accounts/account-detail-screen.tsx` |
 
 #### Joint account question
 
@@ -1063,7 +1131,7 @@ accounts.
 | Never when | Nothing to decide. A household viewer sees it without the buttons |
 | Consent | None asked |
 | Action | Use the household's account (its owner then gets [Account shared](#account-shared)), or add a separate copy |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | `apps/web/components/banking/ExistingAccountOffers.tsx`, `apps/mobile/src/features/banking/existing-account-offers-section.tsx` |
 
@@ -1077,7 +1145,7 @@ accounts.
 | Never when | Nothing to decide. A household viewer sees it without the buttons |
 | Consent | None asked |
 | Action | Same card, a different card, or dismiss |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | `apps/web/components/banking/ReconnectCardQuestions.tsx`, `apps/mobile/src/features/banking/reconnect-card-questions-section.tsx` |
 
@@ -1091,7 +1159,7 @@ accounts.
 | Never when | No such account. The mobile app does not show it |
 | Consent | None asked |
 | Action | Open the bank connections |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | `apps/web/components/home-overview/LegacyBankMigrationBanner.tsx` |
 
@@ -1103,11 +1171,14 @@ accounts.
 | [Is this the same money?](#is-this-the-same-money) | Web, mobile | Linked, or dismissed for a year |
 | [Rule suggestion](#rule-suggestion) | Web, mobile | Answered or ignored |
 | [Ready-made rules offer](#ready-made-rules-offer) | Web, mobile | Installed or declined |
+| [Rule apply offer](#rule-apply-offer) | Web, mobile | Answered or closed |
+| [Budget suggestions card](#budget-suggestions-card) | Web, mobile | Leaving the wizard or category editor |
 | [Passkey offer](#passkey-offer-web) | Web | Answered; once |
 | [Assistant introduction](#assistant-introduction-web) | Web | Answered |
 | [Confirm your email notice](#confirm-your-email-notice) | Web, mobile | Confirmed |
 | [AI allowance notice](#ai-allowance-notice) | Web, mobile | The next day |
 | [Portfolio status notices](#portfolio-status-notices-web) | Web | The data is complete |
+| [Unconverted amounts and FX notices](#unconverted-amounts-and-fx-notices) | Web, mobile | The figures are complete |
 | [Store rating prompt](#store-rating-prompt-mobile) | Mobile | Answered or closed; at most once per app version |
 
 #### Home insights
@@ -1120,7 +1191,7 @@ accounts.
 | Never when | Nothing unusual |
 | Consent | None asked. No AI is involved |
 | Action | Opens the transactions or the budget behind it; "Ask the assistant" on the web when it is available |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `in_app_nudge_interacted` (`home_insights`) |
 | Code | `services/insights/insights.generators.ts`, `services/insights/insights.constants.ts`, `apps/web/components/home-overview/InsightsSection.tsx`, `apps/mobile/src/features/net-worth/home-sections.tsx` |
 
@@ -1134,7 +1205,7 @@ accounts.
 | Never when | Everything is linked |
 | Consent | None asked |
 | Action | Link a portfolio |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | `services/portfolio/portfolio-account-link.ts`, `apps/web/components/home-overview/PortfolioLinkSuggestion.tsx`, `apps/mobile/src/features/net-worth/portfolio-link-suggestion.tsx` |
 
@@ -1148,7 +1219,7 @@ accounts.
 | Never when | It was declined for that pattern |
 | Consent | None asked. No rule is made without their confirmation |
 | Action | Create rule, or don't suggest again |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `in_app_nudge_interacted` (`rule_suggestion`) |
 | Code | `services/rules/rule-suggestion.service.ts`, `apps/web/components/rules/useRuleSuggestionPrompt.ts`, `apps/mobile/src/features/rules/rule-suggestion-prompt.tsx` |
 
@@ -1162,9 +1233,37 @@ accounts.
 | Never when | Any of the set is installed; on mobile, in the demo |
 | Consent | None asked. Nothing is installed without a preview and a confirmation |
 | Action | Preview, then add |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `in_app_nudge_interacted` (`ready_made_rules`) |
 | Code | `apps/web/components/rules/RulePresetOffer.tsx`, `apps/mobile/src/features/rules/rule-preset-offer.tsx` |
+
+#### Rule apply offer
+
+| Field | |
+|---|---|
+| Purpose | Show how many existing transactions a saved rule would change |
+| Audience and conditions | They save a rule and the preview finds changes. Web offers this only for an active rule. Installing ready-made rules in web Settings also offers to run all active rules if any were added |
+| Timing and frequency | After each qualifying save or installation. Closing the dialog or sheet during a run leaves it running in the background |
+| Never when | The preview fails or finds no changes. On the web, opening the dialog by hand can still show a zero count |
+| Consent | Only confirmation starts a run. It includes hidden transactions but skips accounts the person cannot edit |
+| Action | Apply or choose "Not now" |
+| Languages | All five |
+| How we know it works | Not measured |
+| Code | `apps/web/components/rules/ApplyRulesDialog.tsx`, `apps/mobile/src/features/rules/rule-apply-offer.tsx`, `services/rules/rule-run.service.ts` |
+
+#### Budget suggestions card
+
+| Field | |
+|---|---|
+| Purpose | Suggest a category limit from the median spending on visible, open accounts over the last three complete budget months, rounded up to a multiple of five |
+| Audience and conditions | Someone choosing categories in the web budget wizard or editing a category in either app |
+| Timing and frequency | Each time they open the step or editor. The amount follows the chosen recurrence |
+| Never when | The category has spending in fewer than two months or its median is zero. The editor shows no suggestion if the request fails |
+| Consent | Nothing changes automatically |
+| Action | In the web wizard, apply one suggestion or all of them. In either editor, use the suggestion to fill the amount, then save |
+| Languages | All five |
+| How we know it works | Not measured |
+| Code | `apps/web/components/budget/BudgetSuggestionsCard.tsx`, `apps/web/components/budget/BudgetCategoryEditSheet.tsx`, `apps/mobile/src/features/budgets/use-budget-suggestions.ts`, `apps/mobile/src/features/budgets/budget-category-editor.tsx`, `services/budget/budget-suggestions.service.ts`, `services/budget/budget-suggestions.ts` |
 
 #### Passkey offer (web)
 
@@ -1176,7 +1275,7 @@ accounts.
 | Never when | It was answered in that browser; the browser does not store the answer |
 | Consent | None asked |
 | Action | Add a passkey, or not now |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | `in_app_nudge_interacted` (`passkey_offer`) |
 | Code | `apps/web/components/auth/PasskeyOffer.tsx`, `apps/web/lib/auth/passkey-offer.ts` |
 
@@ -1190,7 +1289,7 @@ accounts.
 | Never when | The server has no assistant; they hid AI features |
 | Consent | This is the consent: nothing is sent to the AI provider before "Enable" |
 | Action | Enable, or not now |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | `apps/web/components/assistant/AssistantConsentScreen.tsx`, `apps/web/components/assistant/AssistantPanel.tsx` |
 
@@ -1204,7 +1303,7 @@ accounts.
 | Never when | The server does not ask |
 | Consent | None asked |
 | Action | [Resend the email](#confirm-your-address); in an import, match the columns again |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | `apps/web/components/auth/EmailVerificationNotice.tsx`, `apps/mobile/src/features/imports/column-match-notice.tsx` |
 
@@ -1218,7 +1317,7 @@ accounts.
 | Never when | There is allowance left |
 | Consent | None asked |
 | Action | None; an import goes on with the columns picked by hand |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | `apps/web/components/assistant/AiAllowanceNotice.tsx`, `apps/mobile/src/features/imports/column-match-notice.tsx` |
 
@@ -1232,9 +1331,23 @@ accounts.
 | Never when | Everything is known |
 | Consent | None asked |
 | Action | None |
-| Languages | All four |
+| Languages | All five |
 | How we know it works | Not measured |
 | Code | `apps/web/components/portfolio/PortfolioHistoryStatusBanner.tsx`, `apps/web/components/portfolio/PortfolioUnclassifiedHoldingsBanner.tsx` |
+
+#### Unconverted amounts and FX notices
+
+| Field | |
+|---|---|
+| Purpose | Explain when a missing exchange rate makes a total, chart or gain incomplete |
+| Audience and conditions | An account or transaction is left out, a portfolio is missing on some days of its history, or a fee that could not be converted counts as zero |
+| Timing and frequency | Beside the affected figures each time they appear, until conversion is complete. Cannot be dismissed |
+| Never when | The data is complete or the server reports no missing conversions |
+| Consent | None asked |
+| Action | None. Both apps name the affected currencies when known. The web note then explains that rates update automatically |
+| Languages | All five |
+| How we know it works | Not measured |
+| Code | `apps/web/components/ui/UnconvertedAmountsNotice.tsx`, `apps/web/components/portfolio/PortfolioHistoryCurrencyNotice.tsx`, `apps/web/components/portfolio/FeeConversionNotice.tsx`, `apps/mobile/src/components/ui/unconverted-amounts-note.tsx`, `apps/mobile/src/features/portfolios/portfolio-performance-chart.tsx`, `apps/mobile/src/features/portfolios/fee-conversion-notice.tsx` |
 
 #### Store rating prompt (mobile)
 
