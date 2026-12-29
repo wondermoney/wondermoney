@@ -264,6 +264,18 @@ const AccountTransactionImportModal: React.FC<
     return funnel;
   };
 
+  const rejectFile = (reason: "empty_file" | "size_limit" | "unsupported_file") => {
+    clearFile();
+    const messages = {
+      empty_file: "import-statement-empty",
+      size_limit: source === "pdf" ? "import-pdf-too-large" : "import-statement-too-large",
+      unsupported_file: source === "pdf" ? "import-pdf-unsupported" : "import-statement-unsupported",
+    } as const;
+    setUnsupported(reason === "unsupported_file");
+    setReadError(t(messages[reason]));
+    newFunnel(source).failed({ reason, step: "upload" });
+  };
+
   /** Reads the uploaded file, as found or with the person's columns, and shows the result. */
   const readFile = async (
     accountId: string,
@@ -313,10 +325,8 @@ const AccountTransactionImportModal: React.FC<
       }
     } catch (error) {
       if (sequence !== readSequenceRef.current) return;
-      funnel?.failed({
-        reason: importFailureReason(error, "read"),
-        step: "read",
-      });
+      const reason = importFailureReason(error, "read");
+      funnel?.failed({ reason, step: "read" });
       const rateLimited = notifyIfRateLimited(error);
       if (nextMapping) {
         // The file was read before, so this is not about the file: keep the columns.
@@ -336,8 +346,9 @@ const AccountTransactionImportModal: React.FC<
         return;
       }
       if (!rateLimited) {
-        setUnsupported(true);
-        setReadError(t("import-statement-unreadable"));
+        const message = previewErrorMessage(reason);
+        setUnsupported(message === "import-statement-unreadable" || message === "import-statement-unsupported");
+        setReadError(t(message));
       }
       setPreview(undefined);
     } finally {
@@ -662,7 +673,7 @@ const AccountTransactionImportModal: React.FC<
             disabled={isLoading || !canImport}
             form="import-account-transactions-form"
           >
-            {t("import-review-start")}
+            {t(source === "pdf" ? "import-pdf-read" : "import-review-start")}
           </Button>
         )
       }
@@ -783,8 +794,13 @@ const AccountTransactionImportModal: React.FC<
                     <FileUploader
                       value={files}
                       onValueChange={(nextFiles) => {
+                        const file = nextFiles[0];
+                        if (file && !file.size) return rejectFile("empty_file");
+                        // The browser may accept a ZIP or PDF by its generic MIME type alone.
+                        if (file && source === "statement" && !isStatementFile(file))
+                          return rejectFile("unsupported_file");
                         field.onChange(nextFiles);
-                        if (!nextFiles[0]) {
+                        if (!file) {
                           clearFile();
                           return;
                         }
@@ -792,13 +808,10 @@ const AccountTransactionImportModal: React.FC<
                         setFiles(nextFiles);
                         clearErrors("files");
                         setReadError(undefined);
-                        if (source !== "pdf")
-                          uploadAndRead(nextFiles[0], selectedAccountId);
+                        if (source === "pdf") funnelFor(file, "pdf");
+                        else uploadAndRead(file, selectedAccountId);
                       }}
-                      onReject={(reason) => {
-                        setUnsupported(reason === "unsupported_file");
-                        newFunnel(source).failed({ reason, step: "upload" });
-                      }}
+                      onReject={rejectFile}
                       accept={
                         isAppSource(source)
                           ? APP_EXPORT_ACCEPT
@@ -925,6 +938,20 @@ const AccountTransactionImportModal: React.FC<
   );
 };
 
+function previewErrorMessage(reason: ReturnType<typeof importFailureReason>) {
+  switch (reason) {
+    case "columns_not_found": return "import-statement-no-columns";
+    case "too_many_rows": return "import-statement-too-many-rows";
+    case "too_many_columns": return "import-statement-too-many-columns";
+    case "size_limit": return "import-statement-too-large";
+    case "unsupported_file": return "import-statement-unsupported";
+    case "storage":
+    case "network":
+    case "server_error": return "toast-import-transactions-error";
+    default: return "import-statement-unreadable";
+  }
+}
+
 /** A bank statement: CSV, Excel, OFX/QFX, QIF or CAMT.053 XML. */
 const STATEMENT_ACCEPT = {
   "text/csv": [".csv"],
@@ -940,6 +967,12 @@ const STATEMENT_ACCEPT = {
   "text/xml": [".ofx", ".qfx", ".xml"],
   "application/octet-stream": [".ofx", ".qfx", ".qif", ".xml"],
 };
+
+function isStatementFile(file: File) {
+  if (file.type === "application/pdf" || file.type === "application/zip" || /^(image|audio|video)\//.test(file.type)) return false;
+  const extension = /\.[a-z0-9]+$/i.exec(file.name.trim())?.[0].toLowerCase();
+  return !extension || Object.values(STATEMENT_ACCEPT).flat().includes(extension);
+}
 
 /** A PDF bank statement, read by the vision model. */
 const PDF_ACCEPT = { "application/pdf": [".pdf"] };

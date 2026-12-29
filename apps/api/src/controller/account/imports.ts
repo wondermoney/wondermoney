@@ -165,5 +165,6 @@ const PREVIEW_ERROR_CODES: Partial<Record<AnalyticsImportFailureReason, ErrorCod
 function unreadablePreview(error: unknown, fallback?: AnalyticsImportFailureReason): BadRequestError {
   const reason = importReadFailureReason(error, fallback);
   logImportReadFailure({ format: 'statement', kind: 'transactions', reason });
-  return new BadRequestError(error instanceof Error ? error.message : 'Could not read the file', PREVIEW_ERROR_CODES[reason]);
+  // BadRequestError logs its message. Parser and storage errors can quote a row or object name.
+  return new BadRequestError('Could not read the file', PREVIEW_ERROR_CODES[reason]);
 }

@@ -2,12 +2,12 @@ import { csv, type transactionImport } from '@wondermoney/shared';
 
 import { isRefusedUpload, isSpreadsheetUpload, parseSpreadsheetRows, SpreadsheetBusyError } from '@service/account/csv-upload-boundary.service';
 import type { AiNotUsedReason } from '@service/ai/ai-availability';
-import { ERROR_CODE } from '@utils/errors';
+import { BadRequestError, ERROR_CODE } from '@utils/errors';
 import logger from '@utils/logger';
 
 import { requestStatementMapping } from './account-statement-mapping-openai';
 import type { StatementColumns, StatementMapping } from './account-statement-mapping.schema';
-import { type AppliedStatement, applyStatementMapping, findHeaderRow, inferFormats, isMappingComplete, readStatementGrid, reconcileColumns, type StatementGrid, statementHeaders, statementMappingPromptInput, suggestColumnsByName } from './account-statement-reader';
+import { type AppliedStatement, applyStatementMapping, findHeaderRow, inferFormats, isMappingComplete, matchStatementColumns, readStatementGrid, reconcileColumns, type StatementGrid, statementHeaders, statementMappingPromptInput, suggestColumnsByName } from './account-statement-reader';
 
 /**
  * Works out how to read a statement file, cheapest first:
@@ -50,6 +50,7 @@ export interface StatementDetection {
   aiNotUsedReason?: AiNotUsedReason;
   /** Every date could be day first or month first; `mapping.dateFormat` is the order they are read in. */
   ambiguousDateFormat: boolean;
+  ambiguousDecimalSeparator?: boolean;
   /** The file's transactions under `mapping`; absent when the bank parser read it. */
   applied?: AppliedStatement;
   bankName?: string;
@@ -69,9 +70,11 @@ export async function detectStatement(input: DetectStatementInput): Promise<Stat
   if (input.mapping) {
     const grid = await readStatementGrid(input.buffer);
     const { columns, headerRowIndex } = input.mapping;
+    const { ambiguousDateFormat, ambiguousDecimalSeparator } = inferFormats(grid, headerRowIndex, columns, input.language);
     return {
       // Choosing a column is not choosing the date order: it stays in question while the dates allow both.
-      ambiguousDateFormat: inferFormats(grid, headerRowIndex, columns, input.language).ambiguousDateFormat,
+      ambiguousDateFormat,
+      ambiguousDecimalSeparator,
       applied: applyStatementMapping(grid, input.mapping),
       headers: statementHeaders(grid, headerRowIndex),
       mapping: input.mapping,
@@ -86,13 +89,18 @@ export async function detectStatement(input: DetectStatementInput): Promise<Stat
 
   const grid = await readStatementGrid(input.buffer);
   const headerRowIndex = findHeaderRow(grid);
-  const byName = suggestColumnsByName(grid, headerRowIndex, input.language);
+  // The pickers require three distinct columns. An empty export cannot be fixed by matching it.
+  if (!grid.some((row, index) => index > headerRowIndex && row.length >= 3 && row.some((cell) => cell !== ''))) {
+    throw new BadRequestError('No statement rows with three columns', ERROR_CODE.IMPORT_FILE_COLUMNS_NOT_FOUND);
+  }
+  const { columns: byName, needsChoice } = matchStatementColumns(grid, headerRowIndex, input.language);
   const fromNames = tryMapping(grid, headerRowIndex, byName, false, input.language);
   if (fromNames) return { ...fromNames, source: 'columns' };
 
-  let aiNotUsedReason = input.model?.notUsedReason;
-  if (input.model?.allowed && !(await input.model.spend())) aiNotUsedReason = ERROR_CODE.AI_ALLOWANCE_EXHAUSTED;
-  else if (input.model?.allowed) {
+  const model = needsChoice ? undefined : input.model;
+  let aiNotUsedReason = model?.notUsedReason;
+  if (model?.allowed && !(await model.spend())) aiNotUsedReason = ERROR_CODE.AI_ALLOWANCE_EXHAUSTED;
+  else if (model?.allowed) {
     try {
       const guess = await requestStatementMapping(statementMappingPromptInput(grid, headerRowIndex));
       // A small model can misplace a column the values already settle; each header row it or the
@@ -104,8 +112,8 @@ export async function detectStatement(input: DetectStatementInput): Promise<Stat
       });
       const best = readings.sort((a, b) => b.applied.rows.length - a.applied.rows.length)[0];
       if (best) return { ...best, source: 'model' };
-    } catch (error) {
-      logger.warn({ error: error instanceof Error ? error.message : String(error) }, 'Statement column mapping by model failed');
+    } catch {
+      logger.warn('Statement column mapping by model failed');
     }
   }
 
@@ -113,6 +121,7 @@ export async function detectStatement(input: DetectStatementInput): Promise<Stat
   return {
     aiNotUsedReason,
     ambiguousDateFormat: formats.ambiguousDateFormat,
+    ambiguousDecimalSeparator: formats.ambiguousDecimalSeparator,
     headers: statementHeaders(grid, headerRowIndex),
     mapping: { columns: byName, dateFormat: formats.dateFormat, decimalSeparator: formats.decimalSeparator, headerRowIndex, invertAmounts: false },
     source: 'none',
@@ -121,19 +130,20 @@ export async function detectStatement(input: DetectStatementInput): Promise<Stat
 
 function tryMapping(grid: StatementGrid, headerRowIndex: number, columns: Partial<StatementColumns>, invertAmounts: boolean, language: string | undefined) {
   if (!isMappingComplete(columns)) return undefined;
-  const { ambiguousDateFormat, dateFormat, decimalSeparator } = inferFormats(grid, headerRowIndex, columns, language);
+  const { ambiguousDateFormat, ambiguousDecimalSeparator, dateFormat, decimalSeparator } = inferFormats(grid, headerRowIndex, columns, language);
   // Money out and money in columns already say the sign: only a single amount column can be the wrong way round.
   const mapping: StatementMapping = { columns, dateFormat, decimalSeparator, headerRowIndex, invertAmounts: invertAmounts && columns.amount !== undefined };
   const applied = applyStatementMapping(grid, mapping);
   const read = applied.rows.length;
   if (read === 0 || read / (read + applied.invalid.length) < MIN_VALID_SHARE) return undefined;
-  return { ambiguousDateFormat, applied, headers: statementHeaders(grid, headerRowIndex), mapping };
+  return { ambiguousDateFormat, ambiguousDecimalSeparator, applied, headers: statementHeaders(grid, headerRowIndex), mapping };
 }
 
 /** The bank's own parser's rows, when this file is that bank's export and they read cleanly. */
 export interface StatementPreview {
   aiNotUsedReason?: AiNotUsedReason;
   ambiguousDateFormat: boolean;
+  ambiguousDecimalSeparator?: boolean;
   bankName?: string;
   firstDate?: string;
   headers: string[];
@@ -173,9 +183,11 @@ export function toStatementPreview(detection: StatementDetection, accountCurrenc
   return {
     aiNotUsedReason: detection.aiNotUsedReason,
     ambiguousDateFormat: detection.ambiguousDateFormat,
+    ambiguousDecimalSeparator: detection.ambiguousDecimalSeparator,
     bankName: detection.bankName,
     firstDate: dates.length ? isoDay(Math.min(...dates)) : undefined,
-    headers: detection.headers,
+    // Repeated labels must still be distinguishable in the column pickers.
+    headers: detection.headers.map((header, index, headers) => headers.indexOf(header) === headers.lastIndexOf(header) ? header : `${header} (${index + 1})`),
     invalidRows: detection.applied?.invalid.length ?? 0,
     lastDate: dates.length ? isoDay(Math.max(...dates)) : undefined,
     mapping: detection.mapping,

@@ -56,7 +56,8 @@ export function TransactionImportColumnsScreen({ state, locale, onMappingChange,
   const { t } = useTranslation()
   const palette = usePalette()
   const { busy, failure, mapping, preview, unmatched } = state
-  const [adjusting, setAdjusting] = useState(preview.source === 'none')
+  const [adjusting, setAdjusting] = useState(preview.source === 'none' || preview.ambiguousDateFormat || !!preview.ambiguousDecimalSeparator)
+  const incomplete = mapping && !isStatementMappingComplete(mapping)
   const readFailed = failure?.step === 'read'
   const canReadAgain = readFailed && isStatementMappingComplete(mapping)
   // Once the person's own columns read rows, there is nothing left to match; a full set that failed is read again instead.
@@ -66,7 +67,7 @@ export function TransactionImportColumnsScreen({ state, locale, onMappingChange,
   const announcement = busy ? null
     : matchable?.retried && failure?.step !== 'match' ? t(RETRY_ANSWER[matchable.problem])
       : failure ? t(`transactionImport.failures.${failure.reason}`)
-        : summaryLines(preview, locale, t).join(' ')
+        : incomplete ? t('transactionImport.columns.source.none') : summaryLines(preview, locale, t).join(' ')
   useEffect(() => {
     if (announcement) AccessibilityInfo.announceForAccessibility(announcement)
   }, [announcement])
@@ -79,7 +80,9 @@ export function TransactionImportColumnsScreen({ state, locale, onMappingChange,
           <PageHeader title={t('transactionImport.title')} />
           <Text numberOfLines={1} variant="metaStrong">{state.fileName}</Text>
 
-          {readFailed ? null : <PreviewSummary locale={locale} preview={preview} />}
+          {readFailed ? null : incomplete ? (
+            <Text tone="muted" variant="meta">{t('transactionImport.columns.source.none')}</Text>
+          ) : <PreviewSummary locale={locale} preview={preview} />}
 
           {failure ? (
             <Notice
@@ -146,6 +149,7 @@ function summaryLines(preview: StatementPreviewDto, locale: string, t: TFunction
     sourceLine(preview, t),
     preview.invalidRows > 0 ? t('transactionImport.columns.invalidRows', { count: preview.invalidRows }) : null,
     preview.ambiguousDateFormat && hasRows ? t(`transactionImport.columns.ambiguousDates.${preview.mapping?.dateFormat ?? 'DMY'}`) : null,
+    preview.ambiguousDecimalSeparator && hasRows ? t(preview.mapping?.decimalSeparator === ',' ? 'transactionImport.columns.decimalComma' : 'transactionImport.columns.decimalPoint') : null,
   ].filter((line) => line !== null)
 }
 
@@ -173,7 +177,7 @@ function PreviewSummary({ preview, locale }: { preview: StatementPreviewDto; loc
         <List divided testID="transaction-import-sample">
           {preview.sample.map((row, index) => (
             <ListRow
-              figure={<Amount currency={row.currency} delta locale={locale} size="amount" value={row.amount} />}
+              figure={<Amount currency={row.currency} delta locale={locale} maximumFractionDigits={4} size="amount" value={row.amount} />}
               key={index}
               meta={[formatImportDay(row.date, locale)]}
               title={row.description.trim() || MISSING}

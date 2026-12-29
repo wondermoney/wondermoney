@@ -26,7 +26,7 @@ import { checkImportFile, columnlessImportFormat, decideUpload, type Transaction
 import { keepTransactionImportFunnel } from './transaction-import-funnel'
 import { uploadTransactionImportFile } from './transaction-import-upload'
 
-export type TransactionImportFailure = 'demo' | 'read-only' | 'account-read-only' | 'access' | 'mfa' | 'cancelled' | 'network' | 'conflict' | 'rate-limited' | 'upload-failed' | 'unsupported-bank' | 'unknown-format' | 'pdf' | 'pdf-verify' | 'pdf-allowance' | 'pdf-size' | 'unsupported-type' | 'too-large' | 'unreadable' | 'general'
+export type TransactionImportFailure = 'demo' | 'read-only' | 'account-read-only' | 'access' | 'mfa' | 'cancelled' | 'network' | 'conflict' | 'rate-limited' | 'upload-failed' | 'unsupported-bank' | 'unknown-format' | 'pdf' | 'pdf-verify' | 'pdf-allowance' | 'pdf-size' | 'unsupported-type' | 'too-large' | 'empty' | 'no-columns' | 'too-many-columns' | 'too-many-rows' | 'unreadable' | 'general'
 
 /** A statement read but not staged: how it reads, and the columns as the person last set them. */
 export type TransactionImportColumnsPhase = Readonly<{
@@ -86,6 +86,14 @@ const failedRead = (columns: TransactionImportColumnsPhase) => (columns.failure?
 
 /** The preview answers 400 when it cannot open the file. */
 function classifyReadFailure(error: unknown): TransactionImportFailure {
+  switch (importFailureReason(error, 'read')) {
+    case 'columns_not_found': return 'no-columns'
+    case 'too_many_rows': return 'too-many-rows'
+    case 'too_many_columns': return 'too-many-columns'
+    case 'size_limit': return 'too-large'
+    case 'unsupported_file': return 'unsupported-type'
+    case 'storage': return 'upload-failed'
+  }
   return error instanceof ApiError && error.code === 'http' && error.status === 400 ? 'unreadable' : classifyTransactionImportFailure(error)
 }
 
@@ -147,7 +155,7 @@ export function useTransactionImport() {
     const refuse = (reason: TransactionImportFailure) => {
       if (!current()) return null
       setState({ phase: 'error', reason })
-      funnel.failed({ step: 'upload', reason: reason === 'too-large' ? 'size_limit' : 'unsupported_file' })
+      funnel.failed({ step: 'upload', reason: reason === 'too-large' ? 'size_limit' : reason === 'empty' ? 'empty_file' : 'unsupported_file' })
       return null
     }
     const stop = (reason: TransactionImportFailure, error: unknown) => {
@@ -217,14 +225,21 @@ export function useTransactionImport() {
     }
   }, [guardAccess, readPreview, runtime, stage])
 
+  // Choosing a PDF is separate from agreeing to send it. A local refusal has no request phase.
+  const selectPdf = (size: number, maxBytes: number) => {
+    const funnel = new ImportFunnel({ kind: 'transactions', format: 'pdf', send: captureAnalyticsEvent })
+    funnelRef.current = funnel
+    funnel.started()
+    if (size <= 0 || size > maxBytes) funnel.failed({ step: 'upload', reason: size <= 0 ? 'empty_file' : 'size_limit' })
+  }
+
   // Only after the person agrees to send the PDF pages to the server's AI provider.
   const pdfInFlight = useRef(false)
   const startPdf = async (accountId: number, file: TransactionImportFile & { size: number }): Promise<TransactionImportSessionDto | null> => {
     if (pdfInFlight.current) return null
     pdfInFlight.current = true
     const sequence = ++sequenceRef.current
-    const funnel = new ImportFunnel({ kind: 'transactions', format: 'pdf', send: captureAnalyticsEvent })
-    funnel.started()
+    const funnel = funnelRef.current
     setState({ phase: 'uploading' })
     let phase: 'presign' | 'file_put' | 'import_start' = 'presign'
     let waitingId: string | undefined
@@ -240,8 +255,10 @@ export function useTransactionImport() {
       phase = 'import_start'
       const parsed = await runtime.apiClient.write(createParseTransactionImportEndpoint(session.id), { body: {}, commit: () => undefined })
       if (sequence !== sequenceRef.current) return null
-      funnel.moveTo('read')
-      keepTransactionImportFunnel(session.id, funnel)
+      if (funnel) {
+        funnel.moveTo('read')
+        keepTransactionImportFunnel(session.id, funnel)
+      }
       setState({ phase: 'staged', session: parsed.session })
       return parsed.session
     } catch (error) {
@@ -250,7 +267,7 @@ export function useTransactionImport() {
       if (sequence !== sequenceRef.current) return null
       guardAccess(error)
       const reason = importFailureReason(error, phase)
-      funnel.failed({ step: 'upload', phase, reason })
+      funnel?.failed({ step: 'upload', phase, reason })
       setState({ phase: 'error', reason: reason === 'verification_required' ? 'pdf-verify'
         : reason === 'allowance_exhausted' ? 'pdf-allowance'
         : reason === 'size_limit' ? 'pdf-size'
@@ -336,7 +353,7 @@ export function useTransactionImport() {
   /** Stages the statement as previewed. Resolves with the session, or `null` when that failed: the columns stay to try again. */
   const confirmColumns = useCallback(async (): Promise<TransactionImportSessionDto | null> => {
     const uploaded = uploadedRef.current
-    if (!columns || columns.busy || !uploaded) return null
+    if (!columns || columns.busy || !uploaded || failedRead(columns) || !canImportPreview(columns.preview, columns.mapping)) return null
     const sequence = ++sequenceRef.current
     setState({ ...columns, busy: 'starting', failure: null })
     try {
@@ -359,8 +376,9 @@ export function useTransactionImport() {
   const reset = useCallback(() => {
     sequenceRef.current += 1
     uploadedRef.current = null
+    funnelRef.current = null
     setState({ phase: 'idle' })
   }, [])
 
-  return { state, start, startPdf, changeMapping, retryRead, retryMatch, confirmColumns, reset }
+  return { state, start, selectPdf, startPdf, changeMapping, retryRead, retryMatch, confirmColumns, reset }
 }

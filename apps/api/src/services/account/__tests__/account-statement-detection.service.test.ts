@@ -185,3 +185,73 @@ describe('working out how to read a statement', () => {
     expect(detection.source).toBe('none');
   });
 });
+
+describe('bank CSV previews', () => {
+  it.each([
+    ['UTF-8', ';', (text: string) => Buffer.from(text)],
+    ['UTF-16LE', '\t', (text: string) => Buffer.from(text, 'utf16le')],
+    ['UTF-16BE', '|', (text: string) => Buffer.from(text, 'utf16le').swap16()],
+  ] as const)('reads a marked %s export with a preamble, quoted separator and decimal comma', async (_, separator, encode) => {
+    const buffer = encode(['\uFEFFExtract', ['Data movimento', 'Descrição', 'Montante', 'Saldo'].join(separator), ['25/04/2026', `"Café${separator} chá"`, '-12,45', '987,55'].join(separator)].join('\r\n'));
+    const spend = vi.fn();
+    const preview = toStatementPreview(await detectStatement({ buffer, model: { allowed: true, spend } }), 'EUR');
+    expect(preview).toMatchObject({
+      mapping: { columns: { amount: 2, date: 0, description: 1 }, decimalSeparator: ',', headerRowIndex: 1 },
+      sample: [{ amount: -12.45, date: '2026-04-25', description: separator === '\t' ? 'Café chá' : `Café${separator} chá` }],
+      source: 'columns',
+    });
+    expect(spend).not.toHaveBeenCalled();
+  });
+
+  it('distinguishes an Italian transaction amount from an unrelated numeric column and the balance', async () => {
+    const buffer = Buffer.from('Data operazione,Causale,Importo,Saldo,Codice\n2026-04-25,Spesa,-12.45,987.55,1234');
+    expect(toStatementPreview(await detectStatement({ buffer }), 'EUR')).toMatchObject({ sample: [{ amount: -12.45, description: 'Spesa' }], source: 'columns' });
+  });
+
+  it('leaves competing amounts for the person, even with AI enabled, then previews their choice', async () => {
+    const buffer = Buffer.from('Date;Description;Amount;Amount\n03/04/2026;Shop;8.00;-12.45');
+    const spend = vi.fn();
+    const preview = toStatementPreview(await detectStatement({ buffer, model: { allowed: true, spend } }), 'EUR');
+    expect(preview.source).toBe('none');
+    expect(preview.mapping?.columns).toEqual({ date: 0, description: 1 });
+    expect(preview.headers).toEqual(['Date', 'Description', 'Amount (3)', 'Amount (4)']);
+    expect(preview.sample).toEqual([]);
+    expect(spend).not.toHaveBeenCalled();
+    if (!preview.mapping) throw new Error('Expected editable columns');
+    const mapping = { ...preview.mapping, columns: { amount: 3, date: 0, description: 1 }, dateFormat: 'MDY' as const };
+    expect(toStatementPreview(await detectStatement({ buffer, mapping }), 'EUR')).toMatchObject({ sample: [{ amount: -12.45, date: '2026-03-04' }] });
+  });
+
+  it('does not pick the first of two unnamed date columns', async () => {
+    const buffer = Buffer.from('A;B;Description;Amount\n03/04/2026;04/04/2026;Shop;-8.00');
+    const preview = toStatementPreview(await detectStatement({ buffer }), 'EUR');
+    expect(preview.source).toBe('none');
+    expect(preview.mapping?.columns).toEqual({ amount: 3, description: 2 });
+  });
+
+  it('flags amounts whose value depends on the number format, including after correction', async () => {
+    const buffer = Buffer.from('Date;Description;Amount\n03/04/2026;Shop;-1.234');
+    const preview = toStatementPreview(await detectStatement({ buffer, language: 'PT' }), 'EUR');
+    expect(preview).toMatchObject({ ambiguousDateFormat: true, ambiguousDecimalSeparator: true, sample: [{ amount: -1234 }] });
+    if (!preview.mapping) throw new Error('Expected editable columns');
+    const mapping = { ...preview.mapping, columns: { amount: 2, date: 0, description: 1 }, decimalSeparator: '.' as const };
+    expect(toStatementPreview(await detectStatement({ buffer, mapping }), 'EUR')).toMatchObject({ ambiguousDecimalSeparator: true, sample: [{ amount: -1.234 }] });
+    for (const extra of ['0.375', '11.00']) {
+      const settled = Buffer.concat([buffer, Buffer.from(`\n25/04/2026;Shop;${extra}`)]);
+      expect(toStatementPreview(await detectStatement({ buffer: settled, language: 'PT' }), 'EUR')).toMatchObject({ ambiguousDecimalSeparator: false, sample: [{ amount: -1.234 }, { amount: Number(extra) }] });
+    }
+  });
+
+  it.each([
+    [Buffer.from('%PDF-1.7\n'), 'import_file_unsupported'],
+    [Buffer.from('no columns'), 'import_file_columns_not_found'],
+    [Buffer.from('Date;Description;Amount\n'), 'import_file_columns_not_found'],
+    [Buffer.from([0xff, 0xfe, 65]), 'import_file_unreadable'],
+    [Buffer.from([0xef, 0xbb, 0xbf, 0xff]), 'import_file_unreadable'],
+    [Buffer.from('\uFEFFdate,amount,merchant,internalTransactionId,transactionTypeKey,description\n2026-03-04,8,Shop,9,1,Food', 'utf16le'), 'import_file_unsupported'],
+  ] as const)('stops an unusable file before matching (%#)', async (buffer, code) => {
+    const spend = vi.fn();
+    await expect(detectStatement({ buffer, model: { allowed: true, spend } })).rejects.toMatchObject({ code });
+    expect(spend).not.toHaveBeenCalled();
+  });
+});
