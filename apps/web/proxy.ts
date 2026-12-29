@@ -33,6 +33,11 @@ export async function proxy(request: NextRequest) {
     handleI18nRouting(new NextRequest(request, { headers })),
   );
   response.headers.set("Content-Security-Policy", contentSecurityPolicy);
+  // Where a redirect goes depends on the visitor's cookies and browser language, so no cache may
+  // keep it for the next visitor.
+  if (response.headers.has("location")) {
+    response.headers.set("Cache-Control", "no-store, private");
+  }
   return response;
 }
 

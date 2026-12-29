@@ -16,15 +16,21 @@ import {
  * better-auth server. This only checks that a session cookie is *present* —
  * no network call — to avoid flashing protected UI before the authoritative
  * check in `lib/auth/server-auth.ts` runs. Never treat this as authorization.
+ *
+ * `response` is next-intl's answer to the same request (`proxy.ts`).
  */
 export async function updateSession(
   request: NextRequest,
   response: NextResponse,
 ) {
-  const url = request.nextUrl.clone();
+  // next-intl answers an address without a language (or with one in another case, `/PT`) with a
+  // redirect to the localised address: the cookie's language, then the browser's, then English.
+  // Reading that address back keeps this gate from choosing a language of its own.
+  const url = new URL(response.headers.get("location") ?? request.nextUrl.href);
   const segments = url.pathname.split("/").filter(Boolean);
   const hasLocalePrefix =
     segments.length > 0 && routing.locales.includes(segments[0]);
+  // Only an address next-intl cannot decode still has no language here.
   const locale = hasLocalePrefix ? segments[0] : routing.defaultLocale;
   const pathAfterLocale = hasLocalePrefix
     ? `/${segments.slice(1).join("/")}`
@@ -114,7 +120,7 @@ export async function updateSession(
     // Only `next` rides on the login URL: the page's own query string goes
     // inside it, so /en/accounts?tab=x comes back with its tab. Readers
     // validate it with getSafeNextPath before redirecting anywhere.
-    const loginRedirectUrl = url.clone();
+    const loginRedirectUrl = new URL(url);
     loginRedirectUrl.pathname = `/${locale}/auth/login`;
     loginRedirectUrl.search = "";
     loginRedirectUrl.hash = "";
