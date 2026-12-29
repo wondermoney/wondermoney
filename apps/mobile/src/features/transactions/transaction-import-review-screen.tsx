@@ -45,6 +45,7 @@ export type TransactionImportReviewScreenProps = Readonly<{
   pdf?: boolean
   createdAt: string | null
   /** `null` until the session is first read. */
+  pushOffer?: React.ReactNode
   stage: TransactionImportStage | null
   loadFailed: boolean
   rows: readonly ReviewRowModel[]
@@ -140,6 +141,8 @@ export function TransactionImportReviewScreen(props: TransactionImportReviewScre
           {stage?.kind === 'importing' ? <Importing stage={stage} disabled={writesOff} onRetry={props.onCommit} /> : null}
 
           {stage?.kind === 'done' ? <Outcome stage={stage} onDone={props.onDone} onImportAnother={props.onImportAnother} /> : null}
+
+          {props.pushOffer}
 
           {stage?.kind === 'read-failed' || stage?.kind === 'expired' || stage?.kind === 'unsupported' ? (
             <View style={styles.block}>

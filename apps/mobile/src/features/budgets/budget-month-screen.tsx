@@ -35,6 +35,7 @@ export type BudgetMonthViewState =
   | { status: 'refresh-error'; budget: BudgetViewModel; hasPrevious: boolean; hasNext: boolean; refreshing?: boolean }
 
 export type BudgetMonthScreenProps = {
+  pushOffer?: React.ReactNode
   state: BudgetMonthViewState
   onBack: () => void
   onRetry: () => void | Promise<void>
@@ -60,7 +61,7 @@ export type BudgetMonthScreenProps = {
 }
 
 
-export function BudgetMonthScreen({ state, onBack, onRetry, onPrevious, onNext, onEdit, onAddCategory, categoryPending = false, onSaveCategory, onRemoveCategory, onManageAccounts, onViewYear, yearTotals, completeness, yearCompleteness, goals = [], onOpenGoal, onOpenGoals, suggestions }: BudgetMonthScreenProps) {
+export function BudgetMonthScreen({ state, pushOffer, onBack, onRetry, onPrevious, onNext, onEdit, onAddCategory, categoryPending = false, onSaveCategory, onRemoveCategory, onManageAccounts, onViewYear, yearTotals, completeness, yearCompleteness, goals = [], onOpenGoal, onOpenGoals, suggestions }: BudgetMonthScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const [showUnplanned, setShowUnplanned] = useState(false)
@@ -122,6 +123,7 @@ export function BudgetMonthScreen({ state, onBack, onRetry, onPrevious, onNext, 
             personal={budget.visibility === 'personal'}
             view="month"
           />
+          {pushOffer}
           <Section title={t('budgetMonth.categories')} variant="open">
             <View>
               {budget.categories.length === 0 ? (

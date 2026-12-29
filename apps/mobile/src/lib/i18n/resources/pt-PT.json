@@ -1637,11 +1637,12 @@
     },
     "verifyEmail": {
       "title": "Verifica o teu email para digitalizar recibos",
-      "body": "Para digitalizar recibos, o teu endereço de email tem de estar verificado. Enviámos uma ligação de verificação para o teu email. Abre-a e tenta novamente.",
-      "resend": "Reenviar email de verificação",
+      "body": "Para digitalizar recibos, o teu endereço de email tem de estar verificado. Envia uma ligação de confirmação para o teu email, abre-a e tenta novamente.",
+      "send": "Enviar email de confirmação",
+      "resend": "Reenviar email de confirmação",
       "sending": "A enviar…",
-      "sent": "Email de verificação enviado. Consulta a tua caixa de entrada.",
-      "failed": "Não foi possível enviar o email de verificação. Tenta novamente daqui a pouco."
+      "sent": "Email de confirmação enviado. Consulta a tua caixa de entrada.",
+      "failed": "Não foi possível enviar o email de confirmação. Tenta novamente daqui a pouco."
     },
     "failures": {
       "demo": "Digitalizar recibos não está disponível no modo de demonstração.",
@@ -4406,18 +4407,24 @@
     "saveError": "Não foi possível confirmar esta alteração. As tuas preferências estão a ser atualizadas a partir do servidor.",
     "push": {
       "title": "Notificações push",
-      "description": "Recebe alertas neste telemóvel. Cada um fica desligado até o ligares, e o telemóvel pede autorização na primeira vez.",
+      "description": "Recebe alertas neste telemóvel. Cada um fica desligado até o ligares, e o telemóvel pede autorização na primeira vez. Se ligares o email e as notificações push, recebes ambos.",
       "budgetAlerts": {
         "title": "Alertas de orçamento",
-        "description": "Quando uma categoria do orçamento atinge 80% ou 100% do que tem para o mês."
+        "description": "Quando uma categoria do orçamento atinge 80% ou 100% do que tem para o mês.",
+        "offerTitle": "Receber alertas de orçamento neste telemóvel?",
+        "enabledTitle": "Os alertas de orçamento estão ligados"
       },
       "creditCardDueReminders": {
         "title": "Lembretes de pagamento do cartão",
-        "description": "Alguns dias antes de vencer um extrato fechado do cartão."
+        "description": "Alguns dias antes de vencer um extrato fechado do cartão.",
+        "offerTitle": "Receber lembretes de pagamento do cartão neste telemóvel?",
+        "enabledTitle": "Os lembretes de pagamento do cartão estão ligados"
       },
       "bankSyncAlerts": {
         "title": "Alertas de ligações bancárias",
-        "description": "Quando uma ligação bancária está prestes a expirar, foi terminada pelo banco ou continua sem sincronizar."
+        "description": "Quando uma ligação bancária está prestes a expirar, foi terminada pelo banco ou continua sem sincronizar.",
+        "offerTitle": "Receber alertas de ligações bancárias neste telemóvel?",
+        "enabledTitle": "Os alertas de ligações bancárias estão ligados"
       },
       "privacy": "As notificações nunca mostram valores nem comerciantes. Abre a aplicação para ver os números.",
       "denied": "As notificações do WonderMoney estão desligadas nas definições do telemóvel. Liga-as aí e tenta novamente.",
@@ -4430,13 +4437,17 @@
       "testNoDevice": "Liga primeiro uma notificação push, para registar este telemóvel.",
       "testError": "Não foi possível enviar a notificação de teste. Tenta novamente.",
       "offer": {
-        "title": "Receber alertas de ligações bancárias neste telemóvel?",
-        "message": "O WonderMoney pode avisar-te quando uma ligação bancária estiver prestes a expirar, for terminada pelo banco ou continuar sem sincronizar.",
         "turnOn": "Ligar",
         "notNow": "Agora não",
         "settings": "Outras notificações",
-        "enabledTitle": "Os alertas de ligações bancárias estão ligados",
-        "enabledMessage": "Podes desligá-los quando quiseres nas definições de notificações."
+        "enabledMessage": "Podes desligá-los quando quiseres nas definições de notificações.",
+        "privacy": "Não aparecem valores no ecrã bloqueado."
+      },
+      "email": {
+        "active": "O email continua ligado.",
+        "paused": "O email continua em pausa.",
+        "off": "O email continua desligado.",
+        "unknown": "Estado do email indisponível."
       }
     }
   },
@@ -5123,12 +5134,13 @@
     },
     "verifyEmail": {
       "title": "Verifica o teu email para identificar estas colunas com IA",
-      "body": "A IA pode identificar as colunas deste ficheiro quando o teu email estiver verificado. Enviámos uma ligação de verificação para o teu email. Abre-a e volta a identificar as colunas. Não precisas de carregar o ficheiro outra vez.",
-      "notYet": "O teu email ainda não está verificado. Abre a ligação e tenta novamente.",
-      "sent": "Email de verificação enviado. Consulta a tua caixa de entrada.",
-      "failed": "Não foi possível enviar o email de verificação. Tenta novamente daqui a pouco.",
+      "body": "A IA pode identificar as colunas deste ficheiro quando o teu email estiver verificado. Envia uma ligação de confirmação para o teu email, abre-a e volta a identificar as colunas. Não precisas de carregar o ficheiro outra vez.",
+      "notYet": "O teu email ainda não está verificado. Confirma o teu endereço de email e tenta novamente.",
+      "sent": "Email de confirmação enviado. Consulta a tua caixa de entrada.",
+      "failed": "Não foi possível enviar o email de confirmação. Tenta novamente daqui a pouco.",
       "retry": "Voltar a identificar colunas",
-      "resend": "Reenviar email de verificação",
+      "send": "Enviar email de confirmação",
+      "resend": "Reenviar email de confirmação",
       "sending": "A enviar…"
     }
   },

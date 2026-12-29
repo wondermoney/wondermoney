@@ -11,6 +11,13 @@ import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { forgetTransactionImportFunnel } from './transaction-import-funnel'
 import { TransactionImportReviewRoute, type TransactionImportReviewRouteProps } from './transaction-import-review-route'
 
+jest.mock('@/features/notifications/push-offer', () => ({
+  PushOffer: ({ category }: { category: string }) => {
+    const Native = jest.requireActual<typeof import('react-native')>('react-native')
+    return <Native.Text>{category}</Native.Text>
+  },
+}))
+
 const mockRead = jest.fn()
 const mockWrite = jest.fn()
 const mockBlockAccess = jest.fn()
@@ -125,6 +132,18 @@ describe('TransactionImportReviewRoute', () => {
 
     const { view } = await renderReview()
     expect(await view.findByText(/try again later/i)).toBeOnTheScreen()
+  })
+
+  it.each([
+    { card: true, committed: false, shown: false },
+    { card: false, committed: true, shown: false },
+    { card: true, committed: true, shown: true },
+  ])('offers reminders only after importing into a card (card = $card, committed = $committed)', async ({ card, committed, shown }) => {
+    const server = fakeServer()
+    if (committed) server.finishCommit()
+    const { view } = await renderReview({ accounts: [{ id: 7, name: 'Account', ownCard: card }, { id: 8, name: 'Other', ownCard: true }] })
+    await view.findByTestId('transaction-import-name')
+    expect(Boolean(view.queryByText('creditCardDueReminders'))).toBe(shown)
   })
 
   it('explains why a YNAB register with conflicting number formats failed', async () => {

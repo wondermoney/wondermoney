@@ -35,6 +35,8 @@ jest.mock('./use-notification-preferences', () => {
   const preferences: NotificationPreferencesDto = {
     accountRecovery: { effectiveEnabled: true, storedEnabled: true },
     budgetAlerts: { deliverySupported: true, effectiveEnabled: true, storedEnabled: true },
+    bankSyncAlerts: { effectiveEnabled: false, storedEnabled: true },
+    creditCardDueReminders: { effectiveEnabled: false, storedEnabled: false },
     growth: { effectiveEnabled: false, storedEnabled: false },
     marketingOptOut: false,
     weeklyInsights: { deliverySupported: true, effectiveEnabled: true, storedEnabled: true },
@@ -70,10 +72,20 @@ describe('NotificationsRoute push section', () => {
     expect(mockRefetchPush).toHaveBeenCalledTimes(1)
   })
 
+  it('explains which emails stay active, paused or off beside the independent push switches', async () => {
+    const view = await renderRoute()
+    const section = within(view.getByTestId('push-notifications'))
+    expect(section.getByText(/If email and push are both on, you get both/u)).toBeOnTheScreen()
+    expect(section.getByText('Email stays on.')).toBeOnTheScreen()
+    expect(section.getByText('Email stays paused.')).toBeOnTheScreen()
+    expect(section.getByText('Email stays off.')).toBeOnTheScreen()
+  })
+
   it('can change push preferences when email preferences could not load', async () => {
     mockEmailReadFailed = true
     const view = await renderRoute()
     const section = within(view.getByTestId('push-notifications'))
+    expect(section.getAllByText('Email status unavailable.')).toHaveLength(3)
     await fireEvent.press(section.getByRole('switch', { name: 'Turn on Budget alerts' }))
     expect(mockToggle).toHaveBeenCalledWith({ category: 'budgetAlerts', next: true }, expect.anything())
   })

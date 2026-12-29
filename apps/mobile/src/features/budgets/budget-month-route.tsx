@@ -8,6 +8,7 @@ import { ApiError } from '@/lib/api/errors'
 import { BudgetMonthScreen, type BudgetMonthViewState } from './budget-month-screen'
 import { parseBudgetId, parseBudgetPeriodPart } from './budgets-contract'
 import { adjacentBudgetPeriod, mapBudget, mapBudgetYear } from './budgets-view-model'
+import { FirstBudgetPushOffer } from './first-budget-push-offer'
 import { useBudgetCategoryDeleteMutation } from './use-budget-category-delete-mutation'
 import { useBudgetCategoryMutation } from './use-budget-category-mutation'
 import { useBudgetMonth } from './use-budget-month'
@@ -58,6 +59,7 @@ export function BudgetMonthRoute() {
     : undefined
   return <BudgetMonthScreen
     state={state}
+    pushOffer={<FirstBudgetPushOffer />}
     yearTotals={yearTotals}
     completeness={query.data?.completeness}
     yearCompleteness={yearQuery.data?.completeness}

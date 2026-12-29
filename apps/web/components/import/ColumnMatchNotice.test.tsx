@@ -38,15 +38,18 @@ function renderNotice(
 const retryButton = () =>
   screen.queryByRole("button", { name: messages.emailVerification.retryColumns });
 
-test("offers to resend the link, and still to match again once it was sent", async () => {
+test("offers to send the confirmation link, switch to resend, and still match again once sent", async () => {
   renderNotice("email_verification_required");
 
   await userEvent.click(
-    screen.getByRole("button", { name: messages.emailVerification.resend }),
+    screen.getByRole("button", { name: messages.emailVerification.send }),
   );
 
   await screen.findByRole("status");
   assert.equal(auth.sendVerificationEmail.mock.calls.length, 1);
+  assert.ok(
+    screen.getByRole("button", { name: messages.emailVerification.resend }),
+  );
   assert.ok(retryButton());
 });
 

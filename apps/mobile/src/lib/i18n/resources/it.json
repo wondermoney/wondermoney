@@ -1637,11 +1637,12 @@
     },
     "verifyEmail": {
       "title": "Verifica la tua email per scansionare le ricevute",
-      "body": "La scansione delle ricevute richiede un indirizzo email verificato. Abbiamo inviato un link di verifica al tuo indirizzo email. Aprilo, poi riprova.",
-      "resend": "Invia di nuovo l'email di verifica",
+      "body": "La scansione delle ricevute richiede un indirizzo email verificato. Invia un link di conferma alla tua email, aprilo e riprova.",
+      "send": "Invia email di conferma",
+      "resend": "Invia di nuovo l'email di conferma",
       "sending": "Invio…",
-      "sent": "Email di verifica inviata. Controlla la tua casella di posta.",
-      "failed": "Impossibile inviare l'email di verifica. Riprova tra poco."
+      "sent": "Email di conferma inviata. Controlla la tua casella di posta.",
+      "failed": "Impossibile inviare l'email di conferma. Riprova tra poco."
     },
     "failures": {
       "demo": "La scansione delle ricevute non è disponibile in modalità demo.",
@@ -4406,18 +4407,24 @@
     "saveError": "Non è stato possibile confermare questa modifica. Le tue preferenze vengono aggiornate dal server.",
     "push": {
       "title": "Notifiche push",
-      "description": "Ricevi avvisi su questo telefono. Ognuno resta disattivato finché non lo attivi, e la prima volta il telefono ti chiede il permesso.",
+      "description": "Ricevi avvisi su questo telefono. Ognuno resta disattivato finché non lo attivi, e la prima volta il telefono ti chiede il permesso. Se attivi sia le email sia le notifiche push, ricevi entrambe.",
       "budgetAlerts": {
         "title": "Avvisi sul budget",
-        "description": "Quando una categoria del budget raggiunge l'80% o il 100% di quanto ha per il mese."
+        "description": "Quando una categoria del budget raggiunge l'80% o il 100% di quanto ha per il mese.",
+        "offerTitle": "Vuoi ricevere avvisi sul budget su questo telefono?",
+        "enabledTitle": "Gli avvisi sul budget sono attivi"
       },
       "creditCardDueReminders": {
         "title": "Promemoria di pagamento della carta",
-        "description": "Qualche giorno prima della scadenza di un estratto conto chiuso della carta."
+        "description": "Qualche giorno prima della scadenza di un estratto conto chiuso della carta.",
+        "offerTitle": "Vuoi ricevere promemoria di pagamento della carta su questo telefono?",
+        "enabledTitle": "I promemoria di pagamento della carta sono attivi"
       },
       "bankSyncAlerts": {
         "title": "Avvisi sulle connessioni bancarie",
-        "description": "Quando una connessione bancaria sta per scadere, è stata chiusa dalla banca o continua a non sincronizzarsi."
+        "description": "Quando una connessione bancaria sta per scadere, è stata chiusa dalla banca o continua a non sincronizzarsi.",
+        "offerTitle": "Vuoi ricevere avvisi sulle connessioni bancarie su questo telefono?",
+        "enabledTitle": "Gli avvisi sulle connessioni bancarie sono attivi"
       },
       "privacy": "Le notifiche non mostrano mai importi né commercianti. Apri l'app per vedere le cifre.",
       "denied": "Le notifiche di WonderMoney sono disattivate nelle impostazioni del telefono. Attivale lì, poi riprova.",
@@ -4430,13 +4437,17 @@
       "testNoDevice": "Attiva prima una notifica push, così questo telefono viene registrato.",
       "testError": "Non è stato possibile inviare la notifica di prova. Riprova.",
       "offer": {
-        "title": "Vuoi ricevere avvisi sulle connessioni bancarie su questo telefono?",
-        "message": "WonderMoney può avvisarti quando una connessione bancaria sta per scadere, è stata chiusa dalla banca o continua a non sincronizzarsi.",
         "turnOn": "Attiva",
         "notNow": "Non ora",
         "settings": "Altre notifiche",
-        "enabledTitle": "Gli avvisi sulle connessioni bancarie sono attivi",
-        "enabledMessage": "Puoi disattivarli quando vuoi nelle impostazioni delle notifiche."
+        "enabledMessage": "Puoi disattivarli quando vuoi nelle impostazioni delle notifiche.",
+        "privacy": "Nella schermata di blocco non compaiono importi."
+      },
+      "email": {
+        "active": "Le email restano attive.",
+        "paused": "Le email restano in pausa.",
+        "off": "Le email restano disattivate.",
+        "unknown": "Stato delle email non disponibile."
       }
     }
   },
@@ -5123,12 +5134,13 @@
     },
     "verifyEmail": {
       "title": "Verifica la tua email per individuare queste colonne con l'IA",
-      "body": "L'IA può individuare le colonne di questo file quando la tua email è verificata. Abbiamo inviato un link di verifica al tuo indirizzo email. Aprilo, poi individua di nuovo le colonne. Non serve caricare di nuovo il file.",
-      "notYet": "La tua email non è ancora verificata. Apri il link e riprova.",
-      "sent": "Email di verifica inviata. Controlla la tua casella di posta.",
-      "failed": "Impossibile inviare l'email di verifica. Riprova tra poco.",
+      "body": "L'IA può individuare le colonne di questo file quando la tua email è verificata. Invia un link di conferma alla tua email, aprilo e individua di nuovo le colonne. Non serve caricare di nuovo il file.",
+      "notYet": "La tua email non è ancora verificata. Conferma il tuo indirizzo email e riprova.",
+      "sent": "Email di conferma inviata. Controlla la tua casella di posta.",
+      "failed": "Impossibile inviare l'email di conferma. Riprova tra poco.",
       "retry": "Individua di nuovo le colonne",
-      "resend": "Invia di nuovo l'email di verifica",
+      "send": "Invia email di conferma",
+      "resend": "Invia di nuovo l'email di conferma",
       "sending": "Invio…"
     }
   },

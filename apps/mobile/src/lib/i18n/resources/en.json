@@ -1637,11 +1637,12 @@
     },
     "verifyEmail": {
       "title": "Verify your email to scan receipts",
-      "body": "Receipt scanning needs a verified email address. We sent a verification link to your email address. Open it, then try again.",
-      "resend": "Resend verification email",
+      "body": "Receipt scanning needs a verified email address. Send a confirmation link to your email, open it, then try again.",
+      "send": "Send confirmation email",
+      "resend": "Resend confirmation email",
       "sending": "Sending…",
-      "sent": "Verification email sent. Check your inbox.",
-      "failed": "Could not send the verification email. Try again in a moment."
+      "sent": "Confirmation email sent. Check your inbox.",
+      "failed": "Could not send the confirmation email. Try again in a moment."
     },
     "failures": {
       "demo": "Scanning receipts is unavailable in demo mode.",
@@ -4406,18 +4407,24 @@
     "saveError": "This change could not be confirmed. Your preferences are being refreshed from the server.",
     "push": {
       "title": "Push notifications",
-      "description": "Get alerts on this phone. Each one is off until you turn it on, and the phone asks for permission the first time.",
+      "description": "Get alerts on this phone. Each one is off until you turn it on, and the phone asks for permission the first time. If email and push are both on, you get both.",
       "budgetAlerts": {
         "title": "Budget alerts",
-        "description": "When a budget category reaches 80% or 100% of what it has for the month."
+        "description": "When a budget category reaches 80% or 100% of what it has for the month.",
+        "offerTitle": "Get budget alerts on this phone?",
+        "enabledTitle": "Budget alerts are on"
       },
       "creditCardDueReminders": {
         "title": "Card payment reminders",
-        "description": "A few days before a closed card statement is due."
+        "description": "A few days before a closed card statement is due.",
+        "offerTitle": "Get card payment reminders on this phone?",
+        "enabledTitle": "Card payment reminders are on"
       },
       "bankSyncAlerts": {
         "title": "Bank connection alerts",
-        "description": "When a bank connection is about to expire, was ended by the bank, or keeps failing to sync."
+        "description": "When a bank connection is about to expire, was ended by the bank, or keeps failing to sync.",
+        "offerTitle": "Get bank connection alerts on this phone?",
+        "enabledTitle": "Bank connection alerts are on"
       },
       "privacy": "Notifications never show amounts or merchants. Open the app to see the figures.",
       "denied": "Notifications are turned off for WonderMoney in your phone's settings. Turn them on there, then try again.",
@@ -4430,13 +4437,17 @@
       "testNoDevice": "Turn on a push notification first, so this phone is registered.",
       "testError": "The test notification could not be sent. Try again.",
       "offer": {
-        "title": "Get bank connection alerts on this phone?",
-        "message": "WonderMoney can notify you when a bank connection is about to expire, was ended by the bank, or keeps failing to sync.",
         "turnOn": "Turn on",
         "notNow": "Not now",
         "settings": "Other notifications",
-        "enabledTitle": "Bank connection alerts are on",
-        "enabledMessage": "You can turn them off at any time in the notification settings."
+        "enabledMessage": "You can turn them off at any time in the notification settings.",
+        "privacy": "No amounts appear on your lock screen."
+      },
+      "email": {
+        "active": "Email stays on.",
+        "paused": "Email stays paused.",
+        "off": "Email stays off.",
+        "unknown": "Email status unavailable."
       }
     }
   },
@@ -5123,12 +5134,13 @@
     },
     "verifyEmail": {
       "title": "Verify your email to match these columns with AI",
-      "body": "AI can match the columns in this file once your email is verified. We sent a verification link to your email address. Open it, then try matching again. You don't need to upload the file again.",
-      "notYet": "Your email isn't verified yet. Open the link, then try again.",
-      "sent": "Verification email sent. Check your inbox.",
-      "failed": "Could not send the verification email. Try again in a moment.",
+      "body": "AI can match the columns in this file once your email is verified. Send a confirmation link to your email, open it, then try matching again. You don't need to upload the file again.",
+      "notYet": "Your email isn't verified yet. Confirm your email address, then try again.",
+      "sent": "Confirmation email sent. Check your inbox.",
+      "failed": "Could not send the confirmation email. Try again in a moment.",
       "retry": "Try matching again",
-      "resend": "Resend verification email",
+      "send": "Send confirmation email",
+      "resend": "Resend confirmation email",
       "sending": "Sending…"
     }
   },

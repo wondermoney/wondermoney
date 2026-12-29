@@ -5,6 +5,9 @@ import { isBudgetVsActualReportQueryForEpoch } from '@/features/reports/query-ke
 export const budgetsKey = (epochId: number, member?: string) => (
   member === undefined ? ['budgets', 'list', epochId] as const : ['budgets', 'list', epochId, member] as const
 )
+// An in-memory handoff from the create screen. A deep link alone is never a creation.
+export const firstBudgetVisitKey = (epochId: number) => ['budgets', 'first-creation', epochId] as const
+
 export const budgetInventoryKey = (epochId: number) => ['budgets', 'inventory', epochId] as const
 
 export const budgetDetailKey = (epochId: number, budgetId: number) => (

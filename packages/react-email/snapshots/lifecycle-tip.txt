@@ -1,0 +1,106 @@
+# lifecycle-tip: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: How to review transactions
+Preheader: Open an account or portfolio and compare the transactions with your statement. Check the dates and look for missing entries.
+
+Hi there,
+
+
+HOW TO REVIEW TRANSACTIONS
+
+Open an account or portfolio and compare the transactions with your statement. Check the dates and look for missing entries.
+
+Open the app https://app.example.test/en?utm_source=wondermoney&utm_medium=email&utm_campaign=first_data
+
+This address is subscribed to these emails. You can turn them off below.
+
+Unsubscribe from tips to get started https://app.example.test/en/unsubscribe?token=EXAMPLE · Notification settings https://app.example.test/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: Como rever as transações
+Preheader: Abre uma conta ou carteira e compara as transações com o extrato. Confirma as datas e vê se falta algum movimento.
+
+Olá,
+
+
+COMO REVER AS TRANSAÇÕES
+
+Abre uma conta ou carteira e compara as transações com o extrato. Confirma as datas e vê se falta algum movimento.
+
+Abrir a app https://app.example.test/en?utm_source=wondermoney&utm_medium=email&utm_campaign=first_data
+
+Este endereço está inscrito para receber estes emails. Podes deixar de os receber na ligação abaixo.
+
+Deixar de receber dicas para começar https://app.example.test/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.example.test/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Cómo revisar las transacciones
+Preheader: Abre una cuenta o una cartera y compara las transacciones con el extracto. Revisa las fechas y comprueba si falta algún movimiento.
+
+Hola,
+
+
+CÓMO REVISAR LAS TRANSACCIONES
+
+Abre una cuenta o una cartera y compara las transacciones con el extracto. Revisa las fechas y comprueba si falta algún movimiento.
+
+Abrir la aplicación https://app.example.test/en?utm_source=wondermoney&utm_medium=email&utm_campaign=first_data
+
+Esta dirección está suscrita a estos correos. Puedes darte de baja con el enlace de abajo.
+
+Dejar de recibir consejos para empezar https://app.example.test/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.example.test/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Come controllare le transazioni
+Preheader: Apri un conto o un portafoglio e confronta le transazioni con l’estratto conto. Verifica le date e controlla se manca qualche movimento.
+
+Ciao,
+
+
+COME CONTROLLARE LE TRANSAZIONI
+
+Apri un conto o un portafoglio e confronta le transazioni con l’estratto conto. Verifica le date e controlla se manca qualche movimento.
+
+Apri l’app https://app.example.test/en?utm_source=wondermoney&utm_medium=email&utm_campaign=first_data
+
+Questo indirizzo è iscritto a queste email. Puoi annullare l’iscrizione con il link qui sotto.
+
+Annulla l'iscrizione ai consigli per iniziare https://app.example.test/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.example.test/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Comment vérifier les transactions
+Preheader: Ouvrez un compte ou un portefeuille et comparez les transactions au relevé. Vérifiez les dates et repérez les opérations manquantes.
+
+Bonjour,
+
+
+COMMENT VÉRIFIER LES TRANSACTIONS
+
+Ouvrez un compte ou un portefeuille et comparez les transactions au relevé. Vérifiez les dates et repérez les opérations manquantes.
+
+Ouvrir l’application https://app.example.test/en?utm_source=wondermoney&utm_medium=email&utm_campaign=first_data
+
+Cette adresse est inscrite pour recevoir ces e-mails. Vous pouvez vous désabonner avec le lien ci-dessous.
+
+Se désabonner des conseils de prise en main https://app.example.test/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.example.test/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

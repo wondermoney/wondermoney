@@ -8,7 +8,7 @@ and the notices inside the web and mobile apps.
 - [When messages meet](#when-messages-meet): which ones can arrive on the same day.
 - [The catalogue](#the-catalogue): one entry per message.
 - [Emails sent by hand](#emails-sent-by-hand): the register of one-off emails.
-- [Open decisions](#open-decisions): questions for the maintainer, none decided yet.
+- [Decisions](#decisions) records all seven choices and their dates.
 
 **Keeping it true.** Everything here was read from the code, not from the public docs. A pull
 request that adds or changes a message updates its entry here in the same pull request. A test
@@ -27,7 +27,7 @@ This repository is public: no usage figures, audience sizes or names belong in t
 | Optional email | Belongs to a category the person can turn off. All categories start on. |
 | Push | A notification on a phone. All push categories start off. |
 | Pause all | One switch that stops every optional email: "Pause all optional emails" on the web, "Unsubscribe from all marketing emails" in the mobile app. It does not stop always-sent emails or push. |
-| Tips to get started | The name people see for the `GROWTH` category: the reminders to start, "your first transactions are in" and "while you were away". |
+| Tips to get started | The name people see for the `GROWTH` category: the reminders to start, "your first transactions are in", the quiet check-in and "while you were away". |
 | Household viewer | A member who can only look, not change anything. |
 | Demo | The shared, read-only example account. |
 | Bank key | The Enable Banking key a person sets up so the server may connect their bank. |
@@ -56,7 +56,7 @@ flowchart LR
 | Looks before signing up | "Try the demo" opens the example account | Five screens: what it does, budgets, privacy, goals, "Save your setup" | [Intro before sign-up](#intro-before-sign-up-mobile) |
 | Explores the example | Can look at everything and change nothing | The same | [Demo banner](#demo-banner) |
 | Was invited | The invitation opens a page with their email filled in | The link opens the same web page | [Household invitation](#household-invitation) |
-| Signs up | Email and password, Google or single sign-on | Those, or Apple | [Confirm your address](#confirm-your-address), only on servers that ask for it |
+| Signs up | Email and password, Google or single sign-on | Those, or Apple | None |
 
 ### 2. Sign-up to first data
 
@@ -157,6 +157,8 @@ flowchart TD
 | A new week | [Weekly insights](#weekly-insights) | None | None |
 | A new month | [Monthly story](#monthly-story) | None | None |
 | Last month's statement is missing | [Import reminder](#import-reminder) | None | None |
+| Creates a first budget | None | None | [Budget alerts offer](#budget-alerts-offer-mobile) |
+| Views or imports a card statement | None | None | [Card reminders offer](#card-reminders-offer-mobile) |
 | A budget category nears or passes its limit | [Budget alert](#budget-alert) | [Budget push](#budget-push) | [Home insights](#home-insights), and the budget itself |
 | A card payment is close | [Card payment reminder](#card-payment-reminder) | [Card payment push](#card-payment-push) | The card on Home shows the due date |
 | A total or chart lacks exchange rates | None | None | [Unconverted amounts and FX notices](#unconverted-amounts-and-fx-notices) |
@@ -205,18 +207,24 @@ flowchart TD
 ```mermaid
 flowchart LR
   last["Last day of use"] --> regular["Weekly, monthly and alerts go on"]
+  last --> manual["14 to 21 days later, manual or imported data and no news"]
+  manual --> due{"Import reminder due within five days?"}
+  due -- "yes" --> reminder["Leave room for the import reminder"]
+  due -- "no" --> checkin["Quiet check-in"]
+  checkin --> back["Comes back"]
   last --> quiet["21 to 35 days later"]
   quiet --> new{"New transactions since?"}
   new -- "yes" --> away["While you were away"]
-  new -- "no" --> none["Nothing"]
-  away --> back["Comes back"]
+  new -- "no" --> none["No news email"]
+  away --> back
   regular --> back
 ```
 
 | Step | What happens |
 |---|---|
 | Stops opening the apps | Nothing changes: the weekly, monthly and alert emails go on, as they do not look at use |
-| 21 to 35 days without use | One [While you were away](#while-you-were-away) email, only if their own accounts have new transactions |
+| 14 to 21 days without use | A [quiet check-in](#quiet-check-in) for someone who adds transactions by hand or imports them, with no bank sync, new transactions or [import reminder](#import-reminder) due within five days |
+| 21 to 35 days without use | One [While you were away](#while-you-were-away) email, only if their own accounts have new transactions. On day 21 this takes priority. The two emails share one six-month limit |
 | After day 35 | The server forgets the day they last used WonderMoney. Nothing more about being away |
 | Keeps accounts by importing and stopped | The [import reminder](#import-reminder) stops after two in a row without an answer |
 | Has no data at all | Nothing after the [last reminder](#last-reminder) |
@@ -325,7 +333,7 @@ flowchart TD
 | A support inbox (`SUPPORT_EMAIL`) | Emails do not invite a reply, the team alerts are only logged, and the feedback form is not offered |
 | File storage | Statement import is not offered, so the reminders leave that step out and neither import reminders nor import recovery emails go. A data export downloads straight away and sends no email |
 | A push setup | Nothing to set up: push is always available, and off until a person turns a category on |
-| Email confirmation (`AI_REQUIRES_VERIFIED_EMAIL`) | No confirmation email at sign-up. Where it is on, the tips and the import reminder go only to confirmed addresses, and AI features wait for it |
+| Email confirmation (`AI_REQUIRES_VERIFIED_EMAIL`) | AI features do not wait for a confirmed address. Even where it is on, no confirmation email goes at sign-up and the tips and import reminder do not wait for it; confirmation is only requested when an unverified account uses an AI feature |
 | The scheduler | None of the timed messages go |
 
 A self-hosted server also shows the [first server setup](#first-server-setup-web) page.
@@ -345,7 +353,7 @@ Each message decides on its own whether to go, within four shared rules:
   slot. An uncertain outcome counts in case the message arrived. The limit applies to
   [first reminder](#first-reminder), [last reminder](#last-reminder),
   [your first transactions are in](#your-first-transactions-are-in),
-  [while you were away](#while-you-were-away), [import reminder](#import-reminder),
+  [quiet check-in](#quiet-check-in), [while you were away](#while-you-were-away), [import reminder](#import-reminder),
   [budget alert](#budget-alert) (email only; [budget push](#budget-push) is never suppressed),
   [weekly insights](#weekly-insights) and [monthly story](#monthly-story).
   [Bank connection alert](#bank-connection-alert), [bank recovery](#bank-recovery),
@@ -356,9 +364,10 @@ Each message decides on its own whether to go, within four shared rules:
   removed from household, API token and account deleted) never count and are never blocked, and push never counts.
 - **The three-day rule** (`noOptionalEmailSince` in
   `apps/api/src/services/email/recent-optional-email.ts`). Used by the
-  [import reminder](#import-reminder) and [while you were away](#while-you-were-away). Neither goes
+  [import reminder](#import-reminder), [quiet check-in](#quiet-check-in) and [while you were away](#while-you-were-away). None goes
   within three days of another optional email. Always-sent emails and push do not count.
-- **Around the import reminder.** It also waits 30 days after a "while you were away" email.
+- **Around the import reminder.** The check-in leaves room for a reminder due today or in the next five days.
+  The reminder waits 30 days after either quiet email.
 
 The [last reminder](#last-reminder) waits two days after the first one, and records
 `appuser.last_activation_email_at` so neither activation reminder nor a manual email ever reaches
@@ -377,7 +386,7 @@ There is no per-day cap below the rolling weekly limit of three optional emails.
 | Every day | 09:00 UTC | Card payment reminder, email and push; API token expiring |
 | Mondays | 09:00 Lisbon | Weekly insights (skipped when the Monday is the 1st of the month in Lisbon time) |
 | The 1st | 09:00 Lisbon | Monthly story |
-| Every day | 14:30 Lisbon | While you were away |
+| Every day | 14:30 Lisbon | Quiet check-in or While you were away |
 | The 4th to the 8th | 15:30 Lisbon | Import reminder |
 
 What can still reach one person on the same day:
@@ -387,7 +396,7 @@ What can still reach one person on the same day:
 | A budget alert with either summary | Both run at 09:00 Lisbon while the person is still under the weekly limit of three optional emails |
 | A bank alert, a budget alert and a card reminder | Three separate daily checks within about an hour; bank alerts and card reminders are exempt from the weekly limit |
 | Several card reminders | One per card statement, not one per person, and exempt from the weekly limit |
-| Email and push about the same event | Two separate switches; with both on, both go (and the weekly limit never suppresses push) |
+| Email and push about the same event | Each mobile push switch shows the matching email status. With both on, both can arrive. The weekly email limit never blocks push |
 | Welcome and the first reminder | About an hour apart on the day of sign-up; welcome is an always-sent email and does not count toward the weekly limit |
 | Bank or import recovery and any other email | Recovery goes an hour after the failure and is exempt from the weekly limit |
 | "Your first transactions are in" and a summary or alert | It waits for the person to stop, not for other emails, while under the weekly limit |
@@ -421,7 +430,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Message | Why | When |
 |---|---|---|
 | [Welcome](#welcome) | Say the account is ready and how to start | At sign-up |
-| [Confirm your address](#confirm-your-address) | Prove the address is theirs | At sign-up, on servers that ask |
+| [Confirm your address](#confirm-your-address) | Prove the address is theirs | On request |
 | [Password reset](#password-reset) | Let them back in | On request |
 | [Security emails](#security-emails) | Warn of a change to how they sign in | At once |
 | [Data export ready](#data-export-ready) | Their file is waiting | When it is done |
@@ -452,9 +461,9 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Field | |
 |---|---|
 | Purpose | Check that the address belongs to the person |
-| Audience and conditions | At sign-up with a password, only on servers that ask for it (`AI_REQUIRES_VERIFIED_EMAIL`). On any server, someone who presses "resend" on the notice that asks them to confirm |
-| Timing and frequency | At once, and again on each resend |
-| Never when | At sign-up on a server that does not ask |
+| Audience and conditions | Someone with an unverified address who presses "Send confirmation email" (or "Resend") on the notice shown when they use an AI feature on a server with `AI_REQUIRES_VERIFIED_EMAIL`, or who reconnects an older account |
+| Timing and frequency | At once, on each request |
+| Never when | Automatically at sign-up (even when `AI_REQUIRES_VERIFIED_EMAIL` is on) |
 | Consent | None needed: about the account |
 | Action | Confirm email address |
 | Languages | All five |
@@ -612,6 +621,7 @@ account.
 | [First reminder](#first-reminder) | Tips to get started | Help someone who has not started | About an hour after sign-up |
 | [Last reminder](#last-reminder) | Tips to get started | One more try, then silence | Two to five days later |
 | [Your first transactions are in](#your-first-transactions-are-in) | Tips to get started | Bring them back to look | An hour or more after the first data |
+| [Quiet check-in](#quiet-check-in) | Tips to get started | Review the month on Home | After 14 to 21 days |
 | [While you were away](#while-you-were-away) | Tips to get started | Say what is new after an absence | After 21 to 35 days |
 | [Import reminder](#import-reminder) | Import reminders | Keep imported accounts up to date | The 4th to the 8th |
 | [Budget alert](#budget-alert) | Budget alerts | Warn before a budget runs out | Daily check |
@@ -622,75 +632,98 @@ account.
 | [Bank recovery](#bank-recovery) | Account recovery emails | Rescue a first connection that failed | An hour after |
 | [Card payment reminder](#card-payment-reminder) | Card payment reminders | Avoid a missed payment | Up to three days before |
 
+The two reminders to get started, the first data email, both quiet emails and the import
+reminder go on the same schedule whether or not the address is confirmed. The quiet check-in
+always opens Home with the same generic invitation. For the other emails, only a login
+that has verified the delivery address gets the personal version. If the login is missing,
+unverified or has a different address, the email gives a general tip in the same language.
+It leaves the name out of the greeting and To header and keeps activity, setup progress and
+account identifiers out of the message and links. The category unsubscribe still works.
+None of these emails asks for verification, even when AI requires it.
+
 #### First reminder
 
 | Field | |
 |---|---|
 | Purpose | Help someone who signed up and has no data yet, with the step that fits where they stopped |
-| Audience and conditions | Signed up between one hour and four days ago, may change the household, and nobody in it has a bank account linked, a transaction or a linked portfolio. One of three versions: **the bank key is waiting** (they made a key, did not activate it, and need one); **first transactions** (accounts added by hand, all empty); **first account** (no accounts) |
+| Audience and conditions | Signed up between one hour and four days ago, may change the household, and nobody in it has a bank account linked, a transaction or a linked portfolio. For a confirmed address, the reminder covers a pending bank key they still need, the first transactions for empty accounts or adding a first account |
 | Timing and frequency | Checked every 15 minutes, and not while they were setting something up in the last hour, asking for the [bank key setup link](#bank-key-setup-link) included. Once ever, whichever version |
-| Never when | Three optional emails already went in the last seven days; `appuser.last_activation_email_at` is set; a household viewer; the demo; the address is not confirmed on a server that asks |
+| Never when | Three optional emails already went in the last seven days; `appuser.last_activation_email_at` is set; a household viewer; the demo |
 | Consent | Email category `GROWTH`, on by default |
-| Action | Continue key setup, add transactions to an empty account or add a first account. The first-account version suggests comparing a plan from a calculator or guide with a month of spending. Everyone receiving that version sees the suggestion. No analytics data selects the copy. "Import" is left out without file storage |
+| Action | Open the app to connect a bank or add an account by hand. A confirmed address gets links to resume setup or add transactions, including an import option when file storage is available. The verified first-account version suggests comparing a plan from a calculator or guide with a month of spending. Everyone receiving that version sees the suggestion. No analytics data selects the copy |
 | Languages | All five |
-| How we know it works | `activation_email_sent` with the version sent; `comms_email_sent` and `email_link_opened` with campaign `activation_bank_key_waiting`, `activation_first_transactions` or `activation_first_account`; before and after in [`activation-reporting.md`](analytics/activation-reporting.md) |
-| Code | Template `bank-key-waiting-nudge`, template `first-transactions-nudge`, template `activation-nudge`; `services/email/activation-nudge.service.ts` |
+| How we know it works | `activation_email_sent` with the version sent. The general tip always uses `activation_first_account` to keep setup progress out of the link. We count `comms_email_sent` and `email_link_opened` with campaign `activation_bank_key_waiting`, `activation_first_transactions` or `activation_first_account`. See the before and after comparison in [`activation-reporting.md`](analytics/activation-reporting.md) |
+| Code | Template `bank-key-waiting-nudge`, template `first-transactions-nudge`, template `activation-nudge`, template `lifecycle-tip`. `services/email/activation-nudge.service.ts` |
 
 #### Last reminder
 
 | Field | |
 |---|---|
-| Purpose | One last offer of help, leading with importing a statement |
+| Purpose | One last offer of help getting started |
 | Audience and conditions | Got the first reminder two to five days ago, signed up at least three days ago, and still sees no transaction or trade, their own or shared with them |
 | Timing and frequency | Checked every 15 minutes, after an hour without setting anything up. Once ever; stamps `appuser.last_activation_email_at` so the promise outlasts the 30-day `sent_email` purge |
-| Never when | Three optional emails already went in the last seven days; `appuser.last_activation_email_at` is already set; they ever had data of their own, even if deleted; a sync or import is running; a household viewer; the demo; the address is not confirmed on a server that asks |
+| Never when | Three optional emails already went in the last seven days; `appuser.last_activation_email_at` is already set; they ever had data of their own, even if deleted; a sync or import is running; a household viewer; the demo |
 | Consent | Email category `GROWTH`, on by default |
-| Action | Import a statement, or get started |
+| Action | Open the app to enter a purchase by hand. For a confirmed address, open the appropriate setup step, leading with a statement import when available |
 | Languages | All five |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `activation_last_reminder` |
-| Code | Template `last-activation-nudge`; `services/email/last-activation-nudge.service.ts` |
+| Code | Template `last-activation-nudge`, template `lifecycle-tip`. `services/email/last-activation-nudge.service.ts` |
 
 #### Your first transactions are in
 
 | Field | |
 |---|---|
-| Purpose | Tell someone who left while the data was loading that it has arrived: how many transactions, in how many accounts, since when. Never an amount |
+| Purpose | Explain how to check transactions against a statement. A confirmed address also gets transaction and account or portfolio counts and the earliest date. Never an amount |
 | Audience and conditions | Their first bank sync or their own import brought transactions or trades |
 | Timing and frequency | At least an hour after the last row arrived and after an hour with no activity the server recorded; at most four days after the first data. Once ever |
-| Never when | Three optional emails already went in the last seven days; they had data before; everything was typed by hand; the demo; the address is not confirmed on a server that asks |
+| Never when | Three optional emails already went in the last seven days; they had data before; everything was typed by hand; the demo |
 | Consent | Email category `GROWTH`, on by default |
-| Action | See your transactions, or your portfolio |
+| Action | Open the app. A confirmed address gets a direct link to transactions or a portfolio |
 | Languages | All five |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `first_data` |
-| Code | Template `first-data`, `services/email/first-data-email.service.ts`, `jobs/first-data-email.queue.ts` |
+| Code | Template `first-data`, template `lifecycle-tip`, `services/email/first-data-email.service.ts`, `jobs/first-data-email.queue.ts` |
+
+#### Quiet check-in
+
+| Field | |
+|---|---|
+| Purpose | Offer a two-minute look at the month on Home. The same invitation goes to any address, with no name, amounts, activity details or account links |
+| Audience and conditions | Last used the app or API 14 to 21 days ago. They own an open manual or imported account with a visible booked transaction in a regular household where they can make changes. Credit cards count |
+| Timing and frequency | Checked every day at 14:30 Lisbon. At most one quiet email every six months, shared with [While you were away](#while-you-were-away) |
+| Never when | A bank is linked to an open account of theirs or needs attention, there are new transactions, an import or sync is running, or an import reminder is due today or within five days. Also skips the demo, viewers, anyone with no known last use and anyone with an optional email in the last three days or three in the last seven |
+| Consent | Email category `GROWTH`, on by default. Turning off tips clears the day of last use |
+| Action | Open Home |
+| Languages | All five |
+| How we know it works | `comms_email_sent` on provider acceptance and `email_link_opened` with campaign `quiet_check_in` |
+| Code | Template `quiet-check-in`, `services/email/quiet-email.service.ts`, `services/email/import-reminder.service.ts` |
 
 #### While you were away
 
 | Field | |
 |---|---|
-| Purpose | Give someone who stopped coming a reason to look: how many transactions arrived since. Never an amount or a name |
+| Purpose | Explain how categories affect spending reports. A confirmed address also gets the number of new transactions and accounts involved. Never an amount or account name |
 | Audience and conditions | Last used the web app, the mobile app or the API 21 to 35 days ago, and their own accounts have new transactions since |
-| Timing and frequency | Checked every day at 14:30 Lisbon. At most once every six months |
-| Never when | Another optional email in the last three days, or three optional emails in the last seven days; nothing new; one of their bank connections needs them; a household viewer; the demo; the address is not confirmed on a server that asks; the server does not know when they last came |
+| Timing and frequency | Checked every day at 14:30 Lisbon. At most one quiet email every six months, shared with the [quiet check-in](#quiet-check-in) |
+| Never when | Another optional email in the last three days, or three optional emails in the last seven days; nothing new; one of their bank connections needs them; a household viewer; the demo; the server does not know when they last came |
 | Consent | Email category `GROWTH`, on by default. The day of last use is kept only while this category is on |
-| Action | See your transactions |
+| Action | Open the transactions list. The personal version can link straight to the account |
 | Languages | All five |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `while_away`; [`retention.sql`](analytics/retention.sql) for the wider picture |
-| Code | Template `quiet`; `services/email/quiet-email.service.ts` |
+| Code | Template `quiet`, template `lifecycle-tip`. `services/email/quiet-email.service.ts` |
 
 #### Import reminder
 
 | Field | |
 |---|---|
-| Purpose | Remind someone who keeps an account by importing that last month is missing. Names the accounts, never an amount |
+| Purpose | Explain how to import a statement. A confirmed address also gets the missing month and account names. Never an amount |
 | Audience and conditions | They were the last to import into the account, within three months; they may still change it; it is open, not a credit card and has no working bank connection; and it does not have the month that ended |
 | Timing and frequency | 15:30 Lisbon on the 4th to the 8th. At most once a month. Stops after two without an import, until they import again |
-| Never when | Another optional email in the last three days, or three optional emails in the last seven days; a "while you were away" email in the last 30; an import or sync running; the server has no file storage; the demo; the address is not confirmed on a server that asks |
+| Never when | Another optional email in the last three days, or three optional emails in the last seven days; either quiet email in the last 30 days; an import or sync running; the server has no file storage; the demo |
 | Consent | Email category `IMPORT_REMINDERS`, on by default |
-| Action | Import the statement, one link per account |
+| Action | Open Accounts and choose where to import the statement. A confirmed address gets one import link per account |
 | Languages | All five |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `import_reminder`; [`imports.sql`](analytics/imports.sql) for imports in general |
-| Code | Template `import-reminder`; `services/email/import-reminder.service.ts`, `services/email/import-reminder-window.ts` |
+| Code | Template `import-reminder`, template `lifecycle-tip`. `services/email/import-reminder.service.ts`, `services/email/import-reminder-window.ts` |
 
 #### Budget alert
 
@@ -811,11 +844,11 @@ all" does not stop them.
 | Purpose | The same as the budget alert email. Names the category |
 | Audience and conditions | The same crossings as the [budget alert](#budget-alert), whether or not the email went |
 | Timing and frequency | With the daily check at 09:00 Lisbon, all in one. Each crossing once |
-| Never when | The category is off; no phone is registered; the cases of the email |
-| Consent | Push category `budgetAlerts`, off by default, and the phone's permission |
+| Never when | The category is off, no phone is registered or there is no new eligible crossing. Email preferences and the weekly email limit do not block push |
+| Consent | Push category `budgetAlerts`, off by default, and the phone's permission. The app [offers it after the first budget](#budget-alerts-offer-mobile) |
 | Action | Opens the budget's month |
 | Languages | All five |
-| How we know it works | `comms_push_sent`, `push_category_toggled` and `push_notification_opened` (`budgetAlerts`) |
+| How we know it works | `comms_push_sent`, `push_offer_shown`, `push_category_toggled` and `push_notification_opened` (`budgetAlerts`) |
 | Code | `services/push/budget-push.ts`, `services/push/push-messages.ts` |
 
 #### Bank push
@@ -826,7 +859,7 @@ all" does not stop them.
 | Audience and conditions | The same events as the [bank connection alert](#bank-connection-alert), except an access that ended on its date |
 | Timing and frequency | With the daily check at 08:00 UTC. Once per event |
 | Never when | The access end date has passed; the category is off; no phone is registered; the cases of the email |
-| Consent | Push category `bankSyncAlerts`, off by default, and the phone's permission. The only one the app [offers](#phone-alerts-offer-mobile) |
+| Consent | Push category `bankSyncAlerts`, off by default, and the phone's permission. The app [offers it after a connection](#phone-alerts-offer-mobile) |
 | Action | Opens the bank connections |
 | Languages | All five |
 | How we know it works | `comms_push_sent`, `push_offer_shown`, `push_category_toggled` and `push_notification_opened` (`bankSyncAlerts`) |
@@ -840,10 +873,10 @@ all" does not stop them.
 | Audience and conditions | The same statements as the [card payment reminder](#card-payment-reminder) |
 | Timing and frequency | With the daily check at 09:00 UTC. Once per statement |
 | Never when | The category is off; no phone is registered; the statement is paid |
-| Consent | Push category `creditCardDueReminders`, off by default, and the phone's permission |
+| Consent | Push category `creditCardDueReminders`, off by default, and the phone's permission. The app [offers it on a card statement or import](#card-reminders-offer-mobile) |
 | Action | Opens the card |
 | Languages | All five |
-| How we know it works | `comms_push_sent`, `push_category_toggled` and `push_notification_opened` (`creditCardDueReminders`) |
+| How we know it works | `comms_push_sent`, `push_offer_shown`, `push_category_toggled` and `push_notification_opened` (`creditCardDueReminders`) |
 | Code | `services/push/push-messages.ts`, `services/account/credit-card-due-reminder.service.ts` |
 
 #### Test notification
@@ -1191,12 +1224,12 @@ accounts.
 | Purpose | Offer the [bank push](#bank-push) when it makes sense: a bank was just connected |
 | Audience and conditions | A new connection worked, no push category is on, and the phone has not refused notifications |
 | Timing and frequency | Once per phone, whatever the answer |
-| Never when | The demo; a server too old for push; the offer was made on this phone before |
+| Never when | During onboarding, in the demo, without push support or if the offer was already made on this phone |
 | Consent | "Turn on" asks for the phone's permission and turns on that category only |
 | Action | Turn on, not now, or open the notification settings |
 | Languages | All five |
 | How we know it works | `push_offer_shown` and `push_category_toggled` (`bankSyncAlerts`) |
-| Code | `apps/mobile/src/features/notifications/bank-alerts-push-offer.tsx`, `apps/mobile/src/features/notifications/use-bank-alerts-push-offer.ts` |
+| Code | `apps/mobile/src/features/notifications/push-offer.tsx`, `apps/mobile/src/features/notifications/use-push-offer.ts` |
 
 #### Account sync badge
 
@@ -1272,6 +1305,8 @@ accounts.
 
 | Message | Where | Goes away when |
 |---|---|---|
+| [Budget alerts offer](#budget-alerts-offer-mobile) | Mobile | Answered or left, once per phone |
+| [Card reminders offer](#card-reminders-offer-mobile) | Mobile | Answered or left, once per phone |
 | [Home insights](#home-insights) | Web, mobile | No longer true |
 | [Is this the same money?](#is-this-the-same-money) | Web, mobile | Linked, or dismissed for a year |
 | [Rule suggestion](#rule-suggestion) | Web, mobile | Answered or ignored |
@@ -1285,6 +1320,34 @@ accounts.
 | [Portfolio status notices](#portfolio-status-notices-web) | Web | The data is complete |
 | [Unconverted amounts and FX notices](#unconverted-amounts-and-fx-notices) | Web, mobile | The figures are complete |
 | [Store rating prompt](#store-rating-prompt-mobile) | Mobile | Answered or closed; at most once per app version |
+
+#### Budget alerts offer (mobile)
+
+| Field | |
+|---|---|
+| Purpose | Offer [budget push](#budget-push) while setting up a budget |
+| Audience and conditions | A first budget was created successfully from an empty budget list and budget push is off |
+| Timing and frequency | On the new budget’s month or the fallback list, once per phone even if ignored |
+| Never when | During onboarding, in the demo, without push support, after permission was refused or if the phone cannot remember the offer |
+| Consent | Only “Turn on” asks for permission if needed and enables `budgetAlerts`. Email stays as it was |
+| Action | Turn on, decline or open notification settings. The offer explains that amounts stay off the lock screen |
+| Languages | All five |
+| How we know it works | `push_offer_shown` and `push_category_toggled` (`budgetAlerts`) |
+| Code | `apps/mobile/src/features/budgets/budget-create-route.tsx`, `apps/mobile/src/features/notifications/push-offer.tsx` |
+
+#### Card reminders offer (mobile)
+
+| Field | |
+|---|---|
+| Purpose | Offer [card payment push](#card-payment-push) alongside a statement |
+| Audience and conditions | The card owner views a loaded statement or imports transactions into a card and card reminders by push are off |
+| Timing and frequency | On the statement or import result, once per phone across both screens even if ignored |
+| Never when | During onboarding, in the demo, without push support, after permission was refused or if the phone cannot remember the offer |
+| Consent | Only “Turn on” asks for permission if needed and enables `creditCardDueReminders`. Email stays as it was |
+| Action | Turn on, decline or open notification settings. The offer explains that amounts stay off the lock screen |
+| Languages | All five |
+| How we know it works | `push_offer_shown` and `push_category_toggled` (`creditCardDueReminders`) |
+| Code | `apps/mobile/src/features/accounts/credit-card-statement-section.tsx`, `apps/mobile/src/features/transactions/transaction-import-review-route.tsx`, `apps/mobile/src/features/notifications/push-offer.tsx` |
 
 #### Home insights
 
@@ -1402,15 +1465,15 @@ accounts.
 
 | Field | |
 |---|---|
-| Purpose | Say why an AI feature did not run, and send the link again |
-| Audience and conditions | They used an AI feature with an address not yet confirmed, on a server that asks. On the web: the assistant, receipt reading and imports. On mobile: imports |
+| Purpose | Say why an AI feature did not run, and send a confirmation link on request |
+| Audience and conditions | They used an AI feature with an address not yet confirmed, on a server that asks. On the web: the assistant, receipt reading and imports. On mobile: receipt reading and imports |
 | Timing and frequency | Where they were, each time, until confirmed |
 | Never when | The server does not ask |
 | Consent | None asked |
-| Action | [Resend the email](#confirm-your-address); in an import, match the columns again |
+| Action | [Send or resend the email](#confirm-your-address); in an import, match the columns again |
 | Languages | All five |
 | How we know it works | Not measured |
-| Code | `apps/web/components/auth/EmailVerificationNotice.tsx`, `apps/mobile/src/features/imports/column-match-notice.tsx` |
+| Code | `apps/web/components/auth/EmailVerificationNotice.tsx`, `apps/mobile/src/features/imports/column-match-notice.tsx`, `apps/mobile/src/features/transactions/transaction-ocr-screen.tsx` |
 
 #### AI allowance notice
 
@@ -1530,11 +1593,13 @@ the server's list of sent emails (`sent_email`). The register describes each sen
 | 2026-12-20 | A request for feedback | People who had signed up since October 2026 | An answer to every reply, and word when something they asked for ships |
 | 2026-12-28 | "Your account is still empty" | People who had signed up some time before and had no data | That it is the last email about it |
 
-## Open decisions
+<a id="open-decisions"></a>
 
-Seven questions for the maintainer. **Questions 1, 2, 5, 6 and 7 are decided. Only 3 and 4 remain open.**
-The open questions include a recommendation. When one is decided, write "Decided", the date and
-the choice here, and update the entries it changes.
+## Decisions
+
+**All seven decisions are settled.** Decisions 1, 2 and 4 through 7 use option B.
+Decision 3 uses option C. If a choice changes, record the date and update the affected
+catalogue entries.
 
 ### 1. Which message wins when several are due
 
@@ -1571,38 +1636,24 @@ never count.
 
 ### 3. Email and push about the same event
 
-**Status: open.**
+**Status: Decided (2026-12-29) — C.**
 
-**Today:** two separate switches. With both on, a budget, bank or card event sends an email and a
-push within about an hour. The email has the figures; the push does not.
-
-- **A.** Keep both.
-- **B.** Push first, and the email only if the push could not be delivered.
-- **C.** Keep both, and say in the notification settings, beside each push switch, that the email
-  goes too.
-
-**Recommendation: C.** Email is on and push is off by default, so having both is mostly a choice,
-and the two carry different things. B can lose a message: a phone can accept a push nobody sees.
+Keep both channels independent. The mobile app shows the
+matching email status beside each push switch. With both on, both messages can arrive.
+The email carries the figures and the push keeps amounts off the lock screen.
 
 ### 4. Push for new people
 
-**Status: open.**
+**Status: Decided (2026-12-29) — B.**
 
-**Today:** every push category starts off. The app offers only bank connection alerts, once per
-phone, after a bank is connected. Someone who imports or adds accounts by hand is never offered
-any.
-
-- **A.** Keep it.
-- **B.** Two more one-time offers, each at its moment: budget alerts after a first budget, card
-  reminders after a first card statement.
-- **C.** Ask for all notifications during onboarding.
-
-**Recommendation: B.** It keeps the promise that nothing is on without asking, and asks when the
-reason is clear. C asks before there is anything to be told about.
+Keep push off by default. Alongside the existing
+[bank offer](#phone-alerts-offer-mobile), offer [budget alerts](#budget-alerts-offer-mobile)
+after creating a first budget and [card reminders](#card-reminders-offer-mobile) on viewing
+or importing a card statement. Each offer appears once per phone, outside onboarding.
 
 ### 5. Moments with no message
 
-**Status: decided 2026-12-29 (option B).**
+**Status: Decided (2026-12-29) — B.**
 
 - **Decided 2026-12-28:** a bank access that ended keeps its [banner](#bank-alert-banner) and sends
   one [email](#bank-connection-alert) three days later, so it is no longer in this list.
@@ -1612,13 +1663,14 @@ reason is clear. C asks before there is anything to be told about.
   voluntarily stays silent).
 - [Import recovery](#import-recovery) covers a failed or unfinished first import.
 
-**Today:** the remaining moments pass in silence.
+The remaining moments trigger no separate email or push notification.
 
 | Moment | What exists |
 |---|---|
 | A member leaves voluntarily | They disappear from the household settings |
 | A bank key lapses | The card on Home goes away |
-| First budget or first goal | Nothing beyond the page itself |
+| First budget | The mobile app can [offer budget alerts](#budget-alerts-offer-mobile) on the page |
+| First goal | Nothing beyond the page itself |
 | A goal is reached | The goal shows its progress |
 
 - **A.** Leave them all.
