@@ -113,6 +113,27 @@ describe('usePortfolioImport', () => {
     await hook.unmount(); client.clear()
   })
 
+  it('uses the chosen columns without hidden currency or trade direction overrides', async () => {
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => usePortfolioImport(7, noWait), { wrapper })
+    const columnMapping = { transactionDate: 'Day', quantity: 'Units', unitPrice: 'Cost', currency: 'Money', transactionType: 'Side', ticker: 'Paper' }
+    const columns = Object.values(columnMapping)
+    mockWrite.mockResolvedValueOnce(session).mockResolvedValueOnce(parseTrigger)
+      .mockResolvedValueOnce({ columns, mappingSource: 'disabled' })
+      .mockResolvedValueOnce({ columns, mappingSource: 'llm', columnMapping: {
+        columnMapping: { quantity: 'Units' }, fixedValues: { currency: 'EUR', transactionType: 'BUY' },
+        derivedValues: { transactionType: 'quantitySign' }, transformations: { decimalSeparator: ',', negativeAmountMeansBuy: true },
+      } })
+      .mockResolvedValueOnce(confirmMapping)
+    mockRead.mockResolvedValueOnce({ ...needsMapping, aiMappingAvailable: true }).mockResolvedValueOnce(readyPreview)
+    await act(async () => { await hook.result.current.start(file) })
+    await act(async () => { await hook.result.current.retryMatch() })
+    await act(async () => { await hook.result.current.submitColumns(columnMapping) })
+    expect(mockWrite.mock.calls[4][1].body).toEqual({ columnMapping, transformations: { decimalSeparator: ',' } })
+    expect(hook.result.current.state.phase).toBe('review')
+    await hook.unmount(); client.clear()
+  })
+
   it('runs the full auto-mapped upload flow through to a reviewable preview', async () => {
     mockWrite
       .mockResolvedValueOnce(session)

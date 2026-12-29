@@ -372,7 +372,18 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
     if (!id || !run || pending.current || state.phase !== 'columns') return
     pending.current = run
     setState({ phase: 'mapping' })
-    const body = { ...state.initial, columnMapping }
+    // A fixed currency or direction would override a manually selected column.
+    // Keep only the layout and formatting rules for a manual match.
+    const { layout, transformations } = state.initial ?? {}
+    const body = {
+      columnMapping,
+      layout,
+      transformations: transformations && {
+        dateFormat: transformations.dateFormat,
+        decimalSeparator: transformations.decimalSeparator,
+        thousandsSeparator: transformations.thousandsSeparator,
+      },
+    }
     try {
       await saveColumns(id, run, body)
     } catch (error) {
