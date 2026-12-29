@@ -5,9 +5,9 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The real better-auth, against a real database built from the migrations (its `better_auth`
-// schema has no entities). Its pool reads `DB_*` and `sendOnSignUp` reads
-// `AI_REQUIRES_VERIFIED_EMAIL` when the module is first imported, so it is imported only once the
-// test database exists. Mail leaves through a captured transport instead of the log driver.
+// schema has no entities). Its pool reads `DB_*` when the module is first imported, so it is
+// imported only once the test database exists. Mail leaves through a captured transport instead of
+// the log driver.
 vi.unmock('@service/auth/better-auth');
 
 const sent = vi.hoisted(() => [] as { html: string; subject: string; text: string; to: string }[]);
@@ -29,10 +29,11 @@ const APP = 'https://app.example.test';
 const PASSWORD = 'correct horse battery staple';
 
 /*
- * A sign-up from the mobile app names no page, so it says its language in `Accept-Language`: the
- * verification email better-auth sends before the account exists then carries the same localized
- * app callback a web sign-up sends, goes out in that language (auth-email-language.ts), and its
- * confirmation button verifies the address and lands on the app.
+ * Sign-up from the mobile app sends no verification email, even when AI requires a verified
+ * address. When verification is requested on demand without a callback URL (as from the mobile
+ * app), `Accept-Language` supplies the localized app callback, so the email goes out in that
+ * language (auth-email-language.ts) and its confirmation button verifies the address and lands on
+ * the app.
  * Needs a real server (`TEST_POSTGRES_URL`).
  */
 describe.runIf(process.env['TEST_POSTGRES_URL'])('sign-up locale from Accept-Language', () => {
@@ -69,6 +70,10 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('sign-up locale from Accept-Lan
     const call = request(app).post('/api/auth/sign-up/email').set('expo-origin', 'wondermoney://');
     return (acceptLanguage ? call.set('Accept-Language', acceptLanguage) : call).send({ email, name: 'ana', password: PASSWORD });
   };
+  const mobileSendVerification = (email: string, acceptLanguage?: string) => {
+    const call = request(app).post('/api/auth/send-verification-email').set('expo-origin', 'wondermoney://');
+    return (acceptLanguage ? call.set('Accept-Language', acceptLanguage) : call).send({ email });
+  };
   const verificationLink = () => {
     expect(sent).toHaveLength(1);
     const link = /https:\/\/api\.example\.test\/api\/auth\/verify-email\S+/u.exec(sent[0]?.text ?? '')?.[0];
@@ -98,10 +103,15 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('sign-up locale from Accept-Lan
     ['es', 'es'],
     ['it-IT', 'it'],
     ['fr-FR', 'fr'],
-  ])('mails a mobile sign-up in %s its verification in %s, landing on the app in that locale and verifying the address', async (acceptLanguage, locale) => {
+  ])('sends no email on mobile sign-up in %s, and mails on-demand verification in %s landing on the app in that locale', async (acceptLanguage, locale) => {
     const email = `${randomUUID()}@example.test`;
 
-    const response = await mobileSignUp(email, acceptLanguage);
+    const signUp = await mobileSignUp(email, acceptLanguage);
+    expect(signUp.status).toBe(200);
+    expect(sent).toHaveLength(0);
+    expect(await isVerified(email)).toBe(false);
+
+    const response = await mobileSendVerification(email, acceptLanguage);
 
     expect(response.status).toBe(200);
     const link = verificationLink();
@@ -114,10 +124,14 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('sign-up locale from Accept-Lan
     expect(await isVerified(email)).toBe(true);
   });
 
-  it.each([[undefined], ['de-DE']])('mails a mobile sign-up with Accept-Language %s in English, landing on the app as before', async (acceptLanguage) => {
+  it.each([[undefined], ['de-DE']])('mails an on-demand verification with Accept-Language %s in English, landing on the app', async (acceptLanguage) => {
     const email = `${randomUUID()}@example.test`;
 
-    const response = await mobileSignUp(email, acceptLanguage);
+    const signUp = await mobileSignUp(email, acceptLanguage);
+    expect(signUp.status).toBe(200);
+    expect(sent).toHaveLength(0);
+
+    const response = await mobileSendVerification(email, acceptLanguage);
 
     expect(response.status).toBe(200);
     const link = verificationLink();
@@ -128,12 +142,21 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('sign-up locale from Accept-Lan
     expect(await isVerified(email)).toBe(true);
   });
 
-  it('keeps the callback a web sign-up chose, whatever its Accept-Language', async () => {
-    const response = await request(app)
+  it('keeps the callback a web verification request chose, whatever its Accept-Language', async () => {
+    const email = `${randomUUID()}@example.test`;
+    const signUp = await request(app)
       .post('/api/auth/sign-up/email')
       .set('Origin', APP)
       .set('Accept-Language', 'es')
-      .send({ callbackURL: `${APP}/en`, email: `${randomUUID()}@example.test`, name: 'ana', password: PASSWORD });
+      .send({ callbackURL: `${APP}/en`, email, name: 'ana', password: PASSWORD });
+    expect(signUp.status).toBe(200);
+    expect(sent).toHaveLength(0);
+
+    const response = await request(app)
+      .post('/api/auth/send-verification-email')
+      .set('Origin', APP)
+      .set('Accept-Language', 'es')
+      .send({ callbackURL: `${APP}/en`, email });
 
     expect(response.status).toBe(200);
     expect(verificationLink().searchParams.get('callbackURL')).toBe(`${APP}/en`);

@@ -113,7 +113,7 @@ describe('the activation nudge', () => {
 
     expect(first).toMatchObject({ due: 1, sent: 1 });
     expect(later).toMatchObject({ due: 0, sent: 0 });
-    expect(provider.sent).toEqual([{ appuserKey: appuser.appuserKey, emailAddress: appuser.emailAddress, firstName: 'Owner', importAvailable: true, language: SupportedLanguages.EN, variant: { kind: 'first_account' } }]);
+    expect(provider.sent).toEqual([{ appuserKey: appuser.appuserKey, emailAddress: appuser.emailAddress, emailVerified: true, firstName: 'Owner', importAvailable: true, language: SupportedLanguages.EN, variant: { kind: 'first_account' } }]);
     expect(await nudgeRow(appuser)).toMatchObject({ providerMessageIds: ['message-1'], providerOutcome: 'accepted', status: 'sent' });
   });
 
@@ -235,16 +235,32 @@ describe('the activation nudge', () => {
     expect(provider.sent.map((input) => input.appuserKey)).toEqual([household.appuser.appuserKey]);
   });
 
-  it('reaches an address nobody confirmed, unless the server asks people to confirm it', async () => {
+  it('reaches an address nobody confirmed, even when AI requires a verified email', async () => {
     const em = db.em();
     const unconfirmed = await newcomer(em, 2.5, false);
     const provider = acceptingProvider();
 
-    await run(provider.send, NOW, { AI_REQUIRES_VERIFIED_EMAIL: 'true' });
-    expect(provider.sent).toEqual([]);
-
-    await run(provider.send);
+    vi.stubEnv('AI_REQUIRES_VERIFIED_EMAIL', 'true');
+    try {
+      await run(provider.send, NOW, { AI_REQUIRES_VERIFIED_EMAIL: 'true' });
+    } finally {
+      vi.unstubAllEnvs();
+    }
     expect(provider.sent.map((input) => input.appuserKey)).toEqual([unconfirmed.appuser.appuserKey]);
+  });
+
+  it('counts an accepted generic reminder under the campaign in its link even when a bank key is waiting', async () => {
+    const em = db.em();
+    const { appuser } = await newcomer(em, 2.5, false);
+    await bankKey(em, appuser, 1);
+    vi.mocked(sendRenderedEmail).mockReset().mockResolvedValue({ providerMessageIds: ['m'], type: 'accepted' });
+
+    await run((input) => sendActivationNudgeEmail(input, () => ({ headers: {}, url: 'https://app.example.test/unsubscribe' })));
+
+    const message = vi.mocked(sendRenderedEmail).mock.lastCall?.[0];
+    expect(message?.text).toContain('utm_campaign=activation_first_account');
+    const events = await db.em().fork().find(AnalyticsOutbox, { eventName: 'comms_email_sent' });
+    expect(events.map((event) => event.properties['campaign'])).toEqual(['activation_first_account']);
   });
 
   it('skips a deleted or deactivated account, the demo account and a household viewer', async () => {
@@ -747,7 +763,7 @@ describe('the activation nudge email', () => {
     vi.mocked(sendRenderedEmail).mockResolvedValue({ providerMessageIds: ['m'], type: 'accepted' });
     const unsubscribeFor = vi.fn(() => unsubscribe);
 
-    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', firstName: 'Ana', importAvailable: true, language: SupportedLanguages.PT, variant: FIRST_ACCOUNT }, unsubscribeFor);
+    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', emailVerified: true, firstName: 'Ana', importAvailable: true, language: SupportedLanguages.PT, variant: FIRST_ACCOUNT }, unsubscribeFor);
 
     const message = lastMessage();
     expect(unsubscribeFor).toHaveBeenCalledWith(7, EmailCategory.GROWTH, SupportedLanguages.PT);
@@ -762,7 +778,7 @@ describe('the activation nudge email', () => {
   it('leaves out the import step when the server cannot import files', async () => {
     vi.mocked(sendRenderedEmail).mockResolvedValue({ providerMessageIds: ['m'], type: 'accepted' });
 
-    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', importAvailable: false, language: SupportedLanguages.EN, variant: FIRST_ACCOUNT }, () => unsubscribe);
+    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', emailVerified: true, importAvailable: false, language: SupportedLanguages.EN, variant: FIRST_ACCOUNT }, () => unsubscribe);
 
     const message = lastMessage();
     expect(message.html).not.toContain('start=import');
@@ -774,7 +790,7 @@ describe('the activation nudge email', () => {
     const unsubscribeFor = vi.fn(() => unsubscribe);
     const keyExpiresAt = new Date('2026-12-05T09:30:00.000Z');
 
-    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', firstName: 'Ana', importAvailable: true, language: SupportedLanguages.PT, variant: { keyExpiresAt, kind: 'bank_key_waiting' } }, unsubscribeFor);
+    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', emailVerified: true, firstName: 'Ana', importAvailable: true, language: SupportedLanguages.PT, variant: { keyExpiresAt, kind: 'bank_key_waiting' } }, unsubscribeFor);
 
     const message = lastMessage();
     expect(unsubscribeFor).toHaveBeenCalledWith(7, EmailCategory.GROWTH, SupportedLanguages.PT);
@@ -789,7 +805,7 @@ describe('the activation nudge email', () => {
     vi.mocked(sendRenderedEmail).mockResolvedValue({ providerMessageIds: ['m'], type: 'accepted' });
     const unsubscribeFor = vi.fn(() => unsubscribe);
 
-    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', firstName: 'Ana', importAvailable: true, language: SupportedLanguages.PT, variant: { accountKey: 42, kind: 'first_transactions' } }, unsubscribeFor);
+    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', emailVerified: true, firstName: 'Ana', importAvailable: true, language: SupportedLanguages.PT, variant: { accountKey: 42, kind: 'first_transactions' } }, unsubscribeFor);
 
     const message = lastMessage();
     expect(unsubscribeFor).toHaveBeenCalledWith(7, EmailCategory.GROWTH, SupportedLanguages.PT);
@@ -803,7 +819,7 @@ describe('the activation nudge email', () => {
   it('leaves out the import step for the empty account when the server cannot import files', async () => {
     vi.mocked(sendRenderedEmail).mockResolvedValue({ providerMessageIds: ['m'], type: 'accepted' });
 
-    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', importAvailable: false, language: SupportedLanguages.EN, variant: { accountKey: 42, kind: 'first_transactions' } }, () => unsubscribe);
+    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', emailVerified: true, importAvailable: false, language: SupportedLanguages.EN, variant: { accountKey: 42, kind: 'first_transactions' } }, () => unsubscribe);
 
     const message = lastMessage();
     expect(message.html).not.toContain('start=import');

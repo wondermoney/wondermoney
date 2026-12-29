@@ -34,7 +34,7 @@ import { confirmEmail } from '@service/auth/confirm-email';
 import { resolveAuthCookieDomain } from '@service/auth/cookie-domain';
 import { resolveAuthCookiePrefix } from '@service/auth/cookie-prefix';
 import { capDemoSessionRefresh, isExpiredDemoSession } from '@service/auth/demo-session';
-import { aiRequiresVerifiedEmail, verificationLinkLandingOnApp } from '@service/auth/email-verification-policy';
+import { verificationLinkLandingOnApp } from '@service/auth/email-verification-policy';
 import { configuredGoogleOptions } from '@service/auth/google-options';
 import { syncInstanceAdmin } from '@service/auth/instance-admin.service';
 import { mcpOAuthPlugins, mcpOAuthRevocationPlugin } from '@service/auth/mcp-oauth';
@@ -335,10 +335,11 @@ const auth = betterAuth({
     },
   },
   emailVerification: {
-    // A server that keeps AI to verified accounts mails the link at sign-up; otherwise nothing
-    // asks for verification, so nothing is sent.
-    sendOnSignUp: aiRequiresVerifiedEmail(),
-    // In the account's language, or the sign-up page's before the account exists, as above.
+    // Sign-up never sends a confirmation email automatically; verification is requested on demand
+    // when an unverified account tries an AI feature (with AI_REQUIRES_VERIFIED_EMAIL=true) or
+    // reconnects an older account.
+    sendOnSignUp: false,
+    // In the account's language, or the request's locale when no account exists yet, as above.
     sendVerificationEmail: async ({ url, user }) => {
       const language = await authEmailLanguage({ appUrl: FRONTEND_URL, link: url, user }, accountLanguageOf);
       const landing = verificationLinkLandingOnApp(url, FRONTEND_URL, language && accountLocale(language));
@@ -371,7 +372,7 @@ const auth = betterAuth({
     // Every way of creating an account (email/password, Google, Apple, OIDC) goes through here,
     // so this is where SIGNUP_MODE is enforced (services/auth/signup-policy.ts).
     signupPolicy({ deps: signupPolicyDeps, oidc: authConfig.oidc }),
-    // A sign-up without a page of its own (the mobile app) takes its language from
+    // A request without a callback URL (such as the mobile app) takes its language from
     // Accept-Language, for its verification email and landing page (services/auth/sign-up-locale.ts).
     signUpLocale({ appUrl: FRONTEND_URL }),
     // reCAPTCHA on password sign-up, or the mobile app's App Attest / Play Integrity attestation

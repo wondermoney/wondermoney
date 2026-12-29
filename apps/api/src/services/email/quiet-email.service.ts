@@ -1,8 +1,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { renderQuietCheckInEmail, renderQuietEmail } from '@wondermoney/react-email';
+import { renderQuietEmail } from '@wondermoney/react-email';
 import { fromZonedTime } from 'date-fns-tz';
 
-import { instanceName } from '@config/instance-name';
 import { AppuserAccountType } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { BankConnectionStatus } from '@entity/BankConnection';
@@ -13,19 +12,17 @@ import { loadConnectionHealth } from '@service/bank-sync-alerts/bank-sync-alert-
 import { decideBankSyncAlert } from '@service/bank-sync-alerts/bank-sync-alert-policy';
 import { LISBON_TIME_ZONE } from '@service/budget/aggregation-periods';
 import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
-import { confirmedAddressSql } from '@service/email/confirmed-address';
-import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
+import type { RenderedEmailOutcome } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
-import { supportInbox } from '@service/email/email-transport';
 import { reminderMonth } from '@service/email/import-reminder-window';
 import { findImportReminderRecipients } from '@service/email/import-reminder.service';
-import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
+import { type LifecycleAddress, sendLifecycleEmail, type UnsubscribeFor, verifiedLifecycleAddress } from '@service/email/lifecycle-email';
+import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
 import { CHECK_IN_AFTER_DAYS, IMPORT_REMINDER_LOOKAHEAD_DAYS, QUIET_AFTER_DAYS, QUIET_EMAIL_EVERY, QUIET_UNTIL_DAYS } from '@service/email/quiet-email-window';
 import { noOptionalEmailSince, withinOptionalEmailWeeklyCap } from '@service/email/recent-optional-email';
 import { noArrivalInProgress } from '@service/email/setup-activity';
 import { resolveStorageConfig } from '@service/storage/s3';
-import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
-import { FRONTEND_URL } from '@utils/constants';
+import type { AccountLanguage } from '@utils/account-language';
 
 /** The email's `sent_email` key. `appuser.quiet_email_at` is what keeps it to one in six months. */
 export const QUIET_EMAIL_TYPE = 'quiet:v1';
@@ -48,11 +45,7 @@ export interface QuietEmailDeps {
   spacingMs?: number;
 }
 
-export interface QuietEmailInput {
-  appuserKey: number;
-  emailAddress: string;
-  firstName?: string;
-  language: AccountLanguage;
+export interface QuietEmailInput extends LifecycleAddress {
   lastUsedOn: string;
   /** Null for the plain check-in. */
   news: null | QuietNews;
@@ -159,7 +152,7 @@ async function pendingReminders(em: EntityManager, now: Date, env: NodeJS.Proces
     const day = new Date(now.getTime() + days * DAY_MS);
     if (!reminderMonth(day)) continue;
     const run = fromZonedTime(`${utcDay(day, 0)}T15:30:00`, LISBON_TIME_ZONE);
-    const due = await findImportReminderRecipients(em, run, { appuserKey, env, keysOnly: true });
+    const due = await findImportReminderRecipients(em, run, { appuserKey, keysOnly: true });
     return new Set(due.map((person) => person.appuserKey));
   }
   return new Set<number>();
@@ -202,7 +195,7 @@ export async function findQuietRecipients(em: EntityManager, now: Date, limit = 
             and coalesce("t"."transaction_date", "t"."created_at") between ? and ?) "news"
        left join "sent_email" "refused" on "refused"."appuser_appuser_key" = "a"."appuser_key" and "refused"."email_type" = ? and "refused"."status" = 'failed'
       where ${may.sql}
-        and (("news"."transactions" > 0 and "a"."last_used_on" <= ? ${confirmedAddressSql(env)})
+        and (("news"."transactions" > 0 and "a"."last_used_on" <= ?)
           or ("news"."transactions" = 0 ${checkIn.sql}))
       order by "refused"."updated_at" nulls first, "a"."last_used_on", "a"."appuser_key"`,
     [HouseholdRole.VIEWER, TenantType.REGULAR, now, new Date(now.getTime() - NEWS_REACH_MS), now, QUIET_EMAIL_TYPE, ...may.params, utcDay(now, QUIET_AFTER_DAYS), ...checkIn.params],
@@ -237,42 +230,26 @@ async function ownersOfTroubledConnections(em: EntityManager, now: Date): Promis
 }
 
 /**
- * Sends news with one button to the transactions, or a generic check-in linking to Home.
- * The check-in never includes a name or account details. A notification (tips to get
- * started): it carries that category's unsubscribe, in the footer and as the one-click
- * `List-Unsubscribe`. With a support inbox the news email invites a reply, and replies go there.
+ * The check-in always opens Home and never needs personal details. Only a verified
+ * delivery address gets news counts and a link that can identify the account.
  */
 export async function sendQuietEmail(
   input: QuietEmailInput,
-  unsubscribeFor: (appuserKey: number, category: EmailCategory, language: AccountLanguage) => NotificationUnsubscribe = notificationUnsubscribe,
+  unsubscribeFor: UnsubscribeFor = notificationUnsubscribe,
 ): Promise<RenderedEmailOutcome> {
   const { news } = input;
-  const home = `${FRONTEND_URL.replace(/\/$/u, '')}/${accountLocale(input.language)}`;
-  const unsubscribe = unsubscribeFor(input.appuserKey, EmailCategory.GROWTH, input.language);
-  const inbox = news ? supportInbox() : undefined;
-  const shared = {
-    brandName: instanceName(),
-    language: copyLocale(input.language),
-    settingsUrl: `${home}/settings?tab=notifications`,
-    unsubscribeUrl: unsubscribe.url,
-  };
-  const rendered = news ? await renderQuietEmail({
-    ...shared,
-    accounts: news.accounts,
-    ctaUrl: `${home}/accounts/${news.accounts > 1 ? 'transactions' : news.newestAccountKey}`,
-    ...(input.firstName ? { firstName: input.firstName } : {}),
-    replyEnabled: Boolean(inbox),
-    transactions: news.transactions,
-  }) : await renderQuietCheckInEmail({ ...shared, ctaUrl: home });
-  return sendRenderedEmail({
-    headers: unsubscribe.headers,
-    html: rendered.html,
-    // One per quiet spell: a send the provider accepted but answered with an error is not repeated.
-    idempotencyKey: `${QUIET_EMAIL_TYPE}:${input.appuserKey}:${input.lastUsedOn}`,
-    ...(inbox ? { replyTo: { email: inbox } } : {}),
-    subject: rendered.subject,
-    text: rendered.text,
-    to: { email: input.emailAddress, ...(news && input.firstName ? { name: input.firstName } : {}) },
+  const idempotencyKey = `${QUIET_EMAIL_TYPE}:${input.appuserKey}:${input.lastUsedOn}`;
+  if (!news) return sendLifecycleEmail(input, { campaign: 'quiet_check_in', idempotencyKey, unsubscribeFor });
+  return sendLifecycleEmail(input, {
+    campaign: 'while_away',
+    idempotencyKey,
+    renderDetailed: (home, shared) => renderQuietEmail({
+      ...shared,
+      accounts: news.accounts,
+      ctaUrl: `${home}/accounts/${news.accounts > 1 ? 'transactions' : news.newestAccountKey}`,
+      transactions: news.transactions,
+    }),
+    unsubscribeFor,
   });
 }
 
@@ -287,7 +264,7 @@ async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now
   const connection = em.getConnection();
   if (!recipient.news && (await pendingReminders(em, now, env, recipient.appuserKey)).has(recipient.appuserKey)) return null;
   const may = mayGetQuietEmail(now);
-  const variant = recipient.news ? { params: [], sql: confirmedAddressSql(env) } : mayGetCheckIn(now);
+  const variant = recipient.news ? { params: [], sql: '' } : mayGetCheckIn(now);
   const claimed = await connection.execute<{ sentEmailKey: number }>(
     `with "taken" as (
        update "appuser" "a" set "quiet_email_at" = ? where "a"."appuser_key" = ? and "a"."last_used_on" = ? and ${may.sql} ${variant.sql} returning "a"."appuser_key")
@@ -332,9 +309,10 @@ export async function sendQuietEmails(deps: QuietEmailDeps): Promise<ClaimedEmai
       );
     },
     recipients: await findQuietRecipients(em, now, deps.limit, env),
-    send: (recipient) => send({
+    send: async (recipient) => send({
       appuserKey: recipient.appuserKey,
       emailAddress: recipient.emailAddress,
+      emailVerified: recipient.news !== null && await verifiedLifecycleAddress(em, recipient),
       ...(recipient.news && recipient.firstName?.trim() ? { firstName: recipient.firstName.trim() } : {}),
       language: recipient.language,
       lastUsedOn: recipient.lastUsedOn,

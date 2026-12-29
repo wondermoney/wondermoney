@@ -22,9 +22,9 @@ async function renderNotice(props: Partial<ColumnMatchNoticeProps> = {}) {
 describe('ColumnMatchNotice', () => {
   beforeEach(() => { mockMutate.mockReset(); mockResend = { isError: false, isPending: false } })
 
-  it('resends the verification email and tries the match again', async () => {
+  it('sends the confirmation email and tries the match again', async () => {
     const { onRetry, view } = await renderNotice()
-    await fireEvent.press(view.getByRole('button', { name: 'Resend verification email' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Send confirmation email' }))
     expect(mockMutate).toHaveBeenCalledTimes(1)
     await fireEvent.press(view.getByRole('button', { name: 'Try matching again' }))
     expect(onRetry).toHaveBeenCalledTimes(1)
@@ -33,18 +33,19 @@ describe('ColumnMatchNotice', () => {
   it('offers another try after one that got no answer', async () => {
     const { onRetry, view } = await renderNotice({ reason: 'match_failed' })
     expect(view.getByText(/couldn't match the columns/)).toBeOnTheScreen()
-    expect(view.queryByRole('button', { name: 'Resend verification email' })).not.toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Send confirmation email' })).not.toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Try matching again' }))
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
   it.each([
-    [{ data: { status: 'sent' }, isError: false, isPending: false }, /email sent/i],
-    [{ data: { status: 'unavailable' }, isError: false, isPending: false }, /could not send/i],
-  ])('says how the resend went', async (resend, message) => {
+    [{ data: { status: 'sent' }, isError: false, isPending: false }, /email sent/i, 'Resend confirmation email'],
+    [{ data: { status: 'unavailable' }, isError: false, isPending: false }, /could not send/i, 'Send confirmation email'],
+  ])('says how sending went and updates the button label', async (resend, message, buttonLabel) => {
     mockResend = resend
     const { view } = await renderNotice()
     expect(view.getByText(message)).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: buttonLabel })).toBeOnTheScreen()
   })
 
   it('says when a new try found the email still unverified', async () => {
