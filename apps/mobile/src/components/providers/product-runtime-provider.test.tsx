@@ -1189,7 +1189,7 @@ describe('ProductRuntimeProvider signup attribution', () => {
 
 describe('ProductRuntimeProvider household invites', () => {
   it('threads a pending invite token into provisioning and clears it afterward', async () => {
-    ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue('provisioned')
+    ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue({ joinScope: 'a'.repeat(64) })
     setPendingInviteToken('invite-tok-1')
 
     let latest!: ProductRuntimeContextValue
@@ -1207,6 +1207,9 @@ describe('ProductRuntimeProvider household invites', () => {
     await waitFor(() => expect(latest.routeState.status).toBe('authenticated'))
     expect(provisionAppUser).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'invite-tok-1', undefined)
     expect(takePendingInviteToken()).toBeNull()
+    expect(latest.joinScope).toBe('a'.repeat(64))
+    await act(async () => { await latest.signOut() })
+    expect(latest.joinScope).toBeUndefined()
     await view.unmount()
     queryClient.clear()
   })

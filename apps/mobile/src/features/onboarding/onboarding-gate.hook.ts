@@ -31,7 +31,7 @@ export type OnboardingGateView = Readonly<{
  * gate is a no-op so the existing (app) tree stays interactive and the
  * pre-existing route state owns the destination.
  */
-export function useOnboardingGate(): OnboardingGateView {
+export function useOnboardingGate(deferForJoin = false): OnboardingGateView {
   const { runtime } = useProductRuntime()
   const router = useRouter()
   const pathname = usePathname()
@@ -46,7 +46,7 @@ export function useOnboardingGate(): OnboardingGateView {
   const bootstrap = useOnboardingBootstrapSafe(runtime ? true : false)
 
   useEffect(() => {
-    if (!runtime) return
+    if (!runtime || deferForJoin) return
     if (bootstrap.isAccessTransition) return
     if (bootstrap.isLoading) return
     if (!bootstrap.data) return
@@ -68,7 +68,7 @@ export function useOnboardingGate(): OnboardingGateView {
     const returnTo = server === null ? null : takeReturnAfterSignIn(runtime.principalId, server)
     // Already on the picker (opened before the sign-in finished): don't stack it on itself.
     if (returnTo && !isOnboardingBankConnectPath(pathname)) router.push(returnTo as Href)
-  }, [bootstrap.data, bootstrap.isAccessTransition, bootstrap.isLoading, pathname, router, runtime, server])
+  }, [bootstrap.data, bootstrap.isAccessTransition, bootstrap.isLoading, deferForJoin, pathname, router, runtime, server])
 
   const onboarding = bootstrap.data?.onboarding
   return {

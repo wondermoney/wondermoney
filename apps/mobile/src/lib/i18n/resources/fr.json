@@ -4093,6 +4093,18 @@
     }
   },
   "household": {
+    "guide": {
+      "title": "Vous faites partie du foyer",
+      "location": "Dans Réglages, ouvrez Foyer pour voir qui en fait partie.",
+      "admin": "Vous pouvez gérer les membres et les lecteurs. Certains comptes peuvent être en lecture seule.",
+      "member": "Vous pouvez modifier les budgets et objectifs partagés. Certains comptes peuvent être en lecture seule.",
+      "viewer": "Vous pouvez consulter les finances partagées sans pouvoir les modifier.",
+      "empty": "Aucun compte n’est encore visible pour vous.",
+      "accounts": "Voir les comptes",
+      "members": "Voir les membres",
+      "skip": "Passer",
+      "checking": "Vérification de vos droits…"
+    },
     "title": "Foyer",
     "helper": "Partagez votre budget WonderMoney avec les personnes de votre foyer",
     "loading": "Chargement de votre foyer…",

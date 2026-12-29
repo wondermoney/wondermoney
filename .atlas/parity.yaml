@@ -5,6 +5,14 @@ sign-in:
   notes:
     - Compare signed-out English builds with password sign-in enabled and an existing account on the server.
     - The password field appears after the email step. Provider buttons depend on server settings.
+household-joined:
+  checks:
+    - label: View members
+      any: [View members]
+    - label: Skip
+      any: [Skip]
+  notes:
+    - Start with a freshly joined English viewer and no accounts visible. Use a fresh handoff per profile.
 first-spending:
   checks:
     - label: Review expenses without a category

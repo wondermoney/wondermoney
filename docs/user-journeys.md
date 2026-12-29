@@ -258,8 +258,9 @@ flowchart LR
   newp --> welcome["Welcome, naming the household"]
   newp --> accepted["Email to the inviter"]
   old --> accepted
-  newp --> member["Member"]
-  old --> member
+  newp --> guide["Optional guide to the current role"]
+  old --> guide
+  guide --> member["Member"]
   member --> share["Shares an account"]
   member --> same["Links a bank account already there"]
   same --> shared["Email to the member who had it"]
@@ -271,7 +272,7 @@ flowchart LR
 | Step | The person acting | The others |
 |---|---|---|
 | Invites someone | Sees the pending invitation in Settings, can resend or cancel it | [Household invitation](#household-invitation) to the person invited |
-| Accepts | [Welcome](#welcome), only if the account is new | [Household invitation accepted](#household-invitation-accepted) to the person who invited them |
+| Accepts | [Household guide](#household-guide) in the app. [Welcome](#welcome), only if the account is new | [Household invitation accepted](#household-invitation-accepted) to the person who invited them |
 | Shares an account | None | None: it just appears for them |
 | Links a bank account another member already has | [Joint account question](#joint-account-question): use that one or add a copy | [Account shared](#account-shared) to the member who had it, if that one is used |
 | Leaves | Signed out | None |
@@ -959,6 +960,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | [Mobile pairing confirmation](#mobile-pairing-confirmation) | Mobile | Confirmed or cancelled |
 | [First server setup](#first-server-setup-web) | Web | The first account exists |
 | [Onboarding](#onboarding-web) | [Web](#onboarding-web), [mobile](#onboarding-mobile) | Skipped or finished |
+| [Household guide](#household-guide) | Web, mobile | Skipped, followed, reloaded or access changes |
 | [Calculator handoff review](#calculator-handoff-review) | Web | Saved or discarded |
 | [Calculator account bridge](#calculator-account-bridge) | Web | Setup chosen, skipped or an account appears |
 | [First account card](#first-account-card) | Web, mobile | The first account exists |
@@ -1055,6 +1057,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Languages | All five |
 | How we know it works | `onboarding_step_viewed`, `onboarding_step_skipped`, `onboarding_goals_selected` and `onboarding_completed` |
 | Code | `apps/mobile/src/features/onboarding/onboarding-screen.tsx`, `apps/mobile/src/features/onboarding/onboarding-gate.hook.ts` |
+
+#### Household guide
+
+| Field | |
+|---|---|
+| Purpose | Show where to find Household in Settings and explain the current role |
+| Audience and conditions | A new account that joined at signup or an existing account that confirmed an invitation. Both apps check the signed-in person, active household membership and visible accounts again before showing guidance and before opening the next step |
+| Timing and frequency | Once immediately after acceptance, before first run. Skip, taking the step, reloading, signing out or changing households ends it. The selected page opens without completing onboarding |
+| Never when | A login alone, an expired, revoked or used invitation, a failed join or access check, a removed member, an unknown role or a different session or household |
+| Consent | None asked. Sharing stays as it was. The existing welcome and invitation acceptance emails are unchanged |
+| Action | View accounts if any open account is visible, otherwise view members in Household. Both are read actions, including for viewers |
+| Languages | All five |
+| How we know it works | After `household_invite_accepted`, count the first verified choice with `in_app_nudge_interacted` (nudge `household_join`, action `clicked`) where usage analytics is enabled. No invitation, household, role, account or destination in this event |
+| Code | `apps/api/src/controller/household.ts`, `apps/web/components/auth/HouseholdJoinGuide.tsx`, `apps/mobile/src/features/household/household-join-guide.tsx` |
 
 #### Calculator handoff review
 
