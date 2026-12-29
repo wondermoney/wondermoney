@@ -57,6 +57,10 @@ the old names and what replaced them.
 client receiving a successful response to a confirmed category choice in that review.
 No additional properties, financial details, identifiers or text are sent.
 
+**Record (2026-12-29, #2230)** The Home catch-up uses `in_app_nudge_interacted` with
+`return_review`. The `completed` action requires a successful transaction review after following
+the offer. The local visit, scope, transaction details and review count stay out of analytics.
+
 **Record (2026-12-29, #2188)** Import help uses `in_app_nudge_interacted` with
 `import_guidance` and a fixed action when shown or opened. The support address, message,
 file information, import identifier and errors stay out of analytics.

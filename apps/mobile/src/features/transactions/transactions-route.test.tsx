@@ -5,6 +5,8 @@ import { ApiError } from '@/lib/api/errors'
 import { transactionFixture } from './test-fixtures'
 import { TransactionsRoute } from './transactions-route'
 
+const mockComplete = jest.fn()
+jest.mock('@/features/net-worth/return-visit-provider', () => ({ useReturnVisit: () => ({ visit: { complete: mockComplete } }) }))
 const mockUseTransactions = jest.fn()
 const mockMutateAsync = jest.fn()
 const mockMutateAmountAsync = jest.fn()
@@ -212,6 +214,17 @@ describe('TransactionsRoute', () => {
     // No date range: an unreviewed row older than the list's 60-day default must still show.
     // No transfers: Home's count leaves them out, so the list it opens does too.
     expect(mockUseTransactions).toHaveBeenCalledWith({ excludeTransfers: true, limit: 100, needsReview: true }, null)
+  })
+  it('only completes the return offer when the inbox review succeeds', async () => {
+    mockParams = { filter: 'unreviewed' }
+    mockUseTransactions.mockReturnValue({ isLoading: false, data: { transactions: [transactionFixture] }, refetch: jest.fn() })
+    await render(<TransactionsRoute />)
+    const review = mockCapturedProps.onMarkReviewed as (id: number) => Promise<string>
+    mockMutateAsync.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({})
+    await act(async () => { await review(1) })
+    expect(mockComplete).not.toHaveBeenCalled()
+    await act(async () => { await review(1) })
+    expect(mockComplete).toHaveBeenCalledTimes(1)
   })
   it('passes the validated nested account id and maps not found', async () => {
     mockParams = { accountId: '7' }

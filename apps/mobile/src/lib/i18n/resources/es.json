@@ -579,6 +579,8 @@
     "latest": {
       "reviewSummary_one": "{{count}} transacción por revisar · {{amount}} en total",
       "reviewSummary_other": "{{count}} transacciones por revisar · {{amount}} en total",
+      "catchUp": "Retoma donde lo dejaste. Empieza por revisar una transacción pendiente.",
+      "notNow": "Ahora no",
       "reviewNow": "Revisar ahora",
       "all": "Todas las transacciones",
       "uncategorised": "Sin categoría",

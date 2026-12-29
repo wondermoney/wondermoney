@@ -22,11 +22,11 @@ export async function getUnfinishedImport() {
   return data.session;
 }
 
-export function useUnfinishedImport() {
+export function useUnfinishedImport(enabled = true) {
   const user = useUser();
   const storage = useConfirmedFeature((features) => features.fileStorage);
   return useQuery({
-    enabled: storage && !!user,
+    enabled: enabled && storage && !!user,
     gcTime: 0,
     queryFn: getUnfinishedImport,
     queryKey: ["unfinished-import", user?.id],

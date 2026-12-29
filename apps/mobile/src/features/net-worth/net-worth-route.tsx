@@ -45,6 +45,7 @@ import type { BudgetMonthRow, InsightsState, SectionState } from './home-section
 import { addDaysTo, dayKey, DAYS_AHEAD, DAYS_BACK, timelineDays, upcomingPayments } from './home-timeline'
 import { monthlyHistoryPoints } from './net-worth-history-view-model'
 import { NetWorthScreen, type HomeSections, type InsightState, type NetWorthViewState } from './net-worth-screen'
+import { useReturnVisit } from './return-visit-provider'
 import { useHomeBudgetMonths, useHomeCashflow, useHomeCashflowComparison, useHomeDailyCashflow, useHomePortfolios } from './use-home-data'
 import { useNetWorth } from './use-net-worth'
 import { useNetWorthHistory } from './use-net-worth-history'
@@ -100,6 +101,7 @@ export function NetWorthRoute() {
   const hasCreditCard = (accounts.data?.accounts ?? []).some((account) => account.creditCard && account.closed !== true)
   const creditCards = useCreditCardSummaries(member, hasCreditCard)
   const latest = useTransactions(latestFilters)
+  const returning = useReturnVisit()
   const reviewSummary = useTransactionReviewSummary()
   // The cash flow timeline. With a member's filter it only looks back, over the same span: bills,
   // loans and cards are the household's and do not take the filter.
@@ -180,7 +182,7 @@ export function NetWorthRoute() {
   // "Up to today": a transaction dated ahead is not in it yet.
   const tomorrow = addDaysTo(today, 1)
   const latestState = sectionOf(latest, (data) => ({
-    review: reviewSummary.data ?? null,
+    review: returning?.offeredAt ? null : reviewSummary.data ?? null,
     transactions: data.transactions.filter((row) => transactionDisplayDate(row.transactionDate) < tomorrow).slice(0, LATEST_SHOWN),
   }))
   const cardsBusy = accounts.isLoading || (hasCreditCard && creditCards.isLoading)
@@ -261,13 +263,20 @@ export function NetWorthRoute() {
   else if (insights.error) insightsState = { status: 'error' }
   else insightsState = { status: 'hidden' }
 
+  const waiting = bankKeyWaitingCard({ credential: bankKey.data ?? undefined, keyRequired: bankLink.status === 'credential-required', readOnly: members.readOnly })
   const sections: HomeSections = {
+    catchUp: returning?.offeredAt ? {
+      visit: returning.visit,
+      ready: bankAlerts.settled && !bankKey.isFetching && !dashboardLayout.isLoading,
+      blocked: !household || members.readOnly || bankAlerts.failed || !!bankAlerts.banner || !!waiting || dashboardLayout.isLoadError ||
+        !dashboardLayout.layout.some(entry => entry.id === 'latest-transactions' && !entry.hidden),
+    } : undefined,
     history: historyState,
     freshness,
     setup,
     noAccounts: noAccountsCard({ accounts: accounts.data?.accounts, readOnly: members.readOnly, fileStorage }),
     bankAlert: bankAlerts.banner,
-    bankKeyWaiting: bankKeyWaitingCard({ credential: bankKey.data ?? undefined, keyRequired: bankLink.status === 'credential-required', readOnly: members.readOnly }),
+    bankKeyWaiting: waiting,
     month: monthRows,
     cashflow: sectionOf(cashflow, (data) => {
       const previous = cashflowComparison.data

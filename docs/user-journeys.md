@@ -243,10 +243,10 @@ flowchart LR
 | Stops opening the apps | Nothing changes: the weekly, monthly and alert emails go on, as they do not look at use |
 | 14 to 21 days without use | A [quiet check-in](#quiet-check-in) for someone who adds transactions by hand or imports them, with no bank sync, new transactions or [import reminder](#import-reminder) due within five days |
 | 21 to 35 days without use | One [While you were away](#while-you-were-away) email, only if their own accounts have new transactions. On day 21 this takes priority. The two emails share one six-month limit |
-| After day 35 | The server forgets the day they last used WonderMoney. Nothing more about being away |
+| After day 35 | The server forgets the day they last used WonderMoney. No further inactivity emails |
 | Keeps accounts by importing and stopped | The [import reminder](#import-reminder) stops after two in a row without an answer |
 | Has no data at all | No further sign-up reminders after the [last reminder](#last-reminder). A [key lapse](#bank-key-lapse-rescue) can still trigger its own message |
-| Comes back | Home as usual. No "welcome back" message |
+| Comes back | On the first visit after at least 30 days on this device, Home may offer a [transaction review](#return-review). No extra email or push |
 
 ### 7. Household
 
@@ -437,7 +437,7 @@ campaign name, unless the person turned usage analytics off. The query is
 [`docs/analytics/email-campaigns.sql`](analytics/email-campaigns.sql). Push notifications record
 provider-accepted sends as `comms_push_sent` on the server and `push_offer_shown`,
 `push_category_toggled` and `push_notification_opened` in the mobile app. Key in-app nudges record
-`in_app_nudge_interacted` (`shown`, `clicked`, `dismissed`) on web and mobile. All events are in
+`in_app_nudge_interacted` (`shown`, `clicked`, `dismissed` and, for the return review and first spending insight, `completed`) on web and mobile. All events are in
 [`docs/analytics-events.md`](analytics-events.md).
 
 **Code.** Email templates are in `packages/react-email/src/templates/`. Paths that start with
@@ -964,6 +964,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | [First account card](#first-account-card) | Web, mobile | The first account exists |
 | [Example data](#example-data) | Web, mobile | Leaving it, or the first account exists |
 | [Setup checklist](#setup-checklist) | Web, mobile | Hidden for 14 days, or all done |
+| [Return review](#return-review) | Web, mobile | Dismissed, followed, leaving Home or no review left |
 | [Mobile companion](#mobile-companion) | Web | Hidden for 90 days, or when the app is in use |
 | [AI connections](#ai-connections-web) | Web | Dismissed, connected or AI hidden |
 | [First budget saved](#first-budget-saved) | Web, mobile | Leaving the first view of the saved budget |
@@ -1124,6 +1125,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Languages | All five |
 | How we know it works | `in_app_nudge_interacted` (`setup_checklist`); the steps include `first_account_created`, `first_budget_created`, `first_portfolio_created`, `first_goal_created` |
 | Code | `apps/web/components/activation/SetupChecklistCard.tsx`, `apps/mobile/src/features/net-worth/home-sections.tsx` |
+
+#### Return review
+
+| Field | |
+|---|---|
+| Purpose | Help someone pick up one unfinished task on Home |
+| Audience and conditions | A signed-in person with a previous visit on this browser or phone in the same account and household. The fresh review summary must include a transaction they can change |
+| Timing and frequency | On a direct return to Home after at least 30 elapsed days. Every signed-in visit replaces one local timestamp and scope, even on another screen. Dismissing, following the link, leaving Home or backgrounding ends the offer. Signing out clears the record |
+| Never when | First visit, unknown history, unavailable storage, demo, viewer, hidden latest transactions, a member filter, a deep link, an empty or failed review, bank alerts, a waiting bank key or a pending web import review |
+| Consent | Local UI state only. No analytics or email history is used. Server retention stays the same. Usage analytics is optional |
+| Action | Review one transaction. The usual review row moves up under the Home lead. Web opens the review inbox and mobile opens Transactions filtered to unreviewed rows. Not now leaves the usual row in place |
+| Languages | All five |
+| How we know it works | With usage analytics on, `in_app_nudge_interacted` with `return_review` records shown, dismissed or clicked. The first successful mark as reviewed in the linked inbox records `completed` once. No amounts, dates, counts or identifiers |
+| Code | `packages/shared/lib/return-visit`, `apps/web/components/home-overview/ReturnReview.tsx`, `apps/mobile/src/features/net-worth/return-review.tsx` |
 
 #### Mobile companion
 

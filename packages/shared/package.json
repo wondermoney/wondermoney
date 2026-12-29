@@ -32,6 +32,7 @@
     "./amount-expression": "./lib/amount-expression/index.ts",
     "./dashboard-layout": "./lib/dashboard-layout/index.ts",
     "./onboarding-goals": "./lib/onboarding-goals/index.ts",
+    "./return-visit": "./lib/return-visit/index.ts",
     "./report-range": "./lib/report-range/index.ts",
     "./trade-date": "./lib/trade-date/index.ts",
     "./name-match": "./lib/import/name-match.ts",

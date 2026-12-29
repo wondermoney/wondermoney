@@ -267,6 +267,7 @@ export const ANALYTICS_IN_APP_NUDGES = [
   'demo_banner',
   'calculator_review',
   'calculator_bridge',
+  'return_review',
 ] as const;
 
 export type AnalyticsInAppNudge = (typeof ANALYTICS_IN_APP_NUDGES)[number];
@@ -1282,7 +1283,7 @@ export const ANALYTICS_EVENTS = {
   },
   in_app_nudge_interacted: {
     description:
-      'An in-app nudge, card, banner or offer was shown (once per mount/session), clicked or dismissed.',
+      'An in-app nudge, card, banner or offer was shown (once per mount/session), clicked, dismissed or completed.',
     surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'retention',
@@ -1295,7 +1296,7 @@ export const ANALYTICS_EVENTS = {
       action: {
         type: 'enum',
         values: ANALYTICS_IN_APP_NUDGE_ACTIONS,
-        description: 'Whether the nudge was shown, clicked or dismissed, or its review completed (first_spending only, after confirmation and a successful category response).',
+        description: 'Whether the nudge was shown, clicked or dismissed, or its review completed (first_spending after saving a confirmed category, return_review after successfully marking a transaction as reviewed).',
       },
       choice: {
         type: 'enum',

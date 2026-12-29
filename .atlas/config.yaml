@@ -22,3 +22,8 @@ journeys:
       - apps/mobile/src/features/transactions/first-spending-insight.tsx
       - apps/mobile/src/features/transactions/review-category-picker.tsx
       - packages/shared/lib/first-spending
+  return-review:
+    title: Pick up one transaction review on Home
+    screens: [return-review]
+    flows: { web: return-review-web }
+    sources: [apps/web/components/home-overview/ReturnReview.tsx, apps/mobile/src/features/net-worth/return-review.tsx, packages/shared/lib/return-visit]

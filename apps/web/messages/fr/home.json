@@ -163,6 +163,8 @@
     },
     "latest": {
       "review-summary": "{count, plural, one {# transaction à vérifier} other {# transactions à vérifier}} · {amount} au total",
+      "catch-up": "Reprenez là où vous en étiez. Commencez par vérifier une transaction en attente.",
+      "not-now": "Pas maintenant",
       "review-now": "Vérifier maintenant",
       "all": "Toutes les transactions",
       "empty-title": "Aucune transaction pour l’instant",

@@ -1,3 +1,5 @@
+import { VISIT_KEY } from '@wondermoney/shared/return-visit'
+import * as SecureStore from 'expo-secure-store'
 import { type QueryClient, useQueryClient } from '@tanstack/react-query'
 import {
   createContext,
@@ -236,6 +238,15 @@ export const createDefaultProductRuntime: NonNullable<ProductRuntimeProviderProp
 /** Signing out removes this phone's push token from the account first (`lib/push/push-sign-out.ts`). */
 const defaultBeforeSignOut = (runtime: ProductRuntime) => unregisterPushDevice({ api: runtime.apiClient, device: expoPushDevice, store: securePushTokenStore })
 
+function forgetLocalProgress() {
+  forgetRatingProgress()
+  try {
+    SecureStore.setItem(VISIT_KEY, '')
+  } catch {
+    // Locked storage cannot prevent sign-out.
+  }
+}
+
 export function ProductRuntimeProvider({
   auth,
   transport,
@@ -309,7 +320,7 @@ export function ProductRuntimeProvider({
     }
     // The next person to sign in here has not used the app for days yet. Someone who still owes
     // their second factor is the same person.
-    if (reason !== 'mfa-required') forgetRatingProgress()
+    if (reason !== 'mfa-required') forgetLocalProgress()
     let resolveFlight!: () => void
     const flight = new Promise<void>((resolve) => { resolveFlight = resolve })
     // Publish before transition invalidation/deactivation, which may synchronously
@@ -415,7 +426,7 @@ export function ProductRuntimeProvider({
     }
     if (outcome === 'failed') {
       starting.current = false
-      forgetRatingProgress()
+      forgetLocalProgress()
       await auth.signOutLocal().catch(() => undefined)
       // Re-check staleness across the async signOutLocal boundary so a newer activation
       // started while signing out is never clobbered.
@@ -443,7 +454,7 @@ export function ProductRuntimeProvider({
     if (session && current?.principalId === session.user.id) return
     if (terminalLocked.current) return
     // The session is gone (it expired, say), or it is another account's.
-    if (!session || current) forgetRatingProgress()
+    if (!session || current) forgetLocalProgress()
 
     const replace = async () => {
       if (current) {

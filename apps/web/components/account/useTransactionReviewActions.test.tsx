@@ -23,9 +23,13 @@ import { useTransactionReviewActions } from "./useTransactionReviewActions";
 
 const state = vi.hoisted(() => ({
   edit: vi.fn(),
+  complete: vi.fn(),
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
 }));
 
+vi.mock("@/lib/home/ReturnVisitProvider", () => ({
+  useReturnVisit: () => ({ visit: { complete: state.complete } }),
+}));
 vi.mock("@/lib/api/account/useEditTransactions", () => ({
   default: () => ({ mutateAsync: state.edit }),
 }));
@@ -33,6 +37,7 @@ vi.mock("sonner", () => ({ toast: state.toast }));
 
 afterEach(() => {
   state.edit.mockReset();
+  state.complete.mockReset();
   state.toast.mockReset();
   state.toast.success.mockReset();
 });
@@ -79,6 +84,16 @@ function wrapper({ children }: { children: ReactNode }) {
 const rows = [11, 12].map(
   (transactionKey) => ({ transactionKey }) as unknown as Transaction,
 );
+
+test("only successful reviews complete a return offer", async () => {
+  const { result } = renderHook(() => useTransactionReviewActions(), { wrapper });
+  state.edit.mockRejectedValueOnce(new Error("offline"));
+  await act(() => result.current.approveTransactions(rows));
+  assert.equal(state.complete.mock.calls.length, 0);
+  state.edit.mockResolvedValueOnce({});
+  await act(() => result.current.approveTransactions(rows));
+  assert.equal(state.complete.mock.calls.length, 1);
+});
 
 test("categorizing from the review inbox offers the rule the update suggests", async () => {
   state.edit.mockResolvedValue({

@@ -24,6 +24,7 @@ import useBudgetsFull from "@/lib/api/budget/useBudgetsFull";
 import useGoals from "@/lib/api/goals/useGoals";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import useUserPreferences from "@/lib/api/user-preferences/useUserPreferences";
+import { useReturnVisit } from "@/lib/home/ReturnVisitProvider";
 import type { MemberFilter } from "@/lib/household/member-attribution";
 import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import { useMemberFilter } from "@/lib/household/useMemberFilter";
@@ -42,6 +43,7 @@ import { LegacyBankMigrationBanner } from "./LegacyBankMigrationBanner";
 import { LoansSection } from "./LoansSection";
 import { MobileCompanionCard } from "./MobileCompanionCard";
 import { NetWorthHero } from "./NetWorthHero";
+import { ReturnReview } from "./ReturnReview";
 import { ThisMonthSection } from "./ThisMonthSection";
 import { useChecklistTransactions } from "./useHomeTransactions";
 
@@ -131,6 +133,7 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
   const { data: accountsData } = useAccounts();
   const t = useTranslations("homeOverview.customize");
   const preferences = useUserPreferences();
+  const returning = useReturnVisit();
   const [customizing, setCustomizing] = useState(false);
   const layout = mergeDashboardLayout(preferences.data?.dashboardLayout);
   // One member's (or Shared) home, from the URL's `member`. The budget month and loans stay the
@@ -140,6 +143,7 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
   // The no-accounts card offers the ways in, so the net worth's own "Add an account" steps aside.
   const noAccounts = useNoAccountsCardShown();
 
+  const latestVisible = layout.some(entry => entry.id === "latest-transactions" && !entry.hidden);
   const sections: Record<HomeSectionId, ReactNode> = {
     insights: <InsightsSection />,
     "this-month": <ThisMonthSection />,
@@ -178,13 +182,14 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
             </>
           }
         />
+        {hydrated && returning?.offeredAt && !preferences.isPending ? (
+          <ReturnReview visit={returning.visit} hidden={!latestVisible || preferences.isError || member !== null || noAccounts} />
+        ) : null}
         {hydrated ? (
           <HomeActivation
             onboardingGoals={preferences.data?.onboardingGoals}
             member={member}
-            latestVisible={layout.some(
-              (entry) => entry.id === "latest-transactions" && !entry.hidden,
-            )}
+            latestVisible={latestVisible}
           />
         ) : null}
       </div>
