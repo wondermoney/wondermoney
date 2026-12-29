@@ -16,6 +16,8 @@ import type { CreditCardSummaryDto } from '@/features/accounts/accounts-contract
 import type { InsightDto } from '@/features/insights/insights-contract'
 import type { LoanDto } from '@/features/loans/loans-contract'
 import { useFormatMoney, useMoneyLabel } from '@/lib/formatters/money-display'
+import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
+import { useTrackNudgeShown } from '@/lib/telemetry/use-track-nudge-shown'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -101,8 +103,15 @@ export function SetupChecklist({ steps, onDismiss, onNavigate, hideAccount = fal
   const visibleSteps = hideAccount ? SETUP_STEPS.filter((step) => step.key !== 'account') : SETUP_STEPS
   const completed = visibleSteps.filter((step) => steps[step.key]).length
   const total = visibleSteps.length
-  if (completed === total) return null
+  const visible = completed < total
+  useTrackNudgeShown('setup_checklist', visible)
+  if (!visible) return null
   const remaining = total - completed
+
+  const handleDismiss = () => {
+    captureAnalyticsEvent('in_app_nudge_interacted', { action: 'dismissed', nudge: 'setup_checklist' })
+    onDismiss()
+  }
 
   return (
     <Card testID="home-setup-checklist">
@@ -124,7 +133,7 @@ export function SetupChecklist({ steps, onDismiss, onNavigate, hideAccount = fal
               variant="secondary"
             />
           </View>
-          <Button icon="x" label={t('home.setup.hideForNow')} onPress={onDismiss} size="icon" variant="ghost" />
+          <Button icon="x" label={t('home.setup.hideForNow')} onPress={handleDismiss} size="icon" variant="ghost" />
         </View>
       </View>
       <View
@@ -145,7 +154,10 @@ export function SetupChecklist({ steps, onDismiss, onNavigate, hideAccount = fal
                 key={step.key}
                 accessibilityLabel={`${label}, ${done ? t('home.setup.complete') : t('home.setup.incomplete')}`}
                 accessibilityRole="link"
-                onPress={() => onNavigate(step.href)}
+                onPress={() => {
+                  captureAnalyticsEvent('in_app_nudge_interacted', { action: 'clicked', nudge: 'setup_checklist' })
+                  onNavigate(step.href)
+                }}
                 style={({ pressed }) => [styles.setupStep, pressed && { backgroundColor: palette.muted }]}
               >
                 {done ? (
@@ -557,6 +569,7 @@ export function InsightsSection({ state, fallbackCurrency, locale, onNavigate }:
 }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
+  useTrackNudgeShown('home_insights', state.status === 'loaded' && state.data.insights.length > 0)
   if (state.status === 'hidden') return null
   const title = t('netWorth.insights.title')
   if (state.status === 'loading') return <Section title={title} variant="open"><RowsSkeleton label={t('netWorth.insights.loading')} rows={2} /></Section>
@@ -610,7 +623,10 @@ function InsightRow({ insight, locale, onNavigate }: { insight: InsightDto; loca
         <View style={styles.insightAction}>
           <Button
             label={t('netWorth.insights.spending.link')}
-            onPress={() => onNavigate(spendingInsightHref(facts))}
+            onPress={() => {
+              captureAnalyticsEvent('in_app_nudge_interacted', { action: 'clicked', nudge: 'home_insights' })
+              onNavigate(spendingInsightHref(facts))
+            }}
             trailingIcon="chevron-right"
             variant="link"
           />
@@ -634,7 +650,10 @@ function InsightRow({ insight, locale, onNavigate }: { insight: InsightDto; loca
       <View style={styles.insightAction}>
         <Button
           label={t('netWorth.insights.budget.link')}
-          onPress={() => onNavigate(`/budgets/${facts.budgetKey}/${year}/${Number(month)}`)}
+          onPress={() => {
+            captureAnalyticsEvent('in_app_nudge_interacted', { action: 'clicked', nudge: 'home_insights' })
+            onNavigate(`/budgets/${facts.budgetKey}/${year}/${Number(month)}`)
+          }}
           trailingIcon="chevron-right"
           variant="link"
         />

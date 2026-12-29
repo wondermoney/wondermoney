@@ -18,7 +18,7 @@ export interface BankSyncAlertChannelHandler {
 
 export type BankSyncAlertChannelOutcome =
   /** The provider took it. */
-  | { providerMessageId?: string; type: 'delivered' }
+  | { intercepted?: true; providerMessageId?: string; type: 'delivered' }
   /** Refused for good; do not try again. */
   | { code: string; type: 'failed' }
   /** Refused before acceptance for a reason that may clear; try again later. */

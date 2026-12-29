@@ -28,7 +28,7 @@ export async function handleImportReminderJob(deps: {
     log.info({ queue: IMPORT_REMINDER_QUEUE }, 'Import reminder skipped: no email provider or file storage configured');
     return null;
   }
-  const run = await sendImportReminders({ em: deps.em ?? DI.em, now: deps.now ?? new Date(), send: deps.send, spacingMs: deps.spacingMs });
+  const run = await sendImportReminders({ em: deps.em ?? DI.em, env, now: deps.now ?? new Date(), send: deps.send, spacingMs: deps.spacingMs });
   log.info({ ...run, queue: IMPORT_REMINDER_QUEUE }, 'Import reminder run finished');
   if (run.stopped) throw new Error('Import reminder run stopped at a sign of a provider or setup problem');
   return run;

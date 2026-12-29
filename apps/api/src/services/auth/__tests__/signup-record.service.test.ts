@@ -223,6 +223,18 @@ describe('recordSignup', () => {
     expect(db.outbox[0]?.properties).not.toHaveProperty('referrer_class');
   });
 
+  it('records from_demo on signup when initiated from the demo banner, and omits it otherwise', async () => {
+    const db = fakeDatabase();
+
+    await recordSignup({ ...signupInput, fromDemo: true });
+
+    expect(db.outbox[0]?.properties).toMatchObject({ from_demo: true });
+
+    const db2 = fakeDatabase();
+    await recordSignup(signupInput);
+    expect(db2.outbox[0]?.properties).not.toHaveProperty('from_demo');
+  });
+
   const landingVisitorId = '019d5d0b-d629-73b4-a00a-901f7c2392e9';
   const signupVisitorId = '019d5d0c-1a2b-7c3d-8e4f-5a6b7c8d9e0f';
 

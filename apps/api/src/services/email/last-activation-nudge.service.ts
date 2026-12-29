@@ -3,9 +3,11 @@ import { renderLastActivationNudgeEmail } from '@wondermoney/react-email';
 
 import { AppuserAccountType } from '@entity/Appuser';
 import { visibleAccountToPersonSql } from '@service/account/account-visibility-sql';
+import { recordCommsEmailSent } from '@service/analytics/service-events.service';
 import { ACTIVATION_NUDGE_EMAIL_TYPE } from '@service/email/activation-nudge.service';
 import { type ClaimedEmailRun, claimSentEmail, sendClaimedEmails } from '@service/email/claimed-email-run';
 import type { RenderedEmailOutcome } from '@service/email/email';
+import { EmailCategory } from '@service/email/email-preferences';
 import { type LifecycleAddress, sendLifecycleEmail, type UnsubscribeFor, verifiedLifecycleAddress } from '@service/email/lifecycle-email';
 import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
 import { noArrivalInProgress, noSetupStepSince } from '@service/email/setup-activity';
@@ -35,6 +37,7 @@ export const LAST_ACTIVATION_NUDGE_BATCH_SIZE = 300;
 
 export interface LastActivationNudgeDeps {
   em: EntityManager;
+  env?: NodeJS.ProcessEnv;
   importAvailable: boolean;
   limit?: number;
   now: Date;
@@ -50,8 +53,10 @@ export interface LastActivationNudgeEmailInput extends LifecycleAddress {
 }
 
 export interface LastActivationNudgeRecipient {
+  analyticsObjectedAt: Date | null;
   appuserKey: number;
   emailAddress: string;
+  externalUserId: string;
   firstName: null | string;
   language: AccountLanguage;
   /** Their own open account to put transactions into, one added by hand before a bank-linked one. */
@@ -127,7 +132,8 @@ export async function findLastActivationNudgeRecipients(em: EntityManager, now: 
   const quietSince = ago(LAST_ACTIVATION_NUDGE_QUIET_MS);
   const noRecentSetupStep = noSetupStepSince({ appuserKey: '"a"."appuser_key"', tenantKey: '"home"."tenant_key"' }, quietSince, now);
   return em.getConnection().execute<LastActivationNudgeRecipient[]>(
-    `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."first_name" as "firstName", "a"."language",
+    `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."external_user_id" as "externalUserId",
+            "a"."first_name" as "firstName", "a"."language", "a"."analytics_objected_at" as "analyticsObjectedAt",
             "own"."account_key" as "ownAccountKey",
             exists (
               select 1 from "account" "v"
@@ -216,6 +222,14 @@ export async function sendLastActivationNudges(deps: LastActivationNudgeDeps): P
     claim: (recipient) => claimSentEmail(em, recipient.appuserKey, LAST_ACTIVATION_NUDGE_EMAIL_TYPE, nothingArrived(deps.now)),
     em,
     label: 'Last activation nudge',
+    onAccepted: async (recipient) => {
+      await recordCommsEmailSent(
+        em,
+        { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: recipient.analyticsObjectedAt, externalUserId: recipient.externalUserId },
+        { campaign: 'activation_last_reminder', category: EmailCategory.GROWTH, locale: recipient.language },
+        { env: deps.env },
+      );
+    },
     recipients: await findLastActivationNudgeRecipients(em, deps.now, deps.limit),
     send: async (recipient) => send({
       appuserKey: recipient.appuserKey,

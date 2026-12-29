@@ -6,8 +6,9 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { expoPushDevice } from '@/lib/push/push-device'
 import { securePushTokenStore } from '@/lib/push/push-token-store'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
+import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
-import { notificationHref } from './push-deep-link'
+import { notificationHref, notificationPushCategory } from './push-deep-link'
 import { refreshPushRegistration } from './push-registration'
 
 /**
@@ -25,6 +26,8 @@ export function usePushNotificationNavigation() {
       if (handled.current.has(request.identifier)) return
       handled.current.add(request.identifier)
       const href = notificationHref(request.content.data)
+      const category = notificationPushCategory(request.content.data)
+      if (category) captureAnalyticsEvent('push_notification_opened', { category })
       void Notifications.clearLastNotificationResponseAsync().catch(() => undefined)
       if (href) router.push(href)
     }

@@ -199,12 +199,77 @@ export const ANALYTICS_BANK_KEY_SETUP_ENTRIES = [
 
 export type AnalyticsBankKeySetupEntry = (typeof ANALYTICS_BANK_KEY_SETUP_ENTRIES)[number];
 
-/** The steps of web's first-run onboarding (`lib/onboarding/first-run/types.ts` in the web app). */
+/** The steps of web's first-run onboarding and mobile's intro + onboarding. */
+export const ANALYTICS_ONBOARDING_STEPS = [
+  'welcome',
+  'budget',
+  'goals',
+  'privacy',
+  'save',
+  'account',
+  'sync_value',
+  'completion',
+] as const;
+
+export type AnalyticsOnboardingStep = (typeof ANALYTICS_ONBOARDING_STEPS)[number];
+
 const onboardingStep = {
   type: 'enum',
-  values: ['welcome', 'goals', 'privacy', 'account', 'sync_value', 'completion'],
-  description: 'The onboarding step.',
+  values: ANALYTICS_ONBOARDING_STEPS,
+  description: 'The onboarding or intro step.',
 } as const;
+
+/**
+ * The optional email consent categories (`EmailCategory` in the API, lower-cased; an API test
+ * keeps the two equal).
+ */
+export const ANALYTICS_EMAIL_CATEGORIES = [
+  'account_recovery',
+  'bank_sync_alerts',
+  'budget_alerts',
+  'credit_card_due_reminders',
+  'growth',
+  'import_reminders',
+  'monthly_story',
+  'weekly_insights',
+] as const;
+
+export type AnalyticsEmailCategory = (typeof ANALYTICS_EMAIL_CATEGORIES)[number];
+
+/**
+ * The push notification categories (`PUSH_CATEGORIES` in the API; an API test keeps the two equal).
+ */
+export const ANALYTICS_PUSH_CATEGORIES = [
+  'budgetAlerts',
+  'bankSyncAlerts',
+  'creditCardDueReminders',
+] as const;
+
+export type AnalyticsPushCategory = (typeof ANALYTICS_PUSH_CATEGORIES)[number];
+
+/** The in-app nudges measured by `in_app_nudge_interacted`. */
+export const ANALYTICS_IN_APP_NUDGES = [
+  'setup_checklist',
+  'home_insights',
+  'rule_suggestion',
+  'ready_made_rules',
+  'passkey_offer',
+  'bank_alert_banner',
+  'waiting_bank_key_card',
+  'demo_banner',
+] as const;
+
+export type AnalyticsInAppNudge = (typeof ANALYTICS_IN_APP_NUDGES)[number];
+
+/** The interactions recorded on an in-app nudge. */
+export const ANALYTICS_IN_APP_NUDGE_ACTIONS = [
+  'shown',
+  'clicked',
+  'dismissed',
+] as const;
+
+export type AnalyticsInAppNudgeAction =
+  (typeof ANALYTICS_IN_APP_NUDGE_ACTIONS)[number];
 
 /**
  * The goals onboarding offers (`ONBOARDING_GOAL_IDS` in `lib/onboarding-goals`; this entry is
@@ -378,6 +443,12 @@ export const ANALYTICS_EVENTS = {
           'Where the visitor came to the website from before signing up (an AI assistant, search, social, direct or other), sent only with analytics consent on both the website and the app (`docs/landing-attribution.md`).',
         optional: true,
       },
+      from_demo: {
+        type: 'boolean',
+        description:
+          'Whether the person reached sign-up from the shared demo account.',
+        optional: true,
+      },
     },
   },
   login: {
@@ -454,6 +525,49 @@ export const ANALYTICS_EVENTS = {
         values: ['first_account', 'bank_key_waiting', 'first_transactions'],
         description:
           'What the email spoke of: `first_account`, the ways to add a first account; `bank_key_waiting`, the Enable Banking key the person generated and has not activated, with a link to the setup; `first_transactions`, the ways to add the first transactions to an account added by hand, when every account of the household was added by hand and none holds a transaction.',
+      },
+    },
+  },
+  comms_email_sent: {
+    description:
+      'An optional email was accepted by the email provider for delivery, across all optional email campaigns.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'retention',
+    properties: {
+      campaign: {
+        type: 'enum',
+        values: ANALYTICS_EMAIL_CAMPAIGNS,
+        description: 'Which optional email campaign was sent.',
+      },
+      category: {
+        type: 'enum',
+        values: ANALYTICS_EMAIL_CATEGORIES,
+        description: 'The optional email consent category the email belongs to.',
+      },
+      locale: {
+        type: 'enum',
+        values: LOCALES,
+        description: 'The language of the account, which the email was written in.',
+      },
+    },
+  },
+  comms_push_sent: {
+    description:
+      'A push notification was accepted by the push provider for at least one device of the person. Test notifications send nothing.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'retention',
+    properties: {
+      category: {
+        type: 'enum',
+        values: ANALYTICS_PUSH_CATEGORIES,
+        description: 'The push category the notification belongs to.',
+      },
+      locale: {
+        type: 'enum',
+        values: LOCALES,
+        description: 'The language of the account, which the notification was written in.',
       },
     },
   },
@@ -818,10 +932,17 @@ export const ANALYTICS_EVENTS = {
   // Behavioural events: sent by the apps, only with the person's analytics opt-in.
   signup_started: {
     description: 'The signup form was shown.',
-    surfaces: ['web'],
+    surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'activation',
-    properties: {},
+    properties: {
+      from_demo: {
+        type: 'boolean',
+        description:
+          'Whether the signup form was opened from the shared demo account.',
+        optional: true,
+      },
+    },
   },
   signup_submitted: {
     description:
@@ -868,15 +989,15 @@ export const ANALYTICS_EVENTS = {
     properties: {},
   },
   onboarding_step_viewed: {
-    description: 'A step of onboarding was shown, once per step and visit.',
-    surfaces: ['web'],
+    description: 'A step of onboarding or the mobile intro was shown, once per step and visit.',
+    surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'activation',
     properties: { step: onboardingStep },
   },
   onboarding_step_skipped: {
-    description: 'The person skipped a step of onboarding.',
-    surfaces: ['web'],
+    description: 'The person skipped a step of onboarding or the mobile intro.',
+    surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'activation',
     properties: { step: onboardingStep },
@@ -1069,8 +1190,8 @@ export const ANALYTICS_EVENTS = {
   },
   email_link_opened: {
     description:
-      'The person opened the web app from a link in one of the optional emails, once per opening. Someone signed out is counted when the page opens after they sign in. Opening the email itself is never tracked, and account and security emails are not counted.',
-    surfaces: ['web'],
+      'The person opened the web or mobile app from a link in one of the optional emails, once per opening. On web, someone signed out is counted when the page opens after they sign in. Opening the email itself is never tracked, and account and security emails are not counted.',
+    surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'retention',
     properties: {
@@ -1078,6 +1199,71 @@ export const ANALYTICS_EVENTS = {
         type: 'enum',
         values: ANALYTICS_EMAIL_CAMPAIGNS,
         description: 'Which email the link was in, never whose.',
+      },
+    },
+  },
+  push_offer_shown: {
+    description:
+      'The mobile app showed an in-app offer to turn on a push notification category, once per offer.',
+    surfaces: ['mobile'],
+    tier: 'behavioural',
+    question: 'retention',
+    properties: {
+      category: {
+        type: 'enum',
+        values: ANALYTICS_PUSH_CATEGORIES,
+        description: 'Which push category was offered.',
+      },
+    },
+  },
+  push_category_toggled: {
+    description:
+      'The person turned a push notification category on or off in the mobile app (from notification settings or an in-app push offer), recorded once the server accepts the change.',
+    surfaces: ['mobile'],
+    tier: 'behavioural',
+    question: 'retention',
+    properties: {
+      category: {
+        type: 'enum',
+        values: ANALYTICS_PUSH_CATEGORIES,
+        description: 'Which push category was changed.',
+      },
+      enabled: {
+        type: 'boolean',
+        description: 'Whether the category is now on or off.',
+      },
+    },
+  },
+  push_notification_opened: {
+    description:
+      'The person tapped a WonderMoney push notification to open the mobile app. Test notifications send nothing.',
+    surfaces: ['mobile'],
+    tier: 'behavioural',
+    question: 'retention',
+    properties: {
+      category: {
+        type: 'enum',
+        values: ANALYTICS_PUSH_CATEGORIES,
+        description: 'Which push category the tapped notification belonged to.',
+      },
+    },
+  },
+  in_app_nudge_interacted: {
+    description:
+      'An in-app nudge, card, banner or offer was shown (once per mount/session), clicked or dismissed.',
+    surfaces: ['web', 'mobile'],
+    tier: 'behavioural',
+    question: 'retention',
+    properties: {
+      nudge: {
+        type: 'enum',
+        values: ANALYTICS_IN_APP_NUDGES,
+        description: 'Which in-app nudge was shown or acted on.',
+      },
+      action: {
+        type: 'enum',
+        values: ANALYTICS_IN_APP_NUDGE_ACTIONS,
+        description: 'Whether the nudge was shown, clicked or dismissed.',
       },
     },
   },

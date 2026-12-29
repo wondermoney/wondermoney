@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
@@ -5,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { translateCategoryName } from '@/lib/formatters/category-name'
+import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { themeTokens } from '@/theme/tokens'
 
 import type { RuleSuggestionDto } from './rules-contract'
@@ -30,6 +32,13 @@ export function RuleSuggestionPrompt({
 }) {
   const { t } = useTranslation()
   const dismiss = useDismissRuleSuggestion()
+  const shownFingerprintRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (shownFingerprintRef.current === suggestion.fingerprint) return
+    shownFingerprintRef.current = suggestion.fingerprint
+    captureAnalyticsEvent('in_app_nudge_interacted', { action: 'shown', nudge: 'rule_suggestion' })
+  }, [suggestion.fingerprint])
 
   return (
     <Sheet
@@ -39,10 +48,19 @@ export function RuleSuggestionPrompt({
           <Button
             disabled={dismiss.isPending}
             label={t('rules.suggestion.dismiss')}
-            onPress={() => dismiss.mutate(suggestion.fingerprint, { onSettled: onClose })}
+            onPress={() => {
+              captureAnalyticsEvent('in_app_nudge_interacted', { action: 'dismissed', nudge: 'rule_suggestion' })
+              dismiss.mutate(suggestion.fingerprint, { onSettled: onClose })
+            }}
             variant="secondary"
           />
-          <Button label={t('rules.suggestion.create')} onPress={() => onCreate(suggestion)} />
+          <Button
+            label={t('rules.suggestion.create')}
+            onPress={() => {
+              captureAnalyticsEvent('in_app_nudge_interacted', { action: 'clicked', nudge: 'rule_suggestion' })
+              onCreate(suggestion)
+            }}
+          />
         </View>
       )}
       onClose={onClose}

@@ -249,6 +249,20 @@ describe('the activation nudge', () => {
     expect(provider.sent.map((input) => input.appuserKey)).toEqual([unconfirmed.appuser.appuserKey]);
   });
 
+  it('counts an accepted generic reminder under the campaign in its link even when a bank key is waiting', async () => {
+    const em = db.em();
+    const { appuser } = await newcomer(em, 2.5, false);
+    await bankKey(em, appuser, 1);
+    vi.mocked(sendRenderedEmail).mockReset().mockResolvedValue({ providerMessageIds: ['m'], type: 'accepted' });
+
+    await run((input) => sendActivationNudgeEmail(input, () => ({ headers: {}, url: 'https://app.example.test/unsubscribe' })));
+
+    const message = vi.mocked(sendRenderedEmail).mock.lastCall?.[0];
+    expect(message?.text).toContain('utm_campaign=activation_first_account');
+    const events = await db.em().fork().find(AnalyticsOutbox, { eventName: 'comms_email_sent' });
+    expect(events.map((event) => event.properties['campaign'])).toEqual(['activation_first_account']);
+  });
+
   it('skips a deleted or deactivated account, the demo account and a household viewer', async () => {
     const em = db.em();
     const deleted = await newcomer(em);
@@ -593,6 +607,11 @@ describe('the activation nudge', () => {
     expect(events[0]).toMatchObject({ distinctId: appuser.externalUserId });
     expect(Object.keys(events[0]?.properties ?? {}).toSorted()).toEqual(['$insert_id', 'locale', 'variant']);
     expect(events[0]?.properties['locale']).toBe('EN');
+    const sends = await db.em().fork().find(AnalyticsOutbox, { eventName: 'comms_email_sent' });
+    expect(sends.map(({ distinctId, properties }) => ({ distinctId, properties }))).toEqual([{
+      distinctId: appuser.externalUserId,
+      properties: { $insert_id: expect.any(String), campaign: 'activation_first_account', category: 'growth', locale: 'EN' },
+    }]);
   });
 
   it('records a refusal of the address and does not try again', async () => {
@@ -606,7 +625,7 @@ describe('the activation nudge', () => {
     expect(again.due).toBe(0);
     expect(send).toHaveBeenCalledOnce();
     expect(await nudgeRow(appuser)).toMatchObject({ providerOutcome: 'rejected', status: 'failed', terminalReason: 'smtp_550' });
-    expect(await db.em().fork().count(AnalyticsOutbox, { eventName: 'activation_email_sent' })).toBe(0);
+    expect(await db.em().fork().count(AnalyticsOutbox, { eventName: { $in: ['activation_email_sent', 'comms_email_sent'] } })).toBe(0);
   });
 
   it("goes on past one mailbox's refusal, and tries that mailbox again on the next run", async () => {

@@ -23,7 +23,7 @@ import { instanceConfig } from "@/lib/instance";
 import enMessages from "../../messages/en/common.json";
 import DemoBanner from "./DemoBanner";
 
-const { assign, calls, signOut } = vi.hoisted(() => {
+const { assign, calls, signOut, track } = vi.hoisted(() => {
   const calls: string[] = [];
   return {
     assign: vi.fn((url: string) => calls.push(`open ${url}`)),
@@ -32,10 +32,12 @@ const { assign, calls, signOut } = vi.hoisted(() => {
       calls.push("sign-out");
       return {};
     }),
+    track: vi.fn(),
   };
 });
 
 vi.mock("@/lib/auth/client", () => ({ authClient: { signOut } }));
+vi.mock("@/lib/analytics/track", () => ({ track }));
 vi.mock("posthog-js/react", () => ({
   usePostHog: () => ({ reset: () => {} }),
 }));
@@ -139,5 +141,12 @@ test("sign-up from the demo ends the demo session before opening the sign-up pag
   fireEvent.click(signUp()!);
 
   await waitFor(() => assert.equal(assign.mock.calls.length, 1));
-  assert.deepEqual(calls, ["sign-out", "open http://localhost/en/auth/signup"]);
+  assert.deepEqual(calls, [
+    "sign-out",
+    "open http://localhost/en/auth/signup?from_demo=1",
+  ]);
+  assert.deepEqual(track.mock.calls, [
+    ["in_app_nudge_interacted", { action: "shown", nudge: "demo_banner" }],
+    ["in_app_nudge_interacted", { action: "clicked", nudge: "demo_banner" }],
+  ]);
 });

@@ -1,5 +1,5 @@
 import { ONBOARDING_GOAL_IDS, type OnboardingGoal } from '@wondermoney/shared/onboarding-goals'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -12,6 +12,7 @@ import { externalDestinations } from '@/features/more/link-policy'
 import { openApprovedExternalOrAlert } from '@/features/more/open-external'
 import { GoalOptions, IconTile } from '@/features/onboarding/goal-options'
 import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
+import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -52,9 +53,14 @@ export function IntroScreen({ goals, onToggleGoal, onSignIn, onReachSave, saveAc
   const { t } = useTranslation()
   const palette = usePalette()
   const [step, setStep] = useState<IntroStep>(initialStep)
+  const viewedStepsRef = useRef(new Set<IntroStep>())
   const index = STEPS.indexOf(step)
 
   useEffect(() => {
+    if (!viewedStepsRef.current.has(step)) {
+      viewedStepsRef.current.add(step)
+      captureAnalyticsEvent('onboarding_step_viewed', { step })
+    }
     if (step === 'save') onReachSave?.()
     // Only on arrival at the step, not on every render of it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -122,7 +128,15 @@ export function IntroScreen({ goals, onToggleGoal, onSignIn, onReachSave, saveAc
           </View>
         ) : <View style={styles.grow} />}
         {onSave ? <View style={styles.barButton} /> : (
-          <Button label={t('auth.intro.skip')} onPress={() => setStep('save')} size="sm" variant="ghost" />
+          <Button
+            label={t('auth.intro.skip')}
+            onPress={() => {
+              captureAnalyticsEvent('onboarding_step_skipped', { step })
+              setStep('save')
+            }}
+            size="sm"
+            variant="ghost"
+          />
         )}
       </View>
 

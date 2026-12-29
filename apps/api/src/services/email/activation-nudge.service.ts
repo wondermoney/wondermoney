@@ -1,11 +1,13 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { renderActivationNudgeEmail, renderBankKeyWaitingNudgeEmail, renderFirstTransactionsNudgeEmail } from '@wondermoney/react-email';
+import type { AnalyticsEmailCampaign } from '@wondermoney/shared';
 
 import { AppuserAccountType } from '@entity/Appuser';
 import { EnableBankingCredentialStatus } from '@entity/EnableBankingCredential';
-import { recordServiceEvent } from '@service/analytics/service-events.service';
+import { recordCommsEmailSent, recordServiceEvent } from '@service/analytics/service-events.service';
 import { type ClaimedEmailRun, claimSentEmail, sendClaimedEmails } from '@service/email/claimed-email-run';
 import type { RenderedEmailOutcome } from '@service/email/email';
+import { EmailCategory } from '@service/email/email-preferences';
 import { type LifecycleAddress, type LifecycleProps, sendLifecycleEmail, type UnsubscribeFor, verifiedLifecycleAddress } from '@service/email/lifecycle-email';
 import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
 import { noSetupStepSince } from '@service/email/setup-activity';
@@ -260,21 +262,32 @@ export async function sendActivationNudges(deps: ActivationNudgeDeps): Promise<A
     em,
     label: 'Activation nudge',
     onAccepted: async (recipient) => {
-      await recordServiceEvent(em, { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: recipient.analyticsObjectedAt, externalUserId: recipient.externalUserId }, 'activation_email_sent', { locale: recipient.language, variant: variants.get(recipient.appuserKey)?.kind ?? 'first_account' }, {
+      const variant = variants.get(recipient.appuserKey)?.kind ?? 'first_account';
+      const subject = { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: recipient.analyticsObjectedAt, externalUserId: recipient.externalUserId };
+      await recordServiceEvent(em, subject, 'activation_email_sent', { locale: recipient.language, variant }, {
         env: deps.env,
         eventId: `activation_email_sent.v1:${recipient.externalUserId}`,
+      });
+      const campaign: AnalyticsEmailCampaign = variant === 'bank_key_waiting'
+        ? 'activation_bank_key_waiting'
+        : variant === 'first_transactions'
+          ? 'activation_first_transactions'
+          : 'activation_first_account';
+      await recordCommsEmailSent(em, subject, { campaign, category: EmailCategory.GROWTH, locale: recipient.language }, {
+        env: deps.env,
       });
     },
     recipients,
     send: async (recipient) => {
-      // Asked only of someone with a waiting key: the policy reads across households.
-      const sharedKeyCovers = recipient.bankKeyCreatedAt ? await mayUseSharedKey(em, recipient.tenantKey) : false;
-      const variant = activationNudgeVariant({ ...recipient, sharedKeyCovers });
+      const emailVerified = await verifiedLifecycleAddress(em, recipient);
+      // A general tip always uses the first-account campaign, regardless of setup progress.
+      const sharedKeyCovers = emailVerified && recipient.bankKeyCreatedAt ? await mayUseSharedKey(em, recipient.tenantKey) : false;
+      const variant: ActivationNudgeVariant = emailVerified ? activationNudgeVariant({ ...recipient, sharedKeyCovers }) : { kind: 'first_account' };
       variants.set(recipient.appuserKey, variant);
       return send({
         appuserKey: recipient.appuserKey,
         emailAddress: recipient.emailAddress,
-        emailVerified: await verifiedLifecycleAddress(em, recipient),
+        emailVerified,
         ...(recipient.firstName?.trim() ? { firstName: recipient.firstName.trim() } : {}),
         importAvailable: deps.importAvailable,
         language: recipient.language,

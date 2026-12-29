@@ -89,6 +89,12 @@ describe('provisionAppUser', () => {
     expect(write).toHaveBeenCalledWith(authCallbackEndpoint, expect.objectContaining({ body: { locale: 'en' } }))
   })
 
+  it('includes fromDemo when signing up from the demo banner', async () => {
+    const write = jest.fn().mockImplementation(async (_endpoint, opts) => { opts.commit({}); return {} })
+    await provisionAppUser(clientWith(write), 'en', undefined, true)
+    expect(write).toHaveBeenCalledWith(authCallbackEndpoint, expect.objectContaining({ body: { fromDemo: true, locale: 'en' } }))
+  })
+
   it('targets POST /v1/auth/callback', () => {
     expect(authCallbackEndpoint.method).toBe('POST')
     expect(authCallbackEndpoint.path).toBe('/v1/auth/callback')

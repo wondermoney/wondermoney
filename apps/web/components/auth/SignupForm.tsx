@@ -37,9 +37,11 @@ import {
 import {
   captureSignupFunnelEvent,
   consentedLandingVisitorId,
+  FROM_DEMO_PARAM,
   getConsentedLandingSource,
   getConsentedReferrerClass,
   getSignupFailureCategory,
+  isConsentedDemoSignup,
   LANDING_SOURCE_PARAM,
   LANDING_VISITOR_PARAM,
   readLandingVisitorId,
@@ -105,14 +107,17 @@ export default function SignupForm({
     (features) => features.passwordSignIn !== false,
   );
 
+  const searchParams = useSearchParams();
+  const fromDemo = isConsentedDemoSignup(searchParams);
+
   useEffect(() => {
     captureSignupFunnelEvent(SIGNUP_FUNNEL_EVENTS.started, {
+      ...(fromDemo ? { from_demo: true } : {}),
       locale,
       method: "email",
     });
-  }, [locale]);
+  }, [fromDemo, locale]);
 
-  const searchParams = useSearchParams();
   const nextParam = searchParams.get("next");
   const getNext = () => getSafeNextPath(nextParam, window.location.origin);
   // The website visitor's PostHog id is kept here and taken out of the address bar, so the
@@ -234,6 +239,7 @@ export default function SignupForm({
     const completed = await completeAuthAndRedirect(
       locale,
       {
+        ...(isConsentedDemoSignup(searchParams) ? { fromDemo: true } : {}),
         inviteToken: values.inviteToken || undefined,
         landingSource: getConsentedLandingSource(searchParams),
         landingVisitorId: consentedLandingVisitorId(landingVisitorId),
@@ -291,6 +297,9 @@ export default function SignupForm({
     const signupVisitorId = getConsentedSignupVisitorId();
     if (signupVisitorId) {
       callbackURL.searchParams.set(SIGNUP_VISITOR_PARAM, signupVisitorId);
+    }
+    if (isConsentedDemoSignup(searchParams)) {
+      callbackURL.searchParams.set(FROM_DEMO_PARAM, "1");
     }
   };
 

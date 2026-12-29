@@ -7,8 +7,10 @@ import { BankConnectionStatus } from '@entity/BankConnection';
 import { TenantType } from '@entity/Tenant';
 import { TransactionImportSessionStatus } from '@entity/TransactionImportSession';
 import { writableAccountToPersonSql } from '@service/account/account-visibility-sql';
+import { recordCommsEmailSent } from '@service/analytics/service-events.service';
 import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
 import type { RenderedEmailOutcome } from '@service/email/email';
+import { EmailCategory } from '@service/email/email-preferences';
 import { IMPORTED_WITHIN, type ReminderMonth, reminderMonth } from '@service/email/import-reminder-window';
 import { type LifecycleAddress, sendLifecycleEmail, type UnsubscribeFor, verifiedLifecycleAddress } from '@service/email/lifecycle-email';
 import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
@@ -33,6 +35,7 @@ const MAX_UNANSWERED = 2;
 
 export interface ImportReminderDeps {
   em: EntityManager;
+  env?: NodeJS.ProcessEnv;
   limit?: number;
   now: Date;
   send?: (input: ImportReminderEmailInput) => Promise<RenderedEmailOutcome>;
@@ -48,8 +51,10 @@ export interface ImportReminderEmailInput extends LifecycleAddress {
 
 export interface ImportReminderRecipient {
   accounts: RemindedAccount[];
+  analyticsObjectedAt: Date | null;
   appuserKey: number;
   emailAddress: string;
+  externalUserId: string;
   firstName: null | string;
   language: AccountLanguage;
 }
@@ -185,7 +190,8 @@ export async function findImportReminderRecipients(em: EntityManager, now: Date,
              where "c"."bank_connection_key" = "acc"."bank_connection_key" and "c"."deleted_at" is null and "c"."status" = ?
                and ("c"."access_valid_until" is null or "c"."access_valid_until" > "clock"."now")))
         order by "acc"."account_key", "import"."at" desc, "import"."appuser_key")
-     select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."first_name" as "firstName", "a"."language",
+     select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."external_user_id" as "externalUserId",
+            "a"."first_name" as "firstName", "a"."language", "a"."analytics_objected_at" as "analyticsObjectedAt",
             jsonb_agg(jsonb_build_object('accountKey', "acc"."account_key", 'name', "acc"."account_name") order by "acc"."at" desc, "acc"."account_key") as "accounts"
        from "importer" "acc" cross join "clock"
        join "appuser" "a" on "a"."appuser_key" = "acc"."appuser_key"
@@ -292,6 +298,14 @@ export async function sendImportReminders(deps: ImportReminderDeps): Promise<Cla
     claim: (recipient) => month ? claimImportReminder(em, recipient, now, month) : Promise.resolve(null),
     em,
     label: 'Import reminder',
+    onAccepted: async (recipient) => {
+      await recordCommsEmailSent(
+        em,
+        { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: recipient.analyticsObjectedAt, externalUserId: recipient.externalUserId },
+        { campaign: 'import_reminder', category: EmailCategory.IMPORT_REMINDERS, locale: recipient.language },
+        { deliveryKey: month?.firstDay ?? '', env: deps.env },
+      );
+    },
     recipients: await findImportReminderRecipients(em, now, { limit: deps.limit }),
     send: async (recipient) => send({
       accounts: recipient.accounts,

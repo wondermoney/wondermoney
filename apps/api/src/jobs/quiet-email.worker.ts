@@ -26,7 +26,7 @@ export async function handleQuietEmailJob(deps: {
     log.info({ queue: QUIET_EMAIL_QUEUE }, 'Quiet email skipped: no email provider configured');
     return null;
   }
-  const run = await sendQuietEmails({ em: deps.em ?? DI.em, now: deps.now ?? new Date(), send: deps.send, spacingMs: deps.spacingMs });
+  const run = await sendQuietEmails({ em: deps.em ?? DI.em, env: deps.env, now: deps.now ?? new Date(), send: deps.send, spacingMs: deps.spacingMs });
   log.info({ ...run, queue: QUIET_EMAIL_QUEUE }, 'Quiet email run finished');
   if (run.stopped) throw new Error('Quiet email run stopped at a sign of a provider or setup problem');
   return run;

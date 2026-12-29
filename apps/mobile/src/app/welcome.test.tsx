@@ -119,7 +119,7 @@ describe('WelcomeRoute', () => {
   it('carries on to sign-up when signing out of the demo was to create an account', async () => {
     requestSignUpAfterSignOut()
     await renderRoute()
-    expect(mockPush).toHaveBeenCalledWith('/sign-up')
+    expect(mockPush).toHaveBeenCalledWith('/sign-up?from_demo=1')
     expect(takeSignUpAfterSignOut()).toBe(false)
   })
 })

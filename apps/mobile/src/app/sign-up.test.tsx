@@ -3,12 +3,17 @@ import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
 import { setPendingInviteToken, takePendingInviteToken } from '@/lib/auth/invite-token-store'
+import { takePendingFromDemoSignup } from '@/lib/auth/sign-up-after-sign-out'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import SignUpRoute from './sign-up'
 
 jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: jest.fn() }))
 const captured = jest.mocked(captureAnalyticsEvent)
+let mockAnalyticsEnabled = true
+jest.mock('@/lib/telemetry/telemetry-preference', () => ({
+  readTelemetryPreferences: () => ({ analytics: mockAnalyticsEnabled }),
+}))
 
 const mockReplace = jest.fn()
 const mockSignUp = jest.fn()
@@ -19,7 +24,7 @@ let capturedSocialProps: Record<string, unknown> | null = null
 let capturedSsoProps: Record<string, unknown> | null = null
 
 const mockActivation: { error: 'provision-failed' | null } = { error: null }
-const mockSearchParams: { via?: string } = {}
+const mockSearchParams: { from_demo?: string; via?: string } = {}
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockSearchParams,
   useRouter: () => ({ replace: mockReplace }),
@@ -83,7 +88,9 @@ async function renderRoute() {
 
 describe('SignUpRoute', () => {
   beforeEach(() => {
+    mockAnalyticsEnabled = true
     delete mockSearchParams.via
+    delete mockSearchParams.from_demo
     mockActivation.error = null
     mockReplace.mockClear()
     mockSignUp.mockReset()
@@ -98,17 +105,38 @@ describe('SignUpRoute', () => {
     captured.mockClear()
   })
 
-  it('sends no analytics for an accepted sign-up: the server records it as signup', async () => {
+  it('attributes the form view and the next provisioning call to a demo signup', async () => {
+    mockSearchParams.from_demo = '1'
+    mockSignUp.mockResolvedValue({ status: 'accepted' })
+    await renderRoute()
+    const onSubmit = capturedSignUpProps?.onSubmit as (email: string, password: string) => Promise<string>
+    await onSubmit('person@example.com', 'pw12345678')
+    expect(takePendingFromDemoSignup()).toBe(true)
+    expect(takePendingFromDemoSignup()).toBe(false)
+    expect(captured.mock.calls).toEqual([['signup_started', { from_demo: true }]])
+  })
+
+  it('omits demo attribution from provisioning when analytics are off', async () => {
+    mockSearchParams.from_demo = '1'
+    mockAnalyticsEnabled = false
+    mockSignUp.mockResolvedValue({ status: 'accepted' })
+    await renderRoute()
+    const onSubmit = capturedSignUpProps?.onSubmit as (email: string, password: string) => Promise<string>
+    await onSubmit('person@example.com', 'pw12345678')
+    expect(takePendingFromDemoSignup()).toBe(false)
+  })
+
+  it('records only the form view for an accepted sign-up because the server records signup', async () => {
     mockSignUp.mockResolvedValue({ status: 'accepted' })
     await renderRoute()
     const onSubmit = capturedSignUpProps?.onSubmit as (email: string, password: string) => Promise<string>
 
     await onSubmit('person@example.com', 'pw12345678')
 
-    expect(captured).not.toHaveBeenCalled()
+    expect(captured.mock.calls).toEqual([['signup_started']])
   })
 
-  it('captures nothing when sign-up is refused, and never reports an invite', async () => {
+  it('captures only the form view when sign-up is refused, and never reports an invite', async () => {
     setPendingInviteToken('tok-1')
     mockValidateHouseholdInvite.mockResolvedValue({
       status: 'valid',
@@ -121,7 +149,7 @@ describe('SignUpRoute', () => {
 
     await onSubmit('partner@example.com', 'pw12345678')
 
-    expect(captured).not.toHaveBeenCalled()
+    expect(captured.mock.calls).toEqual([['signup_started']])
     takePendingInviteToken()
   })
 
@@ -129,6 +157,7 @@ describe('SignUpRoute', () => {
     mockServer.setup = { host: 'money.example.com', name: 'Casa' }
     await renderRoute()
 
+    expect(captured).not.toHaveBeenCalled()
     expect(capturedSetupProps).toEqual({ server: { host: 'money.example.com', name: 'Casa' } })
     expect(capturedSignUpProps).toBeNull()
   })

@@ -47,6 +47,7 @@ vi.mock("posthog-js/react", () => ({ usePostHog: () => ({ capture: () => {} }) }
 vi.mock("react-google-recaptcha-v3", () => ({ useGoogleReCaptcha: () => ({ executeRecaptcha: undefined }) }));
 
 const tracked = vi.mocked(track);
+const initialSearch = mocked.search;
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_ENABLE_ANALYTICS", "1");
@@ -56,6 +57,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
   window.localStorage.clear();
+  mocked.search = initialSearch;
   mocked.social.mockReset();
   mocked.completeAuthAndRedirect.mockClear();
   mocked.signUpEmail.mockClear();
@@ -103,6 +105,25 @@ async function signUpWithEmail(): Promise<Record<string, unknown>> {
   await waitFor(() => assert.equal(mocked.completeAuthAndRedirect.mock.calls.length, 1));
   return mocked.completeAuthAndRedirect.mock.calls[0]?.[1] as Record<string, unknown>;
 }
+
+test("a demo signup carries only a boolean marker into email and provider signups", async () => {
+  mocked.search = "from_demo=1";
+  const google = await signUpWithGoogle();
+  assert.equal(google.searchParams.get("from_demo"), "1");
+  assert.deepEqual(trackedEvents()[0], ["signup_started", { from_demo: true }]);
+  cleanup();
+  assert.equal((await signUpWithEmail()).fromDemo, true);
+});
+
+test("a demo signup omits attribution when usage analytics are off", async () => {
+  mocked.search = "from_demo=1";
+  window.localStorage.setItem(ANALYTICS_CONSENT_KEY, "off");
+  const google = await signUpWithGoogle();
+  assert.equal(google.searchParams.has("from_demo"), false);
+  cleanup();
+  assert.equal((await signUpWithEmail()).fromDemo, undefined);
+  assert.deepEqual(trackedEvents(), []);
+});
 
 test("a Google signup carries the landing source and referrer class with the app's analytics consent", async () => {
   window.localStorage.setItem(ANALYTICS_CONSENT_KEY, "granted");

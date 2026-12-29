@@ -5,6 +5,7 @@ import { ApiError } from '@/lib/api/errors'
 import { useGuardedQuery } from '@/lib/api/use-guarded-query'
 import { expoPushDevice } from '@/lib/push/push-device'
 import { securePushTokenStore } from '@/lib/push/push-token-store'
+import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import { pushPreferencesEndpoint, sendTestPushEndpoint, type PushCategory, type PushPreferencesDto } from './push-contract'
 import { disablePushCategory, enablePushCategory, type EnablePushOutcome, type PushDeps } from './push-registration'
@@ -41,9 +42,13 @@ export function useTogglePushCategory(deps: Omit<PushDeps, 'api'> = { device: ex
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
     },
-    onSuccess: (result) => {
+    onSuccess: (result, variables) => {
       if (result.status === 'enabled' || result.status === 'disabled') {
         queryClient.setQueryData(pushPreferencesKey(runtime.epochId), result.preferences)
+        captureAnalyticsEvent('push_category_toggled', {
+          category: variables.category,
+          enabled: result.status === 'enabled',
+        })
       }
     },
   })

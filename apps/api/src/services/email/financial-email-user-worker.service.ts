@@ -9,6 +9,7 @@ import { Appuser, type SupportedLanguages } from '@entity/Appuser';
 import { Loan } from '@entity/Loan';
 import { Portfolio } from '@entity/Portfolio';
 import { isAiHidden } from '@service/ai/ai-availability';
+import { recordCommsEmailSent } from '@service/analytics/service-events.service';
 import { type InstantRange, LISBON_TIME_ZONE, type LisbonWeeklyPeriod, monthlyStorySubjectPeriod } from '@service/budget/aggregation-periods';
 import type { AggregationSuppressedResult, BudgetAggregationResult, MonthlyStoryAggregationResult, MonthlyStoryFacts, MonthlyStoryInsufficientResult, WeeklyAggregationResult, WeeklyInsightFacts, WeeklyTopCategory } from '@service/budget/aggregation-types';
 import { householdsWithStoryActivity } from '@service/budget/monthly-story-activity';
@@ -18,6 +19,7 @@ import { computeMonthlyRecurringChanges } from '@service/budget/monthly-story-re
 import { TenantFinancialAggregationService } from '@service/budget/tenant-financial-aggregation.service';
 import type { RenderedEmailInput } from '@service/email/email';
 import { EmailNotificationPreferenceService } from '@service/email/email-notification-preference.service';
+import { EmailCategory } from '@service/email/email-preferences';
 import { FinancialEmailReservationService } from '@service/email/financial-email-delivery.service';
 import { FinancialEmailOrchestrationService } from '@service/email/financial-email-orchestration.service';
 import { FinancialEmailRenderingService } from '@service/email/financial-email-rendering.service';
@@ -35,6 +37,10 @@ type FinancialEmailStream = 'budget' | 'monthlyStory' | 'weekly';
 const PREFERENCE_STREAM_BY_INPUT_STREAM = { budget: 'budgetAlerts', monthlyStory: 'monthlyStory', weekly: 'weeklyInsights' } as const;
 const MAX_AGE_SECONDS_BY_STREAM = { budget: BUDGET_EMAIL_MAX_AGE_SECONDS, monthlyStory: MONTHLY_STORY_EMAIL_MAX_AGE_SECONDS, weekly: WEEKLY_EMAIL_MAX_AGE_SECONDS } as const;
 const STALE_REASON_BY_STREAM = { budget: 'stale_budget_job', monthlyStory: 'stale_monthly_story_job', weekly: 'stale_weekly_job' } as const;
+
+function result(resultCode: 'dry_run' | 'suppressed', reason: string, counts: Record<string, number> = {}) {
+  return { counts, reason, result: resultCode };
+}
 
 export class FinancialEmailUserWorkerService {
   private readonly aggregation: TenantFinancialAggregationService;
@@ -106,6 +112,11 @@ export class FinancialEmailUserWorkerService {
       const fresh = await this.revalidate(input.appuserKey, 'budget', tenantKeys);
       if (!fresh) return result('suppressed', 'eligibility_changed');
       const delivered = await this.orchestration.deliverBudget({ appuserKey: input.appuserKey, deliverySupported: fresh.deliverySupported, effectivelyEnabled: fresh.effectiveEnabled, facts, firstName: fresh.firstName ?? undefined, language: fresh.language, localDate, recipient: fresh.emailAddress });
+      if (delivered.result === 'accepted') {
+        await recordCommsEmailSent(this.em, fresh, { campaign: 'budget_alert', category: EmailCategory.BUDGET_ALERTS, locale: fresh.language }, {
+          deliveryKey: localDate,
+        });
+      }
       return { ...delivered, counts: { facts: facts.length, memberships: tenantKeys.length } };
     }
 
@@ -133,6 +144,11 @@ export class FinancialEmailUserWorkerService {
           render: () => this.rendering.renderMonthlyStoryInsufficient({ appuserKey: input.appuserKey, currencyCode: fresh.currencyCode, firstName: fresh.firstName ?? undefined, language: fresh.language, month: combined.month, monthLabel: monthLabelFor(combined.period, fresh.language), monthsAvailable: combined.monthsAvailable, monthsNeeded: monthsStillNeeded(combined), reason: combined.reason, recipient: fresh.emailAddress }),
           year: combined.period.year,
         });
+        if (delivered.result === 'accepted') {
+          await recordCommsEmailSent(this.em, fresh, { campaign: 'monthly_story', category: EmailCategory.MONTHLY_STORY, locale: fresh.language }, {
+            deliveryKey: `${combined.period.year}-${combined.period.month}`,
+          });
+        }
         return { ...delivered, counts: { memberships: tenantKeys.length } };
       }
 
@@ -168,6 +184,11 @@ export class FinancialEmailUserWorkerService {
         render,
         year: combined.period.year,
       });
+      if (delivered.result === 'accepted') {
+        await recordCommsEmailSent(this.em, fresh, { campaign: 'monthly_story', category: EmailCategory.MONTHLY_STORY, locale: fresh.language }, {
+          deliveryKey: `${combined.period.year}-${combined.period.month}`,
+        });
+      }
       return { ...delivered, counts: { memberships: tenantKeys.length } };
     }
 
@@ -186,6 +207,11 @@ export class FinancialEmailUserWorkerService {
     const fresh = await this.revalidate(input.appuserKey, 'weekly', tenantKeys);
     if (!fresh) return result('suppressed', 'eligibility_changed');
     const delivered = await this.orchestration.deliverWeekly({ appuserKey: input.appuserKey, currencyCode: fresh.currencyCode, deliverySupported: fresh.deliverySupported, effectivelyEnabled: fresh.effectiveEnabled, facts: combined.facts, firstName: fresh.firstName ?? undefined, isoWeek: combined.facts.isoWeek, isoWeekYear: combined.facts.isoWeekYear, language: fresh.language, recipient: fresh.emailAddress, subjectWeek: combined.subjectWeek });
+    if (delivered.result === 'accepted') {
+      await recordCommsEmailSent(this.em, fresh, { campaign: 'weekly_insights', category: EmailCategory.WEEKLY_INSIGHTS, locale: fresh.language }, {
+        deliveryKey: `${combined.facts.isoWeekYear}-W${combined.facts.isoWeek}`,
+      });
+    }
     return { ...delivered, counts: { memberships: tenantKeys.length, successfulTenants: successful.length } };
   }
 
@@ -309,14 +335,6 @@ async function manualAssetCountedOnce(viewer: TenantContext, closeBefore: Date, 
   });
 }
 
-/** Whether one of the person's loans opened, or was closed with money still owed, between the closes. One paid off is worth zero at the later close all the same. */
-async function loanCountedOnce(appuser: Appuser, tenantKey: number, closeBefore: Date, close: Date): Promise<boolean> {
-  const loans = await DI.em.find(Loan, { deletedAt: undefined, includeInNetWorth: true, ownerAppuserKey: appuser, tenantKey: { tenantKey } });
-  const balances = await loadLoanHistory(DI.em, loans, LISBON_TIME_ZONE);
-  return loans.some((loan) => loanCountsOn(loan, closeBefore, balances) !== loanCountsOn(loan, close, balances)
-    && balances.outstandingPrincipal(loan, close) !== 0);
-}
-
 /**
  * Whether an account or portfolio that counts at `close` was added after `closeBefore`. The history
  * counts one only from the day it was added, so what it already held would read as a gain. Removing
@@ -336,9 +354,23 @@ async function addedAccountOrPortfolio(tenantKey: number, closeBefore: Date, clo
   return portfolios.some((portfolio) => addedBetween(portfolio.createdAt.toISOString().slice(0, 10)) && portfolioCountedInAccount(portfolio, counted) == null);
 }
 
+/** Whether one of the person's loans opened, or was closed with money still owed, between the closes. One paid off is worth zero at the later close all the same. */
+async function loanCountedOnce(appuser: Appuser, tenantKey: number, closeBefore: Date, close: Date): Promise<boolean> {
+  const loans = await DI.em.find(Loan, { deletedAt: undefined, includeInNetWorth: true, ownerAppuserKey: appuser, tenantKey: { tenantKey } });
+  const balances = await loadLoanHistory(DI.em, loans, LISBON_TIME_ZONE);
+  return loans.some((loan) => loanCountsOn(loan, closeBefore, balances) !== loanCountsOn(loan, close, balances)
+    && balances.outstandingPrincipal(loan, close) !== 0);
+}
+
 function netWorthTone({ baseline, subject }: NetWorthDriverInput): 'negative' | 'neutral' | 'positive' {
   if (baseline == null) return 'neutral';
   return Number(subject) >= Number(baseline) ? 'positive' : 'negative';
+}
+
+/** In the monthly story's copy language, like the rest of the email. */
+function monthLabelFor(period: { month: number; year: number }, language: SupportedLanguages): string {
+  const locale = INTL_LOCALE[copyLocale(language)];
+  return new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC', year: 'numeric' }).format(new Date(Date.UTC(period.year, period.month - 1, 1)));
 }
 
 /**
@@ -348,16 +380,6 @@ function netWorthTone({ baseline, subject }: NetWorthDriverInput): 'negative' | 
  */
 function monthsStillNeeded(result: MonthlyStoryInsufficientResult): number {
   return Math.max(result.monthsNeeded - result.monthsAvailable, 1);
-}
-
-/** In the monthly story's copy language, like the rest of the email. */
-function monthLabelFor(period: { month: number; year: number }, language: SupportedLanguages): string {
-  const locale = INTL_LOCALE[copyLocale(language)];
-  return new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC', year: 'numeric' }).format(new Date(Date.UTC(period.year, period.month - 1, 1)));
-}
-
-function result(resultCode: 'dry_run' | 'suppressed', reason: string, counts: Record<string, number> = {}) {
-  return { counts, reason, result: resultCode };
 }
 
 function weeklyPeriod(period: BudgetAggregationResult['period'] | WeeklyAggregationResult['period']): LisbonWeeklyPeriod | null {

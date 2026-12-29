@@ -64,6 +64,16 @@ describe("signup analytics", () => {
     assert.deepEqual(dataLayer, []);
   });
 
+  it("passes from_demo on signup_started when opened from the demo banner", () => {
+    givenWindow([], {});
+
+    captureSignupFunnelEvent(SIGNUP_FUNNEL_EVENTS.started, { from_demo: true });
+
+    assert.deepEqual(tracked.mock.calls, [
+      ["signup_started", { from_demo: true }],
+    ]);
+  });
+
   it("sends PostHog only the catalogue's steps, and every step to the tag manager", () => {
     const dataLayer: unknown[] = [];
     givenWindow(dataLayer, consentValue);
