@@ -263,6 +263,8 @@ describe('createCatalogueCapture', () => {
     const mobile = createCatalogueCapture(FIXTURE, 'mobile', () => undefined);
 
     web('report_viewed', { report: 'cashflow', filtered: false });
+    web('signup_completed');
+    web('signup_completed', { landing_source: 'toolMortgage' });
     mobile('onboarding_started');
 
     // @ts-expect-error an event that is not in the catalogue
@@ -298,6 +300,7 @@ describe('createCatalogueCapture', () => {
       | 'bank_connection_started'
       | 'bank_key_setup_started'
       | 'bank_key_setup_step_viewed'
+      | 'email_link_opened'
       | 'example_data_opened'
       | 'feature_screen_viewed'
       | 'feedback_submitted'
@@ -305,8 +308,14 @@ describe('createCatalogueCapture', () => {
       | 'import_mapped'
       | 'import_reviewed'
       | 'import_started'
+      | 'in_app_nudge_interacted'
       | 'onboarding_completed'
       | 'onboarding_goals_selected'
+      | 'onboarding_step_skipped'
+      | 'onboarding_step_viewed'
+      | 'push_category_toggled'
+      | 'push_notification_opened'
+      | 'push_offer_shown'
       | 'rating_prompt_requested'
     >();
   });

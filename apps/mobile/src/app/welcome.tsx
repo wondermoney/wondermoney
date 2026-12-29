@@ -29,7 +29,7 @@ export default function WelcomeRoute() {
   // Signing out of the demo to create an account comes back through here, or through sign-in
   // when this route sends people there (sign-up-after-sign-out.ts): carry on to sign-up.
   useEffect(() => {
-    if (!toSignIn && takeSignUpAfterSignOut()) router.push('/sign-up')
+    if (!toSignIn && takeSignUpAfterSignOut()) router.push('/sign-up?from_demo=1' as Href)
   }, [router, toSignIn])
 
   const [focused, setFocused] = useState(true)

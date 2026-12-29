@@ -39,12 +39,13 @@ export async function provisionAppUser(
   apiClient: ApiClient,
   locale: SignupLocale,
   inviteToken?: string,
+  fromDemo?: boolean,
 ): Promise<ProvisionOutcome> {
   try {
-    await postCallback(apiClient, locale, inviteToken)
+    await postCallback(apiClient, locale, inviteToken, fromDemo)
     return 'provisioned'
   } catch (error) {
-    if (NEWER_LOCALES.has(locale) && isValidationRefusal(error)) return provisionAppUser(apiClient, 'en', inviteToken)
+    if (NEWER_LOCALES.has(locale) && isValidationRefusal(error)) return provisionAppUser(apiClient, 'en', inviteToken, fromDemo)
     return isTransient(error) ? 'unavailable' : 'failed'
   }
 }
@@ -61,7 +62,11 @@ export async function provisionAppUser(
  */
 const NEWER_LOCALES: ReadonlySet<SignupLocale> = new Set(['it', 'fr'])
 
-function postCallback(apiClient: ApiClient, locale: SignupLocale, inviteToken?: string) {
-  const body = inviteToken ? { inviteToken, locale } : { locale }
+function postCallback(apiClient: ApiClient, locale: SignupLocale, inviteToken?: string, fromDemo?: boolean) {
+  const body = {
+    ...(fromDemo ? { fromDemo: true } : {}),
+    ...(inviteToken ? { inviteToken } : {}),
+    locale,
+  }
   return apiClient.write(authCallbackEndpoint, { body, commit: () => undefined })
 }

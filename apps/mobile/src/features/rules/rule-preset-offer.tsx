@@ -9,6 +9,8 @@ import { Text } from '@/components/ui/text'
 import { displayCategoryName } from '@/features/categories/categories-view-model'
 import { SettingsNotice } from '@/features/more/settings-ui'
 import { ApiError } from '@/lib/api/errors'
+import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
+import { useTrackNudgeShown } from '@/lib/telemetry/use-track-nudge-shown'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -36,8 +38,10 @@ export function RulePresetOffer({ disabled = false }: { disabled?: boolean }) {
   const [dismissed, setDismissed] = useState(false)
   const [previewing, setPreviewing] = useState(false)
   const suggested = query.data?.presets.find((preset) => preset.code === query.data?.suggested) ?? null
+  const visible = Boolean(suggested && suggested.installedCount === 0 && !(dismissed && !previewing) && !disabled)
+  useTrackNudgeShown('ready_made_rules', visible)
 
-  if (!suggested || suggested.installedCount > 0 || (dismissed && !previewing) || disabled) return null
+  if (!visible || !suggested) return null
   const name = t(`rulePresets.names.${suggested.code}`, { defaultValue: suggested.code })
 
   return (
@@ -45,8 +49,24 @@ export function RulePresetOffer({ disabled = false }: { disabled?: boolean }) {
       <SettingsNotice
         action={(
           <View style={styles.actions}>
-            <Button label={t('rulePresets.offer.dismiss')} onPress={() => setDismissed(true)} size="sm" variant="ghost" />
-            <Button label={t('rulePresets.offer.preview')} onPress={() => setPreviewing(true)} size="sm" variant="secondary" />
+            <Button
+              label={t('rulePresets.offer.dismiss')}
+              onPress={() => {
+                captureAnalyticsEvent('in_app_nudge_interacted', { action: 'dismissed', nudge: 'ready_made_rules' })
+                setDismissed(true)
+              }}
+              size="sm"
+              variant="ghost"
+            />
+            <Button
+              label={t('rulePresets.offer.preview')}
+              onPress={() => {
+                captureAnalyticsEvent('in_app_nudge_interacted', { action: 'clicked', nudge: 'ready_made_rules' })
+                setPreviewing(true)
+              }}
+              size="sm"
+              variant="secondary"
+            />
           </View>
         )}
         message={t('rulePresets.offer.description', { count: suggested.ruleCount })}

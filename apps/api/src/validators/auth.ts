@@ -42,6 +42,7 @@ const signupVisitorIdSchema = landingVisitorIdSchema;
 
 export const authCallbackRequestSchema = z.object({
   body: z.object({
+    fromDemo: z.boolean().optional().catch(undefined),
     inviteToken: z.string().max(200).optional(),
     landingSource: landingSourceSchema,
     landingVisitorId: landingVisitorIdSchema,

@@ -4,6 +4,8 @@ import type { EntityManager } from '@mikro-orm/core';
 import {
   ANALYTICS_PORTFOLIO_TRANSACTION_TYPES,
   type AnalyticsAiClient,
+  type AnalyticsEmailCampaign,
+  type AnalyticsEmailCategory,
   type AnalyticsEventNameFor,
   type AnalyticsEventProperties,
   type AnalyticsPortfolioTransactionType,
@@ -17,6 +19,7 @@ import {
   isCanonicalExternalUserId,
   recordAnalyticsOutboxEvent,
 } from '@service/analytics/analytics-outbox.service';
+import type { EmailCategory } from '@service/email/email-preferences';
 import logger from '@utils/logger';
 
 /**
@@ -259,6 +262,35 @@ export async function recordUserActive(
     env,
     eventId: `user_active.v2:${subject.externalUserId}:${day}:${platform}`,
   });
+}
+
+/** Maps an `EmailCategory` enum value to the catalogue's lowercase `category` enum. */
+export function analyticsEmailCategory(category: EmailCategory): AnalyticsEmailCategory {
+  return category.toLowerCase() as AnalyticsEmailCategory;
+}
+
+/**
+ * Records `comms_email_sent` once the email provider accepts an optional email. Skips the demo
+ * account, missing canonical identities, and accounts that objected to service analytics.
+ */
+export async function recordCommsEmailSent(
+  em: EventEm,
+  subject: null | (Partial<Pick<Appuser, 'accountType' | 'analyticsObjectedAt' | 'externalUserId'>>) | undefined,
+  properties: Readonly<{ campaign: AnalyticsEmailCampaign; category: EmailCategory; locale: AnalyticsEventProperties<'comms_email_sent'>['locale'] }>,
+  options: RecordOptions = {},
+): Promise<void> {
+  if (!subject || subject.accountType === AppuserAccountType.DEMO || typeof subject.externalUserId !== 'string') return;
+  await recordServiceEvent(
+    em,
+    { accountType: subject.accountType, analyticsObjectedAt: subject.analyticsObjectedAt, externalUserId: subject.externalUserId },
+    'comms_email_sent',
+    {
+      campaign: properties.campaign,
+      category: analyticsEmailCategory(properties.category),
+      locale: properties.locale,
+    },
+    options,
+  );
 }
 
 /** Test seam: forgets the days this process recorded. */

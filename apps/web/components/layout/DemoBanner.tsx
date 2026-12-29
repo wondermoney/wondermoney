@@ -9,6 +9,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { track } from "@/lib/analytics/track";
+import { useTrackNudgeShown } from "@/lib/analytics/use-track-nudge-shown";
 import { useSignupMode } from "@/lib/api/instance/useInstance";
 import { useIsDemoProfile } from "@/lib/api/user/useProfile";
 import { useSignOut } from "@/lib/auth/useSignOut";
@@ -33,13 +35,18 @@ export default function DemoBanner({
   const signOut = useSignOut();
   const [leaving, setLeaving] = useState(false);
 
+  // AppShell mounts the non-compact banner whenever `isDemo` is true (TopBar also mounts
+  // `compact`), so emit `shown` only on the non-compact instance to avoid double-counting.
+  useTrackNudgeShown("demo_banner", isDemo && !compact);
+
   if (!isDemo) return null;
 
   // The auth pages send a signed-in visitor back to the app, so the demo
   // session ends before sign-up opens.
   const signUp = async () => {
+    track("in_app_nudge_interacted", { action: "clicked", nudge: "demo_banner" });
     setLeaving(true);
-    await signOut("/auth/signup");
+    await signOut("/auth/signup?from_demo=1");
   };
 
   const actions = (
@@ -60,6 +67,12 @@ export default function DemoBanner({
         target="_blank"
         rel="noreferrer"
         className={linkClass}
+        onClick={() =>
+          track("in_app_nudge_interacted", {
+            action: "clicked",
+            nudge: "demo_banner",
+          })
+        }
       >
         {t("banner-self-host")}
       </a>

@@ -3,8 +3,10 @@ import { type EntityManager, LockMode } from '@mikro-orm/core';
 import { Appuser } from '@entity/Appuser';
 import { BankSyncAlertChannel, BankSyncAlertDelivery, BankSyncAlertDeliveryStatus, BankSyncAlertEventType } from '@entity/BankSyncAlertDelivery';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
+import { recordCommsEmailSent } from '@service/analytics/service-events.service';
 import { loadConnectionHealth } from '@service/bank-sync-alerts/bank-sync-alert-health.repository';
 import { bankSyncAlertAction, bankSyncAlertReason, decideBankSyncAlert, endedAccessEmailTiming } from '@service/bank-sync-alerts/bank-sync-alert-policy';
+import { EmailCategory } from '@service/email/email-preferences';
 
 import type { BankSyncAlertChannelOutcome, BankSyncAlertChannels } from './bank-sync-alert-channel';
 
@@ -132,8 +134,15 @@ export async function sendBankSyncAlert(deliveryKey: number, dependencies: SendB
     outcome = { code: 'channel_error', type: 'unknown' };
   }
   switch (outcome.type) {
-    case 'delivered':
-      return finish(BankSyncAlertDeliveryStatus.SENT, 'sent', outcome.providerMessageId);
+    case 'delivered': {
+      const result = await finish(BankSyncAlertDeliveryStatus.SENT, 'sent', outcome.providerMessageId);
+      if (delivery.channel === BankSyncAlertChannel.EMAIL && !outcome.intercepted) {
+        await recordCommsEmailSent(em, recipient, { campaign: 'bank_connection_alert', category: EmailCategory.BANK_SYNC_ALERTS, locale: recipient.language }, {
+          eventId: `comms_email_sent.v1:bank_connection_alert:${delivery.bankSyncAlertDeliveryKey}`,
+        });
+      }
+      return result;
+    }
     case 'failed':
       return finish(BankSyncAlertDeliveryStatus.FAILED, outcome.code);
     case 'retryable':

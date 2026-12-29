@@ -5,6 +5,8 @@ import { AppuserTenant } from '@entity/AppuserTenant';
 import { CreditCardDetail } from '@entity/CreditCardDetail';
 import { CreditCardDueReminderChannel, CreditCardDueReminderDelivery, CreditCardDueReminderStatus } from '@entity/CreditCardDueReminderDelivery';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
+import { recordCommsEmailSent } from '@service/analytics/service-events.service';
+import { EmailCategory } from '@service/email/email-preferences';
 import logger from '@utils/logger';
 
 import { statementsBetween, utcDayNumber } from './credit-card-cycle';
@@ -59,7 +61,7 @@ export interface CreditCardDueReminderChannelHandler {
 
 export type CreditCardDueReminderChannelOutcome =
   /** The provider took it. */
-  | { providerMessageId?: string; type: 'delivered' }
+  | { intercepted?: true; providerMessageId?: string; type: 'delivered' }
   /** Refused for good; do not try again. */
   | { code: string; type: 'failed' }
   /** Refused before acceptance for a reason that may clear; try again later. */
@@ -199,6 +201,11 @@ async function deliverOnChannel(
   switch (outcome.type) {
     case 'delivered':
       await finishDelivery(input.em, delivery, CreditCardDueReminderStatus.SENT, 'sent', input.now, outcome.providerMessageId);
+      if (channel === CreditCardDueReminderChannel.EMAIL && !outcome.intercepted) {
+        await recordCommsEmailSent(input.em, message.recipient, { campaign: 'card_payment_reminder', category: EmailCategory.CREDIT_CARD_DUE_REMINDERS, locale: message.recipient.language }, {
+          eventId: `comms_email_sent.v1:card_payment_reminder:${delivery.creditCardDueReminderDeliveryKey}`,
+        });
+      }
       return 'sent';
     case 'failed':
       await finishDelivery(input.em, delivery, CreditCardDueReminderStatus.FAILED, outcome.code, input.now);

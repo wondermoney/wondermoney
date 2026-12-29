@@ -31,6 +31,11 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
 }))
 
+const mockCapture = jest.fn()
+jest.mock('@/lib/telemetry/analytics', () => ({
+  captureAnalyticsEvent: (...args: unknown[]) => mockCapture(...args),
+}))
+
 let mockDemo: boolean | undefined
 jest.mock('@/features/navigation/demo-banner', () => ({ useProfileDemoFlag: () => mockDemo }))
 let mockPushOn = true
@@ -82,6 +87,7 @@ describe('BankAlertsPushOffer', () => {
     mockVisit = `visit-${visits += 1}`
     mockDemo = false; mockPushOn = true; mockStored = OFF
     mockWrites.length = 0
+    mockCapture.mockReset()
     mockPush.mockClear(); mockRead.mockClear(); mockWrite.mockClear()
     mockDevice.getPermission.mockReset().mockResolvedValue('undetermined')
     mockDevice.requestPermission.mockReset().mockResolvedValue('granted')
@@ -94,6 +100,7 @@ describe('BankAlertsPushOffer', () => {
     expect(mockDevice.requestPermission).not.toHaveBeenCalled()
     expect(mockDevice.getToken).not.toHaveBeenCalled()
     expect(mockWrites).toEqual([])
+    expect(mockCapture).toHaveBeenCalledWith('push_offer_shown', { category: 'bankSyncAlerts' })
   })
 
   it('asks for permission on "Turn on", then registers the phone and turns on bank alerts only', async () => {

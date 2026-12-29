@@ -6,6 +6,7 @@ import { AppuserAccountType } from '@entity/Appuser';
 import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
 import { TenantType } from '@entity/Tenant';
 import { TransactionImportSessionStatus } from '@entity/TransactionImportSession';
+import { recordCommsEmailSent } from '@service/analytics/service-events.service';
 import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
 import { confirmedAddressSql } from '@service/email/confirmed-address';
 import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
@@ -70,9 +71,11 @@ export interface FirstDataEmailInput {
 }
 
 export interface FirstDataRecipient {
+  analyticsObjectedAt: Date | null;
   appuserKey: number;
   arrival: FirstDataArrival;
   emailAddress: string;
+  externalUserId: string;
   firstName: null | string;
   /** `appuser.first_data_email_from`, put back when a send is to be tried again. */
   from: Date;
@@ -150,7 +153,8 @@ export async function findFirstDataRecipients(em: EntityManager, now: Date, limi
   const noRecentSetupStep = noSetupStepSince({ appuserKey: '"a"."appuser_key"', tenantKey: '"mine"."tenant_key"' }, quietSince, now);
   const nothingInProgress = noArrivalInProgress(now);
   const rows = await em.getConnection().execute<RecipientRow[]>(
-    `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."first_name" as "firstName", "a"."language",
+    `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."external_user_id" as "externalUserId",
+            "a"."first_name" as "firstName", "a"."language", "a"."analytics_objected_at" as "analyticsObjectedAt",
             "a"."first_data_email_from" as "from",
             "arrival"."arrived_in" as "arrivedIn", "arrival"."transactions", "arrival"."places", "arrival"."since", "arrival"."newest", "arrival"."newest_key" as "newestPlaceKey"
        from "appuser" "a"
@@ -226,12 +230,14 @@ export async function findFirstDataRecipients(em: EntityManager, now: Date, limi
     ],
   );
   return rows.map((row) => ({
+    analyticsObjectedAt: row.analyticsObjectedAt,
     appuserKey: row.appuserKey,
     arrival: {
       arrivedIn: row.arrivedIn, newest: new Date(row.newest), newestPlaceKey: row.newestPlaceKey,
       places: row.places, since: new Date(row.since), transactions: row.transactions,
     },
     emailAddress: row.emailAddress,
+    externalUserId: row.externalUserId,
     firstName: row.firstName,
     from: new Date(row.from),
     language: row.language,
@@ -329,6 +335,14 @@ export async function sendFirstDataEmails(deps: FirstDataEmailDeps): Promise<Cla
     claim: (recipient) => claimFirstDataEmail(em, recipient),
     em,
     label: 'First data email',
+    onAccepted: async (recipient) => {
+      await recordCommsEmailSent(
+        em,
+        { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: recipient.analyticsObjectedAt, externalUserId: recipient.externalUserId },
+        { campaign: 'first_data', category: EmailCategory.GROWTH, locale: recipient.language },
+        { env: deps.env, eventId: `comms_email_sent.v1:first_data:${recipient.externalUserId}` },
+      );
+    },
     recipients: await findFirstDataRecipients(em, now, deps.limit, deps.env),
     send: (recipient) => send({
       appuserKey: recipient.appuserKey,

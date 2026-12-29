@@ -16,6 +16,7 @@ import { createImageAuthorization } from '@/lib/api/image-authorization'
 import { createAuthRecoveryCoordinator } from '@/lib/auth/auth-recovery'
 import { validateHouseholdInviteToken, type ValidateInviteOutcome } from '@/lib/auth/household-invite-validation'
 import { takePendingInviteToken } from '@/lib/auth/invite-token-store'
+import { takePendingFromDemoSignup } from '@/lib/auth/sign-up-after-sign-out'
 import { provisionAppUser } from '@/lib/auth/provision-app-user'
 import { DeadlineExceededError, withDeadline } from '@/lib/async/with-deadline'
 import { resolveSignupLocale, type SignupLocale, toSignupLocale } from '@/lib/auth/resolve-signup-locale'
@@ -300,7 +301,10 @@ export function ProductRuntimeProvider({
     terminalLocked.current = true
     overdueCheck.current = null
     // A sign-up left at its second factor: its invite is not for whoever signs in next.
-    if (reason === 'logout') takePendingInviteToken()
+    if (reason === 'logout') {
+      takePendingInviteToken()
+      takePendingFromDemoSignup()
+    }
     // The next person to sign in here has not used the app for days yet. Someone who still owes
     // their second factor is the same person.
     if (reason !== 'mfa-required') forgetRatingProgress()
@@ -361,7 +365,8 @@ export function ProductRuntimeProvider({
     // immediately before calling signUp, so it survives exactly one activation and is never
     // resent on a later, unrelated login.
     const pendingInviteToken = takePendingInviteToken() ?? undefined
-    const provisioning = provisionAppUser(next.apiClient, signupLocale.current, pendingInviteToken)
+    const pendingFromDemo = takePendingFromDemoSignup() || undefined
+    const provisioning = provisionAppUser(next.apiClient, signupLocale.current, pendingInviteToken, pendingFromDemo)
     let overdue = false
     const outcome = await withDeadline(provisioning).catch((error: unknown) => {
       if (!(error instanceof DeadlineExceededError)) throw error

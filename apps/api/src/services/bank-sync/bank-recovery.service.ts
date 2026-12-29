@@ -11,6 +11,7 @@ import {
 } from '@entity/BankRecoveryDelivery';
 import { BankSyncFinality, BankSyncIncident } from '@entity/BankSyncIncident';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
+import { recordCommsEmailSent } from '@service/analytics/service-events.service';
 import { categoryEnabled, EmailCategory } from '@service/email/email-preferences';
 const LIFECYCLE_EMAIL_AUTHORIZATION_POLICY_VERSION = 'lifecycle.v1';
 const MAX_PROVIDER_ATTEMPTS = 2;
@@ -135,10 +136,11 @@ export class BankRecoveryService {
 
   async sendClaim(input: SendBankRecoveryClaimInput): Promise<SendBankRecoveryClaimResult> {
     if (!Number.isSafeInteger(input.timeoutMs) || input.timeoutMs < 1 || input.timeoutMs > 60_000) throw new Error('Invalid bank recovery provider timeout');
+    let acceptedAppuser: Appuser | undefined;
     let acceptedEvidence: AcceptedEvidence | undefined;
     let acceptedOutcome: Extract<BankRecoveryProviderOutcome, { type: 'accepted' }> | undefined;
     try {
-      return await this.em.transactional(async (em) => {
+      const result = await this.em.transactional(async (em) => {
         const { delivery, incident } = await this.lockClaim(em, input.deliveryKey, input.claimToken);
         if (!incident) return this.suppress(em, delivery, 'incident_missing');
         const authorization = await this.authorizeLocked(em, delivery, incident);
@@ -163,6 +165,7 @@ export class BankRecoveryService {
         if (outcome.type === 'accepted') {
           this.assertProviderIdentifiers(outcome);
           if (!delivery.authorizationBasis || !delivery.consentPolicyVersionAtSend || !delivery.languageAtSend) throw new Error('Bank recovery claim was not authorized');
+          acceptedAppuser = authorization.appuser;
           acceptedOutcome = outcome;
           acceptedEvidence = {
             authorizationBasis: delivery.authorizationBasis,
@@ -174,19 +177,32 @@ export class BankRecoveryService {
         this.applyProviderOutcome(delivery, outcome, await this.getDatabaseNow(em));
         await em.flush();
         return {
-          authorized: true,
+          authorized: true as const,
           outcome,
           shouldRetry: outcome.type === 'pre_acceptance_retryable'
             && delivery.status === BankRecoveryDeliveryStatus.PENDING
             && delivery.attemptCount < MAX_PROVIDER_ATTEMPTS,
         };
       });
+      if (acceptedAppuser && acceptedEvidence) {
+        await recordCommsEmailSent(this.em, acceptedAppuser, { campaign: 'bank_recovery', category: EmailCategory.ACCOUNT_RECOVERY, locale: acceptedEvidence.language }, {
+          env: this.env,
+          eventId: `comms_email_sent.v1:bank_recovery:${input.deliveryKey}`,
+        });
+      }
+      return result;
     } catch (error) {
       if (!acceptedEvidence || !acceptedOutcome) throw error;
       try {
         await this.persistAcceptedDatabaseUnknown(input.deliveryKey, input.claimToken, acceptedEvidence);
       } catch {
         // The original claim remains committed and expires into stale reconciliation.
+      }
+      if (acceptedAppuser) {
+        await recordCommsEmailSent(this.em, acceptedAppuser, { campaign: 'bank_recovery', category: EmailCategory.ACCOUNT_RECOVERY, locale: acceptedEvidence.language }, {
+          env: this.env,
+          eventId: `comms_email_sent.v1:bank_recovery:${input.deliveryKey}`,
+        });
       }
       return { authorized: true, outcome: acceptedOutcome, shouldRetry: false };
     }

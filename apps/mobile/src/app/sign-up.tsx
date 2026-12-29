@@ -13,6 +13,7 @@ import { SocialSignIn } from '@/features/auth/social-sign-in'
 import { SsoSignIn } from '@/features/auth/sso-sign-in'
 import type { InviteValidationDto } from '@/lib/auth/household-invite-validation'
 import { setPendingInviteToken, takePendingInviteToken } from '@/lib/auth/invite-token-store'
+import { setPendingFromDemoSignup } from '@/lib/auth/sign-up-after-sign-out'
 import { usePasswordSignIn, useServerSetup } from '@/lib/server/use-instance'
 
 type InviteState =
@@ -27,9 +28,11 @@ export default function SignUpRoute() {
   const { t } = useTranslation()
   const { activationError, signUp, validateHouseholdInvite } = useProductRuntime()
   const router = useRouter()
+  const params = useLocalSearchParams<{ from_demo?: string; via?: string }>()
   // "Continue with email" on the intro's last step (#799): Apple and Google were the buttons
   // beside it, so they are not offered again under the form.
-  const fromIntro = useLocalSearchParams<{ via?: string }>().via === 'intro'
+  const fromIntro = params.via === 'intro'
+  const fromDemo = params.from_demo === '1'
   const [pendingToken] = useState(() => takePendingInviteToken())
   const [attempt, setAttempt] = useState(0)
   const [invite, setInvite] = useState<InviteState>(() => (pendingToken ? { status: 'validating' } : { status: 'none' }))
@@ -94,6 +97,7 @@ export default function SignUpRoute() {
       onSubmit={async (email, password) => {
         const inviteToken = invite.status === 'valid' ? invite.token : undefined
         if (inviteToken) setPendingInviteToken(inviteToken)
+        if (fromDemo) setPendingFromDemoSignup(true)
         const outcome = await signUp(email, password, inviteToken)
         return outcome.status
       }}
@@ -108,12 +112,14 @@ export default function SignUpRoute() {
           <SsoSignIn
             onBeforeSignIn={() => {
               if (invite.status === 'valid') setPendingInviteToken(invite.token)
+              if (fromDemo) setPendingFromDemoSignup(true)
             }}
             primary={!passwordSignIn}
           />
           <SocialSignIn
             onBeforeSignIn={() => {
               if (invite.status === 'valid') setPendingInviteToken(invite.token)
+              if (fromDemo) setPendingFromDemoSignup(true)
             }}
           />
         </>

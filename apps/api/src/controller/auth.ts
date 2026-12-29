@@ -114,6 +114,7 @@ export async function authCallback(req: Request, res: Response) {
       email,
       externalUserId,
       firstName: firstName ?? email.split('@')[0],
+      fromDemo: body.fromDemo,
       landingSource: body.landingSource,
       landingVisitorId: body.landingVisitorId,
       language: mapRouteLocaleToEmailLanguage(body.locale),

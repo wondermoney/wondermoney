@@ -358,11 +358,15 @@ Every entry has the same nine fields. "None" and "not measured" are answers, not
 Italian ("all four"), and in French too. A French account's links open the web app in French. An email uses the language of the person's account
 unless its entry says otherwise.
 
-**How we know it works.** Opening an email is never tracked, and there is no click rate. For the
-optional emails the web app counts visits that came from a link in one, as `email_link_opened`
-with the email's campaign name, unless the person turned usage analytics off. The query is
-[`docs/analytics/email-campaigns.sql`](analytics/email-campaigns.sql). The mobile app records none.
-All events are in [`docs/analytics-events.md`](analytics-events.md).
+**How we know it works.** Opening an email is never tracked. For optional emails the API records
+provider-accepted sends as `comms_email_sent` (`campaign`, `category`, `locale`), and both the web
+and mobile apps count visits that came from a link in one as `email_link_opened` with the email's
+campaign name, unless the person turned usage analytics off. The query is
+[`docs/analytics/email-campaigns.sql`](analytics/email-campaigns.sql). Push notifications record
+provider-accepted sends as `comms_push_sent` on the server and `push_offer_shown`,
+`push_category_toggled` and `push_notification_opened` in the mobile app. Key in-app nudges record
+`in_app_nudge_interacted` (`shown`, `clicked`, `dismissed`) on web and mobile. All events are in
+[`docs/analytics-events.md`](analytics-events.md).
 
 **Code.** Email templates are in `packages/react-email/src/templates/`. Paths that start with
 `services/` or `jobs/` are under `apps/api/src/`.
@@ -555,7 +559,7 @@ account.
 | Consent | Email category `GROWTH`, on by default |
 | Action | Continue the key setup; or open the account, import or add a transaction; or connect a bank, import or add an account. "Import" is left out without file storage |
 | Languages | All four |
-| How we know it works | `activation_email_sent` with the version sent; `email_link_opened` with campaign `activation_bank_key_waiting`, `activation_first_transactions` or `activation_first_account`; before and after in [`activation-reporting.md`](analytics/activation-reporting.md) |
+| How we know it works | `activation_email_sent` with the version sent; `comms_email_sent` and `email_link_opened` with campaign `activation_bank_key_waiting`, `activation_first_transactions` or `activation_first_account`; before and after in [`activation-reporting.md`](analytics/activation-reporting.md) |
 | Code | Template `bank-key-waiting-nudge`, template `first-transactions-nudge`, template `activation-nudge`; `services/email/activation-nudge.service.ts` |
 
 #### Last reminder
@@ -569,7 +573,7 @@ account.
 | Consent | Email category `GROWTH`, on by default |
 | Action | Import a statement, or get started |
 | Languages | All four |
-| How we know it works | `email_link_opened` with campaign `activation_last_reminder`. The sending itself is not measured |
+| How we know it works | `comms_email_sent` and `email_link_opened` with campaign `activation_last_reminder` |
 | Code | Template `last-activation-nudge`; `services/email/last-activation-nudge.service.ts` |
 
 #### Your first transactions are in
@@ -583,7 +587,7 @@ account.
 | Consent | Email category `GROWTH`, on by default |
 | Action | See your transactions, or your portfolio |
 | Languages | All four |
-| How we know it works | `email_link_opened` with campaign `first_data`. The sending itself is not measured |
+| How we know it works | `comms_email_sent` and `email_link_opened` with campaign `first_data` |
 | Code | Template `first-data`; `services/email/first-data-email.service.ts` |
 
 #### While you were away
@@ -597,7 +601,7 @@ account.
 | Consent | Email category `GROWTH`, on by default. The day of last use is kept only while this category is on |
 | Action | See your transactions |
 | Languages | All four |
-| How we know it works | `email_link_opened` with campaign `while_away`; [`retention.sql`](analytics/retention.sql) for the wider picture |
+| How we know it works | `comms_email_sent` and `email_link_opened` with campaign `while_away`; [`retention.sql`](analytics/retention.sql) for the wider picture |
 | Code | Template `quiet`; `services/email/quiet-email.service.ts` |
 
 #### Import reminder
@@ -611,7 +615,7 @@ account.
 | Consent | Email category `IMPORT_REMINDERS`, on by default |
 | Action | Import the statement, one link per account |
 | Languages | All four |
-| How we know it works | `email_link_opened` with campaign `import_reminder`; [`imports.sql`](analytics/imports.sql) for imports in general |
+| How we know it works | `comms_email_sent` and `email_link_opened` with campaign `import_reminder`; [`imports.sql`](analytics/imports.sql) for imports in general |
 | Code | Template `import-reminder`; `services/email/import-reminder.service.ts`, `services/email/import-reminder-window.ts` |
 
 #### Budget alert
@@ -625,7 +629,7 @@ account.
 | Consent | Email category `BUDGET_ALERTS`, on by default |
 | Action | View budgets |
 | Languages | All four |
-| How we know it works | `email_link_opened` with campaign `budget_alert` |
+| How we know it works | `comms_email_sent` and `email_link_opened` with campaign `budget_alert` |
 | Code | Template `budget-threshold-alert`; `jobs/financial-emails.coordinator.ts`, `services/email/financial-email-user-worker.service.ts`, `services/budget/tenant-financial-aggregation.service.ts` |
 
 #### Weekly insights
@@ -639,7 +643,7 @@ account.
 | Consent | Email category `WEEKLY_INSIGHTS`, on by default |
 | Action | View summary (opens Home) |
 | Languages | All four |
-| How we know it works | `email_link_opened` with campaign `weekly_insights` |
+| How we know it works | `comms_email_sent` and `email_link_opened` with campaign `weekly_insights` |
 | Code | Template `weekly-insights`; `jobs/financial-emails.coordinator.ts`, `services/email/financial-email-user-worker.service.ts` |
 
 #### Monthly story
@@ -653,7 +657,7 @@ account.
 | Consent | Email category `MONTHLY_STORY`, on by default |
 | Action | See your reports |
 | Languages | All four |
-| How we know it works | `email_link_opened` with campaign `monthly_story` |
+| How we know it works | `comms_email_sent` and `email_link_opened` with campaign `monthly_story` |
 | Code | Template `monthly-story`; `jobs/financial-emails.coordinator.ts`, `services/email/financial-email-user-worker.service.ts` |
 
 #### Bank connection alert
@@ -667,7 +671,7 @@ account.
 | Consent | Email category `BANK_SYNC_ALERTS`, on by default |
 | Action | Reconnect your bank, or open the bank provider settings when Enable Banking refuses the key |
 | Languages | All four |
-| How we know it works | `email_link_opened` with campaign `bank_connection_alert`; [`bank-connections.sql`](analytics/bank-connections.sql) and [`bank-sync-failures.sql`](analytics/bank-sync-failures.sql) for the connections |
+| How we know it works | `comms_email_sent` and `email_link_opened` with campaign `bank_connection_alert`; [`bank-connections.sql`](analytics/bank-connections.sql) and [`bank-sync-failures.sql`](analytics/bank-sync-failures.sql) for the connections |
 | Code | Template `bank-sync-alert`; `services/bank-sync-alerts/bank-sync-alert-policy.ts`, `services/bank-sync-alerts/bank-sync-alert-email.channel.ts` |
 
 #### Bank recovery
@@ -681,7 +685,7 @@ account.
 | Consent | Email category `ACCOUNT_RECOVERY`, on by default |
 | Action | View your accounts (opens Accounts), to see what came in and connect the bank again if something is missing |
 | Languages | All four |
-| How we know it works | `email_link_opened` with campaign `bank_recovery`; [`bank-sync-incidents.sql`](analytics/bank-sync-incidents.sql) for the failures |
+| How we know it works | `comms_email_sent` and `email_link_opened` with campaign `bank_recovery`; [`bank-sync-incidents.sql`](analytics/bank-sync-incidents.sql) for the failures |
 | Code | Template `bank-recovery`; `services/bank-sync/bank-recovery.service.ts`, `services/bank-sync/bank-sync-incident.service.ts` |
 
 #### Card payment reminder
@@ -695,7 +699,7 @@ account.
 | Consent | Email category `CREDIT_CARD_DUE_REMINDERS`, on by default |
 | Action | View statement |
 | Languages | All four |
-| How we know it works | `email_link_opened` with campaign `card_payment_reminder` |
+| How we know it works | `comms_email_sent` and `email_link_opened` with campaign `card_payment_reminder` |
 | Code | Template `credit-card-due-reminder`; `services/account/credit-card-due-reminder-email.channel.ts` |
 
 ### Phone notifications
@@ -723,7 +727,7 @@ all" does not stop them.
 | Consent | Push category `budgetAlerts`, off by default, and the phone's permission |
 | Action | Opens the budget's month |
 | Languages | All four |
-| How we know it works | Not measured |
+| How we know it works | `comms_push_sent`, `push_category_toggled` and `push_notification_opened` (`budgetAlerts`) |
 | Code | `services/push/budget-push.ts`, `services/push/push-messages.ts` |
 
 #### Bank push
@@ -737,7 +741,7 @@ all" does not stop them.
 | Consent | Push category `bankSyncAlerts`, off by default, and the phone's permission. The only one the app [offers](#phone-alerts-offer-mobile) |
 | Action | Opens the bank connections |
 | Languages | All four |
-| How we know it works | Not measured |
+| How we know it works | `comms_push_sent`, `push_offer_shown`, `push_category_toggled` and `push_notification_opened` (`bankSyncAlerts`) |
 | Code | `services/bank-sync-alerts/bank-sync-alert-push.channel.ts`, `services/push/push-messages.ts` |
 
 #### Card payment push
@@ -751,7 +755,7 @@ all" does not stop them.
 | Consent | Push category `creditCardDueReminders`, off by default, and the phone's permission |
 | Action | Opens the card |
 | Languages | All four |
-| How we know it works | Not measured |
+| How we know it works | `comms_push_sent`, `push_category_toggled` and `push_notification_opened` (`creditCardDueReminders`) |
 | Code | `services/push/push-messages.ts`, `services/account/credit-card-due-reminder.service.ts` |
 
 #### Test notification
@@ -798,7 +802,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Consent | None asked |
 | Action | Create an account (only where sign-up is open), or read how to host your own |
 | Languages | All four |
-| How we know it works | `demo_session_started` counts the demo sessions. Sign-ups from the demo are not measured |
+| How we know it works | `demo_session_started` counts the demo sessions; `in_app_nudge_interacted` (`demo_banner`) tracks impressions and clicks; `from_demo` on `signup_started` and `signup` attributes sign-ups from the banner |
 | Code | `apps/web/components/layout/DemoBanner.tsx`, `apps/mobile/src/features/navigation/demo-banner.tsx` |
 
 #### Intro before sign-up (mobile)
@@ -812,7 +816,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Consent | None asked. The goals are kept on the phone until there is an account |
 | Action | Sign up with Apple, Google or email; sign in; or open the demo |
 | Languages | All four |
-| How we know it works | `onboarding_goals_selected`, once the goals reach the account. Which step someone left on is not measured |
+| How we know it works | `onboarding_step_viewed`, `onboarding_step_skipped` and `onboarding_goals_selected` (once the goals reach the account) |
 | Code | `apps/mobile/src/app/welcome.tsx`, `apps/mobile/src/features/intro/intro-screen.tsx`, `apps/mobile/src/lib/auth/first-run-intro.ts` |
 
 #### First server setup (web)
@@ -854,7 +858,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Consent | None asked |
 | Action | Connect a bank, import, or add by hand |
 | Languages | All four |
-| How we know it works | `onboarding_goals_selected` and `onboarding_completed`. The steps are not measured |
+| How we know it works | `onboarding_step_viewed`, `onboarding_step_skipped`, `onboarding_goals_selected` and `onboarding_completed` |
 | Code | `apps/mobile/src/features/onboarding/onboarding-screen.tsx`, `apps/mobile/src/features/onboarding/onboarding-gate.hook.ts` |
 
 #### First account card
@@ -896,7 +900,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Consent | None asked |
 | Action | Opens the page of each step |
 | Languages | All four |
-| How we know it works | Not measured. The steps are: `first_account_created`, `first_budget_created`, `first_portfolio_created` |
+| How we know it works | `in_app_nudge_interacted` (`setup_checklist`); the steps are `first_account_created`, `first_budget_created`, `first_portfolio_created` |
 | Code | `apps/web/components/activation/SetupChecklistCard.tsx`, `apps/mobile/src/features/net-worth/home-sections.tsx` |
 
 #### Empty account actions
@@ -951,7 +955,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Consent | None asked |
 | Action | Continue, at the step where they left off |
 | Languages | All four |
-| How we know it works | [`bank-key-setup-funnel.sql`](analytics/bank-key-setup-funnel.sql); `bank_key_setup_abandoned` counts the lapsed ones. The card itself is not measured |
+| How we know it works | `in_app_nudge_interacted` (`waiting_bank_key_card`); [`bank-key-setup-funnel.sql`](analytics/bank-key-setup-funnel.sql); `bank_key_setup_abandoned` counts the lapsed ones |
 | Code | `apps/web/components/activation/BankKeyWaitingCard.tsx`, `apps/mobile/src/features/net-worth/bank-key-waiting-card.tsx` |
 
 #### Bank alert banner
@@ -965,7 +969,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Consent | None asked |
 | Action | Reconnect, or open the bank provider settings and the guide when Enable Banking refuses the key |
 | Languages | All four |
-| How we know it works | Not measured |
+| How we know it works | `in_app_nudge_interacted` (`bank_alert_banner`) |
 | Code | `apps/web/components/home-overview/BankAlertsBanner.tsx`, `apps/mobile/src/features/net-worth/bank-alert-banner.tsx`, `services/bank-sync-alerts/bank-sync-alert-in-app.ts` |
 
 Adding the same bank again without Reconnect does not count as reconnecting: if it leaves an account
@@ -998,7 +1002,7 @@ accounts.
 | Consent | "Turn on" asks for the phone's permission and turns on that category only |
 | Action | Turn on, not now, or open the notification settings |
 | Languages | All four |
-| How we know it works | Not measured |
+| How we know it works | `push_offer_shown` and `push_category_toggled` (`bankSyncAlerts`) |
 | Code | `apps/mobile/src/features/notifications/bank-alerts-push-offer.tsx`, `apps/mobile/src/features/notifications/use-bank-alerts-push-offer.ts` |
 
 #### Account sync badge
@@ -1083,7 +1087,7 @@ accounts.
 | Consent | None asked. No AI is involved |
 | Action | Opens the transactions or the budget behind it; "Ask the assistant" on the web when it is available |
 | Languages | All four |
-| How we know it works | Not measured |
+| How we know it works | `in_app_nudge_interacted` (`home_insights`) |
 | Code | `services/insights/insights.generators.ts`, `services/insights/insights.constants.ts`, `apps/web/components/home-overview/InsightsSection.tsx`, `apps/mobile/src/features/net-worth/home-sections.tsx` |
 
 #### Is this the same money?
@@ -1111,7 +1115,7 @@ accounts.
 | Consent | None asked. No rule is made without their confirmation |
 | Action | Create rule, or don't suggest again |
 | Languages | All four |
-| How we know it works | Not measured |
+| How we know it works | `in_app_nudge_interacted` (`rule_suggestion`) |
 | Code | `services/rules/rule-suggestion.service.ts`, `apps/web/components/rules/useRuleSuggestionPrompt.ts`, `apps/mobile/src/features/rules/rule-suggestion-prompt.tsx` |
 
 #### Ready-made rules offer
@@ -1125,7 +1129,7 @@ accounts.
 | Consent | None asked. Nothing is installed without a preview and a confirmation |
 | Action | Preview, then add |
 | Languages | All four |
-| How we know it works | Not measured |
+| How we know it works | `in_app_nudge_interacted` (`ready_made_rules`) |
 | Code | `apps/web/components/rules/RulePresetOffer.tsx`, `apps/mobile/src/features/rules/rule-preset-offer.tsx` |
 
 #### Passkey offer (web)
@@ -1139,7 +1143,7 @@ accounts.
 | Consent | None asked |
 | Action | Add a passkey, or not now |
 | Languages | All four |
-| How we know it works | Not measured |
+| How we know it works | `in_app_nudge_interacted` (`passkey_offer`) |
 | Code | `apps/web/components/auth/PasskeyOffer.tsx`, `apps/web/lib/auth/passkey-offer.ts` |
 
 #### Assistant introduction (web)

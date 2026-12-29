@@ -51,9 +51,11 @@ export interface EmailNotificationStreamState {
   storedEnabled: boolean;
 }
 export interface FreshWorkerEmailEligibility extends EmailNotificationStreamState {
+  analyticsObjectedAt?: Date | null;
   appuserKey: number;
   currencyCode: string;
   emailAddress: string;
+  externalUserId?: string;
   firstName: null | string;
   language: SupportedLanguages;
 }
@@ -117,11 +119,13 @@ export class EmailNotificationPreferenceService {
 
   async getFreshWorkerEligibility(appuserKey: number, stream: EmailNotificationStream): Promise<FreshWorkerEmailEligibility | null> {
     const rowResult = await this.em.getConnection().execute<{
+      analyticsObjectedAt: Date | null;
       appuserKey: number;
       budgetAlertsEnabled: boolean | null;
       currencyCode: string;
       deletedAt: Date | null;
       emailAddress: string;
+      externalUserId: string;
       firstName: null | string;
       language: SupportedLanguages;
       marketingOptOut: Date | null;
@@ -129,7 +133,8 @@ export class EmailNotificationPreferenceService {
       recordActive: boolean;
       weeklyInsightsEnabled: boolean | null;
     }>(
-      `select owner."appuser_key" as "appuserKey", owner."email_address" as "emailAddress", owner."first_name" as "firstName",
+      `select owner."appuser_key" as "appuserKey", owner."email_address" as "emailAddress", owner."external_user_id" as "externalUserId",
+              owner."analytics_objected_at" as "analyticsObjectedAt", owner."first_name" as "firstName",
               owner."language", owner."record_active" as "recordActive", owner."deleted_at" as "deletedAt", owner."marketing_opt_out" as "marketingOptOut",
               currency."code" as "currencyCode",
               preference."budget_alerts_enabled" as "budgetAlertsEnabled", preference."weekly_insights_enabled" as "weeklyInsightsEnabled",
@@ -146,6 +151,7 @@ export class EmailNotificationPreferenceService {
     const streamColumn = stream === 'budgetAlerts' ? row.budgetAlertsEnabled : stream === 'weeklyInsights' ? row.weeklyInsightsEnabled : row.monthlyStoryEnabled;
     const storedEnabled = storedOrDefault(streamColumn);
     return {
+      analyticsObjectedAt: row.analyticsObjectedAt,
       appuserKey: row.appuserKey,
       currencyCode: row.currencyCode,
       deliverySupported: gates.deliverySupported,
@@ -153,6 +159,7 @@ export class EmailNotificationPreferenceService {
       // marketing-opted-out user never receives budget/weekly mail.
       effectiveEnabled: storedEnabled && gates.deliverySupported && !row.marketingOptOut,
       emailAddress: row.emailAddress,
+      externalUserId: row.externalUserId,
       firstName: row.firstName,
       language: row.language,
       storedEnabled,

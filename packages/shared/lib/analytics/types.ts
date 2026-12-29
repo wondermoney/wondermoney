@@ -113,7 +113,8 @@ export type CatalogueEventName<
 
 /**
  * The argument tuples of a capture function for one surface: `[event]` for an event without
- * properties, `[event, properties]` otherwise.
+ * properties, `[event] | [event, properties]` when every property is optional, and
+ * `[event, properties]` otherwise.
  */
 export type CatalogueCaptureArgs<
   C extends AnalyticsCatalogue,
@@ -121,5 +122,7 @@ export type CatalogueCaptureArgs<
 > = {
   [E in CatalogueEventName<C, S>]: [keyof C[E]['properties']] extends [never]
     ? [event: E]
-    : [event: E, properties: CatalogueEventProperties<C, E>];
+    : [RequiredKeys<C[E]['properties']>] extends [never]
+      ? [event: E] | [event: E, properties: CatalogueEventProperties<C, E>]
+      : [event: E, properties: CatalogueEventProperties<C, E>];
 }[CatalogueEventName<C, S>];
