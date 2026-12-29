@@ -54,6 +54,28 @@ describe('budget child-category write', () => {
     client.clear()
   })
 
+  it('stops a review at the first rejection and refreshes once for the confirmed writes', async () => {
+    const { client, wrapper } = setup()
+    const invalidate = jest.spyOn(client, 'invalidateQueries')
+    const onSaved = jest.fn()
+    mockWrite.mockImplementationOnce(async (_endpoint, options) => options.commit(undefined))
+      .mockImplementationOnce(async (_endpoint, options) => options.commit(undefined))
+      .mockRejectedValueOnce(new ApiError('household-read-only'))
+    const hook = await renderHook(() => useBudgetCategoryMutation(), { wrapper })
+    const changes = [11, 12, 13, 14].map(categoryId => ({
+      categoryId, value: { amount: 80, recurrency: 'MONTHLY' as const, applyToFollowingMonths: false },
+    }))
+    await act(async () => {
+      await expect(hook.result.current.mutateAsync({ budgetId: 7, year: 2026, month: 4, changes, onSaved }))
+        .rejects.toMatchObject({ code: 'household-read-only' })
+    })
+    expect(mockWrite).toHaveBeenCalledTimes(3)
+    expect(onSaved.mock.calls).toEqual([[11], [12]])
+    expect(invalidate).toHaveBeenCalledTimes(1)
+    await hook.unmount()
+    client.clear()
+  })
+
   it('sends the rollover switch with the write when it is part of the value', async () => {
     const { client, wrapper } = setup()
     mockWrite.mockResolvedValue(undefined)

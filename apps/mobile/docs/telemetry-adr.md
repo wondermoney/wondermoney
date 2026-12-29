@@ -111,6 +111,12 @@ raw messages/codes and identifiers never enter these properties. Existing cancel
 error/retry behavior and the Usage analytics gate stay in place. Older installed versions and
 other import producers omit the optional fields; absence is not evidence of a particular cause.
 
+**Record (2026-12-29, #2226)** The optional behavioural event `budget_suggestions_completed`
+has no properties. It measures finishing setup with spending suggestions, a choice the API
+cannot distinguish from ordinary category edits. Mobile sends it once all selected changes are
+confirmed. Web sends it on Finish after a successful application. The existing server events
+still measure creation. Viewing, cancelling and failed attempts send no completion.
+
 **Record (2026-12-21, #1640), maintainer decision in the issue:** the app sends
 `onboarding_goals_selected`, shared with web, when the person's onboarding goals ("What do you
 want to improve first?") are saved on their account: chosen on the signed-in goals step, or the

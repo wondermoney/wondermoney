@@ -3041,6 +3041,19 @@
     "inPercentage": "(en %)",
     "categoryActions": "Actions pour {{name}}"
   },
+  "budgetSuggestions": {
+    "title": "Suggérer d’après mes dépenses",
+    "description": "Prend le mois médian de vos {{months}} derniers mois complets de dépenses. Il faut au moins deux mois d’historique par catégorie.",
+    "current": "Actuel",
+    "applied": "Les montants suggérés ont été enregistrés.",
+    "all": "Tout sélectionner",
+    "clear": "Effacer la sélection",
+    "total": "Budget mensuel",
+    "scope": "Choisissez les montants à modifier pour ce mois uniquement. Vous pouvez ajuster chaque montant avant d’enregistrer.",
+    "unavailable": "Impossible de charger les suggestions.",
+    "changed": "Le budget a changé. Fermez puis rouvrez la liste pour voir les montants actuels.",
+    "saved": "Enregistré"
+  },
   "budgetCategory": {
     "edit": "Modifier le budget de la catégorie {{name}}",
     "editorLabel": "Budget de la catégorie {{name}}",

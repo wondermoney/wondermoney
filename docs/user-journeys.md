@@ -140,7 +140,7 @@ flowchart LR
 | Opens a page for the first time | A short tour opens by itself on Accounts, Transactions and Budgets | None | [Page tours](#page-tours-web) |
 | Fixes categories | After three alike, an offer to make it a rule | The same | [Rule suggestion](#rule-suggestion) |
 | Saves a rule | Offers to update matching transactions if the rule is active | Offers to update matching transactions | [Rule apply offer](#rule-apply-offer) |
-| Plans category amounts | Suggestions in the budget wizard and category editor | Suggestions in the category editor | [Budget suggestions card](#budget-suggestions-card) |
+| Plans category amounts | Suggestions in the budget wizard and category editor | First-budget review and category editor | [Budget suggestions card](#budget-suggestions-card) |
 | Uses the app regularly or arrives from an AI assistant | Reports offers a read-only connection | None | [AI connections](#ai-connections-web) |
 | Saves a first budget | Confirmation on Budgets | Confirmation and an optional [budget alerts offer](#budget-alerts-offer-mobile) | [First budget saved](#first-budget-saved) |
 | Reaches a savings or debt target | Confirmation beside the goal | The same | [Goal reached](#goal-reached) |
@@ -1118,7 +1118,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Timing and frequency | On Home. "Hide for now" hides it for 14 days on that browser or phone, then it returns. Gone when all are done |
 | Never when | Household viewers and the demo on the web. The account step is left out while the [first account card](#first-account-card) shows |
 | Consent | None asked |
-| Action | The collapsed checklist links to the first unfinished choice. Spending, budgeting and all-in-one start a budget, investments open a portfolio, financial freedom starts a goal and credit card opens account setup. Exploring or no choice defaults to budgeting. On the web the wizard asks for visibility and budget details before showing spending suggestions first. On mobile, suggestions appear in the category editor |
+| Action | The collapsed checklist links to the first unfinished choice. Spending, budgeting and all-in-one start a budget, investments open a portfolio, financial freedom starts a goal and credit card opens account setup. Exploring or no choice defaults to budgeting. On the web the wizard asks for visibility and budget details before showing spending suggestions first. On mobile, the first budget opens with a spending review available after creation |
 | Languages | All five |
 | How we know it works | `in_app_nudge_interacted` (`setup_checklist`); the steps include `first_account_created`, `first_budget_created`, `first_portfolio_created`, `first_goal_created` |
 | Code | `apps/web/components/activation/SetupChecklistCard.tsx`, `apps/mobile/src/features/net-worth/home-sections.tsx` |
@@ -1422,7 +1422,7 @@ accounts.
 | [Rule suggestion](#rule-suggestion) | Web, mobile | Answered or ignored |
 | [Ready-made rules offer](#ready-made-rules-offer) | Web, mobile | Installed or declined |
 | [Rule apply offer](#rule-apply-offer) | Web, mobile | Answered or closed |
-| [Budget suggestions card](#budget-suggestions-card) | Web, mobile | Leaving the wizard or category editor |
+| [Budget suggestions card](#budget-suggestions-card) | Web, mobile | Finishing the wizard, leaving the first saved month or closing the category editor |
 | [Passkey offer](#passkey-offer-web) | Web | Answered; once |
 | [Assistant introduction](#assistant-introduction-web) | Web | Answered |
 | [Confirm your email notice](#confirm-your-email-notice) | Web, mobile | Confirmed |
@@ -1534,14 +1534,14 @@ accounts.
 | Field | |
 |---|---|
 | Purpose | Suggest a category limit from the median spending on visible, open accounts over the last three complete budget months, rounded up to a multiple of five |
-| Audience and conditions | Someone choosing categories in the web budget wizard or editing a category in either app |
-| Timing and frequency | Each time they open the step or editor. The amount follows the chosen recurrence |
-| Never when | The category has spending in fewer than two months or its median is zero. The editor shows no suggestion if the request fails |
-| Consent | Nothing changes automatically |
-| Action | In the web wizard, apply one suggestion or all of them. In either editor, use the suggestion to fill the amount, then save |
+| Audience and conditions | Someone choosing categories in the web wizard, a member who just created their first budget on mobile, or someone editing a category in either app |
+| Timing and frequency | Home’s spending, budgeting and all-in-one choices open required setup. Web shows suggestions first after creation. Mobile offers a review on the first saved month until completion or leaving that view. Individual editors remain available later |
+| Never when | No suggestion with fewer than two months of spending or a zero median. Mobile skips missing categories and unknown recurrences, viewers and demo profiles. A link alone cannot open a first-save review. Manual setup still works without history. A failed request leaves individual editors usable without a suggestion |
+| Consent | Navigation changes nothing. Creation and category changes each require confirmation. Usage analytics is optional and independent of eligibility |
+| Action | Web applies one or all. On mobile, choose suggestions, edit the amounts per occurrence, check the monthly total and save for that month only. Closing discards unsaved edits. Retry checks the month and skips confirmed writes. In either editor, fill an amount and save |
 | Languages | All five |
-| How we know it works | Not measured |
-| Code | `apps/web/components/budget/BudgetSuggestionsCard.tsx`, `apps/web/components/budget/BudgetCategoryEditSheet.tsx`, `apps/mobile/src/features/budgets/use-budget-suggestions.ts`, `apps/mobile/src/features/budgets/budget-category-editor.tsx`, `services/budget/budget-suggestions.service.ts`, `services/budget/budget-suggestions.ts` |
+| How we know it works | With usage analytics enabled, `budget_suggestions_completed` records Finish after successful application on web or confirmation of all selected changes on mobile. No event properties. Compare with `first_budget_created` for first budgets |
+| Code | `apps/web/components/budget/BudgetSuggestionsCard.tsx`, `apps/web/components/budget/BudgetCategoryEditSheet.tsx`, `apps/web/app/[locale]/(no-layout)/budgets/wizard/categories/page.tsx`, `apps/mobile/src/features/budgets/first-budget-review.tsx`, `apps/mobile/src/features/budgets/use-budget-suggestions.ts`, `apps/mobile/src/features/budgets/budget-category-editor.tsx`, `services/budget/budget-suggestions.service.ts`, `services/budget/budget-suggestions.ts` |
 
 #### Passkey offer (web)
 

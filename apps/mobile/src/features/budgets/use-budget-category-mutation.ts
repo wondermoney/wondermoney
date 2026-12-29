@@ -20,6 +20,10 @@ export function classifyBudgetCategoryWriteFailure(error: unknown): BudgetCatego
   return 'general'
 }
 
+export type CategoryChange = { categoryId: number; value: BudgetCategoryWrite }
+export type CategoryReview = { changes: CategoryChange[]; onSaved: (categoryId: number) => void }
+type CategoryWrite = { budgetId: number; year: number; month: number } & (CategoryChange | CategoryReview)
+
 export function useBudgetCategoryMutation() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useBudgetCategoryMutation requires an authenticated runtime')
@@ -28,16 +32,29 @@ export function useBudgetCategoryMutation() {
   return useMutation({
     retry: false,
     networkMode: 'always',
-    mutationFn: ({ budgetId, year, month, categoryId, value }: { budgetId: number; year: number; month: number; categoryId: number; value: BudgetCategoryWrite }) => {
-      const body = budgetCategoryWriteSchema.parse(value)
-      return runtime.apiClient.write(createBudgetCategoryEndpoint(budgetId, year, month, categoryId), {
-        body,
-        commit: () => {
+    mutationFn: async (input: CategoryWrite) => {
+      const { budgetId, year, month } = input
+      const changes = 'changes' in input ? input.changes : [input]
+      // The API commits one category at a time. Stop on failure, keeping the confirmed
+      // rows, and refresh the month, year and insights once even for a partial save.
+      let committed = false
+      try {
+        for (const { categoryId, value } of changes) {
+          await runtime.apiClient.write(createBudgetCategoryEndpoint(budgetId, year, month, categoryId), {
+            body: budgetCategoryWriteSchema.parse(value),
+            commit: () => {
+              committed = true
+              if ('onSaved' in input) input.onSaved(categoryId)
+            },
+          })
+        }
+      } finally {
+        if (committed) {
           void queryClient.invalidateQueries({
             predicate: (query) => isBudgetWriteAffectedQueryForEpoch(query.queryKey, runtime.epochId),
           })
-        },
-      })
+        }
+      }
     },
     onError: (error) => {
       if (!(error instanceof ApiError)) return
