@@ -348,7 +348,7 @@ describe('TransactionsScreen', () => {
     const onImport = jest.fn()
     const onScanReceipt = jest.fn()
     const view = await render(<I18nextProvider i18n={i18n}><TransactionsScreen state={{ status: 'loaded', transactions: mapTransactions({ transactions: [transactionFixture] }), refreshing: false }} filters={{}} onBack={jest.fn()} onCreate={onCreate} onImport={onImport} onScanReceipt={onScanReceipt} onFiltersChange={jest.fn()} onRefresh={jest.fn()} onMarkReviewed={jest.fn()} /></I18nextProvider>)
-    // Adding is the floating button; import and scan sit behind the title row's overflow menu.
+    // Adding is the title action; import and scan sit behind the title row's overflow menu.
     expect(view.getByTestId('transactions-create')).toHaveProp('accessibilityLabel', 'Add transaction')
     await fireEvent.press(view.getByRole('button', { name: 'Add transaction' }))
     expect(onCreate).toHaveBeenCalled()

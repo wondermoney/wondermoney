@@ -19,11 +19,12 @@ export type AccountForecastState =
   | { series: AccountForecastDto; status: 'loaded' }
 
 /** The lowest the balance is expected to go, in one line under the balance and its line. */
-export function ForecastLine({ days, locale, state }: { days: number; locale: string; state: AccountForecastState }) {
+export function ForecastLine({ days, hideUnavailable = false, locale, state }: { days: number; hideUnavailable?: boolean; locale: string; state: AccountForecastState }) {
   const { t } = useTranslation()
   if (state.status !== 'loaded' || !state.series.lowPoint || state.series.openingBalance === null) {
-    const label = state.status === 'loading' ? null : t(state.status === 'error' ? 'accountsOverview.sectionUnavailable' : 'accountForecast.unavailable')
-    return label ? <Text testID="account-forecast" tone="muted" variant="meta">{label}</Text> : null
+    if (state.status === 'loading' || (hideUnavailable && state.status !== 'error')) return null
+    const label = t(state.status === 'error' ? 'accountsOverview.sectionUnavailable' : 'accountForecast.unavailable')
+    return <Text testID="account-forecast" tone="muted" variant="meta">{label}</Text>
   }
   const { currency, lowPoint } = state.series
   return (

@@ -6,7 +6,6 @@ import type { DateTimePickerProps } from '@expo/ui/community/datetime-picker'
 import { signedNumberKeyboard } from '@/components/ui/expression-keyboard'
 import { fieldFrame, rowFocus } from '@/components/ui/field-frame'
 import { Icon } from '@/components/ui/icon'
-import { SymbolGlyph } from '@/components/ui/symbol-glyph'
 import { Text } from '@/components/ui/text'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
@@ -29,7 +28,7 @@ export type DateFieldProps = {
   testID?: string
   disabled?: boolean
   /**
-   * `field` (default): the label above a 40pt box. `row`: a 56pt form row,
+   * `field` (default): the label above a 44pt box. `row`: a 56pt form row,
    * the label left and the date right, for a `FormGroup` (calm-structure flows).
    */
   appearance?: 'field' | 'row'
@@ -258,7 +257,7 @@ export function DateField({ label, value, onChange, minimumDate, maximumDate, op
         <Text style={styles.rowLabel} tone={error ? 'destructive' : 'default'} variant="body">
           {label}
         </Text>
-        <Text numberOfLines={1} style={styles.rowValue} tone={shown ? 'default' : 'muted'} variant="body">
+        <Text numberOfLines={1} style={styles.rowValue} tone={shown ? 'default' : 'muted'} variant="input">
           {shown ?? t('common.selectDate')}
         </Text>
       </Pressable>
@@ -357,15 +356,13 @@ export function DateField({ label, value, onChange, minimumDate, maximumDate, op
 function ClearButton({ label, onPress, palette }: { label: string; onPress: () => void; palette: Palette }) {
   return (
     <Pressable accessibilityLabel={label} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.clear, pressed && styles.pressed]}>
-      <SymbolGlyph android="cancel" color={palette.mutedForeground} ios="xmark.circle.fill" size={18} />
+      <Icon color={palette.mutedForeground} name="circle-x" />
     </Pressable>
   )
 }
 
 const styles = StyleSheet.create({
   field: { gap: themeTokens.spacing[2] },
-  // Web's Input: 40pt drawn (`h-10`), like every other field (transactions/form-field);
-  // the trigger's hitSlop takes the finger to 44.
   box: {
     minHeight: themeTokens.size.control,
     flexDirection: 'row',
@@ -380,7 +377,7 @@ const styles = StyleSheet.create({
     gap: themeTokens.spacing[2],
     paddingHorizontal: themeTokens.layout.fieldInset,
   },
-  text: { ...textStyles.body, flexShrink: 1 },
+  text: { ...textStyles.input, flexShrink: 1 },
   input: { flex: 1, minHeight: themeTokens.size.control - 2, paddingHorizontal: themeTokens.layout.fieldInset, paddingVertical: themeTokens.spacing[2] },
   clear: { width: themeTokens.touchTarget.minimum, minHeight: themeTokens.size.control - 2, alignItems: 'center', justifyContent: 'center' },
   inlinePicker: { gap: themeTokens.spacing[2] },

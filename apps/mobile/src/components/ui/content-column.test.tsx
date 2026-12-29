@@ -3,8 +3,7 @@ import { StyleSheet, Text } from 'react-native'
 
 import { themeTokens } from '@/theme/tokens'
 
-import { BesideScreensProvider, COLUMN_MAX_WIDTH, contentGutter } from './content-column'
-import { FloatingActionButton } from './floating-action-button'
+import { BesideScreensProvider, COLUMN_MAX_WIDTH, paddedPageColumn, pageColumn } from './content-column'
 import { OptionSheet, Sheet } from './sheet'
 
 const mockWindow = { width: 390, height: 844, scale: 3, fontScale: 1 }
@@ -18,74 +17,15 @@ function setWindow(width: number, height: number) {
   mockWindow.height = height
 }
 
-const RAIL = 220
-const PADDING = themeTokens.layout.screenPadding
-
-/** Where the add button sits on a pushed page and on a tab screen beside the rail. */
-async function fabRight() {
-  await render(
-    <>
-      <FloatingActionButton accessibilityLabel="Add on a page" onPress={() => {}} />
-      <BesideScreensProvider width={RAIL}>
-        <FloatingActionButton accessibilityLabel="Add on a tab" aboveTabBar onPress={() => {}} />
-      </BesideScreensProvider>
-    </>,
-  )
-  const right = (name: string) => StyleSheet.flatten(screen.getByRole('button', { name }).props.style).right as number
-  return { page: right('Add on a page'), tab: right('Add on a tab') }
-}
+const RAIL = 248
 
 describe('content column', () => {
   afterEach(() => setWindow(390, 844))
 
-  it.each([
-    ['a small iPhone', 320],
-    ['an iPhone', 390],
-    ['the largest iPhone', 440],
-    ['an iPad mini beside the tab rail', 744 - RAIL],
-    ['a view exactly as wide as the column', COLUMN_MAX_WIDTH],
-  ])('leaves no gutter on %s (%ipt)', (_, width) => {
-    expect(contentGutter(width)).toBe(0)
-  })
-
-  it.each([
-    ['iPad 13" portrait', 1032],
-    ['iPad 13" portrait beside the tab rail', 1032 - RAIL],
-    ['iPad 13" landscape', 1376],
-    ['iPad 13" landscape beside the tab rail', 1376 - RAIL],
-  ])('centres the column on %s', (_, width) => {
-    const gutter = contentGutter(width)
-    expect(gutter).toBeGreaterThan(0)
-    expect(width - 2 * gutter - COLUMN_MAX_WIDTH).toBeGreaterThanOrEqual(0)
-    expect(width - 2 * gutter - COLUMN_MAX_WIDTH).toBeLessThanOrEqual(1)
-  })
-
-  describe('floating action button', () => {
-    it.each([320, 390, 440])('sits 16pt from the corner of a %ipt phone', async (width) => {
-      setWindow(width, 844)
-      expect(await fabRight()).toEqual({ page: PADDING, tab: PADDING })
-    })
-
-    it.each([
-      ['portrait', 1032, 1376],
-      ['landscape', 1376, 1032],
-    ])('keeps to the column corner on an iPad 13" in %s, on a pushed page and beside the tab rail', async (_, width, height) => {
-      setWindow(width, height)
-      const right = await fabRight()
-      expect(right.page).toBe(PADDING + contentGutter(width))
-      expect(right.tab).toBe(PADDING + contentGutter(width - RAIL))
-      expect(right.page).toBeGreaterThan(PADDING)
-    })
-
-    it('moves with the window when split view narrows it to phone width', async () => {
-      setWindow(1376, 1032)
-      const { rerender } = await render(<FloatingActionButton accessibilityLabel="Add" onPress={() => {}} />)
-      const right = () => StyleSheet.flatten(screen.getByRole('button', { name: 'Add' }).props.style).right
-      expect(right()).toBeGreaterThan(PADDING)
-      setWindow(507, 1032)
-      await rerender(<FloatingActionButton accessibilityLabel="Add" onPress={() => {}} />)
-      expect(right()).toBe(PADDING)
-    })
+  it('centres both the inner content and the padded screen up to the shared width', () => {
+    expect(pageColumn).toMatchObject({ width: '100%', maxWidth: themeTokens.layout.contentMaxWidth, alignSelf: 'center' })
+    expect(paddedPageColumn).toMatchObject({ width: '100%', maxWidth: COLUMN_MAX_WIDTH, alignSelf: 'center' })
+    expect(COLUMN_MAX_WIDTH).toBe(themeTokens.layout.contentMaxWidth + 2 * themeTokens.layout.screenPadding)
   })
 
   const onClose = jest.fn()
@@ -137,7 +77,7 @@ describe('content column', () => {
       setWindow(width, height)
       await render(<BesideScreensProvider width={RAIL}><Panel /></BesideScreensProvider>)
       // Centred together with its left margin, the panel is centred in the space right of the rail.
-      expect(panel()).toMatchObject({ width: COLUMN_MAX_WIDTH, marginLeft: RAIL, alignSelf: 'center' })
+      expect(panel()).toMatchObject({ width: Math.min(COLUMN_MAX_WIDTH, width - RAIL), marginLeft: RAIL, alignSelf: 'center' })
     })
   })
 })

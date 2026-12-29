@@ -1,30 +1,27 @@
-import { Tabs } from 'expo-router'
-import type { ComponentProps } from 'react'
+import { useRouter } from 'expo-router'
+import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  useColorScheme,
   useWindowDimensions,
   View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { activeDestination, PRIMARY_DESTINATIONS } from '@/components/shell/navigation'
 import { BesideScreensProvider } from '@/components/ui/content-column'
-import { Icon, type IconName } from '@/components/ui/icon'
-import { themeTokens, type Palette } from '@/theme/tokens'
+import { Icon } from '@/components/ui/icon'
+import { UnderTopBarProvider } from '@/components/ui/screen-safe-area'
+import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
+import { usePalette } from '@/theme/use-palette'
 
-export type ProductNavigationProps = {
-  labels: { home: string; accounts: string; budgets: string; portfolio: string; more: string; mainNavigation?: string }
-  availableWidth?: number
-}
+const WIDE_BREAKPOINT = 1024
+const RAIL_WIDTH = 248
 
-type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0]
-
-const WIDE_BREAKPOINT = 768
-const RAIL_WIDTH = 220
 /**
  * Floor for `adjustsFontSizeToFit` on narrow bottom-bar labels: keeps long
  * single-word translations (e.g. Spanish "Presupuestos", Portuguese "Orçamentos")
@@ -33,50 +30,46 @@ const RAIL_WIDTH = 220
 const BOTTOM_LABEL_MIN_FONT_SCALE = 0.7
 
 /**
- * Tab icons: web BottomNav's lucide glyphs (Home, Landmark, PieChart,
- * Briefcase, LayoutGrid) as outline system symbols. Current is shown by
- * weight and ink, never by a filled glyph — web does it with `strokeWidth`.
+ * Mount the bar outside the stack so detail screens retain the same five
+ * destinations as the tab roots. The stack never unmounts when chrome changes.
  */
-const TAB_ICONS: Record<string, IconName> = {
-  index: 'home',
-  accounts: 'landmark',
-  budgets: 'pie-chart',
-  portfolio: 'briefcase',
-  more: 'layout-grid',
+export function ProductNavigation({
+  pathname, visible, demo, children,
+}: { pathname: string; visible: boolean; demo: boolean; children: ReactNode }) {
+  const { width } = useWindowDimensions()
+  const wide = width >= WIDE_BREAKPOINT
+  const bar = visible ? <ProductBar pathname={pathname} wide={wide} /> : null
+
+  return (
+    <BesideScreensProvider width={wide && visible ? RAIL_WIDTH : 0}>
+      <View style={[styles.frame, wide && styles.wide]}>
+        {wide ? bar : null}
+        <UnderTopBarProvider active={visible || demo} bottom={visible && !wide}>
+          <View style={styles.frame}>{children}</View>
+        </UnderTopBarProvider>
+        {wide ? null : bar}
+      </View>
+    </BesideScreensProvider>
+  )
 }
 
-function DomainGlyph({ name, active, color }: { name: string; active: boolean; color: string }) {
-  return <Icon color={color} name={TAB_ICONS[name] ?? 'layout-grid'} size={themeTokens.size.icon} weight={active ? 'semibold' : 'light'} />
-}
-
-function ProductTabBar({
-  state,
-  descriptors,
-  emitter,
-  navigateToTab,
-  wide,
-  palette,
-  mainNavigationLabel,
-}: TabBarProps & { wide: boolean; palette: Palette; mainNavigationLabel?: string }) {
-  const targets = state.routes.map((route, index) => {
-    const selected = state.index === index
-    const label = descriptors[route.key].options.title ?? route.name
-    const onPress = () => {
-      const event = emitter.emit({
-        type: 'tabPress',
-        target: route.key,
-        canPreventDefault: true,
-      })
-      if (!selected && !event.defaultPrevented) navigateToTab(route.key)
-    }
+function ProductBar({ pathname, wide }: { pathname: string; wide: boolean }) {
+  const { t } = useTranslation()
+  const router = useRouter()
+  const palette = usePalette()
+  const active = activeDestination(pathname)
+  const mainNavigationLabel = t('navigation.mainNavigation')
+  const targets = PRIMARY_DESTINATIONS.map(({ id, href, icon }) => {
+    const selected = id === active
+    const label = t(`navigation.${id}`)
 
     return (
       <Pressable
-        key={route.key}
-        accessibilityLabel={String(label)}
+        key={id}
+        accessibilityLabel={label}
         accessibilityRole="tab"
         accessibilityState={{ selected }}
-        onPress={onPress}
+        onPress={() => { if (pathname !== href) router.navigate(href) }}
         style={({ pressed }) => [
           styles.target,
           wide ? styles.railTarget : styles.bottomTarget,
@@ -86,9 +79,10 @@ function ProductTabBar({
           pressed && styles.pressed,
         ]}
       >
-        <DomainGlyph
-          name={route.name}
-          active={selected}
+        <Icon
+          name={icon}
+          size={themeTokens.size.icon}
+          weight={selected ? 'semibold' : 'regular'}
           color={wide ? (selected ? palette.primary : palette.mutedForeground) : selected ? palette.foreground : palette.mutedForeground}
         />
         <Text
@@ -107,7 +101,7 @@ function ProductTabBar({
             },
           ]}
         >
-          {String(label)}
+          {label}
         </Text>
       </Pressable>
     )
@@ -117,7 +111,7 @@ function ProductTabBar({
     <SafeAreaView
       edges={wide ? ['bottom', 'left'] : ['bottom', 'left', 'right']}
       style={[
-        wide ? styles.railSafeArea : styles.bottomSafeArea,
+        wide ? styles.railSafeArea : null,
         { backgroundColor: palette.background, borderColor: palette.border },
       ]}
     >
@@ -133,47 +127,19 @@ function ProductTabBar({
       ) : (
         <View testID="product-bottom-bar" accessibilityLabel={mainNavigationLabel} accessibilityRole="tablist" style={styles.bottomBar}>
           {targets}
+          <View pointerEvents="none" style={[styles.rule, { backgroundColor: palette.border }]} />
         </View>
       )}
     </SafeAreaView>
   )
 }
 
-export function ProductNavigation({ labels, availableWidth }: ProductNavigationProps) {
-  const window = useWindowDimensions()
-  const palette = themeTokens.colors[useColorScheme() === 'dark' ? 'dark' : 'light']
-  const wide = (availableWidth ?? window.width) >= WIDE_BREAKPOINT
-
-  return (
-    // The rail takes its width from the tab screens; what floats over them keeps to their column.
-    <BesideScreensProvider width={wide ? RAIL_WIDTH : 0}>
-      <Tabs
-        backBehavior="history"
-        tabBar={(props) => <ProductTabBar {...props} wide={wide} palette={palette} mainNavigationLabel={labels.mainNavigation} />}
-        screenOptions={{
-          animation: 'none',
-          headerShown: false,
-          sceneStyle: { backgroundColor: palette.background },
-          tabBarPosition: wide ? 'left' : 'bottom',
-        }}
-      >
-        <Tabs.Screen name="index" options={{ title: labels.home }} />
-        <Tabs.Screen name="accounts" options={{ title: labels.accounts }} />
-        <Tabs.Screen name="budgets" options={{ title: labels.budgets }} />
-        <Tabs.Screen name="portfolio" options={{ title: labels.portfolio }} />
-        <Tabs.Screen name="more" options={{ title: labels.more }} />
-      </Tabs>
-    </BesideScreensProvider>
-  )
-}
-
 const styles = StyleSheet.create({
+  frame: { flex: 1 },
+  wide: { flexDirection: 'row' },
   railSafeArea: {
     width: RAIL_WIDTH,
     borderRightWidth: 1,
-  },
-  bottomSafeArea: {
-    borderTopWidth: 1,
   },
   rail: {
     flexGrow: 1,
@@ -182,6 +148,7 @@ const styles = StyleSheet.create({
     gap: themeTokens.spacing[1],
   },
   // Web BottomNav: a plain `h-16` bar, five equal cells, hairline on top. It grows with large text, so the icons are never cut off.
+  rule: { position: 'absolute', top: 0, left: 0, right: 0, height: 1 },
   bottomBar: {
     flexDirection: 'row',
     minHeight: themeTokens.size.bottomBar,

@@ -121,6 +121,7 @@ const IncomeNewEditDialog: React.FC<Props> = ({
 
   return (
     <DrawerDialog
+      mobileForm="single-action"
       open={open}
       onOpenChange={(next) => {
         if (!next) methods.reset();

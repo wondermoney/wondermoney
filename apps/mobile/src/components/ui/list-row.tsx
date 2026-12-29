@@ -34,9 +34,8 @@ export type ListRowProps = {
   /** Draws the hairline above this row. Set on every row but the first, or use `<List divided>`. */
   separated?: boolean
   /**
-   * `compact` (default): web's ledger, title 14/500 and meta 12. `comfortable`:
-   * the calm-structure row, title 16/500 and meta 14 muted, for screens where
-   * the list is the page (the transactions ledger).
+   * Both densities share the same 14/500 title and 12pt metadata.
+   * Comfortable rows leave an extra 4pt before the metadata.
    */
   density?: 'compact' | 'comfortable'
   accessibilityLabel?: string
@@ -77,7 +76,7 @@ export function ListRow({
     <>
       <View style={styles.titleRow}>
         <View style={styles.titleGroup}>
-          <Text numberOfLines={1} style={styles.title} variant={comfortable ? 'bodyStrong' : 'metaStrong'}>
+          <Text numberOfLines={1} style={styles.title} variant="metaStrong">
             {title}
           </Text>
           {badge}
@@ -85,10 +84,10 @@ export function ListRow({
         {figure ? <View style={styles.figure}>{figure}</View> : null}
       </View>
       {lines.length > 0 || figureMeta ? (
-        <View style={styles.metaRow}>
+        <View style={[styles.metaRow, comfortable && styles.comfortable]}>
           <View style={styles.metaLines}>
             {lines.map((line, index) => (
-              <Text key={index} numberOfLines={1} tone="muted" variant={comfortable ? 'meta' : 'label'}>
+              <Text key={index} numberOfLines={1} tone="muted" variant="label">
                 {line}
               </Text>
             ))}
@@ -186,7 +185,7 @@ export function List({
  * `LedgerMonthLabel` line, 14/600 foreground. Pass `separated` on every
  * group after the first for the heavier month rule web draws.
  *
- * `variant="heading"` is the calm-structure month: a 20/600 heading with
+ * `variant="heading"` is the calm-structure month: an 18/600 heading with
  * space above it instead of a rule (pass `first` on the opening group so it
  * doesn't start with a gap).
  */
@@ -234,7 +233,8 @@ const styles = StyleSheet.create({
   // the right edge — the flex default of `auto` would size to the content.
   // The row's padding lives here so the pressable itself is the 44pt target.
   // A row with one line sits level with its mark.
-  main: { flex: 1, alignSelf: 'stretch', justifyContent: 'center', minWidth: 0, minHeight: themeTokens.touchTarget.minimum, paddingVertical: themeTokens.spacing[3], gap: themeTokens.spacing[1] },
+  main: { flex: 1, alignSelf: 'stretch', justifyContent: 'center', minWidth: 0, minHeight: themeTokens.touchTarget.minimum, paddingVertical: themeTokens.spacing[3] },
+  comfortable: { marginTop: themeTokens.spacing[1] },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
   titleGroup: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2], flex: 1, minWidth: 0 },
   title: { flexShrink: 1 },

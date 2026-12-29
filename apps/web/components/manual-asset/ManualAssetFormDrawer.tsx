@@ -266,6 +266,7 @@ export default function ManualAssetFormDrawer({
 
   return (
     <DrawerDialog
+      mobileForm="single-action"
       open={open}
       onOpenChange={onOpenChange}
       title={asset ? t("actions.edit") : t("actions.add")}

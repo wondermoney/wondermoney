@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, BackHandler, Pressable, RefreshControl, StyleSheet, View } from 'react-native'
 
+import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
-import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Icon } from '@/components/ui/icon'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
@@ -88,11 +88,11 @@ export function BudgetMonthScreen({ state, pushOffer, onBack, onRetry, onPreviou
   const hasOver = budget.categories.some((category) => category.overspent || category.children.some((child) => child.overspent))
   const onChangeView = onViewYear ? (view: BudgetView) => { if (view === 'year') onViewYear() } : undefined
   return (
-    <View style={styles.safeArea}>
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <FormScrollView contentContainerStyle={[styles.content, onAddCategory && styles.contentUnderButton]} refreshControl={<RefreshControl enabled={!categoryPending} refreshing={Boolean(state.refreshing)} onRefresh={() => { if (!categoryPending) void onRetry() }} tintColor={palette.primary} />}>
+      <FormScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl enabled={!categoryPending} refreshing={Boolean(state.refreshing)} onRefresh={() => { if (!categoryPending) void onRetry() }} tintColor={palette.primary} />}>
         <View style={styles.page}>
           <BudgetDetailHeader
+            primaryAction={onAddCategory ? <Button icon="plus" label={t('budgetMonth.addCategory')} disabled={categoryPending} onPress={onAddCategory} testID="budget-add-category" /> : null}
             accountCount={budget.accounts.length}
             disabled={categoryPending}
             description={budget.description}
@@ -147,8 +147,6 @@ export function BudgetMonthScreen({ state, pushOffer, onBack, onRetry, onPreviou
         </View>
       </FormScrollView>
     </SafeAreaView>
-    {onAddCategory ? <FloatingActionButton accessibilityLabel={t('budgetMonth.addCategory')} disabled={categoryPending} onPress={onAddCategory} testID="budget-add-category" /> : null}
-    </View>
   )
 }
 
@@ -246,7 +244,6 @@ function ChildCategory({ child, year, month, currency, locale, editing, pending,
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
-  contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
   page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   key: { paddingTop: themeTokens.spacing[3] },
   empty: { gap: themeTokens.spacing[1], paddingVertical: themeTokens.spacing[6] },

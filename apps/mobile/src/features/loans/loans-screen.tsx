@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { paddedPageColumn, pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
-import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import type { IconName } from '@/components/ui/icon'
 import { LeadProgress } from '@/components/ui/lead-progress'
 import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
@@ -38,7 +37,7 @@ export type LoansViewState =
 /**
  * Web's Loans page (`loans/loans-client.tsx`) at phone width: what is still owed, what leaves each
  * month and how much of what was borrowed is repaid; then each loan as a row with its balance,
- * how far along it is and its next payment. Adding a loan is the floating "+".
+ * how far along it is and its next payment. Adding a loan is a title action.
  */
 export function LoansScreen({ state, overview = null, onOpenLoan, onRefresh, onCreateLoan }: {
   state: LoansViewState
@@ -60,9 +59,8 @@ export function LoansScreen({ state, overview = null, onOpenLoan, onRefresh, onC
   }
   const empty = state.loans.length === 0
   return (
-    <View style={styles.safeArea}>
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={[styles.content, !empty && styles.contentUnderButton]} refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}>
+      <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}>
         <View style={styles.page}>
           {state.status === 'refresh-error' ? <Alert label={t('loans.stale')} palette={palette} /> : null}
           {empty ? (
@@ -77,7 +75,10 @@ export function LoansScreen({ state, overview = null, onOpenLoan, onRefresh, onC
           ) : (
             <>
               <View style={styles.lead}>
-                <PageHeader title={t('loans.title')} />
+                <PageHeader
+                  primaryAction={<Button icon="plus" label={t('loans.add')} onPress={onCreateLoan} testID="loans-add" />}
+                  title={t('loans.title')}
+                />
                 {overview ? <LoansLead loans={state.loans} overview={overview} locale={locale} /> : null}
               </View>
               <List>
@@ -88,9 +89,6 @@ export function LoansScreen({ state, overview = null, onOpenLoan, onRefresh, onC
         </View>
       </ScrollView>
     </SafeAreaView>
-    {/* The empty state's own "Add loan" is the one add there. */}
-    {!empty ? <FloatingActionButton accessibilityLabel={t('loans.add')} onPress={onCreateLoan} testID="loans-add" /> : null}
-    </View>
   )
 }
 
@@ -261,8 +259,7 @@ export function Failure({ title, message, onRetry, onBack, fallback, backLabel }
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
-  contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
+  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
   page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   header: { gap: themeTokens.spacing[4] },
   lead: { gap: themeTokens.spacing[4] },

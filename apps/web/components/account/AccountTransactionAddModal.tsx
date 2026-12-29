@@ -301,6 +301,7 @@ const AccountTransactionAddModal: React.FC<AccountTransactionAddModalProps> = ({
 
   return (
     <DrawerDialog
+      mobileForm="multiple-actions"
       open={isOpen}
       onOpenChange={_setOpen}
       // Closing while it saves would lose what was typed if the save then failed.

@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
-import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { FormGroup, FormSwitchRow } from '@/components/ui/form-row'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { IconButton } from '@/components/ui/icon-button'
@@ -55,7 +54,7 @@ export type GoalsScreenProps = {
  * Web's Goals page (`app/[locale]/(full-layout)/goals/goals-client.tsx`) at phone width: the money
  * set aside against the targets together, then the goals as flat rows and the debt payoff
  * strategy. Achieved and archived goals are hidden until the title row's filters ask for them.
- * Creating a goal is the floating "+".
+ * Creating a goal is a title action.
  */
 export function GoalsScreen({ state, onRefresh, onLogout, onViewGoal, onCreateGoal, onViewDebtStrategy, createBlocked, onRestoreGoal, restorePending }: GoalsScreenProps) {
   const { t, i18n } = useTranslation()
@@ -92,7 +91,7 @@ export function GoalsScreen({ state, onRefresh, onLogout, onViewGoal, onCreateGo
     <View style={styles.safeArea}>
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <ScrollView
-        contentContainerStyle={[styles.content, !empty && styles.contentUnderButton]}
+        contentContainerStyle={styles.content}
         refreshControl={(
           <RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />
         )}
@@ -100,6 +99,7 @@ export function GoalsScreen({ state, onRefresh, onLogout, onViewGoal, onCreateGo
         <View style={styles.page}>
           <View style={styles.lead}>
             <PageHeader
+              primaryAction={!empty ? <Button icon="plus" label={t('goals.create')} disabled={createBlocked} onPress={onCreateGoal} testID="goals-create" /> : null}
               action={empty ? undefined : <IconButton accessibilityLabel={t('transactions.filtersTitle')} icon="filter" onPress={() => setFiltersOpen(true)} testID="goals-filters" />}
               title={t('goals.title')}
             />
@@ -170,7 +170,6 @@ export function GoalsScreen({ state, onRefresh, onLogout, onViewGoal, onCreateGo
         </View>
       </ScrollView>
     </SafeAreaView>
-    {!empty ? <FloatingActionButton accessibilityLabel={t('goals.create')} disabled={createBlocked} onPress={onCreateGoal} testID="goals-create" /> : null}
     <Sheet closeLabel={t('transactions.close')} onClose={() => setFiltersOpen(false)} title={t('transactions.filtersTitle')} visible={filtersOpen}>
       <FormGroup>
         <FormSwitchRow label={t('goals.showAchieved')} onValueChange={setShowAchieved} value={showAchieved} />
@@ -366,8 +365,7 @@ function FailureState({ title, message, onRefresh, onLogout }: { title: string; 
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
-  contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
+  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
   page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   lead: { gap: themeTokens.spacing[4] },
   figure: { gap: themeTokens.spacing[1] },

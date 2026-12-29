@@ -5,6 +5,7 @@ import {
   CandlestickChart,
   Home,
   Landmark,
+  LayoutGrid,
   type LucideIcon,
   PieChart,
   ReceiptText,
@@ -157,6 +158,24 @@ export const NAVIGATION: NavigationItem[] = [
     group: "planning",
   },
 ];
+
+export const MORE: NavigationItem = {
+  id: "more",
+  href: "/more",
+  labelKey: "more",
+  icon: LayoutGrid,
+};
+
+// Filtering the shared list preserves the same order and icon on every surface.
+export function isPrimary(item: NavigationItem): boolean {
+  return ["home", "accounts", "budgets", "portfolio"].includes(item.id);
+}
+
+export const PRIMARY_NAVIGATION = [...NAVIGATION.filter(isPrimary), MORE];
+
+export function activeTab(pathname: string): NavigationItem {
+  return PRIMARY_NAVIGATION.find((tab) => isWithin(pathname, tab.href)) ?? MORE;
+}
 
 /** A destination is current on its own path and everything under it; Home only on `/`. */
 export function isWithin(pathname: string, href: string): boolean {

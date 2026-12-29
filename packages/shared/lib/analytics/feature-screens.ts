@@ -130,8 +130,9 @@ export const webFeatureScreens = [
   'faq',
   // Activation
   'onboarding',
-  // Home
+  // Home and navigation
   'dashboard',
+  'more',
   // Accounts & transactions
   'accounts',
   'account_detail',

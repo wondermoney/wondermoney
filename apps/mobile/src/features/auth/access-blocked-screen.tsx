@@ -120,8 +120,8 @@ function Action({ label, helper, onPress, icon, busy = false, external = false, 
         (pressed || busy) && styles.pressed,
       ]}
     >
-      <Icon color={palette.foreground} name={icon} size={themeTokens.size.icon} />
-      <Text style={styles.actionLabel} variant="meta">{label}</Text>
+      <Icon color={palette.foreground} name={icon} />
+      <Text style={styles.actionLabel} variant="metaStrong">{label}</Text>
       {external ? <Icon color={palette.mutedForeground} name="external-link" /> : null}
     </Pressable>
   )

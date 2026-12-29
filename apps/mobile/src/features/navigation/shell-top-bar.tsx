@@ -8,7 +8,10 @@ import { isWithin, showsTopBar, type ShellSection, type ShellSectionPage } from 
 import { TopBar, type PersonMenuProps } from '@/components/shell/top-bar'
 import { externalDestinations } from '@/features/more/link-policy'
 import { openApprovedExternalOrAlert } from '@/features/more/open-external'
+import { PrivacyToggle } from '@/features/preferences/privacy-toggle'
 import { useProfile } from '@/features/self/use-self-resource'
+
+import { PageSearch } from './page-search'
 
 const APPROVED_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
 
@@ -73,6 +76,12 @@ function ShellTopBarView({
         if (!isWithin(pathname, '/')) router.navigate('/' as Href)
       }}
       pathname={pathname}
+      tools={(
+        <>
+          <PageSearch />
+          <PrivacyToggle />
+        </>
+      )}
       person={{
         name: person?.name ?? null,
         email: person?.email ?? null,

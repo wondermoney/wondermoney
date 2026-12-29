@@ -79,7 +79,7 @@ export function OnboardingScreen({ state, pending, completionFailure = null, onS
       <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
         <OnboardingHeader />
         <View style={styles.centered}>
-          <Text accessibilityRole="header" variant="title">{t(invalid ? 'onboarding.invalidResponse.title' : 'onboarding.error.title')}</Text>
+          <Text accessibilityRole="header" variant="welcome">{t(invalid ? 'onboarding.invalidResponse.title' : 'onboarding.error.title')}</Text>
           <Text tone="muted" variant="meta">{t(invalid ? 'onboarding.invalidResponse.message' : 'onboarding.error.message')}</Text>
           <Button label={t('common.retry')} onPress={() => void onRetry()} />
         </View>
@@ -181,7 +181,7 @@ function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, 
       </View> : null}
 
       <View style={styles.intro}>
-        <Text accessibilityRole="header" variant="title">{title}</Text>
+        <Text accessibilityRole="header" variant="welcome">{title}</Text>
         {description ? <Text tone="muted" variant="meta">{description}</Text> : null}
       </View>
 

@@ -110,14 +110,21 @@ const BudgetAccountSelectModal = ({
       const accountsWithoutAccount = selectedAccounts.filter(
         (id) => id !== accountId,
       );
-      methods.setValue("selectedAccounts", accountsWithoutAccount, { shouldDirty: true });
+      methods.setValue("selectedAccounts", accountsWithoutAccount, {
+        shouldDirty: true,
+      });
     } else {
-      methods.setValue("selectedAccounts", [...selectedAccounts, accountId], { shouldDirty: true });
+      methods.setValue("selectedAccounts", [...selectedAccounts, accountId], {
+        shouldDirty: true,
+      });
     }
   };
 
   const onSubmit = async (data: AccountTransactionFormData) => {
-    if (accounts) await onAccountsSelected(linkedAccountKeysWithin(data.selectedAccounts, accounts));
+    if (accounts)
+      await onAccountsSelected(
+        linkedAccountKeysWithin(data.selectedAccounts, accounts),
+      );
   };
 
   const triggerButton = (
@@ -198,15 +205,9 @@ const BudgetAccountSelectModal = ({
                                     >
                                       <AccountMark
                                         className="size-8"
-                                        logoUrl={
-                                          account.accountFinancialInstitutionKey
-                                            ?.logoUrl
-                                        }
+                                        account={account}
                                         label={
-                                          account.accountFinancialInstitutionKey
-                                            ?.displayName ??
-                                          account.accountName ??
-                                          t("unknown")
+                                          account.accountName ?? t("unknown")
                                         }
                                       />
                                       {account.accountName ?? t("unknown")}

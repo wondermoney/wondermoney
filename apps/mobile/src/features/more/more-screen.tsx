@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import type { IconName } from '@/components/ui/icon'
 import { Notice } from '@/components/ui/notice'
+import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
@@ -57,14 +58,7 @@ export type MoreScreenProps = {
   onSubmitFeedback?: (input: { category: FeedbackCategory; message: string }) => Promise<void>
 }
 
-/**
- * Web's mobile "More" sheet (`components/layout/BottomNavMoreSheet.tsx`) as a settings
- * list: the person, the Accounts pages, the other destinations (Financial Markets, Loans, Groups,
- * Assets, Goals, Reports), then Settings / Help / Feedback / What's new. Each group is one subtle
- * rounded container of 56pt rows (glyph, label, chevron), with space between groups. The
- * hosted instance's legal pages and support inbox are mobile-only and sit last, above
- * sign out and the version.
- */
+/** Keep the same leading destinations as the web More page. */
 export function MoreScreen({
   appInfo,
   appVersion,
@@ -156,32 +150,16 @@ export function MoreScreen({
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
-          <View style={styles.lead}>
-            <Text accessibilityRole="header" variant="title">{t('more.title')}</Text>
-            {email ? (
-              <View style={styles.accountHeader}>
-                <Avatar palette={palette} source={email} tone="neutral" />
-                <Text numberOfLines={1} style={styles.accountEmail} variant="bodyStrong">{email}</Text>
-              </View>
-            ) : null}
-          </View>
-
-          <Group label={t('navigation.accounts')}>
-            <MoreRow announcement={inside} icon="landmark" label={t('navigation.overview')} onPress={onOpenAccountsOverview} />
-            <MoreRow announcement={inside} icon="receipt-text" label={t('navigation.transactions')} onPress={onOpenTransactions} />
-            <MoreRow announcement={inside} icon="calendar-clock" label={t('navigation.billsSubscriptions')} onPress={onOpenRecurring} />
-          </Group>
-
+          <PageHeader title={t('more.title')} />
           <Group>
-            <MoreRow announcement={inside} icon="bar-chart" label={t('navigation.financialMarkets')} onPress={onOpenMarkets} />
-            <MoreRow announcement={inside} icon="hand-coins" label={t('navigation.loans')} onPress={onOpenLoans} />
+            <MoreRow announcement={inside} icon="receipt-text" label={t('navigation.loans')} onPress={onOpenLoans} />
             <MoreRow announcement={inside} icon="users" label={t('navigation.groups')} onPress={onOpenGroups} />
-            <MoreRow announcement={inside} icon="home" label={t('navigation.assets')} onPress={onOpenAssets} />
+            <MoreRow announcement={inside} icon="building-2" label={t('navigation.assets')} onPress={onOpenAssets} />
+            <MoreRow announcement={inside} icon="candlestick-chart" label={t('navigation.financialMarkets')} onPress={onOpenMarkets} />
             <MoreRow announcement={inside} icon="target" label={t('navigation.goals')} onPress={onOpenGoals} />
-            <MoreRow announcement={inside} icon="book-open" label={t('navigation.reports')} onPress={onOpenReports} />
-          </Group>
-
-          <Group>
+            <MoreRow announcement={inside} icon="chart-column" label={t('navigation.reports')} onPress={onOpenReports} />
+            <MoreRow announcement={inside} icon="settings" label={t('navigation.settings')} onPress={onOpenSettings} />
+            {external('help', 'circle-help')}
             {pendingChanges ? (
               <MoreRow
                 announcement={pendingChanges.count > 0 ? `${t('more.pendingChangesCount', { count: pendingChanges.count })}, ${inside}` : inside}
@@ -192,13 +170,20 @@ export function MoreScreen({
                 testID="more-pending-changes"
               />
             ) : null}
-            <MoreRow announcement={inside} icon="settings" label={t('navigation.settings')} onPress={onOpenSettings} />
-            {external('help', 'circle-help')}
+          </Group>
+
+          <Group label={t('navigation.accounts')}>
+            <MoreRow announcement={inside} icon="landmark" label={t('navigation.overview')} onPress={onOpenAccountsOverview} />
+            <MoreRow announcement={inside} icon="receipt-text" label={t('navigation.transactions')} onPress={onOpenTransactions} />
+            <MoreRow announcement={inside} icon="calendar-clock" label={t('navigation.billsSubscriptions')} onPress={onOpenRecurring} />
+          </Group>
+
+          {onSubmitFeedback || onOpenWhatsNew ? <Group>
             {onSubmitFeedback ? (
               <MoreRow announcement={inside} icon="message-square" label={t('more.feedback.entryPoint')} onPress={() => setFeedbackOpen(true)} />
             ) : null}
             {external('whatsNew', 'lightbulb')}
-          </Group>
+          </Group> : null}
 
           {legal.length > 0 ? <Group>{legal}</Group> : null}
 
@@ -216,6 +201,12 @@ export function MoreScreen({
             />
           ) : null}
 
+          {email ? (
+            <View style={styles.accountHeader}>
+              <Avatar palette={palette} source={email} tone="neutral" />
+              <Text numberOfLines={1} style={styles.accountEmail} variant="bodyStrong">{email}</Text>
+            </View>
+          ) : null}
           <View style={styles.signOut}>
             <Group>
               <MoreRow announcement={inside} icon="log-out" label={t('common.signOut')} onPress={() => void onLogout()} trailing={false} />
@@ -277,11 +268,7 @@ export function MoreScreen({
   )
 }
 
-/**
- * One group of rows in a subtle rounded container. `label` names the group with
- * a 20/600 heading (only Accounts has one: its rows are that section's pages,
- * so they shouldn't read as top level).
- */
+/** Only the account shortcuts need a heading. */
 function Group({ children, label }: { children: React.ReactNode; label?: string }) {
   const group = <SettingsGroup>{children}</SettingsGroup>
   if (!label) return group
@@ -310,6 +297,7 @@ function MoreRow({ label, announcement, icon, onPress, count, testID, external =
       onPress={onPress}
       testID={testID}
       trailing={trailing}
+      variant="destination"
     />
   )
 }
@@ -318,8 +306,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   // Groups are separated by space, not rules.
-  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
-  lead: { gap: themeTokens.spacing[4] },
+  page: { ...pageColumn, gap: themeTokens.layout.blockGap },
   accountHeader: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   accountEmail: { flex: 1 },
   signOut: { gap: themeTokens.spacing[3] },

@@ -30,14 +30,10 @@ describe('portfolio screens', () => {
     expect(view.queryByText(/-320/)).not.toBeOnTheScreen()
     await fireEvent.press(view.getByTestId('portfolio-row'))
     expect(select).toHaveBeenCalledWith(3)
-    // One "+" in the title row lists both add actions; there is no second add button.
-    expect(view.queryByRole('button', { name: 'Add transaction' })).not.toBeOnTheScreen()
-    expect(view.queryByRole('button', { name: 'Create portfolio' })).not.toBeOnTheScreen()
-    // One portfolio: "Add transaction" goes straight to it, as web's modal preselects it.
-    await fireEvent.press(view.getByRole('button', { name: 'Add' }))
-    await fireEvent.press(view.getByRole('menuitem', { name: 'Add transaction' }))
+    // A single portfolio goes directly to the entry form.
+    await fireEvent.press(view.getByRole('button', { name: 'Add transaction' }))
     expect(add).toHaveBeenCalledWith(3)
-    await fireEvent.press(view.getByRole('button', { name: 'Add' }))
+    await fireEvent.press(view.getByRole('button', { name: 'More actions' }))
     await fireEvent.press(view.getByRole('menuitem', { name: 'Create portfolio' }))
     expect(create).toHaveBeenCalledTimes(1)
   })
@@ -69,12 +65,13 @@ describe('portfolio screens', () => {
     expect(within(view.getByTestId('portfolio-realized-gains')).getByText('From sales')).toBeOnTheScreen()
     // An API without the two period returns still has the simple one.
     expect(within(view.getByTestId('portfolio-time-weighted')).getByText('+17.06%')).toBeOnTheScreen()
-    await fireEvent.press(view.getByRole('button', { name: /Timeframe/ }))
+    await fireEvent.press(view.getByRole('button', { name: 'More actions' }))
+    await fireEvent.press(view.getByRole('menuitem', { name: /Timeframe/ }))
     await fireEvent.press(view.getByRole('radio', { name: '1 Month' }))
     expect(period).toHaveBeenCalledWith('1M')
     // Two portfolios: the same sheet lists them under "Add transaction".
-    await fireEvent.press(view.getByRole('button', { name: 'Add' }))
-    expect(view.getByText('Add transaction')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Add transaction' }))
+    expect(view.getByRole('header', { name: 'Add transaction' })).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('menuitem', { name: 'Tech picks' }))
     expect(add).toHaveBeenCalledWith(4)
   })
@@ -145,7 +142,7 @@ describe('portfolio screens', () => {
     expect(open).toHaveBeenCalledWith(11)
   })
 
-  it('keeps adding on the floating button and the secondary actions behind the title row menu', async () => {
+  it('keeps adding on the title action and the secondary actions behind the title row menu', async () => {
     const add = jest.fn()
     const settings = jest.fn()
     const importTransactions = jest.fn()
@@ -245,7 +242,8 @@ describe('portfolio screens', () => {
   it('shows a member with no portfolios empty figures, not the first-portfolio prompt', async () => {
     const view = await provider(<PortfoliosScreen state={{ status: 'loaded', data: { ...overview, householdHasPortfolios: true, portfolioCount: 0, portfolios: [], totalValue: 0 } }} onRefresh={jest.fn()} onLogout={jest.fn()} onSelectPortfolio={jest.fn()} />)
     expect(view.queryByText('No portfolios available')).not.toBeOnTheScreen()
-    expect(view.getByTestId('portfolio-period')).toBeOnTheScreen()
+    await fireEvent.press(view.getByTestId('portfolio-more'))
+    expect(view.getByRole('menuitem', { name: /Timeframe/ })).toBeOnTheScreen()
   })
 
   it('keeps empty states informational and suppresses all chrome during access transition', async () => {

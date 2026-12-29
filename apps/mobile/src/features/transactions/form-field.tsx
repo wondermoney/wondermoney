@@ -10,7 +10,7 @@ import { usePalette } from '@/theme/use-palette'
 
 /**
  * Web's form field (`FormItem` + `FormLabel` + `Input`): the label above the
- * control at 14/500, a 40pt control with the input stroke and a 6pt radius,
+ * control at 14/500, a 44pt control with the input stroke and a 6pt radius,
  * the violet focus ring, and a destructive border when invalid. A multiline
  * field grows from 80pt, like web Textarea.
  */
@@ -79,7 +79,7 @@ export function FormNotice({ children, tone = 'default', testID }: { children: s
 const styles = StyleSheet.create({
   field: { gap: themeTokens.spacing[2] },
   input: {
-    ...textStyles.body,
+    ...textStyles.input,
     minHeight: themeTokens.size.control,
     borderRadius: themeTokens.radius.md,
     paddingHorizontal: themeTokens.layout.fieldInset,

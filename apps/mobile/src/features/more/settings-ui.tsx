@@ -11,9 +11,9 @@ import {
 } from 'react-native'
 
 import { pageColumn } from '@/components/ui/content-column'
+import { fieldFrame } from '@/components/ui/field-frame'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { BackControl } from '@/components/ui/back-control'
-import { FLOATING_ACTION_SIZE } from '@/components/ui/floating-action-button'
 import { FORM_ROW_HEIGHT } from '@/components/ui/form-row'
 import { Icon, type IconName } from '@/components/ui/icon'
 import { PageHeader } from '@/components/ui/page-header'
@@ -26,37 +26,16 @@ import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
 
 import { getRuntimeAppVersion } from './app-display-info'
+import { SETTINGS_HREF, type SettingsSectionId } from './settings-destinations'
 import { formatAppVersion } from './version-info'
+
+export { SETTINGS_HREF, type SettingsSectionId } from './settings-destinations'
 
 /**
  * Web's Settings page at phone width (`app/[locale]/(full-layout)/settings/page.tsx`):
  * a "Settings" title, one full-width select naming the current section, then that
  * section. Mobile keeps one route per section; the select switches between them.
  */
-export type SettingsSectionId =
-  | 'profile'
-  | 'security'
-  | 'privacy'
-  | 'household'
-  | 'connections'
-  | 'categories'
-  | 'rules'
-  | 'appearance'
-  | 'notifications'
-
-export const SETTINGS_HREF: Record<SettingsSectionId, string> = {
-  profile: '/settings/profile',
-  security: '/settings/security',
-  privacy: '/settings/privacy',
-  household: '/settings/household',
-  connections: '/more/banking',
-  categories: '/settings/categories',
-  rules: '/settings/rules',
-  appearance: '/settings/preferences',
-  notifications: '/settings/notifications',
-}
-
-/** Web's `TAB_GROUPS`, minus the sections this app has no screen for (API tokens, Calendar feed, Bank Provider, Tags, Assistant). */
 const SETTINGS_GROUPS: readonly { key: 'account' | 'money' | 'preferences'; sections: readonly SettingsSectionId[] }[] = [
   { key: 'account', sections: ['profile', 'security', 'privacy', 'household'] },
   { key: 'money', sections: ['connections', 'categories', 'rules'] },
@@ -71,15 +50,12 @@ export type SettingsPageProps = {
   onBack?: () => void
   backDisabled?: boolean
   refreshControl?: ReactElement<RefreshControlProps>
-  /**
-   * A `FloatingActionButton` for a settings list that adds things (Categories). It is
-   * drawn over the page, bottom-right, and the content is padded so the last row clears it.
-   */
-  floatingAction?: ReactNode
+  /** The labelled action beside the Settings title (for example, Add category). */
+  primaryAction?: ReactNode
   testID?: string
 }
 
-export function SettingsPage({ section, children, backLabel, onBack, backDisabled, refreshControl, floatingAction, testID }: SettingsPageProps) {
+export function SettingsPage({ section, children, backLabel, onBack, backDisabled, refreshControl, primaryAction, testID }: SettingsPageProps) {
   const { t } = useTranslation()
   const palette = usePalette()
   const router = useRouter()
@@ -94,13 +70,14 @@ export function SettingsPage({ section, children, backLabel, onBack, backDisable
     <View style={[styles.safe, { backgroundColor: palette.background }]}>
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} testID={testID}>
       <FormScrollView
-        contentContainerStyle={[styles.content, floatingAction ? styles.contentUnderButton : null]}
+        contentContainerStyle={styles.content}
         refreshControl={refreshControl}
       >
         <View style={styles.page}>
           <View style={styles.head}>
             <BackControl disabled={backDisabled} fallback="/more" label={backLabel} onPress={onBack} />
             <PageHeader
+              primaryAction={primaryAction}
               title={t('settings.title')}
               actions={(
                 <SelectTrigger
@@ -131,7 +108,6 @@ export function SettingsPage({ section, children, backLabel, onBack, backDisable
         visible={picking}
       />
     </SafeAreaView>
-    {floatingAction}
     </View>
   )
 }
@@ -154,9 +130,7 @@ function SettingsAppVersion() {
 }
 
 /**
- * One settings section: a 20/600 heading and its muted lead line, then the rows.
- * Sections are separated by 40pt of space, not rules (the calm structure's
- * `Section variant="open"`).
+ * A settings section uses the same spacing and heading as `Section variant="open"`.
  */
 export function SettingsSection({ title, description, children, first = false, testID }: {
   title: string
@@ -209,10 +183,11 @@ export function SettingsGroup({ children, testID }: { children: ReactNode; testI
 
 /**
  * A settings row that goes somewhere: a 56pt row with an optional leading glyph,
- * the label in body, an optional muted value and a trailing chevron (or the
+ * a 14/500 label, an optional muted value and a trailing chevron (or the
  * external-link glyph when it leaves the app). Put it in a `SettingsGroup`.
  */
-export function SettingsNavRow({ label, icon, value, count, onPress, accessibilityLabel, external = false, busy = false, destructive = false, trailing = true, testID }: {
+export function SettingsNavRow({ variant = 'setting', label, icon, value, count, onPress, accessibilityLabel, external = false, busy = false, destructive = false, trailing = true, testID }: {
+  variant?: 'setting' | 'destination'
   label: string
   /**
    * A count pill before the chevron (web's muted Badge, as in `Button`'s `count`). Hidden at 0.
@@ -242,13 +217,20 @@ export function SettingsNavRow({ label, icon, value, count, onPress, accessibili
       onPress={onPress}
       style={({ pressed }) => [
         styles.navRow,
+        variant === 'destination' && styles.destinationRow,
         focused && [styles.rowFocused, { borderColor: palette.ring }],
         pressed && { backgroundColor: palette.muted },
       ]}
       testID={testID}
     >
-      {icon ? <Icon color={destructive ? palette.destructiveText : palette.foreground} name={icon} size={themeTokens.size.icon} /> : null}
-      <Text numberOfLines={1} style={styles.navLabel} tone={destructive ? 'destructive' : 'default'} variant="body">{label}</Text>
+      {icon && variant === 'destination' ? (
+        <View style={[styles.destinationMark, { backgroundColor: palette.muted }]}>
+          <Icon color={palette.mutedForeground} name={icon} size={themeTokens.size.iconSmall} />
+        </View>
+      ) : icon ? (
+        <Icon color={destructive ? palette.destructiveText : palette.foreground} name={icon} size={themeTokens.size.iconSmall} />
+      ) : null}
+      <Text numberOfLines={1} style={styles.navLabel} tone={destructive ? 'destructive' : 'default'} variant="metaStrong">{label}</Text>
       {value ? <Text numberOfLines={1} style={styles.navValue} tone="muted" variant="body">{value}</Text> : null}
       {count !== undefined && count > 0 ? (
         <View style={[styles.count, { backgroundColor: palette.secondary, borderColor: palette.border }]} testID={testID ? `${testID}-count` : undefined}>
@@ -291,8 +273,7 @@ export function SettingsField({ label, error, children, required = false }: {
 }
 
 /**
- * Web's `Input`: 40pt, `border-input`, 6pt radius, `px-4`, 14px text, a 2pt
- * ring on focus, `aria-invalid` turns the border destructive. `readOnly` keeps
+ * Use the shared input frame and 16pt value. `readOnly` keeps
  * the field look for a value that can't be edited here (Profile's email).
  */
 export function SettingsInput({ invalid = false, readOnly = false, style, onFocus, onBlur, ...rest }: TextInputProps & {
@@ -315,9 +296,7 @@ export function SettingsInput({ invalid = false, readOnly = false, style, onFocu
         {
           color: palette.foreground,
           backgroundColor: palette.card,
-          borderColor: focused ? palette.ring : invalid ? palette.destructiveText : palette.input,
-          borderWidth: focused ? 2 : 1,
-          paddingHorizontal: focused ? themeTokens.spacing[4] - 1 : themeTokens.spacing[4],
+          ...fieldFrame(palette, focused, invalid),
         },
         rest.editable === false && !readOnly ? styles.inputDisabled : null,
         style,
@@ -433,12 +412,10 @@ export function SettingsLoading({ label }: { label: string }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
-  contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
+  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
   page: { ...pageColumn },
   head: { gap: themeTokens.spacing[2] },
   body: { paddingTop: themeTokens.spacing[8] },
-  // Space, not rules, between sections: 40pt and a 20/600 heading.
   section: { gap: themeTokens.spacing[4] },
   sectionSpaced: { marginTop: themeTokens.layout.pageGap },
   sectionHead: { gap: themeTokens.spacing[1] },
@@ -453,6 +430,14 @@ const styles = StyleSheet.create({
     gap: themeTokens.spacing[3],
     paddingHorizontal: themeTokens.spacing[4],
     paddingVertical: themeTokens.spacing[2],
+  },
+  destinationRow: { minHeight: themeTokens.layout.rowMinHeight },
+  destinationMark: {
+    width: themeTokens.mark.md,
+    height: themeTokens.mark.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: themeTokens.radius.lg,
   },
   rowFocused: { borderWidth: 2, borderRadius: themeTokens.radius.md },
   navLabel: { flex: 1, minWidth: 0 },
@@ -470,9 +455,10 @@ const styles = StyleSheet.create({
   navValue: { flexShrink: 1, minWidth: 0, maxWidth: '50%', textAlign: 'right' },
   valueText: { flex: 1, minWidth: 0, textAlign: 'right' },
   input: {
-    ...textStyles.meta,
+    ...textStyles.input,
     minHeight: themeTokens.size.control,
     borderRadius: themeTokens.radius.md,
+    paddingHorizontal: themeTokens.layout.fieldInset,
     paddingVertical: themeTokens.spacing[2],
   },
   inputDisabled: { opacity: 0.5 },

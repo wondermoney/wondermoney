@@ -78,13 +78,32 @@ export function currentPage(section: ShellSection, pathname: string): ShellSecti
 const FLOW_SEGMENT = /\/(create|edit|import|scan|connect|add|transaction-create)(\/|$)/
 /**
  * Flows whose last segment is a noun rather than a verb: a budget's linked
- * accounts, a portfolio's settings and an asset's Update value. Anchored to their parent so the
- * Accounts tab and the Settings pages keep the top bar.
+ * accounts, a portfolio's settings, asset valuation, wallet and household invitations.
  */
-const FLOW_ROUTES = [/^\/budgets\/[^/]+\/accounts\/?$/, /^\/portfolio\/[^/]+\/settings\/?$/, /^\/assets\/[^/]+\/value\/?$/]
+const FLOW_ROUTES = [
+  /^\/budgets\/[^/]+\/accounts\/?$/,
+  /^\/portfolio\/[^/]+\/settings\/?$/,
+  /^\/assets\/[^/]+\/value\/?$/,
+  /^\/assets\/crypto-wallet\/?$/,
+  /^\/settings\/household\/join\/?$/,
+]
 
 export function showsTopBar(pathname: string): boolean {
   if (pathname.startsWith('/onboarding')) return false
   if (FLOW_ROUTES.some((route) => route.test(pathname))) return false
   return !FLOW_SEGMENT.test(pathname)
+}
+
+export const PRIMARY_DESTINATIONS = [
+  { id: 'home', href: '/', icon: 'home' },
+  { id: 'accounts', href: '/accounts', icon: 'landmark' },
+  { id: 'budgets', href: '/budgets', icon: 'pie-chart' },
+  { id: 'portfolio', href: '/portfolio', icon: 'briefcase' },
+  { id: 'more', href: '/more', icon: 'layout-grid' },
+] as const
+
+/** Keep the parent selected on details, including deep links with no tab history. */
+export function activeDestination(pathname: string) {
+  if (isWithin(pathname, '/home') || isWithin(pathname, '/net-worth')) return 'home'
+  return PRIMARY_DESTINATIONS.find(({ href }) => isWithin(pathname, href))?.id ?? 'more'
 }

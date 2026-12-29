@@ -37,7 +37,7 @@ export function EmptyAccountActions({ onAdd, onImport, onConnectBank, pdfAvailab
   if (options.length === 0) return null
   return (
     <View style={styles.section} testID="account-first-transactions">
-      <Text accessibilityRole="header" variant="metaStrong">{t('accountDetail.emptyManual.title')}</Text>
+      <Text accessibilityRole="header" variant="section">{t('accountDetail.emptyManual.title')}</Text>
       <NoAccountOptionList options={options} testID="empty-account-actions" />
     </View>
   )

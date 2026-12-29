@@ -156,6 +156,7 @@ const PortfolioCreateDialog: React.FC<PortfolioCreateDialogProps> = ({
 
   return (
     <DrawerDialog
+      mobileForm="single-action"
       open={isOpen}
       onOpenChange={setOpen}
       trigger={

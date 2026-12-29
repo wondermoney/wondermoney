@@ -78,7 +78,7 @@ export function Stat({
         </View>
         {hasDelta ? (
           <View style={styles.delta}>
-            <Icon color={deltaColor} name={rose ? 'trending-up' : 'trending-down'} size={12} />
+            <Icon color={deltaColor} name={rose ? 'trending-up' : 'trending-down'} size={themeTokens.size.iconMeta} />
             <Text style={styles.deltaText} tone={deltaTone} variant="label">
               {formatPercent(Math.abs(deltaPercent as number), locale)}
             </Text>

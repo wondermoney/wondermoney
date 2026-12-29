@@ -12,7 +12,6 @@ import { Amount } from '@/components/ui/amount'
 import { Banner } from '@/components/ui/banner'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
-import { DataProvenance } from '@/components/ui/data-provenance'
 import type { EntityMarkSource } from '@/components/ui/entity-mark'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { IconButton } from '@/components/ui/icon-button'
@@ -25,7 +24,6 @@ import { useLargeText } from '@/components/ui/use-large-text'
 import { useMoneyLabel } from '@/lib/formatters/money-display'
 import { formatRelativeTime } from '@/lib/formatters/relative-time'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
-import { PrivacyToggle } from '@/features/preferences/privacy-toggle'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -160,8 +158,8 @@ export type NetWorthScreenProps = {
  * one section, not the page.
  */
 export function NetWorthScreen(props: NetWorthScreenProps) {
-  const { state, sections, today, onRefresh, layout = defaultDashboardLayout(), onCustomize, memberFilter } = props
-  const { t, i18n } = useTranslation()
+  const { state, sections, today, onRefresh, layout = defaultDashboardLayout() } = props
+  const { i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   // The spinner belongs to the pull gesture, not to every background refetch:
@@ -232,30 +230,7 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
         refreshControl={<RefreshControl onRefresh={() => void pullToRefresh()} refreshing={pulling} tintColor={palette.primary} />}
       >
         <View style={styles.page}>
-          <View style={styles.lead}>
-            <PageHeader
-              action={(
-                <View style={styles.headerActions}>
-                  {onCustomize ? (
-                    <IconButton
-                      accessibilityLabel={t('home.customize.action')}
-                      icon="sliders-horizontal"
-                      onPress={onCustomize}
-                      testID="home-customize"
-                    />
-                  ) : null}
-                  <PrivacyToggle />
-                </View>
-              )}
-              title={t('navigation.home')}
-            />
-            {memberFilter ? (
-              <View style={styles.memberFilter}>
-                <MemberFilterButton model={memberFilter.model} onChange={memberFilter.onChange} value={memberFilter.value} />
-              </View>
-            ) : null}
-            <NetWorthHero {...props} locale={locale} />
-          </View>
+          <NetWorthHero {...props} locale={locale} />
 
           {sections.bankAlert ? (
             <BankAlertBanner locale={locale} model={sections.bankAlert} onDismiss={() => props.onDismissBankAlert?.()} onNavigate={props.onNavigate} />
@@ -280,7 +255,7 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
 }
 
 export type NetWorthHeroProps = Pick<NetWorthScreenProps, 'state' | 'today' | 'onRefresh' | 'onRetryHistory'>
-  & Partial<Pick<NetWorthScreenProps, 'onLogout' | 'onViewHistory' | 'onNavigate'>>
+  & Partial<Pick<NetWorthScreenProps, 'onLogout' | 'onViewHistory' | 'onNavigate' | 'onCustomize' | 'memberFilter'>>
   & { sections: Pick<HomeSections, 'freshness' | 'history' | 'noAccounts'>; locale: string }
 
 /**
@@ -288,7 +263,7 @@ export type NetWorthHeroProps = Pick<NetWorthScreenProps, 'state' | 'today' | 'o
  * way on (sign out, add an account, the month-by-month table) shows only with its callback; the
  * example data passes none.
  */
-export function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onViewHistory, onNavigate, onRetryHistory }: NetWorthHeroProps) {
+export function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onViewHistory, onNavigate, onRetryHistory, onCustomize, memberFilter }: NetWorthHeroProps) {
   // Every figure formatted here is an accessibility reading; the visible ones are `Amount`s.
   const moneyLabel = useMoneyLabel()
   const { hidden } = usePrivacyMode()
@@ -298,17 +273,27 @@ export function NetWorthHero({ state, sections, today, locale, onRefresh, onLogo
   const title = t('home.netWorth.title')
   const [range, setRange] = useState<ChartRange>('1y')
   const freshness = formatRelativeTime(sections.freshness, t)
-  // The status line: the figure's name, then a dot and how fresh it is.
-  const status = freshness ? { label: t('home.balancesUpdated', { time: freshness }) } : undefined
   const historyPoints = sections.history.status === 'loaded' ? sections.history.data : null
   const ranged = useMemo(() => (historyPoints ? pointsInRange(historyPoints, range) : []), [historyPoints, range])
 
   const header = (
-    <View style={styles.heroHeader}>
-      <Text accessibilityRole="header" style={styles.shrink} variant="subheading">{title}</Text>
-      {/* Web AccountsFreshness: plain muted text, no glyph. */}
-      <DataProvenance icon={false} label={(time) => t('home.balancesUpdated', { time })} updatedAt={sections.freshness} />
-    </View>
+    <PageHeader
+      action={onCustomize ? (
+        <IconButton
+          accessibilityLabel={t('home.customize.action')}
+          icon="sliders-horizontal"
+          onPress={onCustomize}
+          testID="home-customize"
+        />
+      ) : null}
+      actions={memberFilter ? (
+        <View style={styles.memberFilter}>
+          <MemberFilterButton model={memberFilter.model} onChange={memberFilter.onChange} value={memberFilter.value} />
+        </View>
+      ) : null}
+      provenance={freshness ? t('home.balancesUpdated', { time: freshness }) : undefined}
+      title={title}
+    />
   )
 
   if (state.status === 'loading') {
@@ -387,6 +372,7 @@ export function NetWorthHero({ state, sections, today, locale, onRefresh, onLogo
           tone="destructive"
         />
       ) : null}
+      {header}
       <View style={styles.figureBlock}>
         {/* One reading for the figure and its changes; the deltas' colour never carries the sign alone. */}
         <HeadlineFigure
@@ -394,10 +380,7 @@ export function NetWorthHero({ state, sections, today, locale, onRefresh, onLogo
           currency={data.primaryCurrency}
           deltaSize="amountBase"
           deltas={deltas}
-          label={title}
-          labelIsHeader
           locale={locale}
-          status={status}
           testID="net-worth-total"
           value={total}
         />
@@ -504,14 +487,9 @@ const styles = StyleSheet.create({
   // The member filter sits under the title, at the start of the row, sized to its label.
   memberFilter: { flexDirection: 'row' },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
-  // Space, not rules, between Home's sections: 40pt and a strong heading.
   page: { ...pageColumn, gap: themeTokens.layout.pageGap },
-  lead: { gap: themeTokens.spacing[6] },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1] },
   chartBlock: { gap: themeTokens.spacing[3] },
   hero: { gap: themeTokens.spacing[4] },
-  heroHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: themeTokens.spacing[8], rowGap: themeTokens.spacing[2] },
-  shrink: { flexShrink: 1 },
   figureBlock: { gap: themeTokens.spacing[2], marginBottom: themeTokens.spacing[4] },
   // You own / You owe as two equal columns.
   ownOwe: { flexDirection: 'row', gap: themeTokens.spacing[4], marginTop: themeTokens.spacing[4] },

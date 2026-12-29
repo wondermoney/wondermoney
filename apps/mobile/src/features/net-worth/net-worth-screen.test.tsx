@@ -1,6 +1,7 @@
 import { fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
+import { PrivacyToggle } from '@/features/preferences/privacy-toggle'
 import type { PreferenceStorage } from '@/features/preferences/preference-storage'
 import { initMobileI18n } from '@/lib/i18n'
 import { memoryPreferenceStorage, PrivacyModeProvider, renderedText } from '@/test/privacy-mode'
@@ -75,7 +76,7 @@ async function renderScreen(overrides: Partial<NetWorthScreenProps> = {}, sectio
     onDismissSetup: jest.fn(),
     ...overrides,
   }
-  const screen = <NetWorthScreen {...props} />
+  const screen = <><PrivacyToggle /><NetWorthScreen {...props} /></>
   const view = await render(<I18nextProvider i18n={i18n}>{privacy ? <PrivacyModeProvider storage={privacy}>{screen}</PrivacyModeProvider> : screen}</I18nextProvider>)
   return { view, props }
 }
@@ -104,7 +105,8 @@ describe('NetWorthScreen (Home)', () => {
       return { date: end.toISOString().slice(0, 10), value: 1000 + index * 10 }
     })
     const { view } = await renderScreen({}, { history: { status: 'loaded', data: months } })
-    expect(view.getByRole('header', { name: 'Home' })).toBeOnTheScreen()
+    expect(view.queryByRole('header', { name: 'Home' })).not.toBeOnTheScreen()
+    expect(view.getAllByRole('header', { name: 'Net worth' })).toHaveLength(1)
     expect(view.getByLabelText(/to October 2026$/)).toBeOnTheScreen()
     expect(view.getByLabelText(/^Net worth at the close of each month, October 2025/)).toBeOnTheScreen()
     expect(view.getByRole('tab', { name: '1Y' })).toBeSelected()
@@ -682,7 +684,7 @@ describe('NetWorthScreen (Home)', () => {
       expect(text).not.toMatch(MONEY)
     })
 
-    it('toggles from the home header and remembers the choice on the device', async () => {
+    it('toggles from the shared privacy switch and remembers the choice on the device', async () => {
       const storage = memoryPreferenceStorage(false)
       const { view } = await renderScreen({}, {}, storage)
       expect(await view.findByLabelText('You own, €1,825.00')).toBeOnTheScreen()

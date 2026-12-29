@@ -162,3 +162,33 @@ function blend(color: string, over: string, alpha: number): string {
   const mix = (a: number, b: number) => Math.round(a * alpha + b * (1 - alpha))
   return `#${[mix(r1, r2), mix(g1, g2), mix(b1, b2)].map((v) => v.toString(16).padStart(2, '0')).join('')}`
 }
+
+describe('web phone scale', () => {
+  const scale = themeTokens.typography.scale
+
+  it('uses the same shell dimensions before safe area insets', () => {
+    expect(themeTokens.size).toMatchObject({ topBar: 56, sectionTab: 44, bottomBar: 64, control: 44, iconMeta: 14, iconSmall: 16, icon: 20 })
+    expect(themeTokens.layout).toMatchObject({ screenPadding: 16, blockGap: 16, pageGap: 32, cardPadding: 16 })
+  })
+
+  it.each([
+    ['title', 16, 24, '500'],
+    ['welcome', 24, 32, '600'],
+    ['section', 18, 28, '600'],
+    ['heading', 18, 28, '600'],
+    ['body', 14, 20, '400'],
+    ['action', 14, 20, '500'],
+    ['metaStrong', 14, 20, '500'],
+    ['input', 16, 24, '400'],
+    ['label', 12, 16, '400'],
+  ] as const)('matches the Geist %s role', (role, fontSize, lineHeight, fontWeight) => {
+    expect(scale[role]).toMatchObject({ fontFamily: 'Geist', fontSize, lineHeight, fontWeight })
+  })
+
+  it('uses Geist Mono for the main balance, summary and ledger', () => {
+    expect(scale.display).toEqual(scale.figure)
+    expect(scale.display).toMatchObject({ fontFamily: 'GeistMono', fontSize: 36, lineHeight: 44, fontWeight: '500' })
+    expect(scale.amountLarge).toMatchObject({ fontFamily: 'GeistMono', fontSize: 18, lineHeight: 28, fontWeight: '400' })
+    expect(scale.amount).toMatchObject({ fontFamily: 'GeistMono', fontSize: 14, lineHeight: 20, fontWeight: '500' })
+  })
+})

@@ -109,14 +109,15 @@ const transaction = (fields: Partial<Transaction>): Transaction =>
 function renderSection({
   hidden = false,
   member = null,
-}: { hidden?: boolean; member?: number | null } = {}) {
+  hideEmpty = false,
+}: { hidden?: boolean; member?: number | null; hideEmpty?: boolean } = {}) {
   if (hidden) setStoredPrivacyMode(true);
   const section = (
     <NextIntlClientProvider
       locale="en"
       messages={{ ...commonMessages, ...homeMessages, ...categoriesMessages }}
     >
-      <LatestTransactionsSection member={member} aside={<p>Budget</p>} />
+      <LatestTransactionsSection member={member} hideEmpty={hideEmpty} aside={<p>Budget</p>} />
     </NextIntlClientProvider>
   );
   return render(
@@ -349,4 +350,11 @@ test("payments past the sixth are counted and can be shown", async () => {
   assert.equal(screen.queryByText("Bill 7"), null);
   await userEvent.click(screen.getByRole("button", { name: "2 more" }));
   assert.ok(screen.getByText("Bill 7"));
+});
+
+test("first Home keeps the budget alongside a missing transaction list without another empty prompt", () => {
+  state.transactions = [];
+  renderSection({ hideEmpty: true });
+  assert.equal(document.getElementById("latest-heading"), null);
+  screen.getByText("Budget");
 });

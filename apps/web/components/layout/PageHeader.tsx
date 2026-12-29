@@ -23,19 +23,19 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "flex flex-col gap-2 sm:min-h-11 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between",
+        "flex min-h-11 flex-wrap items-center justify-between gap-2",
         className,
       )}
     >
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-foreground text-base font-medium">
+          <h1 className="text-foreground min-w-0 text-base font-medium [overflow-wrap:anywhere]">
             {title}
           </h1>
           {badge}
         </div>
         {description ? (
-          <p className="text-muted-foreground max-w-2xl text-sm leading-6">
+          <p className="text-muted-foreground max-w-2xl text-sm">
             {description}
           </p>
         ) : null}
@@ -47,7 +47,7 @@ export function PageHeader({
         {provenance ? <div className="text-xs">{provenance}</div> : null}
       </div>
       {actions ? (
-        <div className="flex max-w-full flex-wrap items-center gap-2">
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1 sm:gap-2">
           {actions}
         </div>
       ) : null}

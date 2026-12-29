@@ -3,13 +3,12 @@ import { useTranslation } from 'react-i18next'
 import { Alert, ScrollView, StyleSheet, View } from 'react-native'
 
 import { Amount } from '@/components/ui/amount'
-import { BackControl } from '@/components/ui/back-control'
+import { BackBar, BackControl } from '@/components/ui/back-control'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { DateBlock } from '@/components/ui/date-block'
 import { accountMark, EntityMark, type EntityMarkSource } from '@/components/ui/entity-mark'
-import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { describeFxState, FxStatusLabel } from '@/components/ui/fx-status-label'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { IconButton } from '@/components/ui/icon-button'
@@ -113,7 +112,7 @@ const LAST_TRANSACTIONS = 5
  * balance with its freshness under it and the expected balance when entries wait
  * for the bank, what came in, went out and was left this month, the balance line
  * and its expected low point, then the payments to come and Last transactions as
- * open sections. Adding a transaction is the floating "+".
+ * open sections. Adding a transaction is a title action.
  */
 export function AccountDetailScreen(props: AccountDetailScreenProps) {
   const { state } = props
@@ -158,6 +157,15 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
   }
 
   const data = state.data
+  const emptyManualAccount = data.source === 'manual'
+    && recentTransactions.status === 'loaded'
+    && recentTransactions.rows.every((row) => row.kind === 'synthetic-initial-balance')
+  // The balance chart already explains what will appear after the first transaction.
+  const awaitingFirstTransaction = emptyManualAccount
+    && data.balance?.status === 'loaded' && data.balance.data.length < 2
+  const metrics = awaitingFirstTransaction && data.metrics?.status === 'loaded' && data.metrics.summary === null
+    ? null
+    : data.metrics
   const name = data.accountName ?? t('accounts.unnamed')
   const fx = data.fx ?? { status: 'exact' as const }
   const fxCopy = describeFxState(fx, t, locale)
@@ -194,17 +202,17 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
   }
 
   return (
-    <View style={styles.safeArea}>
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={[styles.content, onCreateTransaction && styles.contentUnderButton]}>
+      <BackBar fallback="/accounts" onPress={onBack} />
+      <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
-          <View style={styles.headerBlock}>
-            {back}
+          <View style={styles.lead}>
             <ObjectHeader
+              primaryAction={onCreateTransaction ? <Button icon="plus" label={t('accountsOverview.addTransaction')} onPress={onCreateTransaction} testID="account-add-transaction" /> : null}
               action={moreActions.length > 1 || !writable ? (
-                <IconButton accessibilityLabel={t('common.moreActions')} icon="more-vertical" onPress={() => setMoreOpen(true)} style={styles.overflow} />
+                <IconButton accessibilityLabel={t('common.moreActions')} icon="more-horizontal" onPress={() => setMoreOpen(true)} />
               ) : (
-                <IconButton accessibilityLabel={t('accountDetail.edit')} icon="pencil" onPress={onEdit} style={styles.overflow} />
+                <IconButton accessibilityLabel={t('accountDetail.edit')} icon="pencil" onPress={onEdit} />
               )}
               badge={data.isPrivate || shared || !writable ? (
                 <View style={styles.badges}>
@@ -217,17 +225,15 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
               leading={<EntityMark {...mark} testID="account-detail-mark" />}
               title={name}
             />
-          </View>
 
-          {recalculation && recalculation.phase !== 'idle' ? (
-            <RecalculationNotice locale={locale} onDismiss={onDismissRecalculation} state={recalculation} />
-          ) : null}
+            {recalculation && recalculation.phase !== 'idle' ? (
+              <RecalculationNotice locale={locale} onDismiss={onDismissRecalculation} state={recalculation} />
+            ) : null}
 
-          {state.status === 'refresh-error' ? (
-            <Notice action={<Button label={t('common.retry')} onPress={onRetry} size="sm" variant="outline" />} message={t('accountDetail.stale')} />
-          ) : null}
+            {state.status === 'refresh-error' ? (
+              <Notice action={<Button label={t('common.retry')} onPress={onRetry} size="sm" variant="outline" />} message={t('accountDetail.stale')} />
+            ) : null}
 
-          <View style={styles.lead}>
             <View style={styles.balance}>
               <HeadlineFigure
                 accessibilityLabel={[`${t('accountsOverview.accountBalance')}, ${primaryText}`, fxCopy ? `${fxCopy.label}. ${fxCopy.hint}` : null].filter(Boolean).join(', ')}
@@ -258,17 +264,16 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
                 />
               ) : null}
             </View>
-            {writable && data.source === 'manual' && !data.closed && !holdsPortfolio && recentTransactions.status === 'loaded'
-              && recentTransactions.rows.every((row) => row.kind === 'synthetic-initial-balance') ? (
-                <EmptyAccountActions onAdd={onCreateTransaction} onConnectBank={onConnectBank} onImport={onImportTransactions} pdfAvailable={pdfAvailable} />
-              ) : null}
-            {data.metrics ? <MetricsStats currency={data.primaryCurrencyCode} locale={locale} state={data.metrics} testID="account-metrics" /> : null}
+            {writable && emptyManualAccount && !data.closed && !holdsPortfolio ? (
+              <EmptyAccountActions onAdd={onCreateTransaction} onConnectBank={onConnectBank} onImport={onImportTransactions} pdfAvailable={pdfAvailable} />
+            ) : null}
+            {metrics ? <MetricsStats currency={data.primaryCurrencyCode} locale={locale} state={metrics} testID="account-metrics" /> : null}
             {data.balance ? (
               data.balance.status === 'loaded'
                 ? <BalanceGrowthChart completeness={data.balanceCompleteness} currency={data.primaryCurrencyCode} locale={locale} points={data.balance.data} testID="account-balance-chart" />
                 : <SectionMessage loading={data.balance.status === 'loading'} />
             ) : null}
-            {data.forecast ? <ForecastLine days={30} locale={locale} state={data.forecast} /> : null}
+            {data.forecast ? <ForecastLine days={30} hideUnavailable={awaitingFirstTransaction} locale={locale} state={data.forecast} /> : null}
           </View>
 
           {data.creditCardStatement ? (
@@ -309,8 +314,6 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
         visible={moreOpen}
       />
     </SafeAreaView>
-    {onCreateTransaction ? <FloatingActionButton accessibilityLabel={t('accountsOverview.addTransaction')} onPress={onCreateTransaction} testID="account-add-transaction" /> : null}
-    </View>
   )
 }
 
@@ -402,14 +405,11 @@ function RecentRow({ row, previous, locale, index, accountMark: openingMark }: {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
-  contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
+  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
   page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   back: { alignItems: 'flex-start' },
-  headerBlock: { gap: themeTokens.spacing[4] },
   badges: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
-  overflow: { marginRight: -11, marginVertical: -6 },
-  lead: { gap: themeTokens.spacing[6] },
+  lead: { gap: themeTokens.layout.blockGap },
   balance: { gap: themeTokens.spacing[1] },
   dated: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   day: { width: 36 },

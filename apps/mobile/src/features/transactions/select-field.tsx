@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
-import { Icon } from '@/components/ui/icon'
+import { SelectTrigger } from '@/components/ui/select-trigger'
 import { OptionSheet, type SheetOption } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
-import { usePalette } from '@/theme/use-palette'
 
 /**
  * One form row that opens an `OptionSheet`: the label, then the current choice
@@ -28,32 +27,21 @@ export function SelectField<T extends string | number>({
   disabled?: boolean
   testID?: string
 }) {
-  const palette = usePalette()
   const [open, setOpen] = useState(false)
   const current = options.find((option) => option.value === value) ?? null
   return (
     <View style={styles.field}>
       <Text variant="metaStrong">{label}</Text>
-      <Pressable
-        accessibilityLabel={`${label}, ${current?.label ?? placeholder}`}
-        accessibilityRole="button"
-        accessibilityState={{ disabled, expanded: open }}
+      <SelectTrigger
+        accessibilityLabel={current ? label : `${label}, ${placeholder}`}
+        block
         disabled={disabled}
-        hitSlop={{ top: 2, bottom: 2 }}
+        expanded={open}
         onPress={() => setOpen(true)}
-        style={({ pressed }) => [
-          styles.control,
-          { borderColor: palette.input, backgroundColor: palette.background },
-          pressed && styles.pressed,
-          disabled && styles.dimmed,
-        ]}
+        placeholder={placeholder}
         testID={testID}
-      >
-        <Text numberOfLines={1} style={styles.controlText} tone={current ? 'default' : 'muted'} variant="body">
-          {current?.label ?? placeholder}
-        </Text>
-        <Icon color={palette.mutedForeground} name="chevron-down" />
-      </Pressable>
+        value={current?.label}
+      />
       <OptionSheet
         onClose={() => setOpen(false)}
         onSelect={onChange}
@@ -68,17 +56,4 @@ export function SelectField<T extends string | number>({
 
 const styles = StyleSheet.create({
   field: { gap: themeTokens.spacing[2] },
-  // Web's SelectTrigger: 40pt, input stroke, 6pt radius, px-3.
-  control: {
-    minHeight: themeTokens.size.control,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: themeTokens.spacing[2],
-    borderWidth: 1,
-    borderRadius: themeTokens.radius.md,
-    paddingHorizontal: themeTokens.spacing[3],
-  },
-  controlText: { flex: 1, minWidth: 0 },
-  pressed: { opacity: 0.72 },
-  dimmed: { opacity: 0.5 },
 })

@@ -2,7 +2,6 @@
 
 import { Avatar, AvatarFallback } from "@radix-ui/react-avatar";
 import {
-  ChevronDown,
   ChevronsUpDown,
   Command as CommandIcon,
   FlaskConical,
@@ -101,7 +100,7 @@ export default function AccountMenu({
   const logout = () => signOut("/auth/login");
 
   const avatar = (
-    <Avatar className="bg-muted text-foreground border-input flex size-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold">
+    <Avatar className="bg-muted text-foreground border-input flex size-8 shrink-0 items-center justify-center rounded-full border text-xs font-medium">
       <AvatarFallback>{initials}</AvatarFallback>
     </Avatar>
   );
@@ -125,20 +124,16 @@ export default function AccountMenu({
             ) : null}
           </span>
           <ChevronsUpDown
-            className="text-muted-foreground hidden icon-control sm:block"
+            className="text-muted-foreground icon-control hidden sm:block"
             aria-hidden="true"
           />
         </PopoverTrigger>
       ) : (
         <PopoverTrigger
-          className="hover:bg-foreground/5 flex h-11 items-center gap-2 rounded-md px-1 max-sm:w-11 max-sm:justify-center transition-colors duration-[var(--duration-micro)] ease-out motion-reduce:transition-none sm:px-2"
+          className="hover:bg-foreground/5 flex size-11 items-center justify-end rounded-md transition-colors duration-[var(--duration-micro)] ease-out motion-reduce:transition-none"
           aria-label={t("open-user-menu")}
         >
           {avatar}
-          <ChevronDown
-            className="text-muted-foreground hidden icon-control sm:block"
-            aria-hidden="true"
-          />
         </PopoverTrigger>
       )}
       <PopoverContent

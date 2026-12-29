@@ -4,6 +4,7 @@ import { Plus, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Amount } from "@/components/ui/Amount";
 import { Badge } from "@/components/ui/badge";
 import DataLoadError from "@/components/ui/DataLoadError";
@@ -108,19 +109,19 @@ export function ExpenseGroupsList() {
 
   return (
     <div className="flex flex-col gap-8 sm:gap-12">
-      <div className="flex flex-col gap-6">
-        <header className="flex min-h-11 items-center justify-between gap-4">
-          <h1 className="text-foreground text-base font-medium">
-            {t("page.title")}
-          </h1>
-          {readOnly ? null : (
-            <ToolbarAction
-              label={t("new")}
-              icon={<Plus className="size-4" aria-hidden />}
-              onClick={() => setCreating(true)}
-            />
-          )}
-        </header>
+      <div className="flex flex-col gap-4 sm:gap-6">
+        <PageHeader
+          title={t("page.title")}
+          actions={
+            readOnly ? null : (
+              <ToolbarAction
+                label={t("new")}
+                icon={<Plus aria-hidden />}
+                onClick={() => setCreating(true)}
+              />
+            )
+          }
+        />
         {query.isPending ? (
           <PageLeadSkeleton withAside={false} />
         ) : query.isError ? (

@@ -1,5 +1,5 @@
 import { isLoaded, loadAsync } from 'expo-font'
-import { SymbolView, type SymbolWeight } from 'expo-symbols'
+import { SymbolView } from 'expo-symbols'
 import materialRegular from 'expo-symbols/androidWeights/regular'
 import { useEffect, useState } from 'react'
 import { Platform, Text, View, type StyleProp, type ViewStyle } from 'react-native'
@@ -12,14 +12,12 @@ type SymbolGlyphProps = {
   android: MaterialGlyph
   size: number
   color: string
-  /** iOS only. */
-  weight?: SymbolWeight
   style?: StyleProp<ViewStyle>
 }
 
 /**
  * One system glyph at a fixed size: an SF Symbol on iOS, a Material Symbol on
- * Android. The app's `Icon` and `CategoryIcon` draw through it.
+ * Android. Reserved for category artwork. App controls use Lucide.
  *
  * On Android `expo-symbols` draws the glyph as a character of an icon font, in
  * a box of `size`, and lets the system font size enlarge the character but not
@@ -27,7 +25,7 @@ type SymbolGlyphProps = {
  * that, hence this drawing of the same font. An icon keeps its size at every
  * font setting, as SF Symbols do on iOS; the text beside it is what grows.
  */
-export function SymbolGlyph({ ios, android, size, color, weight = 'regular', style }: SymbolGlyphProps) {
+export function SymbolGlyph({ ios, android, size, color, style }: SymbolGlyphProps) {
   if (Platform.OS === 'ios') {
     return (
       <SymbolView
@@ -37,7 +35,6 @@ export function SymbolGlyph({ ios, android, size, color, weight = 'regular', sty
         size={size}
         style={style}
         tintColor={color}
-        weight={weight}
       />
     )
   }

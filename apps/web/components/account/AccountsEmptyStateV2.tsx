@@ -21,6 +21,7 @@ import AccountAddModal from "@/components/account/AccountCreateModal";
 import AccountAddOfflineModal from "@/components/account/AccountCreateOfflineModal";
 import AccountAddSyncModal from "@/components/account/AccountCreateSyncModal";
 import { useStatementImportAvailable } from "@/components/account/StatementImportFlow";
+import { PageHeader } from "@/components/layout/PageHeader";
 import {
   useCategoryName,
   useRoundSampleMoney,
@@ -123,16 +124,11 @@ export default function AccountsEmptyStateV2({
   const docsHref = getDocsLink("accountsTransactions", locale);
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-foreground text-xl font-semibold tracking-tight">
-          {t("activation-source-of-truth-title")}
-        </h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          {t("activation-source-of-truth-description")}
-        </p>
-      </div>
+    <div className="flex flex-col gap-4 sm:gap-6">
+      <PageHeader
+        title={t("activation-source-of-truth-title")}
+        description={t("activation-source-of-truth-description")}
+      />
 
       {recoveryState}
 
@@ -181,7 +177,6 @@ export default function AccountsEmptyStateV2({
 
       {/* Data-forward preview */}
       <PreviewCard title={t("accounts-overview")}>
-
         {/* DESIGN.md §9, observation 4: "the card is reserved for things that
             are genuinely a unit". The balance and the three metrics are one
             unit, so they sit on the canvas separated by hairlines instead of
