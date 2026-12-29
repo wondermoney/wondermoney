@@ -92,6 +92,8 @@ describe('analyticsEventProblems', () => {
       ['mobile', 'push_notification_opened', { category: 'personal category' }],
       ['web', 'in_app_nudge_interacted', { nudge: 'home_insights', action: 'free text' }],
       ['web', 'in_app_nudge_interacted', { nudge: 'personal name', action: 'shown' }],
+      ['mobile', 'in_app_nudge_interacted', { nudge: 'empty_account_actions', action: 'clicked', choice: 'free text' }],
+      ['web', 'bank_key_setup_link_opened', { step: 'free text' }],
       ['mobile', 'signup_started', { from_demo: '1' }],
     ] as const) {
       expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, properties)).not.toEqual([]);

@@ -36,11 +36,12 @@ describe('lifecycle mail to an unverified destination', () => {
         ...recipient, arrival: { arrivedIn, newest: date, newestPlaceKey: accountKey, places: 1, since: date, transactions: 871 }, now: date,
       }, unsubscribe);
     }
+    await sendQuietEmail({ ...recipient, lastUsedOn: '2038-05-01', news: null }, unsubscribe);
     await sendQuietEmail({ ...recipient, lastUsedOn: '2038-05-01', news: { accounts: 1, newestAccountKey: accountKey, transactions: 672 } }, unsubscribe);
     await sendImportReminderEmail({ ...recipient, accounts: [{ accountKey, name: 'PrivateAccount' }, { accountKey: 975313, name: null }], month: '2038-05-01' }, unsubscribe);
 
     const messages = transport.mock.calls.map(([message]) => message);
-    const campaigns = ['activation_first_account', 'activation_first_account', 'activation_last_reminder', 'first_data', 'first_data', 'while_away', 'import_reminder'];
+    const campaigns = ['activation_first_account', 'activation_first_account', 'activation_last_reminder', 'first_data', 'first_data', 'quiet_check_in', 'while_away', 'import_reminder'];
     expect(messages).toHaveLength(campaigns.length);
     for (const [index, message] of messages.entries()) {
       const campaign = campaigns[index];
@@ -58,6 +59,7 @@ describe('lifecycle mail to an unverified destination', () => {
     }
     // Neither setup progress nor the kind of financial data can be inferred from the message.
     expect(messages[0]).toEqual(messages[1]);
+    expect(messages[1]?.text).not.toMatch(/start=(?:add|import)|activation_first_transactions/);
     expect(messages[3]).toEqual(messages[4]);
   });
 });

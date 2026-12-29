@@ -1,6 +1,7 @@
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useAiHiddenPreference } from '@/features/preferences/use-ai-hidden'
 import { ApiError } from '@/lib/api/errors'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { toBalancePoints } from '@/features/account-insights/balance-growth'
@@ -53,6 +54,11 @@ export function AccountDetailRoute() {
   const query = useAccount(accountId)
   // A statement upload needs the server's file storage; without it no import is offered.
   const importAvailable = useConfirmedFeature((features) => features.fileStorage)
+  const readsPdf = useConfirmedFeature((features) => Boolean(features.statementImport))
+  const aiHidden = useAiHiddenPreference()
+  const enableBanking = useConfirmedFeature((features) => features.bankSyncProviders?.includes('enable_banking') ?? true)
+  const simplefin = useConfirmedFeature((features) => features.bankSyncProviders?.includes('simplefin'))
+  const bankHref = enableBanking ? connectBankHref('add_account') : simplefin ? '/more/banking/simplefin/connect' as Href : null
   // No fromDate, as web's account page: the API's default period and its
   // comparison. (A fresh `new Date()` here would also churn the query key.)
   const metrics = useAccountMetrics(accountId)
@@ -139,7 +145,8 @@ export function AccountDetailRoute() {
       })}
       onOpenExpectedEntry={(entry) => router.push(transactionHref({ ...entry, accountKey: accountId }))}
       onCreateTransaction={() => router.push({ pathname: '/accounts/transactions/create', params: { accountId: String(accountId) } })}
-      onConnectBank={query.data?.account.source === 'manual' ? () => router.push(connectBankHref('add_account')) : undefined}
+      pdfAvailable={readsPdf && !aiHidden}
+      onConnectBank={query.data?.account.source === 'manual' && bankHref ? () => router.push(bankHref) : undefined}
       holdsPortfolio={holdsPortfolio !== false}
       onImportTransactions={importAvailable && query.data?.account.source === 'manual'
         ? () => router.push({ pathname: '/accounts/transactions/import', params: { accountId: String(accountId) } })

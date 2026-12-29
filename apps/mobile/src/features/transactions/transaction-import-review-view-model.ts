@@ -53,8 +53,7 @@ export type TransactionImportStage =
    * A session the app cannot review, so it does not commit it: the person cancels and imports the
    * file on the web. `categories`: a file with its own categories to map (a YNAB or Actual Budget
    * export); the app has no category step, and a commit without one would import every row
-   * uncategorised. `pdf`: a PDF statement read by the vision model; the app has no balance check,
-   * and a statement whose balances do not add up needs the person to acknowledge the difference.
+   * uncategorised. A PDF without a balance check cannot be safely reviewed.
    */
   | Readonly<{ kind: 'needs-web'; reason: 'categories' | 'pdf' }>
   /** A status this build does not know. */
@@ -69,7 +68,7 @@ export function importStage(session: TransactionImportSessionDto): TransactionIm
       return { kind: 'reading', stalled: session.canRetry }
     case 'ready':
     case 'needs_mapping':
-      if (session.format === 'pdf') return { kind: 'needs-web', reason: 'pdf' }
+      if (session.format === 'pdf' && !session.statementExtraction?.reconciliation) return { kind: 'needs-web', reason: 'pdf' }
       if (needsCategoryMapping(session)) return { kind: 'needs-web', reason: 'categories' }
       return { kind: 'review', needsMapping: session.status === 'needs_mapping' }
     case 'importing': {

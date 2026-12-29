@@ -1,5 +1,5 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { type LifecycleTipEmailProps, type RenderedEmail, renderLifecycleTipEmail } from '@wondermoney/react-email';
+import { type LifecycleTipEmailProps, type RenderedEmail, renderLifecycleTipEmail, renderQuietCheckInEmail } from '@wondermoney/react-email';
 
 import { instanceName } from '@config/instance-name';
 import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
@@ -28,12 +28,16 @@ export interface LifecycleProps {
 
 export type UnsubscribeFor = (appuserKey: number, category: EmailCategory, language: AccountLanguage) => NotificationUnsubscribe;
 
-interface LifecycleEmail {
-  campaign: LifecycleTipEmailProps['campaign'];
+type LifecycleEmail = (
+  | { campaign: 'quiet_check_in' }
+  | {
+    campaign: LifecycleTipEmailProps['campaign'];
+    renderDetailed: (home: string, shared: LifecycleProps) => Promise<RenderedEmail>;
+  }
+) & {
   idempotencyKey: string;
-  renderDetailed: (home: string, shared: LifecycleProps) => Promise<RenderedEmail>;
   unsubscribeFor: UnsubscribeFor;
-}
+};
 
 /**
  * A batch can take minutes. After the claim, check the login against the address we are
@@ -52,15 +56,16 @@ export async function verifiedLifecycleAddress(
   return login?.verified === true;
 }
 
-/** Only the five lifecycle sends use this choice. Keep personal links and the To name together. */
+/** Keep personal links and the To name together. The Home check-in is generic for everyone. */
 export async function sendLifecycleEmail(
   input: LifecycleAddress,
-  { campaign, idempotencyKey, renderDetailed, unsubscribeFor }: LifecycleEmail,
+  email: LifecycleEmail,
 ): Promise<RenderedEmailOutcome> {
+  const { idempotencyKey, unsubscribeFor } = email;
   const home = `${FRONTEND_URL.replace(/\/$/u, '')}/${accountLocale(input.language)}`;
-  const reminder = campaign === 'import_reminder';
+  const reminder = email.campaign === 'import_reminder';
   const unsubscribe = unsubscribeFor(input.appuserKey, reminder ? EmailCategory.IMPORT_REMINDERS : EmailCategory.GROWTH, input.language);
-  const inbox = reminder ? undefined : supportInbox();
+  const inbox = reminder || email.campaign === 'quiet_check_in' ? undefined : supportInbox();
   const shared = {
     brandName: instanceName(),
     language: copyLocale(input.language),
@@ -68,14 +73,20 @@ export async function sendLifecycleEmail(
     settingsUrl: `${home}/settings?tab=notifications`,
     unsubscribeUrl: unsubscribe.url,
   };
-  const name = input.emailVerified ? input.firstName : undefined;
-  const rendered = input.emailVerified
-    ? await renderDetailed(home, { ...shared, ...(name ? { firstName: name } : {}) })
-    : await renderLifecycleTipEmail({
+  let name: string | undefined;
+  let rendered: RenderedEmail;
+  if (!('renderDetailed' in email)) {
+    rendered = await renderQuietCheckInEmail({ ...shared, ctaUrl: home });
+  } else if (input.emailVerified) {
+    name = input.firstName;
+    rendered = await email.renderDetailed(home, { ...shared, ...(name ? { firstName: name } : {}) });
+  } else {
+    rendered = await renderLifecycleTipEmail({
       ...shared,
-      campaign,
-      ctaUrl: reminder ? `${home}/accounts` : campaign === 'while_away' ? `${home}/accounts/transactions` : home,
+      campaign: email.campaign,
+      ctaUrl: reminder ? `${home}/accounts` : email.campaign === 'while_away' ? `${home}/accounts/transactions` : home,
     });
+  }
   return sendRenderedEmail({
     headers: unsubscribe.headers,
     html: rendered.html,

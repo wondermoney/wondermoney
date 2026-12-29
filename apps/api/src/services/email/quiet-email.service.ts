@@ -1,5 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { renderQuietEmail } from '@wondermoney/react-email';
+import { fromZonedTime } from 'date-fns-tz';
 
 import { AppuserAccountType } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
@@ -9,13 +10,18 @@ import { TenantType } from '@entity/Tenant';
 import { recordCommsEmailSent } from '@service/analytics/service-events.service';
 import { loadConnectionHealth } from '@service/bank-sync-alerts/bank-sync-alert-health.repository';
 import { decideBankSyncAlert } from '@service/bank-sync-alerts/bank-sync-alert-policy';
+import { LISBON_TIME_ZONE } from '@service/budget/aggregation-periods';
 import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
 import type { RenderedEmailOutcome } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
+import { reminderMonth } from '@service/email/import-reminder-window';
+import { findImportReminderRecipients } from '@service/email/import-reminder.service';
 import { type LifecycleAddress, sendLifecycleEmail, type UnsubscribeFor, verifiedLifecycleAddress } from '@service/email/lifecycle-email';
 import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
-import { QUIET_AFTER_DAYS, QUIET_EMAIL_EVERY, QUIET_UNTIL_DAYS } from '@service/email/quiet-email-window';
+import { CHECK_IN_AFTER_DAYS, IMPORT_REMINDER_LOOKAHEAD_DAYS, QUIET_AFTER_DAYS, QUIET_EMAIL_EVERY, QUIET_UNTIL_DAYS } from '@service/email/quiet-email-window';
 import { noOptionalEmailSince, withinOptionalEmailWeeklyCap } from '@service/email/recent-optional-email';
+import { noArrivalInProgress } from '@service/email/setup-activity';
+import { resolveStorageConfig } from '@service/storage/s3';
 import type { AccountLanguage } from '@utils/account-language';
 
 /** The email's `sent_email` key. `appuser.quiet_email_at` is what keeps it to one in six months. */
@@ -24,10 +30,7 @@ export const QUIET_EMAIL_TYPE = 'quiet:v1';
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Not within this long of another optional email. */
 export const QUIET_EMAIL_GAP_MS = 3 * DAY_MS;
-/**
- * At most this many a run, and there is one run a day. Whoever waited longest goes first, and each
- * person is in the window for 15 runs, so up to 1,500 people who go quiet together all get theirs.
- */
+/** One daily batch shared by both messages, longest quiet first. */
 export const QUIET_EMAIL_BATCH_SIZE = 100;
 /** Only transactions of the last 60 days are news: the web app's list of all accounts opens on those. */
 const NEWS_REACH_MS = 60 * DAY_MS;
@@ -44,7 +47,8 @@ export interface QuietEmailDeps {
 
 export interface QuietEmailInput extends LifecycleAddress {
   lastUsedOn: string;
-  news: QuietNews;
+  /** Null for the plain check-in. */
+  news: null | QuietNews;
 }
 
 /** What arrived in the person's own accounts since the last day they used the app. */
@@ -64,28 +68,34 @@ export interface QuietRecipient {
   firstName: null | string;
   language: AccountLanguage;
   lastUsedOn: string;
-  news: QuietNews;
+  /** Null for the plain check-in. */
+  news: null | QuietNews;
   /** `appuser.quiet_email_at` before this send, put back when it is to be tried again. */
   previousAt: Date | null;
 }
 
-type RecipientRow = Omit<QuietRecipient, 'news' | 'previousAt'> & QuietNews & { previousAt: Date | null | string };
+type RecipientRow = Omit<QuietRecipient, 'news' | 'previousAt'> & {
+  accounts: number;
+  newestAccountKey: null | number;
+  previousAt: Date | null | string;
+  transactions: number;
+};
 
 const utcDay = (now: Date, daysAgo: number) => new Date(now.getTime() - daysAgo * DAY_MS).toISOString().slice(0, 10);
 
 /**
  * SQL: the person `a` may get the email at `now`, whatever there is to tell: active, not the demo
- * account, a known last day of use {@link QUIET_AFTER_DAYS} to {@link QUIET_UNTIL_DAYS} days ago, not
+ * account, a known last day of use {@link CHECK_IN_AFTER_DAYS} to {@link QUIET_UNTIL_DAYS} days ago, not
  * opted out of tips to get started (nor of every optional email), none of these emails in six
- * months, no optional email in three days, and no bank connection of theirs that ended or was refused
- * while an open account still hangs on it.
+ * months, no optional email in three days, room under the weekly cap, and no bank connection of
+ * theirs that ended or was refused while an open account still hangs on it.
  */
 function mayGetQuietEmail(now: Date): { params: unknown[]; sql: string } {
   const noRecentEmail = noOptionalEmailSince(new Date(now.getTime() - QUIET_EMAIL_GAP_MS));
   const withinCap = withinOptionalEmailWeeklyCap(now);
   return {
     params: [
-      AppuserAccountType.DEMO, utcDay(now, QUIET_UNTIL_DAYS), utcDay(now, QUIET_AFTER_DAYS), now, ...noRecentEmail.params, ...withinCap.params,
+      AppuserAccountType.DEMO, utcDay(now, QUIET_UNTIL_DAYS), utcDay(now, CHECK_IN_AFTER_DAYS), now, ...noRecentEmail.params, ...withinCap.params,
       BankConnectionStatus.ERROR, BankConnectionStatus.EXPIRED, BankConnectionStatus.REVOKED, now,
     ],
     sql: `"a"."deleted_at" is null and "a"."record_active" = true and "a"."account_type" <> ?
@@ -106,9 +116,52 @@ function mayGetQuietEmail(now: Date): { params: unknown[]; sql: string } {
   };
 }
 
+// Both messages require visible, booked data owned by a current non-viewer in a regular household.
+const ownTransactions = `
+           from "account" "acc"
+           join "appuser_tenant" "m" on "m"."tenant_key" = "acc"."tenant_key" and "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null and "m"."role" <> ?
+           join "tenant" "h" on "h"."tenant_key" = "acc"."tenant_key" and "h"."tenant_type" = ? and "h"."record_active" = true and "h"."deleted_at" is null
+           join "transaction" "t" on "t"."account_key" = "acc"."account_key" and "t"."tenant_key" = "acc"."tenant_key"
+           join "transaction_status" "st" on "st"."transaction_status_key" = "t"."transaction_status_key" and "st"."name" = 'BOOKED'
+          where "acc"."account_owner_appuser_key" = "a"."appuser_key" and "acc"."deleted_at" is null
+            and "t"."deleted_at" is null and "t"."hidden" = false`;
+
+/** Check again when claiming, in case the account closed, they became a viewer or a bank was linked. */
+function mayGetCheckIn(now: Date) {
+  const idle = noArrivalInProgress(now);
+  return {
+    params: [utcDay(now, QUIET_AFTER_DAYS), HouseholdRole.VIEWER, TenantType.REGULAR, ...idle.params],
+    sql: `and "a"."last_used_on" >= ?
+        and exists (select 1 ${ownTransactions} and "acc"."closed" = false)
+        and not exists (
+          select 1 from "account" "linked"
+           where "linked"."account_owner_appuser_key" = "a"."appuser_key" and "linked"."deleted_at" is null and "linked"."closed" = false
+             and ("linked"."account_id" is not null or "linked"."nordigen_requisition_key" is not null
+               or "linked"."enable_banking_connection_key" is not null or "linked"."bank_connection_key" is not null))
+        and ${idle.sql}`,
+  };
+}
+
+/**
+ * Use the reminder's actual eligibility at its next run, including the person's switch and the
+ * statement month. A check-in candidate already clears the cooldowns and has no import in progress.
+ */
+async function pendingReminders(em: EntityManager, now: Date, env: NodeJS.ProcessEnv, appuserKey?: number) {
+  if (!resolveStorageConfig(env)) return new Set<number>();
+  for (let days = 0; days <= IMPORT_REMINDER_LOOKAHEAD_DAYS; days++) {
+    const day = new Date(now.getTime() + days * DAY_MS);
+    if (!reminderMonth(day)) continue;
+    const run = fromZonedTime(`${utcDay(day, 0)}T15:30:00`, LISBON_TIME_ZONE);
+    const due = await findImportReminderRecipients(em, run, { appuserKey, keysOnly: true });
+    return new Set(due.map((person) => person.appuserKey));
+  }
+  return new Set<number>();
+}
+
 /**
  * The people due the quiet email at `now`, the longest quiet first: those {@link mayGetQuietEmail}
- * lets through whose own accounts have something new, and whose bank connections raise no alert.
+ * lets through with news, or with manual or imported data and no reminder due soon. News takes
+ * precedence on day 21. Neither goes to someone whose bank connections raise an alert.
  *
  * Nobody is called quiet for want of a record: with no known day of last use, as for someone who
  * has not come back since the server began to record it, nothing goes.
@@ -125,8 +178,9 @@ function mayGetQuietEmail(now: Date): { params: unknown[]; sql: string } {
  * The worker has no tenant context, so this reads every household; ownership and membership keep
  * each person's counts to their own.
  */
-export async function findQuietRecipients(em: EntityManager, now: Date, limit = QUIET_EMAIL_BATCH_SIZE): Promise<QuietRecipient[]> {
+export async function findQuietRecipients(em: EntityManager, now: Date, limit = QUIET_EMAIL_BATCH_SIZE, env: NodeJS.ProcessEnv = process.env): Promise<QuietRecipient[]> {
   const may = mayGetQuietEmail(now);
+  const checkIn = mayGetCheckIn(now);
   const rows = await em.getConnection().execute<RecipientRow[]>(
     `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."external_user_id" as "externalUserId",
             "a"."first_name" as "firstName", "a"."language", "a"."analytics_objected_at" as "analyticsObjectedAt",
@@ -136,23 +190,20 @@ export async function findQuietRecipients(em: EntityManager, now: Date, limit = 
        cross join lateral (
          select count(*)::int as "transactions", count(distinct "acc"."account_key")::int as "accounts",
                 (array_agg("acc"."account_key" order by coalesce("t"."transaction_date", "t"."created_at") desc, "t"."transaction_key" desc))[1] as "newest_account_key"
-           from "account" "acc"
-           join "appuser_tenant" "m" on "m"."tenant_key" = "acc"."tenant_key" and "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null and "m"."role" <> ?
-           join "tenant" "h" on "h"."tenant_key" = "acc"."tenant_key" and "h"."tenant_type" = ? and "h"."record_active" = true and "h"."deleted_at" is null
-           join "transaction" "t" on "t"."account_key" = "acc"."account_key" and "t"."tenant_key" = "acc"."tenant_key"
-           join "transaction_status" "st" on "st"."transaction_status_key" = "t"."transaction_status_key" and "st"."name" = 'BOOKED'
-          where "acc"."account_owner_appuser_key" = "a"."appuser_key" and "acc"."deleted_at" is null
-            and "t"."deleted_at" is null and "t"."hidden" = false
+           ${ownTransactions}
             and "t"."created_at" >= ("a"."last_used_on" + 1)::timestamp at time zone 'UTC' and "t"."created_at" <= ?
             and coalesce("t"."transaction_date", "t"."created_at") between ? and ?) "news"
        left join "sent_email" "refused" on "refused"."appuser_appuser_key" = "a"."appuser_key" and "refused"."email_type" = ? and "refused"."status" = 'failed'
-      where ${may.sql} and "news"."transactions" > 0
+      where ${may.sql}
+        and (("news"."transactions" > 0 and "a"."last_used_on" <= ?)
+          or ("news"."transactions" = 0 ${checkIn.sql}))
       order by "refused"."updated_at" nulls first, "a"."last_used_on", "a"."appuser_key"`,
-    [HouseholdRole.VIEWER, TenantType.REGULAR, now, new Date(now.getTime() - NEWS_REACH_MS), now, QUIET_EMAIL_TYPE, ...may.params],
+    [HouseholdRole.VIEWER, TenantType.REGULAR, now, new Date(now.getTime() - NEWS_REACH_MS), now, QUIET_EMAIL_TYPE, ...may.params, utcDay(now, QUIET_AFTER_DAYS), ...checkIn.params],
   );
   if (rows.length === 0) return [];
   const troubled = await ownersOfTroubledConnections(em, now);
-  return rows.filter((row) => !troubled.has(row.appuserKey)).slice(0, limit).map((row) => ({
+  const pending = rows.some((row) => row.transactions === 0) ? await pendingReminders(em, now, env) : new Set<number>();
+  return rows.filter((row) => !troubled.has(row.appuserKey) && (row.transactions > 0 || !pending.has(row.appuserKey))).slice(0, limit).map((row) => ({
     analyticsObjectedAt: row.analyticsObjectedAt,
     appuserKey: row.appuserKey,
     emailAddress: row.emailAddress,
@@ -160,7 +211,7 @@ export async function findQuietRecipients(em: EntityManager, now: Date, limit = 
     firstName: row.firstName,
     language: row.language,
     lastUsedOn: row.lastUsedOn,
-    news: { accounts: row.accounts, newestAccountKey: row.newestAccountKey, transactions: row.transactions },
+    news: row.newestAccountKey === null ? null : { accounts: row.accounts, newestAccountKey: row.newestAccountKey, transactions: row.transactions },
     previousAt: row.previousAt === null ? null : new Date(row.previousAt),
   }));
 }
@@ -179,23 +230,24 @@ async function ownersOfTroubledConnections(em: EntityManager, now: Date): Promis
 }
 
 /**
- * Renders and sends one quiet email: how many transactions are new in how many of the person's
- * accounts, never an amount or a name, and one button to them. A notification (tips to get
- * started): it carries that category's unsubscribe, in the footer and as the one-click
- * `List-Unsubscribe`. With a support inbox it invites a reply, and replies go there.
+ * The check-in always opens Home and never needs personal details. Only a verified
+ * delivery address gets news counts and a link that can identify the account.
  */
 export async function sendQuietEmail(
   input: QuietEmailInput,
   unsubscribeFor: UnsubscribeFor = notificationUnsubscribe,
 ): Promise<RenderedEmailOutcome> {
+  const { news } = input;
+  const idempotencyKey = `${QUIET_EMAIL_TYPE}:${input.appuserKey}:${input.lastUsedOn}`;
+  if (!news) return sendLifecycleEmail(input, { campaign: 'quiet_check_in', idempotencyKey, unsubscribeFor });
   return sendLifecycleEmail(input, {
     campaign: 'while_away',
-    idempotencyKey: `${QUIET_EMAIL_TYPE}:${input.appuserKey}:${input.lastUsedOn}`,
+    idempotencyKey,
     renderDetailed: (home, shared) => renderQuietEmail({
       ...shared,
-      accounts: input.news.accounts,
-      ctaUrl: `${home}/accounts/${input.news.accounts > 1 ? 'transactions' : input.news.newestAccountKey}`,
-      transactions: input.news.transactions,
+      accounts: news.accounts,
+      ctaUrl: `${home}/accounts/${news.accounts > 1 ? 'transactions' : news.newestAccountKey}`,
+      transactions: news.transactions,
     }),
     unsubscribeFor,
   });
@@ -208,19 +260,21 @@ export async function sendQuietEmail(
  * run took it. Giving it back restores the date and leaves the row as refused, which puts the
  * person last in the next runs ({@link findQuietRecipients}).
  */
-async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now: Date): Promise<EmailClaim | null> {
+async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now: Date, env: NodeJS.ProcessEnv): Promise<EmailClaim | null> {
   const connection = em.getConnection();
+  if (!recipient.news && (await pendingReminders(em, now, env, recipient.appuserKey)).has(recipient.appuserKey)) return null;
   const may = mayGetQuietEmail(now);
+  const variant = recipient.news ? { params: [], sql: '' } : mayGetCheckIn(now);
   const claimed = await connection.execute<{ sentEmailKey: number }>(
     `with "taken" as (
-       update "appuser" "a" set "quiet_email_at" = ? where "a"."appuser_key" = ? and ${may.sql} returning "a"."appuser_key")
+       update "appuser" "a" set "quiet_email_at" = ? where "a"."appuser_key" = ? and "a"."last_used_on" = ? and ${may.sql} ${variant.sql} returning "a"."appuser_key")
      insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at")
      select "appuser_key", ?, now(), 'sending', 1, now(), now() from "taken"
      -- A row still there, refused before or from the last one on a server whose purge has not run, starts over.
      on conflict ("appuser_appuser_key", "email_type") do update
        set "sent_at" = now(), "status" = 'sending', "attempt_count" = 1, "provider_outcome" = null, "provider_message_ids" = null, "terminal_reason" = null, "retryable" = null, "updated_at" = now()
      returning "sent_email_key" as "sentEmailKey"`,
-    [now, recipient.appuserKey, ...may.params, QUIET_EMAIL_TYPE],
+    [now, recipient.appuserKey, recipient.lastUsedOn, ...may.params, ...variant.params, QUIET_EMAIL_TYPE],
     'get',
     em.getTransactionContext(),
   ) as undefined | { sentEmailKey: number };
@@ -240,25 +294,26 @@ async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now
 /** One run: the next {@link QUIET_EMAIL_BATCH_SIZE} people due the quiet email get it ({@link sendClaimedEmails} has what each outcome does). */
 export async function sendQuietEmails(deps: QuietEmailDeps): Promise<ClaimedEmailRun> {
   const { em, now } = deps;
+  const env = deps.env ?? process.env;
   const send = deps.send ?? sendQuietEmail;
   return sendClaimedEmails({
-    claim: (recipient, tx) => claimQuietEmail(tx, recipient, now),
+    claim: (recipient, tx) => claimQuietEmail(tx, recipient, now, env),
     em,
     label: 'Quiet email',
     onAccepted: async (recipient) => {
       await recordCommsEmailSent(
         em,
         { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: recipient.analyticsObjectedAt, externalUserId: recipient.externalUserId },
-        { campaign: 'while_away', category: EmailCategory.GROWTH, locale: recipient.language },
-        { deliveryKey: recipient.lastUsedOn, env: deps.env },
+        { campaign: recipient.news ? 'while_away' : 'quiet_check_in', category: EmailCategory.GROWTH, locale: recipient.language },
+        { deliveryKey: recipient.lastUsedOn, env },
       );
     },
-    recipients: await findQuietRecipients(em, now, deps.limit),
+    recipients: await findQuietRecipients(em, now, deps.limit, env),
     send: async (recipient) => send({
       appuserKey: recipient.appuserKey,
       emailAddress: recipient.emailAddress,
-      emailVerified: await verifiedLifecycleAddress(em, recipient),
-      ...(recipient.firstName?.trim() ? { firstName: recipient.firstName.trim() } : {}),
+      emailVerified: recipient.news !== null && await verifiedLifecycleAddress(em, recipient),
+      ...(recipient.news && recipient.firstName?.trim() ? { firstName: recipient.firstName.trim() } : {}),
       language: recipient.language,
       lastUsedOn: recipient.lastUsedOn,
       news: recipient.news,

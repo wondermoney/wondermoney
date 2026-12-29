@@ -730,13 +730,14 @@
   },
   "accountDetail": {
     "emptyManual": {
-      "title": "Ajoutez les transactions de ce compte",
-      "import": "Importer un relevé",
-      "importHint": "Un fichier exporté depuis votre banque",
+      "title": "Votre première transaction",
       "add": "Ajouter une transaction",
-      "addHint": "Saisissez-la à la main",
+      "addHint": "Saisissez une dépense récente sur ce compte",
+      "import": "Importer un relevé",
+      "importHint": "Choisissez un fichier CSV ou Excel sur cet appareil",
+      "importPdfHint": "Choisissez un fichier PDF, CSV ou Excel sur cet appareil",
       "connect": "Connecter plutôt votre banque",
-      "connectHint": "Les nouvelles transactions arrivent automatiquement"
+      "connectHint": "Synchronisez les transactions dans un compte connecté distinct"
     },
     "back": "Retour",
     "loading": "Chargement du compte",
@@ -1488,6 +1489,9 @@
       "unsupported-bank": "Le format de cette banque n’est pas encore pris en charge.",
       "general": "L’import n’a pas pu aboutir. Vérifiez votre connexion internet et réessayez.",
       "unknown-format": "Cette version de l’application ne peut pas importer dans ce compte. Mettez l’application à jour, ou importez sur le web.",
+      "pdf-verify": "Vérifiez votre adresse e-mail pour lire un PDF avec l’IA ou choisissez un fichier CSV.",
+      "pdf-allowance": "La limite quotidienne de PDF est atteinte. Réessayez demain ou choisissez un fichier CSV.",
+      "pdf-size": "Ce relevé dépasse la taille acceptée par ce serveur.",
       "pdf": "L’application ne peut pas importer un relevé PDF. Choisissez un fichier .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif ou .xml.",
       "unsupported-type": "L’application ne peut pas importer ce type de fichier. Choisissez un fichier .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif ou .xml.",
       "too-large": "Ce fichier dépasse 5 Mo. Exportez une période plus courte et réessayez.",
@@ -1495,7 +1499,23 @@
       "rate-limited": "Trop de tentatives. Réessayez dans quelques minutes.",
       "conflict": "Cet import a changé entre-temps. Vérifiez-le et réessayez."
     },
-    "pdfOnWeb": "L’application ne peut pas importer un relevé PDF. Importez-le sur le web, ou choisissez un fichier .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif ou .xml.",
+    "pdfHint": "Vous pouvez aussi choisir un relevé PDF.",
+    "pdfConsent": "Chaque page du relevé est envoyée au fournisseur d’IA configuré sur ce serveur pour en lire les transactions. Rien n’est importé tant que vous n’avez pas vérifié et confirmé les lignes.",
+    "readPdf": "Lire le PDF avec l’IA",
+    "pdfLimits": "{{pages}} pages et {{size}} Mo au maximum.",
+    "balance": {
+      "title": "Contrôle des soldes",
+      "opening": "Solde initial",
+      "rows": "Transactions lues",
+      "closing": "Solde final",
+      "difference": "Écart",
+      "matched": "Le solde initial et les transactions lues donnent bien le solde final.",
+      "mismatch": "Les soldes ne concordent pas : une transaction manque peut-être ou a été mal lue. Comparez les lignes à votre relevé avant de les importer.",
+      "acknowledge": "J’ai vérifié les lignes et je veux les importer quand même",
+      "mixed-currencies": "Le relevé utilise plusieurs devises : les transactions n’ont pas pu être comparées aux soldes. Comparez les montants à votre relevé.",
+      "unavailable": "Le relevé n’affiche pas à la fois un solde initial et un solde final : les transactions lues n’ont pas pu y être comparées. Comparez les lignes à votre relevé.",
+      "currency": "Certaines transactions sont en {{currency}}, et non dans la devise du compte."
+    },
     "columns": {
       "found_one": "{{count}} transaction",
       "found_other": "{{count}} transactions",
@@ -1549,7 +1569,7 @@
       "expired": "Cet import a expiré avant la fin. Recommencez avec le fichier.",
       "unsupported": "Cette version de l’application ne peut pas afficher cet import. Mettez l’application à jour, ou terminez-le sur le web.",
       "needsWeb": "Ce fichier a ses propres catégories à associer, ce que l’application ne sait pas encore faire. Rien n’a été importé : annulez cet import et importez le fichier sur le web.",
-      "needsWebPdf": "C’est un relevé PDF, dont l’application ne sait pas encore vérifier les soldes. Rien n’a été importé : annulez cet import et vérifiez le relevé sur le web.",
+      "needsWebPdf": "Ce relevé PDF ne comporte pas de contrôle des soldes. Annulez l’import et choisissez un fichier CSV.",
       "loadFailed": "Cet import n’a pas pu être chargé. Vérifiez votre connexion internet et réessayez.",
       "unnamed": "Import du {{date}}",
       "summary": "Rien n’est importé avant votre confirmation. Les nouvelles transactions sont incluses ; celles déjà présentes dans le compte sont ignorées.",
@@ -4905,7 +4925,7 @@
         "failed": "Le menu de partage n’a pas pu s’ouvrir. Vous pouvez continuer ici, ou ouvrir WonderMoney dans un navigateur et continuer depuis l’accueil.",
         "emailAction": "M’envoyer un lien pour terminer sur un ordinateur",
         "emailHint": "Seulement si vous le voulez : toutes les étapes fonctionnent sur ce téléphone.",
-        "sent": "Envoyé à {{email}}. Le lien ouvre cette étape dans n’importe quel navigateur. Vous pouvez aussi continuer ici.",
+        "sent": "Envoi à {{email}} effectué. Connectez-vous avec le même compte pour reprendre à cette étape ou continuez ici.",
         "emailRateLimited": "Vous avez demandé cet e-mail plusieurs fois. Réessayez plus tard, partagez plutôt le lien ou continuez ici.",
         "emailFailed": "L’e-mail n’a pas pu être envoyé. Réessayez, partagez plutôt le lien ou continuez ici.",
         "shareInstead": "Partager plutôt le lien"

@@ -730,13 +730,14 @@
   },
   "accountDetail": {
     "emptyManual": {
-      "title": "Adiciona as transações desta conta",
-      "import": "Importar um extrato",
-      "importHint": "Um ficheiro exportado do teu banco",
+      "title": "A tua primeira transação",
       "add": "Adicionar uma transação",
-      "addHint": "Introduz uma à mão",
+      "addHint": "Regista uma despesa recente nesta conta",
+      "import": "Importar um extrato",
+      "importHint": "Escolhe um ficheiro CSV ou Excel deste dispositivo",
+      "importPdfHint": "Escolhe um ficheiro PDF, CSV ou Excel deste dispositivo",
       "connect": "Ligar o banco em vez disso",
-      "connectHint": "As novas transações chegam sozinhas"
+      "connectHint": "Sincroniza as transações numa conta ligada à parte"
     },
     "back": "Voltar",
     "loading": "A carregar a conta",
@@ -1488,6 +1489,9 @@
       "unsupported-bank": "Este formato de banco ainda não é suportado.",
       "general": "Não foi possível concluir a importação. Verifica a tua ligação e tenta novamente.",
       "unknown-format": "Esta versão da app não consegue importar para esta conta. Atualiza a app ou importa na web.",
+      "pdf-verify": "Confirma o teu email para ler um PDF com IA ou escolhe um ficheiro CSV.",
+      "pdf-allowance": "Atingiste o limite diário de PDF. Tenta amanhã ou escolhe um ficheiro CSV.",
+      "pdf-size": "Este extrato é maior do que este servidor aceita.",
       "pdf": "A app não consegue importar um extrato em PDF. Escolhe um ficheiro .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif ou .xml.",
       "unsupported-type": "A app não consegue importar este tipo de ficheiro. Escolhe um ficheiro .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif ou .xml.",
       "too-large": "Este ficheiro tem mais de 5 MB. Exporta um período mais curto e tenta novamente.",
@@ -1495,7 +1499,23 @@
       "rate-limited": "Demasiadas tentativas. Tenta novamente dentro de alguns minutos.",
       "conflict": "Esta importação mudou entretanto. Verifica-a e tenta novamente."
     },
-    "pdfOnWeb": "A app não consegue importar um extrato em PDF. Importa-o na web ou escolhe um ficheiro .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif ou .xml.",
+    "pdfHint": "Também podes escolher um extrato em PDF.",
+    "pdfConsent": "Cada página do extrato é enviada para o fornecedor de IA configurado neste servidor, para ler os movimentos. Nada é importado até reveres as linhas e confirmares.",
+    "readPdf": "Ler PDF com IA",
+    "pdfLimits": "Até {{pages}} páginas e {{size}} MB.",
+    "balance": {
+      "title": "Verificação do saldo",
+      "opening": "Saldo inicial",
+      "rows": "Movimentos lidos",
+      "closing": "Saldo final",
+      "difference": "Diferença",
+      "matched": "O saldo inicial e os movimentos lidos somam o saldo final.",
+      "mismatch": "Os saldos não batem certo: pode faltar um movimento ou ter sido mal lido. Compara as linhas com o extrato antes de as importar.",
+      "acknowledge": "Verifiquei as linhas e quero importá-las mesmo assim",
+      "mixed-currencies": "O extrato usa mais do que uma moeda, por isso não foi possível verificar os movimentos com os saldos. Compara os valores com o extrato.",
+      "unavailable": "O extrato não mostra o saldo inicial e o saldo final, por isso não foi possível verificar os movimentos lidos. Compara as linhas com o extrato.",
+      "currency": "Alguns movimentos estão em {{currency}}, não na moeda da conta."
+    },
     "columns": {
       "found_one": "{{count}} transação",
       "found_other": "{{count}} transações",
@@ -1549,7 +1569,7 @@
       "expired": "Esta importação expirou antes de terminar. Começa outra vez com o ficheiro.",
       "unsupported": "Esta versão da app não consegue mostrar esta importação. Atualiza a app ou termina-a na web.",
       "needsWeb": "Este ficheiro tem categorias próprias para associar, o que a app ainda não faz. Nada foi importado: cancela esta importação e importa o ficheiro na web.",
-      "needsWebPdf": "É um extrato em PDF, cujos saldos a app ainda não consegue verificar. Nada foi importado: cancela esta importação e revê o extrato na web.",
+      "needsWebPdf": "Este extrato em PDF não tem verificação do saldo. Cancela a importação e escolhe um ficheiro CSV.",
       "loadFailed": "Não foi possível carregar esta importação. Verifica a tua ligação e tenta novamente.",
       "unnamed": "Importação de {{date}}",
       "summary": "Nada é importado até confirmares. As transações novas estão incluídas; as que já estão na conta são ignoradas.",
@@ -4905,7 +4925,7 @@
         "failed": "Não foi possível abrir a partilha. Podes continuar aqui, ou abrir o WonderMoney num navegador e continuar a partir do Início.",
         "emailAction": "Enviar-me uma ligação para terminar num computador",
         "emailHint": "Só se preferires: podes fazer todos os passos neste telemóvel.",
-        "sent": "Enviada para {{email}}. A ligação abre este passo em qualquer navegador. Também podes continuar aqui.",
+        "sent": "Enviada para {{email}}. Inicia sessão com a mesma conta para retomar este passo ou continua aqui.",
         "emailRateLimited": "Já pediste este email várias vezes. Tenta novamente mais tarde, partilha a ligação ou continua aqui.",
         "emailFailed": "Não foi possível enviar o email. Tenta novamente, partilha a ligação ou continua aqui.",
         "shareInstead": "Partilhar a ligação"

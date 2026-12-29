@@ -455,13 +455,13 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
 
 // The activation nudge for accounts that are still empty: in every language its own subject, the
 // import and add steps on the account's page (the import only when the server imports files), the
-// button to that page, the reply sentence only when replies are read, and the unsubscribe for tips
+// button to add a transaction, the reply sentence only when replies are read, and the unsubscribe for tips
 // to get started beside the notification settings.
 {
   const subjects = new Set<string>();
   for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"]] as const) {
     const account = `https://app.wonder.money/${language}/accounts/42`;
-    const props = { language, firstName: "Ada", addUrl: `${account}?start=add`, ctaUrl: account, importUrl: `${account}?start=import`, settingsUrl: `https://app.wonder.money/${language}/settings?tab=notifications`, unsubscribeUrl };
+    const props = { language, firstName: "Ada", addUrl: `${account}?start=add`, importUrl: `${account}?start=import`, settingsUrl: `https://app.wonder.money/${language}/settings?tab=notifications`, unsubscribeUrl };
     const nudge = await renderFirstTransactionsNudgeEmail(props);
     const replying = await renderFirstTransactionsNudgeEmail({ ...props, replyEnabled: true });
     const { importUrl: _importUrl, ...withoutImport } = props;
@@ -472,7 +472,8 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
     for (const start of ["add", "import"]) {
       assert.ok(nudge.html.includes(marked(`${account}?start=${start}`, "activation_first_transactions")), `first-transactions-nudge must link ${start} in ${language}`);
     }
-    assert.ok(nudge.html.includes(marked(account, "activation_first_transactions")), `first-transactions-nudge button must open the account in ${language}`);
+    assert.ok(!nudge.html.includes(marked(account, "activation_first_transactions")), `no generic account link in ${language}`);
+    assert.ok(nudge.html.indexOf("start=add") < nudge.html.indexOf("start=import"), `add comes before the alternative in ${language}`);
     assert.ok(!noImport.html.includes("start=import") && noImport.html.includes("start=add"), `first-transactions-nudge drops only the import step without imports (${language})`);
     assert.ok(!nudge.html.includes("start=manual"), `first-transactions-nudge speaks only of the account's transactions (${language})`);
     assert.ok(nudge.html.includes(unsubscribeUrl) && nudge.html.includes("tab=notifications"), `first-transactions-nudge must carry its unsubscribe and settings links in ${language}`);
@@ -480,7 +481,7 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
   }
   assert.equal(subjects.size, EMAIL_LANGUAGES.length, "first-transactions-nudge needs its own subject in each language");
   await assert.rejects(
-    renderFirstTransactionsNudgeEmail({ language: "en", addUrl: "javascript:alert(1)", ctaUrl: "https://a.test/", settingsUrl: "https://a.test/", unsubscribeUrl }),
+    renderFirstTransactionsNudgeEmail({ language: "en", addUrl: "javascript:alert(1)", settingsUrl: "https://a.test/", unsubscribeUrl }),
     /must be an absolute http\(s\) URL/,
   );
 }
@@ -940,7 +941,7 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
     ["tips to get started", await renderFirstDataEmail({ language: "en", arrivedIn: "accounts", ctaUrl: "https://a.test/", places: 1, settingsUrl, since: new Date(), transactions: 3, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
     ["tips to get started", await renderQuietEmail({ language: "en", accounts: 1, ctaUrl: "https://a.test/", settingsUrl, transactions: 3, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
     ["import reminders", await renderImportReminderEmail({ language: "en", accounts: [{ importUrl: "https://a.test/" }], month: "2026-12-01", settingsUrl, unsubscribeUrl: own("IMPORT_REMINDERS") }), own("IMPORT_REMINDERS")],
-    ["tips to get started", await renderFirstTransactionsNudgeEmail({ language: "en", addUrl: "https://a.test/", ctaUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
+    ["tips to get started", await renderFirstTransactionsNudgeEmail({ language: "en", addUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
   ] as const;
   for (const [kind, email, url] of notifications) {
     assert.ok(email.html.includes(`href="${url}"`), `the ${kind} email must link its own unsubscribe`);
