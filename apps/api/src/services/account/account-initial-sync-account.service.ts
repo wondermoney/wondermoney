@@ -5,7 +5,6 @@ import { DI } from '@app/database/di';
 import { Account } from '@entity/Account';
 import { AccountFinancialInstitution, AccountFinancialInstitutionProvider } from '@entity/AccountFinancialInstitution';
 import { AccountType } from '@entity/AccountType';
-import type { AppuserTenant } from '@entity/AppuserTenant';
 import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { Currency } from '@entity/Currency';
 import { FxStatus } from '@entity/Transaction';
@@ -15,6 +14,7 @@ import type { BankConnectionRef, BankProvider, BankProviderBalance } from '@serv
 import { type AccountFailureReporter, type BankSyncRunErrorCode, captureAccountFailure } from '@service/bank-sync-run/bank-sync-run';
 import { reportableSyncError } from '@service/bank-sync-run/database-error';
 import { isProviderRejection, isRetryableBalanceFailure, type PhaseOutageCode, phaseOutageCodeOf, providerErrorInfoOf, type ProviderRateLimit, providerRateLimitOf, providerReportedCodeOf, sharedOutageCodeOf, skippableBalanceFailureCodeOf } from '@service/bank-sync-run/provider-failure';
+import { ACCOUNT_HOLDER_POPULATE, accountHolder, type AccountHolder, isOwnedBy, memberMaySync } from '@service/bank-sync/account-holder';
 import { connectionHousehold } from '@service/bank-sync/connection-household';
 import { convertWithStatus, type FxConversion, rateScope } from '@service/currency/exchange-rate';
 import backgroundOperationService from '@service/operations/background-operation.service';
@@ -181,6 +181,11 @@ class AccountInitialSyncAccountService {
     // existing account below is looked up and written within it.
     const tenant = await connectionHousehold(em, connection, log);
     const household = { accountOwnerAppuserKey: tenant.appuserKey, tenantKey: tenant.tenantKey };
+    const onConnection = { bankConnectionKey: connection.bankConnectionKey, deletedAt: undefined, tenantKey: tenant.tenantKey };
+    // The other members' accounts this connection serves (`account-standby.service.ts`), read before
+    // the provider lists them. One that has left the connection by the time its turn comes (its owner
+    // deleted it, or linked their bank again) is no part of this run, never an account to create.
+    const servedForOthers = new Set((await em.find(Account, onConnection)).filter((account) => !isOwnedBy(account, tenant)).map((account) => account.accountId));
 
     const providerAccounts = await client.listAccounts(connection);
     const accountIds = providerAccounts.accounts.map((account) => account.externalId);
@@ -222,8 +227,10 @@ class AccountInitialSyncAccountService {
     const fulfilled: { accountId: string; created: boolean; institutionId: string }[] = [];
     const failedAccountIds: string[] = [];
     const heldByAnotherHouseholdAccountIds: string[] = [];
-    // Accounts the person deleted: no part of the run, neither synced nor failed.
-    const deletedAccountIds: string[] = [];
+    // Accounts that are no part of the run, neither synced nor failed: deleted by the person, or
+    // another member's that this connection no longer serves.
+    const skippedAccountIds: string[] = [];
+    const takenAccountKeys = new Set<number>();
     const balanceUnavailableAccountIds: string[] = [];
     const derivedBalanceReplacedAccountIds: string[] = [];
     let balanceUnavailableCode: BankReportedErrorCode | undefined;
@@ -247,13 +254,22 @@ class AccountInitialSyncAccountService {
       // The fields as they were before this account's update, put back if it fails (below).
       const accountsBefore: { account: Account; fields: Pick<Account, SyncedAccountField> }[] = [];
       try {
-      const existingDeleted = await em.findOne(Account, { accountId, ...household, deletedAt: { $ne: null } });
+      // First the account that sits on this connection, whoever owns it. Two members' accounts can
+      // carry one `accountId` here, listed once each: each is taken once.
+      const linked = await em.findOne(Account, { accountId, ...onConnection, ...(takenAccountKeys.size > 0 ? { accountKey: { $nin: [...takenAccountKeys] } } : {}) }, { orderBy: { accountKey: 'asc' }, populate: ACCOUNT_HOLDER_POPULATE });
+      if (linked) takenAccountKeys.add(linked.accountKey);
+      if (linked ? !await memberMaySync(em, linked, tenant) : servedForOthers.has(accountId)) {
+        skippedAccountIds.push(accountId);
+        log.info({ accountKey: linked?.accountKey, bankConnectionKey: connection.bankConnectionKey }, 'Account initial sync skipped another member\'s account that this connection no longer serves');
+        continue;
+      }
+      const existingDeleted = linked ? null : await em.findOne(Account, { accountId, ...household, deletedAt: { $ne: null } });
       if (existingDeleted && !(await isReconnectedSinceDeletion(em, existingDeleted, connection))) {
-        deletedAccountIds.push(accountId);
+        skippedAccountIds.push(accountId);
         log.info({ accountKey: existingDeleted.accountKey, bankConnectionKey: connection.bankConnectionKey }, 'Account initial sync skipped an account its owner deleted');
         continue;
       }
-      let existingActive = existingDeleted ?? await em.findOne(Account, { accountId, ...household, deletedAt: undefined });
+      let existingActive = linked ?? existingDeleted ?? await em.findOne(Account, { accountId, ...household, deletedAt: undefined });
       // The owner holds this provider account in another household, one they left: it stays there
       // with its transactions. A provider account is one row per owner (`accountId` and owner are
       // unique), so it is not copied here either. The account is skipped and reported, before any
@@ -319,7 +335,8 @@ class AccountInitialSyncAccountService {
       // The bank's own figure replaces one the last sync derived from the chain.
       let replacesDerivedBalance = balance !== undefined && account.balanceDerivedAt != null;
       account.accountId = accountId;
-      account.accountOwnerAppuserKey = tenant.appuserKey;
+      // An account already on this connection keeps its owner: it can be another member's.
+      if (!linked) account.accountOwnerAppuserKey = tenant.appuserKey;
       // A bank can send an empty name; the account is then named after its institution.
       const syncedName = bankAccountName(providerAccount.name, institution.displayName, institution.name, institutionId);
       if (syncedName && !accountNameOrNull(account.accountName)) account.accountName = syncedName;
@@ -335,7 +352,7 @@ class AccountInitialSyncAccountService {
         }
         account.balance = balance;
         account.balanceIncludesPending = BALANCE_TYPE_INCLUDES_PENDING[providerBalance?.balanceType ?? ''] ?? null;
-        const converted = await resolveAppuserCurrencyBalance(em, currency, tenant, balance);
+        const converted = await resolveAppuserCurrencyBalance(em, currency, accountHolder(account, tenant), balance);
         account.appuserCurrencyBalance = converted.amount;
         account.fxStatus = converted.fxStatus;
         // `refreshedAt` says when the balance was last read from the bank, so only a new one moves it.
@@ -427,8 +444,8 @@ class AccountInitialSyncAccountService {
       }
     }
     const accountsFetched = fulfilled.length;
-    // Accounts that stay with another household, or that the person deleted, are no part of this connection's run.
-    const accountsListed = accountIds.length - deletedAccountIds.length;
+    // Accounts that stay with another household, or were skipped, are no part of this connection's run.
+    const accountsListed = accountIds.length - skippedAccountIds.length;
     const accountsToSync = accountsListed - heldByAnotherHouseholdAccountIds.length;
     const everyAccountHeldElsewhere = accountsListed > 0 && accountsToSync === 0;
     const outageCode = sharedOutageCodeOf(failedAccountIds, outageByAccount);
@@ -558,10 +575,10 @@ function pickSyncedFields(account: Account): Pick<Account, SyncedAccountField> {
 }
 
 /** The balance in the owner's currency at today's rate; with no rate, none (`missing`), never the raw one. */
-async function resolveAppuserCurrencyBalance(em: NonNullable<Deps['em']>, accountCurrency: Currency, tenant: AppuserTenant, balance: number): Promise<FxConversion> {
-  const appuserCurrency = (tenant.appuserKey as unknown as undefined | { currencyKey?: Currency })?.currencyKey;
+async function resolveAppuserCurrencyBalance(em: NonNullable<Deps['em']>, accountCurrency: Currency, holder: AccountHolder, balance: number): Promise<FxConversion> {
+  const appuserCurrency = holder.currencyKey as Currency | undefined;
   if (!appuserCurrency) return { amount: null, fxStatus: FxStatus.MISSING, rate: null };
-  return convertWithStatus(em as unknown as EntityManager, balance, accountCurrency, appuserCurrency, new Date(), rateScope(tenant.tenantKey));
+  return convertWithStatus(em as unknown as EntityManager, balance, accountCurrency, appuserCurrency, new Date(), rateScope(holder.tenantKey));
 }
 
 /** An error as it may be logged; a database error by its reason only (`reportableSyncError`), since its message can quote the row. */

@@ -27,6 +27,8 @@ import logger from '@utils/logger';
  *   as a standby too, so it can move back. A row the bank names by another `entry_reference` through
  *   the other session is found by its content and re-keyed (`account-initial-sync-transaction.service.ts`,
  *   `findByContent`), so nothing is stored twice.
+ * - A sync through the partner's connection finds the account there and keeps its owner, name, shares
+ *   and privacy; what it stores is in the owner's name and currency (`bank-sync/account-holder.ts`).
  * - It stays there until its owner reconnects: their Reconnect matches the account by IBAN and moves
  *   it back (`createInitialEnableBankingAccounts`).
  *
@@ -131,7 +133,7 @@ export async function serveAccountFrom(em: EntityManagerLike, account: Account, 
 }
 
 /** Whether `member` still sees the account and is still an active member of its household. */
-export async function memberServesAccount(em: EntityManagerLike, account: Account, appuserKey: number): Promise<boolean> {
+export async function memberServesAccount(em: Pick<EntityManagerLike, 'findOne'>, account: Account, appuserKey: number): Promise<boolean> {
   const tenantKey = keyOf(account.tenantKey, 'tenantKey');
   if (tenantKey === undefined) return false;
   if (!await em.findOne(AppuserTenant, { appuserKey, deletedAt: null, recordActive: true, tenantKey }, { filters: false })) return false;

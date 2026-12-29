@@ -88,6 +88,7 @@ const isOtherHouseholdLookup = (where: Record<string, unknown>) => (where['tenan
 
 const createEm = (overrides: Partial<{ accountType: unknown; currency: Currency | null; deletedAccount: unknown; exchangeRate: unknown; existingAccount: unknown; heldElsewhere: unknown; institution: unknown; tenant: null | Tenant }> = {}) => ({
   create: vi.fn((_entity: unknown, data: unknown) => data),
+  find: vi.fn().mockResolvedValue([]),
   findOne: vi.fn((entity: unknown, where: Record<string, unknown>) => {
     const name = (entity as { name?: string }).name;
     if (name === 'AppuserTenant') return Object.hasOwn(overrides, 'tenant') ? overrides.tenant : tenant();
@@ -109,6 +110,7 @@ const createEm = (overrides: Partial<{ accountType: unknown; currency: Currency 
 /** An em whose active-account lookup finds `account`, as a re-sync of a linked account does. */
 const emWithActiveAccount = (account: Record<string, unknown>) => {
   const em = createEm({ institution: { accountFinancialInstitutionKey: 1 } });
+  account['accountOwnerAppuserKey'] ??= tenant().appuserKey;
   const findOne = em.findOne.getMockImplementation()!;
   em.findOne.mockImplementation((entity: unknown, where: Record<string, unknown>) => {
     if ((entity as { name?: string }).name !== 'Account') return findOne(entity, where);
@@ -386,7 +388,7 @@ describe('account initial sync account service', () => {
       if (name === 'Currency') return { code: 'EUR' };
       if (name === 'AccountFinancialInstitution') return { accountFinancialInstitutionKey: 1 };
       if (name === 'Account' && isOtherHouseholdLookup(where)) return null;
-      if (name === 'Account') return reloadCount++ < 2 ? null : reloaded;
+      if (name === 'Account') return reloadCount++ < 3 ? null : reloaded;
       return null;
     });
     em.flush.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new UniqueConstraintViolationException(new Error('unique'))).mockResolvedValue(undefined);
@@ -408,7 +410,7 @@ describe('account initial sync account service', () => {
       if (name === 'Currency') return { code: 'EUR' };
       if (name === 'AccountFinancialInstitution') return { accountFinancialInstitutionKey: 1 };
       if (name === 'Account' && isOtherHouseholdLookup(where)) return null;
-      if (name === 'Account') return reloadCount++ < 2 ? null : reloaded;
+      if (name === 'Account') return reloadCount++ < 3 ? null : reloaded;
       return null;
     });
     em.flush.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new UniqueConstraintViolationException(new Error('unique'))).mockResolvedValue(undefined);
@@ -703,6 +705,7 @@ describe('duplicate-requisition account dedup', () => {
 
     const em = {
       create: vi.fn((entityClass: unknown, data: unknown) => ({ ...(data as object), __entity: (entityClass as { name: string }).name })),
+      find: vi.fn().mockResolvedValue([]),
       findOne: vi.fn((entityClass: unknown, where: Record<string, unknown>) => {
         const name = (entityClass as { name: string }).name;
         if (name === 'AppuserTenant') return Promise.resolve(tenantRecord);
@@ -799,6 +802,7 @@ describe('account initial sync account service — Enable Banking', () => {
 
   const createEbEm = (overrides: Partial<{ existingAccount: unknown; institution: unknown; tenant: null | Tenant }> = {}) => ({
     create: vi.fn((_entity: unknown, data: unknown) => data),
+    find: vi.fn().mockResolvedValue([]),
     findOne: vi.fn((entity: unknown, where: Record<string, unknown>) => {
       const name = (entity as { name?: string }).name;
       if (name === 'AppuserTenant') return Object.hasOwn(overrides, 'tenant') ? overrides.tenant : tenant();

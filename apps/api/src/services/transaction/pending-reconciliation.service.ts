@@ -291,7 +291,7 @@ export function pendingMatchableOf(pending: Transaction, bankName: string | unde
  */
 export async function logDryRunPromotions(
   em: EntityManager,
-  params: { account: Account; bookedRows: BookedMatchable[]; isListed?: (pending: Transaction) => boolean; options?: MatchOptions; pendingStatus: TransactionStatus; ruleWritten?: () => Promise<Map<number, RuleWrittenFields>>; tenant: AppuserTenant },
+  params: { account: Account; bookedRows: BookedMatchable[]; isListed?: (pending: Transaction) => boolean; options?: MatchOptions; pendingStatus: TransactionStatus; ruleWritten?: () => Promise<Map<number, RuleWrittenFields>>; tenant: Pick<AppuserTenant, 'appuserKey' | 'tenantKey'> },
 ): Promise<PlannedPromotion[]> {
   try {
     const pendings = await em.find(
