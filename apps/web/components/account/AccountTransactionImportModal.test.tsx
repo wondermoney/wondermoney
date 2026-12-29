@@ -328,6 +328,22 @@ test("the review maps a file's accounts to every account the person may write to
   );
 });
 
+test("an XLSX labelled as ZIP uploads through the statement picker and waits at preview", async () => {
+  presignAnswers(false);
+  mocks.preview.mockResolvedValue(previewOf());
+  renderModal(manualAccount);
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+  const file = new File([new Uint8Array(3000)], "sample.xlsx", { type: "application/zip" });
+  await userEvent.setup().upload(input, file);
+
+  await screen.findByTestId("statement-preview");
+  assert.deepEqual(mocks.put.mock.calls, [
+    ["https://storage.test/upload", file, { headers: { "Content-Type": "text/csv" } }],
+  ]);
+  assert.equal(mocks.createImport.mock.calls.length, 0);
+  assert.equal(mocks.createPdfImport.mock.calls.length, 0);
+});
+
 test("a supported bank's own export is staged without columns", async () => {
   presignAnswers(true);
   mocks.preview.mockResolvedValue(
@@ -1345,6 +1361,10 @@ test("columns the person still has to pick are not a failure", async () => {
 });
 
 test.each([
+  ["a ZIP archive", new File(["x"], "private.zip", { type: "application/zip" }), "unsupported_file"],
+  ["a ZIP labelled as CSV", new File(["x"], "private.csv", { type: "application/zip" }), "unsupported_file"],
+  ["a PDF labelled as XLSX", new File(["x"], "private.xlsx", { type: "application/pdf" }), "unsupported_file"],
+  ["an oversized workbook", new File([new Uint8Array(5 * 1024 * 1024 + 1)], "private.xlsx", { type: "application/zip" }), "size_limit"],
   ["a type it does not read", new File(["x"], "private.zip"), "unsupported_file"],
   [
     "a file over the limit",

@@ -1,3 +1,4 @@
+import { strToU8, zipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -10,6 +11,7 @@ import type { transactionImport } from '@wondermoney/shared';
 import { addAccount, addPartner, addShare, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { pgBossJobWithMetadata } from '@app/__tests__/__helpers__/pgboss-job';
+import { handWrittenXlsx, STATEMENT_CELLS } from '@app/__tests__/__helpers__/xlsx-fixtures';
 import { DI } from '@app/database/di';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { handleTransactionImportJob } from '@app/jobs/transaction-import.worker';
@@ -395,6 +397,18 @@ describe('staged transaction import', () => {
     await commitAndRun(ctx, view.session.id);
     expect(await storedTransactions()).toHaveLength(5);
     expect((await ctx.service().get(ownerScope(), view.session.id, {})).session.counts).toMatchObject({ imported: 5, invalid: 1 });
+  });
+
+  it('previews an XLSX by its contents and refuses an ordinary ZIP containing a CSV', async () => {
+    const spend = vi.fn();
+    const preview = (buffer: Buffer) => previewImportFile(db.em(), { accountCurrency: 'EUR', buffer, model: { allowed: true, spend } });
+    await expect(preview(handWrittenXlsx({ cells: STATEMENT_CELLS }))).resolves.toMatchObject({
+      format: 'statement', sample: [{ amount: -2.4, date: '2026-01-02', description: 'Coffee' }], source: 'columns', totalRows: 1,
+    });
+    const archive = zipSync({ 'statement.csv': strToU8('Date,Description,Amount\n2026-01-02,Coffee,-2.4') });
+    await expect(preview(Buffer.from(archive))).rejects.toThrow('Unsupported spreadsheet format');
+    expect(spend).not.toHaveBeenCalled();
+    expect(await storedTransactions()).toEqual([]);
   });
 
   it('stages a marked bank export as corrected, waits for confirmation and detects a repeat across encodings', async () => {

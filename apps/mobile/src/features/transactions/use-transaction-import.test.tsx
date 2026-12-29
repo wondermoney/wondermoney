@@ -281,12 +281,19 @@ describe('useTransactionImport', () => {
     await hook.unmount(); client.clear()
   })
 
-  it.each(['statement.xls', 'statement.xlsx'])('imports %s, whose columns were not found, with the columns the person picks', async (name) => {
+  it.each([
+    { name: 'statement.xls' },
+    { name: 'statement.xlsx' },
+    { name: 'sample.XLSX', mimeType: 'application/zip', size: 3000 },
+  ])('imports $name, whose columns were not found, with the columns the person picks', async (picked) => {
+    const { name } = picked
     const read = { ...preview, source: 'person' as const }
     mockWrite.mockResolvedValueOnce(genericUpload).mockResolvedValueOnce(notFound).mockResolvedValueOnce(read).mockResolvedValueOnce({ session })
     const { client, wrapper } = setup()
     const hook = await renderHook(() => useTransactionImport(), { wrapper })
-    await act(async () => { await hook.result.current.start(7, { uri: `file:///${name}`, name }) })
+    await act(async () => { await hook.result.current.start(7, { uri: `file:///${name}`, ...picked }) })
+    expect(mockUpload).toHaveBeenCalledWith(`file:///${name}`, genericUpload.presignedUrl)
+    expect(paths()).toEqual(['/v1/account/7/transaction/upload', PREVIEW_PATH])
     expect(hook.result.current.state).toMatchObject({ phase: 'columns', preview: { source: 'none' } })
 
     // Still missing the amount: nothing to read yet.
@@ -509,6 +516,7 @@ describe('useTransactionImport', () => {
   it.each([
     ['a PDF', { name: 'statement.pdf' }, 'pdf'],
     ['a picture', { name: 'photo.jpg' }, 'unsupported-type'],
+    ['a ZIP archive', { name: 'file.zip', mimeType: 'application/zip' }, 'unsupported-type'],
     ['an archive labelled as text', { name: 'file.zip', mimeType: 'text/plain' }, 'unsupported-type'],
     ['an empty statement', { name: 'file.csv', size: 0 }, 'empty'],
     ['a file over 5 MB', { name: 'statement.xlsx', size: 6 * 1024 * 1024 }, 'too-large'],

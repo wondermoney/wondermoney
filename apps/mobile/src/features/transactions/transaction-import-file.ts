@@ -48,6 +48,8 @@ const FORMAT_BY_MIME_TYPE: Readonly<Record<string, TransactionImportFileFormat>>
 const OTHER_KIND_EXTENSIONS: ReadonlySet<string> = new Set(['7z', 'apk', 'doc', 'docx', 'exe', 'gif', 'gz', 'heic', 'jpeg', 'jpg', 'js', 'json', 'mp3', 'mp4', 'numbers', 'ods', 'odt', 'pages', 'png', 'ppt', 'pptx', 'rar', 'webp', 'zip'])
 
 const PDF_MIME_TYPE = 'application/pdf'
+// Some document providers report an XLSX by its ZIP container. Only .xlsx may use this hint.
+const ZIP_MIME_TYPE = 'application/zip'
 /** What a device reports for a file whose type it does not know. */
 const UNKNOWN_MIME_TYPE = 'application/octet-stream'
 
@@ -56,7 +58,7 @@ const UNKNOWN_MIME_TYPE = 'application/octet-stream'
  * of their own, so `application/octet-stream` is accepted; on iOS that lets any file be chosen.
  * A PDF goes through its own consent and upload, never through the CSV endpoint.
  */
-export const IMPORT_PICKER_MIME_TYPES: readonly string[] = [...Object.keys(FORMAT_BY_MIME_TYPE), UNKNOWN_MIME_TYPE, PDF_MIME_TYPE]
+export const IMPORT_PICKER_MIME_TYPES: readonly string[] = [...Object.keys(FORMAT_BY_MIME_TYPE), UNKNOWN_MIME_TYPE, ZIP_MIME_TYPE, PDF_MIME_TYPE]
 
 export type ImportFileCheck =
   | Readonly<{ ok: true; format: TransactionImportFileFormat }>
@@ -70,7 +72,8 @@ export type ImportFileCheck =
 export function checkImportFile(file: Readonly<{ name: string; mimeType?: string; size?: number }>): ImportFileCheck {
   const extension = /\.([a-z0-9]+)$/i.exec(file.name.trim())?.[1]?.toLowerCase() ?? ''
   const mimeType = file.mimeType?.split(';')[0]?.trim().toLowerCase() ?? ''
-  if (OTHER_KIND_EXTENSIONS.has(extension) || /^(image|audio|video)\//.test(mimeType) || mimeType === 'application/zip') return { ok: false, reason: 'unsupported-type' }
+  if (OTHER_KIND_EXTENSIONS.has(extension) || /^(image|audio|video)\//.test(mimeType)) return { ok: false, reason: 'unsupported-type' }
+  if (mimeType === ZIP_MIME_TYPE && extension !== 'xlsx') return { ok: false, reason: 'unsupported-type' }
   if (extension === 'pdf' || mimeType === PDF_MIME_TYPE) return { ok: false, reason: 'pdf' }
   if (file.size === 0) return { ok: false, reason: 'empty' }
   const untyped = mimeType === '' || mimeType === UNKNOWN_MIME_TYPE

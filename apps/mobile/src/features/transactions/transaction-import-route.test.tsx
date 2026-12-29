@@ -172,7 +172,7 @@ describe('TransactionImportRoute', () => {
     mockStart.mockResolvedValue(null)
     const view = await renderRoute()
     await fireEvent.press(view.getByRole('button', { name: 'Choose file' }))
-    expect(mockGetDocumentAsync.mock.calls[0]?.[0].type).toEqual(expect.arrayContaining([xlsx, 'application/vnd.ms-excel']))
+    expect(mockGetDocumentAsync.mock.calls[0]?.[0].type).toEqual(expect.arrayContaining([xlsx, 'application/vnd.ms-excel', 'application/zip']))
     expect(mockStart).toHaveBeenCalledWith(7, { uri: 'file:///a.xlsx', name: 'a.xlsx', mimeType: xlsx, size: 2048 })
   })
 

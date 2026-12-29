@@ -969,8 +969,11 @@ const STATEMENT_ACCEPT = {
 };
 
 function isStatementFile(file: File) {
-  if (file.type === "application/pdf" || file.type === "application/zip" || /^(image|audio|video)\//.test(file.type)) return false;
+  const mimeType = file.type.split(";")[0]?.trim() ?? "";
+  if (mimeType === "application/pdf" || /^(image|audio|video)\//.test(mimeType)) return false;
   const extension = /\.[a-z0-9]+$/i.exec(file.name.trim())?.[0].toLowerCase();
+  // Some browsers report the XLSX container. The preview validates the workbook bytes.
+  if (mimeType === "application/zip") return extension === ".xlsx";
   return !extension || Object.values(STATEMENT_ACCEPT).flat().includes(extension);
 }
 
