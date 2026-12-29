@@ -222,6 +222,20 @@
       "loan-repayment": "La fecha o el importe del banco no encaja con el pago de préstamo vinculado a lo que registraste. Ajusta antes ese pago y vuelve a intentarlo."
     }
   },
+  "bankWait": {
+    "expected-balance": "Saldo esperado",
+    "what-it-is": "El saldo del banco más lo que has añadido y el banco aún no ha enviado.",
+    "bank-balance": "Saldo del banco",
+    "waiting": "A la espera del banco",
+    "not-sent": "No enviado por el banco",
+    "in-balance": "Ya está en el saldo del banco",
+    "not-in-balance": "Aún no está en el saldo del banco",
+    "note-waiting": "Cuenta en el saldo esperado durante 7 días desde su fecha, o hasta que el banco lo envíe.",
+    "note-upcoming": "Cuenta en el saldo esperado a partir de su fecha.",
+    "note-not-sent": "El banco no lo envió en 7 días, así que ya no cuenta en el saldo esperado.",
+    "note-not-sent-answer": "Vincúlalo con la transacción del banco o indica que ya está en el saldo del banco.",
+    "changed": "Lo que registraste ha cambiado, así que tu respuesta no se ha guardado."
+  },
   "transactionAttachments": {
     "label": "Adjuntos",
     "description": "Recibos, facturas y garantías, guardados con esta transacción.",

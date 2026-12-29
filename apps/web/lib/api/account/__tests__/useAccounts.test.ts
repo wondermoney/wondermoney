@@ -43,6 +43,7 @@ test("normalizes omitted legacy fields and derives source when omitted", () => {
     attribution: { appuserKey: null, displayName: null },
     availableBalance: null,
     appuserCurrencyAvailableBalance: null,
+    expectedBalance: null,
     syncStatus: null,
     fxStatus: null,
     fxRateDate: null,
@@ -64,6 +65,35 @@ test("reads when a balance was derived, and drops an unreadable date", () => {
     response.accounts.map((account) => account.balanceDerivedAt),
     ["2026-11-20T08:00:00.000Z", null, null],
   );
+});
+
+test("reads the expected balance, and none it can't show in full or from an older API", () => {
+  const entry = {
+    amount: -20,
+    description: "Lunch",
+    merchantName: null,
+    transactionDate: "2026-12-28T00:00:00.000Z",
+    transactionKey: 31,
+  };
+  const expected = { balance: 80, appuserCurrencyBalance: 88, entries: [entry] };
+  const read = (expectedBalance: unknown) =>
+    normalizeAccountsResponse({
+      accounts: [{ ...requiredAccountFields(1), expectedBalance }],
+    }).accounts[0].expectedBalance;
+
+  assert.deepEqual(read(expected), expected);
+  assert.deepEqual(read({ ...expected, appuserCurrencyBalance: null }), {
+    ...expected,
+    appuserCurrencyBalance: null,
+  });
+  for (const none of [
+    undefined,
+    null,
+    { ...expected, balance: null },
+    { ...expected, entries: [] },
+    { ...expected, entries: [entry, { ...entry, amount: "-5" }] },
+  ])
+    assert.equal(read(none), null);
 });
 
 test("reads since when the bank no longer gives access, and reads an older API's silence as none", () => {

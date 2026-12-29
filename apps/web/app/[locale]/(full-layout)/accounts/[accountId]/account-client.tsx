@@ -18,6 +18,7 @@ import { BalanceAsOf } from "@/components/account/BalanceAsOf";
 import CreditCardStatements from "@/components/account/CreditCardStatements";
 import CreditCardStatementSummary from "@/components/account/CreditCardStatementSummary";
 import { EmptyAccountActions } from "@/components/account/EmptyAccountActions";
+import { ExpectedBalance } from "@/components/account/ExpectedBalance";
 import { FirstTransactionsActions } from "@/components/account/FirstTransactionsActions";
 import ProjectedTransactions from "@/components/account/ProjectedTransactions";
 import { useStatementImportAvailable } from "@/components/account/StatementImportFlow";
@@ -52,6 +53,7 @@ import useAccounts from "@/lib/api/account/useAccounts";
 import type { GetAccountTransactionsResponse } from "@/lib/api/account/useAccountTransactions";
 import useAccountTransactions from "@/lib/api/account/useAccountTransactions";
 import useBalanceSeries from "@/lib/api/account/useBalanceSeries";
+import type { Transaction } from "@/lib/api/account/useTransactions";
 import type { GetConfigsResponse } from "@/lib/api/configs/useConfigs";
 import useConfigs from "@/lib/api/configs/useConfigs";
 import { useInstanceKnown } from "@/lib/api/instance/useInstance";
@@ -182,6 +184,10 @@ export default function AccountClient({
     initialTab === "statements" ? "statements" : "overview",
   );
 
+  // The transaction whose details are open: a row of the list, or an entry of the expected balance.
+  const [inspectedTransaction, setInspectedTransaction] =
+    useState<Transaction | null>(null);
+
   // Add manual transaction modal
   const [isAddManualTransactionModalOpen, setIsAddManualTransactionOpen] =
     useState(false);
@@ -203,6 +209,11 @@ export default function AccountClient({
   };
 
   const loadedAccount = accountsData?.account;
+  // One set per account read: a new one makes the table rebuild its rows, under an open row's focus.
+  const readOnlyKeys = useMemo(
+    () => loadedAccount && readOnlyAccountKeys([loadedAccount]),
+    [loadedAccount],
+  );
   const listedAccount = accountsListData?.accounts.find(
     (candidate) => candidate.accountKey === loadedAccount?.accountKey,
   );
@@ -284,6 +295,11 @@ export default function AccountClient({
   const loadingMetrics =
     isLoadingAccountMetricsData && !isAccountMetricsPlaceholderData;
 
+  const loadedEntry = (transactionKey: number) =>
+    transactionsData?.transactions.find(
+      (transaction) => transaction.transactionKey === transactionKey,
+    );
+
   const overviewSections = (
     <>
       {/* Credit card statement */}
@@ -332,13 +348,16 @@ export default function AccountClient({
               <AccountTransactionsTable
                 layout="ledger"
                 transactions={transactionsForTable ?? []}
+                loadedTransactions={transactionsData.transactions}
+                inspectedTransaction={inspectedTransaction}
+                onInspectedTransactionChange={setInspectedTransaction}
                 categories={configsData?.categories ?? []}
                 withAccountFilter={false}
                 withAccountName={false}
                 withFilters={false}
                 withPagination={false}
                 sticky={false}
-                readOnlyAccountKeys={readOnlyAccountKeys([account])}
+                readOnlyAccountKeys={readOnlyKeys}
                 transactionDateRange={transactionDateRange}
                 setTransactionDateRange={(dataRange) =>
                   setTransactionDateRange(dataRange)
@@ -437,6 +456,18 @@ export default function AccountClient({
               />
             </div>
           ) : undefined
+        }
+        note={
+          <ExpectedBalance
+            account={account}
+            inOwnerCurrency={isMultiCurrency}
+            canOpenEntry={(key) => loadedEntry(key) !== undefined}
+            onOpenEntry={(key) => {
+              // The list, with the details it opens, is on a card's first tab.
+              setActiveTab("overview");
+              setInspectedTransaction(loadedEntry(key) ?? null);
+            }}
+          />
         }
         stats={
           loadingMetrics ? (
