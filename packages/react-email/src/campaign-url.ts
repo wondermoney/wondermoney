@@ -16,6 +16,7 @@ export const EMAIL_CAMPAIGNS = [
   "goal_first_plan",
   "import_reminder",
   "monthly_story",
+  "quiet_check_in",
   "weekly_insights",
   "while_away",
 ] as const;

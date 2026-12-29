@@ -2,32 +2,27 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { renderGoalFirstPlanEmail } from '@wondermoney/react-email';
 import { planPaths, type PlanStep, planSteps } from '@wondermoney/shared';
 
-import { instanceName } from '@config/instance-name';
 import { AppuserAccountType } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { TenantType } from '@entity/Tenant';
 import { visibleAccountToPersonSql } from '@service/account/account-visibility-sql';
 import { recordCommsEmailSent } from '@service/analytics/service-events.service';
 import { type ClaimedEmailRun, claimSentEmail, sendClaimedEmails } from '@service/email/claimed-email-run';
-import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
+import type { RenderedEmailOutcome } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
-import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
+import { type LifecycleAddress, sendLifecycleEmail, type UnsubscribeFor, verifiedLifecycleAddress } from '@service/email/lifecycle-email';
+import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
 import { noOptionalEmailSince, withinOptionalEmailWeeklyCap } from '@service/email/recent-optional-email';
 import { noArrivalInProgress } from '@service/email/setup-activity';
-import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
-import { FRONTEND_URL } from '@utils/constants';
 
 const DAY = 86_400_000;
 const EMAIL_TYPE = 'goal-first-plan:v1';
 
-interface Input {
-  appuserKey: number;
-  emailAddress: string;
-  language: AccountLanguage;
+interface Input extends LifecycleAddress {
   step: PlanStep;
 }
 
-interface Recipient extends Omit<Input, 'step'> {
+interface Recipient extends Omit<LifecycleAddress, 'emailVerified' | 'firstName'> {
   analyticsObjectedAt: Date | null;
   externalUserId: string;
   goals: unknown;
@@ -36,25 +31,17 @@ interface Recipient extends Omit<Input, 'step'> {
 
 export async function sendGoalFirstPlan(
   input: Input,
-  unsubscribeFor: (appuserKey: number, category: EmailCategory, language: AccountLanguage) => NotificationUnsubscribe = notificationUnsubscribe,
+  unsubscribeFor: UnsubscribeFor = notificationUnsubscribe,
 ): Promise<RenderedEmailOutcome> {
-  const home = `${FRONTEND_URL.replace(/\/$/u, '')}/${accountLocale(input.language)}`;
-  const unsubscribe = unsubscribeFor(input.appuserKey, EmailCategory.GROWTH, input.language);
-  const rendered = await renderGoalFirstPlanEmail({
-    brandName: instanceName(),
-    ctaUrl: home + planPaths[input.step],
-    language: copyLocale(input.language),
-    settingsUrl: `${home}/settings?tab=notifications`,
-    step: input.step,
-    unsubscribeUrl: unsubscribe.url,
-  });
-  return sendRenderedEmail({
-    headers: unsubscribe.headers,
-    html: rendered.html,
+  return sendLifecycleEmail(input, {
+    campaign: 'goal_first_plan',
     idempotencyKey: `${EMAIL_TYPE}:${input.appuserKey}`,
-    subject: rendered.subject,
-    text: rendered.text,
-    to: { email: input.emailAddress },
+    renderDetailed: (home, shared) => renderGoalFirstPlanEmail({
+      ...shared,
+      ctaUrl: home + planPaths[input.step],
+      step: input.step,
+    }),
+    unsubscribeFor,
   });
 }
 
@@ -106,9 +93,10 @@ export async function sendGoalFirstPlans(deps: {
       );
     },
     recipients,
-    send: ({ appuserKey, emailAddress, goals, hasCard, language }) => {
+    send: async (recipient) => {
+      const { appuserKey, emailAddress, goals, hasCard, language } = recipient;
       const step = planSteps(goals).find((choice) => choice !== 'card' || !hasCard) ?? 'budget';
-      return send({ appuserKey, emailAddress, language, step });
+      return send({ appuserKey, emailAddress, emailVerified: await verifiedLifecycleAddress(em, recipient), language, step });
     },
     spacingMs: deps.spacingMs,
   });

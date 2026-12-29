@@ -1629,11 +1629,12 @@
     },
     "verifyEmail": {
       "title": "Verifica la tua email per scansionare le ricevute",
-      "body": "La scansione delle ricevute richiede un indirizzo email verificato. Abbiamo inviato un link di verifica al tuo indirizzo email. Aprilo, poi riprova.",
-      "resend": "Invia di nuovo l'email di verifica",
+      "body": "La scansione delle ricevute richiede un indirizzo email verificato. Invia un link di conferma alla tua email, aprilo e riprova.",
+      "send": "Invia email di conferma",
+      "resend": "Invia di nuovo l'email di conferma",
       "sending": "Invio…",
-      "sent": "Email di verifica inviata. Controlla la tua casella di posta.",
-      "failed": "Impossibile inviare l'email di verifica. Riprova tra poco."
+      "sent": "Email di conferma inviata. Controlla la tua casella di posta.",
+      "failed": "Impossibile inviare l'email di conferma. Riprova tra poco."
     },
     "failures": {
       "demo": "La scansione delle ricevute non è disponibile in modalità demo.",
@@ -5125,12 +5126,13 @@
     },
     "verifyEmail": {
       "title": "Verifica la tua email per individuare queste colonne con l'IA",
-      "body": "L'IA può individuare le colonne di questo file quando la tua email è verificata. Abbiamo inviato un link di verifica al tuo indirizzo email. Aprilo, poi individua di nuovo le colonne. Non serve caricare di nuovo il file.",
-      "notYet": "La tua email non è ancora verificata. Apri il link e riprova.",
-      "sent": "Email di verifica inviata. Controlla la tua casella di posta.",
-      "failed": "Impossibile inviare l'email di verifica. Riprova tra poco.",
+      "body": "L'IA può individuare le colonne di questo file quando la tua email è verificata. Invia un link di conferma alla tua email, aprilo e individua di nuovo le colonne. Non serve caricare di nuovo il file.",
+      "notYet": "La tua email non è ancora verificata. Conferma il tuo indirizzo email e riprova.",
+      "sent": "Email di conferma inviata. Controlla la tua casella di posta.",
+      "failed": "Impossibile inviare l'email di conferma. Riprova tra poco.",
       "retry": "Individua di nuovo le colonne",
-      "resend": "Invia di nuovo l'email di verifica",
+      "send": "Invia email di conferma",
+      "resend": "Invia di nuovo l'email di conferma",
       "sending": "Invio…"
     }
   },

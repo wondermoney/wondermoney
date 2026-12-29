@@ -28,7 +28,7 @@ test("resending while signed out carries the original destination through verifi
   );
 
   await user.type(screen.getByRole("textbox", { name: /email/i }), "returning@example.test");
-  await user.click(screen.getByRole("button", { name: "Resend verification email" }));
+  await user.click(screen.getByRole("button", { name: enMessages.emailVerification.resend }));
 
   assert.match((await screen.findByRole("status")).textContent ?? "", /check your inbox/i);
   assert.deepEqual(auth.sendVerificationEmail.mock.calls, [[{

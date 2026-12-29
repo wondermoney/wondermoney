@@ -147,8 +147,14 @@ it('marks a localized link and unsubscribes only from tips', async () => {
     headers: { 'List-Unsubscribe': '<https://example.test/' + category + '>' },
     url: 'https://example.test/' + category,
   });
-  await sendGoalFirstPlan({ appuserKey: 1, emailAddress: 'person@example.test', language: SupportedLanguages.FR, step: 'goal' }, unsubscribe);
+  await sendGoalFirstPlan({ appuserKey: 1, emailAddress: 'person@example.test', emailVerified: true, language: SupportedLanguages.FR, step: 'goal' }, unsubscribe);
   const message = vi.mocked(sendRenderedEmail).mock.lastCall?.[0];
   expect(message?.headers).toEqual(unsubscribe(1, EmailCategory.GROWTH).headers);
   expect(message?.html).toContain('/fr/goals?create=true&amp;utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=goal_first_plan');
+
+  await sendGoalFirstPlan({ appuserKey: 1, emailAddress: 'person@example.test', emailVerified: false, language: SupportedLanguages.FR, step: 'goal' }, unsubscribe);
+  const generic = vi.mocked(sendRenderedEmail).mock.lastCall?.[0];
+  expect(generic?.html).toContain('/fr?utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=goal_first_plan');
+  expect(generic?.html).not.toContain('/fr/goals');
+  expect(generic?.headers).toEqual(message?.headers);
 });

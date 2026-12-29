@@ -225,7 +225,7 @@ describe('TransactionOcrScreen', () => {
     expect(onReset).toHaveBeenCalled()
   })
 
-  it('explains an unverified email instead of a generic failure, and resends the link', async () => {
+  it('explains an unverified email instead of a generic failure, and sends the link', async () => {
     const onResendVerification = jest.fn()
     const onReset = jest.fn()
     const { view, t } = await renderScreen({ phase: 'error', reason: 'unverified' }, { onResendVerification, onReset })
@@ -234,14 +234,14 @@ describe('TransactionOcrScreen', () => {
     expect(view.queryByTestId('transaction-ocr-verify-email-sent')).toBeNull()
     expect(view.queryByTestId('transaction-ocr-verify-email-failed')).toBeNull()
 
-    await fireEvent.press(view.getByRole('button', { name: t('transactionOcr.verifyEmail.resend') }))
+    await fireEvent.press(view.getByRole('button', { name: t('transactionOcr.verifyEmail.send') }))
     expect(onResendVerification).toHaveBeenCalledTimes(1)
     await fireEvent.press(view.getByRole('button', { name: t('transactionOcr.tryAgain') }))
     expect(onReset).toHaveBeenCalled()
     expect(view.getByRole('button', { name: t('transactionOcr.back') })).toBeOnTheScreen()
   })
 
-  it('disables resend while sending, then reports a sent or failed outcome', async () => {
+  it('disables send while sending, then reports a sent or failed outcome', async () => {
     const sending = await renderScreen({ phase: 'error', reason: 'unverified' }, { verificationResend: 'sending' })
     expect(sending.view.getByRole('button', { name: sending.t('transactionOcr.verifyEmail.sending') })).toBeDisabled()
     sending.view.unmount()
@@ -249,11 +249,12 @@ describe('TransactionOcrScreen', () => {
     const sent = await renderScreen({ phase: 'error', reason: 'unverified' }, { verificationResend: 'sent' })
     expect(sent.view.getByTestId('transaction-ocr-verify-email-sent')).toBeOnTheScreen()
     expect(sent.view.queryByTestId('transaction-ocr-verify-email-failed')).toBeNull()
+    expect(sent.view.getByRole('button', { name: sent.t('transactionOcr.verifyEmail.resend') })).toBeEnabled()
     sent.view.unmount()
 
     const failed = await renderScreen({ phase: 'error', reason: 'unverified' }, { verificationResend: 'failed' })
     expect(failed.view.getByTestId('transaction-ocr-verify-email-failed')).toBeOnTheScreen()
-    expect(failed.view.getByRole('button', { name: failed.t('transactionOcr.verifyEmail.resend') })).toBeEnabled()
+    expect(failed.view.getByRole('button', { name: failed.t('transactionOcr.verifyEmail.send') })).toBeEnabled()
   })
 
   it('keeps the verify-email panel out of other failures', async () => {

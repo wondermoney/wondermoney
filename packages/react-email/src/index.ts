@@ -99,6 +99,8 @@ import WelcomeEmail, {
   getWelcomePreheader,
   getWelcomeSubject,
 } from "./templates/welcome.js";
+import LifecycleTipEmail, { COPY as LIFECYCLE_TIPS, type LifecycleTipEmailProps } from "./templates/lifecycle-tip.js";
+import QuietCheckInEmail, { COPY as checkInCopy, type QuietCheckInEmailProps } from "./templates/quiet-check-in.js";
 import QuietEmail, {
   type QuietEmailProps,
   getQuietPreheader,
@@ -143,6 +145,8 @@ export type { FirstDataEmailProps } from "./templates/first-data.js";
 export type { FirstTransactionsNudgeEmailProps } from "./templates/first-transactions-nudge.js";
 export type { ImportReminderEmailProps } from "./templates/import-reminder.js";
 export type { LastActivationNudgeEmailProps } from "./templates/last-activation-nudge.js";
+export type { LifecycleTipEmailProps } from "./templates/lifecycle-tip.js";
+export type { QuietCheckInEmailProps } from "./templates/quiet-check-in.js";
 export type { QuietEmailProps } from "./templates/quiet.js";
 export type { SecurityAlertBrowser, SecurityAlertDevice, SecurityAlertEmailProps, SecurityAlertEvent, SecurityAlertOs } from "./types.js";
 export { EMAIL_CAMPAIGNS, type EmailCampaign } from "./campaign-url.js";
@@ -198,6 +202,15 @@ async function renderElement(element: ReactElement): Promise<Pick<RenderedEmail,
   ]);
 
   return { html, text };
+}
+
+export async function renderLifecycleTipEmail(props: LifecycleTipEmailProps): Promise<RenderedEmail> {
+  for (const field of ["ctaUrl", "settingsUrl", "unsubscribeUrl"] as const) {
+    assertWebUrl(field, props[field]);
+  }
+  const [subject, preheader] = LIFECYCLE_TIPS[props.language][props.campaign];
+  const output = await renderElement(createElement(LifecycleTipEmail, props));
+  return { subject, preheader, ...output };
 }
 
 export async function renderActivationNudgeEmail(
@@ -274,6 +287,15 @@ export async function renderGoalFirstPlanEmail(props: GoalFirstPlanEmailProps): 
   const plan = planCopy[props.language][props.step];
   const output = await renderElement(createElement(GoalFirstPlanEmail, props));
   return { subject: plan.heading, preheader: plan.body, ...output };
+}
+
+export async function renderQuietCheckInEmail(props: QuietCheckInEmailProps): Promise<RenderedEmail> {
+  for (const field of ["ctaUrl", "settingsUrl", "unsubscribeUrl"] as const) {
+    assertWebUrl(field, props[field]);
+  }
+  const { subject, preheader } = checkInCopy[props.language];
+  const output = await renderElement(createElement(QuietCheckInEmail, props));
+  return { subject, preheader, ...output };
 }
 
 /** What is new in the accounts of someone who has not used the app for some weeks: counts, never an amount. */
