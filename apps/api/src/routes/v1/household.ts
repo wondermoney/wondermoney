@@ -5,6 +5,7 @@ import {
   changeMemberRoleController,
   createInviteController,
   getHouseholdController,
+  getHouseholdJoinGuide,
   removeMemberController,
   resendInviteController,
   revokeInviteController,
@@ -17,6 +18,7 @@ const router = express.Router();
 // Everyone in the household can view it; owners and admins manage invites and roles (whom they
 // may act on is checked in the service), and only the owner hands the household on.
 router.get('/', getHouseholdController);
+router.get('/join-guide', getHouseholdJoinGuide);
 router.post('/invites', requireHouseholdManager, createInviteController);
 router.delete('/invites/:inviteId', requireHouseholdManager, revokeInviteController);
 router.post('/invites/:inviteId/resend', requireHouseholdManager, resendInviteController);

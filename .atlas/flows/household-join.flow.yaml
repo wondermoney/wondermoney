@@ -1,0 +1,6 @@
+name: household-join
+title: Find the household after joining as a viewer
+steps:
+  - on: app
+    screen: household-joined
+    landmarks: [View members, Skip]

@@ -2,7 +2,8 @@ import type { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 
 import { DI } from '@app/app';
-import { AppuserTenant } from '@entity/AppuserTenant';
+import { Account } from '@entity/Account';
+import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { HouseholdInvite } from '@entity/HouseholdInvite';
 import { authedContext } from '@middleware/authed-context';
 import { analyticsInviteRole, recordServiceEvent, requestPlatform } from '@service/analytics/service-events.service';
@@ -15,6 +16,7 @@ import {
   revokeHouseholdInvite,
 } from '@service/household/household-invite.service';
 import { changeMemberRole, leaveOrRemoveMember, transferOwnership } from '@service/household/household-membership.service';
+import { joinScope } from '@service/household/join-scope';
 import {
   acceptHouseholdInviteSchema,
   changeHouseholdMemberRoleSchema,
@@ -39,11 +41,14 @@ export async function acceptInviteController(req: Request, res: Response) {
   const { tenant, user } = authedContext(req);
   const {
     params: { token },
+    query,
   } = await zParse(acceptHouseholdInviteSchema, req);
   const joined = await acceptInviteAsExistingUser(DI.em, user, tenant, token);
   const membership = await DI.em.findOne(AppuserTenant, { appuserKey: user, deletedAt: null, recordActive: true, tenantKey: joined }, { fields: ['role'], filters: false });
   const role = membership ? analyticsInviteRole(membership.role) : null;
   if (role) await recordServiceEvent(DI.em, user, 'household_invite_accepted', { platform: requestPlatform(req), role, via: 'existing_account' });
+  // Older mobile clients expect an empty response.
+  if (query?.guide === '1') return res.json({ joinScope: joinScope(req.authUser?.session.id, user.appuserKey, joined.tenantKey) });
   return res.sendStatus(StatusCodes.OK);
 }
 
@@ -71,6 +76,18 @@ export async function createInviteController(req: Request, res: Response) {
 export async function getHouseholdController(req: Request, res: Response) {
   const { appuserKey, tenant } = authedContext(req);
   return res.json(await getHousehold(DI.em, tenant, appuserKey));
+}
+
+// The authenticated tenant stack has just checked the active membership and armed
+// the account visibility filter. Never return account data, even for an editor.
+export async function getHouseholdJoinGuide(req: Request, res: Response) {
+  const { appuserKey, tenant, tenantKey } = authedContext(req);
+  const scope = joinScope(req.authUser?.session.id, appuserKey, tenantKey);
+  const role = req.householdRole;
+  res.set('Cache-Control', 'private, no-store');
+  if (!scope || !role || role === HouseholdRole.OWNER) return res.json(null);
+  const account = await DI.em.findOne(Account, { closed: false, deletedAt: null, tenantKey: tenant }, { fields: ['accountKey'] });
+  return res.json({ hasAccounts: !!account, joinScope: scope, role });
 }
 
 // A manager removes a member below them, or a member leaves (self). Authorization is in the service.

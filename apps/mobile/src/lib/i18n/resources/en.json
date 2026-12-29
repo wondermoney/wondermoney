@@ -4093,6 +4093,18 @@
     }
   },
   "household": {
+    "guide": {
+      "title": "You joined the household",
+      "location": "Find Household in Settings to see who belongs to it.",
+      "admin": "You can manage members and viewers. Some accounts may be view-only.",
+      "member": "You can change shared budgets and goals. Some accounts may be view-only.",
+      "viewer": "You can view shared finances but can’t make changes.",
+      "empty": "No accounts are visible to you yet.",
+      "accounts": "View accounts",
+      "members": "View members",
+      "skip": "Skip",
+      "checking": "Checking your access…"
+    },
     "title": "Household",
     "helper": "Share your WonderMoney plan with the people in your household",
     "loading": "Loading your household…",

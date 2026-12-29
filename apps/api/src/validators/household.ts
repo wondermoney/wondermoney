@@ -43,6 +43,7 @@ export const acceptHouseholdInviteSchema = z.object({
   params: z.object({
     token: z.string().min(1).max(256),
   }),
+  query: z.object({ guide: z.literal('1').optional() }).optional(),
 });
 
 export const validateHouseholdInviteSchema = z.object({

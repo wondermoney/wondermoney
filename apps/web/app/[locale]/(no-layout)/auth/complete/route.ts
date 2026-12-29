@@ -20,8 +20,10 @@ import {
 } from "@/lib/auth/auth-error-redirect";
 import { getSafeNextPath, withNextParam } from "@/lib/auth/safe-next-path";
 import { expireBetterAuthCookies } from "@/lib/auth/stale-session";
+import { isJoinScope, JOIN_COOKIE, joinCookiePath, joinGuidePath } from "@/lib/household/join-guide";
 
 type AuthCallbackResponse = {
+  joinScope?: string;
   outcome?: "demo" | "login" | "signup";
   method?: string;
 };
@@ -177,6 +179,14 @@ async function completeAuth(request: NextRequest) {
       successUrl.searchParams.set("signup_source", "auth_complete");
     }
 
+    if (isJoinScope(callbackResult?.joinScope)) {
+      const guide = new URL(joinGuidePath(locale), safeOrigin);
+      for (const param of SIGNUP_COMPLETION_QUERY_PARAMS) {
+        const value = successUrl.searchParams.get(param);
+        if (value) guide.searchParams.set(param, value);
+      }
+      return { cookiePath: joinCookiePath(locale), errorUrl, ok: true as const, scope: callbackResult.joinScope, successUrl: guide };
+    }
     return { errorUrl, ok: true as const, successUrl };
   } catch (error) { // no-excuse-ok: catch -- HTTP boundary normalizes callback failures
     if (getApiErrorCode(error) === API_ERROR_CODE.ACCOUNT_RECONNECT_EMAIL_UNVERIFIED) {
@@ -193,6 +203,9 @@ export async function GET(request: NextRequest) {
   const result = await completeAuth(request);
 
   const response = NextResponse.redirect(result.ok ? result.successUrl : result.errorUrl);
+  if (result.scope) {
+    response.cookies.set(JOIN_COOKIE, result.scope, { maxAge: 60, path: result.cookiePath, sameSite: "lax" });
+  }
   if (result.clearProvisionalCookies) expireBetterAuthCookies(request, response);
   return response;
 }

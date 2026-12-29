@@ -15,6 +15,14 @@ manual-account-review:
       any: [Edit details]
   notes:
     - Use an English build signed in to a fresh local account with onboarding required. Stop before writing.
+household-joined:
+  checks:
+    - label: View members
+      any: [View members]
+    - label: Skip
+      any: [Skip]
+  notes:
+    - Start with a freshly joined English viewer and no accounts visible. Use a fresh handoff per profile.
 first-spending:
   checks:
     - label: Review expenses without a category

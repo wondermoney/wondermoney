@@ -10,7 +10,7 @@ import { createAcceptHouseholdInviteEndpoint } from './household-contract'
  * every cached query (accounts, budgets, the household itself) is reset and refetched.
  */
 export function useAcceptHouseholdInvite() {
-  const { runtime, blockAccess } = useProductRuntime()
+  const { runtime, blockAccess, setJoinScope } = useProductRuntime()
   if (!runtime) throw new Error('useAcceptHouseholdInvite requires an authenticated runtime')
   const queryClient = useQueryClient()
 
@@ -18,7 +18,8 @@ export function useAcceptHouseholdInvite() {
     retry: false,
     networkMode: 'always',
     mutationFn: (token: string) => runtime.apiClient.write(createAcceptHouseholdInviteEndpoint(token), {
-      commit: () => {
+      commit: (result) => {
+        if (result?.joinScope) setJoinScope(result.joinScope)
         void queryClient.resetQueries()
       },
     }),

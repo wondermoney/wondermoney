@@ -1,3 +1,4 @@
+import { HouseholdJoinGuide } from "@/components/auth/HouseholdJoinGuide";
 import {
   JoinInviteFlow,
   JoinInviteInvalid,
@@ -27,15 +28,23 @@ export default async function JoinPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ token?: string | string[] }>;
+  searchParams: Promise<{ joined?: string; token?: string | string[] }>;
 }) {
   const { locale } = await params;
-  const { token: rawToken } = await searchParams;
+  const { joined, token: rawToken } = await searchParams;
   const token = typeof rawToken === "string" ? rawToken.trim() : "";
   const [instanceName, session] = await Promise.all([
     getInstanceName(),
     getServerSession(),
   ]);
+
+  if (!token && joined === "1" && typeof session?.user.id === "string") {
+    return (
+      <JoinShell>
+        <HouseholdJoinGuide locale={locale} userId={session.user.id} />
+      </JoinShell>
+    );
+  }
 
   if (!token) {
     return (

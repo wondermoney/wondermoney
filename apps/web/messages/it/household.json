@@ -1,5 +1,17 @@
 {
   "household": {
+    "guide": {
+      "title": "Ora fai parte della famiglia",
+      "location": "In Impostazioni, apri Famiglia per vedere chi ne fa parte.",
+      "admin": "Puoi gestire membri e osservatori. Alcuni conti possono essere di sola lettura.",
+      "member": "Puoi modificare i budget e gli obiettivi condivisi. Alcuni conti possono essere di sola lettura.",
+      "viewer": "Puoi vedere le finanze condivise, ma non puoi apportare modifiche.",
+      "empty": "Non ci sono ancora conti visibili per te.",
+      "accounts": "Vedi conti",
+      "members": "Vedi membri",
+      "skip": "Salta",
+      "checking": "Verifica del tuo accesso…"
+    },
     "title": "Famiglia",
     "description": "Condividi conti, budget e obiettivi con le persone con cui vivi.",
     "roles": {

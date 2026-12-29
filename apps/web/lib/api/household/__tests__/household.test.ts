@@ -215,7 +215,7 @@ test("acceptHouseholdInvite POSTs to the token's accept route with no body; succ
   } as HouseholdAcceptClient;
 
   await acceptHouseholdInvite("a/b c", client);
-  assert.deepEqual(calls, [["/v1/household/invites/a%2Fb%20c/accept"]]);
+  assert.deepEqual(calls, [["/v1/household/invites/a%2Fb%20c/accept?guide=1"]]);
 
   const reloaded: string[] = [];
   const options = getAcceptHouseholdInviteMutationOptions("pt", client, (locale) =>

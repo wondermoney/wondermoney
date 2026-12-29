@@ -18,6 +18,11 @@ journeys:
     sources:
       - apps/mobile/src/features/onboarding/onboarding-create-account-route.tsx
       - apps/mobile/src/features/accounts/offline-account-create-screen.tsx
+  household-join:
+    title: Find the household after joining as a viewer
+    screens: [household-joined]
+    flows: { web: household-join-web }
+    sources: [apps/web/components/auth/HouseholdJoinGuide.tsx, apps/web/lib/household/join-guide.ts, apps/mobile/src/features/household/household-join-guide.tsx, apps/api/src/controller/household.ts]
   first-spending:
     title: Review uncategorized spending
     screens: [first-spending, uncategorized-spending]

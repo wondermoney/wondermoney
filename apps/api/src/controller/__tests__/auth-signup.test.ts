@@ -298,7 +298,7 @@ describe('auth callback signup', () => {
     expect(mocked.recordSignup).toHaveBeenCalledOnce();
     expect(mocked.consumeInvite).toHaveBeenCalledWith(expect.anything(), invite, appuser);
     expect(mocked.provisionHomeTenant).not.toHaveBeenCalled();
-    expect(response.json).toHaveBeenCalledWith({ appuserKey: appuser.appuserKey, method: 'email', outcome: 'signup' });
+    expect(response.json).toHaveBeenCalledWith({ appuserKey: appuser.appuserKey, joinScope: expect.stringMatching(/^[a-f0-9]{64}$/), method: 'email', outcome: 'signup' });
   });
 
   it('propagates an invalid invite during signup before creating the account', async () => {
