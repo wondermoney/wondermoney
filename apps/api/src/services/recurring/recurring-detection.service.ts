@@ -2,7 +2,7 @@ import { type FilterQuery, raw, type RequiredEntityData } from '@mikro-orm/core'
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { DI } from '@app/app';
-import { HIDDEN_FILTER, onLiveAccountCond } from '@app/database/filters/tenant-filter';
+import { HIDDEN_FILTER, LIVE_ACCOUNT_FILTER, onLiveAccountCond } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Currency } from '@entity/Currency';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
@@ -193,6 +193,9 @@ export async function detectRecurringCandidatesForTenant(tenantKey: number, opti
     const transactions = charges.filter((transaction) => !transaction.hidden);
     const transactionByKey = new Map(transactions.map((transaction) => [transaction.transactionKey, transaction]));
     const candidates = buildRecurringCandidatesFromTransactions(transactions, { referenceDate });
+    // The charges read above settle which accounts count. An account deleted since then must not hide
+    // its series here: it would get a second one.
+    const evenIfDeletedSince = { filters: { [LIVE_ACCOUNT_FILTER]: false } };
     let created = 0;
     let updated = 0;
     let skipped = 0;
@@ -204,7 +207,7 @@ export async function detectRecurringCandidatesForTenant(tenantKey: number, opti
         deletedAt: null,
         normalizedMerchantKey: candidate.normalizedMerchantKey,
         tenantKey: getTenantRef(tenantKey, em),
-      });
+      }, evenIfDeletedSince);
       if (existing?.status === RecurringSeriesStatus.dismissed) { skipped += 1; continue; }
 
       const series = existing ?? em.create(RecurringSeries, { tenantKey: getTenantRef(tenantKey, em) }, { partial: true });
@@ -266,7 +269,7 @@ export async function detectRecurringCandidatesForTenant(tenantKey: number, opti
           deletedAt: null,
           recurringSeriesKey: series,
           transactionKey: candidate.transactionKeys,
-        } as FilterQuery<RecurringOccurrence>);
+        } as FilterQuery<RecurringOccurrence>, evenIfDeletedSince);
         const existingOccurrenceKeys = new Set(existingOccurrences.map((occurrence) => occurrence.transactionKey?.transactionKey ?? occurrence.transactionKey));
 
         for (const transactionKey of candidate.transactionKeys) {

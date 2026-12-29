@@ -1,3 +1,4 @@
+import { EntityManager } from '@mikro-orm/core';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -14,7 +15,7 @@ import type { Appuser } from '@entity/Appuser';
 import type { Category } from '@entity/Category';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
 import { RecurringSeries } from '@entity/RecurringSeries';
-import type { Transaction } from '@entity/Transaction';
+import { Transaction } from '@entity/Transaction';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import accountRoutes from '@route/account';
 import budgetRoutes from '@route/budget';
@@ -232,6 +233,31 @@ describe('the recurring payments of a deleted account', () => {
       await expect(detectRecurringCandidatesForTenant(tenantKey)).resolves.toEqual({ created: 0, skipped: 0, updated: 0 });
       await em.nativeUpdate(Account, { accountKey: doomed.accountKey }, { deletedAt: null });
       await expect(detectRecurringCandidatesForTenant(tenantKey)).resolves.toEqual({ created: 0, skipped: 0, updated: 1 });
+      expect(await found()).toEqual(['Deleted stream']);
+    });
+
+    it('makes no second series when the account is deleted while it runs', async () => {
+      const em = db.em();
+      const household = await seedHousehold(em);
+      const doomed = await addAccount(em, household);
+      await addCharges(household, doomed, 'Deleted stream');
+      const { tenantKey } = household.tenant;
+      await detectRecurringCandidatesForTenant(tenantKey);
+
+      // The account goes right after detection has read its charges. On detection's own connection: the
+      // test database has no other one free, and later reads see a committed deletion the same way.
+      const find = Reflect.get(EntityManager.prototype, 'find') as (this: EntityManager, ...args: unknown[]) => Promise<never[]>;
+      const spy = vi.spyOn(EntityManager.prototype, 'find').mockImplementation(async function (this: EntityManager, ...args: unknown[]) {
+        const rows = await find.apply(this, args);
+        if (args[0] === Transaction) await this.nativeUpdate(Account, { accountKey: doomed.accountKey }, { deletedAt: new Date() });
+        return rows;
+      });
+      try {
+        await expect(detectRecurringCandidatesForTenant(tenantKey)).resolves.toEqual({ created: 0, skipped: 0, updated: 1 });
+      } finally {
+        spy.mockRestore();
+      }
+      expect((await db.em().findOneOrFail(Account, { accountKey: doomed.accountKey }, { filters: false })).deletedAt).toBeTruthy();
       expect(await found()).toEqual(['Deleted stream']);
     });
 
