@@ -1,6 +1,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import type { RenderedEmailOutcome } from '@service/email/email';
+import { isWithinOptionalEmailWeeklyCap } from '@service/email/recent-optional-email';
 
 export interface CrossingReservation {
   budgetKey: number;
@@ -13,7 +14,7 @@ export interface CrossingReservation {
 
 export type FinancialDeliveryResult =
   | { deliveryKey: string; newlyAcquiredCrossingKeys: string[]; result: 'reserved'; snapshot: Record<string, unknown> }
-  | { reason: 'already_claimed' | 'no_new_claims'; result: 'suppressed' }
+  | { reason: 'already_claimed' | 'no_new_claims' | 'weekly_cap_reached'; result: 'suppressed' }
   | { result: 'accepted' }
   | { result: 'permanent_failed' }
   | { result: 'retryable_failed' }
@@ -142,10 +143,13 @@ export class FinancialEmailReservationService {
    * was sent, refused for good, has an unclear outcome or is held by another worker is left out;
    * it never holds back the others.
    */
-  async reserveBudget(input: { appuserKey: number; crossings: CrossingReservation[]; localDate: string; snapshot: Record<string, unknown> }): Promise<FinancialDeliveryResult> {
+  async reserveBudget(input: { appuserKey: number; crossings: CrossingReservation[]; localDate: string; now?: Date; snapshot: Record<string, unknown> }): Promise<FinancialDeliveryResult> {
     const deliveryKey = budgetEnvelopeKey(input.localDate);
     if (input.crossings.length === 0) return { reason: 'no_new_claims', result: 'suppressed' };
     return this.withRecipientLock(input.appuserKey, async (tx) => {
+      if (!(await isWithinOptionalEmailWeeklyCap(tx, input.appuserKey, input.now ?? new Date(), { excludeEmailType: deliveryKey }))) {
+        return { reason: 'weekly_cap_reached', result: 'suppressed' } as const;
+      }
       const aggregate = await acquireSentEmail(tx, input.appuserKey, deliveryKey, input.snapshot);
       if (!aggregate.acquired) return { reason: 'already_claimed', result: 'suppressed' } as const;
       const newlyAcquiredCrossingKeys = await claimCrossings(input.crossings, async (crossingKey) =>
@@ -163,16 +167,26 @@ export class FinancialEmailReservationService {
     });
   }
 
-  async reserveMonthly(input: { appuserKey: number; month: number; snapshot: Record<string, unknown>; year: number }): Promise<FinancialDeliveryResult> {
+  async reserveMonthly(input: { appuserKey: number; month: number; now?: Date; snapshot: Record<string, unknown>; year: number }): Promise<FinancialDeliveryResult> {
     const deliveryKey = monthlyEnvelopeKey(input.year, input.month);
-    const reserved = await this.withRecipientLock(input.appuserKey, (tx) => acquireSentEmail(tx, input.appuserKey, deliveryKey, input.snapshot));
-    return reserved.acquired ? { deliveryKey, newlyAcquiredCrossingKeys: [], result: 'reserved', snapshot: reserved.snapshot ?? input.snapshot } : { reason: 'already_claimed', result: 'suppressed' };
+    return this.withRecipientLock(input.appuserKey, async (tx) => {
+      if (!(await isWithinOptionalEmailWeeklyCap(tx, input.appuserKey, input.now ?? new Date(), { excludeEmailType: deliveryKey }))) {
+        return { reason: 'weekly_cap_reached', result: 'suppressed' } as const;
+      }
+      const reserved = await acquireSentEmail(tx, input.appuserKey, deliveryKey, input.snapshot);
+      return reserved.acquired ? { deliveryKey, newlyAcquiredCrossingKeys: [], result: 'reserved', snapshot: reserved.snapshot ?? input.snapshot } : { reason: 'already_claimed', result: 'suppressed' };
+    });
   }
 
-  async reserveWeekly(input: { appuserKey: number; isoWeek: number; isoWeekYear: number; snapshot: Record<string, unknown> }): Promise<FinancialDeliveryResult> {
+  async reserveWeekly(input: { appuserKey: number; isoWeek: number; isoWeekYear: number; now?: Date; snapshot: Record<string, unknown> }): Promise<FinancialDeliveryResult> {
     const deliveryKey = weeklyEnvelopeKey(input.isoWeekYear, input.isoWeek);
-    const reserved = await this.withRecipientLock(input.appuserKey, (tx) => acquireSentEmail(tx, input.appuserKey, deliveryKey, input.snapshot));
-    return reserved.acquired ? { deliveryKey, newlyAcquiredCrossingKeys: [], result: 'reserved', snapshot: reserved.snapshot ?? input.snapshot } : { reason: 'already_claimed', result: 'suppressed' };
+    return this.withRecipientLock(input.appuserKey, async (tx) => {
+      if (!(await isWithinOptionalEmailWeeklyCap(tx, input.appuserKey, input.now ?? new Date(), { excludeEmailType: deliveryKey }))) {
+        return { reason: 'weekly_cap_reached', result: 'suppressed' } as const;
+      }
+      const reserved = await acquireSentEmail(tx, input.appuserKey, deliveryKey, input.snapshot);
+      return reserved.acquired ? { deliveryKey, newlyAcquiredCrossingKeys: [], result: 'reserved', snapshot: reserved.snapshot ?? input.snapshot } : { reason: 'already_claimed', result: 'suppressed' };
+    });
   }
 
   async transitionOutcome(appuserKey: number, deliveryKey: string, outcome: RenderedEmailOutcome): Promise<FinancialDeliveryResult> {

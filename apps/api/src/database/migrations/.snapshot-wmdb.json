@@ -2962,6 +2962,23 @@
           ],
           "mappedType": "enum"
         },
+        "last_activation_email_at": {
+          "name": "last_activation_email_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
         "last_name": {
           "name": "last_name",
           "type": "varchar(255)",

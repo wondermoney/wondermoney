@@ -85,7 +85,7 @@ describe('financial email per-user fan-in', () => {
     const orchestration = { deliverBudget: vi.fn() };
     const preferences = { getFreshWorkerEligibility: vi.fn().mockResolvedValue({ currencyCode: 'EUR', deliverySupported: true, effectiveEnabled: true, emailAddress: 'user@example.com', firstName: 'User' }) };
     const reservations = { inspectBudgetClaims: vi.fn().mockResolvedValue({ newCrossingKeys: ['ba:c:1:1:2:202607:80'], reason: 'new_claims' }) };
-    const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: { count: vi.fn().mockResolvedValue(1), getConnection: () => ({ execute }) } as unknown as Dep<'em'>, now: () => new Date('2026-07-18T09:00:00Z'), orchestration: orchestration as unknown as Dep<'orchestration'>, preferences: preferences as unknown as Dep<'preferences'>, rendering: rendering as unknown as Dep<'rendering'>, reservations: reservations as unknown as Dep<'reservations'> });
+    const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: { count: vi.fn().mockResolvedValue(1), getConnection: () => ({ execute }) } as unknown as Dep<'em'>, now: () => new Date('2026-07-18T09:00:00Z'), orchestration: orchestration as unknown as Dep<'orchestration'>, preferences: preferences as unknown as Dep<'preferences'>, rendering: rendering as unknown as Dep<'rendering'>, reservations: reservations as unknown as Dep<'reservations'>, withinWeeklyCap: () => Promise.resolve(true) });
     await expect(service.process({ appuserKey: 7, dryRun: true, scheduledFor: '2026-07-18T08:00:00Z', stream: 'budget' })).resolves.toMatchObject({ reason: 'renderable', result: 'dry_run' });
     expect(aggregation.aggregateBudgetThresholds).toHaveBeenCalledTimes(2);
     expect(rendering.renderBudget).toHaveBeenCalledOnce();
@@ -97,7 +97,7 @@ describe('financial email per-user fan-in', () => {
     const aggregation = { aggregateBudgetThresholds: vi.fn().mockResolvedValue({ appuserKey: 7, diagnostics: {}, facts: [{ actualPercentage: '80', amountBudgeted: '100', amountSpent: '80', budgetKey: 1, budgetName: 'B', budgetTemplateCategoryKey: 2, categoryKey: 3, categoryName: 'C', claimThresholds: [80], currencyCode: 'EUR', month: 7, parentCategoryName: 'P', remainingOrOverAmount: '20', state: 'near', threshold: 80, year: 2026 }], period: { day: range, localDate: '2026-07-18', month: 7, monthRange: range, scheduledFor: new Date('2026-07-18T08:00:00Z'), year: 2026 }, status: 'ok', suppressedBudgets: [], tenantKey: 1 }) };
     const preferences = { getFreshWorkerEligibility: vi.fn().mockResolvedValueOnce({ currencyCode: 'EUR', deliverySupported: true, effectiveEnabled: true, emailAddress: 'old@example.com', firstName: null }).mockResolvedValueOnce({ currencyCode: 'EUR', deliverySupported: false, effectiveEnabled: false, emailAddress: 'changed@example.com', firstName: null }) };
     const orchestration = { deliverBudget: vi.fn() };
-    const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: { count: vi.fn().mockResolvedValue(1), getConnection: () => ({ execute }) } as unknown as Dep<'em'>, now: () => new Date('2026-07-18T09:00:00Z'), orchestration: orchestration as unknown as Dep<'orchestration'>, preferences: preferences as unknown as Dep<'preferences'> });
+    const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: { count: vi.fn().mockResolvedValue(1), getConnection: () => ({ execute }) } as unknown as Dep<'em'>, now: () => new Date('2026-07-18T09:00:00Z'), orchestration: orchestration as unknown as Dep<'orchestration'>, preferences: preferences as unknown as Dep<'preferences'>, withinWeeklyCap: () => Promise.resolve(true) });
     await expect(service.process({ appuserKey: 7, scheduledFor: '2026-07-18T08:00:00Z', stream: 'budget' })).resolves.toMatchObject({ reason: 'eligibility_changed', result: 'suppressed' });
     expect(orchestration.deliverBudget).not.toHaveBeenCalled();
   });
@@ -107,9 +107,78 @@ describe('financial email per-user fan-in', () => {
     const aggregation = { aggregateBudgetThresholds: vi.fn().mockResolvedValue({ appuserKey: 7, diagnostics: {}, facts: [{ actualPercentage: '80', amountBudgeted: '100', amountSpent: '80', budgetKey: 1, budgetName: 'B', budgetTemplateCategoryKey: 2, categoryKey: 3, categoryName: 'C', claimThresholds: [80], currencyCode: 'EUR', month: 7, parentCategoryName: 'P', remainingOrOverAmount: '20', state: 'near', threshold: 80, year: 2026 }], period: { day: range, localDate: '2026-07-18', month: 7, monthRange: range, scheduledFor: new Date('2026-07-18T08:00:00Z'), year: 2026 }, status: 'ok', suppressedBudgets: [], tenantKey: 1 }) };
     const preferences = { getFreshWorkerEligibility: vi.fn().mockResolvedValue({ currencyCode: 'EUR', deliverySupported: true, effectiveEnabled: true, emailAddress: 'user@example.com', firstName: null }) };
     const orchestration = { deliverBudget: vi.fn() };
-    const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: { count: vi.fn().mockResolvedValue(1), getConnection: () => ({ execute }) } as unknown as Dep<'em'>, now: () => new Date('2026-07-18T09:00:00Z'), orchestration: orchestration as unknown as Dep<'orchestration'>, preferences: preferences as unknown as Dep<'preferences'> });
+    const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: { count: vi.fn().mockResolvedValue(1), getConnection: () => ({ execute }) } as unknown as Dep<'em'>, now: () => new Date('2026-07-18T09:00:00Z'), orchestration: orchestration as unknown as Dep<'orchestration'>, preferences: preferences as unknown as Dep<'preferences'>, withinWeeklyCap: () => Promise.resolve(true) });
     await expect(service.process({ appuserKey: 7, scheduledFor: '2026-07-18T08:00:00Z', stream: 'budget' })).resolves.toMatchObject({ reason: 'eligibility_changed', result: 'suppressed' });
     expect(orchestration.deliverBudget).not.toHaveBeenCalled();
+  });
+
+  it('skips Weekly insights on Monday 2027-02-01 (1st of the month in Lisbon) before reading eligibility or aggregating', async () => {
+    const preferences = { getFreshWorkerEligibility: vi.fn() };
+    const aggregation = { aggregateWeeklyInsights: vi.fn() };
+    const service = new FinancialEmailUserWorkerService({
+      aggregation: aggregation as unknown as Dep<'aggregation'>,
+      em: {} as unknown as Dep<'em'>,
+      now: () => new Date('2027-02-01T09:00:00Z'),
+      preferences: preferences as unknown as Dep<'preferences'>,
+    });
+    await expect(service.process({ appuserKey: 7, scheduledFor: '2027-02-01T09:00:00Z', stream: 'weekly' })).resolves.toMatchObject({
+      reason: 'skipped_monthly_story_day',
+      result: 'suppressed',
+    });
+    expect(preferences.getFreshWorkerEligibility).not.toHaveBeenCalled();
+    expect(aggregation.aggregateWeeklyInsights).not.toHaveBeenCalled();
+  });
+
+  it('suppresses budget email when weekly cap is reached while still sending budget push', async () => {
+    const execute = vi.fn().mockResolvedValueOnce([{ tenantKey: 1 }]);
+    const facts = [{ actualPercentage: '85', amountBudgeted: '100', amountSpent: '85', budgetKey: 1, budgetName: 'B', budgetTemplateCategoryKey: 2, categoryKey: 3, categoryName: 'C', claimThresholds: [80], currencyCode: 'EUR', month: 7, parentCategoryName: 'P', remainingOrOverAmount: '15', state: 'near', threshold: 80, year: 2026 }];
+    const aggregation = { aggregateBudgetThresholds: vi.fn().mockResolvedValue({ appuserKey: 7, diagnostics: {}, facts, period: { day: range, localDate: '2026-07-18', month: 7, monthRange: range, scheduledFor: new Date('2026-07-18T08:00:00Z'), year: 2026 }, status: 'ok', suppressedBudgets: [], tenantKey: 1 }) };
+    const preferences = { getFreshWorkerEligibility: vi.fn().mockResolvedValue({ currencyCode: 'EUR', deliverySupported: true, effectiveEnabled: true, emailAddress: 'user@example.com', firstName: null }) };
+    const orchestration = { deliverBudget: vi.fn() };
+    const budgetPush = { notify: vi.fn().mockResolvedValue(undefined), wants: vi.fn().mockResolvedValue(true) };
+    const service = new FinancialEmailUserWorkerService({
+      aggregation: aggregation as unknown as Dep<'aggregation'>,
+      budgetPush: budgetPush as unknown as Dep<'budgetPush'>,
+      em: { getConnection: () => ({ execute }) } as unknown as Dep<'em'>,
+      now: () => new Date('2026-07-18T09:00:00Z'),
+      orchestration: orchestration as unknown as Dep<'orchestration'>,
+      preferences: preferences as unknown as Dep<'preferences'>,
+      withinWeeklyCap: () => Promise.resolve(false),
+    });
+
+    await expect(service.process({ appuserKey: 7, scheduledFor: '2026-07-18T08:00:00Z', stream: 'budget' })).resolves.toMatchObject({
+      reason: 'weekly_cap_reached',
+      result: 'suppressed',
+    });
+    expect(budgetPush.notify).toHaveBeenCalledOnce();
+    expect(orchestration.deliverBudget).not.toHaveBeenCalled();
+  });
+
+  it.each(['weekly', 'monthlyStory'] as const)('suppresses %s before aggregating when weekly cap is reached', async (stream) => {
+    const execute = vi.fn().mockResolvedValueOnce([{ tenantKey: 1 }]);
+    const aggregation = { aggregateMonthlyStory: vi.fn(), aggregateWeeklyInsights: vi.fn() };
+    const householdsWithActivity = vi.fn();
+    const preferences = { getFreshWorkerEligibility: vi.fn().mockResolvedValue({ currencyCode: 'EUR', deliverySupported: true, effectiveEnabled: true, emailAddress: 'user@example.com', firstName: null }) };
+    const orchestration = { deliverMonthlyStory: vi.fn(), deliverWeekly: vi.fn() };
+    const service = new FinancialEmailUserWorkerService({
+      aggregation: aggregation as unknown as Dep<'aggregation'>,
+      em: { getConnection: () => ({ execute }) } as unknown as Dep<'em'>,
+      householdsWithActivity,
+      now: () => new Date('2026-07-20T09:00:00Z'),
+      orchestration: orchestration as unknown as Dep<'orchestration'>,
+      preferences: preferences as unknown as Dep<'preferences'>,
+      withinWeeklyCap: () => Promise.resolve(false),
+    });
+
+    await expect(service.process({ appuserKey: 7, scheduledFor: '2026-07-20T08:00:00Z', stream })).resolves.toMatchObject({
+      reason: 'weekly_cap_reached',
+      result: 'suppressed',
+    });
+    expect(aggregation.aggregateWeeklyInsights).not.toHaveBeenCalled();
+    expect(aggregation.aggregateMonthlyStory).not.toHaveBeenCalled();
+    expect(householdsWithActivity).not.toHaveBeenCalled();
+    expect(orchestration.deliverWeekly).not.toHaveBeenCalled();
+    expect(orchestration.deliverMonthlyStory).not.toHaveBeenCalled();
   });
 
   describe('monthlyStory', () => {
@@ -153,7 +222,7 @@ describe('financial email per-user fan-in', () => {
       const preferences = { getFreshWorkerEligibility: vi.fn().mockResolvedValue({ currencyCode: 'EUR', deliverySupported: true, effectiveEnabled: true, emailAddress: 'user@example.com', firstName: 'User', language: SupportedLanguages.EN }) };
       const narrative = { generate: vi.fn().mockResolvedValue({ sentences: ['You spent less than usual this month.'], source: 'skeleton' }) };
       const em = scopableEm({ count: vi.fn().mockResolvedValue(1), find: vi.fn().mockResolvedValue([]), findOneOrFail: vi.fn().mockResolvedValue({ appuserKey: 7 }), getConnection: () => ({ execute }) });
-      const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: em as unknown as Dep<'em'>, householdsWithActivity: activeHousehold, narrative: narrative as unknown as Dep<'narrative'>, now: () => new Date('2026-08-01T09:00:00Z'), orchestration: orchestration as unknown as Dep<'orchestration'>, preferences: preferences as unknown as Dep<'preferences'>, rendering: rendering as unknown as Dep<'rendering'> });
+      const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: em as unknown as Dep<'em'>, householdsWithActivity: activeHousehold, narrative: narrative as unknown as Dep<'narrative'>, now: () => new Date('2026-08-01T09:00:00Z'), orchestration: orchestration as unknown as Dep<'orchestration'>, preferences: preferences as unknown as Dep<'preferences'>, rendering: rendering as unknown as Dep<'rendering'>, withinWeeklyCap: () => Promise.resolve(true) });
 
       const outcome = await service.process({ appuserKey: 7, scheduledFor: '2026-08-01T09:00:00Z', stream: 'monthlyStory' });
 
@@ -177,7 +246,7 @@ describe('financial email per-user fan-in', () => {
       const preferences = { getFreshWorkerEligibility: vi.fn().mockResolvedValue({ currencyCode: 'EUR', deliverySupported: true, effectiveEnabled: true, emailAddress: 'user@example.com', firstName: 'User', language: SupportedLanguages.EN }) };
       const narrative = { generate: vi.fn().mockResolvedValue({ sentences: ['You spent less than usual this month.'], source: 'skeleton' }) };
       const em = scopableEm({ count: vi.fn().mockResolvedValue(1), find: vi.fn().mockResolvedValue([]), findOneOrFail: vi.fn().mockResolvedValue({ appuserKey: 7, preferences: { aiHidden: true } }), getConnection: () => ({ execute }) });
-      const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: em as unknown as Dep<'em'>, householdsWithActivity: activeHousehold, narrative: narrative as unknown as Dep<'narrative'>, now: () => new Date('2026-08-01T09:00:00Z'), orchestration: orchestration as unknown as Dep<'orchestration'>, preferences: preferences as unknown as Dep<'preferences'>, rendering: rendering as unknown as Dep<'rendering'> });
+      const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: em as unknown as Dep<'em'>, householdsWithActivity: activeHousehold, narrative: narrative as unknown as Dep<'narrative'>, now: () => new Date('2026-08-01T09:00:00Z'), orchestration: orchestration as unknown as Dep<'orchestration'>, preferences: preferences as unknown as Dep<'preferences'>, rendering: rendering as unknown as Dep<'rendering'>, withinWeeklyCap: () => Promise.resolve(true) });
 
       const outcome = await service.process({ appuserKey: 7, scheduledFor: '2026-08-01T09:00:00Z', stream: 'monthlyStory' });
 
@@ -193,7 +262,7 @@ describe('financial email per-user fan-in', () => {
       const preferences = { getFreshWorkerEligibility: vi.fn().mockResolvedValue({ currencyCode: 'EUR', deliverySupported: true, effectiveEnabled: true, emailAddress: 'user@example.com', firstName: 'User', language: SupportedLanguages.EN }) };
       const narrative = { generate: vi.fn() };
       const em = { count: vi.fn().mockResolvedValue(1), find: vi.fn(), findOneOrFail: vi.fn(), getConnection: () => ({ execute }) };
-      const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: em as unknown as Dep<'em'>, householdsWithActivity: activeHousehold, narrative: narrative as unknown as Dep<'narrative'>, now: () => new Date('2026-08-01T09:00:00Z'), orchestration: orchestration as unknown as Dep<'orchestration'>, preferences: preferences as unknown as Dep<'preferences'>, rendering: rendering as unknown as Dep<'rendering'> });
+      const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: em as unknown as Dep<'em'>, householdsWithActivity: activeHousehold, narrative: narrative as unknown as Dep<'narrative'>, now: () => new Date('2026-08-01T09:00:00Z'), orchestration: orchestration as unknown as Dep<'orchestration'>, preferences: preferences as unknown as Dep<'preferences'>, rendering: rendering as unknown as Dep<'rendering'>, withinWeeklyCap: () => Promise.resolve(true) });
 
       const outcome = await service.process({ appuserKey: 7, scheduledFor: '2026-08-01T09:00:00Z', stream: 'monthlyStory' });
 
@@ -212,7 +281,7 @@ describe('financial email per-user fan-in', () => {
       const preferences = { getFreshWorkerEligibility: vi.fn().mockResolvedValue({ currencyCode: 'EUR', deliverySupported: true, effectiveEnabled: true, emailAddress: 'user@example.com', firstName: 'User', language: SupportedLanguages.EN }) };
       const idle = vi.fn().mockResolvedValue([]);
       const em = { getConnection: () => ({ execute }) };
-      const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: em as unknown as Dep<'em'>, householdsWithActivity: idle, now: () => new Date('2026-08-01T09:00:00Z'), orchestration: orchestration as unknown as Dep<'orchestration'>, preferences: preferences as unknown as Dep<'preferences'> });
+      const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: em as unknown as Dep<'em'>, householdsWithActivity: idle, now: () => new Date('2026-08-01T09:00:00Z'), orchestration: orchestration as unknown as Dep<'orchestration'>, preferences: preferences as unknown as Dep<'preferences'>, withinWeeklyCap: () => Promise.resolve(true) });
 
       await expect(service.process({ appuserKey: 7, scheduledFor: '2026-08-01T09:00:00Z', stream: 'monthlyStory' })).resolves.toMatchObject({ reason: 'no_activity_this_month', result: 'suppressed' });
       // July in Lisbon, the month a run on 1 August tells; checked before any aggregation.
@@ -228,7 +297,7 @@ describe('financial email per-user fan-in', () => {
       const orchestration = { deliverMonthlyStory: vi.fn().mockImplementation(async (input: { render: () => Promise<unknown> }) => { await input.render(); return { result: 'accepted' }; }) };
       const preferences = { getFreshWorkerEligibility: vi.fn().mockResolvedValue({ currencyCode: 'EUR', deliverySupported: true, effectiveEnabled: true, emailAddress: 'user@example.com', firstName: 'User', language: SupportedLanguages.EN }) };
       const em = { getConnection: () => ({ execute }) };
-      const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: em as unknown as Dep<'em'>, householdsWithActivity: vi.fn().mockResolvedValue([2]), now: () => new Date('2026-08-01T09:00:00Z'), orchestration: orchestration as unknown as Dep<'orchestration'>, preferences: preferences as unknown as Dep<'preferences'>, rendering: rendering as unknown as Dep<'rendering'> });
+      const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: em as unknown as Dep<'em'>, householdsWithActivity: vi.fn().mockResolvedValue([2]), now: () => new Date('2026-08-01T09:00:00Z'), orchestration: orchestration as unknown as Dep<'orchestration'>, preferences: preferences as unknown as Dep<'preferences'>, rendering: rendering as unknown as Dep<'rendering'>, withinWeeklyCap: () => Promise.resolve(true) });
 
       await expect(service.process({ appuserKey: 7, scheduledFor: '2026-08-01T09:00:00Z', stream: 'monthlyStory' })).resolves.toMatchObject({ result: 'accepted' });
       expect(aggregation.aggregateMonthlyStory).toHaveBeenCalledTimes(1);
@@ -246,7 +315,7 @@ describe('financial email per-user fan-in', () => {
       const narrative = { generate: vi.fn() };
       const em = { find: vi.fn(), findOneOrFail: vi.fn(), getConnection: () => ({ execute }) };
       netWorthMocks.getNetWorthHistory.mockClear();
-      const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: em as unknown as Dep<'em'>, householdsWithActivity: activeHousehold, narrative: narrative as unknown as Dep<'narrative'>, now: () => new Date('2026-08-01T09:00:00Z'), orchestration: orchestration as unknown as Dep<'orchestration'>, preferences: preferences as unknown as Dep<'preferences'> });
+      const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: em as unknown as Dep<'em'>, householdsWithActivity: activeHousehold, narrative: narrative as unknown as Dep<'narrative'>, now: () => new Date('2026-08-01T09:00:00Z'), orchestration: orchestration as unknown as Dep<'orchestration'>, preferences: preferences as unknown as Dep<'preferences'>, withinWeeklyCap: () => Promise.resolve(true) });
 
       await expect(service.process({ appuserKey: 7, scheduledFor: '2026-08-01T09:00:00Z', stream: 'monthlyStory' })).resolves.toMatchObject({ reason: 'reservation_blocked' });
       expect(narrative.generate).not.toHaveBeenCalled();
@@ -263,7 +332,7 @@ describe('financial email per-user fan-in', () => {
       const narrative = { generate: vi.fn().mockResolvedValue({ sentences: ['You spent less than usual this month.'], source: 'skeleton' }) };
       const em = scopableEm({ find: vi.fn().mockResolvedValue([]), findOneOrFail: vi.fn().mockResolvedValue({ appuserKey: 7 }), getConnection: () => ({ execute }) });
       netWorthMocks.getNetWorthHistory.mockClear();
-      const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: em as unknown as Dep<'em'>, householdsWithActivity: vi.fn().mockResolvedValue([2]), narrative: narrative as unknown as Dep<'narrative'>, now: () => new Date('2026-08-01T09:00:00Z'), orchestration: orchestration as unknown as Dep<'orchestration'>, preferences: preferences as unknown as Dep<'preferences'>, rendering: rendering as unknown as Dep<'rendering'> });
+      const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: em as unknown as Dep<'em'>, householdsWithActivity: vi.fn().mockResolvedValue([2]), narrative: narrative as unknown as Dep<'narrative'>, now: () => new Date('2026-08-01T09:00:00Z'), orchestration: orchestration as unknown as Dep<'orchestration'>, preferences: preferences as unknown as Dep<'preferences'>, rendering: rendering as unknown as Dep<'rendering'>, withinWeeklyCap: () => Promise.resolve(true) });
 
       await expect(service.process({ appuserKey: 7, scheduledFor: '2026-08-01T09:00:00Z', stream: 'monthlyStory' })).resolves.toMatchObject({ result: 'accepted' });
       expect(em.find).toHaveBeenCalledTimes(1);
@@ -284,7 +353,7 @@ describe('financial email per-user fan-in', () => {
       const preferences = { getFreshWorkerEligibility: vi.fn().mockResolvedValue({ currencyCode: 'EUR', deliverySupported: true, effectiveEnabled: true, emailAddress: 'user@example.com', firstName: 'User', language: SupportedLanguages.EN }) };
       const narrative = { generate: vi.fn() };
       const em = scopableEm({ find: vi.fn().mockResolvedValue([]), findOneOrFail: vi.fn().mockResolvedValue({ appuserKey: 7 }), getConnection: () => ({ execute }) }, { ignoresTenantContext: true });
-      const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: em as unknown as Dep<'em'>, householdsWithActivity: activeHousehold, narrative: narrative as unknown as Dep<'narrative'>, now: () => new Date('2026-08-01T09:00:00Z'), orchestration, preferences: preferences as unknown as Dep<'preferences'>, rendering: rendering as unknown as Dep<'rendering'> });
+      const service = new FinancialEmailUserWorkerService({ aggregation: aggregation as unknown as Dep<'aggregation'>, em: em as unknown as Dep<'em'>, householdsWithActivity: activeHousehold, narrative: narrative as unknown as Dep<'narrative'>, now: () => new Date('2026-08-01T09:00:00Z'), orchestration, preferences: preferences as unknown as Dep<'preferences'>, rendering: rendering as unknown as Dep<'rendering'>, withinWeeklyCap: () => Promise.resolve(true) });
 
       const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
 

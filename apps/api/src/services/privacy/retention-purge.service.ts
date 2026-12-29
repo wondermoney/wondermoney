@@ -230,7 +230,8 @@ const crossingMonthOver = (column: string) => `coalesce(
  * the user key, its key, its status and its times. The welcome email's row (`welcome:v1`) goes too:
  * it guards the sign-up that created the account, and no later sign-in sends a welcome. So does the
  * activation nudge's (`activation-nudge:v2`, `v1` before it): the nudge goes only in an account's first four days.
- * The last reminder's (`activation-nudge-last:v1`) too: it goes only within five days of the first.
+ * The last reminder's (`activation-nudge-last:v1`) too: `appuser.last_activation_email_at` keeps its
+ * "this is the last email" promise past the 30-day purge.
  * And the first-data email's (`first-data:v1`): `appuser.first_data_email_from` keeps it to one. The
  * quiet email's (`quiet:v1`) too: `appuser.quiet_email_at` keeps it to one in six months.
  * An import reminder's (`import-reminder:<yyyy-mm>`) names its month, which goes on for days, not weeks.

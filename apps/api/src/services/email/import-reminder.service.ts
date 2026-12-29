@@ -15,7 +15,7 @@ import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/ema
 import { EmailCategory } from '@service/email/email-preferences';
 import { IMPORTED_WITHIN, type ReminderMonth, reminderMonth } from '@service/email/import-reminder-window';
 import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
-import { noOptionalEmailSince } from '@service/email/recent-optional-email';
+import { noOptionalEmailSince, withinOptionalEmailWeeklyCap } from '@service/email/recent-optional-email';
 import { noArrivalInProgress } from '@service/email/setup-activity';
 import { fromFileSql } from '@service/transaction-import/imported-transaction';
 import { committedReachSql, importedAtSql, reviewedReachSql } from '@service/transaction-import/reached-accounts';
@@ -175,6 +175,7 @@ export async function findImportReminderRecipients(em: EntityManager, now: Date,
   if (!month) return [];
   const { appuserKey } = options;
   const noRecentEmail = noOptionalEmailSince(new Date(now.getTime() - GAP_MS));
+  const withinCap = withinOptionalEmailWeeklyCap(now);
   const nothingInProgress = noArrivalInProgress(now);
   // Another member's import decides whose the reminder is, so one person is read with their household.
   const scope = appuserKey === undefined ? 'true' : '"s"."tenant_key" in (select "tenant_key" from "appuser_tenant" where "appuser_key" = ?)';
@@ -218,6 +219,7 @@ export async function findImportReminderRecipients(em: EntityManager, now: Date,
         ${confirmedAddressSql(options.env ?? process.env)}
         and ("a"."quiet_email_at" is null or "a"."quiet_email_at" <= ?)
         and ${noRecentEmail.sql}
+        and ${withinCap.sql}
         and ${nothingInProgress.sql}
         ${appuserKey === undefined ? '' : 'and "a"."appuser_key" = ?'}
       group by "a"."appuser_key", "refused"."updated_at"
@@ -228,7 +230,7 @@ export async function findImportReminderRecipients(em: EntityManager, now: Date,
       ...(appuserKey === undefined ? [] : [appuserKey, appuserKey]),
       HouseholdRole.VIEWER, TenantType.REGULAR, BankConnectionStatus.LINKED,
       importReminderEmailType(month), importReminderEmailType(month), AppuserAccountType.DEMO, new Date(now.getTime() - AFTER_QUIET_EMAIL_MS),
-      ...noRecentEmail.params, ...nothingInProgress.params,
+      ...noRecentEmail.params, ...withinCap.params, ...nothingInProgress.params,
       ...(appuserKey === undefined ? [] : [appuserKey]),
       options.limit ?? IMPORT_REMINDER_BATCH_SIZE,
     ],
