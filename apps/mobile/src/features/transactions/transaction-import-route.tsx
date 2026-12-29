@@ -1,4 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker'
+import { File } from 'expo-file-system'
 import { type Href, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import type { TFunction } from 'i18next'
@@ -10,15 +11,15 @@ import { type AccountSummaryViewModel, mapAccounts } from '@/features/accounts/a
 import { useAccounts } from '@/features/accounts/use-accounts'
 import { useAiHiddenPreference } from '@/features/preferences/use-ai-hidden'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { useConfirmedFeature } from '@/lib/server/use-instance'
+import { useStatementImportLimits } from '@/lib/server/use-instance'
 
 import { TransactionImportColumnsScreen } from './transaction-import-columns-screen'
 import type { TransactionImportSessionDto } from './transaction-import-contract'
-import { IMPORT_PICKER_MIME_TYPES } from './transaction-import-file'
+import { checkImportFile, IMPORT_PICKER_MIME_TYPES } from './transaction-import-file'
 import { TransactionImportReviewRoute } from './transaction-import-review-route'
 import { type PendingTransactionImport, useTransactionImportResume } from './transaction-import-resume'
 import { TransactionImportScreen } from './transaction-import-screen'
-import { type TransactionImportPhase, useTransactionImport } from './use-transaction-import'
+import { type TransactionImportFile, type TransactionImportPhase, useTransactionImport } from './use-transaction-import'
 
 /** While the file is on its way, leaving would lose it. In the column step, only while the import starts. */
 const isBlocking = (state: TransactionImportPhase): boolean => (
@@ -34,9 +35,10 @@ export function TransactionImportRoute() {
   const router = useRouter()
   const { t, i18n } = useTranslation()
   const { runtime } = useProductRuntime()
-  // Web offers a PDF statement only where the server reads them, and not to a person who hid AI.
-  const readsPdf = useConfirmedFeature((features) => features.fileStorage && Boolean(features.statementImport))
+  const limits = useStatementImportLimits()
   const aiHidden = useAiHiddenPreference()
+  const pdf = aiHidden ? null : limits
+  const [pickedPdf, setPickedPdf] = useState<(TransactionImportFile & { accountId: number; size: number }) | null>(null)
   // The staged import on screen: the one just staged, or the unfinished one found on return.
   const resume = useTransactionImportResume(runtime?.principalId ?? null)
   // `undefined` until the person stages, finishes or leaves one: then the unfinished one found on return.
@@ -78,7 +80,14 @@ export function TransactionImportRoute() {
     const result = await DocumentPicker.getDocumentAsync({ type: [...IMPORT_PICKER_MIME_TYPES] })
     const picked = result.canceled ? null : result.assets[0]
     if (!picked) return
-    await openReview(await importState.start(selectedAccount.accountId, { uri: picked.uri, name: picked.name, mimeType: picked.mimeType, size: picked.size }))
+    const file = { uri: picked.uri, name: picked.name, mimeType: picked.mimeType, size: picked.size }
+    const check = checkImportFile(file)
+    if (pdf && !check.ok && check.reason === 'pdf') {
+      // The upload is signed for the exact size. Some document providers omit it.
+      setPickedPdf({ ...file, accountId: selectedAccount.accountId, size: picked.size ?? new File(picked.uri).size })
+      return
+    }
+    await openReview(await importState.start(selectedAccount.accountId, file))
   }
 
   if (review) {
@@ -123,11 +132,17 @@ export function TransactionImportRoute() {
       onRetryAccounts={accountsUnavailable ? () => { void accountsQuery.refetch() } : undefined}
       selectedAccountId={selectedAccount?.accountId ?? null}
       formatUnknown={formatUnknown}
-      pdfOnWeb={readsPdf && !aiHidden}
+      pdf={pdf}
+      pickedPdf={pickedPdf?.accountId === selectedAccount?.accountId && pdf ? pickedPdf : null}
+      onReadPdf={async () => {
+        if (!pickedPdf || !pdf || pickedPdf.accountId !== selectedAccount?.accountId || pickedPdf.size <= 0 || pickedPdf.size > pdf.maxBytes) return
+        await openReview(await importState.startPdf(pickedPdf.accountId, pickedPdf))
+        setPickedPdf(null)
+      }}
       checkingResume={resume.checking}
       onSelectAccount={setSelectedAccountId}
       onPickFile={pickFile}
-      onReset={importState.reset}
+      onReset={() => { setPickedPdf(null); importState.reset() }}
       onBack={back}
     />
   )

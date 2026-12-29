@@ -59,6 +59,7 @@ describe('lifecycle mail to an unverified destination', () => {
     }
     // Neither setup progress nor the kind of financial data can be inferred from the message.
     expect(messages[0]).toEqual(messages[1]);
+    expect(messages[1]?.text).not.toMatch(/start=(?:add|import)|activation_first_transactions/);
     expect(messages[3]).toEqual(messages[4]);
   });
 });

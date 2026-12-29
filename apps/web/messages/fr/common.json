@@ -1231,13 +1231,14 @@
   "import-transactions": "Importer des transactions",
   "import-statement-action": "Importer un relevé",
   "emptyManualAccount": {
-    "title": "Ajoutez les transactions de ce compte",
-    "import": "Importer un relevé",
-    "importHint": "Un fichier exporté depuis votre banque",
+    "title": "Votre première transaction",
     "add": "Ajouter une transaction",
-    "addHint": "Saisissez-la à la main",
+    "addHint": "Saisissez une dépense récente sur ce compte",
+    "import": "Importer un relevé",
+    "importHint": "Choisissez un fichier CSV ou Excel sur cet appareil",
+    "importPdfHint": "Choisissez un fichier PDF, CSV ou Excel sur cet appareil",
     "connect": "Connecter plutôt votre banque",
-    "connectHint": "Les nouvelles transactions arrivent automatiquement"
+    "connectHint": "Synchronisez les transactions dans un compte connecté distinct"
   },
   "add-portfolio": "Ajouter un portefeuille",
   "fee-amount": "Montant des frais",

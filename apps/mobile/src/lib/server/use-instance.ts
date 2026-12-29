@@ -48,6 +48,11 @@ export function useConfirmedFeature(select: (features: Features) => boolean | un
   return data ? select(data.features) === true : false
 }
 
+export function useStatementImportLimits() {
+  const { data } = useInstance()
+  return data?.features.fileStorage ? data.features.statementImport ?? null : null
+}
+
 /** The server's single sign-on provider, once it has said it has one. */
 export function useOidcProvider(): { name: string } | null {
   const { data } = useInstance()

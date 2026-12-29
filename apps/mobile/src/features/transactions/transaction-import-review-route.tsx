@@ -128,10 +128,14 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = fa
     // Past the upload a refusal is about the staged import, not about the file.
     else if (outcome.failure !== 'cancelled') funnel.failed({ step, reason: importReviewReason(importFailureReason(outcome.error, step === 'commit' ? 'commit' : 'review'), session?.expiresAt, now()) })
   }
+  const reconciliation = session?.format === 'pdf' ? session.statementExtraction?.reconciliation : null
+  const mismatch = stage?.kind === 'review' && reconciliation?.status === 'mismatch'
+  const [acknowledged, setAcknowledged] = useState(false)
   const commit = async () => {
+    if (mismatch && !acknowledged) return
     // Carrying on a commit that stopped is not a second review.
     if (session?.status !== 'importing') funnel.reviewed()
-    await attempt({ type: 'commit' }, 'commit')
+    await attempt({ type: 'commit', acknowledgeMismatch: mismatch && acknowledged }, 'commit')
   }
   const decideAll = (decision: TransactionImportDecision) => {
     if (isDecidableFilter(filter)) void attempt({ type: 'decide-status', decision, status: filter }, 'review')
@@ -142,7 +146,13 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = fa
   return (
     <TransactionImportReviewScreen
       busy={actions.pending || query.isPlaceholderData || query.isError}
-      canCommit={session?.canCommit ?? false}
+      canCommit={Boolean(session?.canCommit && (!mismatch || acknowledged))}
+      balanceCheck={reconciliation ? {
+        reconciliation,
+        acknowledged,
+        onChange: setAcknowledged,
+        currencies: session?.warnings.flatMap(({ code, detail }) => code === 'pdf_currency_differs' && detail ? [detail] : []) ?? [],
+      } : undefined}
       committing={actions.pendingAction === 'commit'}
       createdAt={session?.createdAt ?? null}
       duplicateReviewChanged={session?.errorCode === 'duplicate_review_changed'}

@@ -1332,13 +1332,14 @@
   "import-transactions": "Importar transações",
   "import-statement-action": "Importar um extrato",
   "emptyManualAccount": {
-    "title": "Adiciona as transações desta conta",
-    "import": "Importar um extrato",
-    "importHint": "Um ficheiro exportado do teu banco",
+    "title": "A tua primeira transação",
     "add": "Adicionar uma transação",
-    "addHint": "Introduz uma à mão",
+    "addHint": "Regista uma despesa recente nesta conta",
+    "import": "Importar um extrato",
+    "importHint": "Escolhe um ficheiro CSV ou Excel deste dispositivo",
+    "importPdfHint": "Escolhe um ficheiro PDF, CSV ou Excel deste dispositivo",
     "connect": "Ligar o banco em vez disso",
-    "connectHint": "As novas transações chegam sozinhas"
+    "connectHint": "Sincroniza as transações numa conta ligada à parte"
   },
   "add-portfolio": "Adicionar portefólio",
   "fee-amount": "Montante da taxa",

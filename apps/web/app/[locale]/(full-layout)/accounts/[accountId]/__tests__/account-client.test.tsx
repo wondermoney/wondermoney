@@ -19,6 +19,9 @@ import AccountClient from "../account-client";
 const h = vi.hoisted(() => ({
   transactions: [] as { transactionKey: number }[],
   importAvailable: true,
+  track: vi.fn(),
+  hidden: false,
+  instanceKnown: true,
   myAccess: "owner" as "owner" | "read" | "write",
   source: "manual" as "manual" | "open_banking",
   importOpen: false,
@@ -56,6 +59,8 @@ const account = () => ({
   syncStatus: null,
 });
 
+vi.mock("@/lib/analytics/track", () => ({ track: h.track }));
+vi.mock("@/lib/api/user-preferences/useAiHidden", () => ({ default: () => h.hidden }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("@/lib/api/account/useAccount", () => ({
   default: () => ({ data: { account: account() }, isLoading: false }),
@@ -147,7 +152,8 @@ vi.mock("@/lib/api/instance/useInstance", () => {
     useConfirmedFeature: (
       select: (f: ReturnType<typeof features>) => boolean,
     ) => select(features()),
-    useInstanceKnown: () => true,
+    useInstanceKnown: () => h.instanceKnown,
+    useStatementImport: () => ({ maxBytes: 5000 }),
   };
 });
 vi.mock("@/components/account/AccountCreateSyncModal", () => ({
@@ -170,15 +176,18 @@ vi.mock("@/components/ui/ObjectHeader", () => ({
     title,
     actions,
     provenance,
+    note,
   }: {
     title: string;
     actions?: ReactNode;
     provenance?: ReactNode;
+    note?: ReactNode;
   }) => (
     <header>
       <h1>{title}</h1>
       {provenance}
       {actions}
+      {note}
     </header>
   ),
 }));
@@ -204,6 +213,9 @@ vi.mock("@/components/ui/DataProvenance", () => ({
 afterEach(() => {
   cleanup();
   h.transactions = [];
+  h.track.mockClear();
+  h.hidden = false;
+  h.instanceKnown = true;
   h.importAvailable = true;
   h.myAccess = "owner";
   h.source = "manual";
@@ -250,6 +262,12 @@ test("an account with no transactions offers a statement to import, one to add, 
   assert.equal(h.addOpen, true);
   await userEvent.click(option("Connect your bank instead")!);
   assert.equal(h.bankOpen, true);
+  assert.deepEqual(h.track.mock.calls, [
+    ["in_app_nudge_interacted", { action: "shown", nudge: "empty_account_actions" }],
+    ["in_app_nudge_interacted", { nudge: "empty_account_actions", action: "clicked", choice: "import" }],
+    ["in_app_nudge_interacted", { nudge: "empty_account_actions", action: "clicked", choice: "add" }],
+    ["in_app_nudge_interacted", { nudge: "empty_account_actions", action: "clicked", choice: "connect" }],
+  ]);
 });
 
 test("a manual account with only its opening balance lists the three ways to fill it, each with one line", async () => {
@@ -258,17 +276,21 @@ test("a manual account with only its opening balance lists the three ways to fil
 
   screen.getByTestId("ledger");
   const list = screen.getByTestId("empty-account-actions");
-  screen.getByRole("heading", { name: "Add this account's transactions" });
-  assert.deepEqual(
-    [...list.querySelectorAll("button")].map((button) => button.textContent),
-    [
-      "Import a statementA file exported from your bank",
-      "Add a transactionType one in by hand",
-      "Connect your bank insteadNew transactions arrive on their own",
-    ],
-  );
+  const buttons = list.querySelectorAll("button");
+  assert.equal(buttons.length, 3);
+  assert.equal(buttons[0], option("Add a transaction"));
+  assert.match(buttons[1].textContent ?? "", /PDF.*CSV/);
+  assert.equal(buttons[2], option("Connect your bank instead"));
   await userEvent.click(option("Import a statement")!);
   assert.equal(h.importOpen, true);
+});
+
+test("hiding AI keeps CSV import without advertising PDF", () => {
+  h.hidden = true;
+  renderPage();
+  const choice = option("Import a statement")!;
+  assert.match(choice.textContent ?? "", /CSV/);
+  assert.doesNotMatch(choice.textContent ?? "", /PDF/);
 });
 
 test("once a real transaction is there, the list is gone", () => {
@@ -370,9 +392,11 @@ test("a bank-linked account before its first sync is not asked for rows the sync
 test("a link with ?start=add or ?start=import opens that, once, and leaves the address", () => {
   h.transactions = [{ transactionKey: -7 }];
   window.history.replaceState(null, "", "/en/accounts/7?start=add");
+  h.instanceKnown = false;
   renderPage("add");
 
   assert.equal(h.addOpen, true);
+  h.instanceKnown = true;
   assert.equal(window.location.search, "");
 
   cleanup();

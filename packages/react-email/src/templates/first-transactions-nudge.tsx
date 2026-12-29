@@ -12,8 +12,6 @@ export interface FirstTransactionsNudgeEmailProps {
   addUrl: string;
   /** Instance name (the API's `INSTANCE_NAME`); defaults to WonderMoney. */
   brandName?: string;
-  /** Absolute link for the button: the empty account's page, which offers every way in. */
-  ctaUrl: string;
   firstName?: string;
   /** Absolute link that opens the empty account and starts a statement import there; omitted when the server cannot import files, which drops that step. */
   importUrl?: string;
@@ -36,6 +34,7 @@ interface Step {
 
 interface LanguageCopy {
   add: Step;
+  alternative: string;
   cta: string;
   footer: (brand: string) => string;
   heading: string;
@@ -49,62 +48,67 @@ interface LanguageCopy {
 
 export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   en: {
-    subject: "Your account is waiting for its first transactions",
-    preheader: "A few transactions, and you'll see where your money goes.",
-    heading: "Add your first transactions",
-    intro: (brand) => `You have an account in ${brand} with no transactions yet. Once a few are in, your spending, budgets and reports take shape. Pick whichever way suits you:`,
+    subject: "Start with one transaction",
+    preheader: "Your account is already selected. No bank connection needed.",
+    heading: "What did you last pay for?",
+    intro: (brand) => `Add a recent expense to the account you created in ${brand}. Enter the amount, check the date and save.`,
     import: { label: "Import a statement", detail: "A CSV or PDF from your bank's website brings in many at once." },
     add: { label: "Add a transaction", detail: "Type one in by hand, in a few seconds." },
     reply: "Stuck, or missing something? Reply to this email: we read every message.",
-    cta: "Open your account",
+    cta: "Add my first transaction",
+    alternative: "Or import a statement from your files",
     footer: (brand) => `You're receiving this because you created a ${brand} account and haven't added a transaction to it yet.`,
     unsubscribe: "Unsubscribe from tips to get started",
   },
   pt: {
-    subject: "A tua conta está à espera das primeiras transações",
-    preheader: "Com algumas transações, vês para onde vai o teu dinheiro.",
-    heading: "Adiciona as tuas primeiras transações",
-    intro: (brand) => `Tens uma conta no ${brand} ainda sem transações. Assim que tiver algumas, os teus gastos, orçamentos e relatórios ganham forma. Escolhe a forma que te der mais jeito:`,
+    subject: "Começa com uma transação",
+    preheader: "A conta já está selecionada. Não precisas de ligar o banco.",
+    heading: "Qual foi a tua última despesa?",
+    intro: (brand) => `Adiciona uma despesa recente à conta que criaste no ${brand}. Introduz o valor, confirma a data e guarda.`,
     import: { label: "Importa um extrato", detail: "Um CSV ou PDF do site do teu banco traz muitas de uma vez." },
     add: { label: "Adiciona uma transação", detail: "Escreve-a à mão, em poucos segundos." },
     reply: "Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.",
-    cta: "Abrir a conta",
+    cta: "Adicionar a primeira transação",
+    alternative: "Ou importar um extrato dos teus ficheiros",
     footer: (brand) => `Recebes este email porque criaste uma conta ${brand} e ainda não lhe adicionaste nenhuma transação.`,
     unsubscribe: "Deixar de receber dicas para começar",
   },
   es: {
-    subject: "Tu cuenta está esperando sus primeras transacciones",
-    preheader: "Con unas pocas transacciones, verás adónde va tu dinero.",
-    heading: "Añade tus primeras transacciones",
-    intro: (brand) => `Tienes una cuenta en ${brand} que todavía no tiene transacciones. En cuanto tenga unas pocas, tus gastos, presupuestos e informes toman forma. Elige la forma que mejor te venga:`,
+    subject: "Empieza con una transacción",
+    preheader: "Tu cuenta ya está seleccionada. No necesitas conectar el banco.",
+    heading: "¿Cuál fue tu último gasto?",
+    intro: (brand) => `Añade un gasto reciente a la cuenta que creaste en ${brand}. Introduce el importe, comprueba la fecha y guarda la transacción.`,
     import: { label: "Importa un extracto", detail: "Un CSV o PDF de la web de tu banco trae muchas de una vez." },
     add: { label: "Añade una transacción", detail: "Escríbela a mano, en pocos segundos." },
     reply: "¿Te has atascado o echas algo en falta? Responde a este correo: leemos todos los mensajes.",
-    cta: "Abrir la cuenta",
+    cta: "Añadir mi primera transacción",
+    alternative: "O importar un extracto de tus archivos",
     footer: (brand) => `Recibes este correo porque creaste una cuenta de ${brand} y todavía no le has añadido ninguna transacción.`,
     unsubscribe: "Dejar de recibir consejos para empezar",
   },
   it: {
-    subject: "Il tuo conto aspetta le prime transazioni",
-    preheader: "Con qualche transazione, vedrai dove vanno i tuoi soldi.",
-    heading: "Aggiungi le tue prime transazioni",
-    intro: (brand) => `Hai un conto su ${brand} che non ha ancora transazioni. Appena ne aggiungi qualcuna, spese, budget e report prendono forma. Scegli il modo che preferisci:`,
+    subject: "Inizia con una transazione",
+    preheader: "Il conto è già selezionato. Non serve collegare la banca.",
+    heading: "Qual è stata la tua ultima spesa?",
+    intro: (brand) => `Aggiungi una spesa recente al conto che hai creato su ${brand}. Inserisci l’importo, controlla la data e salva.`,
     import: { label: "Importa un estratto conto", detail: "Un CSV o un PDF dal sito della tua banca ne porta molte in una volta." },
     add: { label: "Aggiungi una transazione", detail: "Scrivila a mano, in pochi secondi." },
     reply: "Qualcosa non è chiaro o ti manca qualcosa? Rispondi a questa email: leggiamo ogni messaggio.",
-    cta: "Apri il conto",
+    cta: "Aggiungi la prima transazione",
+    alternative: "Oppure importa un estratto conto dai tuoi file",
     footer: (brand) => `Ricevi questa email perché hai creato un account ${brand} e non hai ancora aggiunto nessuna transazione.`,
     unsubscribe: "Annulla l'iscrizione ai consigli per iniziare",
   },
   fr: {
-    subject: "Votre compte attend ses premières transactions",
-    preheader: "Quelques transactions, et vous verrez où part votre argent.",
-    heading: "Ajoutez vos premières transactions",
-    intro: (brand) => `Votre compte dans ${brand} ne contient encore aucune transaction. Avec les premières, vos dépenses, vos budgets et vos rapports prennent forme. Choisissez la méthode qui vous convient :`,
+    subject: "Commencez par une transaction",
+    preheader: "Votre compte est déjà sélectionné. Vous pouvez commencer sans connecter votre banque.",
+    heading: "Quelle était votre dernière dépense ?",
+    intro: (brand) => `Ajoutez une dépense récente au compte que vous avez créé dans ${brand}. Saisissez le montant, vérifiez la date et enregistrez la transaction.`,
     import: { label: "Importer un relevé", detail: "Un fichier CSV ou PDF de votre banque, pour en ajouter beaucoup d’un coup." },
     add: { label: "Ajouter une transaction", detail: "À la main, en quelques secondes." },
     reply: "Un problème, ou une fonction qui vous manque ? Répondez à cet e-mail : nous lisons chaque message.",
-    cta: "Ouvrir votre compte",
+    cta: "Ajouter ma première transaction",
+    alternative: "Ou importer un relevé depuis vos fichiers",
     footer: (brand) => `Vous recevez cet e-mail car vous avez créé un compte ${brand} et n’y avez pas encore ajouté de transaction.`,
     unsubscribe: "Se désabonner des conseils de prise en main",
   },
@@ -115,19 +119,14 @@ export const getFirstTransactionsNudgePreheader = (props: Pick<FirstTransactions
 
 /**
  * The activation nudge's variant for accounts added by hand that hold no transaction yet, sent
- * instead of the first-account one: import a statement (only when the server can import files) or
- * add a transaction, each opening the empty account's page where that starts, and one button to
- * that page. Notification mail (tips to get started): its unsubscribe turns off that kind only. The
+ * instead of the first-account one. The button starts a transaction on that account. The optional
+ * alternative opens the same account's import. Notification mail (tips to get started): its unsubscribe turns off that kind only. The
  * sentence inviting a reply appears only when the server has an inbox that reads replies
  * (`replyEnabled`).
  */
 export default function FirstTransactionsNudgeEmail(props: FirstTransactionsNudgeEmailProps) {
   const t = COPY[props.language];
   const brand = resolveBrandName(props.brandName);
-  const steps = [
-    ...(props.importUrl ? [{ ...t.import, href: campaignUrl(props.importUrl, "activation_first_transactions") }] : []),
-    { ...t.add, href: campaignUrl(props.addUrl, "activation_first_transactions") },
-  ];
   const body = [t.intro(brand), ...(props.replyEnabled ? [t.reply] : [])];
 
   return (
@@ -137,9 +136,9 @@ export default function FirstTransactionsNudgeEmail(props: FirstTransactionsNudg
       firstName={props.firstName}
       heading={t.heading}
       body={body}
-      steps={steps}
+      alternative={props.importUrl ? { label: t.alternative, href: campaignUrl(props.importUrl, "activation_first_transactions") } : undefined}
       ctaLabel={t.cta}
-      ctaUrl={campaignUrl(props.ctaUrl, "activation_first_transactions")}
+      ctaUrl={campaignUrl(props.addUrl, "activation_first_transactions")}
       footer={{ kind: "notification", reason: t.footer(brand), settingsUrl: props.settingsUrl, unsubscribeLabel: t.unsubscribe, unsubscribeUrl: props.unsubscribeUrl }}
       brandName={brand}
     />

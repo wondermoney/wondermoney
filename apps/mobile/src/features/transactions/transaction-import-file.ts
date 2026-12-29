@@ -54,8 +54,7 @@ const UNKNOWN_MIME_TYPE = 'application/octet-stream'
 /**
  * What the system file picker lets the person choose. OFX, QFX and QIF files often have no type
  * of their own, so `application/octet-stream` is accepted; on iOS that lets any file be chosen.
- * A PDF can't be imported here, but it can be chosen, so the app says why and where it can be
- * instead of showing it greyed out. `checkImportFile` decides.
+ * A PDF goes through its own consent and upload, never through the CSV endpoint.
  */
 export const IMPORT_PICKER_MIME_TYPES: readonly string[] = [...Object.keys(FORMAT_BY_MIME_TYPE), UNKNOWN_MIME_TYPE, PDF_MIME_TYPE]
 
@@ -71,10 +70,10 @@ export type ImportFileCheck =
 export function checkImportFile(file: Readonly<{ name: string; mimeType?: string; size?: number }>): ImportFileCheck {
   const extension = /\.([a-z0-9]+)$/i.exec(file.name.trim())?.[1]?.toLowerCase() ?? ''
   const mimeType = file.mimeType?.split(';')[0]?.trim().toLowerCase() ?? ''
-  if (extension === 'pdf') return { ok: false, reason: 'pdf' }
+  if (extension === 'pdf' || mimeType === PDF_MIME_TYPE) return { ok: false, reason: 'pdf' }
   const untyped = !OTHER_KIND_EXTENSIONS.has(extension) && (mimeType === '' || mimeType === UNKNOWN_MIME_TYPE)
   const format = FORMAT_BY_EXTENSION[extension] ?? FORMAT_BY_MIME_TYPE[mimeType] ?? (untyped ? 'statement' : undefined)
-  if (!format) return { ok: false, reason: mimeType === PDF_MIME_TYPE ? 'pdf' : 'unsupported-type' }
+  if (!format) return { ok: false, reason: 'unsupported-type' }
   if (file.size !== undefined && file.size > MAX_IMPORT_FILE_BYTES) return { ok: false, reason: 'too-large' }
   return { ok: true, format }
 }
