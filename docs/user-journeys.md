@@ -140,6 +140,7 @@ flowchart LR
 | Opens a page for the first time | A short tour opens by itself on Accounts, Transactions and Budgets | None | [Page tours](#page-tours-web) |
 | Fixes categories | After three alike, an offer to make it a rule | The same | [Rule suggestion](#rule-suggestion) |
 | Saves a rule | Offers to update matching transactions if the rule is active | Offers to update matching transactions | [Rule apply offer](#rule-apply-offer) |
+| Checks a budget | Review detected recurring payments | The same | [Recurring expense review](#recurring-expense-review) |
 | Plans category amounts | Suggestions in the budget wizard and category editor | Suggestions in the category editor | [Budget suggestions card](#budget-suggestions-card) |
 | Uses the app regularly or arrives from an AI assistant | Reports offers a read-only connection | None | [AI connections](#ai-connections-web) |
 | Saves a first budget | Confirmation on Budgets | Confirmation and an optional [budget alerts offer](#budget-alerts-offer-mobile) | [First budget saved](#first-budget-saved) |
@@ -1423,6 +1424,7 @@ accounts.
 | [Rule suggestion](#rule-suggestion) | Web, mobile | Answered or ignored |
 | [Ready-made rules offer](#ready-made-rules-offer) | Web, mobile | Installed or declined |
 | [Rule apply offer](#rule-apply-offer) | Web, mobile | Answered or closed |
+| [Recurring expense review](#recurring-expense-review) | Web, mobile | No eligible payments left or hidden for 14 days |
 | [Budget suggestions card](#budget-suggestions-card) | Web, mobile | Leaving the wizard or category editor |
 | [Passkey offer](#passkey-offer-web) | Web | Answered; once |
 | [Assistant introduction](#assistant-introduction-web) | Web | Answered |
@@ -1529,6 +1531,20 @@ accounts.
 | Languages | All five |
 | How we know it works | Not measured |
 | Code | `apps/web/components/rules/ApplyRulesDialog.tsx`, `apps/mobile/src/features/rules/rule-apply-offer.tsx`, `services/rules/rule-run.service.ts` |
+
+#### Recurring expense review
+
+| Field | |
+|---|---|
+| Purpose | Find bills and subscriptions that still need a decision while planning spending |
+| Audience and conditions | A household owner, admin or member viewing Budgets for everyone with at least one budget and one detected candidate below 90 confidence on a visible, open account they can edit |
+| Timing and frequency | One link after the budget list. Hide for now silences it for 14 days on this device for this person and household. It disappears when the last eligible payment leaves the queue |
+| Never when | Amounts are hidden, a member filter is active, the account is read-only, the person is a viewer or in the demo, or the required data is unavailable. Skip confirmed, dismissed, paused, ended and already included payments |
+| Consent | Optional in the app. Analytics follow the person's choice and never determine eligibility |
+| Action | Open Needs review in Bills & subscriptions. Only an explicit Confirm or Not recurring decision changes a payment. Opening or hiding the link never scans, confirms or changes a budget |
+| Languages | All five |
+| How we know it works | Compare `in_app_nudge_interacted` for `recurring_review` by platform. Count `shown`, `clicked` and `dismissed` separately from `completed`, sent for each successful queue decision reached from Budgets. No payment details or identifiers |
+| Code | `apps/web/components/budget/RecurringReviewLink.tsx`, `apps/mobile/src/features/budgets/recurring-review-link.tsx`, `packages/shared/lib/recurring-review/index.ts`, `apps/web/app/[locale]/(full-layout)/accounts/recurring/recurring-client.tsx`, `apps/mobile/src/features/recurring/recurring-route.tsx` |
 
 #### Budget suggestions card
 

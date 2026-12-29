@@ -6,7 +6,7 @@ import { ApiError } from '@/lib/api/errors'
 import type { ReadEndpoint } from '@/lib/api/runtime-schema'
 import { refetchOnMountWhenInvalidated } from '@/lib/query/refetch-on-mount'
 
-function useRecurringResource<Value>(endpoint: ReadEndpoint<Value>, key: (epochId: number) => readonly unknown[]) {
+function useRecurringResource<Value>(endpoint: ReadEndpoint<Value>, key: (epochId: number) => readonly unknown[], refreshOnMount = false) {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('Recurring resources require an authenticated runtime')
   const handledError = useRef<unknown>(null)
@@ -15,7 +15,7 @@ function useRecurringResource<Value>(endpoint: ReadEndpoint<Value>, key: (epochI
     queryFn: () => runtime.apiClient.read(endpoint),
     retry: false,
     refetchInterval: false,
-    refetchOnMount: refetchOnMountWhenInvalidated,
+    refetchOnMount: refreshOnMount ? 'always' : refetchOnMountWhenInvalidated,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
     staleTime: Number.POSITIVE_INFINITY,

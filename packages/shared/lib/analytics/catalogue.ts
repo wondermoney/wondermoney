@@ -250,6 +250,7 @@ export type AnalyticsPushCategory = (typeof ANALYTICS_PUSH_CATEGORIES)[number];
 /** The in-app nudges measured by `in_app_nudge_interacted`. */
 export const ANALYTICS_IN_APP_NUDGES = [
   'ai_connections',
+  'recurring_review',
   'first_budget',
   'goal_reached',
   'setup_checklist',
@@ -275,6 +276,7 @@ export const ANALYTICS_IN_APP_NUDGE_ACTIONS = [
   'shown',
   'clicked',
   'dismissed',
+  'completed',
 ] as const;
 
 export type AnalyticsInAppNudgeAction =
@@ -1272,7 +1274,7 @@ export const ANALYTICS_EVENTS = {
   },
   in_app_nudge_interacted: {
     description:
-      'An in-app nudge, card, banner or offer was shown (once per mount/session), clicked or dismissed.',
+      'An in-app nudge, card, banner or offer was shown (once per mount/session), clicked, dismissed or completed.',
     surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'retention',
@@ -1285,7 +1287,7 @@ export const ANALYTICS_EVENTS = {
       action: {
         type: 'enum',
         values: ANALYTICS_IN_APP_NUDGE_ACTIONS,
-        description: 'Whether the nudge was shown, clicked or dismissed.',
+        description: 'Shown, clicked, dismissed or completed. For recurring_review, completed means the review queue opened from Budgets acknowledged a confirm or not-recurring decision.',
       },
       choice: {
         type: 'enum',

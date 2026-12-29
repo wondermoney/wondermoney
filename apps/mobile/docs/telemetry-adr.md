@@ -52,6 +52,11 @@ only the app sees. SimpleFIN's `bank_connection_started` is sent with the token,
 (`signup`, `login`), so the catalogue keeps nine mobile events. `docs/analytics-events.md` lists
 the old names and what replaced them.
 
+**Record (2026-12-29, #2229)** The Budgets link uses `in_app_nudge_interacted` with
+`recurring_review` and `shown`, `clicked`, `dismissed` or `completed`. Completion is the
+client receiving success for a queue decision after this entry path. No outcome, series,
+account, household, merchant, amount or count is included.
+
 **Record (2026-12-29, #2188)** Import help uses `in_app_nudge_interacted` with
 `import_guidance` and a fixed action when shown or opened. The support address, message,
 file information, import identifier and errors stay out of analytics.

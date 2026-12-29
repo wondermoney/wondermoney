@@ -8,7 +8,9 @@ import RecurringClient from "./recurring-client";
 
 export default async function AccountsRecurringPage({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<{ review?: string | string[] }>;
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
@@ -28,6 +30,7 @@ export default async function AccountsRecurringPage({
 
   return (
     <RecurringClient
+      fromBudget={(await searchParams).review === "budget"}
       serverRenderedAt={serverRenderedAt}
       initialAccountsData={initialAccountsData}
       initialRecurringItemsData={initialRecurringItemsData}
