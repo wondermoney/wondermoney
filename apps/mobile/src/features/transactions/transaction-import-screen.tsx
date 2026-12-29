@@ -131,7 +131,7 @@ function VerifyPdfEmail() {
   const failed = !resend.isPending && !sent && (resend.isError || resend.data !== undefined)
   const label = resend.isPending
     ? t('columnMatch.verifyEmail.sending')
-    : t(hasSent || sent ? 'columnMatch.verifyEmail.resend' : 'transactionImport.sendConfirmation')
+    : t(hasSent || sent ? 'columnMatch.verifyEmail.resend' : 'columnMatch.verifyEmail.send')
   return (
     <>
       {sent ? <Text accessibilityRole="alert" variant="meta">{t('columnMatch.verifyEmail.sent')}</Text> : null}

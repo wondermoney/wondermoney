@@ -149,7 +149,7 @@ const KINDS: { category: EmailCategory; language: SupportedLanguages; name: stri
     name: 'import reminder',
     send: async (appuser) => {
       vi.mocked(sendRenderedEmail).mockClear();
-      await sendImportReminderEmail({ accounts: [{ accountKey: 1, name: 'Savings' }], appuserKey: appuser.appuserKey, emailAddress: appuser.emailAddress, language: appuser.language, month: '2026-12-01' });
+      await sendImportReminderEmail({ accounts: [{ accountKey: 1, name: 'Savings' }], appuserKey: appuser.appuserKey, emailAddress: appuser.emailAddress, emailVerified: false, language: appuser.language, month: '2026-12-01' });
       const input = vi.mocked(sendRenderedEmail).mock.calls[0]?.[0];
       if (!input) throw new Error('nothing was sent');
       return fromRendered(input);

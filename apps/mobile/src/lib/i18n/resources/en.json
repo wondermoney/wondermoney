@@ -1495,7 +1495,6 @@
       "rate-limited": "Too many attempts. Try again in a few minutes.",
       "conflict": "This import changed in the meantime. Check it and try again."
     },
-    "sendConfirmation": "Send confirmation email",
     "pdfHint": "You can also choose a PDF statement.",
     "pdfConsent": "Each page of the statement is sent to the AI provider this server is set up with, to read its transactions. Nothing is imported until you review the rows and confirm.",
     "readPdf": "Read PDF with AI",
@@ -1647,11 +1646,12 @@
     },
     "verifyEmail": {
       "title": "Verify your email to scan receipts",
-      "body": "Receipt scanning needs a verified email address. We sent a verification link to your email address. Open it, then try again.",
-      "resend": "Resend verification email",
+      "body": "Receipt scanning needs a verified email address. Send a confirmation link to your email, open it, then try again.",
+      "send": "Send confirmation email",
+      "resend": "Resend confirmation email",
       "sending": "Sending…",
-      "sent": "Verification email sent. Check your inbox.",
-      "failed": "Could not send the verification email. Try again in a moment."
+      "sent": "Confirmation email sent. Check your inbox.",
+      "failed": "Could not send the confirmation email. Try again in a moment."
     },
     "failures": {
       "demo": "Scanning receipts is unavailable in demo mode.",
@@ -5143,12 +5143,13 @@
     },
     "verifyEmail": {
       "title": "Verify your email to match these columns with AI",
-      "body": "AI can match the columns in this file once your email is verified. We sent a verification link to your email address. Open it, then try matching again. You don't need to upload the file again.",
-      "notYet": "Your email isn't verified yet. Open the link, then try again.",
-      "sent": "Verification email sent. Check your inbox.",
-      "failed": "Could not send the verification email. Try again in a moment.",
+      "body": "AI can match the columns in this file once your email is verified. Send a confirmation link to your email, open it, then try matching again. You don't need to upload the file again.",
+      "notYet": "Your email isn't verified yet. Confirm your email address, then try again.",
+      "sent": "Confirmation email sent. Check your inbox.",
+      "failed": "Could not send the confirmation email. Try again in a moment.",
       "retry": "Try matching again",
-      "resend": "Resend verification email",
+      "send": "Send confirmation email",
+      "resend": "Resend confirmation email",
       "sending": "Sending…"
     }
   },
