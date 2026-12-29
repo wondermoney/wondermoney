@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import {
+  ANALYTICS_EVENTS,
   type AnalyticsCaptureArgs,
   type AnalyticsCatalogue,
   analyticsEventProblems,
@@ -82,6 +83,21 @@ const FIXTURE = {
 } as const satisfies AnalyticsCatalogue;
 
 describe('analyticsEventProblems', () => {
+  it('refuses free-form campaign, push, nudge and demo attribution data', () => {
+    for (const [surface, event, properties] of [
+      ['server', 'comms_email_sent', { campaign: 'weekly_insights', category: 'weekly_insights', locale: 'DE' }],
+      ['server', 'comms_push_sent', { category: 'bankSyncAlerts', locale: 'PT', amount: 10 }],
+      ['mobile', 'email_link_opened', { campaign: 'https://example.test' }],
+      ['mobile', 'push_category_toggled', { category: 'budgetAlerts', enabled: 'yes' }],
+      ['mobile', 'push_notification_opened', { category: 'personal category' }],
+      ['web', 'in_app_nudge_interacted', { nudge: 'home_insights', action: 'free text' }],
+      ['web', 'in_app_nudge_interacted', { nudge: 'personal name', action: 'shown' }],
+      ['mobile', 'signup_started', { from_demo: '1' }],
+    ] as const) {
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, properties)).not.toEqual([]);
+    }
+  });
+
   it('accepts an event with exactly its properties', () => {
     expect(
       analyticsEventProblems(FIXTURE, 'web', 'report_viewed', {
@@ -263,6 +279,8 @@ describe('createCatalogueCapture', () => {
     const mobile = createCatalogueCapture(FIXTURE, 'mobile', () => undefined);
 
     web('report_viewed', { report: 'cashflow', filtered: false });
+    web('signup_completed');
+    web('signup_completed', { landing_source: 'toolMortgage' });
     mobile('onboarding_started');
 
     // @ts-expect-error an event that is not in the catalogue
@@ -298,6 +316,7 @@ describe('createCatalogueCapture', () => {
       | 'bank_connection_started'
       | 'bank_key_setup_started'
       | 'bank_key_setup_step_viewed'
+      | 'email_link_opened'
       | 'example_data_opened'
       | 'feature_screen_viewed'
       | 'feedback_submitted'
@@ -305,9 +324,16 @@ describe('createCatalogueCapture', () => {
       | 'import_mapped'
       | 'import_reviewed'
       | 'import_started'
+      | 'in_app_nudge_interacted'
       | 'onboarding_completed'
       | 'onboarding_goals_selected'
+      | 'onboarding_step_skipped'
+      | 'onboarding_step_viewed'
+      | 'push_category_toggled'
+      | 'push_notification_opened'
+      | 'push_offer_shown'
       | 'rating_prompt_requested'
+      | 'signup_started'
     >();
   });
 });

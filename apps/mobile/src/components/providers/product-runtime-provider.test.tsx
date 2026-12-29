@@ -5,6 +5,7 @@ import { Text } from 'react-native'
 import { z } from 'zod'
 
 import { readEndpoint } from '@/lib/api/runtime-schema'
+import { setPendingFromDemoSignup, takePendingFromDemoSignup } from '@/lib/auth/sign-up-after-sign-out'
 import { setPendingInviteToken, takePendingInviteToken } from '@/lib/auth/invite-token-store'
 import { SERVER_ANSWER_DEADLINE_MS } from '@/lib/async/with-deadline'
 import { provisionAppUser } from '@/lib/auth/provision-app-user'
@@ -1169,6 +1170,18 @@ describe('ProductRuntimeProvider MFA', () => {
   })
 })
 
+describe('ProductRuntimeProvider signup attribution', () => {
+  it('discards the demo marker when the provider refuses sign-in', async () => {
+    const auth = createAuth()
+    auth.signInWithIdToken.mockResolvedValue({ status: 'unavailable' })
+    const harness = await createHarness(session('a'), { auth })
+    setPendingFromDemoSignup(true)
+    await act(async () => { await harness.current().signInWithIdToken('apple', 'id-token', 'raw-nonce') })
+    expect(takePendingFromDemoSignup()).toBe(false)
+    await harness.cleanup()
+  })
+})
+
 describe('ProductRuntimeProvider household invites', () => {
   it('threads a pending invite token into provisioning and clears it afterward', async () => {
     ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue('provisioned')
@@ -1187,7 +1200,7 @@ describe('ProductRuntimeProvider household invites', () => {
     )
 
     await waitFor(() => expect(latest.routeState.status).toBe('authenticated'))
-    expect(provisionAppUser).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'invite-tok-1')
+    expect(provisionAppUser).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'invite-tok-1', undefined)
     expect(takePendingInviteToken()).toBeNull()
     await view.unmount()
     queryClient.clear()
@@ -1209,7 +1222,7 @@ describe('ProductRuntimeProvider household invites', () => {
     )
 
     await waitFor(() => expect(latest.routeState.status).toBe('authenticated'))
-    expect(provisionAppUser).toHaveBeenCalledWith(expect.anything(), expect.anything(), undefined)
+    expect(provisionAppUser).toHaveBeenCalledWith(expect.anything(), expect.anything(), undefined, undefined)
     await view.unmount()
     queryClient.clear()
   })

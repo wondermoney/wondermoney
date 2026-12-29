@@ -63,7 +63,7 @@ export function createBankSyncAlertEmailChannel(dependencies: EmailChannelDepend
         case 'accepted':
           return { providerMessageId: outcome.providerMessageIds[0], type: 'delivered' };
         case 'intercepted':
-          return { type: 'delivered' };
+          return { intercepted: true, type: 'delivered' };
         case 'rejected':
           return { code: safeCode(outcome.errorCode), type: outcome.retryable ? 'retryable' : 'failed' };
         case 'unknown':

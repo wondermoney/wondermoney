@@ -1,10 +1,11 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { type ActivationNudgeEmailProps, renderActivationNudgeEmail, renderBankKeyWaitingNudgeEmail, renderFirstTransactionsNudgeEmail } from '@wondermoney/react-email';
+import type { AnalyticsEmailCampaign } from '@wondermoney/shared';
 
 import { instanceName } from '@config/instance-name';
 import { AppuserAccountType } from '@entity/Appuser';
 import { EnableBankingCredentialStatus } from '@entity/EnableBankingCredential';
-import { recordServiceEvent } from '@service/analytics/service-events.service';
+import { recordCommsEmailSent, recordServiceEvent } from '@service/analytics/service-events.service';
 import { type ClaimedEmailRun, claimSentEmail, sendClaimedEmails } from '@service/email/claimed-email-run';
 import { confirmedAddressSql } from '@service/email/confirmed-address';
 import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
@@ -295,9 +296,19 @@ export async function sendActivationNudges(deps: ActivationNudgeDeps): Promise<A
     em,
     label: 'Activation nudge',
     onAccepted: async (recipient) => {
-      await recordServiceEvent(em, { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: recipient.analyticsObjectedAt, externalUserId: recipient.externalUserId }, 'activation_email_sent', { locale: recipient.language, variant: variants.get(recipient.appuserKey)?.kind ?? 'first_account' }, {
+      const variant = variants.get(recipient.appuserKey)?.kind ?? 'first_account';
+      const subject = { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: recipient.analyticsObjectedAt, externalUserId: recipient.externalUserId };
+      await recordServiceEvent(em, subject, 'activation_email_sent', { locale: recipient.language, variant }, {
         env: deps.env,
         eventId: `activation_email_sent.v1:${recipient.externalUserId}`,
+      });
+      const campaign: AnalyticsEmailCampaign = variant === 'bank_key_waiting'
+        ? 'activation_bank_key_waiting'
+        : variant === 'first_transactions'
+          ? 'activation_first_transactions'
+          : 'activation_first_account';
+      await recordCommsEmailSent(em, subject, { campaign, category: EmailCategory.GROWTH, locale: recipient.language }, {
+        env: deps.env,
       });
     },
     recipients,

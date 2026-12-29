@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import type { BankAlertDto } from '@/features/banking/bank-alerts-contract'
 import type { BankAlertBannerModel } from '@/features/banking/bank-alerts-view-model'
+import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
+import { useTrackNudgeShown } from '@/lib/telemetry/use-track-nudge-shown'
 import { themeTokens } from '@/theme/tokens'
 
 import { formatShortDate } from './home-model'
@@ -58,6 +60,7 @@ export function BankAlertBanner({ model, locale, onNavigate, onDismiss }: {
   onDismiss: () => void
 }) {
   const { t } = useTranslation()
+  useTrackNudgeShown('bank_alert_banner')
   // Enable Banking refuses the application: a reconnect cannot help, so the hint says where the fix
   // is and the button opens the connections screen, whose sync history says the same.
   const atProvider = model.primary.kind === 'sync_failing' && model.primary.action === 'fix-provider-application'
@@ -71,8 +74,24 @@ export function BankAlertBanner({ model, locale, onNavigate, onDismiss }: {
     <Notice
       action={(
         <View style={styles.actions}>
-          <Button label={t(atProvider ? 'home.bankAlerts.viewConnections' : 'home.bankAlerts.reconnect')} onPress={() => onNavigate(BANK_CONNECTIONS_HREF)} size="sm" variant="outline" />
-          <Button label={t('home.bankAlerts.dismiss')} onPress={onDismiss} size="sm" variant="ghost" />
+          <Button
+            label={t(atProvider ? 'home.bankAlerts.viewConnections' : 'home.bankAlerts.reconnect')}
+            onPress={() => {
+              captureAnalyticsEvent('in_app_nudge_interacted', { action: 'clicked', nudge: 'bank_alert_banner' })
+              onNavigate(BANK_CONNECTIONS_HREF)
+            }}
+            size="sm"
+            variant="outline"
+          />
+          <Button
+            label={t('home.bankAlerts.dismiss')}
+            onPress={() => {
+              captureAnalyticsEvent('in_app_nudge_interacted', { action: 'dismissed', nudge: 'bank_alert_banner' })
+              onDismiss()
+            }}
+            size="sm"
+            variant="ghost"
+          />
         </View>
       )}
       message={more ? `${hint} ${more}` : hint}

@@ -47,6 +47,7 @@ export type SignupFailureCategory =
 
 interface SignupFunnelProperties {
   failure_category?: SignupFailureCategory;
+  from_demo?: boolean;
   locale?: string;
   method?: string;
   source?: string;
@@ -59,7 +60,10 @@ export function captureSignupFunnelEvent(
   if (!isSignupFunnelAnalyticsEnabled()) return;
 
   try {
-    if (eventName === SIGNUP_FUNNEL_EVENTS.started) track("signup_started");
+    if (eventName === SIGNUP_FUNNEL_EVENTS.started) {
+      if (properties.from_demo) track("signup_started", { from_demo: true });
+      else track("signup_started");
+    }
     if (
       eventName === SIGNUP_FUNNEL_EVENTS.submitClicked &&
       isSignupSubmitMethod(properties.method)

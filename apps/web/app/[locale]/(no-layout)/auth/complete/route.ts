@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 import { NextRequest, NextResponse } from "next/server";
 
 import {
+  FROM_DEMO_PARAM,
   LANDING_SOURCE_PARAM,
   LANDING_VISITOR_PARAM,
   REFERRER_CLASS_PARAM,
@@ -121,6 +122,10 @@ async function completeAuth(request: NextRequest) {
   // `signup_started` joins the new account; the API keeps only an anonymous visitor's id.
   const signupVisitorId =
     request.nextUrl.searchParams.get(SIGNUP_VISITOR_PARAM) || undefined;
+  const fromDemo =
+    request.nextUrl.searchParams.get(FROM_DEMO_PARAM) === "1"
+      ? true
+      : undefined;
 
   let session: BetterAuthSession | null;
   try {
@@ -145,6 +150,7 @@ async function completeAuth(request: NextRequest) {
     const { data: callbackResult } = await api.post<AuthCallbackResponse>(
       "/v1/auth/callback",
       {
+        ...(fromDemo ? { fromDemo } : {}),
         inviteToken,
         landingSource,
         landingVisitorId,

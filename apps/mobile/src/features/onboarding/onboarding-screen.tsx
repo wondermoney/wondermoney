@@ -1,5 +1,5 @@
 import type { OnboardingGoal } from '@wondermoney/shared/onboarding-goals'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Image, Pressable, ScrollView, StyleSheet, useColorScheme, View } from 'react-native'
 
@@ -10,6 +10,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { NoAccountOptionList } from '@/features/accounts/no-account-options'
 import { ExampleDataOption } from '@/features/example-data/example-data-option'
+import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 import { GoalOptions, IconTile, toneColor, type Tone, useGoalsDraft } from './goal-options'
@@ -119,10 +120,16 @@ function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, 
   const { t } = useTranslation()
   const STEPS = afterIntro ? AFTER_INTRO : ALL_STEPS
   const [step, setStep] = useState<Step>(resumeAt || afterIntro ? 'account' : progress?.step ?? 'welcome')
+  const viewedStepsRef = useRef(new Set<Step>())
   // Web's no-bank choice (`FirstRunAccountStep`, mode `choice`): skipping on the account step
   // offers importing a statement or adding an account by hand before finishing without one.
   const [noBank, setNoBank] = useState(progress?.noBank ?? resumeAt === 'no-bank')
   const [goals, toggleGoal, ticks] = useGoalsDraft(accountGoals, introGoals, progress?.goals)
+  useEffect(() => {
+    if (viewedStepsRef.current.has(step)) return
+    viewedStepsRef.current.add(step)
+    captureAnalyticsEvent('onboarding_step_viewed', { step })
+  }, [step])
   useEffect(() => { onProgress?.({ step, noBank, goals: ticks }) }, [noBank, onProgress, step, ticks])
   const index = STEPS.indexOf(step)
 
@@ -133,6 +140,7 @@ function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, 
   const back = () => { if (noBank) setNoBank(false); else if (index > 0) setStep(STEPS[index - 1]) }
   const finish = () => {
     if (pending) return
+    captureAnalyticsEvent('onboarding_step_skipped', { step })
     // The intro's answer kept on the phone is left to `useOnboardingGoalsUpload`, which claimed it
     // for this person and forgets it once the account holds goals (or on sign-out): skipping
     // before that upload ran would otherwise lose it. The ticks made here were never written to

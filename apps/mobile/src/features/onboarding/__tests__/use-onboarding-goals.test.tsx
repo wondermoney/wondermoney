@@ -252,7 +252,11 @@ describe('the signed-in goals step and the next account on this phone', () => {
     await settle()
 
     expect(mockWrite).not.toHaveBeenCalled()
-    expect(mockCapture).not.toHaveBeenCalled()
+    expect(mockCapture.mock.calls).toEqual([
+      ['onboarding_step_viewed', { step: 'welcome' }],
+      ['onboarding_step_viewed', { step: 'goals' }],
+      ['onboarding_step_skipped', { step: 'goals' }],
+    ])
     await b.unmount()
   })
 })

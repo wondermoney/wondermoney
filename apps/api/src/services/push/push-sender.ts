@@ -2,7 +2,8 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { DI } from '@app/database/di';
 import { enqueuePushReceiptCheck, PUSH_RECEIPT_DELAY_MS, type PushSendPayload } from '@app/jobs/push-send.queue';
-import type { SupportedLanguages } from '@entity/Appuser';
+import { AppuserAccountType, type SupportedLanguages } from '@entity/Appuser';
+import { recordServiceEvent } from '@service/analytics/service-events.service';
 import type { Enqueue } from '@service/queue/enqueue';
 import logger from '@utils/logger';
 
@@ -16,6 +17,7 @@ export interface PushSenderDeps {
   client?: Pick<ExpoPushClient, 'getReceipts' | 'send'>;
   em?: EntityManager;
   enqueue: Enqueue;
+  env?: NodeJS.ProcessEnv;
   now?: () => Date;
   /** Where a setup problem Expo reports (missing APNs or FCM credentials) goes; once per code. */
   reportProblem?: ReportPushProblem;
@@ -54,8 +56,13 @@ export async function sendPushNotification(input: { appuserKey: number; notifica
   const em = deps.em ?? DI.em;
   const now = deps.now ?? (() => new Date());
 
-  const appuserRow = await em.getConnection().execute<{ language: SupportedLanguages }>(
-    'select "language" from "appuser" where "appuser_key" = ? and "record_active" = true and "deleted_at" is null',
+  const appuserRow = await em.getConnection().execute<{
+    accountType: AppuserAccountType;
+    analyticsObjectedAt: Date | null;
+    externalUserId: string;
+    language: SupportedLanguages;
+  }>(
+    'select "account_type" as "accountType", "analytics_objected_at" as "analyticsObjectedAt", "external_user_id" as "externalUserId", "language" from "appuser" where "appuser_key" = ? and "record_active" = true and "deleted_at" is null',
     [input.appuserKey],
     'get',
   );
@@ -94,6 +101,9 @@ export async function sendPushNotification(input: { appuserKey: number; notifica
   });
   const unregistered = await devices.disable(rejected, now());
   if (receipts.length > 0) {
+    if (category && appuser.accountType !== AppuserAccountType.DEMO) {
+      await recordServiceEvent(em, appuser, 'comms_push_sent', { category, locale: appuser.language }, { env: deps.env });
+    }
     try {
       await enqueuePushReceiptCheck(receipts, new Date(now().getTime() + PUSH_RECEIPT_DELAY_MS), { enqueue: deps.enqueue });
     } catch (error) {

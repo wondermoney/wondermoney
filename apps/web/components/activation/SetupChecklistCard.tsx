@@ -13,6 +13,8 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/Link";
+import { track } from "@/lib/analytics/track";
+import { useTrackNudgeShown } from "@/lib/analytics/use-track-nudge-shown";
 import { useIsDemoProfile } from "@/lib/api/user/useProfile";
 import { cn } from "@/lib/utils";
 import { useDismissibleActivation } from "@/lib/utils/useDismissibleActivation";
@@ -68,10 +70,21 @@ export function SetupChecklistCard({
   const totalStepsCount = visibleSteps.length;
   const remainingStepsCount = totalStepsCount - completedStepsCount;
   const allStepsComplete = visibleSteps.every((step) => completed[step.key]);
+  const visible = !isDemo && !isDismissed && !allStepsComplete;
 
-  if (isDemo || isDismissed || allStepsComplete) {
+  useTrackNudgeShown("setup_checklist", visible);
+
+  if (!visible) {
     return null;
   }
+
+  const handleDismiss = () => {
+    track("in_app_nudge_interacted", {
+      action: "dismissed",
+      nudge: "setup_checklist",
+    });
+    dismiss();
+  };
 
   const progressPercent =
     totalStepsCount > 0 ? (completedStepsCount / totalStepsCount) * 100 : 0;
@@ -120,7 +133,7 @@ export function SetupChecklistCard({
           variant="ghost"
           size="icon"
           className="size-11 shrink-0"
-          onClick={dismiss}
+          onClick={handleDismiss}
           aria-label={t("activation-hide-for-now")}
         >
           <X className="size-4" />
@@ -160,6 +173,12 @@ export function SetupChecklistCard({
               <li key={step.key}>
                 <Link
                   href={step.href}
+                  onClick={() =>
+                    track("in_app_nudge_interacted", {
+                      action: "clicked",
+                      nudge: "setup_checklist",
+                    })
+                  }
                   className={cn(
                     "group hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-ring focus-visible:ring-offset-background active:bg-muted/70 flex min-h-11 items-center gap-3 rounded-md px-2 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:translate-y-px",
                     isComplete ? "text-muted-foreground" : "text-foreground/90",

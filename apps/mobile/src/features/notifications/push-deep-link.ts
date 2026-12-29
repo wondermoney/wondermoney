@@ -1,3 +1,4 @@
+import type { AnalyticsPushCategory } from '@wondermoney/shared/analytics'
 import type { Href } from 'expo-router'
 
 /**
@@ -18,4 +19,17 @@ export function notificationHref(data: unknown): Href | null {
   const url = (data as { url?: unknown }).url
   if (typeof url !== 'string') return null
   return ROUTES.some((route) => route.test(url)) ? (url as Href) : null
+}
+
+/**
+ * The push category a tapped notification belongs to, for `push_notification_opened`. Test
+ * notifications (`/settings/notifications`) return null and are not counted.
+ */
+export function notificationPushCategory(data: unknown): AnalyticsPushCategory | null {
+  const href = notificationHref(data)
+  if (typeof href !== 'string') return null
+  if (href === '/more/banking') return 'bankSyncAlerts'
+  if (href === '/budgets' || href.startsWith('/budgets/')) return 'budgetAlerts'
+  if (href.startsWith('/accounts/')) return 'creditCardDueReminders'
+  return null
 }

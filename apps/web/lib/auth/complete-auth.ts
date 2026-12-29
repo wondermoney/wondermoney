@@ -17,6 +17,8 @@ export type AuthCallbackResponse = {
 };
 
 export type AuthCallbackBody = {
+  /** Whether the person initiated sign-up from the shared demo account. */
+  readonly fromDemo?: boolean;
   /** Household invite token from `/join`; the API links the new user into the owner's tenant. */
   readonly inviteToken?: string;
   /** The website page the signup came from (`lib/analytics/landing-source.ts`), only with consent. */

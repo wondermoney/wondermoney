@@ -31,6 +31,11 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
 }))
 
+const mockCapture = jest.fn()
+jest.mock('@/lib/telemetry/analytics', () => ({
+  captureAnalyticsEvent: (...args: unknown[]) => mockCapture(...args),
+}))
+
 let mockDemo: boolean | undefined
 jest.mock('@/features/navigation/demo-banner', () => ({ useProfileDemoFlag: () => mockDemo }))
 let mockPushOn = true
@@ -82,6 +87,7 @@ describe('BankAlertsPushOffer', () => {
     mockVisit = `visit-${visits += 1}`
     mockDemo = false; mockPushOn = true; mockStored = OFF
     mockWrites.length = 0
+    mockCapture.mockReset()
     mockPush.mockClear(); mockRead.mockClear(); mockWrite.mockClear()
     mockDevice.getPermission.mockReset().mockResolvedValue('undetermined')
     mockDevice.requestPermission.mockReset().mockResolvedValue('granted')
@@ -94,12 +100,17 @@ describe('BankAlertsPushOffer', () => {
     expect(mockDevice.requestPermission).not.toHaveBeenCalled()
     expect(mockDevice.getToken).not.toHaveBeenCalled()
     expect(mockWrites).toEqual([])
+    expect(mockCapture).toHaveBeenCalledWith('push_offer_shown', { category: 'bankSyncAlerts' })
   })
 
   it('asks for permission on "Turn on", then registers the phone and turns on bank alerts only', async () => {
     const { view } = await renderOffer()
     await turnOn(view)
     await waitFor(() => expect(view.getByText('Bank connection alerts are on')).toBeOnTheScreen())
+    expect(mockCapture.mock.calls).toEqual([
+      ['push_offer_shown', { category: 'bankSyncAlerts' }],
+      ['push_category_toggled', { category: 'bankSyncAlerts', enabled: true }],
+    ])
     expect(mockDevice.requestPermission).toHaveBeenCalledTimes(1)
     expect(mockWrites).toEqual([
       { body: { appVersion: '1.0.0', platform: 'ios', token: TOKEN }, path: '/v1/user/me/push-devices' },
@@ -115,6 +126,8 @@ describe('BankAlertsPushOffer', () => {
     await waitFor(() => expect(view.getByText(/turned off for WonderMoney in your phone's settings/u)).toBeOnTheScreen())
     expect(mockWrites).toEqual([])
     expect(mockDevice.getToken).not.toHaveBeenCalled()
+
+    expect(mockCapture.mock.calls).toEqual([['push_offer_shown', { category: 'bankSyncAlerts' }]])
 
     // Allowed in the phone's settings since: the same button works.
     mockDevice.getPermission.mockResolvedValue('granted')

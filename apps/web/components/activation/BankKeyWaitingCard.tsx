@@ -14,6 +14,8 @@ import {
 import EnableBankingSetupWizard from "@/components/settings/BankProvider/EnableBankingSetupWizard";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/analytics/track";
+import { useTrackNudgeShown } from "@/lib/analytics/use-track-nudge-shown";
 import { useFeature } from "@/lib/api/instance/useInstance";
 import useBankLinkCredential from "@/lib/api/user/useBankLinkCredential";
 import useEnableBankingCredential, {
@@ -60,6 +62,7 @@ export function BankKeyWaitingCard() {
   const viewer = useIsHouseholdViewer();
   const waiting =
     isSuccess && isBankKeyWaiting(credential) && credentialRequired && !viewer;
+  useTrackNudgeShown("waiting_bank_key_card", waiting);
   const [wizardOpen, setWizardOpen] = useState(false);
   // Once opened, the setup stays mounted: closing it can hand over to the manual form or the import.
   const [wizardUsed, setWizardUsed] = useState(false);
@@ -114,6 +117,10 @@ export function BankKeyWaitingCard() {
               variant="outline"
               className="self-start sm:self-center"
               onClick={() => {
+                track("in_app_nudge_interacted", {
+                  action: "clicked",
+                  nudge: "waiting_bank_key_card",
+                });
                 setWizardOpen(true);
                 setWizardUsed(true);
               }}

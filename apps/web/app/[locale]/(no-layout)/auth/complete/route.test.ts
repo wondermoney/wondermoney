@@ -221,6 +221,19 @@ test("a Google signup hands the signup page's PostHog id to the API beside the w
   );
 });
 
+test("a Google signup from the demo banner hands fromDemo to the API", async () => {
+  stubSession(true);
+  const bodies: unknown[] = [];
+  apiPost.mockImplementation(async (_url: string, body: unknown) => {
+    bodies.push(body);
+    return { data: { outcome: "signup", method: "google" } };
+  });
+
+  await completeWith("?from_demo=1");
+
+  assert.equal((bodies[0] as { fromDemo?: boolean }).fromDemo, true);
+});
+
 
 test("Google sign-in shows email verification instructions with a safe destination and clears the provisional cookie", async () => {
   stubSession(true);

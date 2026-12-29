@@ -13,6 +13,7 @@ import { useOnboardingGoalsUpload } from '@/features/onboarding/use-onboarding-g
 import { useTelemetryPreferences } from '@/features/preferences/use-telemetry-preferences'
 
 import { useEarlyLink } from './use-early-link'
+import { useEmailLinkAnalytics } from './use-email-link-analytics'
 
 /**
  * Mounts the navigator only once the app knows whether someone is signed in. The guards redirect
@@ -49,6 +50,7 @@ function GuardedRoutes({ checking, status }: { checking: boolean; status: Produc
   useRecoveryDeepLink()
   useInviteDeepLink()
   useEarlyLink()
+  useEmailLinkAnalytics()
   // Mounted here, above every guard, so the signed-out and
   // authenticated trees share one screen-view observer. The gates below
   // `(app)` render null while they resolve, which would silently drop views

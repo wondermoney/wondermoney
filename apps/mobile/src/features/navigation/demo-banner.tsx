@@ -11,6 +11,8 @@ import { profileKey } from '@/features/self/query-keys'
 import { profileEndpoint } from '@/features/self/self-contracts'
 import { requestSignUpAfterSignOut } from '@/lib/auth/sign-up-after-sign-out'
 import { useSignupOpen } from '@/lib/server/use-instance'
+import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
+import { useTrackNudgeShown } from '@/lib/telemetry/use-track-nudge-shown'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -54,13 +56,16 @@ export function DemoBanner({ ownsTopInset }: { ownsTopInset: boolean }) {
   const palette = usePalette()
   const signOut = useOptionalProductRuntime()?.signOut
   const signupOpen = useSignupOpen()
+  useTrackNudgeShown('demo_banner')
 
   const createAccount = () => {
+    captureAnalyticsEvent('in_app_nudge_interacted', { action: 'clicked', nudge: 'demo_banner' })
     requestSignUpAfterSignOut()
     void signOut?.()
   }
 
   const openSelfHostingDocs = () => {
+    captureAnalyticsEvent('in_app_nudge_interacted', { action: 'clicked', nudge: 'demo_banner' })
     const url = selfHostingDocsUrl(i18n.language)
     void openApprovedExternalOrAlert(url, t)
   }

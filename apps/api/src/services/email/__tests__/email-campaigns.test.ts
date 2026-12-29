@@ -1,10 +1,21 @@
 import { EMAIL_CAMPAIGNS, renderBankRecoveryEmail } from '@wondermoney/react-email';
-import { ANALYTICS_EMAIL_CAMPAIGNS, EMAIL_LINK_MEDIUM, EMAIL_LINK_SOURCE } from '@wondermoney/shared';
+import {
+  ANALYTICS_EMAIL_CAMPAIGNS,
+  ANALYTICS_EMAIL_CATEGORIES,
+  ANALYTICS_PUSH_CATEGORIES,
+  EMAIL_LINK_MEDIUM,
+  EMAIL_LINK_SOURCE,
+} from '@wondermoney/shared';
 import { describe, expect, it } from 'vitest';
 
-describe('the campaigns of the optional emails', () => {
-  it('are the ones the event catalogue counts, marked the way the web app reads them', async () => {
+import { EmailCategory } from '@service/email/email-preferences';
+import { PUSH_CATEGORIES } from '@service/push/push-preference.service';
+
+describe('the campaigns and categories of optional comms', () => {
+  it('are the ones the event catalogue counts, marked the way the apps read them', async () => {
     expect([...EMAIL_CAMPAIGNS].sort()).toEqual([...ANALYTICS_EMAIL_CAMPAIGNS].sort());
+    expect([...ANALYTICS_EMAIL_CATEGORIES].sort()).toEqual(Object.values(EmailCategory).map((c) => c.toLowerCase()).sort());
+    expect([...ANALYTICS_PUSH_CATEGORIES].sort()).toEqual([...PUSH_CATEGORIES].sort());
 
     const app = 'https://app.example.test/en';
     const { html } = await renderBankRecoveryEmail({ language: 'en', recoveryUrl: `${app}/accounts`, settingsUrl: `${app}/settings?tab=notifications`, unsubscribeUrl: `${app}/unsubscribe?token=t` });

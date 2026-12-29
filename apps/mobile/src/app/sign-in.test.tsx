@@ -203,7 +203,7 @@ describe('SignInRoute', () => {
     requestSignUpAfterSignOut()
     await renderRoute()
 
-    expect(mockReplace).toHaveBeenCalledWith('/sign-up')
+    expect(mockReplace).toHaveBeenCalledWith('/sign-up?from_demo=1')
     expect(takeSignUpAfterSignOut()).toBe(false)
   })
 

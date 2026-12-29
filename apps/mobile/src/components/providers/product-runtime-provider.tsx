@@ -16,6 +16,7 @@ import { createImageAuthorization } from '@/lib/api/image-authorization'
 import { createAuthRecoveryCoordinator } from '@/lib/auth/auth-recovery'
 import { validateHouseholdInviteToken, type ValidateInviteOutcome } from '@/lib/auth/household-invite-validation'
 import { takePendingInviteToken } from '@/lib/auth/invite-token-store'
+import { takePendingFromDemoSignup } from '@/lib/auth/sign-up-after-sign-out'
 import { provisionAppUser } from '@/lib/auth/provision-app-user'
 import { DeadlineExceededError, withDeadline } from '@/lib/async/with-deadline'
 import { resolveSignupLocale, type SignupLocale, toSignupLocale } from '@/lib/auth/resolve-signup-locale'
@@ -154,11 +155,13 @@ export type ProductRuntimeContextValue = Readonly<{
 type TerminalTransitionReason = 'session-revoked' | 'logout' | 'mfa-required'
 
 /**
- * The sign-up route saves its invite right before it submits, for the activation that follows. A
- * way in that was refused has no activation, and the invite would wait for a later sign-in.
+ * A refused attempt has no activation to consume its invite or demo attribution.
  */
-function dropInviteUnlessSignedIn<Outcome extends { status: string }>(outcome: Outcome): Outcome {
-  if (outcome.status !== 'accepted' && outcome.status !== 'mfa-pending') takePendingInviteToken()
+function clearSignupContextUnlessSignedIn<Outcome extends { status: string }>(outcome: Outcome): Outcome {
+  if (outcome.status !== 'accepted' && outcome.status !== 'mfa-pending') {
+    takePendingInviteToken()
+    takePendingFromDemoSignup()
+  }
   return outcome
 }
 
@@ -300,7 +303,10 @@ export function ProductRuntimeProvider({
     terminalLocked.current = true
     overdueCheck.current = null
     // A sign-up left at its second factor: its invite is not for whoever signs in next.
-    if (reason === 'logout') takePendingInviteToken()
+    if (reason === 'logout') {
+      takePendingInviteToken()
+      takePendingFromDemoSignup()
+    }
     // The next person to sign in here has not used the app for days yet. Someone who still owes
     // their second factor is the same person.
     if (reason !== 'mfa-required') forgetRatingProgress()
@@ -361,7 +367,8 @@ export function ProductRuntimeProvider({
     // immediately before calling signUp, so it survives exactly one activation and is never
     // resent on a later, unrelated login.
     const pendingInviteToken = takePendingInviteToken() ?? undefined
-    const provisioning = provisionAppUser(next.apiClient, signupLocale.current, pendingInviteToken)
+    const pendingFromDemo = takePendingFromDemoSignup() || undefined
+    const provisioning = provisionAppUser(next.apiClient, signupLocale.current, pendingInviteToken, pendingFromDemo)
     let overdue = false
     const outcome = await withDeadline(provisioning).catch((error: unknown) => {
       if (!(error instanceof DeadlineExceededError)) throw error
@@ -487,7 +494,7 @@ export function ProductRuntimeProvider({
     terminalLocked.current = false
     overdueCheck.current = null
     setActivationError(null)
-    return dropInviteUnlessSignedIn(await auth.signInWithIdToken(provider, token, nonce))
+    return clearSignupContextUnlessSignedIn(await auth.signInWithIdToken(provider, token, nonce))
   }, [auth])
 
   const signInWithSso = useCallback(async () => {
@@ -495,7 +502,7 @@ export function ProductRuntimeProvider({
     terminalLocked.current = false
     overdueCheck.current = null
     setActivationError(null)
-    return dropInviteUnlessSignedIn(await auth.signInWithBrowser(OIDC_PROVIDER_ID))
+    return clearSignupContextUnlessSignedIn(await auth.signInWithBrowser(OIDC_PROVIDER_ID))
   }, [auth])
 
   const signInWithPasskey = useCallback(async () => {
@@ -511,7 +518,7 @@ export function ProductRuntimeProvider({
     terminalLocked.current = false
     overdueCheck.current = null
     setActivationError(null)
-    return dropInviteUnlessSignedIn(await auth.signUp(email, password, signupLocale.current, inviteToken))
+    return clearSignupContextUnlessSignedIn(await auth.signUp(email, password, signupLocale.current, inviteToken))
   }, [auth])
 
   const clearActivationError = useCallback(() => setActivationError(null), [])

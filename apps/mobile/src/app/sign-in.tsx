@@ -36,7 +36,7 @@ export default function SignInRoute() {
   // demo stays here, where the self-hosting docs say it is.
   const ownServer = useServerSwitch()?.usesDefaultServer === false
   useEffect(() => {
-    if (takeSignUpAfterSignOut()) router.replace('/sign-up')
+    if (takeSignUpAfterSignOut()) router.replace('/sign-up?from_demo=1' as Href)
   }, [router])
 
   // A pairing link opened from the web lands here (+native-intent.tsx); scanning the code from

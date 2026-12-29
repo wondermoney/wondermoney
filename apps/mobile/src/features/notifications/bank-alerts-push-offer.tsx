@@ -1,10 +1,12 @@
 import { type Href, useRouter } from 'expo-router'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { Text } from '@/components/ui/text'
 import { SETTINGS_HREF } from '@/features/more/settings-ui'
+import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -22,6 +24,12 @@ export function BankAlertsPushOffer() {
   const palette = usePalette()
   const router = useRouter()
   const offer = useBankAlertsPushOffer()
+  const shownRef = useRef(false)
+  useEffect(() => {
+    if (!offer || shownRef.current) return
+    shownRef.current = true
+    captureAnalyticsEvent('push_offer_shown', { category: 'bankSyncAlerts' })
+  }, [offer])
   if (!offer) return null
 
   const { phase } = offer

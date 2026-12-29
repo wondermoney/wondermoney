@@ -7,6 +7,7 @@ import { HouseholdRole } from '@entity/AppuserTenant';
 import { BankConnectionStatus } from '@entity/BankConnection';
 import { EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { TenantType } from '@entity/Tenant';
+import { recordCommsEmailSent } from '@service/analytics/service-events.service';
 import { loadConnectionHealth } from '@service/bank-sync-alerts/bank-sync-alert-health.repository';
 import { decideBankSyncAlert } from '@service/bank-sync-alerts/bank-sync-alert-policy';
 import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
@@ -64,8 +65,10 @@ export interface QuietNews {
 }
 
 export interface QuietRecipient {
+  analyticsObjectedAt: Date | null;
   appuserKey: number;
   emailAddress: string;
+  externalUserId: string;
   firstName: null | string;
   language: AccountLanguage;
   lastUsedOn: string;
@@ -132,7 +135,8 @@ function mayGetQuietEmail(now: Date, env: NodeJS.ProcessEnv): { params: unknown[
 export async function findQuietRecipients(em: EntityManager, now: Date, limit = QUIET_EMAIL_BATCH_SIZE, env: NodeJS.ProcessEnv = process.env): Promise<QuietRecipient[]> {
   const may = mayGetQuietEmail(now, env);
   const rows = await em.getConnection().execute<RecipientRow[]>(
-    `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."first_name" as "firstName", "a"."language",
+    `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."external_user_id" as "externalUserId",
+            "a"."first_name" as "firstName", "a"."language", "a"."analytics_objected_at" as "analyticsObjectedAt",
             "a"."last_used_on"::text as "lastUsedOn", "a"."quiet_email_at" as "previousAt",
             "news"."transactions", "news"."accounts", "news"."newest_account_key" as "newestAccountKey"
        from "appuser" "a"
@@ -156,8 +160,10 @@ export async function findQuietRecipients(em: EntityManager, now: Date, limit = 
   if (rows.length === 0) return [];
   const troubled = await ownersOfTroubledConnections(em, now);
   return rows.filter((row) => !troubled.has(row.appuserKey)).slice(0, limit).map((row) => ({
+    analyticsObjectedAt: row.analyticsObjectedAt,
     appuserKey: row.appuserKey,
     emailAddress: row.emailAddress,
+    externalUserId: row.externalUserId,
     firstName: row.firstName,
     language: row.language,
     lastUsedOn: row.lastUsedOn,
@@ -260,6 +266,14 @@ export async function sendQuietEmails(deps: QuietEmailDeps): Promise<ClaimedEmai
     claim: (recipient) => claimQuietEmail(em, recipient, now, env),
     em,
     label: 'Quiet email',
+    onAccepted: async (recipient) => {
+      await recordCommsEmailSent(
+        em,
+        { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: recipient.analyticsObjectedAt, externalUserId: recipient.externalUserId },
+        { campaign: 'while_away', category: EmailCategory.GROWTH, locale: recipient.language },
+        { deliveryKey: recipient.lastUsedOn, env },
+      );
+    },
     recipients: await findQuietRecipients(em, now, deps.limit, env),
     send: (recipient) => send({
       appuserKey: recipient.appuserKey,

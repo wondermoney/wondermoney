@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { PasskeyCodeField } from "@/components/auth/PasskeyCodeField";
 import { Button } from "@/components/ui/button";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
+import { track } from "@/lib/analytics/track";
+import { useTrackNudgeShown } from "@/lib/analytics/use-track-nudge-shown";
 import { useConfirmedFeature } from "@/lib/api/instance/useInstance";
 import {
   clearPasskeyOfferPending,
@@ -86,7 +88,21 @@ function PasskeyOfferDialog({ onDone }: { onDone: () => void }) {
   const [totpCode, setTotpCode] = useState("");
   const needsCode = twoFactorEnabled || codeAsked;
 
+  useTrackNudgeShown("passkey_offer", true);
+
+  const onDismiss = () => {
+    track("in_app_nudge_interacted", {
+      action: "dismissed",
+      nudge: "passkey_offer",
+    });
+    onDone();
+  };
+
   const onAdd = async () => {
+    track("in_app_nudge_interacted", {
+      action: "clicked",
+      nudge: "passkey_offer",
+    });
     const code = needsCode ? totpCode.trim() : undefined;
     // The code is used once: whatever the answer, the next attempt asks for a fresh one.
     setTotpCode("");
@@ -104,12 +120,12 @@ function PasskeyOfferDialog({ onDone }: { onDone: () => void }) {
   return (
     <DrawerDialog
       open
-      onOpenChange={(next) => !next && onDone()}
+      onOpenChange={(next) => !next && onDismiss()}
       title={t("passkeys-offer-title")}
       description={t("passkeys-offer-description")}
       footer={
         <>
-          <Button type="button" variant="secondary" onClick={onDone}>
+          <Button type="button" variant="secondary" onClick={onDismiss}>
             {t("passkeys-offer-dismiss")}
           </Button>
           <Button

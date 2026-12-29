@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useCallback } from "react";
 import { toast } from "sonner";
 
+import { track } from "@/lib/analytics/track";
 import {
   readRuleSuggestion,
   useDismissRuleSuggestion,
@@ -30,6 +31,10 @@ export function useRuleSuggestionPrompt() {
     (body: unknown) => {
       const suggestion = readRuleSuggestion(body);
       if (!suggestion) return;
+      track("in_app_nudge_interacted", {
+        action: "shown",
+        nudge: "rule_suggestion",
+      });
       toast(
         t("rules.suggestion.title", {
           category: getCategoryDisplayName(
@@ -47,14 +52,25 @@ export function useRuleSuggestionPrompt() {
           duration: PROMPT_DURATION_MS,
           action: {
             label: t("rules.suggestion.create"),
-            onClick: () => openEditor(suggestion),
+            onClick: () => {
+              track("in_app_nudge_interacted", {
+                action: "clicked",
+                nudge: "rule_suggestion",
+              });
+              openEditor(suggestion);
+            },
           },
           cancel: {
             label: t("rules.suggestion.dismiss"),
-            onClick: () =>
+            onClick: () => {
+              track("in_app_nudge_interacted", {
+                action: "dismissed",
+                nudge: "rule_suggestion",
+              });
               dismiss(suggestion.fingerprint, {
                 onError: () => toast.error(t("rules.suggestion.dismiss-error")),
-              }),
+              });
+            },
           },
         },
       );
