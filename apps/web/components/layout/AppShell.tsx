@@ -11,6 +11,7 @@ import { PrivacyModeShortcut } from "@/components/layout/PrivacyModeToggle";
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 import useConfigs from "@/lib/api/configs/useConfigs";
+import { useRecordWebDay } from "@/lib/home/mcp-discovery";
 
 /**
  * The signed-in product shell: the grouped sidebar beside one capped content
@@ -18,6 +19,7 @@ import useConfigs from "@/lib/api/configs/useConfigs";
  */
 export default function AppShell({ children }: { children: ReactNode }) {
   useConfigs();
+  useRecordWebDay();
 
   return (
     <div className="bg-background min-h-dvh pb-16 lg:flex lg:pb-0">

@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
+import { FirstBudgetNotice } from "@/components/activation/MilestoneNotice";
 import { BudgetsSections } from "@/components/budget/BudgetsSections";
 import { MemberFilterControl } from "@/components/household/MemberFilterSelect";
 import { getServerApi } from "@/lib/api/api-server";
@@ -58,6 +59,7 @@ export default async function BudgetsOverview({
           <CreateBudgetButton />
         </div>
       </div>
+      <FirstBudgetNotice budgetKeys={budgets.map((budget) => budget.budgetKey)} />
       <BudgetsSections budgets={budgets} />
     </div>
   );

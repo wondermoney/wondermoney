@@ -249,6 +249,9 @@ export type AnalyticsPushCategory = (typeof ANALYTICS_PUSH_CATEGORIES)[number];
 
 /** The in-app nudges measured by `in_app_nudge_interacted`. */
 export const ANALYTICS_IN_APP_NUDGES = [
+  'ai_connections',
+  'first_budget',
+  'goal_reached',
   'setup_checklist',
   'mobile_companion',
   'home_insights',

@@ -1,4 +1,8 @@
 {
+  "milestones": {
+    "first_budget": "First budget saved. You can adjust your plan as you go.",
+    "goal_reached": "Goal reached — archive it or set your next target."
+  },
   "legacy-bank-migration": {
     "access-approved": "Bank access is approved. Any remaining account choices will appear here.",
     "title": "Reconnect your bank",

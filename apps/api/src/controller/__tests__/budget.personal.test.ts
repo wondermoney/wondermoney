@@ -177,6 +177,8 @@ describe('personal budgets', () => {
     const shared = await http.as(setup.otherMember).post('/v1/budget').send({ dependentsNum: 0, houseHoldSize: 2 });
 
     expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ firstBudget: true });
+    expect(shared.body).toMatchObject({ firstBudget: false });
     const personalKey = (created.body as { budgetKey: number }).budgetKey;
     const sharedKey = (shared.body as { budgetKey: number }).budgetKey;
     await expect(stored(personalKey)).resolves.toMatchObject({ ownerAppuserKey: { appuserKey: setup.otherMember.appuserKey } });

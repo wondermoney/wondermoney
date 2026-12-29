@@ -1,9 +1,10 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { useUser } from "@/lib/auth/user-context";
+import { completeAiSignup } from "@/lib/home/mcp-discovery";
 import {
   captureSignupFunnelEvent,
   SIGNUP_FUNNEL_EVENTS,
@@ -80,6 +81,7 @@ export function SignupCompletionTracker({
 }: SignupCompletionTrackerProps) {
   const user = useUser();
   const pathname = usePathname();
+  const completingSignup = useRef(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -97,6 +99,14 @@ export function SignupCompletionTracker({
         `${url.pathname}${url.search}${url.hash}`,
       );
     };
+
+    // Tie the local AI referral to a successful signup even if the instance has no analytics.
+    // The session can arrive after this effect removes the redirect markers.
+    if (signupCompleted === "1") completingSignup.current = true;
+    if (completingSignup.current && user?.id) {
+      completingSignup.current = false;
+      completeAiSignup(user.id);
+    }
 
     if (!analyticsEnabled) {
       if (signupCompleted === "1") cleanup();

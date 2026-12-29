@@ -7,6 +7,7 @@ export interface UserPreferences {
    * API that predates the setting, which reads as not hidden.
    */
   aiHidden?: boolean;
+  mcpDiscoveryDismissed?: true;
   previewFeatures: boolean;
   /**
    * The home sections' order and visibility, shared with mobile. Absent from an
@@ -25,6 +26,7 @@ export interface UserPreferences {
 /** A partial update: only the keys present are changed. */
 export interface UpdateUserPreferencesInput {
   aiHidden?: boolean;
+  mcpDiscoveryDismissed?: true;
   previewFeatures?: boolean;
   dashboardLayout?: DashboardLayoutEntry[];
   onboardingGoals?: string[];

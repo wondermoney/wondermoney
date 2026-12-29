@@ -34,6 +34,7 @@ vi.mock("@/lib/household/useMemberFilter", () => ({
 vi.mock("@/components/household/MemberFilterSelect", () => ({
   MemberFilterControl: () => null,
 }));
+vi.mock("@/components/activation/McpDiscoveryCard", () => ({ McpDiscoveryCard: () => null }));
 vi.mock("./BankAlertsBanner", () => ({ BankAlertsBanner: () => null }));
 vi.mock("@/components/activation/BankKeyWaitingCard", () => ({ BankKeyWaitingCard: () => null }));
 vi.mock("@/components/banking/ExistingAccountOffers", () => ({ default: () => null }));

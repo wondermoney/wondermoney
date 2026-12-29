@@ -1,4 +1,4 @@
-import { PopulateHint, QueryOrder, UniqueConstraintViolationException } from '@mikro-orm/core';
+import { LockMode, PopulateHint, QueryOrder, UniqueConstraintViolationException } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { addMonths, subMonths } from 'date-fns';
 import type { NextFunction, Request, Response } from 'express';
@@ -221,10 +221,17 @@ export async function createBudget(req: Request, res: Response, next: NextFuncti
     return categoriesTemplates;
   });
   budget.budgetTemplatesCategory.add(budgetTemplateCategories);
-  await DI.em.persist([budget, ...incomeTemplates, ...budgetTemplateCategories]).flush();
+  // Serialize creates by this member, so even concurrent saves have just one first budget.
+  // A deleted budget still counts. A shared budget somebody else created does not.
+  const firstBudget = await DI.em.transactional(async (tx) => {
+    await tx.lock(user, LockMode.PESSIMISTIC_WRITE);
+    const previous = await tx.findOne(Budget, { appuserKey: user, tenantKey: budget.tenantKey }, { fields: ['budgetKey'] });
+    await tx.persist([budget, ...incomeTemplates, ...budgetTemplateCategories]).flush();
+    return !previous;
+  });
   await recordBudgetCreated(DI.em, user, { platform: requestPlatform(req) });
 
-  return res.status(StatusCodes.CREATED).json({ budgetKey: budget.budgetKey });
+  return res.status(StatusCodes.CREATED).json({ budgetKey: budget.budgetKey, firstBudget });
 }
 
 export async function deleteBudget(req: Request, res: Response) {

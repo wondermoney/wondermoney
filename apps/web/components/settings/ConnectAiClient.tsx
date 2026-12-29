@@ -33,7 +33,7 @@ export const MCP_TOKEN_EXPIRY_DAYS = 90;
  * can never apply itself. The panel shows the endpoint, a one-click token, copy-paste client config,
  * the OAuth clients the member allowed when the server offers OAuth, and the recent calls.
  */
-export default function ConnectAiClient() {
+export default function ConnectAiClient({ oauthFirst = false }: { oauthFirst?: boolean }) {
   const t = useTranslations("connectAiClient");
   const locale = useLocale();
   const id = useId();
@@ -113,8 +113,10 @@ export default function ConnectAiClient() {
     }
   };
 
+  const oauth = <McpOAuthClients endpoint={endpoint} oauthEnabled={mcpOAuthEnabled} />;
   return (
     <>
+      {oauthFirst ? oauth : null}
       <SettingsSection
         title={t("title")}
         description={t("description")}
@@ -249,7 +251,7 @@ export default function ConnectAiClient() {
         </div>
       </SettingsSection>
 
-      <McpOAuthClients endpoint={endpoint} oauthEnabled={mcpOAuthEnabled} />
+      {oauthFirst ? null : oauth}
 
       <SettingsSection
         title={t("calls-title")}

@@ -3,13 +3,47 @@ import { z } from 'zod';
 
 import { DI } from '@app/database/di';
 import { instanceName } from '@config/instance-name';
+import { ApiToken } from '@entity/ApiToken';
+import { AppuserAccountType } from '@entity/Appuser';
 import { AssistantAuditLog, AssistantAuditSource } from '@entity/AssistantAuditLog';
+import { FinancialTransaction } from '@entity/FinancialTransaction';
+import { TenantType } from '@entity/Tenant';
+import { Transaction } from '@entity/Transaction';
 import { authedContext } from '@middleware/authed-context';
 import { analyticsAiClient, recordServiceEvent } from '@service/analytics/service-events.service';
 import { getMcpOAuthIssuer, getMcpOAuthServerMetadata, listMcpOAuthGrants, revokeMcpOAuthGrant } from '@service/auth/better-auth';
 import { MCP_OAUTH_SCOPES, mcpOAuthResourceIfEnabled } from '@service/mcp/mcp-oauth-config';
 import { NotFoundError } from '@utils/errors';
 import { zParse } from '@validators/parser';
+import { userPreferencesSchema } from '@validators/preferences';
+
+/**
+ * Home needs only the decision. Keep client metadata, tokens and activation evidence off the page.
+ * As in activation-reporting.md, only this member's own account or portfolio can qualify them.
+ */
+export async function getMcpDiscovery(req: Request, res: Response) {
+  const { tenant, user } = authedContext(req);
+  const preferences = userPreferencesSchema.safeParse(user.preferences).data;
+  if (!preferences || preferences.aiHidden || preferences.mcpDiscoveryDismissed ||
+    user.accountType === AppuserAccountType.DEMO || tenant.tenantType !== TenantType.REGULAR) {
+    return res.json({ eligible: false });
+  }
+
+  const activated = await DI.em.findOne(Transaction, {
+    accountKey: { accountOwnerAppuserKey: user, deletedAt: null, tenantKey: tenant },
+    deletedAt: null, hidden: false, tenantKey: tenant, transactionStatusKey: { name: 'BOOKED' },
+  }, { fields: ['transactionKey'] }) ?? await DI.em.findOne(FinancialTransaction, {
+    deletedAt: null, portfolioKey: { deletedAt: null, portfolioOwnerAppuserKey: user, tenantKey: tenant }, tenantKey: tenant,
+  }, { fields: ['transactionKey'] });
+  if (!activated) return res.json({ eligible: false });
+
+  const token = await DI.em.findOne(ApiToken, {
+    appuserKey: user, deletedAt: null, expiresAt: { $gt: new Date() }, revokedAt: null,
+    scopes: { $contains: ['mcp:read'] }, tenantKey: tenant,
+  }, { fields: ['apiTokenKey'] });
+  const eligible = !token && (await listMcpOAuthGrants(user.externalUserId)).length === 0;
+  return res.json({ eligible });
+}
 
 const mcpCallsQuerySchema = z.object({
   query: z.object({

@@ -1,4 +1,8 @@
 {
+  "milestones": {
+    "first_budget": "Primer presupuesto guardado. Puedes ajustar el plan cuando quieras.",
+    "goal_reached": "Objetivo alcanzado — archívalo o fija tu próxima meta."
+  },
   "loading": "Cargando",
   "error": "No se pudo cargar la aplicación",
   "retry": "Reintentar",

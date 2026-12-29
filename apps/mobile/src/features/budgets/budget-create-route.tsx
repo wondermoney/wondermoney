@@ -43,9 +43,11 @@ export function BudgetCreateRoute() {
     const before = new Set((inventory.data?.budgets ?? []).map((budget) => budget.budgetKey))
     try {
       const response = await mutation.mutateAsync(payload)
-      // Only a confirmed create from an empty inventory carries the offer to its landing screen.
-      const firstBudget = inventory.data?.budgets.length === 0 && !inventory.isError && !inventory.isFetching
-      if (firstBudget) queryClient.setQueryData(firstBudgetVisitKey(runtime.epochId), visit)
+      // A partner may have shared a budget before this member made their own. Keep the push
+      // offer restricted to an empty inventory, also the fallback for older servers.
+      const offer = inventory.data?.budgets.length === 0 && !inventory.isError && !inventory.isFetching
+      const firstBudget = response.firstBudget ?? offer
+      if (firstBudget) queryClient.setQueryData(firstBudgetVisitKey(runtime.epochId), { visit, offer })
       const list = firstBudget ? { pathname: '/budgets' as const, params: { firstBudget: visit } } : '/budgets'
       const [fullResult] = await Promise.allSettled([
         queryClient.fetchQuery({ queryKey: budgetsKey(runtime.epochId), queryFn: () => runtime.apiClient.read(budgetsEndpoint), staleTime: 0 }),
