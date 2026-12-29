@@ -2776,11 +2776,6 @@
     "banner-sign-up-compact": "Criar conta",
     "not-ready": "Ainda não?"
   },
-  "pivotBanner": {
-    "message": "O WonderMoney é agora gratuito e de código aberto. As ligações bancárias usam a tua própria chave da Enable Banking.",
-    "cta": "Ler as perguntas frequentes",
-    "dismiss": "Fechar"
-  },
   "bankProvider": {
     "title": "Fornecedor bancário",
     "description": "Liga a tua própria aplicação gratuita do Enable Banking para que o WonderMoney possa associar as tuas contas bancárias em segurança. Esta chave é só tua — o WonderMoney nunca a partilha.",

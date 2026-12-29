@@ -2,8 +2,8 @@
  * Instance-specific settings for the web app, from `NEXT_PUBLIC_*` variables.
  *
  * Unset variables mean the feature is off: no legal links (the sign-up page then shows no
- * agreement), no demo account, a host-only auth cookie, no error tracking and none of the
- * hosted service's announcements. The project's public docs stay the default help link.
+ * agreement), no demo account, a host-only auth cookie and no error tracking. The project's
+ * public docs stay the default help link.
  *
  * What the API decides (Google sign-in, the support address) comes from `GET /v1/instance`
  * instead: see `lib/api/instance/useInstance.ts`.
@@ -23,17 +23,10 @@ export interface InstanceConfig {
   docsUrl: string;
   privacyUrl: null | string;
   sentryDsn: null | string;
-  /**
-   * The announcement of the hosted service's move to free and open source. It concerns
-   * wonder.money's own users, so only that deploy sets `NEXT_PUBLIC_SHOW_PIVOT_BANNER`.
-   */
-  showPivotBanner: boolean;
   termsUrl: null | string;
 }
 
 const read = (env: Env, key: string): null | string => env[key]?.trim().replace(/\/+$/u, "") || null;
-
-const flag = (env: Env, key: string): boolean => ["1", "true", "yes", "on"].includes(read(env, key)?.toLowerCase() ?? "");
 
 function hostOf(url: null | string): string {
   if (!url) return "localhost";
@@ -73,7 +66,6 @@ export function resolveInstanceConfig(env: Env): InstanceConfig {
     docsUrl: read(env, "NEXT_PUBLIC_DOCS_URL") ?? PUBLIC_DOCS_URL,
     privacyUrl: read(env, "NEXT_PUBLIC_PRIVACY_URL"),
     sentryDsn: read(env, "NEXT_PUBLIC_SENTRY_DSN"),
-    showPivotBanner: flag(env, "NEXT_PUBLIC_SHOW_PIVOT_BANNER"),
     termsUrl: read(env, "NEXT_PUBLIC_TERMS_URL"),
   };
 }
@@ -90,6 +82,5 @@ export const instanceConfig: InstanceConfig = resolveInstanceConfig({
   NEXT_PUBLIC_DOCS_URL: process.env.NEXT_PUBLIC_DOCS_URL,
   NEXT_PUBLIC_PRIVACY_URL: process.env.NEXT_PUBLIC_PRIVACY_URL,
   NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
-  NEXT_PUBLIC_SHOW_PIVOT_BANNER: process.env.NEXT_PUBLIC_SHOW_PIVOT_BANNER,
   NEXT_PUBLIC_TERMS_URL: process.env.NEXT_PUBLIC_TERMS_URL,
 });
