@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import * as z from "zod";
 
 import { Amount } from "@/components/ui/Amount";
+import { Colon } from "@/components/ui/Marks";
 import Text from "@/components/ui/Typography/Text";
 import { useRouter } from "@/i18n/navigation";
 import useBudgetSuggestions from "@/lib/api/budget/useBudgetSuggestions";
@@ -264,7 +265,7 @@ export function BudgetCategoryEditSheet({
                       <MoneyInput type="tel" currency={currency} {...field} />
                     </FormControl>
                     <FormDescription>
-                      {t("total-yearly-value")}:{" "}
+                      {t("total-yearly-value")}<Colon />{" "}
                       <Amount
                         value={
                           budgetedPreviewValue *
@@ -277,7 +278,7 @@ export function BudgetCategoryEditSheet({
                       ({t("value-x-recurrence")})
                     </FormDescription>
                     <FormDescription>
-                      {t("monthly-value-annualized")}:{" "}
+                      {t("monthly-value-annualized")}<Colon />{" "}
                       <Amount
                         value={convertMonthlyAmountToAnuallizedMonthlyAmount(
                           budgetedPreviewValue,

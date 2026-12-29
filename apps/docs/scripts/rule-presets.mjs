@@ -11,7 +11,8 @@
  *   node scripts/rule-presets.mjs --check  # fail if they are stale
  *
  * Category names are the app's own (web `messages/<locale>/categories.json`); a preset that uses
- * a category missing below fails the script, so add its three names here.
+ * a category missing below fails the script, so add its name in every locale here.
+ * The Italian headings carry the English anchors (CONTRIBUTING.md, "Italian documentation").
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -53,6 +54,20 @@ const CATEGORY_NAMES = {
     VEHICLE_MAINTENANCE: 'Mantenimiento del vehículo',
     WATER: 'Agua',
   },
+  it: {
+    ELECTRICITY: 'Luce',
+    FOOD_DELIVERY: 'Cibo a domicilio',
+    FUEL: 'Carburante',
+    GAS: 'Gas',
+    GROCERIES: 'Spesa alimentare',
+    HEALTH: 'Salute',
+    PUBLIC_TRANSPORT: 'Trasporti pubblici',
+    SALARY: 'Stipendio',
+    STREAMING_SERVICES: 'Servizi di streaming',
+    TV_PHONE_INTERNET: 'TV, telefono e internet',
+    VEHICLE_MAINTENANCE: 'Manutenzione veicolo',
+    WATER: 'Acqua',
+  },
   pt: {
     ELECTRICITY: 'Eletricidade',
     FOOD_DELIVERY: 'Entrega de Comida',
@@ -82,6 +97,12 @@ const COPY = {
     heading: (name, code, count) => `### ${name} (\`${code}\`, ${count} reglas)`,
     names: { en: 'Reino Unido y Estados Unidos', 'es-ES': 'España', 'it-IT': 'Italia', 'pt-BR': 'Brasil', 'pt-PT': 'Portugal' },
   },
+  it: {
+    columns: ['Regola', 'La descrizione contiene', 'Categoria', 'Commerciante'],
+    excludes: (values) => `ma non ${values}`,
+    heading: (name, code, count) => `### ${name} (\`${code}\`, ${count} regole) [#${englishAnchor(code, count)}]`,
+    names: { en: 'Regno Unito e Stati Uniti', 'es-ES': 'Spagna', 'it-IT': 'Italia', 'pt-BR': 'Brasile', 'pt-PT': 'Portogallo' },
+  },
   pt: {
     columns: ['Regra', 'A descrição contém', 'Categoria', 'Comerciante'],
     excludes: (values) => `mas não ${values}`,
@@ -89,6 +110,12 @@ const COPY = {
     names: { en: 'Reino Unido e Estados Unidos', 'es-ES': 'Espanha', 'it-IT': 'Itália', 'pt-BR': 'Brasil', 'pt-PT': 'Portugal' },
   },
 };
+
+/** The anchor Fumadocs gives the English heading: lower case, no punctuation, hyphens for spaces. */
+function englishAnchor(code, count) {
+  const { heading, names } = COPY.en;
+  return heading(names[code] ?? code, code, count).replace(/^#+ /, '').toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s/g, '-');
+}
 
 const ORDER = ['pt-PT', 'es-ES', 'it-IT', 'pt-BR', 'en'];
 

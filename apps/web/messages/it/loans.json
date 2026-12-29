@@ -88,7 +88,7 @@
     "summary": {
       "totalOutstanding": "Debito residuo",
       "monthlyRepayment": "Rate mensili",
-      "repaymentsNeedingReview": "Da rivedere",
+      "repaymentsNeedingReview": "Da controllare",
       "outstandingPrincipal": "Capitale residuo",
       "regularPayment": "Rata ordinaria",
       "annualRate": "Tasso annuo",
@@ -129,7 +129,7 @@
       },
       "repayments": {
         "title": "Rimborsi",
-        "needsReview": "Da rivedere",
+        "needsReview": "Da controllare",
         "date": "Data",
         "account": "Conto",
         "description": "Descrizione",
@@ -142,7 +142,7 @@
         "empty": "Ancora nessun rimborso collegato.",
         "noCandidates": "Nessun possibile rimborso disponibile.",
         "candidatesTitle": "Collega rimborsi",
-        "candidatesDescription": "Scegli una transazione da rivedere e ripartire.",
+        "candidatesDescription": "Scegli una transazione da controllare e ripartire.",
         "reviewTitle": "Rivedi la ripartizione",
         "reviewDescription": "Conferma la ripartizione del rimborso prima di salvare.",
         "linked": "Collegato",

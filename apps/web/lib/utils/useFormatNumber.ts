@@ -11,8 +11,12 @@ export function useFormatNumber() {
   const locale = useLocale();
 
   return useCallback(
-    (val: number) =>
-      formatNumberForLocale(val, normalizeFinancialLocale(locale) ?? locale),
+    (val: number, options?: Intl.NumberFormatOptions) =>
+      formatNumberForLocale(
+        val,
+        normalizeFinancialLocale(locale) ?? locale,
+        options,
+      ),
     [locale],
   );
 }

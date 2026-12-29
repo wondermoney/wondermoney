@@ -210,7 +210,7 @@ export default function AccountsEmptyStateV2({
               <span className="text-foreground min-w-0 font-mono text-2xl font-semibold tracking-tight sm:text-3xl">
                 {formatSample(PREVIEW_TOTAL_BALANCE)}
               </span>
-              <div className="flex min-w-0 items-center gap-1">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-1.5">
                 <TrendingUp className="text-success-text h-3.5 w-3.5 shrink-0" />
                 <span className="text-success-text font-mono text-sm font-medium whitespace-nowrap tabular-nums">
                   {money(PREVIEW_MONTH.saved, { signDisplay: "exceptZero" })}

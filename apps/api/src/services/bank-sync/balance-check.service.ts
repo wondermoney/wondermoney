@@ -1,10 +1,12 @@
-import type { EntityManager } from '@mikro-orm/core';
+import { type EntityManager, raw } from '@mikro-orm/core';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import type { Account } from '@entity/Account';
 import { AccountBalanceCheck } from '@entity/AccountBalanceCheck';
 import { Transaction } from '@entity/Transaction';
+import { convertWithStatus, rateScope } from '@service/currency/exchange-rate';
 import { chainAccountAmount, isForeignToAccount, SETTLED_TRANSACTION_STATUSES } from '@service/transaction/balance-chain.service';
+import { bankDatedIn, bankDateOf, bankDateSql, hasOwnDate } from '@service/transaction/bank-transaction-date';
 import { bankSettlementAmountOf } from '@service/transaction/pending-reconciliation.service';
 import { isBankSyncedTransaction } from '@service/transaction/transaction-deletion.service';
 import { moneyEquals, subtractMoney, sumMoney } from '@utils/money';
@@ -21,7 +23,7 @@ import { moneyEquals, subtractMoney, sumMoney } from '@utils/money';
  * A measurement so far (#2055): nothing is shown to anyone. Banks often send a balance before its
  * transactions, and one always a day behind differs at every sync, so no rule here says which
  * movements belong together: that is worked out from what is noted. Only the bank's transactions
- * count, at the bank's amount: a payment typed in before the bank sent it, or an amount a person
+ * count, at the bank's amount and on the bank's date: a payment typed in before the bank sent it, or an amount a person
  * edited, would look like a movement of its own.
  */
 
@@ -71,8 +73,9 @@ export async function checkBankBalance(em: EntityManager, account: Account, { ca
 async function firstKnownDay(em: EntityManager, account: Account, fetchedFrom: Date, card: boolean): Promise<string> {
   const asked = isoDay(fetchedFrom);
   if (!card) return asked;
-  const [oldest] = await em.find(Transaction, { ...bankRowsOf(account), transactionDate: { $ne: null } }, { filters: { [HIDDEN_FILTER]: false }, limit: 1, orderBy: { transactionDate: 'asc' } });
-  const stored = oldest?.transactionDate ? isoDay(oldest.transactionDate) : asked;
+  const [oldest] = await em.find(Transaction, { ...bankRowsOf(account), transactionDate: { $ne: null } }, { filters: { [HIDDEN_FILTER]: false }, limit: 1, orderBy: { [raw((alias) => bankDateSql(`"${alias}"`))]: 'asc' } });
+  const bankDate = oldest && bankDateOf(oldest);
+  const stored = bankDate ? isoDay(bankDate) : asked;
   return stored < asked ? stored : asked;
 }
 
@@ -85,18 +88,34 @@ function bankRowsOf(account: Account) {
 async function bankRowsFrom(em: EntityManager, account: Account, from: string, includesPending: boolean): Promise<BankRow[]> {
   const rows = await em.find(Transaction, {
     ...bankRowsOf(account),
-    transactionDate: { $gte: new Date(`${from}T00:00:00Z`) },
+    ...bankDatedIn({ $gte: new Date(`${from}T00:00:00Z`) }),
     transactionStatusKey: { name: { $in: [...SETTLED_TRANSACTION_STATUSES, ...(includesPending ? ['PENDING'] : [])] } },
   }, { filters: { [HIDDEN_FILTER]: false } });
-  return rows.flatMap((row) => {
-    if (!row.transactionDate || !isBankSyncedTransaction(row)) return [];
+  const { tenantKey } = account.tenantKey;
+  const found: BankRow[] = [];
+  for (const row of rows) {
+    const bankDate = bankDateOf(row);
+    if (!bankDate || !isBankSyncedTransaction(row)) continue;
     const foreign = isForeignToAccount(row);
-    return [{ amount: foreign ? chainAccountAmount(row) ?? 0 : bankSettlementAmountOf(row), day: isoDay(row.transactionDate), foreign }];
-  });
+    found.push({ amount: foreign ? await foreignAmountOn(em, row, bankDate, tenantKey) : bankSettlementAmountOf(row), day: isoDay(bankDate), foreign });
+  }
+  return found;
 }
 
 function daysAgo(days: number): Date {
   return new Date(Date.now() - days * MS_PER_DAY);
+}
+
+/**
+ * What a row in another currency adds to the balance, at the rate of the bank's date: where a person
+ * chose another day the stored amount is at that day's rate, which would look like a movement.
+ */
+async function foreignAmountOn(em: EntityManager, row: Transaction, bankDate: Date, tenantKey: number): Promise<number> {
+  const { accountKey: account, appuserCurrencyKey: to, settlementAmount, settlementCurrencyKey: from } = row;
+  // Only a conversion into the account's currency counts (`chainAccountAmount`).
+  if (!hasOwnDate(row) || settlementAmount == null || !from || !to || to.currencyKey !== account?.currencyKey.currencyKey) return chainAccountAmount(row) ?? 0;
+  await em.populate(row, ['appuserCurrencyKey', 'settlementCurrencyKey'], { filters: false });
+  return (await convertWithStatus(em, settlementAmount, from, to, bankDate, rateScope(tenantKey))).amount ?? 0;
 }
 
 function isoDay(date: Date): string {

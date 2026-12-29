@@ -351,7 +351,7 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
           control={control}
           name="description"
           render={({ field }) => (
-            <FormItem className="col-span-2">
+            <FormItem className="md:col-span-2">
               <FormLabel>{t("description")}</FormLabel>
               <FormControl>
                 <Input
@@ -516,7 +516,7 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
             control={control}
             name="tagIds"
             render={({ field }) => (
-              <FormItem className="col-span-2">
+              <FormItem className="md:col-span-2">
                 <FormLabel>{t("transactionTags.label")}</FormLabel>
                 <TagPicker
                   value={field.value ?? []}
@@ -531,7 +531,7 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
           open={isOtherDetailsOpen}
           onOpenChange={() => setIsOtherDetailsOpen(!isOtherDetailsOpen)}
           defaultOpen={isOtherDetailsOpen}
-          className="col-span-2"
+          className="md:col-span-2"
         >
           <CollapsibleTrigger asChild>
             <button type="button" className="text-left">

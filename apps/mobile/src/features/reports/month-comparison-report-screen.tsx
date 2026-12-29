@@ -203,7 +203,8 @@ function MonthPickerField({ label, value, onChange }: { label: string; value: st
 
 const styles = StyleSheet.create({
   body: { gap: themeTokens.spacing[6] },
-  pickers: { flex: 1, flexDirection: 'row', gap: themeTokens.spacing[3] },
-  picker: { flex: 1, gap: themeTokens.spacing[1] },
+  // Long month names ("septembre 2026") don't fit side by side on a small phone, so the second one wraps.
+  pickers: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[3] },
+  picker: { flexGrow: 1, gap: themeTokens.spacing[1] },
   change: { flexDirection: 'row', alignItems: 'baseline', gap: themeTokens.spacing[2] },
 })

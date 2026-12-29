@@ -1,0 +1,318 @@
+{
+  "loans": {
+    "page": {
+      "title": "Prêts"
+    },
+    "actions": {
+      "add": "Ajouter un prêt",
+      "edit": "Modifier le prêt",
+      "delete": "Supprimer le prêt",
+      "reopen": "Rouvrir le prêt",
+      "linkRepayment": "Associer un remboursement",
+      "unlinkRepayment": "Dissocier le remboursement",
+      "save": "Enregistrer les modifications"
+    },
+    "fields": {
+      "name": "Nom du prêt",
+      "currency": "Devise",
+      "includeInNetWorth": "Inclure dans le patrimoine net",
+      "notes": "Notes",
+      "providerName": "Fournisseur",
+      "lender": "Prêteur",
+      "type": "Type de prêt",
+      "status": "Statut",
+      "principal": "Capital",
+      "originalPrincipal": "Montant initial du prêt",
+      "originalPrincipalHint": "Facultatif. Le montant emprunté au départ, s’il diffère du capital ci-dessus (par exemple pour un prêt que vous remboursez déjà). Sert à calculer la progression du remboursement.",
+      "balance": "Capital restant dû",
+      "interestRate": "Taux d’intérêt",
+      "installment": "Mensualité",
+      "termMonths": "Durée (mois)",
+      "amortizationMethod": "Méthode d’amortissement",
+      "amortizationMethodHint": "Avec les mensualités constantes, le paiement ne change pas ; avec le capital constant, la même part de capital est payée chaque mois et la mensualité diminue.",
+      "startDate": "Date de début",
+      "dueDate": "Date d’échéance",
+      "linkedTransaction": "Remboursement associé",
+      "namePlaceholder": "ex. Prêt immobilier de la maison",
+      "interestRatePlaceholder": "0,00",
+      "termMonthsPlaceholder": "ex. 360",
+      "startDatePlaceholder": "Choisissez la date de début",
+      "notesPlaceholder": "Tout ce qui est utile à retenir sur ce prêt",
+      "rateType": "Type de taux",
+      "rateTypeVariableHelp": "Saisissez le taux de départ du prêt. Ajoutez chaque changement ultérieur dans « Historique du taux », sur la page du prêt.",
+      "securedAsset": "Garanti par",
+      "securedAssetNone": "Aucun",
+      "securedAssetHint": "Facultatif. L’actif qui garantit ce prêt, comme le logement acheté avec un prêt immobilier. Sa page affiche alors sa valeur nette : ce qu’il vaut moins ce qui reste dû."
+    },
+    "types": {
+      "personal": "Personnel",
+      "mortgage": "Immobilier",
+      "auto": "Auto",
+      "student": "Étudiant",
+      "other": "Autre"
+    },
+    "methods": {
+      "french": "Mensualités constantes",
+      "constantPrincipal": "Capital constant (SAC)"
+    },
+    "statuses": {
+      "active": "En cours",
+      "paid": "Remboursé",
+      "closed": "Clôturé",
+      "paused": "En pause",
+      "overdue": "En retard"
+    },
+    "repayment": {
+      "title": "Association des remboursements",
+      "description": "Associez les remboursements aux transactions de vos comptes pour suivre le solde avec précision."
+    },
+    "validation": {
+      "required": "Ce champ est obligatoire.",
+      "positiveAmount": "Saisissez un montant positif.",
+      "validTerm": "Saisissez un nombre entier de mois supérieur à 0.",
+      "validRate": "Saisissez un taux d’intérêt valide.",
+      "originalPrincipalTooLow": "Le montant initial du prêt doit être au moins égal au capital.",
+      "currencyRequired": "Choisissez une devise."
+    },
+    "errors": {
+      "loadFailed": "Les prêts n’ont pas pu être chargés.",
+      "loadFailedBody": "Le prêt choisi n’a pas pu être chargé. Réessayez.",
+      "saveFailed": "Le prêt n’a pas pu être enregistré.",
+      "deleteFailed": "Le prêt n’a pas pu être supprimé."
+    },
+    "empty": {
+      "title": "Aucun prêt pour l’instant",
+      "description": "Ajoutez votre premier prêt pour suivre son solde et ses remboursements.",
+      "noData": "—"
+    },
+    "summary": {
+      "totalOutstanding": "Dette restante",
+      "monthlyRepayment": "Mensualités",
+      "repaymentsNeedingReview": "À vérifier",
+      "outstandingPrincipal": "Capital restant dû",
+      "regularPayment": "Mensualité",
+      "annualRate": "Taux annuel",
+      "remainingTerm": "Durée restante",
+      "progress": "Progression du remboursement",
+      "progressLabel": "{value} % remboursés",
+      "interestAndFeesThisMonth": "Intérêts et frais ce mois-ci",
+      "repaidOf": "<repaid></repaid> sur <borrowed></borrowed>",
+      "unconverted": "{count, plural, one {# prêt n’est pas compté dans le total : il n’y a pas encore de taux de change pour sa devise.} other {# prêts ne sont pas comptés dans le total : il n’y a pas encore de taux de change pour leurs devises.}}"
+    },
+    "detail": {
+      "actions": {
+        "back": "Retour aux prêts",
+        "title": "Actions du prêt",
+        "adjustBalance": "Ajouter un ajustement du solde"
+      },
+      "providerUnavailable": "Prêteur non renseigné",
+      "providerUnavailableShort": "Informations indisponibles",
+      "na": "—",
+      "unavailableAccount": "Compte indisponible",
+      "months": "{count} mois",
+      "description": "Description",
+      "loading": "Chargement du prêt…",
+      "errors": {
+        "loadFailed": "Le prêt n’a pas pu être chargé.",
+        "loadFailedBody": "Le prêt choisi n’a pas pu être chargé. Réessayez."
+      },
+      "loadFailedBody": "Le prêt choisi n’a pas pu être chargé. Réessayez.",
+      "loanClosed": "Ce prêt est clôturé ou remboursé. Rouvrez-le pour le modifier.",
+      "reopen": {
+        "title": "Rouvrir ce prêt ?",
+        "description": "Il compte à nouveau dans le total de vos prêts et, s’il y est inclus, dans votre patrimoine net, mois passés compris. Son solde et ses remboursements ne changent pas.",
+        "failed": "Le prêt n’a pas pu être rouvert. Réessayez.",
+        "unknown": "La réouverture du prêt n’a pas pu être confirmée. Vérifiez son statut avant de réessayer."
+      },
+      "assumptions": {
+        "title": "Détails du prêt"
+      },
+      "repayments": {
+        "title": "Remboursements",
+        "needsReview": "À vérifier",
+        "date": "Date",
+        "account": "Compte",
+        "description": "Description",
+        "payment": "Paiement",
+        "principal": "Capital",
+        "interest": "Intérêts",
+        "fees": "Frais",
+        "status": "Statut",
+        "actions": "Actions",
+        "empty": "Aucun remboursement associé pour l’instant.",
+        "noCandidates": "Aucune transaction à associer.",
+        "candidatesTitle": "Associer des remboursements",
+        "candidatesDescription": "Choisissez une transaction à vérifier et à répartir.",
+        "reviewTitle": "Vérifier la répartition",
+        "reviewDescription": "Confirmez la répartition du remboursement avant de l’enregistrer.",
+        "linked": "Associé",
+        "candidateConfidence": "Confiance : {value}",
+        "confidenceValue": "{value} %",
+        "confidence": {
+          "HIGH": "Élevée",
+          "MEDIUM": "Moyenne",
+          "LOW": "Faible"
+        },
+        "confidenceUnavailable": "indisponible",
+        "reasonsUnavailable": "Aucune raison fournie",
+        "reasons": {
+          "amount_match": "Le montant correspond",
+          "amount_mismatch": "Le montant est différent",
+          "merchant_match": "Le commerçant correspond au prêteur",
+          "date_match": "Proche de la date d’échéance",
+          "monthly_pattern": "Se répète tous les mois",
+          "inflow_ineligible": "Entrée d’argent, pas un paiement"
+        },
+        "high": "élevée",
+        "medium": "moyenne",
+        "manualAmount": "Saisissez les montants de votre relevé de prêt en {currency}.",
+        "abovePaymentAmount": "Le paiement total dépasse le montant enregistré par la banque.",
+        "splitRefused": "Cette répartition ne convient pas au prêt. Le capital doit être supérieur à zéro et ne peut pas dépasser ce qui reste dû à la date du paiement ou à une date ultérieure.",
+        "notOutflow": "La banque ne présente plus cette transaction comme un paiement. Supprimez l’association pour la retirer du prêt.",
+        "totalPayment": "Paiement total",
+        "splitMismatch": "La somme du capital, des intérêts et des frais doit être égale au paiement total.",
+        "saveAllocation": "Enregistrer la répartition",
+        "editAllocation": "Modifier la répartition",
+        "removeAssociation": "Supprimer l’association",
+        "removeConfirm": "Supprimer l’association de ce remboursement ?",
+        "editAllocationLabel": "Modifier la répartition du remboursement",
+        "removeAssociationLabel": "Supprimer l’association du remboursement",
+        "transaction": "Transaction bancaire",
+        "split": "<principal></principal> de capital, <interest></interest> d’intérêts, <fees></fees> de frais"
+      },
+      "amortization": {
+        "title": "Tableau d’amortissement",
+        "subtitle": "Chaque échéance répartie entre intérêts et capital, avec le capital restant dû ensuite.",
+        "unavailable": "Le tableau d’amortissement est indisponible pour le moment.",
+        "missingInputs": "Ajoutez le taux d’intérêt et la durée pour voir l’échéancier du contrat.",
+        "empty": "Aucune ligne à afficher.",
+        "totalInterest": "Total des intérêts",
+        "totalPaid": "Total payé",
+        "principal": "Capital",
+        "interest": "Intérêts",
+        "balance": "Capital restant dû",
+        "paid": "Payée",
+        "scheduled": "Prévue",
+        "rowLabel": "Échéance {number}",
+        "split": "<principal></principal> de capital, <interest></interest> d’intérêts",
+        "columns": {
+          "number": "N°",
+          "date": "Date",
+          "payment": "Paiement",
+          "principal": "Capital",
+          "interest": "Intérêts",
+          "balance": "Capital restant dû",
+          "status": "Statut"
+        },
+        "showAll": "Afficher les {count} échéances",
+        "showLess": "Afficher moins"
+      },
+      "payoff": {
+        "title": "Projection de remboursement",
+        "subtitle": "La date de fin du prêt avec la mensualité du contrat, et le temps gagné avec un paiement mensuel supplémentaire.",
+        "extraLabel": "Paiement mensuel supplémentaire",
+        "extraPlaceholder": "0",
+        "extraHelper": "S’ajoute à la mensualité du contrat. Laissez vide pour voir la fin prévue par le contrat.",
+        "baseline": "Mensualité du contrat",
+        "withExtra": "Avec le supplément",
+        "payoffDate": "Fin prévue",
+        "monthsSaved": "Mois gagnés",
+        "interestSaved": "Intérêts économisés",
+        "monthCount": "{count, plural, one {# mois} other {# mois}}",
+        "noSavings": "—",
+        "never": "Jamais remboursé",
+        "neverBody": "Avec cette mensualité, le prêt n’est jamais remboursé : elle ne couvre pas les intérêts du mois. Augmentez-la ou ajoutez un supplément.",
+        "missingInputs": "Ajoutez le taux d’intérêt et la durée pour prévoir la fin du remboursement.",
+        "unavailable": "La projection de remboursement est indisponible pour le moment.",
+        "empty": "Aucune projection à afficher."
+      },
+      "adjustment": {
+        "title": "Ajuster le solde",
+        "editTitle": "Modifier l’ajustement",
+        "description": "Enregistrez le solde de votre prêteur ou un autre changement du prêt. Le solde, l’échéancier et la projection de remboursement en tiennent compte à partir de sa date.",
+        "type": "Type d’ajustement",
+        "date": "Date d’effet",
+        "amount": "Montant",
+        "balanceAmount": "Capital restant dû à cette date",
+        "reason": "Raison (facultatif)",
+        "history": "Ajustements du solde",
+        "loadError": "Les ajustements n’ont pas pu être chargés.",
+        "saveError": "Cette modification n’a pas pu être enregistrée.",
+        "empty": "Aucun ajustement du solde",
+        "emptyBody": "Si le solde de votre prêteur diffère de celui affiché ici, enregistrez son montant. Il remplace le solde calculé à partir de sa date, et les remboursements suivants en sont déduits.",
+        "add": "Ajouter un ajustement",
+        "save": "Enregistrer l’ajustement",
+        "edit": "Modifier l’ajustement",
+        "delete": "Supprimer l’ajustement",
+        "deleteConfirm": "Supprimer cet ajustement ? Le solde est recalculé sans lui.",
+        "invalidAmount": "Saisissez un montant valide.",
+        "amountPositive": "Saisissez un montant supérieur à zéro.",
+        "invalidDate": "Choisissez la date d’effet.",
+        "setTo": "Fixé à <amount></amount>",
+        "increases": "Augmente le solde de",
+        "decreases": "Réduit le solde de",
+        "types": {
+          "BALANCE_CORRECTION": "Corriger le solde",
+          "FEE": "Frais",
+          "CAPITALIZED_INTEREST": "Intérêts capitalisés",
+          "PRINCIPAL_INCREASE": "Augmentation du capital",
+          "PRINCIPAL_DECREASE": "Réduction du capital",
+          "WRITE_OFF": "Abandon de créance"
+        },
+        "typeHelp": {
+          "BALANCE_CORRECTION": "Fixe le solde au montant de votre prêteur à cette date. Zéro est accepté.",
+          "FEE": "Ajoute au solde des frais facturés sur le prêt.",
+          "CAPITALIZED_INTEREST": "Ajoute au solde des intérêts impayés.",
+          "PRINCIPAL_INCREASE": "Ajoute au solde de l’argent emprunté.",
+          "PRINCIPAL_DECREASE": "Réduit le solde en dehors d’un remboursement associé.",
+          "WRITE_OFF": "Réduit le solde d’un montant annulé par le prêteur."
+        }
+      },
+      "rateHistory": {
+        "title": "Historique du taux",
+        "description": "Chaque taux s’applique de sa date jusqu’au suivant. Les taux ne sont ni récupérés ni prévus : ajoutez chaque changement quand votre prêteur l’annonce.",
+        "effectiveDate": "Date d’effet",
+        "apr": "Taux d’intérêt annuel",
+        "loadError": "L’historique du taux n’a pas pu être chargé.",
+        "saveError": "Ce taux n’a pas pu être enregistré.",
+        "empty": "Aucun changement de taux pour l’instant.",
+        "emptyWithRate": "Aucun changement de taux pour l’instant : {rate} s’applique sur toute la durée.",
+        "from": "À partir du {date} : <rate></rate>",
+        "add": "Ajouter un changement de taux",
+        "save": "Enregistrer le changement de taux",
+        "cancel": "Annuler",
+        "edit": "Modifier le changement de taux",
+        "delete": "Supprimer le changement de taux",
+        "deleteConfirm": "Supprimer ce changement de taux ?",
+        "invalidRate": "Saisissez un taux valide.",
+        "maxRate": "Le taux doit être compris entre 0 et 100 %.",
+        "invalidDate": "Choisissez la date d’effet."
+      }
+    },
+    "table": {
+      "loan": "Prêt",
+      "outstanding": "Capital restant dû",
+      "payment": "Mensualité",
+      "rate": "Taux",
+      "term": "Durée restante",
+      "progress": "Progression",
+      "progressLabel": "Progression",
+      "status": "Statut",
+      "actions": "Actions",
+      "nextPayment": "Prochaine échéance"
+    },
+    "emptyPreview": {
+      "title": "Aperçu",
+      "subtitle": "Exemple de suivi d’un prêt",
+      "sampleName": "Prêt immobilier",
+      "sampleProvider": "Banque",
+      "sampleStatus": "En cours",
+      "sampleTerm": "28 ans 4 mois"
+    },
+    "rateTypes": {
+      "FIXED": "Fixe",
+      "VARIABLE": "Variable",
+      "UNKNOWN": "Je ne sais pas"
+    }
+  }
+}

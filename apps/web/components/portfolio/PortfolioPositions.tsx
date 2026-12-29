@@ -125,7 +125,7 @@ export default function PortfolioPositions({
       title={t("holdings")}
       busy={isLoading}
       aside={
-        <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-4">
+        <div className="flex flex-col items-end gap-2 max-[359px]:items-start sm:flex-row sm:items-center sm:gap-4">
           {portfolioId !== null && holdings && holdings.length > 0 ? (
             <Button asChild variant="link" className="h-auto p-0 max-sm:min-h-11">
               <Link href={`/portfolio/${portfolioId}/holdings`}>

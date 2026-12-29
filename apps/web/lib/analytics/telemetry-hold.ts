@@ -1,6 +1,7 @@
 "use client";
 
 import { useProfileField } from "@/lib/api/user/useProfile";
+import { useIsProvisioning } from "@/lib/auth/provisioning";
 import { useSessionStatus } from "@/lib/auth/user-context";
 
 import { useStoredChoices } from "./consent";
@@ -24,8 +25,9 @@ export interface TelemetryHold {
 export function useTelemetryHold(): null | TelemetryHold {
   const stored = useStoredChoices();
   const session = useSessionStatus();
+  const provisioning = useIsProvisioning();
   const demo = useProfileField((profile) => profile.demo === true, {
-    enabled: session === "signed-in",
+    enabled: session === "signed-in" && !provisioning,
   });
   if (stored === null) return null;
   const waitsForAccount =

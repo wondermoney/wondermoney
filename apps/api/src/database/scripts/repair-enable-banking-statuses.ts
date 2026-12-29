@@ -36,6 +36,7 @@ import { type BankSyncTransaction, enableBankingTransactionIdFor, legacyEnableBa
 import { isCardAccount } from '@service/bank-sync/synced-transaction-date';
 import { type AdaptedTransactionsResponse, classifyStatus, createEnableBankingSyncAdapter } from '@service/enable-banking/enable-banking-sync-adapter';
 import { loadChainRows, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
+import { bankDatedIn, bankDateOf } from '@service/transaction/bank-transaction-date';
 import { planStatusRepair, type ReportedRow, type StatusRepairPlan } from '@service/transaction/enable-banking-status-repair.service';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import logger from '@utils/logger';
@@ -153,7 +154,7 @@ async function repairAccount(em: EntityManager, accountKey: number, response: Ad
   // Counterparts can sit up to five days before the coverage start; stored rows are loaded from there.
   const stored = await em.find(
     Transaction,
-    { accountKey: account, enableBankingTransactionId: { $ne: null }, transactionDate: { $gte: new Date(coverageFrom.getTime() - 6 * MS_PER_DAY) } },
+    { accountKey: account, enableBankingTransactionId: { $ne: null }, ...bankDatedIn({ $gte: new Date(coverageFrom.getTime() - 6 * MS_PER_DAY) }) },
     { filters: { [HIDDEN_FILTER]: false }, populate: ['settlementCurrencyKey', 'transactionStatusKey'] },
   );
   const plan = planStatusRepair({
@@ -166,7 +167,7 @@ async function repairAccount(em: EntityManager, accountKey: number, response: Ad
       hasUserEdits: row.editedSettlementAmount != null || Boolean(row.notes),
       settlementAmount: row.settlementAmount ?? 0,
       status: row.transactionStatusKey?.name ?? 'UNKNOWN',
-      transactionDate: row.transactionDate ?? null,
+      transactionDate: bankDateOf(row) ?? null,
       transactionKey: row.transactionKey,
     })),
   });

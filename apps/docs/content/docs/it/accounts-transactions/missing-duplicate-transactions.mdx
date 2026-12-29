@@ -21,12 +21,12 @@ Un pagamento con carta in sospeso viene abbinato automaticamente alla versione c
 
 Quando aggiungi un pagamento a mano o da uno scontrino in un conto collegato alla banca, di solito la banca invia lo stesso pagamento più tardi. WonderMoney segna la tua voce come **Possibile doppione** quando la transazione della banca è nello stesso conto, nella stessa valuta, esattamente dello stesso importo e a una distanza massima di 3 giorni. Funziona qualunque delle due sia arrivata prima, e anche con un pagamento ancora in sospeso. Nulla viene unito finché non lo dici tu.
 
-Il segno compare sulla voce nell'elenco delle transazioni, e la voce risulta da rivedere, anche se l'avevi già rivista. Aprila per confrontare le due:
+Il segno compare sulla voce nell'elenco delle transazioni, e la voce risulta da controllare, anche se l'avevi già controllata. Aprila per confrontare le due:
 
-- **È lo stesso** mantiene la tua voce, con la data e l'importo della banca. Categoria, descrizione, commerciante, note, etichette, allegati e suddivisioni restano i tuoi, e i dettagli della banca completano quello che avevi lasciato vuoto. La copia della banca viene rimossa e non torna alla sincronizzazione successiva. La data che avevi scritto resta nel registro attività della voce. L'operazione non si può annullare.
+- **È lo stesso** mantiene la tua voce e la sua data, con l'importo della banca. Categoria, descrizione, commerciante, note, tag, allegati e suddivisioni restano i tuoi, e i dettagli della banca completano quello che avevi lasciato vuoto. La copia della banca viene rimossa e non torna alla sincronizzazione successiva. Quando la data che avevi scritto dista più di 31 giorni da quella della banca, o è nel futuro, la voce prende la data della banca, e la tua resta nel registro attività. Una voce importata da un file prende sempre quella della banca. L'operazione non si può annullare.
 - **Tieni entrambe** lascia le due voci come pagamenti separati. WonderMoney non propone più quella coppia.
 
-Quando WonderMoney non propone nulla, per esempio perché gli importi sono diversi o perché hai importato la voce da un file, apri la voce e scegli **Abbina a una transazione della banca**. Elenca le transazioni della banca nei 30 giorni intorno alla voce, nella stessa direzione e valuta; usa la ricerca per andare oltre. Gli importi e le date possono essere diversi: restano quelli della banca.
+Quando WonderMoney non propone nulla, per esempio perché gli importi sono diversi o perché hai importato la voce da un file, apri la voce e scegli **Abbina a una transazione della banca**. Elenca le transazioni della banca nei 30 giorni intorno alla voce, nella stessa direzione e valuta; usa la ricerca per andare oltre. Gli importi e le date possono essere diversi: l'importo che resta è quello della banca.
 
 Se la transazione della banca è collegata alla rata di un prestito, a un rimborso, a un gruppo di spese, a un piano rateale o a un obiettivo, WonderMoney dice quale collegamento rimuovere prima. Un abbinamento non cambia il saldo attuale del conto, e per abbinare le transazioni di un conto devi poterlo modificare.
 
@@ -43,8 +43,8 @@ Verifica il conto, il periodo e i filtri delle categorie prima di cercare altrov
 
 <DocsImage
   src="/images/docs/accounts-transactions/missing-duplicate-transactions-review.png"
-  alt="Pagina di revisione delle transazioni con l'elenco di quelle senza categoria."
-  caption="La revisione raccoglie le transazioni a cui serve una categoria prima che incidano sui budget (schermata in inglese)."
+  alt="Pagina delle transazioni da controllare con l'elenco di quelle senza categoria."
+  caption="Questa pagina raccoglie le transazioni a cui serve una categoria prima che incidano sui budget (schermata in inglese)."
   width={1440}
   height={900}
 />

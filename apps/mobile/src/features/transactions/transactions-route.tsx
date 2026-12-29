@@ -59,6 +59,9 @@ function classifyResult(error: unknown, blockAccess: (state: 'mfa-required') => 
   if (error.code === 'mfa-required') { blockAccess('mfa-required'); return 'mfa' }
   // The transaction is shared in an expense group, whose shares are its split.
   if (error.code === 'http' && error.serverCode === 'transaction_in_expense_group') return 'in-group'
+  // The bank changed its date since the row was loaded, or it is still yesterday for the server.
+  if (error.code === 'http' && error.serverCode === 'transaction_date_too_far') return 'date-too-far'
+  if (error.code === 'http' && error.serverCode === 'transaction_date_in_future') return 'date-in-future'
   return 'error'
 }
 
@@ -200,7 +203,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     }
   }
 
-  const runAmountEdit = async (transactionId: number, updatedAmount: string | undefined, description?: string, transactionDate?: string, settlementCurrency?: string): Promise<ReviewResult> => {
+  const runAmountEdit = async (transactionId: number, updatedAmount: string | undefined, description?: string, transactionDate?: string | null, settlementCurrency?: string): Promise<ReviewResult> => {
     try {
       await amountMutation.mutateAsync({ transactionId, updatedAmount, description, ...(transactionDate === undefined ? {} : { transactionDate }), ...(settlementCurrency === undefined ? {} : { settlementCurrency }) })
       return 'success'

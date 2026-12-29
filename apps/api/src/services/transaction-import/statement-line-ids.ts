@@ -2,6 +2,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { csv, type transactionImport } from '@wondermoney/shared';
 
 import type { Transaction } from '@entity/Transaction';
+import { bankDateOf } from '@service/transaction/bank-transaction-date';
 import { findStatementLines, findTransactionsUnderLineIds, type SharedIdHolder } from '@service/transaction/transaction-dedup.service';
 import { roundMoney } from '@utils/money';
 import { restartEvidence, type RestartEvidence } from '@utils/restarted-numbers';
@@ -169,7 +170,7 @@ const NUMBER_PREFIX = 'ref:';
 
 const amountOf = (amount: number) => String(roundMoney(amount, 2));
 const amountsOf = ({ transaction }: SharedIdHolder) => statedAmounts(transaction).map(amountOf);
-const dayOf = ({ transaction }: SharedIdHolder) => transaction.transactionDate?.toISOString().slice(0, 10) ?? '';
+const dayOf = ({ transaction }: SharedIdHolder) => bankDateOf(transaction)?.toISOString().slice(0, 10) ?? '';
 const nameOf = (text: string) => csv.bankRowText(text).toLowerCase();
 const lineText = (date: string, amount: number, text: string) => JSON.stringify([date.slice(0, 10), amountOf(amount), nameOf(text)]);
 const textOfLine = ({ normalized }: Line) => lineText(normalized.date, normalized.amount, normalized.description);
@@ -210,6 +211,6 @@ function evidenceOf(lines: readonly Line[], underNumbers: readonly SharedIdHolde
 /** What the file a transaction came from said, in each currency it may have said it. */
 function transactionTexts(transaction: Transaction): string[] {
   const text = importedText(transaction);
-  const day = transaction.transactionDate?.toISOString();
+  const day = bankDateOf(transaction)?.toISOString();
   return text === null || day === undefined ? [] : statedAmounts(transaction).map((amount) => lineText(day, amount, text));
 }

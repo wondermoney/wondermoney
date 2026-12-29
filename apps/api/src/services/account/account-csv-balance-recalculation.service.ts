@@ -1,6 +1,7 @@
 import { Account } from '@entity/Account';
 import { Transaction } from '@entity/Transaction';
 import { accountAppuserTail, accumulateChain, chainAccountAmount, chainAppuserAmount, isManualAccount, openingFromTail, opensInUserCurrency, storedAppuserBalance } from '@service/transaction/balance-chain.service';
+import { bankDateOf } from '@service/transaction/bank-transaction-date';
 import { isBankSyncedTransaction } from '@service/transaction/transaction-deletion.service';
 import { addMoney, subtractMoney, sumMoney } from '@utils/money';
 
@@ -119,8 +120,9 @@ class AccountCsvBalanceRecalculationService {
    * them alone too. A row imported among them moves only the ones before it.
    */
   private planLinkedImports(account: Account, existing: Transaction[], imported: Transaction[]): Omit<AccountCsvBalancePlan, 'openingBalance'> {
-    const lastSynced = existing.findLast((tx) => isBankSyncedTransaction(tx));
-    const countedThrough = lastSynced && balanceCountsThrough(account, dayOf(lastSynced));
+    // The bank's own days: a date a person chose does not say what the bank had counted.
+    const lastSynced = existing.filter((tx) => isBankSyncedTransaction(tx)).map((tx) => isoDay(bankDateOf(tx))).sort().at(-1);
+    const countedThrough = lastSynced && balanceCountsThrough(account, lastSynced);
     const newer = countedThrough ? imported.filter((tx) => dayOf(tx) > countedThrough) : [];
     if (newer.length === imported.length && imported.every((tx) => sortByDateThenKey(existing.at(-1) ?? tx, tx) < 0)) return this.planNewerImports(account, existing, imported);
 
@@ -245,7 +247,11 @@ function balanceCountsThrough(account: Account, lastSyncedDay: string): string {
 
 /** The row's UTC day, `YYYY-MM-DD`. */
 function dayOf(transaction: Transaction): string {
-  return (transaction.transactionDate ?? new Date(0)).toISOString().slice(0, 10);
+  return isoDay(transaction.transactionDate);
+}
+
+function isoDay(date: Date | undefined): string {
+  return (date ?? new Date(0)).toISOString().slice(0, 10);
 }
 
 function sortByDateThenKey(a: Transaction, b: Transaction) {

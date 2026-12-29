@@ -8,6 +8,7 @@ import {
 } from "react-day-picker";
 import { enUS } from "react-day-picker/locale/en-US";
 import { es } from "react-day-picker/locale/es";
+import { fr } from "react-day-picker/locale/fr";
 import { it } from "react-day-picker/locale/it";
 import { pt } from "react-day-picker/locale/pt";
 
@@ -33,6 +34,9 @@ const dayPickerLocale = (locale: string): DayPickerLocale => {
     case "it":
     case "it-IT":
       return it;
+    case "fr":
+    case "fr-FR":
+      return fr;
     default:
       return enUS;
   }

@@ -1,0 +1,85 @@
+---
+title: Registra i rimborsi di un prestito
+description: Registra i rimborsi e vedi come cambia il saldo di un prestito.
+---
+
+Usa i rimborsi per registrare quanto hai pagato di un prestito o di una linea di credito.
+
+Così il saldo residuo resta allineato ai pagamenti registrati.
+
+<DocsImage
+  src="/images/docs/goals-loans/track-repayments-detail.png"
+  alt="Pagina di un prestito con il capitale residuo, la rata ordinaria, il tasso annuo e la tabella dei rimborsi."
+  caption="La pagina del prestito mostra il debito residuo, le condizioni di rimborso e la tabella dei rimborsi (schermata in inglese)."
+  width={1440}
+  height={900}
+/>
+
+## Collega un rimborso [#link-a-repayment]
+
+Un rimborso è una delle tue transazioni collegata al prestito; non c'è una voce separata da inserire. La sua data è quella della transazione. Nello storico del patrimonio netto, il suo capitale viene tolto dal prestito nello stesso mese in cui il pagamento esce dal conto.
+
+1. Nella pagina del prestito, scegli **Collega rimborso**.
+2. Scegli la transazione. L'elenco mostra le tue transazioni in uscita, ognuna con un'affidabilità che indica quanto importo, data e commerciante corrispondono al prestito.
+3. Controlla la ripartizione: il pagamento totale diviso in capitale, interessi e commissioni.
+4. Scegli **Salva ripartizione**.
+
+L'elenco esclude i pagamenti che non si possono collegare: quelli dei conti che puoi solo vedere, quelli suddivisi tra più categorie o condivisi con altre persone, quelli già coperti da un [rimborso di una spesa](/it/docs/accounts-transactions/understand-transactions#reimbursements) o usati per saldare un debito in un [gruppo di spese](/it/docs/accounts-transactions/shared-expense-groups), e quelli il cui importo è stato portato a zero. Se rimuovi l'altro collegamento, il pagamento torna disponibile.
+
+Solo la parte di capitale riduce il saldo del prestito, e solo gli interessi e le commissioni contano come spesa: i budget, il flusso di cassa nella Home e tutti i report escludono il capitale, perché riduce quello che devi. In un elenco di transazioni aperto da un report, le righe mostrano il pagamento intero e i totali sopra l'elenco contano solo gli interessi e le commissioni. Se la banca storna un pagamento collegato con un riaccredito, rimuovi il collegamento al rimborso: altrimenti il riaccredito conta come entrata, mentre del pagamento contavano come spesa solo gli interessi e le commissioni. Nella tabella **Rimborsi** puoi modificare in seguito la ripartizione di un rimborso o rimuoverne il collegamento.
+
+- Un rimborso segue la sua transazione. Se la banca annulla il pagamento e questo scade, il rimborso smette di ridurre il saldo del prestito, il piano e il debito nel tuo patrimonio netto, ed esce dalla tabella **Rimborsi** finché il pagamento non viene contabilizzato di nuovo.
+- Inserisci la ripartizione nella valuta del prestito. Per un pagamento in un'altra valuta, WonderMoney usa l'importo originale se la banca l'ha registrato nella valuta del prestito. Altrimenti può proporre una stima al tasso di cambio della data del pagamento. Confronta le stime con l'estratto del prestito, e usa gli importi dell'estratto quando una stima non è disponibile.
+- Se l'importo registrato dalla banca nella valuta del prestito è più basso della ripartizione, il rimborso mostra **Da controllare**. WonderMoney sospende la ripartizione finché non la correggi e conta la transazione contabilizzata come una spesa normale. Se la banca storna il pagamento, rimuovi il collegamento.
+- Un rimborso mostra **Da controllare** anche quando la banca ripristina il suo pagamento, o lo sposta a un'altra data, e nel prestito non c'è più spazio per contarlo. Per esempio, la banca riduce un pagamento, tu colleghi un altro rimborso, e poi la banca ripristina il primo importo. La transazione della banca resta com'è, la tua ripartizione viene conservata ma non riduce il prestito, e tutto il pagamento conta come una spesa normale. Per correggerlo, modifica la ripartizione in modo che il capitale rientri nel saldo e salvala, oppure rimuovi il collegamento. Se hai fatto spazio in un altro modo, per esempio rimuovendo l'altro rimborso, apri la ripartizione e salvala di nuovo, anche senza modifiche. Il capitale deve essere maggiore di zero, quindi quando del prestito non resta nulla da pagare puoi solo rimuovere il collegamento. In un prestito segnato come chiuso o estinto, la ripartizione non si può modificare finché non scegli **Riapri prestito** nella pagina del prestito. Il collegamento si può rimuovere in ogni caso.
+- Gli altri membri che possono vedere il conto vedono che la transazione è il rimborso di un prestito e come si divide, perché i loro totali contano gli stessi interessi e le stesse commissioni. Un prestito è visibile solo al suo proprietario, quindi non ne vedono il nome.
+- Nascondere la transazione la toglie dagli elenchi e dai totali delle transazioni, non dal prestito. Il rimborso continua a ridurre il saldo, e puoi modificarlo o rimuoverne il collegamento nella tabella **Rimborsi**.
+- WonderMoney rifiuta una modifica che porterebbe il saldo sotto zero in una data qualsiasi, anche successiva. Controlla il capitale dei rimborsi con una data successiva a quello che stai modificando. Se un prestito è già sotto zero, puoi comunque fare una modifica che riduce la differenza.
+
+## Cosa ti dice la pagina [#what-the-view-tells-you]
+
+- Quanto resta del saldo.
+- Come i rimborsi cambiano il debito nel tempo.
+- Se un rimborso è già stato registrato.
+
+<DocsImage
+  src="/images/docs/goals-loans/track-repayments-link-repayment.png"
+  alt="Finestra per collegare i rimborsi, con le transazioni proposte, il nome del conto, l'affidabilità, l'importo e l'azione per collegare ognuna."
+  caption="Controlla il conto e l'affidabilità di ogni transazione prima di collegarla come rimborso (schermata in inglese)."
+  width={1440}
+  height={900}
+/>
+
+## Errori comuni [#common-mistakes]
+
+- Scegliere il prestito sbagliato. Ogni transazione si può collegare a un solo prestito alla volta. Per spostare un rimborso, rimuovi il collegamento esistente e collega la transazione al prestito giusto.
+- Pensare che un rimborso cambi il saldo di un obiettivo. Prestiti e obiettivi sono separati.
+
+Se un pagamento è stato restituito o stornato, rimuovi il collegamento, così non riduce più il saldo.
+
+## Correggi il saldo [#correct-the-balance]
+
+Quando l'estratto del finanziatore mostra un saldo diverso, registra la sua cifra. Nella pagina del prestito, scegli **Aggiungi rettifica del saldo**, lascia **Correzione del saldo** e inserisci il saldo e la data dell'estratto. È ammesso lo zero, per un prestito che il finanziatore indica come estinto.
+
+- Una correzione sostituisce il saldo a partire dalla sua data; non è un pagamento in più. I rimborsi precedenti a quella data sono già nella cifra del finanziatore, e quelli in quella data o dopo riducono il saldo corretto. Se la cifra del finanziatore comprende già un pagamento fatto quello stesso giorno, indica per la correzione il giorno dopo.
+- Una correzione con una data futura non cambia il saldo di oggi. Ha effetto dalla sua data.
+- Gli altri tipi cambiano il saldo di un importo: una commissione, gli interessi capitalizzati o un aumento del capitale lo fanno salire, una riduzione del capitale o una remissione del debito lo fanno scendere.
+
+Ogni rettifica è elencata in **Rettifiche del saldo**, dove puoi modificarla o eliminarla. Il saldo, il piano di ammortamento e la previsione di estinzione si aggiornano di conseguenza.
+
+## Registra le variazioni del tasso [#record-rate-changes]
+
+Per un prestito a tasso variabile, imposta il tipo di tasso su **Variabile** quando aggiungi o modifichi il prestito, e inserisci il tasso iniziale. Poi, nella pagina del prestito, aggiungi ogni variazione in **Storico dei tassi** con la data da cui ha effetto.
+
+- Gli interessi di ogni mese usano il tasso in vigore all'inizio di quel mese. Quando alla data di una rata è in vigore un nuovo tasso, la rata viene ricalcolata in modo che il prestito finisca comunque alla sua scadenza.
+- WonderMoney non scarica gli indici come l'Euribor e non prevede le variazioni. Aggiungi ogni variazione quando il finanziatore la comunica.
+
+## Nell'app mobile [#in-the-mobile-app]
+
+L'app mobile collega i rimborsi e mostra il saldo, i rimborsi e la previsione di estinzione. Le rettifiche del saldo, lo storico dei tassi e il piano di ammortamento sono sul web.
+
+## Pagine correlate [#related-pages]
+
+- [Obiettivi e prestiti](/it/docs/goals-loans)
+- [Aggiungi un prestito o una linea di credito](/it/docs/goals-loans/add-loan-credit-facility)
+- [Collega un conto a un obiettivo](/it/docs/goals-loans/link-accounts-goals)

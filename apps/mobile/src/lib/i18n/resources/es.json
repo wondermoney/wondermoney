@@ -983,7 +983,7 @@
     "selected": "Seleccionada",
     "selectTransaction": "Seleccionar {{name}}",
     "bulkActions": "Acciones para las transacciones seleccionadas",
-    "selectedCount_one": "1 transacción seleccionada",
+    "selectedCount_one": "{{count}} transacción seleccionada",
     "selectedCount_other": "{{count}} transacciones seleccionadas",
     "selectionScope": "Solo puedes seleccionar transacciones de esta lista, no saldos iniciales.",
     "reviewSelected": "Revisar seleccionadas",
@@ -1040,6 +1040,8 @@
       "cancelled": "El cambio se canceló porque tu sesión cambió. Las transacciones seleccionadas no se han modificado",
       "network": "El resultado de la solicitud de red es incierto. Revisa las transacciones seleccionadas antes de volver a intentarlo",
       "in-group": "Esta transacción está compartida en un grupo, así que su división es del grupo. Cámbiala con Editar partes.",
+      "date-too-far": "$t(transactions.ownDate.tooFar)",
+      "date-in-future": "$t(transactions.ownDate.future)",
       "error": "No se pudieron modificar las transacciones seleccionadas. Inténtalo de nuevo"
     },
     "moreFilters_zero": "Filtros",
@@ -1049,7 +1051,7 @@
     "moneyIn": "Entradas",
     "moneyOut": "Salidas",
     "reviewLink": "Revisarlas",
-    "needReviewCount_one": "1 pendiente de revisión",
+    "needReviewCount_one": "{{count}} pendiente de revisión",
     "needReviewCount_other": "{{count}} pendientes de revisión",
     "balancesUpdated": "Saldos actualizados {{time}}",
     "balancesStale": "Algunas conexiones necesitan atención",
@@ -1171,6 +1173,12 @@
         "error": "No se pudo guardar el cambio. Inténtalo de nuevo."
       }
     },
+    "ownDate": {
+      "bankDate": "Fecha del banco: {{date}}",
+      "useBankDate": "Usar la fecha del banco",
+      "tooFar": "Elige una fecha a {{days}} días como máximo de la del banco.",
+      "future": "La fecha no puede ser futura."
+    },
     "match": {
       "badge": "Posible duplicado",
       "action": "Vincular con una transacción del banco",
@@ -1182,7 +1190,7 @@
       "bank": "De tu banco",
       "bankPending": "De tu banco, pendiente",
       "pending": "Pendiente",
-      "keeps": "Te quedas con lo que registraste, con la fecha ({{date}}) y el importe ({{amount}}) del banco. Tu categoría, descripción, comercio, notas, etiquetas, archivos adjuntos y divisiones se mantienen.",
+      "keeps": "Te quedas con lo que registraste, con fecha {{date}} y el importe del banco ({{amount}}). Tu categoría, descripción, comercio, notas, etiquetas, archivos adjuntos y divisiones se mantienen.",
       "noUndo": "No se puede deshacer.",
       "match": "Es el mismo",
       "keepBoth": "Conservar los dos",
@@ -1910,7 +1918,8 @@
       "en": "English",
       "pt-PT": "Português (Portugal)",
       "es": "Español",
-      "it": "Italiano"
+      "it": "Italiano",
+      "fr": "Français"
     },
     "languageScope": "El idioma cambia la interfaz de la aplicación en este dispositivo y el idioma de tus correos. Los correos que aún no están traducidos llegan en inglés."
   },
@@ -1932,7 +1941,7 @@
     "editNamed": "Editar {{name}}",
     "writeBlocked": "Los cambios están en pausa mientras se comprueba el resultado de una solicitud anterior.",
     "demoWriteBlocked": "Los perfiles de demostración son de solo lectura. Los cambios de categorías no están disponibles durante este inicio de sesión.",
-    "subcategories_one": "1 subcategoría",
+    "subcategories_one": "{{count}} subcategoría",
     "subcategories_other": "{{count}} subcategorías",
     "noSubcategories": "Sin subcategorías",
     "system": {
@@ -3414,11 +3423,11 @@
     "accountsContext": "Los nombres de las cuentas son solo contexto",
     "archive": {
       "title": "Archivar objetivo",
-      "helper": "Los objetivos archivados se ocultan de la lista activa. Puedes restaurar este objetivo más tarde desde la pestaña Archivados",
+      "helper": "Los objetivos archivados se ocultan de la lista activa. Para restaurar este objetivo más tarde, activa Mostrar archivados en los filtros de Objetivos",
       "action": "Archivar objetivo",
       "archiving": "Archivando…",
       "confirmTitle": "¿Archivar este objetivo?",
-      "confirmMessage": "Este objetivo pasará a la pestaña Archivados. Puedes restaurarlo en cualquier momento.",
+      "confirmMessage": "Este objetivo saldrá de la lista activa. Puedes restaurarlo en cualquier momento: activa Mostrar archivados en los filtros de Objetivos.",
       "confirm": "Archivar objetivo",
       "balanceTitle": "Mueve el dinero primero",
       "balanceMessage": "Este objetivo todavía tiene un importe disponible. Muévelo antes de archivar."
@@ -3839,7 +3848,7 @@
     "delete": "Eliminar",
     "deleting": "Eliminando…",
     "deleteConfirmTitle": "¿Eliminar esta transacción?",
-    "deleteConfirmMessage": "Esta acción elimina permanentemente {{name}} de esta cartera. No se puede deshacer.",
+    "deleteConfirmMessage": "Esta acción elimina permanentemente la transacción {{name}} de esta cartera. No se puede deshacer.",
     "deleteFailures": {
       "demo": "El modo de demostración es de solo lectura. Esta transacción no se eliminó.",
       "read-only": "$t(common.householdReadOnly)",
@@ -4222,9 +4231,15 @@
       "confirm": "Confirmar código",
       "confirming": "Confirmando…",
       "cancel": "Cancelar configuración",
+      "passwordHelper": "Introduce la contraseña de tu cuenta para continuar.",
+      "noPassword": "Para activar o desactivar la autenticación de dos factores hace falta la contraseña de la cuenta, y esta cuenta aún no tiene una. Para crearla, cierra sesión, introduce tu correo en la pantalla de inicio de sesión y elige “{{link}}”. El correo que recibes incluye un enlace para elegir una contraseña. Al guardarla, se cierra la sesión en todos tus dispositivos.",
+      "noPasswordOnServer": "Para activar o desactivar la autenticación de dos factores hace falta una contraseña de la cuenta, y este servidor no usa contraseñas: inicias sesión a través de tu organización o proveedor. Busca un segundo paso en los ajustes de ese proveedor.",
+      "demoReadOnly": "Los perfiles de demostración son de solo lectura. La autenticación de dos factores no se puede cambiar.",
       "errors": {
         "validation": "Introduce el código de 6 dígitos de tu aplicación de autenticación.",
         "invalidCode": "Ese código no era correcto. Inténtalo de nuevo.",
+        "invalidPassword": "Contraseña no válida",
+        "sessionNotFresh": "Cierra sesión y vuelve a iniciarla antes de cambiar la autenticación de dos factores.",
         "unavailable": "No se pudo completar esa acción. Comprueba tu conexión e inténtalo de nuevo."
       },
       "backupCodesTitle": "Guarda tus códigos de respaldo",
@@ -4245,7 +4260,7 @@
     "deleteStaleSessionTitle": "Primero, vuelve a iniciar sesión",
     "signInAgain": "Volver a iniciar sesión",
     "errors": {
-      "unknown": "No pudimos confirmar que tu cuenta se eliminó. Tu cuenta no ha cambiado. Comprueba tu conexión e inténtalo de nuevo.",
+      "unknown": "No pudimos confirmar si tu cuenta se eliminó. Comprueba tu conexión y vuelve a abrir WonderMoney para ver si tu cuenta sigue existiendo.",
       "demo": "La eliminación de la cuenta no está disponible en modo demostración.",
       "access": "Tu sesión no pudo autorizar esta acción. Tu cuenta no ha cambiado.",
       "mfa": "Se requiere autenticación multifactor antes de eliminar tu cuenta.",

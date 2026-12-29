@@ -1,12 +1,13 @@
 "use client";
 
 import { Check, Circle, SkipForward } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { percentSignFor } from "@/components/ui/Marks";
 import TickerAutoComplete from "@/components/ui/TickerAutoComplete";
 import type {
   PortfolioImportAssetGroupPreview,
@@ -37,10 +38,10 @@ interface PortfolioImportAssetGroupCardProps {
   selectedSkipReason?: string;
 }
 
-function formatConfidence(confidence?: number) {
+function formatConfidence(confidence: number | undefined, locale: string) {
   if (confidence == null || Number.isNaN(confidence)) return null;
   const value = confidence > 1 ? confidence : confidence * 100;
-  return `${Math.round(value)}%`;
+  return `${Math.round(value)}${percentSignFor(locale)}`;
 }
 
 function getRecommendationReasonMessageKey(reason?: string) {
@@ -64,6 +65,7 @@ export function PortfolioImportAssetGroupCard({
   selectedSkipReason,
 }: PortfolioImportAssetGroupCardProps) {
   const t = useTranslations();
+  const locale = useLocale();
   const [showAlternatives, setShowAlternatives] = useState(false);
   const chosenCandidateId =
     decision?.action === "use_candidate"
@@ -154,9 +156,9 @@ export function PortfolioImportAssetGroupCard({
             <Badge variant="secondary">
               {t("portfolio-import-recommended")}
             </Badge>
-            {formatConfidence(recommendedCandidate.confidence) ? (
+            {formatConfidence(recommendedCandidate.confidence, locale) ? (
               <Badge variant="outline" className="font-mono tabular-nums">
-                {formatConfidence(recommendedCandidate.confidence)}
+                {formatConfidence(recommendedCandidate.confidence, locale)}
               </Badge>
             ) : null}
             {chosenCandidateId === recommendedCandidate.id ? (
@@ -229,7 +231,7 @@ export function PortfolioImportAssetGroupCard({
         const isSelected = chosenCandidateId === candidate.id;
         const isRecommended =
           candidate.id === group.recommendedCandidateId || candidate.isRecommended;
-        const confidence = formatConfidence(candidate.confidence);
+        const confidence = formatConfidence(candidate.confidence, locale);
 
         return (
           <div

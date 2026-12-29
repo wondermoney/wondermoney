@@ -59,7 +59,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function open(mode: "choose" | "compare") {
+function open(mode: "choose" | "compare", transaction = entry) {
   const onClose = vi.fn();
   render(
     <NextIntlClientProvider
@@ -71,7 +71,7 @@ function open(mode: "choose" | "compare") {
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
         <TransactionMatchDialog
-          transaction={entry}
+          transaction={transaction}
           mode={mode}
           onClose={onClose}
         />
@@ -99,6 +99,48 @@ test("shows both transactions and which date and amount stay, then matches them"
   assert.deepEqual(apiMock.post.mock.calls, [
     ["/v1/account/transaction/7/match", { bankTransactionId: 8 }],
   ]);
+});
+
+test.each([
+  ["the date typed, near the bank's", "2026-10-02T09:30:00.000Z", true, "Oct 2, 2026"],
+  ["the bank's date, far from the one typed", "2026-08-02T00:00:00.000Z", true, "Oct 4, 2026"],
+  ["the bank's date for an imported entry", "2026-10-02T00:00:00.000Z", false, "Oct 4, 2026"],
+])("says the match keeps %s", (_case, transactionDate, dateEditable, stays) => {
+  open("compare", { ...entry, dateEditable, ownDateEditable: false, transactionDate });
+
+  assert.match(
+    screen.getByText(/You keep your entry/).textContent ?? "",
+    new RegExp(`dated ${stays}`),
+  );
+});
+
+// The bank dated it 2 January and a person moved it to 5 December: 25 November is near only the latter.
+const moved = {
+  bankTransactionDate: "2027-01-02T00:00:00.000Z",
+  transactionDate: "2026-12-05T00:00:00.000Z",
+};
+const typedNearMoved = {
+  ...entry,
+  dateEditable: true,
+  ownDateEditable: false,
+  transactionDate: "2026-11-25T00:00:00.000Z",
+};
+const keepsMovedDate = () =>
+  assert.match(
+    screen.getByText(/You keep your entry/).textContent ?? "",
+    /dated Dec 5, 2026/,
+  );
+
+test("measures the typed date from the bank's own date, not from one a person chose for it", () => {
+  open("compare", { ...typedNearMoved, matchSuggestion: bank(8, moved) });
+  keepsMovedDate();
+});
+
+test("does the same for a transaction chosen by hand", async () => {
+  apiMock.get.mockResolvedValue({ data: { candidates: [bank(9, moved)] } });
+  open("choose", { ...typedNearMoved, matchSuggestion: null });
+  await userEvent.click(await screen.findByRole("button", { name: /Shop/ }));
+  keepsMovedDate();
 });
 
 test("keeps both without matching", async () => {

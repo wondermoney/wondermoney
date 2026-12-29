@@ -228,6 +228,10 @@ export const ERROR_CODE = {
    * when every selected row is one.
    */
   TRANSACTION_BANK_SYNCED: 'transaction_bank_synced',
+  /** Dating a transaction the bank sent on a day more than 31 days from the bank's date (400). */
+  TRANSACTION_DATE_TOO_FAR: 'transaction_date_too_far',
+  /** Dating a transaction the bank sent on a day that has not come yet (400). */
+  TRANSACTION_DATE_IN_FUTURE: 'transaction_date_in_future',
   /**
    * Matching a typed or imported transaction with the bank's copy (409): the two cannot be one. They
    * are on different accounts, in different currencies or directions, one is not from the bank or the

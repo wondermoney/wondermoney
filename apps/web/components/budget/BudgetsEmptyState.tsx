@@ -90,7 +90,7 @@ const BudgetsEmptyState: React.FC<BudgetsEmptyStateProps> = ({
                 (category.spent / category.budget) * 100;
               return (
                 <div key={index} className="space-y-1.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3">
                     <div className="flex items-center gap-2">
                       <div
                         className="flex h-5 w-5 items-center justify-center rounded-full"
@@ -138,7 +138,7 @@ const BudgetsEmptyState: React.FC<BudgetsEmptyStateProps> = ({
               );
             })}
             <div className="border-border border-t pt-3">
-              <div className="flex justify-between">
+              <div className="flex flex-wrap justify-between gap-x-3">
                 <Text className="text-foreground text-sm font-medium">
                   {t("total")}
                 </Text>

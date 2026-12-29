@@ -4,6 +4,7 @@ import { tradeDisplayDate } from "@wondermoney/shared/trade-date";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
+import { Colon } from "@/components/ui/Marks";
 import Text from "@/components/ui/Typography/Text";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import type { HoldingTotals } from "@/lib/api/portfolio/useHoldingTotals";
@@ -99,7 +100,7 @@ export function HoldingActivitySummary({ summary }: HoldingActivitySummaryProps)
             </span>
             {showLastActivity ? (
               <span>
-                {t("last-activity")}: {lastTransactionDate}
+                {t("last-activity")}<Colon /> {lastTransactionDate}
               </span>
             ) : null}
           </div>

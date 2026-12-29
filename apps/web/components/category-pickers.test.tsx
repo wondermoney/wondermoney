@@ -10,6 +10,8 @@ import type { Category } from "@/lib/api/category/useCategories";
 
 import esCategories from "../messages/es/categories.json";
 import esCommon from "../messages/es/common.json";
+import frCategories from "../messages/fr/categories.json";
+import frCommon from "../messages/fr/common.json";
 import itCategories from "../messages/it/categories.json";
 import itCommon from "../messages/it/common.json";
 import ptCategories from "../messages/pt/categories.json";
@@ -77,6 +79,7 @@ const locales = {
   pt: { ...ptCommon, ...ptCategories },
   es: { ...esCommon, ...esCategories },
   it: { ...itCommon, ...itCategories },
+  fr: { ...frCommon, ...frCategories },
 };
 type Locale = keyof typeof locales;
 

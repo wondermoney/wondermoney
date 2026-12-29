@@ -391,6 +391,18 @@ describe('Enable Banking syncs after a person or the bank changed a payment', ()
       expect(await stored(bank)).toEqual([expect.objectContaining({ key: pending?.key, status: 'BOOKED' })]);
     });
 
+    it('is asked about on the bank\'s date, whatever date a person gave it', async () => {
+      const bank = await linkedBank();
+      await sync(bank, [hold(9)], { fetchWindowDays: 30 });
+      const [pending] = await stored(bank);
+      expect((await http.as(bank.household.appuser).patch(`/v1/account/transaction/${pending?.key}`).send({ transactionDate: daysAgo(1) })).status).toBe(200);
+
+      await sync(bank, [hold(9)]);
+
+      expect(askedFrom).toEqual([daysAgo(10)]);
+      expect(await stored(bank)).toEqual([expect.objectContaining({ date: daysAgo(1), key: pending?.key, status: 'PENDING' })]);
+    });
+
     it('expires once the bank no longer lists it', async () => {
       const bank = await linkedBank();
       await sync(bank, [hold(9)], { fetchWindowDays: 30 });

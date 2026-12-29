@@ -9,12 +9,12 @@ import { useServerSwitch } from '@/components/providers/server-switch-provider'
 import { openExportDownloadOrAlert } from '@/features/more/open-external'
 import { useProfile } from '@/features/self/use-self-resource'
 import { requestReturnAfterSignIn } from '@/lib/auth/return-after-sign-in'
-import { useConfirmedFeature, usePasskeyAvailable } from '@/lib/server/use-instance'
+import { useConfirmedFeature, usePasskeyAvailable, usePasswordSignIn } from '@/lib/server/use-instance'
 
 import type { AppLockFailure } from './app-lock-section'
 import type { DataExportFailure } from './data-export-section'
 import type { PasskeysNotice } from './passkeys-section'
-import type { MfaSecuritySectionStatus } from './mfa-security-section'
+import type { MfaBlocked, MfaSecuritySectionStatus } from './mfa-security-section'
 import type { PasswordChangeFailure } from './password-change-section'
 import { SecurityScreen } from './security-screen'
 import { useChangePassword } from './use-change-password'
@@ -25,6 +25,7 @@ import {
   useDeleteAccount,
   type DeleteAccountFailure,
 } from './use-delete-account'
+import { useHasPassword } from './use-has-password'
 import { useMfaEnrollment } from './use-mfa-enrollment'
 import { useMfaFactorStatus } from './use-mfa-factor-status'
 import { useMfaUnenroll } from './use-mfa-unenroll'
@@ -53,9 +54,18 @@ export function SecurityRoute() {
 
   const factorStatus = useMfaFactorStatus()
   const enrollment = useMfaEnrollment()
-  const unenroll = useMfaUnenroll()
+  const { turnOff, unenroll } = useMfaUnenroll()
 
   const profile = useProfile()
+  // The server takes the account password to turn two-factor on or off, so an account that has
+  // none is told what it can do. Where the server takes no passwords at all, it can't set one.
+  const hasPassword = useHasPassword()
+  const passwordSignIn = usePasswordSignIn()
+  const mfaBlocked: MfaBlocked | null = profile.data?.profile.demo === true
+    ? 'demo'
+    : hasPassword
+      ? null
+      : passwordSignIn ? 'no-password' : 'no-password-sso'
   const changePassword = useChangePassword()
   const [passwordSucceeded, setPasswordSucceeded] = useState(false)
 
@@ -157,21 +167,27 @@ export function SecurityRoute() {
       } : null}
       mfa={{
         status: mfaStatus,
+        blocked: mfaBlocked,
         enrollment: pendingEnrollment
           ? { secret: pendingEnrollment.totp.secret, uri: pendingEnrollment.totp.uri, backupCodes: pendingEnrollment.backupCodes }
           : null,
         enrollBusy: enrollment.start.isPending,
-        enrollFailed: enrollment.start.data?.status === 'unavailable',
+        // After `already-on` the status it asked for again says two-factor is on, and this is not
+        // shown. Should the status still say off, the person learns that it did not work.
+        enrollFailure: enrollment.start.data && enrollment.start.data.status !== 'enrolled'
+          ? enrollment.start.data.status === 'already-on' ? 'unavailable' : enrollment.start.data.status
+          : null,
         confirmBusy: enrollment.confirm.isPending,
-        confirmFailure: enrollment.confirm.data?.status === 'invalid-code'
-          ? 'invalid-code'
+        confirmFailure: enrollment.confirm.data?.status === 'invalid-code' || enrollment.confirm.data?.status === 'rate-limited'
+          ? enrollment.confirm.data.status
           : enrollment.confirm.data && enrollment.confirm.data.status !== 'verified'
             ? 'unavailable'
             : null,
         unenrollBusy: unenroll.isPending,
-        unenrollFailed: unenroll.data?.status === 'unavailable',
+        unenrollFailure: unenroll.data && unenroll.data.status !== 'unenrolled' ? unenroll.data.status : null,
         onRetryStatus: () => { void factorStatus.refetch() },
-        onTurnOn: () => enrollment.start.mutate(),
+        onTurnOn: async (password) => { await enrollment.begin(password) },
+        onCancelTurnOn: () => enrollment.start.reset(),
         onConfirm: async (code) => {
           const result = await enrollment.confirm.mutateAsync(code)
           // The pending factor is now verified server-side; drop the local secret and backup
@@ -182,12 +198,15 @@ export function SecurityRoute() {
           enrollment.start.reset()
           enrollment.confirm.reset()
         },
-        onTurnOff: () => {
+        onTurnOff: async (password) => {
           const factorId = factorStatus.data?.verifiedFactorId
-          if (factorId) unenroll.mutate(factorId)
+          if (!factorId) return
+          enrollment.start.reset()
+          await turnOff(factorId, password)
         },
+        onCancelTurnOff: () => unenroll.reset(),
       }}
-      password={{
+      password={hasPassword ? {
         pending: changePassword.isPending,
         succeeded: passwordSucceeded,
         failure: changePassword.data?.status === 'updated' ? null : (changePassword.data?.status ?? null) as PasswordChangeFailure | null,
@@ -198,7 +217,7 @@ export function SecurityRoute() {
           const result = await changePassword.mutateAsync({ email, currentPassword, newPassword })
           if (result.status === 'updated') setPasswordSucceeded(true)
         },
-      }}
+      } : null}
       dataExport={{
         available: exportsStored,
         status: isDataExportPreparing(latest) ? 'preparing' : exportReady ? 'ready' : latest?.status === 'failed' ? 'failed' : 'idle',

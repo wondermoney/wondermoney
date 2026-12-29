@@ -308,7 +308,8 @@ test("accepts the electricity comparison's budget line and the compound interest
     target: "goal",
     version: 1,
   };
-  for (const handoff of [electricity, compoundInterest]) {
+  const frenchCompoundInterest = { ...compoundInterest, locale: "fr" };
+  for (const handoff of [electricity, compoundInterest, frenchCompoundInterest]) {
     const parsed = parseCalculatorHandoffPayload(JSON.stringify(handoff));
     assert.deepEqual(parsed, handoff);
     assert.deepEqual(

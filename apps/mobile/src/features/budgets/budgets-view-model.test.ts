@@ -38,6 +38,7 @@ describe('budget view model', () => {
     ['pt-PT', 'Dependentes', 'Serviços de streaming'],
     ['es', 'Dependientes', 'Servicios de streaming'],
     ['it', 'Familiari a carico', 'Servizi di streaming'],
+    ['fr', 'Personnes à charge', 'Services de streaming'],
     ['en', 'Dependents', 'Streaming Services'],
   ])('shows system categories in %s and keeps a person\'s own', async (locale, parent, streaming) => {
     const { t } = await initMobileI18n(locale)
@@ -307,6 +308,7 @@ describe('budget month title', () => {
     ['pt-PT', 'novembro de 2026'],
     ['es', 'noviembre de 2026'],
     ['it', 'novembre 2026'],
+    ['fr', 'novembre 2026'],
   ])('reads as %s writes it, the preposition in lower case', (locale, title) => {
     expect(budgetMonthTitle(2026, 11, locale)).toBe(title)
   })

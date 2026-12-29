@@ -1,0 +1,47 @@
+---
+title: Cos'è una famiglia
+description: Capisci come funziona una famiglia in WonderMoney, i quattro ruoli e i dati condivisi.
+---
+
+La famiglia è il modo in cui più persone usano WonderMoney insieme. Una famiglia contiene una o più persone, ognuna con il suo accesso. I dati appartengono alla famiglia, non all'account di una singola persona.
+
+Serve quando più persone vogliono gestire insieme il denaro: spese in comune, conti cointestati o una visione d'insieme delle finanze di casa, senza dover tenere allineate configurazioni separate.
+
+## Quante persone [#how-many-people]
+
+Una famiglia può avere fino a 6 persone per impostazione predefinita, proprietario incluso. Chi gestisce il tuo server può aumentare o ridurre questo numero (vedi [Configura la tua istanza](/it/docs/self-hosting/configure#your-instance)). Un invito non ancora accettato occupa un posto finché non viene accettato, revocato o scade: quando la famiglia è al completo, revoca un invito in sospeso per liberare un posto.
+
+## Ruoli [#roles]
+
+Ogni persona nella famiglia ha un solo ruolo. Lo sceglie chi manda l'invito, e si può cambiare in seguito.
+
+| Ruolo | Cosa può fare |
+|---|---|
+| **Proprietario** | Tutto: invitare persone con qualsiasi ruolo inferiore a proprietario, inviare di nuovo e revocare gli inviti, cambiare i ruoli, rimuovere chiunque e rendere proprietario un altro membro. Il proprietario è sempre uno solo: chi ha creato la famiglia, a meno che non abbia reso proprietario qualcun altro. |
+| **Amministratore** | Leggere e modificare i dati condivisi, e gestire chi ha un ruolo inferiore al suo: invitare solo come membro o osservatore, inviare di nuovo e revocare quegli inviti, cambiare il ruolo da membro a osservatore e viceversa, e rimuovere membri e osservatori. Un amministratore non può cambiare il ruolo del proprietario o di un altro amministratore, né rimuoverli. |
+| **Membro** | Leggere e modificare i dati condivisi: conti, transazioni, budget, categorie, regole, obiettivi e tutto il resto. Non può invitare né rimuovere nessuno. |
+| **Osservatore** | Solo vedere i dati condivisi. Non può aggiungere, modificare o eliminare nulla di ciò che la famiglia condivide, ma mantiene le sue impostazioni personali: profilo, preferenze, notifiche, dispositivi, token API personali, feed del calendario, esportazione dei dati e assistente. |
+
+Tutti tranne il proprietario possono lasciare la famiglia in qualsiasi momento. Vedi [Lascia la famiglia o rimuovi un membro](/it/docs/household/leave-or-remove).
+
+## Cambiare un ruolo [#changing-a-role]
+
+Il proprietario e gli amministratori cambiano i ruoli dall'elenco dei membri, nelle impostazioni della famiglia. Puoi assegnare solo un ruolo inferiore al tuo, e solo a chi ne ha già uno inferiore al tuo: il proprietario può rendere chiunque altro amministratore, membro o osservatore, e un amministratore può passare una persona da membro a osservatore o viceversa. Nessuno può cambiare il proprio ruolo.
+
+## Rendere proprietario un altro membro [#transferring-ownership]
+
+Solo il proprietario può rendere proprietario un altro membro. Scegli un'altra persona della famiglia e rendila proprietaria: tu diventi amministratore. La famiglia ha sempre un solo proprietario.
+
+## Dati condivisi e privacy [#shared-data-and-privacy]
+
+I dati di una famiglia restano al suo interno. Conti, transazioni, categorie, obiettivi, budget, portafoglio, flusso di cassa e patrimonio netto stanno tutti nella famiglia, e ogni persona vede solo ciò a cui ha accesso.
+
+I conti hanno una propria impostazione di condivisione. Un conto condiviso è visibile a tutta la famiglia. Un conto privato è visibile solo alla persona a cui appartiene e ai membri con cui lo condivide, che possono solo vederlo o anche modificarlo; un osservatore può sempre e solo vedere. Il proprietario della famiglia e gli amministratori non vedono il conto privato di un'altra persona, a meno che non sia condiviso con loro. Per i dettagli, vedi [Privacy del conto](/it/docs/household/account-privacy).
+
+## Pagine correlate [#related-pages]
+
+- [Famiglia e condivisione tra utenti](/it/docs/household)
+- [Crea una famiglia](/it/docs/household/create-a-household)
+- [Invita un membro](/it/docs/household/invite-a-member)
+- [Privacy del conto](/it/docs/household/account-privacy)
+- [Dati condivisi](/it/docs/household/shared-context)

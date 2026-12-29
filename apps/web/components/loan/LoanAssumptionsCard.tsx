@@ -60,7 +60,7 @@ export default function LoanAssumptionsCard({ loan }: { loan: LoanDetail }) {
             key={label}
             className="border-border flex items-start justify-between gap-4 border-b py-2.5 text-sm"
           >
-            <dt className="text-muted-foreground">{label}</dt>
+            <dt className="text-muted-foreground shrink-0">{label}</dt>
             <dd className="text-foreground text-right">{value}</dd>
           </div>
         ))}

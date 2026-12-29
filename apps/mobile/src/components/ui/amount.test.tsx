@@ -108,6 +108,11 @@ describe('Amount', () => {
       const itLabel = it.getByLabelText(/1.?234,50/).props.accessibilityLabel as string
       expect(itLabel).toBe(new original('it-IT', { style: 'currency', currency: 'EUR' }).format(-1234.5))
 
+      // French groups with a narrow no-break space: "-1 234,50 €".
+      const fr = await render(<Amount currency="EUR" locale="fr" value={-1234.5} />)
+      const frLabel = fr.getByLabelText(/1.?234,50/).props.accessibilityLabel as string
+      expect(frLabel).toBe(new original('fr-FR', { style: 'currency', currency: 'EUR' }).format(-1234.5))
+
       const delta = await render(<Amount currency="USD" delta locale="en" value={42} />)
       expect(delta.getByLabelText('+$42.00')).toBeTruthy()
     } finally {

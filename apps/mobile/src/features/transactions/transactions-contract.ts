@@ -115,7 +115,13 @@ const transactionBaseShape = {
   hidden: z.boolean().optional(),
   // The bank sent the row, so it can be hidden but not deleted. Optional: an older API omits it.
   bankSynced: z.boolean().optional(),
+  // Entered by hand: its date may be any day.
   dateEditable: z.boolean().optional(),
+  // The bank sent it, and a person may give it a date of their own near the bank's (`own-date.ts`).
+  // Optional: an older API omits both.
+  ownDateEditable: z.boolean().optional(),
+  // The bank's date, while `transactionDate` is one the person chose; it may be the same day.
+  bankTransactionDate: z.iso.datetime().nullable().optional(),
   appuserTransactionCategories: z.array(category),
   // Optional: a server from before tags omits the field, and the row reads as untagged.
   tags: z.array(tagSchema).optional(),
@@ -323,10 +329,10 @@ export function createDeleteTransactionEndpoint(transactionId: number) {
   return writeEndpoint({ method: 'DELETE', path: `/v1/account/transaction/${transactionId}`, schema: z.undefined(), successStatuses: [204] })
 }
 
-export type EditTransactionAmountDraft = Readonly<{ transactionId: number; updatedAmount?: string; settlementCurrency?: string; description?: string; transactionDate?: string }>
+export type EditTransactionAmountDraft = Readonly<{ transactionId: number; updatedAmount?: string; settlementCurrency?: string; description?: string; transactionDate?: string | null }>
 export type FrozenEditTransactionAmount = Readonly<{
   transactionId: number
-  payload: Readonly<{ updatedAmount?: string; settlementCurrency?: string; description?: string; transactionDate?: string }>
+  payload: Readonly<{ updatedAmount?: string; settlementCurrency?: string; description?: string; transactionDate?: string | null }>
 }>
 
 const signedNumericString = z.string().trim().regex(/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/)
@@ -345,12 +351,13 @@ export function signedAmountEdit(typed: string, uneditedAmount: number | null): 
  * (`signedAmountEdit`). `description` is only included in the payload
  * when the caller supplied one, so amount-only callers keep sending the original minimal body.
  * `settlementCurrency` says which currency the amount is in, for a row in another currency than its
- * account's: the row's, or the account's, to say what the account was charged. */
+ * account's: the row's, or the account's, to say what the account was charged. `transactionDate`
+ * is a `YYYY-MM-DD` day; null goes back to the bank's own date. */
 export function freezeEditTransactionAmount(draft: EditTransactionAmountDraft): FrozenEditTransactionAmount {
   const transactionId = positiveId.parse(draft.transactionId)
   const updatedAmount = draft.updatedAmount === undefined ? undefined : signedNumericString.parse(draft.updatedAmount)
   if (updatedAmount !== undefined && !Number.isFinite(Number(updatedAmount))) throw new Error('Amount must be a real number.')
-  const transactionDate = draft.transactionDate === undefined ? undefined : z.iso.date().parse(draft.transactionDate)
+  const transactionDate = draft.transactionDate == null ? draft.transactionDate : z.iso.date().parse(draft.transactionDate)
   const description = draft.description === undefined ? undefined : editableDescription.parse(draft.description)
   if (transactionDate === undefined && updatedAmount === undefined && description === undefined) throw new Error('A date, amount or description is required.')
   return Object.freeze({

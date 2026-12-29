@@ -27,6 +27,14 @@ Cada transacción guarda hasta 10 archivos de hasta 10 MB cada uno: JPEG, PNG, W
 
 Los adjuntos necesitan almacenamiento de archivos en el servidor. Si tu instancia no lo tiene, la sección queda oculta.
 
+## Cambiar la fecha de una transacción
+
+Elige **Editar** en una transacción para cambiar su fecha. Una que registraste a mano puede tener cualquier fecha.
+
+Una transacción del banco puede alejarse hasta 31 días de la fecha del banco, antes o después, pero no hacia el futuro: una cena del viernes que el banco fechó el lunes vuelve al viernes. La lista, los presupuestos, los informes y los saldos acumulados pasan a usar tu fecha. El saldo actual de la cuenta no cambia, y las sincronizaciones conservan tu fecha. La fecha del banco aparece debajo de la tuya mientras sean distintas, y **Usar la fecha del banco** vuelve a ella. En la aplicación móvil, esto funciona en las versiones posteriores a la 1.0.25.
+
+En lo demás, la fecha sigue las mismas reglas. Un pago de préstamo se mueve con su transacción, un importe en otra divisa se convierte al tipo del nuevo día, y una transferencia que WonderMoney emparejó por su cuenta se separa cuando sus dos lados quedan a más de 3 días. El extracto de la tarjeta de crédito sigue contando la compra por la fecha del banco. Una transacción importada de un archivo conserva la fecha del archivo.
+
 ## Cambiar varias transacciones a la vez
 
 Selecciona transacciones para darles una categoría, marcarlas como revisadas, ocultarlas o volver a mostrarlas, añadir o quitar una etiqueta, o eliminarlas, de una sola vez.
@@ -133,7 +141,7 @@ Por ejemplo, un reembolso de 20 vinculado a una compra de 50 en Supermercado dej
 
 ## Escribir importes
 
-Los campos de importe leen los números como los escribe el idioma de la aplicación. En español, portugués e italiano, la coma separa los decimales y el punto agrupa los miles: `1.234,56` es mil doscientos treinta y cuatro con 56 céntimos, y `1.000` es mil. En inglés es al revés: `1,234.56`, y `1.000` es uno.
+Los campos de importe leen los números como los escribe el idioma de la aplicación. En español, portugués, italiano y francés, la coma separa los decimales y el punto agrupa los miles: `1.234,56` es mil doscientos treinta y cuatro con 56 céntimos, y `1.000` es mil. El espacio que el francés pone entre los millares, como en `1 234,56`, también se lee. En inglés es al revés: `1,234.56`, y `1.000` es uno.
 
 - Un número con los dos separadores, como `1.234,56` o `1,234.56`, se lee igual en cualquier idioma.
 - Los espacios y los apóstrofos pueden agrupar los miles (`1 234,56`, `1'234.56`).

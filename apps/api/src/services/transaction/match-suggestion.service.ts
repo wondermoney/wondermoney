@@ -31,6 +31,8 @@ const CANDIDATE_WINDOW_DAYS = 30;
 
 /** The transaction the bank sent, as the list shows it beside the entry. */
 export interface MatchSuggestionDto {
+  /** The bank's own date while `transactionDate` is one a person chose: what a match measures a typed date from. */
+  bankTransactionDate: Date | null;
   description: null | string;
   merchantName: null | string;
   pending: boolean;
@@ -167,6 +169,7 @@ export async function listMatchCandidates(em: EntityManager, actor: AccountActor
 
 function describeBankRow(row: Transaction): MatchSuggestionDto {
   return {
+    bankTransactionDate: row.bankTransactionDate ?? null,
     description: row.description ?? null,
     merchantName: row.transactionMerchantKey?.name ?? null,
     pending: isPendingStatusName(row.transactionStatusKey?.name),

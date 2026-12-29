@@ -1,8 +1,9 @@
 "use client";
 
 import { UserRound, UsersRound } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
+import { colonFor } from "@/components/ui/Marks";
 import {
   Select,
   SelectContent,
@@ -45,6 +46,7 @@ export function MemberFilterSelect({
   iconOnly = false,
 }: MemberFilterSelectProps) {
   const t = useTranslations("household.attribution");
+  const locale = useLocale();
   if (members.length <= 1) return null;
   const selectedMember = members.find((member) => member.appuserKey === value);
   const selected =
@@ -85,7 +87,7 @@ export function MemberFilterSelect({
             value !== null &&
             "max-sm:text-primary",
         )}
-        title={`${t("filterLabel")}: ${selected}`}
+        title={`${t("filterLabel")}${colonFor(locale)} ${selected}`}
         aria-description={selected}
       >
         {compactOnMobile || iconOnly ? (

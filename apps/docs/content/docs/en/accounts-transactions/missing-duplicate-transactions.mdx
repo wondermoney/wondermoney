@@ -23,10 +23,10 @@ When you add a payment by hand or from a receipt on a bank-connected account, th
 
 The mark shows on the entry in the transactions list, and the entry counts as needing review, even if you had already reviewed it. Open it to compare the two:
 
-- **Same payment** keeps your entry, with the bank's date and amount. Your category, description, merchant, notes, tags, attachments and splits stay, and the bank's details fill in what you left empty. The bank's copy is removed and does not come back at the next sync. The date you typed stays in the entry's audit log. This can't be undone.
+- **Same payment** keeps your entry and its date, with the bank's amount. Your category, description, merchant, notes, tags, attachments and splits stay, and the bank's details fill in what you left empty. The bank's copy is removed and does not come back at the next sync. When the date you typed is more than 31 days from the bank's, or in the future, the entry takes the bank's date, and yours stays in its audit log. An entry imported from a file always takes the bank's. This can't be undone.
 - **Keep both** leaves the two as separate payments. WonderMoney does not suggest that pair again.
 
-When WonderMoney suggests nothing, for example because the amounts differ or you imported the entry from a file, open the entry and choose **Match with a bank transaction**. It lists the bank's transactions from the 30 days around the entry, in the same direction and currency; search to look further. The amounts and dates may differ, and the bank's are kept.
+When WonderMoney suggests nothing, for example because the amounts differ or you imported the entry from a file, open the entry and choose **Match with a bank transaction**. It lists the bank's transactions from the 30 days around the entry, in the same direction and currency; search to look further. The amounts and dates may differ: the amount kept is the bank's.
 
 If the bank's transaction is linked to a loan repayment, a reimbursement, an expense group, an installment plan or a goal, WonderMoney says which link to remove first. A match does not change the account's balance today, and you need to be able to edit the account to match its transactions.
 

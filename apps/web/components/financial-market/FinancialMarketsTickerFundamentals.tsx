@@ -224,7 +224,14 @@ const FinancialMarketsTickerFundamentals: React.FC<
         />
         <MetricRow
           label={t("pe-ttm")}
-          value={metrics?.peTtm != null ? metrics.peTtm.toFixed(2) : "-"}
+          value={
+            metrics?.peTtm != null
+              ? formatNumber(metrics.peTtm, {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })
+              : "-"
+          }
         />
         <MetricRow
           label={t("eps-ttm")}

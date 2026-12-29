@@ -356,9 +356,8 @@ What can reach one person on the same day:
 Every entry has the same nine fields. "None" and "not measured" are answers, not gaps.
 
 **Languages.** The emails, the push texts and both apps exist in English, Portuguese, Spanish and
-Italian ("all four"). The emails and the push texts also exist in French, whose links open the web
-app in English until it has French (`WEB_LOCALES` in `apps/api/src/utils/account-language.ts`). An
-email uses the language of the person's account unless its entry says otherwise.
+Italian ("all four"), and in French too. A French account's links open the web app in French. An email uses the language of the person's account
+unless its entry says otherwise.
 
 **How we know it works.** Opening an email is never tracked, and there is no click rate. For the
 optional emails the web app counts visits that came from a link in one, as `email_link_opened`

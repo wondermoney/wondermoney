@@ -11,6 +11,7 @@ import api from "@/lib/api/api";
 
 import messages from "../../messages/en/common.json";
 import esMessages from "../../messages/es/common.json";
+import frMessages from "../../messages/fr/common.json";
 import itMessages from "../../messages/it/common.json";
 import ptMessages from "../../messages/pt/common.json";
 import PortfolioTransactionEditModal from "./PortfolioTransactionEditModal";
@@ -305,6 +306,7 @@ for (const [locale, localeMessages, example] of [
   ["pt", ptMessages, "Ex.: comprado antes dos resultados"],
   ["es", esMessages, "Ej.: comprado antes de los resultados"],
   ["it", itMessages, "es. comprato prima dei risultati"],
+  ["fr", frMessages, "ex. acheté juste avant les résultats"],
 ] as const) {
   test(`the notes example is in ${locale}`, () => {
     renderEditor({}, locale, localeMessages);

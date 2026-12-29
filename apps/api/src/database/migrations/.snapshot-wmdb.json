@@ -29228,6 +29228,23 @@
           "enumItems": [],
           "mappedType": "string"
         },
+        "bank_transaction_date": {
+          "name": "bank_transaction_date",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
         "categorization_confidence": {
           "name": "categorization_confidence",
           "type": "text",
@@ -29957,6 +29974,15 @@
         }
       },
       "indexes": [
+        {
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "keyName": "transaction_account_bank_date_index",
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX transaction_account_bank_date_index ON \"transaction\" (account_key, bank_transaction_date) WHERE bank_transaction_date IS NOT NULL"
+        },
         {
           "columnNames": [
             "account_key",

@@ -114,13 +114,13 @@ function ExampleFrame({
       >
         <section
           aria-label={t("exampleData.label")}
-          className="text-example-foreground flex shrink-0 items-center justify-between gap-2 px-2 py-1.5 sm:gap-4 sm:px-4"
+          className="text-example-foreground flex shrink-0 flex-wrap items-center justify-between gap-2 px-2 py-1.5 sm:gap-4 sm:px-4"
         >
           {/* Read out again on every screen, as the name of the screen in it changes. */}
           <p
             role="status"
             aria-atomic="true"
-            className="flex min-w-0 items-center gap-2 text-sm font-semibold"
+            className="flex min-w-0 flex-1 basis-40 items-center gap-2 text-sm font-semibold"
           >
             <FlaskConical className="size-4 shrink-0" aria-hidden="true" />
             <span>

@@ -43,5 +43,16 @@
     "07": "Porta la tua IA. Ogni modifica aspetta il tuo OK",
     "08": "Sola lettura vuol dire sola lettura",
     "08b": "Gratuito e open source. I tuoi dati non vengono mai venduti"
+  },
+  "fr": {
+    "01": "Tout votre argent au même endroit",
+    "02": "Connectez vos banques. Les transactions arrivent automatiquement",
+    "03": "Des budgets pour garder le cap",
+    "04": "Voyez où va votre argent",
+    "05": "Épargnez pour ce qui compte",
+    "06": "Partagez vos finances en couple",
+    "07": "Utilisez votre IA. Chaque modification attend votre accord",
+    "08": "Lecture seule veut dire lecture seule",
+    "08b": "Gratuit et open source. Vos données ne sont jamais vendues"
   }
 }

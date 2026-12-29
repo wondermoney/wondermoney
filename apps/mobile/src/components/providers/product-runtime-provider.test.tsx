@@ -60,6 +60,7 @@ const createAuth = () => ({
   mfaVerifyBackupCode: jest.fn(),
   mfaUnenroll: jest.fn(),
   mfaListFactors: jest.fn(),
+  hasPassword: jest.fn(),
   changePassword: jest.fn(),
   sendVerificationEmail: jest.fn(),
 })
@@ -1064,8 +1065,15 @@ describe('ProductRuntimeProvider sign-up language', () => {
     expect(provision).toEqual([[expect.anything(), 'es', undefined]])
   })
 
-  it('falls back to English for a language the app does not have', async () => {
+  it('signs up in French on a phone set to French', async () => {
     const { signUp, provision } = await signUpWith({ deviceLocale: 'fr-FR' })
+
+    expect(signUp).toEqual([['ana@example.com', 'pw12345678', 'fr']])
+    expect(provision).toEqual([[expect.anything(), 'fr', undefined]])
+  })
+
+  it('falls back to English for a language the app does not have', async () => {
+    const { signUp, provision } = await signUpWith({ deviceLocale: 'de-DE' })
 
     expect(signUp).toEqual([['ana@example.com', 'pw12345678', 'en']])
     expect(provision).toEqual([[expect.anything(), 'en', undefined]])
@@ -1083,15 +1091,16 @@ describe('ProductRuntimeProvider MFA', () => {
     auth.mfaListFactors.mockResolvedValue({ status: 'available', totpFactors: [] })
     const harness = await createHarness(session('a'), { auth })
 
-    await expect(harness.current().mfaEnrollTotp()).resolves.toEqual({ status: 'enrolled', factorId: 'f1', totp: { qrCode: 'x', secret: 's', uri: 'u' } })
+    await expect(harness.current().mfaEnrollTotp('pw')).resolves.toEqual({ status: 'enrolled', factorId: 'f1', totp: { qrCode: 'x', secret: 's', uri: 'u' } })
     await expect(harness.current().mfaChallenge('f1')).resolves.toEqual({ status: 'challenged', challengeId: 'c1' })
     expect(auth.mfaChallenge).toHaveBeenCalledWith('f1')
     await expect(harness.current().mfaVerify('f1', 'c1', '123456')).resolves.toEqual({ status: 'verified' })
     expect(auth.mfaVerify).toHaveBeenCalledWith('f1', 'c1', '123456')
     await expect(harness.current().mfaVerifyBackupCode('abcde-12345')).resolves.toEqual({ status: 'verified' })
     expect(auth.mfaVerifyBackupCode).toHaveBeenCalledWith('abcde-12345')
-    await expect(harness.current().mfaUnenroll('f1')).resolves.toEqual({ status: 'unenrolled' })
-    expect(auth.mfaUnenroll).toHaveBeenCalledWith('f1')
+    await expect(harness.current().mfaUnenroll('f1', 'pw')).resolves.toEqual({ status: 'unenrolled' })
+    expect(auth.mfaUnenroll).toHaveBeenCalledWith('f1', 'pw')
+    expect(auth.mfaEnrollTotp).toHaveBeenCalledWith('pw')
     await expect(harness.current().mfaListFactors()).resolves.toEqual({ status: 'available', totpFactors: [] })
     await harness.cleanup()
   })

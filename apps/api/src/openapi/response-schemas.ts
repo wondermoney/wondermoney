@@ -382,6 +382,7 @@ const fxStatusSchema = z.enum(['exact', 'missing', 'provisional']);
 
 /** The bank's transaction, beside one entered by hand it may be matched with. */
 const matchTransactionSchema = z.object({
+  bankTransactionDate: dateTime.nullable().openapi({ description: 'The bank\u2019s own date, while `transactionDate` is a date the person chose; null otherwise. A match keeps the typed date when it is at most 31 days from the bank\u2019s date and not in the future.' }),
   description: nullableString,
   merchantName: nullableString,
   pending: z.boolean().openapi({ description: 'The bank has not posted it yet.' }),
@@ -419,7 +420,8 @@ export const transactionSchema = open('Transaction', {
   categorizationConfidence: z.enum(['high', 'low', 'medium', 'none']).nullable().optional(),
   categorizationReason: nullableString.optional(),
   bankMatchable: z.boolean().openapi({ description: 'Entered or imported on an account a bank feeds, so a person may match it with the bank\u2019s transaction.' }),
-  dateEditable: z.boolean(),
+  bankTransactionDate: dateTime.nullable().openapi({ description: 'The bank\u2019s own date, while `transactionDate` is a date the person chose; null otherwise. The two can be the same day.' }),
+  dateEditable: z.boolean().openapi({ description: 'Entered by hand, so its date may be changed to any day.' }),
   description: nullableString,
   descriptionDirty: nullableString.openapi({ description: 'The description as the bank sent it.' }),
   editedSettlementAmount: nullableNumber.optional().openapi({ description: 'The person\u2019s edit of the amount, null when unedited.' }),
@@ -441,6 +443,7 @@ export const transactionSchema = open('Transaction', {
     spendingAmount: money.openapi({ description: 'The part that counts as spending: interest plus fees, or the whole payment while `paused` (0 when no exchange rate converts it; see `fxStatus`).' }),
   }).optional().openapi({ description: 'How the payment splits between the loans it repays; absent when it repays none.' }),
   notes: nullableString.optional().openapi({ description: 'The transaction note, as set by a member. Absent on an opening-balance row.' }),
+  ownDateEditable: z.boolean().openapi({ description: 'The bank sent it, and a person may set a date of their own: at most 31 days from the bank\u2019s date and not in the future. `transactionDate: null` in an update goes back to the bank\u2019s date.' }),
   recurringSeries: z.object({
     amountType: z.enum(['fixed', 'variable']),
     displayName: z.string(),
@@ -495,6 +498,7 @@ export const updatedTransactionSchema = open('UpdatedTransaction', {
   appuserTransactionCategories: z.array(transactionCategorySchema).openapi({ description: 'The category, as a list of at most one, as `GET /v1/account/transaction` lists it.' }),
   attribution: transactionAttributionSchema,
   balance: nullableNumber,
+  bankTransactionDate: dateTime.nullable().openapi({ description: 'The bank\u2019s own date, while `transactionDate` is a date the person chose; null otherwise. The two can be the same day.' }),
   description: nullableString,
   descriptionDirty: nullableString,
   hidden: z.boolean(),

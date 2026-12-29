@@ -1,0 +1,69 @@
+---
+title: Rendimento e benchmark
+description: Confronta il rendimento del portafoglio con un benchmark.
+---
+
+I benchmark ti aiutano a confrontare le tue posizioni con un indice di riferimento o un altro termine di paragone del mercato.
+
+Questa vista ha solo scopo informativo. WonderMoney non ti dice che cosa comprare, vendere o tenere.
+
+<DocsImage
+  src="/images/docs/portfolio-investments/performance-benchmarks-performance.png"
+  alt="Parte bassa della pagina del portafoglio, con l'elenco dei portafogli, i dividendi, il confronto con il benchmark e la sezione su rendimento e rischio."
+  caption="Il confronto con il benchmark e la sezione su rendimento e rischio si trovano sotto il grafico del valore e le posizioni (schermata in inglese)."
+  width={1440}
+  height={900}
+/>
+
+## Dove trovarla [#where-to-find-it]
+
+- Il grafico del valore è in cima alla pagina Portafogli, per tutti i portafogli insieme, e a quella di ogni portafoglio.
+- **Confronto con il benchmark** confronta tutti i portafogli con `SPY` nella pagina Portafogli. La pagina di ogni portafoglio usa il suo **Ticker di riferimento**, che si modifica nelle impostazioni del portafoglio. Lascialo vuoto per usare `SPY`, un fondo quotato in borsa che segue l'S&P 500. Entrambi sono sul web e nell'app mobile.
+- Entrambi seguono il periodo che scegli: 1 mese, 3 mesi, 6 mesi, Da inizio anno, 1 anno o Da sempre (Sempre nell'app mobile). La pagina si apre su Da inizio anno.
+- In una famiglia con più di un membro, la pagina Portafogli ha un filtro per membro, ed entrambi i grafici lo seguono. Vedi [Filtra per membro](/it/docs/household/filter-by-member).
+
+## Cosa mostra questa vista [#what-this-view-shows]
+
+- **Rendimento (ponderato per il tempo)**, nel confronto con il benchmark: il rendimento cumulato del portafoglio, ponderato per il tempo, dal primo giorno del periodo. Il denaro che versi o ritiri non lo muove, quindi un versamento non compare come guadagno né un prelievo come perdita. Conta da quanto hai pagato, come fa **Rendimento e rischio**, quindi la linea può partire sopra o sotto lo 0%. Succede quando il tuo primo acquisto è successivo all'inizio del periodo, per la differenza tra quanto hai pagato, commissioni comprese, e la chiusura di quel giorno; oppure quando l'ultimo valore registrato prima del periodo è più vecchio del suo primo giorno.
+- Il grafico del valore: quanto valeva il portafoglio ogni giorno, versamenti e prelievi compresi. I giorni con un versamento o un prelievo sono segnati sul grafico.
+- Il rendimento del benchmark nello stesso periodo: la variazione del prezzo del benchmark dallo stesso primo giorno. Un benchmark non ha versamenti o prelievi, quindi le due linee sono confrontabili.
+- La differenza di rendimento tra i due.
+- In **Rendimento e rischio** (**Rendimento** nella pagina di un portafoglio), il rendimento del periodo ponderato per il tempo e quello ponderato per il denaro (vedi [Rendimento ponderato per il tempo e per il denaro](/it/docs/portfolio-investments/portfolio-metrics-explained#time-weighted-and-money-weighted-return)).
+
+## Come leggerla [#how-to-read-it]
+
+- Un benchmark è una linea di confronto, non un consiglio.
+- Confronta insieme [rendimento](/it/docs/glossary#return), [benchmark](/it/docs/glossary#benchmark) e [intervallo di tempo](/it/docs/portfolio-investments/portfolio-metrics-explained#time-range).
+- Controlla se le cifre mostrate comprendono commissioni, dividendi ed [effetto valuta](/it/docs/glossary#currency-effect).
+- Quando è possibile, usa la stessa valuta.
+- Confronta il benchmark con il rendimento ponderato per il tempo. Come il prezzo di un benchmark, non si muove con versamenti o prelievi. Il rendimento ponderato per il denaro riflette anche quando hai aggiunto o ritirato denaro, quindi può essere diverso da entrambi.
+- Se vendi la maggior parte di un portafoglio mentre manca il suo valore completo, il confronto con il benchmark misura la variazione successiva rispetto al valore prima della vendita. Una perdita successiva può sembrare piccola in percentuale anche se ha azzerato gran parte di ciò che restava.
+
+## Come si è mosso il prezzo di una posizione [#how-a-holdings-price-moved]
+
+Sul web, la tabella **Posizioni** della pagina Portafogli e di quella di ogni portafoglio ha una colonna **Prezzo** per il periodo scelto, come **Prezzo, da inizio anno**: la variazione del prezzo del titolo, `(current price - price at the start of the period) / price at the start of the period`, cioè il prezzo attuale meno quello all'inizio del periodo, diviso per quello all'inizio del periodo. Il prezzo iniziale è l'ultimo disponibile il primo giorno del periodo o prima, e un [prezzo manuale](/it/docs/portfolio-investments/holdings-allocation#set-a-manual-price) conta. Su uno schermo stretto e nell'app mobile la colonna non c'è, e restano il titolo, il suo guadagno totale e il suo valore.
+
+Di cosa non tiene conto:
+
+- Misura il titolo, non le tue operazioni. Una posizione comprata a metà del periodo viene comunque misurata dal primo giorno del periodo.
+- I dividendi e le commissioni non sono compresi.
+- I movimenti dei tassi di cambio. Entrambi i prezzi sono nella valuta del titolo.
+- Quando non c'è un prezzo il primo giorno del periodo o prima, la colonna mostra invece la plusvalenza non realizzata della posizione rispetto al suo prezzo di carico. Succede spesso con Da sempre, che guarda indietro di dieci anni.
+
+La colonna richiede almeno due posizioni con un prezzo. Una posizione il cui prezzo non è cambiato mostra un trattino.
+
+## Errori comuni [#common-mistakes]
+
+- Leggere la colonna **Prezzo** come il tuo rendimento su quella posizione. È la variazione del prezzo nel periodo, in qualunque momento tu abbia comprato. Il tuo guadagno è in **Utile/perdita**.
+- Confrontare periodi brevi come se fossero risultati significativi a lungo termine.
+- Considerare il ritardo rispetto a un benchmark come la prova che un titolo è migliore di un altro.
+- Usare un benchmark con un profilo di rischio molto diverso da quello del portafoglio.
+- Leggere un salto nel grafico del valore come un guadagno. Un versamento alza il valore, non il rendimento: per sapere com'è andata agli investimenti, guarda il rendimento ponderato per il tempo.
+
+
+## Pagine correlate [#related-pages]
+
+- [Portafoglio e investimenti](/it/docs/portfolio-investments)
+- [Allocazione delle posizioni](/it/docs/portfolio-investments/holdings-allocation)
+- [Importa un portafoglio da CSV](/it/docs/portfolio-investments/import-portfolio-csv)
+- [Le metriche del portafoglio](/it/docs/portfolio-investments/portfolio-metrics-explained)

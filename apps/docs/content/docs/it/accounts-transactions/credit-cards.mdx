@@ -1,0 +1,114 @@
+---
+title: Carte di credito
+description: Imposta il ciclo dell'estratto conto di una carta e vedi quanto devi questo mese.
+---
+
+Le spese di una carta di credito appartengono a un estratto conto che si chiude in un giorno fisso e va pagato entro un giorno di scadenza. WonderMoney usa quei due giorni per stabilire a quale estratto conto appartiene ogni transazione, così vedi quanto devi adesso, entro quando e quanto credito ti resta.
+
+## Prima di iniziare [#before-you-start]
+
+Cerca i due giorni nell'estratto conto della carta o nell'app della tua banca: quello in cui l'estratto conto si chiude e quello in cui scade il pagamento. Sono entrambi giorni del mese, da 1 a 31.
+
+## Passaggi [#steps]
+
+1. Apri il conto e scegli **Modifica**.
+2. Attiva **Conto carta di credito**.
+3. Inserisci il giorno in cui l'estratto conto si chiude e quello in cui scade il pagamento.
+4. Inserisci il limite di credito, se vuoi vedere quanto credito è ancora disponibile. Il pagamento minimo è facoltativo.
+5. Salva.
+
+La pagina del conto mostra poi l'estratto conto attuale: il saldo, la data di scadenza e il credito ancora disponibile. Il saldo di un estratto conto è quanto è stato addebitato in quel periodo, meno i pagamenti e i rimborsi che gli vengono attribuiti.
+
+## Fine del mese e giorno di chiusura [#month-ends-and-the-close-day]
+
+Se il giorno di chiusura non esiste in un mese più corto, vale l'ultimo giorno di quel mese. Una carta che si chiude il 31 si chiude il 28 febbraio in un anno normale e il 29 febbraio in un anno bisestile.
+
+Una transazione fatta il giorno di chiusura appartiene all'estratto conto che si chiude quel giorno. Il giorno dopo inizia l'estratto conto successivo.
+
+La data di scadenza è il primo giorno di scadenza dopo la chiusura. Se la carta si chiude il 5 e si paga il 25, la scadenza è nello stesso mese; se si chiude il 20 e si paga il 10, è nel mese successivo.
+
+## Spostare una transazione in un altro estratto conto [#moving-a-transaction-to-another-statement]
+
+Quando l'estratto conto della banca non coincide con il suo stesso elenco di transazioni, si può spostare una singola transazione: riceve una data di estratto conto e viene contata nell'estratto conto che contiene quella data, invece che in quello della sua data effettiva. Se togli la data, torna al suo posto. L'app web e l'app mobile non hanno ancora un comando per farlo; si imposta tramite l'[API](/it/docs/api), con il campo `statementDateOverride` quando si aggiorna una transazione.
+
+## Conti sincronizzati [#synced-accounts]
+
+Quando la tua banca indica che un conto è una carta, il conto sincronizzato viene segnato automaticamente come carta di credito. Il giorno di chiusura, quello di scadenza e il limite impostali tu, perché le banche raramente comunicano il ciclo.
+
+In un conto carta di credito, ogni transazione sincronizzata ha la data dell'acquisto, come nell'estratto conto della carta, non quella in cui la banca l'ha contabilizzata. Se una carta sincronizzata mostra le transazioni nel giorno in cui sono state importate, attiva **Conto carta di credito** per quel conto. Le sincronizzazioni successive correggono le date fin dove la banca lo consente senza una nuova autorizzazione, di solito circa 3 mesi. Le transazioni meno recenti di solito mantengono la data che hanno, e può succedere anche ad acquisti identici che WonderMoney non riesce a distinguere. Le tue categorie, note e tag restano, e il saldo del conto non cambia.
+
+## Problemi comuni [#common-issues]
+
+- Il totale dell'estratto conto sembra più basso del saldo della carta: un estratto conto conta solo il suo periodo, mentre il saldo comprende tutto.
+- Un pagamento fatto dopo la chiusura compare nell'estratto conto successivo.
+- Un rimborso contato come pagamento riduce il saldo dell'estratto conto.
+- Una carta senza un limite impostato non mostra il credito disponibile.
+
+## Storico degli estratti conto e promemoria [#statement-history-and-reminders]
+
+Sul web, la pagina di una carta ha una scheda **Estratti conto**; nell'app mobile gli estratti conto sono elencati sotto quello attuale, nella schermata del conto. Seleziona un estratto conto per vedere le transazioni che gli appartengono. Ogni estratto conto è **Aperto** finché non si chiude, **Chiuso** quando si è chiuso con un saldo ancora da pagare, **Pagato** quando i pagamenti coprono quanto è stato addebitato, o **Scaduto** quando non è ancora pagato dopo la data di scadenza. Un pagamento va all'estratto conto meno recente che ha ancora un saldo, e l'eventuale importo in più passa a quello successivo.
+
+La **Home** ha una sezione **Carte di credito** con tutte le carte che puoi vedere: il saldo dell'estratto conto aperto finora, le sue date di chiusura e di scadenza, le rate previste al suo interno e quanto resta da pagare degli estratti conto chiusi, sommato e segnalato come scaduto quando il meno recente ha superato la sua data di scadenza. Seleziona una carta per aprire i suoi estratti conto. Con un filtro per membro, la Home elenca le carte di cui quel membro ha una quota, con gli importi interi di ogni estratto conto. Puoi nascondere o spostare la sezione con l'icona con i cursori accanto a **Patrimonio netto**.
+
+Per un estratto conto chiuso che ha ancora un saldo parte un solo promemoria via email, qualche giorno prima della scadenza: tre giorni per impostazione predefinita. Se un giorno viene saltato, il promemoria parte il giorno dopo, fino alla data di scadenza stessa. Un estratto conto pagato prima di allora non riceve promemoria. Il promemoria arriva al proprietario della carta, nella lingua del suo account: inglese, portoghese, spagnolo, italiano o francese.
+
+I promemoria sono attivi per impostazione predefinita. Disattiva **Promemoria di pagamento della carta** in **Impostazioni → Notifiche** per non riceverli più; non arrivano più nemmeno se annulli l'iscrizione a tutte le email. I promemoria arrivano solo via email.
+
+Su un'istanza in self-hosting, i promemoria richiedono un provider email (vedi [Configura la tua istanza](/it/docs/self-hosting/configure#email)). Imposta `CREDIT_CARD_DUE_REMINDER_DAYS` nel worker per cambiare quanti giorni prima della scadenza vengono inviati.
+
+## Acquisti a rate [#installment-purchases]
+
+In Brasile e in Portogallo un acquisto con carta si paga spesso in rate mensili fisse: la banca mostra `PARC 03/12` o `3/12` sulla terza di dodici. Un piano rateale registra l'acquisto una volta sola e ne dispone le rate, una per estratto conto, così vedi quanto la carta deve ancora addebitare.
+
+### Crea un piano [#create-a-plan]
+
+1. Apri la pagina della carta. La sezione **Rate** è sotto il riepilogo dell'estratto conto.
+2. Scegli **Nuovo piano rateale** (nell'app mobile, **Aggiungi piano**).
+3. Inserisci una descrizione, la data di acquisto, il totale e il numero di rate (da 2 a 120). La categoria è facoltativa.
+4. Salva.
+
+Ogni rata è il totale diviso per il numero di rate, arrotondato per difetto al centesimo (o alla più piccola unità della valuta della carta, come uno yen intero); l'ultima prende quello che resta, quindi la somma corrisponde sempre esattamente al totale. 100 in 3 rate sono 33,33, 33,33 e 33,34. La prima rata è nell'estratto conto che contiene la data di acquisto e ognuna delle successive in quello seguente; le date dipendono dai giorni di chiusura e di scadenza della carta. In un conto senza un ciclo di estratto conto cadono ogni mese, nel giorno del mese dell'acquisto.
+
+Quando cambi il giorno di chiusura o di scadenza della carta, le rate ancora da arrivare passano agli estratti conto e alle scadenze del nuovo ciclo. Una rata già pagata, o il cui estratto conto si è già chiuso, mantiene le sue date. Nessun importo cambia. Anche se modifichi l'importo, il numero di rate o la data di acquisto del piano, quelle rate restano com'erano, importi compresi: quello che resta del totale viene diviso tra le altre. Una modifica che rimuoverebbe una di quelle rate, o che lascerebbe meno di un centesimo (o di quella più piccola unità) a ognuna delle altre, viene rifiutata. Quando tutte le rate sono pagate o in un estratto conto chiuso, il totale e la data di acquisto non possono cambiare, a meno che tu non aggiunga rate.
+
+### Le rate future sono previsioni [#future-installments-are-projections]
+
+Le rate ancora da arrivare sono previsioni, come quella del saldo. Non sono transazioni: non cambiano il saldo del conto, il patrimonio netto, gli elenchi delle transazioni o i report. Compaiono tra le voci in arrivo del piano, nell'importo **Ancora da addebitare** della carta, nella previsione del saldo e nel calendario delle bollette.
+
+Quando la banca contabilizza una rata, WonderMoney collega la transazione contabilizzata alla sua rata, che risulta allora **Pagata**. Nulla viene contato due volte, perché la previsione non è mai stata una transazione. Una transazione contabilizzata viene collegata quando è sulla carta del piano, la sua descrizione indica la rata (`PARC 03/12` in un piano di 12 rate) e il suo importo corrisponde. Nell'elenco, le transazioni mostrano la rata come `3/12`. Un addebito in sospeso viene collegato quando la banca lo contabilizza.
+
+Se un addebito collegato torna in sospeso o scade, la rata non risulta più pagata. Il collegamento originale può tornare a contare se l'addebito viene contabilizzato. Può anche sostituirlo un altro addebito contabilizzato, a mano o con la sincronizzazione bancaria. Se accorci un piano, i collegamenti in sospeso o scaduti alle rate che rimuovi vengono cancellati.
+
+Una rata passata senza una transazione contabilizzata risulta **Non abbinata**. Non rientra più nell'importo che la carta deve ancora addebitare. Puoi collegare la sua transazione a mano.
+
+### Collega una transazione a mano [#link-a-transaction-by-hand]
+
+WonderMoney collega da solo una transazione contabilizzata unicamente quando il suo contrassegno, l'importo, la carta e la data corrispondono esattamente a un solo piano. Quando la banca non scrive un contrassegno, arrotonda l'importo in un altro modo o assegna alla rata un'altra data, collegala tu:
+
+1. Apri il piano. Accanto a una rata **Non abbinata** o **In arrivo**, scegli **Collega transazione** (nell'app mobile, dal menu **…** della rata).
+2. L'elenco mostra gli addebiti contabilizzati sulla carta del piano entro un mese dalla data della rata, di importo simile, dal più vicino. Se un addebito è diverso, vedi di quanto. Scegli **Mostra altri importi** per vedere tutti gli addebiti di quel periodo. Se la tua banca registra i pagamenti dell'estratto conto come transazioni positive, scegli **Mostra i pagamenti positivi** per vedere anche quelli.
+3. Seleziona la transazione e scegli **Collega**. La rata risulta **Pagata**, e l'importo **Ancora da addebitare** della carta, la previsione e gli elenchi delle transazioni si aggiornano.
+
+Puoi partire anche dalla transazione: nell'elenco delle transazioni di una carta, apri un addebito contabilizzato e scegli **Collega a una rata** per selezionare una delle rate aperte dei piani di quella carta.
+
+Una transazione paga una sola rata, sulla propria carta. WonderMoney te lo segnala quando scegli una transazione di un'altra carta, una che paga già una rata, o una rata che nel frattempo è stata pagata da un'altra transazione.
+
+Per annullare un collegamento, scegli **Scollega** accanto a una rata **Pagata** e conferma. La transazione resta sulla carta come una normale transazione, e la rata torna **Non abbinata** o **In arrivo**. Un addebito scollegato resta tale: le sincronizzazioni e le importazioni successive non lo collegano più a quel piano, ma puoi sempre farlo tu a mano.
+
+### Budget [#budgets]
+
+Una rata contabilizzata conta nel mese di budget del suo estratto conto: quello in cui la rata è prevista. Vale anche quando la banca assegna a tutte le rate la data dell'acquisto originale, quindi un acquisto in 12 rate non finisce mai nel budget di un solo mese. Un addebito collegato che torna in sospeso conta nella data della sua transazione finché non viene contabilizzato. Una rata prevista senza un addebito resta fuori dal budget.
+
+### Piani suggeriti [#suggested-plans]
+
+Quando le transazioni contabilizzate di una carta riportano contrassegni di rata come `PARC 01/04` e `PARC 02/04`, la pagina della carta le elenca in **Possibili acquisti a rate** (nell'app mobile, **Rate rilevate**). Scegli **Crea piano** per aprire il modulo già compilato con quelle transazioni, controllalo e salva. Il piano viene creato solo quando lo salvi, e le transazioni da cui è nato vengono collegate alle loro rate.
+
+### Modifica o elimina un piano [#change-or-delete-a-plan]
+
+Apri un piano per vedere ogni rata con la sua data, la scadenza dell'estratto conto, l'importo e lo stato. Puoi cambiarne la descrizione o la categoria, oppure eliminarlo. Quando elimini un piano, le sue transazioni contabilizzate restano: semplicemente non sono più collegate al piano.
+
+## Link correlati [#related-links]
+
+- [Capisci le transazioni](/it/docs/accounts-transactions/understand-transactions)
+- [Collega un conto bancario](/it/docs/accounts-transactions/connect-bank-account)
+- [Pagamenti ricorrenti](/it/docs/accounts-transactions/recurring-payments)

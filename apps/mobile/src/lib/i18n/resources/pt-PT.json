@@ -983,7 +983,7 @@
     "selected": "Selecionada",
     "selectTransaction": "Selecionar {{name}}",
     "bulkActions": "Ações para as transações selecionadas",
-    "selectedCount_one": "1 transação selecionada",
+    "selectedCount_one": "{{count}} transação selecionada",
     "selectedCount_other": "{{count}} transações selecionadas",
     "selectionScope": "Só podes selecionar transações desta lista, não saldos iniciais.",
     "reviewSelected": "Rever selecionadas",
@@ -1040,6 +1040,8 @@
       "cancelled": "A alteração foi cancelada porque a tua sessão mudou. As transações selecionadas não foram alteradas",
       "network": "O resultado do pedido na rede é incerto. Verifica as transações selecionadas antes de tentares novamente",
       "in-group": "Esta transação está partilhada num grupo, por isso a divisão é do grupo. Altera-a com Editar partes.",
+      "date-too-far": "$t(transactions.ownDate.tooFar)",
+      "date-in-future": "$t(transactions.ownDate.future)",
       "error": "Não foi possível alterar as transações selecionadas. Tenta novamente"
     },
     "moreFilters_zero": "Filtros",
@@ -1049,7 +1051,7 @@
     "moneyIn": "Entradas",
     "moneyOut": "Saídas",
     "reviewLink": "Rever",
-    "needReviewCount_one": "1 por rever",
+    "needReviewCount_one": "{{count}} por rever",
     "needReviewCount_other": "{{count}} por rever",
     "balancesUpdated": "Saldos atualizados {{time}}",
     "balancesStale": "Algumas ligações precisam de atenção",
@@ -1171,6 +1173,12 @@
         "error": "Não foi possível guardar a alteração. Tenta novamente."
       }
     },
+    "ownDate": {
+      "bankDate": "Data do banco: {{date}}",
+      "useBankDate": "Usar a data do banco",
+      "tooFar": "Escolhe uma data a {{days}} dias, no máximo, da data do banco.",
+      "future": "A data não pode ser no futuro."
+    },
     "match": {
       "badge": "Possível duplicado",
       "action": "Associar a uma transação do banco",
@@ -1182,7 +1190,7 @@
       "bank": "Do teu banco",
       "bankPending": "Do teu banco, pendente",
       "pending": "Pendente",
-      "keeps": "Ficas com o que registaste, com a data ({{date}}) e o montante ({{amount}}) do banco. A tua categoria, descrição, comerciante, notas, etiquetas, anexos e divisões mantêm-se.",
+      "keeps": "Ficas com o que registaste, com a data {{date}} e o montante do banco ({{amount}}). A tua categoria, descrição, comerciante, notas, etiquetas, anexos e divisões mantêm-se.",
       "noUndo": "Não é possível anular.",
       "match": "É o mesmo",
       "keepBoth": "Manter os dois",
@@ -1910,7 +1918,8 @@
       "en": "English",
       "pt-PT": "Português (Portugal)",
       "es": "Español",
-      "it": "Italiano"
+      "it": "Italiano",
+      "fr": "Français"
     },
     "languageScope": "O idioma altera a interface da aplicação neste dispositivo e o idioma dos teus emails. Os emails que ainda não estão traduzidos chegam em inglês."
   },
@@ -1932,7 +1941,7 @@
     "editNamed": "Editar {{name}}",
     "writeBlocked": "As alterações estão suspensas enquanto é verificado o resultado de um pedido anterior.",
     "demoWriteBlocked": "Os perfis de demonstração são só de leitura. As alterações de categorias estão indisponíveis neste início de sessão.",
-    "subcategories_one": "1 subcategoria",
+    "subcategories_one": "{{count}} subcategoria",
     "subcategories_other": "{{count}} subcategorias",
     "noSubcategories": "Sem subcategorias",
     "system": {
@@ -3414,11 +3423,11 @@
     "accountsContext": "Os nomes das contas servem apenas de contexto",
     "archive": {
       "title": "Arquivar objetivo",
-      "helper": "Os objetivos arquivados ficam ocultos da lista ativa. Podes restaurar este objetivo mais tarde a partir do separador Arquivados",
+      "helper": "Os objetivos arquivados ficam ocultos da lista ativa. Para restaurares este objetivo mais tarde, ativa Mostrar arquivados nos filtros dos Objetivos",
       "action": "Arquivar objetivo",
       "archiving": "A arquivar…",
       "confirmTitle": "Arquivar este objetivo?",
-      "confirmMessage": "Este objetivo vai passar para o separador Arquivados. Podes restaurá-lo a qualquer momento.",
+      "confirmMessage": "Este objetivo vai sair da lista ativa. Podes restaurá-lo a qualquer momento: ativa Mostrar arquivados nos filtros dos Objetivos.",
       "confirm": "Arquivar objetivo",
       "balanceTitle": "Move o dinheiro primeiro",
       "balanceMessage": "Este objetivo ainda tem um montante disponível. Move-o antes de arquivares."
@@ -3839,7 +3848,7 @@
     "delete": "Eliminar",
     "deleting": "A eliminar…",
     "deleteConfirmTitle": "Eliminar esta transação?",
-    "deleteConfirmMessage": "Esta ação remove permanentemente {{name}} deste portefólio. Não pode ser anulada.",
+    "deleteConfirmMessage": "Esta ação remove permanentemente a transação {{name}} deste portefólio. Não pode ser anulada.",
     "deleteFailures": {
       "demo": "O modo de demonstração é só de leitura. Esta transação não foi eliminada.",
       "read-only": "$t(common.householdReadOnly)",
@@ -4222,9 +4231,15 @@
       "confirm": "Confirmar código",
       "confirming": "A confirmar…",
       "cancel": "Cancelar configuração",
+      "passwordHelper": "Introduz a palavra-passe da tua conta para continuar.",
+      "noPassword": "Para ativar ou desativar a autenticação de dois fatores é precisa a palavra-passe da conta, e esta conta ainda não tem uma. Para a definires, termina sessão, introduz o teu email no ecrã de início de sessão e escolhe “{{link}}”. O email que recebes tem uma ligação para escolheres uma palavra-passe. Ao defini-la, a sessão termina em todos os teus dispositivos.",
+      "noPasswordOnServer": "Para ativar ou desativar a autenticação de dois fatores é precisa uma palavra-passe da conta, e este servidor não usa palavras-passe: inicias sessão através da tua organização ou fornecedor. Procura um segundo passo nas definições desse fornecedor.",
+      "demoReadOnly": "Os perfis de demonstração são só de leitura. A autenticação de dois fatores não pode ser alterada.",
       "errors": {
         "validation": "Introduz o código de 6 dígitos da tua aplicação de autenticação.",
         "invalidCode": "Esse código não estava correto. Tenta novamente.",
+        "invalidPassword": "Palavra-passe inválida",
+        "sessionNotFresh": "Termina sessão e volta a iniciar sessão antes de alterares a autenticação de dois fatores.",
         "unavailable": "Não foi possível concluir essa ação. Verifica a tua ligação e tenta novamente."
       },
       "backupCodesTitle": "Guarda os teus códigos de recuperação",
@@ -4245,7 +4260,7 @@
     "deleteStaleSessionTitle": "Primeiro, inicia sessão novamente",
     "signInAgain": "Iniciar sessão novamente",
     "errors": {
-      "unknown": "Não foi possível confirmar a eliminação da tua conta. A tua conta permanece inalterada. Verifica a ligação e tenta novamente.",
+      "unknown": "Não foi possível confirmar se a tua conta foi eliminada. Verifica a ligação e volta a abrir o WonderMoney para veres se a tua conta ainda existe.",
       "demo": "A eliminação da conta não está disponível no modo de demonstração.",
       "access": "A tua sessão não pôde autorizar esta ação. A tua conta permanece inalterada.",
       "mfa": "É necessária autenticação multifator antes de eliminares a tua conta.",

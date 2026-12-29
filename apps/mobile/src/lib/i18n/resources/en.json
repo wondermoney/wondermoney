@@ -983,7 +983,7 @@
     "selected": "Selected",
     "selectTransaction": "Select {{name}}",
     "bulkActions": "Actions for selected transactions",
-    "selectedCount_one": "1 transaction selected",
+    "selectedCount_one": "{{count}} transaction selected",
     "selectedCount_other": "{{count}} transactions selected",
     "selectionScope": "Only transactions in this list can be selected, not opening balances.",
     "reviewSelected": "Review selected",
@@ -1040,6 +1040,8 @@
       "cancelled": "The change was cancelled because your session changed. The selected transactions were not changed",
       "network": "The request had an uncertain network result. Inspect the selected transactions before trying again",
       "in-group": "This transaction is shared in a group, so its split is the group’s. Change it with Edit shares.",
+      "date-too-far": "$t(transactions.ownDate.tooFar)",
+      "date-in-future": "$t(transactions.ownDate.future)",
       "error": "The selected transactions could not be changed. Try again"
     },
     "moreFilters_zero": "Filters",
@@ -1049,7 +1051,7 @@
     "moneyIn": "Money in",
     "moneyOut": "Money out",
     "reviewLink": "Review them",
-    "needReviewCount_one": "1 needs review",
+    "needReviewCount_one": "{{count}} needs review",
     "needReviewCount_other": "{{count}} need review",
     "balancesUpdated": "Balances updated {{time}}",
     "balancesStale": "Some connections need attention",
@@ -1171,6 +1173,12 @@
         "error": "The change could not be saved. Try again."
       }
     },
+    "ownDate": {
+      "bankDate": "Bank’s date: {{date}}",
+      "useBankDate": "Use the bank’s date",
+      "tooFar": "Choose a date within {{days}} days of the bank’s date.",
+      "future": "The date can’t be in the future."
+    },
     "match": {
       "badge": "Possible match",
       "action": "Match with a bank transaction",
@@ -1182,7 +1190,7 @@
       "bank": "From your bank",
       "bankPending": "From your bank, pending",
       "pending": "Pending",
-      "keeps": "You keep your entry, with the bank’s date ({{date}}) and amount ({{amount}}). Your category, description, merchant, notes, tags, attachments and splits stay.",
+      "keeps": "You keep your entry, dated {{date}}, with the bank’s amount ({{amount}}). Your category, description, merchant, notes, tags, attachments and splits stay.",
       "noUndo": "This can’t be undone.",
       "match": "Same payment",
       "keepBoth": "Keep both",
@@ -1910,7 +1918,8 @@
       "en": "English",
       "pt-PT": "Português (Portugal)",
       "es": "Español",
-      "it": "Italiano"
+      "it": "Italiano",
+      "fr": "Français"
     },
     "languageScope": "Language changes the app interface on this device and the language of your emails. Emails that are not translated yet arrive in English."
   },
@@ -1932,7 +1941,7 @@
     "editNamed": "Edit {{name}}",
     "writeBlocked": "Category changes are paused while the result of an earlier request is checked.",
     "demoWriteBlocked": "Demo profiles are read-only. Category changes are unavailable for this sign-in.",
-    "subcategories_one": "1 subcategory",
+    "subcategories_one": "{{count}} subcategory",
     "subcategories_other": "{{count}} subcategories",
     "noSubcategories": "No subcategories",
     "system": {
@@ -3414,11 +3423,11 @@
     "accountsContext": "Account names are context only",
     "archive": {
       "title": "Archive goal",
-      "helper": "Archived goals are hidden from the active list. You can restore this goal later from the Archived tab",
+      "helper": "Archived goals are hidden from the active list. To restore this goal later, turn on Show archived in the Goals filters",
       "action": "Archive goal",
       "archiving": "Archiving…",
       "confirmTitle": "Archive this goal?",
-      "confirmMessage": "This goal will move to the Archived tab. You can restore it at any time.",
+      "confirmMessage": "This goal will leave the active list. You can restore it at any time: turn on Show archived in the Goals filters.",
       "confirm": "Archive goal",
       "balanceTitle": "Move money out first",
       "balanceMessage": "This goal still has an available balance. Move it out below before archiving."
@@ -3839,7 +3848,7 @@
     "delete": "Delete",
     "deleting": "Deleting…",
     "deleteConfirmTitle": "Delete this transaction?",
-    "deleteConfirmMessage": "This permanently removes {{name}} from this portfolio. This cannot be undone.",
+    "deleteConfirmMessage": "This permanently removes the {{name}} transaction from this portfolio. This cannot be undone.",
     "deleteFailures": {
       "demo": "Demo mode is read-only. This transaction was not deleted.",
       "read-only": "$t(common.householdReadOnly)",
@@ -4222,9 +4231,15 @@
       "confirm": "Confirm code",
       "confirming": "Confirming…",
       "cancel": "Cancel setup",
+      "passwordHelper": "Enter your account password to continue.",
+      "noPassword": "Turning two-factor authentication on or off takes your account password, and this account doesn't have one yet. To set one, sign out, enter your email on the sign-in screen and choose “{{link}}”. The email you receive has a link to choose a password. Setting it signs you out on every device.",
+      "noPasswordOnServer": "Turning two-factor authentication on or off takes an account password, and this server doesn't use passwords: you sign in through your organisation or provider. Look for a second step in that provider's settings.",
+      "demoReadOnly": "Demo profiles are read-only. Two-factor authentication can't be changed.",
       "errors": {
         "validation": "Enter the 6-digit code from your authenticator app.",
         "invalidCode": "That code was not correct. Try again.",
+        "invalidPassword": "Invalid password",
+        "sessionNotFresh": "Sign out and sign in again before changing two-factor authentication.",
         "unavailable": "Could not complete that action. Check your connection and try again."
       },
       "backupCodesTitle": "Save your backup codes",
@@ -4245,7 +4260,7 @@
     "deleteStaleSessionTitle": "Sign in again first",
     "signInAgain": "Sign in again",
     "errors": {
-      "unknown": "We could not confirm your account was deleted. Your account is unchanged. Check your connection and try again.",
+      "unknown": "We couldn't confirm whether your account was deleted. Check your connection, then reopen WonderMoney to see if your account still exists.",
       "demo": "Account deletion is unavailable in demo mode.",
       "access": "Your session could not authorize this action. Your account is unchanged.",
       "mfa": "Multi-factor authentication is required before deleting your account.",

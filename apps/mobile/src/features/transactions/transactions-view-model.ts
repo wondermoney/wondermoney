@@ -68,7 +68,12 @@ export type TransactionViewModel = Readonly<{
   hidden: boolean
   /** The bank sent it: it can be hidden, never deleted. */
   bankSynced: boolean
+  /** Entered by hand: its date may be any day. */
   dateEditable?: boolean
+  /** The bank sent it, and a person may give it a date of their own (`own-date.ts`); absent when the API is too old to say. */
+  ownDateEditable?: boolean
+  /** The bank's date, while `date` is one the person chose. */
+  bankTransactionDate?: string
   recurring: TransactionDto['recurringSeries']
   repayment: TransactionDto['loanRepayment']
   /** An account's opening balance, not a transaction: what it held before its oldest one. */
@@ -158,6 +163,8 @@ export function mapTransactions(input: { transactions: readonly TransactionDto[]
       hidden: transaction.hidden ?? false,
       bankSynced: transaction.bankSynced === true,
       ...(transaction.dateEditable === true ? { dateEditable: true } : {}),
+      ...(transaction.ownDateEditable === undefined ? {} : { ownDateEditable: transaction.ownDateEditable }),
+      ...(transaction.bankTransactionDate ? { bankTransactionDate: transaction.bankTransactionDate } : {}),
       recurring: transaction.recurringSeries,
       repayment: transaction.loanRepayment,
       synthetic: transaction.transactionKey < 0,

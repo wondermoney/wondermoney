@@ -59,7 +59,7 @@ export default function LoansClient() {
           {/* Background-step, not a second border — the outer Card already
               has one (No-Nesting rule). */}
           <div className="bg-muted/30 rounded-lg p-4">
-            <div className="border-border/70 flex items-center justify-between border-b pb-3 text-sm">
+            <div className="border-border/70 flex items-center justify-between gap-3 border-b pb-3 text-sm">
               <PreviewBadge />
               <span className="text-muted-foreground">
                 {t("emptyPreview.subtitle")}
