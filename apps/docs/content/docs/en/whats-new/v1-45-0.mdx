@@ -1,0 +1,30 @@
+---
+title: WonderMoney 1.45.0
+description: See the balance your bank will show once it has sent the payments you typed.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.45.0)
+
+## Upgrading
+
+Nothing to do. One small migration runs when the API starts, and there are no new settings.
+
+If you host WonderMoney and need to go back to 1.44.1, first run the statement called `beforeGoingBack` in [this migration](https://github.com/wondermoney/wondermoney/blob/v1.45.0/apps/api/src/database/migrations/Migration20261229103122.ts). It gives the entries that wait for the bank a running balance again.
+
+## Expected balance
+
+When you type a payment before your bank sends it, the bank's balance doesn't include it yet. The account's page now shows a second figure under the balance: the bank's balance plus what you added. Select it to see each entry.
+
+An entry counts for 7 days, or until you match it with the bank's copy. If the bank's balance already has it, open the entry and say so. Every other figure stays the bank's. See [Expected balance](/en/docs/accounts-transactions/understand-transactions#expected-balance).
+
+Entries you typed before this version stay as they are. The mobile app gets this in the version after 1.0.26.
+
+## Fixes
+
+- **Balance after losing a bank connection:** an account that lost its bank could show a wrong balance after its next change. It now keeps the right one.
+- **Your own bank key:** when the certificate at Enable Banking doesn't match your key, the setup now says so and what to do, instead of trying again for minutes.
+- **Disconnecting a bank:** the accounts on the page now update straight away.
+
+## Thanks to
+
+- @nip10

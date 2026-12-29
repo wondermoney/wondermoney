@@ -1,0 +1,30 @@
+---
+title: WonderMoney 1.45.0
+description: Vê o saldo que o banco vai mostrar quando enviar os pagamentos que registaste.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.45.0)
+
+## Atualizar
+
+Não tens nada a fazer. Uma pequena migração corre quando a API arranca, e não há definições novas.
+
+Se alojas o WonderMoney e precisas de voltar à 1.44.1, corre primeiro a instrução `beforeGoingBack` [desta migração](https://github.com/wondermoney/wondermoney/blob/v1.45.0/apps/api/src/database/migrations/Migration20261229103122.ts). Ela volta a dar um saldo acumulado às transações que esperam pelo banco.
+
+## Saldo esperado
+
+Quando registas um pagamento antes de o banco o enviar, o saldo do banco ainda não o inclui. A página da conta mostra agora um segundo valor por baixo do saldo: o saldo do banco mais o que adicionaste. Seleciona-o para veres cada transação.
+
+Uma transação conta durante 7 dias, ou até a associares à cópia do banco. Se o saldo do banco já a inclui, abre-a e indica-o. Todos os outros valores continuam a ser os do banco. Vê [Saldo esperado](/pt/docs/accounts-transactions/understand-transactions#saldo-esperado).
+
+As transações que registaste antes desta versão ficam como estão. A aplicação móvel recebe isto na versão a seguir à 1.0.26.
+
+## Correções
+
+- **Saldo depois de perder a ligação ao banco:** uma conta que ficava sem banco podia mostrar um saldo errado na alteração seguinte. Agora mantém o saldo certo.
+- **A tua própria chave bancária:** quando o certificado na Enable Banking não corresponde à tua chave, a configuração passa a dizê-lo e a explicar o que fazer, em vez de repetir a tentativa durante minutos.
+- **Desligar um banco:** as contas na página são agora atualizadas de imediato.
+
+## Agradecimentos
+
+- @nip10
