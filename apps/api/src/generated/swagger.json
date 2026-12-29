@@ -5747,6 +5747,16 @@
         }
       }
     },
+    "/v1/user/me/mobile-companion": {
+      "get": {
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/v1/user/devices/{sessionId}": {
       "delete": {
         "description": "",

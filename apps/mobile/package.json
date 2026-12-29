@@ -93,6 +93,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "sentry:associate-build": "node scripts/sentry-associate-build.mjs",
     "store:compose": "node store-screenshots/compose.mjs",
     "store:upload": "node store-screenshots/upload.mjs"
   },

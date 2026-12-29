@@ -250,6 +250,7 @@ export type AnalyticsPushCategory = (typeof ANALYTICS_PUSH_CATEGORIES)[number];
 /** The in-app nudges measured by `in_app_nudge_interacted`. */
 export const ANALYTICS_IN_APP_NUDGES = [
   'setup_checklist',
+  'mobile_companion',
   'home_insights',
   'rule_suggestion',
   'ready_made_rules',
@@ -258,6 +259,8 @@ export const ANALYTICS_IN_APP_NUDGES = [
   'waiting_bank_key_card',
   'empty_account_actions',
   'demo_banner',
+  'calculator_review',
+  'calculator_bridge',
 ] as const;
 
 export type AnalyticsInAppNudge = (typeof ANALYTICS_IN_APP_NUDGES)[number];

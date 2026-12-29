@@ -57,6 +57,24 @@ Bump `version` in `app.config.ts`; EAS increments the build numbers itself
 
 `eas submit` reads the store keys from `secrets/`, which is gitignored.
 
+### Sentry release commits
+
+Build store releases from committed source. Once a build is live in its store, run the
+following from `apps/mobile` in the same Git checkout, with `SENTRY_AUTH_TOKEN` set in the
+release shell. The command reads the native version, remote build number and source commit from
+the finished EAS build, then sends commit history from the checkout to that Sentry release.
+
+```bash
+pnpm sentry:associate-build <build-id>
+```
+
+For `eas build --local`, use the application identifier, version and build number from the
+finished artifact (or its native Sentry release) and the full SHA checked out when you built it.
+
+```bash
+pnpm sentry:associate-build --local '<app-id>@<app-version>+<build-number>' <git-sha>
+```
+
 ### Over-the-air updates
 
 Ship the first build with `expo-updates` through the stores. Older builds cannot receive

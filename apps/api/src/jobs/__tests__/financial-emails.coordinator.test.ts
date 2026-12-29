@@ -87,4 +87,54 @@ describe('financial email coordinator', () => {
     expect(result).toMatchObject({ candidates: 0, queued: 0, reason: 'email_not_configured' });
     expect(send).not.toHaveBeenCalled();
   });
+
+  it('skips Weekly insights when Monday is the 1st of the month in Lisbon (Monday 2027-02-01), while Monthly story still queues', async () => {
+    const weeklyPage = vi.fn().mockResolvedValue([1, 2]);
+    const weeklySend = vi.fn().mockResolvedValue('queued');
+    const weeklyResult = await handleFinancialEmailCoordinator(
+      coordinatorJob({ createdOn: new Date('2027-02-01T09:00:00.000Z'), data: {}, id: 'job-feb1-weekly' }),
+      'weekly',
+      { boss: { send: weeklySend }, candidates: { page: weeklyPage }, pageSize: 10 },
+    );
+    expect(weeklyResult).toEqual({
+      candidates: 0, continuation: 'not_needed', continued: false, nextCursor: 0, pages: 0, queued: 0, reason: 'skipped_monthly_story_day',
+    });
+    expect(weeklyPage).not.toHaveBeenCalled();
+    expect(weeklySend).not.toHaveBeenCalled();
+
+    const monthlyPage = vi.fn().mockResolvedValue([1]);
+    const monthlySend = vi.fn().mockResolvedValue('user-1');
+    const monthlyResult = await handleFinancialEmailCoordinator(
+      coordinatorJob({ createdOn: new Date('2027-02-01T09:00:00.000Z'), data: {}, id: 'job-feb1-monthly' }),
+      'monthlyStory',
+      { boss: { send: monthlySend }, candidates: { page: monthlyPage }, env: WITH_EMAIL_PROVIDER, pageSize: 10 },
+    );
+    expect(monthlyResult).toMatchObject({ candidates: 1, queued: 1, reason: 'queued' });
+    expect(monthlySend).toHaveBeenCalledWith(
+      MONTHLY_STORY_EMAIL_DELIVERY_QUEUE,
+      expect.objectContaining({ correlationId: 'monthlyStory:202701:job-feb1-monthly' }),
+      expect.objectContaining({ singletonKey: 'monthlyStory:202701:1' }),
+    );
+  });
+
+  it('uses Lisbon calendar date for the 1st-of-month Weekly insights skip (summer UTC boundary) and queues on other Mondays', async () => {
+    // 2026-05-31T23:30:00Z is Monday 2026-06-01 00:30 WEST in Lisbon.
+    const summerPage = vi.fn().mockResolvedValue([1]);
+    const summerSend = vi.fn().mockResolvedValue('queued');
+    await expect(handleFinancialEmailCoordinator(
+      coordinatorJob({ createdOn: new Date('2026-05-31T23:30:00.000Z'), data: {}, id: 'job-jun1-lisbon' }),
+      'weekly',
+      { boss: { send: summerSend }, candidates: { page: summerPage }, pageSize: 10 },
+    )).resolves.toMatchObject({ candidates: 0, queued: 0, reason: 'skipped_monthly_story_day' });
+    expect(summerPage).not.toHaveBeenCalled();
+
+    // Monday 2027-02-08 is not the 1st of the month: Weekly insights queues normally.
+    const normalPage = vi.fn().mockResolvedValue([1]);
+    const normalSend = vi.fn().mockResolvedValue('user-1');
+    await expect(handleFinancialEmailCoordinator(
+      coordinatorJob({ createdOn: new Date('2027-02-08T09:00:00.000Z'), data: {}, id: 'job-feb8-weekly' }),
+      'weekly',
+      { boss: { send: normalSend }, candidates: { page: normalPage }, pageSize: 10 },
+    )).resolves.toMatchObject({ candidates: 1, queued: 1, reason: 'queued' });
+  });
 });

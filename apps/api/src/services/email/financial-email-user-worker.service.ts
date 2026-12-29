@@ -10,7 +10,7 @@ import { Loan } from '@entity/Loan';
 import { Portfolio } from '@entity/Portfolio';
 import { isAiHidden } from '@service/ai/ai-availability';
 import { recordCommsEmailSent } from '@service/analytics/service-events.service';
-import { type InstantRange, LISBON_TIME_ZONE, type LisbonWeeklyPeriod, monthlyStorySubjectPeriod } from '@service/budget/aggregation-periods';
+import { getLisbonWeeklyPeriod, type InstantRange, isLisbonFirstOfMonth, LISBON_TIME_ZONE, type LisbonWeeklyPeriod, monthlyStorySubjectPeriod } from '@service/budget/aggregation-periods';
 import type { AggregationSuppressedResult, BudgetAggregationResult, MonthlyStoryAggregationResult, MonthlyStoryFacts, MonthlyStoryInsufficientResult, WeeklyAggregationResult, WeeklyInsightFacts, WeeklyTopCategory } from '@service/budget/aggregation-types';
 import { householdsWithStoryActivity } from '@service/budget/monthly-story-activity';
 import { type NarrativeLanguage, type NetWorthDriverInput } from '@service/budget/monthly-story-narrative-skeleton';
@@ -20,9 +20,10 @@ import { TenantFinancialAggregationService } from '@service/budget/tenant-financ
 import type { RenderedEmailInput } from '@service/email/email';
 import { EmailNotificationPreferenceService } from '@service/email/email-notification-preference.service';
 import { EmailCategory } from '@service/email/email-preferences';
-import { FinancialEmailReservationService } from '@service/email/financial-email-delivery.service';
+import { budgetEnvelopeKey, FinancialEmailReservationService, monthlyEnvelopeKey, weeklyEnvelopeKey } from '@service/email/financial-email-delivery.service';
 import { FinancialEmailOrchestrationService } from '@service/email/financial-email-orchestration.service';
 import { FinancialEmailRenderingService } from '@service/email/financial-email-rendering.service';
+import { isWithinOptionalEmailWeeklyCap } from '@service/email/recent-optional-email';
 import { loadLoanHistory } from '@service/loan/loan-balance';
 import { valueOn } from '@service/manual-asset/manual-asset-valuation';
 import { loadVisibleManualAssets, toValuedAsset } from '@service/manual-asset/manual-asset.service';
@@ -55,8 +56,10 @@ export class FinancialEmailUserWorkerService {
   private readonly preferences: EmailNotificationPreferenceService;
   private readonly rendering: FinancialEmailRenderingService;
   private readonly reservations: FinancialEmailReservationService;
+  /** Rolling 7-day optional-email cap (`services/email/recent-optional-email.ts`). */
+  private readonly withinWeeklyCap: (appuserKey: number, now: Date, deliveryKey: string) => Promise<boolean>;
 
-  constructor(deps: { aggregation?: TenantFinancialAggregationService; budgetPush?: BudgetPushNotifier; em?: EntityManager; householdsWithActivity?: (appuserKey: number, tenantKeys: readonly number[], range: InstantRange) => Promise<number[]>; narrative?: MonthlyStoryNarrativeService; now?: () => Date; orchestration?: FinancialEmailOrchestrationService; preferences?: EmailNotificationPreferenceService; rendering?: FinancialEmailRenderingService; reservations?: FinancialEmailReservationService } = {}) {
+  constructor(deps: { aggregation?: TenantFinancialAggregationService; budgetPush?: BudgetPushNotifier; em?: EntityManager; householdsWithActivity?: (appuserKey: number, tenantKeys: readonly number[], range: InstantRange) => Promise<number[]>; narrative?: MonthlyStoryNarrativeService; now?: () => Date; orchestration?: FinancialEmailOrchestrationService; preferences?: EmailNotificationPreferenceService; rendering?: FinancialEmailRenderingService; reservations?: FinancialEmailReservationService; withinWeeklyCap?: (appuserKey: number, now: Date, deliveryKey: string) => Promise<boolean> } = {}) {
     this.em = deps.em ?? DI.em;
     this.aggregation = deps.aggregation ?? new TenantFinancialAggregationService();
     this.budgetPush = deps.budgetPush;
@@ -66,6 +69,9 @@ export class FinancialEmailUserWorkerService {
     this.rendering = deps.rendering ?? new FinancialEmailRenderingService();
     this.reservations = deps.reservations ?? new FinancialEmailReservationService(this.em);
     this.now = deps.now ?? (() => new Date());
+    // A worker retry may already own the third slot. The reservation checks the cap again
+    // under the recipient lock and decides whether that envelope may actually be reclaimed.
+    this.withinWeeklyCap = deps.withinWeeklyCap ?? ((appuserKey, now, deliveryKey) => isWithinOptionalEmailWeeklyCap(this.em, appuserKey, now, { excludeEmailType: deliveryKey }));
     const adapter = async (rendered: RenderedEmailInput) => (await import('@service/email/email')).sendRenderedEmail(rendered);
     this.orchestration = deps.orchestration ?? new FinancialEmailOrchestrationService(new FinancialEmailReservationService(this.em), this.rendering, adapter);
   }
@@ -76,6 +82,11 @@ export class FinancialEmailUserWorkerService {
     if (!Number.isFinite(scheduledAt.getTime())) return result('suppressed', 'invalid_scheduled_for');
     if (scheduledAt.getTime() - this.now().getTime() > 5 * 60 * 1000) return result('suppressed', 'future_scheduled_job');
     if (this.now().getTime() - scheduledAt.getTime() > maxAge) return result('suppressed', STALE_REASON_BY_STREAM[input.stream]);
+    // When the 1st of the month in Lisbon time is a Monday, the monthly story is the only digest
+    // sent that morning; skip Weekly insights so the two summaries never collide.
+    if (input.stream === 'weekly' && isLisbonFirstOfMonth(input.scheduledFor)) {
+      return result('suppressed', 'skipped_monthly_story_day');
+    }
     const preference = await this.preferences.getFreshWorkerEligibility(input.appuserKey, PREFERENCE_STREAM_BY_INPUT_STREAM[input.stream]);
     if (!preference) return result('suppressed', 'user_unavailable');
     // Budget alerts also go out as push, on its own switch: a person with the email off but the
@@ -98,6 +109,8 @@ export class FinancialEmailUserWorkerService {
       const localDate = firstSuccess.period.localDate;
       if (wantsPush && pushBudget) await pushBudget.notify(input.appuserKey, facts);
       if (!preference.effectiveEnabled) return result('suppressed', 'preference_disabled', { facts: facts.length, memberships: tenantKeys.length });
+      // The weekly optional-email cap applies to the email only — never suppress budget push above.
+      if (!(await this.withinWeeklyCap(input.appuserKey, this.now(), budgetEnvelopeKey(localDate)))) return result('suppressed', 'weekly_cap_reached', { facts: facts.length, memberships: tenantKeys.length });
       if (input.dryRun) {
         const fresh = await this.revalidate(input.appuserKey, 'budget', tenantKeys);
         if (!fresh) return result('suppressed', 'eligibility_changed');
@@ -111,7 +124,7 @@ export class FinancialEmailUserWorkerService {
       }
       const fresh = await this.revalidate(input.appuserKey, 'budget', tenantKeys);
       if (!fresh) return result('suppressed', 'eligibility_changed');
-      const delivered = await this.orchestration.deliverBudget({ appuserKey: input.appuserKey, deliverySupported: fresh.deliverySupported, effectivelyEnabled: fresh.effectiveEnabled, facts, firstName: fresh.firstName ?? undefined, language: fresh.language, localDate, recipient: fresh.emailAddress });
+      const delivered = await this.orchestration.deliverBudget({ appuserKey: input.appuserKey, deliverySupported: fresh.deliverySupported, effectivelyEnabled: fresh.effectiveEnabled, facts, firstName: fresh.firstName ?? undefined, language: fresh.language, localDate, now: this.now(), recipient: fresh.emailAddress });
       if (delivered.result === 'accepted') {
         await recordCommsEmailSent(this.em, fresh, { campaign: 'budget_alert', category: EmailCategory.BUDGET_ALERTS, locale: fresh.language }, {
           deliveryKey: localDate,
@@ -121,9 +134,10 @@ export class FinancialEmailUserWorkerService {
     }
 
     if (input.stream === 'monthlyStory') {
+      const subjectMonth = monthlyStorySubjectPeriod(input.scheduledFor);
+      if (!(await this.withinWeeklyCap(input.appuserKey, this.now(), monthlyEnvelopeKey(subjectMonth.year, subjectMonth.month)))) return result('suppressed', 'weekly_cap_reached', { memberships: tenantKeys.length });
       // Only someone whose household had something they can see in the story's month gets a story:
       // checked first, because it is one cheap query and most of the aggregation's are not.
-      const subjectMonth = monthlyStorySubjectPeriod(input.scheduledFor);
       const active = new Set(await this.householdsWithActivity(input.appuserKey, tenantKeys, subjectMonth.monthRange));
       const activeTenantKeys = tenantKeys.filter((tenantKey) => active.has(tenantKey));
       if (!activeTenantKeys.length) return result('suppressed', 'no_activity_this_month', { memberships: tenantKeys.length });
@@ -140,6 +154,7 @@ export class FinancialEmailUserWorkerService {
           firstName: fresh.firstName ?? undefined,
           language: fresh.language,
           month: combined.period.month,
+          now: this.now(),
           recipient: fresh.emailAddress,
           render: () => this.rendering.renderMonthlyStoryInsufficient({ appuserKey: input.appuserKey, currencyCode: fresh.currencyCode, firstName: fresh.firstName ?? undefined, language: fresh.language, month: combined.month, monthLabel: monthLabelFor(combined.period, fresh.language), monthsAvailable: combined.monthsAvailable, monthsNeeded: monthsStillNeeded(combined), reason: combined.reason, recipient: fresh.emailAddress }),
           year: combined.period.year,
@@ -180,6 +195,7 @@ export class FinancialEmailUserWorkerService {
         firstName: fresh.firstName ?? undefined,
         language: fresh.language,
         month: combined.period.month,
+        now: this.now(),
         recipient: fresh.emailAddress,
         render,
         year: combined.period.year,
@@ -192,6 +208,8 @@ export class FinancialEmailUserWorkerService {
       return { ...delivered, counts: { memberships: tenantKeys.length } };
     }
 
+    const period = getLisbonWeeklyPeriod(input.scheduledFor);
+    if (!(await this.withinWeeklyCap(input.appuserKey, this.now(), weeklyEnvelopeKey(period.isoWeekYear, period.isoWeek)))) return result('suppressed', 'weekly_cap_reached', { memberships: tenantKeys.length });
     const tenantResults = await Promise.all(tenantKeys.map((tenantKey) => this.aggregation.aggregateWeeklyInsights({ appuserKey: input.appuserKey, scheduledFor: input.scheduledFor, tenantKey })));
     const successful = tenantResults.filter((tenant): tenant is WeeklyAggregationResult => tenant.status === 'ok');
     const combined = combineWeeklyResults(tenantResults.filter((tenant) => tenant.status === 'ok' || tenant.weeklyComponents), tenantKeys.length);
@@ -206,7 +224,7 @@ export class FinancialEmailUserWorkerService {
     }
     const fresh = await this.revalidate(input.appuserKey, 'weekly', tenantKeys);
     if (!fresh) return result('suppressed', 'eligibility_changed');
-    const delivered = await this.orchestration.deliverWeekly({ appuserKey: input.appuserKey, currencyCode: fresh.currencyCode, deliverySupported: fresh.deliverySupported, effectivelyEnabled: fresh.effectiveEnabled, facts: combined.facts, firstName: fresh.firstName ?? undefined, isoWeek: combined.facts.isoWeek, isoWeekYear: combined.facts.isoWeekYear, language: fresh.language, recipient: fresh.emailAddress, subjectWeek: combined.subjectWeek });
+    const delivered = await this.orchestration.deliverWeekly({ appuserKey: input.appuserKey, currencyCode: fresh.currencyCode, deliverySupported: fresh.deliverySupported, effectivelyEnabled: fresh.effectiveEnabled, facts: combined.facts, firstName: fresh.firstName ?? undefined, isoWeek: combined.facts.isoWeek, isoWeekYear: combined.facts.isoWeekYear, language: fresh.language, now: this.now(), recipient: fresh.emailAddress, subjectWeek: combined.subjectWeek });
     if (delivered.result === 'accepted') {
       await recordCommsEmailSent(this.em, fresh, { campaign: 'weekly_insights', category: EmailCategory.WEEKLY_INSIGHTS, locale: fresh.language }, {
         deliveryKey: `${combined.facts.isoWeekYear}-W${combined.facts.isoWeek}`,
