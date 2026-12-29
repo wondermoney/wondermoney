@@ -51,6 +51,7 @@ export default function useConfirmPortfolioImportColumnMapping() {
           transformations,
           asOfDate,
         ),
+        { timeout: 120_000 },
       ),
   });
 }

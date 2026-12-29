@@ -28,7 +28,7 @@ export function PortfolioImportStepper({
       aria-label={t("portfolio-import-session-title")}
       className="px-0 py-0"
     >
-      <ol className="grid grid-cols-3 gap-1">
+      <ol className="flex justify-between gap-1 sm:grid sm:grid-cols-3">
         {PHASES.map((phase, index) => {
           const isActive = index === activeIndex;
           const isComplete = index < activeIndex;
@@ -57,7 +57,7 @@ export function PortfolioImportStepper({
                 </span>
                 <span
                   className={cn(
-                    "text-muted-foreground truncate text-xs",
+                    "text-muted-foreground text-xs wrap-anywhere",
                     isActive && "text-foreground font-medium",
                   )}
                 >

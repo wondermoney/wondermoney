@@ -40,7 +40,7 @@ function setup() {
 // Real API responses (portfolio-import-api-payloads.ts); the session they belong to is id 1.
 const session = createSession
 const parseTrigger = triggerParse
-const needsMapping = previewNeedsColumnMapping
+const needsMapping = { ...previewNeedsColumnMapping, aiMappingAvailable: false }
 const suggestion = suggestColumnMapping
 const readyPreview = { ...needsMapping, status: 'ready_to_import', summary: { ...needsMapping.summary, canConfirm: true, importableRows: 3, readyRows: 3, totalRows: 3 } }
 const confirmMapping = confirmColumnMapping
@@ -53,6 +53,65 @@ const noWait = { wait: async () => undefined }
 
 describe('usePortfolioImport', () => {
   beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset(); mockBlockAccess.mockReset(); mockUpload.mockReset(); captured.mockReset(); jest.mocked(rememberImportedData).mockReset(); resetFailures() })
+
+  it('resumes a timed out preview and takes manual columns to review and a single commit', async () => {
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => usePortfolioImport(7, { ...noWait, maxPollAttempts: 1 }), { wrapper })
+    const columnMapping = { transactionDate: 'Day', quantity: 'Units', unitPrice: 'Cost', currency: 'Money', transactionType: 'Side', ticker: 'Paper' }
+    mockWrite.mockResolvedValueOnce(session).mockResolvedValueOnce(parseTrigger)
+      .mockResolvedValueOnce({ columns: Object.values(columnMapping), mappingSource: 'disabled' })
+      .mockResolvedValueOnce(confirmMapping).mockResolvedValueOnce(confirmImport)
+    mockRead.mockResolvedValueOnce({ ...needsMapping, status: 'parsing' }).mockResolvedValueOnce(needsMapping)
+      .mockResolvedValueOnce(readyPreview).mockResolvedValueOnce(succeededPreview)
+    await act(async () => { await hook.result.current.start(file) })
+    expect(hook.result.current.state).toMatchObject({ phase: 'failed', reason: 'timeout' })
+    await act(async () => { await hook.result.current.retryPreview() })
+    expect(hook.result.current.state).toMatchObject({ phase: 'columns', columns: Object.values(columnMapping) })
+    expect(mockWrite.mock.calls[2][1].body).toEqual({})
+    await act(async () => { await hook.result.current.submitColumns(columnMapping) })
+    expect(mockWrite.mock.calls[3][1].body).toEqual({ columnMapping })
+    expect(hook.result.current.state.phase).toBe('review')
+    await act(async () => { await Promise.all([hook.result.current.confirm(), hook.result.current.confirm()]) })
+    expect(hook.result.current.state.phase).toBe('succeeded')
+    expect(mockUpload).toHaveBeenCalledTimes(1)
+    expect(mockWrite).toHaveBeenCalledTimes(5)
+    expect(captured.mock.calls).toEqual([
+      ['import_started', broker], ['import_failed', { ...broker, step: 'read', reason: 'timeout' }],
+      ['import_mapped', broker], ['import_reviewed', broker],
+    ])
+    await hook.unmount(); client.clear()
+  })
+
+  it('ignores a late upload after cancellation and never starts parsing', async () => {
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => usePortfolioImport(7, noWait), { wrapper })
+    mockWrite.mockResolvedValueOnce(session)
+    const pending = Promise.withResolvers<void>()
+    mockUpload.mockReturnValue(pending.promise)
+    let started: Promise<void>
+    await act(async () => { started = hook.result.current.start(file) })
+    await act(async () => { hook.result.current.reset(); pending.resolve(); await started })
+    expect(hook.result.current.state.phase).toBe('idle')
+    expect(mockWrite).toHaveBeenCalledTimes(1)
+    expect(captured.mock.calls).toEqual([['import_started', broker], ['import_cancelled', broker]])
+    await hook.unmount(); client.clear()
+  })
+
+  it('waits for consent on an older server that could invoke AI automatically', async () => {
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => usePortfolioImport(7, noWait), { wrapper })
+    mockWrite.mockResolvedValueOnce(session).mockResolvedValueOnce(parseTrigger)
+      .mockResolvedValueOnce({ ...suggestion, mappingSource: 'llm' })
+    mockRead.mockResolvedValueOnce(previewNeedsColumnMapping)
+    await act(async () => { await hook.result.current.start(file) })
+    expect(mockWrite).toHaveBeenCalledTimes(2)
+    expect(hook.result.current.state).toMatchObject({ phase: 'columns', canAskAi: true })
+    await act(async () => { await hook.result.current.retryMatch() })
+    expect(mockWrite.mock.calls[2][1].body).toEqual({ allowAi: true })
+    expect(hook.result.current.state.phase).toBe('columns')
+    expect(mockWrite).toHaveBeenCalledTimes(3)
+    await hook.unmount(); client.clear()
+  })
 
   it('runs the full auto-mapped upload flow through to a reviewable preview', async () => {
     mockWrite

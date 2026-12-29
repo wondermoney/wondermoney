@@ -14,6 +14,8 @@ export default function useTriggerPortfolioImportSessionParse() {
     mutationFn: ({ importSessionId }: PortfolioImportSessionParseRequest) =>
       api.post<PortfolioImportSessionParseResponse>(
         buildTriggerPortfolioImportSessionParseUrl(importSessionId),
+        undefined,
+        { timeout: 30_000 },
       ),
   });
 }

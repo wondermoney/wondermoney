@@ -15,10 +15,12 @@ export const portfolioImportSessionPreviewQueryKey = (
 
 async function getPortfolioImportSessionPreview(
   importSessionId: string | number,
-  limit = 25,
+  limit: number,
+  signal: AbortSignal,
 ) {
   const { data } = await api.get<PortfolioImportSessionPreviewResponse>(
     buildPortfolioImportSessionPreviewUrl(importSessionId, limit),
+    { signal, timeout: 30_000 },
   );
   return data;
 }
@@ -30,7 +32,7 @@ export default function usePortfolioImportSessionPreview<R = PortfolioImportSess
 ) {
   return useQuery({
     queryKey: portfolioImportSessionPreviewQueryKey(importSessionId, limit),
-    queryFn: () => getPortfolioImportSessionPreview(importSessionId, limit),
+    queryFn: ({ signal }) => getPortfolioImportSessionPreview(importSessionId, limit, signal),
     ...options,
   });
 }

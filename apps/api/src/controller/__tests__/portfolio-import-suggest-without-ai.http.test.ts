@@ -89,7 +89,21 @@ describe('POST /v1/portfolio-import-sessions/:id/column-mapping/suggest without 
     return { household, importSessionId: session.portfolioImportSessionKey };
   }
 
-  const suggest = (household: Household, importSessionId: number) => http.as(household.appuser).post(`/v1/portfolio-import-sessions/${importSessionId}/column-mapping/suggest`);
+  const suggest = (household: Household, importSessionId: number, body: { allowAi?: boolean } = { allowAi: true }) => http.as(household.appuser).post(`/v1/portfolio-import-sessions/${importSessionId}/column-mapping/suggest`).send(body);
+
+  it('offers manual columns without spending a model call until the person asks', async () => {
+    withProvider();
+    const { household, importSessionId } = await seedSession({ csv: UNNAMED_COLUMNS_CSV });
+    const preview = await http.as(household.appuser).get(`/v1/portfolio-import-sessions/${importSessionId}`);
+    expect(preview.body.aiMappingAvailable).toBe(true);
+    for (const body of [{}, { allowAi: false }]) {
+      const response = await suggest(household, importSessionId, body);
+      expect(response.body).toMatchObject({ columns: ['Booked on', 'Paper', 'Units', 'Cost each'], mappingSource: 'disabled' });
+      expect(mocked.completeJson).not.toHaveBeenCalled();
+    }
+    await suggest(household, importSessionId);
+    expect(mocked.completeJson).toHaveBeenCalledTimes(1);
+  });
 
   it('suggests from the column names on a server with no AI provider, asking no model', async () => {
     const { household, importSessionId } = await seedSession({ csv: NAMED_COLUMNS_CSV });

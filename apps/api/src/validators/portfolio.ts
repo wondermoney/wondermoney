@@ -138,7 +138,7 @@ export const getPortfolioImportSessionPreviewRequestSchema = z.object({
 });
 
 export const suggestPortfolioImportColumnMappingRequestSchema = z.object({
-  body: z.object({}).default({}),
+  body: z.object({ allowAi: z.boolean().optional() }).default({}),
   params: z.object({
     importSessionId: positiveIntId,
   }),

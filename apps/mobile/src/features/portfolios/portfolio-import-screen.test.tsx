@@ -44,7 +44,7 @@ const holdings = [{ financialAssetId: 1, name: 'Apple', symbol: 'AAPL' }]
 async function renderScreen(state: PortfolioImportPhase, overrides: Partial<React.ComponentProps<typeof PortfolioImportScreen>> = {}, locale = 'en') {
   const i18n = await initMobileI18n(locale)
   const props: React.ComponentProps<typeof PortfolioImportScreen> = {
-    state, onPickFile: jest.fn(), onConfirm: jest.fn(), onReset: jest.fn(), onRetryMatch: jest.fn(), onBack: jest.fn(),
+    state, onRetryPreview: jest.fn(), onSubmitColumns: jest.fn(), onPickFile: jest.fn(), onConfirm: jest.fn(), onReset: jest.fn(), onRetryMatch: jest.fn(), onBack: jest.fn(),
     onResolveAssetGroups: jest.fn(), resolvingAssetGroups: false, palette, ...overrides,
   }
   const view = await render(<I18nextProvider i18n={i18n}><PortfolioImportScreen {...props} /></I18nextProvider>)
@@ -68,6 +68,23 @@ describe('PortfolioImportScreen', () => {
   ] as const)('shows a progress indicator for the %s phase', async (phase, label) => {
     const { view } = await renderScreen({ phase })
     expect(view.getByRole('progressbar')).toHaveTextContent(label)
+  })
+
+  it('offers cancellation while reading and keeps it out of confirmation', async () => {
+    const { props, view } = await renderScreen({ phase: 'parsing' })
+    await fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
+    expect(props.onReset).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['en', 'pt-PT', 'es', 'fr', 'it'])('rechecks a timed-out preview and offers manual columns in %s', async (locale) => {
+    const { view, props, i18n } = await renderScreen({ phase: 'failed', reason: 'timeout' }, { palette: themeTokens.colors.dark }, locale)
+    await fireEvent.press(view.getByRole('button', { name: i18n.t('portfolioImport.recheck') }))
+    expect(props.onRetryPreview).toHaveBeenCalledTimes(1)
+    expect(props.onReset).not.toHaveBeenCalled()
+    const manual = await renderScreen({ phase: 'columns', columns: ['Units', 'Cost'], canAskAi: true }, {}, locale)
+    expect(manual.view.getByRole('button', { name: i18n.t('portfolioImport.mapping-save') })).toBeDisabled()
+    await fireEvent.press(manual.view.getByRole('button', { name: i18n.t('portfolioImport.ai-action') }))
+    expect(manual.props.onRetryMatch).toHaveBeenCalledTimes(1)
   })
 
   it('shows a progress indicator for the confirming phase', async () => {
