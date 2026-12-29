@@ -81,10 +81,11 @@ export interface BudgetWizardState {
   dependents?: DependentsData;
   income?: IncomeData;
   budgetId?: number;
+  spendingFirst?: boolean;
   starterProfileKey?: BudgetStarterProfileKey;
 
   // Actions
-  setVisibility: (visibility: BudgetVisibility) => void;
+  setVisibility: (visibility: BudgetVisibility, spendingFirst?: boolean) => void;
   setHousehold: (data: HouseholdData) => void;
   setDependents: (data: DependentsData) => void;
   setIncome: (data: IncomeData) => void;
@@ -103,7 +104,7 @@ export const useBudgetWizardStore = create<BudgetWizardState>((set) => ({
   starterProfileKey: undefined,
 
   // Actions
-  setVisibility: (visibility) => set({ visibility }),
+  setVisibility: (visibility, spendingFirst) => set({ visibility, spendingFirst }),
   setHousehold: (data) => set({ household: data }),
   setDependents: (data) => set({ dependents: data }),
   setIncome: (data) => set({ income: data }),
@@ -119,6 +120,7 @@ export const useBudgetWizardStore = create<BudgetWizardState>((set) => ({
       dependents: undefined,
       income: undefined,
       budgetId: undefined,
+      spendingFirst: undefined,
       starterProfileKey: undefined,
     }),
 }));

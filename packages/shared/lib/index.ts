@@ -25,3 +25,4 @@ export * from './crypto-wallet';
 export * from './csv-escape';
 export * from './analytics';
 export { isTradeCalendarDay } from './trade-date';
+export { planPaths, planSteps, type PlanStep } from './onboarding-goals';

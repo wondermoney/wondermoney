@@ -99,6 +99,8 @@ jest.mock('@/features/portfolios/use-portfolio-account-link', () => {
 const mockRatingPrompt = jest.fn((_home: unknown) => ({ onTouch: jest.fn() }))
 jest.mock('@/features/rating/use-rating-prompt', () => ({ useRatingPrompt: (home: unknown) => mockRatingPrompt(home) }))
 jest.mock('./use-setup-checklist-dismissal', () => ({ useSetupChecklistDismissal: () => ({ dismissed: mockDismissed, dismiss: mockDismiss }) }))
+let mockGoals: string[] = []
+jest.mock('@/features/goals/use-goals', () => ({ useGoals: () => ({ data: { goals: [] } }) }))
 jest.mock('@/features/preferences/use-dashboard-layout', () => ({
   useDashboardLayout: () => ({
     layout: [
@@ -111,6 +113,7 @@ jest.mock('@/features/preferences/use-dashboard-layout', () => ({
       { id: 'loans', hidden: false },
       { id: 'latest-transactions', hidden: false },
     ],
+    onboardingGoals: mockGoals,
     storedLayout: [],
     isLoading: false,
     isLoadError: false,
@@ -134,6 +137,7 @@ const budget = (budgetKey: number, name: string, categories: unknown[] = []) => 
 describe('NetWorthRoute', () => {
   beforeEach(() => {
     mockPush.mockClear()
+    mockGoals = []
     mockDismissed = false
     mockBankAlertBanner = null
     mockBankKey = null
@@ -482,10 +486,13 @@ describe('NetWorthRoute', () => {
     opening.unmount()
 
     // Done once one exists, whether or not it has been reviewed.
+    mockGoals = ['financial_freedom']
     mocks.latest = loaded({ transactions: [row(-1), row(5)] })
     mocks.reviewSummary = loaded({ count: 1, currency: 'EUR', totalAbs: 4.5 })
     const real = await renderRoute()
-    expect(real.getByText('2 of 4 steps complete')).toBeOnTheScreen()
+    expect(real.getByText('2 of 5 steps complete')).toBeOnTheScreen()
+    await fireEvent.press(real.getByRole('link', { name: /Create your first goal/ }))
+    expect(mockPush).toHaveBeenCalledWith('/goals/create')
   })
 
   it('hides the setup checklist once dismissed', async () => {

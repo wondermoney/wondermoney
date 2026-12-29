@@ -2922,6 +2922,23 @@
           "enumItems": [],
           "mappedType": "string"
         },
+        "goal_first_plan_claimed": {
+          "name": "goal_first_plan_claimed",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "false",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "boolean"
+        },
         "is_obfuscated": {
           "name": "is_obfuscated",
           "type": "timestamptz(6)",

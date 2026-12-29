@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { SectionRow } from "@/components/ui/RuledSection";
 import useAccounts from "@/lib/api/account/useAccounts";
 import useBudgetsFull from "@/lib/api/budget/useBudgetsFull";
+import useGoals from "@/lib/api/goals/useGoals";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import useUserPreferences from "@/lib/api/user-preferences/useUserPreferences";
 import type { MemberFilter } from "@/lib/household/member-attribution";
@@ -49,7 +50,9 @@ import { useChecklistTransactions } from "./useHomeTransactions";
 function HomeActivation({
   member,
   latestVisible,
+  onboardingGoals,
 }: {
+  onboardingGoals?: readonly string[];
   member: MemberFilter;
   latestVisible: boolean;
 }) {
@@ -59,6 +62,10 @@ function HomeActivation({
   const { data: budgetsData } = useBudgetsFull();
   const hasTransactions = useChecklistTransactions(member, latestVisible);
 
+  const { data: goals } = useGoals(
+    { includeArchived: true },
+    { enabled: hasTransactions && !!onboardingGoals?.includes("financial_freedom") },
+  );
   const accountCount = accountsData?.accounts?.length ?? 0;
   const portfolioCount = portfoliosData?.portfolios?.length ?? 0;
 
@@ -70,8 +77,11 @@ function HomeActivation({
           hasAccount={accountCount > 0}
           hideAccountStep={noAccountsCard}
           hasTransactions={hasTransactions}
-          hasBudget={Boolean(budgetsData?.budgets.length)}
-          hasPortfolio={portfolioCount > 0}
+          onboardingGoals={onboardingGoals}
+          hasCard={accountsData?.accounts.some((a) => !!a.creditCard && !a.closed)}
+          hasGoal={goals && goals.goals.length > 0}
+          hasBudget={budgetsData && budgetsData.budgets.length > 0}
+          hasPortfolio={portfoliosData && portfolioCount > 0}
         />
       ) : null}
     </>
@@ -166,6 +176,7 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
         />
         {hydrated ? (
           <HomeActivation
+            onboardingGoals={preferences.data?.onboardingGoals}
             member={member}
             latestVisible={layout.some(
               (entry) => entry.id === "latest-transactions" && !entry.hidden,

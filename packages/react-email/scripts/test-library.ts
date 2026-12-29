@@ -6,6 +6,7 @@ import {
   renderActivationNudgeEmail,
   renderBankKeyWaitingNudgeEmail,
   renderFirstDataEmail,
+  renderGoalFirstPlanEmail,
   renderFirstTransactionsNudgeEmail,
   renderImportReminderEmail,
   renderLastActivationNudgeEmail,
@@ -1014,3 +1015,16 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
 }
 
 console.log("Production library renderers verified.");
+
+for (const language of EMAIL_LANGUAGES) {
+  const subjects = new Set<string>();
+  const ctaUrl = "https://app.wonder.money/en/goals";
+  for (const step of ["budget", "card", "portfolio", "goal"] as const) {
+    const email = await renderGoalFirstPlanEmail({ language, step, ctaUrl, settingsUrl: "https://app.wonder.money/en/settings?tab=notifications", unsubscribeUrl });
+    subjects.add(email.subject);
+    assert.equal(email.html.split(marked(ctaUrl, "goal_first_plan")).length - 1, 1);
+    assert.ok(email.html.includes(unsubscribeUrl) && email.html.includes("tab=notifications"));
+    assert.doesNotMatch(email.subject + email.text, /[€$£]/);
+  }
+  assert.equal(subjects.size, 4);
+}

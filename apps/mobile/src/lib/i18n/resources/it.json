@@ -459,6 +459,9 @@
         "account": "Collega o aggiungi i tuoi conti",
         "transactions": "Aggiungi le tue transazioni",
         "budget": "Crea il tuo primo budget",
+        "spending": "Crea un budget dalle tue spese",
+        "goal": "Crea il tuo primo obiettivo",
+        "card": "Aggiungi una carta di credito",
         "portfolio": "Segui i tuoi investimenti"
       }
     },

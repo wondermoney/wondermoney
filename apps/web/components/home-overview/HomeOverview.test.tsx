@@ -68,6 +68,9 @@ vi.mock("@/lib/api/account/useTransactions", () => ({
     };
   },
 }));
+vi.mock("@/lib/api/goals/useGoals", () => ({
+  default: () => ({ data: { goals: [] } }),
+}));
 vi.mock("@/lib/api/budget/useBudgetsFull", () => ({
   default: () => ({ data: { budgets: [] } }),
 }));

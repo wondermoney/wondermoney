@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { UserRound,UsersRound } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import React from "react";
 import { SubmitHandler, useForm } from "react-hook-form";
@@ -37,6 +38,7 @@ import {
 export default function VisibilityPage() {
   const t = useTranslations();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [setVisibility, visibility] = useBudgetWizardStore(
     useShallow((state) => [state.setVisibility, state.visibility]),
   );
@@ -47,7 +49,7 @@ export default function VisibilityPage() {
   });
 
   const onSubmit: SubmitHandler<VisibilityData> = async (data) => {
-    setVisibility(data.visibility);
+    setVisibility(data.visibility, searchParams.get("from") === "spending");
     router.push("/budgets/wizard/household");
   };
 

@@ -5,6 +5,8 @@ import {
   normalizeOnboardingGoals,
   ONBOARDING_GOAL_IDS,
   onboardingGoalsToUpload,
+  planSteps,
+  setupChecklist,
   toggleOnboardingGoal,
 } from '../lib/onboarding-goals';
 
@@ -69,5 +71,25 @@ describe('onboardingGoalsToUpload', () => {
       'budget',
       'spending',
     ]);
+  });
+});
+
+describe('first plan', () => {
+  it('groups spending choices, defaults to a budget and keeps distinct priorities in order', () => {
+    for (const goals of [[], ['future'], ['exploring'], ['all_in_one'], ['budget', 'spending']]) {
+      expect(planSteps(goals)).toEqual(['budget']);
+    }
+    expect(planSteps(['investments_net_worth', 'financial_freedom'])).toEqual(['portfolio', 'goal']);
+  });
+
+  it('waits for data, then promotes the next unfinished choice once its status is known', () => {
+    const goals = ['credit_card', 'financial_freedom'];
+    expect(setupChecklist(goals, { transactions: false }, true).steps).toEqual(['transactions', 'budget', 'portfolio']);
+    const done = { transactions: true, account: true, card: true };
+    expect(setupChecklist(goals, done).next).toBeUndefined();
+    expect(setupChecklist(goals, { ...done, goal: false })).toEqual({
+      choices: ['card', 'goal'], next: 'goal', steps: ['goal', 'budget', 'portfolio', 'card', 'account', 'transactions'],
+    });
+    expect(setupChecklist(goals, { ...done, goal: true }).next).toBeUndefined();
   });
 });

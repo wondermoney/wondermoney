@@ -459,6 +459,9 @@
         "account": "Connect or add your accounts",
         "transactions": "Add your transactions",
         "budget": "Build your first budget",
+        "spending": "Build a budget from your spending",
+        "goal": "Create your first goal",
+        "card": "Add a credit card",
         "portfolio": "Track your investments"
       }
     },
