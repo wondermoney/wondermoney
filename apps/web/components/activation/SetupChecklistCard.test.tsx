@@ -73,3 +73,22 @@ test("the transactions step is done once a real transaction exists", async () =>
   assert.doesNotMatch(step.textContent ?? "", /Incomplete/);
   screen.getByLabelText("2 of 4 steps complete");
 });
+
+test.each([
+  ["budget", "/budgets/wizard/visibility?from=spending"],
+  ["investments_net_worth", "/portfolio?create=true"],
+  ["financial_freedom", "/goals?create=true"],
+  ["credit_card", "/accounts?add=true"],
+])("shows the first unfinished %s action without expanding", async (goal, href) => {
+  render(
+    <NextIntlClientProvider locale="en" messages={commonMessages}>
+      <SetupChecklistCard
+        hasAccount hasTransactions hasBudget={false} hasPortfolio={false}
+        hasCard={false} hasGoal={false} onboardingGoals={[goal]}
+      />
+    </NextIntlClientProvider>,
+  );
+  assert.equal(screen.getByRole("link").getAttribute("href"), href);
+  await userEvent.click(screen.getByRole("button", { name: "Show onboarding steps" }));
+  assert.equal(screen.getAllByRole("link")[0]?.getAttribute("href"), href);
+});

@@ -73,6 +73,7 @@ export default function CategoriesPage() {
   const formatCurrency = useFormatCurrency();
   const {
     budgetId,
+    spendingFirst,
     household,
     dependents,
     starterProfileKey,
@@ -81,6 +82,7 @@ export default function CategoriesPage() {
   } = useBudgetWizardStore(
     useShallow((state) => ({
       budgetId: state.budgetId,
+      spendingFirst: state.spendingFirst,
       household: state.household,
       dependents: state.dependents,
       starterProfileKey: state.starterProfileKey,
@@ -421,6 +423,17 @@ export default function CategoriesPage() {
     );
   }
 
+  const suggestionsCard = (
+    <BudgetSuggestionsCard
+      budgetKey={Number(budgetId)}
+      currency={budgetTemplateData.budget.currencyCode}
+      month={new Date().getMonth() + 1}
+      onApply={onApplySuggestions}
+      rows={currentBudgetRows ?? []}
+      year={new Date().getFullYear()}
+    />
+  );
+
   return (
     <div className="mb-8 flex flex-col justify-center gap-8">
       <div className="flex flex-col gap-8">
@@ -432,6 +445,7 @@ export default function CategoriesPage() {
         </div>
 
         <div className="mx-auto flex min-h-64 w-full max-w-5xl min-w-0 flex-col gap-8">
+          {spendingFirst && suggestionsCard}
           {/* Budget Summary Cards — the shared StatCard grid the rest of the
               app uses. */}
           <StatCardGrid>
@@ -620,14 +634,7 @@ export default function CategoriesPage() {
             </CardContent>
           </Card>
 
-          <BudgetSuggestionsCard
-            budgetKey={Number(budgetId)}
-            currency={budgetTemplateData.budget.currencyCode}
-            month={new Date().getMonth() + 1}
-            onApply={onApplySuggestions}
-            rows={currentBudgetRows ?? []}
-            year={new Date().getFullYear()}
-          />
+          {!spendingFirst && suggestionsCard}
 
           {/* One banner on this screen, not two. "Click any amount to edit…"
               was a second full-width outlined `Alert` carrying a tooltip's

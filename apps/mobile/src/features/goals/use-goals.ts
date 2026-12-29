@@ -7,11 +7,12 @@ import { ApiError } from '@/lib/api/errors'
 import { archivedGoalsEndpoint, goalsEndpoint } from './goals-contract'
 import { archivedGoalsKey, goalsKey } from './query-keys'
 
-export function useGoals(includeArchived = false) {
+export function useGoals(includeArchived = false, enabled = true) {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useGoals requires an authenticated runtime')
   const handledError = useRef<unknown>(null)
   const query = useQuery({
+    enabled,
     queryKey: includeArchived ? archivedGoalsKey(runtime.epochId) : goalsKey(runtime.epochId),
     queryFn: () => runtime.apiClient.read(includeArchived ? archivedGoalsEndpoint : goalsEndpoint),
     retry: false,

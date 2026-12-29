@@ -14,6 +14,7 @@ import { useBankLinkCredential } from '@/features/banking/use-bank-link-credenti
 import { useEnableBankingCredential } from '@/features/banking/use-enable-banking-setup'
 import { mapBudget } from '@/features/budgets/budgets-view-model'
 import { useBudgets } from '@/features/budgets/use-budgets'
+import { useGoals } from '@/features/goals/use-goals'
 import { effectiveMemberFilter, memberKeysParam, type MemberFilter } from '@/features/household/member-attribution'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { useLoans } from '@/features/loans/use-loans'
@@ -230,13 +231,19 @@ export function NetWorthRoute() {
 
   const freshness = accounts.data ? oldestRefresh(accounts.data.accounts, new Date()) : null
 
-  const setupReady = accounts.data !== undefined && !setupDismissal.dismissed
+  const setupReady = !members.readOnly && accounts.data !== undefined && !setupDismissal.dismissed
+  const hasTransactions = hasRealTransaction(latest.data?.transactions)
+  const { onboardingGoals } = dashboardLayout
+  const goals = useGoals(true, setupReady && hasTransactions && !!onboardingGoals?.includes('financial_freedom'))
   const setup = setupReady ? {
     account: accounts.data!.accounts.length > 0,
     // "Add your transactions": done once a real one exists, an opening balance not counting.
-    transactions: hasRealTransaction(latest.data?.transactions),
-    budget: budgetList.length > 0,
-    portfolio: (portfolios.data?.portfolios.length ?? 0) > 0,
+    transactions: hasTransactions,
+    onboardingGoals,
+    card: hasCreditCard,
+    goal: goals.data && goals.data.goals.length > 0,
+    budget: budgets.data && budgetList.length > 0,
+    portfolio: portfolios.data && portfolios.data.portfolios.length > 0,
   } : null
 
   let insightState: InsightState

@@ -20,6 +20,11 @@ describe('afterAccountCreated', () => {
     expect(afterAccountCreated(undefined, '/accounts', 42)).toEqual({ pathname: '/accounts/[accountId]', params: { accountId: '42' } })
   })
 
+  it('opens card settings only on the newly identified account', () => {
+    expect(afterAccountCreated('card', '/accounts', 42)).toEqual({ pathname: '/accounts/[accountId]/edit', params: { accountId: '42' } })
+    expect(afterAccountCreated('card', '/accounts', null)).toBe('/accounts')
+  })
+
   it('opens the import on the new account when the person came to import a statement', () => {
     expect(afterAccountCreated('import', '/accounts', 42)).toEqual({ pathname: '/accounts/transactions/import', params: { accountId: '42' } })
     expect(afterAccountCreated(['import'], '/', null)).toBe('/accounts/transactions/import')

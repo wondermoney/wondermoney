@@ -468,6 +468,9 @@
         "account": "Liga ou adiciona as tuas contas",
         "transactions": "Adiciona as tuas transações",
         "budget": "Cria o teu primeiro orçamento",
+        "spending": "Criar um orçamento a partir das tuas despesas",
+        "goal": "Criar o teu primeiro objetivo",
+        "card": "Adicionar um cartão de crédito",
         "portfolio": "Acompanha os teus investimentos"
       }
     },

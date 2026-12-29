@@ -1,6 +1,7 @@
 "use client";
 
 import { ListFilter, Plus, RotateCcw } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -70,7 +71,8 @@ function ArchivedGoalCard({ goal }: { goal: Goal }) {
 
 export function GoalsClient() {
   const t = useTranslations();
-  const [createGoalOpen, setCreateGoalOpen] = useState(false);
+  const searchParams = useSearchParams();
+  const [createGoalOpen, setCreateGoalOpen] = useState(searchParams.get("create") === "true");
   const [showAchieved, setShowAchieved] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const { data, error, isError, isLoading, refetch } = useGoals({

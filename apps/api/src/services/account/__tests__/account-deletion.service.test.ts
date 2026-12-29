@@ -60,6 +60,7 @@ describe('deleteWonderMoneyAccount', () => {
       emailAddress: 'real.user@example.com',
       externalUserId: 'better-auth-user-123',
       firstName: 'Real',
+      goalFirstPlanClaimed: true,
       lastActivationEmailAt: new Date('2026-01-04T00:00:00.000Z'),
       lastName: 'User',
       lastUsedOn: '2026-01-02',
@@ -115,6 +116,7 @@ describe('deleteWonderMoneyAccount', () => {
     expect(appuser.marketingOptIn).toBeNull();
     expect(appuser.lastActivationEmailAt).toBeNull();
     expect(appuser.lastUsedOn).toBeNull();
+    expect(appuser.goalFirstPlanClaimed).toBe(false);
     expect(appuser.quietEmailAt).toBeNull();
 
     expect(tenantMembership).toMatchObject({ deletedAt: now, recordActive: false });
