@@ -14,7 +14,7 @@ const tipsOff = { day: '', people: new Set<number>() };
  * client: `getUser` calls it for the web app, the mobile app and personal API tokens, and the MCP
  * check for AI clients. A calendar app that polls the calendar feed is not the person using it.
  *
- * Only the quiet email reads the day, so nothing is recorded for someone who cannot get it: who
+ * The quiet and first-plan tips read the day, so nothing is recorded for someone who cannot get them: who
  * turned off tips to get started, or every optional email. Turning them off also clears the day
  * ({@link forgetLastUsed}), so once on again it starts from empty, the next day at the latest.
  *

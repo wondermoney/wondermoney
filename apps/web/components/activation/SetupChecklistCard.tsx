@@ -210,9 +210,9 @@ export function SetupChecklistCard({
                     />
                   )}
                   <span className={cn("min-w-0", !isComplete && "font-medium")}>
-                  {step.key === "budget" && choices.includes("budget") && isComplete === false
-                    ? t("activation-step-spending")
-                    : t(`activation-step-${step.key}`)}
+                    {step.key === "budget" && choices.includes("budget") && isComplete === false
+                      ? t("activation-step-spending")
+                      : t(`activation-step-${step.key}`)}
                   </span>
                   {!isComplete && (
                     <MoveUpRight

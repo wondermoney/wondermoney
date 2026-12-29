@@ -27,7 +27,7 @@ This repository is public: no usage figures, audience sizes or names belong in t
 | Optional email | Belongs to a category the person can turn off. All categories start on. |
 | Push | A notification on a phone. All push categories start off. |
 | Pause all | One switch that stops every optional email: "Pause all optional emails" on the web, "Unsubscribe from all marketing emails" in the mobile app. It does not stop always-sent emails or push. |
-| Tips to get started | The name people see for the `GROWTH` category: the reminders to start, "your first transactions are in" and "while you were away". |
+| Tips to get started | The name people see for the `GROWTH` category: the reminders to start, "your first transactions are in", "your first plan" and "while you were away". |
 | Household viewer | A member who can only look, not change anything. |
 | Demo | The shared, read-only example account. |
 | Bank key | The Enable Banking key a person sets up so the server may connect their bank. |
@@ -118,6 +118,8 @@ flowchart LR
   home --> budget["First budget"]
   home --> portfolio["First portfolio"]
   home --> goal["First goal"]
+  home --> card["Credit card"]
+  data --> plan["No plan after 3–5 days and inactive"] --> tip["Email offering one next step"]
   budget --> alerts["Budget alerts can start"]
   data --> weekly["First weekly summary, on a Monday"]
   data --> monthly["First monthly story, on the 1st"]
@@ -125,7 +127,8 @@ flowchart LR
 
 | Step | Web | Mobile | Message |
 |---|---|---|---|
-| Sees Home with data | Checklist with what is left: transactions, budget, portfolio | The same | [Setup checklist](#setup-checklist) |
+| Sees Home with data | The checklist puts the first unfinished onboarding choice on Home | The same | [Setup checklist](#setup-checklist) |
+| Has no plan after three to five days | A single link to start one | The same | [Your first plan](#your-first-plan) |
 | Opens a page for the first time | A short tour opens by itself on Accounts, Transactions and Budgets | None | [Page tours](#page-tours-web) |
 | Fixes categories | After three alike, an offer to make it a rule | The same | [Rule suggestion](#rule-suggestion) |
 | Saves a rule | Offers to update matching transactions if the rule is active | Offers to update matching transactions | [Rule apply offer](#rule-apply-offer) |
@@ -319,7 +322,7 @@ flowchart TD
 
 | Without | What changes |
 |---|---|
-| An email provider | Nothing is delivered. The reminders to start, first data, quiet, import, monthly story, card payment, API token, household invitation accepted, removed from household and account deleted emails are not even prepared. The mobile app shares the [bank key setup link](#bank-key-setup-link) instead of emailing it. The others (welcome, password reset, security, invitations, budget alerts, weekly insights, bank alerts and so on) are written in full to the server's log, links included |
+| An email provider | Nothing is delivered. The reminders to start, first data, first plan, quiet, import, monthly story, card payment, API token, household invitation accepted, removed from household and account deleted emails are not even prepared. The mobile app shares the [bank key setup link](#bank-key-setup-link) instead of emailing it. The others (welcome, password reset, security, invitations, budget alerts, weekly insights, bank alerts and so on) are written in full to the server's log, links included |
 | A support inbox (`SUPPORT_EMAIL`) | Emails do not invite a reply, the team alerts are only logged, and the feedback form is not offered |
 | File storage | Statement import is not offered, so the reminders leave that step out and the import reminder never goes. A data export downloads straight away and sends no email |
 | A push setup | Nothing to set up: push is always available, and off until a person turns a category on |
@@ -342,7 +345,7 @@ Each message decides on its own whether to go, within four shared rules:
   sending, so two jobs cannot both take the last one. Failed or suppressed deliveries free the
   slot. An uncertain outcome counts in case the message arrived. The limit applies to
   [first reminder](#first-reminder), [last reminder](#last-reminder),
-  [your first transactions are in](#your-first-transactions-are-in),
+  [your first transactions are in](#your-first-transactions-are-in), [your first plan](#your-first-plan),
   [while you were away](#while-you-were-away), [import reminder](#import-reminder),
   [budget alert](#budget-alert) (email only; [budget push](#budget-push) is never suppressed),
   [weekly insights](#weekly-insights) and [monthly story](#monthly-story).
@@ -354,12 +357,12 @@ Each message decides on its own whether to go, within four shared rules:
   removed from household, API token and account deleted) never count and are never blocked, and push never counts.
 - **The three-day rule** (`noOptionalEmailSince` in
   `apps/api/src/services/email/recent-optional-email.ts`). Used by the
-  [import reminder](#import-reminder) and [while you were away](#while-you-were-away). Neither goes
+  [import reminder](#import-reminder), [your first plan](#your-first-plan) and [while you were away](#while-you-were-away). None goes
   within three days of another optional email. Always-sent emails and push do not count.
 - **Around the import reminder.** It also waits 30 days after a "while you were away" email.
 
 The [last reminder](#last-reminder) waits two days after the first one, and records
-`appuser.last_activation_email_at` so neither activation reminder nor a manual email ever reaches
+`appuser.last_activation_email_at` so the activation reminders, first-plan tip and manual emails never reach
 the person again, even after `sent_email` rows are purged at 30 days. It and the
 [first reminder](#first-reminder) also wait an hour after the person asks for the
 [bank key setup link](#bank-key-setup-link), as after any other step of setting up.
@@ -368,7 +371,7 @@ There is no per-day cap below the rolling weekly limit of three optional emails.
 | When | Regular time | Messages |
 |---|---|---|
 | Every 15 minutes | At 00, 15, 30 and 45 minutes past the hour (`*/15 * * * *`) | First reminder, last reminder |
-| Every 15 minutes | At 07, 22, 37 and 52 minutes past the hour (`7-59/15 * * * *`) | Your first transactions are in |
+| Every 15 minutes | At 07, 22, 37 and 52 minutes past the hour (`7-59/15 * * * *`) | Your first transactions are in and Your first plan |
 | Every day | 08:00 UTC | Bank connection alert, email and push |
 | Every day | 09:00 Lisbon | Budget alert, email and push |
 | Every day | 09:00 UTC | Card payment reminder, email and push; API token expiring |
@@ -609,6 +612,7 @@ account.
 | [First reminder](#first-reminder) | Tips to get started | Help someone who has not started | About an hour after sign-up |
 | [Last reminder](#last-reminder) | Tips to get started | One more try, then silence | Two to five days later |
 | [Your first transactions are in](#your-first-transactions-are-in) | Tips to get started | Bring them back to look | An hour or more after the first data |
+| [Your first plan](#your-first-plan) | Tips to get started | Offer one step based on onboarding | Three to five days after first data |
 | [While you were away](#while-you-were-away) | Tips to get started | Say what is new after an absence | After 21 to 35 days |
 | [Import reminder](#import-reminder) | Import reminders | Keep imported accounts up to date | The 4th to the 8th |
 | [Budget alert](#budget-alert) | Budget alerts | Warn before a budget runs out | Daily check |
@@ -659,6 +663,20 @@ account.
 | Languages | All five |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `first_data` |
 | Code | Template `first-data`, `services/email/first-data-email.service.ts`, `jobs/first-data-email.queue.ts` |
+
+#### Your first plan
+
+| Field | |
+|---|---|
+| Purpose | Help someone start a plan with one suggestion and no amounts |
+| Audience and conditions | A booked transaction arrived in their own account in a household they can edit. They have no visible budget, goal or portfolio |
+| Timing and frequency | Once ever, three to five days after their first data arrived. At least 24 hours without activity. Last use is recorded by UTC day, so today, yesterday and unknown dates are excluded |
+| Never when | They paused optional email, turned off tips, received a last-reminder promise, had another optional email in three days or reached three in seven days. Also excluded during a sync or import, in the demo or without an email provider |
+| Consent | Email category `GROWTH`, on by default |
+| Action | The first saved choice opens budget setup with spending suggestions, portfolio creation, goal creation or adding a card. Skip an existing card. Default to budget setup |
+| Languages | All five |
+| How we know it works | `comms_email_sent` and `email_link_opened` with campaign `goal_first_plan` |
+| Code | Template `goal-first-plan`, `services/email/goal-first-plan.service.ts`, `jobs/first-data-email.worker.ts` |
 
 #### While you were away
 
@@ -1009,14 +1027,14 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 
 | Field | |
 |---|---|
-| Purpose | Show what is left to set up: account, transactions, budget, portfolio |
-| Audience and conditions | At least one of the four is missing. An opening balance does not count as a transaction |
+| Purpose | Show the next unfinished choice above the remaining account, transaction, budget and portfolio steps |
+| Audience and conditions | At least one step is missing. After a real transaction arrives, the saved onboarding choices set the order and can add a goal or credit card step. An opening balance does not count |
 | Timing and frequency | On Home. "Hide for now" hides it for 14 days on that browser or phone, then it returns. Gone when all are done |
 | Never when | The demo on the web. The account step is left out while the [first account card](#first-account-card) shows |
 | Consent | None asked |
-| Action | Opens the page of each step |
+| Action | The collapsed checklist links to the first unfinished choice. Spending, budgeting and all-in-one start a budget, investments open a portfolio, financial freedom starts a goal and credit card opens account setup. Exploring or no choice defaults to budgeting. On the web the wizard asks for visibility and budget details before showing spending suggestions first. On mobile, suggestions appear in the category editor |
 | Languages | All five |
-| How we know it works | `in_app_nudge_interacted` (`setup_checklist`); the steps are `first_account_created`, `first_budget_created`, `first_portfolio_created` |
+| How we know it works | `in_app_nudge_interacted` (`setup_checklist`); the steps include `first_account_created`, `first_budget_created`, `first_portfolio_created`, `first_goal_created` |
 | Code | `apps/web/components/activation/SetupChecklistCard.tsx`, `apps/mobile/src/features/net-worth/home-sections.tsx` |
 
 #### Mobile companion
@@ -1556,7 +1574,7 @@ only digest sent that morning.
 A rolling seven-day cap of at most three optional emails per person
 (`withinOptionalEmailWeeklyCap` / `optionalEmailCountSince` in
 `apps/api/src/services/email/recent-optional-email.ts`) is enforced across non-urgent optional
-senders: `activation-nudge`, `last-activation-nudge`, `first-data-email`, `quiet-email`,
+senders: `activation-nudge`, `last-activation-nudge`, `first-data-email`, `goal-first-plan`, `quiet-email`,
 `import-reminder`, `weekly-insights`, `monthly-story` and `budget-alert` (email only — budget push
 is never suppressed). Urgent/actionable categories (`BANK_SYNC_ALERTS`, `ACCOUNT_RECOVERY`,
 `CREDIT_CARD_DUE_REMINDERS`) and always-sent emails are exempt from being blocked by the cap.

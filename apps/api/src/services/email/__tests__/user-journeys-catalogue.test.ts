@@ -73,6 +73,12 @@ describe('the catalogue of messages in docs/user-journeys.md', () => {
     expect(differences(EMAIL_CAMPAIGNS, named, { field: 'How we know it works', label: 'email campaign', written: (name) => `campaign \`${name}\`` })).toEqual([]);
   });
 
+  it('documents the first plan campaign under the tips unsubscribe category', () => {
+    const plan = entries.find(({ fields }) => fields.get('Code')?.includes('Template `goal-first-plan`'));
+    expect(plan?.fields.get('Consent')).toContain('Email category `GROWTH`');
+    expect(plan?.fields.get('How we know it works')).toContain('campaign `goal_first_plan`');
+  });
+
   it('fills every field of every entry', () => {
     const incomplete = entries.flatMap(({ fields, title }) => FIELDS
       .filter((name) => !fields.get(name))

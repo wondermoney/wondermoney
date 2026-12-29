@@ -36,6 +36,14 @@ import {
  * screen, because the budget can never change it afterwards.
  */
 export default function VisibilityPage() {
+  return (
+    <React.Suspense>
+      <VisibilityForm />
+    </React.Suspense>
+  );
+}
+
+function VisibilityForm() {
   const t = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();
