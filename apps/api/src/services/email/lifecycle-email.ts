@@ -61,10 +61,10 @@ export async function sendLifecycleEmail(
   input: LifecycleAddress,
   email: LifecycleEmail,
 ): Promise<RenderedEmailOutcome> {
-  const { campaign, idempotencyKey, unsubscribeFor } = email;
-  const checkIn = campaign === 'quiet_check_in';
+  const { idempotencyKey, unsubscribeFor } = email;
+  const checkIn = email.campaign === 'quiet_check_in';
   const home = `${FRONTEND_URL.replace(/\/$/u, '')}/${accountLocale(input.language)}`;
-  const reminder = campaign === 'import_reminder';
+  const reminder = email.campaign === 'import_reminder';
   const unsubscribe = unsubscribeFor(input.appuserKey, reminder ? EmailCategory.IMPORT_REMINDERS : EmailCategory.GROWTH, input.language);
   const inbox = reminder || checkIn ? undefined : supportInbox();
   const shared = {
@@ -83,8 +83,8 @@ export async function sendLifecycleEmail(
   } else {
     rendered = await renderLifecycleTipEmail({
       ...shared,
-      campaign,
-      ctaUrl: reminder ? `${home}/accounts` : campaign === 'while_away' ? `${home}/accounts/transactions` : home,
+      campaign: email.campaign,
+      ctaUrl: reminder ? `${home}/accounts` : email.campaign === 'while_away' ? `${home}/accounts/transactions` : home,
     });
   }
   return sendRenderedEmail({
