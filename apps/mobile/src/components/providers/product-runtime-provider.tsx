@@ -82,6 +82,8 @@ export type ProductRouteState =
 export type ProductRuntimeContextValue = Readonly<{
   routeState: ProductRouteState
   runtime: ProductRuntime | null
+  joinScope?: string
+  setJoinScope: (scope?: string) => void
   signInWithPassword: (email: string, password: string) => Promise<SignInOutcome>
   /**
    * Native Apple/Google sign-in. Same admission rules as password sign-in:
@@ -251,6 +253,7 @@ export function ProductRuntimeProvider({
   // the app to the signed-out screens before the account check ends (RootRouter).
   const [routeState, setRouteState] = useState<ProductRouteState>(() => ({ status: session ? 'activating' : 'signed-out' }))
   const [runtime, setRuntime] = useState<ProductRuntime | null>(null)
+  const [joinScope, setJoinScope] = useState<string>()
   const [activationError, setActivationError] = useState<'provision-failed' | null>(null)
   // Until the account check of a stored session has an outcome, a server that can't be reached is
   // a start to try again (`unreachable`), not someone signed out.
@@ -280,6 +283,7 @@ export function ProductRuntimeProvider({
   const deactivate = useCallback((reason: AuthenticatedContextTransitionReason) => {
     runtimeRef.current = null
     setRuntime(null)
+    setJoinScope(undefined)
     setRouteState({ status: 'deactivating' })
     // A committed boundary remains present until its passive unmount cleanup.
     // Its layout cleanup may already have run, so active layout registrations
@@ -383,7 +387,8 @@ export function ProductRuntimeProvider({
     // a sign-out/clear, or clobber a fresher run.
     const superseded = () => startVersion !== activationVersion.current || epoch !== epochCounter.current
     if (superseded()) return
-    const open = () => {
+    const open = (result: typeof outcome) => {
+      setJoinScope(typeof result === 'object' ? result.joinScope : undefined)
       starting.current = false
       runtimeRef.current = next
       setRuntime(next)
@@ -397,7 +402,7 @@ export function ProductRuntimeProvider({
         const check = Symbol('overdue account check')
         overdueCheck.current = check
         void provisioning.then((late) => {
-          if (late === 'provisioned' && overdueCheck.current === check && !superseded()) open()
+          if (late !== 'failed' && late !== 'unavailable' && overdueCheck.current === check && !superseded()) open(late)
         }).catch(() => undefined)
       }
       // Transient (offline, server down): the stored session is still valid, so it is
@@ -426,7 +431,7 @@ export function ProductRuntimeProvider({
       setRouteState({ status: 'signed-out' })
       return
     }
-    open()
+    open(outcome)
   }, [auth, beginTerminalTransition, createRuntime, scope, transport])
 
   useEffect(() => () => {
@@ -596,6 +601,10 @@ export function ProductRuntimeProvider({
   const value = useMemo<ProductRuntimeContextValue>(() => ({
     routeState,
     runtime,
+    joinScope,
+    setJoinScope: (scope) => {
+      if (runtime && runtime === runtimeRef.current) setJoinScope(scope)
+    },
     signInWithPassword,
     signInWithIdToken,
     signInWithSso,
@@ -647,6 +656,7 @@ export function ProductRuntimeProvider({
     registerAuthenticatedBoundary,
     retryActivation,
     dropOverdueCheck,
+    joinScope,
     routeState,
     runSignOut,
     runtime,

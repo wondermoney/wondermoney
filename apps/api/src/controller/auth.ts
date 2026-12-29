@@ -14,6 +14,7 @@ import { recordSignup } from '@service/auth/signup-record.service';
 import { sendSignupEmail } from '@service/email/email';
 import { sendWelcomeEmailOnce } from '@service/email/welcome-email.service';
 import { consumeInvite, validateInviteForEmail } from '@service/household/household-invite.service';
+import { joinScope } from '@service/household/join-scope';
 import { ERROR } from '@utils/constants';
 import { BadRequestError, ERROR_CODE, InternalServerError } from '@utils/errors';
 import { fireAndForget } from '@utils/fire-and-forget';
@@ -133,11 +134,11 @@ export async function authCallback(req: Request, res: Response) {
       // Household member: join the owner's tenant as a member, so skip creating a
       // tenant of their own.
       provisioningStage = 'household-join';
-      await consumeInvite(DI.em, validatedInvite, appUser);
+      const joined = await consumeInvite(DI.em, validatedInvite, appUser);
       const role = analyticsInviteRole(validatedInvite.role);
       if (role) await recordServiceEvent(DI.em, appUser, 'household_invite_accepted', { platform, role, via: 'signup' });
       if (signupCreated) sendSignupEmails(appUser);
-      return sendAuthCallbackSuccess(res, appUser.appuserKey, method, signupCreated ? 'signup' : 'login');
+      return sendAuthCallbackSuccess(res, appUser.appuserKey, method, signupCreated ? 'signup' : 'login', joinScope(getAuthSessionId(authUser), appUser.appuserKey, joined.tenantKey));
     }
 
     provisioningStage = 'tenant';
@@ -210,8 +211,8 @@ async function recordLoginAnalytics(appuser: Appuser, externalUserId: string, se
   });
 }
 
-function sendAuthCallbackSuccess(res: Response, appuserKey: number, method: string, outcome: 'demo' | 'login' | 'signup') {
-  return res.status(200).json({ appuserKey, method, outcome });
+function sendAuthCallbackSuccess(res: Response, appuserKey: number, method: string, outcome: 'demo' | 'login' | 'signup', scope?: string) {
+  return res.status(200).json({ appuserKey, ...(scope && { joinScope: scope }), method, outcome });
 }
 
 /**

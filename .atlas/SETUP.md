@@ -67,6 +67,16 @@ Compare equivalent initial data on every platform. Use a separate equivalent use
 mutating run. Signing in interactively does not authenticate a fresh Playwright context.
 Keep credentials out of flows, screenshots and reports. Store test evidence outside Git.
 
+### Household join
+
+The `household-join` flow expects an English viewer who has just joined and has no visible
+accounts. Supply a separate successful join for each profile. For web, a fresh browser has
+neither the signed-in session nor the one-use handoff. Use a loopback fixture that redirects
+the flow's first request to the local web `/en/auth/complete` with a synthetic API serving
+a matching session, successful invite callback and `GET /v1/household/join-guide` response.
+Opening the guide URL alone intentionally skips it. For native, start the capture with the
+sheet already open after a fresh acceptance. Keep tokens and session data out of flows.
+
 ## Capture and finish
 
 ```sh

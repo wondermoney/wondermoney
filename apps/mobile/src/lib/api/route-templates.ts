@@ -155,6 +155,7 @@ export const API_ROUTE_TEMPLATES = [
   '/v1/household/invites/:param/accept',
   '/v1/household/invites/:param/resend',
   '/v1/household/invites/validate',
+  '/v1/household/join-guide',
   '/v1/household/members/:param',
   '/v1/household/transfer-ownership',
   '/v1/insights',
