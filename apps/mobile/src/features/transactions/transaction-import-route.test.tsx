@@ -10,6 +10,7 @@ const mockPush = jest.fn()
 const mockReplace = jest.fn()
 const mockUsePreventRemove = jest.fn((_preventRemove: boolean, _onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => jest.fn())
 const mockGetDocumentAsync = jest.fn()
+const mockStartPdf = jest.fn()
 const mockStart = jest.fn()
 const mockReset = jest.fn()
 const mockRead = jest.fn()
@@ -23,7 +24,7 @@ let mockResume: { checking: boolean; pending: { sessionId: string; expiresAt: st
 let mockReviewProps: Record<string, unknown> | null = null
 let mockParams: Record<string, string | string[] | undefined> = {}
 let mockUseAccounts: () => unknown = () => ({ data: undefined, isLoading: true })
-const importStateOf = (state: { phase: string; [key: string]: unknown }) => ({ state, start: mockStart, reset: mockReset, confirmColumns: mockConfirm, changeMapping: mockChangeMapping, retryRead: jest.fn(), retryMatch: jest.fn() })
+const importStateOf = (state: { phase: string; [key: string]: unknown }) => ({ state, start: mockStart, startPdf: mockStartPdf, reset: mockReset, confirmColumns: mockConfirm, changeMapping: mockChangeMapping, retryRead: jest.fn(), retryMatch: jest.fn() })
 let mockImportState = importStateOf({ phase: 'idle' })
 
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ push: mockPush, replace: mockReplace }), usePreventRemove: (preventRemove: boolean, onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => mockUsePreventRemove(preventRemove, onPrevented) }))
@@ -31,7 +32,7 @@ jest.mock('expo-document-picker', () => ({ getDocumentAsync: (...args: unknown[]
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => mockUseAccounts() }))
 jest.mock('./use-transaction-import', () => ({ useTransactionImport: () => mockImportState }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: { epochId: 9, principalId: 'person-1', apiClient: { read: mockRead } } }) }))
-jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: (select: (features: { statementImport?: object | null }) => boolean) => select({ statementImport: mockStatementImport }) }))
+jest.mock('@/lib/server/use-instance', () => ({ useStatementImportLimits: () => mockStatementImport }))
 jest.mock('@/features/preferences/use-ai-hidden', () => ({ useAiHiddenPreference: () => mockAiHidden }))
 jest.mock('./transaction-import-resume', () => ({
   useTransactionImportResume: (principalId: string | null) => ({ ...mockResume, principalId, remember: mockRemember, forget: mockForget }),
@@ -61,7 +62,7 @@ const accountsData = {
 describe('TransactionImportRoute', () => {
   beforeEach(() => {
     mockPush.mockReset(); mockReplace.mockReset(); mockUsePreventRemove.mockClear()
-    mockGetDocumentAsync.mockReset(); mockStart.mockReset(); mockReset.mockReset(); mockRead.mockReset(); mockConfirm.mockReset(); mockChangeMapping.mockReset(); mockStatementImport = null; mockAiHidden = false
+    mockGetDocumentAsync.mockReset(); mockStart.mockReset(); mockStartPdf.mockReset(); mockReset.mockReset(); mockRead.mockReset(); mockConfirm.mockReset(); mockChangeMapping.mockReset(); mockStatementImport = null; mockAiHidden = false
     mockRemember.mockReset(); mockForget.mockReset(); mockResume = { checking: false, pending: null }; mockReviewProps = null
     mockParams = {}
     mockUseAccounts = () => ({ data: accountsData, isLoading: false })
@@ -187,18 +188,35 @@ describe('TransactionImportRoute', () => {
     expect(mockRemember).toHaveBeenCalledWith(session)
   })
 
-  it.each([
-    ['the server reads PDF statements', {}, false, true],
-    ['the server reads none', null, false, false],
-    ['an older server does not say', undefined, false, false],
-    ['the person hid AI', {}, true, false],
-  ])('sends a PDF to the web when it works there: %s', async (_case, statementImport, aiHidden, onWeb) => {
-    mockStatementImport = statementImport
-    mockAiHidden = aiHidden
-    mockImportState = importStateOf({ phase: 'error', reason: 'pdf' })
+  it('asks before sending a PDF to AI, then reviews it on the chosen account', async () => {
+    mockParams = { accountId: '7' }
+    mockStatementImport = { maxBytes: 5000, maxPages: 10 }
+    const file = { uri: 'file:///a.pdf', name: 'a.pdf', size: 4000 }
+    mockGetDocumentAsync.mockResolvedValue({ canceled: false, assets: [file] })
+    mockStartPdf.mockResolvedValue({ id: 'pdf-session', expiresAt: null })
     const view = await renderRoute()
-    expect(view.getByText(/can't import a PDF statement/)).toBeOnTheScreen()
-    expect(view.queryByText(/Import it on the web/) !== null).toBe(onWeb)
+    await fireEvent.press(view.getByRole('button', { name: 'Choose file' }))
+    expect(view.getByText(/AI provider/)).toBeOnTheScreen()
+    expect(mockStart).not.toHaveBeenCalled()
+    expect(mockStartPdf).not.toHaveBeenCalled()
+    await fireEvent.press(view.getByTestId('read-pdf'))
+    expect(mockStartPdf).toHaveBeenCalledWith(7, expect.objectContaining(file))
+    expect(await view.findByTestId('review')).toHaveTextContent('review pdf-session')
+  })
+
+  it.each([
+    ['no model', null, false],
+    ['hidden AI', { maxBytes: 5000, maxPages: 10 }, true],
+    ['oversize', { maxBytes: 100, maxPages: 10 }, false],
+  ] as const)('does not offer to send a PDF with %s', async (_case, limits, hidden) => {
+    mockParams = { accountId: '7' }
+    mockStatementImport = limits
+    mockAiHidden = hidden
+    mockGetDocumentAsync.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///a.pdf', name: 'a.pdf', size: 4000 }] })
+    const view = await renderRoute()
+    await fireEvent.press(view.getByRole('button', { name: 'Choose file' }))
+    expect(view.queryByTestId('read-pdf')).toBeNull()
+    expect(mockStartPdf).not.toHaveBeenCalled()
   })
 
   it('does not open the picker for an account whose format this build does not know', async () => {

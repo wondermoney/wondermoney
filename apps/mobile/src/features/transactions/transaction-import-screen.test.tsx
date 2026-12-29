@@ -15,7 +15,6 @@ async function renderScreen(state: TransactionImportScreenProps['state'], overri
     accountsLoading: false,
     selectedAccountId: null,
     formatUnknown: false,
-    pdfOnWeb: false,
     onSelectAccount: jest.fn(),
     onPickFile: jest.fn(),
     onReset: jest.fn(),
@@ -67,20 +66,18 @@ describe('TransactionImportScreen', () => {
     expect(view.getByText(/as CSV, Excel, OFX, QFX, QIF or CAMT.053 XML/)).toBeOnTheScreen()
   })
 
-  it.each(['en', 'es', 'fr', 'it', 'pt-PT'] as const)('refuses a file it cannot import by naming the types it takes, and sends a PDF to the web only where it works (%s)', async (locale) => {
+  it.each(['en', 'es', 'fr', 'it', 'pt-PT'] as const)('refuses a file it cannot import by naming the types it takes without pushing the web app (%s)', async (locale) => {
     const types = ['.csv', '.xls', '.xlsx', '.ofx', '.qfx', '.qif', '.xml']
     const i18n = await initMobileI18n(locale)
-    const messageOf = async (reason: 'pdf' | 'unsupported-type', pdfOnWeb: boolean) => {
-      const { view } = await renderScreen({ phase: 'error', reason }, { pdfOnWeb }, i18n)
+    const messageOf = async (reason: 'pdf' | 'unsupported-type') => {
+      const { view } = await renderScreen({ phase: 'error', reason }, {}, i18n)
       const message = String(view.getByRole('alert').props.accessibilityLabel ?? view.getByText(/\.csv/).props.children)
       await view.unmount()
       return message
     }
-    const other = await messageOf('unsupported-type', true)
-    const pdf = await messageOf('pdf', false)
-    const pdfOnWeb = await messageOf('pdf', true)
-    for (const message of [other, pdf, pdfOnWeb]) for (const type of types) expect(message).toContain(type)
-    expect(pdfOnWeb).toMatch(/\bweb\b/)
+    const other = await messageOf('unsupported-type')
+    const pdf = await messageOf('pdf')
+    for (const message of [other, pdf]) for (const type of types) expect(message).toContain(type)
     expect(pdf).not.toMatch(/\bweb\b/)
     expect(other).not.toMatch(/\bweb\b/)
   })

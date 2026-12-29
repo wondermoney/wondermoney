@@ -256,6 +256,7 @@ export const ANALYTICS_IN_APP_NUDGES = [
   'passkey_offer',
   'bank_alert_banner',
   'waiting_bank_key_card',
+  'empty_account_actions',
   'demo_banner',
 ] as const;
 
@@ -980,6 +981,19 @@ export const ANALYTICS_EVENTS = {
       },
     },
   },
+  bank_key_setup_link_opened: {
+    description: 'The signed-in web app opened the setup from a link explicitly requested by email in the mobile app. The step actually shown is recorded by `bank_key_setup_step_viewed`.',
+    surfaces: ['web'],
+    tier: 'behavioural',
+    question: 'bank_connections',
+    properties: {
+      step: {
+        type: 'enum',
+        values: ['sign_in', 'create_application', 'activate', 'application_id'],
+        description: 'The step requested on the phone.',
+      },
+    },
+  },
   onboarding_started: {
     description:
       'The person began onboarding, once per browser (the progress is kept in browser storage).',
@@ -1264,6 +1278,12 @@ export const ANALYTICS_EVENTS = {
         type: 'enum',
         values: ANALYTICS_IN_APP_NUDGE_ACTIONS,
         description: 'Whether the nudge was shown, clicked or dismissed.',
+      },
+      choice: {
+        type: 'enum',
+        optional: true,
+        values: ['add', 'import', 'connect'],
+        description: 'The option clicked on an empty manual account.',
       },
     },
   },

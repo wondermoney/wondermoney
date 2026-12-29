@@ -1217,13 +1217,14 @@
   "import-transactions": "Import transactions",
   "import-statement-action": "Import a statement",
   "emptyManualAccount": {
-    "title": "Add this account's transactions",
-    "import": "Import a statement",
-    "importHint": "A file exported from your bank",
+    "title": "Your first transaction",
     "add": "Add a transaction",
-    "addHint": "Type one in by hand",
+    "addHint": "Enter a recent expense in this account",
+    "import": "Import a statement",
+    "importHint": "Choose a CSV or Excel file from this device",
+    "importPdfHint": "Choose a PDF, CSV or Excel file from this device",
     "connect": "Connect your bank instead",
-    "connectHint": "New transactions arrive on their own"
+    "connectHint": "Sync transactions in a separate linked account"
   },
   "add-portfolio": "Add Portfolio",
   "fee-amount": "Fee amount",

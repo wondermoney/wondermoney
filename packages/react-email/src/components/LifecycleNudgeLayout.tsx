@@ -6,6 +6,7 @@ import {
   Head,
   Heading,
   Html,
+  Link,
   Preview,
   Section,
   Tailwind,
@@ -40,6 +41,7 @@ export interface LifecycleNudgeLayoutProps {
   body: string[];
   /** Optional step-by-step visual rendered after the first body paragraph. */
   steps?: StepItem[];
+  alternative?: { label: string; href: string };
   ctaLabel?: string;
   ctaUrl?: string;
   /** The footer: an account email's reason and settings link, or a notification's unsubscribe. */
@@ -58,6 +60,7 @@ export function LifecycleNudgeLayout({
   heading,
   body,
   steps,
+  alternative,
   ctaLabel,
   ctaUrl,
   footer,
@@ -106,6 +109,13 @@ export function LifecycleNudgeLayout({
                 >
                   {ctaLabel}
                 </Button>
+              ) : null}
+              {alternative ? (
+                <Text className="m-0 mt-[16px] font-sans text-[14px] leading-[20px]">
+                  <Link href={alternative.href} className="text-[#6d28d9] underline">
+                    {alternative.label}
+                  </Link>
+                </Text>
               ) : null}
             </Section>
 

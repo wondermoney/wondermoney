@@ -58,7 +58,7 @@ export function BankKeyWaitingCard() {
     enabled: enableBanking,
   });
   // The server's shared key covers the household: a personal key waiting is not needed to link.
-  const { credentialRequired } = useBankLinkCredential({ enabled: enableBanking });
+  const { credentialRequired, loading } = useBankLinkCredential({ enabled: enableBanking });
   const viewer = useIsHouseholdViewer();
   const waiting =
     isSuccess && isBankKeyWaiting(credential) && credentialRequired && !viewer;
@@ -72,10 +72,12 @@ export function BankKeyWaitingCard() {
 
   const linkStep = useSearchParams().get(BANK_KEY_STEP_PARAM);
   const [linkHandled, setLinkHandled] = useState(false);
-  if (linkStep !== null && !linkHandled && isSuccess) {
+  if (linkStep !== null && !linkHandled && isSuccess && !loading) {
     setLinkHandled(true);
-    if (credential?.status !== "active") {
-      setRequestedStep(parseSetupStep(linkStep));
+    const step = parseSetupStep(linkStep);
+    if (enableBanking && !viewer && credentialRequired && credential?.status !== "active" &&
+        (linkStep === "resume" || (step && step !== "done"))) {
+      setRequestedStep(step);
       setWizardOpen(true);
       setWizardUsed(true);
     }
@@ -83,11 +85,19 @@ export function BankKeyWaitingCard() {
   useEffect(() => {
     if (!linkHandled) return;
     const url = new URL(window.location.href);
+    if (!url.searchParams.has(BANK_KEY_STEP_PARAM)) return;
+    // A shared link, a reminder and signing in again also use bankKeyStep.
+    // Only an explicitly requested email carries this fixed marker.
+    if (url.searchParams.get("bankKeyHandoff") === "email" &&
+        requestedStep && requestedStep !== "done") {
+      track("bank_key_setup_link_opened", { step: requestedStep });
+    }
+    url.searchParams.delete("bankKeyHandoff");
     url.searchParams.delete(BANK_KEY_STEP_PARAM);
     // `null`, so Next updates `useSearchParams` too: a write with its own state leaves the parameter
     // there, and the member filter would write it back.
     window.history.replaceState(null, "", url);
-  }, [linkHandled]);
+  }, [linkHandled, requestedStep]);
 
   if (!waiting && !wizardUsed) return null;
 

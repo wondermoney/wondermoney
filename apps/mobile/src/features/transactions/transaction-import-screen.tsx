@@ -8,6 +8,7 @@ import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
+import { useResendVerificationEmail } from '@/features/auth/use-resend-verification-email'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -26,8 +27,9 @@ export type TransactionImportScreenProps = Readonly<{
   selectedAccountId: number | null
   /** The API reads this account's files in a way this build does not know. */
   formatUnknown: boolean
-  /** The person can import a PDF statement on the web. */
-  pdfOnWeb: boolean
+  pdf?: { maxBytes: number; maxPages: number } | null
+  pickedPdf?: { name: string; size: number } | null
+  onReadPdf?: () => Promise<void>
   /** Looking for an unfinished import to resume; no new file until it is known. */
   checkingResume?: boolean
   onSelectAccount: (accountId: number) => void
@@ -45,7 +47,9 @@ export function TransactionImportScreen({
   onRetryAccounts,
   selectedAccountId,
   formatUnknown,
-  pdfOnWeb,
+  pdf,
+  pickedPdf,
+  onReadPdf,
   checkingResume = false,
   onSelectAccount,
   onPickFile,
@@ -63,7 +67,21 @@ export function TransactionImportScreen({
           <BackControl fallback="/accounts/transactions" onPress={onBack} disabled={busy} />
           <PageHeader title={t('transactionImport.title')} instruction={t('transactionImport.helper')} />
 
-          {state.phase === 'idle' ? (
+          {state.phase === 'idle' && pdf && pickedPdf && onReadPdf ? (
+            <View style={styles.form}>
+              <Text variant="metaStrong">{pickedPdf.name}</Text>
+              {pickedPdf.size <= 0 || pickedPdf.size > pdf.maxBytes ? (
+                <FormNotice tone="destructive">{t(pickedPdf.size <= 0 ? 'transactionImport.failures.unreadable' : 'transactionImport.failures.pdf-size')}</FormNotice>
+              ) : (
+                <>
+                  <Text variant="meta">{t('transactionImport.pdfConsent')}</Text>
+                  <Text tone="muted" variant="label">{t('transactionImport.pdfLimits', { pages: pdf.maxPages, size: pdf.maxBytes / (1024 * 1024) })}</Text>
+                  <Button block label={t('transactionImport.readPdf')} onPress={onReadPdf} testID="read-pdf" />
+                </>
+              )}
+              <Button block label={t('transactionImport.importAnother')} onPress={onReset} variant="ghost" />
+            </View>
+          ) : state.phase === 'idle' ? (
             <View style={styles.form}>
               {accountsLoading ? <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('transactionImport.accountsLoading')}</Text> : null}
               {onRetryAccounts ? (
@@ -79,6 +97,7 @@ export function TransactionImportScreen({
                 />
               ) : null}
               {formatUnknown ? <FormNotice tone="destructive">{t('transactionImport.unknownFormat')}</FormNotice> : accounts.length > 0 ? <Text tone="muted" variant="meta">{t('transactionImport.hint')}</Text> : null}
+              {pdf && !formatUnknown ? <Text tone="muted" variant="meta">{t('transactionImport.pdfHint')}</Text> : null}
               <Button block icon="upload" label={t('transactionImport.chooseFile')} onPress={onPickFile} disabled={selectedAccountId === null || formatUnknown || checkingResume} />
             </View>
           ) : null}
@@ -92,13 +111,26 @@ export function TransactionImportScreen({
 
           {state.phase === 'error' ? (
             <View style={styles.form}>
-              <FormNotice tone="destructive">{t(state.reason === 'pdf' && pdfOnWeb ? 'transactionImport.pdfOnWeb' : `transactionImport.failures.${state.reason}`)}</FormNotice>
+              <FormNotice tone="destructive">{t(`transactionImport.failures.${state.reason}`)}</FormNotice>
+              {state.reason === 'pdf-verify' ? <VerifyPdfEmail /> : null}
               <Button block label={t('transactionImport.tryAgain')} onPress={onReset} />
             </View>
           ) : null}
         </View>
       </ScrollView>
     </SafeAreaView>
+  )
+}
+
+function VerifyPdfEmail() {
+  const { t } = useTranslation()
+  const resend = useResendVerificationEmail()
+  if (resend.data?.status === 'sent') return <Text accessibilityRole="alert" variant="meta">{t('columnMatch.verifyEmail.sent')}</Text>
+  return (
+    <>
+      {resend.isError || resend.data ? <Text accessibilityRole="alert" variant="meta">{t('columnMatch.verifyEmail.failed')}</Text> : null}
+      <Button block variant="outline" loading={resend.isPending} label={t('columnMatch.verifyEmail.resend')} onPress={() => resend.mutate()} />
+    </>
   )
 }
 

@@ -473,9 +473,9 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Timing and frequency | At once, on each request: up to five an hour and ten a day for each account, three a day while its address is not confirmed. A send the provider refused does not count, up to twenty attempts a day |
 | Never when | The demo account; a household viewer; the server cannot send it (the app offers the share sheet instead) |
 | Consent | None needed: asked for |
-| Action | Continue the setup (opens the web app at that step, after signing in) |
-| Languages | All four |
-| How we know it works | `bank_key_setup_link_requested` with the step, for each request the server took, sent or not. Whether the link was opened is not measured on its own |
+| Action | A secondary action emails a link to the current step. Sign in with the same account to resume it. A lapsed certificate needs replacing first. The phone stays on the same step |
+| Languages | All five |
+| How we know it works | With usage analytics on, `bank_key_setup_link_requested` counts requests and `bank_key_setup_link_opened` counts setups opened from those emails after sign-in. Both name only the requested step. `bank_key_setup_step_viewed` records the step shown |
 | Code | Template `bank-key-setup-link`; `services/email/bank-key-setup-link-email.service.ts`, `apps/mobile/src/features/banking/bank-key-handoff-action.tsx` |
 
 #### API token expiring
@@ -591,8 +591,8 @@ account.
 | Timing and frequency | Checked every 15 minutes, and not while they were setting something up in the last hour, asking for the [bank key setup link](#bank-key-setup-link) included. Once ever, whichever version |
 | Never when | A household viewer; the demo; the address is not confirmed on a server that asks |
 | Consent | Email category `GROWTH`, on by default |
-| Action | Continue the key setup; or open the account, import or add a transaction; or connect a bank, import or add an account. "Import" is left out without file storage |
-| Languages | All four |
+| Action | Continue key setup, start a transaction, or add an account. For an empty manual account the button opens the transaction form with that account selected. The alternative opens its statement import. Both survive sign-in. Import is left out without file storage |
+| Languages | All five |
 | How we know it works | `activation_email_sent` with the version sent; `comms_email_sent` and `email_link_opened` with campaign `activation_bank_key_waiting`, `activation_first_transactions` or `activation_first_account`; before and after in [`activation-reporting.md`](analytics/activation-reporting.md) |
 | Code | Template `bank-key-waiting-nudge`, template `first-transactions-nudge`, template `activation-nudge`; `services/email/activation-nudge.service.ts` |
 
@@ -942,13 +942,13 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Field | |
 |---|---|
 | Purpose | Offer the ways to fill an account added by hand |
-| Audience and conditions | The account was added by hand and has no transaction beyond its opening balance, and the person may change it |
+| Audience and conditions | An open manual account with no linked portfolio and no transaction beyond its opening balance, visible to someone who can edit it |
 | Timing and frequency | On the account's page until the first transaction; cannot be dismissed |
 | Never when | A household viewer, or an account shared to look at only |
 | Consent | None asked |
-| Action | Import a statement (only with file storage), add a transaction, or connect the bank instead |
-| Languages | All four |
-| How we know it works | Not measured |
+| Action | Under the balance, add a transaction here, choose a statement from device files (with file storage), or connect the bank as a separate account where available. CSV works without AI. Both apps offer PDF when the server can read it and AI is visible. Reading pages with AI requires an explicit choice and may require email verification. Review the rows and acknowledge any balance mismatch before importing |
+| Languages | All five |
+| How we know it works | With usage analytics on, `in_app_nudge_interacted` records when `empty_account_actions` is shown and which option is clicked (add, import or connect) on web and mobile. The import and bank connection events cover the next steps |
 | Code | `apps/web/components/account/EmptyAccountActions.tsx`, `apps/mobile/src/features/accounts/empty-account-actions.tsx` |
 
 #### Page tours (web)

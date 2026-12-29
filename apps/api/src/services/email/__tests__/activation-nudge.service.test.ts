@@ -797,6 +797,7 @@ describe('the activation nudge email', () => {
     expect(message.headers).toEqual(unsubscribe.headers);
     for (const start of ['add', 'import']) expect(message.html).toMatch(new RegExp(`href="[^"]*/pt/accounts/42\\?start=${start}&amp;utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=activation_first_transactions"`));
     expect(message.html).not.toContain('start=manual');
+    expect(message.html).not.toContain('/pt/accounts/42?utm_');
     expect(message.text).toContain('Olá Ana');
   });
 
