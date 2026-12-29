@@ -4804,7 +4804,7 @@
           "certificate": "Le certificat envoyé à cette application est bien celui de cette configuration.",
           "certificateAgain": "Copiez-le ou partagez-le à nouveau ci-dessous.",
           "production": "C’est bien l’application « Production » que vous avez activée en associant des comptes.",
-          "pem": "Si votre navigateur a téléchargé un fichier .pem lors de l’enregistrement de l’application, utilisez plutôt cette clé : dans l’application web WonderMoney, ouvrez Réglages → Fournisseur de connexion bancaire et sélectionnez « J’ai déjà une clé »."
+          "pem": "Si votre navigateur a téléchargé un fichier .pem lors de l’enregistrement de l’application, utilisez plutôt cette clé : dans l’application web WonderMoney, ouvrez Réglages → Fournisseur de connexion bancaire et sélectionnez « J’ai déjà une clé »."
         },
         "waiting": "Le certificat attend l’ID de son application jusqu’au {{date}}.",
         "submit": "Activer",
