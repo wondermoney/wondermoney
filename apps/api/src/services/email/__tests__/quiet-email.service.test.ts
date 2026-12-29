@@ -36,6 +36,8 @@ const ago = (days: number, from = NOW) => new Date(from.getTime() - days * DAY_M
 const after = (days: number) => ago(-days);
 const day = (at: Date) => at.toISOString().slice(0, 10);
 
+const unsubscribeFor = (_appuserKey: number, category: EmailCategory) => ({ headers: { 'List-Unsubscribe': `<https://app.example.test/${category}>` }, url: `https://app.example.test/${category}` });
+
 type Send = (input: QuietEmailInput) => Promise<RenderedEmailOutcome>;
 
 /** A provider that accepts every message and keeps what it was asked to send. */
@@ -136,6 +138,46 @@ describe('the quiet email', () => {
       expect(provider.sent.map(({ news }) => news)).toEqual([null, null]);
     });
 
+    it('sends a generic Home check-in or a generic news tip unless the login verifies the delivery address', async () => {
+      const em = db.em();
+      const checkIn = await manual(em);
+      const unverified = await quiet(em, 21);
+      const mismatch = await quiet(em, 21);
+      const verified = await quiet(em, 21);
+      for (const home of [checkIn, unverified, mismatch, verified]) {
+        const { emailAddress, externalUserId } = home.appuser;
+        await sql('insert into "better_auth"."user" ("id", "name", "email", "emailVerified") values (?, ?, ?, ?)',
+          [externalUserId, 'Owner', home === mismatch ? 'other@example.test' : emailAddress, home === verified || home === mismatch]);
+      }
+      const transport = vi.mocked(sendRenderedEmail).mockReset().mockResolvedValue({ providerMessageIds: ['accepted'], type: 'accepted' });
+
+      await run((input) => sendQuietEmail(input, unsubscribeFor), NOW, { env: { AI_REQUIRES_VERIFIED_EMAIL: 'true' } });
+
+      const messages = new Map(transport.mock.calls.map(([message]) => [message.to.email, message]));
+      expect(messages.size).toBe(4);
+      for (const home of [checkIn, unverified, mismatch]) {
+        const message = messages.get(home.appuser.emailAddress);
+        expect(message?.to).toEqual({ email: home.appuser.emailAddress });
+        expect(message?.text).not.toContain('Owner');
+        expect(message?.headers).toEqual(unsubscribeFor(home.appuser.appuserKey, EmailCategory.GROWTH).headers);
+        const path = home === checkIn ? '/en' : '/en/accounts/transactions';
+        const campaign = home === checkIn ? 'quiet_check_in' : 'while_away';
+        expect(message?.text).toContain(`${path}?utm_source=wondermoney&utm_medium=email&utm_campaign=${campaign}`);
+      }
+      expect(messages.get(mismatch.appuser.emailAddress)?.text).toEqual(messages.get(unverified.appuser.emailAddress)?.text);
+      expect(messages.get(verified.appuser.emailAddress)?.text).toContain(`/en/accounts/${verified.account.accountKey}?`);
+    });
+
+    it('honors the tips opt-out for both quiet windows regardless of address verification', async () => {
+      const em = db.em();
+      for (const home of [await manual(em), await quiet(em, 21)]) {
+        em.create(EmailNotificationPreference, { appuserKey: home.appuser, growthEmailsEnabled: false }, { partial: true });
+      }
+      await em.flush();
+
+      expect(await run(acceptingProvider().send)).toMatchObject({ due: 0 });
+    });
+
     it('needs a visible booked transaction in an open account of their own and no bank sync', async () => {
       const em = db.em();
       const empty = await seedHousehold(em);
@@ -152,7 +194,6 @@ describe('the quiet email', () => {
       await link(em, mixed, await addAccount(em, mixed), mixed.appuser);
       const broken = await manual(em);
       await link(em, broken, await addAccount(em, broken), broken.appuser, { status: BankConnectionStatus.REVOKED });
-      em.create(EmailNotificationPreference, { appuserKey: (await manual(em)).appuser, growthEmailsEnabled: false }, { partial: true });
       await em.flush();
 
       expect(await run(acceptingProvider().send)).toMatchObject({ due: 0 });
@@ -556,7 +597,6 @@ describe('the quiet email', () => {
 
 describe('what the quiet email sends', () => {
   const input: QuietEmailInput = { appuserKey: 7, emailAddress: 'ada@example.test', language: SupportedLanguages.PT, lastUsedOn: '2026-11-25', news: { accounts: 1, newestAccountKey: 42, transactions: 48 } };
-  const unsubscribeFor = (_appuserKey: number, category: EmailCategory) => ({ headers: { 'List-Unsubscribe': `<https://app.example.test/${category}>` }, url: `https://app.example.test/${category}` });
   const send = async (overrides: Partial<QuietEmailInput> = {}) => {
     vi.mocked(sendRenderedEmail).mockReset().mockResolvedValue({ providerMessageIds: ['id'], type: 'accepted' });
     await sendQuietEmail({ ...input, ...overrides }, unsubscribeFor);

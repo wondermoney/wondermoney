@@ -153,7 +153,7 @@ describe('the import reminder', () => {
     const sent: number[] = [];
     await sendQuietEmails({
       em: db.em(),
-      env: { AWS_ACCESS_KEY_ID: 'id', AWS_SECRET_ACCESS_KEY: 'secret' },
+      env: { AI_REQUIRES_VERIFIED_EMAIL: 'true', AWS_ACCESS_KEY_ID: 'id', AWS_SECRET_ACCESS_KEY: 'secret' },
       now,
       send: async (input) => {
         await beforeSend?.();
@@ -168,6 +168,8 @@ describe('the import reminder', () => {
   it('gives a pending reminder priority over a check-in from five days before the first run through the last run', async () => {
     const em = db.em();
     const pending = await behind(em);
+    await sql('insert into "better_auth"."user" ("id", "name", "email", "emailVerified") values (?, ?, ?, false)',
+      [pending.appuser.externalUserId, 'Owner', pending.appuser.emailAddress]);
     const optedOut = await behind(em);
     const card = await behind(em);
     card.account.accountTypeKey = em.create(AccountType, { description: 'CREDIT_CARD' }, { partial: true });
