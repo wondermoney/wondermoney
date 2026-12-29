@@ -305,3 +305,19 @@ test("redirects are temporary and never cached, since they depend on the visitor
   const page = await visit("http://localhost:3000/en/auth/login");
   assert.equal(page.headers.get("cache-control"), null);
 });
+
+test("no address sends a visitor to another site", async () => {
+  for (const path of [
+    "//evil.example/x",
+    "///evil.example",
+    "/%2F%2Fevil.example/x",
+    "/%5Cevil.example",
+    "/en//evil.example/x",
+    "/PT//evil.example/x",
+  ]) {
+    for (const loggedIn of [false, true]) {
+      const location = await redirectFor(`http://localhost:3000${path}`, { loggedIn });
+      if (location) assert.equal(location.origin, "http://localhost:3000", path);
+    }
+  }
+});

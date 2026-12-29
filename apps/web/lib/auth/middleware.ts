@@ -25,8 +25,15 @@ export async function updateSession(
 ) {
   // next-intl answers an address without a language (or with one in another case, `/PT`) with a
   // redirect to the localised address: the cookie's language, then the browser's, then English.
-  // Reading that address back keeps this gate from choosing a language of its own.
-  const url = new URL(response.headers.get("location") ?? request.nextUrl.href);
+  // Reading that path back keeps this gate from choosing a language of its own. Only the path: the
+  // host stays the one that was asked for.
+  const url = request.nextUrl.clone();
+  const localisedAddress = response.headers.get("location");
+  if (localisedAddress) {
+    const { pathname, search } = new URL(localisedAddress, request.url);
+    url.pathname = pathname;
+    url.search = search;
+  }
   const segments = url.pathname.split("/").filter(Boolean);
   const hasLocalePrefix =
     segments.length > 0 && routing.locales.includes(segments[0]);
@@ -120,7 +127,7 @@ export async function updateSession(
     // Only `next` rides on the login URL: the page's own query string goes
     // inside it, so /en/accounts?tab=x comes back with its tab. Readers
     // validate it with getSafeNextPath before redirecting anywhere.
-    const loginRedirectUrl = new URL(url);
+    const loginRedirectUrl = url.clone();
     loginRedirectUrl.pathname = `/${locale}/auth/login`;
     loginRedirectUrl.search = "";
     loginRedirectUrl.hash = "";
