@@ -108,10 +108,10 @@ describe('TransactionOcrRoute', () => {
     expect(mockUsePreventRemove.mock.lastCall?.[0]).toBe(false)
   })
 
-  it('resends the verification email from an unverified-email failure', async () => {
+  it('sends the confirmation email from an unverified-email failure', async () => {
     mockOcrState = { state: { phase: 'error', reason: 'unverified' } as { phase: string }, scan: mockScan, confirm: mockConfirm, reject: mockReject, reset: mockReset }
     const view = await renderRoute()
-    await fireEvent.press(view.getByRole('button', { name: view.t('transactionOcr.verifyEmail.resend') }))
+    await fireEvent.press(view.getByRole('button', { name: view.t('transactionOcr.verifyEmail.send') }))
     expect(mockResendMutate).toHaveBeenCalledTimes(1)
   })
 

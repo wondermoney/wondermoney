@@ -46,7 +46,7 @@ describe('the last activation reminder', () => {
   // From the migrations: whether an address is verified lives in better-auth's own table, which has no entity.
   const db = useTestDatabase({ schema: 'migrations' });
   const sql = (query: string, params: unknown[] = []) => db.em().getConnection().execute<Record<string, number>[]>(query, params);
-  const run = (send: Send, now = NOW, env: NodeJS.ProcessEnv = {}) => sendLastActivationNudges({ em: db.em(), env, importAvailable: true, now, send, spacingMs: 0 });
+  const run = (send: Send, now = NOW) => sendLastActivationNudges({ em: db.em(), importAvailable: true, now, send, spacingMs: 0 });
 
   /** `appuser` signed up `signedUpAgo` before {@link NOW} and was sent the first reminder an hour later, unless told otherwise. */
   async function reminded(appuser: Appuser, { firstAgo, firstType = 'activation-nudge:v2', signedUpAgo = 3.5 * DAY_MS, status = 'sent', verified = true }: { firstAgo?: null | number; firstType?: string; signedUpAgo?: number; status?: string; verified?: boolean } = {}): Promise<void> {
@@ -96,7 +96,7 @@ describe('the last activation reminder', () => {
     expect(await run(provider.send, after(HOUR_MS))).toMatchObject({ due: 1, sent: 1 });
     expect(await run(provider.send, after(2 * HOUR_MS))).toMatchObject({ due: 0 });
 
-    expect(provider.sent).toEqual([{ appuserKey: appuser.appuserKey, emailAddress: appuser.emailAddress, firstName: 'Owner', importAvailable: true, language: SupportedLanguages.EN, start: { accountKey: account.accountKey, kind: 'own_account' } }]);
+    expect(provider.sent).toEqual([{ appuserKey: appuser.appuserKey, emailAddress: appuser.emailAddress, emailVerified: true, firstName: 'Owner', importAvailable: true, language: SupportedLanguages.EN, start: { accountKey: account.accountKey, kind: 'own_account' } }]);
     expect(await db.em().fork().findOne(SentEmail, { appuser: { appuserKey: appuser.appuserKey }, emailType: LAST_ACTIVATION_NUDGE_EMAIL_TYPE })).toMatchObject({ providerOutcome: 'accepted', status: 'sent' });
   });
 
@@ -390,17 +390,19 @@ describe('the last activation reminder', () => {
     expect(provider.sent).toEqual([]);
   });
 
-  it('goes only to a confirmed address where the server asks for one', async () => {
+  it('reaches an unconfirmed address even when AI requires a verified email', async () => {
     const em = db.em();
     const unconfirmed = await newcomer(em, { verified: false });
     const confirmed = await newcomer(em);
     const provider = acceptingProvider();
 
-    await run(provider.send, NOW, { AI_REQUIRES_VERIFIED_EMAIL: 'true' });
-    expect(provider.recipients()).toEqual([confirmed.appuser.appuserKey]);
-
-    await run(provider.send);
-    expect(provider.recipients()).toEqual([confirmed.appuser.appuserKey, unconfirmed.appuser.appuserKey]);
+    vi.stubEnv('AI_REQUIRES_VERIFIED_EMAIL', 'true');
+    try {
+      await run(provider.send, NOW);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(provider.recipients().toSorted((a, b) => a - b)).toEqual([unconfirmed.appuser.appuserKey, confirmed.appuser.appuserKey].toSorted((a, b) => a - b));
   });
 
   it('waits an hour after the last setup step or work on an import', async () => {
@@ -484,7 +486,7 @@ describe('the last activation reminder', () => {
 
 describe('the last activation reminder email', () => {
   const unsubscribe = { headers: { 'List-Unsubscribe': '<https://api.example.test/v1/marketing/email-opt-out?token=T>' }, url: 'https://app.example.test/pt/unsubscribe?token=T' };
-  const input = { appuserKey: 7, emailAddress: 'ana@example.test', firstName: 'Ana', importAvailable: true, language: SupportedLanguages.PT, start: { kind: 'first_account' } } satisfies LastActivationNudgeEmailInput;
+  const input = { appuserKey: 7, emailAddress: 'ana@example.test', emailVerified: true, firstName: 'Ana', importAvailable: true, language: SupportedLanguages.PT, start: { kind: 'first_account' } } satisfies LastActivationNudgeEmailInput;
 
   /** Sends the email and answers its message, with the app links in the order they come. */
   async function send(overrides: Partial<LastActivationNudgeEmailInput> = {}) {
