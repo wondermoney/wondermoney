@@ -16,6 +16,7 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { type BankKeyHandoff, BankKeyHandoffAction } from './bank-key-handoff-action'
+import { type BankKeyOwnKey, BankKeyOwnKeyForm } from './bank-key-own-key-form'
 import {
   ENABLE_BANKING_APPLICATIONS_URL,
   ENABLE_BANKING_SETUP_STEP,
@@ -93,6 +94,8 @@ export type EnableBankingSetupScreenProps = Readonly<{
    * by email or the share sheet, on every step. Null when the server has no web address to link to.
    */
   handoff?: BankKeyHandoff | null
+  /** Adding a key Enable Banking made, from its `.pem` file, instead of the one made here. */
+  ownKey: BankKeyOwnKey
   onReadClipboard: () => Promise<string | null>
   onSignInAgain: () => void
 }>
@@ -122,6 +125,8 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
   const [copyState, setCopyState] = useState<CopyState>(NO_COPIES)
   const [notice, setNotice] = useState<string | null>(null)
   const [openFailed, setOpenFailed] = useState(false)
+  // The form for a key Enable Banking made, in place of the steps; the step waits behind it.
+  const [ownKeyOpen, setOwnKeyOpen] = useState(false)
   // iOS opens Safari, Android a Custom Tab: the copy says how to go back and forth with each.
   const browser = Platform.OS === 'ios' ? 'ios' : 'android'
 
@@ -163,13 +168,14 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
   // reader goes to that title: Continue is at the end of a step, and the scroll view stays.
   const scroll = useRef<FormScrollViewRef>(null)
   const stepTitleRef = useRef<ComponentRef<typeof View>>(null)
-  const openedStep = useRef(step)
+  const shown = ownKeyOpen ? 'own_key' : step
+  const openedStep = useRef<string>(shown)
   useLayoutEffect(() => {
-    if (openedStep.current === step) return
-    openedStep.current = step
+    if (openedStep.current === shown) return
+    openedStep.current = shown
     scroll.current?.scrollTo({ y: 0, animated: false })
     if (stepTitleRef.current) AccessibilityInfo.sendAccessibilityEvent(stepTitleRef.current, 'focus')
-  }, [step])
+  }, [shown])
 
   // An unknown application or a refusal is explained on the step where it is fixed: when one
   // arrives, the screen goes there by itself, with the application ID kept in its field for the
@@ -313,12 +319,22 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
     <Button block disabled={disabled} label={t('banking.keySetup.continue')} onPress={() => goTo(nextEnableBankingSetupStep(step))} />
   )
 
-  const busy = props.creatingCertificate || props.activating
+  const stepsShown = props.gate === 'steps' && !ownKeyOpen
+  const busy = props.creatingCertificate || props.activating || props.ownKey.saving
+
+  const ownKeyButton = (variant: 'ghost' | 'outline') => (
+    <Button
+      disabled={busy || props.retrying}
+      label={t('banking.keySetup.ownKey.action')}
+      onPress={() => { setNotice(null); setCopyState(NO_COPIES); setOwnKeyOpen(true) }}
+      variant={variant}
+    />
+  )
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <FormScrollView ref={scroll} contentContainerStyle={styles.content}>
-        <View style={styles.page} testID={`enable-banking-setup-${props.gate === 'steps' ? step : props.gate}`}>
+        <View style={styles.page} testID={`enable-banking-setup-${props.gate === 'steps' ? shown : props.gate}`}>
           <BackControl disabled={busy} fallback="/more/banking" label={t('banking.connect.back')} onPress={props.onBack} />
           {props.gate === 'sign-in-again' ? (
             <>
@@ -327,7 +343,8 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
             </>
           ) : (
             <>
-              <PageHeader title={t('banking.keySetup.heading')} instruction={t('banking.keySetup.helper')} />
+              {/* The helper says WonderMoney makes the key, which is not so in the form for another one. */}
+              <PageHeader title={t('banking.keySetup.heading')} instruction={ownKeyOpen ? undefined : t('banking.keySetup.helper')} />
               {props.sharedUnavailable ? (
                 <Text tone="muted" variant="meta">{t('banking.connect.credentialRequired.sharedUnavailable')}</Text>
               ) : null}
@@ -340,12 +357,24 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
 
           {props.gate === 'steps' ? (
             <View ref={stepTitleRef} accessible accessibilityRole="header" style={styles.stepHead}>
-              <Text tone="muted" variant="label">{t('banking.keySetup.stepOf', { number: enableBankingSetupStepNumber(step), total })}</Text>
-              <Text variant="section">{stepTitle(step)}</Text>
+              {ownKeyOpen ? null : (
+                <Text tone="muted" variant="label">{t('banking.keySetup.stepOf', { number: enableBankingSetupStepNumber(step), total })}</Text>
+              )}
+              <Text variant="section">{ownKeyOpen ? t('banking.keySetup.ownKey.title') : stepTitle(step)}</Text>
             </View>
           ) : null}
 
-          {props.gate === 'steps' && step === ENABLE_BANKING_SETUP_STEP.signIn ? (
+          {props.gate === 'steps' && ownKeyOpen ? (
+            <BankKeyOwnKeyForm
+              askForCode={askForCode}
+              initialApplicationId={extractApplicationId(applicationId) ?? ''}
+              onBack={() => setOwnKeyOpen(false)}
+              onSignInAgain={props.onSignInAgain}
+              ownKey={props.ownKey}
+            />
+          ) : null}
+
+          {stepsShown && step === ENABLE_BANKING_SETUP_STEP.signIn ? (
             <>
               <Text variant="body">{t('banking.keySetup.signIn.why')}</Text>
               <Text variant="body">{t('banking.keySetup.signIn.body')}</Text>
@@ -363,7 +392,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
             </>
           ) : null}
 
-          {props.gate === 'steps' && step === ENABLE_BANKING_SETUP_STEP.createApplication ? (
+          {stepsShown && step === ENABLE_BANKING_SETUP_STEP.createApplication ? (
             <>
               <Text variant="body">{t('banking.keySetup.create.certificateIntro')}</Text>
               {props.certificatePem ? (
@@ -445,10 +474,11 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
               <Text tone="muted" variant="meta">{t(`banking.keySetup.create.switchHint.${browser}`)}</Text>
               <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.createReturn')}</Text>
               {navigation(props.certificatePem || props.pendingExpiresAt ? continueButton() : null)}
+              {ownKeyButton('ghost')}
             </>
           ) : null}
 
-          {props.gate === 'steps' && step === ENABLE_BANKING_SETUP_STEP.activate ? (
+          {stepsShown && step === ENABLE_BANKING_SETUP_STEP.activate ? (
             <>
               <Text variant="body">{t('banking.keySetup.activate.body')}</Text>
               <Banner message={t('banking.keySetup.activate.warning')} tone="warning" />
@@ -464,7 +494,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
             </>
           ) : null}
 
-          {props.gate === 'steps' && step === ENABLE_BANKING_SETUP_STEP.applicationId ? (
+          {stepsShown && step === ENABLE_BANKING_SETUP_STEP.applicationId ? (
             <>
               <Text variant="body">{t('banking.keySetup.applicationId.body')}</Text>
               {openControlPanel}
@@ -530,8 +560,10 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
                       {copiedLine('certificate')}
                     </>
                   ) : null}
-                  {/* The app has no form for a .pem key: it names the one in the web app. */}
+                  {/* Registered with "Generate in the browser", the application has the key in that
+                      file, not this certificate: it works as it is, with no bank to link again. */}
                   <Text variant="meta">{t('banking.keySetup.applicationId.notFound.pem')}</Text>
+                  {ownKeyButton('outline')}
                 </View>,
               ) : null}
               {failureNotice}
@@ -558,8 +590,8 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
               )}
             </>
           ) : null}
-          {props.gate === 'steps' && props.handoff ? <BankKeyHandoffAction handoff={props.handoff} step={step} /> : null}
-          {props.gate === 'steps' && props.onChooseManual ? (
+          {stepsShown && props.handoff ? <BankKeyHandoffAction handoff={props.handoff} step={step} /> : null}
+          {stepsShown && props.onChooseManual ? (
             <View style={[styles.group, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border, paddingTop: themeTokens.spacing[4] }]}>
               <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.resume')}</Text>
               {props.onChooseImport ? (

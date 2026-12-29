@@ -1,4 +1,5 @@
 import * as Clipboard from 'expo-clipboard'
+import * as DocumentPicker from 'expo-document-picker'
 import { File, Paths } from 'expo-file-system'
 import * as Linking from 'expo-linking'
 import * as Sharing from 'expo-sharing'
@@ -28,6 +29,38 @@ export async function readClipboardText(): Promise<string | null> {
     return text.length > 0 ? text : null
   } catch {
     return null
+  }
+}
+
+export type PickedKeyFile =
+  | Readonly<{ status: 'picked'; name: string; text: string }>
+  | Readonly<{ status: 'canceled' | 'failed' }>
+
+/** A private key file is a few kilobytes; anything much larger is some other file. */
+const KEY_FILE_MAX_BYTES = 64 * 1024
+
+/**
+ * Lets the person choose Enable Banking's `.pem` file and reads it. Every type is offered, as
+ * phones have no type of their own for `.pem`. The picker reads through a copy in the app's cache,
+ * deleted whatever happens: the key is not left on the phone by the app.
+ */
+export async function pickKeyFile(): Promise<PickedKeyFile> {
+  let copy: File | null = null
+  try {
+    const result = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true })
+    const picked = result.canceled ? null : result.assets[0]
+    if (!picked) return { status: 'canceled' }
+    copy = new File(picked.uri)
+    if ((picked.size ?? copy.size ?? 0) > KEY_FILE_MAX_BYTES) return { status: 'failed' }
+    return { status: 'picked', name: picked.name, text: await copy.text() }
+  } catch {
+    return { status: 'failed' }
+  } finally {
+    try {
+      copy?.delete()
+    } catch {
+      // Already gone, or the system clears the cache itself.
+    }
   }
 }
 

@@ -16,6 +16,8 @@ const mockSessionStartedAt = jest.fn()
 const mockCreate = jest.fn()
 const mockCreateReset = jest.fn()
 const mockActivate = jest.fn()
+const mockSaveOwnKey = jest.fn()
+const mockPickKeyFile = jest.fn()
 const mockInvalidate = jest.fn().mockResolvedValue(undefined)
 const mockOpenControlPanel = jest.fn().mockResolvedValue(true)
 const mockRetryValues = jest.fn()
@@ -73,6 +75,7 @@ jest.mock('@/lib/server/use-instance', () => ({
 }))
 jest.mock('../use-enable-banking-setup', () => ({
   useEnableBankingCredential: () => mockCredential,
+  useSaveEnableBankingCredential: () => ({ isPending: false, mutate: mockSaveOwnKey }),
   useEmailBankKeySetupLink: () => ({ mutateAsync: mockEmailLink }),
   useInvalidateEnableBankingCredential: () => mockInvalidate,
   useCreateEnableBankingCertificate: () => ({ data: mockCertificate, isPending: false, mutate: mockCreate, reset: mockCreateReset }),
@@ -85,6 +88,7 @@ jest.mock('../use-enable-banking-setup', () => ({
 jest.mock('../enable-banking-setup-device', () => ({
   copyText: jest.fn().mockResolvedValue(true),
   openControlPanel: (url: string) => mockOpenControlPanel(url),
+  pickKeyFile: () => mockPickKeyFile(),
   readClipboardText: jest.fn().mockResolvedValue('6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab'),
   shareCertificate: jest.fn().mockResolvedValue(true),
   shareLink: (url: string, title: string) => mockShareLink(url, title),
@@ -168,6 +172,28 @@ describe('EnableBankingSetupRoute', () => {
       expect(focus).toHaveBeenLastCalledWith(expect.anything(), 'focus')
     }
     focus.mockRestore()
+  })
+
+  it('saves a key Enable Banking made, asks for the code when the server does, and moves on once it is active', async () => {
+    const id = '6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab'
+    const key = ['-----BEGIN', 'PRIVATE KEY-----\nfixture\n-----END', 'PRIVATE KEY-----'].join(' ')
+    mockPickKeyFile.mockResolvedValue({ status: 'picked', name: `${id}.pem`, text: key })
+    mockSaveOwnKey.mockReset().mockImplementationOnce((_input, { onError }) => onError(new ApiError('http', 401, { serverCode: 'totp_required' })))
+    mockCredential = { data: PENDING, isLoading: false }
+    const { view, onActivated } = await renderRoute()
+    await press(view, 'Back')
+    await press(view, 'Back')
+    await press(view, 'I already have a key')
+    await press(view, 'Choose the .pem file')
+    await press(view, 'Test & Save')
+    expect(mockSaveOwnKey).toHaveBeenCalledWith({ applicationId: id, privateKeyPem: key, totpCode: undefined }, expect.anything())
+    expect(onActivated).not.toHaveBeenCalled()
+
+    mockSaveOwnKey.mockImplementationOnce((_input, { onSuccess }) => onSuccess())
+    await fireEvent.changeText(view.getByLabelText('Authenticator code'), '123456')
+    await press(view, 'Test & Save')
+    expect(mockSaveOwnKey).toHaveBeenLastCalledWith({ applicationId: id, privateKeyPem: key, totpCode: '123456' }, expect.anything())
+    expect(onActivated).toHaveBeenCalledTimes(1)
   })
 
   it('lets the connect route open manual setup while retaining the pending certificate', async () => {
