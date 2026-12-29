@@ -1,5 +1,12 @@
 {
   "calculatorHandoff": {
+    "bridge": {
+      "budget": "Compara o teu orçamento com o que gastas",
+      "goal": "Vê quanto podes poupar para o teu objetivo",
+      "discarded": "Compara a tua estimativa com os teus gastos",
+      "description": "Começa com um mês de movimentos para veres quanto entra e quanto sai.",
+      "later": "Agora não"
+    },
     "budgetTitle": "Rever valores para o teu orçamento",
     "budgetDescription": "Da {source}. Revê os valores, categorias e frequências abaixo e decide o que queres guardar.",
     "goalTitle": "Rever objetivo da calculadora",

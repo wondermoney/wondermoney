@@ -257,6 +257,8 @@ export const ANALYTICS_IN_APP_NUDGES = [
   'bank_alert_banner',
   'waiting_bank_key_card',
   'demo_banner',
+  'calculator_review',
+  'calculator_bridge',
 ] as const;
 
 export type AnalyticsInAppNudge = (typeof ANALYTICS_IN_APP_NUDGES)[number];

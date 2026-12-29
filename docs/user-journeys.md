@@ -63,7 +63,13 @@ flowchart LR
 ```mermaid
 flowchart TD
   account["Account created"] --> welcome["Welcome email, at once"]
-  account --> onboarding["Onboarding"]
+  account -- "Calculator result" --> review["Calculator handoff review"]
+  review -- "Save or discard, no accounts" --> bridge["Calculator account bridge"]
+  bridge --> bank
+  bridge --> import
+  bridge -- "Manual setup" --> hand
+  bridge -- "Not now" --> nothing
+  account -- "No calculator result" --> onboarding["Onboarding"]
   onboarding --> bank["Connect a bank"]
   onboarding --> import["Import a statement"]
   onboarding --> hand["Add an account by hand"]
@@ -83,7 +89,8 @@ flowchart TD
 
 | Step | Web | Mobile | Message |
 |---|---|---|---|
-| Account created | Lands in onboarding | Lands in onboarding, only the account step if they saw the intro | [Welcome](#welcome), [onboarding](#onboarding-web) |
+| Account created | Starts with the calculator result if they brought one, otherwise onboarding | Lands in onboarding, only the account step if they saw the intro | [Welcome](#welcome), [onboarding](#onboarding-web) |
+| Brings a calculator result | Review a budget or goal, then choose how to add a first account | Web only | [Calculator handoff review](#calculator-handoff-review), [calculator account bridge](#calculator-account-bridge) |
 | Connects a bank | Bank list, or the key setup first | The same. Every step of the key setup works on the phone; for someone who would rather use a computer, a quiet second action emails them a link to that step | [Waiting bank key card](#waiting-bank-key-card) until the key is active; [bank key setup link](#bank-key-setup-link), only if asked for |
 | Checks what a bank connection allows | Expand the explanation when adding an account | A short note in Settings under Connections | [Open banking read-only notice](#open-banking-read-only-notice) |
 | Comes back from the bank | A notice says whether it worked | The same, then an offer of phone alerts | [Bank connection result](#bank-connection-result), [phone alerts offer](#phone-alerts-offer-mobile) |
@@ -599,7 +606,7 @@ account.
 | Timing and frequency | Checked every 15 minutes, and not while they were setting something up in the last hour, asking for the [bank key setup link](#bank-key-setup-link) included. Once ever, whichever version |
 | Never when | A household viewer; the demo; the address is not confirmed on a server that asks |
 | Consent | Email category `GROWTH`, on by default |
-| Action | Continue the key setup; or open the account, import or add a transaction; or connect a bank, import or add an account. "Import" is left out without file storage |
+| Action | Continue key setup, add transactions to an empty account or add a first account. The first-account version suggests comparing a plan from a calculator or guide with a month of spending. Everyone receiving that version sees the suggestion. No analytics data selects the copy. "Import" is left out without file storage |
 | Languages | All five |
 | How we know it works | `activation_email_sent` with the version sent; `comms_email_sent` and `email_link_opened` with campaign `activation_bank_key_waiting`, `activation_first_transactions` or `activation_first_account`; before and after in [`activation-reporting.md`](analytics/activation-reporting.md) |
 | Code | Template `bank-key-waiting-nudge`, template `first-transactions-nudge`, template `activation-nudge`; `services/email/activation-nudge.service.ts` |
@@ -828,6 +835,8 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | [Mobile pairing confirmation](#mobile-pairing-confirmation) | Mobile | Confirmed or cancelled |
 | [First server setup](#first-server-setup-web) | Web | The first account exists |
 | [Onboarding](#onboarding-web) | [Web](#onboarding-web), [mobile](#onboarding-mobile) | Skipped or finished |
+| [Calculator handoff review](#calculator-handoff-review) | Web | Saved or discarded |
+| [Calculator account bridge](#calculator-account-bridge) | Web | Setup chosen, skipped or an account appears |
 | [First account card](#first-account-card) | Web, mobile | The first account exists |
 | [Example data](#example-data) | Web, mobile | Leaving it, or the first account exists |
 | [Setup checklist](#setup-checklist) | Web, mobile | Hidden for 14 days, or all done |
@@ -917,6 +926,34 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Languages | All five |
 | How we know it works | `onboarding_step_viewed`, `onboarding_step_skipped`, `onboarding_goals_selected` and `onboarding_completed` |
 | Code | `apps/mobile/src/features/onboarding/onboarding-screen.tsx`, `apps/mobile/src/features/onboarding/onboarding-gate.hook.ts` |
+
+#### Calculator handoff review
+
+| Field | |
+|---|---|
+| Purpose | Let someone check a calculator result before saving it in a budget or goal |
+| Audience and conditions | They chose to bring a result from the website into the web app, signing up or signing in if needed |
+| Timing and frequency | Before onboarding, once per handoff. A private cookie holds the proposal for up to 30 minutes and is cleared on save or discard |
+| Never when | The proposal is missing, invalid, expired or for the other kind of review |
+| Consent | They choose what to save. Figures stay out of URLs and analytics |
+| Action | Edit and confirm or discard. Either choice leads to the [calculator account bridge](#calculator-account-bridge) when they have no accounts and can add one |
+| Languages | All five |
+| How we know it works | `in_app_nudge_interacted` (`calculator_review`) for showing, confirming and discarding the proposal |
+| Code | `apps/web/components/budget/CalculatorBudgetHandoffReview.tsx`, `apps/web/components/goals/CalculatorGoalHandoffReview.tsx` |
+
+#### Calculator account bridge
+
+| Field | |
+|---|---|
+| Purpose | Show how a month of transactions can help check an estimate, a budget or a savings goal |
+| Audience and conditions | They see no accounts and may add one to their household |
+| Timing and frequency | Immediately after saving or discarding a calculator proposal, just for that review |
+| Never when | A household viewer, any visible account, or the account list or role is unknown |
+| Consent | No bank connection or import starts until they choose it |
+| Action | Open bank setup or statement import on Home. Add by hand is offered when either is unavailable. “Not now” continues to the saved plan or, after discarding, the list |
+| Languages | All five |
+| How we know it works | `in_app_nudge_interacted` (`calculator_bridge`) for showing, choosing setup or skipping, then `first_account_created` |
+| Code | `apps/web/components/calculator-handoff/CalculatorAccountBridge.tsx`, `apps/web/components/activation/NoAccountsCard.tsx` |
 
 #### First account card
 
