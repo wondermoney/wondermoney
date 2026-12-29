@@ -97,7 +97,7 @@ Los periodos de la página de cuentas también siguen tu calendario: **1 mes** e
 
 ## Saldo inicial
 
-Las transacciones de una cuenta terminan con una fila **Saldo inicial**, debajo de la transacción más antigua: lo que había en la cuenta antes de ella. El saldo inicial más todas las transacciones liquidadas es el saldo de la cuenta.
+Las transacciones de una cuenta terminan con una fila **Saldo inicial**, debajo de la transacción más antigua: lo que había en la cuenta antes de ella. El saldo inicial más todas las transacciones liquidadas es el saldo de la cuenta, sin contar las que [el banco aún no ha enviado](#saldo-esperado).
 
 La fila aparece cuando el intervalo de fechas llega a la transacción más antigua de la cuenta y no hay ningún otro filtro activo, en la página de transacciones de la propia cuenta y cuando la lista de todas las cuentas está filtrada por una sola. No es una transacción. Nunca cuenta como ingreso ni como gasto, y ningún informe, total, categoría o exportación la incluye.
 
@@ -105,6 +105,24 @@ La fila aparece cuando el intervalo de fechas llega a la transacción más antig
 - **En una cuenta manual o importada**, puedes corregirlo. Abre la fila, introduce el saldo y elige **Guardar** (en la aplicación móvil, **Guardar cambios**). WonderMoney recalcula entonces el saldo después de cada transacción y el de la cuenta. Quien solo puede ver la cuenta no puede cambiarlo.
 
 No añadas un saldo inicial como transacción en una cuenta conectada al banco. El saldo del banco ya incluye ese dinero, así que la transacción contaría como un ingreso que nunca tuviste, y el saldo inicial bajaría en el mismo importe.
+
+## Saldo esperado
+
+El saldo de una cuenta conectada al banco es la cifra que comunica tu banco. Cuando registras un pago a mano o a partir de un recibo antes de que el banco lo envíe, esa cifra aún no lo incluye. La página de la cuenta muestra entonces una segunda cifra, más pequeña, debajo del saldo: el **Saldo esperado**, que es el saldo del banco más lo que has añadido y el banco aún no ha enviado. Selecciónalo para ver el saldo del banco, cada transacción que cuenta y el total. Cuando los dos son iguales, solo aparece el saldo.
+
+Una transacción que registraste cuenta durante 7 días desde su fecha, y una con fecha futura cuenta a partir de esa fecha. Mientras tanto, en la lista aparece **A la espera del banco**. Deja de contar antes cuando:
+
+- el banco envía el pago y [vinculas los dos](/es/docs/accounts-transactions/missing-duplicate-transactions#una-transacción-que-registraste-y-la-copia-del-banco);
+- indicas que el saldo del banco ya la incluye. Algunos bancos bajan el saldo antes de enviar el pago. Abre la transacción, o el menú de su fila, y elige **Ya está en el saldo del banco**. Para volver atrás, elige **Aún no está en el saldo del banco**;
+- la eliminas o la ocultas.
+
+Pasados 7 días, la transacción deja de contar y en la lista aparece **No enviado por el banco**. Todavía puedes vincularla, o indicar que ya está en el saldo del banco. WonderMoney no lo decide por ti. Quien solo puede ver la cuenta ve todo esto, pero no puede responder.
+
+- **Todas las demás cifras siguen siendo las del banco.** El saldo y el saldo disponible de la cuenta, el patrimonio neto, la página de inicio y las previsiones no cuentan la transacción. Los gastos, los presupuestos y los informes la cuentan como cualquier otra, como siempre.
+- **La transacción no tiene saldo acumulado** mientras espera, ni cuando queda marcada como **No enviado por el banco**. Pasa a tenerlo cuando la vinculas o indicas que está en el saldo del banco.
+- **Cuando desconectas el banco**, ningún banco enviará ya estas transacciones, así que las que seguían a la espera o no se enviaron pasan a ser transacciones normales, con saldo acumulado. El saldo de la cuenta sigue siendo el último que comunicó el banco, y el saldo esperado desaparece. Una conexión que solo hay que renovar no cambia nada.
+
+Las transacciones importadas de un archivo nunca esperan al banco, ni tampoco las que registraste antes de que WonderMoney tuviera el saldo esperado. En una cuenta que llevas a mano, el saldo ya sigue tus transacciones. En la aplicación móvil, esto funciona en las versiones posteriores a la 1.0.26.
 
 ## Totales
 
