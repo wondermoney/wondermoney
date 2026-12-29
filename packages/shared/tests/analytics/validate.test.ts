@@ -110,6 +110,15 @@ describe('analyticsEventProblems', () => {
     }
   });
 
+  it('accepts budget suggestion completion without any budget data', () => {
+    for (const surface of ['web', 'mobile'] as const) {
+      const event = 'budget_suggestions_completed';
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event)).toEqual([]);
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { amount: 100 })).not.toEqual([]);
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { categoryKey: 123 })).not.toEqual([]);
+    }
+  });
+
   it('accepts an event with exactly its properties', () => {
     expect(
       analyticsEventProblems(FIXTURE, 'web', 'report_viewed', {
@@ -328,6 +337,7 @@ describe('createCatalogueCapture', () => {
       | 'bank_connection_started'
       | 'bank_key_setup_started'
       | 'bank_key_setup_step_viewed'
+      | 'budget_suggestions_completed'
       | 'email_link_opened'
       | 'example_data_opened'
       | 'feature_screen_viewed'

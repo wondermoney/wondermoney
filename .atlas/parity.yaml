@@ -5,6 +5,20 @@ sign-in:
   notes:
     - Compare signed-out English builds with password sign-in enabled and an existing account on the server.
     - The password field appears after the email step. Provider buttons depend on server settings.
+first-spending:
+  checks:
+    - label: Review expenses without a category
+      any: [Review uncategorized spending]
+    - label: Dismiss
+      any: [dismiss-first-spending, Dismiss spending insight]
+  notes:
+    - Use an authenticated English fixture with one month of spending, including a writable uncategorized expense. Show amounts and leave the insight undismissed.
+uncategorized-spending:
+  checks:
+    - label: Exit review
+      any: [Show all transactions]
+  notes:
+    - Check that the list contains only missing categories for the same dates. Choose a category, check the review and cancel without saving.
 budget-review-link:
   checks:
     - label: Review detected recurring payments

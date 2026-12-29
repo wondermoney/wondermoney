@@ -256,6 +256,7 @@ export const ANALYTICS_IN_APP_NUDGES = [
   'setup_checklist',
   'mobile_companion',
   'home_insights',
+  'first_spending',
   'rule_suggestion',
   'ready_made_rules',
   'passkey_offer',
@@ -275,8 +276,8 @@ export type AnalyticsInAppNudge = (typeof ANALYTICS_IN_APP_NUDGES)[number];
 export const ANALYTICS_IN_APP_NUDGE_ACTIONS = [
   'shown',
   'clicked',
-  'dismissed',
   'completed',
+  'dismissed',
 ] as const;
 
 export type AnalyticsInAppNudgeAction =
@@ -581,6 +582,14 @@ export const ANALYTICS_EVENTS = {
         description: 'The language of the account, which the notification was written in.',
       },
     },
+  },
+  budget_suggestions_completed: {
+    description:
+      'Finished budget setup after successfully applying spending suggestions in the web wizard or saving the first-budget review on mobile.',
+    surfaces: ['web', 'mobile'],
+    tier: 'behavioural',
+    question: 'activation',
+    properties: {},
   },
   budget_created: {
     description: 'A budget was created.',
@@ -1287,7 +1296,7 @@ export const ANALYTICS_EVENTS = {
       action: {
         type: 'enum',
         values: ANALYTICS_IN_APP_NUDGE_ACTIONS,
-        description: 'Shown, clicked, dismissed or completed. For recurring_review, completed means the review queue opened from Budgets acknowledged a confirm or not-recurring decision.',
+        description: 'Shown, clicked, dismissed or completed. For first_spending, completion follows a successful response to a confirmed category choice. For recurring_review, it follows a successful Confirm or Not recurring decision in the queue opened from Budgets.',
       },
       choice: {
         type: 'enum',

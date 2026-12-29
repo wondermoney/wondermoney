@@ -1,5 +1,13 @@
 {
   "transactionsPage": {
+    "insight": {
+      "top": "Categoria con la spesa più alta a {period}",
+      "review": "Rivedi le spese senza categoria",
+      "dismiss": "Nascondi il riepilogo delle spese",
+      "confirm": "Assegnare la categoria {category} a {description} e contrassegnare la transazione come verificata?",
+      "edit": "Scegli una categoria per {description}",
+      "error": "Impossibile caricare le spese senza categoria."
+    },
     "in-view": "Transazioni visualizzate",
     "money-in": "Entrate",
     "money-out": "Uscite",

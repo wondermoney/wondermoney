@@ -52,6 +52,11 @@ only the app sees. SimpleFIN's `bank_connection_started` is sent with the token,
 (`signup`, `login`), so the catalogue keeps nine mobile events. `docs/analytics-events.md` lists
 the old names and what replaced them.
 
+**Record (2026-12-29, #2225)** The existing `in_app_nudge_interacted` event accepts
+`first_spending`. A click opens the filtered review. The new `completed` action records the
+client receiving a successful response to a confirmed category choice in that review.
+No additional properties, financial details, identifiers or text are sent.
+
 **Record (2026-12-29, #2229)** The Budgets link uses `in_app_nudge_interacted` with
 `recurring_review` and `shown`, `clicked`, `dismissed` or `completed`. Completion is the
 client receiving success for a queue decision after this entry path. No outcome, series,
@@ -115,6 +120,12 @@ using `unknown` when the error gives no safe evidence. File names, bytes, URLs, 
 raw messages/codes and identifiers never enter these properties. Existing cancellation,
 error/retry behavior and the Usage analytics gate stay in place. Older installed versions and
 other import producers omit the optional fields; absence is not evidence of a particular cause.
+
+**Record (2026-12-29, #2226)** The optional behavioural event `budget_suggestions_completed`
+has no properties. It measures finishing setup with spending suggestions, a choice the API
+cannot distinguish from ordinary category edits. Mobile sends it once all selected changes are
+confirmed. Web sends it on Finish after a successful application. The existing server events
+still measure creation. Viewing, cancelling and failed attempts send no completion.
 
 **Record (2026-12-21, #1640), maintainer decision in the issue:** the app sends
 `onboarding_goals_selected`, shared with web, when the person's onboarding goals ("What do you
