@@ -49,6 +49,7 @@ export async function handleBankSyncAlertSweepJob(deps: {
       lapseRescueEmails = await sendBankKeyLapseRescueEmails({
         appuserKeys: lapsedAppuserKeys,
         em: DI.em,
+        env,
         importAvailable: resolveStorageConfig(env) !== null,
         now,
         ...(deps.sendLapseRescue ? { send: deps.sendLapseRescue } : {}),

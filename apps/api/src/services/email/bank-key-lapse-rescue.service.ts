@@ -6,6 +6,7 @@ import { AppuserAccountType } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { EnableBankingCredentialStatus } from '@entity/EnableBankingCredential';
 import { TenantType } from '@entity/Tenant';
+import { recordCommsEmailSent } from '@service/analytics/service-events.service';
 import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
 import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
@@ -25,6 +26,7 @@ export interface BankKeyLapseRescueDeps {
   /** Only owners returned by the committed Day 7 purge. */
   appuserKeys: readonly number[];
   em: EntityManager;
+  env?: NodeJS.ProcessEnv;
   importAvailable: boolean;
   now: Date;
   send?: (input: BankKeyLapseRescueEmailInput) => Promise<RenderedEmailOutcome>;
@@ -43,8 +45,10 @@ export interface BankKeyLapseRescueEmailInput {
 }
 
 interface BankKeyLapseRescueRecipient {
+  analyticsObjectedAt: Date | null;
   appuserKey: number;
   emailAddress: string;
+  externalUserId: string;
   firstName: null | string;
   language: AccountLanguage;
 }
@@ -195,6 +199,7 @@ export async function sendBankKeyLapseRescueEmails(deps: BankKeyLapseRescueDeps)
   // Confirmation is only for personalising the greeting. An unverified mailbox still gets the tip.
   const recipients = deps.appuserKeys.length === 0 ? [] : await em.getConnection().execute<BankKeyLapseRescueRecipient[]>(
     `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."language",
+            "a"."external_user_id" as "externalUserId", "a"."analytics_objected_at" as "analyticsObjectedAt",
             case when exists (
               select 1 from "better_auth"."user" "u"
                where "u"."id" = "a"."external_user_id" and "u"."email" = "a"."email_address" and "u"."emailVerified"
@@ -209,6 +214,13 @@ export async function sendBankKeyLapseRescueEmails(deps: BankKeyLapseRescueDeps)
     claim: (recipient, tx) => claimBankKeyLapseRescue(tx, recipient, now),
     em,
     label: 'Bank key lapse rescue',
+    // The claim row can be renewed after 90 days. The provider and the outbox both deduplicate by day.
+    onAccepted: (recipient) => recordCommsEmailSent(
+      em,
+      recipient,
+      { campaign: 'bank_key_lapse_rescue', category: EmailCategory.GROWTH, locale: recipient.language },
+      { deliveryKey: now.toISOString().slice(0, 10), env: deps.env },
+    ),
     recipients,
     send: (recipient) => send({
       appuserKey: recipient.appuserKey,

@@ -9,6 +9,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { ACCOUNT_INITIAL_SYNC_QUEUE } from '@app/jobs/account-initial-sync.queue';
 import { handleBankSyncAlertSweepJob } from '@app/jobs/bank-sync-alert.worker';
+import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
 import { type Appuser, AppuserAccountType, SupportedLanguages } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
@@ -31,6 +32,7 @@ vi.mock('@service/email/email', async (importOriginal) => ({
   sendRenderedEmail: vi.fn(),
 }));
 
+const LIVE_ANALYTICS = { ANALYTICS_OUTBOX_MODE: 'live', SMTP_HOST: 'smtp.example.test' };
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const NOW = new Date('2026-12-28T08:00:00.000Z');
@@ -180,11 +182,37 @@ describe('bank key lapse rescue email', () => {
   it('renews an expired claim even if the retention job has yet to remove it', async () => {
     const home = await newcomerWithLapsedKey(db.em());
     const provider = acceptingProvider();
-    await runSweep(provider.send);
+    await runSweep(provider.send, { env: LIVE_ANALYTICS });
     await addPendingKey(db.em(), home, -83 * DAY_MS);
-    await runSweep(provider.send, { now: after(90 * DAY_MS) });
+    await runSweep(provider.send, { env: LIVE_ANALYTICS, now: after(90 * DAY_MS) });
     expect(provider.sent).toHaveLength(2);
     expect(await db.em().fork().count(SentEmail, { emailType: BANK_KEY_LAPSE_RESCUE_EMAIL_TYPE })).toBe(1);
+    const sends = await db.em().fork().find(AnalyticsOutbox, { eventName: 'comms_email_sent' });
+    expect(sends).toHaveLength(2);
+    expect(new Set(sends.map((event) => event.properties['$insert_id'])).size).toBe(2);
+    for (const event of sends) {
+      expect(event.distinctId).toBe(home.appuser.externalUserId);
+      expect(event.properties).toEqual({ $insert_id: expect.any(String), campaign: 'bank_key_lapse_rescue', category: 'growth', locale: 'EN' });
+    }
+  });
+
+  it('records no send for an objection, interception, refusal, or unknown outcome', async () => {
+    const em = db.em();
+    const objected = await newcomerWithLapsedKey(em);
+    objected.appuser.analyticsObjectedAt = NOW;
+    await em.flush();
+    await newcomerWithLapsedKey(em);
+    await newcomerWithLapsedKey(em);
+    await newcomerWithLapsedKey(em);
+    const send = vi.fn<Send>()
+      .mockResolvedValueOnce({ providerMessageIds: ['accepted'], type: 'accepted' })
+      .mockResolvedValueOnce({ type: 'intercepted' })
+      .mockResolvedValueOnce({ recipient: true, retryable: false, type: 'rejected' })
+      .mockResolvedValueOnce({ type: 'unknown' });
+    await runSweep(send, { env: LIVE_ANALYTICS });
+    expect(send).toHaveBeenCalledTimes(4);
+    expect(send.mock.calls[0]?.[0].appuserKey).toBe(objected.appuser.appuserKey);
+    expect(await db.em().fork().count(AnalyticsOutbox, { eventName: 'comms_email_sent' })).toBe(0);
   });
 
   it('counts optional mail across seven days, excluding always-sent mail and budget crossing details', async () => {
