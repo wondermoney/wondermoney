@@ -404,12 +404,7 @@ export default function AccountClient({
         backHref="/accounts"
         backLabel={t("accounts")}
         title={accountName}
-        icon={
-          <AccountMark
-            logoUrl={account.accountFinancialInstitutionKey?.logoUrl}
-            label={institutionName ?? accountName}
-          />
-        }
+        icon={<AccountMark account={account} label={accountName} />}
         subtitle={institutionName}
         badges={
           <>

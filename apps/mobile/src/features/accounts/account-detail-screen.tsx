@@ -156,6 +156,14 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
   }
 
   const data = state.data
+  // The balance chart already explains what will appear after the first transaction.
+  const awaitingFirstTransaction = data.source === 'manual'
+    && data.balance?.status === 'loaded' && data.balance.data.length < 2
+    && recentTransactions.status === 'loaded'
+    && recentTransactions.rows.every((row) => row.kind === 'synthetic-initial-balance')
+  const metrics = awaitingFirstTransaction && data.metrics?.status === 'loaded' && data.metrics.summary === null
+    ? null
+    : data.metrics
   const name = data.accountName ?? t('accounts.unnamed')
   const fx = data.fx ?? { status: 'exact' as const }
   const fxCopy = describeFxState(fx, t, locale)
@@ -254,13 +262,13 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
                 />
               ) : null}
             </View>
-            {data.metrics ? <MetricsStats currency={data.primaryCurrencyCode} locale={locale} state={data.metrics} testID="account-metrics" /> : null}
+            {metrics ? <MetricsStats currency={data.primaryCurrencyCode} locale={locale} state={metrics} testID="account-metrics" /> : null}
             {data.balance ? (
               data.balance.status === 'loaded'
                 ? <BalanceGrowthChart completeness={data.balanceCompleteness} currency={data.primaryCurrencyCode} locale={locale} points={data.balance.data} testID="account-balance-chart" />
                 : <SectionMessage loading={data.balance.status === 'loading'} />
             ) : null}
-            {data.forecast ? <ForecastLine days={30} locale={locale} state={data.forecast} /> : null}
+            {data.forecast ? <ForecastLine days={30} hideUnavailable={awaitingFirstTransaction} locale={locale} state={data.forecast} /> : null}
           </View>
 
           {data.creditCardStatement ? (

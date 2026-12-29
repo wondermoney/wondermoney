@@ -184,13 +184,40 @@ describe('AccountDetailScreen', () => {
 
   it('a manual account with no transactions lists the ways to fill it: a statement to import, one to add, or the bank instead', async () => {
     const handlers = { onCreateTransaction: jest.fn(), onImportTransactions: jest.fn(), onConnectBank: jest.fn() }
-    const { view } = await renderScreen({ status: 'loaded', data: { ...openBanking, source: 'manual' } }, handlers)
+    const { view } = await renderScreen({
+      status: 'loaded',
+      data: {
+        ...openBanking,
+        source: 'manual',
+        balance: { status: 'loaded', data: [] },
+        metrics: { status: 'loaded', summary: null },
+        forecast: { status: 'unavailable' },
+      },
+    }, handlers)
+    expect(view.getByText('This fills in once there are transactions.')).toBeOnTheScreen()
+    expect(view.queryByTestId('account-metrics')).toBeNull()
+    expect(view.queryByTestId('account-forecast')).toBeNull()
     await fireEvent.press(view.getByTestId('no-account-option-import'))
     expect(handlers.onImportTransactions).toHaveBeenCalledTimes(1)
     await fireEvent.press(view.getByTestId('no-account-option-add'))
     expect(handlers.onCreateTransaction).toHaveBeenCalledTimes(1)
     await fireEvent.press(view.getByRole('button', { name: 'Connect your bank instead, New transactions arrive on their own' }))
     expect(handlers.onConnectBank).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps section failures visible while a manual account is waiting for its first transaction', async () => {
+    const { view } = await renderScreen({
+      status: 'loaded',
+      data: {
+        ...openBanking,
+        source: 'manual',
+        balance: { status: 'loaded', data: [] },
+        metrics: { status: 'error' },
+        forecast: { status: 'error' },
+      },
+    })
+    expect(view.getByTestId('account-metrics')).toBeOnTheScreen()
+    expect(view.getByTestId('account-forecast')).toHaveTextContent('Could not load this section. Pull down to try again.')
   })
 
   it('without a statement import, the empty manual account leaves importing out', async () => {
