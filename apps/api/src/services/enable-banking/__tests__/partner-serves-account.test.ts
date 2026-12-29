@@ -1,4 +1,4 @@
-import { RequestContext } from '@mikro-orm/core';
+import { EntityManager, RequestContext } from '@mikro-orm/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -438,6 +438,22 @@ describe('an account a partner\'s bank connection serves', () => {
       expect((await rowsOf(household)).filter((row) => row.accountKey?.accountKey === account.accountKey)).toHaveLength(1);
     });
 
+    it('fails alone, beside the partner\'s own account, when reading it again fails', async () => {
+      const { household, partner, partners } = await served();
+      const em = db.em();
+      // Never synced, so its turn comes first.
+      em.create(Account, { accountId: 'uid-own', accountName: 'Own', accountNumber: 'PT50000201239876543210987', accountOwnerAppuserKey: partner, balance: 1, bankConnectionKey: partners.connection, closed: false, currencyKey: household.currency, isPrivate: false, tenantKey: household.tenant }, { partial: true });
+      await em.flush();
+      during.transactions = (uid) => {
+        if (uid === 'uid-own') vi.spyOn(EntityManager.prototype, 'refresh').mockRejectedValueOnce(new Error('connection lost'));
+        return Promise.resolve();
+      };
+
+      const run = await sync(household, partners).finally(() => vi.restoreAllMocks());
+
+      expect(run).toMatchObject({ status: 'partial', transaction: { accountsProcessed: 1, failedAccountIds: ['uid-partner'] } });
+    });
+
     it('is not marked closed at the bank by the partner\'s sync after its owner linked the bank again', async () => {
       const { household, owner, partners } = await served();
       during.transactions = async () => {
@@ -530,6 +546,27 @@ describe('an account a partner\'s bank connection serves', () => {
 
     expect(run).toMatchObject({ accountsProcessed: 1, status: 'completed' });
     expect((await rowsOf(household)).map((row) => [row.enableBankingTransactionId, row.balance])).toEqual([['A', 1000]]);
+  });
+
+  it('derives the balance of an account that only carries its older pointer when the bank gives none', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    for (const name of ['CARD_PAYMENT', 'DEPOSIT', 'PAYMENT']) em.create(TransactionType, { displayName: name, name }, { partial: true });
+    // The two tables number their connections apart from here on.
+    em.create(BankConnection, { appuserKey: household.appuser, externalId: 'other', provider: 'simplefin', status: BankConnectionStatus.LINKED, tenantKey: household.tenant }, { partial: true });
+    await em.flush();
+    bank.balance = '1000.00';
+    bank.rows = [paid('A', 10, '50.00')];
+    const owners = await link(household, household.appuser, [joint('uid-owner')]);
+    expect(owners.enableBanking.enableBankingConnectionKey).not.toBe(owners.connection.bankConnectionKey);
+    await sync(household, owners);
+    await db.em().nativeUpdate(Account, { accountId: 'uid-owner' }, { bankConnectionKey: null }, { filters: false });
+    bank.rows = [paid('A', 10, '50.00'), paid('B', 1, '40.00')];
+
+    await RequestContext.create(db.orm.em, () => accountInitialSyncTransactionService.syncTransactionsForRequisition({ connection: refOf(household, owners), fetchWindowDays: 90, staleBalanceAccountIds: ['uid-owner'] }, { provider }));
+
+    expect((await accountsOf(household)).map((row) => row.balance)).toEqual([960]);
+    expect((await rowsOf(household)).map((row) => [row.enableBankingTransactionId, row.balance])).toEqual([['A', 1000], ['B', 960]]);
   });
 
   it('locks and reads a member\'s own account once more after the bank answers, and asks the bank once', async () => {

@@ -252,19 +252,19 @@ class AccountInitialSyncTransactionService {
         log.warn({ accountsLeft: rest.length, requisitionId }, 'Account initial sync stopped: the run reached its deadline');
         break;
       }
-      // The phase can last long: another member's account may have been hidden from this one, moved or
-      // deleted since it began.
-      if (!isOwnedBy(account, tenant) && !await rereadForSync(em, account, tenant)) {
-        leave(account);
-        continue;
-      }
       let accountCreated = 0; let accountFailed = 0; let accountSkipped = 0; let accountNotStored: SyncedTransactionNotStoredError | undefined;
-      // A credit card's rows are dated by the purchase, not the booking (`synced-transaction-date.ts`).
-      const card = isCardAccount(account);
-      const holder = holderOf(account);
-      const categorizer = categorizedFor.get(account.accountKey) ?? holder.appuserKey;
-      const createdKeys = createdFor.get(categorizer.appuserKey) ?? [];
       try {
+        // The phase can last long: another member's account may have been hidden from this one, moved or
+        // deleted since it began.
+        if (!isOwnedBy(account, tenant) && !await rereadForSync(em, account, tenant)) {
+          leave(account);
+          continue;
+        }
+        // A credit card's rows are dated by the purchase, not the booking (`synced-transaction-date.ts`).
+        const card = isCardAccount(account);
+        const holder = holderOf(account);
+        const categorizer = categorizedFor.get(account.accountKey) ?? holder.appuserKey;
+        const createdKeys = createdFor.get(categorizer.appuserKey) ?? [];
         const fetched = await this.fetchTransactionWindow({ account, client, connection, deadlineAt: deps.deadlineAt, log, minDays: fetchWindow.minDays, pendingDays: await this.pendingWindowDays(em, account, enableBanking), report, requisitionId, windowDays: fetchWindowFor(account, fetchWindow) });
         const transactions = fetched.response;
         answeredAccountIds.add(account.accountId ?? String(account.accountKey));

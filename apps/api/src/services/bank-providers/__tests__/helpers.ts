@@ -38,6 +38,9 @@ export function connectionRef(bankConnectionKey = 1, overrides: Partial<BankConn
 export async function giveBankConnection(em: EntityManager, connection: EnableBankingConnection): Promise<void> {
   connection.bankConnectionKey = em.create(BankConnection, { appuserKey: connection.appuserKey, bankConnectionKey: connection.enableBankingConnectionKey, externalId: connection.sessionId ?? connection.state, provider: 'enable_banking', status: BankConnectionStatus.LINKED, tenantKey: connection.tenantKey }, { partial: true });
   await em.flush();
+  // An explicit key leaves the sequence behind. It goes well past the numbers this helper gives, so a
+  // connection a test makes without one takes neither a number given here nor one given later.
+  await em.getConnection().execute(`select setval(pg_get_serial_sequence('bank_connection', 'bank_connection_key'), (select max(bank_connection_key) + 1000 from bank_connection))`, [], 'all', em.getTransactionContext());
 }
 
 /**
