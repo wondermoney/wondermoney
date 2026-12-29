@@ -65,6 +65,7 @@ export type EnableBankingSetupScreenProps = Readonly<{
   pendingExpiresAt: string | null
   creatingCertificate: boolean
   activating: boolean
+  repeatedActivationFailure?: boolean
   /**
    * Enable Banking refused a just-created key, and the activation is being retried on its own
    * (#1591): said on the application-ID step, with Cancel (`onStopRetrying`).
@@ -322,14 +323,33 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
   const stepsShown = props.gate === 'steps' && !ownKeyOpen
   const busy = props.creatingCertificate || props.activating || props.ownKey.saving
 
-  const ownKeyButton = (variant: 'ghost' | 'outline') => (
+  const ownKeyButton = (variant: 'ghost' | 'outline', label = t('banking.keySetup.ownKey.action')) => (
     <Button
       disabled={busy || props.retrying}
-      label={t('banking.keySetup.ownKey.action')}
+      label={label}
       onPress={() => { setNotice(null); setCopyState(NO_COPIES); setOwnKeyOpen(true) }}
       variant={variant}
     />
   )
+
+  const troubleshooting = props.repeatedActivationFailure && failure && enableBankingSetupFailureLanding(failure.reason) === step ? (
+    <SettingsNotice
+      title={t('banking.keySetup.troubleshooting.title')}
+      message={[
+        t('banking.keySetup.troubleshooting.delay'),
+        t('banking.keySetup.troubleshooting.environment'),
+        t('banking.keySetup.troubleshooting.link'),
+      ].map((item) => `• ${item}`).join('\n')}
+      action={(
+        <View style={styles.group}>
+          {ownKeyButton('ghost', t('banking.keySetup.troubleshooting.paste'))}
+          {props.onChooseImport ? (
+            <Button disabled={busy} label={t('banking.keySetup.troubleshooting.import')} onPress={props.onChooseImport} variant="ghost" />
+          ) : null}
+        </View>
+      )}
+    />
+  ) : null
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
@@ -485,11 +505,11 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
             <>
               <Text variant="body">{t('banking.keySetup.activate.body')}</Text>
               <Banner message={t('banking.keySetup.activate.warning')} tone="warning" />
-              {failure?.reason === 'refused' ? explainedFailure(
+              {troubleshooting ?? (failure?.reason === 'refused' ? explainedFailure(
                 t('banking.keySetup.activate.refused.title'),
                 [t('banking.keySetup.activate.refused.unfinished'), t('banking.keySetup.activate.refused.requested'), t('banking.keySetup.activate.refused.linking')],
                 <Text variant="meta">{t('banking.keySetup.activate.refused.then')}</Text>,
-              ) : null}
+              ) : null)}
               {failureNotice}
               {openControlPanel}
               <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.activateReturn')}</Text>
@@ -546,7 +566,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
                   message={t('banking.keySetup.applicationId.retrying')}
                 />
               ) : null}
-              {failure?.reason === 'application-not-found' ? explainedFailure(
+              {troubleshooting ?? (failure?.reason === 'application-not-found' ? explainedFailure(
                 t('banking.keySetup.applicationId.notFound.title'),
                 [
                   t('banking.keySetup.applicationId.notFound.id'),
@@ -568,7 +588,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
                   <Text variant="meta">{t('banking.keySetup.applicationId.notFound.pem')}</Text>
                   {ownKeyButton('outline')}
                 </View>,
-              ) : null}
+              ) : null)}
               {failureNotice}
               {navigation(
                 <Button
@@ -597,7 +617,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
           {stepsShown && props.onChooseManual ? (
             <View style={[styles.group, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border, paddingTop: themeTokens.spacing[4] }]}>
               <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.resume')}</Text>
-              {props.onChooseImport ? (
+              {props.onChooseImport && !troubleshooting ? (
                 <>
                   <Button disabled={busy} label={t('banking.keySetup.import.action')} onPress={props.onChooseImport} variant="ghost" />
                   <Text tone="muted" variant="meta">{t('banking.keySetup.import.hint')}</Text>

@@ -192,6 +192,7 @@ export default function EnableBankingSetupWizard({
   const [totpCode, setTotpCode] = useState("");
   const [totpAsked, setTotpAsked] = useState(false);
   const [certificateError, setCertificateError] = useState<string | null>(null);
+  const [manualFailures, setManualFailures] = useState(0);
   const [activateError, setActivateError] = useState<{
     /**
      * An unknown application, or a refusal: each shown with the checks that usually fix it,
@@ -305,6 +306,7 @@ export default function EnableBankingSetupWizard({
     if (!next) {
       disposeRetries();
       setChosenStep(null);
+      setManualFailures(0);
       setApplicationId("");
       setTotpCode("");
       setActivateError(null);
@@ -328,6 +330,7 @@ export default function EnableBankingSetupWizard({
     createCertificate.mutate(takeTotpInput(), {
       onSuccess: (created) => {
         setCertificate(created);
+        setManualFailures(0);
         setReplaceOpen(false);
         rememberStep(userId, STEP.createApplication);
         // Opened by a link to a later step with no certificate: the certificate just made must be
@@ -426,6 +429,14 @@ export default function EnableBankingSetupWizard({
       {
         onSuccess: onActivated,
         onError: (err) => {
+          // Count only this submission. The automatic retry loop has its own callbacks.
+          const code = getApiErrorCode(err);
+          if (
+            code === API_ERROR_CODE.ENABLE_BANKING_CREDENTIAL_REFUSED ||
+            code === API_ERROR_CODE.ENABLE_BANKING_APPLICATION_NOT_FOUND
+          ) {
+            setManualFailures((count) => count + 1);
+          }
           if (retriesRefusedActivation(err, createdAt, Boolean(totp.totpCode))) {
             retryRefusedActivation(extracted, err);
             return;
@@ -628,6 +639,42 @@ export default function EnableBankingSetupWizard({
       ))}
     </ul>
   );
+
+  const chooseImport = () => {
+    handleOpenChange(false);
+    if (onChooseImport) onChooseImport();
+    else setImportOpen(true);
+  };
+
+  const errorId = `${id}-application-id-error`;
+  const troubleshooting = manualFailures >= 2 && activateError?.kind ? (
+    <Alert role="status" className="flex flex-col gap-2 text-sm">
+      <p id={errorId} className="font-medium">{t("troubleshooting.title")}</p>
+      {checkList([
+        t("troubleshooting.delay"),
+        t("troubleshooting.environment"),
+        t("troubleshooting.link"),
+      ])}
+      <Button
+        type="button"
+        variant="ghost"
+        className="h-auto min-h-11 self-start text-left whitespace-normal"
+        onClick={openPasteForm}
+      >
+        {t("troubleshooting.paste")}
+      </Button>
+      {importAvailable ? (
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-auto min-h-11 self-start text-left whitespace-normal"
+          onClick={chooseImport}
+        >
+          {t("troubleshooting.import")}
+        </Button>
+      ) : null}
+    </Alert>
+  ) : null;
 
   const stepIndex = step ? stepNumber(step) : 0;
   const backTo =
@@ -855,7 +902,7 @@ export default function EnableBankingSetupWizard({
     body = (
       <div className="flex flex-col gap-4">
         {/* First, since the step opens at its top: it is why the person is back here. */}
-        {activateError?.kind === "refused" ? (
+        {troubleshooting ?? (activateError?.kind === "refused" ? (
           <Alert variant="destructive" className="text-sm">
             <div className="flex flex-col gap-2">
               <p className="font-medium">{t("activate.refused.title")}</p>
@@ -867,7 +914,7 @@ export default function EnableBankingSetupWizard({
               <p>{t("activate.refused.then")}</p>
             </div>
           </Alert>
-        ) : null}
+        ) : null)}
         <Text variant="mutedText" className="text-sm">
           {t("activate.body")}
         </Text>
@@ -910,7 +957,6 @@ export default function EnableBankingSetupWizard({
     );
     footer = footerFor(nextButton(STEP.applicationId));
   } else if (step === STEP.applicationId) {
-    const errorId = `${id}-application-id-error`;
     body = (
       <form
         id={`${id}-activate`}
@@ -977,7 +1023,7 @@ export default function EnableBankingSetupWizard({
             <span>{t("applicationId.checking")}</span>
           </div>
         ) : null}
-        {activateError ? (
+        {troubleshooting ?? (activateError ? (
           <div className="flex flex-col gap-2">
             <p
               id={errorId}
@@ -1041,7 +1087,7 @@ export default function EnableBankingSetupWizard({
               </Button>
             ) : null}
           </div>
-        ) : null}
+        ) : null)}
         {guideLink}
       </form>
     );
@@ -1125,7 +1171,7 @@ export default function EnableBankingSetupWizard({
                 <Text variant="mutedText" className="text-sm">
                   {t("handoff.resume")}
                 </Text>
-                {importAvailable ? (
+                {importAvailable && !troubleshooting ? (
                   <>
                     <Button
                       type="button"
@@ -1136,11 +1182,7 @@ export default function EnableBankingSetupWizard({
                         activate.isPending ||
                         retrying
                       }
-                      onClick={() => {
-                        handleOpenChange(false);
-                        if (onChooseImport) onChooseImport();
-                        else setImportOpen(true);
-                      }}
+                      onClick={chooseImport}
                     >
                       {t("import.action")}
                     </Button>
