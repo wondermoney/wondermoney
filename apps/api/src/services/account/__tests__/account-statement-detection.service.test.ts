@@ -251,7 +251,8 @@ describe('bank CSV previews', () => {
     [Buffer.from('\uFEFFdate,amount,merchant,internalTransactionId,transactionTypeKey,description\n2026-03-04,8,Shop,9,1,Food', 'utf16le'), 'import_file_unsupported'],
   ] as const)('stops an unusable file before matching (%#)', async (buffer, code) => {
     const spend = vi.fn();
-    await expect(detectStatement({ buffer, model: { allowed: true, spend } })).rejects.toMatchObject({ code });
+    const preview = async () => toStatementPreview(await detectStatement({ buffer, model: { allowed: true, spend } }), 'EUR');
+    await expect(preview()).rejects.toMatchObject({ code });
     expect(spend).not.toHaveBeenCalled();
   });
 });

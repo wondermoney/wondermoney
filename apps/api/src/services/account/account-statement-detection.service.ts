@@ -91,7 +91,7 @@ export async function detectStatement(input: DetectStatementInput): Promise<Stat
   const headerRowIndex = findHeaderRow(grid);
   // The pickers require three distinct columns. An empty export cannot be fixed by matching it.
   if (!grid.some((row, index) => index > headerRowIndex && row.length >= 3 && row.some((cell) => cell !== ''))) {
-    throw new BadRequestError('No statement rows with three columns', ERROR_CODE.IMPORT_FILE_COLUMNS_NOT_FOUND);
+    return { ambiguousDateFormat: false, headers: [], source: 'none' };
   }
   const { columns: byName, needsChoice } = matchStatementColumns(grid, headerRowIndex, input.language);
   const fromNames = tryMapping(grid, headerRowIndex, byName, false, input.language);
@@ -175,6 +175,9 @@ const SAMPLE_SIZE = 5;
 
 /** What the import dialog shows: how the file was read, how many transactions, over which dates, and the first few. */
 export function toStatementPreview(detection: StatementDetection, accountCurrency: string): StatementPreview {
+  if (detection.source === 'none' && !detection.mapping) {
+    throw new BadRequestError('No statement rows with three columns', ERROR_CODE.IMPORT_FILE_COLUMNS_NOT_FOUND);
+  }
   const rows = detection.bankRows
     ? detection.bankRows.filter((row) => !row.mayBeTotal).map((row) => ({ amount: Number(row.settlementAmount.toString()), currency: row.settlementCurrency, date: row.transactionDate, description: row.transactionMerchant || row.descriptionDirty || '' }))
     : (detection.applied?.rows ?? []).map((row) => ({ amount: row.amount, currency: row.currency ?? accountCurrency, date: row.date, description: row.description }));
