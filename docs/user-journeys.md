@@ -8,7 +8,7 @@ and the notices inside the web and mobile apps.
 - [When messages meet](#when-messages-meet): which ones can arrive on the same day.
 - [The catalogue](#the-catalogue): one entry per message.
 - [Emails sent by hand](#emails-sent-by-hand): the register of one-off emails.
-- [Open decisions](#open-decisions): questions for the maintainer, none decided yet.
+- [Decisions](#decisions) records all seven choices and their dates.
 
 **Keeping it true.** Everything here was read from the code, not from the public docs. A pull
 request that adds or changes a message updates its entry here in the same pull request. A test
@@ -157,6 +157,8 @@ flowchart TD
 | A new week | [Weekly insights](#weekly-insights) | None | None |
 | A new month | [Monthly story](#monthly-story) | None | None |
 | Last month's statement is missing | [Import reminder](#import-reminder) | None | None |
+| Creates a first budget | None | None | [Budget alerts offer](#budget-alerts-offer-mobile) |
+| Views or imports a card statement | None | None | [Card reminders offer](#card-reminders-offer-mobile) |
 | A budget category nears or passes its limit | [Budget alert](#budget-alert) | [Budget push](#budget-push) | [Home insights](#home-insights), and the budget itself |
 | A card payment is close | [Card payment reminder](#card-payment-reminder) | [Card payment push](#card-payment-push) | The card on Home shows the due date |
 | A total or chart lacks exchange rates | None | None | [Unconverted amounts and FX notices](#unconverted-amounts-and-fx-notices) |
@@ -382,7 +384,7 @@ What can still reach one person on the same day:
 | A budget alert with either summary | Both run at 09:00 Lisbon while the person is still under the weekly limit of three optional emails |
 | A bank alert, a budget alert and a card reminder | Three separate daily checks within about an hour; bank alerts and card reminders are exempt from the weekly limit |
 | Several card reminders | One per card statement, not one per person, and exempt from the weekly limit |
-| Email and push about the same event | Two separate switches; with both on, both go (and the weekly limit never suppresses push) |
+| Email and push about the same event | Each mobile push switch shows the matching email status. With both on, both can arrive. The weekly email limit never blocks push |
 | Welcome and the first reminder | About an hour apart on the day of sign-up; welcome is an always-sent email and does not count toward the weekly limit |
 | Bank recovery and any other email | It goes an hour after the failure and is exempt from the weekly limit |
 | "Your first transactions are in" and a summary or alert | It waits for the person to stop, not for other emails, while under the weekly limit |
@@ -791,11 +793,11 @@ all" does not stop them.
 | Purpose | The same as the budget alert email. Names the category |
 | Audience and conditions | The same crossings as the [budget alert](#budget-alert), whether or not the email went |
 | Timing and frequency | With the daily check at 09:00 Lisbon, all in one. Each crossing once |
-| Never when | The category is off; no phone is registered; the cases of the email |
-| Consent | Push category `budgetAlerts`, off by default, and the phone's permission |
+| Never when | The category is off, no phone is registered or there is no new eligible crossing. Email preferences and the weekly email limit do not block push |
+| Consent | Push category `budgetAlerts`, off by default, and the phone's permission. The app [offers it after the first budget](#budget-alerts-offer-mobile) |
 | Action | Opens the budget's month |
 | Languages | All five |
-| How we know it works | `comms_push_sent`, `push_category_toggled` and `push_notification_opened` (`budgetAlerts`) |
+| How we know it works | `comms_push_sent`, `push_offer_shown`, `push_category_toggled` and `push_notification_opened` (`budgetAlerts`) |
 | Code | `services/push/budget-push.ts`, `services/push/push-messages.ts` |
 
 #### Bank push
@@ -806,7 +808,7 @@ all" does not stop them.
 | Audience and conditions | The same events as the [bank connection alert](#bank-connection-alert), except an access that ended on its date |
 | Timing and frequency | With the daily check at 08:00 UTC. Once per event |
 | Never when | The access end date has passed; the category is off; no phone is registered; the cases of the email |
-| Consent | Push category `bankSyncAlerts`, off by default, and the phone's permission. The only one the app [offers](#phone-alerts-offer-mobile) |
+| Consent | Push category `bankSyncAlerts`, off by default, and the phone's permission. The app [offers it after a connection](#phone-alerts-offer-mobile) |
 | Action | Opens the bank connections |
 | Languages | All five |
 | How we know it works | `comms_push_sent`, `push_offer_shown`, `push_category_toggled` and `push_notification_opened` (`bankSyncAlerts`) |
@@ -820,10 +822,10 @@ all" does not stop them.
 | Audience and conditions | The same statements as the [card payment reminder](#card-payment-reminder) |
 | Timing and frequency | With the daily check at 09:00 UTC. Once per statement |
 | Never when | The category is off; no phone is registered; the statement is paid |
-| Consent | Push category `creditCardDueReminders`, off by default, and the phone's permission |
+| Consent | Push category `creditCardDueReminders`, off by default, and the phone's permission. The app [offers it on a card statement or import](#card-reminders-offer-mobile) |
 | Action | Opens the card |
 | Languages | All five |
-| How we know it works | `comms_push_sent`, `push_category_toggled` and `push_notification_opened` (`creditCardDueReminders`) |
+| How we know it works | `comms_push_sent`, `push_offer_shown`, `push_category_toggled` and `push_notification_opened` (`creditCardDueReminders`) |
 | Code | `services/push/push-messages.ts`, `services/account/credit-card-due-reminder.service.ts` |
 
 #### Test notification
@@ -1157,12 +1159,12 @@ accounts.
 | Purpose | Offer the [bank push](#bank-push) when it makes sense: a bank was just connected |
 | Audience and conditions | A new connection worked, no push category is on, and the phone has not refused notifications |
 | Timing and frequency | Once per phone, whatever the answer |
-| Never when | The demo; a server too old for push; the offer was made on this phone before |
+| Never when | During onboarding, in the demo, without push support or if the offer was already made on this phone |
 | Consent | "Turn on" asks for the phone's permission and turns on that category only |
 | Action | Turn on, not now, or open the notification settings |
 | Languages | All five |
 | How we know it works | `push_offer_shown` and `push_category_toggled` (`bankSyncAlerts`) |
-| Code | `apps/mobile/src/features/notifications/bank-alerts-push-offer.tsx`, `apps/mobile/src/features/notifications/use-bank-alerts-push-offer.ts` |
+| Code | `apps/mobile/src/features/notifications/push-offer.tsx`, `apps/mobile/src/features/notifications/use-push-offer.ts` |
 
 #### Account sync badge
 
@@ -1238,6 +1240,8 @@ accounts.
 
 | Message | Where | Goes away when |
 |---|---|---|
+| [Budget alerts offer](#budget-alerts-offer-mobile) | Mobile | Answered or left, once per phone |
+| [Card reminders offer](#card-reminders-offer-mobile) | Mobile | Answered or left, once per phone |
 | [Home insights](#home-insights) | Web, mobile | No longer true |
 | [Is this the same money?](#is-this-the-same-money) | Web, mobile | Linked, or dismissed for a year |
 | [Rule suggestion](#rule-suggestion) | Web, mobile | Answered or ignored |
@@ -1251,6 +1255,34 @@ accounts.
 | [Portfolio status notices](#portfolio-status-notices-web) | Web | The data is complete |
 | [Unconverted amounts and FX notices](#unconverted-amounts-and-fx-notices) | Web, mobile | The figures are complete |
 | [Store rating prompt](#store-rating-prompt-mobile) | Mobile | Answered or closed; at most once per app version |
+
+#### Budget alerts offer (mobile)
+
+| Field | |
+|---|---|
+| Purpose | Offer [budget push](#budget-push) while setting up a budget |
+| Audience and conditions | A first budget was created successfully from an empty budget list and budget push is off |
+| Timing and frequency | On the new budget’s month or the fallback list, once per phone even if ignored |
+| Never when | During onboarding, in the demo, without push support, after permission was refused or if the phone cannot remember the offer |
+| Consent | Only “Turn on” asks for permission if needed and enables `budgetAlerts`. Email stays as it was |
+| Action | Turn on, decline or open notification settings. The offer explains that amounts stay off the lock screen |
+| Languages | All five |
+| How we know it works | `push_offer_shown` and `push_category_toggled` (`budgetAlerts`) |
+| Code | `apps/mobile/src/features/budgets/budget-create-route.tsx`, `apps/mobile/src/features/notifications/push-offer.tsx` |
+
+#### Card reminders offer (mobile)
+
+| Field | |
+|---|---|
+| Purpose | Offer [card payment push](#card-payment-push) alongside a statement |
+| Audience and conditions | The card owner views a loaded statement or imports transactions into a card and card reminders by push are off |
+| Timing and frequency | On the statement or import result, once per phone across both screens even if ignored |
+| Never when | During onboarding, in the demo, without push support, after permission was refused or if the phone cannot remember the offer |
+| Consent | Only “Turn on” asks for permission if needed and enables `creditCardDueReminders`. Email stays as it was |
+| Action | Turn on, decline or open notification settings. The offer explains that amounts stay off the lock screen |
+| Languages | All five |
+| How we know it works | `push_offer_shown` and `push_category_toggled` (`creditCardDueReminders`) |
+| Code | `apps/mobile/src/features/accounts/credit-card-statement-section.tsx`, `apps/mobile/src/features/transactions/transaction-import-review-route.tsx`, `apps/mobile/src/features/notifications/push-offer.tsx` |
 
 #### Home insights
 
@@ -1496,11 +1528,13 @@ the server's list of sent emails (`sent_email`). The register describes each sen
 | 2026-12-20 | A request for feedback | People who had signed up since October 2026 | An answer to every reply, and word when something they asked for ships |
 | 2026-12-28 | "Your account is still empty" | People who had signed up some time before and had no data | That it is the last email about it |
 
-## Open decisions
+<a id="open-decisions"></a>
 
-Seven questions for the maintainer. **Questions 1, 2, 5, 6 and 7 are decided. Only 3 and 4 remain open.**
-The open questions include a recommendation. When one is decided, write "Decided", the date and
-the choice here, and update the entries it changes.
+## Decisions
+
+**All seven decisions are settled.** Decisions 1, 2 and 4 through 7 use option B.
+Decision 3 uses option C. If a choice changes, record the date and update the affected
+catalogue entries.
 
 ### 1. Which message wins when several are due
 
@@ -1537,38 +1571,24 @@ never count.
 
 ### 3. Email and push about the same event
 
-**Status: open.**
+**Status: Decided (2026-12-29) — C.**
 
-**Today:** two separate switches. With both on, a budget, bank or card event sends an email and a
-push within about an hour. The email has the figures; the push does not.
-
-- **A.** Keep both.
-- **B.** Push first, and the email only if the push could not be delivered.
-- **C.** Keep both, and say in the notification settings, beside each push switch, that the email
-  goes too.
-
-**Recommendation: C.** Email is on and push is off by default, so having both is mostly a choice,
-and the two carry different things. B can lose a message: a phone can accept a push nobody sees.
+Keep both channels independent. The mobile app shows the
+matching email status beside each push switch. With both on, both messages can arrive.
+The email carries the figures and the push keeps amounts off the lock screen.
 
 ### 4. Push for new people
 
-**Status: open.**
+**Status: Decided (2026-12-29) — B.**
 
-**Today:** every push category starts off. The app offers only bank connection alerts, once per
-phone, after a bank is connected. Someone who imports or adds accounts by hand is never offered
-any.
-
-- **A.** Keep it.
-- **B.** Two more one-time offers, each at its moment: budget alerts after a first budget, card
-  reminders after a first card statement.
-- **C.** Ask for all notifications during onboarding.
-
-**Recommendation: B.** It keeps the promise that nothing is on without asking, and asks when the
-reason is clear. C asks before there is anything to be told about.
+Keep push off by default. Alongside the existing
+[bank offer](#phone-alerts-offer-mobile), offer [budget alerts](#budget-alerts-offer-mobile)
+after creating a first budget and [card reminders](#card-reminders-offer-mobile) on viewing
+or importing a card statement. Each offer appears once per phone, outside onboarding.
 
 ### 5. Moments with no message
 
-**Status: decided 2026-12-29 (option B).**
+**Status: Decided (2026-12-29) — B.**
 
 - **Decided 2026-12-28:** a bank access that ended keeps its [banner](#bank-alert-banner) and sends
   one [email](#bank-connection-alert) three days later, so it is no longer in this list.
@@ -1577,14 +1597,15 @@ reason is clear. C asks before there is anything to be told about.
   member sends [Removed from household](#removed-from-household) to the removed person (leaving
   voluntarily stays silent).
 
-**Today:** the remaining moments pass in silence.
+The remaining moments trigger no separate email or push notification.
 
 | Moment | What exists |
 |---|---|
 | A member leaves voluntarily | They disappear from the household settings |
 | An import fails after the person left | Nothing. The mobile app reopens an unfinished one |
 | A bank key lapses | The card on Home goes away |
-| First budget or first goal | Nothing beyond the page itself |
+| First budget | The mobile app can [offer budget alerts](#budget-alerts-offer-mobile) on the page |
+| First goal | Nothing beyond the page itself |
 | A goal is reached | The goal shows its progress |
 
 - **A.** Leave them all.

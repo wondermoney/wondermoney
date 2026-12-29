@@ -4416,18 +4416,24 @@
     "saveError": "Non è stato possibile confermare questa modifica. Le tue preferenze vengono aggiornate dal server.",
     "push": {
       "title": "Notifiche push",
-      "description": "Ricevi avvisi su questo telefono. Ognuno resta disattivato finché non lo attivi, e la prima volta il telefono ti chiede il permesso.",
+      "description": "Ricevi avvisi su questo telefono. Ognuno resta disattivato finché non lo attivi, e la prima volta il telefono ti chiede il permesso. Se attivi sia le email sia le notifiche push, ricevi entrambe.",
       "budgetAlerts": {
         "title": "Avvisi sul budget",
-        "description": "Quando una categoria del budget raggiunge l'80% o il 100% di quanto ha per il mese."
+        "description": "Quando una categoria del budget raggiunge l'80% o il 100% di quanto ha per il mese.",
+        "offerTitle": "Vuoi ricevere avvisi sul budget su questo telefono?",
+        "enabledTitle": "Gli avvisi sul budget sono attivi"
       },
       "creditCardDueReminders": {
         "title": "Promemoria di pagamento della carta",
-        "description": "Qualche giorno prima della scadenza di un estratto conto chiuso della carta."
+        "description": "Qualche giorno prima della scadenza di un estratto conto chiuso della carta.",
+        "offerTitle": "Vuoi ricevere promemoria di pagamento della carta su questo telefono?",
+        "enabledTitle": "I promemoria di pagamento della carta sono attivi"
       },
       "bankSyncAlerts": {
         "title": "Avvisi sulle connessioni bancarie",
-        "description": "Quando una connessione bancaria sta per scadere, è stata chiusa dalla banca o continua a non sincronizzarsi."
+        "description": "Quando una connessione bancaria sta per scadere, è stata chiusa dalla banca o continua a non sincronizzarsi.",
+        "offerTitle": "Vuoi ricevere avvisi sulle connessioni bancarie su questo telefono?",
+        "enabledTitle": "Gli avvisi sulle connessioni bancarie sono attivi"
       },
       "privacy": "Le notifiche non mostrano mai importi né commercianti. Apri l'app per vedere le cifre.",
       "denied": "Le notifiche di WonderMoney sono disattivate nelle impostazioni del telefono. Attivale lì, poi riprova.",
@@ -4440,13 +4446,17 @@
       "testNoDevice": "Attiva prima una notifica push, così questo telefono viene registrato.",
       "testError": "Non è stato possibile inviare la notifica di prova. Riprova.",
       "offer": {
-        "title": "Vuoi ricevere avvisi sulle connessioni bancarie su questo telefono?",
-        "message": "WonderMoney può avvisarti quando una connessione bancaria sta per scadere, è stata chiusa dalla banca o continua a non sincronizzarsi.",
         "turnOn": "Attiva",
         "notNow": "Non ora",
         "settings": "Altre notifiche",
-        "enabledTitle": "Gli avvisi sulle connessioni bancarie sono attivi",
-        "enabledMessage": "Puoi disattivarli quando vuoi nelle impostazioni delle notifiche."
+        "enabledMessage": "Puoi disattivarli quando vuoi nelle impostazioni delle notifiche.",
+        "privacy": "Nella schermata di blocco non compaiono importi."
+      },
+      "email": {
+        "active": "Le email restano attive.",
+        "paused": "Le email restano in pausa.",
+        "off": "Le email restano disattivate.",
+        "unknown": "Stato delle email non disponibile."
       }
     }
   },

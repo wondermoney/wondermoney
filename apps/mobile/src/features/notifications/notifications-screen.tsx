@@ -129,7 +129,7 @@ export function NotificationsScreen({
           />
         )}
       </SettingsSection>
-      {push ? <PushSection push={push} /> : null}
+      {push ? <PushSection push={push} emailRows={state.status === 'loaded' && !state.refreshFailed ? state.rows : []} /> : null}
     </SettingsPage>
   )
 }
@@ -169,7 +169,7 @@ function StreamToggleRow({ row, disabled, separated, onToggle }: {
 const PUSH_FAILURE_KEY = { denied: 'notifications.push.denied', unavailable: 'notifications.push.unavailable', error: 'notifications.push.saveError' } as const
 const PUSH_TEST_KEY = { sent: 'notifications.push.testSent', 'no-device': 'notifications.push.testNoDevice', error: 'notifications.push.testError' } as const
 
-function PushSection({ push }: { push: PushSectionState }) {
+function PushSection({ push, emailRows }: { push: PushSectionState; emailRows: readonly NotificationRowViewModel[] }) {
   const { t } = useTranslation()
   const { preferences } = push
   return (
@@ -188,6 +188,7 @@ function PushSection({ push }: { push: PushSectionState }) {
           {PUSH_CATEGORIES.map((category, index) => {
             const name = t(`notifications.push.${category}.title`)
             const checked = preferences[category]
+            const emailStatus = emailRows.find((row) => row.stream === category)?.view.status ?? 'unknown'
             return (
               <SettingsSwitchRow
                 key={category}
@@ -198,7 +199,9 @@ function PushSection({ push }: { push: PushSectionState }) {
                 separated={index > 0}
                 title={name}
                 value={checked}
-              />
+              >
+                <Text tone="muted" variant="label">{t(`notifications.push.email.${emailStatus}`)}</Text>
+              </SettingsSwitchRow>
             )
           })}
         </View>

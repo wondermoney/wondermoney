@@ -272,7 +272,7 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
           </View>
 
           {data.creditCardStatement ? (
-            <CreditCardStatementSection accountId={data.accountId} currency={data.originalCurrencyCode} locale={locale} onRetry={onRetryStatements} state={data.creditCardStatement} />
+            <CreditCardStatementSection ownCard={data.isOwnedByViewer} accountId={data.accountId} currency={data.originalCurrencyCode} locale={locale} onRetry={onRetryStatements} state={data.creditCardStatement} />
           ) : null}
 
           {data.installmentPlans && onOpenInstallmentPlan ? (

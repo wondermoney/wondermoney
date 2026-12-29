@@ -4416,18 +4416,24 @@
     "saveError": "No se pudo confirmar este cambio. Tus preferencias se están actualizando desde el servidor.",
     "push": {
       "title": "Notificaciones push",
-      "description": "Recibe avisos en este teléfono. Cada uno está desactivado hasta que lo activas, y el teléfono pide permiso la primera vez.",
+      "description": "Recibe avisos en este teléfono. Cada uno está desactivado hasta que lo activas, y el teléfono pide permiso la primera vez. Si activas el correo y las notificaciones push, recibes ambos.",
       "budgetAlerts": {
         "title": "Alertas de presupuesto",
-        "description": "Cuando una categoría del presupuesto alcanza el 80% o el 100% de lo que tiene para el mes."
+        "description": "Cuando una categoría del presupuesto alcanza el 80% o el 100% de lo que tiene para el mes.",
+        "offerTitle": "¿Recibir alertas de presupuesto en este teléfono?",
+        "enabledTitle": "Las alertas de presupuesto están activadas"
       },
       "creditCardDueReminders": {
         "title": "Recordatorios de pago de la tarjeta",
-        "description": "Unos días antes de que venza un extracto cerrado de la tarjeta."
+        "description": "Unos días antes de que venza un extracto cerrado de la tarjeta.",
+        "offerTitle": "¿Recibir recordatorios de pago de la tarjeta en este teléfono?",
+        "enabledTitle": "Los recordatorios de pago de la tarjeta están activados"
       },
       "bankSyncAlerts": {
         "title": "Alertas de conexiones bancarias",
-        "description": "Cuando una conexión bancaria está a punto de caducar, el banco la ha cerrado o sigue sin sincronizarse."
+        "description": "Cuando una conexión bancaria está a punto de caducar, el banco la ha cerrado o sigue sin sincronizarse.",
+        "offerTitle": "¿Recibir alertas de conexiones bancarias en este teléfono?",
+        "enabledTitle": "Las alertas de conexiones bancarias están activadas"
       },
       "privacy": "Las notificaciones nunca muestran importes ni comercios. Abre la aplicación para ver las cifras.",
       "denied": "Las notificaciones de WonderMoney están desactivadas en los ajustes del teléfono. Actívalas allí y vuelve a intentarlo.",
@@ -4440,13 +4446,17 @@
       "testNoDevice": "Activa primero una notificación push para registrar este teléfono.",
       "testError": "No se pudo enviar la notificación de prueba. Inténtalo de nuevo.",
       "offer": {
-        "title": "¿Recibir alertas de conexiones bancarias en este teléfono?",
-        "message": "WonderMoney puede avisarte cuando una conexión bancaria esté a punto de caducar, el banco la haya cerrado o siga sin sincronizarse.",
         "turnOn": "Activar",
         "notNow": "Ahora no",
         "settings": "Otras notificaciones",
-        "enabledTitle": "Las alertas de conexiones bancarias están activadas",
-        "enabledMessage": "Puedes desactivarlas cuando quieras en los ajustes de notificaciones."
+        "enabledMessage": "Puedes desactivarlas cuando quieras en los ajustes de notificaciones.",
+        "privacy": "No se muestran importes en la pantalla de bloqueo."
+      },
+      "email": {
+        "active": "El correo sigue activo.",
+        "paused": "El correo sigue en pausa.",
+        "off": "El correo sigue desactivado.",
+        "unknown": "Estado del correo no disponible."
       }
     }
   },

@@ -8,6 +8,13 @@ import { initMobileI18n } from '@/lib/i18n'
 import { AccountDetailScreen, type AccountDetailData } from './account-detail-screen'
 import { touchHeight } from '@/test/touch-target'
 
+jest.mock('@/features/notifications/push-offer', () => ({
+  PushOffer: ({ category }: { category: string }) => {
+    const Native = jest.requireActual<typeof import('react-native')>('react-native')
+    return <Native.Text>{category}</Native.Text>
+  },
+}))
+
 const mockStatementDetail = jest.fn()
 jest.mock('./use-credit-card-statement-detail', () => ({
   useCreditCardStatementDetail: () => mockStatementDetail(),
@@ -463,6 +470,15 @@ describe('credit card statement', () => {
     expect(retry).not.toHaveBeenCalled()
   })
 
+  it('keeps the offer for the card owner when a household member views a statement', async () => {
+    const { view } = await renderScreen({
+      status: 'loaded',
+      data: { ...openBanking, isOwnedByViewer: false, creditCardStatement: { status: 'loaded', statement, statements: [statement], creditLimit: null } },
+    })
+    expect(view.getByTestId('credit-card-statement')).toBeOnTheScreen()
+    expect(view.queryByText('creditCardDueReminders')).toBeNull()
+  })
+
   it('labels previously loaded statements after a refresh fails and retries the statement list', async () => {
     const onRetryStatements = jest.fn()
     const { view, retry } = await renderScreen(
@@ -480,6 +496,7 @@ describe('credit card statement', () => {
     const { view } = await renderScreen(
       { status: 'loaded', data: { ...openBanking, creditCard: { statementCloseDay: 31, paymentDueDay: 10, creditLimit: 1000, minimumPaymentPercent: null }, creditCardStatement: { status: 'loaded', statement, statements: [statement], creditLimit: 1000 } } },
     )
+    expect(view.getByText('creditCardDueReminders')).toBeOnTheScreen()
     expect(view.getByTestId('credit-card-statement')).toBeOnTheScreen()
     expect(view.getByText('Statement balance')).toBeOnTheScreen()
     expect(view.getAllByText(formatCurrency(200, { locale: 'en', currency: 'USD' })).length).toBeGreaterThan(0)

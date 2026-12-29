@@ -78,9 +78,10 @@ describe('TransactionImportRoute', () => {
 
   it('offers every account the person may write to, another member\'s shared one by whose it is, and no view-only one', async () => {
     mockParams = { accountId: '7' }
+    const creditCard = { statementCloseDay: 15, paymentDueDay: 5, creditLimit: null, minimumPaymentPercent: null }
     mockUseAccounts = () => ({ data: { accounts: [
-      accountsData.accounts[0],
-      { ...accountsData.accounts[0], accountKey: 9, accountName: 'Joint', isOwnedByViewer: false, ownerFirstName: 'Ana', myAccess: 'write' as const },
+      { ...accountsData.accounts[0], creditCard },
+      { ...accountsData.accounts[0], creditCard, accountKey: 9, accountName: 'Joint', isOwnedByViewer: false, ownerFirstName: 'Ana', myAccess: 'write' as const },
       { ...accountsData.accounts[0], accountKey: 10, accountName: 'Ana savings', isOwnedByViewer: false, ownerFirstName: 'Ana', isPrivate: true, myAccess: 'read' as const },
     ] }, isLoading: false })
     mockGetDocumentAsync.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///a.xml', name: 'a.xml' }] })
@@ -88,7 +89,10 @@ describe('TransactionImportRoute', () => {
     const view = await renderRoute()
     await fireEvent.press(view.getByRole('button', { name: 'Choose file' }))
     await view.findByTestId('review')
-    expect(mockReviewProps?.accounts).toEqual([{ id: 7, name: 'Daily account' }, { id: 9, name: 'Joint · Shared by Ana' }])
+    expect(mockReviewProps?.accounts).toEqual([
+      { id: 7, name: 'Daily account', ownCard: true },
+      { id: 9, name: 'Joint · Shared by Ana', ownCard: false },
+    ])
   })
 
   it('offers no closed account to import into', async () => {
@@ -113,7 +117,7 @@ describe('TransactionImportRoute', () => {
     const view = await renderRoute()
     await fireEvent.press(view.getByRole('button', { name: 'Choose file' }))
     await view.findByTestId('review')
-    expect(mockReviewProps?.accounts).toEqual([{ id: 7, name: 'Daily account' }])
+    expect(mockReviewProps?.accounts).toEqual([{ id: 7, name: 'Daily account', ownCard: false }])
   })
 
   it('preselects the account id from route params', async () => {
