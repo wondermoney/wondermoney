@@ -118,6 +118,16 @@ export async function recordBudgetCreated(
   });
 }
 
+export async function recordFirstManualTransaction(
+  em: EventEm,
+  subject: Subject,
+  properties: AnalyticsEventProperties<'first_manual_transaction_created'>,
+): Promise<void> {
+  await recordServiceEvent(em, subject, 'first_manual_transaction_created', properties, {
+    eventId: firstEventId('first_manual_transaction_created', subject),
+  });
+}
+
 export async function recordGoalCreated(
   em: EventEm,
   subject: Subject,

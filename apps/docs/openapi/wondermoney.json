@@ -10207,7 +10207,7 @@
     },
     "/v1/account/offline": {
       "post": {
-        "description": "**Required scope:** `write`.\n\nAnswers 201 with no JSON body. Read the new account from `GET /v1/account`.",
+        "description": "**Required scope:** `write`.\n\nSet `returnAccountKey` to true to receive the new account key. Otherwise the response has no JSON body.",
         "security": [
           {
             "bearerAuth": []
@@ -10268,6 +10268,9 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 100
+                  },
+                  "returnAccountKey": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -10281,7 +10284,23 @@
         },
         "responses": {
           "201": {
-            "description": "Success. The response has no body."
+            "description": "Successful response. It has this body only when returnAccountKey is true, and no body otherwise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accountKey": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "accountKey"
+                  ]
+                }
+              }
+            }
           },
           "401": {
             "description": "The token is missing, malformed or revoked.",
@@ -14293,6 +14312,12 @@
                   "description": {
                     "type": "string",
                     "maxLength": 500
+                  },
+                  "entryPoint": {
+                    "type": "string",
+                    "enum": [
+                      "onboarding"
+                    ]
                   },
                   "exchangeRate": {
                     "type": "string"

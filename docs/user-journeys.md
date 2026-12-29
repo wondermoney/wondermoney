@@ -86,7 +86,10 @@ flowchart TD
   rescue -- "otherwise" --> homeTip["Open Home"]
   consent --> data["First transactions"]
   import --> data
-  hand --> empty["Account with no transactions"]
+  hand -- "Mobile setup: save and add" --> entry["Review a transaction"]
+  entry -- "Confirm" --> data
+  entry -- "Cancel" --> empty
+  hand -- "Save account only" --> empty["Account with no transactions"]
   nothing --> first["First reminder, about 1 hour later"]
   empty --> first
   setup -- "left waiting" --> first
@@ -102,7 +105,7 @@ flowchart TD
 | Cannot activate the key | Checks the application or pastes an existing key, with a statement import option where available | The same | [Bank key troubleshooting](#bank-key-troubleshooting) from the first failed attempt, then [bank key lapse rescue](#bank-key-lapse-rescue) if the key expires without data |
 | Comes back from the bank | A notice says whether it worked | The same, then an offer of phone alerts | [Bank connection result](#bank-connection-result), [phone alerts offer](#phone-alerts-offer-mobile) |
 | Imports a statement | From onboarding, Home or an account | The same | None while it goes well |
-| Adds an account by hand | The account's page offers its first transactions | The same | [Empty account actions](#empty-account-actions) |
+| Adds an account by hand | The account's page offers its first transactions | During setup, save and add a transaction or save just the account | [Empty account actions](#empty-account-actions) |
 | Not ready to add an account | A quiet option below the ways in opens a made-up household to look at | The same | [Example data](#example-data) |
 | Does nothing | Home shows three ways to start | The same | [First account card](#first-account-card), then the [first reminder](#first-reminder) and the [last reminder](#last-reminder) |
 | First data arrives | Home fills in | The same | [Your first transactions are in](#your-first-transactions-are-in) |
@@ -959,6 +962,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | [Mobile pairing confirmation](#mobile-pairing-confirmation) | Mobile | Confirmed or cancelled |
 | [First server setup](#first-server-setup-web) | Web | The first account exists |
 | [Onboarding](#onboarding-web) | [Web](#onboarding-web), [mobile](#onboarding-mobile) | Skipped or finished |
+| [First manual entry](#first-manual-entry-mobile) | Mobile | The first transaction on the new account |
 | [Calculator handoff review](#calculator-handoff-review) | Web | Saved or discarded |
 | [Calculator account bridge](#calculator-account-bridge) | Web | Setup chosen, skipped or an account appears |
 | [First account card](#first-account-card) | Web, mobile | The first account exists |
@@ -1054,6 +1058,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Languages | All five |
 | How we know it works | `onboarding_step_viewed`, `onboarding_step_skipped`, `onboarding_goals_selected` and `onboarding_completed` |
 | Code | `apps/mobile/src/features/onboarding/onboarding-screen.tsx`, `apps/mobile/src/features/onboarding/onboarding-gate.hook.ts` |
+
+#### First manual entry (mobile)
+
+| Field | |
+|---|---|
+| Purpose | Let someone who chose manual setup record a transaction as soon as they save the account |
+| Audience and conditions | People reviewing a manual account during [onboarding](#onboarding-mobile), including after skipping the bank |
+| Timing and frequency | Once at review. Saving the account finishes setup. Until a real transaction arrives, [empty account actions](#empty-account-actions) remain available even with an opening balance |
+| Never when | Creating an account outside onboarding or on the statement import path. An uncertain save or a server that returns no account key never opens the transaction form. Only the new, open, writable manual account owned by the caller qualifies |
+| Consent | Both saves are optional and confirmed separately. Usage analytics can be turned off in Privacy. No new email or push |
+| Action | Save the account only, or save and open Add transaction with that account selected. Retry a delayed account read without saving again. Back or Close leaves the saved account available. Confirm the transaction to see the ledger |
+| Languages | All five |
+| How we know it works | With usage analytics on, compare `onboarding_step_viewed` for `first_transaction` when the form is ready with the API's `first_manual_transaction_created` for `platform=mobile` and `entry_point=onboarding`. The latter uses one event ID per person, separate from `onboarding_completed`. Other manual entries use `entry_point=other`. Neither event includes account or transaction details |
+| Code | `apps/mobile/src/features/onboarding/onboarding-create-account-route.tsx`, `apps/mobile/src/features/transactions/manual-transaction-route.tsx`, `apps/api/src/controller/account/transactions.ts` |
 
 #### Calculator handoff review
 

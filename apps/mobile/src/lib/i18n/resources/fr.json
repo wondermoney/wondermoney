@@ -720,6 +720,8 @@
     "manualContext": "C’est à vous de tenir le solde de ce compte à jour. Ce solde n’est pas une vraie transaction, et WonderMoney ne peut effectuer aucune transaction sur ce compte.",
     "conversionContext": "Si ce n’est pas votre devise principale, le solde converti peut rester indisponible tant qu’il n’y a pas de taux de change.",
     "edit": "Modifier les détails",
+    "saveAndAdd": "Enregistrer et ajouter une transaction",
+    "saveOnly": "Enregistrer le compte uniquement",
     "confirm": "Créer le compte manuel",
     "creating": "Création du compte…",
     "unknownTitle": "Le résultat est inconnu",

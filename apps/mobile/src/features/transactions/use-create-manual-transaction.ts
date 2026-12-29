@@ -26,7 +26,7 @@ export function classifyManualTransactionFailure(error: unknown): ManualTransact
   return 'unknown'
 }
 
-export function useCreateManualTransaction() {
+export function useCreateManualTransaction(entryPoint?: 'onboarding') {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useCreateManualTransaction requires an authenticated runtime')
   const queryClient = useQueryClient()
@@ -40,7 +40,7 @@ export function useCreateManualTransaction() {
       dispatched.current = true
       try {
         return await runtime.apiClient.write(createManualTransactionEndpoint(frozen.accountId), {
-          body: frozen.payload,
+          body: entryPoint ? { ...frozen.payload, entryPoint } : frozen.payload,
           commit: () => { refreshAfterTransactionChange(queryClient, runtime.epochId, 'added') },
         })
       } catch (error) {

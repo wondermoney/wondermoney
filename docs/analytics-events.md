@@ -54,6 +54,7 @@ offline at sign-up (`signup-country.ts` in the API), when it is known.
 | `first_account_created` | server | service | Activation | The first account_created of this person; later ones repeat its event id, so the outbox keeps only the first.<br>`method`: `manual`, `bank_connection`, `import`. As on account_created.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
 | `first_budget_created` | server | service | Activation | The first budget_created of this person; later ones repeat its event id.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
 | `first_goal_created` | server | service | Activation | The first goal_created of this person; later ones repeat its event id.<br>`type`: `save_up`, `debt_paydown`. As on goal_created.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
+| `first_manual_transaction_created` | server | service | Activation | The first transaction this person saved through the manual entry form. As for first_account_created, later saves repeat the event id. Opening balances are excluded.<br>`entry_point`: `onboarding`, `other`. Whether the entry followed the mobile save-and-add choice. Older clients count as other.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
 | `first_portfolio_created` | server | service | Activation | The first portfolio_created of this person; later ones repeat its event id.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
 | `goal_created` | server | service | Activation | A goal was created.<br>`type`: `save_up`, `debt_paydown`. Saving towards an amount, or paying down a debt.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
 | `household_invite_accepted` | server | service | Activation | Someone joined a household with an invite, as the person who joined: a new account signing up with it, or an existing one confirming it.<br>`role`: `admin`, `member`, `viewer`. The role they joined with.<br>`via`: `signup`, `existing_account`. A new account signing up with the invite, or an existing account confirming it.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
@@ -68,8 +69,8 @@ offline at sign-up (`signup-country.ts` in the API), when it is known.
 | `onboarding_completed` | web, mobile | behavioural | Activation | The person finished onboarding.<br>none |
 | `onboarding_goals_selected` | web, mobile | behavioural | Activation | The person's onboarding goals ("What do you want to improve first?") were saved to their account: chosen in onboarding, or the answer the browser or phone kept from before uploaded once, while the account held none. Sent by the clients rather than the server, so the answer joins the person's usage events.<br>`goals`: a list of up to 2 of `all_in_one`, `spending`, `budget`, `credit_card`, `investments_net_worth`, `financial_freedom`, `exploring`. The goals, in the order they were chosen.<br>Sets the person property `onboarding_goals` to `goals`, once the person is identified. |
 | `onboarding_started` | web | behavioural | Activation | The person began onboarding, once per browser (the progress is kept in browser storage).<br>none |
-| `onboarding_step_skipped` | web, mobile | behavioural | Activation | The person skipped a step of onboarding or the mobile intro.<br>`step`: `welcome`, `budget`, `goals`, `privacy`, `save`, `account`, `sync_value`, `completion`. The onboarding or intro step. |
-| `onboarding_step_viewed` | web, mobile | behavioural | Activation | A step of onboarding or the mobile intro was shown, once per step and visit.<br>`step`: `welcome`, `budget`, `goals`, `privacy`, `save`, `account`, `sync_value`, `completion`. The onboarding or intro step. |
+| `onboarding_step_skipped` | web, mobile | behavioural | Activation | The person skipped a step of onboarding or the mobile intro.<br>`step`: one of 9 values, [listed below](#onboarding_step_skipped-step). The onboarding or intro step. |
+| `onboarding_step_viewed` | web, mobile | behavioural | Activation | A step of onboarding or the mobile intro was shown, once per step and visit.<br>`step`: one of 9 values, [listed below](#onboarding_step_viewed-step). The onboarding or intro step. |
 | `portfolio_created` | server | service | Activation | An investment portfolio was created.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
 | `portfolio_transaction_created` | server | service | Activation | A trade, dividend or cash movement was added to a portfolio by hand. Rows an import writes are import_committed instead.<br>`type`: `buy`, `sell`, `dividend`, `deposit`, `withdrawal`, `offer`, `other`. The kind of transaction; `other` for a type added after this list.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
 | `push_category_toggled` | mobile | behavioural | Retention | The person turned a push notification category on or off in the mobile app (from notification settings or an in-app push offer), recorded once the server accepts the change.<br>`category`: `budgetAlerts`, `bankSyncAlerts`, `creditCardDueReminders`. Which push category was changed.<br>`enabled`: true or false. Whether the category is now on or off. |
@@ -506,6 +507,34 @@ Values of `nudge` on `in_app_nudge_interacted`:
 - `demo_banner`
 - `calculator_review`
 - `calculator_bridge`
+
+### onboarding_step_skipped-step
+
+Values of `step` on `onboarding_step_skipped`:
+
+- `welcome`
+- `budget`
+- `goals`
+- `privacy`
+- `save`
+- `account`
+- `first_transaction`
+- `sync_value`
+- `completion`
+
+### onboarding_step_viewed-step
+
+Values of `step` on `onboarding_step_viewed`:
+
+- `welcome`
+- `budget`
+- `goals`
+- `privacy`
+- `save`
+- `account`
+- `first_transaction`
+- `sync_value`
+- `completion`
 
 ## Legacy web names
 

@@ -93,6 +93,13 @@ describe('the catalogue of messages in docs/user-journeys.md', () => {
     expect(rescue?.fields.get('How we know it works')).toContain('campaign `bank_key_lapse_rescue`');
   });
 
+  it('distinguishes opening the first manual form from a confirmed entry under usage analytics', () => {
+    const entry = entries.find(({ fields }) => fields.get('Code')?.includes('onboarding-create-account-route.tsx'));
+    expect(entry?.fields.get('Consent')).toMatch(/usage analytics/i);
+    expect(entry?.fields.get('How we know it works')).toContain('`onboarding_step_viewed`');
+    expect(entry?.fields.get('How we know it works')).toContain('`first_manual_transaction_created`');
+  });
+
   it('fills every field of every entry', () => {
     const incomplete = entries.flatMap(({ fields, title }) => FIELDS
       .filter((name) => !fields.get(name))

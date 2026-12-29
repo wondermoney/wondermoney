@@ -720,6 +720,8 @@
     "manualContext": "You are responsible for keeping this account's balance current. The balance is not a real transaction, and WonderMoney cannot transact with this account.",
     "conversionContext": "If this is not your primary currency, a converted balance may be unavailable until an exchange rate is available.",
     "edit": "Edit details",
+    "saveAndAdd": "Save and add a transaction",
+    "saveOnly": "Save account only",
     "confirm": "Create manual account",
     "creating": "Creating account",
     "unknownTitle": "The outcome is unknown",

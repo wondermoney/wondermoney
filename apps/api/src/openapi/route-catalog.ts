@@ -532,10 +532,11 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'POST /v1/account/offline': {
     tag: 'Accounts',
     summary: 'Create a manual account',
-    description: 'Answers 201 with no JSON body. Read the new account from `GET /v1/account`.',
+    description: 'Set `returnAccountKey` to true to receive the new account key. Otherwise the response has no JSON body.',
     request: createOfflineAccountRequestSchema,
     status: 201,
-    noContent: true,
+    response: z.object({ accountKey: z.number().int().positive() }),
+    bodyOnlyWhen: 'when returnAccountKey is true',
   },
   'POST /v1/account/transaction/:transactionId/reimbursements': {
     tag: 'Transactions',
