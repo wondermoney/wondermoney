@@ -1149,7 +1149,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Purpose | Help someone pick up one unfinished task on Home |
 | Audience and conditions | A signed-in person with a previous visit on this browser or phone in the same account and household. The fresh review summary must include a transaction they can change |
 | Timing and frequency | On a direct return to Home after at least 30 elapsed days. Every signed-in visit replaces one local timestamp and scope, even on another screen. Dismissing, following the link, leaving Home or backgrounding ends the offer. Signing out clears the record |
-| Never when | First visit, unknown history, unavailable storage, demo, viewer, hidden latest transactions, a member filter, a deep link, an empty or failed review, bank alerts, a waiting bank key or a pending web import review |
+| Never when | First visit, unknown history, unavailable storage, demo, viewer, hidden latest transactions, a member filter, a deep link, an empty or failed review, bank alerts, a waiting bank key or a pending web import review. Joining a household on mobile clears the previous visit, even when rejoining the same household |
 | Consent | Local UI state only. No analytics or email history is used. Server retention stays the same. Usage analytics is optional |
 | Action | Review one transaction. The usual review row moves up under the Home lead. Web opens the review inbox and mobile opens Transactions filtered to unreviewed rows. Not now leaves the usual row in place |
 | Languages | All five |

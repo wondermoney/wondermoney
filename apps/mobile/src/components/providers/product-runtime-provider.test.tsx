@@ -1188,6 +1188,19 @@ describe('ProductRuntimeProvider signup attribution', () => {
 })
 
 describe('ProductRuntimeProvider household invites', () => {
+  it('clears return history on an in-app join, but leaves the new visit intact on dismissal', async () => {
+    ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue('provisioned')
+    const harness = await createHarness()
+    const setItem = jest.spyOn(SecureStore, 'setItem').mockImplementation(() => undefined)
+    await act(() => harness.current().setJoinScope('b'.repeat(64)))
+    expect(setItem).toHaveBeenCalledWith(VISIT_KEY, '')
+    setItem.mockClear()
+    await act(() => harness.current().setJoinScope(undefined))
+    expect(setItem).not.toHaveBeenCalledWith(VISIT_KEY, '')
+    setItem.mockRestore()
+    await harness.cleanup()
+  })
+
   it('threads a pending invite token into provisioning and clears it afterward', async () => {
     ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue({ joinScope: 'a'.repeat(64) })
     setPendingInviteToken('invite-tok-1')

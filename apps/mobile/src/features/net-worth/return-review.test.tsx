@@ -1,9 +1,14 @@
-import { act, fireEvent, render } from '@testing-library/react-native'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import { recordVisit } from '@wondermoney/shared/return-visit'
 import * as SecureStore from 'expo-secure-store'
 import { I18nextProvider } from 'react-i18next'
 import { AppState, type AppStateStatus } from 'react-native'
 
+import { AppSessionProvider } from '@/components/providers/app-session-context'
+import { AuthenticatedRouteBoundary } from '@/components/providers/authenticated-route-boundary'
+import { ProductRuntimeProvider } from '@/components/providers/product-runtime-provider'
+import { OnboardingGate } from '@/features/onboarding/onboarding-gate'
 import { initMobileI18n } from '@/lib/i18n'
 
 import { ReturnReview } from './return-review'
@@ -20,7 +25,10 @@ jest.mock('expo-secure-store', () => ({
   getItem: () => mockStored,
   setItem: (_key: string, value: string) => { mockStored = value },
 }))
-jest.mock('expo-router', () => ({ usePathname: () => mockPath, useGlobalSearchParams: () => ({}) }))
+jest.mock('expo-router', () => ({
+  usePathname: () => mockPath, useGlobalSearchParams: () => ({}), useRouter: () => ({ replace: mockNavigate }),
+}))
+jest.mock('@/lib/auth/provision-app-user', () => ({ provisionAppUser: async () => ({ joinScope: 'a'.repeat(64) }) }))
 jest.mock('@/components/providers/server-switch-provider', () => ({ useServerSwitch: () => ({ apiBaseUrl: 'local' }) }))
 jest.mock('@/features/self/use-self-resource', () => ({ useProfile: () => ({
   isSuccess: true, data: { profile: { demo: false, reviewScope: mockScope } },
@@ -89,4 +97,42 @@ it('dismissal lasts across backgrounding and reopening Home', async () => {
   await view.unmount()
   expect((await open()).queryByRole('button')).toBeNull()
   expect(mockTrack.mock.calls.map(([, event]) => event.action)).toEqual(['shown', 'dismissed'])
+})
+
+it.each([false, true])('a household rejoin owns Home even after dismissal (late profile: %s)', async late => {
+  recordVisit(SecureStore, 'local/person-household', now - month)
+  if (late) mockScope = ''
+  const i18n = await initMobileI18n('en')
+  const client = new QueryClient()
+  const read = jest.fn().mockImplementation(async ({ path }) => path === '/v1/household/join-guide'
+    ? { joinScope: 'a'.repeat(64), role: 'member', hasAccounts: true }
+    : { onboarding: { required: true, completed: false } })
+  const view = await render(
+    <QueryClientProvider client={client}>
+      <I18nextProvider i18n={i18n}>
+        <AppSessionProvider session={{ user: { id: 'synthetic' } } as never}>
+          <ProductRuntimeProvider auth={{} as never} transport={{} as never}
+            createRuntime={({ epochId, principalId }) => ({ epochId, principalId, apiClient: { read, readRaw: jest.fn(), write: jest.fn() } })}>
+            <AuthenticatedRouteBoundary>
+              <OnboardingGate>
+                <ReturnVisitProvider><Home blocked={false} /></ReturnVisitProvider>
+              </OnboardingGate>
+            </AuthenticatedRouteBoundary>
+          </ProductRuntimeProvider>
+        </AppSessionProvider>
+      </I18nextProvider>
+    </QueryClientProvider>,
+  )
+  await view.findByText(i18n.t('household.guide.title'))
+  expect(mockNavigate).not.toHaveBeenCalled()
+  expect(mockTrack).not.toHaveBeenCalled()
+  if (late) expect(mockStored).toBe('')
+  mockScope = 'person-household'
+  await fireEvent.press(view.getByRole('button', { name: i18n.t('household.guide.skip') }))
+  await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/onboarding'))
+  expect(view.queryByText('Review now')).toBeNull()
+  expect(mockTrack).not.toHaveBeenCalled()
+  await view.unmount()
+  client.clear()
+  expect((await open()).queryByText('Review now')).toBeNull()
 })

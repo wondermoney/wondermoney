@@ -242,10 +242,14 @@ const defaultBeforeSignOut = (runtime: ProductRuntime) => unregisterPushDevice({
 
 function forgetLocalProgress() {
   forgetRatingProgress()
+  forgetReturnVisit()
+}
+
+function forgetReturnVisit() {
   try {
     SecureStore.setItem(VISIT_KEY, '')
   } catch {
-    // Locked storage cannot prevent sign-out.
+    // Locked storage cannot prevent a sign-out or a household change.
   }
 }
 
@@ -399,6 +403,9 @@ export function ProductRuntimeProvider({
     const superseded = () => startVersion !== activationVersion.current || epoch !== epochCounter.current
     if (superseded()) return
     const open = (result: typeof outcome) => {
+      // Rejoining the same household can reuse its scope. The guide owns this arrival,
+      // even if the new profile isn't available before the person closes the app.
+      if (typeof result === 'object') forgetReturnVisit()
       setJoinScope(typeof result === 'object' ? result.joinScope : undefined)
       starting.current = false
       runtimeRef.current = next
@@ -614,7 +621,9 @@ export function ProductRuntimeProvider({
     runtime,
     joinScope,
     setJoinScope: (scope) => {
-      if (runtime && runtime === runtimeRef.current) setJoinScope(scope)
+      if (!runtime || runtime !== runtimeRef.current) return
+      if (scope) forgetReturnVisit()
+      setJoinScope(scope)
     },
     signInWithPassword,
     signInWithIdToken,

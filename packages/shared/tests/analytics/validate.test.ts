@@ -109,6 +109,22 @@ describe('analyticsEventProblems', () => {
     }
   });
 
+  it('keeps household joins and review completions distinct without local visit details', () => {
+    const event = 'in_app_nudge_interacted';
+    const actions = ANALYTICS_EVENTS[event].properties.action.values;
+    expect(actions.filter(action => action === 'completed')).toHaveLength(1);
+    for (const surface of ['web', 'mobile'] as const) {
+      for (const [nudge, action] of [
+        ['household_join', 'clicked'],
+        ['first_spending', 'completed'],
+        ['return_review', 'completed'],
+      ]) {
+        expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { nudge, action })).toEqual([]);
+        expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { nudge, action, reviewScope: 'local' })).not.toEqual([]);
+      }
+    }
+  });
+
   it('accepts an event with exactly its properties', () => {
     expect(
       analyticsEventProblems(FIXTURE, 'web', 'report_viewed', {
