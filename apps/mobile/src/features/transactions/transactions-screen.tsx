@@ -67,6 +67,8 @@ import { TransactionSplitScreen } from './transaction-split-screen'
 import { BULK_TRANSACTION_LIMIT, signedAmountEdit, type TransactionFilters, type TransactionSplitLineRequest, type TransferDestinationType, type TransferEditDraft } from './transactions-contract'
 import { DEFAULT_RANGE_DAYS, formatMonth, formatRange, formatShortDate, monthKey, presetFor, presetRange, RANGE_PRESETS, type RangePreset } from './transactions-date-range'
 import { REVIEW_FILTERS, withNeedsReview } from './transactions-link'
+import { ReviewCategoryPicker } from './review-category-picker'
+import { FirstSpendingInsight } from './first-spending-insight'
 import { TransactionsLead } from './transactions-lead'
 import { canSplitTransaction, splitCategoryCount } from './transactions-split-view-model'
 import type { TransactionViewModel } from './transactions-view-model'
@@ -214,7 +216,7 @@ const NO_READ_ONLY_ACCOUNTS: ReadonlySet<number> = new Set()
 export function TransactionsScreen(props: Props) {
   const { filters } = props
   // The merchant text is left out: remounting while someone types would drop the keyboard.
-  const serverScope = `${filters.fromDate ?? ''}|${filters.toDate ?? ''}|${filters.timeZone ?? ''}|${filters.needsReview ?? false}|${filters.includeHidden ?? false}|${(filters.tagIds ?? []).join(',')}|${(filters.memberKeys ?? []).join(',')}|${(filters.accountIds ?? []).join(',')}|${(filters.categoryIds ?? []).join(',')}|${(filters.transactionTypes ?? []).join(',')}|${filters.limit ?? 100}`
+  const serverScope = `${filters.uncategorized ?? false}|${filters.fromDate ?? ''}|${filters.toDate ?? ''}|${filters.timeZone ?? ''}|${filters.needsReview ?? false}|${filters.includeHidden ?? false}|${(filters.tagIds ?? []).join(',')}|${(filters.memberKeys ?? []).join(',')}|${(filters.accountIds ?? []).join(',')}|${(filters.categoryIds ?? []).join(',')}|${(filters.transactionTypes ?? []).join(',')}|${filters.limit ?? 100}`
   // Held above the keyed content so changing a server filter from inside the
   // sheet (which remounts the content) does not snap the sheet shut.
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -323,6 +325,8 @@ function TransactionsContent({
     return () => clearTimeout(timer)
   }, [filters, merchantDraft, merchantFilter, onFiltersChange])
   const period = presetFor(filters)
+  const spendingReview = filters.uncategorized === true
+  const exitReview = () => onFiltersChange(presetRange(DEFAULT_RANGE_DAYS))
   /** How many filters in the sheet are doing something. The date range has its own control. */
   const tagFilter = filters.tagIds ?? []
   // One member or Shared; only the all-accounts ledger filters by member.
@@ -339,6 +343,7 @@ function TransactionsContent({
   // was a second control per transaction that most visits never use.
   const [selecting, setSelecting] = useState(false)
   const [actionsOpen, setActionsOpen] = useState(false)
+  const [categoryReviewId, setCategoryReviewId] = useState<number | null>(null)
   const [rowMenuId, setRowMenuId] = useState<number | null>(null)
   const [visibleCount, setVisibleCount] = useState(50)
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<number>>(new Set())
@@ -481,6 +486,7 @@ function TransactionsContent({
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
         <View style={styles.failure}>
+          {spendingReview ? <UiButton label={t('transactions.insight.showAll')} variant="link" onPress={exitReview} /> : null}
           {perAccount || state.status === 'not-found' || state.status === 'invalid-account' ? <BackControl fallback="/accounts" onPress={onBack} /> : null}
           <Text accessibilityRole="header" variant="section">{t(`transactions.${key}.title`)}</Text>
           <Text tone="muted" variant="meta">{t(`transactions.${key}.message`)}</Text>
@@ -820,6 +826,7 @@ function TransactionsContent({
       onMarkReviewed={markReviewed}
       onStartEditAmount={startEditAmount}
       onOpenMenu={openRowMenu}
+      onChooseCategory={spendingReview && onAssignCategory && !members.readOnly ? setCategoryReviewId : undefined}
       onCreateRule={onCreateRule}
       onOpenInstallmentPlan={onOpenInstallmentPlan}
       onSplit={openSplit}
@@ -883,6 +890,7 @@ function TransactionsContent({
   const allValue = ''
 
   const menuRow = rowMenuId === null ? null : loaded.find((row) => row.id === rowMenuId) ?? null
+  const reviewRow = spendingReview ? loaded.find((row) => row.id === categoryReviewId && !row.isSplit && isWritable(row)) : undefined
   const menuEditable = menuRow ? isWritable(menuRow) : false
   type RowAction = 'details' | 'review' | 'edit' | 'tags' | 'spentBy' | 'transfer' | 'notTransfer' | 'destination' | 'select' | 'delete'
   const canRetype = Boolean(onSetTransfer) && menuRow !== null && menuEditable && menuRow.direction !== 'unknown' && !mutationPending
@@ -895,7 +903,7 @@ function TransactionsContent({
     ...(canRetype && !menuRow.isTransfer ? [{ value: 'transfer' as const, label: t('transactions.transfer.mark') }] : []),
     ...(canRetype && menuRow.isTransfer && menuRow.direction === 'debit' ? [{ value: 'destination' as const, label: t('transactions.transfer.chooseDestination') }] : []),
     ...(canRetype && menuRow.isTransfer ? [{ value: 'notTransfer' as const, label: t('transactions.transfer.unmark') }] : []),
-    ...(menuEditable && bulkAvailable && !scopeLocked ? [{ value: 'select' as const, label: t('transactions.select') }] : []),
+    ...(!spendingReview && menuEditable && bulkAvailable && !scopeLocked ? [{ value: 'select' as const, label: t('transactions.select') }] : []),
     ...(menuEditable && onDeleteOne && !mutationPending ? [{ value: 'delete' as const, label: t('transactions.bulk.deleteOne') }] : []),
   ] : []
   const runRowAction = (action: RowAction) => {
@@ -951,8 +959,19 @@ function TransactionsContent({
         />
       ) : null}
 
+      {lead && !perAccount && hasAnyTransactions && state.status === 'loaded' && !spendingReview && !selecting && !scopeLocked &&
+        period === DEFAULT_RANGE_DAYS && advancedFilterCount === 0 && !filters.excludeNonSpending && !focusTransactionId ? (
+          <FirstSpendingInsight writable={!!accountCount && !!onCreate && !!onAssignCategory && !members.readOnly} onReview={onFiltersChange} />
+        ) : null}
+
       <View style={styles.ledgerControls}>
-        <View accessibilityLabel={t('transactions.filters')} style={styles.controlRow}>
+        {spendingReview ? (
+          <View>
+            <Text accessibilityRole="header" variant="metaStrong">{t('transactions.insight.review')}</Text>
+            <Text variant="meta" tone="muted">{rangeLabel}</Text>
+            <UiButton variant="link" disabled={scopeLocked || selecting} label={t('transactions.insight.showAll')} onPress={exitReview} />
+          </View>
+        ) : <View accessibilityLabel={t('transactions.filters')} style={styles.controlRow}>
           <UiButton
             accessibilityLabel={`${t('transactions.dateRange')}, ${rangeLabel}`}
             disabled={scopeLocked}
@@ -973,7 +992,7 @@ function TransactionsContent({
             size="sm"
             variant="secondary"
           />
-        </View>
+        </View>}
         {state.status === 'refresh-error' ? (
           <View accessibilityRole="alert" style={[styles.notice, { borderColor: palette.border }]}>
             <Text variant="meta">{t('transactions.stale')}</Text>
@@ -1157,7 +1176,7 @@ function TransactionsContent({
   // "Nothing recorded yet" only when there is nothing at all, as on web: a filter or a date range
   // that matches nothing (rows older than the 60 days shown, say) keeps the filters and says so,
   // and so does a filter set on a ledger whose only rows are opening balances.
-  const narrowed = advancedFilterCount > 0 || (period !== DEFAULT_RANGE_DAYS && period !== 'all')
+  const narrowed = spendingReview || advancedFilterCount > 0 || (period !== DEFAULT_RANGE_DAYS && period !== 'all')
   const emptyKind = accountCount === 0 ? 'noAccount' : loaded.length === 0 && hasAnyTransactions !== true && !narrowed ? 'domain' : 'filtered'
   // Only the date range left to widen: the hint says so, and there is no filter to clear.
   const emptyMessage = emptyKind === 'filtered' && advancedFilterCount === 0 ? 'transactions.empty.filtered.dateRangeMessage' : `transactions.empty.${emptyKind}.message`
@@ -1189,13 +1208,24 @@ function TransactionsContent({
         ListEmptyComponent={filtered.length === 0 ? (
           <View style={styles.empty}>
             <Text accessibilityRole="header" variant="bodyStrong">{t(`transactions.empty.${emptyKind}.title`)}</Text>
-            <Text tone="muted" variant="meta">{t(emptyMessage)}</Text>
+            {!spendingReview ? <Text tone="muted" variant="meta">{t(emptyMessage)}</Text> : null}
             {/* Nothing recorded yet: the first transactions, added or from a statement. */}
             {emptyKind === 'domain' ? <FirstTransactionsActions onAdd={onCreate} onImport={onImport} /> : null}
             {emptyKind === 'filtered' && advancedFilterCount > 0 ? <UiButton label={t('transactions.clearFilters')} onPress={() => { setMerchantDraft(''); onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, timeZone: filters.timeZone, limit: filters.limit }) }} size="sm" variant="outline" /> : null}
           </View>
         ) : undefined}
       />
+
+      {reviewRow && onAssignCategory && !members.readOnly ? (
+        <ReviewCategoryPicker
+          key={reviewRow.id}
+          description={reviewRow.title ?? t('transactions.unnamed')}
+          categories={categoryChoices}
+          status={categories.status}
+          onApply={(id) => onAssignCategory([reviewRow.id], id)}
+          onClose={() => setCategoryReviewId(null)}
+        />
+      ) : null}
 
       {bulkOpen ? (
         // Web's TransactionReviewControl: a bar pinned under the list while rows are selected.
@@ -1375,6 +1405,7 @@ type TransactionRowProps = Readonly<{
   onMarkReviewed: (id: number) => void
   onStartEditAmount: (item: TransactionViewModel) => void
   onOpenMenu: (id: number) => void
+  onChooseCategory?: (id: number) => void
   onCreateRule?: (item: TransactionViewModel) => void
   onOpenInstallmentPlan?: (item: TransactionViewModel) => void
   /** Opens the full-screen split editor for this row. */
@@ -1436,6 +1467,7 @@ const TransactionRow = memo(function TransactionRow({
   onMarkReviewed,
   onStartEditAmount,
   onOpenMenu,
+  onChooseCategory,
   onCreateRule,
   onOpenInstallmentPlan,
   onSplit,
@@ -1567,6 +1599,9 @@ const TransactionRow = memo(function TransactionRow({
         ) : null}
         <TagChips tags={item.tags} />
       </ListRow>
+      {onChooseCategory && editable && !item.isSplit ? (
+        <UiButton label={t('transactions.chooseCategory')} accessibilityLabel={t('transactions.insight.edit', { description: title })} variant="link" disabled={mutationPending} onPress={() => onChooseCategory(item.id)} />
+      ) : null}
       {expanded && item.synthetic ? (
         <View style={[styles.details, { backgroundColor: palette.muted }]}>
           <OpeningBalanceDetails item={item} locale={locale} onSave={item.openingBalanceEditable && !readOnly ? onSaveOpeningBalance : undefined} />

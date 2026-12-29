@@ -138,6 +138,7 @@ flowchart LR
 | Sees Home with data | The checklist puts the first unfinished onboarding choice on Home | The same | [Setup checklist](#setup-checklist) |
 | Has no plan after three to five days | A single link to start one | The same | [Your first plan](#your-first-plan) |
 | Opens a page for the first time | A short tour opens by itself on Accounts, Transactions and Budgets | None | [Page tours](#page-tours-web) |
+| Has one month of spending | Transactions shows the largest spending category and offers to review missing categories | The same | [First spending insight](#first-spending-insight) |
 | Fixes categories | After three alike, an offer to make it a rule | The same | [Rule suggestion](#rule-suggestion) |
 | Saves a rule | Offers to update matching transactions if the rule is active | Offers to update matching transactions | [Rule apply offer](#rule-apply-offer) |
 | Plans category amounts | Suggestions in the budget wizard and category editor | First-budget review and category editor | [Budget suggestions card](#budget-suggestions-card) |
@@ -1420,6 +1421,7 @@ accounts.
 | [Card reminders offer](#card-reminders-offer-mobile) | Mobile | Answered or left, once per phone |
 | [Home insights](#home-insights) | Web, mobile | No longer true |
 | [Is this the same money?](#is-this-the-same-money) | Web, mobile | Linked, or dismissed for a year |
+| [First spending insight](#first-spending-insight) | Web, mobile | Dismissed or spending spans another month |
 | [Rule suggestion](#rule-suggestion) | Web, mobile | Answered or ignored |
 | [Ready-made rules offer](#ready-made-rules-offer) | Web, mobile | Installed or declined |
 | [Rule apply offer](#rule-apply-offer) | Web, mobile | Answered or closed |
@@ -1487,6 +1489,20 @@ accounts.
 | Languages | All five |
 | How we know it works | Not measured |
 | Code | `services/portfolio/portfolio-account-link.ts`, `apps/web/components/home-overview/PortfolioLinkSuggestion.tsx`, `apps/mobile/src/features/net-worth/portfolio-link-suggestion.tsx` |
+
+#### First spending insight
+
+| Field | |
+|---|---|
+| Purpose | Show where money went before a comparison would be useful |
+| Audience and conditions | On the default Transactions list, exactly one calendar month through today has positive spending in the viewer’s cash flow. One expense is enough. Category spending uses the same visible accounts, split lines, linked refunds and viewer currency as the Accounts overview |
+| Timing and frequency | Until spending covers another month or the person dismisses it on this device for this household. The review link disappears when no spending lacks a category |
+| Never when | Demo, privacy mode, incomplete or unavailable totals, a filtered list or no spending. Hidden rows, transfers between own accounts, expired entries, income and categories excluded from spending cannot trigger it |
+| Consent | In the app only. No email or push. Analytics is optional and has no effect on eligibility |
+| Action | Name the month, largest category and amount. Members who can edit can open the same dates with only uncategorized outgoing spending, choose a category and confirm or cancel. Read-only rows stay read-only. Split lines use the existing split editor. A [rule suggestion](#rule-suggestion) still needs its own decision |
+| Languages | All five |
+| How we know it works | With usage analytics on, `in_app_nudge_interacted` for `first_spending` records `shown`, `clicked` to open review, `dismissed` and `completed` after the API accepts a confirmed category choice. No dates, amounts, names, merchants or transaction identifiers |
+| Code | `packages/shared/lib/first-spending`, `apps/web/components/account/FirstSpendingInsight.tsx`, `apps/mobile/src/features/transactions/first-spending-insight.tsx` |
 
 #### Rule suggestion
 

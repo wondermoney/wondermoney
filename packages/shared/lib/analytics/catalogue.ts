@@ -255,6 +255,7 @@ export const ANALYTICS_IN_APP_NUDGES = [
   'setup_checklist',
   'mobile_companion',
   'home_insights',
+  'first_spending',
   'rule_suggestion',
   'ready_made_rules',
   'passkey_offer',
@@ -274,6 +275,7 @@ export type AnalyticsInAppNudge = (typeof ANALYTICS_IN_APP_NUDGES)[number];
 export const ANALYTICS_IN_APP_NUDGE_ACTIONS = [
   'shown',
   'clicked',
+  'completed',
   'dismissed',
 ] as const;
 
@@ -1293,7 +1295,7 @@ export const ANALYTICS_EVENTS = {
       action: {
         type: 'enum',
         values: ANALYTICS_IN_APP_NUDGE_ACTIONS,
-        description: 'Whether the nudge was shown, clicked or dismissed.',
+        description: 'Whether the nudge was shown, clicked or dismissed, or its review completed (first_spending only, after confirmation and a successful category response).',
       },
       choice: {
         type: 'enum',

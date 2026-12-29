@@ -927,6 +927,14 @@
     "optional": "Optional"
   },
   "transactions": {
+    "insight": {
+      "edit": "Choose a category for {{description}}",
+      "top": "Largest spending category in {{period}}",
+      "review": "Review uncategorized spending",
+      "dismiss": "Dismiss spending insight",
+      "confirm": "Assign {{category}} to {{description}} and mark it as reviewed?",
+      "showAll": "Show all transactions"
+    },
     "title": "Transactions",
     "helper": "Recent activity across your accounts",
     "accountHelper": "Recent activity for {{account}}",

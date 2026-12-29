@@ -65,9 +65,10 @@ export default function useAccountsCashflow<R = GetAccountsCashflowResponse>(
     UseQueryOptions<GetAccountsCashflowResponse, Error, R>,
     "queryKey" | "queryFn"
   >,
+  householdScope?: string,
 ) {
   return useQuery({
-    queryKey: ["accounts-cashflow", params],
+    queryKey: ["accounts-cashflow", params, ...(householdScope ? [householdScope] : [])],
     queryFn: () => getAccountsCashflow(params),
     placeholderData: keepPreviousData,
     ...options,

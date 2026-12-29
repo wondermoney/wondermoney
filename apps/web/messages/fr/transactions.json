@@ -1,5 +1,13 @@
 {
   "transactionsPage": {
+    "insight": {
+      "top": "Première catégorie de dépenses en {period}",
+      "review": "Vérifier les dépenses sans catégorie",
+      "dismiss": "Masquer le résumé des dépenses",
+      "confirm": "Attribuer la catégorie {category} à {description} et marquer la transaction comme vérifiée ?",
+      "edit": "Choisir une catégorie pour {description}",
+      "error": "Impossible de charger les dépenses sans catégorie."
+    },
     "in-view": "Transactions affichées",
     "money-in": "Entrées d’argent",
     "money-out": "Sorties d’argent",

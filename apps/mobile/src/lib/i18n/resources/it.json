@@ -927,6 +927,14 @@
     "optional": "Facoltativo"
   },
   "transactions": {
+    "insight": {
+      "edit": "Scegli una categoria per {{description}}",
+      "top": "Categoria con la spesa più alta a {{period}}",
+      "review": "Rivedi le spese senza categoria",
+      "dismiss": "Nascondi il riepilogo delle spese",
+      "confirm": "Assegnare la categoria {{category}} a {{description}} e contrassegnare la transazione come verificata?",
+      "showAll": "Mostra tutte le transazioni"
+    },
     "title": "Transazioni",
     "helper": "Attività recenti in tutti i tuoi conti",
     "accountHelper": "Attività recenti di {{account}}",

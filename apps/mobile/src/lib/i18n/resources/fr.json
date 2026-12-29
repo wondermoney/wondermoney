@@ -927,6 +927,14 @@
     "optional": "Facultatif"
   },
   "transactions": {
+    "insight": {
+      "edit": "Choisir une catégorie pour {{description}}",
+      "top": "Première catégorie de dépenses en {{period}}",
+      "review": "Vérifier les dépenses sans catégorie",
+      "dismiss": "Masquer le résumé des dépenses",
+      "confirm": "Attribuer la catégorie {{category}} à {{description}} et marquer la transaction comme vérifiée ?",
+      "showAll": "Afficher toutes les transactions"
+    },
     "title": "Transactions",
     "helper": "L’activité récente de tous vos comptes",
     "accountHelper": "Activité récente du compte {{account}}",
