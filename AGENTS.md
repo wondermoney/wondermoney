@@ -14,3 +14,22 @@ Read `docs/README.md` inside that installed package first, then read the relevan
 
 This block is written and re-added by `turbo` before repository-scoped commands when an AI agent is detected. In the Turborepo source repository, its template is defined in `crates/turborepo-cli/src/cli/agent_guidance.rs`. Removing the managed block while updates are enabled means a later qualifying invocation will add it again. Set `"agentGuidance": false` in the root `turbo.json` or `turbo.jsonc` to opt out; this does not remove an existing block. Keep the block committed with your work to avoid an uncommitted change on the next agent invocation.
 <!-- END:turborepo-agent-rules -->
+
+<!-- BEGIN:app-atlas -->
+## App Atlas
+
+For UI changes, read `.atlas/config.yaml` and its design guides. Run `atlas` from the project root.
+
+- Use `discover-journeys` to map new or changed screens, flows and parity checks in `.atlas/`.
+- Use `capture-screens` after UI changes. Check `atlas doctor --live --json`, then run
+  `atlas capture --changed --profile <profiles> --json` with local test data. For native builds,
+  pass a dedicated simulator or emulator ID with `--ios` or `--android`.
+- Use `review-parity` to run `atlas compare --run <id> --json` and inspect the screenshots.
+  Generate a local report with `atlas report --run <id> --json`.
+- Use `sync-openpencil` for generated boards (`atlas sync --run <id>`) and `explore-design`
+  for design alternatives in a copy of `exploration.fig`.
+
+Use the returned run ID and keep evidence out of Git. If capture fails or skips, investigate
+before retrying and never substitute an older run.
+Tell the user what was verified, what is missing and the next step using actual project values.
+<!-- END:app-atlas -->

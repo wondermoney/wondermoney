@@ -1,0 +1,7 @@
+sign-in:
+  checks:
+    - label: Continue with email
+      any: [Continue]
+  notes:
+    - Compare signed-out English builds with password sign-in enabled and an existing account on the server.
+    - The password field appears after the email step. Provider buttons depend on server settings.
