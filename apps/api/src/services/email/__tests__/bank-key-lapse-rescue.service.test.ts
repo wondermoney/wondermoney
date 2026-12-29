@@ -215,23 +215,38 @@ describe('bank key lapse rescue email', () => {
     expect(await db.em().fork().count(AnalyticsOutbox, { eventName: 'comms_email_sent' })).toBe(0);
   });
 
+  const previousEmail = async (home: Household, type: string, days: number) => sql(
+    `insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at")
+       values (?, ?, ?, 'sent', 1, ?, ?)`,
+    [home.appuser.appuserKey, type, ago(days * DAY_MS), NOW, NOW],
+  );
+
+  it('gives up a weekly slot claimed by another sender after selection', async () => {
+    const em = db.em();
+    const first = await newcomerWithLapsedKey(em);
+    const second = await newcomerWithLapsedKey(em);
+    await previousEmail(second, 'activation-nudge:v2', 6);
+    await previousEmail(second, 'ba:d:1', 4);
+    const provider = acceptingProvider();
+    await runSweep(async (input) => {
+      if (input.appuserKey === first.appuser.appuserKey) await previousEmail(second, 'weekly-insights:1', 5);
+      return provider.send(input);
+    });
+    expect(provider.recipients()).toEqual([first.appuser.appuserKey]);
+  });
+
   it('counts optional mail across seven days, excluding always-sent mail and budget crossing details', async () => {
     const em = db.em();
     const atLimit = await newcomerWithLapsedKey(em);
     const belowLimit = await newcomerWithLapsedKey(em);
-    const previous = async (home: Household, type: string, days: number) => sql(
-      `insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at")
-       values (?, ?, ?, 'sent', 1, ?, ?)`,
-      [home.appuser.appuserKey, type, ago(days * DAY_MS), NOW, NOW],
-    );
     for (const home of [atLimit, belowLimit]) {
-      await previous(home, 'activation-nudge:v2', 6);
-      await previous(home, 'ba:d:1', 4);
-      await previous(home, 'ba:c:1', 4);
-      await previous(home, 'welcome:v1', 6);
+      await previousEmail(home, 'activation-nudge:v2', 6);
+      await previousEmail(home, 'ba:d:1', 4);
+      await previousEmail(home, 'ba:c:1', 4);
+      await previousEmail(home, 'welcome:v1', 6);
     }
-    await previous(atLimit, 'activation-nudge-last:v1', 5);
-    await previous(belowLimit, 'activation-nudge-last:v1', 7);
+    await previousEmail(atLimit, 'activation-nudge-last:v1', 5);
+    await previousEmail(belowLimit, 'activation-nudge-last:v1', 7);
     const provider = acceptingProvider();
     await runSweep(provider.send);
     expect(provider.recipients()).toEqual([belowLimit.appuser.appuserKey]);

@@ -668,7 +668,7 @@ account.
 | Consent | Email category `GROWTH`, on by default. Pause all and the category unsubscribe both stop it. An unconfirmed mailbox gets a generic greeting |
 | Action | Import a bank statement, or start a fresh key. Without file storage, only start a fresh key |
 | Languages | English, Portuguese, Spanish, Italian and French |
-| How we know it works | `bank_key_setup_abandoned` records the lapse. `email_link_opened` with campaign `bank_key_lapse_rescue` records a visit from the email |
+| How we know it works | `bank_key_setup_abandoned` records the lapse. `comms_email_sent` and `email_link_opened` with campaign `bank_key_lapse_rescue` record provider acceptance and a visit from the email |
 | Code | Template `bank-key-lapse-rescue`, `jobs/bank-sync-alert.worker.ts`, `services/email/bank-key-lapse-rescue.service.ts` |
 
 #### Your first transactions are in
