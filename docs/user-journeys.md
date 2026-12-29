@@ -80,9 +80,10 @@ flowchart TD
   setup -- "activated" --> consent
   setup -- "two manual failures" --> help["Check the key or paste an existing one"]
   help --> import
-  setup -- "lapses without data" --> rescue["Optional bank key lapse email"]
-  rescue --> import
-  rescue --> setup
+  setup -- "lapses without data" --> rescue["Optional setup tip"]
+  rescue -- "confirmed address" --> import
+  rescue -- "confirmed address" --> setup
+  rescue -- "otherwise" --> homeTip["Open Home"]
   consent --> data["First transactions"]
   import --> data
   hand --> empty["Account with no transactions"]
@@ -107,7 +108,7 @@ flowchart TD
 | First data arrives | Home fills in | The same | [Your first transactions are in](#your-first-transactions-are-in) |
 
 The last reminder ends the sign-up reminders. A pending bank key that later expires can still
-trigger one email about that key.
+trigger one setup tip. Only a confirmed, matching address receives details of the expired key.
 
 The link to the key setup opens the web app at the same step, and the setup in the mobile app stays as
 it was. Where the server cannot send email, or the email does not go, the app offers the phone's
@@ -661,15 +662,15 @@ account.
 
 | Field | |
 |---|---|
-| Purpose | Explain why the pending key disappeared and offer a way to bring in transactions |
+| Purpose | Help the person get started after a pending key expires |
 | Audience and conditions | The person's own pending Enable Banking key lapsed after seven days. The household still has no transactions or trades, including in private accounts |
 | Timing and frequency | At the daily 08:00 UTC bank sweep that removes the key. Once per lapse, at most once per person in 90 days. Delivery details expire after 30 days and the claim lasts 90 days |
 | Never when | An active or replacement key, previous personal data, an import or sync in progress, another optional email in three days or three in seven days. No demo, viewer, inactive account or server without an email provider |
-| Consent | Email category `GROWTH`, on by default. Pause all and the category unsubscribe both stop it. An unconfirmed mailbox gets a generic greeting |
-| Action | Import a bank statement, or start a fresh key. Without file storage, only start a fresh key |
+| Consent | Email category `GROWTH`, on by default. Pause all and the category unsubscribe both stop it. After claiming the email, check that the login has confirmed the exact delivery address. A missing, mismatched or unverified login still gets a general tip, with no name, identifiers or setup details |
+| Action | The general tip opens Home. A confirmed match gets the expiry explanation and links to import a statement or start a fresh key. Without file storage it only offers a fresh key |
 | Languages | English, Portuguese, Spanish, Italian and French |
-| How we know it works | `bank_key_setup_abandoned` records the lapse. `comms_email_sent` and `email_link_opened` with campaign `bank_key_lapse_rescue` record provider acceptance and a visit from the email |
-| Code | Template `bank-key-lapse-rescue`, `jobs/bank-sync-alert.worker.ts`, `services/email/bank-key-lapse-rescue.service.ts` |
+| How we know it works | `bank_key_setup_abandoned` records the lapse. `comms_email_sent` and `email_link_opened` use campaign `bank_key_lapse_rescue` for the detailed email and campaign `activation_first_account` for the general tip |
+| Code | Template `bank-key-lapse-rescue`, template `lifecycle-tip`, `jobs/bank-sync-alert.worker.ts`, `services/email/bank-key-lapse-rescue.service.ts` |
 
 #### Your first transactions are in
 
