@@ -54,7 +54,7 @@ describe("calculatorHandoff builders", () => {
       monthlyPayment: 700,
       monthlyTotal: 700,
     });
-    expect(withoutFees?.locale).toBe("en");
+    expect(withoutFees?.locale).toBe("fr");
     expect(withoutFees?.items).toHaveLength(1);
     expect(withoutFees?.items[0]?.id).toBe("mortgage_payment");
   });
@@ -278,7 +278,7 @@ describe("calculatorHandoff builders", () => {
     expect(buildElectricityBudgetHandoff("fr", 47.83)).toEqual({
       version: 1,
       source: "toolElectricityTariffComparison",
-      locale: "en",
+      locale: "fr",
       target: "budget",
       currency: "EUR",
       items: [{ id: "electricity", suggestedCategory: "ELECTRICITY", amount: 47.83, recurrency: "MONTHLY" }],

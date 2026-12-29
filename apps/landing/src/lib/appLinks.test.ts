@@ -12,7 +12,7 @@ import {
 } from "./appLinks";
 
 // The page's language and the app's language it opens, for every route tree of the site.
-const APP_LANG_FOR_PAGE = { pt: "pt", en: "en", es: "es", it: "it", fr: "en", de: "en" } as const;
+const APP_LANG_FOR_PAGE = { pt: "pt", en: "en", es: "es", it: "it", fr: "fr", de: "en" } as const;
 
 it.each(SUPPORTED_LANGS)("links the portfolio in the app's supported language for %s", (locale) => {
   expect(appPortfolioUrl(locale)).toBe(`https://app.wonder.money/${APP_LANG_FOR_PAGE[locale]}/portfolio`);
@@ -26,7 +26,7 @@ describe("appLang", () => {
   });
 
   it("names only languages the app serves (apps/web/i18n/routing.ts)", () => {
-    expect([...APP_LANGS].sort()).toEqual(["en", "es", "it", "pt"]);
+    expect([...APP_LANGS].sort()).toEqual(["en", "es", "fr", "it", "pt"]);
   });
 });
 
@@ -42,7 +42,7 @@ describe("appSignupUrl", () => {
       expect(isAppSignupUrl(new URL(appSignupUrl(locale))), locale).toBe(true);
     }
     expect(isAppSignupUrl(new URL(appDemoUrl("it")))).toBe(false);
-    expect(isAppSignupUrl(new URL("https://app.wonder.money/fr/auth/signup"))).toBe(false);
+    expect(isAppSignupUrl(new URL("https://app.wonder.money/de/auth/signup"))).toBe(false);
     expect(isAppSignupUrl(new URL("https://example.com/it/auth/signup"))).toBe(false);
   });
 });
@@ -77,10 +77,10 @@ describe("appFaqUrl", () => {
     expect(appFaqUrl("es")).toBe("https://app.wonder.money/es/faq");
     expect(appFaqUrl("en")).toBe("https://app.wonder.money/en/faq");
     expect(appFaqUrl("it")).toBe("https://app.wonder.money/it/faq");
+    expect(appFaqUrl("fr")).toBe("https://app.wonder.money/fr/faq");
   });
 
   it("falls back to English for languages the app is not translated into", () => {
-    expect(appFaqUrl("fr")).toBe("https://app.wonder.money/en/faq");
     expect(appFaqUrl("de")).toBe("https://app.wonder.money/en/faq");
   });
 });

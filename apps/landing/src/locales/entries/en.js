@@ -11470,7 +11470,7 @@ self.__WM_TRANSLATIONS__.en = {
       },
       "chooseThem1": "Your money is spread across brokers, life insurance, crypto and property, and you want it synced and analysed: holdings, dividends, fees and diversification",
       "chooseThem2": "You want your banks connected with no key to register, including in the United States, Canada and the UK",
-      "chooseThem3": "You'd like the app in French or German, or you hold French products such as a PEA, life insurance or SCPI shares",
+      "chooseThem3": "You'd like the app in German, or you hold French products such as a PEA, life insurance or SCPI shares",
       "chooseUs1": "You want a monthly budget for each category, with optional rollover, at no cost: Finary's budgeting comes with its paid Plus and Pro plans",
       "chooseUs2": "You want each person in your household to have their own login and to keep some accounts private: Finary's family mode puts everyone in one shared account",
       "chooseUs3": "You want a free app whose code you can read, and the option to run it on your own server",
