@@ -175,7 +175,8 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
       retrying={retrying}
       onStopRetrying={() => retries.current?.stop()}
       failure={failure}
-      repeatedActivationFailure={manualFailures >= 2}
+      manualFailures={manualFailures}
+      onEditApplicationId={() => setFailure(null)}
       askForCode={askForCode}
       onBack={onBack}
       onChooseManual={onChooseManual}
@@ -187,7 +188,7 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
         createCertificate.mutate({ totpCode }, { onSuccess: () => setManualFailures(0), onError: fail })
       }}
       onActivate={(applicationId, totpCode) => {
-        if (retrying) return
+        if (activate.isPending || retrying) return
         setFailure(null)
         // When the key was created, as the server said before this attempt.
         const createdAt = createCertificate.data?.createdAt ?? pendingCertificateCreatedAt(credential.data ?? undefined)

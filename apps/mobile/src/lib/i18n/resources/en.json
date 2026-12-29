@@ -4858,7 +4858,7 @@
           "unfinished": "The activation isn't finished yet.",
           "requested": "“Request activation” was chosen instead of “Activate by linking accounts”.",
           "linking": "Linking your bank account is still in progress at the bank.",
-          "then": "Once the application is active in Enable Banking, continue and paste its ID again."
+          "then": "Finish linking your account in Enable Banking. Your ID is still here, so you can check it and try again."
         }
       },
       "troubleshooting": {
@@ -4888,7 +4888,10 @@
         "submit": "Activate",
         "submitting": "Activating…",
         "retrying": "Enable Banking is still setting up your application. Trying again…",
-        "stopRetrying": "Cancel"
+        "stopRetrying": "Cancel",
+        "pem": "This looks like a key or certificate. Copy the application ID from the top of the application’s page in Enable Banking.",
+        "review": "Review ID",
+        "retry": "Try again"
       },
       "ownKey": {
         "action": "I already have a key",
@@ -4898,7 +4901,7 @@
         "keyLabel": "Private key",
         "submit": "Test & Save",
         "fileFailed": "Couldn't read that file. Paste what's inside it instead.",
-        "invalid": "This doesn't look like a private key. Use the .pem file Enable Banking downloaded.",
+        "invalid": "This doesn't look like a private key. Paste the entire .pem file from Enable Banking, including the BEGIN and END lines.",
         "notFound": "Enable Banking doesn't recognise this application ID with this key. Check that the .pem file is the one for this application."
       },
       "totpLabel": "Authenticator code",

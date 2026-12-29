@@ -299,6 +299,14 @@ describe('EnableBankingSetupScreen', () => {
       expect(props.onActivate).toHaveBeenCalledWith('6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab', undefined)
     })
 
+    it('identifies a certificate in place of the ID without filling or submitting it', async () => {
+      const { view, props } = await setup({ initialStep: 'application_id', onReadClipboard: jest.fn().mockResolvedValue(CERTIFICATE) })
+      await press(view, 'Paste')
+      expect(view.getByText(/key or certificate/)).toBeOnTheScreen()
+      expect(view.getByLabelText('Application ID').props.value).toBe('')
+      expect(props.onActivate).not.toHaveBeenCalled()
+    })
+
     it('says plainly when there is no application ID, and sends nothing', async () => {
       const { view, props } = await setup({ initialStep: 'application_id', onReadClipboard: jest.fn().mockResolvedValue('My WonderMoney app') })
       await press(view, 'Paste')
@@ -404,7 +412,7 @@ describe('EnableBankingSetupScreen', () => {
       expect(view.getByText(/still in progress at the bank/)).toBeOnTheScreen()
       expect(view.queryByRole('button', { name: /^Go to step/ })).not.toBeOnTheScreen()
 
-      await press(view, 'Continue')
+      await press(view, 'Review ID')
       expect(view.getByLabelText('Application ID').props.value).toBe('6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab')
     })
 
@@ -621,6 +629,21 @@ describe('a key Enable Banking made', () => {
     await fireEvent.changeText(view.getByLabelText('Private key'), KEY)
     await press(view, 'Test & Save')
     expect(own.onSave).toHaveBeenCalledWith(ID, KEY, undefined)
+  })
+
+  it('keeps an incomplete pasted key local, then accepts the complete PKCS#1 file', async () => {
+    const own = ownKey()
+    const { view } = await setup({ initialStep: 'create_application', ownKey: own })
+    await press(view, 'I already have a key')
+    await fireEvent.changeText(view.getByLabelText('Application ID'), ID)
+    const rsa = KEY.replaceAll('PRIVATE KEY', 'RSA PRIVATE KEY')
+    await fireEvent.changeText(view.getByLabelText('Private key'), rsa.split('-----END')[0])
+    await press(view, 'Test & Save')
+    expect(view.getByText(/BEGIN and END/)).toBeOnTheScreen()
+    expect(own.onSave).not.toHaveBeenCalled()
+    await fireEvent.changeText(view.getByLabelText('Private key'), rsa)
+    await press(view, 'Test & Save')
+    expect(own.onSave).toHaveBeenCalledWith(ID, rsa, undefined)
   })
 
   it('keeps the application ID when the file is not named after one', async () => {

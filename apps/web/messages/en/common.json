@@ -2834,7 +2834,7 @@
       "privateKeyHint": "Paste the full PEM key downloaded from your Enable Banking application. Keep the original file as a backup: it won't be shown again.",
       "applicationIdRequired": "Enter your Enable Banking Application ID.",
       "privateKeyRequired": "Paste your private key.",
-      "privateKeyInvalidFormat": "This doesn't look like a private key. It should start with \"-----BEGIN\".",
+      "privateKeyInvalidFormat": "This doesn't look like a private key. Paste the entire .pem file from Enable Banking, including the BEGIN and END lines.",
       "submit": "Test & Save",
       "genericError": "Couldn't verify this key. Please check it and try again."
     },
@@ -2864,7 +2864,7 @@
       "copied": "Copied.",
       "copiedShort": "Copied",
       "copyFailed": "Couldn't copy. Select the text and copy it instead.",
-      "errorApplicationNotFound": "Enable Banking doesn't recognise this application ID with this key. Check the ID, that the application was registered with this certificate, and that this server's clock is right.",
+      "errorApplicationNotFound": "Enable Banking doesn't recognise this application ID with this key. Check that the .pem file is the one for this application.",
       "errorRefused": "Enable Banking refused this key. Check that the application is activated with \"Activate by linking accounts\", then try again.",
       "errorSandbox": "This is a Sandbox application, which can't reach a real bank. Register a new application with Environment set to Production.",
       "errorNotActivated": "This application isn't activated yet. In the Control Panel, choose \"Activate by linking accounts\", link one of your own bank accounts, then try again.",
@@ -2872,7 +2872,8 @@
       "errorTotpRequired": "Enter your authenticator code to continue.",
       "errorInvalidTotp": "That authenticator code is not valid.",
       "errorSessionNotFresh": "For your security, sign in again before setting up your key.",
-      "errorGeneric": "Something went wrong. Please try again."
+      "errorGeneric": "Something went wrong. Please try again.",
+      "errorUnavailable": "Enable Banking or this server couldn't be reached. Try again in a moment."
     },
     "wizard": {
       "title": "Set up bank sync",
@@ -2916,7 +2917,7 @@
           "unfinished": "The activation isn't finished yet.",
           "requested": "\"Request activation\" was chosen instead of \"Activate by linking accounts\".",
           "linking": "Linking your bank account is still in progress at the bank.",
-          "then": "Once the application is active in Enable Banking, go on and paste its ID again."
+          "then": "Finish linking your account in Enable Banking. Your ID is still here, so you can check it and try again."
         }
       },
       "troubleshooting": {
@@ -2944,7 +2945,10 @@
         "checking": "Checking with Enable Banking…",
         "retrying": "Enable Banking is still setting up your application. Trying again…",
         "stopRetrying": "Cancel",
-        "revisit": "Go to step {step}: {title}"
+        "revisit": "Go to step {step}: {title}",
+        "pem": "This looks like a key or certificate. Copy the application ID from the top of the application’s page in Enable Banking.",
+        "review": "Review ID",
+        "retry": "Try again"
       },
       "done": {
         "title": "Bank sync is ready",

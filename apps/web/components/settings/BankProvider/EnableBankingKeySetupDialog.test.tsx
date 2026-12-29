@@ -132,6 +132,33 @@ test("without two-factor, the key is saved without asking for a code", async () 
   });
 });
 
+test("checks ID and complete key locally, then accepts a labelled ID and RSA key without echoing an outage", async () => {
+  const user = await openForm();
+  const id = screen.getByLabelText("Application ID");
+  const key = screen.getByLabelText("Private key");
+  const submit = screen.getByRole("button", { name: "Test & Save" });
+  await user.type(id, "incomplete");
+  await user.click(key);
+  await user.paste(PRIVATE_KEY.split("-----END")[0]!);
+  await user.click(submit);
+  await screen.findByText(/doesn't look like an application ID/);
+  screen.getByText(/BEGIN and END/);
+  assert.equal(h.save.mock.calls.length, 0);
+
+  const rsa = PRIVATE_KEY.replaceAll("PRIVATE KEY", "RSA PRIVATE KEY");
+  await user.clear(id);
+  await user.paste(`Application ID: ${APPLICATION_ID}`);
+  await user.clear(key);
+  await user.paste(rsa);
+  h.save.mockImplementationOnce((_input, { onError }) => onError?.(apiError("unknown", 503)));
+  await user.click(submit);
+  await screen.findByText(/couldn't be reached/);
+  assert.equal(screen.queryByText("English server text"), null);
+  await user.click(submit);
+  await waitFor(() => assert.equal(h.save.mock.calls.length, 2));
+  assert.deepEqual(h.save.mock.calls[1]?.[0], { applicationId: APPLICATION_ID, privateKeyPem: rsa });
+});
+
 test("with two-factor on, it asks for the authenticator code and sends it with the key", async () => {
   h.session = { user: { id: "user-1", twoFactorEnabled: true } };
   const user = await openForm();
