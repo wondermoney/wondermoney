@@ -101,3 +101,24 @@ On success or failure close your own sessions, stop the exact processes you laun
 your port reversals and dispose of your temporary devices. Recheck the container ID and owner
 label before stopping only that container. Remove private secrets and logs. Report what ran,
 missing coverage, evidence paths and any resources left running.
+
+## First budget from spending
+
+Use a fresh writable English fixture per client, with the spending goal, no previous
+budget and spending in two default categories on an open account in each of the last
+three complete months. Use a disposable local stack only. Start at Home and follow
+“Build a budget from your spending”. Check that opening and leaving setup makes no writes.
+
+- Web opens `/en/budgets/wizard/visibility?from=spending`. Complete the required steps,
+  then check “Suggest from my spending” above the summary, Apply, Apply all and Finish.
+- Native opens `/budgets/create`. Confirm household, dependents, income and visibility,
+  then create the budget. On the first saved month check confirmation and the optional
+  alert choice. Open “Suggest from my spending”, select both categories, edit one and
+  check “Monthly plan”. Cancel and reopen to check the draft cleared. Save a selection
+  and check only those categories changed in this month.
+- Repeat with insufficient history for the manual path. Check small phones, large text,
+  dark mode, hidden amounts and a decimal comma in European Portuguese.
+
+The first-save marker and wizard state live in memory. A cold link to a budget cannot
+reproduce this review. Keep this authenticated, mutating journey separate from the
+signed-out sign-in capture until a disposable account can be provisioned by the flow.

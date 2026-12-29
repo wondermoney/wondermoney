@@ -52,8 +52,6 @@ export async function acceptInviteController(req: Request, res: Response) {
   return res.sendStatus(StatusCodes.OK);
 }
 
-// The authenticated tenant stack has just checked the active membership and armed
-// the account visibility filter. Never return account data, even for an editor.
 export async function changeMemberRoleController(req: Request, res: Response) {
   const { tenant, user } = authedContext(req);
   const {
@@ -80,6 +78,8 @@ export async function getHouseholdController(req: Request, res: Response) {
   return res.json(await getHousehold(DI.em, tenant, appuserKey));
 }
 
+// The authenticated tenant stack has just checked the active membership and armed
+// the account visibility filter. Never return account data, even for an editor.
 export async function getHouseholdJoinGuide(req: Request, res: Response) {
   const { appuserKey, tenant, tenantKey } = authedContext(req);
   const scope = joinScope(req.authUser?.session.id, appuserKey, tenantKey);

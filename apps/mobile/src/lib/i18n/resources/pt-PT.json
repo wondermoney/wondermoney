@@ -927,6 +927,14 @@
     "optional": "Opcional"
   },
   "transactions": {
+    "insight": {
+      "edit": "Escolher uma categoria para {{description}}",
+      "top": "Categoria com mais despesas em {{period}}",
+      "review": "Rever despesas sem categoria",
+      "dismiss": "Dispensar resumo de despesas",
+      "confirm": "Atribuir a categoria {{category}} a {{description}} e marcar a transação como revista?",
+      "showAll": "Mostrar todas as transações"
+    },
     "title": "Transações",
     "helper": "Atividade recente em todas as tuas contas",
     "accountHelper": "Atividade recente de {{account}}",
@@ -3041,6 +3049,19 @@
     "inPercentage": "(em %)",
     "categoryActions": "Ações para {{name}}"
   },
+  "budgetSuggestions": {
+    "title": "Sugerir a partir dos meus gastos",
+    "description": "Usa o mês do meio dos últimos {{months}} meses completos de gastos. Uma categoria precisa de pelo menos dois meses de histórico.",
+    "current": "Atual",
+    "applied": "Os valores sugeridos foram guardados.",
+    "all": "Selecionar tudo",
+    "clear": "Limpar seleção",
+    "total": "Plano mensal",
+    "scope": "Escolhe os valores a alterar apenas neste mês. Podes editar cada valor antes de guardar.",
+    "unavailable": "Não foi possível carregar as sugestões.",
+    "changed": "O orçamento mudou. Fecha e volta a abrir a revisão para veres os valores atuais.",
+    "saved": "Guardado"
+  },
   "budgetCategory": {
     "edit": "Editar orçamento de {{name}}",
     "editorLabel": "Editor do orçamento de {{name}}",
@@ -4870,7 +4891,7 @@
           "unfinished": "A ativação ainda não terminou.",
           "requested": "Foi escolhido “Request activation” em vez de “Activate by linking accounts”.",
           "linking": "A ligação da tua conta bancária ainda está em curso no banco.",
-          "then": "Quando a aplicação estiver ativa na Enable Banking, continua e cola o ID novamente."
+          "then": "Termina de associar a tua conta na Enable Banking. O ID continua aqui. Podes verificá-lo e tentar novamente."
         }
       },
       "troubleshooting": {
@@ -4900,7 +4921,10 @@
         "submit": "Ativar",
         "submitting": "A ativar…",
         "retrying": "A Enable Banking ainda está a preparar a tua aplicação. A tentar novamente…",
-        "stopRetrying": "Cancelar"
+        "stopRetrying": "Cancelar",
+        "pem": "Isto parece uma chave ou um certificado. Copia o ID da aplicação no topo da página da aplicação na Enable Banking.",
+        "review": "Rever ID",
+        "retry": "Tentar novamente"
       },
       "ownKey": {
         "action": "Já tenho uma chave",
@@ -4910,7 +4934,7 @@
         "keyLabel": "Chave privada",
         "submit": "Testar e guardar",
         "fileFailed": "Não foi possível ler esse ficheiro. Cola antes o conteúdo dele.",
-        "invalid": "Isto não parece uma chave privada. Usa o ficheiro .pem que a Enable Banking descarregou.",
+        "invalid": "Isto não parece uma chave privada. Cola todo o conteúdo do ficheiro .pem da Enable Banking, incluindo as linhas BEGIN e END.",
         "notFound": "A Enable Banking não reconhece este ID de aplicação com esta chave. Verifica se o ficheiro .pem é o desta aplicação."
       },
       "totpLabel": "Código do autenticador",

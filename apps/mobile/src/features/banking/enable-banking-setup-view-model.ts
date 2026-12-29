@@ -136,22 +136,7 @@ export function enableBankingControlPanelValues(
   ]
 }
 
-/** Enable Banking's application IDs are UUIDs; its Control Panel shows one beside a label. */
-const UUID_IN_TEXT = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
-
-/**
- * The application ID in what the person pasted or typed: the first UUID once whitespace is
- * removed, so what a paste brings along (a label, spaces) is dropped and a line break inside the
- * ID is mended. Null when there is none, and nothing is sent.
- */
-export function extractApplicationId(raw: string): string | null {
-  return UUID_IN_TEXT.exec(raw.replace(/\s+/g, ''))?.[0] ?? null
-}
-
-/** Whether the text is a private key in PEM, as the API checks it (a certificate's `.pem` is not). */
-export function isPrivateKeyPem(text: string): boolean {
-  return text.includes('-----BEGIN') && text.includes('PRIVATE KEY-----')
-}
+export { extractApplicationId, isPrivateKeyPem } from '@wondermoney/shared/enable-banking'
 
 export type EnableBankingSetupFailureReason =
   | 'application-not-found'

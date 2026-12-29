@@ -2834,7 +2834,7 @@
       "privateKeyHint": "Cola a chave PEM completa transferida da tua aplicação Enable Banking. Guarda o ficheiro original como cópia de segurança: não voltará a ser mostrado.",
       "applicationIdRequired": "Indica o ID da aplicação do Enable Banking.",
       "privateKeyRequired": "Cola a tua chave privada.",
-      "privateKeyInvalidFormat": "Isto não parece uma chave privada. Deve começar por \"-----BEGIN\".",
+      "privateKeyInvalidFormat": "Isto não parece uma chave privada. Cola todo o conteúdo do ficheiro .pem da Enable Banking, incluindo as linhas BEGIN e END.",
       "submit": "Testar e guardar",
       "genericError": "Não foi possível verificar esta chave. Verifica-a e tenta novamente."
     },
@@ -2864,7 +2864,7 @@
       "copied": "Copiado.",
       "copiedShort": "Copiado",
       "copyFailed": "Não foi possível copiar. Seleciona o texto e copia-o.",
-      "errorApplicationNotFound": "A Enable Banking não reconhece este ID de aplicação com esta chave. Verifica o ID, se a aplicação foi registada com este certificado e se o relógio deste servidor está certo.",
+      "errorApplicationNotFound": "A Enable Banking não reconhece este ID de aplicação com esta chave. Verifica se o ficheiro .pem é o desta aplicação.",
       "errorRefused": "A Enable Banking recusou esta chave. Confirma que a aplicação está ativada com \"Activate by linking accounts\" e tenta novamente.",
       "errorSandbox": "Esta é uma aplicação Sandbox, que não chega a nenhum banco real. Regista uma nova aplicação com o ambiente Production.",
       "errorNotActivated": "Esta aplicação ainda não está ativada. No Control Panel, escolhe \"Activate by linking accounts\", liga uma das tuas contas bancárias e tenta novamente.",
@@ -2872,7 +2872,8 @@
       "errorTotpRequired": "Introduz o código do autenticador para continuar.",
       "errorInvalidTotp": "Esse código do autenticador não é válido.",
       "errorSessionNotFresh": "Por segurança, inicia sessão novamente antes de configurares a tua chave.",
-      "errorGeneric": "Algo correu mal. Tenta novamente."
+      "errorGeneric": "Algo correu mal. Tenta novamente.",
+      "errorUnavailable": "Não foi possível contactar a Enable Banking ou este servidor. Tenta novamente daqui a pouco."
     },
     "wizard": {
       "title": "Configurar a sincronização bancária",
@@ -2916,7 +2917,7 @@
           "unfinished": "A ativação ainda não terminou.",
           "requested": "Foi escolhido \"Request activation\" em vez de \"Activate by linking accounts\".",
           "linking": "A ligação da tua conta bancária ainda está em curso no banco.",
-          "then": "Quando a aplicação estiver ativa na Enable Banking, continua e cola o ID novamente."
+          "then": "Termina de associar a tua conta na Enable Banking. O ID continua aqui. Podes verificá-lo e tentar novamente."
         }
       },
       "troubleshooting": {
@@ -2944,7 +2945,10 @@
         "checking": "A verificar com a Enable Banking…",
         "retrying": "A Enable Banking ainda está a preparar a tua aplicação. A tentar novamente…",
         "stopRetrying": "Cancelar",
-        "revisit": "Ir para o passo {step}: {title}"
+        "revisit": "Ir para o passo {step}: {title}",
+        "pem": "Isto parece uma chave ou um certificado. Copia o ID da aplicação no topo da página da aplicação na Enable Banking.",
+        "review": "Rever ID",
+        "retry": "Tentar novamente"
       },
       "done": {
         "title": "A sincronização bancária está pronta",

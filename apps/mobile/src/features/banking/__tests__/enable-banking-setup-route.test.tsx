@@ -320,6 +320,31 @@ describe('EnableBankingSetupRoute', () => {
     expect(mockCreateReset).not.toHaveBeenCalled()
   })
 
+  it('keeps the ID through an outage, then clears the first mismatch on edit and activates the same pending key', async () => {
+    mockCredential = { data: PENDING, isLoading: false }
+    mockActivate
+      .mockImplementationOnce((_input, { onError }) => onError(new ApiError('http', 503)))
+      .mockImplementationOnce((_input, { onError }) => onError(new ApiError('http', 400, { serverCode: 'enable_banking_application_not_found' })))
+      .mockImplementationOnce((_input, { onSuccess }) => onSuccess())
+    const { view, onActivated } = await renderRoute(jest.fn(), { onChooseImport: jest.fn() })
+    await press(view, 'Paste')
+    await press(view, 'Activate')
+    expect(view.getByText(/couldn't be reached/)).toBeOnTheScreen()
+    expect(view.queryByText(/doesn't recognise/)).toBeNull()
+    await press(view, 'Try again')
+    expect(mockActivate.mock.calls[1][0]).toEqual(mockActivate.mock.calls[0][0])
+    expect(view.getByText(/doesn't recognise/)).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Import a bank statement instead' })).toBeEnabled()
+    expect(view.queryByText('Paste an existing key')).toBeNull()
+    const corrected = '7c2c4d3b-5fae-4a3b-8d2c-234567890abc'
+    await fireEvent.changeText(view.getByLabelText('Application ID'), corrected)
+    expect(view.queryByText(/doesn't recognise/)).toBeNull()
+    await press(view, 'Try again')
+    expect(mockActivate.mock.calls[2][0]).toEqual({ applicationId: corrected, totpCode: undefined })
+    expect(onActivated).toHaveBeenCalledTimes(1)
+    expect(mockCreate).not.toHaveBeenCalled()
+  })
+
   it('offers the import flow after two manual key failures, ignoring other errors', async () => {
     mockCredential = { data: PENDING, isLoading: false }
     for (const serverCode of ['enable_banking_application_not_activated', 'enable_banking_application_not_found', 'enable_banking_credential_refused']) {
@@ -333,7 +358,7 @@ describe('EnableBankingSetupRoute', () => {
     await press(view, 'Activate')
     await press(view, 'Activate')
     expect(view.queryByText('Paste an existing key')).toBeNull()
-    await press(view, 'Activate')
+    await press(view, 'Try again')
     expect(view.getByText(/Sandbox/)).toBeOnTheScreen()
     await press(view, 'Import a bank statement instead')
     expect(onChooseImport).toHaveBeenCalledTimes(1)
@@ -347,7 +372,7 @@ describe('EnableBankingSetupRoute', () => {
     const { view } = await renderRoute()
     await press(view, 'Paste')
     await press(view, 'Activate')
-    await press(view, 'Activate')
+    await press(view, 'Try again')
     expect(view.queryByText('Import a bank statement instead')).toBeNull()
     await press(view, 'Paste an existing key')
     expect(view.getByRole('button', { name: 'Choose the .pem file' })).toBeOnTheScreen()
@@ -424,6 +449,8 @@ describe('EnableBankingSetupRoute', () => {
       await press(view, 'Activate')
 
       expect(view.getByRole('button', { name: 'Back' })).toBeDisabled()
+      expect(view.getByRole('button', { name: 'Paste' })).toBeDisabled()
+      expect(view.queryByRole('button', { name: 'Review ID' })).toBeNull()
       await press(view, 'Back')
       expect(view.getByTestId('enable-banking-setup-application_id')).toBeOnTheScreen()
       await wait(60_000)

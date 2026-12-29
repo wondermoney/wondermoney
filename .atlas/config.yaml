@@ -17,3 +17,13 @@ journeys:
     screens: [household-joined]
     flows: { web: household-join-web }
     sources: [apps/web/components/auth/HouseholdJoinGuide.tsx, apps/web/lib/household/join-guide.ts, apps/mobile/src/features/household/household-join-guide.tsx, apps/api/src/controller/household.ts]
+  first-spending:
+    title: Review uncategorized spending
+    screens: [first-spending, uncategorized-spending]
+    flows: { web: first-spending-web }
+    sources:
+      - apps/web/components/account/FirstSpendingInsight.tsx
+      - apps/web/components/account/ReviewCategoryPicker.tsx
+      - apps/mobile/src/features/transactions/first-spending-insight.tsx
+      - apps/mobile/src/features/transactions/review-category-picker.tsx
+      - packages/shared/lib/first-spending

@@ -2832,7 +2832,7 @@
       "privateKeyHint": "Collez la clé PEM complète téléchargée depuis votre application Enable Banking. Gardez le fichier d’origine en sauvegarde : la clé ne sera plus affichée.",
       "applicationIdRequired": "Saisissez l’ID de votre application Enable Banking.",
       "privateKeyRequired": "Collez votre clé privée.",
-      "privateKeyInvalidFormat": "Cela ne ressemble pas à une clé privée. Elle doit commencer par « -----BEGIN ».",
+      "privateKeyInvalidFormat": "Ceci ne semble pas être une clé privée. Collez tout le contenu du fichier .pem d’Enable Banking, y compris les lignes BEGIN et END.",
       "submit": "Tester et enregistrer",
       "genericError": "Cette clé n’a pas pu être vérifiée. Contrôlez-la et réessayez."
     },
@@ -2862,7 +2862,7 @@
       "copied": "Copié.",
       "copiedShort": "Copié",
       "copyFailed": "La copie a échoué. Sélectionnez le texte et copiez-le vous-même.",
-      "errorApplicationNotFound": "Enable Banking ne reconnaît pas cet ID d’application avec cette clé. Vérifiez que l’ID est le bon, que l’application a bien été créée avec ce certificat et que l’horloge de ce serveur est à l’heure.",
+      "errorApplicationNotFound": "Enable Banking ne reconnaît pas cet ID d’application avec cette clé. Vérifiez que le fichier .pem est bien celui de cette application.",
       "errorRefused": "Enable Banking a refusé cette clé. Vérifiez que l’application est activée avec « Activate by linking accounts », puis réessayez.",
       "errorSandbox": "C’est une application « Sandbox », qui ne peut pas accéder à une vraie banque. Créez une nouvelle application avec « Environment » sur « Production ».",
       "errorNotActivated": "Cette application n’est pas encore activée. Dans le « Control Panel », choisissez « Activate by linking accounts », associez un de vos comptes bancaires, puis réessayez.",
@@ -2870,7 +2870,8 @@
       "errorTotpRequired": "Saisissez le code de votre application d’authentification pour continuer.",
       "errorInvalidTotp": "Ce code d’authentification n’est pas valide.",
       "errorSessionNotFresh": "Pour votre sécurité, reconnectez-vous avant de configurer votre clé.",
-      "errorGeneric": "Une erreur s’est produite. Réessayez."
+      "errorGeneric": "Une erreur s’est produite. Réessayez.",
+      "errorUnavailable": "Enable Banking ou ce serveur est injoignable. Réessayez dans un instant."
     },
     "wizard": {
       "title": "Configurer la synchronisation bancaire",
@@ -2914,7 +2915,7 @@
           "unfinished": "L’activation n’est pas encore terminée.",
           "requested": "« Request activation » a été choisi au lieu de « Activate by linking accounts ».",
           "linking": "L’association de votre compte bancaire est encore en cours à la banque.",
-          "then": "Une fois l’application active dans Enable Banking, continuez et collez à nouveau son ID."
+          "then": "Terminez la liaison de votre compte dans Enable Banking. L’identifiant est toujours ici. Vous pouvez le vérifier et réessayer."
         }
       },
       "troubleshooting": {
@@ -2942,7 +2943,10 @@
         "checking": "Vérification auprès d’Enable Banking…",
         "retrying": "Enable Banking prépare encore votre application. Nouvel essai…",
         "stopRetrying": "Annuler",
-        "revisit": "Aller à l’étape {step} : {title}"
+        "revisit": "Aller à l’étape {step} : {title}",
+        "pem": "Ceci ressemble à une clé ou à un certificat. Copiez l’identifiant en haut de la page de l’application dans Enable Banking.",
+        "review": "Vérifier l’identifiant",
+        "retry": "Réessayer"
       },
       "done": {
         "title": "La synchronisation bancaire est prête",

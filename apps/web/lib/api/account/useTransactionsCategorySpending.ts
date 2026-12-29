@@ -75,9 +75,10 @@ export default function useTransactionsCategorySpending<
     UseQueryOptions<GetTransactionsCategorySpendingResponse, Error, R>,
     "queryKey" | "queryFn"
   >,
+  householdScope?: string,
 ) {
   return useQuery({
-    queryKey: ["transactions-category-spending", params],
+    queryKey: ["transactions-category-spending", params, ...(householdScope ? [householdScope] : [])],
     queryFn: () => getTransactionsCategorySpending(params),
     ...options,
   });

@@ -13,3 +13,17 @@ household-joined:
       any: [Skip]
   notes:
     - Start with a freshly joined English viewer and no accounts visible. Use a fresh handoff per profile.
+first-spending:
+  checks:
+    - label: Review expenses without a category
+      any: [Review uncategorized spending]
+    - label: Dismiss
+      any: [dismiss-first-spending, Dismiss spending insight]
+  notes:
+    - Use an authenticated English fixture with one month of spending, including a writable uncategorized expense. Show amounts and leave the insight undismissed.
+uncategorized-spending:
+  checks:
+    - label: Exit review
+      any: [Show all transactions]
+  notes:
+    - Check that the list contains only missing categories for the same dates. Choose a category, check the review and cancel without saving.

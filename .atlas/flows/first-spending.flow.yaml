@@ -1,0 +1,12 @@
+name: first-spending
+title: Review uncategorized spending
+steps:
+  - on: app
+    open: /accounts/transactions
+    screen: first-spending
+    landmarks: [Review uncategorized spending]
+  - on: app
+    do:
+      - tap: Review uncategorized spending
+    screen: uncategorized-spending
+    landmarks: [Show all transactions]

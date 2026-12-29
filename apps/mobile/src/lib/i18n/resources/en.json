@@ -927,6 +927,14 @@
     "optional": "Optional"
   },
   "transactions": {
+    "insight": {
+      "edit": "Choose a category for {{description}}",
+      "top": "Largest spending category in {{period}}",
+      "review": "Review uncategorized spending",
+      "dismiss": "Dismiss spending insight",
+      "confirm": "Assign {{category}} to {{description}} and mark it as reviewed?",
+      "showAll": "Show all transactions"
+    },
     "title": "Transactions",
     "helper": "Recent activity across your accounts",
     "accountHelper": "Recent activity for {{account}}",
@@ -3041,6 +3049,19 @@
     "inPercentage": "(in %)",
     "categoryActions": "Actions for {{name}}"
   },
+  "budgetSuggestions": {
+    "title": "Suggest from my spending",
+    "description": "Use the middle month of your last {{months}} complete months of spending. A category needs at least two months of history.",
+    "current": "Current",
+    "applied": "Suggested amounts were saved.",
+    "all": "Select all",
+    "clear": "Clear selection",
+    "total": "Monthly plan",
+    "scope": "Choose amounts to change for this month only. You can edit each amount before saving.",
+    "unavailable": "Couldn’t load suggestions.",
+    "changed": "The budget changed. Close and reopen the review to see the latest amounts.",
+    "saved": "Saved"
+  },
   "budgetCategory": {
     "edit": "Edit {{name}} budget",
     "editorLabel": "Budget editor for {{name}}",
@@ -4870,7 +4891,7 @@
           "unfinished": "The activation isn't finished yet.",
           "requested": "“Request activation” was chosen instead of “Activate by linking accounts”.",
           "linking": "Linking your bank account is still in progress at the bank.",
-          "then": "Once the application is active in Enable Banking, continue and paste its ID again."
+          "then": "Finish linking your account in Enable Banking. Your ID is still here, so you can check it and try again."
         }
       },
       "troubleshooting": {
@@ -4900,7 +4921,10 @@
         "submit": "Activate",
         "submitting": "Activating…",
         "retrying": "Enable Banking is still setting up your application. Trying again…",
-        "stopRetrying": "Cancel"
+        "stopRetrying": "Cancel",
+        "pem": "This looks like a key or certificate. Copy the application ID from the top of the application’s page in Enable Banking.",
+        "review": "Review ID",
+        "retry": "Try again"
       },
       "ownKey": {
         "action": "I already have a key",
@@ -4910,7 +4934,7 @@
         "keyLabel": "Private key",
         "submit": "Test & Save",
         "fileFailed": "Couldn't read that file. Paste what's inside it instead.",
-        "invalid": "This doesn't look like a private key. Use the .pem file Enable Banking downloaded.",
+        "invalid": "This doesn't look like a private key. Paste the entire .pem file from Enable Banking, including the BEGIN and END lines.",
         "notFound": "Enable Banking doesn't recognise this application ID with this key. Check that the .pem file is the one for this application."
       },
       "totpLabel": "Authenticator code",

@@ -16,3 +16,21 @@ export const ENABLE_BANKING_DEFAULT_TERMS_URL: string = defaults.termsUrl;
 
 /** Where Enable Banking sends the browser back to, on the API's own address. */
 export const ENABLE_BANKING_CALLBACK_PATH: string = defaults.callbackPath;
+
+/** Same first UUID as the activation endpoint, including labels and line-wrapped IDs. */
+export function extractApplicationId(text: string): string | null {
+  return /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.exec(text.replace(/\s+/g, ''))?.[0] ?? null;
+}
+
+/** A common mix-up when copying values between the wizard and the Control Panel. */
+export function looksLikePem(text: string): boolean {
+  return /-----BEGIN [A-Z ]+-----/.test(text);
+}
+
+/**
+ * The signer accepts PKCS#8 and the API also converts PKCS#1 RSA keys. Check only
+ * the envelope and nonempty base64 body here. Signing and matching stay on the server.
+ */
+export function isPrivateKeyPem(text: string): boolean {
+  return /-----BEGIN (RSA )?PRIVATE KEY-----\s*[A-Za-z0-9+/][A-Za-z0-9+/=\s]*-----END \1PRIVATE KEY-----/.test(text);
+}

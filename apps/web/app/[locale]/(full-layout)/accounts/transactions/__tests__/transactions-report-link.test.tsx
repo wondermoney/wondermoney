@@ -19,6 +19,7 @@ import {
 } from "@/lib/api/account/useTransactions";
 
 import commonMessages from "../../../../../../messages/en/common.json";
+import transactionMessages from "../../../../../../messages/en/transactions.json";
 import AccountsTransactionsClient from "../transactions-client";
 
 /*
@@ -140,7 +141,7 @@ function open(params: Record<string, string>) {
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <NextIntlClientProvider locale="en" messages={commonMessages}>
+      <NextIntlClientProvider locale="en" messages={{ ...commonMessages, ...transactionMessages }}>
         <AccountsTransactionsClient
           serverRenderedAt={Date.now()}
           initialAccountsData={{ accounts: [] } as never}
@@ -251,4 +252,20 @@ test("an address with plain days still asks for whole days, and one saved withou
     "2026-07-20T15:00:00.000Z",
     "America/New_York",
   ]);
+});
+
+test("first spending review requests only uncategorized outgoing spending for the original period", async () => {
+  open(paramsOf(transactionReportScopeHref({
+    ...INSIGHT, categoryKeys: ["__uncategorized__"], direction: "out",
+  })));
+  await screen.findByRole("heading", { name: "Review uncategorized spending" });
+  screen.getByRole("link", { name: "Show all transactions" });
+  assert.equal(screen.getByTestId("days").textContent, "2026-7-1 to 2026-7-20");
+  const [request] = requests();
+  assert.ok(request);
+  assert.deepEqual(rangeOf(request), [INSIGHT.fromDate, INSIGHT.toDate, INSIGHT.timezone]);
+  assert.equal(request.categoryKeys, "__uncategorized__");
+  assert.equal(request.direction, "out");
+  assert.equal(request.excludeTransfers, true);
+  assert.equal(request.excludeNonSpending, true);
 });

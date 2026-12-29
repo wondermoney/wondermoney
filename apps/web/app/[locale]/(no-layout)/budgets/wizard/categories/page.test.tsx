@@ -32,6 +32,11 @@ const queries = vi.hoisted(() => ({
   },
 }));
 
+const track = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/analytics/track", () => ({ track }));
+const suggestions = vi.hoisted(() => vi.fn(() => ({})));
+vi.mock("@/lib/api/budget/useBudgetSuggestions", () => ({ default: suggestions }));
+
 const emptyTemplate = queries.template;
 
 function category(key: number, parent: string, child: string | null, budgeted: number) {
@@ -92,6 +97,8 @@ vi.mock("next/dynamic", () => ({ default: () => () => null }));
 
 afterEach(() => {
   cleanup();
+  track.mockClear();
+  suggestions.mockReset();
   queries.template = emptyTemplate;
   queries.edit.mutateAsync.mockReset();
   queries.edit.mutateAsync.mockImplementation(async () => ({}));
@@ -127,6 +134,7 @@ test("Finish lands on the budget the wizard just created", async () => {
     true,
     "Home's insights read the new budget",
   );
+  assert.equal(track.mock.calls.length, 0);
   // Finish clears the wizard, so the wizard state is ready for a fresh start.
   assert.equal(useBudgetWizardStore.getState().budgetId, undefined);
 });
@@ -239,7 +247,25 @@ test("the share of income planned is shown only when there is income", () => {
   renderWithRent(250);
   assert.ok(screen.getByText(`25% ${label}`));
   cleanup();
+  track.mockClear();
+  suggestions.mockReset();
 
   renderWithRent(250, null, 0);
   assert.equal(screen.queryAllByText(new RegExp(label)).length, 0);
+});
+
+test.each([true, false])("Finish measures only a confirmed spending suggestion (saved = %s)", async (saved) => {
+  useBudgetWizardStore.getState().setVisibility("household", true);
+  suggestions.mockReturnValue({ data: { categories: [
+    { categoryKey: 2, categoryName: "Rent", hasEnoughData: true, suggested: 105 },
+  ] } });
+  if (!saved) queries.edit.mutateAsync.mockRejectedValueOnce(new Error("offline"));
+  renderWithRent(100, "ANNUALLY");
+  assert.equal(queries.edit.mutateAsync.mock.calls.length, 0);
+  assert.ok(screen.getByText(/€1,260\.00 a year \(€105\.00 a month\)/));
+  await userEvent.click(screen.getByRole("button", { name: enMessages["budget-suggestions-apply-all"] }));
+  assert.equal(rentRow(), saved ? "2:1260" : "2:100");
+  assert.deepEqual(track.mock.calls, []);
+  await userEvent.click(screen.getByRole("button", { name: enMessages.finish }));
+  assert.deepEqual(track.mock.calls, saved ? [["budget_suggestions_completed"]] : []);
 });

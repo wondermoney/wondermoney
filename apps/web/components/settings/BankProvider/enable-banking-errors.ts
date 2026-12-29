@@ -1,4 +1,8 @@
-import { API_ERROR_CODE, getApiErrorCode } from "@/lib/api/errors";
+import {
+  API_ERROR_CODE,
+  getApiErrorCode,
+  isAnswerLost,
+} from "@/lib/api/errors";
 
 /**
  * The message key, under `bankProvider.generated`, for an error from setting up an Enable Banking
@@ -7,6 +11,7 @@ import { API_ERROR_CODE, getApiErrorCode } from "@/lib/api/errors";
  */
 export type EnableBankingErrorKey =
   | "errorApplicationNotFound"
+  | "errorUnavailable"
   | "errorGeneric"
   | "errorInvalidTotp"
   | "errorNotActivated"
@@ -29,7 +34,10 @@ const KEY_BY_CODE: Record<string, EnableBankingErrorKey> = {
 
 export function enableBankingErrorKey(error: unknown): EnableBankingErrorKey {
   const code = getApiErrorCode(error);
-  return (code && KEY_BY_CODE[code]) || "errorGeneric";
+  return (
+    (code && KEY_BY_CODE[code]) ||
+    (isAnswerLost(error) ? "errorUnavailable" : "errorGeneric")
+  );
 }
 
 /** Whether the error is one of the codes above (else a caller may fall back to its own message). */

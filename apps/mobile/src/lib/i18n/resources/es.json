@@ -927,6 +927,14 @@
     "optional": "Opcional"
   },
   "transactions": {
+    "insight": {
+      "edit": "Elegir una categoría para {{description}}",
+      "top": "Categoría con más gastos en {{period}}",
+      "review": "Revisar gastos sin categoría",
+      "dismiss": "Descartar resumen de gastos",
+      "confirm": "¿Asignar la categoría {{category}} a {{description}} y marcar la transacción como revisada?",
+      "showAll": "Mostrar todas las transacciones"
+    },
     "title": "Transacciones",
     "helper": "Actividad reciente de todas tus cuentas",
     "accountHelper": "Actividad reciente de {{account}}",
@@ -3041,6 +3049,19 @@
     "inPercentage": "(en %)",
     "categoryActions": "Acciones para {{name}}"
   },
+  "budgetSuggestions": {
+    "title": "Sugerir a partir de mis gastos",
+    "description": "Usa el mes central de tus últimos {{months}} meses completos de gastos. Una categoría necesita al menos dos meses de historial.",
+    "current": "Actual",
+    "applied": "Los importes sugeridos se guardaron.",
+    "all": "Seleccionar todo",
+    "clear": "Borrar selección",
+    "total": "Plan mensual",
+    "scope": "Elige los importes que quieres cambiar solo para este mes. Puedes editar cada importe antes de guardar.",
+    "unavailable": "No se pudieron cargar las sugerencias.",
+    "changed": "El presupuesto ha cambiado. Cierra y vuelve a abrir la revisión para ver los importes actuales.",
+    "saved": "Guardado"
+  },
   "budgetCategory": {
     "edit": "Editar presupuesto de {{name}}",
     "editorLabel": "Editor del presupuesto de {{name}}",
@@ -4870,7 +4891,7 @@
           "unfinished": "La activación aún no ha terminado.",
           "requested": "Se eligió “Request activation” en lugar de “Activate by linking accounts”.",
           "linking": "La vinculación de tu cuenta bancaria aún está en curso en el banco.",
-          "then": "Cuando la aplicación esté activa en Enable Banking, continúa y pega el ID de nuevo."
+          "then": "Termina de vincular tu cuenta en Enable Banking. El ID sigue aquí. Puedes revisarlo y volver a intentarlo."
         }
       },
       "troubleshooting": {
@@ -4900,7 +4921,10 @@
         "submit": "Activar",
         "submitting": "Activando…",
         "retrying": "Enable Banking todavía está preparando tu aplicación. Volviendo a intentarlo…",
-        "stopRetrying": "Cancelar"
+        "stopRetrying": "Cancelar",
+        "pem": "Esto parece una clave o un certificado. Copia el ID de la aplicación de la parte superior de su página en Enable Banking.",
+        "review": "Revisar ID",
+        "retry": "Reintentar"
       },
       "ownKey": {
         "action": "Ya tengo una clave",
@@ -4910,7 +4934,7 @@
         "keyLabel": "Clave privada",
         "submit": "Probar y guardar",
         "fileFailed": "No se pudo leer ese archivo. Pega su contenido.",
-        "invalid": "Esto no parece una clave privada. Usa el archivo .pem que descargó Enable Banking.",
+        "invalid": "Esto no parece una clave privada. Pega todo el contenido del archivo .pem de Enable Banking, incluidas las líneas BEGIN y END.",
         "notFound": "Enable Banking no reconoce este ID de aplicación con esta clave. Comprueba que el archivo .pem es el de esta aplicación."
       },
       "totpLabel": "Código del autenticador",
