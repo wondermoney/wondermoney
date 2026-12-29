@@ -1,5 +1,12 @@
 {
   "homeOverview": {
+    "mobileCompanion": {
+      "title": "WonderMoney sur votre téléphone",
+      "alerts": "Choisissez les alertes à recevoir. Les montants et les noms des commerçants restent masqués sur l’écran verrouillé.",
+      "appStore": "App Store",
+      "googlePlay": "Google Play",
+      "dismiss": "Masquer pendant 90 jours"
+    },
     "customize": {
       "action": "Personnaliser",
       "title": "Personnaliser l’accueil",

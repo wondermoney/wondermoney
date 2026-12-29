@@ -25,6 +25,7 @@ import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import useUserPreferences from "@/lib/api/user-preferences/useUserPreferences";
 import type { MemberFilter } from "@/lib/household/member-attribution";
 import { useMemberFilter } from "@/lib/household/useMemberFilter";
+import type { MobileStoreLinks } from "@/lib/mobile-app/store-links";
 import { useHydrated } from "@/lib/utils/useHydrated";
 
 import { BalanceSheetSection } from "./BalanceSheetSection";
@@ -36,6 +37,7 @@ import { InsightsSection } from "./InsightsSection";
 import { LatestTransactionsSection } from "./LatestTransactionsSection";
 import { LegacyBankMigrationBanner } from "./LegacyBankMigrationBanner";
 import { LoansSection } from "./LoansSection";
+import { MobileCompanionCard } from "./MobileCompanionCard";
 import { NetWorthHero } from "./NetWorthHero";
 import { ThisMonthSection } from "./ThisMonthSection";
 import { useChecklistTransactions } from "./useHomeTransactions";
@@ -109,7 +111,7 @@ function homeRows(ids: HomeSectionId[]): HomeSectionId[][] {
  * sections: they appear when they have something to say (the first two keep
  * their own dismissal; the waiting key goes once it is activated or lapses).
  */
-export function HomeOverview() {
+export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
   // The activation checklist reads the browser's query cache: render it once
   // hydrated.
   const hydrated = useHydrated();
@@ -196,6 +198,7 @@ export function HomeOverview() {
         );
       })}
 
+      {hydrated && stores ? <MobileCompanionCard stores={stores} /> : null}
       <CustomizeHomeSheet open={customizing} onOpenChange={setCustomizing} />
       {hydrated ? (
         <footer>
