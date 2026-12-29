@@ -14,6 +14,11 @@ import ApiTokenExpiryEmail, {
   getApiTokenExpiryPreheader,
   getApiTokenExpirySubject,
 } from "./templates/api-token-expiry.js";
+import BankKeyLapseRescueEmail, {
+  type BankKeyLapseRescueEmailProps,
+  getBankKeyLapseRescuePreheader,
+  getBankKeyLapseRescueSubject,
+} from "./templates/bank-key-lapse-rescue.js";
 import BankKeySetupLinkEmail, {
   getBankKeySetupLinkPreheader,
   getBankKeySetupLinkSubject,
@@ -144,6 +149,7 @@ import type { AccountDeletedEmailProps } from "./types.js";
 
 export type { AccountSharedEmailProps, ApiTokenExpiryEmailProps, AppLocale, BankKeySetupLinkEmailProps, BankRecoveryEmailProps, BankSyncAlertAction, BankSyncAlertEmailProps, BankSyncAlertKind, BankSyncAlertReason, BudgetThresholdAlertProps, BudgetThresholdItem, CreditCardDueReminderEmailProps, DataExportReadyEmailProps, EmailDate, EmailVerificationEmailProps, HouseholdInviteAcceptedEmailProps, HouseholdInviteEmailProps, HouseholdMemberRemovedEmailProps, InternalAlertDetail, InternalAlertEmailProps, MonthlyStoryCategoryDelta, MonthlyStoryDataSufficientProps, MonthlyStoryInsufficientDataProps, MonthlyStoryMetric, MonthlyStoryProps, MonthlyStoryRecurringChange, PasswordResetEmailProps, TransactionalEmailLanguage, WeeklyBudgetSummary, WeeklyInsightsProps, WelcomeEmailProps } from "./types.js";
 export type { ActivationNudgeEmailProps } from "./templates/activation-nudge.js";
+export type { BankKeyLapseRescueEmailProps } from "./templates/bank-key-lapse-rescue.js";
 export type { BankKeyWaitingNudgeEmailProps } from "./templates/bank-key-waiting-nudge.js";
 export type { FirstDataEmailProps } from "./templates/first-data.js";
 export type { FirstTransactionsNudgeEmailProps } from "./templates/first-transactions-nudge.js";
@@ -227,6 +233,19 @@ export async function renderActivationNudgeEmail(
   const output = await renderElement(createElement(ActivationNudgeEmail, props));
 
   return { subject: getActivationNudgeSubject(props), preheader: getActivationNudgePreheader(props), ...output };
+}
+
+/** Rescue email sent when a pending Enable Banking key lapses at Day 7 with no data yet. */
+export async function renderBankKeyLapseRescueEmail(
+  props: BankKeyLapseRescueEmailProps,
+): Promise<RenderedEmail> {
+  for (const field of ["freshKeyUrl", "settingsUrl", "unsubscribeUrl"] as const) {
+    assertWebUrl(field, props[field]);
+  }
+  if (props.importUrl !== undefined) assertWebUrl("importUrl", props.importUrl);
+  const output = await renderElement(createElement(BankKeyLapseRescueEmail, props));
+
+  return { subject: getBankKeyLapseRescueSubject(props), preheader: getBankKeyLapseRescuePreheader(props), ...output };
 }
 
 /** The activation nudge's variant for an Enable Banking key that waits for activation. */

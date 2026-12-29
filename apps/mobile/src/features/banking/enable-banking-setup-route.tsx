@@ -78,6 +78,7 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
   const emailLink = useEmailBankKeySetupLink()
   const invalidateCredential = useInvalidateEnableBankingCredential()
   const [failure, setFailure] = useState<EnableBankingSetupFailure | null>(null)
+  const [manualFailures, setManualFailures] = useState(0)
   const [ownKeyFailure, setOwnKeyFailure] = useState<EnableBankingSetupFailure | null>(null)
   const [askForCode, setAskForCode] = useState(false)
   // A refusal of a just-created key, retried on its own for a few minutes (#1591): the run, and
@@ -174,6 +175,7 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
       retrying={retrying}
       onStopRetrying={() => retries.current?.stop()}
       failure={failure}
+      repeatedActivationFailure={manualFailures >= 2}
       askForCode={askForCode}
       onBack={onBack}
       onChooseManual={onChooseManual}
@@ -182,7 +184,7 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
       onOpenUrl={openControlPanel}
       onCreateCertificate={(totpCode) => {
         setFailure(null)
-        createCertificate.mutate({ totpCode }, { onError: fail })
+        createCertificate.mutate({ totpCode }, { onSuccess: () => setManualFailures(0), onError: fail })
       }}
       onActivate={(applicationId, totpCode) => {
         if (retrying) return
@@ -192,7 +194,10 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
         activate.mutate({ applicationId, totpCode }, {
           onSuccess: onActivated,
           onError: (error) => {
-            if (retriesRefusedActivation(classifyEnableBankingSetupFailure(error).reason, createdAt, Boolean(totpCode))) {
+            // Automatic attempts run through mutateAsync and never increment this count.
+            const { reason } = classifyEnableBankingSetupFailure(error)
+            if (reason === 'refused' || reason === 'application-not-found') setManualFailures((count) => count + 1)
+            if (retriesRefusedActivation(reason, createdAt, Boolean(totpCode))) {
               retryRefusedActivation(applicationId, error)
               return
             }

@@ -202,7 +202,10 @@ export class EnableBankingCredentialService {
    * activated or deleted, never both. Only the credential rows are locked: every other write locks
    * the person first and their credentials after, and taking the person here too could deadlock.
    */
-  async purgeLapsedPendingCredentials(now: Date = new Date()): Promise<number> {
+  async purgeLapsedPendingCredentials(
+    now: Date = new Date(),
+    options?: { onLapsed?: (appuserKeys: readonly number[]) => void },
+  ): Promise<number> {
     const lapsed = await this.em.transactional(async (tx) => {
       const rows = await tx.find(
         EnableBankingCredential,
@@ -221,9 +224,10 @@ export class EnableBankingCredentialService {
     });
     if (lapsed.length === 0) return 0;
 
+    const lapsedAppuserKeys = [...new Set(lapsed.map((row) => row.appuserKey))];
     const owners = await this.em.find(
       Appuser,
-      { appuserKey: { $in: [...new Set(lapsed.map((row) => row.appuserKey))] } },
+      { appuserKey: { $in: lapsedAppuserKeys } },
       { fields: ['accountType', 'analyticsObjectedAt', 'appuserKey', 'externalUserId'] },
     );
     const ownerOf = new Map(owners.map((owner) => [owner.appuserKey, owner]));
@@ -232,6 +236,7 @@ export class EnableBankingCredentialService {
         eventId: bankKeyEventId('bank_key_setup_abandoned', credentialKey),
       });
     }
+    options?.onLapsed?.(lapsedAppuserKeys);
     return lapsed.length;
   }
 
