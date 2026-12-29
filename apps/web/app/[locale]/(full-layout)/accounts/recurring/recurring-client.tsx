@@ -1,5 +1,6 @@
 "use client";
 
+import { needsRecurringReview } from "@wondermoney/shared/recurring-review";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -20,6 +21,7 @@ import { RecurringUpcomingTimeline } from "@/components/recurring/RecurringUpcom
 import DataLoadError from "@/components/ui/DataLoadError";
 import { Section, SectionRow } from "@/components/ui/RuledSection";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
+import { track } from "@/lib/analytics/track";
 import type { GetAccountsResponse } from "@/lib/api/account/useAccounts";
 import useAccounts from "@/lib/api/account/useAccounts";
 import type { GetRecurringItemsResponse } from "@/lib/api/recurring/useRecurringItems";
@@ -74,6 +76,7 @@ const formatRelativeDate = (
 };
 
 interface RecurringClientProps {
+  fromBudget?: boolean;
   serverRenderedAt: number;
   initialAccountsData: GetAccountsResponse;
   initialRecurringItemsData: GetRecurringItemsResponse;
@@ -86,6 +89,7 @@ const emptyText = (message: string) => (
 );
 
 export default function RecurringClient({
+  fromBudget = false,
   serverRenderedAt,
   initialAccountsData,
   initialRecurringItemsData,
@@ -153,9 +157,7 @@ export default function RecurringClient({
   const accounts = accountsData?.accounts ?? [];
   const noAccounts = accounts.length === 0;
   const recurringItems = recurringItemsData?.items ?? [];
-  const reviewItems = recurringItems.filter(
-    (item) => item.status === "candidate" && item.confidenceScore < 90,
-  );
+  const reviewItems = recurringItems.filter(needsRecurringReview);
   const includedItems = recurringItems.filter(
     (item) =>
       item.status === "confirmed" ||
@@ -257,7 +259,11 @@ export default function RecurringClient({
   } as const;
 
   const handleRecurringAction = useCallback(
-    async (recurringSeriesKey: number, action: RecurringAction) => {
+    async (
+      recurringSeriesKey: number,
+      action: RecurringAction,
+      review = false,
+    ) => {
       const actionKey = `${recurringSeriesKey}:${action}`;
       setPendingActions((current) => new Set(current).add(actionKey));
       try {
@@ -284,6 +290,12 @@ export default function RecurringClient({
             );
           }
         }
+        if (fromBudget && review) {
+          track("in_app_nudge_interacted", {
+            nudge: "recurring_review",
+            action: "completed",
+          });
+        }
       } catch (error) {
         if (!(error instanceof Error)) throw error;
         const errorMessages = {
@@ -303,6 +315,7 @@ export default function RecurringClient({
     [
       confirmRecurringMutation,
       dismissRecurringMutation,
+      fromBudget,
       t,
       updateRecurringMutation,
     ],
@@ -463,8 +476,12 @@ export default function RecurringClient({
                   currencyCode={currencyCode}
                   getCurrencyCode={getCurrencyCode}
                   locale={financialLocale}
-                  onConfirm={(key) => handleRecurringAction(key, "confirm")}
-                  onDismiss={(key) => handleRecurringAction(key, "dismiss")}
+                  onConfirm={(key) =>
+                    handleRecurringAction(key, "confirm", true)
+                  }
+                  onDismiss={(key) =>
+                    handleRecurringAction(key, "dismiss", true)
+                  }
                   isItemPending={isItemPending}
                   labels={{
                     confirmAction: t("confirm"),

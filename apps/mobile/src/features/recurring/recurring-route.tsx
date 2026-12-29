@@ -1,10 +1,12 @@
-import { useRouter } from 'expo-router'
+import { needsRecurringReview } from '@wondermoney/shared/recurring-review'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useAccounts } from '@/features/accounts/use-accounts'
 import { useCategories } from '@/features/categories/use-categories'
 import { ApiError } from '@/lib/api/errors'
+import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import { RecurringScreen, type RecurringActionResult, type RecurringScanResult, type RecurringViewState } from './recurring-screen'
 import type { RecurringDetectionResult } from './recurring-contract'
@@ -16,6 +18,7 @@ import { useRecurringOccurrences } from './use-recurring-occurrences'
 import { useRecurringSummary } from './use-recurring-summary'
 
 export function RecurringRoute() {
+  const { review } = useLocalSearchParams<{ review?: string }>()
   const accounts = useAccounts()
   const items = useRecurringItems()
   const summary = useRecurringSummary()
@@ -70,6 +73,10 @@ export function RecurringRoute() {
     if (scanNeedsRefresh) return 'unknown'
     try {
       await mutation.mutateAsync(input)
+      if (review === 'budget' && (input.kind === 'confirm' || input.kind === 'dismiss')
+        && items.data?.items.some((item) => item.recurringSeriesKey === input.id && needsRecurringReview(item))) {
+        captureAnalyticsEvent('in_app_nudge_interacted', { nudge: 'recurring_review', action: 'completed' })
+      }
       return 'success'
     } catch (error) {
       return classify(error, input)
@@ -94,6 +101,7 @@ export function RecurringRoute() {
 
   return <RecurringScreen
     state={state}
+    openReview={review === 'budget'}
     onBack={() => router.replace('/accounts')}
     onAddAccount={() => router.push('/accounts/create')}
     onRefresh={async () => {

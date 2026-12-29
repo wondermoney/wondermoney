@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 
 import { FirstBudgetNotice } from "@/components/activation/MilestoneNotice";
 import { BudgetsSections } from "@/components/budget/BudgetsSections";
+import { RecurringReviewLink } from "@/components/budget/RecurringReviewLink";
 import { MemberFilterControl } from "@/components/household/MemberFilterSelect";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { getServerApi } from "@/lib/api/api-server";
@@ -61,7 +62,10 @@ export default async function BudgetsOverview({
         }
       />
       <FirstBudgetNotice budgetKeys={budgets.map((budget) => budget.budgetKey)} />
-      <BudgetsSections budgets={budgets} />
+      <BudgetsSections
+        budgets={budgets}
+        reviewLink={member === null ? <RecurringReviewLink /> : null}
+      />
     </div>
   );
 }

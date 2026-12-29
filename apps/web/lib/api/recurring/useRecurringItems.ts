@@ -57,7 +57,7 @@ export interface RecurringItem {
   nextExpectedAt?: string | null;
   lastSeenAt?: string | null;
   occurrenceCount: number;
-  accountKey?: number | null;
+  accountKey?: { accountKey: number } | null;
   category?: RecurringCategory | null;
   currency?: RecurringCurrency | null;
 }

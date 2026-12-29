@@ -83,6 +83,16 @@ const FIXTURE = {
 } as const satisfies AnalyticsCatalogue;
 
 describe('analyticsEventProblems', () => {
+  it('allows the recurring review journey without any payment details', () => {
+    for (const surface of ['web', 'mobile'] as const) {
+      for (const action of ['shown', 'clicked', 'dismissed', 'completed']) {
+        const properties = { nudge: 'recurring_review', action };
+        expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, 'in_app_nudge_interacted', properties)).toEqual([]);
+        expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, 'in_app_nudge_interacted', { ...properties, merchant: 'Example' })).not.toEqual([]);
+      }
+    }
+  });
+
   it('refuses free-form campaign, push, nudge and demo attribution data', () => {
     for (const [surface, event, properties] of [
       ['server', 'comms_email_sent', { campaign: 'weekly_insights', category: 'weekly_insights', locale: 'DE' }],
