@@ -272,7 +272,7 @@
         "title": "Historial de tasas",
         "description": "Cada tasa se aplica desde su fecha hasta la siguiente. Las tasas no se obtienen ni se predicen: añade cada cambio cuando tu prestamista lo anuncie.",
         "effectiveDate": "Fecha de efecto",
-        "apr": "Tasa de interés anual (TAE)",
+        "apr": "Tasa de interés anual (TIN)",
         "loadError": "No se pudo cargar el historial de tasas.",
         "saveError": "No se pudo guardar esta tasa.",
         "empty": "Aún no hay cambios de tasa.",

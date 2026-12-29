@@ -89,6 +89,7 @@ end.
 | principal | capital | |
 | outstanding balance | capital restant dû | |
 | interest rate | taux d’intérêt | |
+| nominal rate (yearly, without fees) | taux nominal, taux nominal annuel | the rate a debt goal and a loan use; "TAEG" includes the fees |
 | pay off, payoff date | rembourser, date de fin de remboursement | |
 | early repayment | remboursement anticipé | |
 | down payment | apport | |

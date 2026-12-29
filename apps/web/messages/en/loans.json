@@ -270,9 +270,9 @@
       },
       "rateHistory": {
         "title": "Rate history",
-        "description": "Each rate applies from its date until the next one. Rates are not fetched or predicted: add each change as your lender announces it.",
+        "description": "Each rate applies from its date until the next one. Enter the yearly rate without fees. Rates are not fetched or predicted: add each change as your lender announces it.",
         "effectiveDate": "Effective date",
-        "apr": "Annual interest rate (APR)",
+        "apr": "Annual interest rate",
         "loadError": "Could not load rate history.",
         "saveError": "Could not save this rate.",
         "empty": "No rate changes yet.",

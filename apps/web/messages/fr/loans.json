@@ -272,7 +272,7 @@
         "title": "Historique du taux",
         "description": "Chaque taux s’applique de sa date jusqu’au suivant. Les taux ne sont ni récupérés ni prévus : ajoutez chaque changement quand votre prêteur l’annonce.",
         "effectiveDate": "Date d’effet",
-        "apr": "Taux d’intérêt annuel",
+        "apr": "Taux nominal annuel",
         "loadError": "L’historique du taux n’a pas pu être chargé.",
         "saveError": "Ce taux n’a pas pu être enregistré.",
         "empty": "Aucun changement de taux pour l’instant.",
