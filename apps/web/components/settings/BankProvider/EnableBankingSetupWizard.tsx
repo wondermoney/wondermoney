@@ -1002,6 +1002,19 @@ export default function EnableBankingSetupWizard({
                 {certificatePem
                   ? certificateButtons(certificatePem, true)
                   : null}
+                {/* Registered with "Generate in the browser", the application has the key in that
+                    file, not this certificate: it works as it is, with no bank to link again. */}
+                <p className="text-sm">{t("applicationId.notFound.pem")}</p>
+                {floatingWindow ? null : (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="self-start"
+                    onClick={openPasteForm}
+                  >
+                    {t("create.haveKey")}
+                  </Button>
+                )}
               </>
             ) : null}
             {activateError.signInAgain ? (

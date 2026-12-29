@@ -347,6 +347,21 @@ test("an unknown application stays on the application-ID step, keeps the ID, and
   assert.equal(screen.queryByRole("button", { name: /new certificate/ }), null);
 });
 
+test("an unknown application offers the form for the .pem key Enable Banking may have downloaded", async () => {
+  h.credential = PENDING_WITH_CERTIFICATE;
+  h.activate.mockImplementation((_input, { onError }) => onError?.(apiError("enable_banking_application_not_found")));
+  window.localStorage.setItem(STORAGE_KEY, "application_id");
+  const { user } = await openWizard();
+  assert.equal(screen.queryByRole("button", { name: "I already have a key" }), null);
+
+  await user.type(screen.getByLabelText("Application ID"), APPLICATION_ID);
+  await user.click(screen.getByRole("button", { name: "Activate" }));
+
+  assert.ok(screen.getByText(/downloaded a \.pem file/));
+  await user.click(screen.getByRole("button", { name: "I already have a key" }));
+  assert.ok(screen.getByTestId("paste-key-form"));
+});
+
 test("an unknown application with a key the server keeps no certificate for offers no download", async () => {
   h.credential = PENDING;
   h.activate.mockImplementation((_input, { onError }) => onError?.(apiError("enable_banking_application_not_found")));

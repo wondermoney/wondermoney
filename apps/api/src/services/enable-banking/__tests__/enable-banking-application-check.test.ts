@@ -29,8 +29,8 @@ function enableBanking(application: Answer, aspsps: Answer = []) {
 }
 
 /** A typed error as the Enable Banking client throws it, carrying the provider's own error. */
-function providerError<E extends Error>(error: E, status: number, code?: string): E {
-  return Object.assign(error, { enableBankingError: { status, ...(code ? { code } : {}) } });
+function providerError<E extends Error>(error: E, status: number, code?: string, message?: string): E {
+  return Object.assign(error, { enableBankingError: { status, ...(code ? { code } : {}), ...(message ? { message } : {}) } });
 }
 
 const check = (provider: ReturnType<typeof enableBanking>, options: { allowSandbox?: boolean; credential?: typeof CREDENTIAL } = {}) =>
@@ -75,6 +75,7 @@ describe('checkEnableBankingCredential', () => {
   it.each([
     ['Enable Banking does not accept the key for the ID', enableBanking(providerError(new UnauthorizedError('x'), 401, 'UNAUTHORIZED_ACCESS'))],
     ['GET /application 404s because the key is not accepted', enableBanking(providerError(new NotFoundError('x'), 404, 'UNAUTHORIZED_ACCESS'))],
+    ['the application has another key registered', enableBanking(providerError(new UnauthorizedError('x'), 401, undefined, 'Wrong signature'))],
     ['listing banks is refused for the key', enableBanking({}, providerError(new ForbiddenError('x'), 403, 'WRONG_CREDENTIALS_PROVIDED'))],
   ])('answers application not found when %s', async (_case, provider) => {
     await expect(check(provider)).rejects.toMatchObject({ code: ERROR_CODE.ENABLE_BANKING_APPLICATION_NOT_FOUND, status: 400 });
@@ -89,7 +90,9 @@ describe('checkEnableBankingCredential', () => {
   });
 
   it.each([
+    ['a 401 without a code', enableBanking(providerError(new UnauthorizedError('x'), 401))],
     ['a 403 without a code', enableBanking(providerError(new ForbiddenError('x'), 403))],
+    ['a 403 for an application it does not have yet', enableBanking(providerError(new ForbiddenError('x'), 403, undefined, 'Application does not exist'))],
     ['a 400', enableBanking({}, providerError(new BadRequestError('x'), 400, 'WRONG_REQUEST_PARAMETERS'))],
     ['an unexpected 4xx', enableBanking({}, providerError(new InternalServerError('x'), 422))],
   ])('answers that Enable Banking refused the key for %s', async (_case, provider) => {
@@ -101,6 +104,7 @@ describe('checkEnableBankingCredential', () => {
     ['its code', enableBanking(providerError(new UnauthorizedError('x'), 401, 'UNAUTHORIZED_ACCESS')), 'UNAUTHORIZED_ACCESS'],
     ['its code', enableBanking({}, providerError(new BadRequestError('x'), 400, 'WRONG_REQUEST_PARAMETERS')), 'WRONG_REQUEST_PARAMETERS'],
     ['the HTTP status, without a code', enableBanking(providerError(new ForbiddenError('x'), 403)), '403'],
+    ['the HTTP status, for another key', enableBanking(providerError(new UnauthorizedError('x'), 401, undefined, 'Wrong signature')), '401'],
     ['the HTTP status, without a code', enableBanking({}, providerError(new InternalServerError('x'), 422)), '422'],
   ])('keeps what Enable Banking answered on the refusal: %s', async (_case, provider, providerCode) => {
     const refusal: unknown = await check(provider).catch((error: unknown) => error);

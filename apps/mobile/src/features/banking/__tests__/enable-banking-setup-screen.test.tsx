@@ -43,6 +43,7 @@ async function setup(overrides: Partial<EnableBankingSetupScreenProps> = {}) {
     onActivate: jest.fn(),
     onCopy: jest.fn().mockResolvedValue(true),
     onShareCertificate: jest.fn().mockResolvedValue(true),
+    ownKey: { saving: false, failure: null, onPickFile: jest.fn().mockResolvedValue({ status: 'canceled' }), onClose: jest.fn(), onSave: jest.fn() },
     onReadClipboard: jest.fn().mockResolvedValue(null),
     onSignInAgain: jest.fn(),
     ...overrides,
@@ -375,6 +376,7 @@ describe('EnableBankingSetupScreen', () => {
       expect(view.getByText(/doesn't recognise this application ID with this certificate/)).toBeOnTheScreen()
       expect(view.getByText(/copied from the right application/)).toBeOnTheScreen()
       expect(view.getByText(/Copy or share it again below/)).toBeOnTheScreen()
+      expect(view.getByText(/downloaded a \.pem file/)).toBeOnTheScreen()
       await press(view, 'Copy certificate')
       expect(props.onCopy).toHaveBeenCalledWith(CERTIFICATE)
       expect(view.queryByRole('button', { name: /^Go to step/ })).not.toBeOnTheScreen()
@@ -387,6 +389,7 @@ describe('EnableBankingSetupScreen', () => {
       expect(view.getByText(/the one from this setup/)).toBeOnTheScreen()
       expect(view.queryByText(/again below/)).not.toBeOnTheScreen()
       expect(view.queryByRole('button', { name: 'Copy certificate' })).not.toBeOnTheScreen()
+      expect(view.getByText(/downloaded a \.pem file/)).toBeOnTheScreen()
     })
 
     it('moves a refusal to the activate step with its usual causes, and keeps the ID for the retry', async () => {
@@ -577,5 +580,99 @@ describe('Finish on a computer', () => {
     const { view } = await setup({ initialStep: 'activate', handoff: { onShare: jest.fn().mockResolvedValue(false) } })
     await press(view, SHARE_ACTION)
     expect(view.getByRole('alert')).toHaveTextContent(/Couldn't open the share sheet\. You can carry on here/)
+  })
+})
+
+describe('a key Enable Banking made', () => {
+  const ID = '6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab'
+  const OTHER_ID = '7c2c4d3b-5fae-4a3b-8d2c-234567890abc'
+  // Built here so that no private key block stands in the source.
+  const KEY = ['-----BEGIN', 'PRIVATE KEY-----\nfixture\n-----END', 'PRIVATE KEY-----'].join(' ')
+  const ownKey = (overrides: Partial<EnableBankingSetupScreenProps['ownKey']> = {}) => ({
+    saving: false,
+    failure: null,
+    onPickFile: jest.fn().mockResolvedValue({ status: 'picked', name: `${ID}.pem`, text: `${KEY}\n` }),
+    onClose: jest.fn(),
+    onSave: jest.fn(),
+    ...overrides,
+  })
+
+  it('fills in the key and the application ID from the chosen file, and saves both', async () => {
+    const own = ownKey()
+    const { view } = await setup({ initialStep: 'create_application', ownKey: own })
+    await press(view, 'I already have a key')
+    expect(view.getByTestId('enable-banking-setup-own_key')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Test & Save' })).toBeDisabled()
+
+    await press(view, 'Choose the .pem file')
+    expect(view.getByLabelText('Application ID').props.value).toBe(ID)
+    await press(view, 'Test & Save')
+    expect(own.onSave).toHaveBeenCalledWith(ID, KEY, undefined)
+  })
+
+  it('opens from the unknown-application explanation with the ID already entered, and takes a pasted key', async () => {
+    const own = ownKey()
+    const { view, update } = await setup({ initialStep: 'application_id', certificatePem: CERTIFICATE, ownKey: own })
+    await fireEvent.changeText(view.getByLabelText('Application ID'), ID)
+    await update({ failure: { reason: 'application-not-found', revisit: null }, ownKey: own })
+    await press(view, 'I already have a key')
+
+    expect(view.getByLabelText('Application ID').props.value).toBe(ID)
+    await fireEvent.changeText(view.getByLabelText('Private key'), KEY)
+    await press(view, 'Test & Save')
+    expect(own.onSave).toHaveBeenCalledWith(ID, KEY, undefined)
+  })
+
+  it('keeps the application ID when the file is not named after one', async () => {
+    const own = ownKey({ onPickFile: jest.fn().mockResolvedValue({ status: 'picked', name: 'key.pem', text: KEY }) })
+    const { view } = await setup({ initialStep: 'create_application', ownKey: own })
+    await press(view, 'I already have a key')
+    await fireEvent.changeText(view.getByLabelText('Application ID'), OTHER_ID)
+    await press(view, 'Choose the .pem file')
+    expect(view.getByLabelText('Application ID').props.value).toBe(OTHER_ID)
+  })
+
+  it.each([
+    ['a certificate', { status: 'picked', name: `${ID}.pem`, text: CERTIFICATE }, /doesn't look like a private key/],
+    ['a file it cannot read', { status: 'failed' }, /Couldn't read that file/],
+  ])('says so for %s, and fills in nothing', async (_case, picked, message) => {
+    const own = ownKey({ onPickFile: jest.fn().mockResolvedValue(picked) })
+    const { view } = await setup({ initialStep: 'create_application', ownKey: own })
+    await press(view, 'I already have a key')
+    await press(view, 'Choose the .pem file')
+    expect(view.getByText(message)).toBeOnTheScreen()
+    expect(view.getByLabelText('Private key').props.value).toBe('')
+    expect(view.getByLabelText('Application ID').props.value).toBe('')
+  })
+
+  it('explains a refusal in the form, keeps what was entered, and sends the authenticator code once', async () => {
+    const own = ownKey()
+    const { view, update } = await setup({ initialStep: 'create_application', ownKey: own })
+    await press(view, 'I already have a key')
+    await press(view, 'Choose the .pem file')
+    await press(view, 'Test & Save')
+
+    await update({ ownKey: { ...own, failure: { reason: 'application-not-found', revisit: null } } })
+    expect(view.getByTestId('enable-banking-setup-own_key')).toBeOnTheScreen()
+    expect(view.getByText(/doesn't recognise this application ID with this key/)).toBeOnTheScreen()
+
+    await update({ askForCode: true, ownKey: { ...own, failure: { reason: 'totp-required', revisit: null } } })
+    expect(view.getByText('Enter your authenticator code to continue.')).toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Authenticator code'), '123456')
+    await press(view, 'Test & Save')
+    expect(own.onSave).toHaveBeenLastCalledWith(ID, KEY, '123456')
+    expect(view.getByLabelText('Authenticator code').props.value).toBe('')
+  })
+
+  it('goes back to the step it was opened from, and forgets the key', async () => {
+    const own = ownKey()
+    const { view } = await setup({ initialStep: 'create_application', ownKey: own })
+    await press(view, 'I already have a key')
+    await press(view, 'Choose the .pem file')
+    await press(view, 'Back')
+    expect(own.onClose).toHaveBeenCalledTimes(1)
+    expect(view.getByTestId('enable-banking-setup-create_application')).toBeOnTheScreen()
+    await press(view, 'I already have a key')
+    expect(view.getByLabelText('Private key').props.value).toBe('')
   })
 })

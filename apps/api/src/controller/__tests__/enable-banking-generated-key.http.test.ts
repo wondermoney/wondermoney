@@ -55,8 +55,8 @@ const enableBanking = vi.hoisted(() => ({
 vi.mock('axios', async (importOriginal) => {
   const actual = await importOriginal<typeof import('axios')>();
   const jose = await import('jose');
-  const refuse = (status: number, error?: string) => {
-    const response = { config: { headers: new actual.AxiosHeaders() }, data: { ...(error ? { error } : {}), message: 'refused' }, headers: {}, status, statusText: '' };
+  const refuse = (status: number, error?: string, message = 'refused') => {
+    const response = { config: { headers: new actual.AxiosHeaders() }, data: { ...(error ? { error } : {}), message }, headers: {}, status, statusText: '' };
     return Promise.reject(new actual.AxiosError('refused', 'ERR_BAD_REQUEST', undefined, undefined, response));
   };
   const handle = async (path: string, headers: Record<string, string> | undefined) => {
@@ -67,7 +67,7 @@ vi.mock('axios', async (importOriginal) => {
     try {
       await jose.jwtVerify(token, await jose.importX509(application.certificatePem, 'RS256'), { audience: 'api.enablebanking.com', issuer: 'enablebanking.com' });
     } catch {
-      return refuse(401, 'UNAUTHORIZED_ACCESS');
+      return refuse(401, undefined, 'Wrong signature');
     }
     enableBanking.calls.push({ kid, path });
     if (path === '/application') {
