@@ -13,10 +13,10 @@ import {
  */
 export const FROM_DEMO_PARAM = "from_demo";
 
-export function isFromDemoSignup(searchParams: {
+export function isConsentedDemoSignup(searchParams: {
   get(name: string): null | string;
 }): boolean {
-  return searchParams.get(FROM_DEMO_PARAM) === "1";
+  return searchParams.get(FROM_DEMO_PARAM) === "1" && getAnalyticsConsent() === "granted";
 }
 
 /**

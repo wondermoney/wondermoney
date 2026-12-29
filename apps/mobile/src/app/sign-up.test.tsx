@@ -10,6 +10,10 @@ import SignUpRoute from './sign-up'
 
 jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: jest.fn() }))
 const captured = jest.mocked(captureAnalyticsEvent)
+let mockAnalyticsEnabled = true
+jest.mock('@/lib/telemetry/telemetry-preference', () => ({
+  readTelemetryPreferences: () => ({ analytics: mockAnalyticsEnabled }),
+}))
 
 const mockReplace = jest.fn()
 const mockSignUp = jest.fn()
@@ -84,6 +88,7 @@ async function renderRoute() {
 
 describe('SignUpRoute', () => {
   beforeEach(() => {
+    mockAnalyticsEnabled = true
     delete mockSearchParams.via
     delete mockSearchParams.from_demo
     mockActivation.error = null
@@ -109,6 +114,16 @@ describe('SignUpRoute', () => {
     expect(takePendingFromDemoSignup()).toBe(true)
     expect(takePendingFromDemoSignup()).toBe(false)
     expect(captured.mock.calls).toEqual([['signup_started', { from_demo: true }]])
+  })
+
+  it('omits demo attribution from provisioning when analytics are off', async () => {
+    mockSearchParams.from_demo = '1'
+    mockAnalyticsEnabled = false
+    mockSignUp.mockResolvedValue({ status: 'accepted' })
+    await renderRoute()
+    const onSubmit = capturedSignUpProps?.onSubmit as (email: string, password: string) => Promise<string>
+    await onSubmit('person@example.com', 'pw12345678')
+    expect(takePendingFromDemoSignup()).toBe(false)
   })
 
   it('records only the form view for an accepted sign-up because the server records signup', async () => {

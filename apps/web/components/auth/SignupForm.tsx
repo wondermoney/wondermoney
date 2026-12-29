@@ -41,7 +41,7 @@ import {
   getConsentedLandingSource,
   getConsentedReferrerClass,
   getSignupFailureCategory,
-  isFromDemoSignup,
+  isConsentedDemoSignup,
   LANDING_SOURCE_PARAM,
   LANDING_VISITOR_PARAM,
   readLandingVisitorId,
@@ -108,7 +108,7 @@ export default function SignupForm({
   );
 
   const searchParams = useSearchParams();
-  const fromDemo = isFromDemoSignup(searchParams);
+  const fromDemo = isConsentedDemoSignup(searchParams);
 
   useEffect(() => {
     captureSignupFunnelEvent(SIGNUP_FUNNEL_EVENTS.started, {
@@ -239,7 +239,7 @@ export default function SignupForm({
     const completed = await completeAuthAndRedirect(
       locale,
       {
-        ...(fromDemo ? { fromDemo: true } : {}),
+        ...(isConsentedDemoSignup(searchParams) ? { fromDemo: true } : {}),
         inviteToken: values.inviteToken || undefined,
         landingSource: getConsentedLandingSource(searchParams),
         landingVisitorId: consentedLandingVisitorId(landingVisitorId),
@@ -298,7 +298,7 @@ export default function SignupForm({
     if (signupVisitorId) {
       callbackURL.searchParams.set(SIGNUP_VISITOR_PARAM, signupVisitorId);
     }
-    if (fromDemo) {
+    if (isConsentedDemoSignup(searchParams)) {
       callbackURL.searchParams.set(FROM_DEMO_PARAM, "1");
     }
   };

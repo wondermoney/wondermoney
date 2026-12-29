@@ -16,6 +16,7 @@ import { setPendingInviteToken, takePendingInviteToken } from '@/lib/auth/invite
 import { setPendingFromDemoSignup } from '@/lib/auth/sign-up-after-sign-out'
 import { usePasswordSignIn, useServerSetup } from '@/lib/server/use-instance'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
+import { readTelemetryPreferences } from '@/lib/telemetry/telemetry-preference'
 
 type InviteState =
   | { status: 'none' }
@@ -92,6 +93,13 @@ export default function SignUpRoute() {
     )
   }
 
+  const prepareSignup = () => {
+    const inviteToken = invite.status === 'valid' ? invite.token : undefined
+    if (inviteToken) setPendingInviteToken(inviteToken)
+    setPendingFromDemoSignup(fromDemo && readTelemetryPreferences().analytics)
+    return inviteToken
+  }
+
   const greeting = invite.status === 'valid'
     ? (invite.invite.inviterName
       ? t('auth.join.greetingNamed', { name: invite.invite.inviterName })
@@ -105,10 +113,7 @@ export default function SignUpRoute() {
       notice={activationError === 'provision-failed' ? t('auth.errors.provisionFailed') : undefined}
       initialEmail={invite.status === 'valid' ? invite.invite.email : undefined}
       onSubmit={async (email, password) => {
-        const inviteToken = invite.status === 'valid' ? invite.token : undefined
-        if (inviteToken) setPendingInviteToken(inviteToken)
-        setPendingFromDemoSignup(fromDemo)
-        const outcome = await signUp(email, password, inviteToken)
+        const outcome = await signUp(email, password, prepareSignup())
         return outcome.status
       }}
       lead={(
@@ -120,18 +125,10 @@ export default function SignUpRoute() {
       footer={fromIntro ? undefined : (
         <>
           <SsoSignIn
-            onBeforeSignIn={() => {
-              if (invite.status === 'valid') setPendingInviteToken(invite.token)
-              setPendingFromDemoSignup(fromDemo)
-            }}
+            onBeforeSignIn={prepareSignup}
             primary={!passwordSignIn}
           />
-          <SocialSignIn
-            onBeforeSignIn={() => {
-              if (invite.status === 'valid') setPendingInviteToken(invite.token)
-              setPendingFromDemoSignup(fromDemo)
-            }}
-          />
+          <SocialSignIn onBeforeSignIn={prepareSignup} />
         </>
       )}
       passwordSignIn={passwordSignIn}
