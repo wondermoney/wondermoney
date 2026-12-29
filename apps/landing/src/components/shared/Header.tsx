@@ -413,7 +413,7 @@ export default function Header({ locale }: Props) {
         open={mobileMenuOpen}
         onClose={setMobileMenuOpen}
       >
-        {/* Above the banner, the header and the sticky CTA, so a tap lands in the drawer (src/lib/layers.ts) */}
+        {/* Above the header and the sticky CTA, so a tap lands in the drawer (src/lib/layers.ts) */}
         <div className={cn("fixed inset-0", LAYER.drawer)} />
         <DialogPanel
           className={cn(

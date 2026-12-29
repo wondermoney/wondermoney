@@ -103,12 +103,7 @@
       "view": "Ver",
       "feature": "Funcionalidad"
     },
-    "notABank": "WonderMoney no es un banco, bróker ni asesor financiero. Somos una plataforma tecnológica que utiliza Open Banking de solo lectura para mostrar tus datos financieros en un solo lugar. No proporcionamos asesoramiento financiero, de inversión ni fiscal.",
-    "pivotBanner": {
-      "message": "WonderMoney ya es gratuito y de código abierto.",
-      "linkLabel": "Qué ha cambiado",
-      "dismissLabel": "Cerrar"
-    }
+    "notABank": "WonderMoney no es un banco, bróker ni asesor financiero. Somos una plataforma tecnológica que utiliza Open Banking de solo lectura para mostrar tus datos financieros en un solo lugar. No proporcionamos asesoramiento financiero, de inversión ni fiscal."
   },
   "nav": {
     "home": "Inicio",

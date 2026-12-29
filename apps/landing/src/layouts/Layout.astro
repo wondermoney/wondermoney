@@ -6,7 +6,6 @@ import geistLatinUrl from "@fontsource-variable/geist/files/geist-latin-wght-nor
 import geistMonoLatinUrl from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
 import faviconSrc from "@/assets/favicon.png";
 import { AnalyticsSettings } from "@/components/shared/AnalyticsSettings";
-import PivotAnnouncementBanner from "@/components/shared/PivotAnnouncementBanner";
 import StickyMobileCta from "@/components/shared/StickyMobileCta";
 import SEO from "@/components/shared/SEO.astro";
 import StructuredData from "@/components/shared/StructuredData.astro";
@@ -138,7 +137,6 @@ const enableReactDevTools =
   <body data-landing-source={landingSource} data-page-id={pageIdForPathname(Astro.url.pathname)}>
     {/* The page's own catalogue, registered before anything that reads translations can run. */}
     <script is:inline src={translationEntryUrls[locale]}></script>
-    <PivotAnnouncementBanner locale={locale} client:idle />
     <div data-page-body class="pb-16 md:pb-0">
       <slot />
     </div>

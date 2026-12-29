@@ -69,9 +69,8 @@ export async function updateSession(
   // excluded from the logged-out gate but NOT bounced when logged in.
   const isJoinRoute =
     pathAfterLocale === "/join" || pathAfterLocale.startsWith("/join/");
-  // The pivot-announcement banner (PivotBanner) links to /faq for logged-out
-  // visitors too, so it must stay reachable without a session or the click
-  // just redirect-loops into login.
+  // The FAQ is a public page (linked from the website and listed in the
+  // sitemap), so it stays reachable without a session.
   const isFaqRoute =
     pathAfterLocale === "/faq" || pathAfterLocale.startsWith("/faq/");
   // First-run setup of a new server: signed out by definition. The sign-in and sign-up pages
