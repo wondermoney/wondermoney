@@ -32,12 +32,13 @@ You can turn each category on or off on its own. All of them start on.
 - **Import reminders** send an email between the 4th and the 8th if an account you keep by importing statements doesn't have the month that ended. It names each account and links to its import, and never shows an amount.
   - An account counts if you were the last to import a statement into it, in the last three months, and it is open, yours to change, not a credit card and not synced by a working bank connection.
   - It has the month once anyone imports a file into it after the month ended, or once a file or a bank brings something dated from the 16th on. Opening a file with nothing new in it counts too.
-  - You get at most one a month, and none in the three days after another email in these categories or the 30 days after a **while you were away** email (below).
+  - You get at most one a month, and none in the three days after another email in these categories or the 30 days after either **A quick 2-minute check-in on your month** or **While you were away** (below).
   - After two reminders with no import into any account they named, those accounts are left out until you import into one of them. If you import nothing at all, the reminders stop until you do.
-- **Tips to get started** covers five emails.
+- **Tips to get started** covers six emails.
   - **A first reminder**, about an hour after you sign up and never after your first four days, if your household has no accounts, or only empty ones added by hand. It shows the next step: add an account, finish setting up your bank key, or add your first transactions. It waits until you've stopped setting up.
   - **A last reminder**, two to five days after the first and at least three days after you signed up, if you still have no transactions and can't see any in your household. Neither reminder goes to a household viewer.
   - **Your first transactions are in**, when your first bank sync or import brings transactions: how many, in how many of your accounts and since when. It waits for about an hour without a sync, a sign-in or a change from you, and never goes more than four days after they arrived. Transactions typed by hand don't send it.
+  - **A quick 2-minute check-in on your month** can arrive after 14 to 21 days away if you enter or import transactions, have no bank sync and have no new transactions. It opens Home without sharing any activity details. This email and **While you were away** share a limit of one message every six months.
   - **While you were away**, 21 to 35 days after you last used WonderMoney, if new transactions have arrived in your own accounts: how many, and in how many accounts. It goes at most once every six months, never in the three days after another email in these categories, and not while a bank connection of yours needs you. Accounts in a household where you are a viewer don't count.
   - **Your pending bank key expired** goes to you if seven days pass without activation and your household has no transactions or trades. You can import a statement where file storage is available or start a fresh key. Viewers never receive it. It goes at most once in 90 days, and skips anyone who received an optional email in the last three days or three in the last seven.
 
@@ -63,7 +64,7 @@ Unsubscribe links work for 30 days after the email was sent. After that, the lin
 
 ### What the server keeps for these emails
 
-- For **while you were away**: the day you last used WonderMoney, on the web, in the mobile app or through the API or an AI client you connected, never the hour or what you did. It is deleted after 35 days without use, or as soon as you turn off **Tips to get started** or pause every optional email, and then no longer recorded. The date you were last sent that email is kept for six months.
+- For **A quick 2-minute check-in on your month** and **while you were away**: the day you last used WonderMoney, on the web, in the mobile app or through the API or an AI client you connected, never the hour or what you did. It is deleted after 35 days without use, or as soon as you turn off **Tips to get started** or pause every optional email, and then no longer recorded. The date you were last sent that email is kept for six months.
 - For the import reminders: which accounts they named and when, and which accounts each import reached with the newest date in each, for three months. For a file you didn't import because it had nothing new, the accounts are kept until the 9th of the month, or of the next month if you last worked on it on the 9th or later, and for at least a week from the start of the import.
 
 Deleting your account deletes all of this at once.

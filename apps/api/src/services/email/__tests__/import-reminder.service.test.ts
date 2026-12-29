@@ -22,6 +22,7 @@ import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/ema
 import { EmailCategory } from '@service/email/email-preferences';
 import { reminderMonth } from '@service/email/import-reminder-window';
 import { type ImportReminderEmailInput, sendImportReminderEmail, sendImportReminders } from '@service/email/import-reminder.service';
+import { sendQuietEmails } from '@service/email/quiet-email.service';
 import { purgeImportReminders, purgeReachedAccounts, purgeSentEmails } from '@service/privacy/retention-purge.service';
 import { sweepTransactionImportSessions } from '@service/transaction-import/transaction-import-sweep';
 
@@ -146,6 +147,64 @@ describe('the import reminder', () => {
     }, { partial: true });
     await em.flush();
   }
+
+  async function checkIn(now: Date, beforeSend?: () => Promise<void>) {
+    await sql('update "appuser" set "last_used_on" = ?::date - 14', [now]);
+    const sent: number[] = [];
+    await sendQuietEmails({
+      em: db.em(),
+      env: { AI_REQUIRES_VERIFIED_EMAIL: 'true', AWS_ACCESS_KEY_ID: 'id', AWS_SECRET_ACCESS_KEY: 'secret' },
+      now,
+      send: async (input) => {
+        await beforeSend?.();
+        sent.push(input.appuserKey);
+        return { providerMessageIds: ['accepted'], type: 'accepted' };
+      },
+      spacingMs: 0,
+    });
+    return sent;
+  }
+
+  it('gives a pending reminder priority over a check-in from five days before the first run through the last run', async () => {
+    const em = db.em();
+    const pending = await behind(em);
+    await sql('insert into "better_auth"."user" ("id", "name", "email", "emailVerified") values (?, ?, ?, false)',
+      [pending.appuser.externalUserId, 'Owner', pending.appuser.emailAddress]);
+    const optedOut = await behind(em);
+    const card = await behind(em);
+    card.account.accountTypeKey = em.create(AccountType, { description: 'CREDIT_CARD' }, { partial: true });
+    const current = await behind(em);
+    await imported(em, current, { at: on('2026-12-16'), days: ['2026-12-16'] });
+    em.create(EmailNotificationPreference, { appuserKey: optedOut.appuser, importRemindersEnabled: false }, { partial: true });
+    await em.flush();
+
+    expect(await checkIn(on('2026-12-30'))).toEqual([optedOut.appuser.appuserKey, card.appuser.appuserKey, current.appuser.appuserKey]);
+    expect(await checkIn(on('2027-01-08'))).toEqual([]);
+    const provider = acceptingProvider();
+    await run(provider.send, on('2027-01-08'));
+    expect(provider.told()).toEqual([[pending.appuser.appuserKey, [pending.account.accountKey]]]);
+  });
+
+  it('allows the check-in six days before the next reminder window', async () => {
+    const home = await behind(db.em());
+    expect(await checkIn(on('2026-12-29'))).toEqual([home.appuser.appuserKey]);
+  });
+
+  it('rechecks reminder eligibility when claiming a check-in', async () => {
+    const em = db.em();
+    const first = await behind(em);
+    const second = await behind(em);
+    for (const home of [first, second]) {
+      em.create(EmailNotificationPreference, { appuserKey: home.appuser, importRemindersEnabled: false }, { partial: true });
+    }
+    await em.flush();
+
+    const sent = await checkIn(on('2027-01-04'), async () => {
+      await sql('update "email_notification_preference" set "import_reminders_enabled" = true where "appuser_key" = ?', [second.appuser.appuserKey]);
+    });
+
+    expect(sent).toEqual([first.appuser.appuserKey]);
+  });
 
   it('names the accounts someone imports into that lack the month that ended, the last imported first', async () => {
     const em = db.em();

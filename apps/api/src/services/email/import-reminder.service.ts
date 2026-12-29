@@ -138,9 +138,13 @@ const isUnanswered = `not exists (
       select 1 from "import_reminder" "named"
        where "named"."appuser_key" = "reminded"."appuser_key" and "named"."month" = "reminded"."month" and ${importedIntoSince('"named"."account_key"', '"reminded"."reminded_at"')})`;
 
+interface ReminderQuery {
+  appuserKey?: number;
+}
+
 /**
  * The people due the reminder at `now`, each with the accounts it names; nobody outside the days it
- * may go ({@link reminderMonth}).
+ * may go ({@link reminderMonth}). The quiet check-in needs only the keys, even beyond the daily batch.
  *
  * An account is named when, all of it judged on that account alone:
  *
@@ -163,7 +167,9 @@ const isUnanswered = `not exists (
  * keep each name to someone who may see it. Someone whose mailbox refused this month's reminder
  * comes last, then whoever imported most recently comes first.
  */
-export async function findImportReminderRecipients(em: EntityManager, now: Date, options: { appuserKey?: number; limit?: number } = {}): Promise<ImportReminderRecipient[]> {
+export function findImportReminderRecipients(em: EntityManager, now: Date, options: ReminderQuery & { keysOnly: true }): Promise<{ appuserKey: number }[]>;
+export function findImportReminderRecipients(em: EntityManager, now: Date, options?: ReminderQuery & { limit?: number }): Promise<ImportReminderRecipient[]>;
+export async function findImportReminderRecipients(em: EntityManager, now: Date, options: ReminderQuery & { keysOnly?: boolean; limit?: number } = {}): Promise<{ appuserKey: number }[]> {
   const month = reminderMonth(now);
   if (!month) return [];
   const { appuserKey } = options;
@@ -172,7 +178,10 @@ export async function findImportReminderRecipients(em: EntityManager, now: Date,
   const nothingInProgress = noArrivalInProgress(now);
   // Another member's import decides whose the reminder is, so one person is read with their household.
   const scope = appuserKey === undefined ? 'true' : '"s"."tenant_key" in (select "tenant_key" from "appuser_tenant" where "appuser_key" = ?)';
-  return em.getConnection().execute<ImportReminderRecipient[]>(
+  const fields = options.keysOnly ? '"a"."appuser_key" as "appuserKey"' : `"a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."external_user_id" as "externalUserId",
+            "a"."first_name" as "firstName", "a"."language", "a"."analytics_objected_at" as "analyticsObjectedAt",
+            jsonb_agg(jsonb_build_object('accountKey', "acc"."account_key", 'name', "acc"."account_name") order by "acc"."at" desc, "acc"."account_key") as "accounts"`;
+  return em.getConnection().execute<{ appuserKey: number }[]>(
     `with "clock" as (
        select ?::timestamptz as "now", ?::timestamptz as "imported_from", ?::text as "second_half", ?::date as "month"),
      "import" as materialized (${importsSql(scope)}),
@@ -191,9 +200,7 @@ export async function findImportReminderRecipients(em: EntityManager, now: Date,
              where "c"."bank_connection_key" = "acc"."bank_connection_key" and "c"."deleted_at" is null and "c"."status" = ?
                and ("c"."access_valid_until" is null or "c"."access_valid_until" > "clock"."now")))
         order by "acc"."account_key", "import"."at" desc, "import"."appuser_key")
-     select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."external_user_id" as "externalUserId",
-            "a"."first_name" as "firstName", "a"."language", "a"."analytics_objected_at" as "analyticsObjectedAt",
-            jsonb_agg(jsonb_build_object('accountKey', "acc"."account_key", 'name', "acc"."account_name") order by "acc"."at" desc, "acc"."account_key") as "accounts"
+     select ${fields}
        from "importer" "acc" cross join "clock"
        join "appuser" "a" on "a"."appuser_key" = "acc"."appuser_key"
        left join "sent_email" "refused" on "refused"."appuser_appuser_key" = "a"."appuser_key" and "refused"."email_type" = ? and "refused"."status" = 'failed'
@@ -215,8 +222,7 @@ export async function findImportReminderRecipients(em: EntityManager, now: Date,
         and ${nothingInProgress.sql}
         ${appuserKey === undefined ? '' : 'and "a"."appuser_key" = ?'}
       group by "a"."appuser_key", "refused"."updated_at"
-      order by "refused"."updated_at" nulls first, max("acc"."at") desc, "a"."appuser_key"
-      limit ?`,
+      ${options.keysOnly ? '' : 'order by "refused"."updated_at" nulls first, max("acc"."at") desc, "a"."appuser_key" limit ?'}`,
     [
       now, month.importedFrom, month.secondHalf, month.firstDay,
       ...(appuserKey === undefined ? [] : [appuserKey, appuserKey]),
@@ -224,7 +230,7 @@ export async function findImportReminderRecipients(em: EntityManager, now: Date,
       importReminderEmailType(month), importReminderEmailType(month), AppuserAccountType.DEMO, new Date(now.getTime() - AFTER_QUIET_EMAIL_MS),
       ...noRecentEmail.params, ...withinCap.params, ...nothingInProgress.params,
       ...(appuserKey === undefined ? [] : [appuserKey]),
-      options.limit ?? IMPORT_REMINDER_BATCH_SIZE,
+      ...(options.keysOnly ? [] : [options.limit ?? IMPORT_REMINDER_BATCH_SIZE]),
     ],
     'all',
     em.getTransactionContext(),

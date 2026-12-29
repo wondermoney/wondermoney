@@ -21,6 +21,7 @@ export const ANALYTICS_EMAIL_CAMPAIGNS = [
   'first_data',
   'import_reminder',
   'monthly_story',
+  'quiet_check_in',
   'weekly_insights',
   'while_away',
 ] as const;
