@@ -163,6 +163,8 @@
     },
     "latest": {
       "review-summary": "{count, plural, one {# transaction to review} other {# transactions to review}} · {amount} in total",
+      "catch-up": "Pick up where you left off. Start with one transaction waiting for review.",
+      "not-now": "Not now",
       "review-now": "Review now",
       "all": "All transactions",
       "empty-title": "No transactions yet",

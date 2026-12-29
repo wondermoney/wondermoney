@@ -9,6 +9,7 @@ import { useRuleSuggestionPrompt } from "@/components/rules/useRuleSuggestionPro
 import useEditTransactions from "@/lib/api/account/useEditTransactions";
 import type { Transaction } from "@/lib/api/account/useTransactions";
 import { isDemoReadOnlyError } from "@/lib/api/errors";
+import { useReturnVisit } from "@/lib/home/ReturnVisitProvider";
 import {
   invalidateRetypedTransactions,
   invalidateTransactions as invalidateTransactionQueries,
@@ -20,6 +21,7 @@ function toTransactionIds(transactions: Transaction[]) {
 
 export function useTransactionReviewActions() {
   const t = useTranslations();
+  const returning = useReturnVisit();
   const queryClient = useQueryClient();
   const { mutateAsync } = useEditTransactions();
   const offerRuleSuggestion = useRuleSuggestionPrompt();
@@ -57,6 +59,7 @@ export function useTransactionReviewActions() {
         transactionIds,
         reviewed: true,
       });
+      returning?.visit.complete();
       void invalidateTransactionQueries(queryClient);
       toast.success(
         t("transaction-review-success", { count: transactions.length }),
@@ -90,6 +93,7 @@ export function useTransactionReviewActions() {
         categoryId,
         reviewed: true,
       });
+      returning?.visit.complete();
       // A new category moves the totals, reports, budgets, bills and groups too.
       void invalidateRetypedTransactions(queryClient);
       toast.success(

@@ -19,6 +19,7 @@ import useCreditCardSummaries from "@/lib/api/account/useCreditCardSummaries";
 import useTransactionReviewSummary from "@/lib/api/account/useTransactionReviewSummary";
 import useLoans from "@/lib/api/loan/useLoans";
 import useRecurringOccurrences from "@/lib/api/recurring/useRecurringOccurrences";
+import { useReturnVisit } from "@/lib/home/ReturnVisitProvider";
 import {
   dayKey,
   DAYS_AHEAD,
@@ -47,10 +48,11 @@ function ReviewStatusRow() {
   const t = useTranslations("homeOverview.latest");
   const formatCurrency = useFormatCurrency();
   const summary = useTransactionReviewSummary();
+  const returning = useReturnVisit();
   const review = summary.data;
 
   // Loading, failed or nothing waiting: the section's rows stand on their own.
-  if (!review || review.count === 0) return null;
+  if (returning?.offeredAt || !review || review.count === 0) return null;
 
   return (
     <div className="border-border mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b pb-4">

@@ -53,6 +53,7 @@ import {
 import { CashflowSection, TimelineSection, type LatestView, type TimelineView, type UpcomingState } from './home-cashflow'
 import { balanceSheet, formatMonthName, netWorthChanges, type CashflowView, type NetWorthChange, type NoAccountsCardModel, type ResolvedHistoryPoint, type BankKeyWaitingCardModel, type UnvaluedCounts } from './home-model'
 import type { NetWorthRowDto } from './net-worth-contract'
+import { ReturnReview } from './return-review'
 import { IncompleteMonthsNote } from './incomplete-months-note'
 import { NetWorthChart } from './net-worth-chart'
 import { NoAccountsCard } from './no-accounts-card'
@@ -99,6 +100,7 @@ export type HomeSections = {
   noAccounts?: NoAccountsCardModel | null
   /** The bank connection alerts not yet dismissed; null or absent shows nothing. */
   bankAlert?: BankAlertBannerModel | null
+  catchUp?: Omit<Parameters<typeof ReturnReview>[0], 'onNavigate'>
   /** The waiting bank key (web `BankKeyWaitingCard`); null or absent shows none. */
   bankKeyWaiting?: BankKeyWaitingCardModel | null
   month: SectionState<readonly BudgetMonthRow[]>
@@ -260,6 +262,8 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
           ) : null}
 
           {sections.bankKeyWaiting ? <BankKeyWaitingCard locale={locale} model={sections.bankKeyWaiting} onNavigate={props.onNavigate} /> : null}
+
+          {sections.catchUp ? <ReturnReview {...sections.catchUp} onNavigate={props.onNavigate} /> : null}
 
           {starting ? (
             <NoAccountsCard {...noAccounts} onChangeGoal={props.onChangeGoal} onNavigate={props.onNavigate} />

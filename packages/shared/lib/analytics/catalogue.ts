@@ -269,6 +269,7 @@ export const ANALYTICS_IN_APP_NUDGES = [
   'calculator_review',
   'calculator_bridge',
   'household_join',
+  'return_review',
 ] as const;
 
 export type AnalyticsInAppNudge = (typeof ANALYTICS_IN_APP_NUDGES)[number];
@@ -1304,7 +1305,7 @@ export const ANALYTICS_EVENTS = {
       action: {
         type: 'enum',
         values: ANALYTICS_IN_APP_NUDGE_ACTIONS,
-        description: 'Shown, clicked, dismissed or completed. For first_spending, completion follows a successful response to a confirmed category choice. For recurring_review, it follows a successful Confirm or Not recurring decision in the queue opened from Budgets.',
+        description: 'Shown, clicked, dismissed or completed. For first_spending, completion follows a successful response to a confirmed category choice. For recurring_review, it follows a successful Confirm or Not recurring decision in the queue opened from Budgets. For return_review, it follows the first successful mark as reviewed in the inbox opened from the Home offer.',
       },
       choice: {
         type: 'enum',

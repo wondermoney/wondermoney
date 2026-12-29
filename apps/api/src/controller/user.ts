@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import { UniqueConstraintViolationException } from '@mikro-orm/core';
 import type { NextFunction, Request, Response } from 'express';
 import { sql } from 'kysely';
@@ -18,6 +20,7 @@ import { effectiveAiCapabilities } from '@service/ai/ai-availability';
 import { aiProviderLabel } from '@service/ai/ai-provider';
 import { bankSyncCredentialsFor } from '@service/bank-providers/registry';
 import { enableBankingConsentOf } from '@service/enable-banking/enable-banking-consent';
+import { householdCan } from '@service/household/household-permissions';
 import { accountNameOrNull } from '@utils/account-name';
 import { ERROR } from '@utils/constants';
 import { buildEnableBankingInstitutionRecordId } from '@utils/enable-banking-institution-id';
@@ -64,6 +67,11 @@ export async function getCurrentUserProfile(req: Request, res: Response) {
   return res.json({
     profile: {
       ...profile,
+      // Local UI state only. The profile already knows both sides of the membership.
+      // Never send the last visit or the underlying identifiers to the client.
+      reviewScope: req.user?.externalUserId && req.tenant && req.user.accountType !== AppuserAccountType.DEMO && householdCan(req.householdRole, 'writeSharedData')
+        ? createHash('sha256').update(`review:${req.user.externalUserId}:${req.tenant.tenantKey}`).digest('hex')
+        : undefined,
       // The effective per-user AI capabilities: every feature off once this person hid AI, so a
       // client can gate on the profile alone instead of combining it with `/v1/instance`.
       ai: effectiveAiCapabilities(req.user),

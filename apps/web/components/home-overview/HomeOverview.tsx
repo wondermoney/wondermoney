@@ -29,6 +29,7 @@ import useNetWorth from "@/lib/api/net-worth/useNetWorth";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import useUserPreferences from "@/lib/api/user-preferences/useUserPreferences";
 import { balanceSheet } from "@/lib/home/month-overview";
+import { useReturnVisit } from "@/lib/home/ReturnVisitProvider";
 import type { MemberFilter } from "@/lib/household/member-attribution";
 import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import { useMemberFilter } from "@/lib/household/useMemberFilter";
@@ -47,6 +48,7 @@ import { LegacyBankMigrationBanner } from "./LegacyBankMigrationBanner";
 import { LoansSection } from "./LoansSection";
 import { MobileCompanionCard } from "./MobileCompanionCard";
 import { NetWorthHero } from "./NetWorthHero";
+import { ReturnReview } from "./ReturnReview";
 import { ThisMonthSection } from "./ThisMonthSection";
 import { useChecklistTransactions } from "./useHomeTransactions";
 
@@ -167,6 +169,7 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
   const { data: accountsData } = useAccounts();
   const t = useTranslations("homeOverview.customize");
   const preferences = useUserPreferences();
+  const returning = useReturnVisit();
   const [customizing, setCustomizing] = useState(false);
   const layout = mergeDashboardLayout(preferences.data?.dashboardLayout);
   // One member's (or Shared) home, from the URL's `member`. The budget month and loans stay the
@@ -200,6 +203,7 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
     noBalances && budgets && plans && !hasPortfolio && !hasBudget && !firstPlan;
   const goalsCopy = useTranslations("goals");
 
+  const latestVisible = layout.some(entry => entry.id === "latest-transactions" && !entry.hidden);
   const sections: Record<HomeSectionId, ReactNode> = {
     insights: <InsightsSection />,
     "this-month": <ThisMonthSection />,
@@ -245,6 +249,9 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
             }
           />
         )}
+        {hydrated && returning?.offeredAt && !preferences.isPending ? (
+          <ReturnReview visit={returning.visit} hidden={!latestVisible || preferences.isError || member !== null || noAccounts} />
+        ) : null}
         {starting && onlyPortfolio?.balance === 0 && (
           <FirstInvestment portfolioKey={onlyPortfolio.portfolioKey} />
         )}
@@ -267,9 +274,7 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
           <HomeActivation
             onboardingGoals={preferences.data?.onboardingGoals}
             member={member}
-            latestVisible={layout.some(
-              (entry) => entry.id === "latest-transactions" && !entry.hidden,
-            )}
+            latestVisible={latestVisible}
           />
         ) : null}
       </div>

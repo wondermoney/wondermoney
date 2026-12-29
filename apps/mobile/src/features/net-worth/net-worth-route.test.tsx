@@ -71,7 +71,7 @@ jest.mock('@/features/transactions/use-transactions', () => ({
   useTransactions: (filters: unknown) => { mockMemberArgs.latest = filters; return mocks.latest },
 }))
 jest.mock('@/features/transactions/use-transaction-review-summary', () => ({
-  useTransactionReviewSummary: () => mocks.reviewSummary,
+  useTransactionReviewSummary: () => ({ ...mocks.reviewSummary, isFetchedAfterMount: true, isSuccess: true }),
 }))
 jest.mock('@/features/account-insights/use-top-spending-category', () => ({ useTopSpendingCategory: (now: Date | undefined, member?: string) => { mockTodayArgs.insight = now; mockMemberArgs.insight = member; return mocks.insight } }))
 jest.mock('@/features/insights/use-insights', () => ({ useInsights: () => mocks.insights }))
@@ -82,10 +82,15 @@ jest.mock('./use-home-data', () => ({
   useHomeDailyCashflow: (today: Date, back: number, member?: string) => { mockTodayArgs.daily = today; mockMemberArgs.daily = member; mockMemberArgs.daysBack = back; return mocks.daily },
   useHomePortfolios: () => mocks.portfolios,
 }))
+let mockReturning = false
+jest.mock('./return-visit-provider', () => ({
+  useReturnVisit: () => mockReturning ? { offeredAt: 1, visit: { show: jest.fn(), stop: jest.fn() } } : null,
+}))
+jest.mock('@/features/self/use-self-resource', () => ({ useProfile: () => ({ isFetching: false }) }))
 let mockBankAlertBanner: unknown = null
 const mockDismissBankAlert = jest.fn()
 jest.mock('@/features/banking/use-bank-alerts', () => ({
-  useBankAlertBanner: () => ({ banner: mockBankAlertBanner, dismiss: mockDismissBankAlert, refetch: jest.fn() }),
+  useBankAlertBanner: () => ({ banner: mockBankAlertBanner, settled: true, dismiss: mockDismissBankAlert, refetch: jest.fn() }),
 }))
 // The signed-in person's own Enable Banking key, as the server answers it.
 let mockBankKey: unknown = null
@@ -146,6 +151,7 @@ describe('NetWorthRoute', () => {
     mockGoals = []
     mockIntroGoals = []
     mockDismissed = false
+    mockReturning = false
     mockBankAlertBanner = null
     mockBankKey = null
     mockBankLink = { status: 'credential-required', sharedUnavailable: false }
@@ -380,6 +386,23 @@ describe('NetWorthRoute', () => {
     mocks.reviewSummary = loaded({ count: 2, currency: 'EUR', totalAbs: 90 })
     const view = await renderRoute()
     expect(view.getByText('2 transactions to review · €90.00 in total')).toBeOnTheScreen()
+  })
+
+  it('moves the single review link up on return and leaves it out for a viewer', async () => {
+    mockReturning = true
+    mocks.latest = loaded({ transactions: [{
+      transactionKey: 1, transactionDate: now.toISOString(), accountKey: { accountKey: 1, accountName: 'Checking', currencyKey: { code: 'EUR' } },
+      description: 'Coffee shop', appuserSettlementAmount: -4.5, appuserCurrencyKey: { code: 'EUR' }, reviewed: false, appuserTransactionCategories: [], recurringSeries: null,
+    }] })
+    mocks.reviewSummary = loaded({ count: 1, currency: 'EUR', totalAbs: 4.5 })
+    const view = await renderRoute()
+    expect(view.getByRole('button', { name: 'Not now' })).toBeOnTheScreen()
+    expect(view.getAllByRole('button', { name: 'Review now' })).toHaveLength(1)
+    await view.unmount()
+
+    mockHouseholdMembers = { members: [], multiMember: false, readOnly: true }
+    const viewer = await renderRoute()
+    expect(viewer.queryByRole('button', { name: 'Review now' })).toBeNull()
   })
 
   it('shows a bank alert that reconnects through the bank connections screen and dismisses', async () => {
