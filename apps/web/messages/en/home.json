@@ -1,5 +1,12 @@
 {
   "homeOverview": {
+    "mobileCompanion": {
+      "title": "WonderMoney on your phone",
+      "alerts": "Choose which alerts to receive. Amounts and merchant names stay off your lock screen.",
+      "appStore": "App Store",
+      "googlePlay": "Google Play",
+      "dismiss": "Hide for 90 days"
+    },
     "customize": {
       "action": "Customize",
       "title": "Customize home",

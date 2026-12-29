@@ -886,6 +886,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | [First account card](#first-account-card) | Web, mobile | The first account exists |
 | [Example data](#example-data) | Web, mobile | Leaving it, or the first account exists |
 | [Setup checklist](#setup-checklist) | Web, mobile | Hidden for 14 days, or all done |
+| [Mobile companion](#mobile-companion) | Web | Hidden for 90 days, or when the app is in use |
 | [Empty account actions](#empty-account-actions) | Web, mobile | The first transaction |
 | [Page tours](#page-tours-web) | Web | Seen once |
 
@@ -1042,6 +1043,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Languages | All five |
 | How we know it works | `in_app_nudge_interacted` (`setup_checklist`); the steps are `first_account_created`, `first_budget_created`, `first_portfolio_created` |
 | Code | `apps/web/components/activation/SetupChecklistCard.tsx`, `apps/mobile/src/features/net-worth/home-sections.tsx` |
+
+#### Mobile companion
+
+| Field | |
+|---|---|
+| Purpose | Offer the phone app and explain that optional alerts keep amounts and merchant names off the lock screen |
+| Audience and conditions | A booked transaction on an account they own or a transaction in their own portfolio, with web activity on at least two distinct UTC days in the retained `user_active` history |
+| Timing and frequency | Below the sections on web Home. Dismissal lasts 90 days in that browser. Home checks again on return or when the tab regains focus |
+| Never when | Demo, missing either store listing, analytics off or objected to, mobile activity in the retained history, a registered push device or a completed pairing |
+| Consent | No new permission. Pairing starts only on request and alerts stay off until enabled on the phone |
+| Action | Open the App Store or Google Play, or go to Connect the mobile app in Settings → Security |
+| Languages | English, Portuguese, Spanish, Italian and French |
+| How we know it works | With consent, `in_app_nudge_interacted` with `mobile_companion` and `shown`, `clicked` or `dismissed` |
+| Code | `apps/web/components/home-overview/MobileCompanionCard.tsx`, `apps/api/src/services/user/mobile-companion.ts`. Set `APP_STORE_URL` and `PLAY_STORE_URL` on the web server |
 
 #### Empty account actions
 

@@ -1,14 +1,16 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 
+import { DI } from '@app/database/di';
 import { zParse } from '@app/validators/parser';
-import { authedUser } from '@middleware/authed-context';
+import { authedContext, authedUser } from '@middleware/authed-context';
 import {
   claimPairingCode,
   createPairingCode,
   listMobileDevices,
   revokeMobileDevice,
 } from '@service/auth/mobile-pairing.service';
+import { mobileCompanionEligible } from '@service/user/mobile-companion';
 import { BACKEND_URL } from '@utils/constants';
 import { ERROR_CODE, NotFoundError } from '@utils/errors';
 
@@ -43,6 +45,11 @@ export async function createPairingCodeController(req: Request, res: Response) {
 }
 
 /** `POST /v1/auth/pair` — public. Exchange a code for a new mobile session. */
+export async function getMobileCompanion(req: Request, res: Response) {
+  const { tenant, user } = authedContext(req);
+  return res.json({ eligible: await mobileCompanionEligible(DI.em, user, tenant) });
+}
+
 export async function pairDevice(req: Request, res: Response) {
   const { body } = await zParse(pairSchema, req);
   const result = await claimPairingCode({
