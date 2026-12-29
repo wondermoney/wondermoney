@@ -932,7 +932,7 @@ export const ANALYTICS_EVENTS = {
   // Behavioural events: sent by the apps, only with the person's analytics opt-in.
   signup_started: {
     description: 'The signup form was shown.',
-    surfaces: ['web'],
+    surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'activation',
     properties: {

@@ -275,22 +275,19 @@ export function analyticsEmailCategory(category: EmailCategory): AnalyticsEmailC
  */
 export async function recordCommsEmailSent(
   em: EventEm,
-  subject: null | (Partial<Pick<Appuser, 'accountType' | 'analyticsObjectedAt' | 'externalUserId'>>) | undefined,
+  subject: Subject,
   properties: Readonly<{ campaign: AnalyticsEmailCampaign; category: EmailCategory; locale: AnalyticsEventProperties<'comms_email_sent'>['locale'] }>,
-  options: RecordOptions = {},
+  options: { deliveryKey?: number | string; env?: NodeJS.ProcessEnv } = {},
 ): Promise<void> {
-  if (!subject || subject.accountType === AppuserAccountType.DEMO || typeof subject.externalUserId !== 'string') return;
-  await recordServiceEvent(
-    em,
-    { accountType: subject.accountType, analyticsObjectedAt: subject.analyticsObjectedAt, externalUserId: subject.externalUserId },
-    'comms_email_sent',
-    {
-      campaign: properties.campaign,
-      category: analyticsEmailCategory(properties.category),
-      locale: properties.locale,
-    },
-    options,
-  );
+  if (!subject || subject.accountType === AppuserAccountType.DEMO) return;
+  // One per recipient and campaign unless the sender has a recurring delivery. Only the digest
+  // becomes the outbox's $insert_id, never a delivery row key or a person's last active day.
+  const digest = createHash('sha256').update(`${subject.externalUserId}:${properties.campaign}:${options.deliveryKey ?? ''}`).digest('hex');
+  await recordServiceEvent(em, subject, 'comms_email_sent', {
+    campaign: properties.campaign,
+    category: analyticsEmailCategory(properties.category),
+    locale: properties.locale,
+  }, { env: options.env, eventId: `comms_email_sent.v1:${digest}` });
 }
 
 /** Test seam: forgets the days this process recorded. */

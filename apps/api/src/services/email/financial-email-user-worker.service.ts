@@ -42,13 +42,6 @@ function result(resultCode: 'dry_run' | 'suppressed', reason: string, counts: Re
   return { counts, reason, result: resultCode };
 }
 
-/**
- * Callers only ever invoke this with one result per tenant membership, and
- * `FinancialEmailUserWorkerService.process()` already guards `tenantKeys.length === 0`
- * before reaching this branch, so `results` is never empty in practice — the explicit
- * throw makes that invariant checkable rather than silently fabricating a malformed
- * fallback result if it's ever violated.
- */
 export class FinancialEmailUserWorkerService {
   private readonly aggregation: TenantFinancialAggregationService;
   /** Budget alerts as push (`services/push/budget-push.ts`); absent, the budget stream is email only. */
@@ -121,7 +114,7 @@ export class FinancialEmailUserWorkerService {
       const delivered = await this.orchestration.deliverBudget({ appuserKey: input.appuserKey, deliverySupported: fresh.deliverySupported, effectivelyEnabled: fresh.effectiveEnabled, facts, firstName: fresh.firstName ?? undefined, language: fresh.language, localDate, recipient: fresh.emailAddress });
       if (delivered.result === 'accepted') {
         await recordCommsEmailSent(this.em, fresh, { campaign: 'budget_alert', category: EmailCategory.BUDGET_ALERTS, locale: fresh.language }, {
-          eventId: fresh.externalUserId ? `comms_email_sent.v1:budget_alert:${fresh.externalUserId}:${localDate}` : undefined,
+          deliveryKey: localDate,
         });
       }
       return { ...delivered, counts: { facts: facts.length, memberships: tenantKeys.length } };
@@ -153,7 +146,7 @@ export class FinancialEmailUserWorkerService {
         });
         if (delivered.result === 'accepted') {
           await recordCommsEmailSent(this.em, fresh, { campaign: 'monthly_story', category: EmailCategory.MONTHLY_STORY, locale: fresh.language }, {
-            eventId: fresh.externalUserId ? `comms_email_sent.v1:monthly_story:${fresh.externalUserId}:${combined.period.year}-${combined.period.month}` : undefined,
+            deliveryKey: `${combined.period.year}-${combined.period.month}`,
           });
         }
         return { ...delivered, counts: { memberships: tenantKeys.length } };
@@ -193,7 +186,7 @@ export class FinancialEmailUserWorkerService {
       });
       if (delivered.result === 'accepted') {
         await recordCommsEmailSent(this.em, fresh, { campaign: 'monthly_story', category: EmailCategory.MONTHLY_STORY, locale: fresh.language }, {
-          eventId: fresh.externalUserId ? `comms_email_sent.v1:monthly_story:${fresh.externalUserId}:${combined.period.year}-${combined.period.month}` : undefined,
+          deliveryKey: `${combined.period.year}-${combined.period.month}`,
         });
       }
       return { ...delivered, counts: { memberships: tenantKeys.length } };
@@ -216,7 +209,7 @@ export class FinancialEmailUserWorkerService {
     const delivered = await this.orchestration.deliverWeekly({ appuserKey: input.appuserKey, currencyCode: fresh.currencyCode, deliverySupported: fresh.deliverySupported, effectivelyEnabled: fresh.effectiveEnabled, facts: combined.facts, firstName: fresh.firstName ?? undefined, isoWeek: combined.facts.isoWeek, isoWeekYear: combined.facts.isoWeekYear, language: fresh.language, recipient: fresh.emailAddress, subjectWeek: combined.subjectWeek });
     if (delivered.result === 'accepted') {
       await recordCommsEmailSent(this.em, fresh, { campaign: 'weekly_insights', category: EmailCategory.WEEKLY_INSIGHTS, locale: fresh.language }, {
-        eventId: fresh.externalUserId ? `comms_email_sent.v1:weekly_insights:${fresh.externalUserId}:${combined.facts.isoWeekYear}-W${combined.facts.isoWeek}` : undefined,
+        deliveryKey: `${combined.facts.isoWeekYear}-W${combined.facts.isoWeek}`,
       });
     }
     return { ...delivered, counts: { memberships: tenantKeys.length, successfulTenants: successful.length } };
@@ -241,6 +234,13 @@ export class FinancialEmailUserWorkerService {
   }
 }
 
+/**
+ * Callers only ever invoke this with one result per tenant membership, and
+ * `FinancialEmailUserWorkerService.process()` already guards `tenantKeys.length === 0`
+ * before reaching this branch, so `results` is never empty in practice — the explicit
+ * throw makes that invariant checkable rather than silently fabricating a malformed
+ * fallback result if it's ever violated.
+ */
 export function combineMonthlyStoryResults(results: (MonthlyStoryAggregationResult | MonthlyStoryInsufficientResult)[]): MonthlyStoryAggregationResult | MonthlyStoryInsufficientResult {
   const first = results[0];
   if (!first) throw new Error('combineMonthlyStoryResults requires at least one tenant result');
@@ -283,14 +283,6 @@ export function combineWeeklyResults(results: (AggregationSuppressedResult | Wee
   return { facts, status: 'ok', subjectWeek: firstPeriod.subjectWeek } as const;
 }
 
-/**
- * Net worth at the close of the story's month and of the month before it, for the story's net-worth
- * line, as `viewer` sees it: both by date, so a late send or a retry tells the same, and none when
- * either close is only partly known. The baseline is null, and no change told, when the two closes do
- * not count the same things ({@link countedDiffers}). `NetWorthService` leaves account privacy to the tenant filter
- * on `DI.em`, so it must run inside `withTenantContext` for that viewer; anywhere else it would
- * count every member's private accounts, and this refuses rather than do that.
- */
 function budgetPeriodsAgree(results: BudgetAggregationResult[]) {
   const first = results[0];
   if (!first) return true;
@@ -298,11 +290,12 @@ function budgetPeriodsAgree(results: BudgetAggregationResult[]) {
 }
 
 /**
- * Whether something is worth something at one of the closes and not counted at the other, so that its
- * whole worth would read as a gain or a loss. It goes by the days the history counts each thing on,
- * not by when a row was typed: a home counted at both closes and valued again in between did change.
- * Something bought or borrowed in the month counts as new too, since nothing recorded tells it from
- * something the person already had. Read as `monthlyNetWorth` reads, under its viewer's tenant filter.
+ * Net worth at the close of the story's month and of the month before it, for the story's net-worth
+ * line, as `viewer` sees it: both by date, so a late send or a retry tells the same, and none when
+ * either close is only partly known. The baseline is null, and no change told, when the two closes do
+ * not count the same things ({@link countedDiffers}). `NetWorthService` leaves account privacy to the tenant filter
+ * on `DI.em`, so it must run inside `withTenantContext` for that viewer; anywhere else it would
+ * count every member's private accounts, and this refuses rather than do that.
  */
 async function monthlyNetWorth(appuser: Appuser, viewer: TenantContext, month: { month: number; year: number }): Promise<NetWorthDriverInput | null> {
   // Unset until `setTenantContext` runs, whatever MikroORM's return type says.
@@ -320,14 +313,20 @@ async function monthlyNetWorth(appuser: Appuser, viewer: TenantContext, month: {
   return { baseline: await countedDiffers(appuser, viewer, closeBefore, close) ? null : String(baseline), subject: String(subject) };
 }
 
-/** Whether an asset has a value at one close (none before its first valuation, nor once archived) and none at the other. */
+/**
+ * Whether something is worth something at one of the closes and not counted at the other, so that its
+ * whole worth would read as a gain or a loss. It goes by the days the history counts each thing on,
+ * not by when a row was typed: a home counted at both closes and valued again in between did change.
+ * Something bought or borrowed in the month counts as new too, since nothing recorded tells it from
+ * something the person already had. Read as `monthlyNetWorth` reads, under its viewer's tenant filter.
+ */
 async function countedDiffers(appuser: Appuser, viewer: TenantContext, closeBefore: Date, close: Date): Promise<boolean> {
   return await addedAccountOrPortfolio(viewer.tenantKey, closeBefore, close)
     || await manualAssetCountedOnce(viewer, closeBefore, close)
     || await loanCountedOnce(appuser, viewer.tenantKey, closeBefore, close);
 }
 
-/** Whether one of the person's loans opened, or was closed with money still owed, between the closes. One paid off is worth zero at the later close all the same. */
+/** Whether an asset has a value at one close (none before its first valuation, nor once archived) and none at the other. */
 async function manualAssetCountedOnce(viewer: TenantContext, closeBefore: Date, close: Date): Promise<boolean> {
   return (await loadVisibleManualAssets(DI.em, viewer)).some((loaded) => {
     const asset = toValuedAsset(loaded);
@@ -355,6 +354,7 @@ async function addedAccountOrPortfolio(tenantKey: number, closeBefore: Date, clo
   return portfolios.some((portfolio) => addedBetween(portfolio.createdAt.toISOString().slice(0, 10)) && portfolioCountedInAccount(portfolio, counted) == null);
 }
 
+/** Whether one of the person's loans opened, or was closed with money still owed, between the closes. One paid off is worth zero at the later close all the same. */
 async function loanCountedOnce(appuser: Appuser, tenantKey: number, closeBefore: Date, close: Date): Promise<boolean> {
   const loans = await DI.em.find(Loan, { deletedAt: undefined, includeInNetWorth: true, ownerAppuserKey: appuser, tenantKey: { tenantKey } });
   const balances = await loadLoanHistory(DI.em, loans, LISBON_TIME_ZONE);
@@ -362,11 +362,6 @@ async function loanCountedOnce(appuser: Appuser, tenantKey: number, closeBefore:
     && balances.outstandingPrincipal(loan, close) !== 0);
 }
 
-/**
- * How many more months of history the low-data story asks for: the aggregation reports the
- * months it needs in all (3) and those it has, and the email says "N more months". At least one,
- * for a month with no activity after enough history.
- */
 function netWorthTone({ baseline, subject }: NetWorthDriverInput): 'negative' | 'neutral' | 'positive' {
   if (baseline == null) return 'neutral';
   return Number(subject) >= Number(baseline) ? 'positive' : 'negative';
@@ -378,6 +373,11 @@ function monthLabelFor(period: { month: number; year: number }, language: Suppor
   return new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC', year: 'numeric' }).format(new Date(Date.UTC(period.year, period.month - 1, 1)));
 }
 
+/**
+ * How many more months of history the low-data story asks for: the aggregation reports the
+ * months it needs in all (3) and those it has, and the email says "N more months". At least one,
+ * for a month with no activity after enough history.
+ */
 function monthsStillNeeded(result: MonthlyStoryInsufficientResult): number {
   return Math.max(result.monthsNeeded - result.monthsAvailable, 1);
 }

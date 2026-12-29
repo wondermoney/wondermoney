@@ -186,8 +186,8 @@ export class BankRecoveryService {
       });
       if (acceptedAppuser && acceptedEvidence) {
         await recordCommsEmailSent(this.em, acceptedAppuser, { campaign: 'bank_recovery', category: EmailCategory.ACCOUNT_RECOVERY, locale: acceptedEvidence.language }, {
+          deliveryKey: input.deliveryKey,
           env: this.env,
-          eventId: `comms_email_sent.v1:bank_recovery:${input.deliveryKey}`,
         });
       }
       return result;
@@ -200,8 +200,8 @@ export class BankRecoveryService {
       }
       if (acceptedAppuser) {
         await recordCommsEmailSent(this.em, acceptedAppuser, { campaign: 'bank_recovery', category: EmailCategory.ACCOUNT_RECOVERY, locale: acceptedEvidence.language }, {
+          deliveryKey: input.deliveryKey,
           env: this.env,
-          eventId: `comms_email_sent.v1:bank_recovery:${input.deliveryKey}`,
         });
       }
       return { authorized: true, outcome: acceptedOutcome, shouldRetry: false };

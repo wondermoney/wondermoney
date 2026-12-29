@@ -168,6 +168,7 @@ describe('the analytics event catalogue', () => {
       push_notification_opened: ['category'],
       push_offer_shown: ['category'],
       rating_prompt_requested: [],
+      signup_started: ['from_demo'],
     });
   });
 

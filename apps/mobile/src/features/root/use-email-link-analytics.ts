@@ -10,18 +10,22 @@ import { extractEmailCampaignFromUrl } from '@/lib/telemetry/email-campaign'
  * (`?utm_source=wondermoney&utm_medium=email&utm_campaign=…` or `?campaign=…`).
  */
 export function useEmailLinkAnalytics(): void {
-  const handledRef = useRef(new Set<string>())
+  const checkedLaunch = useRef(false)
 
   useEffect(() => {
     const handle = (url: string | null | undefined) => {
-      if (!url || handledRef.current.has(url)) return
+      if (!url) return
       const campaign = extractEmailCampaignFromUrl(url)
       if (!campaign) return
-      handledRef.current.add(url)
       captureAnalyticsEvent('email_link_opened', { campaign })
     }
 
-    handle(Linking.getLinkingURL() ?? getStartLink())
+    // Check launch once even if React re-runs effects. Each later tap is a separate opening,
+    // including repeat visits to identical links. Never retain incoming URLs for analytics.
+    if (!checkedLaunch.current) {
+      checkedLaunch.current = true
+      handle(Linking.getLinkingURL() ?? getStartLink())
+    }
     const subscription = Linking.addEventListener('url', ({ url }) => {
       handle(url)
     })

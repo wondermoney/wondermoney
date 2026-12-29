@@ -30,7 +30,8 @@ describe('mobile comms and onboarding telemetry', () => {
     expect(notificationPushCategory({ url: '/budgets/2/2026/12' })).toBe('budgetAlerts')
     expect(notificationPushCategory({ url: '/accounts/9' })).toBe('creditCardDueReminders')
     expect(notificationPushCategory({ url: '/settings/notifications' })).toBeNull()
-    expect(notificationPushCategory({ category: 'bankSyncAlerts', url: '/unknown' })).toBe('bankSyncAlerts')
+    expect(notificationPushCategory({ category: 'bankSyncAlerts', url: '/unknown' })).toBeNull()
+    expect(notificationPushCategory({ category: 'budgetAlerts', url: '/settings/notifications' })).toBeNull()
     expect(notificationPushCategory({ category: 'invalid' })).toBeNull()
   })
 
@@ -73,11 +74,16 @@ describe('mobile comms and onboarding telemetry', () => {
           state={{
             status: 'loaded',
             view: {
+              cards: [],
+              completed: false,
+              completedVersion: null,
               createAccountActionAvailable: true,
-              hasAccount: false,
               primaryActionAvailable: true,
+              required: true,
+              skippable: true,
               skipActionAvailable: true,
-              status: 'incomplete',
+              supportedActions: ['connect_bank', 'create_manual_account', 'skip'],
+              version: 1,
             },
           }}
         />
@@ -132,6 +138,7 @@ describe('mobile comms and onboarding telemetry', () => {
             moreCount: 0,
             primary: {
               action: 'reconnect',
+              bankId: null,
               daysUntilExpiry: 3,
               expiresAt: null,
               failingSince: null,

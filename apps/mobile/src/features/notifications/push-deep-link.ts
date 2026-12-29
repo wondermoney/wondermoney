@@ -1,4 +1,4 @@
-import { ANALYTICS_PUSH_CATEGORIES, type AnalyticsPushCategory } from '@wondermoney/shared/analytics'
+import type { AnalyticsPushCategory } from '@wondermoney/shared/analytics'
 import type { Href } from 'expo-router'
 
 /**
@@ -26,12 +26,6 @@ export function notificationHref(data: unknown): Href | null {
  * notifications (`/settings/notifications`) return null and are not counted.
  */
 export function notificationPushCategory(data: unknown): AnalyticsPushCategory | null {
-  if (!data || typeof data !== 'object') return null
-  const explicit = (data as { category?: unknown }).category
-  if (typeof explicit === 'string') {
-    const matched = ANALYTICS_PUSH_CATEGORIES.find((category) => category === explicit)
-    if (matched) return matched
-  }
   const href = notificationHref(data)
   if (typeof href !== 'string') return null
   if (href === '/more/banking') return 'bankSyncAlerts'

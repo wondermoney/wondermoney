@@ -1,5 +1,5 @@
 import { Link, useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 
@@ -15,6 +15,7 @@ import type { InviteValidationDto } from '@/lib/auth/household-invite-validation
 import { setPendingInviteToken, takePendingInviteToken } from '@/lib/auth/invite-token-store'
 import { setPendingFromDemoSignup } from '@/lib/auth/sign-up-after-sign-out'
 import { usePasswordSignIn, useServerSetup } from '@/lib/server/use-instance'
+import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 type InviteState =
   | { status: 'none' }
@@ -52,6 +53,15 @@ export default function SignUpRoute() {
     })
     return () => { cancelled = true }
   }, [pendingToken, validateHouseholdInvite, attempt])
+
+  const formShown = useRef(false)
+  const formVisible = !serverSetup && (invite.status === 'none' || invite.status === 'valid')
+  useEffect(() => {
+    if (!formVisible || formShown.current) return
+    formShown.current = true
+    if (fromDemo) captureAnalyticsEvent('signup_started', { from_demo: true })
+    else captureAnalyticsEvent('signup_started')
+  }, [formVisible, fromDemo])
 
   if (serverSetup) return <ServerSetup server={serverSetup} />
 
@@ -97,7 +107,7 @@ export default function SignUpRoute() {
       onSubmit={async (email, password) => {
         const inviteToken = invite.status === 'valid' ? invite.token : undefined
         if (inviteToken) setPendingInviteToken(inviteToken)
-        if (fromDemo) setPendingFromDemoSignup(true)
+        setPendingFromDemoSignup(fromDemo)
         const outcome = await signUp(email, password, inviteToken)
         return outcome.status
       }}
@@ -112,14 +122,14 @@ export default function SignUpRoute() {
           <SsoSignIn
             onBeforeSignIn={() => {
               if (invite.status === 'valid') setPendingInviteToken(invite.token)
-              if (fromDemo) setPendingFromDemoSignup(true)
+              setPendingFromDemoSignup(fromDemo)
             }}
             primary={!passwordSignIn}
           />
           <SocialSignIn
             onBeforeSignIn={() => {
               if (invite.status === 'valid') setPendingInviteToken(invite.token)
-              if (fromDemo) setPendingFromDemoSignup(true)
+              setPendingFromDemoSignup(fromDemo)
             }}
           />
         </>

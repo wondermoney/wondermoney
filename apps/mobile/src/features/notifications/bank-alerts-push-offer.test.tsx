@@ -107,6 +107,10 @@ describe('BankAlertsPushOffer', () => {
     const { view } = await renderOffer()
     await turnOn(view)
     await waitFor(() => expect(view.getByText('Bank connection alerts are on')).toBeOnTheScreen())
+    expect(mockCapture.mock.calls).toEqual([
+      ['push_offer_shown', { category: 'bankSyncAlerts' }],
+      ['push_category_toggled', { category: 'bankSyncAlerts', enabled: true }],
+    ])
     expect(mockDevice.requestPermission).toHaveBeenCalledTimes(1)
     expect(mockWrites).toEqual([
       { body: { appVersion: '1.0.0', platform: 'ios', token: TOKEN }, path: '/v1/user/me/push-devices' },
@@ -122,6 +126,8 @@ describe('BankAlertsPushOffer', () => {
     await waitFor(() => expect(view.getByText(/turned off for WonderMoney in your phone's settings/u)).toBeOnTheScreen())
     expect(mockWrites).toEqual([])
     expect(mockDevice.getToken).not.toHaveBeenCalled()
+
+    expect(mockCapture.mock.calls).toEqual([['push_offer_shown', { category: 'bankSyncAlerts' }]])
 
     // Allowed in the phone's settings since: the same button works.
     mockDevice.getPermission.mockResolvedValue('granted')

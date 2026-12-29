@@ -309,7 +309,6 @@ export async function sendActivationNudges(deps: ActivationNudgeDeps): Promise<A
           : 'activation_first_account';
       await recordCommsEmailSent(em, subject, { campaign, category: EmailCategory.GROWTH, locale: recipient.language }, {
         env: deps.env,
-        eventId: `comms_email_sent.v1:${campaign}:${recipient.externalUserId}`,
       });
     },
     recipients,

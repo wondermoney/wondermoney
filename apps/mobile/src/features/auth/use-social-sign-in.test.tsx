@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 
 import { setPendingInviteToken, takePendingInviteToken } from '@/lib/auth/invite-token-store'
+import { setPendingFromDemoSignup, takePendingFromDemoSignup } from '@/lib/auth/sign-up-after-sign-out'
 import type { NativeIdentityProviders } from '@/lib/auth/native-identity'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
@@ -82,6 +83,7 @@ describe('useSocialSignIn', () => {
     mockSignInWithIdToken.mockResolvedValue({ status: 'mfa-pending' })
     const hook = await renderSocialSignIn(providers())
     setPendingInviteToken('invite-token')
+    setPendingFromDemoSignup(true)
 
     await act(async () => { await hook.result.current.submit(provider) })
 
@@ -91,6 +93,7 @@ describe('useSocialSignIn', () => {
     expect(hook.result.current.failure).toBeNull()
     expect(hook.result.current.pending).toBeNull()
     expect(takePendingInviteToken()).toBe('invite-token')
+    expect(takePendingFromDemoSignup()).toBe(true)
   })
 
   it('stays silent when the user backs out of the native sheet', async () => {
@@ -115,8 +118,10 @@ describe('useSocialSignIn', () => {
     const hook = await renderSocialSignIn(fakes)
     // What the sign-up route does right before (app/sign-up.tsx).
     setPendingInviteToken('invite-token')
+    setPendingFromDemoSignup(true)
     await act(async () => { await hook.result.current.submit('google') })
     expect(takePendingInviteToken()).toBeNull()
+    expect(takePendingFromDemoSignup()).toBe(false)
   })
 
   it('gives up on a late account check before the provider asks who is signing in', async () => {
@@ -136,8 +141,10 @@ describe('useSocialSignIn', () => {
     mockSignInWithIdToken.mockResolvedValue({ status: 'accepted' })
     const hook = await renderSocialSignIn(providers())
     setPendingInviteToken('invite-token')
+    setPendingFromDemoSignup(true)
     await act(async () => { await hook.result.current.submit('google') })
     expect(takePendingInviteToken()).toBe('invite-token')
+    expect(takePendingFromDemoSignup()).toBe(true)
   })
 
   it('surfaces a safe failure when the provider or the exchange fails', async () => {

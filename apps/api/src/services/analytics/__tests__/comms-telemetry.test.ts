@@ -20,17 +20,17 @@ describe('comms telemetry service events', () => {
       em,
       { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: null, externalUserId: CANONICAL_ID },
       { campaign: 'weekly_insights', category: EmailCategory.WEEKLY_INSIGHTS, locale: SupportedLanguages.PT },
-      { env: LIVE_ENV, eventId: 'comms_email_sent.v1:weekly_insights:test' },
+      { deliveryKey: '2026-W48', env: LIVE_ENV },
     );
 
     expect(upsert).toHaveBeenCalledTimes(1);
     const [, row] = upsert.mock.calls[0] as [unknown, Record<string, unknown>];
     expect(row).toMatchObject({
       distinctId: CANONICAL_ID,
-      eventId: 'comms_email_sent.v1:weekly_insights:test',
+      eventId: expect.stringMatching(/^comms_email_sent\.v1:[a-f0-9]{64}$/u),
       eventName: 'comms_email_sent',
       properties: {
-        $insert_id: 'comms_email_sent.v1:weekly_insights:test',
+        $insert_id: row['eventId'],
         campaign: 'weekly_insights',
         category: 'weekly_insights',
         locale: 'PT',

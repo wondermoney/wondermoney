@@ -155,11 +155,13 @@ export type ProductRuntimeContextValue = Readonly<{
 type TerminalTransitionReason = 'session-revoked' | 'logout' | 'mfa-required'
 
 /**
- * The sign-up route saves its invite right before it submits, for the activation that follows. A
- * way in that was refused has no activation, and the invite would wait for a later sign-in.
+ * A refused attempt has no activation to consume its invite or demo attribution.
  */
-function dropInviteUnlessSignedIn<Outcome extends { status: string }>(outcome: Outcome): Outcome {
-  if (outcome.status !== 'accepted' && outcome.status !== 'mfa-pending') takePendingInviteToken()
+function clearSignupContextUnlessSignedIn<Outcome extends { status: string }>(outcome: Outcome): Outcome {
+  if (outcome.status !== 'accepted' && outcome.status !== 'mfa-pending') {
+    takePendingInviteToken()
+    takePendingFromDemoSignup()
+  }
   return outcome
 }
 
@@ -492,7 +494,7 @@ export function ProductRuntimeProvider({
     terminalLocked.current = false
     overdueCheck.current = null
     setActivationError(null)
-    return dropInviteUnlessSignedIn(await auth.signInWithIdToken(provider, token, nonce))
+    return clearSignupContextUnlessSignedIn(await auth.signInWithIdToken(provider, token, nonce))
   }, [auth])
 
   const signInWithSso = useCallback(async () => {
@@ -500,7 +502,7 @@ export function ProductRuntimeProvider({
     terminalLocked.current = false
     overdueCheck.current = null
     setActivationError(null)
-    return dropInviteUnlessSignedIn(await auth.signInWithBrowser(OIDC_PROVIDER_ID))
+    return clearSignupContextUnlessSignedIn(await auth.signInWithBrowser(OIDC_PROVIDER_ID))
   }, [auth])
 
   const signInWithPasskey = useCallback(async () => {
@@ -516,7 +518,7 @@ export function ProductRuntimeProvider({
     terminalLocked.current = false
     overdueCheck.current = null
     setActivationError(null)
-    return dropInviteUnlessSignedIn(await auth.signUp(email, password, signupLocale.current, inviteToken))
+    return clearSignupContextUnlessSignedIn(await auth.signUp(email, password, signupLocale.current, inviteToken))
   }, [auth])
 
   const clearActivationError = useCallback(() => setActivationError(null), [])

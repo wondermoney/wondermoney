@@ -19,7 +19,7 @@ dashboard in the hosted PostHog project, in the same order:
 | Partial imports by cause | Imports that wrote only some of their rows, by format, main failure class and range of rows | [`import-partial.sql`](import-partial.sql) |
 | Landing attribution | Per website tool or list: visits to signups and activations | [`landing-funnel.sql`](landing-funnel.sql) ([how it works](../landing-attribution.md)) |
 | Signups by referrer class | Per kind of source a website visit came from (AI assistant, search, social, direct, other): visits to signups and activations | [`referrer-class.sql`](referrer-class.sql) ([how it works](../landing-attribution.md#signups-from-ai-assistants)) |
-| Email campaigns | Per week and optional email: emails sent (`comms_email_sent`), app visits from its links (`email_link_opened` on web and mobile), and send-to-link-opened rate | [`email-campaigns.sql`](email-campaigns.sql) |
+| Email campaigns | Per week and optional email: emails sent (`comms_email_sent`), app visits from its links (`email_link_opened` on web and mobile), and the share of recipients who followed a link later that week | [`email-campaigns.sql`](email-campaigns.sql) |
 
 The separate [durable first-activation report](activation-reporting.md) uses the read-only
 PostgreSQL query [`activation-postgres.sql`](activation-postgres.sql) for a signup cohort's
@@ -128,7 +128,9 @@ events WonderMoney never sent; they are kept for their history and nothing new l
   a signed-out person's campaign waits in the sign-in page's `next` so the visit counts when they
   reach the page). From the same release PostHog no longer adds the address's `utm_*` parameters to
   every web app event. Emails sent before #1899 name other sources and are not counted; sends before
-  #2184 have no `comms_email_sent` rows.
+  #2184 have no `comms_email_sent` rows. The weekly rate counts distinct recipients with a later
+  opening under the same identity and campaign that week. Visits after the week ends and anonymous
+  visits still count as visits. They cannot raise that week's rate.
 
 ## Changing it
 

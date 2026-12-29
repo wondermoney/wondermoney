@@ -138,7 +138,7 @@ export async function sendBankSyncAlert(deliveryKey: number, dependencies: SendB
       const result = await finish(BankSyncAlertDeliveryStatus.SENT, 'sent', outcome.providerMessageId);
       if (delivery.channel === BankSyncAlertChannel.EMAIL && !outcome.intercepted) {
         await recordCommsEmailSent(em, recipient, { campaign: 'bank_connection_alert', category: EmailCategory.BANK_SYNC_ALERTS, locale: recipient.language }, {
-          eventId: `comms_email_sent.v1:bank_connection_alert:${delivery.bankSyncAlertDeliveryKey}`,
+          deliveryKey: delivery.bankSyncAlertDeliveryKey,
         });
       }
       return result;

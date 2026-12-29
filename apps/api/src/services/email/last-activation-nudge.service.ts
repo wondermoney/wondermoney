@@ -252,7 +252,7 @@ export async function sendLastActivationNudges(deps: LastActivationNudgeDeps): P
         em,
         { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: recipient.analyticsObjectedAt, externalUserId: recipient.externalUserId },
         { campaign: 'activation_last_reminder', category: EmailCategory.GROWTH, locale: recipient.language },
-        { env: deps.env, eventId: `comms_email_sent.v1:activation_last_reminder:${recipient.externalUserId}` },
+        { env: deps.env },
       );
     },
     recipients: await findLastActivationNudgeRecipients(em, deps.now, deps.limit, deps.env),

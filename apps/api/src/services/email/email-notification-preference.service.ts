@@ -51,11 +51,12 @@ export interface EmailNotificationStreamState {
   storedEnabled: boolean;
 }
 export interface FreshWorkerEmailEligibility extends EmailNotificationStreamState {
-  analyticsObjectedAt?: Date | null;
+  accountType: Appuser['accountType'];
+  analyticsObjectedAt: Date | null;
   appuserKey: number;
   currencyCode: string;
   emailAddress: string;
-  externalUserId?: string;
+  externalUserId: string;
   firstName: null | string;
   language: SupportedLanguages;
 }
@@ -119,6 +120,7 @@ export class EmailNotificationPreferenceService {
 
   async getFreshWorkerEligibility(appuserKey: number, stream: EmailNotificationStream): Promise<FreshWorkerEmailEligibility | null> {
     const rowResult = await this.em.getConnection().execute<{
+      accountType: Appuser['accountType'];
       analyticsObjectedAt: Date | null;
       appuserKey: number;
       budgetAlertsEnabled: boolean | null;
@@ -133,7 +135,7 @@ export class EmailNotificationPreferenceService {
       recordActive: boolean;
       weeklyInsightsEnabled: boolean | null;
     }>(
-      `select owner."appuser_key" as "appuserKey", owner."email_address" as "emailAddress", owner."external_user_id" as "externalUserId",
+      `select owner."appuser_key" as "appuserKey", owner."account_type" as "accountType", owner."email_address" as "emailAddress", owner."external_user_id" as "externalUserId",
               owner."analytics_objected_at" as "analyticsObjectedAt", owner."first_name" as "firstName",
               owner."language", owner."record_active" as "recordActive", owner."deleted_at" as "deletedAt", owner."marketing_opt_out" as "marketingOptOut",
               currency."code" as "currencyCode",
@@ -151,6 +153,7 @@ export class EmailNotificationPreferenceService {
     const streamColumn = stream === 'budgetAlerts' ? row.budgetAlertsEnabled : stream === 'weeklyInsights' ? row.weeklyInsightsEnabled : row.monthlyStoryEnabled;
     const storedEnabled = storedOrDefault(streamColumn);
     return {
+      accountType: row.accountType,
       analyticsObjectedAt: row.analyticsObjectedAt,
       appuserKey: row.appuserKey,
       currencyCode: row.currencyCode,

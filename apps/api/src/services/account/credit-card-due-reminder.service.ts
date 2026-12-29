@@ -203,7 +203,7 @@ async function deliverOnChannel(
       await finishDelivery(input.em, delivery, CreditCardDueReminderStatus.SENT, 'sent', input.now, outcome.providerMessageId);
       if (channel === CreditCardDueReminderChannel.EMAIL && !outcome.intercepted) {
         await recordCommsEmailSent(input.em, message.recipient, { campaign: 'card_payment_reminder', category: EmailCategory.CREDIT_CARD_DUE_REMINDERS, locale: message.recipient.language }, {
-          eventId: `comms_email_sent.v1:card_payment_reminder:${delivery.creditCardDueReminderDeliveryKey}`,
+          deliveryKey: delivery.creditCardDueReminderDeliveryKey,
         });
       }
       return 'sent';

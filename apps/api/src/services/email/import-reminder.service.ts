@@ -321,7 +321,7 @@ export async function sendImportReminders(deps: ImportReminderDeps): Promise<Cla
         em,
         { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: recipient.analyticsObjectedAt, externalUserId: recipient.externalUserId },
         { campaign: 'import_reminder', category: EmailCategory.IMPORT_REMINDERS, locale: recipient.language },
-        { env, eventId: `comms_email_sent.v1:import_reminder:${recipient.externalUserId}:${month?.firstDay ?? ''}` },
+        { deliveryKey: month?.firstDay ?? '', env },
       );
     },
     recipients: await findImportReminderRecipients(em, now, { env, limit: deps.limit }),

@@ -340,7 +340,7 @@ export async function sendFirstDataEmails(deps: FirstDataEmailDeps): Promise<Cla
         em,
         { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: recipient.analyticsObjectedAt, externalUserId: recipient.externalUserId },
         { campaign: 'first_data', category: EmailCategory.GROWTH, locale: recipient.language },
-        { env: deps.env, eventId: `comms_email_sent.v1:first_data:${recipient.externalUserId}` },
+        { env: deps.env },
       );
     },
     recipients: await findFirstDataRecipients(em, now, deps.limit, deps.env),

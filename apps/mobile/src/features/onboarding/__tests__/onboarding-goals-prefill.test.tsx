@@ -204,7 +204,7 @@ describe('the goals step starts from the account\'s goals', () => {
   it.each([
     ['the account\'s goals', ['credit_card', 'budget'], ['budget', 'credit_card']],
     ['a goal from a newer build beside them', ['a_goal_from_later', 'budget'], ['budget']],
-  ])('saves and records nothing when the person continues with %s unchanged', async (_name, held, shown) => {
+  ])('saves and records no goals when the person continues with %s unchanged', async (_name, held, shown) => {
     server.onboardingGoals = held
     const screen = await renderScreen(
       { onGoalsChosen: (goals) => { void saveOnboardingGoals(personA as never, client, goals) } },
@@ -216,7 +216,7 @@ describe('the goals step starts from the account\'s goals', () => {
     await settle()
 
     expect(mockWrite).not.toHaveBeenCalled()
-    expect(mockCapture).not.toHaveBeenCalled()
+    expect(mockCapture.mock.calls.filter(([event]) => event === 'onboarding_goals_selected')).toEqual([])
     expect(server.onboardingGoals).toEqual(held)
     await screen.unmount()
   })
@@ -331,7 +331,7 @@ describe('the intro\'s answer belongs to the first person signed in', () => {
 
     expect(ticked(screenB)).toEqual([])
     expect(mockWrite).not.toHaveBeenCalled()
-    expect(mockCapture).not.toHaveBeenCalled()
+    expect(mockCapture.mock.calls.filter(([event]) => event === 'onboarding_goals_selected')).toEqual([])
     expect(mockStore.has(GOALS_KEY)).toBe(false)
     await screenB.unmount()
     await uploadB.unmount()
@@ -362,7 +362,7 @@ describe('Skip and the intro\'s answer', () => {
     answer(ANALYTICS_ANSWER)
     await waitFor(() => expect(mockStore.has(GOALS_KEY)).toBe(false))
     expect(mockWrite.mock.calls.map(([, { body }]) => body)).toEqual([{ onboardingGoals: ['credit_card', 'budget'] }])
-    expect(mockCapture.mock.calls).toEqual([['onboarding_goals_selected', { goals: ['credit_card', 'budget'] }]])
+    expect(mockCapture.mock.calls.filter(([event]) => event === 'onboarding_goals_selected')).toEqual([['onboarding_goals_selected', { goals: ['credit_card', 'budget'] }]])
     expect(client.getQueryData<Preferences>(userPreferencesQueryKey(5))?.onboardingGoals).toEqual(['credit_card', 'budget'])
     await screen.unmount()
     await upload.unmount()

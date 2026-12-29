@@ -62,17 +62,17 @@ describe('useEmailLinkAnalytics', () => {
     expect(mockCapture).toHaveBeenCalledTimes(1)
     expect(mockCapture).toHaveBeenCalledWith('email_link_opened', { campaign: 'first_data' })
 
-    // Duplicate of same URL is ignored.
+    // A later tap may have the same URL, even for a different week's email.
     urlListeners[0]?.({ url: 'wondermoney://accounts?campaign=first_data' })
-    expect(mockCapture).toHaveBeenCalledTimes(1)
+    expect(mockCapture).toHaveBeenCalledTimes(2)
 
     // A new email link is captured.
     urlListeners[0]?.({ url: 'wondermoney://budgets?utm_source=wondermoney&utm_medium=email&utm_campaign=budget_alert' })
-    expect(mockCapture).toHaveBeenCalledTimes(2)
+    expect(mockCapture).toHaveBeenCalledTimes(3)
     expect(mockCapture).toHaveBeenLastCalledWith('email_link_opened', { campaign: 'budget_alert' })
 
     // Non-allowlisted campaign is ignored.
     urlListeners[0]?.({ url: 'wondermoney://budgets?campaign=not_allowed' })
-    expect(mockCapture).toHaveBeenCalledTimes(2)
+    expect(mockCapture).toHaveBeenCalledTimes(3)
   })
 })

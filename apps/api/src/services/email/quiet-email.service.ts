@@ -271,7 +271,7 @@ export async function sendQuietEmails(deps: QuietEmailDeps): Promise<ClaimedEmai
         em,
         { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: recipient.analyticsObjectedAt, externalUserId: recipient.externalUserId },
         { campaign: 'while_away', category: EmailCategory.GROWTH, locale: recipient.language },
-        { env, eventId: `comms_email_sent.v1:while_away:${recipient.externalUserId}:${recipient.lastUsedOn}` },
+        { deliveryKey: recipient.lastUsedOn, env },
       );
     },
     recipients: await findQuietRecipients(em, now, deps.limit, env),
