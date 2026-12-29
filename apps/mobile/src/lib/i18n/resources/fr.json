@@ -4819,13 +4819,25 @@
           "id": "L’ID est copié depuis la bonne application.",
           "certificate": "Le certificat envoyé à cette application est bien celui de cette configuration.",
           "certificateAgain": "Copiez-le ou partagez-le à nouveau ci-dessous.",
-          "production": "C’est bien l’application « Production » que vous avez activée en associant des comptes."
+          "production": "C’est bien l’application « Production » que vous avez activée en associant des comptes.",
+          "pem": "Si votre navigateur a téléchargé un fichier .pem lors de l’enregistrement de l’application, utilisez plutôt cette clé. Vous n’aurez pas à associer à nouveau votre banque."
         },
         "waiting": "Le certificat attend l’ID de son application jusqu’au {{date}}.",
         "submit": "Activer",
         "submitting": "Activation…",
         "retrying": "Enable Banking prépare encore votre application. Nouvel essai…",
         "stopRetrying": "Annuler"
+      },
+      "ownKey": {
+        "action": "J’ai déjà une clé",
+        "title": "Ajoutez votre clé",
+        "body": "Quand vous enregistrez une application avec « Generate in the browser », Enable Banking télécharge sa clé dans un fichier .pem. Choisissez ce fichier ou collez son contenu.",
+        "chooseFile": "Choisir le fichier .pem",
+        "keyLabel": "Clé privée",
+        "submit": "Tester et enregistrer",
+        "fileFailed": "Impossible de lire ce fichier. Collez plutôt son contenu.",
+        "invalid": "Cela ne ressemble pas à une clé privée. Utilisez le fichier .pem téléchargé par Enable Banking.",
+        "notFound": "Enable Banking ne reconnaît pas cet ID d’application avec cette clé. Vérifiez que le fichier .pem est bien celui de cette application."
       },
       "totpLabel": "Code d’authentification",
       "totpHint": "Votre compte utilise l’authentification à deux facteurs : saisissez le code de votre application d’authentification.",

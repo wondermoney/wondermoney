@@ -2912,7 +2912,8 @@
           "certificate": "El certificado registrado en esa aplicación es el de esta configuración.",
           "certificateAgain": "Puedes descargarlo de nuevo abajo.",
           "production": "Es la aplicación de Production que activaste vinculando cuentas.",
-          "clock": "El reloj de este servidor está en hora."
+          "clock": "El reloj de este servidor está en hora.",
+          "pem": "Si el navegador descargó un archivo .pem cuando registraste la aplicación, usa esa clave. No tendrás que volver a vincular tu banco."
         },
         "checking": "Comprobando con Enable Banking…",
         "retrying": "Enable Banking todavía está preparando tu aplicación. Volviendo a intentarlo…",

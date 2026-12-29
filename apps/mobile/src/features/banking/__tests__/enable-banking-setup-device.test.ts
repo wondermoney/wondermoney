@@ -1,9 +1,12 @@
+import * as DocumentPicker from 'expo-document-picker'
+import { File } from 'expo-file-system'
 import * as Linking from 'expo-linking'
 import * as WebBrowser from 'expo-web-browser'
 import { Platform, Share } from 'react-native'
 
-import { openControlPanel, shareLink } from '../enable-banking-setup-device'
+import { openControlPanel, pickKeyFile, shareLink } from '../enable-banking-setup-device'
 
+jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }))
 jest.mock('expo-linking', () => ({ openURL: jest.fn() }))
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }))
 jest.mock('expo-clipboard', () => ({ getStringAsync: jest.fn(), setStringAsync: jest.fn() }))
@@ -70,5 +73,49 @@ describe('shareLink', () => {
   it('says when the share sheet could not open', async () => {
     share.mockRejectedValue(new Error('no sheet'))
     await expect(shareLink(LINK, 'Finish setting up')).resolves.toBe(false)
+  })
+})
+
+describe('pickKeyFile', () => {
+  const getDocument = jest.mocked(DocumentPicker.getDocumentAsync)
+  const deleteCopy = jest.fn()
+  const text = jest.fn()
+  const pick = (size: number) => getDocument.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///cache/key.pem', name: 'key.pem', size }] } as never)
+  beforeEach(() => {
+    getDocument.mockReset(); deleteCopy.mockReset(); text.mockReset().mockResolvedValue('the key')
+    jest.mocked(File).mockImplementation(() => ({ delete: deleteCopy, size: 0, text }) as never)
+  })
+
+  const originalOS = Platform.OS
+  afterEach(() => { Object.defineProperty(Platform, 'OS', { value: originalOS }) })
+
+  // On iOS the file handed over is already a copy; a second would leave the first behind.
+  it.each([['ios', false], ['android', true]])('reads the chosen file on %s and deletes the only copy', async (os, copyToCacheDirectory) => {
+    Object.defineProperty(Platform, 'OS', { value: os })
+    pick(1704)
+    await expect(pickKeyFile()).resolves.toEqual({ status: 'picked', name: 'key.pem', text: 'the key' })
+    expect(getDocument).toHaveBeenCalledWith({ type: '*/*', copyToCacheDirectory })
+    expect(deleteCopy).toHaveBeenCalledTimes(1)
+  })
+
+  it('deletes the copy when it cannot be read', async () => {
+    pick(1704)
+    text.mockRejectedValue(new Error('unreadable'))
+    await expect(pickKeyFile()).resolves.toEqual({ status: 'failed' })
+    expect(deleteCopy).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not read a file far too large to be a key', async () => {
+    pick(5_000_000)
+    await expect(pickKeyFile()).resolves.toEqual({ status: 'failed' })
+    expect(text).not.toHaveBeenCalled()
+    expect(deleteCopy).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells closing the picker from a failure', async () => {
+    getDocument.mockResolvedValue({ canceled: true, assets: null })
+    await expect(pickKeyFile()).resolves.toEqual({ status: 'canceled' })
+    getDocument.mockRejectedValue(new Error('no picker'))
+    await expect(pickKeyFile()).resolves.toEqual({ status: 'failed' })
   })
 })

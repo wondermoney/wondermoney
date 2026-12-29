@@ -8,6 +8,7 @@ import {
   emailBankKeySetupLinkEndpoint,
   type EnableBankingCertificate,
   enableBankingCredentialEndpoint,
+  saveEnableBankingCredentialEndpoint,
 } from './enable-banking-credential-contract'
 import type { EnableBankingSetupScreenStepId } from './enable-banking-setup-view-model'
 import { enableBankingCredentialKey } from './query-keys'
@@ -83,7 +84,36 @@ export function useActivateEnableBankingCredential() {
     ),
     onSuccess: (credential) => {
       queryClient.setQueryData(enableBankingCredentialKey(runtime.epochId), credential)
-      return invalidate()
+      // Not waited for: the active key takes the setup off the screen, and a caller that is gone
+      // by the time the re-read ends is never told that it worked.
+      void invalidate()
+    },
+  })
+}
+
+/**
+ * Saves a key Enable Banking made (its `.pem` file) as the active one, cached as an activation is.
+ * The key is this mutation's input, so the caller resets it once it settles, and nothing is kept
+ * after the setup closes.
+ */
+export function useSaveEnableBankingCredential() {
+  const { runtime } = useProductRuntime()
+  if (!runtime) throw new Error('useSaveEnableBankingCredential requires an authenticated runtime')
+  const queryClient = useQueryClient()
+  const invalidate = useInvalidateEnableBankingCredential()
+  return useMutation({
+    retry: false,
+    gcTime: 0,
+    networkMode: 'always',
+    scope: { id: 'enable-banking-credential' },
+    mutationFn: ({ applicationId, privateKeyPem, totpCode }: SensitiveStepInput & { applicationId: string; privateKeyPem: string }) => (
+      runtime.apiClient.write(saveEnableBankingCredentialEndpoint, { body: { applicationId, privateKeyPem }, commit: () => undefined, totpCode })
+    ),
+    onSuccess: (credential) => {
+      queryClient.setQueryData(enableBankingCredentialKey(runtime.epochId), credential)
+      // Not waited for: the active key takes the setup off the screen, and a caller that is gone
+      // by the time the re-read ends is never told that it worked.
+      void invalidate()
     },
   })
 }

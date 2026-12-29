@@ -4819,13 +4819,25 @@
           "id": "The ID is copied from the right application.",
           "certificate": "The certificate uploaded to that application is the one from this setup.",
           "certificateAgain": "Copy or share it again below.",
-          "production": "It's the Production application you activated by linking accounts."
+          "production": "It's the Production application you activated by linking accounts.",
+          "pem": "If your browser downloaded a .pem file when you registered the application, use that key instead. You won't need to link your bank again."
         },
         "waiting": "The certificate waits for its application ID until {{date}}.",
         "submit": "Activate",
         "submitting": "Activating…",
         "retrying": "Enable Banking is still setting up your application. Trying again…",
         "stopRetrying": "Cancel"
+      },
+      "ownKey": {
+        "action": "I already have a key",
+        "title": "Add your key",
+        "body": "When you register an application with “Generate in the browser”, Enable Banking downloads its key as a .pem file. Choose that file, or paste what's inside it.",
+        "chooseFile": "Choose the .pem file",
+        "keyLabel": "Private key",
+        "submit": "Test & Save",
+        "fileFailed": "Couldn't read that file. Paste what's inside it instead.",
+        "invalid": "This doesn't look like a private key. Use the .pem file Enable Banking downloaded.",
+        "notFound": "Enable Banking doesn't recognise this application ID with this key. Check that the .pem file is the one for this application."
       },
       "totpLabel": "Authenticator code",
       "totpHint": "From your authenticator app, because two-factor authentication is on.",
