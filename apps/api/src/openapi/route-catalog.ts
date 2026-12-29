@@ -13,6 +13,7 @@ import {
   getAccountsCashflowRequestSchema,
   getAccountsForecastRequestSchema,
   getAccountsMetricsRequestSchema,
+  getAccountsRequestSchema,
   getAccountTransactionsRequestSchema,
   getBalanceSeriesRequestSchema,
   getCategorySpendingRequestSchema,
@@ -321,6 +322,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Accounts',
     summary: 'List accounts',
     description: 'The accounts the caller can see, with `totalBalance` summed in the caller’s currency (`currencyCode`) using the same rate source as `GET /v1/account/balance-series` and `completeness` naming any accounts left out.',
+    request: getAccountsRequestSchema,
     response: accountListSchema,
   },
   'GET /v1/account/:accountId': {

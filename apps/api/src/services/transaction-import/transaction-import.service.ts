@@ -15,11 +15,12 @@ import { BackgroundOperation, BackgroundOperationStatus } from '@entity/Backgrou
 import { Category } from '@entity/Category';
 import type { Currency } from '@entity/Currency';
 import { Tenant } from '@entity/Tenant';
-import { Transaction } from '@entity/Transaction';
+import { BankWait, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionImportRow, TransactionImportRowDecision, TransactionImportRowStatus } from '@entity/TransactionImportRow';
 import { type StatementExtraction, TransactionImportSession, TransactionImportSessionStatus } from '@entity/TransactionImportSession';
 import { assertAccountsWritable, assertAccountWritable, loadAccountAccess, writableAccountKeys } from '@service/account/account-access';
+import { bankBalanceCountsThrough } from '@service/account/account-csv-balance-recalculation.service';
 import { resolveAccountCsvImportFormat } from '@service/account/account-csv-import-format';
 import type { StatementMapping } from '@service/account/account-statement-mapping.schema';
 import { buildStatementTransaction, followUpStatementImport, settleStatementImport, type StatementWriteContext, statementWriteContext } from '@service/account/account-statement-transaction';
@@ -33,6 +34,7 @@ import backgroundOperationService from '@service/operations/background-operation
 import type { Enqueue } from '@service/queue/enqueue';
 import s3Service from '@service/storage/s3';
 import { loadChainRows } from '@service/transaction/balance-chain.service';
+import { recordInBankBalance } from '@service/transaction/bank-wait.service';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { findDeletedTransactionIds, findImportedTransactionIds, releaseDeletedTransactionId } from '@service/transaction/transaction-dedup.service';
@@ -111,6 +113,10 @@ import type { DecideForFile } from './statement-line-ids';
 export const TRANSACTION_IMPORT_OPERATION = 'transaction-import';
 const CHUNK_SIZE = 500;
 const DUPLICATE_REVIEW_CHANGED = 'duplicate_review_changed';
+/** On the history of an entry a skipped row of a statement showed the bank to have. */
+const STATEMENT_ENTRY_SOURCE = 'statement-import-duplicate';
+/** An entry that a skipped row of the file repeats, and the day that row has. */
+interface RepeatedEntry { day: string; transactionKey: number }
 /** The `errorCode` of a file past the import's limits, by why it was refused. A client that does not know one shows it as unreadable. */
 const LIMIT_ERROR_CODES = new Map<AnalyticsImportFailureReason, string>([['rate_limited', 'rate_limited'], ['size_limit', 'too_large'], ['too_many_columns', 'too_many_columns'], ['too_many_rows', 'too_many_rows']]);
 const ROW_BATCH_SIZE = 500;
@@ -1261,13 +1267,26 @@ export class TransactionImportService {
       const importedRows = await tx.find(TransactionImportRow, { status: ROW_STATUS.IMPORTED, transactionImportSessionKey: bySession(sessionKey) }, { fields: ['importedTransactionKey', 'normalized', 'targetAccountKey'] });
       const importedKeys = new Set(importedRows.flatMap((row) => (keyOf(row.importedTransactionKey, 'transactionKey') === null ? [] : [keyOf(row.importedTransactionKey, 'transactionKey')!])));
       // In key order, so two imports over the same accounts lock them in the same order.
-      const accountKeys = [...new Set(importedRows.flatMap((row) => (keyOf(row.targetAccountKey, 'accountKey') === null ? [] : [keyOf(row.targetAccountKey, 'accountKey')!])))].sort((left, right) => left - right);
+      const importedInto = new Set(importedRows.flatMap((row) => (keyOf(row.targetAccountKey, 'accountKey') === null ? [] : [keyOf(row.targetAccountKey, 'accountKey')!])));
+      // Someone who may no longer change an account confirms nothing on it.
+      const repeated = stoppedFor ? new Map<number, RepeatedEntry[]>() : await this.waitingEntriesRepeated(tx, sessionKey);
+      const accountKeys = [...new Set([...importedInto, ...repeated.keys()])].sort((left, right) => left - right);
       const accounts: { account: Account; dates: Date[] }[] = [];
       const written: Transaction[] = [];
       for (const accountKey of accountKeys) {
         const account = await tx.findOneOrFail(Account, { accountKey }, { filters: false, lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
         await tx.populate(account, ['accountOwnerAppuserKey.currencyKey', 'currencyKey', 'tenantKey'], { filters: false });
-        const all = await loadChainRows(tx, account, { transactionDate: { $ne: null } }, { settling: sessionKey });
+        const loadRows = () => loadChainRows(tx, account, { transactionDate: { $ne: null } }, { settling: sessionKey });
+        const confirmed = repeated.get(accountKey);
+        if (confirmed) {
+          // A payment newer than the balance the bank last gave is not in it yet: the entry waits for the sync, as it does when
+          // nothing says which day that balance is from.
+          const countedThrough = bankBalanceCountsThrough(account, await loadRows());
+          const counted = confirmed.filter(({ day }) => countedThrough !== undefined && day <= countedThrough).map(({ transactionKey }) => transactionKey);
+          await recordInBankBalance(tx, account, counted, { actorAppuserKey: keyOf(locked.appuserKey, 'appuserKey') ?? undefined, source: STATEMENT_ENTRY_SOURCE });
+        }
+        if (!importedInto.has(accountKey)) continue;
+        const all = await loadRows();
         const imported = all.filter((transaction) => importedKeys.has(transaction.transactionKey));
         const existing = all.filter((transaction) => !importedKeys.has(transaction.transactionKey));
         await settleStatementImport(tx, account, existing, imported);
@@ -1294,6 +1313,28 @@ export class TransactionImportService {
         : undefined;
       return { accounts, committed, totals };
     });
+  }
+
+  /**
+   * By account, the entries waiting for the bank that rows of the file repeat and that were left as they
+   * are: a duplicate, or a possible one, that the person or the default skipped. The statement shows that the
+   * bank has them. Not one matched by a row that may be a total, which is skipped for that. Read when every
+   * row to import is written, so whatever row is left was not to be.
+   */
+  private async waitingEntriesRepeated(tx: EntityManager, sessionKey: number): Promise<Map<number, RepeatedEntry[]>> {
+    const rows = await tx.find(
+      TransactionImportRow,
+      { matchedTransactionKey: { bankWait: BankWait.UNANSWERED, deletedAt: null }, status: { $in: [...WRITABLE_ROW_STATUSES, ROW_STATUS.SKIPPED] }, transactionImportSessionKey: bySession(sessionKey) },
+      { fields: ['matchedTransactionKey', 'normalized', 'targetAccountKey'], filters: false },
+    );
+    const byAccount = new Map<number, RepeatedEntry[]>();
+    for (const row of rows) {
+      const accountKey = keyOf(row.targetAccountKey, 'accountKey');
+      const matched = keyOf(row.matchedTransactionKey, 'transactionKey');
+      if (accountKey === null || matched === null || !row.normalized || row.normalized.mayBeTotal) continue;
+      byAccount.set(accountKey, [...(byAccount.get(accountKey) ?? []), { day: new Date(row.normalized.date).toISOString().slice(0, 10), transactionKey: matched }]);
+    }
+    return byAccount;
   }
 
   // --- internals ---

@@ -60,6 +60,24 @@ export enum SettlementBasis {
   STATED = 'stated',
 }
 
+/**
+ * What was decided about an entry a person typed (or read from a receipt) on a bank-connected account,
+ * for the bank's balance: whether that balance already has it.
+ *
+ * - `unanswered`: nothing yet. The entry has no running balance and moves no other. Whether it is
+ *   waiting for the bank or was not sent by it is not stored: its date says so on the day it is read
+ *   (`services/transaction/bank-wait.ts`).
+ * - `in_balance`: a person said the bank's balance has it, or imported a statement that shows it, so it is one of the account's running balances.
+ *
+ * Null on every other row, which never waits: what the bank sent, an entry matched with the bank's copy,
+ * one on an account with no bank connection (or whose connection was removed since), an imported one and
+ * every one from before the column.
+ */
+export enum BankWait {
+  IN_BALANCE = 'in_balance',
+  UNANSWERED = 'unanswered',
+}
+
 @Check({ expression: `num_nonnulls("transfer_destination_account_key", "transfer_destination_portfolio_key", "transfer_destination_goal_key") <= 1`, name: 'transaction_transfer_destination_single_check' })
 @Check({ expression: `not ("attributed_to_shared" and "attributed_appuser_key" is not null)`, name: 'transaction_attribution_single_check' })
 @Entity()
@@ -91,6 +109,11 @@ export enum SettlementBasis {
   expression:
     'CREATE INDEX transaction_entered_by_hand_index ON "transaction" (tenant_key, account_key, transaction_date) WHERE deleted_at IS NULL AND enable_banking_transaction_id IS NULL AND nordigen_internal_transaction_id IS NULL AND external_transaction_id IS NULL AND description_dirty IS NULL',
   name: 'transaction_entered_by_hand_index',
+})
+// The few entries a bank's balance may not have yet, read for each account's expected balance (`bank-wait.service.ts`).
+@Index({
+  expression: `CREATE INDEX transaction_bank_wait_unanswered_index ON "transaction" (account_key, transaction_date) WHERE bank_wait = 'unanswered' AND deleted_at IS NULL`,
+  name: 'transaction_bank_wait_unanswered_index',
 })
 @Unique({ properties: ['transactionKey', 'internalTransactionId'] })
 @Unique({ properties: ['accountKey', 'nordigenInternalTransactionId'] })
@@ -264,6 +287,10 @@ export class Transaction extends Base {
   // This is nullable because we may not have the transaction date
   @Property({ columnType: 'numeric(18,4)', nullable: true })
   balance?: number;
+
+  /** Whether the bank's balance has this entry; see {@link BankWait}. Read it through `services/transaction/bank-wait.ts`. */
+  @Enum({ items: () => BankWait, nullable: true })
+  bankWait?: BankWait | null;
 
   /**
    * The merchant name the bank gave this row on its latest sync (creditor, debtor, or else its

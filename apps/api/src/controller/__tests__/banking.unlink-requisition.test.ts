@@ -3,10 +3,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const em = vi.hoisted(() => ({
   find: vi.fn().mockResolvedValue([]),
   findOne: vi.fn(),
+  findOneOrFail: vi.fn().mockResolvedValue({}),
   flush: vi.fn().mockResolvedValue(undefined),
+  getConnection: () => ({ execute: () => Promise.resolve([]) }),
+  getTransactionContext: () => undefined,
+  isInTransaction: () => true,
   nativeDelete: vi.fn().mockResolvedValue(0),
   nativeUpdate: vi.fn().mockResolvedValue(1),
   persist: vi.fn().mockReturnThis(),
+  transactional: (work: (tx: unknown) => unknown): unknown => work(em),
 }));
 
 vi.mock('@app/app', () => ({ DI: { em } }));

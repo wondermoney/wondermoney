@@ -12,7 +12,7 @@ import { accountNameOrNull, bankAccountName } from '@utils/account-name';
 import { getRef } from '@utils/em-helpers';
 import { ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
 
-import { createInitialEnableBankingAccounts, type CreateInitialEnableBankingAccountsOptions } from './enable-banking-initial-accounts.service';
+import { createInitialEnableBankingAccounts, type CreateInitialEnableBankingAccountsOptions, lockAccountsOfLinksBy } from './enable-banking-initial-accounts.service';
 import { standingLookAlikes } from './reconnect-card-lookalike';
 
 /**
@@ -90,13 +90,15 @@ export async function listReconnectCardQuestions(em: EntityManager, actor: Accou
  * (404), as does anyone else's. `em` must be a system context (no tenant filter): every read here
  * names the household and the person itself, as the consent callback does.
  *
- * The question's connection is locked before any account: retiring a connection takes the same lock before it
- * counts the accounts left on it, so an account never lands on a connection retired meanwhile.
+ * The household is locked first, then the accounts, then the question and its connection, as in every removal.
+ * Retiring a connection takes that last lock before it counts the accounts left on it, so an account never
+ * lands on a connection retired meanwhile.
  */
 export async function answerReconnectCardQuestion(em: EntityManager, questionId: number, actor: AccountActor, answer: ReconnectCardAnswer): Promise<AnswerReconnectCardQuestionResult> {
   return em.transactional(async (tx) => {
     // Before the connection: a member leaving holds the household and their accounts, then ends it.
     if (!(await lockTenantAsMember(tx, actor.tenantKey, actor.appuserKey))) throw new NotFoundError(`Question ${questionId} not found`);
+    await lockAccountsOfLinksBy(tx, actor);
     const question = await tx.findOne(
       ReconnectCardQuestion,
       { appuserKey: getRef(tx, Appuser, actor.appuserKey), reconnectCardQuestionKey: questionId, tenantKey: getRef(tx, Tenant, actor.tenantKey) },
@@ -122,8 +124,8 @@ export async function answerReconnectCardQuestion(em: EntityManager, questionId:
 
     let reconnectCardAnswer: CreateInitialEnableBankingAccountsOptions['reconnectCardAnswer'] = 'different';
     if (answer.choice === 'same_card') {
-      // Locked, so two answers naming one account cannot both take it: the second finds it moved.
-      const [account] = (await standingLookAlikes(tx, lookAlikeQuery(question, actor), { lockMode: LockMode.PESSIMISTIC_WRITE }))
+      // Read under the lock on it, so two answers naming one account cannot both take it: the second finds it moved.
+      const [account] = (await standingLookAlikes(tx, lookAlikeQuery(question, actor), { refresh: true }))
         .filter((candidate) => candidate.accountKey === answer.accountKey);
       if (!account) throw new ConflictError('That account is no longer one this card can be', ERROR_CODE.RECONNECT_CARD_UNAVAILABLE);
       reconnectCardAnswer = { account };

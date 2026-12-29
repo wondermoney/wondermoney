@@ -1,3 +1,4 @@
+import type { EntityManager as CoreEntityManager } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { Account } from '@entity/Account';
@@ -9,6 +10,7 @@ import { ExistingAccountOffer } from '@entity/ExistingAccountOffer';
 import { ReconnectCardQuestion } from '@entity/ReconnectCardQuestion';
 import { enableBankingConsentOf } from '@service/enable-banking/enable-banking-consent';
 import { endRowsOnAccountBalance } from '@service/transaction/balance-chain.service';
+import { endBankWaits } from '@service/transaction/bank-wait.service';
 import logger from '@utils/logger';
 
 /**
@@ -205,7 +207,7 @@ export async function promoteStandbyConnections(em: EntityManager, now = new Dat
  * owner's ended one, unsynced until they reconnect, or, with neither, off any connection. Its balance
  * then follows its transactions. Call it in a transaction, with the account's changes flushed.
  */
-export async function releaseAccountsFromLostAccess(em: EntityManagerLike, accountKeys: readonly number[], now = new Date()): Promise<void> {
+export async function releaseAccountsFromLostAccess(em: CoreEntityManager & EntityManagerLike, accountKeys: readonly number[], now = new Date()): Promise<void> {
   for (const accountKey of new Set(accountKeys)) {
     const account = await em.findOne(Account, { accountKey, deletedAt: null }, { filters: false });
     if (!account) continue;
@@ -222,6 +224,9 @@ export async function releaseAccountsFromLostAccess(em: EntityManagerLike, accou
     // Their connection is live: the account must leave it, even to no connection at all.
     const unlinked = own && lost.has(own.enableBankingConnectionKey) && await moveOff(em, account, [...lost], now, { detach: true }) === 'unlinked';
     await em.nativeDelete(AccountStandbyConnection, { accountKey, enableBankingConnectionKey: { $in: [...lost] } }, { filters: false });
+    // Left with no connection, what was typed on it waits for no bank and joins its balances.
+    const tenantKey = keyOf(account.tenantKey, 'tenantKey');
+    if (tenantKey !== undefined) await endBankWaits(em, tenantKey, [accountKey]);
     // Last: it reads the account's rows as they are left.
     if (unlinked) await openOnItsRows(em, accountKey);
   }

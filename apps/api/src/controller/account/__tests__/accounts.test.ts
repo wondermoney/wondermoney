@@ -99,7 +99,7 @@ describe('getAccount', () => {
     const res = makeResponse();
 
     await getAccount(
-      { params: { accountId: '41' }, tenant, user } as unknown as Request,
+      { params: { accountId: '41' }, query: {}, tenant, user } as unknown as Request,
       res,
     );
 
@@ -145,7 +145,7 @@ describe('getAccount', () => {
 
     await getAccount(
       {
-        params: { accountId: '41' },
+        params: { accountId: '41' }, query: {},
         tenant: { tenantKey: 113 },
         user: { appuserKey: 71 },
       } as unknown as Request,
@@ -174,6 +174,7 @@ describe('getAccount', () => {
         currencyKey: { code: 'GBP' },
         // A foreign balance with no converted amount was not converted.
         attribution: { appuserKey: null, displayName: null },
+        expectedBalance: null,
         fxRateDate: null,
         fxStatus: 'missing',
         isJoint: false,
@@ -194,8 +195,8 @@ describe('getAccount', () => {
   });
 
   it.each([
-    ['user', { params: { accountId: '41' }, tenant: { tenantKey: 113 } }],
-    ['tenant', { params: { accountId: '41' }, user: { appuserKey: 71 } }],
+    ['user', { params: { accountId: '41' }, query: {}, tenant: { tenantKey: 113 } }],
+    ['tenant', { params: { accountId: '41' }, query: {}, user: { appuserKey: 71 } }],
   ])('rejects when request %s context is absent before querying', async (_context, request) => {
     const res = makeResponse();
 
@@ -214,7 +215,7 @@ describe('getAccount', () => {
 
       const result = getAccount(
         {
-          params: { accountId: '41' },
+          params: { accountId: '41' }, query: {},
           tenant: { tenantKey: 113 },
           user: { appuserKey: 71 },
         } as unknown as Request,
@@ -239,7 +240,7 @@ describe('getAccount', () => {
     await expect(
       getAccount(
         {
-          params: { accountId: '41' },
+          params: { accountId: '41' }, query: {},
           tenant: { tenantKey: 113 },
           user: { appuserKey: 71 },
         } as unknown as Request,
@@ -257,7 +258,7 @@ describe('getAccounts', () => {
     mocks.find.mockResolvedValue([]);
     const user = { appuserKey: 7, currencyKey: { code: 'EUR' } };
     const tenant = { tenantKey: 11 };
-    const req = { tenant, user } as unknown as Request;
+    const req = { query: {}, tenant, user } as unknown as Request;
     const res = makeResponse();
 
     await getAccounts(req, res);
@@ -287,8 +288,8 @@ describe('getAccounts', () => {
   });
 
   it.each([
-    ['user', { tenant: { tenantKey: 11 } }],
-    ['tenant', { user: { appuserKey: 7 } }],
+    ['user', { query: {}, tenant: { tenantKey: 11 } }],
+    ['tenant', { query: {}, user: { appuserKey: 7 } }],
   ])('rejects when the request is missing %s context before querying', async (_context, request) => {
     const res = makeResponse();
 
@@ -325,7 +326,7 @@ describe('getAccounts', () => {
     const res = makeResponse();
 
     await getAccounts(
-      { tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request,
+      { query: {}, tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request,
       res,
     );
 
@@ -351,7 +352,8 @@ describe('getAccounts', () => {
           creditCard: null,
           csvImportFormat: 'generic',
           currencyKey: { code: 'EUR' },
-          fxRateDate: null,
+          expectedBalance: null,
+        fxRateDate: null,
           fxStatus: 'exact',
           isJoint: false,
           isOwnedByViewer: false,
@@ -380,7 +382,8 @@ describe('getAccounts', () => {
           creditCard: null,
           csvImportFormat: 'generic',
           currencyKey: { code: 'EUR' },
-          fxRateDate: null,
+          expectedBalance: null,
+        fxRateDate: null,
           fxStatus: 'exact',
           isJoint: false,
           isOwnedByViewer: false,
@@ -404,7 +407,7 @@ describe('getAccounts', () => {
     const res = makeResponse();
 
     await getAccounts(
-      { tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request,
+      { query: {}, tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request,
       res,
     );
 
@@ -424,7 +427,7 @@ describe('getAccounts', () => {
       .mockResolvedValueOnce([{ errorCode: null, finality: 'non_terminal', requisitionId: 'req-1', updatedAt: new Date(), userVisible: true }]);
     const res = makeResponse();
 
-    await getAccounts({ tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request, res);
+    await getAccounts({ query: {}, tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request, res);
 
     const payload = vi.mocked(res.json).mock.calls[0]?.[0] as { accounts: { syncStatus: unknown }[] };
     expect(payload.accounts[0]?.syncStatus).toEqual({ hasOpenIncident: true, lastError: null, lastSyncedAt: expect.any(String), staleness: 'error' });
@@ -444,7 +447,7 @@ describe('getAccounts', () => {
       .mockResolvedValueOnce([{ errorCode: 'rate_limited', finality: 'terminal_failure', requisitionId: 'req-2', updatedAt: occurredAt, userVisible: false }]);
     const res = makeResponse();
 
-    await getAccounts({ tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request, res);
+    await getAccounts({ query: {}, tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request, res);
 
     const payload = vi.mocked(res.json).mock.calls[0]?.[0] as { accounts: { syncStatus: unknown }[] };
     expect(payload.accounts[0]?.syncStatus).toMatchObject({
@@ -459,6 +462,7 @@ describe('getAccounts', () => {
     mocks.find
       .mockResolvedValueOnce([account({ accountKey: 8, appuserCurrencyBalance: 100, balance: 100, balanceIncludesPending })]) // accounts
       .mockResolvedValueOnce([]) // open incidents
+      .mockResolvedValueOnce([]) // entries waiting for the bank
       .mockResolvedValueOnce([ // pending transactions on account 8
         { accountKey: { accountKey: 8 }, appuserSettlementAmount: -30, settlementAmount: -30 },
         { accountKey: { accountKey: 8 }, appuserSettlementAmount: -10, settlementAmount: -10 },
@@ -466,7 +470,7 @@ describe('getAccounts', () => {
     mocks.findOne.mockResolvedValue({ name: 'PENDING' }); // pending status lookup
     const res = makeResponse();
 
-    await getAccounts({ tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request, res);
+    await getAccounts({ query: {}, tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request, res);
 
     const payload = vi.mocked(res.json).mock.calls[0]?.[0] as { accounts: { appuserCurrencyAvailableBalance: number; availableBalance: number; balance: number }[] };
     expect(payload.accounts[0]).toMatchObject({ appuserCurrencyAvailableBalance: available, availableBalance: available, balance: 100 });
@@ -492,7 +496,7 @@ describe('getAccounts', () => {
     const res = makeResponse();
 
     await getAccounts(
-      { tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request,
+      { query: {}, tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request,
       res,
     );
 

@@ -7,7 +7,9 @@ import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { SimplefinConnection } from '@entity/SimplefinConnection';
 import type { Tenant } from '@entity/Tenant';
 import { isBankProviderEnabled, SIMPLEFIN_PROVIDER_ID } from '@service/bank-providers/registry';
-import { lockTenantAsMember } from '@service/household/household-membership.service';
+import { lockTenant, lockTenantAsMember } from '@service/household/household-membership.service';
+import { accountsOnConnections, endBankWaits } from '@service/transaction/bank-wait.service';
+import { lockAccounts } from '@service/transaction/transaction-lock';
 import { BadGatewayError, BadRequestError, ERROR_CODE, FeatureDisabledError, NotFoundError } from '@utils/errors';
 
 import { claimSetupToken, SimplefinClaimError, type SimplefinClientDeps } from './simplefin-client';
@@ -23,7 +25,8 @@ import { SimplefinUrlRefusedError } from './simplefin-url-guard';
  * appear with the first sync, which the caller enqueues.
  *
  * **Disconnect.** Soft-deletes the connection and destroys the stored access URL, so nothing can
- * sync it again. The user should also disable the token at their SimpleFIN server.
+ * sync it again, and what was typed on its accounts waits for it no more (`bank-wait.service.ts`).
+ * The user should also disable the token at their SimpleFIN server.
  *
  * A connection belongs to the member who made it: every lookup is scoped to that member and
  * household, so a partner's or another household's connection is a 404.
@@ -81,11 +84,17 @@ export async function disconnectSimplefin(em: EntityManager, connectionId: numbe
   const connection = await em.findOne(SimplefinConnection, { appuserKey: appuser, simplefinConnectionKey: connectionId, tenantKey: tenant }, { populate: ['bankConnectionKey'] });
   if (!connection) throw new NotFoundError(`Connection ${connectionId} not found`);
   if (connection.deletedAt && !connection.accessUrlCiphertext) return;
-  const now = new Date();
-  connection.deletedAt ??= now;
-  wipeAccessUrl(connection);
-  connection.bankConnectionKey.deletedAt ??= now;
-  await em.flush();
+  await em.transactional(async (tx) => {
+    await lockTenant(tx, tenant.tenantKey);
+    const accounts = await accountsOnConnections(tx, tenant.tenantKey, { bankConnectionKeys: [connection.bankConnectionKey.bankConnectionKey] });
+    await lockAccounts(tx, tenant.tenantKey, accounts);
+    const now = new Date();
+    connection.deletedAt ??= now;
+    wipeAccessUrl(connection);
+    connection.bankConnectionKey.deletedAt ??= now;
+    await tx.flush();
+    await endBankWaits(tx, tenant.tenantKey, accounts);
+  });
 }
 
 /** The member's own live SimpleFIN connection, or a 404. */

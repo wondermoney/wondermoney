@@ -244,6 +244,12 @@ export const ERROR_CODE = {
    * `reimbursement`, `expense_group`, `installment`, `goal`. Nothing changed.
    */
   TRANSACTION_MATCH_LINKED: 'transaction_match_linked',
+  /**
+   * Saying whether the bank's balance already has a transaction (409), when it is not one a person typed
+   * on a bank-connected account and is still to match: the bank sent it, it was matched, imported or added
+   * before the account was connected, or the account's bank connection was removed. Nothing changed.
+   */
+  TRANSACTION_NOT_WAITING: 'transaction_not_waiting',
   /** A bulk change or delete whose filter or id list selects more than 5,000 transactions (400). Narrow the filter. */
   BULK_SELECTION_TOO_LARGE: 'bulk_selection_too_large',
   /** Connecting SimpleFIN: the pasted value is not a SimpleFIN setup token (400). */

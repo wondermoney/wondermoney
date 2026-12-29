@@ -8,13 +8,13 @@ import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
 import { roundHalfEven, type SqlDatabase, sqlQuery } from '@app/database/sql';
 import { SupportedLanguages } from '@entity/Appuser';
 import { ExchangeRateOverrideAuditAction } from '@entity/ExchangeRateOverrideAuditLog';
-import { FxStatus } from '@entity/Transaction';
+import { BankWait, FxStatus } from '@entity/Transaction';
 import { classifyWalletInput } from '@service/crypto-wallet/address';
 import { FX_STALE_AFTER_DAYS } from '@service/currency/exchange-rate';
 import { buildInstallmentSchedule } from '@service/installment/installment-schedule';
 import { drawableDecimals } from '@service/installment/installment-split';
 import { namesAMerchant, ruleActionsSchema, ruleConditionsSchema } from '@service/rules/rule-schema';
-import { type ChainRow, isSettledStatusName, NOT_COUNTED, openingFromTail } from '@service/transaction/balance-chain.service';
+import { accumulateChain, type ChainRow, isSettledStatusName, NOT_COUNTED, openingFromTail } from '@service/transaction/balance-chain.service';
 import { isAmountAtRate } from '@service/transaction/foreign-settlement.service';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
@@ -563,7 +563,31 @@ class HouseholdRestore {
         if (sentByBank || !manual.has(row.accountId)) reopening.add(row.accountId);
       }
     }
+    for (const id of this.accountsThatWaited()) reopening.add(id);
     return { linked, reopened: this.openingsFromBalance(reopening) };
+  }
+
+  /** The accounts with entries still waiting for the bank in the export (1.29). Here they wait no more. */
+  private accountsThatWaited(): Set<number> {
+    return new Set(this.rows.transactions.flatMap((row) => (row.bankWait === BankWait.UNANSWERED && row.accountId !== null ? [row.accountId] : [])));
+  }
+
+  /**
+   * The running balances, by export id, of the accounts whose entries waited: with those entries in
+   * them, and ending on the account's exported balance, as removing the bank connection leaves them
+   * (`endBankWaits`). Every other account keeps the ones it was exported with.
+   */
+  private balancesWithWaited(): Map<number, null | number> {
+    const accountIds = this.accountsThatWaited();
+    const openings = this.openingsFromBalance(accountIds);
+    const balances = new Map<number, null | number>();
+    for (const [accountId, rows] of this.chainsOf(accountIds)) {
+      const opening = openings.get(accountId) ?? null;
+      const ordered = rows.toSorted((a, b) => a.date.getTime() - b.date.getTime());
+      if (opening !== null) accumulateChain(ordered, { appuserCurrencyBalance: null, balance: Number(opening) });
+      for (const row of ordered) balances.set(row.id, row.balance ?? null);
+    }
+    return balances;
   }
 
   /**
@@ -572,7 +596,16 @@ class HouseholdRestore {
    * chain holds. Null for an account with no balance.
    */
   private openingsFromBalance(accountIds: ReadonlySet<number>): Map<number, null | string> {
-    const chains = new Map<number, ChainRow[]>([...accountIds].map((id) => [id, []]));
+    const chains = this.chainsOf(accountIds);
+    return new Map(this.rows.accounts.filter((row) => accountIds.has(row.id)).map((row) => [
+      row.id,
+      row.balance === null ? null : String(openingFromTail(chains.get(row.id) ?? [], { appuserCurrencyBalance: null, balance: Number(row.balance) }).balance),
+    ]));
+  }
+
+  /** The rows of each account's restored balance chain, in the export's order. */
+  private chainsOf(accountIds: ReadonlySet<number>): Map<number, (ChainRow & { date: Date; id: number })[]> {
+    const chains = new Map<number, (ChainRow & { date: Date; id: number })[]>([...accountIds].map((id) => [id, []]));
     const currencyOf = new Map(this.rows.accounts.map((row) => [row.id, row.currency]));
     const currency = (code: null | string | undefined) => {
       const currencyKey = code == null ? null : this.currency(code);
@@ -587,15 +620,14 @@ class HouseholdRestore {
         appuserCurrencyKey: currency(row.userCurrency),
         appuserSettlementAmount: row.userAmount === null ? null : Number(row.userAmount),
         bankMerchantName: row.bankMerchantName ?? '',
+        date: new Date(row.date),
         fxStatus: row.userAmount === null ? FxStatus.MISSING : null,
+        id: row.id,
         settlementAmount: Number(row.settlementAmount ?? 0),
         settlementCurrencyKey: currency(row.settlementCurrency),
       });
     }
-    return new Map(this.rows.accounts.filter((row) => accountIds.has(row.id)).map((row) => [
-      row.id,
-      row.balance === null ? null : String(openingFromTail(chains.get(row.id) ?? [], { appuserCurrencyBalance: null, balance: Number(row.balance) }).balance),
-    ]));
+    return chains;
   }
 
   /** Card settings, on the restored card. Every account is new, so none has settings yet. */
@@ -1010,14 +1042,16 @@ class HouseholdRestore {
     const accountCurrency = new Map(this.rows.accounts.map((row) => [row.id, row.currency]));
     const keys = await allocateKeys(this.db, 'transaction', 'transaction_key', list.length);
     list.forEach((row, index) => { this.transactions.set(row.id, keys[index]!); });
+    const withWaited = this.balancesWithWaited();
     const values = list.map((row, index) => {
       const own = row.accountId !== null && accountCurrency.get(row.accountId) === this.memberCurrency;
+      const balance = withWaited.has(row.id) ? withWaited.get(row.id) : row.balance;
       const foreign = row.settlementCurrency !== null && row.userCurrency !== null && row.settlementCurrency !== row.userCurrency;
       // Nor in its account's currency: it had no rate. At a rate of 0 it counts in no balance.
       const foreignToAccount = row.settlementCurrency !== null && row.accountId !== null && accountCurrency.get(row.accountId) !== row.settlementCurrency;
       return {
         account_key: this.accounts.get(row.accountId),
-        appuser_currency_balance: own ? row.balance : null,
+        appuser_currency_balance: own ? balance : null,
         appuser_currency_exchange_rate: row.userExchangeRate,
         appuser_currency_key: this.currency(row.userCurrency),
         appuser_key: this.member(row.memberId),
@@ -1026,9 +1060,10 @@ class HouseholdRestore {
         // member's (not Shared), and Shared stays Shared.
         attributed_appuser_key: this.member(row.attributedMemberId ?? null),
         attributed_to_shared: row.attributedToShared ?? false,
-        balance: row.balance,
+        balance,
         bank_merchant_name: row.bankMerchantName ?? null,
         bank_transaction_date: row.bankDate ?? null,
+        bank_wait: row.bankWait === BankWait.IN_BALANCE ? BankWait.IN_BALANCE : null,
         description: row.description,
         description_dirty: row.descriptionRaw,
         description_edited_by_user: row.descriptionEditedByUser,

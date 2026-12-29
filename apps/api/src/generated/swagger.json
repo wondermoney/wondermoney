@@ -360,6 +360,26 @@
         }
       }
     },
+    "/v1/account/transaction/{transactionId}/bank-balance": {
+      "put": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "transactionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/v1/account/transaction/{transactionId}/reimbursements/suggestions": {
       "get": {
         "description": "",

@@ -18,7 +18,10 @@ import { ENABLE_BANKING_PROVIDER_ID, requireBankProvider } from '@service/bank-p
 import { BankSyncStatusService } from '@service/bank-sync/bank-sync-status.service';
 import { forgetConnectionLinks } from '@service/enable-banking/account-standby.service';
 import { revokeDeletedEnableBankingSession, type SessionRevocation } from '@service/enable-banking/enable-banking-revocation';
+import { lockTenant } from '@service/household/household-membership.service';
 import { householdCan } from '@service/household/household-permissions';
+import { accountsOnConnections, endBankWaits } from '@service/transaction/bank-wait.service';
+import { lockAccounts } from '@service/transaction/transaction-lock';
 import { ENABLE_BANKING_CALLBACK_URL } from '@utils/constants';
 import { ERROR_CODE, ForbiddenError, InternalServerError, NotFoundError } from '@utils/errors';
 
@@ -160,17 +163,25 @@ export async function unlinkRequisition(req: Request, res: Response, next: NextF
     next(new NotFoundError(`Connection ${requisitionId} not found`));
     return;
   }
-  const now = new Date();
-  connection.deletedAt = now;
-  // Soft-delete the paired provider-agnostic BankConnection too so the auto-sync scheduler
-  // and admin health stop syncing/counting the unlinked connection (matching disconnectSimplefin).
-  if (connection.bankConnectionKey && !connection.bankConnectionKey.deletedAt) {
-    connection.bankConnectionKey.deletedAt = now;
-    DI.em.persist(connection.bankConnectionKey);
-  }
-  await DI.em.persist(connection).flush();
-  // What the connection held back or served goes with it: its offers carry the bank's IBAN.
-  await forgetConnectionLinks(DI.em, [connection.enableBankingConnectionKey]);
+  const { tenantKey } = req.tenant;
+  await DI.em.transactional(async (tx) => {
+    // The household first, as whoever puts an account on a connection does, then the accounts on this one.
+    await lockTenant(tx, tenantKey);
+    const onConnection = await accountsOnConnections(tx, tenantKey, { enableBankingConnectionKeys: [connection.enableBankingConnectionKey] });
+    await lockAccounts(tx, tenantKey, onConnection);
+    const now = new Date();
+    connection.deletedAt = now;
+    // Soft-delete the paired provider-agnostic BankConnection too so the auto-sync scheduler
+    // and admin health stop syncing/counting the unlinked connection (matching disconnectSimplefin).
+    if (connection.bankConnectionKey && !connection.bankConnectionKey.deletedAt) {
+      connection.bankConnectionKey.deletedAt = now;
+      tx.persist(connection.bankConnectionKey);
+    }
+    await tx.persist(connection).flush();
+    // What the connection held back or served goes with it: its offers carry the bank's IBAN.
+    await forgetConnectionLinks(tx, [connection.enableBankingConnectionKey]);
+    await endBankWaits(tx, tenantKey, onConnection);
+  });
   return answer(await revokeDeletedEnableBankingSession(DI.em, connection));
 }
 

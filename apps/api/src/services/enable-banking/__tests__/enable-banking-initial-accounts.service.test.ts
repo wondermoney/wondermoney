@@ -23,6 +23,7 @@ function createEm(overrides: Partial<{ accountType: unknown; currency: unknown; 
     count: vi.fn().mockResolvedValue(0),
     create: vi.fn((_entity: unknown, data: unknown) => data),
     find: vi.fn().mockResolvedValue([]),
+    // No other account is on, or served by, a connection it retires.
     findOne: vi.fn((entity: unknown, where: Record<string, unknown>) => {
       const name = (entity as { name?: string }).name;
       if (name === 'AccountFinancialInstitution') return Object.hasOwn(overrides, 'institution') ? overrides.institution : null;
@@ -37,6 +38,9 @@ function createEm(overrides: Partial<{ accountType: unknown; currency: unknown; 
     }),
     findOneOrFail: vi.fn(() => (Object.hasOwn(overrides, 'institution') ? overrides.institution : { id: 'enable_banking:pt:test-bank' })),
     flush,
+    getConnection: () => ({ execute: vi.fn().mockResolvedValue([]) }),
+    getTransactionContext: vi.fn(),
+    isInTransaction: () => true,
     nativeDelete: vi.fn().mockResolvedValue(0),
     persist: vi.fn().mockReturnThis(),
     // One session here: a transaction runs on the same double.

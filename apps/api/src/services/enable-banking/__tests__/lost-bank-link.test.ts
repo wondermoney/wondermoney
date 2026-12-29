@@ -296,9 +296,9 @@ describe('an account that lost its bank link', () => {
     expect(await stored(joint.accountKey)).toMatchObject({ balance: 940 });
     expect(await rowBalances()).toEqual([1020, 1000, 940]);
     await expect(recalculateAccount(db.em(), joint.accountKey)).resolves.toMatchObject({ balanceAfter: 940, rowsChanged: 0 });
-    // A payment typed on a linked account moves the balances before it, not the bank's.
+    // A payment typed on a linked account waits for the bank, and moves no balance.
     await type(joint, -10, new Date());
     expect(await balanceOf(joint.accountKey)).toBe(940);
-    expect(await rowBalances()).toEqual([1030, 1010, 950, 940]);
+    expect(await rowBalances()).toEqual([1020, 1000, 940, null]);
   });
 });

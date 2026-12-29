@@ -13,6 +13,7 @@ import { Tenant } from '@entity/Tenant';
 import { endAllAuthSessions } from '@service/auth/better-auth';
 import { forgetConnectionLinks } from '@service/enable-banking/account-standby.service';
 import { wipeAccessUrl } from '@service/simplefin/simplefin-credential';
+import { accountsOnConnections, endBankWaits } from '@service/transaction/bank-wait.service';
 import { lockAccounts } from '@service/transaction/transaction-lock';
 import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import { BadRequestError, ERROR_CODE, ForbiddenError, NotFoundError } from '@utils/errors';
@@ -105,8 +106,9 @@ export async function lockHouseholdsOf(tx: EntityManager, appuserKey: number): P
 
 /**
  * Lock the household's accounts that a bank connection of `appuserKey` serves (anyone's, when not
- * given), all at once and in key order (`transaction-lock.ts`). Ending connections moves accounts
- * off them one by one ({@link revokeBankConnectionsOf}), in whatever order the connections come.
+ * given), all at once and in key order (`transaction-lock.ts`): those on one, and those it stands by
+ * for. Ending connections moves accounts off them one by one, in whatever order the connections come,
+ * and then rebuilds the balances of those left with none ({@link revokeBankConnectionsOf}).
  */
 async function lockServedAccounts(tx: EntityManager, tenantKey: number, appuserKey?: number): Promise<void> {
   const served = await tx.find(
@@ -114,7 +116,17 @@ async function lockServedAccounts(tx: EntityManager, tenantKey: number, appuserK
     { ...(appuserKey === undefined ? {} : { appuserKey: { appuserKey } }), tenantKey: { tenantKey } },
     { disableIdentityMap: true, fields: ['accountKey'], filters: false },
   );
-  await lockAccounts(tx, tenantKey, [...new Set(served.map((row) => row.accountKey.accountKey))]);
+  const connected: { account_key: number }[] = await tx.getConnection().execute(
+    `select account.account_key from account
+      left join enable_banking_connection own on own.enable_banking_connection_key = account.enable_banking_connection_key
+      left join bank_connection linked on linked.bank_connection_key = account.bank_connection_key
+      where account.tenant_key = ? and account.deleted_at is null
+        and ${appuserKey === undefined ? '(own.appuser_key is not null or linked.appuser_key is not null)' : '? in (own.appuser_key, linked.appuser_key)'}`,
+    [tenantKey, ...(appuserKey === undefined ? [] : [appuserKey])],
+    'all',
+    tx.getTransactionContext(),
+  );
+  await lockAccounts(tx, tenantKey, [...new Set([...served.map((row) => row.accountKey.accountKey), ...connected.map((row) => row.account_key)])]);
 }
 
 /**
@@ -139,7 +151,12 @@ export async function revokeBankConnectionsOf(em: EntityManager, tenant: Tenant,
   }
   // Their undecided offers (which carry an IBAN) and the household accounts their connections
   // stood by for go too: a member who left serves no account.
-  await forgetConnectionLinks(em, connections.map((connection) => connection.enableBankingConnectionKey));
+  const enableBankingConnectionKeys = connections.map((connection) => connection.enableBankingConnectionKey);
+  const accounts = await accountsOnConnections(em, tenant.tenantKey, { bankConnectionKeys: bankConnections.map((connection) => connection.bankConnectionKey), enableBankingConnectionKeys });
+  await forgetConnectionLinks(em, enableBankingConnectionKeys);
+  // The accounts no other member's connection took over have no bank to wait for any more.
+  await em.flush();
+  await endBankWaits(em, tenant.tenantKey, accounts);
 }
 
 /**
