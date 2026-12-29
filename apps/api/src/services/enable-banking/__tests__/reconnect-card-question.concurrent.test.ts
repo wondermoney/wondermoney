@@ -1,6 +1,10 @@
 import { LockMode } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.hoisted(() => {
+  process.env['CREDENTIAL_ENCRYPTION_KEY_V1'] = Buffer.alloc(32, 7).toString('base64');
+});
 
 import { addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
@@ -10,12 +14,17 @@ import { AccountStandbyConnection } from '@entity/AccountStandbyConnection';
 import { AccountType } from '@entity/AccountType';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
+import { ExistingAccountOffer } from '@entity/ExistingAccountOffer';
+import { NordigenRequisition, NordigenRequisitionStatus } from '@entity/NordigenRequisition';
 import { ReconnectCardQuestion } from '@entity/ReconnectCardQuestion';
 import { leaveOrRemoveMember } from '@service/household/household-membership.service';
+import { lockAccounts } from '@service/transaction/transaction-lock';
 import { getRef } from '@utils/em-helpers';
 import { buildEnableBankingInstitutionRecordId } from '@utils/enable-banking-institution-id';
 
 import { createInitialEnableBankingAccounts } from '../enable-banking-initial-accounts.service';
+import { decideExistingAccountOffer } from '../existing-account-offer.service';
+import { completeLegacyBankMigration, stageLegacyBankMigration } from '../legacy-bank-migration.service';
 import { answerReconnectCardQuestion } from '../reconnect-card-question.service';
 
 /*
@@ -50,7 +59,7 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('answering a card question whil
   const card = (uid: string) => ({ cash_account_type: 'CARD', currency: 'EUR', identification_hash: 'hash-card', name: 'Visa Classic', uid });
 
   /** A card linked before hashes were stored and renamed, then a Reconnect that asks about it. */
-  async function askedAboutRenamedCard({ asPartner = false } = {}) {
+  async function askedAboutRenamedCard({ asPartner = false, besideAnother = false } = {}) {
     const em = db.em().fork();
     const seeded = await seedHousehold(em);
     const household = asPartner ? { ...seeded, appuser: await addPartner(em, seeded) } : seeded;
@@ -59,6 +68,10 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('answering a card question whil
     const institution = await em.findOne(AccountFinancialInstitution, { id: institutionId })
       ?? em.create(AccountFinancialInstitution, { displayName: BANK.name, id: institutionId, name: BANK.name, provider: AccountFinancialInstitutionProvider.ENABLE_BANKING }, { partial: true });
     const old = await connection(em, household, EnableBankingConnectionStatus.EXPIRED);
+    if (besideAnother) {
+      em.create(Account, { accountFinancialInstitutionKey: institution, accountId: 'current-old', accountName: 'Current', accountNumber: 'PT50000201231234567890154', accountOwnerAppuserKey: household.appuser, balance: 0, closed: false, currencyKey: household.currency, enableBankingConnectionKey: old, isPrivate: false, tenantKey: household.tenant }, { partial: true });
+      await em.flush();
+    }
     const renamed = em.create(Account, {
       accountFinancialInstitutionKey: institution,
       accountId: 'card-old',
@@ -147,4 +160,67 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('answering a card question whil
     expect((await answering)[0]).toMatchObject({ reason: { status: 404 }, status: 'rejected' });
     expect(await accountOn(renamed)).toBe(old.enableBankingConnectionKey);
   }, 60_000);
+
+  describe('beside a writer that locks two accounts of the connection it leaves, in key order', () => {
+    const IBAN = 'PT50000201231234567890154';
+
+    /** `move` takes `later` off a connection that also has `earlier`, whose key is lower, while a writer has that one. */
+    async function besideAWriter(tenantKey: number, earlier: number, later: number, move: () => Promise<unknown>) {
+      expect(earlier).toBeLessThan(later);
+      const writer = db.em().fork();
+      await writer.begin();
+      await lockAccounts(writer, tenantKey, [earlier]);
+      const moving = Promise.allSettled([move()]);
+      await expect.poll(async () => (await db.em().getConnection().execute<{ n: number }[]>("select count(*)::int as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'"))[0]?.n, { interval: 10, timeout: 10_000 }).toBe(1);
+      const wrote = await lockAccounts(writer, tenantKey, [later]).then(() => writer.commit()).then(() => 'committed', async (error: unknown) => { await writer.rollback(); return error; });
+      expect([wrote, (await moving)[0]]).toEqual(['committed', expect.objectContaining({ status: 'fulfilled' })]);
+    }
+
+    /** An account on `on`, or, without it, one that only a GoCardless requisition served. */
+    async function addAccountOn(household: Pick<Household, 'appuser' | 'currency' | 'tenant'>, on: EnableBankingConnection | undefined, accountId: string, accountNumber: string) {
+      const em = db.em().fork();
+      const institution = await em.findOneOrFail(AccountFinancialInstitution, { id: buildEnableBankingInstitutionRecordId(BANK) });
+      const requisition = on ? undefined : em.create(NordigenRequisition, { appuserKey: household.appuser, internalReference: `r-${accountId}-${household.tenant.tenantKey}`, requisitionId: `r-${accountId}-${household.tenant.tenantKey}`, status: NordigenRequisitionStatus.EX, tenantKey: household.tenant }, { partial: true });
+      const account = em.create(Account, { accountFinancialInstitutionKey: institution, accountId, accountName: accountId, accountNumber, accountOwnerAppuserKey: household.appuser, balance: 0, closed: false, currencyKey: household.currency, enableBankingConnectionKey: on, isPrivate: false, nordigenRequisitionKey: requisition, tenantKey: household.tenant }, { partial: true });
+      await em.flush();
+      return account.accountKey;
+    }
+
+    it('does not deadlock when an answer moves a card', async () => {
+      const { household, old, question, renamed } = await askedAboutRenamedCard({ besideAnother: true });
+      const [other] = await db.em().fork().find(Account, { accountId: 'current-old', tenantKey: household.tenant }, { filters: false });
+      const actor = { appuserKey: household.appuser.appuserKey, tenantKey: household.tenant.tenantKey };
+      await besideAWriter(actor.tenantKey, other!.accountKey, renamed.accountKey, () => answerReconnectCardQuestion(db.em().fork(), question.reconnectCardQuestionKey, actor, { accountKey: renamed.accountKey, choice: 'same_card' }));
+      expect(await accountOn(renamed)).not.toBe(old.enableBankingConnectionKey);
+    }, 60_000);
+
+    it('does not deadlock when a move from GoCardless takes an account that is on Enable Banking already', async () => {
+      const { household, old } = await askedAboutRenamedCard();
+      const earlier = await addAccountOn(household, old, 'savings-old', 'PT50000201231234567890999');
+      const later = await addAccountOn(household, old, 'current-old', IBAN);
+      await addAccountOn(household, undefined, 'legacy', 'PT50000201231234567890888');
+      const em = db.em().fork();
+      const pending = await connection(em, household, EnableBankingConnectionStatus.CREATED);
+      const accessValidUntil = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
+      expect(await stageLegacyBankMigration(em, pending, { accessValidUntil, accounts: [{ account_id: { iban: IBAN }, cash_account_type: 'CACC', currency: 'EUR', name: 'Current', uid: 'current-new' }], sessionId: 'session-new' })).toBe(true);
+      const scope = { appuserKey: household.appuser.appuserKey, tenantKey: household.tenant.tenantKey };
+      await besideAWriter(scope.tenantKey, earlier, later, () => completeLegacyBankMigration(db.em().fork(), scope, pending.enableBankingConnectionKey, [{ action: 'add', candidate: 0 }]));
+      const moved = await db.em().fork().findOneOrFail(Account, { accountKey: later }, { filters: false });
+      expect(moved.enableBankingConnectionKey?.enableBankingConnectionKey).toBe(pending.enableBankingConnectionKey);
+    }, 60_000);
+
+    it('does not deadlock when an offered account is added separately and the person has it already', async () => {
+      const { household, old } = await askedAboutRenamedCard();
+      const earlier = await addAccountOn(household, old, 'savings-old', 'PT50000201231234567890999');
+      const later = await addAccountOn(household, old, 'current-old', IBAN);
+      const em = db.em().fork();
+      const offered = await connection(em, household, EnableBankingConnectionStatus.LINKED);
+      const offer = em.create(ExistingAccountOffer, { accountId: 'current-new', accountKey: getRef(em, Account, earlier), appuserKey: household.appuser, enableBankingConnectionKey: offered, sessionAccount: { account_id: { iban: IBAN }, currency: 'EUR', name: 'Current', uid: 'current-new' }, tenantKey: household.tenant }, { partial: true });
+      await em.flush();
+      const actor = { appuserKey: household.appuser.appuserKey, tenantKey: household.tenant.tenantKey };
+      await besideAWriter(actor.tenantKey, earlier, later, () => decideExistingAccountOffer(db.em().fork(), offer.existingAccountOfferKey, actor, 'add_separate'));
+      const moved = await db.em().fork().findOneOrFail(Account, { accountKey: later }, { filters: false });
+      expect(moved.enableBankingConnectionKey?.enableBankingConnectionKey).toBe(offered.enableBankingConnectionKey);
+    }, 60_000);
+  });
 });

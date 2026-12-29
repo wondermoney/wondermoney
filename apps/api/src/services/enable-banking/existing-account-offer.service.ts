@@ -16,7 +16,7 @@ import { getRef } from '@utils/em-helpers';
 import { ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
 
 import { serveAccountFrom } from './account-standby.service';
-import { createInitialEnableBankingAccounts } from './enable-banking-initial-accounts.service';
+import { createInitialEnableBankingAccounts, lockAccountsOfLinksBy } from './enable-banking-initial-accounts.service';
 import { comparableIban, mayBeOffered } from './existing-household-account';
 
 /**
@@ -116,6 +116,7 @@ export async function decideExistingAccountOffer(em: EntityManager, offerId: num
   return em.transactional(async (tx) => {
     // First, so an account never lands on a connection that ends with their membership meanwhile.
     if (!(await lockTenantAsMember(tx, actor.tenantKey, actor.appuserKey))) throw new NotFoundError(`Offer ${offerId} not found`);
+    if (choice === 'add_separate') await lockAccountsOfLinksBy(tx, actor);
     const offer = await tx.findOne(
       ExistingAccountOffer,
       { appuserKey: getRef(tx, Appuser, actor.appuserKey), existingAccountOfferKey: offerId, tenantKey: getRef(tx, Tenant, actor.tenantKey) },

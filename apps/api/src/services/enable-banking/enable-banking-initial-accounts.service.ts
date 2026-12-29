@@ -365,6 +365,20 @@ export async function createInitialEnableBankingAccounts(
   return { accounts, accountsAdded, accountsCreated: accounts.length, accountsSkipped: skippedReasons.length, connectionsRetired, offersHeld, questionsHeld, skippedReasons };
 }
 
+/**
+ * Locks, in key order, every account a link of this person's can touch: their own, which it may move, and all
+ * their connections serve, which retiring one of those locks. A caller that runs the link in its own
+ * transaction takes them right after the household, or it would hold the account it moves while it asks for
+ * one with a lower key. Don't lock one again `for update` (see `transaction-lock.ts`).
+ */
+export async function lockAccountsOfLinksBy(tx: EntityManager, owner: { appuserKey: number; tenantKey: number }): Promise<void> {
+  const own = { disableIdentityMap: true, filters: false } as const;
+  const accounts = await tx.find(Account, { accountOwnerAppuserKey: { appuserKey: owner.appuserKey }, tenantKey: { tenantKey: owner.tenantKey } }, { ...own, fields: ['accountKey'] });
+  const connections = await tx.find(EnableBankingConnection, { appuserKey: { appuserKey: owner.appuserKey }, tenantKey: { tenantKey: owner.tenantKey } }, { ...own, fields: ['enableBankingConnectionKey'] });
+  const served = await accountsOnConnections(tx, owner.tenantKey, { enableBankingConnectionKeys: connections.map((connection) => connection.enableBankingConnectionKey) });
+  await lockAccounts(tx, owner.tenantKey, [...new Set([...accounts.map((account) => account.accountKey), ...served])]);
+}
+
 /** What a reconnect match compares a session account with. */
 interface ReconnectInput {
   card: boolean;

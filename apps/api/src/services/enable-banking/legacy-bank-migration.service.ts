@@ -12,7 +12,7 @@ import { OperationSecretService } from '@service/operations/operation-secret.ser
 import { bankDateOf, bankDateSql } from '@service/transaction/bank-transaction-date';
 import { ConflictError, NotFoundError } from '@utils/errors';
 
-import { type ConfirmedBankAccountMigration, createInitialEnableBankingAccounts } from './enable-banking-initial-accounts.service';
+import { type ConfirmedBankAccountMigration, createInitialEnableBankingAccounts, lockAccountsOfLinksBy } from './enable-banking-initial-accounts.service';
 
 const REVIEW_LIFETIME_MS = 24 * 60 * 60 * 1000;
 const sessionAccount = z.object({
@@ -35,6 +35,7 @@ export async function completeLegacyBankMigration(em: EntityManager, scope: Migr
   return em.transactional(async (tx) => {
     // Before the connection and the accounts, as everyone who puts an account on a connection does.
     await lockTenant(tx, scope.tenantKey);
+    await lockAccountsOfLinksBy(tx, scope);
     const connection = await findConnection(tx, scope, key, true);
     if (connection.status === EnableBankingConnectionStatus.LINKED) {
       return { accountsLinked: await tx.count(Account, { deletedAt: null, enableBankingConnectionKey: connection, tenantKey: { tenantKey: scope.tenantKey } }), bankConnectionKey: connection.bankConnectionKey?.bankConnectionKey };
@@ -194,11 +195,11 @@ async function findConnection(em: EntityManager, scope: MigrationScope, key: num
   return connection;
 }
 
-async function legacyAccounts(em: EntityManager, scope: MigrationScope, lock = false) {
+async function legacyAccounts(em: EntityManager, scope: MigrationScope, refresh = false) {
   return em.find(Account, {
     accountOwnerAppuserKey: { appuserKey: scope.appuserKey }, closed: false, deletedAt: null, enableBankingConnectionKey: null,
     nordigenRequisitionKey: { $ne: null }, tenantKey: { tenantKey: scope.tenantKey },
-  }, { filters: false, ...(lock ? { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true } : {}), orderBy: { accountKey: 'ASC' }, populate: ['currencyKey'], strategy: 'select-in' });
+  }, { filters: false, orderBy: { accountKey: 'ASC' }, populate: ['currencyKey'], refresh, strategy: 'select-in' });
 }
 
 async function pendingAccounts(em: EntityManager, connection: EnableBankingConnection) {

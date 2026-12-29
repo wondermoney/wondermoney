@@ -28,6 +28,13 @@ export const BANK_WAIT_SOURCE = 'bank-wait';
 const DISCONNECTED_SOURCE = 'bank-disconnected';
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
+/** Who changed what is known of an entry, for its history. */
+interface ChangedBy {
+  actorAppuserKey?: number;
+  actorType: TransactionAuditActorType;
+  source: string;
+}
+
 /**
  * SQL: the account aliased `alias` has a bank connection that was not removed. One whose access expired
  * or failed still counts: its owner renews it and the bank then sends what it kept. So does another
@@ -210,25 +217,6 @@ export async function endBankWaits(em: EntityManager, tenantKey: number, account
   }
 }
 
-/** The account's unanswered entries, oldest first, as they are stored now. */
-interface ChangedBy {
-  actorAppuserKey?: number;
-  actorType: TransactionAuditActorType;
-  source: string;
-}
-
-function unansweredOn(em: EntityManager, accountKey: number, where: FilterQuery<Transaction> = {}): Promise<Transaction[]> {
-  return em.find(
-    Transaction,
-    { $and: [{ accountKey: { accountKey }, bankWait: BankWait.UNANSWERED, deletedAt: null }, where] },
-    { filters: false, orderBy: { transactionDate: 'asc', transactionKey: 'asc' }, refresh: true },
-  );
-}
-
-/**
- * Change what is known of these entries of `account`, oldest first, and the running balances with it: one
- * that waits has none, and one that stops waiting gets its own from the rebuild. The caller holds the account.
- */
 async function logChange(em: EntityManager, account: Account, row: Transaction, to: BankWait | null, by: ChangedBy): Promise<void> {
   const appuserKey = row.appuserKey?.appuserKey ?? by.actorAppuserKey;
   if (appuserKey === undefined) return;
@@ -244,6 +232,19 @@ async function logChange(em: EntityManager, account: Account, row: Transaction, 
   }, { flush: false });
 }
 
+/** The account's unanswered entries, oldest first, as they are stored now. */
+function unansweredOn(em: EntityManager, accountKey: number, where: FilterQuery<Transaction> = {}): Promise<Transaction[]> {
+  return em.find(
+    Transaction,
+    { $and: [{ accountKey: { accountKey }, bankWait: BankWait.UNANSWERED, deletedAt: null }, where] },
+    { filters: false, orderBy: { transactionDate: 'asc', transactionKey: 'asc' }, refresh: true },
+  );
+}
+
+/**
+ * Change what is known of these entries of `account`, oldest first, and the running balances with it: one
+ * that waits has none, and one that stops waiting gets its own from the rebuild. The caller holds the account.
+ */
 async function setBankWait(em: EntityManager, account: Account, rows: readonly Transaction[], to: BankWait | null, by: ChangedBy): Promise<void> {
   const from = rows[0]?.transactionDate;
   if (!from) return;

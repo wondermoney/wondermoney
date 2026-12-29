@@ -1279,9 +1279,10 @@ export class TransactionImportService {
         const loadRows = () => loadChainRows(tx, account, { transactionDate: { $ne: null } }, { settling: sessionKey });
         const confirmed = repeated.get(accountKey);
         if (confirmed) {
-          // A payment newer than the balance the bank last gave is not in it yet: the entry waits for the sync.
+          // A payment newer than the balance the bank last gave is not in it yet: the entry waits for the sync, as it does when
+          // nothing says which day that balance is from.
           const countedThrough = bankBalanceCountsThrough(account, await loadRows());
-          const counted = confirmed.filter(({ day }) => !countedThrough || day <= countedThrough).map(({ transactionKey }) => transactionKey);
+          const counted = confirmed.filter(({ day }) => countedThrough !== undefined && day <= countedThrough).map(({ transactionKey }) => transactionKey);
           await recordInBankBalance(tx, account, counted, { actorAppuserKey: keyOf(locked.appuserKey, 'appuserKey') ?? undefined, source: STATEMENT_ENTRY_SOURCE });
         }
         if (!importedInto.has(accountKey)) continue;

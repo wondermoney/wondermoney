@@ -31,9 +31,9 @@ describe('a statement that has an entry waiting for the bank', () => {
   const COFFEE = line(-2, 'CONTINENTE', '20,00');
   const BOOK = line(-4, 'BOOKSHOP', '7,00');
 
-  async function setup({ refreshedAt = new Date() } = {}) {
+  async function setup({ refreshedAt = new Date(), synced = true }: { refreshedAt?: Date | null; synced?: boolean } = {}) {
     const world = await matchWorld(db);
-    await world.sync([bankRow('rent', -100, -20, 'Rent')]);
+    if (synced) await world.sync([bankRow('rent', -100, -20, 'Rent')]);
     const em = db.em().fork();
     const linked = em.create(BankConnection, { appuserKey: world.household.appuser, externalId: `linked-${world.account.accountKey}`, provider: 'enable_banking', status: BankConnectionStatus.LINKED, tenantKey: world.household.tenant }, { partial: true });
     await em.flush();
@@ -102,6 +102,16 @@ describe('a statement that has an entry waiting for the bank', () => {
     const { commit, read, world } = await setup({ refreshedAt: day(-3) });
     await commit((await read([COFFEE])).session.id);
     expect(await rowsOf(world)).toEqual([[-100, null, 1000], [-20, BankWait.UNANSWERED, null]]);
+  });
+
+  it.each<[string, Date | null, BankWait, null | number]>([
+    ['puts it in a balance read since the payment', new Date(), BankWait.IN_BALANCE, 1000],
+    ['leaves it waiting when the balance is older than the payment', day(-10), BankWait.UNANSWERED, null],
+    ['leaves it waiting when nothing says when the balance is from', null, BankWait.UNANSWERED, null],
+  ])('%s, where the bank has sent no transaction', async (_case, refreshedAt, state, balance) => {
+    const { commit, read, world } = await setup({ refreshedAt, synced: false });
+    await commit((await read([COFFEE])).session.id);
+    expect(await rowsOf(world)).toEqual([[-20, state, balance]]);
   });
 
   it('says nothing on an account that is no longer connected to a bank', async () => {
