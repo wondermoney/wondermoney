@@ -12,6 +12,18 @@ journeys:
     screens: [sign-in]
     flows: { web: sign-in-web }
     sources: [apps/web/components/auth, apps/mobile/src/features/auth, apps/mobile/src/app/sign-in.tsx]
+  sign-up:
+    title: Choose a goal and register with email
+    screens: [sign-up-welcome, sign-up-goals, sign-up-registration, sign-up-security, sign-up]
+    flows: { web: sign-up-web }
+    sources:
+      - apps/web/components/auth
+      - 'apps/web/app/[locale]/(no-layout)/auth/signup'
+      - apps/mobile/src/features/intro
+      - apps/mobile/src/features/auth
+      - apps/mobile/src/app/welcome.tsx
+      - apps/mobile/src/app/sign-up.tsx
+      - packages/shared/lib/onboarding-goals
   household-join:
     title: Find the household after joining as a viewer
     screens: [household-joined]

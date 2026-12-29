@@ -1,4 +1,66 @@
 {
+  "signupJourney": {
+    "progress": {
+      "welcome": "Welcome",
+      "goals": "Goals",
+      "register": "Registration"
+    },
+    "step": "Step {step} of 4",
+    "welcomeTitle": "Your money in one place",
+    "welcomeDescription": "Bring your accounts and investments together to see what you own and what you owe.",
+    "start": "Get started",
+    "haveAccount": "I already have an account",
+    "example": "Example",
+    "everyday": "Everyday",
+    "goalTitle": "What’s your main goal?",
+    "goalDescription": "Choose one to get started. You can change it later.",
+    "registerTitle": "Create your account",
+    "yourGoal": "Your goal",
+    "emailTitle": "Enter your email and choose a password.",
+    "google": "Continue with Google",
+    "email": "Continue with email",
+    "member": "Already a member? Sign in",
+    "goals": {
+      "all_in_one": "See everything in one place",
+      "spending": "Understand my spending",
+      "budget": "Build a budget",
+      "credit_card": "Manage a credit card",
+      "investments_net_worth": "Track my investments",
+      "financial_freedom": "Save for a goal",
+      "exploring": "Decide later"
+    },
+    "actions": {
+      "all_in_one": "Save your goal and connect your bank.",
+      "spending": "Save your goal and start tracking your spending.",
+      "budget": "Save your goal and create a budget.",
+      "credit_card": "Save your goal and add a credit card.",
+      "investments_net_worth": "Save your goal and create a portfolio.",
+      "financial_freedom": "Save your goal and set a savings target.",
+      "exploring": "Explore {instanceName} and choose a goal later.",
+      "manual": "Save your goal and add an account by hand."
+    },
+    "security": {
+      "title": "How we protect your data",
+      "description": "Connecting a bank is always optional.",
+      "reassurance": "{instanceName} can’t move your money",
+      "access": {
+        "title": "Read-only Open Banking",
+        "body": "In Europe, Enable Banking uses Open Banking under PSD2 to read balances and transactions. {instanceName} can’t make payments."
+      },
+      "approval": {
+        "title": "You sign in at your bank",
+        "body": "Your bank checks your identity and asks you to approve access. {instanceName} never sees your bank password."
+      },
+      "encryption": {
+        "title": "What’s encrypted",
+        "body": "HTTPS encrypts data in transit. Your private Enable Banking connection key is encrypted when stored."
+      },
+      "disconnect": {
+        "title": "Disconnect anytime",
+        "body": "Disconnecting stops future imports. Data already imported stays in {instanceName}."
+      }
+    }
+  },
   "milestones": {
     "first_budget": "First budget saved. You can adjust your plan as you go.",
     "goal_reached": "Goal reached — archive it or set your next target."

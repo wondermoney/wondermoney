@@ -75,6 +75,8 @@ interface AccountEditSheetProps {
   isJoint?: boolean;
   /** The card's cycle and limit, or null when the account is not a credit card. */
   creditCard?: CreditCardSettings | null;
+  /** Open a newly created account with the card settings expanded, before a cycle is saved. */
+  startAsCreditCard?: boolean;
   /** Bank-connected and not a card yet: turning the card on changes the dates of its transactions. */
   cardChangesDates?: boolean;
   onOpenChange: (open: boolean) => void;
@@ -106,6 +108,7 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
   isOwner = false,
   isJoint = false,
   creditCard = null,
+  startAsCreditCard = false,
   cardChangesDates = false,
   onOpenChange,
 }) => {
@@ -163,7 +166,7 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
 
   // A card cannot be un-marked: there is no endpoint that removes the cycle, and the account type
   // stays CREDIT_CARD. Once set, the toggle is checked and locked.
-  const [isCreditCard, setIsCreditCard] = useState(Boolean(creditCard));
+  const [isCreditCard, setIsCreditCard] = useState(startAsCreditCard || Boolean(creditCard));
   const [statementCloseDay, setStatementCloseDay] = useState(
     String(creditCard?.statementCloseDay ?? 1),
   );

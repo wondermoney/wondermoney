@@ -1,8 +1,13 @@
 # WonderMoney UI sessions
 
 Use `capture-screens` for local startup, device selection and teardown. Use `discover-journeys`
-to add missing states. The current `sign-in` flow stops on the English login screen before
-typing credentials. A pass there says nothing about authenticated screens. Check
+to add missing states. The `sign-in` and `sign-up` flows stop on the English forms before
+typing credentials. Registration needs an initialized server with open email sign-up.
+The `sign-up` journey starts at Welcome, chooses “See everything in one place”, opens the
+security explanation during registration and returns to choose email. On native, start with
+the default server selected. Switching servers skips Welcome. When no social provider is
+configured, “Continue with email” remains available on password-enabled servers.
+Neither flow exercises authenticated screens. Check
 [the route list](../.claude/skills/app-screenshots/screens.md) for candidates to add.
 
 ## Start a private stack
@@ -81,7 +86,7 @@ sheet already open after a fresh acceptance. Keep tokens and session data out of
 
 ```sh
 atlas doctor --live --profile desktop,phone --web-port "$WEB_PORT" --json
-atlas capture --journey sign-in --profile desktop,phone --web-port "$WEB_PORT" --json
+atlas capture --journey sign-in,sign-up --profile desktop,phone --web-port "$WEB_PORT" --json
 ```
 
 For native use a dedicated device per run with `money.wonder.app` installed. Follow the

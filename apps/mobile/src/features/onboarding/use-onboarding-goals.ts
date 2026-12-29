@@ -106,9 +106,9 @@ const NO_GOALS: readonly OnboardingGoal[] = []
  * The signed-out intro's answer kept on the phone, when the signed-in person may see it (nobody
  * has claimed it, or they did), for the goals step to fall back on; none otherwise.
  */
-export function useIntroOnboardingGoals(): readonly OnboardingGoal[] {
+export function useIntroOnboardingGoals(enabled = true): readonly OnboardingGoal[] | undefined {
   const { routeState, runtime } = useProductRuntime()
-  const principalId = routeState.status === 'authenticated' && runtime ? runtime.principalId : null
+  const principalId = enabled && routeState.status === 'authenticated' && runtime ? runtime.principalId : null
   const [read, setRead] = useState<{ principalId: string; goals: OnboardingGoal[] } | null>(null)
   useEffect(() => {
     if (!principalId) return
@@ -116,7 +116,8 @@ export function useIntroOnboardingGoals(): readonly OnboardingGoal[] {
     void readStoredGoals(principalId).then((goals) => { if (current) setRead({ principalId, goals }) })
     return () => { current = false }
   }, [principalId])
-  return read && read.principalId === principalId ? read.goals : NO_GOALS
+  if (!principalId) return NO_GOALS
+  return read?.principalId === principalId ? read.goals : undefined
 }
 
 /**

@@ -232,7 +232,7 @@ export function formatGoalDate(value: string, locale: string, timeZone?: string)
  * how far along it is. Active is what a goal in the list is, so only the exceptions carry a chip.
  * The whole row opens the goal.
  */
-function GoalRow({ goal, locale, onView }: { goal: GoalListItemViewModel; locale: string; onView: () => void }) {
+export function GoalRow({ goal, locale, onView }: { goal: GoalListItemViewModel; locale: string; onView: () => void }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const palette = usePalette()

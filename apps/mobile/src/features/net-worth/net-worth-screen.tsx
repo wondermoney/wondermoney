@@ -8,6 +8,8 @@ import {
   type DashboardSectionId,
 } from '@wondermoney/shared/dashboard-layout'
 
+import type { OnboardingGoal } from '@wondermoney/shared/onboarding-goals'
+
 import { Amount } from '@/components/ui/amount'
 import { Banner } from '@/components/ui/banner'
 import { Button } from '@/components/ui/button'
@@ -28,6 +30,7 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import type { BankAlertBannerModel } from '@/features/banking/bank-alerts-view-model'
+import { GoalRow } from '@/features/goals/goals-screen'
 import type { HouseholdMembersModel, MemberFilter } from '@/features/household/member-attribution'
 import { MemberFilterButton } from '@/features/household/member-filter-control'
 
@@ -137,6 +140,7 @@ export type NetWorthScreenProps = {
   onRetryLatest: () => void
   onRetryTimeline?: () => void
   onDismissSetup: () => void
+  onChangeGoal?: (goals: readonly OnboardingGoal[]) => void
   onDismissBankAlert?: () => void
   onDismissPortfolioLink?: () => void
   onLinkPortfolio?: (portfolioId: number, accountLink: PortfolioAccountLinkInput) => Promise<PortfolioLinkSaveResult>
@@ -159,7 +163,7 @@ export type NetWorthScreenProps = {
  */
 export function NetWorthScreen(props: NetWorthScreenProps) {
   const { state, sections, today, onRefresh, layout = defaultDashboardLayout() } = props
-  const { i18n } = useTranslation()
+  const { i18n, t } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   // The spinner belongs to the pull gesture, not to every background refetch:
@@ -181,6 +185,23 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
   const currency = loaded?.primaryCurrency ?? null
   const sheet = loaded ? balanceSheet(loaded.rows, unvaluedIn(loaded)) : null
   const hasSheet = sheet !== null && (sheet.own.length > 0 || sheet.owe.length > 0)
+
+  // The account list is household-wide, so a filter with no results never starts setup.
+  const { noAccounts } = sections
+  const emptyHero = noAccounts && state.status === 'loaded' && !hasSheet && !state.data.rows.length
+    && state.data.total === 0 && state.data.completeness !== 'partial'
+  const starting = emptyHero && !noAccounts.budget && !noAccounts.savingsGoal && !noAccounts.hasPortfolio
+    && !noAccounts.pending && !sections.bankKeyWaiting && !sections.bankAlert
+    && !(sections.loans.status === 'loaded' && sections.loans.data.hasLoans)
+    && !sections.upcoming?.payments.length
+  const hasContent = (id: DashboardLayoutEntry['id']) => {
+    if (!noAccounts) return true
+    if (id === 'balance-sheet') return hasSheet
+    if (id === 'this-month') return noAccounts.budget
+    if (id === 'loans') return sections.loans.status === 'loaded' && sections.loans.data.hasLoans
+    if (id === 'latest-transactions') return Boolean(sections.upcoming?.payments.length)
+    return false
+  }
 
   // One node per configurable section; the layout decides which render, and in
   // what order. Net worth is rendered above, pinned first.
@@ -230,7 +251,9 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
         refreshControl={<RefreshControl onRefresh={() => void pullToRefresh()} refreshing={pulling} tintColor={palette.primary} />}
       >
         <View style={styles.page}>
-          <NetWorthHero {...props} locale={locale} />
+          {emptyHero ? (
+            starting ? null : <PageHeader title={t('navigation.home')} />
+          ) : <NetWorthHero {...props} locale={locale} />}
 
           {sections.bankAlert ? (
             <BankAlertBanner locale={locale} model={sections.bankAlert} onDismiss={() => props.onDismissBankAlert?.()} onNavigate={props.onNavigate} />
@@ -238,13 +261,25 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
 
           {sections.bankKeyWaiting ? <BankKeyWaitingCard locale={locale} model={sections.bankKeyWaiting} onNavigate={props.onNavigate} /> : null}
 
-          {sections.noAccounts ? <NoAccountsCard importAvailable={sections.noAccounts.importAvailable} onNavigate={props.onNavigate} /> : null}
+          {starting ? (
+            <NoAccountsCard {...noAccounts} onChangeGoal={props.onChangeGoal} onNavigate={props.onNavigate} />
+          ) : null}
+          {noAccounts?.unvaluedPortfolioId ? (
+            <Button icon="plus" label={t('portfolios.addTransaction')} onPress={() => props.onNavigate(`/portfolio/${noAccounts.unvaluedPortfolioId}/transaction-create`)} />
+          ) : noAccounts?.hasPortfolio && !hasSheet ? (
+            <Button icon="line-chart" label={t('navigation.portfolio')} onPress={() => props.onNavigate('/portfolio')} variant="secondary" />
+          ) : null}
+          {noAccounts?.savingsGoal ? (
+            <View>
+              <PageHeader title={t('navigation.goals')} />
+              <GoalRow goal={noAccounts.savingsGoal} locale={locale} onView={() => props.onNavigate(`/goals/${noAccounts.savingsGoal?.goalId}`)} />
+            </View>
+          ) : null}
 
-          {/* While the card asks for the account, the checklist does not ask again. */}
-          {sections.setup ? <SetupChecklist hideAccount={Boolean(sections.noAccounts)} onDismiss={props.onDismissSetup} onNavigate={props.onNavigate} steps={sections.setup} /> : null}
+          {!noAccounts && sections.setup ? <SetupChecklist onDismiss={props.onDismissSetup} onNavigate={props.onNavigate} steps={sections.setup} /> : null}
 
           {layout
-            .filter((entry) => entry.id !== 'net-worth' && !entry.hidden)
+            .filter((entry) => entry.id !== 'net-worth' && !entry.hidden && hasContent(entry.id))
             .map((entry) => (
               <View key={entry.id}>{sectionNodes[entry.id as Exclude<DashboardSectionId, 'net-worth'>]}</View>
             ))}

@@ -5,6 +5,7 @@ import type { TFunction } from 'i18next'
 import type { AccountSummaryDto } from '@/features/accounts/accounts-contract'
 import type { BudgetViewModel } from '@/features/budgets/budgets-view-model'
 import type { CashflowDto } from '@/features/account-insights/insights-contract'
+import type { GoalListItemViewModel } from '@/features/goals/goals-view-model'
 import type { LoanDto } from '@/features/loans/loans-contract'
 import { isBankKeyWaiting } from '@/features/banking/bank-key-handoff'
 import type { EnableBankingCredential } from '@/features/banking/enable-banking-credential-contract'
@@ -489,7 +490,17 @@ export function formatShortDate(date: Date, locale: string): string {
 }
 
 /** Home's no-accounts card (web `NoAccountsCard`): which of its ways in it offers. */
-export type NoAccountsCardModel = Readonly<{ importAvailable: boolean }>
+export type NoAccountsCardModel = Readonly<{
+  importAvailable: boolean
+  enableBanking?: boolean
+  simplefin?: boolean
+  goals?: readonly string[]
+  pending?: boolean
+  hasPortfolio?: boolean
+  unvaluedPortfolioId?: number
+  budget?: boolean
+  savingsGoal?: GoalListItemViewModel
+}>
 
 /**
  * Whether Home shows the no-accounts card: only once the account list has loaded and holds

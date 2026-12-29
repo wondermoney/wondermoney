@@ -1,4 +1,66 @@
 {
+  "signupJourney": {
+    "progress": {
+      "welcome": "Boas-vindas",
+      "goals": "Objetivos",
+      "register": "Registo"
+    },
+    "step": "Passo {step} de 4",
+    "welcomeTitle": "O teu dinheiro num só lugar",
+    "welcomeDescription": "Reúne as tuas contas e investimentos para veres o que tens e o que deves.",
+    "start": "Começar",
+    "haveAccount": "Já tenho conta",
+    "example": "Exemplo",
+    "everyday": "Dia a dia",
+    "goalTitle": "Qual é o teu principal objetivo?",
+    "goalDescription": "Escolhe um para começar. Podes mudá-lo mais tarde.",
+    "registerTitle": "Cria a tua conta",
+    "yourGoal": "O teu objetivo",
+    "emailTitle": "Introduz o teu email e escolhe uma palavra-passe.",
+    "google": "Continuar com o Google",
+    "email": "Continuar com email",
+    "member": "Já tens conta? Entrar",
+    "goals": {
+      "all_in_one": "Ver tudo num só lugar",
+      "spending": "Perceber os meus gastos",
+      "budget": "Criar um orçamento",
+      "credit_card": "Gerir um cartão de crédito",
+      "investments_net_worth": "Acompanhar os meus investimentos",
+      "financial_freedom": "Poupar para um objetivo",
+      "exploring": "Decidir mais tarde"
+    },
+    "actions": {
+      "all_in_one": "Guarda o teu objetivo e liga o teu banco.",
+      "spending": "Guarda o teu objetivo e começa a acompanhar os teus gastos.",
+      "budget": "Guarda o teu objetivo e cria um orçamento.",
+      "credit_card": "Guarda o teu objetivo e adiciona um cartão de crédito.",
+      "investments_net_worth": "Guarda o teu objetivo e cria uma carteira.",
+      "financial_freedom": "Guarda o teu objetivo e define quanto queres poupar.",
+      "exploring": "Explora o {instanceName} e escolhe um objetivo mais tarde.",
+      "manual": "Guarda o teu objetivo e adiciona uma conta manualmente."
+    },
+    "security": {
+      "title": "Como protegemos os teus dados",
+      "description": "Ligar um banco é sempre opcional.",
+      "reassurance": "O {instanceName} não pode movimentar o teu dinheiro",
+      "access": {
+        "title": "Open Banking só de leitura",
+        "body": "Na Europa, o Enable Banking usa o Open Banking ao abrigo da PSD2 para consultar saldos e movimentos. O {instanceName} não pode fazer pagamentos."
+      },
+      "approval": {
+        "title": "Entras no teu banco",
+        "body": "O teu banco confirma a tua identidade e pede-te autorização para dar acesso. O {instanceName} nunca vê a tua palavra-passe do banco."
+      },
+      "encryption": {
+        "title": "O que é encriptado",
+        "body": "O HTTPS encripta os dados em trânsito. A chave privada da ligação ao Enable Banking é guardada de forma encriptada."
+      },
+      "disconnect": {
+        "title": "Podes desligar quando quiseres",
+        "body": "Ao desligares o banco, as importações param. Os dados já importados ficam no {instanceName}."
+      }
+    }
+  },
   "milestones": {
     "first_budget": "Primeiro orçamento guardado. Podes ajustar o plano quando quiseres.",
     "goal_reached": "Objetivo atingido — arquiva-o ou define a próxima meta."

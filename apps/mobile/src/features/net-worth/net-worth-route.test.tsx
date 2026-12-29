@@ -8,6 +8,12 @@ import { inTimeZone } from '@/test/time-zone'
 
 import { NetWorthRoute } from './net-worth-route'
 
+let mockIntroGoals: string[] = []
+jest.mock('@/features/onboarding/use-onboarding-goals', () => ({
+  useIntroOnboardingGoals: () => mockIntroGoals,
+  useSaveOnboardingGoals: () => jest.fn(),
+}))
+jest.mock('@/features/example-data/example-data-option', () => ({ ExampleDataOption: () => null }))
 jest.mock('victory-native', () => ({ CartesianChart: () => null, Area: () => null, Line: () => null }))
 
 const mockPush = jest.fn()
@@ -138,6 +144,7 @@ describe('NetWorthRoute', () => {
   beforeEach(() => {
     mockPush.mockClear()
     mockGoals = []
+    mockIntroGoals = []
     mockDismissed = false
     mockBankAlertBanner = null
     mockBankKey = null
@@ -466,6 +473,32 @@ describe('NetWorthRoute', () => {
     expect(view.getByText('1 category over plan')).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('link', { name: 'Household' }))
     expect(mockPush).toHaveBeenCalledWith(`/budgets/7/${now.getFullYear()}/${now.getMonth() + 1}`)
+  })
+
+  it('continues the intro choice on an empty Home while its preference upload is pending', async () => {
+    mockIntroGoals = ['budget']
+    mocks.accounts = loaded({ accounts: [] })
+    mocks.netWorth = loaded({ ...netWorthData, totalNetWorth: 0, rows: [] })
+    const view = await renderRoute()
+    await fireEvent.press(view.getByRole('button', { name: 'Set a monthly budget' }))
+    expect(mockPush).toHaveBeenCalledWith('/budgets/create')
+    expect(view.queryByTestId('home-setup-checklist')).toBeNull()
+  })
+
+  it('gives saved goals priority and offers the existing portfolio once created', async () => {
+    mockIntroGoals = ['budget']
+    mockGoals = ['investments_net_worth']
+    mocks.accounts = loaded({ accounts: [] })
+    mocks.netWorth = loaded({ ...netWorthData, totalNetWorth: 0, rows: [] })
+    const start = await renderRoute()
+    await fireEvent.press(start.getByRole('button', { name: 'Add a portfolio' }))
+    expect(mockPush).toHaveBeenCalledWith('/portfolio/create')
+    await start.unmount()
+    mocks.portfolios = loaded({ portfolios: [{ portfolioKey: 3, name: 'Investments', balance: 0 }] })
+    const saved = await renderRoute()
+    await fireEvent.press(saved.getByRole('button', { name: 'Add transaction' }))
+    expect(mockPush).toHaveBeenLastCalledWith('/portfolio/3/transaction-create')
+    expect(saved.queryByTestId('home-no-accounts')).toBeNull()
   })
 
   it('shows the setup checklist from accounts, real transactions, budgets and portfolios', async () => {

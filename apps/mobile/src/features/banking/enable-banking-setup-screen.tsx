@@ -3,7 +3,6 @@ import { type ComponentRef, type ReactNode, useEffect, useLayoutEffect, useRef, 
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, Alert, Platform, StyleSheet, View } from 'react-native'
 
-import { BackControl } from '@/components/ui/back-control'
 import { Banner } from '@/components/ui/banner'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
@@ -16,6 +15,7 @@ import { normalizeTotpCode } from '@/lib/auth/mfa-code'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
+import { BankSetupNavigation } from './bank-setup-navigation'
 import { type BankKeyHandoff, BankKeyHandoffAction } from './bank-key-handoff-action'
 import { type BankKeyOwnKey, BankKeyOwnKeyForm } from './bank-key-own-key-form'
 import {
@@ -77,6 +77,7 @@ export type EnableBankingSetupScreenProps = Readonly<{
   failure: EnableBankingSetupFailure | null
   /** Two-factor is on: the server asked for the code, so each sensitive step shows the field. */
   askForCode: boolean
+  onboardingVersion?: number | null
   onBack: () => void
   onChooseManual?: () => void
   /** "Import a statement", for someone who would rather not set up a key now; absent when the server takes no files. */
@@ -387,7 +388,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <FormScrollView ref={scroll} contentContainerStyle={styles.content}>
         <View style={styles.page} testID={`enable-banking-setup-${props.gate === 'steps' ? shown : props.gate}`}>
-          <BackControl disabled={busy} fallback="/more/banking" label={t('banking.connect.back')} onPress={props.onBack} />
+          <BankSetupNavigation disabled={busy || props.retrying} onBack={props.onBack} onboardingVersion={props.onboardingVersion} />
           {props.gate === 'sign-in-again' ? (
             <>
               <PageHeader title={t('banking.keySetup.staleSessionTitle')} instruction={t('banking.keySetup.staleSessionMessage')} />

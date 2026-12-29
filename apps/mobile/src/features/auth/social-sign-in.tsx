@@ -5,7 +5,7 @@ import { themeTokens } from '@/theme/tokens'
 import { nativeIdentityProviders } from '@/lib/auth/native-identity-providers'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 
-import { SocialSignInButtons } from './social-sign-in-buttons'
+import { SocialSignInButtons, type SocialSignInButtonsProps } from './social-sign-in-buttons'
 import { useSocialSignIn } from './use-social-sign-in'
 
 /**
@@ -19,7 +19,8 @@ import { useSocialSignIn } from './use-social-sign-in'
  * without Google OAuth credentials would reject the token exchange. Apple is not reported by the
  * server and is left to the device check.
  */
-export function SocialSignIn({ onBeforeSignIn }: Readonly<{
+export function SocialSignIn({ onBeforeSignIn, divider }: Readonly<{
+  divider?: SocialSignInButtonsProps['divider']
   /**
    * Runs immediately before the native sheet opens, mirroring where the password paths
    * arm one-shot state (the sign-up route re-arms a pending household invite here, so
@@ -34,6 +35,7 @@ export function SocialSignIn({ onBeforeSignIn }: Readonly<{
 
   return (
     <SocialSignInButtons
+      divider={divider}
       failure={failure}
       onPress={(provider) => {
         onBeforeSignIn?.()

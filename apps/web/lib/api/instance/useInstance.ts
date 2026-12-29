@@ -173,6 +173,11 @@ export function useInstanceKnown(): boolean {
   return hydrated && Boolean(data);
 }
 
+/** Wait for the first capability decision without blocking manual setup on a failed lookup. */
+export function useInstancePending(): boolean {
+  return useInstance().isPending;
+}
+
 /** True unless the server has said the feature is off. */
 export function useFeature(select: (features: InstanceDescription["features"]) => boolean): boolean {
   const { data } = useInstance();

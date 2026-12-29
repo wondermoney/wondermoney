@@ -43,6 +43,7 @@ jest.mock('@/lib/telemetry/analytics', () => ({
   captureAnalyticsEvent: (...args: unknown[]) => mockCapture(...args),
 }))
 
+jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ readOnly: false }) }))
 jest.mock('@/features/example-data/example-data-option', () => ({ ExampleDataOption: () => null }))
 jest.mock('@/features/navigation/demo-banner', () => ({ useProfileDemoFlag: () => false }))
 
@@ -302,8 +303,7 @@ describe('the intro\'s answer belongs to the first person signed in', () => {
     // A skips setup.
     const onSkip = jest.fn()
     const screenA = await renderScreen({ afterIntro: true, onSkip }, { queryClient: clientA })
-    await fireEvent.press(screenA.getByLabelText('Skip setup'))
-    await fireEvent.press(screenA.getByLabelText('Skip for now'))
+    await fireEvent.press(screenA.getByLabelText('Finish later'))
     await settle()
     expect(onSkip).toHaveBeenCalledTimes(1)
     await screenA.unmount()
@@ -352,8 +352,7 @@ describe('Skip and the intro\'s answer', () => {
 
     const onSkip = jest.fn()
     const screen = await renderScreen({ afterIntro: true, onSkip })
-    await fireEvent.press(screen.getByLabelText('Skip setup'))
-    await fireEvent.press(screen.getByLabelText('Skip for now'))
+    await fireEvent.press(screen.getByLabelText('Finish later'))
     await settle()
     expect(onSkip).toHaveBeenCalledTimes(1)
     expect(mockWrite).not.toHaveBeenCalled()

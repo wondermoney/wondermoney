@@ -6,6 +6,7 @@ import { wasIntroCompleted } from '@/lib/auth/first-run-intro'
 
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 
+import { creationPaths, simplefinPath } from './first-action'
 import { parseAccountOrigin } from './onboarding-account-origin'
 import { onboardingBankConnectHref } from './onboarding-bank-connect'
 import { keepOnboardingProgress, type OnboardingProgress, readOnboardingProgress } from './onboarding-progress'
@@ -27,7 +28,9 @@ export function OnboardingRoute() {
   // Back from the manual-account screen returns to the view it was opened from.
   const params = useLocalSearchParams<{ resume?: string }>()
   const resumeAt = parseAccountOrigin(params.resume)
-  // A statement upload needs the server's file storage; without it no import is offered.
+  const enableBanking = useConfirmedFeature((features) => features.bankSyncProviders?.includes('enable_banking') ?? features.bankSync)
+  const simplefin = useConfirmedFeature((features) => features.bankSyncProviders?.includes('simplefin'))
+  // A statement upload needs the server's file storage.
   const importAvailable = useConfirmedFeature((features) => features.fileStorage)
   // With an account to write to already, the import opens on it instead of creating one.
   const hasWritableAccount = useHasWritableAccount()
@@ -37,7 +40,7 @@ export function OnboardingRoute() {
   const accountGoals = useAccountOnboardingGoals()
   const introGoals = useIntroOnboardingGoals()
   const [outcome, setOutcome] = useState<Outcome>('idle')
-  // Welcome, goals and privacy were already shown before sign-up (app/welcome.tsx).
+  // The hosted journey covered welcome and goals before registration (app/welcome.tsx).
   const [afterIntro] = useState(wasIntroCompleted)
   const principalId = runtime?.principalId
   // Read once: afterwards the screen is ahead of it.
@@ -46,7 +49,7 @@ export function OnboardingRoute() {
     if (principalId) keepOnboardingProgress(principalId, next)
   }, [principalId])
   const hasLeft = useRef(false)
-  // Where leaving goes when a choice here named it (the import); otherwise back, or Home.
+  // An explicit choice goes straight to its destination. A stale journey uses Back or Home.
   const leaveTo = useRef<Href | null>(null)
 
   const state = resolveViewState(bootstrap)
@@ -89,15 +92,38 @@ export function OnboardingRoute() {
   // navigating away from it is what made the redirect visible as a flash.
   if (shouldLeave) return null
 
+  const finish = async (destination: Href) => {
+    if (state.status !== 'loaded' || !state.view.skipActionAvailable || completion.isPending) return
+    leaveTo.current = destination
+    setOutcome('skip')
+    completion.reset()
+    try {
+      await completion.mutateAsync({ version: state.view.version })
+    } catch {
+      // Stay here so completionFailure can explain the error and the person can retry.
+      leaveTo.current = null
+    } finally {
+      setOutcome('idle')
+    }
+  }
+
+  // A pass through the browser or a process restart can lose the in-memory intro marker.
+  // The principal's saved answer still takes them directly to their first action.
+  const activation = afterIntro || progress?.activation || (!progress && Boolean(accountGoals?.length || introGoals?.length))
+
   return (
     <OnboardingScreen
-      state={state}
+      state={state.status === 'loaded' && introGoals === undefined ? { status: 'loading' } : state}
       pending={completion.isPending}
       completionFailure={completionFailure}
       outcome={outcome}
       resumeAt={resumeAt}
       importAvailable={importAvailable}
-      afterIntro={afterIntro}
+      afterIntro={activation}
+      focused={focused}
+      hasWritableAccount={hasWritableAccount}
+      enableBanking={enableBanking}
+      onSimplefin={simplefin ? () => finish(simplefinPath) : undefined}
       onGoalsChosen={saveGoals}
       accountGoals={accountGoals}
       introGoals={introGoals}
@@ -113,19 +139,9 @@ export function OnboardingRoute() {
         router.push(onboardingBankConnectHref(state.view.version))
         setOutcome('idle')
       }}
-      onSkip={async () => {
-        if (state.status !== 'loaded') return
-        setOutcome('skip')
-        completion.reset()
-        try {
-          await completion.mutateAsync({ version: state.view.version })
-        } catch {
-          // The screen shows `completionFailure`, classified above.
-        } finally {
-          setOutcome('idle')
-        }
-      }}
-      onCreateAccount={(from) => {
+      onSkip={() => finish('/')}
+      onCreate={(action) => finish(creationPaths[action])}
+      onCreateAccount={(from, then) => {
         // Pure navigation — no mutation happens here. The destination screen
         // creates the account first and only then completes onboarding, so a
         // user who backs out mid-flow is left in the same required state.
@@ -139,7 +155,7 @@ export function OnboardingRoute() {
         // expects, and matches the existing recovery/invite deep-link
         // pushes elsewhere in the app.
         if (state.status !== 'loaded') return
-        router.push(`/onboarding/create-account?version=${state.view.version}&from=${from}` as Href)
+        router.push(`/onboarding/create-account?version=${state.view.version}&from=${from}${then === 'card' ? '&then=card' : ''}` as Href)
       }}
       onImportStatement={async (from = 'no-bank') => {
         if (state.status !== 'loaded') return

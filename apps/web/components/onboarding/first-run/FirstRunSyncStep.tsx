@@ -36,6 +36,7 @@ import { EXAMPLE_FIGURES } from "./exampleFigures";
 import FirstRunIconTile, { type FirstRunIconTone } from "./FirstRunIconTile";
 import { useFirstRunOnboardingFooter } from "./FirstRunOnboardingRouteShell";
 import { FirstRunSplit, FirstRunStepIntro } from "./FirstRunStepScaffold";
+import { useRecordFirstRunCompletion } from "./useRecordFirstRunCompletion";
 
 type SyncStatusKind = "processing" | "succeeded" | "trouble";
 
@@ -326,8 +327,14 @@ function FirstRunSyncFooter() {
   const t = useTranslations("onboarding.firstRun");
   const router = useRouter();
   const user = useUser();
+  const recordCompletion = useRecordFirstRunCompletion();
 
   const handleContinue = () => {
+    if (user?.id && getFirstRunState(user.id).fromSignup) {
+      recordCompletion(user.id);
+      router.replace("/");
+      return;
+    }
     if (user?.id) patchFirstRunState({ currentStep: "completion" }, user.id);
     router.push(getFirstRunStepRoute("completion"));
   };

@@ -18,6 +18,7 @@ export type SocialSignInButtonsProps = Readonly<{
   onPress: (provider: NativeIdentityProviderId) => void
   palette: Palette
   scheme: 'light' | 'dark'
+  divider?: 'before' | 'after' | 'none'
 }>
 
 /**
@@ -35,13 +36,14 @@ export function SocialSignInButtons({
   onPress,
   palette,
   scheme,
+  divider = 'before',
 }: SocialSignInButtonsProps) {
   const { t } = useTranslation()
   if (providers.length === 0) return null
 
   return (
-    <View style={styles.group}>
-      <AuthDivider label={t('auth.social.divider')} />
+    <View style={[styles.group, divider !== 'before' && styles.compact]}>
+      {divider === 'before' ? <AuthDivider label={t('auth.social.divider')} /> : null}
 
       {providers.map((provider) => (provider === 'apple' ? (
         <AppleAuthentication.AppleAuthenticationButton
@@ -76,6 +78,7 @@ export function SocialSignInButtons({
           {t('auth.social.errors.unavailable')}
         </Text>
       ) : null}
+      {divider === 'after' ? <AuthDivider label={t('auth.intro.save.or')} /> : null}
     </View>
   )
 }
@@ -127,6 +130,7 @@ function GoogleIcon() {
 const styles = StyleSheet.create({
   // Web: the divider `mt-10`, the provider buttons `mt-6` under it.
   group: { width: '100%', gap: themeTokens.spacing[6] },
+  compact: { gap: themeTokens.spacing[3] },
   // Shared by both providers on purpose: equal size means equal prominence.
   button: { width: '100%', height: themeTokens.touchTarget.minimum },
   buttonBusy: { opacity: 0.72 },

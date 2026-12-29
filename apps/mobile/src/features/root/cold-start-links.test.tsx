@@ -177,8 +177,9 @@ async function startApp(link: string, options: { signedInBefore?: boolean; tappe
     // The start link is rewritten above; the router asks again for the address it is given here.
     '+native-intent': { redirectSystemPath: (link: { path: string; initial: boolean }) => (link.initial ? link.path : redirectSystemPath(link)) } as never,
     _layout: () => <Providers><RootRouter /></Providers>,
-    welcome: () => (options.signedInBefore ? <Redirect href={'/sign-in' as Href} /> : <Text>welcome screen</Text>),
+    // Metro discovers sign-in before welcome in the production route map.
     'sign-in': SignIn,
+    welcome: () => (options.signedInBefore ? <Redirect href={'/sign-in' as Href} /> : <Text>welcome screen</Text>),
     'connect-server': () => null,
     'sign-up': () => <InviteScreen name="sign-up screen" take={takePendingInviteToken} />,
     'forgot-password': () => null,

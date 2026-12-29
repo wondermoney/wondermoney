@@ -1,6 +1,8 @@
 import { fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
+import { mapGoalListItem } from '@/features/goals/goals-view-model'
+import { goalFixture } from '@/features/goals/test-fixtures'
 import { PrivacyToggle } from '@/features/preferences/privacy-toggle'
 import type { PreferenceStorage } from '@/features/preferences/preference-storage'
 import { initMobileI18n } from '@/lib/i18n'
@@ -271,27 +273,70 @@ describe('NetWorthScreen (Home)', () => {
     expect(props.onNavigate).toHaveBeenCalledWith('/accounts')
   })
 
-  it('with no accounts at all, offers the three ways in, and net worth leaves the adding to them', async () => {
-    const { view, props } = await renderScreen({ state: { status: 'loaded', data: { ...data, total: 0, rows: [] } } }, { noAccounts: { importAvailable: true }, setup: { account: false, transactions: false, budget: false, portfolio: false } })
-    expect(view.getByText('No accounts yet')).toBeOnTheScreen()
-    expect(view.queryByRole('button', { name: 'Add an account' })).toBeNull()
-    expect(view.getByRole('header', { name: 'Add your first account' })).toBeOnTheScreen()
+  const emptyHome = { state: { status: 'loaded', data: { ...data, total: 0, rows: [] } } } as const
 
-    await fireEvent.press(view.getByRole('button', { name: 'Connect a bank' }))
+  it('starts from the available actions when no goal was chosen and avoids redundant empty sections', async () => {
+    const { view, props } = await renderScreen(emptyHome, { noAccounts: { importAvailable: true }, setup: { account: false, transactions: false, budget: false, portfolio: false } })
+    expect(view.queryByText('No accounts yet')).toBeNull()
+    expect(view.queryByText('Cash flow')).toBeNull()
+    expect(view.queryByTestId('home-setup-checklist')).toBeNull()
+    expect(view.getByRole('header', { name: 'Choose a starting point' })).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Connect your bank' }))
     expect(props.onNavigate).toHaveBeenLastCalledWith('/more/banking/connect?entry=home_card')
-    await fireEvent.press(view.getByRole('button', { name: 'Import a statement, A file exported from your bank' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Import a statement' }))
     expect(props.onNavigate).toHaveBeenLastCalledWith('/accounts/create?then=import')
-    await fireEvent.press(view.getByRole('button', { name: 'Add an account by hand, A name and an optional balance' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Add an account manually, A name and an optional balance' }))
     expect(props.onNavigate).toHaveBeenLastCalledWith('/accounts/create')
+  })
 
-    // The card asks for the account; the checklist does not ask again.
-    expect(view.getByText('0 of 3 steps complete')).toBeOnTheScreen()
-    await fireEvent.press(view.getByRole('button', { name: 'Show onboarding steps' }))
-    expect(view.queryByRole('link', { name: /Connect or add your accounts/ })).toBeNull()
+  it('resumes spending after Finish later and allows another goal or action', async () => {
+    const onChangeGoal = jest.fn()
+    const { view, props } = await renderScreen({ ...emptyHome, onChangeGoal }, { noAccounts: { importAvailable: true, goals: ['spending'] } })
+    await fireEvent.press(view.getByRole('button', { name: 'Import a statement' }))
+    expect(props.onNavigate).toHaveBeenLastCalledWith('/accounts/create?then=import')
+    await fireEvent.press(view.getByText('All starting points'))
+    await fireEvent.press(view.getByText('Add a credit card'))
+    expect(props.onNavigate).toHaveBeenLastCalledWith('/accounts/create?then=card')
+    await fireEvent.press(view.getByText('Back'))
+    await fireEvent.press(view.getByText('Change goal'))
+    await fireEvent.press(view.getByText('Track my investments'))
+    expect(onChangeGoal).toHaveBeenCalledWith(['investments_net_worth'])
+    await fireEvent.press(view.getByRole('button', { name: 'Add a portfolio' }))
+    expect(props.onNavigate).toHaveBeenLastCalledWith('/portfolio/create')
+  })
+
+  it('keeps existing net worth and the balance sheet when a portfolio is the only asset', async () => {
+    const portfolio = { ...data, total: 325, rows: [{ type: 'portfolios', name: 'Brokerage', balance: 325 }] } as const
+    const { view } = await renderScreen({ state: { status: 'loaded', data: portfolio } }, { noAccounts: { importAvailable: true, hasPortfolio: true } })
+    expect(view.getByTestId('home-balance-sheet')).toBeOnTheScreen()
+    expect(view.queryByTestId('home-no-accounts')).toBeNull()
+    expect(view.queryByText('Cash flow')).toBeNull()
+  })
+
+  it('offers the existing portfolio and goal instead of asking for a second one', async () => {
+    const { view, props } = await renderScreen(emptyHome, { noAccounts: { importAvailable: true, hasPortfolio: true, savingsGoal: mapGoalListItem(goalFixture) } })
+    expect(view.queryByTestId('home-no-accounts')).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Portfolio' }))
+    expect(props.onNavigate).toHaveBeenLastCalledWith('/portfolio')
+    expect(view.getByText(goalFixture.name)).toBeOnTheScreen()
+    await fireEvent.press(view.getByTestId('goal-row'))
+    expect(props.onNavigate).toHaveBeenLastCalledWith(`/goals/${goalFixture.goalKey}`)
+  })
+
+  it('opens the transaction form on the existing portfolio before a first holding', async () => {
+    const { view, props } = await renderScreen(emptyHome, { noAccounts: { importAvailable: true, hasPortfolio: true, unvaluedPortfolioId: 7 } })
+    await fireEvent.press(view.getByRole('button', { name: 'Add transaction' }))
+    expect(props.onNavigate).toHaveBeenLastCalledWith('/portfolio/7/transaction-create')
+  })
+
+  it('gives a waiting bank key precedence over an empty Home action', async () => {
+    const { view } = await renderScreen(emptyHome, { noAccounts: { importAvailable: true }, bankKeyWaiting: { expiresAt: null } })
+    expect(view.queryByTestId('home-no-accounts')).toBeNull()
+    expect(view.getByTestId('home-bank-key-waiting')).toBeOnTheScreen()
   })
 
   it('offers the example data last in the no-accounts card, and nowhere else', async () => {
-    const { view } = await renderScreen({}, { noAccounts: { importAvailable: true } })
+    const { view } = await renderScreen(emptyHome, { noAccounts: { importAvailable: true } })
     const card = within(view.getByTestId('home-no-accounts'))
     expect(card.getAllByText(/.+/).at(-1)).toHaveTextContent('example option: home')
     await view.unmount()
@@ -300,8 +345,8 @@ describe('NetWorthScreen (Home)', () => {
   })
 
   it('leaves the import out of the card where the server stores no files', async () => {
-    const { view } = await renderScreen({}, { noAccounts: { importAvailable: false } })
-    expect(view.getByRole('button', { name: 'Connect a bank' })).toBeOnTheScreen()
+    const { view } = await renderScreen(emptyHome, { noAccounts: { importAvailable: false } })
+    expect(view.getByRole('button', { name: 'Connect your bank' })).toBeOnTheScreen()
     expect(view.queryByTestId('no-account-option-import')).toBeNull()
     expect(view.getByTestId('no-account-option-manual')).toBeOnTheScreen()
   })

@@ -14,11 +14,13 @@ import { useBankLinkCredential } from '@/features/banking/use-bank-link-credenti
 import { useEnableBankingCredential } from '@/features/banking/use-enable-banking-setup'
 import { mapBudget } from '@/features/budgets/budgets-view-model'
 import { useBudgets } from '@/features/budgets/use-budgets'
+import { mapGoalListItem } from '@/features/goals/goals-view-model'
 import { useGoals } from '@/features/goals/use-goals'
 import { effectiveMemberFilter, memberKeysParam, type MemberFilter } from '@/features/household/member-attribution'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { useLoans } from '@/features/loans/use-loans'
 import { classifyPortfolioLinkFailure, useLinkPortfolioAccount } from '@/features/portfolios/use-portfolio-account-link'
+import { useIntroOnboardingGoals, useSaveOnboardingGoals } from '@/features/onboarding/use-onboarding-goals'
 import { useDashboardLayout } from '@/features/preferences/use-dashboard-layout'
 import { useRatingPrompt } from '@/features/rating/use-rating-prompt'
 import { useRecurringOccurrences } from '@/features/recurring/use-recurring-occurrences'
@@ -118,6 +120,8 @@ export function NetWorthRoute() {
   const bankKey = useEnableBankingCredential()
   const bankLink = useBankLinkCredential()
   const dashboardLayout = useDashboardLayout()
+  const enableBanking = useConfirmedFeature((features) => features.bankSyncProviders?.includes('enable_banking') ?? features.bankSync)
+  const simplefin = useConfirmedFeature((features) => features.bankSyncProviders?.includes('simplefin'))
   const fileStorage = useConfirmedFeature((features) => features.fileStorage)
 
   // On a new day the dated windows (cash flow, the top category, each budget's month) get new keys
@@ -234,8 +238,16 @@ export function NetWorthRoute() {
   const setupReady = !members.readOnly && accounts.data !== undefined && !setupDismissal.dismissed
   const hasTransactions = hasRealTransaction(latest.data?.transactions)
   const { onboardingGoals } = dashboardLayout
-  const goals = useGoals(true, setupReady && hasTransactions && !!onboardingGoals?.includes('financial_freedom'))
-  const setup = setupReady ? {
+  const saveGoals = useSaveOnboardingGoals()
+  const noAccounts = noAccountsCard({ accounts: accounts.data?.accounts, readOnly: members.readOnly, fileStorage })
+  // A fast Finish later can arrive before the first preference upload. Only the principal
+  // who claimed the phone's answer can use it while waiting for the account to have one.
+  const introGoals = useIntroOnboardingGoals(Boolean(noAccounts && !onboardingGoals?.length))
+  // A goal, a budget or a portfolio can be the first thing someone creates, before an account.
+  const goals = useGoals(true, !!noAccounts || (setupReady && hasTransactions && !!onboardingGoals?.includes('financial_freedom')))
+  const firstGoal = noAccounts && goals.data?.goals.find((goal) => goal.status !== 'archived')
+  const onlyPortfolio = household && portfolios.data?.portfolios.length === 1 ? portfolios.data.portfolios[0] : undefined
+  const setup = setupReady && !noAccounts ? {
     account: accounts.data!.accounts.length > 0,
     // "Add your transactions": done once a real one exists, an opening balance not counting.
     transactions: hasTransactions,
@@ -265,7 +277,17 @@ export function NetWorthRoute() {
     history: historyState,
     freshness,
     setup,
-    noAccounts: noAccountsCard({ accounts: accounts.data?.accounts, readOnly: members.readOnly, fileStorage }),
+    noAccounts: noAccounts && {
+      ...noAccounts,
+      enableBanking,
+      simplefin,
+      goals: onboardingGoals?.length ? onboardingGoals : introGoals,
+      hasPortfolio: Boolean(portfolios.data?.portfolios.length),
+      unvaluedPortfolioId: onlyPortfolio?.balance === 0 ? onlyPortfolio.portfolioKey : undefined,
+      budget: budgetList.length > 0,
+      savingsGoal: firstGoal ? mapGoalListItem(firstGoal) : undefined,
+      pending: dashboardLayout.isLoading || introGoals === undefined || portfolios.isLoading || budgets.isLoading || goals.isLoading || bankKey.isLoading,
+    },
     bankAlert: bankAlerts.banner,
     bankKeyWaiting: bankKeyWaitingCard({ credential: bankKey.data ?? undefined, keyRequired: bankLink.status === 'credential-required', readOnly: members.readOnly }),
     month: monthRows,
@@ -313,10 +335,11 @@ export function NetWorthRoute() {
         }
       }}
       onDismissSetup={setupDismissal.dismiss}
+      onChangeGoal={saveGoals}
       onLogout={signOut}
       onNavigate={(href) => router.push(href as Href)}
       onRefresh={async () => {
-        const undated = [query.refetch(), accounts.refetch(), loans.refetch(), latest.refetch(), reviewSummary.refetch(), bankAlerts.refetch(), ...(hasCreditCard ? [creditCards.refetch()] : [])]
+        const undated = [query.refetch(), accounts.refetch(), ...(noAccounts ? [goals.refetch(), portfolios.refetch()] : []), loans.refetch(), latest.refetch(), reviewSummary.refetch(), bankAlerts.refetch(), ...(hasCreditCard ? [creditCards.refetch()] : [])]
         if (refreshToday()) {
           // A new day: the dated windows load under their new keys and the effect above asks
           // history, budgets and insights again; refetching this render's queries would only

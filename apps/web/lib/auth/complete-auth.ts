@@ -1,5 +1,7 @@
 "use client";
 
+import type { OnboardingGoal } from "@wondermoney/shared/onboarding-goals";
+
 import { identifyNewAccount } from "@/lib/analytics/identify-new-account";
 import { SIGNUP_COMPLETION_QUERY_PARAMS } from "@/lib/analytics/signup";
 import api from "@/lib/api/api";
@@ -9,6 +11,10 @@ import { setProvisioning } from "@/lib/auth/provisioning";
 import { getSafeNextPath, withNextParam } from "@/lib/auth/safe-next-path";
 import { signOutOnPurpose } from "@/lib/auth/sign-out-state";
 import { rememberJoin } from "@/lib/household/join-guide";
+import {
+  rememberSignupGoal,
+  SIGNUP_FLOW_PARAM,
+} from "@/lib/onboarding/signup-goal";
 
 export type AuthCallbackOutcome = "demo" | "login" | "signup";
 
@@ -52,6 +58,7 @@ function buildPostAuthRedirectUrl(
     rememberJoin(locale, callbackResult?.joinScope) ?? next ?? `/${locale}`,
     window.location.origin,
   );
+  url.searchParams.delete(SIGNUP_FLOW_PARAM);
   // Markers on `next` itself would let a crafted link fake a signup event.
   for (const param of SIGNUP_COMPLETION_QUERY_PARAMS) {
     url.searchParams.delete(param);
@@ -98,7 +105,10 @@ export async function completeAuthAndRedirect(
   body: AuthCallbackBody,
   signupSource: string,
   next: string | null = null,
-  options: { readonly accountId?: string } = {},
+  options: {
+    readonly accountId?: string;
+    readonly signupGoal?: OnboardingGoal;
+  } = {},
 ): Promise<{ ok: true } | { ok: false; error: unknown }> {
   const safeNext = getSafeNextPath(next, window.location.origin);
   setProvisioning(true);
@@ -107,12 +117,19 @@ export async function completeAuthAndRedirect(
       "/v1/auth/callback",
       { ...body, locale, ...(safeNext ? { next: safeNext } : {}) },
     );
+    let destination = safeNext;
     if (data?.outcome === "signup" && options.accountId) {
       identifyNewAccount(options.accountId);
+      if (options.signupGoal && !body.inviteToken) {
+        rememberSignupGoal(options.signupGoal, {
+          accountId: options.accountId,
+        });
+        destination ??= `/${locale}/onboarding/account`;
+      }
     }
     setProvisioning(false);
     window.location.assign(
-      buildPostAuthRedirectUrl(locale, signupSource, data, safeNext),
+      buildPostAuthRedirectUrl(locale, signupSource, data, destination),
     );
     return { ok: true };
   } catch (error) {
@@ -122,8 +139,13 @@ export async function completeAuthAndRedirect(
     } catch {
       // Never mask the original provisioning error if rollback fails too.
     }
-    if (getApiErrorCode(error) === API_ERROR_CODE.ACCOUNT_RECONNECT_EMAIL_UNVERIFIED) {
-      window.location.assign(withNextParam(buildLocalizedCheckEmailPath(locale), safeNext));
+    if (
+      getApiErrorCode(error) ===
+      API_ERROR_CODE.ACCOUNT_RECONNECT_EMAIL_UNVERIFIED
+    ) {
+      window.location.assign(
+        withNextParam(buildLocalizedCheckEmailPath(locale), safeNext),
+      );
       return { ok: true };
     }
     return { error, ok: false };

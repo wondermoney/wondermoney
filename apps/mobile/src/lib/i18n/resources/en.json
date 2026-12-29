@@ -260,47 +260,66 @@
     },
     "intro": {
       "progress": "Step {{current}} of {{total}}",
-      "skip": "Skip",
       "back": "Back",
-      "continue": "Continue",
       "welcome": {
-        "headline": "All your money in one calm place.",
-        "description": "Accounts, budgets and investments together. Free and open source.",
+        "headline": "Your money in one place",
+        "description": "Bring your accounts and investments together to see what you own and what you owe.",
         "start": "Get started",
         "haveAccount": "I already have an account",
         "example": "Example",
         "netWorth": "Net worth",
-        "thisMonth": "{{amount}} this month",
         "accounts": {
-          "everyday": "Everyday account",
-          "savings": "Savings",
-          "etf": "ETF portfolio"
+          "everyday": "Everyday",
+          "portfolio": "Portfolio"
         }
       },
-      "budget": {
-        "headline": "See where your money goes.",
-        "description": "Budgets fill in from your transactions, so you know what's left before the month ends.",
-        "title": "This month's budget",
-        "of": "{{spent}} of {{planned}}",
-        "categories": {
-          "groceries": "Groceries",
-          "eatingOut": "Eating out",
-          "transport": "Transport",
-          "subscriptions": "Subscriptions"
+      "goals": {
+        "headline": "What’s your main goal?",
+        "description": "Choose one to get started. You can change it later.",
+        "selected": "Your goal",
+        "later": "Decide later",
+        "options": {
+          "all_in_one": "See everything in one place",
+          "spending": "Understand my spending",
+          "budget": "Build a budget",
+          "credit_card": "Manage a credit card",
+          "investments_net_worth": "Track my investments",
+          "financial_freedom": "Save for a goal",
+          "exploring": "Decide later"
         }
-      },
-      "privacy": {
-        "openSource": "Open source. Read the code, or run it on your own server."
       },
       "save": {
-        "headline": "Save your setup",
-        "description": "Create a free account to keep your goals and see your money on any device.",
         "email": "Continue with email",
+        "or": "or",
+        "signIn": "Already a member? Sign in",
+        "next": {
+          "all_in_one": "Save your goal and connect your bank.",
+          "spending": "Save your goal and start tracking your spending.",
+          "budget": "Save your goal and create a budget.",
+          "credit_card": "Save your goal and add a credit card.",
+          "investments_net_worth": "Save your goal and create a portfolio.",
+          "financial_freedom": "Save your goal and set a savings target.",
+          "exploring": "Explore WonderMoney and choose a goal later."
+        },
         "termsBefore": "By continuing, you agree to the",
         "termsBetween": "and",
         "termsAfter": ".",
         "notReady": "Not ready?",
         "sampleData": "Explore with sample data"
+      },
+      "security": {
+        "title": "How we protect your data",
+        "reassurance": "WonderMoney can’t move your money",
+        "optional": "Connecting a bank is always optional.",
+        "readOnlyTitle": "Read-only Open Banking",
+        "readOnly": "In Europe, Enable Banking uses Open Banking under PSD2 to read balances and transactions. WonderMoney can’t make payments.",
+        "bankLoginTitle": "You sign in at your bank",
+        "bankLogin": "Your bank checks your identity and asks you to approve access. WonderMoney never sees your bank password.",
+        "encryptionTitle": "What’s encrypted",
+        "encryption": "HTTPS encrypts data in transit. Your private Enable Banking connection key is encrypted when stored.",
+        "disconnectTitle": "Disconnect anytime",
+        "disconnect": "Disconnecting stops future imports. Data already imported stays in WonderMoney.",
+        "done": "Got it"
       }
     },
     "signInSteps": {
@@ -4523,6 +4542,70 @@
     }
   },
   "onboarding": {
+    "firstAction": {
+      "later": "Finish later",
+      "change": "Change goal",
+      "other": "Other ways to start",
+      "all": "All starting points",
+      "choose": {
+        "title": "Choose a starting point",
+        "description": "Choose one thing to try, or come back later."
+      },
+      "viewer": {
+        "title": "Your household",
+        "description": "You can view your household’s finances. A member with editing access can add accounts.",
+        "cta": "Go to Home"
+      },
+      "connect": {
+        "title": "Connect your bank",
+        "description": "See your latest balances and transactions in one place.",
+        "readOnly": "Read-only Open Banking",
+        "consent": "WonderMoney can’t move money. You sign in at your bank and can disconnect anytime.",
+        "setup": "Set up Enable Banking once",
+        "setupHint": "Follow the steps in your browser, then return to this app to finish.",
+        "approve": "Approve access at your bank",
+        "approveHint": "Choose your bank and confirm the accounts you want to share.",
+        "setupCta": "Set up Enable Banking",
+        "cta": "Choose your bank"
+      },
+      "import": {
+        "title": "Import a statement",
+        "description": "Name the account first, then choose a statement from your bank.",
+        "ready": "Choose a statement from your bank to see where your money goes.",
+        "hint": "You can review the entries before importing. No bank connection needed.",
+        "cta": "Add an account to import into"
+      },
+      "manual": {
+        "title": "Add an account manually",
+        "description": "Give your account a name and choose its currency.",
+        "hint": "Add transactions by hand to start tracking your spending.",
+        "cta": "Add an account"
+      },
+      "budget": {
+        "title": "Set a monthly budget",
+        "description": "Start with your household size and income to plan this month’s spending.",
+        "hint": "As you add purchases, you’ll see how much is left to spend.",
+        "cta": "Create a budget"
+      },
+      "portfolio": {
+        "title": "Add a portfolio",
+        "description": "Choose a name and currency for your investments.",
+        "hint": "You can add your first investment after creating the portfolio. No bank connection needed.",
+        "cta": "Create a portfolio"
+      },
+      "card": {
+        "title": "Add a credit card",
+        "description": "Add an account for the card, then turn on Credit card in its settings.",
+        "hint": "Set your statement dates to track payments. You don’t need your card number.",
+        "cta": "Add a card account"
+      },
+      "goal": {
+        "title": "Set a savings target",
+        "description": "Give your goal a name and a target amount.",
+        "hint": "This tracks your progress. It won’t transfer money or open a bank account.",
+        "cta": "Create a goal"
+      }
+    },
     "firstRun": {
       "progress": "Step {{current}} of {{total}}",
       "back": "Back",

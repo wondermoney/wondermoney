@@ -13,6 +13,8 @@ import { ExampleDataOption } from '@/features/example-data/example-data-option'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
+import type { Creation } from './first-action'
+import { FirstActionScreen } from './first-action-screen'
 import { GoalOptions, IconTile, toneColor, type Tone, useGoalsDraft } from './goal-options'
 import type { OnboardingAccountOrigin } from './onboarding-account-origin'
 import type { OnboardingProgress, OnboardingStep } from './onboarding-progress'
@@ -22,9 +24,7 @@ import type { CompleteOnboardingFailure } from './use-complete-onboarding'
 export type OnboardingCompletionFailure = Exclude<CompleteOnboardingFailure, 'access' | 'cancelled'>
 
 type Step = OnboardingStep
-const ALL_STEPS: readonly Step[] = ['welcome', 'goals', 'privacy', 'account']
-// After the signed-out intro (#799) covered welcome, goals and privacy, only the account is left.
-const AFTER_INTRO: readonly Step[] = ['account']
+const STEPS: readonly Step[] = ['welcome', 'goals', 'privacy', 'account']
 
 export type OnboardingScreenProps = Readonly<{
   state: { status: 'loading' } | { status: 'invalid-id' } | { status: 'invalid-response' } | { status: 'error' } | { status: 'access-transition' } | { status: 'loaded'; view: OnboardingJourneyView }
@@ -35,7 +35,13 @@ export type OnboardingScreenProps = Readonly<{
   onSkip: () => void | Promise<void>
   onConnectBank: () => void | Promise<void>
   /** Opens the manual-account screen, saying which view its Back returns to. */
-  onCreateAccount: (from: OnboardingAccountOrigin) => void | Promise<void>
+  onCreateAccount: (from: OnboardingAccountOrigin, then?: 'card') => void | Promise<void>
+  /** These forms live behind the signed-in onboarding gate. */
+  onCreate?: (action: Creation) => void | Promise<void>
+  hasWritableAccount?: boolean
+  enableBanking?: boolean
+  onSimplefin?: () => void | Promise<void>
+  focused?: boolean
   /** "Import a statement" after skipping the bank: an account to import into, then the import. */
   onImportStatement: (from?: OnboardingAccountOrigin) => void | Promise<void>
   onRetry: () => void | Promise<void>
@@ -56,7 +62,8 @@ export type OnboardingScreenProps = Readonly<{
   onProgress?: (progress: OnboardingProgress) => void
 }>
 
-export function OnboardingScreen({ state, pending, completionFailure = null, onSkip, onConnectBank, onCreateAccount, onImportStatement, onRetry, resumeAt, importAvailable = false, afterIntro = false, onGoalsChosen, accountGoals, introGoals, progress, onProgress }: OnboardingScreenProps) {
+export function OnboardingScreen(props: OnboardingScreenProps) {
+  const { state, afterIntro, onRetry } = props
   const { t } = useTranslation()
   const palette = usePalette()
   if (state.status === 'access-transition') return null
@@ -86,7 +93,8 @@ export function OnboardingScreen({ state, pending, completionFailure = null, onS
       </SafeAreaView>
     )
   }
-  return <OnboardingJourney palette={palette} view={state.view} pending={pending} completionFailure={completionFailure} onSkip={onSkip} onConnectBank={onConnectBank} onCreateAccount={onCreateAccount} onImportStatement={onImportStatement} resumeAt={resumeAt} importAvailable={importAvailable} afterIntro={afterIntro} onGoalsChosen={onGoalsChosen} accountGoals={accountGoals} introGoals={introGoals} progress={progress} onProgress={onProgress} />
+  if (afterIntro) return <FirstActionScreen {...props} view={state.view} />
+  return <OnboardingJourney {...props} palette={palette} view={state.view} />
 }
 
 /**
@@ -116,10 +124,13 @@ const WELCOME_FACTS: readonly { key: 'connected' | 'readOnly' | 'netWorth'; icon
   { key: 'netWorth', icon: 'trending-up', tone: 'green' },
 ]
 
-function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, onConnectBank, onCreateAccount, onImportStatement, resumeAt, importAvailable, afterIntro, onGoalsChosen, accountGoals, introGoals, progress, onProgress }: { palette: Palette; view: OnboardingJourneyView; pending: boolean; completionFailure: OnboardingCompletionFailure | null; onSkip: () => void | Promise<void>; onConnectBank: () => void | Promise<void>; onCreateAccount: (from: OnboardingAccountOrigin) => void | Promise<void>; onImportStatement: (from?: OnboardingAccountOrigin) => void | Promise<void>; resumeAt?: OnboardingAccountOrigin; importAvailable: boolean; afterIntro: boolean; onGoalsChosen?: (goals: readonly OnboardingGoal[]) => void; accountGoals?: readonly string[]; introGoals?: readonly OnboardingGoal[]; progress?: OnboardingProgress; onProgress?: (progress: OnboardingProgress) => void }) {
+// Direct links and custom installations may skip the signed-out introduction.
+function OnboardingJourney({
+  palette, view, pending, completionFailure, onSkip, onConnectBank, onCreateAccount,
+  onImportStatement, resumeAt, importAvailable, onGoalsChosen, accountGoals, introGoals, progress, onProgress,
+}: OnboardingScreenProps & { palette: Palette; view: OnboardingJourneyView }) {
   const { t } = useTranslation()
-  const STEPS = afterIntro ? AFTER_INTRO : ALL_STEPS
-  const [step, setStep] = useState<Step>(resumeAt || afterIntro ? 'account' : progress?.step ?? 'welcome')
+  const [step, setStep] = useState<Step>(resumeAt ? 'account' : progress?.step ?? 'welcome')
   const viewedStepsRef = useRef(new Set<Step>())
   // Web's no-bank choice (`FirstRunAccountStep`, mode `choice`): skipping on the account step
   // offers importing a statement or adding an account by hand before finishing without one.

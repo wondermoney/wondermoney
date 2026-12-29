@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeOnboardingGoals } from "@wondermoney/shared/onboarding-goals";
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 
 import { BANK_KEY_STEP_PARAM } from "@/components/settings/BankProvider/enable-banking-setup-steps";
@@ -7,11 +8,13 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 import { ENABLE_BANKING_CONNECTION_PARAM } from "@/lib/account/bank-account-sync-return-marker";
 import useAccounts from "@/lib/api/account/useAccounts";
 import { useOnboardingBootstrap } from "@/lib/api/user/useCompleteVersionedOnboarding";
+import useUserPreferences from "@/lib/api/user-preferences/useUserPreferences";
 import { useUser } from "@/lib/auth/user-context";
 import {
   getFirstRunState,
   getFirstRunStepRoute,
   markFirstRunCompleted,
+  patchFirstRunState,
   shouldShowFirstRunOnboarding,
 } from "@/lib/onboarding/firstRunOnboarding";
 import {
@@ -19,6 +22,7 @@ import {
   isOpenedLinkPage,
   keepOpenedLinkPage,
 } from "@/lib/onboarding/opened-link";
+import { claimSignupGoal } from "@/lib/onboarding/signup-goal";
 
 const FIRST_RUN_PATH = getFirstRunStepRoute("welcome");
 
@@ -73,6 +77,9 @@ export default function FirstRunOnboardingRedirectGate({
   );
   const { data: bootstrap, isSuccess: bootstrapResolved } =
     useOnboardingBootstrap(needsFirstRunLocally);
+  const { data: preferences, isPending: waitingForGoal } = useUserPreferences({
+    enabled: needsFirstRunLocally,
+  });
 
   // Someone who has not done the first run follows such a link to do that one thing, so the page
   // stays, until they move on to another. Read before the page's own effects (a layout effect runs
@@ -84,12 +91,19 @@ export default function FirstRunOnboardingRedirectGate({
       params.has(param),
     );
   }, [pathname]);
-  // The same after a reload, or signing in again, which come back without the parameter.
   const userId = user?.id;
+  // Claim the answer before OnboardingGoalsUpload's passive effect. The signup
+  // callback has bound it to this new user, including after a provider redirect.
+  useLayoutEffect(() => {
+    if (userId) claimSignupGoal(userId);
+  }, [userId]);
+
+  // The same after a reload, or signing in again, which come back without the parameter.
   useLayoutEffect(() => {
     if (!userId) return;
     if (openedForOneThing.current) keepOpenedLinkPage(userId, pathname);
-    else if (isOpenedLinkPage(userId, pathname)) openedForOneThing.current = true;
+    else if (isOpenedLinkPage(userId, pathname))
+      openedForOneThing.current = true;
     else forgetOpenedLinkPage(userId);
   }, [pathname, userId]);
 
@@ -120,7 +134,11 @@ export default function FirstRunOnboardingRedirectGate({
 
     // Having accounts also implies a finished first run, and answers sooner
     // than the bootstrap on a warm cache.
-    if (isFetched && accountsData?.accounts && accountsData.accounts.length > 0) {
+    if (
+      isFetched &&
+      accountsData?.accounts &&
+      accountsData.accounts.length > 0
+    ) {
       markFirstRunCompleted(user.id);
       return;
     }
@@ -135,10 +153,28 @@ export default function FirstRunOnboardingRedirectGate({
     if (isCalculatorHandoffPath(pathname)) return;
     if (openedForOneThing.current) return;
 
-    const { activeHandoff } = getFirstRunState(user.id);
+    const { activeHandoff, fromSignup, status } = getFirstRunState(user.id);
     if (isAllowedHandoffPath(pathname, activeHandoff)) return;
 
-    router.replace(FIRST_RUN_PATH);
+    // On a second device the account can already hold the answer, even though
+    // this browser hasn't seen the welcome screens. Keep any local run intact.
+    const resume = !fromSignup && status === "not_started";
+    if (resume && waitingForGoal) return;
+    const selectedGoals = normalizeOnboardingGoals(
+      preferences?.onboardingGoals,
+    );
+    const resumeGoal = resume && selectedGoals.length > 0;
+    if (resumeGoal) {
+      patchFirstRunState(
+        { selectedGoals, fromSignup: true, currentStep: "account" },
+        user.id,
+      );
+    }
+    router.replace(
+      fromSignup || resumeGoal
+        ? getFirstRunStepRoute("account")
+        : FIRST_RUN_PATH,
+    );
   }, [
     accountsData,
     bootstrap,
@@ -146,8 +182,10 @@ export default function FirstRunOnboardingRedirectGate({
     isFetched,
     needsFirstRunLocally,
     pathname,
+    preferences,
     router,
     user,
+    waitingForGoal,
   ]);
 
   return children;

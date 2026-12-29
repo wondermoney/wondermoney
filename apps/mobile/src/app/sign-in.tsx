@@ -74,7 +74,7 @@ export default function SignInRoute() {
         title={t('auth.welcomeBack')}
         lead={(
           <AuthLead
-            link={<Link asChild href="/sign-up"><AuthLink label={t('auth.createAccountLink')} strong /></Link>}
+            link={<Link asChild href={ownServer ? '/sign-up' : '/welcome?via=signup' as Href}><AuthLink label={t('auth.createAccountLink')} strong /></Link>}
             text={t('auth.notMember')}
           />
         )}

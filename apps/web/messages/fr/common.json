@@ -1,4 +1,66 @@
 {
+  "signupJourney": {
+    "progress": {
+      "welcome": "Bienvenue",
+      "goals": "Objectifs",
+      "register": "Inscription"
+    },
+    "step": "Étape {step} sur 4",
+    "welcomeTitle": "Votre argent au même endroit",
+    "welcomeDescription": "Regroupez vos comptes et vos placements pour voir ce que vous possédez et ce que vous devez.",
+    "start": "Commencer",
+    "haveAccount": "J’ai déjà un compte",
+    "example": "Exemple",
+    "everyday": "Compte courant",
+    "goalTitle": "Quel est votre objectif principal ?",
+    "goalDescription": "Choisissez-en un pour commencer. Vous pourrez le modifier plus tard.",
+    "registerTitle": "Créez votre compte",
+    "yourGoal": "Votre objectif",
+    "emailTitle": "Saisissez votre adresse e-mail et choisissez un mot de passe.",
+    "google": "Continuer avec Google",
+    "email": "Continuer par e-mail",
+    "member": "Déjà un compte ? Se connecter",
+    "goals": {
+      "all_in_one": "Tout voir au même endroit",
+      "spending": "Comprendre mes dépenses",
+      "budget": "Créer un budget",
+      "credit_card": "Gérer une carte de crédit",
+      "investments_net_worth": "Suivre mes placements",
+      "financial_freedom": "Épargner pour un projet",
+      "exploring": "Décider plus tard"
+    },
+    "actions": {
+      "all_in_one": "Enregistrez votre objectif et connectez votre banque.",
+      "spending": "Enregistrez votre objectif et commencez à suivre vos dépenses.",
+      "budget": "Enregistrez votre objectif et créez un budget.",
+      "credit_card": "Enregistrez votre objectif et ajoutez une carte de crédit.",
+      "investments_net_worth": "Enregistrez votre objectif et créez un portefeuille.",
+      "financial_freedom": "Enregistrez votre objectif et fixez le montant à épargner.",
+      "exploring": "Découvrez {instanceName} et choisissez un objectif plus tard.",
+      "manual": "Enregistrez votre objectif et ajoutez un compte manuellement."
+    },
+    "security": {
+      "title": "Comment nous protégeons vos données",
+      "description": "La connexion à une banque est toujours facultative.",
+      "reassurance": "{instanceName} ne peut pas déplacer votre argent",
+      "access": {
+        "title": "Open Banking en lecture seule",
+        "body": "En Europe, Enable Banking utilise l’Open Banking dans le cadre de la DSP2 pour consulter vos soldes et opérations. {instanceName} ne peut pas effectuer de paiements."
+      },
+      "approval": {
+        "title": "Vous vous connectez auprès de votre banque",
+        "body": "Votre banque vérifie votre identité et vous demande d’autoriser l’accès. {instanceName} ne voit jamais votre mot de passe bancaire."
+      },
+      "encryption": {
+        "title": "Quelles données sont chiffrées ?",
+        "body": "HTTPS chiffre les données en transit. La clé privée de connexion à Enable Banking est conservée sous forme chiffrée."
+      },
+      "disconnect": {
+        "title": "Déconnectez votre banque à tout moment",
+        "body": "La déconnexion arrête les futures importations. Les données déjà importées restent dans {instanceName}."
+      }
+    }
+  },
   "milestones": {
     "first_budget": "Premier budget enregistré. Vous pouvez ajuster votre plan à tout moment.",
     "goal_reached": "Objectif atteint. Archivez-le ou fixez votre prochain objectif."

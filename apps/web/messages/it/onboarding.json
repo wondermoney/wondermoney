@@ -1,5 +1,71 @@
 {
   "onboarding": {
+    "firstAction": {
+      "step": "Prima azione",
+      "saveError": "Non è stato possibile salvare il tuo obiettivo. Riprova.",
+      "later": "Completa più tardi",
+      "change": "Cambia obiettivo",
+      "other": "Altri modi per iniziare",
+      "all": "Tutte le opzioni",
+      "choose": {
+        "title": "Scegli da dove iniziare",
+        "description": "Prova un’opzione o torna più tardi."
+      },
+      "viewer": {
+        "title": "Il tuo nucleo familiare",
+        "description": "Puoi vedere le finanze del tuo nucleo familiare. Un membro con permessi di modifica può aggiungere conti.",
+        "cta": "Vai alla Home"
+      },
+      "connect": {
+        "title": "Collega la tua banca",
+        "description": "Vedi saldi e movimenti recenti in un unico posto.",
+        "readOnly": "Open Banking in sola lettura",
+        "consent": "WonderMoney non può spostare denaro. Accedi presso la tua banca e puoi scollegarla in qualsiasi momento.",
+        "setup": "Configura Enable Banking una sola volta",
+        "setupHint": "Configura la connessione in una nuova scheda, poi torna qui per terminare.",
+        "approve": "Autorizza l’accesso presso la tua banca",
+        "approveHint": "Scegli la tua banca e conferma i conti da condividere.",
+        "setupCta": "Configura Enable Banking",
+        "cta": "Scegli la banca"
+      },
+      "import": {
+        "title": "Importa un estratto conto",
+        "description": "Dai un nome al conto, poi scegli un estratto conto della tua banca.",
+        "ready": "Scegli un estratto conto per vedere dove vanno i tuoi soldi.",
+        "hint": "Puoi controllare i movimenti prima di importarli, senza collegare la banca.",
+        "cta": "Aggiungi un conto per l’importazione"
+      },
+      "manual": {
+        "title": "Aggiungi un conto manualmente",
+        "description": "Dai un nome al conto e scegli la valuta.",
+        "hint": "Aggiungi i movimenti a mano per tenere traccia delle spese.",
+        "cta": "Aggiungi un conto"
+      },
+      "budget": {
+        "title": "Imposta un budget mensile",
+        "description": "Indica il numero di persone in famiglia e le entrate per pianificare le spese del mese.",
+        "hint": "Man mano che aggiungi acquisti, vedi quanto puoi ancora spendere.",
+        "cta": "Crea un budget"
+      },
+      "portfolio": {
+        "title": "Aggiungi un portafoglio",
+        "description": "Scegli un nome e una valuta per i tuoi investimenti.",
+        "hint": "Dopo aver creato il portafoglio, puoi aggiungere il tuo primo investimento senza collegare la banca.",
+        "cta": "Crea un portafoglio"
+      },
+      "card": {
+        "title": "Aggiungi una carta di credito",
+        "description": "Aggiungi un conto per la carta, poi imposta le date di chiusura dell’estratto conto e di pagamento.",
+        "hint": "Imposta le date dell’estratto conto per seguire i pagamenti. Non serve il numero della carta.",
+        "cta": "Aggiungi un conto per la carta"
+      },
+      "goal": {
+        "title": "Imposta un obiettivo di risparmio",
+        "description": "Dai un nome all’obiettivo e indica la somma da raggiungere.",
+        "hint": "Puoi seguire i tuoi progressi. Non verrà trasferito denaro né aperto un conto.",
+        "cta": "Crea un obiettivo"
+      }
+    },
     "firstRun": {
       "progress": "Passaggio {current} di {total}",
       "recommended": "Consigliato",
