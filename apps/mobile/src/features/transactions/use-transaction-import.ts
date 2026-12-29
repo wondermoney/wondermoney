@@ -12,6 +12,9 @@ import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { canImportPreview, isStatementMappingComplete, keepPickedColumns } from './statement-mapping'
 import {
   buildCreateTransactionImportSessionBody,
+  createCancelTransactionImportEndpoint,
+  createParseTransactionImportEndpoint,
+  createPdfImportEndpoint,
   createStatementPreviewEndpoint,
   createTransactionImportSessionEndpoint,
   createTransactionImportUploadEndpoint,
@@ -23,7 +26,7 @@ import { checkImportFile, columnlessImportFormat, decideUpload, type Transaction
 import { keepTransactionImportFunnel } from './transaction-import-funnel'
 import { uploadTransactionImportFile } from './transaction-import-upload'
 
-export type TransactionImportFailure = 'demo' | 'read-only' | 'account-read-only' | 'access' | 'mfa' | 'cancelled' | 'network' | 'conflict' | 'rate-limited' | 'upload-failed' | 'unsupported-bank' | 'unknown-format' | 'pdf' | 'unsupported-type' | 'too-large' | 'unreadable' | 'general'
+export type TransactionImportFailure = 'demo' | 'read-only' | 'account-read-only' | 'access' | 'mfa' | 'cancelled' | 'network' | 'conflict' | 'rate-limited' | 'upload-failed' | 'unsupported-bank' | 'unknown-format' | 'pdf' | 'pdf-verify' | 'pdf-allowance' | 'pdf-size' | 'unsupported-type' | 'too-large' | 'unreadable' | 'general'
 
 /** A statement read but not staged: how it reads, and the columns as the person last set them. */
 export type TransactionImportColumnsPhase = Readonly<{
@@ -214,6 +217,50 @@ export function useTransactionImport() {
     }
   }, [guardAccess, readPreview, runtime, stage])
 
+  // Only after the person agrees to send the PDF pages to the server's AI provider.
+  const pdfInFlight = useRef(false)
+  const startPdf = async (accountId: number, file: TransactionImportFile & { size: number }): Promise<TransactionImportSessionDto | null> => {
+    if (pdfInFlight.current) return null
+    pdfInFlight.current = true
+    const sequence = ++sequenceRef.current
+    const funnel = new ImportFunnel({ kind: 'transactions', format: 'pdf', send: captureAnalyticsEvent })
+    funnel.started()
+    setState({ phase: 'uploading' })
+    let phase: 'presign' | 'file_put' | 'import_start' = 'presign'
+    let waitingId: string | undefined
+    try {
+      const { session } = await runtime.apiClient.write(createPdfImportEndpoint, {
+        body: { accountId, contentLength: file.size, fileName: file.name.slice(0, 2048) },
+        commit: () => undefined,
+      })
+      waitingId = session.id
+      phase = 'file_put'
+      if (!session.upload) throw new ApiError('http', 503)
+      await uploadTransactionImportFile(file.uri, session.upload.url, 'application/pdf')
+      phase = 'import_start'
+      const parsed = await runtime.apiClient.write(createParseTransactionImportEndpoint(session.id), { body: {}, commit: () => undefined })
+      if (sequence !== sequenceRef.current) return null
+      funnel.moveTo('read')
+      keepTransactionImportFunnel(session.id, funnel)
+      setState({ phase: 'staged', session: parsed.session })
+      return parsed.session
+    } catch (error) {
+      // As on web, close an upload that did not start reading. A failed cleanup expires on the server.
+      if (waitingId) void runtime.apiClient.write(createCancelTransactionImportEndpoint(waitingId), { commit: () => undefined }).catch(() => undefined)
+      if (sequence !== sequenceRef.current) return null
+      guardAccess(error)
+      const reason = importFailureReason(error, phase)
+      funnel.failed({ step: 'upload', phase, reason })
+      setState({ phase: 'error', reason: reason === 'verification_required' ? 'pdf-verify'
+        : reason === 'allowance_exhausted' ? 'pdf-allowance'
+        : reason === 'size_limit' ? 'pdf-size'
+        : phase === 'file_put' ? 'upload-failed' : classifyTransactionImportFailure(error) })
+      return null
+    } finally {
+      pdfInFlight.current = false
+    }
+  }
+
   const columns = state.phase === 'columns' ? state : null
 
   /** Reads the file again with `mapping`, once it names every column the import needs. */
@@ -315,5 +362,5 @@ export function useTransactionImport() {
     setState({ phase: 'idle' })
   }, [])
 
-  return { state, start, changeMapping, retryRead, retryMatch, confirmColumns, reset }
+  return { state, start, startPdf, changeMapping, retryRead, retryMatch, confirmColumns, reset }
 }

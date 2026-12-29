@@ -45,7 +45,7 @@ describe('checkImportFile', () => {
 })
 
 describe('IMPORT_PICKER_MIME_TYPES', () => {
-  it('lets Excel files be chosen, and a PDF, which is then refused with the reason', () => {
+  it('lets Excel files be chosen, and a PDF for its separate upload', () => {
     expect(IMPORT_PICKER_MIME_TYPES).toEqual(expect.arrayContaining([
       'text/csv',
       'application/vnd.ms-excel',

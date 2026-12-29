@@ -258,7 +258,7 @@ export async function renderBankKeyWaitingNudgeEmail(
 export async function renderFirstTransactionsNudgeEmail(
   props: FirstTransactionsNudgeEmailProps,
 ): Promise<RenderedEmail> {
-  for (const field of ["addUrl", "ctaUrl", "settingsUrl", "unsubscribeUrl"] as const) {
+  for (const field of ["addUrl", "settingsUrl", "unsubscribeUrl"] as const) {
     assertWebUrl(field, props[field]);
   }
   if (props.importUrl !== undefined) assertWebUrl("importUrl", props.importUrl);

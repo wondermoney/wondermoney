@@ -59,7 +59,7 @@ describe('checkServer', () => {
       const result = await checkServer('https://money.example.com', { appVersion: '1.0.0', fetchImpl: respond(instance({ features: { ...instance().features, ...features } })) })
       return result.status === 'ok' ? result.instance.features.statementImport : 'rejected'
     }
-    await expect(check({ statementImport: { maxBytes: 1, maxPages: 1, providerKind: 'azure' } })).resolves.toEqual({})
+    await expect(check({ statementImport: { maxBytes: 1, maxPages: 1, providerKind: 'azure' } })).resolves.toEqual({ maxBytes: 1, maxPages: 1 })
     await expect(check({ statementImport: null })).resolves.toBeNull()
     await expect(check({})).resolves.toBeUndefined()
     await expect(check({ statementImport: 'yes' })).resolves.toBeUndefined()
