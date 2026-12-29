@@ -1,0 +1,40 @@
+---
+title: WonderMoney 1.44.0
+description: Usa o WonderMoney em francês, dá a tua data a uma transação do banco e dá primeiro uma vista de olhos com dados de exemplo.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.44.0)
+
+## Atualizar
+
+Faz primeiro uma cópia de segurança da base de dados. São aplicadas três migrações quando a API arranca: uma acrescenta uma coluna vazia, e duas deixam uma verificação existente aceitar mais valores. Não há definições novas.
+
+Para voltares mais tarde à 1.43.0, corre primeiro isto com a versão nova parada. Repõe as datas do banco e passa as contas em francês para inglês:
+
+```sql
+update "transaction" set transaction_date = bank_transaction_date where bank_transaction_date is not null;
+update appuser set language = 'EN' where language = 'FR';
+update bank_recovery_delivery set language_at_send = 'EN' where language_at_send = 'FR';
+```
+
+Onde `DEMO_SIGN_IN_ENABLED` estiver ligado, quem ainda não tem uma conta também pode agora ver os dados de exemplo na web. O formato da exportação de dados passa a 1.28.
+
+## Novo
+
+- **Francês:** a app web, os emails e as mensagens do servidor estão em francês. Escolhe-o em **Definições > Aparência**. As páginas de ajuda ainda não estão em francês.
+- **A tua data numa transação do banco:** um jantar de sexta-feira que o banco datou de segunda pode voltar a sexta. A lista, os orçamentos e os relatórios usam a tua data, e as sincronizações mantêm-na. Vê [Compreender transações](/pt/docs/accounts-transactions/understand-transactions).
+- **Dados de exemplo:** antes de adicionares uma conta, podes dar uma vista de olhos à app web com um agregado inventado. Uma barra em todos os ecrãs diz que nada daquilo é teu.
+- **Acesso ao banco terminado:** quando o acesso do WonderMoney a um banco termina, o Início continua a dizê-lo e segue um email, até voltares a ligar o banco. Vê [Preferências de email](/pt/docs/settings-security-privacy/email-preferences).
+- **Resultados das calculadoras:** mais sete resultados em wonder.money podem ser levados para um orçamento ou um objetivo.
+- **Páginas de ajuda em italiano:** 95 das 175 páginas de ajuda já estão em italiano.
+- **Aplicação móvel 1.0.26:** a aplicação tem tudo isto nos seus ecrãs, e a autenticação de dois fatores já pode ser ativada e desativada nela. As versões anteriores não o conseguiam fazer. Vê [Autenticação de dois fatores](/pt/docs/settings-security-privacy/two-factor-authentication).
+
+## Correções
+
+- **Orçamentos:** os botões têm nomes que um leitor de ecrã consegue distinguir.
+- **Mensagens sobre bancos e orçamentos:** os emails, as definições e as páginas de ajuda dizem agora quando cada mensagem é mesmo enviada.
+- **wonder.money:** o site já não diz que os bancos ligam os teus investimentos e empréstimos. Esses és tu que adicionas.
+
+## Agradecimentos
+
+- @nip10
