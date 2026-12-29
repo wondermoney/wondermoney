@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 import { DateRange } from "react-day-picker";
@@ -16,6 +16,8 @@ import TransactionsTable from "@/components/account/AccountTransactionsTable";
 import { TransactionsLead } from "@/components/account/TransactionsLead";
 import { TransactionsReportScope } from "@/components/account/TransactionsReportScope";
 import { MemberFilterControl } from "@/components/household/MemberFilterSelect";
+import { ImportTransactionsMenu } from "@/components/layout/PageActionsMenu";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { AccountsTransactionsOnboarding } from "@/components/onboarding/AccountsTransactionsOnboarding";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/Spinner";
@@ -101,18 +103,12 @@ export default function AccountsTransactionsClient({
   const openAddManualTransactionModal = () => {
     setIsAddManualTransactionOpen(true);
   };
-  const closeAddManualTransactionModal = () => {
-    setIsAddManualTransactionOpen(false);
-  };
 
   // Import transaction modal
   const [isImportTransactionModalOpen, setIsImportTransactionModalOpen] =
     useState(false);
   const openImportTransactionModal = () => {
     setIsImportTransactionModalOpen(true);
-  };
-  const closeImportTransactionModal = () => {
-    setIsImportTransactionModalOpen(false);
   };
 
   // Table stuff
@@ -367,25 +363,13 @@ export default function AccountsTransactionsClient({
           <>
             <AccountTransactionAddModal
               isOpen={isAddManualTransactionModalOpen}
-              setOpen={(open) => {
-                if (!open) {
-                  closeAddManualTransactionModal();
-                } else {
-                  openAddManualTransactionModal();
-                }
-              }}
+              setOpen={setIsAddManualTransactionOpen}
               accounts={editableAccounts}
               trigger={null}
             />
             <AccountTransactionImportModal
               isOpen={isImportTransactionModalOpen}
-              setOpen={(open) => {
-                if (!open) {
-                  closeImportTransactionModal();
-                } else {
-                  openImportTransactionModal();
-                }
-              }}
+              setOpen={setIsImportTransactionModalOpen}
               accounts={editableAccounts}
               trigger={null}
             />
@@ -396,61 +380,44 @@ export default function AccountsTransactionsClient({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 sm:gap-6">
       {/* Header */}
-      <div className="flex min-h-11 items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-2">
-          <h1 className="text-foreground truncate text-base font-medium">
-            {t("transactions")}
-          </h1>
+      <PageHeader
+        title={t("transactions")}
+        badge={
           <span className="hidden sm:inline-flex">
             <AccountsTransactionsOnboarding />
           </span>
-        </div>
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          {/* Anyone can narrow the list to a member's rows, even with nothing to add to. */}
-          <MemberFilterControl />
-          {editableAccounts.length > 0 ? (
-            <>
-              <AccountTransactionImportModal
-                isOpen={isImportTransactionModalOpen}
-                setOpen={(open) => {
-                  if (!open) {
-                    closeImportTransactionModal();
-                  } else {
-                    openImportTransactionModal();
+        }
+        actions={
+          <>
+            {/* Anyone can narrow the list to a member's rows, even with nothing to add to. */}
+            <MemberFilterControl />
+            {editableAccounts.length > 0 ? (
+              <>
+                <ImportTransactionsMenu onImport={openImportTransactionModal} />
+                <AccountTransactionImportModal
+                  isOpen={isImportTransactionModalOpen}
+                  setOpen={setIsImportTransactionModalOpen}
+                  accounts={editableAccounts}
+                  trigger={null}
+                />
+                <AccountTransactionAddModal
+                  isOpen={isAddManualTransactionModalOpen}
+                  setOpen={setIsAddManualTransactionOpen}
+                  accounts={editableAccounts}
+                  trigger={
+                    <ToolbarAction
+                      label={t("add-transaction")}
+                      icon={<Plus className="size-4" />}
+                    />
                   }
-                }}
-                accounts={editableAccounts}
-                trigger={
-                  <ToolbarAction
-                    variant="outline"
-                    label={t("import-transactions")}
-                    icon={<Download className="size-4" />}
-                  />
-                }
-              />
-              <AccountTransactionAddModal
-                isOpen={isAddManualTransactionModalOpen}
-                setOpen={(open) => {
-                  if (!open) {
-                    closeAddManualTransactionModal();
-                  } else {
-                    openAddManualTransactionModal();
-                  }
-                }}
-                accounts={editableAccounts}
-                trigger={
-                  <ToolbarAction
-                    label={t("add-transaction")}
-                    icon={<Plus className="size-4" />}
-                  />
-                }
-              />
-            </>
-          ) : null}
-        </div>
-      </div>
+                />
+              </>
+            ) : null}
+          </>
+        }
+      />
 
       {reportScope ? (
         <TransactionsReportScope

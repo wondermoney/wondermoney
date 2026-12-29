@@ -160,6 +160,7 @@ const AccountAddOfflineModal = ({
 
   return (
     <DrawerDialog
+      mobileForm="single-action"
       open={isOpen}
       onOpenChange={onOpenChange}
       title={t("account-details")}

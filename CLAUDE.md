@@ -71,3 +71,22 @@ the export format version, pt-PT copy, MDX placeholders, IP addresses and pg-bos
 - Maintainers deploy the hosted instance separately; its hostnames, resource names and
   runbooks are not part of this repository. Keep internal hostnames, IPs, credentials and
   resource names out of code, docs and fixtures, and use neutral names in test data.
+
+<!-- BEGIN:app-atlas -->
+## App Atlas
+
+For UI changes, read `.atlas/config.yaml` and its design guides. Run `atlas` from the project root.
+
+- Use `discover-journeys` to map new or changed screens, flows and parity checks in `.atlas/`.
+- Use `capture-screens` after UI changes. Check `atlas doctor --live --json`, then run
+  `atlas capture --changed --profile <profiles> --json` with local test data. For native builds,
+  pass a dedicated simulator or emulator ID with `--ios` or `--android`.
+- Use `review-parity` to run `atlas compare --run <id> --json` and inspect the screenshots.
+  Generate a local report with `atlas report --run <id> --json`.
+- Use `sync-openpencil` for generated boards (`atlas sync --run <id>`) and `explore-design`
+  for design alternatives in a copy of `exploration.fig`.
+
+Use the returned run ID and keep evidence out of Git. If capture fails or skips, investigate
+before retrying and never substitute an older run.
+Tell the user what was verified, what is missing and the next step using actual project values.
+<!-- END:app-atlas -->

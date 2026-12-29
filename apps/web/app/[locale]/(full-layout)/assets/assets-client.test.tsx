@@ -207,7 +207,7 @@ test("a row opens the asset's page", async () => {
   assert.deepEqual(state.push.mock.calls, [["/assets/42"]]);
 });
 
-test("without a blockchain explorer on the server, no crypto wallet is offered", () => {
+test("without a blockchain explorer on the server, no crypto wallet is offered", async () => {
   renderPage([]);
   assert.equal(
     screen.queryByRole("button", { name: m.wallet.actions.add }),
@@ -215,8 +215,9 @@ test("without a blockchain explorer on the server, no crypto wallet is offered",
   );
   cleanup();
   renderPage([manualAsset()]);
+  await userEvent.click(screen.getByRole("button", { name: enCommon.actions }));
   assert.equal(
-    screen.queryByRole("button", { name: m.wallet.actions.add }),
+    screen.queryByRole("menuitem", { name: m.wallet.actions.add }),
     null,
   );
 });
@@ -226,8 +227,14 @@ test("with chains to read, a crypto wallet can be added on those chains", async 
   const user = userEvent.setup();
   renderPage([manualAsset()]);
 
-  await user.click(screen.getByRole("button", { name: m.wallet.actions.add }));
-  assert.equal(screen.getByTestId("wallet-form").textContent, "bitcoin");
+  await user.click(screen.getByRole("button", { name: enCommon.actions }));
+  await user.click(
+    screen.getByRole("menuitem", { name: m.wallet.actions.add }),
+  );
+  assert.equal(
+    (await screen.findByTestId("wallet-form")).textContent,
+    "bitcoin",
+  );
   cleanup();
 
   renderPage([]);

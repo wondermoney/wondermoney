@@ -1,13 +1,17 @@
 "use client";
 
 import { keepPreviousData } from "@tanstack/react-query";
-import { FolderPlus, Plus } from "lucide-react";
+import { FolderPlus, Plus, Upload } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
-import TimeframeSelect from "@/components/dashboard/TimeframeSelect";
 import { MemberFilterControl } from "@/components/household/MemberFilterSelect";
+import {
+  PageActionsMenu,
+  useTimeframeOptions,
+} from "@/components/layout/PageActionsMenu";
+import { PageHeader } from "@/components/layout/PageHeader";
 import PortfolioBenchmarkChart from "@/components/portfolio/PortfolioBenchmarkChart";
 import PortfolioBreakdown from "@/components/portfolio/PortfolioBreakdown";
 import PortfolioCalendar from "@/components/portfolio/PortfolioCalendar";
@@ -52,15 +56,8 @@ const Portfolio = () => {
   const router = useRouter();
   const user = useUser();
   const portfolioMetricsHref = getDocsLink("portfolioMetrics", locale);
-  const TIMEFRAME_OPTIONS = [
-    { label: t("timeframe-1m"), value: "1M" },
-    { label: t("timeframe-3m"), value: "3M" },
-    { label: t("timeframe-6m"), value: "6M" },
-    { label: t("timeframe-ytd"), value: "YTD" },
-    { label: t("timeframe-1y"), value: "1Y" },
-    { label: t("timeframe-all"), value: "ALL" },
-  ];
 
+  const timeframes = useTimeframeOptions();
   const [period, setPeriod] = useState<Period>("YTD");
   // One member filter (`?member=`, `lib/household/member-attribution.ts`) for
   // the whole overview: every section keeps the portfolios that member owns,
@@ -160,7 +157,7 @@ const Portfolio = () => {
 
   const summary = dashboardData?.summary;
   const periodLabel =
-    TIMEFRAME_OPTIONS.find((option) => option.value === period)?.label ?? "";
+    timeframes.find((option) => option.value === period)?.label ?? "";
   const metrics = metricsData?.metrics
     ? {
         ...metricsData.metrics,
@@ -171,57 +168,65 @@ const Portfolio = () => {
 
   return (
     <div className="flex flex-col gap-8 sm:gap-12">
-      <div className="flex flex-col gap-6">
-        <div className="flex min-h-11 items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <h1 className="text-foreground text-base font-medium">
-              {t("navigation.portfolio")}
-            </h1>
+      <div className="flex flex-col gap-4 sm:gap-6">
+        <PageHeader
+          title={t("navigation.portfolio")}
+          badge={
             <HelpHint
               href={portfolioMetricsHref}
               className="hidden rounded-full p-1 hover:no-underline sm:inline-flex [&_span]:sr-only [&_svg]:size-4"
             >
               {t("help-hint-portfolios")}
             </HelpHint>
-          </div>
-          <div className="flex shrink-0 items-center gap-1 sm:flex-wrap sm:justify-end sm:gap-2">
-            <MemberFilterControl className="w-40 sm:w-44" />
-            <TimeframeSelect
-              timeframes={TIMEFRAME_OPTIONS}
-              timeframe={period}
-              setTimeframe={(value) => setPeriod(value as Period)}
-            />
-            <ToolbarAction
-              variant="outline"
-              label={t("create-portfolio")}
-              icon={<FolderPlus className="size-4" />}
-              onClick={() => openPortfolioCreateModal()}
-            />
-            <PortfolioCreateDialog
-              showTrigger={false}
-              isOpen={isCreatePortfolioModalOpen}
-              setOpen={(open) => {
-                setIsCreatePortfolioModalOpen(open);
-                if (!open) handleFirstRunPortfolioCancel();
-              }}
-              onPortfolioCreated={handleFirstRunPortfolioCreated}
-            />
-            <PortfolioTransactionAddModal
-              isOpen={isAddTransactionModalOpen}
-              setOpen={setIsAddTransactionModalOpen}
-              onImportTransactions={createPortfolioImportHandoff(
-                setIsAddTransactionModalOpen,
-                setIsImportTransactionModalOpen,
-              )}
-              trigger={
-                <ToolbarAction
-                  label={t("add-transaction")}
-                  icon={<Plus className="size-4" />}
-                />
-              }
-            />
-          </div>
-        </div>
+          }
+          actions={
+            <>
+              <MemberFilterControl className="w-40 sm:w-44" />
+              <PageActionsMenu
+                actions={[
+                  {
+                    icon: FolderPlus,
+                    label: t("create-portfolio"),
+                    onSelect: openPortfolioCreateModal,
+                  },
+                  {
+                    icon: Upload,
+                    label: t("import-transactions"),
+                    onSelect: () => setIsImportTransactionModalOpen(true),
+                  },
+                ]}
+                timeframe={{
+                  options: timeframes,
+                  value: period,
+                  onChange: setPeriod,
+                }}
+              />
+              <PortfolioCreateDialog
+                showTrigger={false}
+                isOpen={isCreatePortfolioModalOpen}
+                setOpen={(open) => {
+                  setIsCreatePortfolioModalOpen(open);
+                  if (!open) handleFirstRunPortfolioCancel();
+                }}
+                onPortfolioCreated={handleFirstRunPortfolioCreated}
+              />
+              <PortfolioTransactionAddModal
+                isOpen={isAddTransactionModalOpen}
+                setOpen={setIsAddTransactionModalOpen}
+                onImportTransactions={createPortfolioImportHandoff(
+                  setIsAddTransactionModalOpen,
+                  setIsImportTransactionModalOpen,
+                )}
+                trigger={
+                  <ToolbarAction
+                    label={t("add-transaction")}
+                    icon={<Plus className="size-4" />}
+                  />
+                }
+              />
+            </>
+          }
+        />
 
         <PortfolioTransactionImportModal
           isOpen={isImportTransactionModalOpen}

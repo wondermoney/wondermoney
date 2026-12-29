@@ -34,6 +34,7 @@ import {
   getSignupProviderErrorKey,
   getSignupProviderRecaptchaFailure,
 } from "@/lib/auth/signup-error";
+import { rememberAiSignup } from "@/lib/reports/mcp-discovery";
 import {
   captureSignupFunnelEvent,
   consentedLandingVisitorId,
@@ -236,6 +237,8 @@ export default function SignupForm({
       return;
     }
 
+    const referrerClass = getConsentedReferrerClass(searchParams);
+    rememberAiSignup(referrerClass === "ai_assistant");
     const completed = await completeAuthAndRedirect(
       locale,
       {
@@ -244,7 +247,7 @@ export default function SignupForm({
         landingSource: getConsentedLandingSource(searchParams),
         landingVisitorId: consentedLandingVisitorId(landingVisitorId),
         locale,
-        referrerClass: getConsentedReferrerClass(searchParams),
+        referrerClass,
         signupVisitorId: getConsentedSignupVisitorId(),
       },
       "signup_form",
@@ -287,6 +290,7 @@ export default function SignupForm({
       callbackURL.searchParams.set(LANDING_SOURCE_PARAM, landingSource);
     }
     const referrerClass = getConsentedReferrerClass(searchParams);
+    rememberAiSignup(referrerClass === "ai_assistant");
     if (referrerClass) {
       callbackURL.searchParams.set(REFERRER_CLASS_PARAM, referrerClass);
     }

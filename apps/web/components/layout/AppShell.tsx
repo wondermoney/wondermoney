@@ -11,6 +11,7 @@ import { PrivacyModeShortcut } from "@/components/layout/PrivacyModeToggle";
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 import useConfigs from "@/lib/api/configs/useConfigs";
+import { useRecordWebDay } from "@/lib/reports/mcp-discovery";
 
 /**
  * The signed-in product shell: the grouped sidebar beside one capped content
@@ -18,9 +19,10 @@ import useConfigs from "@/lib/api/configs/useConfigs";
  */
 export default function AppShell({ children }: { children: ReactNode }) {
   useConfigs();
+  useRecordWebDay();
 
   return (
-    <div className="bg-background min-h-dvh pb-16 lg:flex lg:pb-0">
+    <div className="bg-background min-h-dvh pb-[calc(4rem+env(safe-area-inset-bottom))] lg:flex lg:pb-0">
       <Sidebar />
       <div className="min-w-0 flex-1">
         {/* Above the top bar, which then sticks once the page scrolls past it. */}

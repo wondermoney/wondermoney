@@ -75,7 +75,7 @@ export function AuthLayout({ title, lead, eyebrow, notice, children, footer, bac
           <AuthLogo />
           <View style={authFormStyles.headingGroup}>
             {eyebrow ? <Text tone="primary" variant="metaStrong">{eyebrow}</Text> : null}
-            <Text accessibilityRole="header" style={authFormStyles.title} variant="title">{title}</Text>
+            <Text accessibilityRole="header" variant="welcome">{title}</Text>
             {lead ? <View>{lead}</View> : null}
           </View>
           {notice}
@@ -146,7 +146,7 @@ export function AuthField({ label, error, required = false, children }: {
 }
 
 /**
- * Web's auth `Input` (`className="bg-card"`): 40pt, input border, 6pt radius, `px-4`, 14px,
+ * Web's auth `Input` (`className="bg-card"`): 44pt, input border, 6pt radius, `px-4`, 16px,
  * placeholder in muted ink, a 2pt ring when focused, a destructive border when invalid.
  */
 export function AuthTextInput({ invalid = false, style, onFocus, onBlur, editable, secureTextEntry, ...rest }: TextInputProps & { invalid?: boolean }) {
@@ -254,15 +254,14 @@ export const authFormStyles = StyleSheet.create({
   panel: { width: '100%', maxWidth: 512, alignSelf: 'center', gap: themeTokens.spacing[8] },
   logo: { width: 146, height: 54 },
   headingGroup: { gap: themeTokens.spacing[2] },
-  title: { fontWeight: '700', lineHeight: 36 },
-    subtitleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[1] },
+  subtitleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[1] },
   form: { gap: themeTokens.spacing[6], marginTop: themeTokens.spacing[2] },
   footer: { gap: themeTokens.spacing[4] },
   field: { gap: themeTokens.spacing[2] },
   helper: { ...textStyles.meta },
   label: { ...textStyles.metaStrong },
   input: {
-    ...textStyles.meta,
+    ...textStyles.input,
     minHeight: themeTokens.size.control,
     borderRadius: themeTokens.radius.md,
     paddingVertical: themeTokens.spacing[2],
@@ -278,7 +277,7 @@ export const authFormStyles = StyleSheet.create({
     paddingHorizontal: themeTokens.spacing[4],
   },
   buttonPressed: { opacity: 0.72 },
-  buttonLabel: { ...textStyles.action, fontWeight: '600' },
+  buttonLabel: { ...textStyles.action },
   link: { alignSelf: 'flex-start', borderRadius: themeTokens.radius.sm, borderWidth: 2, borderColor: 'transparent' },
   linkText: { textDecorationLine: 'underline' },
   linkStrong: { fontWeight: '600' },

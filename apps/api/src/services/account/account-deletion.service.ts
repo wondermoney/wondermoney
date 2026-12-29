@@ -30,6 +30,7 @@ interface Account {
   emailAddress: string;
   externalUserId: string;
   firstName?: string;
+  goalFirstPlanClaimed?: boolean;
   importRecoveryClaimed?: boolean;
   lastActivationEmailAt?: Date | null;
   lastName?: string;
@@ -184,6 +185,7 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     appuser.marketingOptIn = null;
     appuser.marketingOptOut = now;
     appuser.recordActive = false;
+    appuser.goalFirstPlanClaimed = false;
     appuser.lastActivationEmailAt = null;
     appuser.lastName = 'User';
     appuser.lastUsedOn = null;

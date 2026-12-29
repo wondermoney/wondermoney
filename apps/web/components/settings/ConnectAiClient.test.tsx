@@ -65,16 +65,24 @@ afterEach(() => {
   state.revoke.mockReset();
 });
 
-function renderPanel() {
+function renderPanel(oauthFirst = false) {
   render(
     <NextIntlClientProvider
       locale="en"
       messages={{ ...enCommon, ...enConnectAiClient }}
     >
-      <ConnectAiClient />
+      <ConnectAiClient oauthFirst={oauthFirst} />
     </NextIntlClientProvider>,
   );
 }
+
+test("Home opens the read-only OAuth instructions before the token form", () => {
+  state.mcpOAuthEnabled = true;
+  renderPanel(true);
+  const copy = enConnectAiClient.connectAiClient;
+  assert.equal(screen.getAllByRole("heading")[0]?.textContent, copy["oauth-title"]);
+  assert.ok(screen.getByText(copy["oauth-description"]));
+});
 
 test("shows the MCP endpoint and a copy-paste client config", () => {
   renderPanel();

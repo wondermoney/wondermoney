@@ -26,17 +26,16 @@ export function PageHeaderSkeleton({
   return (
     <div
       className={cn(
-        "flex items-center justify-between gap-4",
-        actions ? "min-h-11" : "min-h-6 sm:min-h-11",
+        "flex min-h-11 flex-wrap items-center justify-between gap-2",
         className,
       )}
       aria-hidden="true"
     >
       <Skeleton className="h-5 w-32" />
       {actions ? (
-        <div className="flex shrink-0 gap-2">
-          <Skeleton className="size-11 sm:h-10 sm:w-32" />
-          <Skeleton className="size-11 sm:h-10 sm:w-28" />
+        <div className="ml-auto flex gap-1 sm:gap-2">
+          <Skeleton className="size-11 lg:size-10" />
+          <Skeleton className="h-11 w-32 lg:h-10" />
         </div>
       ) : null}
     </div>

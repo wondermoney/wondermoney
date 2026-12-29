@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   heading: { gap: themeTokens.spacing[2] },
   title: { ...textStyles.title },
   helper: { ...textStyles.body },
-  search: { ...textStyles.body, minHeight: themeTokens.touchTarget.minimum, borderWidth: 1, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[4] },
+  search: { ...textStyles.input, minHeight: themeTokens.touchTarget.minimum, borderWidth: 1, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[4] },
   loading: { gap: themeTokens.spacing[3] },
   skeleton: { borderRadius: themeTokens.radius.sm },
   notice: {

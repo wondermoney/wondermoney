@@ -13,7 +13,6 @@ import { DateField } from '@/components/ui/date-field'
 import { DateBlock } from '@/components/ui/date-block'
 import { EntityMark } from '@/components/ui/entity-mark'
 import { expressionKeyboard } from '@/components/ui/expression-keyboard'
-import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { renderFormScrollView } from '@/components/ui/form-scroll-view'
 import { describeFxState, FxStatusLabel } from '@/components/ui/fx-status-label'
 import { Icon } from '@/components/ui/icon'
@@ -925,11 +924,10 @@ function TransactionsContent({
     <View style={styles.headerGroup}>
       <View style={styles.titleBlock}>
         {perAccount ? <BackControl destination={accountName ?? undefined} disabled={mutationPending} fallback="/accounts" onPress={onBack} /> : null}
-        {/* Title row: the title and one overflow menu (import or scan).
-            Adding a transaction is the floating button, always in the same place. */}
         <PageHeader
+          primaryAction={showCreate && onCreate ? <UiButton icon="plus" label={t('transactionCreate.action')} onPress={onCreate} testID="transactions-create" /> : null}
           action={secondaryActions.length > 0 ? (
-            <IconButton accessibilityLabel={t('transactions.importOrScan')} icon="more-vertical" onPress={() => setActionsOpen(true)} style={styles.overflow} />
+            <IconButton accessibilityLabel={t('transactions.importOrScan')} icon="more-horizontal" onPress={() => setActionsOpen(true)} />
           ) : undefined}
           title={t('transactions.title')}
         />
@@ -1184,7 +1182,7 @@ function TransactionsContent({
         keyExtractor={(item) => String(item.id)}
         renderItem={renderRow}
         initialNumToRender={50}
-        contentContainerStyle={[styles.content, showCreate && styles.contentUnderButton]}
+        contentContainerStyle={styles.content}
         ListHeaderComponent={header}
         ListFooterComponent={footer}
         refreshControl={<RefreshControl refreshing={state.refreshing} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}
@@ -1298,7 +1296,6 @@ function TransactionsContent({
         </View>
       </Sheet>
     ) : null}
-    {showCreate && onCreate ? <FloatingActionButton accessibilityLabel={t('transactionCreate.action')} onPress={onCreate} testID="transactions-create" /> : null}
     {splitRow ? (
       <TransactionSplitScreen
         categories={categoryChoices}
@@ -1896,8 +1893,6 @@ const styles = StyleSheet.create({
   headerGroup: { width: '100%', gap: themeTokens.spacing[4], paddingBottom: themeTokens.spacing[2] },
   titleBlock: { gap: themeTokens.spacing[3] },
   // The glyph's 44pt target overhangs the title row so the drawn glyph sits on the gutter.
-  overflow: { marginRight: -11, marginVertical: -6 },
-  contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
   ledgerControls: { gap: themeTokens.spacing[3] },
   controlRow: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
   notice: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[3], gap: themeTokens.spacing[2] },

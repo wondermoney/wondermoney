@@ -1,4 +1,8 @@
 {
+  "milestones": {
+    "first_budget": "Premier budget enregistré. Vous pouvez ajuster votre plan à tout moment.",
+    "goal_reached": "Objectif atteint. Archivez-le ou fixez votre prochain objectif."
+  },
   "importRecovery": {
     "unfinished": "Une importation est en suspens.",
     "resume": "Reprendre l’importation",
@@ -464,6 +468,9 @@
   "activation-step-account": "Connecter ou ajouter vos comptes",
   "activation-step-transactions": "Ajouter vos transactions",
   "activation-step-budget": "Créer votre premier budget",
+  "activation-step-spending": "Créer un budget à partir de vos dépenses",
+  "activation-step-goal": "Créer votre premier objectif",
+  "activation-step-card": "Ajouter une carte de crédit",
   "activation-step-portfolio": "Suivre vos investissements",
   "dashboard-insights-title": "À noter",
   "dashboard-insights-empty-description": "Les observations sur vos dépenses apparaîtront après au moins 30 jours de transactions.",

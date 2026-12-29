@@ -185,7 +185,8 @@ test("a writer renames the group, and the page shows the saved name", async () =
   renderDetail();
 
   await screen.findByRole("heading", { name: "Lisbon trip" });
-  await user.click(screen.getByRole("button", { name: "Edit group" }));
+  await user.click(screen.getByRole("button", { name: enCommon.actions }));
+  await user.click(screen.getByRole("menuitem", { name: "Edit group" }));
 
   const dialog = await screen.findByRole("dialog", { name: "Edit group" });
   const name = screen.getByRole("textbox", {
@@ -212,7 +213,7 @@ test("a household viewer gets no edit action", async () => {
   renderDetail();
 
   await screen.findByRole("heading", { name: "Lisbon trip" });
-  assert.equal(screen.queryByRole("button", { name: "Edit group" }), null);
+  assert.equal(screen.queryByRole("button", { name: enCommon.actions }), null);
 });
 
 test.each([
@@ -221,7 +222,12 @@ test.each([
 ])(
   "everyone is settled up only when they are (owed %d yen, no payments)",
   async (balance, settled) => {
-    const zero = { paid: 0, share: 0, settlementsPaid: 0, settlementsReceived: 0 };
+    const zero = {
+      paid: 0,
+      share: 0,
+      settlementsPaid: 0,
+      settlementsReceived: 0,
+    };
     balances = [
       {
         currencyCode: "JPY",

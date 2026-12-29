@@ -86,6 +86,10 @@ export class Appuser extends Base {
   @Property({ length: 255, nullable: true })
   firstName?: string;
 
+  /** Keeps the first-plan tip to one ever after sent_email retention or a change of household. */
+  @Property({ default: false, hidden: true })
+  goalFirstPlanClaimed = false;
+
   /** Taken before dispatch. The delivery log expires, this one-time guard does not. */
   @Property({ default: false, hidden: true })
   importRecoveryClaimed = false;

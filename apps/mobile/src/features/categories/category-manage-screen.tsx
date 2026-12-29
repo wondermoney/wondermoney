@@ -137,6 +137,7 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
     onClose={props.onBack}
     onSave={!shown ? stageReview : locked ? undefined : () => void props.onSubmit(shown)}
     saveDisabled={!shown ? !parsedCandidate.success || props.pending : !confirmable}
+    next={!shown}
     saveLabel={!shown ? t('categoryManage.review') : props.pending ? t('categoryManage.saving') : t('categoryManage.confirm')}
     saving={shown !== null && props.pending}
     title={title}

@@ -75,7 +75,7 @@ export function PortfolioTickerSearchField({ label, palette, onSelect, disabled 
 const styles = StyleSheet.create({
   field: { gap: themeTokens.spacing[2] },
   label: { ...textStyles.bodyStrong, fontWeight: '600' as const },
-  input: { ...textStyles.body, minHeight: themeTokens.touchTarget.minimum, borderWidth: 1, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[2] },
+  input: { ...textStyles.input, minHeight: themeTokens.touchTarget.minimum, borderWidth: 1, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[2] },
   helper: { ...textStyles.meta },
   results: { gap: themeTokens.spacing[1] },
   result: { minHeight: themeTokens.touchTarget.minimum, borderWidth: 1, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[2], justifyContent: 'center', gap: 2 },

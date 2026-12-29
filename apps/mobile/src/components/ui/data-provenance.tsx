@@ -49,7 +49,7 @@ export function DataProvenance({
   if (errorLabel) {
     return (
       <View style={[styles.row, style]} testID={testID}>
-        {icon ? <Icon color={palette.destructiveText} name="alert-circle" size={12} /> : null}
+        {icon ? <Icon color={palette.destructiveText} name="alert-circle" size={14} /> : null}
         <Text style={styles.strong} tone="destructive" variant={variant}>{errorLabel}</Text>
       </View>
     )
@@ -58,7 +58,7 @@ export function DataProvenance({
   if (!relative) return null
   return (
     <View style={[styles.row, style]} testID={testID}>
-      {icon ? <Icon color={isStale ? palette.warningText : palette.mutedForeground} name="refresh-cw" size={12} /> : null}
+      {icon ? <Icon color={isStale ? palette.warningText : palette.mutedForeground} name="refresh-cw" size={14} /> : null}
       <Text style={isStale ? styles.strong : null} tone={isStale ? 'warning' : 'muted'} variant={variant}>
         {label ? label(relative) : relative}
       </Text>

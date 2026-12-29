@@ -105,8 +105,10 @@ export type PageHeaderProps = {
    * `provenance` or `helpText`.
    */
   instruction?: string
-  /** The one primary action for the screen, rendered inline with the title. */
+  /** Auxiliary controls such as the period, filters or overflow menu. */
   action?: React.ReactNode
+  /** Visible, labelled action for the page. Wraps with its controls at narrow widths. */
+  primaryAction?: React.ReactNode
   testID?: string
   /**
    * @deprecated The header is declarative — a supporting sentence under the
@@ -119,8 +121,7 @@ export type PageHeaderProps = {
 }
 
 /**
- * The page title block — web's page `<h1>` (`text-2xl font-semibold
- * tracking-tight`, 24/600) with its help hint, optional description and
+ * The shared 16/500 title row with its help hint, optional description and
  * provenance, and the page's controls stacked beneath.
  */
 export function PageHeader({
@@ -132,6 +133,7 @@ export function PageHeader({
   description,
   badge,
   action,
+  primaryAction,
   actions,
   testID,
 }: PageHeaderProps) {
@@ -146,7 +148,7 @@ export function PageHeader({
           {badge}
           {helpText ? <HelpControl helpText={helpText} showLabel={helpLabel} /> : null}
         </View>
-        {action}
+        <TitleActions action={action} primaryAction={primaryAction} />
       </View>
       {description ? (
         <Text tone="muted" variant="meta">
@@ -192,6 +194,7 @@ export function ObjectHeader({
   badge,
   figure,
   action,
+  primaryAction,
   leading,
   testID,
 }: {
@@ -207,6 +210,8 @@ export function ObjectHeader({
   /** The headline figure, if the object has one. */
   figure?: React.ReactNode
   action?: React.ReactNode
+  /** Visible, labelled action for the page. Wraps with its controls at narrow widths. */
+  primaryAction?: React.ReactNode
   testID?: string
 }) {
   return (
@@ -224,7 +229,7 @@ export function ObjectHeader({
           </Text>
           {badge}
         </View>
-        {action ? <View style={styles.objectAction}>{action}</View> : null}
+        <TitleActions action={action} primaryAction={primaryAction} />
       </View>
       {descriptor ? (
         <Text numberOfLines={2} tone="muted" variant="meta">
@@ -236,6 +241,11 @@ export function ObjectHeader({
   )
 }
 
+function TitleActions({ action, primaryAction }: Pick<PageHeaderProps, 'action' | 'primaryAction'>) {
+  if (!action && !primaryAction) return null
+  return <View style={styles.titleActions}>{action}{primaryAction}</View>
+}
+
 const styles = StyleSheet.create({
   header: { gap: themeTokens.spacing[1] },
   withActions: { gap: themeTokens.spacing[4] },
@@ -244,6 +254,7 @@ const styles = StyleSheet.create({
   // Wraps so the action drops under the title instead of being pushed past the
   // right edge when a long title (or pt/es copy, or 200% type) fills the row.
   titleRow: {
+    minHeight: themeTokens.touchTarget.minimum,
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
@@ -252,11 +263,23 @@ const styles = StyleSheet.create({
     rowGap: themeTokens.spacing[2],
   },
   titleGroup: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2], flexShrink: 1, maxWidth: '100%' },
-  // An object's title row never wraps: the action stays at the end, centred on
-  // the title, and the title wraps (up to three lines) in the space left.
-  objectTitleRow: { flexDirection: 'row', alignItems: 'center', columnGap: themeTokens.spacing[3] },
-  objectTitleGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
-  objectAction: { flexShrink: 0 },
+  titleActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: themeTokens.spacing[1],
+    maxWidth: '100%',
+  },
+  objectTitleRow: {
+    minHeight: themeTokens.touchTarget.minimum,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    columnGap: themeTokens.spacing[3],
+    rowGap: themeTokens.spacing[2],
+  },
+  objectTitleGroup: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2], maxWidth: '100%', flexShrink: 1, flexWrap: 'wrap' },
   title: { flexShrink: 1 },
   helpControl: {
     flexDirection: 'row',

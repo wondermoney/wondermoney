@@ -5,7 +5,6 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { Amount } from '@/components/ui/amount'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
-import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { Badge } from '@/components/ui/badge'
 import { accountMark, EntityMark } from '@/components/ui/entity-mark'
@@ -132,7 +131,7 @@ const MONTHS_SHOWN = 12
  * Web's Accounts overview (`app/[locale]/(full-layout)/accounts/accounts-client.tsx`) at phone
  * width: the total, how many accounts it covers, how fresh it is and how it moved, money in, out
  * and saved, the balance over the period, then Balances, What was left, Last transactions and
- * Spending by category. The floating "+" holds web's Add account and Add transaction.
+ * Spending by category. The header names the primary action and groups secondary tools in one menu.
  */
 export function AccountsScreen({
   state,
@@ -156,9 +155,7 @@ export function AccountsScreen({
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const selectAccount = useCallback((accountId: number) => onSelectAccount(accountId), [onSelectAccount])
-  const [periodOpen, setPeriodOpen] = useState(false)
-  const [addOpen, setAddOpen] = useState(false)
-  const [moreOpen, setMoreOpen] = useState(false)
+  const [picker, setPicker] = useState<'more' | 'period' | null>(null)
   const [menuAccount, setMenuAccount] = useState<AccountSummaryViewModel | null>(null)
   // Reorder mode: the list is local until a move is saved, and a refused save puts it back.
   const [reorderOpen, setReorderOpen] = useState(false)
@@ -221,77 +218,46 @@ export function AccountsScreen({
       setReorderFailed(true)
     }
   }
-  // The floating "+" holds both add actions (account and transaction). With
-  // no accounts, or no transaction route, it is Add account itself.
-  const canAddTransaction = hasAccounts && Boolean(onCreateTransaction)
-  const add = () => (canAddTransaction ? setAddOpen(true) : onCreateAccount())
-  // Secondary actions sit behind the title row's overflow glyph.
   const moreActions = [
+    ...(onCreateTransaction && hasAccounts ? [{ value: 'transaction' as const, label: t('accountsOverview.addTransaction') }] : []),
+    ...(onTimeframeChange && hasAccounts && insights ? [{
+      value: 'period' as const,
+      label: `${t('accountsOverview.period')}, ${t(`accountsOverview.timeframes.${timeframe}`)}`,
+    }] : []),
     ...(onConnectBank ? [{ value: 'linked' as const, label: t('accountsOverview.linkedAccount'), meta: t('accountsOverview.linkedDescription') }] : []),
     ...(onImportTransactions && hasAccounts ? [{ value: 'import' as const, label: t('accountsOverview.importTransactions') }] : []),
   ]
 
   const header = (
     <PageHeader
-      action={(
-        <View style={styles.headerActions}>
-          {/* The period the change, the flows and the lists cover. */}
-          {hasAccounts && insights && onTimeframeChange ? (
-            <IconButton
-              accessibilityLabel={`${t('accountsOverview.period')}, ${t(`accountsOverview.timeframes.${timeframe}`)}`}
-              icon="calendar"
-              onPress={() => setPeriodOpen(true)}
-              testID="accounts-period"
-            />
-          ) : null}
-          {moreActions.length > 0 ? <IconButton accessibilityLabel={t('common.moreActions')} icon="more-vertical" onPress={() => setMoreOpen(true)} testID="accounts-more" /> : null}
-        </View>
-      )}
+      action={moreActions.length > 0 ? (
+        <IconButton accessibilityLabel={t('common.moreActions')} icon="more-horizontal" onPress={() => setPicker('more')} testID="accounts-more" />
+      ) : null}
+      primaryAction={<Button icon="plus" label={t('accountsOverview.addAccount')} onPress={onCreateAccount} testID="accounts-add" />}
       title={t('navigation.accounts')}
     />
   )
 
   const sheets = (
     <>
-      {onTimeframeChange ? (
-        <OptionSheet
-          onClose={() => setPeriodOpen(false)}
-          onSelect={onTimeframeChange}
-          options={ACCOUNTS_TIMEFRAMES.map((value) => ({ value, label: t(`accountsOverview.timeframes.${value}`) }))}
-          title={t('accountsOverview.period')}
-          value={timeframe}
-          visible={periodOpen}
-        />
-      ) : null}
-      {canAddTransaction ? (
-        <OptionSheet
-          mode="menu"
-          onClose={() => setAddOpen(false)}
-          onSelect={(value) => {
-            if (value === 'transaction') onCreateTransaction?.()
-            else onCreateAccount()
-          }}
-          options={[
-            { value: 'account' as const, label: t('accountsOverview.addAccount'), meta: t('accountsOverview.unlinkedDescription') },
-            { value: 'transaction' as const, label: t('accountsOverview.addTransaction') },
-          ]}
-          title={t('accountsOverview.add')}
-          visible={addOpen}
-        />
-      ) : null}
-      {moreActions.length > 0 ? (
-        <OptionSheet
-          mode="menu"
-          onClose={() => setMoreOpen(false)}
-          onSelect={(value) => {
-            if (value === 'linked') onConnectBank?.()
-            else onImportTransactions?.()
-          }}
-          options={moreActions}
-          title={t('common.moreActions')}
-          visible={moreOpen}
-        />
-      ) : null}
+      {/* Keep one native modal mounted when the period picker replaces its menu. */}
+      <OptionSheet
+        mode={picker === 'period' ? 'choice' : 'menu'}
+        onClose={() => setPicker(null)}
+        onSelect={(value) => {
+          if (value === 'linked') onConnectBank?.()
+          else if (value === 'transaction') onCreateTransaction?.()
+          else if (value === 'import') onImportTransactions?.()
+          else if (value === 'period') setPicker('period')
+          else onTimeframeChange?.(value)
+        }}
+        options={picker === 'period'
+          ? ACCOUNTS_TIMEFRAMES.map((value) => ({ value, label: t(`accountsOverview.timeframes.${value}`) }))
+          : moreActions}
+        title={picker === 'period' ? t('accountsOverview.period') : t('common.moreActions')}
+        value={picker === 'period' ? timeframe : undefined}
+        visible={picker !== null}
+      />
       {onEditAccount ? (
         <OptionSheet
           mode="menu"
@@ -316,15 +282,6 @@ export function AccountsScreen({
     </>
   )
 
-  const fab = (
-    <FloatingActionButton
-      aboveTabBar
-      accessibilityLabel={canAddTransaction ? t('accountsOverview.add') : t('accountsOverview.addAccount')}
-      onPress={add}
-      testID="accounts-add"
-    />
-  )
-
   const stale = state.status === 'refresh-error'
     ? <Notice action={<Button label={t('common.retry')} onPress={onRefresh} size="sm" variant="outline" />} message={t('accounts.stale')} />
     : null
@@ -346,7 +303,6 @@ export function AccountsScreen({
           </ScrollView>
           {sheets}
         </SafeAreaView>
-        {fab}
       </View>
     )
   }
@@ -377,7 +333,6 @@ export function AccountsScreen({
   const freshness = aggregateFreshness(accounts)
 
   return (
-    <View style={styles.safeArea}>
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl onRefresh={() => void pullToRefresh()} refreshing={pulling} tintColor={palette.primary} />}>
         <View style={styles.page}>
@@ -410,7 +365,14 @@ export function AccountsScreen({
               </LeadStats>
             ) : null}
             {metrics?.status === 'loaded' ? <UnconvertedAmountsNote completeness={metrics.completeness} testID="account-metrics-unconverted" /> : null}
-            {insights ? <SectionBody state={insights.balance} render={(points) => <BalanceGrowthChart completeness={insights.balanceCompleteness} currency={insights.balanceCompleteness?.currencyCode ?? currency} locale={locale} points={points} testID="accounts-balance-chart" />} /> : null}
+            {insights ? (
+              <SectionBody
+                state={insights.balance}
+                render={(points) => points.length < 2
+                  ? <UnconvertedAmountsNote completeness={insights.balanceCompleteness} testID="balance-chart-unconverted" />
+                  : <BalanceGrowthChart completeness={insights.balanceCompleteness} currency={insights.balanceCompleteness?.currencyCode ?? currency} locale={locale} points={points} testID="accounts-balance-chart" />}
+              />
+            ) : null}
           </View>
 
           <Section
@@ -453,7 +415,7 @@ export function AccountsScreen({
             </View>
           </Section>
 
-          {insights ? (
+          {insights && (insights.cashflow.status !== 'loaded' || insights.cashflow.data.months.length > 0) ? (
             <Section
               aside={insights.cashflow.status === 'loaded' && monthsShown(insights.cashflow.data.months).length > 1
                 ? t('home.cashflow.lastMonths', { count: monthsShown(insights.cashflow.data.months).length })
@@ -462,9 +424,9 @@ export function AccountsScreen({
               variant="open"
             >
               <SectionBody
-                render={({ months, currency: cashflowCurrency }) => months.length > 0
-                  ? <MonthBars currency={cashflowCurrency} locale={locale} scale={cashflowScale(monthsShown(months))} testID="accounts-months" today={today} />
-                  : <Text tone="muted" variant="meta">{t('accountsOverview.emptyChart')}</Text>}
+                render={({ months, currency: cashflowCurrency }) => (
+                  <MonthBars currency={cashflowCurrency} locale={locale} scale={cashflowScale(monthsShown(months))} testID="accounts-months" today={today} />
+                )}
                 state={insights.cashflow}
               />
             </Section>
@@ -507,8 +469,6 @@ export function AccountsScreen({
       </ScrollView>
       {sheets}
     </SafeAreaView>
-    {fab}
-    </View>
   )
 }
 
@@ -660,10 +620,9 @@ function AccountPreview({ currency, locale }: { currency: string; locale: string
 const styles = StyleSheet.create({
   badges: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
   safeArea: { flex: 1 },
-  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
+  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
   page: { ...pageColumn, gap: themeTokens.layout.pageGap },
-  headerActions: { flexDirection: 'row', alignItems: 'center', marginRight: -11 },
-  lead: { gap: themeTokens.spacing[6] },
+  lead: { gap: themeTokens.layout.blockGap },
   leadFigure: { gap: themeTokens.spacing[2] },
   change: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: themeTokens.spacing[2] },
   figureMeta: { alignItems: 'flex-end' },

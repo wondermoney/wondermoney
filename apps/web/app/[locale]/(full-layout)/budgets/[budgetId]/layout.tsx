@@ -180,11 +180,11 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Link
                 href="/budgets"
-                className="text-muted-foreground text-base font-normal"
+                className="text-muted-foreground hidden text-base font-normal lg:inline"
               >
                 {t("navigation.budgets")}
               </Link>
-              <span aria-hidden="true" className="text-muted-foreground">
+              <span aria-hidden="true" className="text-muted-foreground hidden lg:inline">
                 /
               </span>
               <h1 className="text-foreground text-base font-medium">

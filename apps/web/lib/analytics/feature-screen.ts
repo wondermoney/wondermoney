@@ -10,6 +10,7 @@ import type { WebFeatureScreen } from "@wondermoney/shared/analytics";
 const SCREENS: readonly (readonly [RegExp, WebFeatureScreen | null])[] = [
   [/^\/$/u, "dashboard"],
   [/^\/home$/u, "dashboard"],
+  [/^\/more$/u, "more"],
   [/^\/auth\/login$/u, "sign_in"],
   [/^\/auth\/mfa$/u, "sign_in_mfa"],
   [/^\/auth\/auth-code-error$/u, "sign_in_error"],

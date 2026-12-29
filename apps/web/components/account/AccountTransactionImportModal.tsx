@@ -627,6 +627,7 @@ const AccountTransactionImportModal: React.FC<
 
   return (
     <DrawerDialog
+      mobileForm="multiple-actions"
       open={isOpen}
       onOpenChange={(open) => {
         // A commit already started carries on in the background; the dialog only lets go of it.

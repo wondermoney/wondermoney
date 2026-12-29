@@ -2,6 +2,7 @@
 
 import {
   Archive,
+  ArchiveRestore,
   ArrowLeft,
   MoreHorizontal,
   Pencil,
@@ -12,6 +13,7 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 
+import { PageActionsMenu } from "@/components/layout/PageActionsMenu";
 import ConfirmAssetAction from "@/components/manual-asset/ConfirmAssetAction";
 import CryptoWalletSection from "@/components/manual-asset/CryptoWalletSection";
 import ManualAssetFormDrawer from "@/components/manual-asset/ManualAssetFormDrawer";
@@ -30,7 +32,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ObjectHeader } from "@/components/ui/ObjectHeader";
 import { LeadStat, PageLeadSkeleton } from "@/components/ui/PageLead";
-import { RowsSkeleton, Section, SectionRow } from "@/components/ui/RuledSection";
+import {
+  RowsSkeleton,
+  Section,
+  SectionRow,
+} from "@/components/ui/RuledSection";
+import { ToolbarAction } from "@/components/ui/ToolbarAction";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
   API_ERROR_CODE,
@@ -359,94 +366,81 @@ export default function AssetDetailClient({ assetId }: { assetId: string }) {
           : {})}
         actions={
           <>
-            {!asset.archived && !isWallet && (
-              <Button onClick={() => openValuation(null)}>
-                <RefreshCw className="size-4" />
-                {t("actions.updateValue")}
-              </Button>
-            )}
-            {!asset.archived && isWallet && (
-              <Button
-                onClick={() => void syncNow()}
-                loading={syncMutation.isPending}
-              >
-                <RefreshCw className="size-4" />
-                {t("wallet.actions.syncNow")}
-              </Button>
-            )}
-            <Button variant="secondary" onClick={() => setEditOpen(true)}>
-              <Pencil className="size-4" />
-              {t("actions.edit")}
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t("detail.valuations.actions")}
-                  loading={updateMutation.isPending || deleteMutation.isPending}
-                >
-                  <MoreHorizontal className="size-4" aria-hidden="true" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onSelect={() =>
-                    // Bringing an asset back needs no confirmation; archiving does.
+            <PageActionsMenu
+              loading={updateMutation.isPending || deleteMutation.isPending}
+              actions={[
+                {
+                  icon: Pencil,
+                  label: t("actions.edit"),
+                  onSelect: () => setEditOpen(true),
+                },
+                {
+                  icon: asset.archived ? ArchiveRestore : Archive,
+                  label: asset.archived
+                    ? t("actions.unarchive")
+                    : t("actions.archive"),
+                  onSelect: () =>
                     asset.archived
                       ? void setArchived(false)
-                      : setPending({ action: "archive" })
-                  }
-                >
-                  <Archive className="mr-2 size-4" aria-hidden="true" />
-                  {asset.archived
-                    ? t("actions.unarchive")
-                    : t("actions.archive")}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="text-destructive-text focus:text-destructive-text"
-                  onSelect={() => setPending({ action: "delete" })}
-                >
-                  <Trash2 className="mr-2 size-4" aria-hidden="true" />
-                  {t("actions.delete")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                      : setPending({ action: "archive" }),
+                },
+                {
+                  icon: Trash2,
+                  label: t("actions.delete"),
+                  destructive: true,
+                  onSelect: () => setPending({ action: "delete" }),
+                },
+              ]}
+            />
+            {!asset.archived && (
+              <ToolbarAction
+                label={
+                  isWallet
+                    ? t("wallet.actions.syncNow")
+                    : t("actions.updateValue")
+                }
+                icon={<RefreshCw aria-hidden />}
+                onClick={() =>
+                  isWallet ? void syncNow() : openValuation(null)
+                }
+                loading={isWallet && syncMutation.isPending}
+              />
+            )}
           </>
         }
         note={
           <>
-        {!asset.archived && isEstimated(asset) && asset.lastValuation ? (
-          <p className="text-muted-foreground text-sm">
-            {t("detail.estimated", { date: day(asset.lastValuation.date) })}
-          </p>
-        ) : null}
-        {isWallet && !asset.archived && asset.value === null ? (
-          <p className="text-muted-foreground text-sm">
-            {t("wallet.detail.noValueYet")}
-          </p>
-        ) : null}
-        {isWallet && wallet?.lastSyncedAt ? (
-          <p className="text-muted-foreground text-sm">
-            {t("wallet.detail.lastSynced", {
-              date: formatShortDate(wallet.lastSyncedAt, {
-                alwaysShowYear: true,
-                withTime: true,
-              }),
-            })}
-          </p>
-        ) : null}
-        {!asset.archived &&
-        inOtherCurrency &&
-        asset.value !== null &&
-        asset.valueInUserCurrency === null ? (
-          <p role="note" className="text-muted-foreground text-sm">
-            {t("summary.unconverted", {
-              count: 1,
-              currencies: asset.currency,
-            })}
-          </p>
-        ) : null}
+            {!asset.archived && isEstimated(asset) && asset.lastValuation ? (
+              <p className="text-muted-foreground text-sm">
+                {t("detail.estimated", { date: day(asset.lastValuation.date) })}
+              </p>
+            ) : null}
+            {isWallet && !asset.archived && asset.value === null ? (
+              <p className="text-muted-foreground text-sm">
+                {t("wallet.detail.noValueYet")}
+              </p>
+            ) : null}
+            {isWallet && wallet?.lastSyncedAt ? (
+              <p className="text-muted-foreground text-sm">
+                {t("wallet.detail.lastSynced", {
+                  date: formatShortDate(wallet.lastSyncedAt, {
+                    alwaysShowYear: true,
+                    withTime: true,
+                  }),
+                })}
+              </p>
+            ) : null}
+            {!asset.archived &&
+            inOtherCurrency &&
+            asset.value !== null &&
+            asset.valueInUserCurrency === null ? (
+              <p role="note" className="text-muted-foreground text-sm">
+                {t("summary.unconverted", {
+                  count: 1,
+                  currencies: asset.currency,
+                })}
+              </p>
+            ) : null}
           </>
         }
         stats={

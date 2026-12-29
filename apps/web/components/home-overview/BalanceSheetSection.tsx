@@ -18,7 +18,7 @@ import DataLoadError from "@/components/ui/DataLoadError";
 import { IconTile } from "@/components/ui/IconTile";
 import { RowsSkeleton, Section } from "@/components/ui/RuledSection";
 import { UnconvertedTotalWarning } from "@/components/ui/UnconvertedTotalWarning";
-import useAccounts from "@/lib/api/account/useAccounts";
+import useAccounts, { type Account } from "@/lib/api/account/useAccounts";
 import useNetWorth, { type NetWorth } from "@/lib/api/net-worth/useNetWorth";
 import {
   type BalanceSheet,
@@ -152,35 +152,29 @@ function Side({
 
 /**
  * The two sides of a balance sheet, with nothing on them but figures to open: what is owned and
- * what is owed. `logoFor` gives an account's bank; without it every account has the wallet.
+ * what is owed. Account rows use the same mark as the accounts list.
  */
 export function BalanceSheetSides({
   netWorth,
   sheet,
-  logoFor,
+  accountFor,
 }: {
   netWorth: NetWorth;
   sheet: BalanceSheet;
-  logoFor?: (
-    accountKey: number,
-  ) =>
-    { displayName?: string | null; logoUrl?: string | null } | null | undefined;
+  accountFor?: (accountKey: number) => Account | undefined;
 }) {
   const t = useTranslations("homeOverview.sheet");
   const currency = netWorth.currencyCode ?? "EUR";
-  // Each row's mark: the bank's logo for an account (a wallet without one),
-  // a briefcase for a portfolio, a building for a manually valued asset and a
-  // receipt for a loan.
   const markFor: MarkFor = (type, row) => {
-    const bank =
+    const account =
       type === "accounts" && row.recordId !== undefined
-        ? logoFor?.(row.recordId)
+        ? accountFor?.(row.recordId)
         : undefined;
     return (
       <AccountMark
         className="size-6 rounded-md"
-        logoUrl={bank?.logoUrl}
-        label={bank?.displayName ?? row.label}
+        account={account}
+        label={row.label}
         fallbackIcon={
           type === "portfolios"
             ? Briefcase
@@ -284,9 +278,7 @@ export function BalanceSheetSection({
       <BalanceSheetSides
         netWorth={netWorth}
         sheet={sheet}
-        logoFor={(accountKey) =>
-          accountsByKey.get(accountKey)?.accountFinancialInstitutionKey
-        }
+        accountFor={(accountKey) => accountsByKey.get(accountKey)}
       />
     </Section>
   );

@@ -1,4 +1,8 @@
 {
+  "milestones": {
+    "first_budget": "Primo budget salvato. Puoi modificare il piano quando vuoi.",
+    "goal_reached": "Obiettivo raggiunto — archivialo o fissa il prossimo traguardo."
+  },
   "importRecovery": {
     "bankGuide": "Usa un CSV con una riga di intestazioni e colonne per data, descrizione e importo. Usa sempre lo stesso separatore decimale.",
     "tradesGuide": "Includi la data dell’operazione, il simbolo o ISIN, l’acquisto o la vendita, la quantità e il prezzo unitario o totale. Usa sempre lo stesso separatore decimale.",
@@ -22,6 +26,8 @@
     "home": "Vai alla home"
   },
   "common": {
+    "next": "Avanti",
+    "save": "Salva",
     "back": "Indietro",
     "selectDate": "Seleziona una data",
     "clearDate": "Cancella data",
@@ -74,6 +80,9 @@
     "accountReadOnly": "Puoi vedere questo conto ma non modificarlo."
   },
   "navigation": {
+    "search": "Cerca",
+    "findPage": "Trova una pagina",
+    "noMatches": "Nessuna pagina trovata",
     "home": "Home",
     "accounts": "Conti",
     "budgets": "Budget",
@@ -470,6 +479,9 @@
         "account": "Collega o aggiungi i tuoi conti",
         "transactions": "Aggiungi le tue transazioni",
         "budget": "Crea il tuo primo budget",
+        "spending": "Crea un budget dalle tue spese",
+        "goal": "Crea il tuo primo obiettivo",
+        "card": "Aggiungi una carta di credito",
         "portfolio": "Segui i tuoi investimenti"
       }
     },

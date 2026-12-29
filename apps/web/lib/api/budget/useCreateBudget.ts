@@ -1,6 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
+import { useUser } from "@/lib/auth/user-context";
+import { rememberFirstBudget } from "@/lib/budget/first-budget";
 import type { BudgetVisibility } from "@/lib/budget/visibility";
 
 import api from "../api";
@@ -22,6 +24,7 @@ export interface BudgetCreateRequest {
 
 export interface BudgetCreateResponse {
   budgetKey: number;
+  firstBudget?: boolean;
 }
 
 export type BudgetCreateClient = Pick<AxiosInstance, "post">;
@@ -44,7 +47,11 @@ export function createBudget(
 }
 
 const useCreateBudget = () => {
+  const user = useUser();
   return useMutation({
+    onSuccess: ({ data }) => {
+      if (data.firstBudget && user) rememberFirstBudget(user.id, data.budgetKey);
+    },
     mutationFn: (request: BudgetCreateRequest) => createBudget(request),
   });
 };

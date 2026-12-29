@@ -1,4 +1,8 @@
 {
+  "milestones": {
+    "first_budget": "Primer presupuesto guardado. Puedes ajustar el plan cuando quieras.",
+    "goal_reached": "Objetivo alcanzado — archívalo o fija tu próxima meta."
+  },
   "importRecovery": {
     "unfinished": "Tienes una importación pendiente.",
     "resume": "Retomar importación",
@@ -483,6 +487,9 @@
   "activation-step-account": "Conecta o añade tus cuentas",
   "activation-step-transactions": "Añade tus transacciones",
   "activation-step-budget": "Crea tu primer presupuesto",
+  "activation-step-spending": "Crea un presupuesto a partir de tus gastos",
+  "activation-step-goal": "Crea tu primer objetivo",
+  "activation-step-card": "Añade una tarjeta de crédito",
   "activation-step-portfolio": "Sigue tus inversiones",
   "dashboard-insights-title": "Insights",
   "dashboard-insights-empty-description": "Los insights de gasto aparecerán cuando tengamos al menos 30 días de transacciones.",

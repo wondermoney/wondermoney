@@ -173,8 +173,6 @@ function currencySymbol(currency: string, locale: string): { text: string; befor
 }
 
 const DECIMAL_KEYBOARD = { keyboardType: 'decimal-pad' } as const
-const ENTRY_SIZE = 56
-const ENTRY_LINE = 64
 
 const styles = StyleSheet.create({
   block: { alignItems: 'center', gap: themeTokens.spacing[1], paddingVertical: themeTokens.spacing[6] },
@@ -183,7 +181,7 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     justifyContent: 'center',
     gap: themeTokens.spacing[2],
-    minHeight: ENTRY_LINE + themeTokens.spacing[2],
+    minHeight: textStyles.display.lineHeight + themeTokens.spacing[2],
     paddingHorizontal: themeTokens.spacing[3],
     // A transparent border reserves the focus ring's room, so focus doesn't shift the figure.
     borderWidth: 2,
@@ -191,8 +189,7 @@ const styles = StyleSheet.create({
     borderRadius: themeTokens.radius.xl,
     maxWidth: '100%',
   },
-  // The amount is what the form is about, so it's set well above the display figure.
-  symbol: { flexShrink: 0, fontSize: ENTRY_SIZE, lineHeight: ENTRY_LINE },
-  input: { ...textStyles.display, fontSize: ENTRY_SIZE, lineHeight: ENTRY_LINE, padding: 0, minWidth: 40, flexShrink: 1, textAlign: 'center' },
+  symbol: { flexShrink: 0 },
+  input: { ...textStyles.display, padding: 0, minWidth: 40, flexShrink: 1, textAlign: 'center' },
   disabled: { opacity: 0.5 },
 })

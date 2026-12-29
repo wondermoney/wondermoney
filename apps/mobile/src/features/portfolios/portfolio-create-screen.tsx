@@ -53,6 +53,7 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
         onClose={onBack}
         onSave={!effective ? review : confirming ? () => void onSubmit(effective) : undefined}
         saveDisabled={!effective ? !ready : pending}
+        next={!effective}
         saveLabel={!effective ? t('portfolioCreate.review') : pending ? t('portfolioCreate.creating') : t('portfolioCreate.confirm')}
         saving={confirming && pending}
         title={t('portfolioCreate.title')}

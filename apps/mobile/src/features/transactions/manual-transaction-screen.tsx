@@ -265,6 +265,7 @@ export function ManualTransactionScreen({
         onClose={onBack}
         onSave={frozen ? () => void onSubmit(frozen) : review}
         saveDisabled={frozen ? !confirmable : !formReady || pending}
+        next={!frozen}
         saveLabel={frozen ? (pending ? t('transactionCreate.submitting') : t('transactionCreate.confirm')) : t('transactionCreate.review')}
         saving={frozen !== null && pending}
         title={t('transactionCreate.title')}

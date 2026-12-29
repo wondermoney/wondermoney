@@ -78,6 +78,7 @@ export function BudgetAddCategoryScreen(props: BudgetAddCategoryScreenProps) {
       onClose={props.onBack}
       onSave={save}
       saveDisabled={!valid || props.pending || resolving}
+      next={!review}
       saveLabel={review ? (props.pending ? t('budgetAddCategory.adding') : t('budgetAddCategory.add')) : t('budgetAddCategory.review')}
       saving={review && props.pending}
       title={t('budgetAddCategory.title')}

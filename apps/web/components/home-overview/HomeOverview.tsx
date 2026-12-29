@@ -21,9 +21,11 @@ import { Button } from "@/components/ui/button";
 import { SectionRow } from "@/components/ui/RuledSection";
 import useAccounts from "@/lib/api/account/useAccounts";
 import useBudgetsFull from "@/lib/api/budget/useBudgetsFull";
+import useGoals from "@/lib/api/goals/useGoals";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import useUserPreferences from "@/lib/api/user-preferences/useUserPreferences";
 import type { MemberFilter } from "@/lib/household/member-attribution";
+import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import { useMemberFilter } from "@/lib/household/useMemberFilter";
 import type { MobileStoreLinks } from "@/lib/mobile-app/store-links";
 import { useHydrated } from "@/lib/utils/useHydrated";
@@ -50,29 +52,39 @@ import { useChecklistTransactions } from "./useHomeTransactions";
 function HomeActivation({
   member,
   latestVisible,
+  onboardingGoals,
 }: {
+  onboardingGoals?: readonly string[];
   member: MemberFilter;
   latestVisible: boolean;
 }) {
   const noAccountsCard = useNoAccountsCardShown();
+  const readOnly = useIsHouseholdViewer();
   const { data: accountsData, isSuccess: accountsLoaded } = useAccounts();
   const { data: portfoliosData } = usePortfolios();
   const { data: budgetsData } = useBudgetsFull();
   const hasTransactions = useChecklistTransactions(member, latestVisible);
 
+  const { data: goals } = useGoals(
+    { includeArchived: true },
+    { enabled: !readOnly && hasTransactions && !!onboardingGoals?.includes("financial_freedom") },
+  );
   const accountCount = accountsData?.accounts?.length ?? 0;
   const portfolioCount = portfoliosData?.portfolios?.length ?? 0;
 
   return (
     <>
       <NoAccountsCard />
-      {accountsLoaded ? (
+      {accountsLoaded && !readOnly ? (
         <SetupChecklistCard
           hasAccount={accountCount > 0}
           hideAccountStep={noAccountsCard}
           hasTransactions={hasTransactions}
-          hasBudget={Boolean(budgetsData?.budgets.length)}
-          hasPortfolio={portfolioCount > 0}
+          onboardingGoals={onboardingGoals}
+          hasCard={accountsData?.accounts.some((a) => !!a.creditCard && !a.closed)}
+          hasGoal={goals && goals.goals.length > 0}
+          hasBudget={budgetsData && budgetsData.budgets.length > 0}
+          hasPortfolio={portfoliosData && portfolioCount > 0}
         />
       ) : null}
     </>
@@ -133,9 +145,9 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
     "this-month": <ThisMonthSection />,
     "credit-cards": <CreditCardsSection member={member} />,
     "balance-sheet": <BalanceSheetSection member={member} />,
-    cashflow: <CashflowSection member={member} />,
+    cashflow: <CashflowSection member={member} hideEmpty={noAccounts} />,
     loans: <LoansSection />,
-    "latest-transactions": <LatestTransactionsSection member={member} />,
+    "latest-transactions": <LatestTransactionsSection member={member} hideEmpty={noAccounts} />,
   };
 
   return (
@@ -161,13 +173,14 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
                 className="size-11"
                 onClick={() => setCustomizing(true)}
               >
-                <SlidersHorizontal className="size-4" aria-hidden="true" />
+                <SlidersHorizontal className="icon-action" aria-hidden="true" />
               </Button>
             </>
           }
         />
         {hydrated ? (
           <HomeActivation
+            onboardingGoals={preferences.data?.onboardingGoals}
             member={member}
             latestVisible={layout.some(
               (entry) => entry.id === "latest-transactions" && !entry.hidden,
@@ -188,6 +201,7 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
           return (
             <LatestTransactionsSection
               key={first}
+              hideEmpty={noAccounts}
               member={member}
               aside={sections["this-month"]}
             />

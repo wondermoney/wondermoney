@@ -2,12 +2,13 @@
 import { Link2, Pencil, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { PageActionsMenu } from "@/components/layout/PageActionsMenu";
 import { Amount } from "@/components/ui/Amount";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { LeadProgress } from "@/components/ui/LeadProgress";
 import { ObjectHeader } from "@/components/ui/ObjectHeader";
 import { LeadStat } from "@/components/ui/PageLead";
+import { ToolbarAction } from "@/components/ui/ToolbarAction";
 import type { LoanDetail } from "@/lib/api/loan/types";
 import { LOAN_STATUS_LABEL_KEY } from "@/lib/loans/loan-labels";
 import type { LoanSummary } from "@/lib/loans/loan-summary";
@@ -65,52 +66,55 @@ export default function LoanDetailHeader({
       valueLabel={t("summary.outstandingPrincipal")}
       stats={
         <>
-        <LeadStat label={t("summary.regularPayment")}>
-          <Amount value={summary.payment} currency={loan.currency.code} />
-        </LeadStat>
-        <LeadStat label={t("summary.annualRate")}>
-          {summary.rate !== null
-            ? formatPercentage(summary.rate / 10000, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })
-            : t("detail.na")}
-        </LeadStat>
-        <LeadStat label={t("summary.remainingTerm")}>
-          {/* A count with its unit in words: the body face. */}
-          <span className="font-sans tabular-nums">
-            {summary.remaining !== null
-              ? t("detail.months", { count: summary.remaining })
+          <LeadStat label={t("summary.regularPayment")}>
+            <Amount value={summary.payment} currency={loan.currency.code} />
+          </LeadStat>
+          <LeadStat label={t("summary.annualRate")}>
+            {summary.rate !== null
+              ? formatPercentage(summary.rate / 10000, {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })
               : t("detail.na")}
-          </span>
-        </LeadStat>
+          </LeadStat>
+          <LeadStat label={t("summary.remainingTerm")}>
+            {/* A count with its unit in words: the body face. */}
+            <span className="font-sans tabular-nums">
+              {summary.remaining !== null
+                ? t("detail.months", { count: summary.remaining })
+                : t("detail.na")}
+            </span>
+          </LeadStat>
         </>
       }
       aside={
-      <LeadProgress
-        value={summary.progress}
-        start={t("summary.progressLabel", {
-          value: Math.round(summary.progress),
-        })}
-      />
+        <LeadProgress
+          value={summary.progress}
+          start={t("summary.progressLabel", {
+            value: Math.round(summary.progress),
+          })}
+        />
       }
       actions={
         <>
+          <PageActionsMenu
+            actions={[
+              { icon: Pencil, label: t("actions.edit"), onSelect: onEdit },
+            ]}
+          />
           {loan.status === "ACTIVE" ? (
-            <Button onClick={onLinkRepayments}>
-              <Link2 className="size-4" />
-              {t("actions.linkRepayment")}
-            </Button>
+            <ToolbarAction
+              icon={<Link2 aria-hidden />}
+              label={t("actions.linkRepayment")}
+              onClick={onLinkRepayments}
+            />
           ) : (
-            <Button onClick={onReopen}>
-              <RotateCcw className="size-4" />
-              {t("actions.reopen")}
-            </Button>
+            <ToolbarAction
+              icon={<RotateCcw aria-hidden />}
+              label={t("actions.reopen")}
+              onClick={onReopen}
+            />
           )}
-          <Button variant="secondary" onClick={onEdit}>
-            <Pencil className="size-4" />
-            {t("actions.edit")}
-          </Button>
         </>
       }
     />

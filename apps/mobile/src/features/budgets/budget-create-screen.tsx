@@ -95,6 +95,7 @@ export function BudgetCreateScreen({ currency, pending, failure, candidates, rec
       onClose={onBack}
       onSave={last ? () => void onSubmit(payload) : forward}
       saveDisabled={locked || !stepValid}
+      next={!last}
       saveLabel={last ? (pending ? t('budgetCreate.creating') : t('budgetCreate.create')) : t('budgetCreate.continue')}
       saving={last && pending}
       title={t('budgetCreate.title')}

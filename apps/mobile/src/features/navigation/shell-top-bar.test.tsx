@@ -1,4 +1,4 @@
-import { I18nextProvider, useTranslation } from 'react-i18next'
+import { I18nextProvider } from 'react-i18next'
 import type { ReactNode } from 'react'
 import { StyleSheet, Text } from 'react-native'
 import { router, Slot } from 'expo-router'
@@ -9,7 +9,7 @@ import { currentPage, currentSection, showsTopBar } from '@/components/shell/nav
 import { initMobileI18n } from '@/lib/i18n'
 import { themeTokens } from '@/theme/tokens'
 
-import { ProductNavigation } from './product-navigation'
+import ProductTabsLayout from '@/app/(app)/(tabs)/_layout'
 
 jest.mock('@/components/providers/authenticated-route-boundary', () => ({
   AuthenticatedRouteBoundary: ({ children }: { children: ReactNode }) => children,
@@ -26,14 +26,10 @@ jest.mock('@/features/security/app-lock-gate', () => ({
 async function renderShell(initialUrl = '/') {
   const i18n = await initMobileI18n('en')
   const Root = () => <I18nextProvider i18n={i18n}><Slot /></I18nextProvider>
-  const Layout = () => {
-    const { t } = useTranslation()
-    return <ProductNavigation labels={{ home: t('navigation.home'), accounts: t('navigation.accounts'), budgets: t('navigation.budgets'), portfolio: t('navigation.portfolio'), more: t('navigation.more') }} availableWidth={390} />
-  }
   const rendered = await renderRouter({
     _layout: Root,
     '(app)/_layout': AuthenticatedLayout,
-    '(app)/(tabs)/_layout': Layout,
+    '(app)/(tabs)/_layout': ProductTabsLayout,
     '(app)/(tabs)/index': () => <Text>home screen</Text>,
     '(app)/(tabs)/accounts': () => <Text>accounts screen</Text>,
     '(app)/(tabs)/budgets': () => <Text>budgets screen</Text>,
@@ -64,7 +60,7 @@ describe('shell navigation model', () => {
     for (const path of ['/', '/accounts', '/accounts/42', '/accounts/transactions', '/goals/3', '/settings/preferences', '/settings/security', '/portfolio/7', '/portfolio/7/activity', '/budgets/2/2026']) {
       expect(showsTopBar(path)).toBe(true)
     }
-    for (const path of ['/accounts/create', '/accounts/42/edit', '/accounts/transactions/import', '/budgets/create', '/portfolio/7/transaction-create', '/more/banking/connect', '/budgets/2/accounts', '/portfolio/7/settings', '/budgets/2/categories/add', '/loans/3/edit', '/settings/profile/edit', '/settings/categories/create', '/settings/categories/9/edit', '/portfolio/7/import']) {
+    for (const path of ['/accounts/create', '/accounts/42/edit', '/accounts/transactions/import', '/budgets/create', '/portfolio/7/transaction-create', '/more/banking/connect', '/budgets/2/accounts', '/portfolio/7/settings', '/budgets/2/categories/add', '/loans/3/edit', '/settings/profile/edit', '/settings/categories/create', '/settings/categories/9/edit', '/portfolio/7/import', '/assets/crypto-wallet', '/settings/household/join']) {
       expect(showsTopBar(path)).toBe(false)
     }
   })
@@ -77,7 +73,21 @@ describe('ShellTopBar', () => {
     expect(screen.getByRole('link', { name: 'Home' })).toBeOnTheScreen()
     expect(screen.getByRole('button', { name: 'Open user menu' })).toBeOnTheScreen()
     expect(screen.queryByTestId('section-tabs')).not.toBeOnTheScreen()
-    expect(StyleSheet.flatten(screen.getByTestId('app-top-bar').props.style).borderBottomWidth).toBe(1)
+    expect(screen.getByRole('button', { name: 'Search' })).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Hide amounts' })).toBeOnTheScreen()
+  })
+
+  it('searches translated destinations and opens a matching page', async () => {
+    const rendered = await renderShell('/')
+    await fireEvent.press(screen.getByRole('button', { name: 'Search' }))
+    const field = screen.getByLabelText('Find a page')
+    await fireEvent.changeText(field, 'unknown-screen')
+    expect(screen.getByText('No matching pages')).toBeOnTheScreen()
+    await fireEvent.changeText(field, 'ACCO transactions')
+    await fireEvent.press(screen.getByRole('link', { name: 'Accounts · Transactions' }))
+    expect(rendered.getPathname()).toBe('/accounts/transactions')
+    expect(screen.queryByLabelText('Find a page')).not.toBeOnTheScreen()
+    expect(screen.getByRole('tab', { name: 'Accounts', selected: true })).toBeOnTheScreen()
   })
 
   it('shows the Accounts pages as underlined tabs with web\'s labels', async () => {
@@ -109,7 +119,9 @@ describe('ShellTopBar', () => {
     await renderShell('/')
     await act(() => router.navigate('/accounts/42'))
     expect(screen.getByTestId('app-top-bar')).toBeOnTheScreen()
+    expect(screen.queryByTestId('section-tabs')).not.toBeOnTheScreen()
     await act(() => router.navigate('/accounts/create'))
+    expect(screen.queryByTestId('product-bottom-bar')).not.toBeOnTheScreen()
     expect(screen.getByText('create account screen')).toBeOnTheScreen()
     expect(screen.queryByTestId('app-top-bar')).not.toBeOnTheScreen()
   })

@@ -54,6 +54,7 @@ import EmailVerificationEmail, {
   getEmailVerificationPreheader,
   getEmailVerificationSubject,
 } from "./templates/email-verification.js";
+import GoalFirstPlanEmail, { COPY as planCopy, type GoalFirstPlanEmailProps } from "./templates/goal-first-plan.js";
 import FirstDataEmail, {
   type FirstDataEmailProps,
   getFirstDataPreheader,
@@ -151,6 +152,7 @@ export type { AccountSharedEmailProps, ApiTokenExpiryEmailProps, AppLocale, Bank
 export type { ActivationNudgeEmailProps } from "./templates/activation-nudge.js";
 export type { BankKeyLapseRescueEmailProps } from "./templates/bank-key-lapse-rescue.js";
 export type { BankKeyWaitingNudgeEmailProps } from "./templates/bank-key-waiting-nudge.js";
+export type { GoalFirstPlanEmailProps } from "./templates/goal-first-plan.js";
 export type { FirstDataEmailProps } from "./templates/first-data.js";
 export type { FirstTransactionsNudgeEmailProps } from "./templates/first-transactions-nudge.js";
 export type { ImportReminderEmailProps } from "./templates/import-reminder.js";
@@ -301,6 +303,15 @@ export async function renderFirstDataEmail(
   const output = await renderElement(createElement(FirstDataEmail, props));
 
   return { subject: getFirstDataSubject(props), preheader: getFirstDataPreheader(props), ...output };
+}
+
+export async function renderGoalFirstPlanEmail(props: GoalFirstPlanEmailProps): Promise<RenderedEmail> {
+  for (const field of ["ctaUrl", "settingsUrl", "unsubscribeUrl"] as const) {
+    assertWebUrl(field, props[field]);
+  }
+  const plan = planCopy[props.language][props.step];
+  const output = await renderElement(createElement(GoalFirstPlanEmail, props));
+  return { subject: plan.heading, preheader: plan.body, ...output };
 }
 
 export async function renderQuietCheckInEmail(props: QuietCheckInEmailProps): Promise<RenderedEmail> {

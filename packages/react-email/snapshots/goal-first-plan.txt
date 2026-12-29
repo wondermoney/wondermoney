@@ -1,0 +1,106 @@
+# goal-first-plan: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Build a budget from your spending
+Preheader: Start with one category you use often. As you set up your budget, you can review suggestions when there’s enough spending history.
+
+Hi there,
+
+
+BUILD A BUDGET FROM YOUR SPENDING
+
+Start with one category you use often. As you set up your budget, you can review suggestions when there’s enough spending history.
+
+Create a budget https://app.wonder.money/en/budgets/wizard/visibility?from=spending&utm_source=wondermoney&utm_medium=email&utm_campaign=goal_first_plan
+
+You’re receiving this one-time tip to help you get started.
+
+Unsubscribe from tips to get started https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: Cria um orçamento a partir das tuas despesas
+Preheader: Começa por uma categoria que uses com frequência. Ao criares o orçamento, podes rever sugestões se já houver histórico de despesas suficiente.
+
+Olá,
+
+
+CRIA UM ORÇAMENTO A PARTIR DAS TUAS DESPESAS
+
+Começa por uma categoria que uses com frequência. Ao criares o orçamento, podes rever sugestões se já houver histórico de despesas suficiente.
+
+Criar um orçamento https://app.wonder.money/en/budgets/wizard/visibility?from=spending&utm_source=wondermoney&utm_medium=email&utm_campaign=goal_first_plan
+
+Recebes esta dica uma única vez para te ajudar a começar.
+
+Deixar de receber dicas para começar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Crea un presupuesto a partir de tus gastos
+Preheader: Empieza con una categoría que uses a menudo. Al crear el presupuesto, podrás revisar sugerencias si hay suficiente historial de gastos.
+
+Hola,
+
+
+CREA UN PRESUPUESTO A PARTIR DE TUS GASTOS
+
+Empieza con una categoría que uses a menudo. Al crear el presupuesto, podrás revisar sugerencias si hay suficiente historial de gastos.
+
+Crear un presupuesto https://app.wonder.money/en/budgets/wizard/visibility?from=spending&utm_source=wondermoney&utm_medium=email&utm_campaign=goal_first_plan
+
+Recibes este consejo una sola vez para ayudarte a empezar.
+
+Dejar de recibir consejos para empezar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Crea un budget dalle tue spese
+Preheader: Inizia da una categoria che usi spesso. Quando crei il budget, puoi esaminare i suggerimenti se ci sono abbastanza dati sulle spese passate.
+
+Ciao,
+
+
+CREA UN BUDGET DALLE TUE SPESE
+
+Inizia da una categoria che usi spesso. Quando crei il budget, puoi esaminare i suggerimenti se ci sono abbastanza dati sulle spese passate.
+
+Crea un budget https://app.wonder.money/en/budgets/wizard/visibility?from=spending&utm_source=wondermoney&utm_medium=email&utm_campaign=goal_first_plan
+
+Ricevi questo consiglio una sola volta per aiutarti a iniziare.
+
+Annulla l'iscrizione ai consigli per iniziare https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Créez un budget à partir de vos dépenses
+Preheader: Commencez par une catégorie que vous utilisez souvent. En créant le budget, vous pourrez consulter des suggestions si votre historique de dépenses est suffisant.
+
+Bonjour,
+
+
+CRÉEZ UN BUDGET À PARTIR DE VOS DÉPENSES
+
+Commencez par une catégorie que vous utilisez souvent. En créant le budget, vous pourrez consulter des suggestions si votre historique de dépenses est suffisant.
+
+Créer un budget https://app.wonder.money/en/budgets/wizard/visibility?from=spending&utm_source=wondermoney&utm_medium=email&utm_campaign=goal_first_plan
+
+Vous recevez ce conseil une seule fois pour vous aider à démarrer.
+
+Se désabonner des conseils de prise en main https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

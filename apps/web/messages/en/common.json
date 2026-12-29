@@ -1,4 +1,8 @@
 {
+  "milestones": {
+    "first_budget": "First budget saved. You can adjust your plan as you go.",
+    "goal_reached": "Goal reached — archive it or set your next target."
+  },
   "importRecovery": {
     "unfinished": "You have an unfinished import.",
     "resume": "Resume import",
@@ -465,6 +469,9 @@
   "activation-step-account": "Connect or add your accounts",
   "activation-step-transactions": "Add your transactions",
   "activation-step-budget": "Build your first budget",
+  "activation-step-spending": "Build a budget from your spending",
+  "activation-step-goal": "Create your first goal",
+  "activation-step-card": "Add a credit card",
   "activation-step-portfolio": "Track your investments",
   "dashboard-insights-title": "Insights",
   "dashboard-insights-empty-description": "Spending insights will appear once we have at least 30 days of transactions.",

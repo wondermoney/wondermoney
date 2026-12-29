@@ -38,7 +38,7 @@ export default function Logo({ className }: { className?: string } = {}) {
       <Linki18n
         href="/"
         className={cn(
-          "flex h-[54px] max-w-full cursor-pointer items-center bg-transparent",
+          "relative flex h-[54px] max-w-full cursor-pointer items-center bg-transparent",
           className,
         )}
       >

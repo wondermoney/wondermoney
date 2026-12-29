@@ -1,4 +1,8 @@
 {
+  "milestones": {
+    "first_budget": "First budget saved. You can adjust your plan as you go.",
+    "goal_reached": "Goal reached — archive it or set your next target."
+  },
   "importRecovery": {
     "bankGuide": "Use a CSV with a header row and columns for date, description and amount. Use the same decimal separator throughout.",
     "tradesGuide": "Include the trade date, ticker or ISIN, buy or sell, quantity and unit price or total. Use the same decimal separator throughout.",
@@ -22,6 +26,8 @@
     "home": "Go home"
   },
   "common": {
+    "next": "Next",
+    "save": "Save",
     "back": "Back",
     "selectDate": "Select a date",
     "clearDate": "Clear date",
@@ -74,6 +80,9 @@
     "accountReadOnly": "You can view this account but not change it."
   },
   "navigation": {
+    "search": "Search",
+    "findPage": "Find a page",
+    "noMatches": "No matching pages",
     "home": "Home",
     "accounts": "Accounts",
     "budgets": "Budgets",
@@ -470,6 +479,9 @@
         "account": "Connect or add your accounts",
         "transactions": "Add your transactions",
         "budget": "Build your first budget",
+        "spending": "Build a budget from your spending",
+        "goal": "Create your first goal",
+        "card": "Add a credit card",
         "portfolio": "Track your investments"
       }
     },

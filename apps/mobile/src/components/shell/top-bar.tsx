@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Image, Modal, Pressable, ScrollView, StyleSheet, useColorScheme, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -30,6 +30,7 @@ export type PersonMenuProps = {
 
 export type TopBarProps = {
   person: PersonMenuProps
+  tools: ReactNode
   /** Current path; drives the section tab row. */
   pathname: string
   /** Called when a section tab is pressed (not the current one). */
@@ -41,11 +42,11 @@ export type TopBarProps = {
 
 /**
  * The app bar on every product page — web's `TopBar.tsx` under `lg`: the Wonder
- * wordmark left, the person's avatar + chevron right (opens `PersonMenu`), a
+ * wordmark left with search, amount privacy and the person's avatar right, a
  * hairline under it, and the current section's pages as underlined tabs
  * (`SectionTabs`) when the section has siblings. Owns the top safe area.
  */
-export function TopBar({ person, pathname, onNavigateSection, onPressLogo, testID = 'app-top-bar' }: TopBarProps) {
+export function TopBar({ person, tools, pathname, onNavigateSection, onPressLogo, testID = 'app-top-bar' }: TopBarProps) {
   const palette = usePalette()
   const { t } = useTranslation()
   const dark = useColorScheme() === 'dark'
@@ -53,7 +54,7 @@ export function TopBar({ person, pathname, onNavigateSection, onPressLogo, testI
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}
-      style={[styles.bar, { backgroundColor: palette.background, borderBottomColor: palette.border }]}
+      style={{ backgroundColor: palette.background }}
       testID={testID}
     >
       <View style={styles.row}>
@@ -65,11 +66,11 @@ export function TopBar({ person, pathname, onNavigateSection, onPressLogo, testI
           style={({ pressed }) => [styles.logoTarget, pressed && styles.pressed]}
           testID="app-top-bar-logo"
         >
-          {/* One wordmark per theme, each matching that theme's primary — the
-              light violet drops under 3:1 on the dark canvas (web Logo.tsx). */}
+          {/* Match web's themed Logo with Image fill in the 96 × 32 top-bar slot.
+              Contain would inset both sides by 4pt and break the left gutter. */}
           <Image
             accessible={false}
-            resizeMode="contain"
+            resizeMode="stretch"
             source={
               dark
                 ? require('@/assets/images/wondermoney-logo-dark.png')
@@ -78,7 +79,11 @@ export function TopBar({ person, pathname, onNavigateSection, onPressLogo, testI
             style={styles.logo}
           />
         </Pressable>
-        <PersonMenu {...person} />
+        <View style={styles.tools}>
+          {tools}
+          <PersonMenu {...person} />
+        </View>
+        <View pointerEvents="none" style={[styles.rule, { backgroundColor: palette.border }]} />
       </View>
       <SectionTabs onNavigate={onNavigateSection} pathname={pathname} />
     </SafeAreaView>
@@ -104,15 +109,16 @@ export function SectionTabs({
   const palette = usePalette()
   const { t } = useTranslation()
   const section = currentSection(pathname)
-  if (!section) return null
+  // Detail screens own their named parent link, including disabled and pending states.
+  if (!section?.pages.some((page) => page.href === pathname)) return null
   const current = currentPage(section, pathname)
 
   return (
     <View
       accessibilityLabel={t(section.labelKey)}
-      style={[styles.tabsBorder, { borderTopColor: palette.border }]}
       testID="section-tabs"
     >
+      <View pointerEvents="none" style={[styles.rule, { backgroundColor: palette.border }]} />
       <ScrollView contentContainerStyle={styles.tabs} horizontal showsHorizontalScrollIndicator={false}>
         {section.pages.map((page) => {
           const active = current?.id === page.id
@@ -127,7 +133,7 @@ export function SectionTabs({
               style={({ pressed }) => [styles.tab, pressed && !active && styles.pressed]}
               testID={`section-tab-${page.id}`}
             >
-              <Text style={{ color: active ? palette.foreground : palette.mutedForeground }} variant="metaStrong">
+              <Text style={{ color: active ? palette.foreground : palette.mutedForeground }} variant="action">
                 {t(page.labelKey)}
               </Text>
               {active ? <View style={[styles.underline, { backgroundColor: palette.primary }]} /> : null}
@@ -141,7 +147,7 @@ export function SectionTabs({
 
 /**
  * The person's menu — web `AccountMenu placement="bar"`: a 32pt initials
- * avatar and a chevron; it opens a 240pt popover under the bar with the name
+ * avatar opens a 240pt popover under the bar with the name
  * and email, Settings, Appearance, Help, the theme switch, Sign out and the
  * version.
  */
@@ -175,13 +181,11 @@ export function PersonMenu({
         accessibilityLabel={t('navigation.openUserMenu')}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        hitSlop={2}
         onPress={() => setOpen(true)}
         style={({ pressed }) => [styles.trigger, pressed && { backgroundColor: palette.accent }]}
         testID="person-menu-trigger"
       >
         <Avatar palette={palette} size={themeTokens.size.avatar} source={displayName || '?'} tone="neutral" />
-        <Icon color={palette.mutedForeground} name="chevron-down" />
       </Pressable>
       <Modal animationType="none" onRequestClose={() => setOpen(false)} transparent visible={open}>
         <Pressable accessibilityLabel={t('common.cancel')} onPress={() => setOpen(false)} style={styles.backdrop}>
@@ -251,7 +255,8 @@ function MenuRow({ icon, label, onPress }: { icon: IconName; label: string; onPr
 }
 
 const styles = StyleSheet.create({
-  bar: { borderBottomWidth: 1 },
+  tools: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1] },
+  rule: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 1 },
   row: {
     height: themeTokens.size.topBar,
     flexDirection: 'row',
@@ -259,22 +264,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: themeTokens.layout.screenPadding,
   },
-  // Web `h-10 w-28`: 112 × 40, contain.
   logoTarget: { height: themeTokens.touchTarget.minimum, justifyContent: 'center' },
-  logo: { width: 112, height: 40 },
+  logo: { width: 96, height: 32 },
   trigger: {
-    height: themeTokens.size.control,
-    minWidth: themeTokens.touchTarget.minimum,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: themeTokens.spacing[2],
-    paddingHorizontal: themeTokens.spacing[2],
-    marginRight: -themeTokens.spacing[2],
+    height: themeTokens.touchTarget.minimum,
+    width: themeTokens.touchTarget.minimum,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
     borderRadius: themeTokens.radius.md,
   },
-  tabsBorder: { borderTopWidth: 1 },
   tabs: { paddingHorizontal: themeTokens.layout.screenPadding, gap: themeTokens.spacing[6] },
-  tab: { height: themeTokens.size.sectionTab, justifyContent: 'center' },
+  tab: { minHeight: themeTokens.size.sectionTab, justifyContent: 'center' },
   underline: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 2 },
   pressed: { opacity: 0.72 },
   backdrop: { flex: 1 },

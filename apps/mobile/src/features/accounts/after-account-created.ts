@@ -12,6 +12,10 @@ export const THEN_IMPORT = 'import'
  */
 export function afterAccountCreated(then: string | string[] | undefined, fallback: string, accountKey: number | null = null): Href {
   const value = Array.isArray(then) ? then[0] : then
+  // The card switch and statement dates belong to the account editor.
+  if (value === 'card' && accountKey !== null) {
+    return { pathname: '/accounts/[accountId]/edit', params: { accountId: String(accountKey) } } as Href
+  }
   if (value === THEN_IMPORT) {
     return (accountKey === null ? '/accounts/transactions/import' : { pathname: '/accounts/transactions/import', params: { accountId: String(accountKey) } }) as Href
   }

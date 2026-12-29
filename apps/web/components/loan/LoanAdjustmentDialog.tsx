@@ -155,6 +155,7 @@ export default function LoanAdjustmentDialog({
 
   return (
     <DrawerDialog
+      mobileForm="single-action"
       open={open}
       onOpenChange={onOpenChange}
       title={adjustment ? t("editTitle") : t("title")}

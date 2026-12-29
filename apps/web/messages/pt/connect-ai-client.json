@@ -1,5 +1,10 @@
 {
   "connectAiClient": {
+    "discovery-title": "Pergunta ao teu assistente de IA sobre as tuas finanças",
+    "discovery-description": "Podes dar ao Claude, ao ChatGPT ou a outro cliente MCP acesso só de leitura através de OAuth. Podes revogar o acesso a qualquer momento.",
+    "discovery-action": "Ver definições de ligação",
+    "discovery-dismiss": "Dispensar sugestão de ligação à IA",
+    "discovery-error": "Não foi possível guardar a tua escolha. Tenta novamente.",
     "title": "Ligar um cliente de IA",
     "description": "Permite que o Claude Desktop, o Cursor ou outro cliente MCP pergunte sobre as tuas finanças. Recebe um token próprio: pode ler os mesmos dados que tu vês, incluindo as tuas contas privadas, e nunca altera nada sozinho.",
     "endpoint": "Endpoint MCP",

@@ -16,12 +16,14 @@ import VisibilityPage from "./visibility/page";
 const navigation = vi.hoisted(() => {
   const push = vi.fn();
   const replace = vi.fn();
-  return { push, replace, router: { push, replace, refresh: () => {} } };
+  return { push, replace, params: new URLSearchParams(), router: { push, replace, refresh: () => {} } };
 });
 
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => navigation.router }));
-// The dependents step uses Next's own router rather than the locale-aware one.
-vi.mock("next/navigation", () => ({ useRouter: () => navigation.router }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => navigation.router,
+  useSearchParams: () => navigation.params,
+}));
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -34,6 +36,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   useBudgetWizardStore.getState().reset();
+  navigation.params.delete("from");
   navigation.push.mockClear();
   navigation.replace.mockClear();
 });
@@ -62,9 +65,11 @@ test("a new budget is a household budget unless the user picks personal", async 
 
   await vi.waitFor(() => assert.deepEqual(navigation.push.mock.calls, [["/budgets/wizard/household"]]));
   assert.equal(useBudgetWizardStore.getState().visibility, "household");
+  assert.equal(useBudgetWizardStore.getState().spendingFirst, false);
 });
 
-test("picking personal on the first step is what the wizard keeps", async () => {
+test("the spending shortcut keeps the personal visibility choice and prioritizes suggestions", async () => {
+  navigation.params.set("from", "spending");
   renderStep(<VisibilityPage />);
 
   await userEvent.click(screen.getByRole("radio", { name: new RegExp(visibilityLabels.personal) }));
@@ -72,6 +77,7 @@ test("picking personal on the first step is what the wizard keeps", async () => 
 
   await vi.waitFor(() => assert.equal(navigation.push.mock.calls.length, 1));
   assert.equal(useBudgetWizardStore.getState().visibility, "personal");
+  assert.equal(useBudgetWizardStore.getState().spendingFirst, true);
 });
 
 test("Continue on the household step saves the size and moves to dependents", async () => {
