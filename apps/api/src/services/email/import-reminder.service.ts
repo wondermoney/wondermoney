@@ -1,7 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { renderImportReminderEmail } from '@wondermoney/react-email';
 
-import { instanceName } from '@config/instance-name';
 import { AppuserAccountType } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { BankConnectionStatus } from '@entity/BankConnection';
@@ -10,17 +9,16 @@ import { TransactionImportSessionStatus } from '@entity/TransactionImportSession
 import { writableAccountToPersonSql } from '@service/account/account-visibility-sql';
 import { recordCommsEmailSent } from '@service/analytics/service-events.service';
 import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
-import { confirmedAddressSql } from '@service/email/confirmed-address';
-import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
+import type { RenderedEmailOutcome } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
 import { IMPORTED_WITHIN, type ReminderMonth, reminderMonth } from '@service/email/import-reminder-window';
-import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
+import { type LifecycleAddress, sendLifecycleEmail, type UnsubscribeFor, verifiedLifecycleAddress } from '@service/email/lifecycle-email';
+import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
 import { noOptionalEmailSince, withinOptionalEmailWeeklyCap } from '@service/email/recent-optional-email';
 import { noArrivalInProgress } from '@service/email/setup-activity';
 import { fromFileSql } from '@service/transaction-import/imported-transaction';
 import { committedReachSql, importedAtSql, reviewedReachSql } from '@service/transaction-import/reached-accounts';
-import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
-import { FRONTEND_URL } from '@utils/constants';
+import type { AccountLanguage } from '@utils/account-language';
 
 /** The reminder's `sent_email` key, one per month: `import-reminder:2026-12` asks for December's statement. */
 export const importReminderEmailType = (month: Pick<ReminderMonth, 'firstDay'>) => `import-reminder:${month.firstDay.slice(0, 7)}`;
@@ -37,7 +35,6 @@ const MAX_UNANSWERED = 2;
 
 export interface ImportReminderDeps {
   em: EntityManager;
-  /** Read for whether this server asks people to confirm their address; the worker's own by default. */
   env?: NodeJS.ProcessEnv;
   limit?: number;
   now: Date;
@@ -46,12 +43,8 @@ export interface ImportReminderDeps {
   spacingMs?: number;
 }
 
-export interface ImportReminderEmailInput {
+export interface ImportReminderEmailInput extends LifecycleAddress {
   accounts: RemindedAccount[];
-  appuserKey: number;
-  emailAddress: string;
-  firstName?: string;
-  language: AccountLanguage;
   /** The first day of the month to import, `yyyy-mm-dd`. */
   month: string;
 }
@@ -161,16 +154,16 @@ const isUnanswered = `not exists (
  * - it does not have the month that ended ({@link hasMonth});
  * - it was not named already in two reminders that went unanswered.
  *
- * The person is active, not the demo account, with import reminders on, a confirmed address where
- * the server asks for one, no import or sync running, no optional email in three days and no quiet
- * email in thirty, and has not been reminded this month. After two reminders in a row with no import
- * at all, or none into what they named, nothing goes until the person imports again.
+ * The person is active, not the demo account, with import reminders on, no import or sync running,
+ * no optional email in three days and no quiet email in thirty, and has not been reminded this month.
+ * After two reminders in a row with no import at all, or none into what they named, nothing goes until
+ * the person imports again.
  *
  * The worker has no tenant context, so this reads every household; membership and the write rule
  * keep each name to someone who may see it. Someone whose mailbox refused this month's reminder
  * comes last, then whoever imported most recently comes first.
  */
-export async function findImportReminderRecipients(em: EntityManager, now: Date, options: { appuserKey?: number; env?: NodeJS.ProcessEnv; limit?: number } = {}): Promise<ImportReminderRecipient[]> {
+export async function findImportReminderRecipients(em: EntityManager, now: Date, options: { appuserKey?: number; limit?: number } = {}): Promise<ImportReminderRecipient[]> {
   const month = reminderMonth(now);
   if (!month) return [];
   const { appuserKey } = options;
@@ -216,7 +209,6 @@ export async function findImportReminderRecipients(em: EntityManager, now: Date,
         and not exists (
           select 1 from "email_notification_preference" "p"
            where "p"."appuser_key" = "a"."appuser_key" and "p"."deleted_at" is null and "p"."import_reminders_enabled" = false)
-        ${confirmedAddressSql(options.env ?? process.env)}
         and ("a"."quiet_email_at" is null or "a"."quiet_email_at" <= ?)
         and ${noRecentEmail.sql}
         and ${withinCap.sql}
@@ -246,27 +238,17 @@ export async function findImportReminderRecipients(em: EntityManager, now: Date,
  */
 export async function sendImportReminderEmail(
   input: ImportReminderEmailInput,
-  unsubscribeFor: (appuserKey: number, category: EmailCategory, language: AccountLanguage) => NotificationUnsubscribe = notificationUnsubscribe,
+  unsubscribeFor: UnsubscribeFor = notificationUnsubscribe,
 ): Promise<RenderedEmailOutcome> {
-  const home = `${FRONTEND_URL.replace(/\/$/u, '')}/${accountLocale(input.language)}`;
-  const unsubscribe = unsubscribeFor(input.appuserKey, EmailCategory.IMPORT_REMINDERS, input.language);
-  const rendered = await renderImportReminderEmail({
-    accounts: input.accounts.map(({ accountKey, name }) => ({ importUrl: `${home}/accounts/${accountKey}?start=import`, ...(name ? { name } : {}) })),
-    brandName: instanceName(),
-    ...(input.firstName ? { firstName: input.firstName } : {}),
-    language: copyLocale(input.language),
-    month: input.month,
-    settingsUrl: `${home}/settings?tab=notifications`,
-    unsubscribeUrl: unsubscribe.url,
-  });
-  return sendRenderedEmail({
-    headers: unsubscribe.headers,
-    html: rendered.html,
-    // One per month: a send the provider accepted but answered with an error is not repeated.
+  return sendLifecycleEmail(input, {
+    campaign: 'import_reminder',
     idempotencyKey: `${importReminderEmailType({ firstDay: input.month })}:${input.appuserKey}`,
-    subject: rendered.subject,
-    text: rendered.text,
-    to: { email: input.emailAddress, ...(input.firstName ? { name: input.firstName } : {}) },
+    renderDetailed: (home, shared) => renderImportReminderEmail({
+      ...shared,
+      accounts: input.accounts.map(({ accountKey, name }) => ({ importUrl: `${home}/accounts/${accountKey}?start=import`, ...(name ? { name } : {}) })),
+      month: input.month,
+    }),
+    unsubscribeFor,
   });
 }
 
@@ -277,9 +259,9 @@ export async function sendImportReminderEmail(
  * read again here, and those are the ones the email names. Giving it back forgets the accounts and
  * leaves the row as refused, which puts the person last in the next runs.
  */
-async function claimImportReminder(em: EntityManager, recipient: ImportReminderRecipient, now: Date, month: ReminderMonth, env?: NodeJS.ProcessEnv): Promise<EmailClaim | null> {
+async function claimImportReminder(em: EntityManager, recipient: ImportReminderRecipient, now: Date, month: ReminderMonth): Promise<EmailClaim | null> {
   const connection = em.getConnection();
-  const [due] = await findImportReminderRecipients(em, now, { appuserKey: recipient.appuserKey, env });
+  const [due] = await findImportReminderRecipients(em, now, { appuserKey: recipient.appuserKey });
   if (!due) return null;
   recipient.accounts = due.accounts;
   const claimed = await connection.execute<{ sentEmailKey: number }>(
@@ -314,11 +296,11 @@ async function claimImportReminder(em: EntityManager, recipient: ImportReminderR
 
 /** One run: the next {@link IMPORT_REMINDER_BATCH_SIZE} people due the reminder get it ({@link sendClaimedEmails} has what each outcome does). */
 export async function sendImportReminders(deps: ImportReminderDeps): Promise<ClaimedEmailRun> {
-  const { em, env, now } = deps;
+  const { em, now } = deps;
   const month = reminderMonth(now);
   const send = deps.send ?? sendImportReminderEmail;
   return sendClaimedEmails({
-    claim: (recipient, tx) => month ? claimImportReminder(tx, recipient, now, month, env) : Promise.resolve(null),
+    claim: (recipient, tx) => month ? claimImportReminder(tx, recipient, now, month) : Promise.resolve(null),
     em,
     label: 'Import reminder',
     onAccepted: async (recipient) => {
@@ -326,14 +308,15 @@ export async function sendImportReminders(deps: ImportReminderDeps): Promise<Cla
         em,
         { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: recipient.analyticsObjectedAt, externalUserId: recipient.externalUserId },
         { campaign: 'import_reminder', category: EmailCategory.IMPORT_REMINDERS, locale: recipient.language },
-        { deliveryKey: month?.firstDay ?? '', env },
+        { deliveryKey: month?.firstDay ?? '', env: deps.env },
       );
     },
-    recipients: await findImportReminderRecipients(em, now, { env, limit: deps.limit }),
-    send: (recipient) => send({
+    recipients: await findImportReminderRecipients(em, now, { limit: deps.limit }),
+    send: async (recipient) => send({
       accounts: recipient.accounts,
       appuserKey: recipient.appuserKey,
       emailAddress: recipient.emailAddress,
+      emailVerified: await verifiedLifecycleAddress(em, recipient),
       ...(recipient.firstName?.trim() ? { firstName: recipient.firstName.trim() } : {}),
       language: recipient.language,
       month: month?.firstDay ?? '',

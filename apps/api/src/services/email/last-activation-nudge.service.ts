@@ -1,21 +1,18 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { renderLastActivationNudgeEmail } from '@wondermoney/react-email';
 
-import { instanceName } from '@config/instance-name';
 import { AppuserAccountType } from '@entity/Appuser';
 import { visibleAccountToPersonSql } from '@service/account/account-visibility-sql';
 import { recordCommsEmailSent } from '@service/analytics/service-events.service';
 import { ACTIVATION_NUDGE_EMAIL_TYPE } from '@service/email/activation-nudge.service';
 import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
-import { confirmedAddressSql } from '@service/email/confirmed-address';
-import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
+import type { RenderedEmailOutcome } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
-import { supportInbox } from '@service/email/email-transport';
-import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
+import { type LifecycleAddress, sendLifecycleEmail, type UnsubscribeFor, verifiedLifecycleAddress } from '@service/email/lifecycle-email';
+import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
 import { withinOptionalEmailWeeklyCap } from '@service/email/recent-optional-email';
 import { noArrivalInProgress, noSetupStepSince } from '@service/email/setup-activity';
-import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
-import { FRONTEND_URL } from '@utils/constants';
+import type { AccountLanguage } from '@utils/account-language';
 
 /** The last reminder's `sent_email` key: one row per person, so it goes once. */
 export const LAST_ACTIVATION_NUDGE_EMAIL_TYPE = 'activation-nudge-last:v1';
@@ -41,7 +38,6 @@ export const LAST_ACTIVATION_NUDGE_BATCH_SIZE = 300;
 
 export interface LastActivationNudgeDeps {
   em: EntityManager;
-  /** Read for whether this server asks people to confirm their address; the worker's own by default. */
   env?: NodeJS.ProcessEnv;
   importAvailable: boolean;
   limit?: number;
@@ -51,13 +47,9 @@ export interface LastActivationNudgeDeps {
   spacingMs?: number;
 }
 
-export interface LastActivationNudgeEmailInput {
-  appuserKey: number;
-  emailAddress: string;
-  firstName?: string;
+export interface LastActivationNudgeEmailInput extends LifecycleAddress {
   /** Whether the server can import files (file storage is configured); without it the import is left out. */
   importAvailable: boolean;
-  language: AccountLanguage;
   start: LastActivationNudgeStart;
 }
 
@@ -126,16 +118,16 @@ function nothingArrived(now: Date): { params: unknown[]; sql: string } {
  * The people due the last reminder at `now`: created at least three days earlier, sent the first
  * reminder between two and five days earlier (the provider took it: a send that was refused, or whose
  * answer never came, does not count), active and not deleted, not the demo account, not opted out of
- * tips to get started (nor of every optional email), with a confirmed address where the server asks
- * for one, a member who can add an account (not a household viewer), with no setup step or import
- * worked on in the last hour, never sent it before, and with no data ({@link nothingArrived}).
+ * tips to get started (nor of every optional email), a member who can add an account (not a household
+ * viewer), with no setup step or import worked on in the last hour, never sent it before, and with no
+ * data ({@link nothingArrived}).
  *
  * First reminders that said they were the only one have a key of their own, and lead to none.
  *
  * The worker has no tenant context, so this reads every household; ownership and membership keep
  * the account a link opens, and what decides the links, to what the person sees in their own.
  */
-export async function findLastActivationNudgeRecipients(em: EntityManager, now: Date, limit = LAST_ACTIVATION_NUDGE_BATCH_SIZE, env: NodeJS.ProcessEnv = process.env): Promise<LastActivationNudgeRecipient[]> {
+export async function findLastActivationNudgeRecipients(em: EntityManager, now: Date, limit = LAST_ACTIVATION_NUDGE_BATCH_SIZE): Promise<LastActivationNudgeRecipient[]> {
   const ago = (ms: number) => new Date(now.getTime() - ms);
   const noData = nothingArrived(now);
   const quietSince = ago(LAST_ACTIVATION_NUDGE_QUIET_MS);
@@ -165,7 +157,6 @@ export async function findLastActivationNudgeRecipients(em: EntityManager, now: 
         and "a"."deleted_at" is null and "a"."record_active" = true and "a"."account_type" <> ?
         and "a"."marketing_opt_out" is null
         and "a"."last_activation_email_at" is null
-        ${confirmedAddressSql(env)}
         and coalesce("p"."growth_emails_enabled", true)
         and "home"."tenant_key" is not null
         and ${noRecentSetupStep.sql}
@@ -214,29 +205,13 @@ function startLinks(start: LastActivationNudgeStart, home: string, importAvailab
  */
 export async function sendLastActivationNudgeEmail(
   input: LastActivationNudgeEmailInput,
-  unsubscribeFor: (appuserKey: number, category: EmailCategory, language: AccountLanguage) => NotificationUnsubscribe = notificationUnsubscribe,
+  unsubscribeFor: UnsubscribeFor = notificationUnsubscribe,
 ): Promise<RenderedEmailOutcome> {
-  const home = `${FRONTEND_URL.replace(/\/$/u, '')}/${accountLocale(input.language)}`;
-  const unsubscribe = unsubscribeFor(input.appuserKey, EmailCategory.GROWTH, input.language);
-  const inbox = supportInbox();
-  const rendered = await renderLastActivationNudgeEmail({
-    ...startLinks(input.start, home, input.importAvailable),
-    brandName: instanceName(),
-    ...(input.firstName ? { firstName: input.firstName } : {}),
-    language: copyLocale(input.language),
-    replyEnabled: Boolean(inbox),
-    settingsUrl: `${home}/settings?tab=notifications`,
-    unsubscribeUrl: unsubscribe.url,
-  });
-  return sendRenderedEmail({
-    headers: unsubscribe.headers,
-    html: rendered.html,
-    // One per person: a send the provider accepted but answered with an error is not repeated.
+  return sendLifecycleEmail(input, {
+    campaign: 'activation_last_reminder',
     idempotencyKey: `${LAST_ACTIVATION_NUDGE_EMAIL_TYPE}:${input.appuserKey}`,
-    ...(inbox ? { replyTo: { email: inbox } } : {}),
-    subject: rendered.subject,
-    text: rendered.text,
-    to: { email: input.emailAddress, ...(input.firstName ? { name: input.firstName } : {}) },
+    renderDetailed: (home, shared) => renderLastActivationNudgeEmail({ ...shared, ...startLinks(input.start, home, input.importAvailable) }),
+    unsubscribeFor,
   });
 }
 
@@ -303,10 +278,11 @@ export async function sendLastActivationNudges(deps: LastActivationNudgeDeps): P
         { env: deps.env },
       );
     },
-    recipients: await findLastActivationNudgeRecipients(em, deps.now, deps.limit, deps.env),
-    send: (recipient) => send({
+    recipients: await findLastActivationNudgeRecipients(em, deps.now, deps.limit),
+    send: async (recipient) => send({
       appuserKey: recipient.appuserKey,
       emailAddress: recipient.emailAddress,
+      emailVerified: await verifiedLifecycleAddress(em, recipient),
       ...(recipient.firstName?.trim() ? { firstName: recipient.firstName.trim() } : {}),
       importAvailable: deps.importAvailable,
       language: recipient.language,
