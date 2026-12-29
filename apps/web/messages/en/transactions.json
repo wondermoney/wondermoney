@@ -222,6 +222,20 @@
       "loan-repayment": "The bank’s date or amount doesn’t fit the loan repayment linked to your entry. Adjust the repayment first, then match them."
     }
   },
+  "bankWait": {
+    "expected-balance": "Expected balance",
+    "what-it-is": "The bank’s balance plus what you added that the bank hasn’t sent yet.",
+    "bank-balance": "Bank’s balance",
+    "waiting": "Waiting for the bank",
+    "not-sent": "Not sent by the bank",
+    "in-balance": "Already in the bank’s balance",
+    "not-in-balance": "Not in the bank’s balance yet",
+    "note-waiting": "Counted in the expected balance for 7 days from its date, or until the bank sends it.",
+    "note-upcoming": "Counts in the expected balance from its date on.",
+    "note-not-sent": "The bank didn’t send it within 7 days, so it no longer counts in the expected balance.",
+    "note-not-sent-answer": "Match it with the bank’s transaction, or say it is already in the bank’s balance.",
+    "changed": "This entry has changed, so your answer wasn’t saved."
+  },
   "transactionAttachments": {
     "label": "Attachments",
     "description": "Receipts, invoices and warranties, kept with this transaction.",

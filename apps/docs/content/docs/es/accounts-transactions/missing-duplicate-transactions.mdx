@@ -30,6 +30,8 @@ Cuando WonderMoney no sugiere nada, por ejemplo porque los importes son distinto
 
 Si la transacción del banco está vinculada a un pago de préstamo, un reembolso, un grupo de gastos, un plan de cuotas o un objetivo, WonderMoney indica qué vínculo debes quitar antes. Vincularlas no cambia el saldo actual de la cuenta, y necesitas poder editar la cuenta para vincular sus transacciones.
 
+Hasta que el banco envía el pago, la transacción que registraste cuenta en el [saldo esperado](/es/docs/accounts-transactions/understand-transactions#saldo-esperado) de la cuenta durante 7 días desde su fecha. **Es el mismo** termina esa espera, porque el banco ya lo ha enviado. **Conservar los dos** no: indica que el banco aún no ha enviado el pago que registraste.
+
 ## Antes de empezar
 
 Confirma la cuenta, el intervalo de fechas y los filtros de categoría antes de buscar en profundidad. Si la conexión bancaria está desactualizada, actualízala primero.
@@ -56,6 +58,7 @@ Después de corregir el problema, vuelve a comprobar la cuenta tras la próxima 
 ## Problemas comunes
 
 - Se añadió una entrada manual antes de que llegara la importación bancaria, y una pista sugiere que puede ser un duplicado.
+- Una transacción que registraste muestra **No enviado por el banco**: han pasado 7 días y el banco no la ha enviado. Vincúlala con la transacción del banco o indica que ya está en el saldo del banco.
 - Una transacción pendiente salió de la lista porque el banco nunca la confirmó y caducó.
 - El banco omitió una transacción hasta la siguiente actualización.
 - El filtro de fechas incorrecto hizo que la transacción pareciera en falta.

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 
 import {
   Sheet,
@@ -54,11 +54,26 @@ export function InspectorDrawer({
   children,
   className,
 }: InspectorDrawerProps) {
+  const openedFrom = useRef<Element | null>(null);
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
         className={cn("flex w-full flex-col gap-0 sm:max-w-md", className)}
+        onOpenAutoFocus={() => {
+          openedFrom.current = document.activeElement;
+        }}
+        onCloseAutoFocus={(event) => {
+          // The sheet has no trigger of its own to give the focus back to. An action that opened
+          // something else has moved it already.
+          event.preventDefault();
+          if (
+            document.activeElement === document.body &&
+            openedFrom.current instanceof HTMLElement
+          )
+            openedFrom.current.focus();
+        }}
       >
         <SheetHeader className="space-y-2 pb-4">
           {objectType ? (

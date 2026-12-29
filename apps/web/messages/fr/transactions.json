@@ -222,6 +222,20 @@
       "loan-repayment": "La date ou le montant de la banque ne correspond pas au remboursement de prêt associé à votre saisie. Ajustez d’abord ce remboursement, puis rapprochez-les."
     }
   },
+  "bankWait": {
+    "expected-balance": "Solde attendu",
+    "what-it-is": "Le solde de la banque plus ce que vous avez ajouté et que la banque n’a pas encore envoyé.",
+    "bank-balance": "Solde de la banque",
+    "waiting": "En attente de la banque",
+    "not-sent": "Non envoyé par la banque",
+    "in-balance": "Déjà dans le solde de la banque",
+    "not-in-balance": "Pas encore dans le solde de la banque",
+    "note-waiting": "Compté dans le solde attendu pendant 7 jours à partir de sa date, ou jusqu’à ce que la banque l’envoie.",
+    "note-upcoming": "Compté dans le solde attendu à partir de sa date.",
+    "note-not-sent": "La banque ne l’a pas envoyé sous 7 jours : il ne compte plus dans le solde attendu.",
+    "note-not-sent-answer": "Rapprochez-le de la transaction de la banque ou indiquez qu’il est déjà dans le solde de la banque.",
+    "changed": "Votre saisie a changé : votre réponse n’a pas été enregistrée."
+  },
   "transactionAttachments": {
     "label": "Pièces jointes",
     "description": "Reçus, factures et garanties, conservés avec cette transaction.",

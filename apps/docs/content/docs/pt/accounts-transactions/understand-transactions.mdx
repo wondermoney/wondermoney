@@ -97,7 +97,7 @@ Os períodos da página de contas também seguem o teu calendário: **1 mês** c
 
 ## Saldo inicial
 
-As transações de uma conta terminam com uma linha **Saldo inicial**, abaixo da transação mais antiga: o que a conta tinha antes dela. O saldo inicial mais todas as transações liquidadas é o saldo da conta.
+As transações de uma conta terminam com uma linha **Saldo inicial**, abaixo da transação mais antiga: o que a conta tinha antes dela. O saldo inicial mais todas as transações liquidadas é o saldo da conta, sem contar as que [o banco ainda não enviou](#saldo-esperado).
 
 A linha aparece quando o intervalo de datas chega à transação mais antiga da conta e não há outro filtro ativo, na página de transações da própria conta e quando a lista de todas as contas está filtrada por uma só. Não é uma transação. Nunca conta como receita nem como despesa, e nenhum relatório, total, categoria ou exportação a inclui.
 
@@ -105,6 +105,25 @@ A linha aparece quando o intervalo de datas chega à transação mais antiga da 
 - **Numa conta manual ou importada**, podes corrigi-lo. Abre a linha, introduz o saldo e escolhe **Guardar** (na aplicação móvel, **Guardar alterações**). O WonderMoney recalcula então o saldo depois de cada transação e o da conta. Quem só pode ver a conta não o pode alterar.
 
 Não adiciones um saldo inicial como transação numa conta ligada ao banco. O saldo do banco já inclui esse dinheiro, por isso a transação contaria como uma receita que nunca tiveste, e o saldo inicial desceria o mesmo valor.
+
+## Saldo esperado
+
+O saldo de uma conta ligada ao banco é o valor que o banco comunica. Quando registas um pagamento à mão ou a partir de um recibo antes de o banco o enviar, esse valor ainda não o inclui. A página da conta mostra então um segundo valor, mais pequeno, por baixo do saldo: o **Saldo esperado**, que é o saldo do banco mais o que adicionaste e o banco ainda não enviou. Seleciona-o para veres o saldo do banco, cada transação que conta e o total. Quando os dois são iguais, só aparece o saldo.
+
+Uma transação que registaste conta durante 7 dias a partir da sua data, e uma com data futura conta a partir dessa data. Entretanto, na lista aparece **À espera do banco**. Deixa de contar mais cedo quando:
+
+- o banco envia o pagamento e [associas os dois](/pt/docs/accounts-transactions/missing-duplicate-transactions#uma-transação-que-registaste-e-a-cópia-do-banco);
+- indicas que o saldo do banco já a inclui. Alguns bancos baixam o saldo antes de enviarem o pagamento. Abre a transação, ou o menu da sua linha, e escolhe **Já está no saldo do banco**. Para voltares atrás, escolhe **Ainda não está no saldo do banco**;
+- importas um extrato que mostra o pagamento, deixas essa linha de fora por ser duplicada e o saldo do banco é desse dia ou posterior;
+- a eliminas ou ocultas.
+
+Passados 7 dias, a transação deixa de contar e na lista aparece **Não enviado pelo banco**. Continuas a poder associá-la, ou indicar que já está no saldo do banco. O WonderMoney não decide isso por ti. Quem só pode ver a conta vê tudo isto, mas não pode responder.
+
+- **Todos os outros valores continuam a ser os do banco.** O saldo e o saldo disponível da conta, o património líquido, a página inicial e as previsões não contam com a transação. As despesas, os orçamentos e os relatórios contam-na como qualquer outra, como sempre fizeram.
+- **A transação não tem saldo acumulado** enquanto espera, nem quando fica marcada como **Não enviado pelo banco**. Passa a ter quando a associas ou indicas que está no saldo do banco.
+- **Quando desligas o banco**, já nenhum banco vai enviar estas transações, por isso as que ainda esperavam ou não foram enviadas passam a ser transações normais, com saldo acumulado. O saldo da conta continua a ser o último que o banco comunicou, e o saldo esperado desaparece. Uma ligação que só precisa de ser renovada não altera nada.
+
+As transações importadas de um ficheiro nunca esperam pelo banco, nem as que registaste antes de o WonderMoney ter o saldo esperado. Numa conta que manténs à mão, o saldo já acompanha as tuas transações. Na aplicação móvel, isto funciona nas versões posteriores à 1.0.26.
 
 ## Totais
 

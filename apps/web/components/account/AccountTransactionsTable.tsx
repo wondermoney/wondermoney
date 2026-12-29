@@ -14,6 +14,8 @@ import {
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import React, {
+  type Dispatch,
+  type SetStateAction,
   useCallback,
   useEffect,
   useMemo,
@@ -38,6 +40,7 @@ import {
 } from "@/components/ui/Table/features";
 import { useRouter } from "@/i18n/navigation";
 import { accountAccessErrorKey } from "@/lib/account/access-error-messages";
+import { bankWaitAnswer } from "@/lib/account/bank-wait";
 import { dayBreaks, distinctMerchant, monthBreaks } from "@/lib/account/ledger";
 import { isOpeningBalance } from "@/lib/account/real-transactions";
 import { needsReview } from "@/lib/account/transaction-match";
@@ -115,6 +118,13 @@ import {
   AccountTransactionEditSheet,
   type FundGoalTransactionRequest,
 } from "./AccountTransactionEditSheet";
+import {
+  bankWaitAnswerKey,
+  BankWaitBadge,
+  BankWaitMenuItem,
+  BankWaitStatus,
+  useBankWaitAnswer,
+} from "./BankWait";
 import { LedgerDateCell, LedgerMonthLabel } from "./LedgerCells";
 import { OpeningBalanceDetails } from "./OpeningBalanceDetails";
 import { TransactionAmount, transactionDisplayAmount } from "./TransactionAmount";
@@ -208,6 +218,15 @@ interface AccountTransactionTableProps {
    * inspector, and they cannot be selected for a bulk change.
    */
   readOnlyAccountKeys?: ReadonlySet<number>;
+  /** Every row the page loaded, when the table lists only some: their details can be opened too. */
+  loadedTransactions?: Transaction[];
+  /**
+   * The transaction whose details are open, for a page that opens one from elsewhere on it. Without
+   * it the table keeps this itself.
+   */
+  inspectedTransaction?: Transaction | null;
+  /** That page's state setter. One that changes between renders would rebuild every row. */
+  onInspectedTransactionChange?: Dispatch<SetStateAction<Transaction | null>>;
 }
 
 /** Money in is green, beside its plus; money out, and an opening balance, stay plain. */
@@ -247,6 +266,9 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
       onServerFiltersChange,
       selectionFilter,
       readOnlyAccountKeys = NO_READ_ONLY_ACCOUNTS,
+      loadedTransactions = transactions,
+      inspectedTransaction: inspectedTransactionProp,
+      onInspectedTransactionChange,
     }) => {
       const t = useTranslations();
       const formatShortDate = useFormatShortDate();
@@ -487,8 +509,16 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
        * shown. It opens over the list, so
        * the table keeps its scroll position, its filters and its page.
        */
-      const [inspectedTransaction, setInspectedTransaction] =
+      const [ownInspectedTransaction, setOwnInspectedTransaction] =
         useState<Transaction | null>(null);
+      const inspectedTransaction =
+        inspectedTransactionProp === undefined
+          ? ownInspectedTransaction
+          : inspectedTransactionProp;
+      // Must keep its identity (so not useControllableState): the columns depend on it, and new
+      // columns remount every cell, taking the focus from the badge that opened the drawer.
+      const setInspectedTransaction =
+        onInspectedTransactionChange ?? setOwnInspectedTransaction;
       const inspectsOpeningBalance =
         inspectedTransaction !== null && isOpeningBalance(inspectedTransaction);
 
@@ -530,14 +560,21 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
        */
       const loadedTransaction = useCallback(
         (transactionKey: number) =>
-          transactions.find((tx) => tx.transactionKey === transactionKey) ??
-          null,
-        [transactions],
+          loadedTransactions.find(
+            (tx) => tx.transactionKey === transactionKey,
+          ) ?? null,
+        [loadedTransactions],
       );
+      // The drawer holds a snapshot of the row. How an entry stands with the bank, and the balance
+      // that follows from it, are the refetched row's, so an answer given here shows here.
+      const inspectedRow =
+        inspectedTransaction &&
+        (loadedTransaction(inspectedTransaction.transactionKey) ??
+          inspectedTransaction);
       const openLinkedTransaction = useCallback(
         (from: Transaction, transactionKey: number) =>
           setInspectedTransaction(loadedTransaction(transactionKey) ?? from),
-        [loadedTransaction],
+        [loadedTransaction, setInspectedTransaction],
       );
 
       const onDateRangeFilterChange = useCallback(
@@ -547,6 +584,11 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
         },
         [setTransactionDateRange],
       );
+
+      const { answer: answerBankWait, isPending: isAnsweringBankWait } =
+        useBankWaitAnswer();
+      const inspectedBankWaitAnswer =
+        inspectedRow && bankWaitAnswer(inspectedRow);
 
       const onNeedsReviewFilterChange = useCallback(() => {
         setNeedsReviewFilter((value) => !value);
@@ -623,6 +665,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                   {t("transactionMatch.action")}
                 </DropdownMenuItem>
               ) : null}
+              <BankWaitMenuItem transaction={transaction} />
               <DropdownMenuItem
                 className="text-destructive-text flex items-center gap-2"
                 onClick={(e) => {
@@ -638,7 +681,9 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
         [t, openEditTransactionModal, openDeleteTransactionModal, openMatch],
       );
 
-      const MobileTransactionsList = () => {
+      // Called, not rendered as a component: declared here, it would be a new one on every render and
+      // rebuild the list, taking the focus from the row that opened the drawer.
+      const mobileTransactionsList = () => {
         const dates = mobileTransactions.map((transaction) =>
           transactionDisplayDate(transaction.transactionDate),
         );
@@ -794,6 +839,12 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                           <TagChipList
                             tags={transaction.tags}
                             className="mt-1"
+                          />
+                          <BankWaitBadge
+                            transaction={transaction}
+                            // A 20px chip with a 44px hit area, the touch floor.
+                            className="relative mt-1 mr-1 after:absolute after:-inset-3 after:content-['']"
+                            onOpen={() => setInspectedTransaction(transaction)}
                           />
                           <TransactionMatchBadge
                             transaction={transaction}
@@ -1032,6 +1083,13 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                         {/* One installment of a card plan: "3/12", linking to the plan. */}
                         <InstallmentBadge
                           installment={info.row.original.installment}
+                        />
+                        {/* Typed here and not sent by the bank yet: opens what that means. */}
+                        <BankWaitBadge
+                          transaction={info.row.original}
+                          onOpen={() =>
+                            setInspectedTransaction(info.row.original)
+                          }
                         />
                         {/* Maybe entered twice, by hand and by the bank: opens the two side by side. */}
                         <TransactionMatchBadge
@@ -1363,6 +1421,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
           withAccountName,
           openLinkedTransaction,
           openMatch,
+          setInspectedTransaction,
           canEditRow,
           showMembers,
         ],
@@ -2114,6 +2173,24 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                       {t("transactionMatch.action")}
                     </Button>
                   ) : null}
+                  {inspectedBankWaitAnswer !== null ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      loading={isAnsweringBankWait}
+                      onClick={() =>
+                        void answerBankWait(
+                          inspectedTransaction.transactionKey,
+                          inspectedBankWaitAnswer,
+                        )
+                      }
+                    >
+                      <Landmark className="mr-2 size-3.5" />
+                      {t(
+                        `bankWait.${bankWaitAnswerKey(inspectedBankWaitAnswer)}`,
+                      )}
+                    </Button>
+                  ) : null}
                   {/* A charge on a card with plans that pays no installment yet. */}
                   <TransactionInstallmentLinkAction
                     key={inspectedTransaction.transactionKey}
@@ -2146,6 +2223,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                 }
               />
             ) : null}
+            {inspectedRow ? <BankWaitStatus transaction={inspectedRow} /> : null}
             {inspectedTransaction && !inspectsOpeningBalance ? (
               <PropertyList
                 items={[
@@ -2230,7 +2308,10 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                     label: t("balance"),
                     value: (
                       <Amount
-                        value={inspectedTransaction.appuserCurrencyBalance}
+                        value={
+                          (inspectedRow ?? inspectedTransaction)
+                            .appuserCurrencyBalance
+                        }
                         currency={inspectedTransaction.appuserCurrencyKey.code}
                         className="font-mono"
                       />
@@ -2281,7 +2362,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
             ) : null}
           </InspectorDrawer>
 
-          <MobileTransactionsList />
+          {mobileTransactionsList()}
           {!!withMultiSelectRow && (
             <TransactionReviewControl
               transactions={selectedTransactions}

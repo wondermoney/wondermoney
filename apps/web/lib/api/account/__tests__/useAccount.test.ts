@@ -1,15 +1,46 @@
 import assert from "node:assert/strict";
 
 import type { AxiosInstance } from "axios";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { getAccount, normalizeAccountResponse } from "../useAccount";
+import { getAccounts } from "../useAccounts";
+import { getAccountTransactions } from "../useAccountTransactions";
+import { getTransactions } from "../useTransactions";
 
 const requiredAccountFields = {
   accountKey: 132,
   currencyKey: { code: "EUR" },
   accountOwnerAppuserKey: { currencyKey: { code: "USD" } },
 };
+
+test("asks for the account by the viewer's days, which decide what still waits for the bank", async () => {
+  const timeZone = vi
+    .spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions")
+    .mockReturnValue({ timeZone: "Pacific/Auckland" } as never);
+  const get = vi.fn(async (_url: string, _config?: { params: unknown }) => ({
+    data: { account: requiredAccountFields, accounts: [], transactions: [] },
+  }));
+  const apiClient = { get } as unknown as AxiosInstance;
+  const read = async () => {
+    get.mockClear();
+    await getAccount(132, apiClient);
+    await getAccounts(apiClient);
+    await getTransactions({}, apiClient);
+    await getAccountTransactions({ accountId: 132 }, apiClient);
+    return get.mock.calls.map(([, config]) =>
+      (config?.params as { timezone?: string }).timezone,
+    );
+  };
+
+  // The server doesn't know the viewer's time zone, and says none.
+  assert.deepEqual(await read(), Array(4).fill(undefined));
+  vi.stubGlobal("window", {});
+  assert.deepEqual(await read(), Array(4).fill("Pacific/Auckland"));
+
+  vi.unstubAllGlobals();
+  timeZone.mockRestore();
+});
 
 test("fetches account by id without mutating the route parameter", async () => {
   const requestedUrls: string[] = [];
@@ -132,6 +163,7 @@ test("supports finalized detail payloads", async () => {
     bankUnavailableSince: null,
     csvImportFormat: "generic",
     availableBalance: null,
+    expectedBalance: null,
     syncStatus: null,
     fxStatus: null,
     fxRateDate: null,

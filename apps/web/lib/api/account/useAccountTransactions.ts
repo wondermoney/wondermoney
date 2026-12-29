@@ -6,6 +6,8 @@ import {
 } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
+import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
+
 import api from "../api";
 import { transactionDateRangeParams } from "../date-range";
 import type { Transaction } from "./useTransactions";
@@ -55,6 +57,8 @@ export async function getAccountTransactions(
     values && values.length > 0 ? values.join(",") : undefined;
   const _params = {
     ...rest,
+    // Without a date range too: an entry waits for the bank by the viewer's days.
+    ...viewerTimeZoneParams(),
     ...transactionDateRangeParams({ fromDate, toDate }),
     categoryKeys: list(params.categoryKeys),
     tagKeys: list(params.tagKeys),
