@@ -24,6 +24,7 @@ export default function useCreatePortfolioImportSession() {
       api.post<PortfolioImportSessionCreateResponse>(
         buildCreatePortfolioImportSessionUrl(portfolioId),
         buildCreatePortfolioImportSessionPayload({ brokerId, importType }),
+        { timeout: 30_000 },
       ),
   });
 }

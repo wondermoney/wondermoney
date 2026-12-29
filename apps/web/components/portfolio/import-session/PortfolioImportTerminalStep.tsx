@@ -72,13 +72,20 @@ export function PortfolioImportTerminalStep({
 
   if (isFailedTerminalStatus) {
     const readerBusy = summary?.failureClass === "rate_limited";
+    const recovery = status === "expired" ? "import-review-expired"
+      : status === "cancelled" ? "portfolio-import-status-cancelled"
+      : readerBusy ? "import-reader-busy"
+      : summary?.failureClass === "empty_file" ? "portfolio-import-empty"
+      : ["size_limit", "too_many_rows"].includes(summary?.failureClass ?? "") ? "portfolio-import-large"
+      : ["unsupported_file", "columns_not_found", "unreadable"].includes(summary?.failureClass ?? "") ? "portfolio-import-unsupported"
+      : undefined;
     return (
       <section aria-live="polite" role="status" className="flex flex-col gap-3 text-center">
         <div className="flex min-h-32 flex-col items-center justify-center gap-2">
           <p className="text-foreground text-sm font-medium leading-6">
-            {t(readerBusy ? "import-reader-busy" : "portfolio-import-terminal-failed")}
+            {t(recovery ?? "portfolio-import-terminal-failed")}
           </p>
-          {!readerBusy && failureReason ? (
+          {!recovery && failureReason ? (
             <p className="text-muted-foreground max-w-2xl text-sm leading-6">
               {t("portfolio-import-terminal-failure-reason", { reason: failureReason })}
             </p>

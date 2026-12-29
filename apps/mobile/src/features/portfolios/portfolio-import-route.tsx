@@ -1,5 +1,6 @@
 import * as DocumentPicker from 'expo-document-picker'
 import { type Href, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useColorScheme } from 'react-native'
 
@@ -11,7 +12,7 @@ import { PortfolioImportScreen } from './portfolio-import-screen'
 import { parsePortfolioId } from './portfolios-contract'
 import { usePortfolioImport, usePortfolioImportExistingAssets } from './use-portfolio-import'
 
-const IMPORT_MIME_TYPES = ['text/csv', 'text/comma-separated-values', 'application/vnd.ms-excel']
+const IMPORT_MIME_TYPES = ['text/csv', 'text/comma-separated-values', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
 const BLOCKING_PHASES = new Set(['uploading', 'parsing', 'mapping', 'confirming'])
 
 export function PortfolioImportRoute() {
@@ -20,6 +21,7 @@ export function PortfolioImportRoute() {
   const router = useRouter()
   const { t } = useTranslation()
   const palette = themeTokens.colors[useColorScheme() === 'dark' ? 'dark' : 'light']
+  const picking = useRef(false)
   const importState = usePortfolioImport(portfolioId ?? 1)
   const reviewing = portfolioId !== null && importState.state.phase === 'review' && groupsNeedingReview(importState.state.preview.assetGroups).length > 0
   const existingAssets = usePortfolioImportExistingAssets(portfolioId ?? 1, reviewing)
@@ -49,10 +51,21 @@ export function PortfolioImportRoute() {
   }
 
   const pickFile = async () => {
-    const result = await DocumentPicker.getDocumentAsync({ type: IMPORT_MIME_TYPES })
-    const picked = result.canceled ? null : result.assets[0]
-    if (!picked) return
-    await importState.start({ uri: picked.uri, name: picked.name })
+    if (picking.current) return
+    picking.current = true
+    let result: DocumentPicker.DocumentPickerResult
+    try {
+      result = await DocumentPicker.getDocumentAsync({ type: IMPORT_MIME_TYPES })
+    } catch {
+      importState.pickerFailed()
+      return
+    } finally {
+      picking.current = false
+    }
+    if (result.canceled) return
+    const picked = result.assets[0]
+    if (!picked) return importState.pickerFailed()
+    await importState.start({ uri: picked.uri, name: picked.name, size: picked.size })
   }
 
   return (
@@ -61,6 +74,8 @@ export function PortfolioImportRoute() {
       onPickFile={pickFile}
       onConfirm={importState.confirm}
       onReset={importState.reset}
+      onRetryPreview={importState.retryPreview}
+      onSubmitColumns={importState.submitColumns}
       onRetryMatch={importState.retryMatch}
       onBack={back}
       onResolveAssetGroups={importState.resolveAssetGroups}

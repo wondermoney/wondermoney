@@ -1,3 +1,4 @@
+import { strToU8, zipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -10,6 +11,7 @@ import type { transactionImport } from '@wondermoney/shared';
 import { addAccount, addPartner, addShare, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { pgBossJobWithMetadata } from '@app/__tests__/__helpers__/pgboss-job';
+import { handWrittenXlsx, STATEMENT_CELLS } from '@app/__tests__/__helpers__/xlsx-fixtures';
 import { DI } from '@app/database/di';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { handleTransactionImportJob } from '@app/jobs/transaction-import.worker';
@@ -35,6 +37,7 @@ import { deleteTransactions } from '@service/transaction/transaction-deletion.se
 import { ConflictError, ForbiddenError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 
+import { previewImportFile } from '../import-preview.service';
 import { statementImportAdapter } from '../statement-import-adapter';
 import { sweepTransactionImportSessions } from '../transaction-import-sweep';
 import { ACCOUNT_ACCESS_ERROR, type TransactionImportDeps, TransactionImportService, type TransactionImportStorage } from '../transaction-import.service';
@@ -94,9 +97,9 @@ describe('staged transaction import', () => {
       if (!job) throw new Error('no job queued');
       return service(more).run(job.data.correlationId, jobId ?? `job-${index + 1}`, job.data.mode);
     };
-    const upload = (account: Account, text: string) => {
+    const upload = (account: Account, text: Buffer | string) => {
       const key = `account-${account.accountKey}-generic-${objects.size + 1}.csv`;
-      objects.set(key, Buffer.from(text, 'latin1'));
+      objects.set(key, typeof text === 'string' ? Buffer.from(text, 'latin1') : text);
       return key;
     };
     return { enqueue, runLastJob, sent, service, upload };
@@ -110,7 +113,7 @@ describe('staged transaction import', () => {
   }
 
   /** Start an import of `text` on the household's account and read it, as the parse job does. */
-  async function staged(ctx: ReturnType<typeof setup>, text: string, options?: { mapping?: StatementMapping }, fileName?: string) {
+  async function staged(ctx: ReturnType<typeof setup>, text: Buffer | string, options?: { mapping?: StatementMapping }, fileName?: string) {
     const key = ctx.upload(household.account, text);
     const created = await ctx.service().create(ownerScope(), { accountId: household.account.accountKey, fileName, format: 'statement', key, ...(options ? { options } : {}) });
     await ctx.runLastJob();
@@ -394,6 +397,33 @@ describe('staged transaction import', () => {
     await commitAndRun(ctx, view.session.id);
     expect(await storedTransactions()).toHaveLength(5);
     expect((await ctx.service().get(ownerScope(), view.session.id, {})).session.counts).toMatchObject({ imported: 5, invalid: 1 });
+  });
+
+  it('previews an XLSX by its contents and refuses an ordinary ZIP containing a CSV', async () => {
+    const spend = vi.fn();
+    const preview = (buffer: Buffer) => previewImportFile(db.em(), { accountCurrency: 'EUR', buffer, model: { allowed: true, spend } });
+    await expect(preview(handWrittenXlsx({ cells: STATEMENT_CELLS }))).resolves.toMatchObject({
+      format: 'statement', sample: [{ amount: -2.4, date: '2026-01-02', description: 'Coffee' }], source: 'columns', totalRows: 1,
+    });
+    const archive = zipSync({ 'statement.csv': strToU8('Date,Description,Amount\n2026-01-02,Coffee,-2.4') });
+    await expect(preview(Buffer.from(archive))).rejects.toThrow('Unsupported spreadsheet format');
+    expect(spend).not.toHaveBeenCalled();
+    expect(await storedTransactions()).toEqual([]);
+  });
+
+  it('stages a marked bank export as corrected, waits for confirmation and detects a repeat across encodings', async () => {
+    const ctx = setup();
+    const text = '\uFEFFDate\tDescription\tAmount\n03/04/2026\tCafé\t-1.234';
+    const buffer = Buffer.from(text, 'utf16le');
+    const mapping = { columns: { amount: 2, date: 0, description: 1 }, dateFormat: 'MDY' as const, decimalSeparator: ',' as const, headerRowIndex: 0, invertAmounts: false };
+    const preview = await previewImportFile(db.em(), { accountCurrency: 'EUR', buffer, mapping });
+    expect(preview.sample).toMatchObject([{ amount: -1234, date: '2026-03-04', description: 'Café' }]);
+    const first = await staged(ctx, buffer, { mapping });
+    expect(first.session).toMatchObject({ counts: { new: 1 }, status: 'ready' });
+    expect(await storedTransactions()).toEqual([]);
+    await commitAndRun(ctx, first.session.id);
+    expect(await storedTransactions()).toMatchObject([{ amount: -1234, date: '2026-03-04' }]);
+    expect((await staged(ctx, Buffer.from(text), { mapping })).session.counts).toMatchObject({ duplicate: 1, new: 0 });
   });
 
   it('reads the file with the columns the person confirmed in the preview', async () => {

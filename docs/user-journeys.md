@@ -104,7 +104,7 @@ flowchart TD
 | Checks what a bank connection allows | Expand the explanation when adding an account | A short note in Settings under Connections | [Open banking read-only notice](#open-banking-read-only-notice) |
 | Cannot activate the key | Checks the application or pastes an existing key, with a statement import option where available | The same | [Bank key troubleshooting](#bank-key-troubleshooting) from the first failed attempt, then [bank key lapse rescue](#bank-key-lapse-rescue) if the key expires without data |
 | Comes back from the bank | A notice says whether it worked | The same, then an offer of phone alerts | [Bank connection result](#bank-connection-result), [phone alerts offer](#phone-alerts-offer-mobile) |
-| Imports a statement | From onboarding, Home or an account | The same | None while it goes well |
+| Imports a statement | [Statement file and column preview](#statement-file-and-column-preview) from onboarding, Home or an account | The same | None while it goes well |
 | Adds an account by hand | The account's page offers its first transactions | During setup, save and add a transaction or save just the account | [Empty account actions](#empty-account-actions) |
 | Not ready to add an account | A quiet option below the ways in opens a made-up household to look at | The same | [Example data](#example-data) |
 | Does nothing | Home shows three ways to start | The same | [First account card](#first-account-card), then the [first reminder](#first-reminder) and the [last reminder](#last-reminder) |
@@ -1316,6 +1316,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | How we know it works | `in_app_nudge_interacted` (`waiting_bank_key_card`); [`bank-key-setup-funnel.sql`](analytics/bank-key-setup-funnel.sql); `bank_key_setup_abandoned` counts the lapsed ones |
 | Code | `apps/web/components/activation/BankKeyWaitingCard.tsx`, `apps/mobile/src/features/net-worth/bank-key-waiting-card.tsx` |
 
+#### Statement file and column preview
+
+| Field | |
+|---|---|
+| Purpose | Help the person check a bank export before reviewing transactions |
+| Audience and conditions | On web or mobile, someone chooses a file for an open account they can edit. File storage must be available |
+| Timing and frequency | On selection and after each column or format change. A new file clears the old preview. Stop on leaving or moving to review |
+| Never when | No import for viewers, demo users or read-only accounts. Unsupported, empty or oversized files cannot proceed. Portfolio imports have their own flow |
+| Consent | File selection alone sends no PDF pages. Reading a PDF requires enabled statement AI, explicit consent, verification and the server’s allowance and file and page limits. Optional analytics never decide access |
+| Action | For a local rejection, choose a supported file or export a shorter period. Check the suggested columns and sample, choose between tied columns, and correct the date order or decimal separator if needed. Retry a failed read with the same upload. Review duplicate decisions and confirm before any transaction is written |
+| Languages | English, Portuguese (Portugal), Spanish, Italian and French |
+| How we know it works | With analytics consent, compare `import_started` on selection, `import_mapped` when the staged file is ready for review, `import_reviewed` on confirmation and `import_committed` when at least one row was written. Group `import_failed` by step and fixed reason. No filenames, headers or values |
+| Code | `apps/api/src/services/account/account-statement-detection.service.ts`, `apps/web/components/account/AccountTransactionImportModal.tsx`, `apps/mobile/src/features/transactions/use-transaction-import.ts` |
+
 #### Import help and resume
 
 | Field | |
@@ -1329,6 +1343,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Languages | English, Portuguese, Spanish, Italian and French |
 | How we know it works | `in_app_nudge_interacted` for `import_guidance` and `import_resume` alongside `import_failed` and `import_committed` |
 | Code | `apps/web/components/home-overview/ImportResumeBanner.tsx`, `apps/web/components/import/ImportGuidance.tsx` and `apps/mobile/src/features/imports/import-guidance.tsx` |
+
+#### Portfolio file selection and review
+
+| Field | |
+|---|---|
+| Purpose | Get a broker export to review without losing the upload when a preview stalls |
+| Audience and conditions | A person with write access selects a portfolio file on web or mobile, with file storage available |
+| Timing and frequency | On selection, show progress through upload, reading and column matching. Offer recovery at a refusal or a preview timeout. Stop on discard, expiry or completion |
+| Never when | No upload on picker cancellation, an empty file or an unsupported extension. No automatic retry of a commit. No email, push or analytics requirement |
+| Consent | Only an explicit request can send column names and data patterns to an available AI provider. The existing preference, verification and allowance checks apply. Usage analytics follow the person’s choice |
+| Action | Choose another export, retry reading or check the same preview. Review suggested columns or match them manually, resolve ambiguous assets and confirm once. After an uncertain commit check the portfolio first |
+| Languages | English, European Portuguese, Spanish, Italian and French |
+| How we know it works | Compare `import_started` with `import_cancelled`, `import_failed`, `import_mapped` (ready for review), `import_reviewed` and the existing server `import_committed`. Client events use the portfolio kind and broker CSV format, with fixed failure classes only. No filenames, row contents or broker identifiers |
+| Code | `apps/web/components/portfolio/PortfolioTransactionImportModal.tsx`, `apps/mobile/src/features/portfolios/use-portfolio-import.ts`, `apps/api/src/controller/portfolio-import-session.ts`, `packages/shared/lib/analytics/import-funnel.ts` |
 
 #### Bank alert banner
 

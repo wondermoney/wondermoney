@@ -61,6 +61,7 @@ const statementPreviewSchema = z.object({
   aiNotUsedReason: aiNotUsedReasonSchema,
   /** Every date could be day first or month first; `mapping.dateFormat` is the order used. */
   ambiguousDateFormat: z.boolean(),
+  ambiguousDecimalSeparator: z.boolean().optional(),
   bankName: z.string().optional(),
   firstDate: z.string().optional(),
   /** The format the import reads the file with, by its content. Missing on an older API. */

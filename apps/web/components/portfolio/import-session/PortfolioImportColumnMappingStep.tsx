@@ -55,6 +55,8 @@ interface PortfolioImportColumnMappingStepProps {
   hasWarning: boolean;
   /** Why AI did not match the columns, in place of the general warning. */
   matchNotice?: ReactNode;
+  matchAction?: ReactNode;
+  onChooseAnotherFile?: () => void;
   recovery?: ReactNode;
   onSubmit: (input: {
     asOfDate?: string;
@@ -422,6 +424,8 @@ function MappingFieldRow({
 
         return (
           <div
+            role="group"
+            aria-label={t(fieldConfig.labelKey)}
             className={[
               "grid gap-2 rounded-md px-2 py-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center sm:gap-3",
               tone,
@@ -436,7 +440,7 @@ function MappingFieldRow({
               searchPlaceholder={t("portfolio-import-column-search-placeholder")}
               disabled={disabled}
               triggerClassName={[
-                "h-9 w-full min-w-0",
+                "h-11 w-full min-w-0 lg:h-10",
                 triggerTone,
                 missingAttentionField ? "font-medium" : undefined,
               ]
@@ -456,7 +460,7 @@ function MappingFieldRow({
               →
             </div>
 
-            <div className="min-w-0">
+            <div className="min-w-0 max-sm:order-first">
               <div className="text-foreground text-sm font-medium leading-5">
                 {t(fieldConfig.labelKey)}
               </div>
@@ -485,6 +489,8 @@ export function PortfolioImportColumnMappingStep({
   isSubmitting,
   hasWarning,
   matchNotice,
+  matchAction,
+  onChooseAnotherFile,
   recovery,
   onSubmit,
 }: PortfolioImportColumnMappingStepProps) {
@@ -672,6 +678,8 @@ export function PortfolioImportColumnMappingStep({
         </Alert>
       ) : null}
 
+      {matchAction}
+
       {validationMessageKeys.length > 0 ? (
         <Alert variant="destructive">
           <AlertTitle>{t("portfolio-import-column-validation-title")}</AlertTitle>
@@ -696,7 +704,7 @@ export function PortfolioImportColumnMappingStep({
 
       {attentionFields.length > 0 ? (
         <div>
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 border-b pb-2 text-xs font-medium text-muted-foreground">
+          <div className="hidden grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 border-b sm:grid pb-2 text-xs font-medium text-muted-foreground">
             <div>{t("portfolio-import-column-source")}</div>
             <div aria-hidden="true" className="text-center">→</div>
             <div>{t("portfolio-import-column-target")}</div>
@@ -754,12 +762,17 @@ export function PortfolioImportColumnMappingStep({
         </Accordion>
       ) : null}
 
-      <div className="flex justify-end">
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        {onChooseAnotherFile && (
+          <Button type="button" variant="ghost" onClick={onChooseAnotherFile} disabled={isSubmitting}>
+            {t("portfolio-import-confirm-choose-another-file")}
+          </Button>
+        )}
         <Button
           type="button"
           onClick={handleSubmit}
           loading={isSubmitting}
-          disabled={isSubmitting}
+          disabled={isSubmitting || hasEmptyOptions}
         >
           {t("portfolio-import-column-mapping-save")}
         </Button>

@@ -94,6 +94,7 @@ export const portfolioImportColumnMappingSuggestionSchema = z.object({
 export type PortfolioImportColumnMappingSuggestionDto = z.infer<typeof portfolioImportColumnMappingSuggestionSchema>
 
 const suggestColumnMappingResponseSchema = z.object({
+  columns: z.array(z.string()).optional(),
   aiNotUsedReason: aiNotUsedReasonSchema,
   // Absent (not merely empty) when the server could not suggest a mapping at all
   // (see AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING) — JSON drops the undefined key entirely.
@@ -255,6 +256,7 @@ export const createConfirmPortfolioImportAssetMappingsEndpoint = (importSessionI
 })
 
 export const portfolioImportPreviewResponseSchema = z.object({
+  aiMappingAvailable: z.boolean().optional(),
   assetGroups: z.array(portfolioImportAssetGroupSchema),
   broker: z.object({ id: z.number().int().positive(), name: z.string() }).nullish(),
   columnMapping: z.object({ confirmed: z.unknown().optional(), suggestion: z.unknown().optional(), warning: z.string().optional() }).nullish(),

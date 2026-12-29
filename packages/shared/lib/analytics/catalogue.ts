@@ -1169,6 +1169,13 @@ export const ANALYTICS_EVENTS = {
     question: 'imports',
     properties: importProperties,
   },
+  import_cancelled: {
+    description: 'The person discarded a selected portfolio file before committing it, or the session was cancelled. Closing a picker without choosing a file or leaving a review to resume later does not count.',
+    surfaces: ['web', 'mobile'],
+    tier: 'behavioural',
+    question: 'imports',
+    properties: importProperties,
+  },
   import_mapped: {
     description:
       "The file was read and its columns matched, so the import is ready for review. A file whose columns the format fixes (OFX, QIF, CAMT.053, YNAB, Actual, a PDF) reaches this step as soon as it is read. Sent once per import, and never for a file that could not be read. Before the release with #1698, statement imports sent it when the file was handed over, before the read.",

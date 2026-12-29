@@ -275,6 +275,19 @@ describe('the usage analytics switch', () => {
   afterEach(() => resetAnalytics())
   const config = { environment: 'production', apiKey: 'phc_key' }
 
+  it('sends a discarded portfolio file only with consent and only as a format and kind', () => {
+    const { port, capture } = fakeClient()
+    initAnalytics({ config, createClient: () => port, enabled: false })
+    const cancel = () => captureAnalyticsEvent('import_cancelled', { kind: 'portfolio', format: 'broker_csv' })
+    cancel()
+    expect(capture).not.toHaveBeenCalled()
+    setAnalyticsEnabled(true)
+    cancel()
+    setAnalyticsEnabled(false)
+    cancel()
+    expect(capture.mock.calls).toEqual([['import_cancelled', { kind: 'portfolio', format: 'broker_csv', app: 'wondermoney', environment: 'production', surface: 'mobile' }]])
+  })
+
   it('gates statement failure diagnostics with the same usage analytics choice', () => {
     const { port, capture } = fakeClient()
     initAnalytics({ config, createClient: () => port, enabled: false })

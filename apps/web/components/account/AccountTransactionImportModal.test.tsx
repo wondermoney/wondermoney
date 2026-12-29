@@ -328,6 +328,22 @@ test("the review maps a file's accounts to every account the person may write to
   );
 });
 
+test("an XLSX labelled as ZIP uploads through the statement picker and waits at preview", async () => {
+  presignAnswers(false);
+  mocks.preview.mockResolvedValue(previewOf());
+  renderModal(manualAccount);
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+  const file = new File([new Uint8Array(3000)], "sample.xlsx", { type: "application/zip" });
+  await userEvent.setup().upload(input, file);
+
+  await screen.findByTestId("statement-preview");
+  assert.deepEqual(mocks.put.mock.calls, [
+    ["https://storage.test/upload", file, { headers: { "Content-Type": "text/csv" } }],
+  ]);
+  assert.equal(mocks.createImport.mock.calls.length, 0);
+  assert.equal(mocks.createPdfImport.mock.calls.length, 0);
+});
+
 test("a supported bank's own export is staged without columns", async () => {
   presignAnswers(true);
   mocks.preview.mockResolvedValue(
@@ -889,11 +905,12 @@ test("a PDF statement names the provider its pages go to, uploads only on import
   );
 
   await pickPdf(user);
+  assert.deepEqual(mocks.track.mock.calls, [["import_started", { kind: "transactions", format: "pdf" }]]);
   assert.equal(mocks.presign.mock.calls.length, 0, "no CSV upload");
   assert.equal(mocks.createPdfImport.mock.calls.length, 0, "nothing spent yet");
 
   await user.click(
-    screen.getByRole("button", { name: messages["import-review-start"] }),
+    screen.getByRole("button", { name: messages["import-pdf-read"] }),
   );
   await waitFor(() => assert.ok(screen.getByTestId("review")));
   assert.deepEqual(mocks.createPdfImport.mock.calls[0], [
@@ -923,7 +940,7 @@ test("a PDF statement the upload fails for closes its import and says so", async
   await user.click(pdfEntry()!);
   await pickPdf(user);
   await user.click(
-    screen.getByRole("button", { name: messages["import-review-start"] }),
+    screen.getByRole("button", { name: messages["import-pdf-read"] }),
   );
   await waitFor(() =>
     assert.ok(screen.getByText(messages["import-pdf-upload-failed"])),
@@ -960,7 +977,7 @@ test("trying the same PDF again is the same import, and another file a new one",
   await pickPdf(user);
   const press = () =>
     user.click(
-      screen.getByRole("button", { name: messages["import-review-start"] }),
+      screen.getByRole("button", { name: messages["import-pdf-read"] }),
     );
   const names = () => mocks.track.mock.calls.map(([event]) => event);
   await press();
@@ -995,7 +1012,7 @@ test("a PDF session without an upload link reports storage without uploading or 
   await user.click(pdfEntry()!);
   await pickPdf(user);
   await user.click(
-    screen.getByRole("button", { name: messages["import-review-start"] }),
+    screen.getByRole("button", { name: messages["import-pdf-read"] }),
   );
   await screen.findByText(messages["import-pdf-upload-failed"]);
   assert.deepEqual(mocks.track.mock.calls[1], [
@@ -1038,7 +1055,7 @@ test.each([
     await user.click(pdfEntry()!);
     await pickPdf(user);
     await user.click(
-      screen.getByRole("button", { name: messages["import-review-start"] }),
+      screen.getByRole("button", { name: messages["import-pdf-read"] }),
     );
     await waitFor(() => assert.equal(mocks.track.mock.calls.length, 2));
     assert.deepEqual(mocks.track.mock.calls, [
@@ -1080,7 +1097,7 @@ test.each([
     await user.click(pdfEntry()!);
     await pickPdf(user);
     await user.click(
-      screen.getByRole("button", { name: messages["import-review-start"] }),
+      screen.getByRole("button", { name: messages["import-pdf-read"] }),
     );
     await screen.findByText(messages["import-pdf-upload-failed"]);
     assert.deepEqual(mocks.track.mock.calls, [
@@ -1155,7 +1172,7 @@ test("a household that used today's statement imports is told when they come bac
   await user.click(pdfEntry()!);
   await pickPdf(user);
   await user.click(
-    screen.getByRole("button", { name: messages["import-review-start"] }),
+    screen.getByRole("button", { name: messages["import-pdf-read"] }),
   );
   await waitFor(() => assert.ok(screen.getByTestId("ai-allowance-notice")));
   assert.equal(mocks.put.mock.calls.length, 0);
@@ -1295,6 +1312,8 @@ const importFailures = () =>
 
 test.each([
   [400, "import_file_too_many_rows", "too_many_rows"],
+  [400, "import_file_too_many_columns", "too_many_columns"],
+  [400, "import_file_columns_not_found", "columns_not_found"],
   [400, "import_file_unsupported", "unsupported_file"],
   [400, "import_file_unreadable", "unreadable"],
   [400, "bad_request", "unknown"],
@@ -1309,6 +1328,10 @@ test.each([
     });
     renderModal(manualAccount);
     await pickFile("private.csv");
+    const alert = await screen.findByRole("alert");
+    if (reason === "too_many_rows") assert.match(alert.textContent ?? "", /shorter period/i);
+    if (reason === "too_many_columns") assert.match(alert.textContent ?? "", /too many columns/i);
+    if (reason === "columns_not_found") assert.match(alert.textContent ?? "", /separate columns/i);
 
     await waitFor(() =>
       assert.deepEqual(importFailures(), [
@@ -1338,6 +1361,10 @@ test("columns the person still has to pick are not a failure", async () => {
 });
 
 test.each([
+  ["a ZIP archive", new File(["x"], "private.zip", { type: "application/zip" }), "unsupported_file"],
+  ["a ZIP labelled as CSV", new File(["x"], "private.csv", { type: "application/zip" }), "unsupported_file"],
+  ["a PDF labelled as XLSX", new File(["x"], "private.xlsx", { type: "application/pdf" }), "unsupported_file"],
+  ["an oversized workbook", new File([new Uint8Array(5 * 1024 * 1024 + 1)], "private.xlsx", { type: "application/zip" }), "size_limit"],
   ["a type it does not read", new File(["x"], "private.zip"), "unsupported_file"],
   [
     "a file over the limit",
@@ -1374,4 +1401,47 @@ test("an unsupported file offers a clean switch to PDF and a format-only feedbac
   assert.equal(mocks.createPdfImport.mock.calls.length, 0);
   assert.equal(JSON.stringify(mocks.track.mock.calls).includes("private"), false);
   mocks.inbox = null;
+});
+
+test("an uncertain decimal mark is visible and a correction is previewed before staging", async () => {
+  presignAnswers(false);
+  const corrected = { ...MAPPING, decimalSeparator: "." };
+  mocks.preview
+    .mockResolvedValueOnce(previewOf({ ambiguousDecimalSeparator: true }))
+    .mockResolvedValueOnce(previewOf({
+      ambiguousDecimalSeparator: true,
+      mapping: corrected,
+      sample: [{ amount: -1.234, currency: "EUR", date: "2026-01-02", description: "Test" }],
+      source: "person",
+    }));
+  renderModal(manualAccount);
+  const user = await pickFile("example.csv");
+  await screen.findByText(/decimal comma/i);
+  await user.click(screen.getByRole("combobox", { name: messages["import-statement-number-format"] }));
+  await user.click(await screen.findByRole("option", { name: "1,234.56" }));
+  await screen.findByText(/decimal point/i);
+  assert.match(screen.getByTestId("statement-preview").textContent ?? "", /1\.234/);
+  assert.equal(mocks.createImport.mock.calls.length, 0);
+  await user.click(screen.getByRole("button", { name: messages["import-review-start"] }));
+  await screen.findByTestId("review");
+  assert.deepEqual((mocks.createImport.mock.calls[0] as unknown as [{ mapping: unknown }])[0].mapping, corrected);
+  assert.equal(mocks.presign.mock.calls.length, 1);
+});
+
+test.each([
+  [new File([], "private.csv"), /empty/i],
+  [new File(["x"], "private.zip", { type: "application/octet-stream" }), /file type/i],
+  [new File(["x"], "private.pdf", { type: "text/plain" }), /file type/i],
+])("a local refusal explains how to retry and clears on a valid choice (%#)", async (file, message) => {
+  presignAnswers(false);
+  mocks.preview.mockResolvedValue(previewOf());
+  renderModal(manualAccount);
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+  await userEvent.setup({ applyAccept: false }).upload(input, file);
+  assert.match((await screen.findByRole("alert")).textContent ?? "", message);
+  assert.equal(mocks.presign.mock.calls.length, 0);
+  assert.equal(JSON.stringify(mocks.track.mock.calls).includes("private"), false);
+  await pickFile("new.csv");
+  await screen.findByTestId("statement-preview");
+  assert.equal(screen.queryByRole("alert"), null);
 });

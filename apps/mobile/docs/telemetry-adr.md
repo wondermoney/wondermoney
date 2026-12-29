@@ -168,6 +168,11 @@ about what they looked at. The example's route has no screen identifier on purpo
 the made-up household records no `feature_screen_viewed`; `screen-analytics.test.tsx` names it as
 the one exception.
 
+**Record (2026-12-29, #2228)** With usage analytics enabled, discarding a selected portfolio
+file before confirmation sends `import_cancelled` once with `kind` and `format` only. Closing the
+picker without choosing a file sends nothing. Checking the same preview again keeps the existing
+import. Completion remains the server’s `import_committed` event.
+
 ## Why this exists
 
 Earlier mobile tickets, and this document's own companion Sentry work, all cite the same
