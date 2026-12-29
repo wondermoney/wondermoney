@@ -70,6 +70,42 @@ const session = {
 describe('useTransactionImport', () => {
   beforeEach(() => { mockWrite.mockReset(); mockBlockAccess.mockReset(); mockUpload.mockReset(); captured.mockReset() })
 
+  it('uploads a confirmed PDF to its own session then starts the read, without committing', async () => {
+    const { wrapper } = setup()
+    const hook = await renderHook(() => useTransactionImport(), { wrapper })
+    const pdf = { ...session, format: 'pdf' }
+    mockWrite.mockResolvedValueOnce({ session: { ...pdf, upload: { url: 'https://storage.example/put' } } }).mockResolvedValueOnce({ session: pdf })
+    await act(async () => { await hook.result.current.startPdf(7, { name: 'private.pdf', uri: 'file:///picked.pdf', size: 4096 }) })
+    expect(paths()).toEqual([`${SESSIONS_PATH}/pdf`, `${SESSIONS_PATH}/${pdf.id}/parse`])
+    expect(mockWrite.mock.calls[0][1].body).toEqual({ accountId: 7, contentLength: 4096, fileName: 'private.pdf' })
+    expect(mockUpload).toHaveBeenCalledWith('file:///picked.pdf', 'https://storage.example/put', 'application/pdf')
+    expect(hook.result.current.state).toEqual({ phase: 'staged', session: pdf })
+    expect(captured.mock.calls).toEqual([['import_started', { kind: 'transactions', format: 'pdf' }]])
+  })
+
+  it.each([
+    ['email-verification-required', 'pdf-verify'],
+    ['ai-allowance-exhausted', 'pdf-allowance'],
+  ] as const)('explains the PDF gate %s without sending the file', async (code, reason) => {
+    const { wrapper } = setup()
+    const hook = await renderHook(() => useTransactionImport(), { wrapper })
+    mockWrite.mockRejectedValueOnce(new ApiError(code, 403))
+    await act(async () => { await hook.result.current.startPdf(7, { name: 'private.pdf', uri: 'file:///picked.pdf', size: 4096 }) })
+    expect(mockUpload).not.toHaveBeenCalled()
+    expect(hook.result.current.state).toEqual({ phase: 'error', reason })
+  })
+
+  it('cancels the waiting PDF when storage refuses the upload', async () => {
+    const { wrapper } = setup()
+    const hook = await renderHook(() => useTransactionImport(), { wrapper })
+    mockWrite.mockResolvedValueOnce({ session: { ...session, upload: { url: 'https://storage.example/put' } } }).mockResolvedValueOnce({ session })
+    mockUpload.mockRejectedValueOnce(new ApiError('http', 403))
+    await act(async () => { await hook.result.current.startPdf(7, { name: 'private.pdf', uri: 'file:///picked.pdf', size: 4096 }) })
+    expect(paths()).toEqual([`${SESSIONS_PATH}/pdf`, `${SESSIONS_PATH}/${session.id}/cancel`])
+    expect(hook.result.current.state).toEqual({ phase: 'error', reason: 'upload-failed' })
+    expect(captured.mock.calls.at(-1)).toEqual(['import_failed', { kind: 'transactions', format: 'pdf', phase: 'file_put', step: 'upload', reason: 'storage' }])
+  })
+
   describe('analytics', () => {
     const run = async () => {
       const { client, wrapper } = setup()

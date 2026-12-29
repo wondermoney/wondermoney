@@ -51,6 +51,7 @@ import {
   renderLifecycleTipEmail,
   renderMonthlyStory,
   renderPasswordResetEmail,
+  renderQuietCheckInEmail,
   renderQuietEmail,
   renderSecurityAlertEmail,
   renderWeeklyInsights,
@@ -95,6 +96,7 @@ const RENDERERS: Record<string, (props: any) => Promise<RenderedEmail>> = {
   "monthly-story": renderMonthlyStory,
   "password-reset": renderPasswordResetEmail,
   quiet: renderQuietEmail,
+  "quiet-check-in": renderQuietCheckInEmail,
   "security-alert": renderSecurityAlertEmail,
   "weekly-insights": renderWeeklyInsights,
   welcome: renderWelcomeEmail,
@@ -115,6 +117,7 @@ const CAMPAIGNS: Record<string, EmailCampaign> = {
   "lifecycle-tip": "first_data",
   "monthly-story": "monthly_story",
   quiet: "while_away",
+  "quiet-check-in": "quiet_check_in",
   "weekly-insights": "weekly_insights",
 };
 

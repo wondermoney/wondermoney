@@ -278,7 +278,7 @@ describe('TransactionImportReviewScreen', () => {
     expect(onCancel).toHaveBeenCalled()
   })
 
-  it('sends a PDF statement to the web, offering only to cancel it', async () => {
+  it('offers cancellation when the PDF balance check is missing', async () => {
     const onCancel = jest.fn()
     const { view } = await renderScreen({ stage: { kind: 'needs-web', reason: 'pdf' }, onCancel })
     expect(view.getByText(/PDF statement/)).toBeOnTheScreen()

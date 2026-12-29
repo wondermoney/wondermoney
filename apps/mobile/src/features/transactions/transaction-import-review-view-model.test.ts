@@ -79,7 +79,7 @@ describe('importStage', () => {
     expect(importStage(session({ status: 'importing', format: 'actual' }))).toMatchObject({ kind: 'importing' })
   })
 
-  it('sends a PDF statement to the web once it is read: the app has no balance check to acknowledge', () => {
+  it('offers no commit for a PDF when the server omitted the balance check', () => {
     expect(importStage(session({ status: 'parsing', format: 'pdf' }))).toEqual({ kind: 'reading', stalled: false })
     expect(importStage(session({ status: 'ready', format: 'pdf' }))).toEqual({ kind: 'needs-web', reason: 'pdf' })
     expect(importStage(session({ status: 'failed', format: 'pdf', errorCode: 'too_many_pages' }))).toEqual({ kind: 'read-failed' })

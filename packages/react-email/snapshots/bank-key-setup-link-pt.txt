@@ -11,7 +11,7 @@ CONTINUA A CONFIGURAÇÃO DO BANCO
 
 Aqui está a ligação que pediste na aplicação WonderMoney. Abre a configuração do banco no navegador, no passo em que estavas.
 
-Continuar a configuração https://app.wonder.money/pt?bankKeyStep=create_application
+Continuar a configuração https://app.wonder.money/pt?bankKeyStep=create_application&bankKeyHandoff=email
 
 Também podes continuar na aplicação, se te der mais jeito.
 
@@ -36,7 +36,7 @@ CONTINUE THE BANK SETUP
 
 Here's the link you asked for in the WonderMoney app. It opens the bank setup in your browser, at the step you were on.
 
-Continue the setup https://app.wonder.money/pt?bankKeyStep=create_application
+Continue the setup https://app.wonder.money/pt?bankKeyStep=create_application&bankKeyHandoff=email
 
 You can also carry on in the app, if that suits you better.
 
@@ -61,7 +61,7 @@ CONTINÚA LA CONFIGURACIÓN DEL BANCO
 
 Aquí tienes el enlace que pediste en la app de WonderMoney. Abre la configuración del banco en tu navegador, en el paso en el que estabas.
 
-Continuar la configuración https://app.wonder.money/pt?bankKeyStep=create_application
+Continuar la configuración https://app.wonder.money/pt?bankKeyStep=create_application&bankKeyHandoff=email
 
 También puedes seguir en la app, si te resulta más cómodo.
 
@@ -86,7 +86,7 @@ CONTINUA LA CONFIGURAZIONE DELLA BANCA
 
 Ecco il link che hai chiesto nell'app WonderMoney. Apre la configurazione della banca nel browser, al passaggio in cui eri.
 
-Continua la configurazione https://app.wonder.money/pt?bankKeyStep=create_application
+Continua la configurazione https://app.wonder.money/pt?bankKeyStep=create_application&bankKeyHandoff=email
 
 Puoi continuare anche nell'app, se ti è più comodo.
 
@@ -111,7 +111,7 @@ REPRENEZ LA CONNEXION DE VOTRE BANQUE
 
 Voici le lien que vous avez demandé dans l’application WonderMoney. Il ouvre la configuration dans votre navigateur, à l’étape où vous étiez.
 
-Continuer la configuration https://app.wonder.money/pt?bankKeyStep=create_application
+Continuer la configuration https://app.wonder.money/pt?bankKeyStep=create_application&bankKeyHandoff=email
 
 Vous pouvez aussi continuer dans l’application, si vous préférez.
 

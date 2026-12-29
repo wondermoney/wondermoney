@@ -230,6 +230,7 @@ export default function AccountClient({
   const emptyManualCandidate =
     writableOpenAccount &&
     listedAccount?.source === "manual" &&
+    Boolean(transactionsData) &&
     !hasRealTransactions;
   const portfolios = usePortfolios({ enabled: emptyManualCandidate });
   const holdsPortfolio = portfolios.data?.portfolios.some(
@@ -244,7 +245,12 @@ export default function AccountClient({
   // has loaded and only where the viewer may change it and it is open; the parameter then leaves
   // the address, so a reload does not open it again.
   const [startHandled, setStartHandled] = useState(!initialStart);
-  if (!startHandled && loadedAccount && accountsListData && instanceKnown) {
+  if (
+    !startHandled &&
+    loadedAccount &&
+    accountsListData &&
+    (initialStart !== "import" || instanceKnown)
+  ) {
     setStartHandled(true);
     if (writableOpenAccount) {
       if (initialStart === "add") setIsAddManualTransactionOpen(true);
@@ -257,7 +263,7 @@ export default function AccountClient({
     const url = new URL(window.location.href);
     if (!url.searchParams.has("start")) return;
     url.searchParams.delete("start");
-    window.history.replaceState(window.history.state, "", url);
+    window.history.replaceState(null, "", url);
   }, [startHandled, initialStart]);
 
   if (isLoadingAccountsData || isLoadingAccountsList) {
@@ -362,24 +368,13 @@ export default function AccountClient({
                   setTransactionDateRange(dataRange)
                 }
               />
-              {emptyManualAccount ? (
-                <EmptyAccountActions
-                  onAdd={openAddManualTransactionModal}
-                  onImport={openImportTransactionModal}
-                />
-              ) : null}
             </div>
           ) : (
             <div className="flex flex-col items-start gap-4">
               <p className="text-muted-foreground text-sm">
                 {t("empty-transactions-description")}
               </p>
-              {emptyManualAccount ? (
-                <EmptyAccountActions
-                  onAdd={openAddManualTransactionModal}
-                  onImport={openImportTransactionModal}
-                />
-              ) : canEdit && transactionAccount ? (
+              {!emptyManualAccount && canEdit && transactionAccount ? (
                 <FirstTransactionsActions
                   onAdd={openAddManualTransactionModal}
                   onImport={openImportTransactionModal}
@@ -451,16 +446,24 @@ export default function AccountClient({
           ) : undefined
         }
         note={
-          <ExpectedBalance
-            account={account}
-            inOwnerCurrency={isMultiCurrency}
-            canOpenEntry={(key) => loadedEntry(key) !== undefined}
-            onOpenEntry={(key) => {
-              // The list, with the details it opens, is on a card's first tab.
-              setActiveTab("overview");
-              setInspectedTransaction(loadedEntry(key) ?? null);
-            }}
-          />
+          <>
+            <ExpectedBalance
+              account={account}
+              inOwnerCurrency={isMultiCurrency}
+              canOpenEntry={(key) => loadedEntry(key) !== undefined}
+              onOpenEntry={(key) => {
+                // The list, with the details it opens, is on a card's first tab.
+                setActiveTab("overview");
+                setInspectedTransaction(loadedEntry(key) ?? null);
+              }}
+            />
+            {emptyManualAccount && (!isCreditCard || activeTab === "overview") ? (
+              <EmptyAccountActions
+                onAdd={openAddManualTransactionModal}
+                onImport={openImportTransactionModal}
+              />
+            ) : null}
+          </>
         }
         stats={
           loadingMetrics ? (

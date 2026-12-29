@@ -20,6 +20,9 @@ jest.mock('./use-credit-card-statement-detail', () => ({
   useCreditCardStatementDetail: () => mockStatementDetail(),
 }))
 
+const mockCapture = jest.fn()
+jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args: unknown[]) => mockCapture(...args) }))
+
 const openBanking: AccountDetailData = {
   accountId: 42,
   accountName: 'Everyday',
@@ -201,7 +204,13 @@ describe('AccountDetailScreen', () => {
     expect(handlers.onImportTransactions).toHaveBeenCalledTimes(1)
     await fireEvent.press(view.getByTestId('no-account-option-add'))
     expect(handlers.onCreateTransaction).toHaveBeenCalledTimes(1)
-    await fireEvent.press(view.getByRole('button', { name: 'Connect your bank instead, New transactions arrive on their own' }))
+    await fireEvent.press(view.getByTestId('no-account-option-connect'))
+    expect(mockCapture.mock.calls.slice(-4)).toEqual([
+      ['in_app_nudge_interacted', { action: 'shown', nudge: 'empty_account_actions' }],
+      ['in_app_nudge_interacted', { nudge: 'empty_account_actions', action: 'clicked', choice: 'import' }],
+      ['in_app_nudge_interacted', { nudge: 'empty_account_actions', action: 'clicked', choice: 'add' }],
+      ['in_app_nudge_interacted', { nudge: 'empty_account_actions', action: 'clicked', choice: 'connect' }],
+    ])
     expect(handlers.onConnectBank).toHaveBeenCalledTimes(1)
   })
 
@@ -218,6 +227,11 @@ describe('AccountDetailScreen', () => {
     })
     expect(view.getByTestId('account-metrics')).toBeOnTheScreen()
     expect(view.getByTestId('account-forecast')).toHaveTextContent('Could not load this section. Pull down to try again.')
+  })
+
+  it('names PDF alongside CSV when the import can read both', async () => {
+    const { view } = await renderScreen({ status: 'loaded', data: { ...openBanking, source: 'manual' } }, { onImportTransactions: jest.fn(), pdfAvailable: true })
+    expect(view.getByTestId('no-account-option-import').props.accessibilityLabel).toMatch(/PDF.*CSV/)
   })
 
   it('without a statement import, the empty manual account leaves importing out', async () => {
@@ -239,12 +253,11 @@ describe('AccountDetailScreen', () => {
     const handlers = { onCreateTransaction: jest.fn(), onImportTransactions: jest.fn(), onConnectBank: jest.fn() }
     const { view } = await renderScreen({ status: 'loaded', data: { ...openBanking, source: 'manual' } }, { ...handlers, recentTransactions: { status: 'loaded', rows: [opening], stale: false } })
     const section = view.getByTestId('account-first-transactions')
-    expect(within(section).getByRole('header')).toHaveTextContent("Add this account's transactions")
-    expect(within(section).getAllByRole('button').map((button) => button.props.accessibilityLabel)).toEqual([
-      'Import a statement, A file exported from your bank',
-      'Add a transaction, Type one in by hand',
-      'Connect your bank instead, New transactions arrive on their own',
+    expect(within(section).getAllByRole('button').map((button) => button.props.testID)).toEqual([
+      'no-account-option-add', 'no-account-option-import', 'no-account-option-connect',
     ])
+    expect(view.getByTestId('no-account-option-import').props.accessibilityLabel).toMatch(/CSV/)
+    expect(view.getByTestId('no-account-option-import').props.accessibilityLabel).not.toMatch(/PDF/)
     await fireEvent.press(view.getByTestId('no-account-option-import'))
     expect(handlers.onImportTransactions).toHaveBeenCalledTimes(1)
   })

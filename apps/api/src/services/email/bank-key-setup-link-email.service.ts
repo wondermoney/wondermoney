@@ -124,7 +124,7 @@ export async function sendBankKeySetupLinkEmail(input: BankKeySetupLinkEmailInpu
     language: copyLocale(input.language),
     settingsUrl: `${home}/settings`,
     // Answered by the web home's `BankKeyWaitingCard`, which opens the setup at the step.
-    setupUrl: `${home}?bankKeyStep=${input.step}`,
+    setupUrl: `${home}?bankKeyStep=${input.step}&bankKeyHandoff=email`,
   });
   return sendRenderedEmail({
     headers: {},

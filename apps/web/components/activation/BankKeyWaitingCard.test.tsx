@@ -19,11 +19,13 @@ const PENDING = { expiresAt: "2026-12-22T09:30:00.000Z" };
 const h = vi.hoisted(() => ({
   credential: { data: null, isSuccess: true } as { data?: EnableBankingCredentialResponse; isSuccess: boolean },
   credentialRequired: true,
+  track: vi.fn(),
   viewer: false,
   search: "",
   wizard: null as null | { entry: string; open: boolean; requestedStep?: string | null; onChooseBank: () => void; onOpenChange: (open: boolean) => void },
 }));
 
+vi.mock("@/lib/analytics/track", () => ({ track: h.track }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(h.search) }));
 vi.mock("@/lib/api/instance/useInstance", () => ({ useFeature: () => true }));
 vi.mock("@/lib/api/user/useEnableBankingCredential", () => ({ default: () => h.credential }));
@@ -43,6 +45,7 @@ afterEach(() => {
   cleanup();
   h.credential = { data: null, isSuccess: true };
   h.credentialRequired = true;
+  h.track.mockClear();
   h.viewer = false;
   h.search = "";
   h.wizard = null;
@@ -131,12 +134,48 @@ test("a link with ?bankKeyStep=activate opens the setup at that step, once, and 
 
   screen.getByTestId("setup-wizard");
   assert.equal(h.wizard?.requestedStep, "activate");
+  assert.deepEqual(h.track.mock.calls, [["in_app_nudge_interacted", { action: "shown", nudge: "waiting_bank_key_card" }]]);
   assert.equal(window.location.search, "");
 
   // Closed, it opens next time where the person left off, not at the link's step.
   act(() => h.wizard!.onOpenChange(false));
   assert.equal(screen.queryByTestId("setup-wizard"), null);
   assert.equal(h.wizard?.requestedStep, null);
+});
+
+test.each(["sign_in", "create_application", "activate", "application_id"])(
+  "an emailed %s link waits for credentials, opens once and keeps only unrelated filters",
+  (step) => {
+    h.search = `bankKeyStep=${step}&bankKeyHandoff=email&member=7`;
+    const router = openWithRouterHistory(`/en?${h.search}`);
+    h.credential = { data: undefined, isSuccess: false };
+    const view = renderCard();
+    assert.equal(h.track.mock.calls.length, 0);
+    h.credential = { data: credential("pending", PENDING), isSuccess: true };
+    view.rerender(
+      <NextIntlClientProvider locale="en" messages={homeMessages} timeZone="UTC">
+        <BankKeyWaitingCard />
+      </NextIntlClientProvider>,
+    );
+    router.restore();
+    assert.equal(h.wizard?.requestedStep, step);
+    assert.equal(router.searchParams().toString(), "member=7");
+    act(() => h.wizard!.onOpenChange(false));
+    assert.deepEqual(h.track.mock.calls, [
+      ["in_app_nudge_interacted", { action: "shown", nudge: "waiting_bank_key_card" }],
+      ["bank_key_setup_link_opened", { step }],
+    ]);
+  },
+);
+
+test.each(["unknown", "done", "viewer"])("does not start or count an unusable email handoff (%s)", (reason) => {
+  h.viewer = reason === "viewer";
+  h.search = `bankKeyStep=${h.viewer ? "activate" : reason}&bankKeyHandoff=email`;
+  window.history.replaceState(null, "", `/en?${h.search}`);
+  renderCard();
+  assert.equal(screen.queryByTestId("setup-wizard"), null);
+  assert.equal(h.track.mock.calls.length, 0);
+  assert.equal(window.location.search, "");
 });
 
 test("a used ?bankKeyStep= link does not come back with the next filter", () => {
