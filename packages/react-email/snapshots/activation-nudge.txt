@@ -9,7 +9,7 @@ Hi Marta,
 
 JUST YOUR FIRST ACCOUNT TO GO
 
-Your WonderMoney account is ready. Everything starts with your first account: once it's in, you'll see your balances, spending and budgets. Pick whichever way suits you:
+Add your first account to WonderMoney to see what comes in and what goes out. If you started with a calculator or guide, you can compare your plan with a month of spending.
 
 1
 
@@ -52,7 +52,7 @@ Olá Marta,
 
 FALTA SÓ A TUA PRIMEIRA CONTA
 
-A tua conta no WonderMoney está pronta. Tudo começa pela primeira conta: assim que a adicionares, vês os teus saldos, gastos e orçamentos. Escolhe a forma que te der mais jeito:
+Adiciona a tua primeira conta ao WonderMoney para veres quanto entra e quanto sai. Se começaste com uma calculadora ou um guia, podes comparar o teu plano com os gastos de um mês.
 
 1
 
@@ -95,7 +95,7 @@ Hola Marta,
 
 SOLO FALTA TU PRIMERA CUENTA
 
-Tu cuenta de WonderMoney está lista. Todo empieza por la primera cuenta: en cuanto la añadas, verás tus saldos, tus gastos y tus presupuestos. Elige la forma que mejor te venga:
+Añade tu primera cuenta a WonderMoney para ver cuánto entra y cuánto sale. Si empezaste con una calculadora o una guía, puedes comparar tu plan con los gastos de un mes.
 
 1
 
@@ -138,7 +138,7 @@ Ciao Marta,
 
 MANCA SOLO IL TUO PRIMO CONTO
 
-Il tuo account WonderMoney è pronto. Tutto parte dal primo conto: appena lo aggiungi, vedrai saldi, spese e budget. Scegli il modo che preferisci:
+Aggiungi il tuo primo conto a WonderMoney per vedere le entrate e le uscite. Se hai iniziato con un calcolatore o una guida, puoi confrontare il tuo piano con le spese di un mese.
 
 1
 
@@ -181,7 +181,7 @@ Bonjour Marta,
 
 IL NE MANQUE QUE VOTRE PREMIER COMPTE
 
-Votre compte WonderMoney est prêt. Ajoutez-y un premier compte pour voir vos soldes, vos dépenses et vos budgets. Choisissez la méthode qui vous convient :
+Ajoutez votre premier compte dans WonderMoney pour voir vos rentrées et sorties d’argent. Si vous avez commencé avec un calculateur ou un guide, vous pouvez comparer votre plan aux dépenses d’un mois.
 
 1
 

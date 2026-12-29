@@ -1,5 +1,12 @@
 {
   "calculatorHandoff": {
+    "bridge": {
+      "budget": "Confronta il tuo budget con le spese effettive",
+      "goal": "Scopri quanto puoi mettere da parte per il tuo obiettivo",
+      "discarded": "Confronta la tua stima con le spese effettive",
+      "description": "Inizia con i movimenti di un mese per vedere le entrate e le uscite.",
+      "later": "Non ora"
+    },
     "budgetTitle": "Rivedi gli importi per il tuo budget",
     "budgetDescription": "Dal {source}. Rivedi gli importi, le categorie e le frequenze proposti qui sotto e decidi cosa salvare.",
     "goalTitle": "Rivedi l'obiettivo dal calcolatore",
