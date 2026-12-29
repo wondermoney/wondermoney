@@ -311,7 +311,7 @@ test("POST sends a form from a calculator this version does not know to its own 
     [{ ...FIRE_HANDOFF, ...unknown, locale: "it", version: 2 }, "/it/goals/from-calculator"],
     [{ ...FIRE_HANDOFF, ...unknown, locale: "fr", version: 2 }, "/fr/goals/from-calculator"],
     [{ ...ELECTRICITY_HANDOFF, ...unknown }, "/es/budgets/from-calculator"],
-    // Whatever it does not say falls back on its own: the browser's language, and budgets.
+    // Whatever it does not say falls back on its own: the language last used here, and budgets.
     [{ ...FIRE_HANDOFF, ...unknown, locale: "//evil.example" }, "/es/goals/from-calculator"],
     [{ ...FIRE_HANDOFF, ...unknown, target: "portfolio" }, "/pt/budgets/from-calculator"],
     ["not json", "/es/budgets/from-calculator"],
@@ -320,7 +320,7 @@ test("POST sends a form from a calculator this version does not know to its own 
     const request = signedOutHandoff({
       payload: typeof payload === "string" ? payload : JSON.stringify(payload),
     });
-    request.cookies.set("NEXT_LOCALE", "es");
+    request.cookies.set("WONDERMONEY_LOCALE", "es");
     const response = await POST(request);
     const location = new URL(response.headers.get("location") ?? "");
     assert.equal(response.status, 303);

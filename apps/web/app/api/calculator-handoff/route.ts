@@ -1,6 +1,7 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { NextRequest, NextResponse } from "next/server";
 
+import { LOCALE_COOKIE_NAME, routing } from "@/i18n/routing";
 import {
   buildSafeAuthOrigin,
   resolveAuthLocale,
@@ -114,7 +115,10 @@ export async function POST(request: NextRequest) {
       calculatorHandoffDestinationPath({
         locale:
           locale ??
-          resolveAuthLocale(request.cookies.get("NEXT_LOCALE")?.value ?? "en"),
+          resolveAuthLocale(
+            request.cookies.get(LOCALE_COOKIE_NAME)?.value ??
+              routing.defaultLocale,
+          ),
         target,
       }),
       getRedirectOrigin(request),
