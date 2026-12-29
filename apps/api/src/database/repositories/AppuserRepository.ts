@@ -1,5 +1,4 @@
-import type { Loaded } from '@mikro-orm/core';
-
+import { AppuserOnboarding } from '@entity/AppuserOnboarding';
 import { Onboarding } from '@entity/Onboarding';
 
 import { Appuser, AppuserAccountType, SupportedLanguages } from '../entity/Appuser';
@@ -8,11 +7,13 @@ import { Currency } from '../entity/Currency';
 import { ExtendedEntityRepository } from './_ExtendedEntityRepository';
 
 export class AppuserRepository extends ExtendedEntityRepository<Appuser> {
-  public addOnboardingStep = async (appUser: Loaded<Appuser, 'onboarding'>, onboarding: Onboarding) => {
-    const currentOnboarding = appUser.onboarding.getItems();
-    if (currentOnboarding.includes(onboarding)) return;
-    appUser.onboarding.add(onboarding);
-    return this.persist(appUser).flush();
+  public addOnboardingStep = async (appUser: Appuser, onboarding: Onboarding) => {
+    // Let Postgres arbitrate overlapping completions of the same step for this person.
+    await this.em.createQueryBuilder(AppuserOnboarding)
+      .insert({ appuserKey: appUser, onboardingKey: onboarding })
+      .onConflict(['appuserKey', 'onboardingKey'])
+      .ignore()
+      .execute();
   };
   public createUser = async ({
     accountType = AppuserAccountType.REGULAR,
