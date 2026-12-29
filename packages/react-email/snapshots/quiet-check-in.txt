@@ -1,0 +1,116 @@
+# quiet-check-in: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: A quick 2-minute check-in on your month
+Preheader: Home shows your month so far.
+
+Hi there,
+
+
+HOW’S YOUR MONTH GOING?
+
+Take a look at your month on Home. If a transaction is missing, select the account to add it.
+
+We send this email at most once every six months. To stop it, use the unsubscribe link below or your notification settings.
+
+Open Home https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=quiet_check_in
+
+You’re receiving this email because tips to get started are on.
+
+Unsubscribe from tips to get started https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: Dois minutos para reveres o teu mês
+Preheader: Vê o resumo do mês no Início.
+
+Olá,
+
+
+COMO VAI O TEU MÊS?
+
+No Início, vê como está a correr o mês. Se faltar alguma transação, podes selecionar a conta e adicioná-la.
+
+Enviamos este email, no máximo, uma vez a cada seis meses. Para deixares de o receber, usa a ligação abaixo ou as tuas definições de notificações.
+
+Ir para o Início https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=quiet_check_in
+
+Recebes este email porque tens as dicas para começar ativadas.
+
+Deixar de receber dicas para começar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Dos minutos para repasar tu mes
+Preheader: En Inicio tienes el resumen del mes.
+
+Hola,
+
+
+¿CÓMO VA TU MES?
+
+Echa un vistazo al mes en Inicio. Si falta alguna transacción, puedes abrir la cuenta y añadirla.
+
+Enviamos este correo como máximo una vez cada seis meses. Para dejar de recibirlo, usa el enlace de abajo o tus ajustes de notificaciones.
+
+Ir a Inicio https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=quiet_check_in
+
+Recibes este correo porque tienes activados los consejos para empezar.
+
+Dejar de recibir consejos para empezar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Due minuti per fare il punto sul mese
+Preheader: Nella Home trovi il riepilogo del mese.
+
+Ciao,
+
+
+COME STA ANDANDO IL MESE?
+
+Dai un’occhiata al riepilogo del mese nella Home. Se manca una transazione, puoi selezionare il conto e aggiungerla.
+
+Inviamo questa email al massimo una volta ogni sei mesi. Per non riceverla più, usa il link qui sotto o le tue impostazioni di notifica.
+
+Vai alla Home https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=quiet_check_in
+
+Ricevi questa email perché i consigli per iniziare sono attivi.
+
+Annulla l'iscrizione ai consigli per iniziare https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Deux minutes pour faire le point sur le mois
+Preheader: Retrouvez le résumé du mois sur la page d’accueil.
+
+Bonjour,
+
+
+COMMENT SE PASSE VOTRE MOIS ?
+
+Consultez le résumé du mois sur la page d’accueil. S’il manque une transaction, vous pouvez sélectionner le compte et l’ajouter.
+
+Nous envoyons cet e-mail au plus une fois tous les six mois. Pour ne plus le recevoir, utilisez le lien de désabonnement ci-dessous ou les réglages des notifications.
+
+Aller à l’accueil https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=quiet_check_in
+
+Vous recevez cet e-mail car les conseils de prise en main sont activés.
+
+Se désabonner des conseils de prise en main https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
