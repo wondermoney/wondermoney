@@ -101,7 +101,7 @@ flowchart TD
 | Checks what a bank connection allows | Expand the explanation when adding an account | A short note in Settings under Connections | [Open banking read-only notice](#open-banking-read-only-notice) |
 | Cannot activate the key | Checks the application or pastes an existing key, with a statement import option where available | The same | [Bank key troubleshooting](#bank-key-troubleshooting) from the first failed attempt, then [bank key lapse rescue](#bank-key-lapse-rescue) if the key expires without data |
 | Comes back from the bank | A notice says whether it worked | The same, then an offer of phone alerts | [Bank connection result](#bank-connection-result), [phone alerts offer](#phone-alerts-offer-mobile) |
-| Imports a statement | From onboarding, Home or an account | The same | None while it goes well |
+| Imports a statement | [Statement file and column preview](#statement-file-and-column-preview) from onboarding, Home or an account | The same | None while it goes well |
 | Adds an account by hand | The account's page offers its first transactions | The same | [Empty account actions](#empty-account-actions) |
 | Not ready to add an account | A quiet option below the ways in opens a made-up household to look at | The same | [Example data](#example-data) |
 | Does nothing | Home shows three ways to start | The same | [First account card](#first-account-card), then the [first reminder](#first-reminder) and the [last reminder](#last-reminder) |
@@ -1297,6 +1297,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Languages | All five |
 | How we know it works | `in_app_nudge_interacted` (`waiting_bank_key_card`); [`bank-key-setup-funnel.sql`](analytics/bank-key-setup-funnel.sql); `bank_key_setup_abandoned` counts the lapsed ones |
 | Code | `apps/web/components/activation/BankKeyWaitingCard.tsx`, `apps/mobile/src/features/net-worth/bank-key-waiting-card.tsx` |
+
+#### Statement file and column preview
+
+| Field | |
+|---|---|
+| Purpose | Help the person check a bank export before reviewing transactions |
+| Audience and conditions | On web or mobile, someone chooses a file for an open account they can edit. File storage must be available |
+| Timing and frequency | On selection and after each column or format change. A new file clears the old preview. Stop on leaving or moving to review |
+| Never when | No import for viewers, demo users or read-only accounts. Unsupported, empty or oversized files cannot proceed. Portfolio imports have their own flow |
+| Consent | File selection alone sends no PDF pages. Reading a PDF requires enabled statement AI, explicit consent, verification and the server’s allowance and file and page limits. Optional analytics never decide access |
+| Action | For a local rejection, choose a supported file or export a shorter period. Check the suggested columns and sample, choose between tied columns, and correct the date order or decimal separator if needed. Retry a failed read with the same upload. Review duplicate decisions and confirm before any transaction is written |
+| Languages | English, Portuguese (Portugal), Spanish, Italian and French |
+| How we know it works | With analytics consent, compare `import_started` on selection, `import_mapped` when the staged file is ready for review, `import_reviewed` on confirmation and `import_committed` when at least one row was written. Group `import_failed` by step and fixed reason. No filenames, headers or values |
+| Code | `apps/api/src/services/account/account-statement-detection.service.ts`, `apps/web/components/account/AccountTransactionImportModal.tsx`, `apps/mobile/src/features/transactions/use-transaction-import.ts` |
 
 #### Import help and resume
 

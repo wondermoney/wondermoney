@@ -13,6 +13,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/Select";
+import { SimpleTable } from "@/components/ui/Table/SimpleTable";
+import { isStatementMappingComplete } from "@/lib/account/statement-mapping";
 import type {
   StatementColumns,
   StatementMapping,
@@ -59,7 +61,17 @@ export default function StatementPreview({
 }: StatementPreviewProps) {
   const t = useTranslations();
   const formatDate = useFormatShortDate();
-  const hasRows = preview.totalRows > 0;
+  const incomplete = mapping && !isStatementMappingComplete(mapping);
+  const hasRows = !incomplete && !readFailed && preview.totalRows > 0;
+  const needsCheck = !!(preview.ambiguousDateFormat || preview.ambiguousDecimalSeparator);
+
+  const sourceLine = () => {
+    if (incomplete) return t("import-statement-source-none");
+    if (!hasRows && preview.source === "person") return t("import-statement-nothing-read");
+    if (preview.format === "generic-csv") return t("import-statement-source-template");
+    if (preview.source === "bank") return t("import-statement-source-bank", { bank: preview.bankName ?? t("unknown") });
+    return t(`import-statement-source-${preview.source}`);
+  };
 
   return (
     <section
@@ -84,17 +96,9 @@ export default function StatementPreview({
           </p>
         ) : null}
         {readFailed || (preview.source === "model" && aiHidden) ? null : (
-          <p className="text-muted-foreground">
-            {preview.format === "generic-csv"
-              ? t("import-statement-source-template")
-              : preview.source === "bank"
-                ? t("import-statement-source-bank", {
-                    bank: preview.bankName ?? t("unknown"),
-                  })
-                : t(`import-statement-source-${preview.source}`)}
-          </p>
+          <p className="text-muted-foreground">{sourceLine()}</p>
         )}
-        {preview.invalidRows > 0 ? (
+        {!incomplete && preview.invalidRows > 0 ? (
           <p className="text-muted-foreground">
             {t("import-statement-invalid-rows", { count: preview.invalidRows })}
           </p>
@@ -110,19 +114,26 @@ export default function StatementPreview({
             )}
           </p>
         ) : null}
+        {preview.ambiguousDecimalSeparator && hasRows ? (
+          <p className="text-muted-foreground">
+            {t(preview.mapping?.decimalSeparator === ","
+              ? "import-statement-decimal-comma"
+              : "import-statement-decimal-point")}
+          </p>
+        ) : null}
       </div>
 
       {hasRows ? (
-        <table className="w-full table-fixed text-left">
+        <SimpleTable mobileCards className="text-left max-sm:[&_tbody_tr]:px-0">
           <thead>
             <tr className="text-muted-foreground">
-              <th className="w-28 pb-2 font-normal" scope="col">
-                {t("date")}
-              </th>
               <th className="pb-2 font-normal" scope="col">
                 {t("description")}
               </th>
-              <th className="w-28 pb-2 text-right font-normal" scope="col">
+              <th className="pb-2 font-normal" scope="col">
+                {t("date")}
+              </th>
+              <th className="pb-2 text-right font-normal" scope="col">
                 {t("amount")}
               </th>
             </tr>
@@ -130,29 +141,32 @@ export default function StatementPreview({
           <tbody>
             {preview.sample.map((row, index) => (
               <tr key={index} className="border-border border-t">
-                <td className="py-2 tabular-nums">
+                <td className="py-2 pr-3 wrap-anywhere">{row.description}</td>
+                <td className="py-2 font-mono tabular-nums sm:whitespace-nowrap">
                   {formatDate(calendarDay(row.date), { alwaysShowYear: true })}
                 </td>
-                <td className="truncate py-2 pr-3">{row.description}</td>
                 <td className="py-2 text-right">
                   <Amount
-                    value={row.amount}
+                    className="block text-right"
                     currency={row.currency}
+                    maximumFractionDigits={4}
+                    signed
                     tone="delta"
+                    value={row.amount}
                   />
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </SimpleTable>
       ) : null}
 
       {mapping ? (
         <details
           className="group"
-          open={readFailed || preview.source === "none"}
+          open={readFailed || incomplete || needsCheck || !hasRows}
         >
-          <summary className="text-foreground cursor-pointer font-medium">
+          <summary className="text-foreground min-h-11 cursor-pointer py-3 font-medium">
             {t("import-statement-adjust")}
           </summary>
           <ColumnPickers

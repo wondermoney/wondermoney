@@ -95,6 +95,7 @@ describe('the staged import session', () => {
       totalRows: 0,
     }
     expect(endpoint.schema.parse(preview)).toEqual(preview)
+    expect(endpoint.schema.parse({ ...preview, ambiguousDecimalSeparator: true }).ambiguousDecimalSeparator).toBe(true)
     expect(endpoint.schema.parse({ ...preview, source: 'later', addedLater: 1 })).toEqual({ ...preview, source: 'unknown' })
     expect(() => createStatementPreviewEndpoint(0)).toThrow()
   })
