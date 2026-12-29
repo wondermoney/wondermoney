@@ -213,22 +213,26 @@ flowchart LR
   mail --> newp["New person signs up"]
   mail --> old["Someone with an account confirms"]
   newp --> welcome["Welcome, naming the household"]
+  newp --> accepted["Email to the inviter"]
+  old --> accepted
   newp --> member["Member"]
   old --> member
   member --> share["Shares an account"]
   member --> same["Links a bank account already there"]
   same --> shared["Email to the member who had it"]
-  member --> leave["Leaves or is removed"]
+  member --> leave["Leaves"]
+  member --> removed["Is removed"]
+  removed --> remmail["Email to the removed member"]
 ```
 
 | Step | The person acting | The others |
 |---|---|---|
 | Invites someone | Sees the pending invitation in Settings, can resend or cancel it | [Household invitation](#household-invitation) to the person invited |
-| Accepts | [Welcome](#welcome), only if the account is new | None: the inviter is not told |
+| Accepts | [Welcome](#welcome), only if the account is new | [Household invitation accepted](#household-invitation-accepted) to the person who invited them |
 | Shares an account | None | None: it just appears for them |
 | Links a bank account another member already has | [Joint account question](#joint-account-question): use that one or add a copy | [Account shared](#account-shared) to the member who had it, if that one is used |
 | Leaves | Signed out | None |
-| Is removed | Signed out everywhere, with no explanation by email | None |
+| Is removed | Signed out everywhere, and gets [Removed from household](#removed-from-household) by email | None |
 | Changes a role or hands over ownership | A short confirmation on screen | None |
 
 ### 8. Account and security
@@ -299,7 +303,7 @@ flowchart TD
 
 | Without | What changes |
 |---|---|
-| An email provider | Nothing is delivered. The reminders to start, first data, quiet, import, monthly story, card payment, API token and account deleted emails are not even prepared. The mobile app shares the [bank key setup link](#bank-key-setup-link) instead of emailing it. The others (welcome, password reset, security, invitations, budget alerts, weekly insights, bank alerts and so on) are written in full to the server's log, links included |
+| An email provider | Nothing is delivered. The reminders to start, first data, quiet, import, monthly story, card payment, API token, household invitation accepted, removed from household and account deleted emails are not even prepared. The mobile app shares the [bank key setup link](#bank-key-setup-link) instead of emailing it. The others (welcome, password reset, security, invitations, budget alerts, weekly insights, bank alerts and so on) are written in full to the server's log, links included |
 | A support inbox (`SUPPORT_EMAIL`) | Emails do not invite a reply, the team alerts are only logged, and the feedback form is not offered |
 | File storage | Statement import is not offered, so the reminders leave that step out and the import reminder never goes. A data export downloads straight away and sends no email |
 | A push setup | Nothing to set up: push is always available, and off until a person turns a category on |
@@ -316,8 +320,8 @@ Each message decides on its own whether to go. Two rules look at the others:
   `apps/api/src/services/email/recent-optional-email.ts`). Only two messages use it: the
   [import reminder](#import-reminder) and [while you were away](#while-you-were-away). Neither goes
   within three days of another optional email. It counts the welcome email too. It does not count
-  the security, password, confirmation, export, bank key setup link, invitation, account shared, API
-  token and account deleted emails, nor push.
+  the security, password, confirmation, export, bank key setup link, invitation, invitation
+  accepted, account shared, removed from household, API token and account deleted emails, nor push.
 - **Around the import reminder.** It also waits 30 days after a "while you were away" email.
 
 The [last reminder](#last-reminder) waits two days after the first one. It and the
@@ -381,7 +385,9 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | [Bank key setup link](#bank-key-setup-link) | Continue the bank key setup in a browser elsewhere | On request |
 | [API token expiring](#api-token-expiring) | Avoid a connection stopping by surprise | A week before |
 | [Household invitation](#household-invitation) | Bring someone into a household | When invited |
+| [Household invitation accepted](#household-invitation-accepted) | Tell the inviter who joined and let them share accounts | When an invitation is accepted |
 | [Account shared](#account-shared) | Say who else now sees an account | When it happens |
+| [Removed from household](#removed-from-household) | Tell a removed member they lost access and were signed out | When removed by an owner or admin |
 | [Account deleted](#account-deleted) | Confirm it is done | After deletion |
 
 #### Welcome
@@ -496,6 +502,20 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | How we know it works | `household_invite_sent` and `household_invite_accepted` |
 | Code | Template `household-invite`; `services/household/household-invite.service.ts` |
 
+#### Household invitation accepted
+
+| Field | |
+|---|---|
+| Purpose | Tell the person who sent an invitation that it was accepted, and let them choose private accounts to share |
+| Audience and conditions | The member who sent (or last resent) the invitation, once the invited person joins, whether by creating a new account or confirming from an existing one |
+| Timing and frequency | Once, right after the invitation is accepted. Not tried again if it fails |
+| Never when | The demo account; the inviter's account is no longer active; the server has no email provider |
+| Consent | None needed: about the household |
+| Action | Choose accounts to share (opens Accounts) |
+| Languages | English, Portuguese, Spanish, Italian and French |
+| How we know it works | Not measured (the acceptance itself is `household_invite_accepted`) |
+| Code | Template `household-invite-accepted`; `services/household/household-invite.service.ts` |
+
 #### Account shared
 
 | Field | |
@@ -509,6 +529,20 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Languages | All four |
 | How we know it works | Not measured |
 | Code | Template `account-shared`; `jobs/account-share-notice.worker.ts` |
+
+#### Removed from household
+
+| Field | |
+|---|---|
+| Purpose | Tell a removed member they lost access to the household. Confirm sign-out only when all sessions ended successfully |
+| Audience and conditions | A member removed from a household by an owner or admin |
+| Timing and frequency | Once, right after the removal is saved. Not tried again if it fails |
+| Never when | The member left voluntarily, has a demo or inactive account, or the server has no email provider |
+| Consent | None needed: about the account |
+| Action | None |
+| Languages | English, Portuguese, Spanish, Italian and French |
+| How we know it works | Not measured |
+| Code | Template `household-member-removed`; `services/household/household-membership.service.ts` |
 
 #### Account deleted
 
@@ -1263,9 +1297,9 @@ audience sizes, results or names.
 
 ## Open decisions
 
-Seven questions for the maintainer. **All are open.** Each has what the code does today, the
-options and one recommendation. When one is decided, write "Decided", the date and the choice
-here, and update the entries it changes.
+Seven questions for the maintainer. **Six remain open; question 5 is decided.** Each has what the
+code does today, the options and one recommendation. When one is decided, write "Decided", the date
+and the choice here, and update the entries it changes.
 
 ### 1. Which message wins when several are due
 
@@ -1330,18 +1364,20 @@ reason is clear. C asks before there is anything to be told about.
 
 ### 5. Moments with no message
 
-**Status: open.**
+**Status: decided 2026-12-29 (option B).**
 
-**Decided 2026-12-28, for one of them:** a bank access that ended keeps its
-[banner](#bank-alert-banner) and sends one [email](#bank-connection-alert) three days later, so it is
-no longer in this list. The rest is open.
+- **Decided 2026-12-28:** a bank access that ended keeps its [banner](#bank-alert-banner) and sends
+  one [email](#bank-connection-alert) three days later, so it is no longer in this list.
+- **Decided 2026-12-29 (option B):** accepting an invitation sends
+  [Household invitation accepted](#household-invitation-accepted) to the inviter, and removing a
+  member sends [Removed from household](#removed-from-household) to the removed person (leaving
+  voluntarily stays silent).
 
-**Today:** each of these passes in silence.
+**Today:** the remaining moments pass in silence.
 
 | Moment | What exists |
 |---|---|
-| Someone accepts an invitation | They appear in the household settings |
-| A member leaves or is removed | They disappear from the household settings |
+| A member leaves voluntarily | They disappear from the household settings |
 | An import fails after the person left | Nothing. The mobile app reopens an unfinished one |
 | A bank key lapses | The card on Home goes away |
 | First budget or first goal | Nothing beyond the page itself |

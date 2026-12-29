@@ -57,6 +57,14 @@ import HouseholdInviteEmail, {
   getHouseholdInvitePreheader,
   getHouseholdInviteSubject,
 } from "./templates/household-invite.js";
+import HouseholdInviteAcceptedEmail, {
+  getHouseholdInviteAcceptedPreheader,
+  getHouseholdInviteAcceptedSubject,
+} from "./templates/household-invite-accepted.js";
+import HouseholdMemberRemovedEmail, {
+  getHouseholdMemberRemovedPreheader,
+  getHouseholdMemberRemovedSubject,
+} from "./templates/household-member-removed.js";
 import ImportReminderEmail, {
   type ImportReminderEmailProps,
   getImportReminderPreheader,
@@ -109,7 +117,9 @@ import type {
   CreditCardDueReminderEmailProps,
   DataExportReadyEmailProps,
   EmailVerificationEmailProps,
+  HouseholdInviteAcceptedEmailProps,
   HouseholdInviteEmailProps,
+  HouseholdMemberRemovedEmailProps,
   InternalAlertEmailProps,
   MonthlyStoryProps,
   PasswordResetEmailProps,
@@ -124,7 +134,7 @@ import AccountDeletedEmail, {
 } from "./templates/account-deleted.js";
 import type { AccountDeletedEmailProps } from "./types.js";
 
-export type { AccountSharedEmailProps, ApiTokenExpiryEmailProps, AppLocale, BankKeySetupLinkEmailProps, BankRecoveryEmailProps, BankSyncAlertAction, BankSyncAlertEmailProps, BankSyncAlertKind, BankSyncAlertReason, BudgetThresholdAlertProps, BudgetThresholdItem, CreditCardDueReminderEmailProps, DataExportReadyEmailProps, EmailDate, EmailVerificationEmailProps, HouseholdInviteEmailProps, InternalAlertDetail, InternalAlertEmailProps, MonthlyStoryCategoryDelta, MonthlyStoryDataSufficientProps, MonthlyStoryInsufficientDataProps, MonthlyStoryMetric, MonthlyStoryProps, MonthlyStoryRecurringChange, PasswordResetEmailProps, TransactionalEmailLanguage, WeeklyBudgetSummary, WeeklyInsightsProps, WelcomeEmailProps } from "./types.js";
+export type { AccountSharedEmailProps, ApiTokenExpiryEmailProps, AppLocale, BankKeySetupLinkEmailProps, BankRecoveryEmailProps, BankSyncAlertAction, BankSyncAlertEmailProps, BankSyncAlertKind, BankSyncAlertReason, BudgetThresholdAlertProps, BudgetThresholdItem, CreditCardDueReminderEmailProps, DataExportReadyEmailProps, EmailDate, EmailVerificationEmailProps, HouseholdInviteAcceptedEmailProps, HouseholdInviteEmailProps, HouseholdMemberRemovedEmailProps, InternalAlertDetail, InternalAlertEmailProps, MonthlyStoryCategoryDelta, MonthlyStoryDataSufficientProps, MonthlyStoryInsufficientDataProps, MonthlyStoryMetric, MonthlyStoryProps, MonthlyStoryRecurringChange, PasswordResetEmailProps, TransactionalEmailLanguage, WeeklyBudgetSummary, WeeklyInsightsProps, WelcomeEmailProps } from "./types.js";
 export type { ActivationNudgeEmailProps } from "./templates/activation-nudge.js";
 export type { BankKeyWaitingNudgeEmailProps } from "./templates/bank-key-waiting-nudge.js";
 export type { FirstDataEmailProps } from "./templates/first-data.js";
@@ -456,6 +466,24 @@ export async function renderHouseholdInviteEmail(
   const output = await renderElement(createElement(HouseholdInviteEmail, props));
 
   return { subject: getHouseholdInviteSubject(props), preheader: getHouseholdInvitePreheader(props), ...output };
+}
+
+export async function renderHouseholdInviteAcceptedEmail(
+  props: HouseholdInviteAcceptedEmailProps,
+): Promise<RenderedEmail> {
+  assertWebUrl("accountsUrl", props.accountsUrl);
+  assertWebUrl("settingsUrl", props.settingsUrl);
+  const output = await renderElement(createElement(HouseholdInviteAcceptedEmail, props));
+
+  return { subject: getHouseholdInviteAcceptedSubject(props), preheader: getHouseholdInviteAcceptedPreheader(props), ...output };
+}
+
+export async function renderHouseholdMemberRemovedEmail(
+  props: HouseholdMemberRemovedEmailProps,
+): Promise<RenderedEmail> {
+  const output = await renderElement(createElement(HouseholdMemberRemovedEmail, props));
+
+  return { subject: getHouseholdMemberRemovedSubject(props), preheader: getHouseholdMemberRemovedPreheader(props), ...output };
 }
 
 export async function renderSecurityAlertEmail(

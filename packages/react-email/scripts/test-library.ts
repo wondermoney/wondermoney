@@ -19,7 +19,9 @@ import {
   renderAccountSharedEmail,
   renderDataExportReadyEmail,
   renderEmailVerificationEmail,
+  renderHouseholdInviteAcceptedEmail,
   renderHouseholdInviteEmail,
+  renderHouseholdMemberRemovedEmail,
   renderInternalAlertEmail,
   renderMonthlyStory,
   renderPasswordResetEmail,
@@ -965,6 +967,50 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
     subjects.add(quiet.subject);
   }
   assert.equal(subjects.size, EMAIL_LANGUAGES.length, "account-deleted needs its own subject in each language");
+}
+
+// Household invitation accepted: in every language its own subject, names who joined (escaped,
+// with a neutral fallback), one CTA to choose accounts to share, and no unsubscribe or tracking.
+{
+  const subjects = new Set<string>();
+  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"]] as const) {
+    const accountsUrl = `https://app.wonder.money/${language}/accounts`;
+    const settingsUrl = `https://app.wonder.money/${language}/settings`;
+    const accepted = await renderHouseholdInviteAcceptedEmail({ language, firstName: "Ada", memberName: "Rui <b>", accountsUrl, settingsUrl });
+    const unnamed = await renderHouseholdInviteAcceptedEmail({ language, accountsUrl, settingsUrl });
+    assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(accepted.html), `household-invite-accepted must declare ${language}`);
+    assert.ok(accepted.text.includes(greeting), `household-invite-accepted greeting missing for ${language}`);
+    assert.ok(!accepted.html.includes("Rui <b>") && accepted.html.includes("Rui &lt;b&gt;"), `household-invite-accepted must escape the member's name in ${language}`);
+    assert.ok(accepted.html.includes(`href="${accountsUrl}"`), `household-invite-accepted CTA must open Accounts in ${language}`);
+    assert.ok(accepted.html.includes(`href="${settingsUrl}"`), `household-invite-accepted must link Settings in ${language}`);
+    assert.ok(!/utm_|unsubscribe|email-opt-out/i.test(accepted.html), `household-invite-accepted is account mail: no tracking or unsubscribe in ${language}`);
+    assert.ok(!/undefined|null/.test(unnamed.subject) && unnamed.subject.trim().length > 0, `household-invite-accepted without a member name must use its neutral phrase in ${language}`);
+    subjects.add(accepted.subject);
+  }
+  assert.equal(subjects.size, EMAIL_LANGUAGES.length, "household-invite-accepted needs its own subject in each language");
+  await assert.rejects(
+    renderHouseholdInviteAcceptedEmail({ language: "en", accountsUrl: "javascript:alert(1)", settingsUrl: "https://a.test/settings" }),
+    /accountsUrl must be an absolute http\(s\) URL/,
+  );
+  await assert.rejects(
+    renderHouseholdInviteAcceptedEmail({ language: "en", accountsUrl: "https://a.test/accounts", settingsUrl: "/settings" }),
+    /settingsUrl must be an absolute http\(s\) URL/,
+  );
+}
+
+// Household member removed: in every language its own subject, plain factual copy with no CTA, no
+// links, no unsubscribe and no tracking.
+{
+  const subjects = new Set<string>();
+  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"]] as const) {
+    const removed = await renderHouseholdMemberRemovedEmail({ language, firstName: "Ada", signedOut: true });
+    assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(removed.html), `household-member-removed must declare ${language}`);
+    assert.ok(removed.text.includes(greeting), `household-member-removed greeting missing for ${language}`);
+    assert.ok(!/href=/i.test(removed.html), `household-member-removed carries no CTA or links in ${language}`);
+    assert.ok(!/utm_|unsubscribe|email-opt-out/i.test(removed.html), `household-member-removed carries no tracking or unsubscribe in ${language}`);
+    subjects.add(removed.subject);
+  }
+  assert.equal(subjects.size, EMAIL_LANGUAGES.length, "household-member-removed needs its own subject in each language");
 }
 
 console.log("Production library renderers verified.");
