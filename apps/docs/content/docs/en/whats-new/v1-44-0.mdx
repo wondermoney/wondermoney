@@ -1,0 +1,40 @@
+---
+title: WonderMoney 1.44.0
+description: Use WonderMoney in French, give a bank transaction your own date, and look around with example data first.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.44.0)
+
+## Upgrading
+
+Back up the database first. Three migrations are applied when the API starts: one adds an empty column, and two let an existing check accept more values. There are no new settings.
+
+To go back to 1.43.0 later, first run this with the new version stopped. It puts back the bank's dates and moves French accounts to English:
+
+```sql
+update "transaction" set transaction_date = bank_transaction_date where bank_transaction_date is not null;
+update appuser set language = 'EN' where language = 'FR';
+update bank_recovery_delivery set language_at_send = 'EN' where language_at_send = 'FR';
+```
+
+Where `DEMO_SIGN_IN_ENABLED` is on, people without an account can now also look at the example data on the web. The data export format is now 1.28.
+
+## New
+
+- **French:** the web app, the emails and the messages from the server are in French. Choose it under **Settings > Appearance**. The help pages are not in French yet.
+- **Your own date on a bank transaction:** a dinner on Friday that the bank dated Monday can go back to Friday. The list, budgets and reports use your date, and bank syncs keep it. See [Understand transactions](/en/docs/accounts-transactions/understand-transactions).
+- **Example data:** before you add an account, you can look around the web app with a made-up household. A bar on every screen says that none of it is yours.
+- **Ended bank access:** when WonderMoney's access to a bank has ended, Home keeps saying so and an email follows, until you connect the bank again. See [Email preferences](/en/docs/settings-security-privacy/email-preferences).
+- **Calculator results:** seven more results on wonder.money can be carried into a budget or a goal.
+- **Italian help pages:** 95 of the 175 help pages are now in Italian.
+- **Mobile app 1.0.26:** the app has all of the above for its screens, and two-factor authentication can be turned on and off in it. Earlier versions could not do that. See [Two-factor authentication](/en/docs/settings-security-privacy/two-factor-authentication).
+
+## Fixes
+
+- **Budgets:** the buttons have names a screen reader can tell apart.
+- **Bank and budget messages:** the emails, settings and help pages now say when each message is really sent.
+- **wonder.money:** the site no longer says that banks link your investments and loans. You add those yourself.
+
+## Thanks to
+
+- @nip10

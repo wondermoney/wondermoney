@@ -88,7 +88,7 @@ describe('GoalDetailScreen', () => {
     })
     const { view } = await renderScreen({ status: 'loaded', data: { ...data, goal: debtGoal }, activityStatus: 'loaded', hasMore: false })
     expect(view.getByRole('header', { name: 'Payoff plan' })).toBeOnTheScreen()
-    expect(view.getByText('19.99% APR')).toBeOnTheScreen()
+    expect(view.getByText('19.99% interest rate')).toBeOnTheScreen()
     expect(view.getByLabelText('Payoff date, Mar 1, 2027')).toBeOnTheScreen()
     expect(view.getByLabelText('Time to payoff, 8 months')).toBeOnTheScreen()
     expect(view.getByLabelText('Total interest, €55.00')).toBeOnTheScreen()

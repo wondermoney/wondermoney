@@ -115,7 +115,35 @@ function TwoFactorAuthDisableDialog() {
   );
 }
 
-export default function TwoFactorAuth() {
+/**
+ * Why two-factor can't be turned on here, shown in place of the button (as in the mobile app):
+ * `no-password` can set one from the sign-in page; on a server that takes no passwords
+ * (`no-password-sso`) nobody can; the shared demo account is read-only.
+ */
+export type TwoFactorBlocked = "no-password" | "no-password-sso" | "demo";
+
+function TwoFactorBlockedReason({ reason }: { reason: TwoFactorBlocked }) {
+  const t = useTranslations();
+  return (
+    <Text variant="mutedText">
+      {reason === "demo"
+        ? t("mfa-demo-read-only")
+        : reason === "no-password-sso"
+          ? t("mfa-no-password-on-server")
+          : t("mfa-no-password", {
+              continueLabel: t("sign-in-steps.continue"),
+              forgotLabel: t("forgot-pw"),
+            })}
+    </Text>
+  );
+}
+
+/** `blocked` replaces only the way in: an account that has two-factor on keeps its button. */
+export default function TwoFactorAuth({
+  blocked = null,
+}: {
+  blocked?: TwoFactorBlocked | null;
+}) {
   const t = useTranslations();
   const { data } = authClient.useSession();
   const hasFactor = data?.user.twoFactorEnabled ?? false;
@@ -130,6 +158,8 @@ export default function TwoFactorAuth() {
       </div>
       {hasFactor ? (
         <TwoFactorAuthDisableDialog />
+      ) : blocked ? (
+        <TwoFactorBlockedReason reason={blocked} />
       ) : (
         <TwoFactorAuthEnableDialog />
       )}

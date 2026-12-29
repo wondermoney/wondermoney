@@ -1,0 +1,27 @@
+---
+title: WonderMoney 1.44.1
+description: Los pagos recurrentes de cuentas eliminadas desaparecen, y el tipo de las deudas tiene el nombre correcto.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.44.1)
+
+## Actualizar
+
+No tienes que hacer nada. No hay migraciones ni ajustes nuevos.
+
+## Revisa el tipo de tus deudas
+
+Un objetivo de deuda y un préstamo usan el tipo anual **sin gastos** (TIN), pero el campo se llamaba TAE, que los incluye. Ahora dice TIN. Si escribiste la TAE, cámbiala por el TIN: la proyección mostraba intereses de más.
+
+## Correcciones
+
+- **Pagos recurrentes de una cuenta eliminada:** seguían en la lista, y confirmar o descartar uno daba error. Ahora desaparecen, y vuelven si conectas la cuenta de nuevo.
+- **Idioma de la aplicación web:** abrir la dirección de la aplicación sin idioma mostraba siempre la página de inicio de sesión en inglés. Ahora se abre en el último idioma que usaste o, si no hay ninguno, en el de tu navegador.
+- **Autenticación de dos factores sin contraseña:** si solo inicias sesión con Google o Apple, la aplicación web pedía una contraseña que no tienes. Ahora explica cómo crear una primero.
+- **Resultados de las calculadoras:** un resultado que no se puede leer se abre ahora en el idioma que usas, y no siempre en inglés.
+
+En la aplicación móvil, el nombre nuevo llega con la versión siguiente a la 1.0.26.
+
+## Agradecimientos
+
+- @nip10

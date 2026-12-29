@@ -4,7 +4,7 @@ import { Entity, Enum, Filter, Index, ManyToOne, OneToMany, PrimaryKey, Property
 
 import { RecurringAmountType, RecurringCadence, RecurringSeriesSource, RecurringSeriesStatus, RecurringSeriesType } from '@service/recurring/recurring-types';
 
-import { recurringSeriesTenantCond, TENANT_FILTER } from '../filters/tenant-filter';
+import { LIVE_ACCOUNT_FILTER, liveAccountSeriesCond, recurringSeriesTenantCond, TENANT_FILTER } from '../filters/tenant-filter';
 
 import { Account } from './Account';
 import { Appuser } from './Appuser';
@@ -16,6 +16,7 @@ import { Tenant } from './Tenant';
 
 @Entity({ tableName: 'recurring_series' })
 @Filter({ args: false, cond: recurringSeriesTenantCond, default: true, name: TENANT_FILTER })
+@Filter({ args: false, cond: liveAccountSeriesCond, default: true, name: LIVE_ACCOUNT_FILTER })
 @Index({ name: 'recurring_series_tenant_status_next_expected_at_index', properties: ['tenantKey', 'status', 'nextExpectedAt'] })
 @Index({ name: 'recurring_series_tenant_normalized_merchant_key_index', properties: ['tenantKey', 'normalizedMerchantKey'] })
 export class RecurringSeries extends Base {

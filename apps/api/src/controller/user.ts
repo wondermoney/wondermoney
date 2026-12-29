@@ -241,12 +241,7 @@ function toGoCardlessRequisitionDto(requisition: NordigenRequisition) {
   };
 }
 
-/**
- * @description Get requisition by id
- *
- * @param {Request} req Express request object derived from http.incomingMessage
- * @param {Response} res Express response object
- */
+/** Mark an active onboarding step as done for the signed-in person. */
 export async function completeOnboardingStep(req: Request, res: Response, next: NextFunction) {
   try {
     const {
@@ -260,8 +255,7 @@ export async function completeOnboardingStep(req: Request, res: Response, next: 
       return;
     }
 
-    // Get user with onboarding collection loaded
-    const appuser = await DI.em.findOne(Appuser, { appuserKey: req.user?.appuserKey }, { populate: ['onboarding'] });
+    const appuser = await DI.em.findOne(Appuser, { appuserKey: req.user?.appuserKey });
     if (!appuser) {
       next(new NotFoundError('User not found'));
       return;

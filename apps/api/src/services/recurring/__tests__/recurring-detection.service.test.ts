@@ -510,7 +510,7 @@ describe('recurring detection service', () => {
 
     await detectRecurringCandidatesForTenant(1);
 
-    expect(mocks.findOne).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ accountKey: null, currencyKey: null, tenantKey: expect.objectContaining({ key: 1 }) }));
+    expect(mocks.findOne).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ accountKey: null, currencyKey: null, tenantKey: expect.objectContaining({ key: 1 }) }), expect.anything());
     expect(mocks.create).not.toHaveBeenCalledWith({}, expect.objectContaining({ accountKey: expect.objectContaining({ key: 0 }) }));
     expect(mocks.create).not.toHaveBeenCalledWith({}, expect.objectContaining({ currencyKey: expect.objectContaining({ key: 0 }) }));
   });

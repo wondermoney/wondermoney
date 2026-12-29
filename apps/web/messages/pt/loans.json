@@ -272,7 +272,7 @@
         "title": "Histórico de taxas",
         "description": "Cada taxa aplica-se desde a sua data até à seguinte. As taxas não são obtidas nem previstas: adiciona cada alteração quando o credor a anunciar.",
         "effectiveDate": "Data de efeito",
-        "apr": "Taxa de juro anual (TAEG)",
+        "apr": "Taxa de juro anual (TAN)",
         "loadError": "Não foi possível carregar o histórico de taxas.",
         "saveError": "Não foi possível guardar esta taxa.",
         "empty": "Ainda não há alterações de taxa.",

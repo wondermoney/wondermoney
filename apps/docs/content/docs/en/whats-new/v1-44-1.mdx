@@ -1,0 +1,27 @@
+---
+title: WonderMoney 1.44.1
+description: Recurring payments of deleted accounts are gone, and debt rates have the right name.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.44.1)
+
+## Upgrading
+
+Nothing to do. There is no migration and there are no new settings.
+
+## Check your debt rates
+
+A debt goal and a loan use the yearly rate **without fees**, but the field was named after the rate with fees (APR, TAEG, TAE). It now has the right name: "interest rate" in English, TAN in Portuguese, TIN in Spanish and "taux nominal" in French. If you typed the rate with fees, change it to the one without: the projection was showing too much interest.
+
+## Fixes
+
+- **Recurring payments of a deleted account:** they stayed in the list, and confirming or dismissing one failed. They are now gone, and come back if you connect the account again.
+- **Language of the web app:** opening the app's address without a language always showed the English sign-in page. It now opens in the language you last used, or else your browser's.
+- **Two-factor authentication without a password:** if you only sign in with Google or Apple, the web app asked for a password you don't have. It now says how to set one first.
+- **Calculator results:** one that can't be read now opens in the language you use, not always in English.
+
+The new names in the mobile app come with the version after 1.0.26.
+
+## Thanks to
+
+- @nip10
