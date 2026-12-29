@@ -222,6 +222,20 @@
       "loan-repayment": "A data ou o montante do banco não é compatível com o pagamento de empréstimo ligado ao que registaste. Ajusta primeiro esse pagamento e depois associa-os."
     }
   },
+  "bankWait": {
+    "expected-balance": "Saldo esperado",
+    "what-it-is": "O saldo do banco mais o que adicionaste e o banco ainda não enviou.",
+    "bank-balance": "Saldo do banco",
+    "waiting": "À espera do banco",
+    "not-sent": "Não enviado pelo banco",
+    "in-balance": "Já está no saldo do banco",
+    "not-in-balance": "Ainda não está no saldo do banco",
+    "note-waiting": "Conta para o saldo esperado durante 7 dias a partir da sua data, ou até o banco o enviar.",
+    "note-upcoming": "Conta para o saldo esperado a partir da sua data.",
+    "note-not-sent": "O banco não o enviou em 7 dias, por isso já não conta para o saldo esperado.",
+    "note-not-sent-answer": "Associa-o à transação do banco ou indica que já está no saldo do banco.",
+    "changed": "O que registaste mudou, por isso a tua resposta não foi guardada."
+  },
   "transactionAttachments": {
     "label": "Anexos",
     "description": "Recibos, faturas e garantias, guardados com esta transação.",

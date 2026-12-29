@@ -1,4 +1,6 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { invalidateAccounts } from "@/lib/utils/queryInvalidation";
 
 import api from "../api";
 
@@ -12,6 +14,7 @@ export interface RequisitionDeleteResult {
 }
 
 const useDeleteRequisition = () => {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ requisitionKey }: RequisitionDeleteRequest) => {
       const { data } = await api.delete<RequisitionDeleteResult>(
@@ -19,6 +22,10 @@ const useDeleteRequisition = () => {
         { params: { reportConsent: "true" } },
       );
       return data;
+    },
+    // Its accounts wait for no bank any more: their typed entries become normal ones.
+    onSuccess: () => {
+      void invalidateAccounts(queryClient);
     },
   });
 };

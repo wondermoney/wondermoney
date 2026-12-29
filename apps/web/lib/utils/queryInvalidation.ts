@@ -29,6 +29,15 @@ const TRANSACTION_LIST_KEYS = [
   ["account-transactions"],
 ] as const;
 
+/** Resolves once the transaction lists on screen that are being read again have been. */
+export const transactionListsRead = (qc: QueryClient) =>
+  Promise.all(
+    TRANSACTION_LIST_KEYS.map((queryKey) =>
+      // Joins the reads under way instead of starting them over.
+      qc.refetchQueries({ queryKey, type: "active" }, { cancelRefetch: false }),
+    ),
+  );
+
 /**
  * The recurring series and their projections. The API runs recurring detection
  * after every transaction it inserts (manual, receipt, import, first sync),
@@ -125,7 +134,10 @@ export const invalidateSplitTransactions = async (qc: QueryClient) => {
   ]);
 };
 
-/** The accounts with their available balance, which leaves out a hidden pending row. */
+/**
+ * The accounts with the figures beside their balance: the available balance, which leaves out a hidden
+ * pending row, and the expected one, which counts the entries the bank has not sent.
+ */
 const invalidateAvailableBalances = (qc: QueryClient) =>
   Promise.all([
     qc.invalidateQueries({ queryKey: ["account"] }),
@@ -143,6 +155,23 @@ export const invalidateHiddenTransactions = async (qc: QueryClient) => {
     invalidateAvailableBalances(qc),
     qc.invalidateQueries({ queryKey: installmentPlansRootKey }),
     invalidateLinkChoices(qc),
+  ]);
+};
+
+/**
+ * After a person says that the bank's balance has an entry they typed, or takes that back: the rows,
+ * the running balances and the account figures read off them, net worth over time, the accounts'
+ * expected balance and the entry's own history. The accounts' balances and all spending stay.
+ */
+export const invalidateBankWait = async (
+  qc: QueryClient,
+  transactionKey: number,
+) => {
+  await Promise.all([
+    invalidateTransactions(qc),
+    invalidateAvailableBalances(qc),
+    qc.invalidateQueries({ queryKey: netWorthHistoryKey }),
+    qc.invalidateQueries({ queryKey: ["transaction-history", transactionKey] }),
   ]);
 };
 

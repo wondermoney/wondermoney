@@ -1,6 +1,8 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
+import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
+
 import api from "../api";
 import {
   type Account as CanonicalAccountSummary,
@@ -29,7 +31,9 @@ export async function getAccount(
   accountId: number | string,
   apiClient: AxiosInstance = api,
 ): Promise<GetAccountResponse> {
-  const { data } = await apiClient.get<unknown>(`/v1/account/${accountId}`);
+  const { data } = await apiClient.get<unknown>(`/v1/account/${accountId}`, {
+    params: viewerTimeZoneParams(),
+  });
   return normalizeAccountResponse(data);
 }
 

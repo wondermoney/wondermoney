@@ -222,6 +222,20 @@
       "loan-repayment": "La data o l’importo della banca non è compatibile con la rata del prestito collegata alla tua transazione. Modifica prima quella rata, poi abbinale."
     }
   },
+  "bankWait": {
+    "expected-balance": "Saldo atteso",
+    "what-it-is": "Il saldo della banca più ciò che hai aggiunto e che la banca non ha ancora inviato.",
+    "bank-balance": "Saldo della banca",
+    "waiting": "In attesa della banca",
+    "not-sent": "Non inviato dalla banca",
+    "in-balance": "Già nel saldo della banca",
+    "not-in-balance": "Non ancora nel saldo della banca",
+    "note-waiting": "Conta nel saldo atteso per 7 giorni dalla sua data, o finché la banca non lo invia.",
+    "note-upcoming": "Conta nel saldo atteso a partire dalla sua data.",
+    "note-not-sent": "La banca non l’ha inviato entro 7 giorni, quindi non conta più nel saldo atteso.",
+    "note-not-sent-answer": "Abbinalo alla transazione della banca o indica che è già nel saldo della banca.",
+    "changed": "La transazione è cambiata, quindi la tua risposta non è stata salvata."
+  },
   "transactionAttachments": {
     "label": "Allegati",
     "description": "Ricevute, fatture e garanzie, conservate insieme a questa transazione.",
