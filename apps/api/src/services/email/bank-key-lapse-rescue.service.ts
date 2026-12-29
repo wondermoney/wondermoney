@@ -1,25 +1,24 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { renderBankKeyLapseRescueEmail } from '@wondermoney/react-email';
 
-import { instanceName } from '@config/instance-name';
 import { AppuserAccountType } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { EnableBankingCredentialStatus } from '@entity/EnableBankingCredential';
 import { TenantType } from '@entity/Tenant';
 import { recordCommsEmailSent } from '@service/analytics/service-events.service';
 import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
-import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
+import type { RenderedEmailOutcome } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
-import { supportInbox } from '@service/email/email-transport';
-import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
+import { type LifecycleAddress, sendLifecycleEmail, type UnsubscribeFor, verifiedLifecycleAddress } from '@service/email/lifecycle-email';
+import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
 import { noOptionalEmailSince, withinOptionalEmailWeeklyCap } from '@service/email/recent-optional-email';
 import { noArrivalInProgress } from '@service/email/setup-activity';
 import { PENDING_ENABLE_BANKING_CREDENTIAL_TTL_MS } from '@service/enable-banking/enable-banking-credential.service';
-import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
-import { FRONTEND_URL } from '@utils/constants';
+import type { AccountLanguage } from '@utils/account-language';
 
 import { BANK_KEY_LAPSE_RESCUE_COOLDOWN_MS, BANK_KEY_LAPSE_RESCUE_EMAIL_TYPE } from './bank-key-lapse-rescue-window';
 
+const SETUP_TIP_CAMPAIGN = 'activation_first_account';
 const GAP_MS = 3 * 24 * 60 * 60 * 1000;
 
 export interface BankKeyLapseRescueDeps {
@@ -34,13 +33,9 @@ export interface BankKeyLapseRescueDeps {
   spacingMs?: number;
 }
 
-export interface BankKeyLapseRescueEmailInput {
-  appuserKey: number;
-  emailAddress: string;
-  firstName?: string;
+export interface BankKeyLapseRescueEmailInput extends LifecycleAddress {
   /** Whether the server can import files (file storage is configured); without it the import option is left out. */
   importAvailable: boolean;
-  language: AccountLanguage;
   now: Date;
 }
 
@@ -116,39 +111,21 @@ function eligibleForLapseRescue(now: Date) {
   };
 }
 
-/**
- * Renders and sends one bank key lapse rescue email. Leads with importing a statement when file
- * storage is on, with starting a fresh bank key as the
- * secondary option; otherwise leads directly with starting a fresh bank key. Notification mail
- * (`GROWTH` — tips to get started): carries that category's unsubscribe link and one-click
- * `List-Unsubscribe`.
- */
+/** Only the detailed version can disclose that a key lapsed or link to a setup step. */
 export async function sendBankKeyLapseRescueEmail(
   input: BankKeyLapseRescueEmailInput,
-  unsubscribeFor: (appuserKey: number, category: EmailCategory, language: AccountLanguage) => NotificationUnsubscribe = notificationUnsubscribe,
+  unsubscribeFor: UnsubscribeFor = notificationUnsubscribe,
 ): Promise<RenderedEmailOutcome> {
-  const home = `${FRONTEND_URL.replace(/\/$/u, '')}/${accountLocale(input.language)}`;
-  const unsubscribe = unsubscribeFor(input.appuserKey, EmailCategory.GROWTH, input.language);
-  const inbox = supportInbox();
-  const rendered = await renderBankKeyLapseRescueEmail({
-    freshKeyUrl: `${home}?bankKeyStep=create_application`,
-    ...(input.importAvailable ? { importUrl: `${home}?start=import` } : {}),
-    brandName: instanceName(),
-    ...(input.firstName ? { firstName: input.firstName } : {}),
-    language: copyLocale(input.language),
-    replyEnabled: Boolean(inbox),
-    settingsUrl: `${home}/settings?tab=notifications`,
-    unsubscribeUrl: unsubscribe.url,
-  });
   const day = input.now.toISOString().slice(0, 10);
-  return sendRenderedEmail({
-    headers: unsubscribe.headers,
-    html: rendered.html,
+  return sendLifecycleEmail(input, {
+    campaign: SETUP_TIP_CAMPAIGN,
     idempotencyKey: `${BANK_KEY_LAPSE_RESCUE_EMAIL_TYPE}:${input.appuserKey}:${day}`,
-    ...(inbox ? { replyTo: { email: inbox } } : {}),
-    subject: rendered.subject,
-    text: rendered.text,
-    to: { email: input.emailAddress, ...(input.firstName ? { name: input.firstName } : {}) },
+    renderDetailed: (home, shared) => renderBankKeyLapseRescueEmail({
+      ...shared,
+      freshKeyUrl: `${home}?bankKeyStep=create_application`,
+      ...(input.importAvailable ? { importUrl: `${home}?start=import` } : {}),
+    }),
+    unsubscribeFor,
   });
 }
 
@@ -196,20 +173,17 @@ export async function sendBankKeyLapseRescueEmails(deps: BankKeyLapseRescueDeps)
   const send = deps.send ?? sendBankKeyLapseRescueEmail;
   const eligible = eligibleForLapseRescue(now);
   // The key has been erased. A LIMIT here would lose every owner beyond it permanently.
-  // Confirmation is only for personalising the greeting. An unverified mailbox still gets the tip.
   const recipients = deps.appuserKeys.length === 0 ? [] : await em.getConnection().execute<BankKeyLapseRescueRecipient[]>(
     `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."language",
             "a"."external_user_id" as "externalUserId", "a"."analytics_objected_at" as "analyticsObjectedAt",
-            case when exists (
-              select 1 from "better_auth"."user" "u"
-               where "u"."id" = "a"."external_user_id" and "u"."email" = "a"."email_address" and "u"."emailVerified"
-            ) then "a"."first_name" end as "firstName"
+            "a"."first_name" as "firstName"
        from "appuser" "a"
       where "a"."appuser_key" in (${deps.appuserKeys.map(() => '?').join(', ')}) and ${eligible.sql}
       order by "a"."appuser_key"`,
     [...deps.appuserKeys, ...eligible.params],
   );
 
+  const detailed = new Set<number>();
   return sendClaimedEmails({
     claim: (recipient, tx) => claimBankKeyLapseRescue(tx, recipient, now),
     em,
@@ -218,18 +192,28 @@ export async function sendBankKeyLapseRescueEmails(deps: BankKeyLapseRescueDeps)
     onAccepted: (recipient) => recordCommsEmailSent(
       em,
       recipient,
-      { campaign: 'bank_key_lapse_rescue', category: EmailCategory.GROWTH, locale: recipient.language },
+      {
+        campaign: detailed.has(recipient.appuserKey) ? 'bank_key_lapse_rescue' : SETUP_TIP_CAMPAIGN,
+        category: EmailCategory.GROWTH,
+        locale: recipient.language,
+      },
       { deliveryKey: now.toISOString().slice(0, 10), env: deps.env },
     ),
     recipients,
-    send: (recipient) => send({
-      appuserKey: recipient.appuserKey,
-      emailAddress: recipient.emailAddress,
-      ...(recipient.firstName?.trim() ? { firstName: recipient.firstName.trim() } : {}),
-      importAvailable: deps.importAvailable,
-      language: recipient.language,
-      now,
-    }),
+    send: async (recipient) => {
+      // The login may have changed since selection. Check the actual destination after claiming.
+      const emailVerified = await verifiedLifecycleAddress(em, recipient);
+      if (emailVerified) detailed.add(recipient.appuserKey);
+      return send({
+        appuserKey: recipient.appuserKey,
+        emailAddress: recipient.emailAddress,
+        emailVerified,
+        ...(emailVerified && recipient.firstName?.trim() ? { firstName: recipient.firstName.trim() } : {}),
+        importAvailable: deps.importAvailable,
+        language: recipient.language,
+        now,
+      });
+    },
     spacingMs: deps.spacingMs,
   });
 }

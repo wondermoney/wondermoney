@@ -6,9 +6,9 @@ import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 import type { PushPermission } from '@/lib/push/push-device'
 
-import { BankAlertsPushOffer } from './bank-alerts-push-offer'
-import { PUSH_OFFER_MADE_KEY } from './bank-alerts-push-offer-store'
-import type { PushPreferencesDto } from './push-contract'
+import { PushOffer } from './push-offer'
+import { PUSH_OFFER_KEYS } from './push-offer-store'
+import type { PushCategory, PushPreferencesDto } from './push-contract'
 
 const OFF: PushPreferencesDto = { bankSyncAlerts: false, budgetAlerts: false, creditCardDueReminders: false }
 const TITLE = 'Get bank connection alerts on this phone?'
@@ -16,17 +16,27 @@ const TOKEN = 'ExponentPushToken[phone-0001]'
 
 const mockKeychain = new Map<string, string>()
 let mockKeychainFails = false
+let mockWriteFails = false
 jest.mock('expo-secure-store', () => ({
   getItemAsync: async (key: string) => {
     if (mockKeychainFails) throw new Error('locked')
     return mockKeychain.get(key) ?? null
   },
-  setItemAsync: async (key: string, value: string) => { mockKeychain.set(key, value) },
+  setItemAsync: async (key: string, value: string) => {
+    if (mockWriteFails) throw new Error('locked')
+    mockKeychain.set(key, value)
+  },
 }))
 
+let mockFocused = true
+let mockOnboarding = false
+jest.mock('@/features/onboarding/use-onboarding-bootstrap', () => ({
+  useOnboardingBootstrap: () => ({ data: { onboarding: { required: true, completed: !mockOnboarding } } }),
+}))
 let mockVisit = 'visit'
 const mockPush = jest.fn()
 jest.mock('expo-router', () => ({
+  useIsFocused: () => mockFocused,
   useRoute: () => ({ key: mockVisit }),
   useRouter: () => ({ push: mockPush }),
 }))
@@ -66,11 +76,11 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
 }))
 
 let visits = 0
-async function renderOffer(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
+async function renderOffer(client = new QueryClient({ defaultOptions: { queries: { retry: false } } }), category: PushCategory = 'bankSyncAlerts') {
   const i18n = await initMobileI18n('en')
   const view = await render(
     <QueryClientProvider client={client}>
-      <I18nextProvider i18n={i18n}><BankAlertsPushOffer /></I18nextProvider>
+      <I18nextProvider i18n={i18n}><PushOffer category={category} /></I18nextProvider>
     </QueryClientProvider>,
   )
   // Every check the offer waits for has answered.
@@ -81,9 +91,10 @@ const turnOn = async (view: Awaited<ReturnType<typeof renderOffer>>['view']) => 
   await fireEvent.press(view.getByRole('button', { name: 'Turn on' }))
 }
 
-describe('BankAlertsPushOffer', () => {
+describe('PushOffer', () => {
   beforeEach(() => {
-    mockKeychain.clear(); mockKeychainFails = false
+    mockKeychain.clear(); mockKeychainFails = false; mockWriteFails = false
+    mockFocused = true; mockOnboarding = false
     mockVisit = `visit-${visits += 1}`
     mockDemo = false; mockPushOn = true; mockStored = OFF
     mockWrites.length = 0
@@ -92,6 +103,43 @@ describe('BankAlertsPushOffer', () => {
     mockDevice.getPermission.mockReset().mockResolvedValue('undetermined')
     mockDevice.requestPermission.mockReset().mockResolvedValue('granted')
     mockDevice.getToken.mockReset().mockResolvedValue(TOKEN)
+  })
+
+  it.each(['budgetAlerts', 'creditCardDueReminders'] as const)('offers %s independently and changes only its own switch', async (category) => {
+    mockStored = { ...OFF, bankSyncAlerts: true }
+    const { view } = await renderOffer(undefined, category)
+    expect(view.getByText(/lock screen/u)).toBeOnTheScreen()
+    expect(mockCapture.mock.calls).toEqual([['push_offer_shown', { category }]])
+    expect(mockDevice.requestPermission).not.toHaveBeenCalled()
+    await turnOn(view)
+    await waitFor(() => expect(mockWrites.at(-1)).toEqual({ path: '/v1/user/me/push-preferences', body: { [category]: true } }))
+    expect(mockCapture.mock.calls).toEqual([
+      ['push_offer_shown', { category }],
+      ['push_category_toggled', { category, enabled: true }],
+    ])
+    expect(view.queryByRole('button', { name: 'Turn on' })).toBeNull()
+  })
+
+  it('remembers each category separately across statement views and imports', async () => {
+    for (const category of ['budgetAlerts', 'creditCardDueReminders', 'creditCardDueReminders', 'budgetAlerts'] as const) {
+      mockVisit = `visit-${visits += 1}`
+      const { view } = await renderOffer(undefined, category)
+      const dismiss = view.queryByRole('button', { name: 'Not now' })
+      if (dismiss) await fireEvent.press(dismiss)
+      await view.unmount()
+    }
+    expect(mockCapture.mock.calls).toEqual([
+      ['push_offer_shown', { category: 'budgetAlerts' }],
+      ['push_offer_shown', { category: 'creditCardDueReminders' }],
+    ])
+    expect(mockWrites).toEqual([])
+  })
+
+  it.each(['budgetAlerts', 'creditCardDueReminders'] as const)('skips %s when already enabled', async (category) => {
+    mockStored = { ...OFF, [category]: true }
+    const { view } = await renderOffer(undefined, category)
+    expect(view.queryByTestId('push-offer')).toBeNull()
+    expect(mockCapture).not.toHaveBeenCalled()
   })
 
   it('shows without asking the phone for permission, and changes nothing by itself', async () => {
@@ -155,23 +203,23 @@ describe('BankAlertsPushOffer', () => {
   it('goes away on "Not now" and does not come back after another connection', async () => {
     const first = await renderOffer()
     await fireEvent.press(first.view.getByRole('button', { name: 'Not now' }))
-    expect(first.view.queryByTestId('bank-alerts-push-offer')).toBeNull()
+    expect(first.view.queryByTestId('push-offer')).toBeNull()
     await first.view.unmount()
 
     mockVisit = 'another connection'
     const second = await renderOffer()
-    expect(second.view.queryByTestId('bank-alerts-push-offer')).toBeNull()
+    expect(second.view.queryByTestId('push-offer')).toBeNull()
     expect(mockWrites).toEqual([])
   })
 
   it('is made once even when the person ignores it', async () => {
     const first = await renderOffer()
-    expect(mockKeychain.has(PUSH_OFFER_MADE_KEY)).toBe(true)
+    expect(mockKeychain.has(PUSH_OFFER_KEYS.bankSyncAlerts)).toBe(true)
     await first.view.unmount()
 
     mockVisit = 'another connection'
     const second = await renderOffer()
-    expect(second.view.queryByTestId('bank-alerts-push-offer')).toBeNull()
+    expect(second.view.queryByTestId('push-offer')).toBeNull()
   })
 
   // The app lock replaces the screen when iOS shows its permission prompt.
@@ -185,6 +233,7 @@ describe('BankAlertsPushOffer', () => {
     await act(async () => { answer('denied'); await new Promise((resolve) => setTimeout(resolve, 0)) })
 
     const back = await renderOffer(client)
+    expect(mockCapture.mock.calls).toEqual([['push_offer_shown', { category: 'bankSyncAlerts' }]])
     expect(back.view.getByText(/turned off for WonderMoney in your phone's settings/u)).toBeOnTheScreen()
   })
 
@@ -195,6 +244,9 @@ describe('BankAlertsPushOffer', () => {
   })
 
   it.each<[string, () => void]>([
+    ['onboarding is in progress', () => { mockOnboarding = true }],
+    ['the screen is in the background', () => { mockFocused = false }],
+    ['the phone cannot remember an offer', () => { mockWriteFails = true }],
     ['bank alerts are already on', () => { mockStored = { ...OFF, bankSyncAlerts: true } }],
     ['another push category is already on', () => { mockStored = { ...OFF, budgetAlerts: true } }],
     ['the phone has refused permission', () => { mockDevice.getPermission.mockResolvedValue('denied') }],
@@ -206,8 +258,8 @@ describe('BankAlertsPushOffer', () => {
   ])('is not made when %s', async (_reason, arrange) => {
     arrange()
     const { view } = await renderOffer()
-    expect(view.queryByTestId('bank-alerts-push-offer')).toBeNull()
-    expect(mockKeychain.has(PUSH_OFFER_MADE_KEY)).toBe(false)
+    expect(view.queryByTestId('push-offer')).toBeNull()
+    expect(mockKeychain.has(PUSH_OFFER_KEYS.bankSyncAlerts)).toBe(false)
     expect(mockDevice.requestPermission).not.toHaveBeenCalled()
   })
 })

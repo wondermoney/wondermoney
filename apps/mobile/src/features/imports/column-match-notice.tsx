@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
@@ -23,8 +24,8 @@ export type ColumnMatchNoticeProps = Readonly<{
 
 /**
  * Says why AI did not match an import's columns. An unverified email can be verified, from a link
- * resent here, and the match tried again; a used-up allowance only comes back the next day; a try
- * that got no answer can be repeated. What
+ * requested here, and the match tried again; a used-up allowance only comes back the next day; a
+ * try that got no answer can be repeated. What
  * the person can do without AI is the screen's to say.
  */
 export function ColumnMatchNotice({ reason, ...props }: ColumnMatchNoticeProps) {
@@ -47,8 +48,13 @@ export function ColumnMatchNotice({ reason, ...props }: ColumnMatchNoticeProps) 
 function VerifyEmailNotice({ onRetry, retrying = false, stillUnverified = false }: Omit<ColumnMatchNoticeProps, 'reason'>) {
   const { t } = useTranslation()
   const resend = useResendVerificationEmail()
+  const [hasSent, setHasSent] = useState(false)
   const sent = resend.data?.status === 'sent'
+  const alreadySent = hasSent || sent
   const failed = !resend.isPending && !sent && (resend.data !== undefined || resend.isError)
+  const sendLabel = resend.isPending
+    ? t('columnMatch.verifyEmail.sending')
+    : t(alreadySent ? 'columnMatch.verifyEmail.resend' : 'columnMatch.verifyEmail.send')
   return (
     <Notice
       title={t('columnMatch.verifyEmail.title')}
@@ -60,7 +66,14 @@ function VerifyEmailNotice({ onRetry, retrying = false, stillUnverified = false 
           {sent ? <Text accessibilityRole="alert" variant="meta">{t('columnMatch.verifyEmail.sent')}</Text> : null}
           {failed ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{t('columnMatch.verifyEmail.failed')}</Text> : null}
           <Button block label={t('columnMatch.verifyEmail.retry')} onPress={onRetry} loading={retrying} disabled={resend.isPending} />
-          <Button block label={t(resend.isPending ? 'columnMatch.verifyEmail.sending' : 'columnMatch.verifyEmail.resend')} onPress={() => resend.mutate()} loading={resend.isPending} disabled={retrying} variant="outline" />
+          <Button
+            block
+            label={sendLabel}
+            onPress={() => resend.mutate(undefined, { onSuccess: (result) => { if (result.status === 'sent') setHasSent(true) } })}
+            loading={resend.isPending}
+            disabled={retrying}
+            variant="outline"
+          />
         </View>
       )}
     />

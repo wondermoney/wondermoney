@@ -1,4 +1,4 @@
-import { usePreventRemove, useRouter } from 'expo-router'
+import { usePreventRemove, useRoute, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -13,7 +13,7 @@ import { BudgetCreateScreen } from './budget-create-screen'
 import { BudgetFailure, BudgetLoading } from './budgets-screen'
 import { newBudgetCandidates } from './budget-create-model'
 import { budgetInventoryEndpoint, budgetsEndpoint, createBudgetDetailEndpoint, createBudgetMonthEndpoint, type BudgetCreateWrite } from './budgets-contract'
-import { budgetDetailKey, budgetInventoryKey, budgetMonthKey, budgetsKey } from './query-keys'
+import { budgetDetailKey, budgetInventoryKey, budgetMonthKey, budgetsKey, firstBudgetVisitKey } from './query-keys'
 import { classifyCreateBudgetFailure, useCreateBudget, type CreateBudgetFailure } from './use-create-budget'
 import { useBudgetInventory } from './use-budget-inventory'
 
@@ -28,6 +28,7 @@ export function BudgetCreateRoute() {
   const { t } = useTranslation()
   const palette = themeTokens.colors[useColorScheme() === 'dark' ? 'dark' : 'light']
   const router = useRouter()
+  const visit = useRoute().key
   const [failure, setFailure] = useState<CreateBudgetFailure | null>(null)
   const submissionGate = useRef(false)
   const [generation, setGeneration] = useState(0)
@@ -42,17 +43,21 @@ export function BudgetCreateRoute() {
     const before = new Set((inventory.data?.budgets ?? []).map((budget) => budget.budgetKey))
     try {
       const response = await mutation.mutateAsync(payload)
+      // Only a confirmed create from an empty inventory carries the offer to its landing screen.
+      const firstBudget = inventory.data?.budgets.length === 0 && !inventory.isError && !inventory.isFetching
+      if (firstBudget) queryClient.setQueryData(firstBudgetVisitKey(runtime.epochId), visit)
+      const list = firstBudget ? { pathname: '/budgets' as const, params: { firstBudget: visit } } : '/budgets'
       const [fullResult] = await Promise.allSettled([
         queryClient.fetchQuery({ queryKey: budgetsKey(runtime.epochId), queryFn: () => runtime.apiClient.read(budgetsEndpoint), staleTime: 0 }),
         queryClient.fetchQuery({ queryKey: budgetDetailKey(runtime.epochId, response.budgetKey), queryFn: () => runtime.apiClient.read(createBudgetDetailEndpoint(response.budgetKey)), staleTime: 0 }),
       ])
       const period = fullResult.status === 'fulfilled' ? fullResult.value.budgets.find((budget) => budget.budgetKey === response.budgetKey) : undefined
-      if (!period) { router.replace('/budgets'); return }
+      if (!period) { router.replace(list); return }
       const monthResult = await Promise.allSettled([
         queryClient.fetchQuery({ queryKey: budgetMonthKey(runtime.epochId, response.budgetKey, period.year, period.month), queryFn: () => runtime.apiClient.read(createBudgetMonthEndpoint(response.budgetKey, period.year, period.month)), staleTime: 0 }),
       ])
-      if (monthResult[0].status === 'fulfilled') router.replace({ pathname: '/budgets/[budgetId]/[year]/[month]', params: { budgetId: String(response.budgetKey), year: String(period.year), month: String(period.month) } })
-      else router.replace('/budgets')
+      if (monthResult[0].status === 'fulfilled') router.replace({ pathname: '/budgets/[budgetId]/[year]/[month]', params: { budgetId: String(response.budgetKey), year: String(period.year), month: String(period.month), ...(firstBudget ? { firstBudget: visit } : {}) } })
+      else router.replace(list)
     } catch (error) {
       const kind = classifyCreateBudgetFailure(error)
       setFailure(kind)

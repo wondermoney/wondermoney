@@ -15,6 +15,7 @@ import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
 import { EnableBankingCredential, EnableBankingCredentialStatus } from '@entity/EnableBankingCredential';
 import { SentEmail } from '@entity/SentEmail';
+import { sendActivationNudgeEmail } from '@service/email/activation-nudge.service';
 import { BANK_KEY_LAPSE_RESCUE_EMAIL_TYPE } from '@service/email/bank-key-lapse-rescue-window';
 import {
   type BankKeyLapseRescueEmailInput,
@@ -25,6 +26,7 @@ import { sendBankKeySetupLink } from '@service/email/bank-key-setup-link-email.s
 import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
 import { purgeSentEmails } from '@service/privacy/retention-purge.service';
+import { FRONTEND_URL } from '@utils/constants';
 
 vi.mock('@utils/logger', () => ({ default: { error: vi.fn(), info: vi.fn(), warn: vi.fn() } }));
 vi.mock('@service/email/email', async (importOriginal) => ({
@@ -132,6 +134,7 @@ describe('bank key lapse rescue email', () => {
     expect(provider.sent).toEqual([{
       appuserKey: lapsed.appuser.appuserKey,
       emailAddress: lapsed.appuser.emailAddress,
+      emailVerified: true,
       firstName: 'Owner',
       importAvailable: true,
       language: SupportedLanguages.EN,
@@ -296,19 +299,41 @@ describe('bank key lapse rescue email', () => {
     expect(provider.sent).toEqual([]);
   });
 
-  it('sends an unverified mailbox generic copy even when AI requires confirmation', async () => {
-    const home = await newcomerWithLapsedKey(db.em(), { keepAccount: true, verified: false });
+  it.each(['missing', 'mismatched', 'unverified'])('sends only a general setup tip when the login is %s even if AI requires confirmation', async (state) => {
+    const home = await newcomerWithLapsedKey(db.em(), { keepAccount: true, verified: state !== 'unverified' });
+    if (state === 'missing') await sql('delete from "better_auth"."user" where "id" = ?', [home.appuser.externalUserId]);
+    if (state === 'mismatched') await sql('update "better_auth"."user" set "email" = ? where "id" = ?', ['different@example.test', home.appuser.externalUserId]);
     const send = vi.mocked(sendRenderedEmail).mockClear().mockResolvedValue({ providerMessageIds: ['rescue'], type: 'accepted' });
+    const unsubscribe = { headers: { 'List-Unsubscribe': '<https://api.example.test/opt-out?token=T>' }, url: 'https://app.example.test/en/unsubscribe?token=T' };
     await runSweep(
-      (input) => sendBankKeyLapseRescueEmail(input, () => ({ headers: {}, url: 'https://app.example.test/en/unsubscribe?token=T' })),
-      { env: { AI_REQUIRES_VERIFIED_EMAIL: 'true', AWS_ACCESS_KEY_ID: 'test', AWS_SECRET_ACCESS_KEY: 'test', SMTP_HOST: 'smtp.example.test' } },
+      (input) => sendBankKeyLapseRescueEmail(input, () => unsubscribe),
+      { env: { ...LIVE_ANALYTICS, AI_REQUIRES_VERIFIED_EMAIL: 'true', AWS_ACCESS_KEY_ID: 'test', AWS_SECRET_ACCESS_KEY: 'test' } },
     );
     expect(send).toHaveBeenCalledTimes(1);
     const message = send.mock.lastCall?.[0];
     expect(message?.to).toEqual({ email: home.appuser.emailAddress });
-    expect(message?.text).toContain('start=import');
-    expect(message?.text).toContain('bankKeyStep=create_application');
-    expect(`${message?.subject} ${message?.html} ${message?.text}`).not.toMatch(/Owner|\/accounts\/\d+|BEGIN CERTIFICATE|PRIVATE KEY|[€$£]\s*\d|\d\s*[€$£]/u);
+    expect(message?.headers).toEqual(unsubscribe.headers);
+    expect(message?.text).toContain('utm_campaign=activation_first_account');
+    expect(message?.text).toContain(unsubscribe.url);
+    expect([message?.subject, message?.html, message?.text].join(' ')).not.toMatch(/Owner|bank_key|bankKeyStep|start=|Enable Banking|expir|pending|transactions|certificate|\/accounts\/\d+/iu);
+    const sends = await db.em().fork().find(AnalyticsOutbox, { eventName: 'comms_email_sent' });
+    expect(sends.map((event) => event.properties['campaign'])).toEqual(['activation_first_account']);
+  });
+
+  it('rechecks the destination after selection even when AI does not require confirmation', async () => {
+    const em = db.em();
+    const first = await newcomerWithLapsedKey(em);
+    const second = await newcomerWithLapsedKey(em);
+    const provider = acceptingProvider();
+    await runSweep(async (input) => {
+      if (input.appuserKey === first.appuser.appuserKey) {
+        await sql('update "better_auth"."user" set "emailVerified" = false where "id" = ?', [second.appuser.externalUserId]);
+      }
+      return provider.send(input);
+    }, { env: { ...LIVE_ANALYTICS, AI_REQUIRES_VERIFIED_EMAIL: 'false' } });
+    expect(provider.sent.map(({ appuserKey, emailVerified }) => [appuserKey, emailVerified])).toEqual([
+      [first.appuser.appuserKey, true], [second.appuser.appuserKey, false],
+    ]);
   });
 
   it('respects GROWTH opt-out, pause-all, demo, household viewers, and noOptionalEmailSince(3d)', async () => {
@@ -389,6 +414,7 @@ describe('bank key lapse rescue email rendering', () => {
   const input: BankKeyLapseRescueEmailInput = {
     appuserKey: 7,
     emailAddress: 'ana@example.test',
+    emailVerified: true,
     firstName: 'Ana',
     importAvailable: true,
     language: SupportedLanguages.PT,
@@ -404,6 +430,27 @@ describe('bank key lapse rescue email rendering', () => {
     const links = [...message.html.matchAll(/href="[^"]*\/pt([^"]*?)[?&](?:amp;)?utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=bank_key_lapse_rescue"/g)].map((match) => match[1]);
     return { links, message, unsubscribeFor };
   }
+
+  it.each(Object.values(SupportedLanguages))('keeps the entire general tip identical to first-account help in %s', async (language) => {
+    const recipient = { ...input, emailVerified: false, firstName: 'PrivateName', language };
+    const { message } = await send(recipient);
+    const noStorage = await send({ ...recipient, importAvailable: false });
+    expect(noStorage.message).toEqual(message);
+    await sendActivationNudgeEmail({ ...recipient, variant: { kind: 'first_account' } }, () => unsubscribe);
+    const tip = vi.mocked(sendRenderedEmail).mock.lastCall?.[0];
+    expect(message).toEqual({ ...tip, idempotencyKey: message.idempotencyKey });
+    expect(message.to).toEqual({ email: input.emailAddress });
+    const home = `${FRONTEND_URL.replace(/\/$/u, '')}/${language.toLowerCase()}`;
+    const links = [`${home}?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account`, unsubscribe.url, `${home}/settings?tab=notifications`];
+    expect([...message.html.matchAll(/href="([^"]+)"/g)].map(([, url]) => url?.replaceAll('&amp;', '&'))).toEqual(links);
+    for (const link of links) expect(message.text).toContain(link);
+    expect([message.subject, message.html, message.text].join(' ')).not.toMatch(/PrivateName|bank_key|bankKeyStep|start=|Enable Banking/iu);
+
+    const detailed = await send({ language });
+    expect(detailed.message.subject).not.toBe(message.subject);
+    expect(detailed.message.text).toContain('Enable Banking');
+    expect(detailed.message.to.name).toBe(input.firstName);
+  });
 
   it('leads with importing a statement when file storage is on, with a fresh bank key as secondary option', async () => {
     expect((await send()).links).toEqual(['?start=import', '?bankKeyStep=create_application', '?start=import']);

@@ -51,7 +51,7 @@ describe('the quiet email', () => {
   // From the migrations: logins live in better-auth's own table, which has no entity.
   const db = useTestDatabase({ schema: 'migrations' });
   const sql = (query: string, params: unknown[] = []) => db.em().getConnection().execute<Record<string, unknown>[]>(query, params);
-  const run = (send: Send, now = NOW, options: { env?: NodeJS.ProcessEnv; limit?: number } = {}) => sendQuietEmails({ em: db.em(), env: {}, now, send, spacingMs: 0, ...options });
+  const run = (send: Send, now = NOW, options: { limit?: number } = {}) => sendQuietEmails({ em: db.em(), now, send, spacingMs: 0, ...options });
   const lastUsed = (appuser: Appuser, at: Date | null) => sql('update "appuser" set "last_used_on" = ? where "appuser_key" = ?', [at && day(at), appuser.appuserKey]);
   const emailedAt = async (appuser: Appuser) => (await sql('select "quiet_email_at" as "at" from "appuser" where "appuser_key" = ?', [appuser.appuserKey]))[0]?.['at'] ?? null;
   const sentRow = (appuser: Appuser) => db.em().fork().findOne(SentEmail, { appuser: { appuserKey: appuser.appuserKey }, emailType: QUIET_EMAIL_TYPE });
@@ -94,7 +94,7 @@ describe('the quiet email', () => {
     expect(await run(provider.send)).toMatchObject({ due: 1, sent: 1 });
 
     expect(provider.sent).toEqual([{
-      appuserKey: home.appuser.appuserKey, emailAddress: home.appuser.emailAddress, firstName: 'Owner', language: SupportedLanguages.EN,
+      appuserKey: home.appuser.appuserKey, emailAddress: home.appuser.emailAddress, emailVerified: false, firstName: 'Owner', language: SupportedLanguages.EN,
       lastUsedOn: day(ago(25)), news: { accounts: 2, newestAccountKey: savings.accountKey, transactions: 3 },
     }]);
     expect(await sentRow(home.appuser)).toMatchObject({ providerMessageIds: ['message-1'], status: 'sent' });
@@ -213,7 +213,7 @@ describe('the quiet email', () => {
     expect(provider.recipients()).toEqual([otherOff.appuser.appuserKey]);
   });
 
-  it('goes only to a confirmed address on a server that asks for one', async () => {
+  it('reaches an unconfirmed address even when AI requires a verified email', async () => {
     const em = db.em();
     const login = ({ emailAddress, externalUserId }: Appuser, confirmed: boolean) =>
       sql('insert into "better_auth"."user" ("id", "name", "email", "emailVerified") values (?, ?, ?, ?)', [externalUserId, 'Owner', emailAddress, confirmed]);
@@ -223,11 +223,13 @@ describe('the quiet email', () => {
     await login(confirmed.appuser, true);
     const provider = acceptingProvider();
 
-    await run(provider.send, NOW, { env: { AI_REQUIRES_VERIFIED_EMAIL: 'true' } });
-    expect(provider.recipients()).toEqual([confirmed.appuser.appuserKey]);
-
-    await run(provider.send);
-    expect(provider.recipients()).toEqual([confirmed.appuser.appuserKey, unconfirmed.appuser.appuserKey]);
+    vi.stubEnv('AI_REQUIRES_VERIFIED_EMAIL', 'true');
+    try {
+      await run(provider.send, NOW);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(provider.recipients()).toEqual([unconfirmed.appuser.appuserKey, confirmed.appuser.appuserKey]);
   });
 
   describe('at most once in six months', () => {
@@ -469,7 +471,7 @@ describe('the quiet email', () => {
 });
 
 describe('what the quiet email sends', () => {
-  const input: QuietEmailInput = { appuserKey: 7, emailAddress: 'ada@example.test', language: SupportedLanguages.PT, lastUsedOn: '2026-11-25', news: { accounts: 1, newestAccountKey: 42, transactions: 48 } };
+  const input: QuietEmailInput = { appuserKey: 7, emailAddress: 'ada@example.test', emailVerified: true, language: SupportedLanguages.PT, lastUsedOn: '2026-11-25', news: { accounts: 1, newestAccountKey: 42, transactions: 48 } };
   const unsubscribeFor = (_appuserKey: number, category: EmailCategory) => ({ headers: { 'List-Unsubscribe': `<https://app.example.test/${category}>` }, url: `https://app.example.test/${category}` });
   const send = async (overrides: Partial<QuietEmailInput> = {}) => {
     vi.mocked(sendRenderedEmail).mockReset().mockResolvedValue({ providerMessageIds: ['id'], type: 'accepted' });

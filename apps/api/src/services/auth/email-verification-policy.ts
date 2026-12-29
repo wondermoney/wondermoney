@@ -4,8 +4,8 @@
  * Off by default: a self-hosted install, often one person on the log email driver, keeps AI open
  * to every account. The hosted instance turns it on, because it pays for every model call and
  * sign-up is open, so a throwaway address must not reach the assistant, receipt OCR or CSV
- * mapping. Google and Apple accounts arrive verified; an email/password account verifies through
- * the link sent at sign-up (`sendOnSignUp` follows this flag).
+ * mapping. Google and Apple accounts arrive verified; an email/password account verifies on demand
+ * from the in-app AI notice (`sendOnSignUp` is off).
  */
 type Env = Readonly<Record<string, string | undefined>>;
 

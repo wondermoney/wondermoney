@@ -1,7 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { renderQuietEmail } from '@wondermoney/react-email';
 
-import { instanceName } from '@config/instance-name';
 import { AppuserAccountType } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { BankConnectionStatus } from '@entity/BankConnection';
@@ -11,15 +10,13 @@ import { recordCommsEmailSent } from '@service/analytics/service-events.service'
 import { loadConnectionHealth } from '@service/bank-sync-alerts/bank-sync-alert-health.repository';
 import { decideBankSyncAlert } from '@service/bank-sync-alerts/bank-sync-alert-policy';
 import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
-import { confirmedAddressSql } from '@service/email/confirmed-address';
-import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
+import type { RenderedEmailOutcome } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
-import { supportInbox } from '@service/email/email-transport';
-import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
+import { type LifecycleAddress, sendLifecycleEmail, type UnsubscribeFor, verifiedLifecycleAddress } from '@service/email/lifecycle-email';
+import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
 import { QUIET_AFTER_DAYS, QUIET_EMAIL_EVERY, QUIET_UNTIL_DAYS } from '@service/email/quiet-email-window';
 import { noOptionalEmailSince, withinOptionalEmailWeeklyCap } from '@service/email/recent-optional-email';
-import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
-import { FRONTEND_URL } from '@utils/constants';
+import type { AccountLanguage } from '@utils/account-language';
 
 /** The email's `sent_email` key. `appuser.quiet_email_at` is what keeps it to one in six months. */
 export const QUIET_EMAIL_TYPE = 'quiet:v1';
@@ -37,7 +34,6 @@ const NEWS_REACH_MS = 60 * DAY_MS;
 
 export interface QuietEmailDeps {
   em: EntityManager;
-  /** Read for whether this server asks people to confirm their address; the worker's own by default. */
   env?: NodeJS.ProcessEnv;
   limit?: number;
   now: Date;
@@ -46,11 +42,7 @@ export interface QuietEmailDeps {
   spacingMs?: number;
 }
 
-export interface QuietEmailInput {
-  appuserKey: number;
-  emailAddress: string;
-  firstName?: string;
-  language: AccountLanguage;
+export interface QuietEmailInput extends LifecycleAddress {
   lastUsedOn: string;
   news: QuietNews;
 }
@@ -85,10 +77,10 @@ const utcDay = (now: Date, daysAgo: number) => new Date(now.getTime() - daysAgo 
  * SQL: the person `a` may get the email at `now`, whatever there is to tell: active, not the demo
  * account, a known last day of use {@link QUIET_AFTER_DAYS} to {@link QUIET_UNTIL_DAYS} days ago, not
  * opted out of tips to get started (nor of every optional email), none of these emails in six
- * months, no optional email in three days, a confirmed address where the server asks for one, and
- * no bank connection of theirs that ended or was refused while an open account still hangs on it.
+ * months, no optional email in three days, and no bank connection of theirs that ended or was refused
+ * while an open account still hangs on it.
  */
-function mayGetQuietEmail(now: Date, env: NodeJS.ProcessEnv): { params: unknown[]; sql: string } {
+function mayGetQuietEmail(now: Date): { params: unknown[]; sql: string } {
   const noRecentEmail = noOptionalEmailSince(new Date(now.getTime() - QUIET_EMAIL_GAP_MS));
   const withinCap = withinOptionalEmailWeeklyCap(now);
   return {
@@ -103,7 +95,6 @@ function mayGetQuietEmail(now: Date, env: NodeJS.ProcessEnv): { params: unknown[
         and not exists (
           select 1 from "email_notification_preference" "p"
            where "p"."appuser_key" = "a"."appuser_key" and "p"."deleted_at" is null and "p"."growth_emails_enabled" = false)
-        ${confirmedAddressSql(env)}
         and ${noRecentEmail.sql}
         and ${withinCap.sql}
         and not exists (
@@ -134,8 +125,8 @@ function mayGetQuietEmail(now: Date, env: NodeJS.ProcessEnv): { params: unknown[
  * The worker has no tenant context, so this reads every household; ownership and membership keep
  * each person's counts to their own.
  */
-export async function findQuietRecipients(em: EntityManager, now: Date, limit = QUIET_EMAIL_BATCH_SIZE, env: NodeJS.ProcessEnv = process.env): Promise<QuietRecipient[]> {
-  const may = mayGetQuietEmail(now, env);
+export async function findQuietRecipients(em: EntityManager, now: Date, limit = QUIET_EMAIL_BATCH_SIZE): Promise<QuietRecipient[]> {
+  const may = mayGetQuietEmail(now);
   const rows = await em.getConnection().execute<RecipientRow[]>(
     `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."external_user_id" as "externalUserId",
             "a"."first_name" as "firstName", "a"."language", "a"."analytics_objected_at" as "analyticsObjectedAt",
@@ -195,32 +186,18 @@ async function ownersOfTroubledConnections(em: EntityManager, now: Date): Promis
  */
 export async function sendQuietEmail(
   input: QuietEmailInput,
-  unsubscribeFor: (appuserKey: number, category: EmailCategory, language: AccountLanguage) => NotificationUnsubscribe = notificationUnsubscribe,
+  unsubscribeFor: UnsubscribeFor = notificationUnsubscribe,
 ): Promise<RenderedEmailOutcome> {
-  const { news } = input;
-  const home = `${FRONTEND_URL.replace(/\/$/u, '')}/${accountLocale(input.language)}`;
-  const unsubscribe = unsubscribeFor(input.appuserKey, EmailCategory.GROWTH, input.language);
-  const inbox = supportInbox();
-  const rendered = await renderQuietEmail({
-    accounts: news.accounts,
-    brandName: instanceName(),
-    ctaUrl: `${home}/accounts/${news.accounts > 1 ? 'transactions' : news.newestAccountKey}`,
-    ...(input.firstName ? { firstName: input.firstName } : {}),
-    language: copyLocale(input.language),
-    replyEnabled: Boolean(inbox),
-    settingsUrl: `${home}/settings?tab=notifications`,
-    transactions: news.transactions,
-    unsubscribeUrl: unsubscribe.url,
-  });
-  return sendRenderedEmail({
-    headers: unsubscribe.headers,
-    html: rendered.html,
-    // One per quiet spell: a send the provider accepted but answered with an error is not repeated.
+  return sendLifecycleEmail(input, {
+    campaign: 'while_away',
     idempotencyKey: `${QUIET_EMAIL_TYPE}:${input.appuserKey}:${input.lastUsedOn}`,
-    ...(inbox ? { replyTo: { email: inbox } } : {}),
-    subject: rendered.subject,
-    text: rendered.text,
-    to: { email: input.emailAddress, ...(input.firstName ? { name: input.firstName } : {}) },
+    renderDetailed: (home, shared) => renderQuietEmail({
+      ...shared,
+      accounts: input.news.accounts,
+      ctaUrl: `${home}/accounts/${input.news.accounts > 1 ? 'transactions' : input.news.newestAccountKey}`,
+      transactions: input.news.transactions,
+    }),
+    unsubscribeFor,
   });
 }
 
@@ -231,9 +208,9 @@ export async function sendQuietEmail(
  * run took it. Giving it back restores the date and leaves the row as refused, which puts the
  * person last in the next runs ({@link findQuietRecipients}).
  */
-async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now: Date, env: NodeJS.ProcessEnv): Promise<EmailClaim | null> {
+async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now: Date): Promise<EmailClaim | null> {
   const connection = em.getConnection();
-  const may = mayGetQuietEmail(now, env);
+  const may = mayGetQuietEmail(now);
   const claimed = await connection.execute<{ sentEmailKey: number }>(
     `with "taken" as (
        update "appuser" "a" set "quiet_email_at" = ? where "a"."appuser_key" = ? and ${may.sql} returning "a"."appuser_key")
@@ -263,10 +240,9 @@ async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now
 /** One run: the next {@link QUIET_EMAIL_BATCH_SIZE} people due the quiet email get it ({@link sendClaimedEmails} has what each outcome does). */
 export async function sendQuietEmails(deps: QuietEmailDeps): Promise<ClaimedEmailRun> {
   const { em, now } = deps;
-  const env = deps.env ?? process.env;
   const send = deps.send ?? sendQuietEmail;
   return sendClaimedEmails({
-    claim: (recipient, tx) => claimQuietEmail(tx, recipient, now, env),
+    claim: (recipient, tx) => claimQuietEmail(tx, recipient, now),
     em,
     label: 'Quiet email',
     onAccepted: async (recipient) => {
@@ -274,13 +250,14 @@ export async function sendQuietEmails(deps: QuietEmailDeps): Promise<ClaimedEmai
         em,
         { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: recipient.analyticsObjectedAt, externalUserId: recipient.externalUserId },
         { campaign: 'while_away', category: EmailCategory.GROWTH, locale: recipient.language },
-        { deliveryKey: recipient.lastUsedOn, env },
+        { deliveryKey: recipient.lastUsedOn, env: deps.env },
       );
     },
-    recipients: await findQuietRecipients(em, now, deps.limit, env),
-    send: (recipient) => send({
+    recipients: await findQuietRecipients(em, now, deps.limit),
+    send: async (recipient) => send({
       appuserKey: recipient.appuserKey,
       emailAddress: recipient.emailAddress,
+      emailVerified: await verifiedLifecycleAddress(em, recipient),
       ...(recipient.firstName?.trim() ? { firstName: recipient.firstName.trim() } : {}),
       language: recipient.language,
       lastUsedOn: recipient.lastUsedOn,
