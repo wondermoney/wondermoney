@@ -29,9 +29,10 @@ export async function getTransactionReviewSummary(
   return data;
 }
 
-export default function useTransactionReviewSummary() {
+export default function useTransactionReviewSummary({ refresh = false } = {}) {
   return useQuery({
     queryKey: ["account-transaction-review-summary"],
+    ...(refresh ? { refetchOnMount: "always" as const } : {}),
     queryFn: () => getTransactionReviewSummary(),
   });
 }

@@ -122,3 +122,17 @@ three complete months. Use a disposable local stack only. Start at Home and foll
 The first-save marker and wizard state live in memory. A cold link to a budget cannot
 reproduce this review. Keep this authenticated, mutating journey separate from the
 signed-out sign-in capture until a disposable account can be provisioned by the flow.
+
+## Return review
+
+Use an English writable synthetic account with at least one editable transaction awaiting
+review, the latest transactions section visible and no outstanding bank or import notices.
+Visit once to create the local record. In the disposable fixture, move only the `at` value
+in `wondermoney.review.visit` back 30 elapsed days. Keep its scope unchanged. Use browser
+local storage on web and SecureStore on native. Never copy a signed-in session into a flow.
+
+Capture `return-review` separately from sign-in. A fresh signed-out browser cannot reach this
+state. Use an authenticated fixture that seeds each fresh context, or an isolated component
+fixture with synthetic responses for layout checks. Reset the timestamp per profile. Open Home
+directly and check that only one Review now action appears. Dismiss, reopen, then repeat with
+a fresh fixture and review a transaction. The usual review row returns after dismissal.

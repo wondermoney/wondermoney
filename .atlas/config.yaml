@@ -39,3 +39,8 @@ journeys:
       - apps/mobile/src/features/budgets/budgets-screen.tsx
       - apps/mobile/src/features/recurring
       - packages/shared/lib/recurring-review
+  return-review:
+    title: Pick up one transaction review on Home
+    screens: [return-review]
+    flows: { web: return-review-web }
+    sources: [apps/web/components/home-overview/ReturnReview.tsx, apps/mobile/src/features/net-worth/return-review.tsx, packages/shared/lib/return-visit]

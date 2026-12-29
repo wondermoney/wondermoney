@@ -23,6 +23,7 @@ export interface Profile {
   bankSyncCredentials?: "instance" | "user";
   /** True for the shared read-only demo account. Absent on an older API, which reads as false. */
   demo?: boolean;
+  reviewScope?: string;
   emailAddress: string;
   firstName: string;
   lastName: null | string;

@@ -163,6 +163,8 @@
     },
     "latest": {
       "review-summary": "{count, plural, one {# transação por rever} other {# transações por rever}} · {amount} no total",
+      "catch-up": "Retoma onde ficaste. Começa por rever uma transação pendente.",
+      "not-now": "Agora não",
       "review-now": "Rever agora",
       "all": "Todas as transações",
       "empty-title": "Ainda sem transações",

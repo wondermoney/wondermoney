@@ -11,6 +11,7 @@ import { PrivacyModeShortcut } from "@/components/layout/PrivacyModeToggle";
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 import useConfigs from "@/lib/api/configs/useConfigs";
+import { ReturnVisitProvider } from "@/lib/home/ReturnVisitProvider";
 import { useRecordWebDay } from "@/lib/reports/mcp-discovery";
 
 /**
@@ -31,7 +32,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         {/* pb-20 on mobile: the assistant launcher is fixed at bottom-24 above
             the 64px bottom tab bar, so the last row of a page must clear both. */}
         <main className={`${pageColumn} pt-4 pb-20 lg:pt-8 lg:pb-16`}>
-          {children}
+          <ReturnVisitProvider>{children}</ReturnVisitProvider>
         </main>
       </div>
       <BottomNav />

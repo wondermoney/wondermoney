@@ -36,6 +36,7 @@ import { useEditTransactionAmount } from './use-edit-transaction-amount'
 import { useEditTransactionAttribution } from './use-edit-transaction-attribution'
 import { useEditTransactionTransfer } from './use-edit-transaction-transfer'
 import { skippedBankSyncedIds, useDeleteTransactions } from './use-delete-transactions'
+import { useReturnVisit } from '@/features/net-worth/return-visit-provider'
 import { useTransactionBulkActions, type TransactionBulkAction, type TransactionBulkSelection } from './use-mark-reviewed'
 import { useUnlinkReimbursement } from './use-transaction-reimbursements'
 import { useRemoveTransactionSplits, useSetTransactionSplits } from './use-transaction-splits'
@@ -152,9 +153,11 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     ? canWriteAccount(accounts.find((account) => account.accountKey === accountId))
     : accounts.length === 0 || accounts.some(canWriteAccount)
 
+  const returning = useReturnVisit()
   const runAction = async (action: TransactionBulkAction): Promise<ReviewResult> => {
     try {
       const outcome = await mutation.mutateAsync(action)
+      if (action.type === 'review' && reviewOnly && filters.needsReview) returning?.visit.complete()
       if (action.type === 'category' && outcome.ruleSuggestion) setRuleSuggestion(outcome.ruleSuggestion)
       return 'success'
     } catch (error) {

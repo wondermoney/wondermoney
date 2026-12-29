@@ -1,4 +1,6 @@
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
+import { VISIT_KEY } from '@wondermoney/shared/return-visit'
+import * as SecureStore from 'expo-secure-store'
 import { act, render, waitFor } from '@testing-library/react-native'
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { Text } from 'react-native'
@@ -169,6 +171,7 @@ describe('ProductRuntimeProvider integration', () => {
     })
     view = harness.view
     queryClient.setQueryData(['sensitive'], 'secret')
+    const setItem = jest.spyOn(SecureStore, 'setItem').mockImplementation(() => undefined)
     expect(forgetRatingProgress).not.toHaveBeenCalled()
 
     let logout!: Promise<void>
@@ -177,6 +180,8 @@ describe('ProductRuntimeProvider integration', () => {
 
     // The next person to sign in on this phone starts from nothing in the rating prompt's rule.
     expect(forgetRatingProgress).toHaveBeenCalledTimes(1)
+    expect(setItem).toHaveBeenCalledWith(VISIT_KEY, '')
+    setItem.mockRestore()
     expect(events).toEqual([
       'child-mounted',
       'invalidate',
@@ -1183,6 +1188,19 @@ describe('ProductRuntimeProvider signup attribution', () => {
 })
 
 describe('ProductRuntimeProvider household invites', () => {
+  it('clears return history on an in-app join, but leaves the new visit intact on dismissal', async () => {
+    ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue('provisioned')
+    const harness = await createHarness()
+    const setItem = jest.spyOn(SecureStore, 'setItem').mockImplementation(() => undefined)
+    await act(() => harness.current().setJoinScope('b'.repeat(64)))
+    expect(setItem).toHaveBeenCalledWith(VISIT_KEY, '')
+    setItem.mockClear()
+    await act(() => harness.current().setJoinScope(undefined))
+    expect(setItem).not.toHaveBeenCalledWith(VISIT_KEY, '')
+    setItem.mockRestore()
+    await harness.cleanup()
+  })
+
   it('threads a pending invite token into provisioning and clears it afterward', async () => {
     ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue({ joinScope: 'a'.repeat(64) })
     setPendingInviteToken('invite-tok-1')

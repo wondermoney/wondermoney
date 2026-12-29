@@ -1,3 +1,5 @@
+import { VISIT_KEY } from "@wondermoney/shared/return-visit";
+
 import { authClient } from "@/lib/auth/client";
 
 /**
@@ -11,6 +13,11 @@ let signedOut = false;
 
 export function markSignedOut(): void {
   signedOut = true;
+  try {
+    localStorage.removeItem(VISIT_KEY);
+  } catch {
+    // Signing out must also work with blocked storage.
+  }
 }
 
 /** The sign-out failed, so the session lives on and its 401s are news again. */

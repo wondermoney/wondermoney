@@ -6,6 +6,7 @@ import { AuthenticatedRouteBoundary } from '@/components/providers/authenticated
 import { useOptionalProductRuntime } from '@/components/providers/product-runtime-provider'
 import { showsTopBar } from '@/components/shell/navigation'
 import { DemoBanner, useProfileDemoFlag } from '@/features/navigation/demo-banner'
+import { ReturnVisitProvider } from '@/features/net-worth/return-visit-provider'
 import { usePushNotificationNavigation, usePushRegistrationRefresh } from '@/features/notifications/use-push-lifecycle'
 import { rememberSignedIn } from '@/lib/auth/first-run-intro'
 import { installForegroundNotificationHandler } from '@/lib/push/push-device'
@@ -47,7 +48,7 @@ function SignedInShell() {
   // The shared demo account doesn't count; someone trying it is still new.
   useEffect(() => { if (demo === false) rememberSignedIn() }, [demo])
   useOpenedDays(demo === false)
-  return <Shell demo={demo === true} />
+  return <ReturnVisitProvider><Shell demo={demo === true} /></ReturnVisitProvider>
 }
 
 function Shell({ demo }: { demo: boolean }) {
