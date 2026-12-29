@@ -251,6 +251,7 @@ export function initClientSentry() {
   }
   Sentry.init({
     dsn: instanceConfig.sentryDsn ?? undefined,
+    release: process.env.PKG_SENTRY_RELEASE || undefined,
 
     dataCollection: SENTRY_DATA_COLLECTION,
     tracesSampleRate: 0.8,

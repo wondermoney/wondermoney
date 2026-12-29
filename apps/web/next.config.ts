@@ -37,13 +37,13 @@ function buildCommit(): string {
     process.env.GITHUB_SHA ||
     localGitCommit()
   ).trim();
-  return /^[0-9a-f]{7,40}$/i.test(sha) ? sha.slice(0, 7) : "";
+  return /^[0-9a-f]{7,40}$/i.test(sha) ? sha : "";
 }
 
 /** A local `next dev` has no CI commit variable; read the checkout's HEAD when there is one. */
 function localGitCommit(): string {
   try {
-    return execSync("git rev-parse --short HEAD", {
+    return execSync("git rev-parse HEAD", {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
     }).trim();
@@ -52,8 +52,13 @@ function localGitCommit(): string {
   }
 }
 
+const commit = buildCommit();
+// Releases are shared across Sentry projects. Keep the web build separate from the API deploy.
+const sentryRelease = /^[0-9a-f]{40}$/i.test(commit) ? `web@${commit}` : undefined;
+
 const publicEnv: NextConfig["env"] = {
-  PKG_COMMIT: buildCommit(),
+  PKG_COMMIT: commit.slice(0, 7),
+  PKG_SENTRY_RELEASE: sentryRelease ?? "",
   PKG_VERSION: buildVersion(),
 };
 
@@ -159,6 +164,16 @@ const sentryWebpackPluginOptions: SentryBuildOptions = {
   project: "web",
   telemetry: false,
   silent: !process.env.CI,
+  release: sentryRelease
+    ? {
+        name: sentryRelease,
+        finalize: false,
+        // The container build has no Git checkout. Its deploy job has the full history.
+        setCommits: process.env.NEXT_OUTPUT === "standalone"
+          ? false
+          : { auto: true, ignoreMissing: true, ignoreEmpty: true },
+      }
+    : { create: false },
   sourcemaps: {
     deleteSourcemapsAfterUpload: true,
   },
