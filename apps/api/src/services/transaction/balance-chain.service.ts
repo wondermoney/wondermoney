@@ -48,6 +48,11 @@
  *   - bank-synced accounts anchor at the *tail*: the provider is the source of truth for
  *     `account.balance`, so the chain is rebuilt backwards from it and `account.balance` is never
  *     overwritten. This is what makes the newest row's balance equal the figure on the accounts list.
+ *     Their `openingBalance` is the first balance the bank gave, which already counts the rows of
+ *     its history, and nothing here reads it.
+ *   - an account that loses its bank keys (`releaseAccountsFromLostAccess`) changes from the tail to
+ *     the head, so its opening balance is worked out from its rows at that moment
+ *     ({@link endRowsOnAccountBalance}). Its balance stays.
  *
  * The tail anchor has a known cost, stated here so it is a choice and not an accident: if the
  * provider balance moves for a reason that is not a booked row (a pending authorisation clearing
@@ -61,7 +66,7 @@
 
 import { QueryOrder, raw, wrap } from '@mikro-orm/core';
 
-import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
+import { HIDDEN_FILTER, TENANT_FILTER } from '@app/database/filters/tenant-filter';
 import type { Account } from '@entity/Account';
 import { FxStatus, Transaction } from '@entity/Transaction';
 import { SIMPLEFIN_ID_PREFIX } from '@service/simplefin/simplefin-mapping';
@@ -316,15 +321,18 @@ export function openingFromTail(rows: ChainRow[], tail: ChainBalance): ChainBala
  *
  * `extraWhere` narrows the *set* (the callers that only need a suffix pass a `transactionDate`
  * predicate); it must never widen it, and it must never reintroduce the hidden filter. `settling`
- * is the key of the import session that is settling, whose rows are otherwise left out.
+ * is the key of the import session that is settling, whose rows are otherwise left out. `anyViewer`
+ * reads the rows of an account that the member making the request may have just hidden from
+ * themselves: the tenant filter would leave them all out. The caller has checked that they may.
  */
 export async function loadChainRows(
   em: ChainEntityManager,
   account: Account,
   extraWhere: Record<string, unknown> = {},
-  { settling = null }: { settling?: null | number } = {},
+  { anyViewer = false, settling = null }: { anyViewer?: boolean; settling?: null | number } = {},
 ): Promise<Transaction[]> {
-  return em.find(Transaction, chainWhere(account, extraWhere, settling), CHAIN_FIND_OPTIONS);
+  const options = anyViewer ? { ...CHAIN_FIND_OPTIONS, filters: { ...CHAIN_FIND_OPTIONS.filters, [TENANT_FILTER]: false } } : CHAIN_FIND_OPTIONS;
+  return em.find(Transaction, chainWhere(account, extraWhere, settling), options);
 }
 
 /** The account's oldest chain row, which its opening balance comes before; undefined when it has none. */
@@ -380,8 +388,8 @@ function chainWhere(account: Account, extraWhere: Record<string, unknown>, settl
  *
  * A bank account that has never had a balance (`account.balance` null) and whose rows hold none
  * either has nothing to anchor on: every balance stays null and `tail` is null, so a caller writes
- * no balance rather than one the rows merely add up to from 0. The same goes for an `anchor` on an
- * account with no chain rows.
+ * no balance rather than one the rows merely add up to from 0. The same goes for one that lost its
+ * bank link like that, which has no opening balance, and for an `anchor` on an account with no chain rows.
  *
  * Returns the new tail balance plus the number of rows whose stored balance actually moved. The
  * tail is what an edit-transaction caller needs to assign to `account.balance` after the chain has
@@ -407,7 +415,7 @@ export async function recalculateChainFromAccountBalance(
   const rows = await loadChainRows(em, account, { transactionDate: { $ne: null } });
   // An edited row that is no chain member, on an account with none, moves no balance.
   if (rows.length === 0) return { changed: 0, tail: anchor ? null : { appuserCurrencyBalance: 0, balance: 0 } };
-  if (account.balance == null && isBankLinkedAccount(account) && rows.every((row) => row.balance == null)) return { changed: 0, tail: null };
+  if (account.balance == null && (isBankLinkedAccount(account) || account.openingBalance == null) && rows.every((row) => row.balance == null)) return { changed: 0, tail: null };
 
   const anchorIndex = anchor === undefined ? -1 : rows.findIndex((row) => row.transactionKey === anchor.transactionKey);
 
@@ -538,11 +546,23 @@ export async function rebuildChainAt(em: ChainEntityManager, account: Account, f
   await em.flush();
 }
 
-/** End the account's rows dated `transactionDate` on the balance it holds, which stays as it is. */
+/**
+ * End the account's rows dated `transactionDate` on the balance it holds, which stays as it is.
+ *
+ * With no bank link the account opens on its opening balance, so there it is every row, and the opening
+ * balance becomes what the account held before the oldest: with it unchanged, the next rebuild would
+ * move the balance. One a person has stated (`openingBalanceStatedAt`) is kept: rows count on top of it.
+ */
 export async function endRowsOnAccountBalance(em: ChainEntityManager, account: Account, transactionDate: { $gte: Date } | { $ne: null }): Promise<void> {
   if (account.balance == null) return;
-  const rows = await loadChainRows(em, account, { transactionDate });
-  accumulateChain(rows, openingFromTail(rows, { appuserCurrencyBalance: accountAppuserTail(account), balance: account.balance }));
+  const manual = isManualAccount(account);
+  const rows = await loadChainRows(em, account, { transactionDate: manual ? { $ne: null } : transactionDate }, { anyViewer: manual });
+  const opening = openingFromTail(rows, { appuserCurrencyBalance: accountAppuserTail(account), balance: account.balance });
+  accumulateChain(rows, opening);
+  if (manual && account.openingBalanceStatedAt == null) {
+    account.openingBalance = opening.balance;
+    account.openingBalanceDate ??= account.createdAt;
+  }
   await em.flush();
 }
 
