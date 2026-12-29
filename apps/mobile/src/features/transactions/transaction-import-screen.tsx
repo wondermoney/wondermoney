@@ -95,7 +95,7 @@ export function TransactionImportScreen({
             <View style={styles.form}>
               <FormNotice tone="destructive">{t(state.reason === 'pdf' && pdfOnWeb ? 'transactionImport.pdfOnWeb' : `transactionImport.failures.${state.reason}`)}</FormNotice>
               {['unreadable', 'unsupported-type', 'pdf', 'unsupported-bank'].includes(state.reason) ? (
-                <ImportGuidance format={state.reason === 'pdf' ? 'pdf' : 'statement'} pdfOnWeb={pdfOnWeb} />
+                <ImportGuidance format={state.reason === 'pdf' ? 'pdf' : 'statement'} />
               ) : null}
               <Button block label={t(state.reason === 'pdf' ? 'importRecovery.useCsv' : 'transactionImport.tryAgain')} onPress={onReset} />
             </View>

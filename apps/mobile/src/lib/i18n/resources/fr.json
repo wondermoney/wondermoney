@@ -8,7 +8,6 @@
     "subject": "Aide à l’importation – {{format}}",
     "feedback": "Demander de l’aide",
     "useCsv": "Essayer un CSV",
-    "pdfWeb": "Vous pouvez aussi importer un relevé PDF sur le web.",
     "mailError": "Impossible d’ouvrir votre application de messagerie."
   },
   "loading": "Chargement",

@@ -8,7 +8,6 @@
     "subject": "Ayuda con la importación – {{format}}",
     "feedback": "Pedir ayuda",
     "useCsv": "Probar con un CSV",
-    "pdfWeb": "También puedes importar un extracto en PDF en la web.",
     "mailError": "No se pudo abrir la aplicación de correo."
   },
   "loading": "Cargando",

@@ -80,7 +80,6 @@ export function TransactionImportRoute() {
   if (review) {
     return (
       <TransactionImportReviewRoute
-        pdfOnWeb={readsPdf && !aiHidden}
         accounts={accounts}
         expiresAt={review.expiresAt}
         key={review.sessionId}
@@ -100,7 +99,6 @@ export function TransactionImportRoute() {
   if (importState.state.phase === 'columns') {
     return (
       <TransactionImportColumnsScreen
-        pdfOnWeb={readsPdf && !aiHidden}
         locale={i18n.resolvedLanguage ?? i18n.language ?? 'en'}
         onBack={back}
         onChooseAnother={importState.reset}

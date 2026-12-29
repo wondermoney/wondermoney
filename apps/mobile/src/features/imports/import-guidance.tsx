@@ -11,7 +11,7 @@ import { useTrackNudgeShown } from '@/lib/telemetry/use-track-nudge-shown'
 import { themeTokens } from '@/theme/tokens'
 
 /** Only a localized format label is passed to the mail app. The person writes and sends the message. */
-export function ImportGuidance({ format, pdfOnWeb }: { format: 'broker' | 'statement' | 'pdf'; pdfOnWeb?: boolean }) {
+export function ImportGuidance({ format }: { format: 'broker' | 'statement' | 'pdf' }) {
   const { t } = useTranslation()
   const support = useSupportEmail()
   const [unavailable, setUnavailable] = useState(false)
@@ -32,7 +32,6 @@ export function ImportGuidance({ format, pdfOnWeb }: { format: 'broker' | 'state
   return (
     <View style={{ gap: themeTokens.spacing[2] }}>
       <Text variant="meta" tone="muted">{t(format === 'broker' ? 'importRecovery.tradesGuide' : 'importRecovery.bankGuide')}</Text>
-      {pdfOnWeb && format === 'statement' ? <Text variant="meta" tone="muted">{t('importRecovery.pdfWeb')}</Text> : null}
       {support ? <Button variant="link" label={t('importRecovery.feedback')} onPress={ask} /> : null}
       {unavailable ? <Text accessibilityRole="alert" variant="meta">{t('importRecovery.mailError')}</Text> : null}
     </View>

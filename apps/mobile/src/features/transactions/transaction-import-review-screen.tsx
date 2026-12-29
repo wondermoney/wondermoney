@@ -41,9 +41,8 @@ export type TransactionImportMappingModel = Readonly<{
 export type TransactionImportReviewScreenProps = Readonly<{
   locale: string
   /** The name the file had; `null` for an import started without one (it is named by its day). */
-  pdf?: boolean
-  pdfOnWeb?: boolean
   fileName: string | null
+  pdf?: boolean
   createdAt: string | null
   /** `null` until the session is first read. */
   stage: TransactionImportStage | null
@@ -150,7 +149,7 @@ export function TransactionImportReviewScreen(props: TransactionImportReviewScre
                   : stage.kind === 'expired' ? 'transactionImport.review.expired' : 'transactionImport.review.unsupported')}
               </FormNotice>
               {stage.kind === 'read-failed' && stage.reason !== 'access' && stage.reason !== 'reader-busy' ? (
-                <ImportGuidance format={props.pdf ? 'pdf' : 'statement'} pdfOnWeb={props.pdfOnWeb} />
+                <ImportGuidance format={props.pdf ? 'pdf' : 'statement'} />
               ) : null}
               <View style={styles.actions}>
                 {stage.kind === 'unsupported' ? null : <Button block label={t('transactionImport.importAnother')} onPress={props.onImportAnother} />}

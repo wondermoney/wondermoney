@@ -25,7 +25,6 @@ import { formatImportDay } from './transaction-import-day'
 import type { TransactionImportColumnsPhase } from './use-transaction-import'
 
 export type TransactionImportColumnsScreenProps = Readonly<{
-  pdfOnWeb?: boolean
   state: TransactionImportColumnsPhase
   locale: string
   onMappingChange: (mapping: StatementMapping) => void
@@ -53,7 +52,7 @@ const NO_COLUMN = -1
  * transactions over which dates, how the columns were found, the first few rows, and the column
  * pickers to correct it. The pickers are open from the start when the columns were not found.
  */
-export function TransactionImportColumnsScreen({ pdfOnWeb, state, locale, onMappingChange, onRetryRead, onRetryMatch, onContinue, onChooseAnother, onBack }: TransactionImportColumnsScreenProps) {
+export function TransactionImportColumnsScreen({ state, locale, onMappingChange, onRetryRead, onRetryMatch, onContinue, onChooseAnother, onBack }: TransactionImportColumnsScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
   const { busy, failure, mapping, preview, unmatched } = state
@@ -90,7 +89,7 @@ export function TransactionImportColumnsScreen({ pdfOnWeb, state, locale, onMapp
             />
           ) : null}
 
-          {readFailed || (preview.source === 'none' && !canReadAgain) ? <ImportGuidance format="statement" pdfOnWeb={pdfOnWeb} /> : null}
+          {readFailed || (preview.source === 'none' && !canReadAgain) ? <ImportGuidance format="statement" /> : null}
 
           {matchable ? (
             <ColumnMatchNotice

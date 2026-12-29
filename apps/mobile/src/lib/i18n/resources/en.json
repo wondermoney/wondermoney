@@ -8,7 +8,6 @@
     "subject": "Import help – {{format}}",
     "feedback": "Ask for help",
     "useCsv": "Try a CSV",
-    "pdfWeb": "You can also import a PDF statement on the web.",
     "mailError": "Couldn’t open your email app."
   },
   "loading": "Loading",
