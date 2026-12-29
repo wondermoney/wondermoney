@@ -4842,6 +4842,14 @@
           "then": "Une fois votre application Enable Banking active, continuez et collez à nouveau son ID."
         }
       },
+      "troubleshooting": {
+        "title": "Votre clé est toujours en attente d’activation",
+        "delay": "Enable Banking peut mettre quelques minutes à reconnaître une nouvelle clé. Réessayez dans un instant.",
+        "environment": "Copiez l’identifiant de l’application en mode Production. Un identifiant Sandbox sert uniquement aux tests.",
+        "link": "Vérifiez que vous avez terminé de lier un compte à cette application dans Enable Banking.",
+        "paste": "Coller une clé existante",
+        "import": "Importer plutôt un relevé bancaire"
+      },
       "applicationId": {
         "body": "Copiez l’ID depuis la page de votre application dans Enable Banking, puis collez-le ici.",
         "label": "ID de l’application",
