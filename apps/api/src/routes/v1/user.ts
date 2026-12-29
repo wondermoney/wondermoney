@@ -14,7 +14,7 @@ import {
   saveEnableBankingCredential,
 } from '@controller/enable-banking-credential';
 import { listMcpCalls, listMcpOAuthClients, revokeMcpOAuthClient } from '@controller/mcp';
-import { createPairingCodeController, listDevices, revokeDevice } from '@controller/mobile-pairing';
+import { createPairingCodeController, getMobileCompanion, listDevices, revokeDevice } from '@controller/mobile-pairing';
 import { completeOnboarding, getOnboardingBootstrap } from '@controller/onboarding';
 import { getPushPreferences, patchPushPreferences, registerPushDevice, sendTestPush, unregisterPushDevice } from '@controller/push';
 import { getServiceAnalytics, putServiceAnalytics } from '@controller/service-analytics';
@@ -60,6 +60,7 @@ router.delete('/calendar-feed-token', revokeCalendarFeedToken);
 // session and TOTP when the account has it — the phone then skips the second factor.
 router.post('/pairing-codes', requireSensitiveSession, createPairingCodeController);
 router.get('/devices', listDevices);
+router.get('/me/mobile-companion', getMobileCompanion);
 router.delete('/devices/:sessionId', revokeDevice);
 router.get('/me/email-notification-preferences', getEmailNotificationPreferences);
 router.patch('/me/email-notification-preferences', patchEmailNotificationPreferences);

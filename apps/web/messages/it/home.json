@@ -1,5 +1,12 @@
 {
   "homeOverview": {
+    "mobileCompanion": {
+      "title": "WonderMoney sul telefono",
+      "alerts": "Scegli quali avvisi ricevere. Gli importi e i nomi degli esercenti non compaiono sulla schermata di blocco.",
+      "appStore": "App Store",
+      "googlePlay": "Google Play",
+      "dismiss": "Nascondi per 90 giorni"
+    },
     "customize": {
       "action": "Personalizza",
       "title": "Personalizza la home",

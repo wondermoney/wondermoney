@@ -1,5 +1,12 @@
 {
   "homeOverview": {
+    "mobileCompanion": {
+      "title": "WonderMoney en tu móvil",
+      "alerts": "Elige qué avisos quieres recibir. Los importes y los nombres de los comercios no aparecen en la pantalla de bloqueo.",
+      "appStore": "App Store",
+      "googlePlay": "Google Play",
+      "dismiss": "Ocultar durante 90 días"
+    },
     "customize": {
       "action": "Personalizar",
       "title": "Personalizar inicio",

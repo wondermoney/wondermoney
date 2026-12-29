@@ -1,5 +1,12 @@
 {
   "homeOverview": {
+    "mobileCompanion": {
+      "title": "O WonderMoney no teu telemóvel",
+      "alerts": "Escolhe os alertas que queres receber. Os montantes e os nomes dos comerciantes não aparecem no ecrã bloqueado.",
+      "appStore": "App Store",
+      "googlePlay": "Google Play",
+      "dismiss": "Ocultar durante 90 dias"
+    },
     "customize": {
       "action": "Personalizar",
       "title": "Personalizar início",
