@@ -36,11 +36,17 @@ typing credentials. A pass there says nothing about authenticated screens. Check
 PORT="$API_PORT" APP_URL="http://127.0.0.1:$WEB_PORT" \
   BETTER_AUTH_URL="http://127.0.0.1:$API_PORT" pnpm dev:api
 
-# Web terminal
-NEXT_PUBLIC_APP_URL="http://127.0.0.1:$WEB_PORT" NEXT_PUBLIC_API_URL="http://127.0.0.1:$API_PORT" \
-  NEXT_PUBLIC_POSTHOG_KEY=test NEXT_TELEMETRY_DISABLED=1 \
-  pnpm --dir apps/web exec next dev --hostname 127.0.0.1 --port "$WEB_PORT"
+# Web terminal, with a clean environment and no API secrets
+export NEXT_PUBLIC_APP_URL="http://127.0.0.1:$WEB_PORT"
+export NEXT_PUBLIC_API_URL="http://127.0.0.1:$API_PORT"
+export NEXT_PUBLIC_POSTHOG_KEY=test NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_DISABLE_REACT_DEVTOOLS=1
+pnpm --dir apps/web build && pnpm --dir apps/web exec next start --hostname 127.0.0.1 --port "$WEB_PORT"
 ```
+
+This runs an optimized build locally. Rebuild if the public origins change. For quick
+navigation during development, use `next dev` with the same environment and ports. Inspect
+each capture before accepting it. React Scan, framework badges and loading states can obscure
+the UI even when the expected text is present. Use the clean build for visual comparisons.
 
 Check the listener PIDs and working directories, API `GET /v1/instance` and web
 `/en/auth/login`. Only start `pnpm dev:worker` for background jobs. Give it the same local
