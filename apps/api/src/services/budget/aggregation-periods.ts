@@ -58,6 +58,11 @@ export function getLisbonBudgetPeriod(scheduledFor: string): LisbonBudgetPeriod 
   };
 }
 
+/** Whether `scheduledFor` falls on the 1st of a month in the Lisbon calendar. */
+export function isLisbonFirstOfMonth(scheduledFor: string): boolean {
+  return getLisbonBudgetPeriod(scheduledFor).localDate.endsWith('-01');
+}
+
 /** The Lisbon calendar month `monthsBack` months before `fromPeriod`'s. */
 export function priorLisbonMonth(fromPeriod: LisbonBudgetPeriod, monthsBack: number): LisbonBudgetPeriod {
   const [year, month] = fromPeriod.localDate.split('-').map(Number) as [number, number];

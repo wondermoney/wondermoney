@@ -4,6 +4,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import {
+  CalculatorAccountBridge,
+  useCalculatorHandoffReview,
+} from "@/components/calculator-handoff/CalculatorAccountBridge";
 import { GOAL_PRIORITY_TILE_CLASS } from "@/components/goals/goal-option-tiles";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageShell } from "@/components/layout/PageShell";
@@ -14,11 +18,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/Label";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Textarea } from "@/components/ui/textarea";
-import { useRouter } from "@/i18n/navigation";
 import useAccounts from "@/lib/api/account/useAccounts";
 import { isDemoReadOnlyError } from "@/lib/api/errors";
 import useCreateGoal from "@/lib/api/goals/useCreateGoal";
-import { clearCalculatorHandoffCookie } from "@/lib/calculator-handoff/client";
 import {
   type CalculatorGoalHandoffPayload,
   type CalculatorHandoffGoalPresetKey,
@@ -62,7 +64,7 @@ export function CalculatorGoalHandoffReview({
 }: CalculatorGoalHandoffReviewProps) {
   const t = useTranslations();
   const locale = useLocale();
-  const router = useRouter();
+  const { finish, result } = useCalculatorHandoffReview();
   const createGoal = useCreateGoal();
   const { data: accountsData } = useAccounts();
 
@@ -124,8 +126,7 @@ export function CalculatorGoalHandoffReview({
 
   const handleDiscard = async () => {
     setIsDiscarding(true);
-    await clearCalculatorHandoffCookie();
-    router.replace("/goals");
+    await finish("discarded", "/goals");
   };
 
   const handleSave = async (event: React.FormEvent) => {
@@ -145,9 +146,8 @@ export function CalculatorGoalHandoffReview({
         type: "save_up",
       });
       const goalKey = response.data?.goal?.goalKey;
-      await clearCalculatorHandoffCookie();
+      await finish("goal", goalKey ? `/goals/${goalKey}` : "/goals");
       toast.success(t("goals.create-success"));
-      router.replace(goalKey ? `/goals/${goalKey}` : "/goals");
     } catch (error) {
       if (isDemoReadOnlyError(error)) {
         toast.error(t("demo-read-only-title"), {
@@ -159,6 +159,8 @@ export function CalculatorGoalHandoffReview({
       toast.error(t("server-error"));
     }
   };
+
+  if (result) return <CalculatorAccountBridge {...result} />;
 
   const sourceLabel = t(`calculatorHandoff.sources.${handoff.source}`);
 

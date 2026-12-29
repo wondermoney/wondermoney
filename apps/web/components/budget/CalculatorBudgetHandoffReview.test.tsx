@@ -15,10 +15,12 @@ import budgetMessages from "../../messages/en/budget.json";
 import calculatorHandoffMessages from "../../messages/en/calculator-handoff.json";
 import categoriesMessages from "../../messages/en/categories.json";
 import commonMessages from "../../messages/en/common.json";
+import homeMessages from "../../messages/en/home.json";
 import { CalculatorBudgetHandoffReview } from "./CalculatorBudgetHandoffReview";
 
 const mocks = vi.hoisted(() => ({
   viewerCurrency: "EUR",
+  accounts: [{}] as unknown[],
   addCategory: vi.fn(async (_variables: unknown) => ({})),
   addIncomes: vi.fn(async (_variables: unknown) => ({})),
   clearCookie: vi.fn(async () => undefined),
@@ -30,12 +32,16 @@ const mocks = vi.hoisted(() => ({
     budget: { categories: [{ category_key: 11 }] },
   })),
   replace: vi.fn(),
+  track: vi.fn(),
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
 }));
 
 vi.mock("@/lib/api/account/useAccounts", () => ({
-  default: () => ({ data: { currencyCode: mocks.viewerCurrency } }),
+  default: () => ({
+    data: { accounts: mocks.accounts, currencyCode: mocks.viewerCurrency },
+    isSuccess: true,
+  }),
 }));
 
 const CATEGORIES: Category[] = [
@@ -101,6 +107,22 @@ vi.mock("@/lib/api/budget/useEditBudgetCategory", () => ({
 vi.mock("@/lib/api/budget/useBudgetTemplateByYearAndMonth", () => ({
   getBudgetTemplateByYearAndMonth: mocks.getTemplate,
 }));
+vi.mock("@/lib/analytics/track", () => ({ track: mocks.track }));
+vi.mock("@/lib/auth/user-context", () => ({
+  useUser: () => ({ id: "new-user" }),
+}));
+vi.mock("@/lib/api/household/useHousehold", () => ({
+  default: () => ({
+    data: {
+      members: [{ appuserKey: 1, role: "owner" }],
+      viewerAppuserKey: 1,
+    },
+    isSuccess: true,
+  }),
+}));
+vi.mock("@/lib/api/instance/useInstance", () => ({
+  useConfirmedFeature: () => true,
+}));
 vi.mock("@/lib/calculator-handoff/client", () => ({
   clearCalculatorHandoffCookie: mocks.clearCookie,
 }));
@@ -125,6 +147,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   mocks.viewerCurrency = "EUR";
+  mocks.accounts = [{}];
   mocks.addCategory.mockClear();
   mocks.addIncomes.mockClear();
   mocks.clearCookie.mockClear();
@@ -132,12 +155,14 @@ afterEach(() => {
   mocks.editCategory.mockClear();
   mocks.getTemplate.mockClear();
   mocks.replace.mockClear();
+  mocks.track.mockClear();
   mocks.toastError.mockClear();
   mocks.toastSuccess.mockClear();
 });
 
 const MESSAGES = {
   ...commonMessages,
+  ...homeMessages,
   ...budgetMessages,
   ...categoriesMessages,
   ...calculatorHandoffMessages,
@@ -364,7 +389,9 @@ test.each([
     assert.equal(mocks.editCategory.mock.calls.length, 0);
 
     await user.click(screen.getByLabelText("Category"));
-    await user.click(await screen.findByRole("option", { name: "Electricity" }));
+    await user.click(
+      await screen.findByRole("option", { name: "Electricity" }),
+    );
     await user.click(save);
 
     assert.equal(mocks.editCategory.mock.calls.length, 0);
@@ -841,4 +868,41 @@ test("warns when a new budget will use a different currency from the calculator"
   screen.getByText(
     "The calculator's figures are in EUR, and this budget is in USD. Check the amounts before saving.",
   );
+});
+
+test("after saving a budget without accounts, Not now opens that budget", async () => {
+  mocks.accounts = [];
+  const user = userEvent.setup();
+  renderReview();
+  await user.click(screen.getByRole("button", { name: "Save selected items" }));
+  screen.getByRole("heading", {
+    name: calculatorHandoffMessages.calculatorHandoff.bridge.budget,
+  });
+  assert.equal(mocks.replace.mock.calls.length, 0);
+  await user.click(screen.getByRole("button", { name: "Not now" }));
+  assert.deepEqual(mocks.replace.mock.calls, [["/budgets/7/2026/5"]]);
+  assert.deepEqual(mocks.track.mock.calls.at(-1), [
+    "in_app_nudge_interacted",
+    { action: "dismissed", nudge: "calculator_bridge" },
+  ]);
+});
+
+test("discarding a budget proposal with no accounts offers a statement import without saving", async () => {
+  mocks.accounts = [];
+  const user = userEvent.setup();
+  renderReview();
+  await user.click(screen.getByRole("button", { name: "Discard" }));
+  screen.getByRole("heading", {
+    name: calculatorHandoffMessages.calculatorHandoff.bridge.discarded,
+  });
+  assert.equal(mocks.clearCookie.mock.calls.length, 1);
+  assert.equal(mocks.createBudget.mock.calls.length, 0);
+  assert.equal(mocks.editCategory.mock.calls.length, 0);
+  assert.equal(mocks.addCategory.mock.calls.length, 0);
+  assert.deepEqual(mocks.track.mock.calls[1], [
+    "in_app_nudge_interacted",
+    { action: "dismissed", nudge: "calculator_review" },
+  ]);
+  await user.click(screen.getByRole("button", { name: "Import a statement" }));
+  assert.deepEqual(mocks.replace.mock.calls, [["/?start=import"]]);
 });

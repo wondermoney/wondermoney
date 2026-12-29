@@ -230,12 +230,21 @@ const crossingMonthOver = (column: string) => `coalesce(
  * the user key, its key, its status and its times. The welcome email's row (`welcome:v1`) goes too:
  * it guards the sign-up that created the account, and no later sign-in sends a welcome. So does the
  * activation nudge's (`activation-nudge:v2`, `v1` before it): the nudge goes only in an account's first four days.
- * The last reminder's (`activation-nudge-last:v1`) too: it goes only within five days of the first.
+ * The last reminder's (`activation-nudge-last:v1`) too: `appuser.last_activation_email_at` keeps its
+ * "this is the last email" promise past the 30-day purge.
  * And the first-data email's (`first-data:v1`): `appuser.first_data_email_from` keeps it to one. The
  * quiet email's (`quiet:v1`) too: `appuser.quiet_email_at` keeps it to one in six months.
  * An import reminder's (`import-reminder:<yyyy-mm>`) names its month, which goes on for days, not weeks.
  */
-export function purgeSentEmails(em: EntityManager, now: Date, limits: Limits = defaultLimits()): Promise<BatchedDelete> {
+export async function purgeSentEmails(em: EntityManager, now: Date, limits: Limits = defaultLimits()): Promise<BatchedDelete> {
+  // Both the original one-off nudge and the later last reminder promised silence. Preserve
+  // older sends without overwriting a manual promise or restoring data to an erased account.
+  await em.getConnection().execute(
+    `update appuser a set last_activation_email_at = s.sent_at
+       from sent_email s
+      where s.email_type in ('activation-nudge:v1', 'activation-nudge-last:v1') and s.status <> 'failed'
+        and a.appuser_key = s.appuser_appuser_key and a.deleted_at is null and a.last_activation_email_at is null`,
+  );
   return deleteInBatches(em, 'sent_email', 'sent_email_key', `t.updated_at < ? and ${crossingMonthOver('email_type')}`, [retentionCutoff(now), now], limits);
 }
 

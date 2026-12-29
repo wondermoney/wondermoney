@@ -8,7 +8,7 @@ import logger from '@utils/logger';
 
 export type FinancialOrchestrationResult =
   | Exclude<FinancialDeliveryResult, { result: 'reserved' } | { result: 'suppressed' }>
-  | { reason: 'delivery_unsupported' | 'interception_enabled' | 'invalid_recipient' | 'no_facts' | 'no_new_claims' | 'preference_disabled' | 'render_failed' | 'reservation_blocked'; result: 'suppressed' };
+  | { reason: 'delivery_unsupported' | 'interception_enabled' | 'invalid_recipient' | 'no_facts' | 'no_new_claims' | 'preference_disabled' | 'render_failed' | 'reservation_blocked' | 'weekly_cap_reached'; result: 'suppressed' };
 
 /** The shape a monthly-story renderer (Task 17's `renderMonthlyStory`) produces — headers/html/subject/text, minus the `to` recipient which `sendReserved` fills in. */
 export interface RenderedMonthlyStoryInput {
@@ -24,6 +24,7 @@ interface CommonInput {
   effectivelyEnabled: boolean;
   firstName?: string;
   language: SupportedLanguages;
+  now?: Date;
   recipient: string;
 }
 
@@ -53,8 +54,8 @@ export class FinancialEmailOrchestrationService {
         candidateFacts: input.facts,
         crossings: input.facts.flatMap((fact) => fact.claimThresholds.map((threshold) => ({ budgetKey: fact.budgetKey, budgetTemplateCategoryKey: fact.budgetTemplateCategoryKey, month: fact.month, tenantKey: fact.tenantKey, threshold, year: fact.year }))),
       };
-    const reservation = await this.reservations.reserveBudget({ appuserKey: input.appuserKey, crossings: snapshot.crossings ?? [], localDate: input.localDate, snapshot: snapshot as unknown as Record<string, unknown> });
-    if (reservation.result !== 'reserved') return { reason: reservation.result === 'suppressed' && reservation.reason === 'no_new_claims' ? 'no_new_claims' : 'reservation_blocked', result: 'suppressed' };
+    const reservation = await this.reservations.reserveBudget({ appuserKey: input.appuserKey, crossings: snapshot.crossings ?? [], localDate: input.localDate, ...(input.now ? { now: input.now } : {}), snapshot: snapshot as unknown as Record<string, unknown> });
+    if (reservation.result !== 'reserved') return { reason: reservation.result === 'suppressed' && (reservation.reason === 'no_new_claims' || reservation.reason === 'weekly_cap_reached') ? reservation.reason : 'reservation_blocked', result: 'suppressed' };
     snapshot = asSnapshot(reservation.snapshot) ?? snapshot;
     const newKeys = new Set(reservation.newlyAcquiredCrossingKeys);
     const candidateFacts = snapshot.candidateFacts ?? [];
@@ -79,8 +80,8 @@ export class FinancialEmailOrchestrationService {
     const deliveryKey = monthlyEnvelopeKey(input.year, input.month);
     let snapshot = asSnapshot(await this.reservations.loadRetrySnapshot(input.appuserKey, deliveryKey));
     snapshot ??= {};
-    const reservation = await this.reservations.reserveMonthly({ appuserKey: input.appuserKey, month: input.month, snapshot: snapshot as unknown as Record<string, unknown>, year: input.year });
-    if (reservation.result !== 'reserved') return { reason: 'reservation_blocked', result: 'suppressed' };
+    const reservation = await this.reservations.reserveMonthly({ appuserKey: input.appuserKey, month: input.month, ...(input.now ? { now: input.now } : {}), snapshot: snapshot as unknown as Record<string, unknown>, year: input.year });
+    if (reservation.result !== 'reserved') return { reason: reservation.result === 'suppressed' && reservation.reason === 'weekly_cap_reached' ? 'weekly_cap_reached' : 'reservation_blocked', result: 'suppressed' };
     snapshot = asSnapshot(reservation.snapshot) ?? snapshot;
     if (!snapshot.rendered) {
       try {
@@ -104,8 +105,8 @@ export class FinancialEmailOrchestrationService {
     const deliveryKey = weeklyEnvelopeKey(input.isoWeekYear, input.isoWeek);
     let snapshot = asSnapshot(await this.reservations.loadRetrySnapshot(input.appuserKey, deliveryKey));
     snapshot ??= { subjectWeek: input.subjectWeek, weeklyFacts: input.facts };
-    const reservation = await this.reservations.reserveWeekly({ appuserKey: input.appuserKey, isoWeek: input.isoWeek, isoWeekYear: input.isoWeekYear, snapshot: snapshot as unknown as Record<string, unknown> });
-    if (reservation.result !== 'reserved') return { reason: 'reservation_blocked', result: 'suppressed' };
+    const reservation = await this.reservations.reserveWeekly({ appuserKey: input.appuserKey, isoWeek: input.isoWeek, isoWeekYear: input.isoWeekYear, ...(input.now ? { now: input.now } : {}), snapshot: snapshot as unknown as Record<string, unknown> });
+    if (reservation.result !== 'reserved') return { reason: reservation.result === 'suppressed' && reservation.reason === 'weekly_cap_reached' ? 'weekly_cap_reached' : 'reservation_blocked', result: 'suppressed' };
     snapshot = asSnapshot(reservation.snapshot) ?? snapshot;
     if (!snapshot.rendered) {
       try {

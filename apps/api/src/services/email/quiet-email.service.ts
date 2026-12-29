@@ -15,7 +15,7 @@ import { EmailCategory } from '@service/email/email-preferences';
 import { type LifecycleAddress, sendLifecycleEmail, type UnsubscribeFor, verifiedLifecycleAddress } from '@service/email/lifecycle-email';
 import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
 import { QUIET_AFTER_DAYS, QUIET_EMAIL_EVERY, QUIET_UNTIL_DAYS } from '@service/email/quiet-email-window';
-import { noOptionalEmailSince } from '@service/email/recent-optional-email';
+import { noOptionalEmailSince, withinOptionalEmailWeeklyCap } from '@service/email/recent-optional-email';
 import type { AccountLanguage } from '@utils/account-language';
 
 /** The email's `sent_email` key. `appuser.quiet_email_at` is what keeps it to one in six months. */
@@ -82,9 +82,10 @@ const utcDay = (now: Date, daysAgo: number) => new Date(now.getTime() - daysAgo 
  */
 function mayGetQuietEmail(now: Date): { params: unknown[]; sql: string } {
   const noRecentEmail = noOptionalEmailSince(new Date(now.getTime() - QUIET_EMAIL_GAP_MS));
+  const withinCap = withinOptionalEmailWeeklyCap(now);
   return {
     params: [
-      AppuserAccountType.DEMO, utcDay(now, QUIET_UNTIL_DAYS), utcDay(now, QUIET_AFTER_DAYS), now, ...noRecentEmail.params,
+      AppuserAccountType.DEMO, utcDay(now, QUIET_UNTIL_DAYS), utcDay(now, QUIET_AFTER_DAYS), now, ...noRecentEmail.params, ...withinCap.params,
       BankConnectionStatus.ERROR, BankConnectionStatus.EXPIRED, BankConnectionStatus.REVOKED, now,
     ],
     sql: `"a"."deleted_at" is null and "a"."record_active" = true and "a"."account_type" <> ?
@@ -95,6 +96,7 @@ function mayGetQuietEmail(now: Date): { params: unknown[]; sql: string } {
           select 1 from "email_notification_preference" "p"
            where "p"."appuser_key" = "a"."appuser_key" and "p"."deleted_at" is null and "p"."growth_emails_enabled" = false)
         and ${noRecentEmail.sql}
+        and ${withinCap.sql}
         and not exists (
           select 1 from "bank_connection" "c"
            where "c"."appuser_key" = "a"."appuser_key" and "c"."deleted_at" is null and ("c"."status" in (?, ?, ?) or "c"."access_valid_until" <= ?)
@@ -220,6 +222,7 @@ async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now
      returning "sent_email_key" as "sentEmailKey"`,
     [now, recipient.appuserKey, ...may.params, QUIET_EMAIL_TYPE],
     'get',
+    em.getTransactionContext(),
   ) as undefined | { sentEmailKey: number };
   if (!claimed) return null;
   return {
@@ -239,7 +242,7 @@ export async function sendQuietEmails(deps: QuietEmailDeps): Promise<ClaimedEmai
   const { em, now } = deps;
   const send = deps.send ?? sendQuietEmail;
   return sendClaimedEmails({
-    claim: (recipient) => claimQuietEmail(em, recipient, now),
+    claim: (recipient, tx) => claimQuietEmail(tx, recipient, now),
     em,
     label: 'Quiet email',
     onAccepted: async (recipient) => {

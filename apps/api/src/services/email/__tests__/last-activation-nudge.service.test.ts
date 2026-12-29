@@ -146,6 +146,60 @@ describe('the last activation reminder', () => {
     expect(await db.em().fork().count(SentEmail, { appuser: { appuserKey: appuser.appuserKey } })).toBe(0);
     expect(provider.sent).toHaveLength(1);
     expect(first).not.toHaveBeenCalled();
+    const [stamped] = await sql('select "last_activation_email_at" as "at" from "appuser" where "appuser_key" = ?', [appuser.appuserKey]);
+    expect(stamped?.['at']).not.toBeNull();
+  });
+
+  it('never re-sends after 30-day sent_email purge even if another first-reminder row appears, and blocks both activation reminders when last_activation_email_at is already set', async () => {
+    const em = db.em();
+    const { appuser } = await newcomer(em);
+    const provider = acceptingProvider();
+    await run(provider.send);
+    expect(provider.recipients()).toEqual([appuser.appuserKey]);
+    await sql('update "sent_email" set "sent_at" = ?, "updated_at" = ? where "appuser_appuser_key" = ?', [NOW, NOW, appuser.appuserKey]);
+
+    // Purge all sent_email rows after 35 days.
+    const later = after(35 * DAY_MS);
+    await purgeSentEmails(db.em(), later);
+    expect(await db.em().fork().count(SentEmail, { appuser: { appuserKey: appuser.appuserKey } })).toBe(0);
+
+    // Even if a fresh activation-nudge:v2 row were present within the 2-5 day window, last_activation_email_at blocks re-sending.
+    const recentFirst = new Date(later.getTime() - 3 * DAY_MS);
+    await sql(
+      `insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at") values (?, 'activation-nudge:v2', ?, 'sent', 1, ?, ?)`,
+      [appuser.appuserKey, recentFirst, recentFirst, recentFirst],
+    );
+    await run(provider.send, later);
+    expect(provider.sent).toHaveLength(1);
+
+    // Someone whose last_activation_email_at was stamped (e.g., by a manual "last email") is skipped by the first reminder too.
+    const promised = await newcomer(em, { firstAgo: null, signedUpAgo: DAY_MS });
+    await sql('update "appuser" set "last_activation_email_at" = ? where "appuser_key" = ?', [ago(2 * DAY_MS), promised.appuser.appuserKey]);
+    const firstSend = vi.fn(() => Promise.resolve<RenderedEmailOutcome>({ providerMessageIds: ['m'], type: 'accepted' }));
+    await sendActivationNudges({ em: db.em(), env: {}, importAvailable: true, now: NOW, send: firstSend, spacingMs: 0 });
+    expect(firstSend).not.toHaveBeenCalled();
+  });
+
+  it('clears last_activation_email_at when a transient refusal postpones the send, then stamps it on retry', async () => {
+    const { appuser } = await newcomer(db.em());
+    const refused = await run(() => Promise.resolve({ errorCode: 'smtp_552', retryable: false, type: 'rejected' }));
+    expect(refused).toMatchObject({ postponed: 1, sent: 0 });
+    const [afterRefusal] = await sql('select "last_activation_email_at" as "at" from "appuser" where "appuser_key" = ?', [appuser.appuserKey]);
+    expect(afterRefusal?.['at']).toBeNull();
+
+    const provider = acceptingProvider();
+    expect(await run(provider.send)).toMatchObject({ sent: 1 });
+    const [afterRetry] = await sql('select "last_activation_email_at" as "at" from "appuser" where "appuser_key" = ?', [appuser.appuserKey]);
+    expect(afterRetry?.['at']).not.toBeNull();
+  });
+
+  it('keeps a permanent refusal final without recording a promise that never arrived', async () => {
+    const { appuser } = await newcomer(db.em());
+    const refused = await run(() => Promise.resolve({ errorCode: 'smtp_550', recipient: true, retryable: false, type: 'rejected' }));
+    expect(refused.failed).toBe(1);
+    const [row] = await sql('select last_activation_email_at from appuser where appuser_key = ?', [appuser.appuserKey]);
+    expect(row?.['last_activation_email_at']).toBeNull();
+    expect(await run(acceptingProvider().send)).toMatchObject({ due: 0 });
   });
 
   it('sends one email when two runs overlap', async () => {

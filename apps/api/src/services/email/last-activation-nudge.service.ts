@@ -5,11 +5,12 @@ import { AppuserAccountType } from '@entity/Appuser';
 import { visibleAccountToPersonSql } from '@service/account/account-visibility-sql';
 import { recordCommsEmailSent } from '@service/analytics/service-events.service';
 import { ACTIVATION_NUDGE_EMAIL_TYPE } from '@service/email/activation-nudge.service';
-import { type ClaimedEmailRun, claimSentEmail, sendClaimedEmails } from '@service/email/claimed-email-run';
+import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
 import type { RenderedEmailOutcome } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
 import { type LifecycleAddress, sendLifecycleEmail, type UnsubscribeFor, verifiedLifecycleAddress } from '@service/email/lifecycle-email';
 import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
+import { withinOptionalEmailWeeklyCap } from '@service/email/recent-optional-email';
 import { noArrivalInProgress, noSetupStepSince } from '@service/email/setup-activity';
 import type { AccountLanguage } from '@utils/account-language';
 
@@ -131,6 +132,7 @@ export async function findLastActivationNudgeRecipients(em: EntityManager, now: 
   const noData = nothingArrived(now);
   const quietSince = ago(LAST_ACTIVATION_NUDGE_QUIET_MS);
   const noRecentSetupStep = noSetupStepSince({ appuserKey: '"a"."appuser_key"', tenantKey: '"home"."tenant_key"' }, quietSince, now);
+  const withinCap = withinOptionalEmailWeeklyCap(now);
   return em.getConnection().execute<LastActivationNudgeRecipient[]>(
     `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."external_user_id" as "externalUserId",
             "a"."first_name" as "firstName", "a"."language", "a"."analytics_objected_at" as "analyticsObjectedAt",
@@ -154,9 +156,11 @@ export async function findLastActivationNudgeRecipients(em: EntityManager, now: 
       where "a"."created_at" <= ?
         and "a"."deleted_at" is null and "a"."record_active" = true and "a"."account_type" <> ?
         and "a"."marketing_opt_out" is null
+        and "a"."last_activation_email_at" is null
         and coalesce("p"."growth_emails_enabled", true)
         and "home"."tenant_key" is not null
         and ${noRecentSetupStep.sql}
+        and ${withinCap.sql}
         and not exists (
           select 1 from "transaction_import_session" "i" where "i"."appuser_key" = "a"."appuser_key" and "i"."updated_at" > ? and "i"."updated_at" <= ?)
         and not exists (
@@ -169,7 +173,7 @@ export async function findLastActivationNudgeRecipients(em: EntityManager, now: 
     [
       ACTIVATION_NUDGE_EMAIL_TYPE, ago(LAST_ACTIVATION_NUDGE_GAP_MS), ago(LAST_ACTIVATION_NUDGE_UNTIL_MS),
       ago(LAST_ACTIVATION_NUDGE_AFTER_MS), AppuserAccountType.DEMO,
-      ...noRecentSetupStep.params, quietSince, now, quietSince, now, ...noData.params, LAST_ACTIVATION_NUDGE_EMAIL_TYPE, limit,
+      ...noRecentSetupStep.params, ...withinCap.params, quietSince, now, quietSince, now, ...noData.params, LAST_ACTIVATION_NUDGE_EMAIL_TYPE, limit,
     ],
   );
 }
@@ -212,6 +216,50 @@ export async function sendLastActivationNudgeEmail(
 }
 
 /**
+ * Claims the person's one last activation reminder: stamps `appuser.last_activation_email_at` and
+ * writes the `sent_email` row in one statement, checking again that nothing has arrived, that no
+ * last-email promise is already recorded, and that the weekly optional-email cap has room. Giving
+ * the claim back on a transient failure clears `last_activation_email_at` and deletes the row so a
+ * later run can try again.
+ */
+async function claimLastActivationNudge(em: EntityManager, appuserKey: number, now: Date): Promise<EmailClaim | null> {
+  const connection = em.getConnection();
+  const noData = nothingArrived(now);
+  const withinCap = withinOptionalEmailWeeklyCap(now);
+  const claimed = await connection.execute<{ sentEmailKey: number }>(
+    `with "taken" as (
+       update "appuser" "a" set "last_activation_email_at" = ?
+        where "a"."appuser_key" = ? and "a"."last_activation_email_at" is null
+          and "a"."deleted_at" is null and "a"."record_active" = true
+          and not exists (
+            select 1 from "sent_email" "s" where "s"."appuser_appuser_key" = "a"."appuser_key" and "s"."email_type" = ?)
+          and ${noData.sql}
+          and ${withinCap.sql}
+        returning "a"."appuser_key")
+     insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at")
+     select "appuser_key", ?, now(), 'sending', 1, now(), now() from "taken"
+     on conflict ("appuser_appuser_key", "email_type") do nothing returning "sent_email_key" as "sentEmailKey"`,
+    [now, appuserKey, LAST_ACTIVATION_NUDGE_EMAIL_TYPE, ...noData.params, ...withinCap.params, LAST_ACTIVATION_NUDGE_EMAIL_TYPE],
+    'get',
+    em.getTransactionContext(),
+  ) as undefined | { sentEmailKey: number };
+  if (!claimed) return null;
+  return {
+    onRecipientRefusal: () => connection.execute(
+      'update "appuser" set "last_activation_email_at" = null where "appuser_key" = ? and "last_activation_email_at" = ?',
+      [appuserKey, now],
+    ),
+    release: () => connection.execute(
+      `with "returned" as (delete from "sent_email" where "sent_email_key" = ? returning "appuser_appuser_key")
+       update "appuser" set "last_activation_email_at" = null from "returned"
+        where "appuser"."appuser_key" = "returned"."appuser_appuser_key" and "appuser"."last_activation_email_at" = ?`,
+      [claimed.sentEmailKey, now],
+    ),
+    sentEmailKey: claimed.sentEmailKey,
+  };
+}
+
+/**
  * One run of the last reminder: everyone due it gets it, once ({@link sendClaimedEmails} has what each
  * outcome does). A run can take minutes, so each claim checks again that nothing has arrived.
  */
@@ -219,7 +267,7 @@ export async function sendLastActivationNudges(deps: LastActivationNudgeDeps): P
   const { em } = deps;
   const send = deps.send ?? sendLastActivationNudgeEmail;
   return sendClaimedEmails({
-    claim: (recipient) => claimSentEmail(em, recipient.appuserKey, LAST_ACTIVATION_NUDGE_EMAIL_TYPE, nothingArrived(deps.now)),
+    claim: (recipient, tx) => claimLastActivationNudge(tx, recipient.appuserKey, deps.now),
     em,
     label: 'Last activation nudge',
     onAccepted: async (recipient) => {
