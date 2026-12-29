@@ -133,6 +133,23 @@ export const cryptoWalletPartTenantCond = manualAssetValuationTenantCond;
 export const recurringSeriesTenantCond = transactionTenantCond;
 
 /**
+ * On an account that is not deleted, or on none. Deleting an account leaves its rows live, so that
+ * they are there if it comes back (a bank connected again); a reader that must not count them until
+ * then adds this condition.
+ */
+export const onLiveAccountCond = () => ({ $or: [{ accountKey: null }, { accountKey: { deletedAt: null } }] });
+
+/**
+ * A deleted account's recurring series are hidden everywhere, whether or not a tenant context is set,
+ * and show again with their status if the account comes back. Applied on RecurringSeries only, and to
+ * reads only. Hand-written SQL that lists series needs its own predicate.
+ */
+export const LIVE_ACCOUNT_FILTER = 'liveAccount';
+
+export const liveAccountSeriesCond = (_args?: Dictionary, type: 'delete' | 'read' | 'update' = 'read'): Dictionary =>
+  type === 'read' ? onLiveAccountCond() : {};
+
+/**
  * An installment plan follows its card: tenant-scoped, and a plan on a private account is visible
  * only to the members who see that account, like the account's transactions.
  */

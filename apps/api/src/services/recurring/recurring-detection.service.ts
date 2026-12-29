@@ -2,7 +2,7 @@ import { type FilterQuery, raw, type RequiredEntityData } from '@mikro-orm/core'
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { DI } from '@app/app';
-import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
+import { HIDDEN_FILTER, onLiveAccountCond } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Currency } from '@entity/Currency';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
@@ -176,8 +176,10 @@ export async function detectRecurringCandidatesForTenant(tenantKey: number, opti
     // is driven by the recent occurrences anyway.
     const lookbackStart = recurringLookbackStart(referenceDate);
     // A pending charge can book in place. Retracted charges and transfers cannot be bill payments.
-    // Hidden charges never make a bill, but one still pays the bill it belongs to.
+    // Hidden charges never make a bill, but one still pays the bill it belongs to. A deleted account's
+    // charges stay live, and make and pay none.
     const charges = await em.find(Transaction, excludeExpired({
+      ...onLiveAccountCond(),
       deletedAt: null,
       [raw((alias: string) => `(${notTransferSql(alias)})`)]: true,
       tenantKey: getTenantRef(tenantKey, em),
