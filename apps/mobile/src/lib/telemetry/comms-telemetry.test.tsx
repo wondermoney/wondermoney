@@ -134,7 +134,7 @@ describe('mobile comms and onboarding telemetry', () => {
         <BankAlertBanner
           locale="en"
           model={{
-            alertIds: ['a1'],
+            ids: ['a1'],
             moreCount: 0,
             primary: {
               action: 'reconnect',
