@@ -154,6 +154,7 @@ const SettingsPage = () => {
   const createQueryString = useCallback(
     (name: string, value: string) => {
       const params = new URLSearchParams(searchParams.toString());
+      params.delete("connect");
       params.set(name, value);
 
       return params.toString();
@@ -252,10 +253,17 @@ const SettingsPage = () => {
         >
           {SelectedComponent ? (
             selectedTab === "api-tokens" ? (
-              <>
-                <SelectedComponent />
-                <ConnectAiClient />
-              </>
+              searchParams.get("connect") === "oauth" && !aiHidden ? (
+                <>
+                  <ConnectAiClient oauthFirst />
+                  <SelectedComponent />
+                </>
+              ) : (
+                <>
+                  <SelectedComponent />
+                  <ConnectAiClient />
+                </>
+              )
             ) : (
               <SelectedComponent />
             )

@@ -21,6 +21,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Divider, Section } from '@/components/ui/section'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import { MilestoneNotice } from '@/features/milestones/milestone-notice'
 import { useSampleMoney } from '@/features/accounts/use-sample-money'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
@@ -117,6 +118,7 @@ export function GoalsScreen({ state, onRefresh, onLogout, onViewGoal, onCreateGo
                 <View key={goal.goalId}>
                   {index > 0 ? <Divider /> : null}
                   <GoalRow goal={goal} locale={locale} onView={() => onViewGoal(goal.goalId)} />
+                  {state.status === 'loaded' && goal.lifecycleStatus === 'active' && goal.displayProgress === 100 ? <MilestoneNotice milestone="goal_reached" /> : null}
                 </View>
               ))}
             </View>

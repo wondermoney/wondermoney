@@ -138,7 +138,9 @@ flowchart LR
 | Fixes categories | After three alike, an offer to make it a rule | The same | [Rule suggestion](#rule-suggestion) |
 | Saves a rule | Offers to update matching transactions if the rule is active | Offers to update matching transactions | [Rule apply offer](#rule-apply-offer) |
 | Plans category amounts | Suggestions in the budget wizard and category editor | Suggestions in the category editor | [Budget suggestions card](#budget-suggestions-card) |
-| Creates a first budget | None | None | None |
+| Uses the app regularly or arrives from an AI assistant | Reports offers a read-only connection | None | [AI connections](#ai-connections-web) |
+| Saves a first budget | Confirmation on Budgets | Confirmation and an optional [budget alerts offer](#budget-alerts-offer-mobile) | [First budget saved](#first-budget-saved) |
+| Reaches a savings or debt target | Confirmation beside the goal | The same | [Goal reached](#goal-reached) |
 | Creates a first goal | None | None | None |
 | Adds a portfolio | If an account may hold the same money, a question | The same | [Is this the same money?](#is-this-the-same-money) |
 | Has opened the app on three days, with data in it | None | The phone's own prompt to rate the app, at most once per version | [Store rating prompt](#store-rating-prompt-mobile) |
@@ -922,6 +924,9 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | [Example data](#example-data) | Web, mobile | Leaving it, or the first account exists |
 | [Setup checklist](#setup-checklist) | Web, mobile | Hidden for 14 days, or all done |
 | [Mobile companion](#mobile-companion) | Web | Hidden for 90 days, or when the app is in use |
+| [AI connections](#ai-connections-web) | Web | Dismissed, connected or AI hidden |
+| [First budget saved](#first-budget-saved) | Web, mobile | Leaving the first view of the saved budget |
+| [Goal reached](#goal-reached) | Web, mobile | The goal is no longer active or falls below target |
 | [Empty account actions](#empty-account-actions) | Web, mobile | The first transaction |
 | [Page tours](#page-tours-web) | Web | Seen once |
 
@@ -1092,6 +1097,48 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Languages | English, Portuguese, Spanish, Italian and French |
 | How we know it works | With consent, `in_app_nudge_interacted` with `mobile_companion` and `shown`, `clicked` or `dismissed` |
 | Code | `apps/web/components/home-overview/MobileCompanionCard.tsx`, `apps/api/src/services/user/mobile-companion.ts`. Set `APP_STORE_URL` and `PLAY_STORE_URL` on the web server |
+
+#### AI connections (web)
+
+| Field | |
+|---|---|
+| Purpose | Explain how to let an external AI assistant read data with OAuth |
+| Audience and conditions | A member with a booked transaction in an account they own or a transaction in their own portfolio, on a server offering MCP with OAuth |
+| Timing and frequency | Reports after five distinct signed-in days in this browser, or earlier on an AI assistant referral. The browser keeps only the last UTC day and a count until the threshold, then a flag |
+| Never when | Demo, AI hidden, an OAuth grant or active MCP read token exists, the check fails, or the member dismissed the card on any device |
+| Consent | The early offer uses only a consented referral class. Opening settings grants no access. Each client needs separate approval |
+| Action | Open the OAuth instructions in Settings or dismiss permanently for this account |
+| Languages | All five |
+| How we know it works | With usage analytics enabled, `in_app_nudge_interacted` with `ai_connections` records shown, clicked and dismissed |
+| Code | `apps/web/components/activation/McpDiscoveryCard.tsx`, `apps/web/lib/reports/mcp-discovery.ts`, `apps/api/src/controller/mcp.ts` |
+
+#### First budget saved
+
+| Field | |
+|---|---|
+| Purpose | Confirm that the first budget was saved and can be adjusted |
+| Audience and conditions | The member who created their first budget in this household, shared or personal |
+| Timing and frequency | Once on the first view of the saved budget, in the same browser tab or mobile session. The overview can show it when the month does not open |
+| Never when | A failed save, an edit, another member’s save or a later budget |
+| Consent | In the app only. No email or change to push settings. When available, the [budget alerts offer](#budget-alerts-offer-mobile) shares the confirmation and needs a tap to enable alerts |
+| Action | Review the plan and adjust it as needed |
+| Languages | All five |
+| How we know it works | With usage analytics enabled, `in_app_nudge_interacted` with `first_budget` records the impression |
+| Code | `apps/api/src/controller/budget.ts`, `apps/web/components/activation/MilestoneNotice.tsx`, `apps/mobile/src/features/budgets/first-budget-push-offer.tsx` |
+
+#### Goal reached
+
+| Field | |
+|---|---|
+| Purpose | Confirm that a savings or debt goal has reached its target |
+| Audience and conditions | Someone viewing an active goal at full progress on Goals |
+| Timing and frequency | Beside the goal while it is at or above target, based on the unrounded progress in its summary |
+| Never when | Below target, paused, archived or marked complete |
+| Consent | In the app only. No email or push |
+| Action | Open the goal to archive it or set another target |
+| Languages | All five |
+| How we know it works | With usage analytics enabled, `in_app_nudge_interacted` with `goal_reached` records the impression without goal details |
+| Code | `apps/web/components/activation/MilestoneNotice.tsx`, `apps/mobile/src/features/goals/goals-screen.tsx` |
 
 #### Empty account actions
 
@@ -1681,17 +1728,15 @@ The remaining moments trigger no separate email or push notification.
 |---|---|
 | A member leaves voluntarily | They disappear from the household settings |
 | An import fails after the person left | Nothing. The mobile app reopens an unfinished one |
-| First budget | The mobile app can [offer budget alerts](#budget-alerts-offer-mobile) on the page |
-| First goal | Nothing beyond the page itself |
-| A goal is reached | The goal shows its progress |
+| First goal created | Nothing beyond the page itself |
 
 - **A.** Leave them all.
 - **B.** Two messages: an email to the inviter when an invitation is accepted, and one to a person
   who was removed.
 - **C.** All of them, celebrations included.
 
-**Recommendation: B.** Those two tell someone a fact they need and cannot easily find. The first
-budget, first goal and goal reached belong on the screen where they happen, if anywhere.
+**Recommendation: B.** Those two tell someone a fact they need and cannot easily find. [First budget saved](#first-budget-saved)
+and [Goal reached](#goal-reached) now have inline confirmations only. Creating a goal stays silent.
 
 ### 6. Rules for emails sent by hand
 

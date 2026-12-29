@@ -1,5 +1,10 @@
 {
   "connectAiClient": {
+    "discovery-title": "Ask your AI assistant about your finances",
+    "discovery-description": "You can give Claude, ChatGPT or another MCP client read-only access through OAuth. You can revoke access at any time.",
+    "discovery-action": "View connection settings",
+    "discovery-dismiss": "Dismiss AI connection suggestion",
+    "discovery-error": "Could not save your choice. Try again.",
     "title": "Connect an AI client",
     "description": "Let Claude Desktop, Cursor or another MCP client ask about your finances. It gets a token of its own: it can read the same data you can see, including your private accounts, and it never changes anything itself.",
     "endpoint": "MCP endpoint",

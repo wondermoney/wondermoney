@@ -5671,6 +5671,16 @@
         }
       }
     },
+    "/v1/user/me/mcp-discovery": {
+      "get": {
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/v1/user/mcp-clients": {
       "get": {
         "description": "",

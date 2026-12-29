@@ -24,9 +24,9 @@ const mockUsePreventRemove = jest.fn((_preventRemove: boolean, _onPrevented?: (o
 let mockParams: { firstBudget?: string; budgetId: string; year?: string; month?: string } = { budgetId: '7' }
 
 jest.mock('@/features/notifications/push-offer', () => ({
-  PushOffer: ({ category }: { category: string }) => {
+  PushOffer: ({ category, confirmation }: { category: string; confirmation?: string }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
-    return <Native.Text>{category}</Native.Text>
+    return <><Native.Text>{confirmation}</Native.Text><Native.Text>{category}</Native.Text></>
   },
 }))
 jest.mock('expo-router', () => ({
@@ -120,6 +120,24 @@ describe('cancelled budget creation reconciliation', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalled())
     await view.rerender(wrap(<FirstBudgetPushOffer />))
     expect(view.getByText('budgetAlerts')).toBeOnTheScreen()
+    expect(view.getByText('milestones.first_budget')).toBeOnTheScreen()
+    await view.unmount()
+    const replay = await render(wrap(<FirstBudgetPushOffer />))
+    expect(replay.queryByText('milestones.first_budget')).toBeNull()
+  })
+
+  it.each([true, false])('uses the creator’s first save even when the visible list suggests otherwise (first = %s)', async (firstBudget) => {
+    const client = new QueryClient()
+    const wrap = (children: ReactNode) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    mockParams = { budgetId: '9', firstBudget: 'create-visit' }
+    if (!firstBudget) mockInventory.mockReturnValue({ data: { budgets: [] } })
+    mockCreate.mutateAsync.mockResolvedValueOnce({ budgetKey: 9, firstBudget })
+    const view = await render(wrap(<BudgetCreateRoute />))
+    await fireEvent.press(view.getByRole('button', { name: 'Submit create' }))
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(firstBudget ? { pathname: '/budgets', params: { firstBudget: 'create-visit' } } : '/budgets'))
+    await view.rerender(wrap(<FirstBudgetPushOffer />))
+    expect(Boolean(view.queryByText('milestones.first_budget'))).toBe(firstBudget)
+    expect(view.queryByText('budgetAlerts')).toBeNull()
   })
 
   it('keeps the first creation marker when falling back to the list', async () => {

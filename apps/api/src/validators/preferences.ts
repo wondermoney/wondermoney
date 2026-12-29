@@ -86,6 +86,7 @@ const storedOnboardingGoalsSchema = z.unknown().optional().transform((value): st
 export const userPreferencesSchema = z.object({
   aiHidden: z.boolean().default(false),
   dashboardLayout: dashboardLayoutSchema.default([]),
+  mcpDiscoveryDismissed: z.literal(true).optional(),
   onboardingGoals: storedOnboardingGoalsSchema,
   previewFeatures: z.boolean().default(false),
 });
@@ -103,6 +104,7 @@ export const patchUserPreferencesSchema = z.object({
     .object({
       aiHidden: z.boolean().optional(),
       dashboardLayout: dashboardLayoutSchema.optional(),
+      mcpDiscoveryDismissed: z.literal(true).optional(),
       onboardingGoals: onboardingGoalsSchema.optional(),
       previewFeatures: z.boolean().optional(),
     })

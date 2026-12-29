@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { GoalReachedNotice } from "@/components/activation/MilestoneNotice";
 import DebtStrategySection from "@/components/goals/DebtStrategySection";
 import GoalCard from "@/components/goals/GoalCard";
 import GoalCreateDialog from "@/components/goals/GoalCreateDialog";
@@ -148,6 +149,7 @@ export function GoalsClient() {
           {goals.map((goal) => (
             <li key={goal.goalKey}>
               <GoalCard goal={goal} />
+              <GoalReachedNotice goal={goal} />
             </li>
           ))}
         </ul>

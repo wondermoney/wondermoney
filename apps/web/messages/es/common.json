@@ -1,4 +1,8 @@
 {
+  "milestones": {
+    "first_budget": "Primer presupuesto guardado. Puedes ajustar el plan cuando quieras.",
+    "goal_reached": "Objetivo alcanzado — archívalo o fija tu próxima meta."
+  },
   "legacy-bank-migration": {
     "access-approved": "El acceso al banco está autorizado. Si quedan cuentas por revisar, aparecerán aquí.",
     "title": "Vuelve a conectar tu banco",

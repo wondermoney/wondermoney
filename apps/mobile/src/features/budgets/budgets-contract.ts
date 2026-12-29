@@ -48,6 +48,7 @@ export const budgetCreateWriteSchema = z.object({
 }).strict().refine((value) => value.dependentsNum < value.houseHoldSize, { path: ['dependentsNum'] })
 
 export const budgetCreateResponseSchema = z.object({
+  firstBudget: z.boolean().optional(),
   budgetKey: positiveSafeIdSchema,
 })
 

@@ -4,6 +4,7 @@ import { addMonths, format, subMonths } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
+import { FirstBudgetNotice } from "@/components/activation/MilestoneNotice";
 import { BudgetLead } from "@/components/budget/BudgetLead";
 import { BudgetMonthNavigator } from "@/components/budget/BudgetMonthNavigator";
 import BudgetTableMonth from "@/components/budget/BudgetTable";
@@ -147,6 +148,7 @@ export default function BudgetMonthClient({
           onPreviousMonth={navigateToPreviousMonth}
           onNextMonth={navigateToNextMonth}
         />
+        <FirstBudgetNotice key={budgetKey} budgetKeys={[budgetKey]} />
         <BudgetLead
           name={monthName}
           // Both are defined here: the early return above covers undefined.

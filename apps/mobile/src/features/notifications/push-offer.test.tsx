@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
@@ -76,11 +76,11 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
 }))
 
 let visits = 0
-async function renderOffer(client = new QueryClient({ defaultOptions: { queries: { retry: false } } }), category: PushCategory = 'bankSyncAlerts') {
+async function renderOffer(client = new QueryClient({ defaultOptions: { queries: { retry: false } } }), category: PushCategory = 'bankSyncAlerts', confirmation?: string) {
   const i18n = await initMobileI18n('en')
   const view = await render(
     <QueryClientProvider client={client}>
-      <I18nextProvider i18n={i18n}><PushOffer category={category} /></I18nextProvider>
+      <I18nextProvider i18n={i18n}><PushOffer category={category} confirmation={confirmation} /></I18nextProvider>
     </QueryClientProvider>,
   )
   // Every check the offer waits for has answered.
@@ -118,6 +118,18 @@ describe('PushOffer', () => {
       ['push_category_toggled', { category, enabled: true }],
     ])
     expect(view.queryByRole('button', { name: 'Turn on' })).toBeNull()
+  })
+
+  it('keeps the first save confirmation in the offer, then on its own after dismissal', async () => {
+    const confirmation = 'First budget saved.'
+    const { view } = await renderOffer(undefined, 'budgetAlerts', confirmation)
+    expect(within(view.getByTestId('push-offer')).getByText(confirmation)).toBeOnTheScreen()
+    expect(view.getAllByText(confirmation)).toHaveLength(1)
+    await fireEvent.press(view.getByRole('button', { name: 'Not now' }))
+    expect(view.queryByTestId('push-offer')).toBeNull()
+    expect(view.getByText(confirmation)).toBeOnTheScreen()
+    expect(mockDevice.requestPermission).not.toHaveBeenCalled()
+    expect(mockWrites).toEqual([])
   })
 
   it('remembers each category separately across statement views and imports', async () => {

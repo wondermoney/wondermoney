@@ -76,6 +76,21 @@ async function renderScreen(
 }
 
 describe('GoalsScreen', () => {
+  it.each(['save_up', 'debt_paydown'] as const)('confirms a reached %s goal only at full progress', async (type) => {
+    const goal = (progressPercentage: number) => mapGoalListItem({
+      ...goalFixture, type, summary: { ...goalFixture.summary, progressPercentage },
+    })
+    const message = (await initMobileI18n('en')).t('milestones.goal_reached')
+    const { view } = await renderScreen({ status: 'loaded', data: { goals: [
+      goal(99.99), { ...goal(100), goalId: 8, lifecycleStatus: 'paused' },
+      { ...goal(100), goalId: 9, lifecycleStatus: 'archived' },
+    ] } })
+    expect(view.queryByText(message)).toBeNull()
+    await view.unmount()
+    const reached = await renderScreen({ status: 'loaded', data: { goals: [goal(100)] } })
+    expect(reached.view.getByText(message)).toBeOnTheScreen()
+  })
+
   it('shows the goal ledger in order, each row with its type, figure, target and percentage', async () => {
     const { view } = await renderScreen({ status: 'loaded', data })
     const rows = view.getAllByTestId('goal-row')

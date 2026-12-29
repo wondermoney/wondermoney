@@ -1511,12 +1511,17 @@
       "BudgetCreated": {
         "type": "object",
         "properties": {
+          "firstBudget": {
+            "type": "boolean",
+            "description": "Whether this is the first budget this member created in the household."
+          },
           "budgetKey": {
             "type": "integer",
             "description": "The new budget. Read it with `GET /v1/budget/{budgetKey}`."
           }
         },
         "required": [
+          "firstBudget",
           "budgetKey"
         ],
         "additionalProperties": {}

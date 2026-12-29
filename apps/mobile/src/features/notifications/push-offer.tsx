@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { Text } from '@/components/ui/text'
 import { SETTINGS_HREF } from '@/features/more/settings-ui'
 import { themeTokens } from '@/theme/tokens'
@@ -17,12 +18,12 @@ const FAILURE_KEY = {
   unavailable: 'notifications.push.unavailable',
 } as const
 
-export function PushOffer({ category, contextKey }: { category: PushCategory; contextKey?: string }) {
+export function PushOffer({ category, contextKey, confirmation }: { category: PushCategory; contextKey?: string; confirmation?: string }) {
   const { t } = useTranslation()
   const palette = usePalette()
   const router = useRouter()
   const offer = usePushOffer(category, contextKey)
-  if (!offer) return null
+  if (!offer) return confirmation ? <Notice message={confirmation} /> : null
 
   const { phase } = offer
   const enabled = phase === 'enabled'
@@ -31,6 +32,7 @@ export function PushOffer({ category, contextKey }: { category: PushCategory; co
 
   return (
     <View accessibilityLiveRegion="polite" style={[styles.card, { borderColor: palette.border }]} testID="push-offer">
+      {confirmation ? <Text variant="meta">{confirmation}</Text> : null}
       <Text accessibilityRole="header" variant="metaStrong">
         {t(enabled ? `notifications.push.${category}.enabledTitle` : `notifications.push.${category}.offerTitle`)}
       </Text>
