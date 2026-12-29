@@ -25,7 +25,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     heading: ({ member }) => `${member} joined your household`,
     body: [
       ({ member, brand }) => `${member} accepted your invitation and is now part of your ${brand} household.`,
-      () => "They can already see shared accounts, budgets and goals. Accounts you marked as private stay private until you choose to share them.",
+      () => "They can already see shared accounts, budgets and goals. In Accounts, you can review who has access to each private account you own.",
     ],
     cta: "Choose accounts to share",
     someMember: "Someone you invited",
@@ -36,7 +36,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     heading: ({ member }) => `${member} juntou-se ao teu agregado`,
     body: [
       ({ member, brand }) => `${member} aceitou o teu convite e já faz parte do teu agregado no ${brand}.`,
-      () => "Já consegue ver as contas, os orçamentos e os objetivos partilhados. As contas que marcaste como privadas continuam privadas até decidires partilhá-las.",
+      () => "Já consegue ver as contas, os orçamentos e os objetivos partilhados. Em Contas, podes rever quem tem acesso a cada uma das tuas contas privadas.",
     ],
     cta: "Escolher contas a partilhar",
     someMember: "Alguém que convidaste",
@@ -47,7 +47,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     heading: ({ member }) => `${member} se unió a tu hogar`,
     body: [
       ({ member, brand }) => `${member} aceptó tu invitación y ya forma parte de tu hogar en ${brand}.`,
-      () => "Ya puede ver las cuentas, los presupuestos y los objetivos compartidos. Las cuentas que marcaste como privadas siguen siendo privadas hasta que decidas compartirlas.",
+      () => "Ya puede ver las cuentas, los presupuestos y los objetivos compartidos. En Cuentas, puedes revisar quién tiene acceso a cada una de tus cuentas privadas.",
     ],
     cta: "Elegir cuentas para compartir",
     someMember: "Alguien a quien invitaste",
@@ -58,7 +58,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     heading: ({ member }) => `${member} ora fa parte della tua famiglia`,
     body: [
       ({ member, brand }) => `${member} ha accettato il tuo invito e ora fa parte della tua famiglia su ${brand}.`,
-      () => "Può già vedere i conti, i budget e gli obiettivi condivisi. I conti che hai segnato come privati restano privati finché non decidi di condividerli.",
+      () => "Può già vedere i conti, i budget e gli obiettivi condivisi. In Conti puoi controllare chi ha accesso a ciascuno dei tuoi conti privati.",
     ],
     cta: "Scegli i conti da condividere",
     someMember: "Una persona che hai invitato",
@@ -69,7 +69,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     heading: ({ member }) => `${member} a rejoint votre foyer`,
     body: [
       ({ member, brand }) => `${member} a accepté votre invitation et fait maintenant partie de votre foyer sur ${brand}.`,
-      () => "Cette personne peut déjà voir les comptes, budgets et objectifs partagés. Les comptes que vous avez rendus privés restent privés tant que vous ne choisissez pas de les partager.",
+      () => "Cette personne peut déjà voir les comptes, budgets et objectifs partagés. Dans Comptes, vous pouvez vérifier qui a accès à chacun de vos comptes privés.",
     ],
     cta: "Choisir les comptes à partager",
     someMember: "Une personne que vous avez invitée",
@@ -79,7 +79,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
 
 const factsOf = (props: Pick<HouseholdInviteAcceptedEmailProps, "brandName" | "language" | "memberName">): Facts => ({
   brand: resolveBrandName(props.brandName),
-  member: props.memberName?.trim() || COPY[props.language].someMember,
+  member: props.memberName?.replace(/\s+/gu, " ").trim() || COPY[props.language].someMember,
 });
 
 export const getHouseholdInviteAcceptedSubject = (props: Pick<HouseholdInviteAcceptedEmailProps, "brandName" | "language" | "memberName">) =>

@@ -11,7 +11,7 @@ RUI JUNTOU-SE AO TEU AGREGADO
 
 Rui aceitou o teu convite e já faz parte do teu agregado no WonderMoney.
 
-Já consegue ver as contas, os orçamentos e os objetivos partilhados. As contas que marcaste como privadas continuam privadas até decidires partilhá-las.
+Já consegue ver as contas, os orçamentos e os objetivos partilhados. Em Contas, podes rever quem tem acesso a cada uma das tuas contas privadas.
 
 Escolher contas a partilhar https://app.wonder.money/pt/accounts
 
@@ -34,7 +34,7 @@ RUI JOINED YOUR HOUSEHOLD
 
 Rui accepted your invitation and is now part of your WonderMoney household.
 
-They can already see shared accounts, budgets and goals. Accounts you marked as private stay private until you choose to share them.
+They can already see shared accounts, budgets and goals. In Accounts, you can review who has access to each private account you own.
 
 Choose accounts to share https://app.wonder.money/pt/accounts
 
@@ -57,7 +57,7 @@ RUI SE UNIÓ A TU HOGAR
 
 Rui aceptó tu invitación y ya forma parte de tu hogar en WonderMoney.
 
-Ya puede ver las cuentas, los presupuestos y los objetivos compartidos. Las cuentas que marcaste como privadas siguen siendo privadas hasta que decidas compartirlas.
+Ya puede ver las cuentas, los presupuestos y los objetivos compartidos. En Cuentas, puedes revisar quién tiene acceso a cada una de tus cuentas privadas.
 
 Elegir cuentas para compartir https://app.wonder.money/pt/accounts
 
@@ -80,7 +80,7 @@ RUI ORA FA PARTE DELLA TUA FAMIGLIA
 
 Rui ha accettato il tuo invito e ora fa parte della tua famiglia su WonderMoney.
 
-Può già vedere i conti, i budget e gli obiettivi condivisi. I conti che hai segnato come privati restano privati finché non decidi di condividerli.
+Può già vedere i conti, i budget e gli obiettivi condivisi. In Conti puoi controllare chi ha accesso a ciascuno dei tuoi conti privati.
 
 Scegli i conti da condividere https://app.wonder.money/pt/accounts
 
@@ -103,7 +103,7 @@ RUI A REJOINT VOTRE FOYER
 
 Rui a accepté votre invitation et fait maintenant partie de votre foyer sur WonderMoney.
 
-Cette personne peut déjà voir les comptes, budgets et objectifs partagés. Les comptes que vous avez rendus privés restent privés tant que vous ne choisissez pas de les partager.
+Cette personne peut déjà voir les comptes, budgets et objectifs partagés. Dans Comptes, vous pouvez vérifier qui a accès à chacun de vos comptes privés.
 
 Choisir les comptes à partager https://app.wonder.money/pt/accounts
 

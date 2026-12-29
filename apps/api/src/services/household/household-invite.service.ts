@@ -292,55 +292,42 @@ function sendInviteEmail(email: string, inviter: Appuser, token: string): void {
 }
 
 /**
- * Notify the inviter in their account language once their invite is accepted, so they know who
- * joined and can choose which private accounts to share. Skipped for the demo account, inactive
- * inviter accounts, or when no email provider is configured; never fails the acceptance itself.
+ * Read the accepted invitation after commit. A resend during signup can change the sender,
+ * and a failed lookup or send must not roll back the new membership.
  */
-async function loadInviter(tx: EntityManager, invite: HouseholdInvite): Promise<Appuser | null> {
-  const inviterKey = (invite.inviterAppuserKey as unknown as undefined | { appuserKey?: number })?.appuserKey;
-  if (!inviterKey) return null;
-  return tx.findOne(Appuser, { appuserKey: inviterKey }, { filters: false, refresh: true });
-}
+async function sendInviteAcceptedEmail(em: EntityManager, householdInviteKey: number, member: Appuser): Promise<void> {
+  if (member.accountType === AppuserAccountType.DEMO || !isEmailConfigured()) return;
+  const accepted = await em.fork().findOne(
+    HouseholdInvite,
+    { householdInviteKey, status: HouseholdInviteStatus.ACCEPTED },
+    { populate: ['inviterAppuserKey'] },
+  );
+  const inviter = accepted?.inviterAppuserKey;
+  if (!inviter?.recordActive || inviter.deletedAt || !inviter.emailAddress || inviter.accountType === AppuserAccountType.DEMO) return;
 
-function sendInviteAcceptedEmail(householdInviteKey: number, inviter: Appuser, member: Appuser): void {
-  if (inviter.accountType === AppuserAccountType.DEMO || member.accountType === AppuserAccountType.DEMO) return;
-  if (!inviter.recordActive || inviter.deletedAt || !inviter.emailAddress) return;
-  if (!isEmailConfigured()) {
-    logger.info({ appuserKey: inviter.appuserKey, householdInviteKey }, 'Household invite accepted email not sent: no email provider is configured');
-    return;
+  const firstName = inviter.firstName?.trim();
+  const base = `${FRONTEND_URL.replace(/\/$/u, '')}/${accountLocale(inviter.language)}`;
+  const rendered = await renderHouseholdInviteAcceptedEmail({
+    accountsUrl: `${base}/accounts`,
+    brandName: instanceName(),
+    ...(firstName ? { firstName } : {}),
+    language: copyLocale(inviter.language),
+    memberName: inviterLabel(member),
+    settingsUrl: `${base}/settings`,
+  });
+  const outcome = await sendRenderedEmail({
+    headers: {},
+    html: rendered.html,
+    idempotencyKey: `household-invite-accepted/${householdInviteKey}`,
+    subject: rendered.subject,
+    text: rendered.text,
+    to: { email: inviter.emailAddress, ...(firstName ? { name: firstName } : {}) },
+  });
+  if (outcome.type === 'rejected') {
+    logger.warn({ appuserKey: inviter.appuserKey, errorCode: outcome.errorCode, householdInviteKey }, 'Household invite accepted email refused by the email provider');
+  } else if (outcome.type === 'unknown') {
+    logger.warn({ appuserKey: inviter.appuserKey, householdInviteKey }, 'Household invite accepted email: the email provider did not say whether it was sent');
   }
-  const inviterFirstName = inviter.firstName?.trim();
-  const inviterEmail = inviter.emailAddress;
-  const inviterLanguage = inviter.language;
-  const inviterKey = inviter.appuserKey;
-  const memberName = inviterLabel(member);
-  const send = async () => {
-    const link = accountLocale(inviterLanguage);
-    const base = FRONTEND_URL.replace(/\/$/u, '');
-    const rendered = await renderHouseholdInviteAcceptedEmail({
-      accountsUrl: `${base}/${link}/accounts`,
-      brandName: instanceName(),
-      ...(inviterFirstName ? { firstName: inviterFirstName } : {}),
-      language: copyLocale(inviterLanguage),
-      memberName,
-      settingsUrl: `${base}/${link}/settings`,
-    });
-    const outcome = await sendRenderedEmail({
-      headers: {},
-      html: rendered.html,
-      idempotencyKey: `household-invite-accepted/${householdInviteKey}`,
-      subject: rendered.subject,
-      text: rendered.text,
-      to: { email: inviterEmail, ...(inviterFirstName ? { name: inviterFirstName } : {}) },
-    });
-    if (outcome.type === 'rejected') {
-      logger.warn({ appuserKey: inviterKey, errorCode: outcome.errorCode, householdInviteKey }, 'Household invite accepted email refused by the email provider');
-    } else if (outcome.type === 'unknown') {
-      logger.warn({ appuserKey: inviterKey, householdInviteKey }, 'Household invite accepted email: the email provider did not say whether it was sent');
-    }
-    return outcome;
-  };
-  fireAndForget(send(), { appuserKey: inviterKey, householdInviteKey, scope: 'household-invite-accepted' });
 }
 
 /**
@@ -406,15 +393,14 @@ async function claimInviteSeat(tx: EntityManager, invite: HouseholdInvite): Prom
  * releases the invite rather than burning it.
  */
 export async function consumeInvite(em: EntityManager, invite: HouseholdInvite, newMember: Appuser): Promise<Tenant> {
-  const { inviter, tenant } = await em.transactional(async (tx) => {
+  const joined = await em.transactional(async (tx) => {
     const claimedTenant = await claimInviteSeat(tx, invite);
     await tx.getRepository(AppuserTenant).createAppuserTenant(newMember, claimedTenant, invite.role);
     await tx.flush();
-    const loadedInviter = await loadInviter(tx, invite);
-    return { inviter: loadedInviter, tenant: claimedTenant };
+    return claimedTenant;
   });
-  if (inviter) sendInviteAcceptedEmail(invite.householdInviteKey, inviter, newMember);
-  return tenant;
+  fireAndForget(sendInviteAcceptedEmail(em, invite.householdInviteKey, newMember), { householdInviteKey: invite.householdInviteKey, scope: 'household-invite-accepted' });
+  return joined;
 }
 
 /**
@@ -455,7 +441,7 @@ export async function acceptInviteAsExistingUser(em: EntityManager, user: Appuse
     throw new ConflictError('You are already in this household.', ERROR_CODE.ALREADY_HOUSEHOLD_MEMBER);
   }
 
-  const { inviter, target: joined } = await em.transactional(async (tx) => {
+  const joined = await em.transactional(async (tx) => {
     // Both households are locked, in key order so two people swapping households cannot deadlock. The
     // one they leave must hold no data, so an account still being saved there is waited for.
     for (const tenantKey of [currentTenant.tenantKey, targetKey].sort((a, b) => a - b)) {
@@ -484,9 +470,8 @@ export async function acceptInviteAsExistingUser(em: EntityManager, user: Appuse
     // Someone coming back finds the shares and accounts they left (`account-access.ts`): they count
     // again among who sees those, so the household's transfer pairs are matched again once this commits.
     await recordTransferMatchingAfterAudienceChange(tx, { tenantKey: target.tenantKey });
-    const loadedInviter = await loadInviter(tx, invite);
-    return { inviter: loadedInviter, target };
+    return target;
   });
-  if (inviter) sendInviteAcceptedEmail(invite.householdInviteKey, inviter, user);
+  fireAndForget(sendInviteAcceptedEmail(em, invite.householdInviteKey, user), { householdInviteKey: invite.householdInviteKey, scope: 'household-invite-accepted' });
   return joined;
 }

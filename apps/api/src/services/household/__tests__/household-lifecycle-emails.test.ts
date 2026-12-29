@@ -9,7 +9,7 @@ const mocked = vi.hoisted(() => {
       pending.push(Promise.resolve(promise).catch(() => undefined));
     }),
     pending,
-    sendRenderedEmail: vi.fn(() => Promise.resolve({ providerMessageIds: ['provider-1'], type: 'accepted' as const })),
+    sendRenderedEmail: vi.fn<typeof sendRenderedEmail>().mockResolvedValue({ providerMessageIds: ['provider-1'], type: 'accepted' }),
   };
 });
 
@@ -23,6 +23,7 @@ import { Account } from '@entity/Account';
 import { Appuser, AppuserAccountType, SupportedLanguages } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { Tenant } from '@entity/Tenant';
+import type { sendRenderedEmail } from '@service/email/email';
 
 import {
   acceptInviteAsExistingUser,
@@ -32,14 +33,6 @@ import {
   validateInviteForEmail,
 } from '../household-invite.service';
 import { leaveOrRemoveMember } from '../household-membership.service';
-
-interface SentEmailPayload {
-  html: string;
-  idempotencyKey?: string;
-  subject: string;
-  text: string;
-  to: { email: string; name?: string };
-}
 
 /*
  * Two always-sent household emails:
@@ -68,15 +61,18 @@ describe('household lifecycle emails', () => {
     vi.unstubAllEnvs();
   });
 
-  async function flushEmails(): Promise<SentEmailPayload[]> {
+  async function flushEmails() {
     await Promise.all(mocked.pending.splice(0));
-    return (mocked.sendRenderedEmail.mock.calls as unknown as [SentEmailPayload][]).map(([payload]) => payload);
+    return mocked.sendRenderedEmail.mock.calls.map(([payload]) => payload);
   }
 
-  function clearRecordedEmails() {
-    mocked.pending.length = 0;
-    mocked.fireAndForget.mockClear();
+  async function discardInviteEmails() {
+    await flushEmails();
     mocked.sendRenderedEmail.mockClear();
+  }
+
+  function removeAsOwner(partner: Appuser) {
+    return leaveOrRemoveMember(db.em(), tenant, owner, HouseholdRole.OWNER, partner.appuserKey, { endSessions: () => Promise.resolve() });
   }
 
   async function createAppuser(overrides: Partial<Appuser> = {}): Promise<Appuser> {
@@ -109,8 +105,7 @@ describe('household lifecycle emails', () => {
       await em.flush();
 
       const invite = await createHouseholdInvite(em, inviter, HouseholdRole.OWNER, await em.findOneOrFail(Tenant, { tenantKey: tenant.tenantKey }), 'newcomer@example.test');
-      await flushEmails();
-      clearRecordedEmails();
+      await discardInviteEmails();
 
       const newcomer = await createAppuser({ emailAddress: 'newcomer@example.test', firstName: 'Rui', language: SupportedLanguages.EN });
       const validated = await validateInviteForEmail(db.em(), invite.token, newcomer.emailAddress);
@@ -144,8 +139,7 @@ describe('household lifecycle emails', () => {
       await outsiderEm.flush();
 
       const invite = await createHouseholdInvite(em, inviter, HouseholdRole.OWNER, await em.findOneOrFail(Tenant, { tenantKey: tenant.tenantKey }), outsiderUser.emailAddress);
-      await flushEmails();
-      clearRecordedEmails();
+      await discardInviteEmails();
 
       await acceptInviteAsExistingUser(
         db.em(),
@@ -166,9 +160,8 @@ describe('household lifecycle emails', () => {
 
     it('sends nothing when existing-account acceptance is refused because their household holds data', async () => {
       const outsider = await seedHousehold(db.em());
-      const invite = await createHouseholdInvite(db.em(), await db.em().findOneOrFail(Appuser, { appuserKey: owner.appuserKey }), HouseholdRole.OWNER, await db.em().findOneOrFail(Tenant, { tenantKey: tenant.tenantKey }), outsider.appuser.emailAddress);
-      await flushEmails();
-      clearRecordedEmails();
+      const invite = await createHouseholdInvite(db.em(), owner, HouseholdRole.OWNER, tenant, outsider.appuser.emailAddress);
+      await discardInviteEmails();
 
       await expect(
         acceptInviteAsExistingUser(
@@ -190,10 +183,9 @@ describe('household lifecycle emails', () => {
       adminUser.language = SupportedLanguages.FR;
       await em.flush();
 
-      const invite = await createHouseholdInvite(em, await em.findOneOrFail(Appuser, { appuserKey: owner.appuserKey }), HouseholdRole.OWNER, await em.findOneOrFail(Tenant, { tenantKey: tenant.tenantKey }), 'friend@example.test');
+      const invite = await createHouseholdInvite(em, owner, HouseholdRole.OWNER, tenant, 'friend@example.test');
       const resent = await resendHouseholdInvite(em, adminUser, await em.findOneOrFail(Tenant, { tenantKey: tenant.tenantKey }), invite.householdInviteKey);
-      await flushEmails();
-      clearRecordedEmails();
+      await discardInviteEmails();
 
       const newcomer = await createAppuser({ emailAddress: 'friend@example.test', firstName: 'Lucas' });
       const validated = await validateInviteForEmail(db.em(), resent.token, newcomer.emailAddress);
@@ -206,25 +198,37 @@ describe('household lifecycle emails', () => {
       expect(sent[0]?.subject).toContain('Lucas');
     });
 
+    it('uses the sender of the accepted invitation even when a resend overlaps signup', async () => {
+      const admin = await addPartner(db.em(), household, { role: HouseholdRole.ADMIN });
+      const invite = await createHouseholdInvite(db.em(), owner, HouseholdRole.OWNER, tenant, 'friend@example.test');
+      const validated = await validateInviteForEmail(db.em(), invite.token, invite.emailAddress);
+      await resendHouseholdInvite(db.em(), admin, tenant, invite.householdInviteKey);
+      await discardInviteEmails();
+
+      const newcomer = await createAppuser({ emailAddress: invite.emailAddress });
+      await consumeInvite(db.em(), validated, newcomer);
+
+      const sent = await flushEmails();
+      expect(sent.map((email) => email.to.email)).toEqual([admin.emailAddress]);
+    });
+
     it('escapes HTML in the joiner name and falls back to their email when they have no first name', async () => {
       const em = db.em();
-      const invite = await createHouseholdInvite(em, await em.findOneOrFail(Appuser, { appuserKey: owner.appuserKey }), HouseholdRole.OWNER, await em.findOneOrFail(Tenant, { tenantKey: tenant.tenantKey }), 'xss@example.test');
-      await flushEmails();
-      clearRecordedEmails();
+      const invite = await createHouseholdInvite(em, owner, HouseholdRole.OWNER, tenant, 'xss@example.test');
+      await discardInviteEmails();
 
-      const newcomer = await createAppuser({ emailAddress: 'xss@example.test', firstName: '<script>alert(1)</script>' });
+      const newcomer = await createAppuser({ emailAddress: 'xss@example.test', firstName: '<script>alert(1)</script>\r\nRui' });
       const validated = await validateInviteForEmail(db.em(), invite.token, newcomer.emailAddress);
       await consumeInvite(db.em(), validated, newcomer);
 
       const sent = await flushEmails();
       expect(sent).toHaveLength(1);
+      expect(sent[0]?.subject).not.toMatch(/[\r\n]/u);
       expect(sent[0]?.html).not.toContain('<script>');
       expect(sent[0]?.html).toContain('&lt;script&gt;');
 
-      clearRecordedEmails();
-      const invite2 = await createHouseholdInvite(em, await em.findOneOrFail(Appuser, { appuserKey: owner.appuserKey }), HouseholdRole.OWNER, await em.findOneOrFail(Tenant, { tenantKey: tenant.tenantKey }), 'noname@example.test');
-      await flushEmails();
-      clearRecordedEmails();
+      const invite2 = await createHouseholdInvite(em, owner, HouseholdRole.OWNER, tenant, 'noname@example.test');
+      await discardInviteEmails();
 
       const nameless = await createAppuser({ emailAddress: 'noname@example.test', firstName: '' });
       const validated2 = await validateInviteForEmail(db.em(), invite2.token, nameless.emailAddress);
@@ -237,9 +241,8 @@ describe('household lifecycle emails', () => {
 
     it('skips sending when no email provider is configured', async () => {
       const em = db.em();
-      const invite = await createHouseholdInvite(em, await em.findOneOrFail(Appuser, { appuserKey: owner.appuserKey }), HouseholdRole.OWNER, await em.findOneOrFail(Tenant, { tenantKey: tenant.tenantKey }), 'quiet@example.test');
-      await flushEmails();
-      clearRecordedEmails();
+      const invite = await createHouseholdInvite(em, owner, HouseholdRole.OWNER, tenant, 'quiet@example.test');
+      await discardInviteEmails();
       vi.stubEnv('EMAIL_DRIVER', 'log');
 
       const newcomer = await createAppuser({ emailAddress: 'quiet@example.test', firstName: 'Rui' });
@@ -253,8 +256,7 @@ describe('household lifecycle emails', () => {
       const em = db.em();
       const inviter = await em.findOneOrFail(Appuser, { appuserKey: owner.appuserKey });
       const invite = await createHouseholdInvite(em, inviter, HouseholdRole.OWNER, await em.findOneOrFail(Tenant, { tenantKey: tenant.tenantKey }), 'demo-inviter@example.test');
-      await flushEmails();
-      clearRecordedEmails();
+      await discardInviteEmails();
 
       inviter.accountType = AppuserAccountType.DEMO;
       await em.flush();
@@ -268,9 +270,8 @@ describe('household lifecycle emails', () => {
 
     it('completes invite acceptance cleanly even when email delivery throws', async () => {
       const em = db.em();
-      const invite = await createHouseholdInvite(em, await em.findOneOrFail(Appuser, { appuserKey: owner.appuserKey }), HouseholdRole.OWNER, await em.findOneOrFail(Tenant, { tenantKey: tenant.tenantKey }), 'failing-mail@example.test');
-      await flushEmails();
-      clearRecordedEmails();
+      const invite = await createHouseholdInvite(em, owner, HouseholdRole.OWNER, tenant, 'failing-mail@example.test');
+      await discardInviteEmails();
 
       mocked.sendRenderedEmail.mockRejectedValueOnce(new Error('provider down'));
 
@@ -281,7 +282,7 @@ describe('household lifecycle emails', () => {
       expect(joined.tenantKey).toBe(tenant.tenantKey);
       const membership = await db.em().findOne(AppuserTenant, { appuserKey: { appuserKey: newcomer.appuserKey }, recordActive: true, tenantKey: { tenantKey: tenant.tenantKey } });
       expect(membership).not.toBeNull();
-      await flushEmails();
+      expect(await flushEmails()).toHaveLength(1);
     });
   });
 
@@ -300,14 +301,7 @@ describe('household lifecycle emails', () => {
       partnerRow.language = language;
       await em.flush();
 
-      await leaveOrRemoveMember(
-        db.em(),
-        await db.em().findOneOrFail(Tenant, { tenantKey: tenant.tenantKey }),
-        await db.em().findOneOrFail(Appuser, { appuserKey: owner.appuserKey }),
-        HouseholdRole.OWNER,
-        partner.appuserKey,
-        { endSessions: () => Promise.resolve() },
-      );
+      await removeAsOwner(partner);
 
       const sent = await flushEmails();
       expect(sent).toHaveLength(1);
@@ -325,8 +319,8 @@ describe('household lifecycle emails', () => {
 
       await leaveOrRemoveMember(
         db.em(),
-        await db.em().findOneOrFail(Tenant, { tenantKey: tenant.tenantKey }),
-        await db.em().findOneOrFail(Appuser, { appuserKey: admin.appuserKey }),
+        tenant,
+        admin,
         HouseholdRole.ADMIN,
         viewer.appuserKey,
         { endSessions: () => Promise.resolve() },
@@ -335,6 +329,20 @@ describe('household lifecycle emails', () => {
       const sent = await flushEmails();
       expect(sent).toHaveLength(1);
       expect(sent[0]?.to.email).toBe(viewer.emailAddress);
+      expect(sent[0]?.text).toMatch(/signed out/iu);
+    });
+
+    it('still explains removal without claiming sign-out if session revocation failed', async () => {
+      const partner = await addPartner(db.em(), household);
+      const endSessions = vi.fn().mockRejectedValue(new Error('sessions unavailable'));
+
+      await leaveOrRemoveMember(db.em(), tenant, owner, HouseholdRole.OWNER, partner.appuserKey, { endSessions });
+
+      const sent = await flushEmails();
+      expect(endSessions).toHaveBeenCalledOnce();
+      expect(sent.map((email) => email.to.email)).toEqual([partner.emailAddress]);
+      expect(sent[0]?.html).not.toMatch(/signed out/iu);
+      expect(sent[0]?.text).not.toMatch(/signed out/iu);
     });
 
     it('never sends when a member leaves voluntarily', async () => {
@@ -342,8 +350,8 @@ describe('household lifecycle emails', () => {
 
       await leaveOrRemoveMember(
         db.em(),
-        await db.em().findOneOrFail(Tenant, { tenantKey: tenant.tenantKey }),
-        await db.em().findOneOrFail(Appuser, { appuserKey: partner.appuserKey }),
+        tenant,
+        partner,
         HouseholdRole.MEMBER,
         partner.appuserKey,
       );
@@ -355,14 +363,7 @@ describe('household lifecycle emails', () => {
       vi.stubEnv('EMAIL_DRIVER', 'log');
       const partner = await addPartner(db.em(), household, { role: HouseholdRole.MEMBER });
 
-      await leaveOrRemoveMember(
-        db.em(),
-        await db.em().findOneOrFail(Tenant, { tenantKey: tenant.tenantKey }),
-        await db.em().findOneOrFail(Appuser, { appuserKey: owner.appuserKey }),
-        HouseholdRole.OWNER,
-        partner.appuserKey,
-        { endSessions: () => Promise.resolve() },
-      );
+      await removeAsOwner(partner);
 
       expect(await flushEmails()).toHaveLength(0);
     });
@@ -374,14 +375,7 @@ describe('household lifecycle emails', () => {
       partnerRow.accountType = AppuserAccountType.DEMO;
       await em.flush();
 
-      await leaveOrRemoveMember(
-        db.em(),
-        await db.em().findOneOrFail(Tenant, { tenantKey: tenant.tenantKey }),
-        await db.em().findOneOrFail(Appuser, { appuserKey: owner.appuserKey }),
-        HouseholdRole.OWNER,
-        partner.appuserKey,
-        { endSessions: () => Promise.resolve() },
-      );
+      await removeAsOwner(partner);
 
       expect(await flushEmails()).toHaveLength(0);
     });
@@ -390,20 +384,11 @@ describe('household lifecycle emails', () => {
       const partner = await addPartner(db.em(), household, { role: HouseholdRole.MEMBER });
       mocked.sendRenderedEmail.mockRejectedValueOnce(new Error('provider down'));
 
-      await expect(
-        leaveOrRemoveMember(
-          db.em(),
-          await db.em().findOneOrFail(Tenant, { tenantKey: tenant.tenantKey }),
-          await db.em().findOneOrFail(Appuser, { appuserKey: owner.appuserKey }),
-          HouseholdRole.OWNER,
-          partner.appuserKey,
-          { endSessions: () => Promise.resolve() },
-        ),
-      ).resolves.toBeUndefined();
+      await expect(removeAsOwner(partner)).resolves.toBeUndefined();
 
       const membership = await db.em().findOne(AppuserTenant, { appuserKey: { appuserKey: partner.appuserKey }, recordActive: true, tenantKey: { tenantKey: tenant.tenantKey } });
       expect(membership).toBeNull();
-      await flushEmails();
+      expect(await flushEmails()).toHaveLength(1);
     });
 
     it('sends nothing when removal is refused', async () => {
@@ -413,8 +398,8 @@ describe('household lifecycle emails', () => {
       await expect(
         leaveOrRemoveMember(
           db.em(),
-          await db.em().findOneOrFail(Tenant, { tenantKey: tenant.tenantKey }),
-          await db.em().findOneOrFail(Appuser, { appuserKey: memberA.appuserKey }),
+          tenant,
+          memberA,
           HouseholdRole.MEMBER,
           memberB.appuserKey,
         ),

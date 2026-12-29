@@ -403,6 +403,8 @@ export interface HouseholdMemberRemovedEmailProps {
   /** The recipient: the removed member. */
   firstName?: string;
   language: TransactionalEmailLanguage;
+  /** True only when the server confirmed that all of this member's sessions ended. */
+  signedOut: boolean;
 }
 
 /** The security change a security alert reports (`security-alert` template). */

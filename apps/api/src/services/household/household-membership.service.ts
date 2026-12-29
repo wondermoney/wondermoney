@@ -228,16 +228,18 @@ export async function leaveOrRemoveMember(
   });
 
   if (!isSelf) {
+    let signedOut = false;
     if (removed.externalUserId) {
       const endSessions = deps.endSessions ?? endAllAuthSessions;
       try {
         await endSessions(removed.externalUserId);
+        signedOut = true;
       } catch (error) {
         // The membership is already gone, so every request they make is refused; only the sign-out is late.
         logger.error({ appuserKey: removed.appuserKey, error }, 'Could not end the sessions of a removed household member');
       }
     }
-    sendMemberRemovedEmail(tenant.tenantKey, removed, removedAt);
+    sendMemberRemovedEmail(tenant.tenantKey, removed, removedAt, signedOut);
   }
 }
 
@@ -246,7 +248,7 @@ export async function leaveOrRemoveMember(
  * Never sent when a member leaves voluntarily, for the demo account, or when no email provider is
  * configured; never fails the removal itself.
  */
-function sendMemberRemovedEmail(tenantKey: number, member: Appuser, removedAt: Date): void {
+function sendMemberRemovedEmail(tenantKey: number, member: Appuser, removedAt: Date, signedOut: boolean): void {
   if (member.accountType === AppuserAccountType.DEMO) return;
   if (!member.recordActive || member.deletedAt || !member.emailAddress) return;
   if (!isEmailConfigured()) {
@@ -263,6 +265,7 @@ function sendMemberRemovedEmail(tenantKey: number, member: Appuser, removedAt: D
       brandName: instanceName(),
       ...(firstName ? { firstName } : {}),
       language: copyLocale(language),
+      signedOut,
     });
     const outcome = await sendRenderedEmail({
       headers: {},

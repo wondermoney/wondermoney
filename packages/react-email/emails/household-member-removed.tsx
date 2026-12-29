@@ -10,6 +10,7 @@ function HouseholdMemberRemovedPreview(props: HouseholdMemberRemovedEmailProps) 
 HouseholdMemberRemovedPreview.PreviewProps = {
   language: "en",
   firstName: "Rui",
+  signedOut: true,
 } satisfies HouseholdMemberRemovedEmailProps;
 
 export default HouseholdMemberRemovedPreview;

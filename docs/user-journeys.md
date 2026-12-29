@@ -512,7 +512,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The demo account; the inviter's account is no longer active; the server has no email provider |
 | Consent | None needed: about the household |
 | Action | Choose accounts to share (opens Accounts) |
-| Languages | All four |
+| Languages | English, Portuguese, Spanish, Italian and French |
 | How we know it works | Not measured (the acceptance itself is `household_invite_accepted`) |
 | Code | Template `household-invite-accepted`; `services/household/household-invite.service.ts` |
 
@@ -534,13 +534,13 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 
 | Field | |
 |---|---|
-| Purpose | Tell a removed member plainly that they lost access to the household and were signed out |
+| Purpose | Tell a removed member they lost access to the household. Confirm sign-out only when all sessions ended successfully |
 | Audience and conditions | A member removed from a household by an owner or admin |
 | Timing and frequency | Once, right after the removal is saved. Not tried again if it fails |
-| Never when | The member left voluntarily; the demo account; the server has no email provider |
+| Never when | The member left voluntarily, has a demo or inactive account, or the server has no email provider |
 | Consent | None needed: about the account |
 | Action | None |
-| Languages | All four |
+| Languages | English, Portuguese, Spanish, Italian and French |
 | How we know it works | Not measured |
 | Code | Template `household-member-removed`; `services/household/household-membership.service.ts` |
 

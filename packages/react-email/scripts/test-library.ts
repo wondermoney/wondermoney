@@ -1003,7 +1003,7 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
 {
   const subjects = new Set<string>();
   for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"]] as const) {
-    const removed = await renderHouseholdMemberRemovedEmail({ language, firstName: "Ada" });
+    const removed = await renderHouseholdMemberRemovedEmail({ language, firstName: "Ada", signedOut: true });
     assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(removed.html), `household-member-removed must declare ${language}`);
     assert.ok(removed.text.includes(greeting), `household-member-removed greeting missing for ${language}`);
     assert.ok(!/href=/i.test(removed.html), `household-member-removed carries no CTA or links in ${language}`);
