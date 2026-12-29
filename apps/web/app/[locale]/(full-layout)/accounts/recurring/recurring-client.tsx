@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import AccountAddModal from "@/components/account/AccountCreateModal";
 import AccountAddOfflineModal from "@/components/account/AccountCreateOfflineModal";
 import AccountAddSyncModal from "@/components/account/AccountCreateSyncModal";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { RecurringCategoryImpact } from "@/components/recurring/RecurringCategoryImpact";
 import { RecurringDetectionEmptyState } from "@/components/recurring/RecurringDetectionEmptyState";
 import { RecurringItemsTable } from "@/components/recurring/RecurringItemsTable";
@@ -387,17 +388,17 @@ export default function RecurringClient({
         onSuccess={openCreatedAccount}
       />
 
-      <div className="flex flex-col gap-6">
-        <header className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <h1 className="text-foreground text-base font-medium">
-            {t("title")}
-          </h1>
-          {lastChecked ? (
-            <p className="text-muted-foreground text-xs">
-              {t("lastChecked", { time: lastChecked })}
-            </p>
-          ) : null}
-        </header>
+      <div className="flex flex-col gap-4 sm:gap-6">
+        <PageHeader
+          title={t("title")}
+          provenance={
+            lastChecked ? (
+              <p className="text-muted-foreground">
+                {t("lastChecked", { time: lastChecked })}
+              </p>
+            ) : null
+          }
+        />
 
         {noAccounts ? (
           <RecurringNoAccountsEmptyState
@@ -475,37 +476,37 @@ export default function RecurringClient({
                     typeLabels,
                     cadenceLabels,
                     explainability: (item) => {
-                    const fallbackAmount =
-                      item.expectedAmount ??
-                      item.averageAmount ??
-                      item.lastAmount;
+                      const fallbackAmount =
+                        item.expectedAmount ??
+                        item.averageAmount ??
+                        item.lastAmount;
 
-                    if (fallbackAmount == null)
-                      return t("cadenceBasedEstimate");
+                      if (fallbackAmount == null)
+                        return t("cadenceBasedEstimate");
 
-                    const itemCurrencyCode =
-                      item.currency?.code ?? currencyCode ?? "EUR";
-                    return (
-                      <>
-                        <span className="sr-only">
-                          {t("usuallyPerCharge", {
-                            amount: formatAmountSpoken(
-                              fallbackAmount,
-                              itemCurrencyCode,
-                            ),
-                          })}
-                        </span>
-                        <span aria-hidden="true">
-                          {t("usuallyPerCharge", {
-                            amount: formatAmountText(
-                              fallbackAmount,
-                              itemCurrencyCode,
-                            ),
-                          })}
-                        </span>
-                      </>
-                    );
-                  },
+                      const itemCurrencyCode =
+                        item.currency?.code ?? currencyCode ?? "EUR";
+                      return (
+                        <>
+                          <span className="sr-only">
+                            {t("usuallyPerCharge", {
+                              amount: formatAmountSpoken(
+                                fallbackAmount,
+                                itemCurrencyCode,
+                              ),
+                            })}
+                          </span>
+                          <span aria-hidden="true">
+                            {t("usuallyPerCharge", {
+                              amount: formatAmountText(
+                                fallbackAmount,
+                                itemCurrencyCode,
+                              ),
+                            })}
+                          </span>
+                        </>
+                      );
+                    },
                     occurrenceCount: (count) => t("paymentsSeen", { count }),
                   }}
                 />

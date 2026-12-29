@@ -15,6 +15,7 @@ export type SelectTriggerProps = {
   onPress: () => void
   /** Names the control for screen readers ("Period"); the value is appended. */
   accessibilityLabel: string
+  expanded?: boolean
   disabled?: boolean
   /** Fills the available width (web `w-full`). Default hugs content, min 180pt like web's timeframe select. */
   block?: boolean
@@ -30,7 +31,7 @@ export type SelectTriggerProps = {
 
 /**
  * The closed state of a select — web's `SelectTrigger` (`components/ui/Select.tsx`):
- * 40pt, `input` border, 6pt radius, `px-4`, 14px foreground value, a muted
+ * 44pt, `input` border, 6pt radius, `px-4`, 16px foreground value, a muted
  * chevron at the end. It only draws the trigger; the screen opens its own picker.
  */
 export function SelectTrigger({
@@ -38,6 +39,7 @@ export function SelectTrigger({
   placeholder,
   onPress,
   accessibilityLabel,
+  expanded = false,
   disabled = false,
   block = false,
   invalid = false,
@@ -56,7 +58,7 @@ export function SelectTrigger({
     <Pressable
       accessibilityLabel={hasValue ? `${accessibilityLabel}, ${value}` : accessibilityLabel}
       accessibilityRole="button"
-      accessibilityState={{ disabled, expanded: false }}
+      accessibilityState={{ disabled, expanded }}
       disabled={disabled}
       hitSlop={{ top: slop, bottom: slop }}
       onBlur={() => setFocused(false)}
@@ -77,7 +79,7 @@ export function SelectTrigger({
       testID={testID}
     >
       {icon ? <Icon color={palette.mutedForeground} name={icon} /> : null}
-      <Text numberOfLines={1} style={[styles.value, small && !block && styles.valueHug]} tone={hasValue ? 'default' : 'muted'} variant="meta">
+      <Text numberOfLines={1} style={[styles.value, small && !block && styles.valueHug]} tone={hasValue ? 'default' : 'muted'} variant={small ? 'meta' : 'input'}>
         {hasValue ? value : placeholder ?? ''}
       </Text>
       <Icon color={palette.mutedForeground} name="chevron-down" />

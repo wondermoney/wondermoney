@@ -664,7 +664,7 @@ function ActivityRow({ activity, first, locale }: { activity: GoalActivityViewMo
     >
       {expiredWarning ? (
         <View style={styles.expired}>
-          <Icon color={palette.warningText} name="circle-help" size={12} />
+          <Icon color={palette.warningText} name="circle-help" size={14} />
           <Text style={styles.shrink} tone="warning" variant="label">{expiredWarning}</Text>
         </View>
       ) : null}
@@ -744,7 +744,7 @@ const styles = StyleSheet.create({
   form: { gap: themeTokens.spacing[4] },
   formActions: { gap: themeTokens.spacing[2] },
   field: { gap: themeTokens.spacing[2] },
-  input: { ...themeTokens.typography.scale.body, minHeight: themeTokens.size.control, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[3] },
+  input: { ...themeTokens.typography.scale.input, minHeight: themeTokens.size.control, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[3] },
   moneyInput: { fontFamily: themeTokens.typography.scale.amount.fontFamily },
   inert: { opacity: 0.5 },
   accounts: { gap: themeTokens.spacing[3] },

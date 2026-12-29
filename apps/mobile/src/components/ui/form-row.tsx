@@ -95,12 +95,12 @@ export function FormRow({ label, value, placeholder, onPress, accessibilityLabel
         {value && valueLeading ? (
           <View style={styles.valueGroup}>
             {valueLeading}
-            <Text numberOfLines={1} style={styles.valueBeside} tone="default" variant="body">
+            <Text numberOfLines={1} style={styles.valueBeside} tone="default" variant="input">
               {shown}
             </Text>
           </View>
         ) : (
-          <Text numberOfLines={1} style={styles.value} tone={value ? 'default' : 'muted'} variant="body">
+          <Text numberOfLines={1} style={styles.value} tone={value ? 'default' : 'muted'} variant="input">
             {shown}
           </Text>
         )}
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   value: { flex: 1, minWidth: 0, textAlign: 'right' },
   valueGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: themeTokens.spacing[2] },
   valueBeside: { flexShrink: 1, textAlign: 'right' },
-  input: { ...textStyles.body, padding: 0 },
+  input: { ...textStyles.input, padding: 0 },
   inline: { flex: 1, minWidth: 0, minHeight: themeTokens.touchTarget.minimum, textAlign: 'right' },
   multiline: { minHeight: 72, textAlignVertical: 'top' },
   switchCopy: { flex: 1, minWidth: 0, gap: themeTokens.spacing[1] },

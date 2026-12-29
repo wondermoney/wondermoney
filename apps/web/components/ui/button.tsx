@@ -63,14 +63,14 @@ const buttonVariants = cva(
         // two of the three invalid fields showed no error at all. It matches
         // input.tsx / Select.tsx so the whole form fails the same way.
         input:
-          "border border-input bg-transparent font-normal hover:bg-accent hover:border-ring aria-[invalid=true]:border-destructive-text aria-[invalid=true]:hover:border-destructive-text aria-[invalid=true]:focus-visible:ring-destructive-text",
+          "border border-input bg-transparent text-base lg:text-sm font-normal hover:bg-accent hover:border-ring aria-[invalid=true]:border-destructive-text aria-[invalid=true]:hover:border-destructive-text aria-[invalid=true]:focus-visible:ring-destructive-text",
       },
       size: {
-        default: "h-10 px-4 py-2 [&>.lucide]:icon-control",
+        default: "h-11 lg:h-10 px-4 py-2 [&>.lucide]:icon-control",
         xs: "h-8 rounded-md px-2 [&>.lucide]:icon-control",
         sm: "h-9 rounded-md px-3 [&>.lucide]:icon-control",
         lg: "h-11 rounded-md px-8 [&>.lucide]:icon-control",
-        icon: "size-10 [&>.lucide]:icon-action",
+        icon: "size-11 lg:size-10 [&>.lucide]:icon-action",
       },
     },
     defaultVariants: {

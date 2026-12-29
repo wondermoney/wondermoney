@@ -20,7 +20,7 @@ All routes live under `app/[locale]/(full-layout)/goals` and are protected by th
 Goals are available from:
 
 - Desktop sidebar via `components/layout/Sidebar.tsx`.
-- Mobile More sheet via `components/layout/BottomNavMoreSheet.tsx`.
+- More page via `app/[locale]/(full-layout)/more/page.tsx`.
 
 The navigation label uses `navigation.goals` in `messages/{locale}/navigation.json`.
 
@@ -189,7 +189,7 @@ yarn type-check
 Targeted lint for Goals files:
 
 ```bash
-./node_modules/.bin/eslint "app/[locale]/(full-layout)/goals" components/goals components/dashboard/DashboardGoalsCard.tsx components/account/AccountTransactionEditSheet.tsx components/layout/Sidebar.tsx components/layout/BottomNavMoreSheet.tsx "app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/budget-month-client.tsx" "app/[locale]/(full-layout)/home-client.tsx" lib/api/goals cypress/e2e/goals.cy.ts --ext .ts,.tsx
+./node_modules/.bin/eslint "app/[locale]/(full-layout)/goals" components/goals components/dashboard/DashboardGoalsCard.tsx components/account/AccountTransactionEditSheet.tsx components/layout/Sidebar.tsx app/[locale]/(full-layout)/more/page.tsx "app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/budget-month-client.tsx" "app/[locale]/(full-layout)/home-client.tsx" lib/api/goals cypress/e2e/goals.cy.ts --ext .ts,.tsx
 ```
 
 JSON validation:

@@ -4,6 +4,8 @@ import { Plus, Upload, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
+import { PageActionsMenu } from "@/components/layout/PageActionsMenu";
+import { PageHeader } from "@/components/layout/PageHeader";
 import AssetKinds from "@/components/manual-asset/AssetKinds";
 import CryptoWalletFormDrawer from "@/components/manual-asset/CryptoWalletFormDrawer";
 import ManualAssetFormDrawer from "@/components/manual-asset/ManualAssetFormDrawer";
@@ -80,14 +82,22 @@ export default function AssetsClient() {
     </>
   );
   const importButton = (
-    <Button variant="secondary" onClick={() => setImportOpen(true)}>
+    <Button
+      variant="secondary"
+      className="max-sm:min-h-11"
+      onClick={() => setImportOpen(true)}
+    >
       <Upload className="icon-control" />
       {t("actions.import")}
     </Button>
   );
   const walletButton =
     walletChains.length > 0 ? (
-      <Button variant="secondary" onClick={() => setWalletOpen(true)}>
+      <Button
+        variant="secondary"
+        className="max-sm:min-h-11"
+        onClick={() => setWalletOpen(true)}
+      >
         <Wallet className="icon-control" />
         {t("wallet.actions.add")}
       </Button>
@@ -95,17 +105,16 @@ export default function AssetsClient() {
 
   if (data.assets.length === 0) {
     return (
-      <div className="flex flex-col gap-6">
-        <div className="space-y-1">
-          <h1 className="text-foreground text-xl font-semibold tracking-tight">
-            {t("empty.title")}
-          </h1>
-          <p className="text-muted-foreground max-w-2xl text-sm">
-            {t("empty.description")}
-          </p>
-        </div>
+      <div className="flex flex-col gap-4 sm:gap-6">
+        <PageHeader
+          title={t("empty.title")}
+          description={t("empty.description")}
+        />
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => setDrawerOpen(true)}>
+          <Button
+            className="max-sm:min-h-11"
+            onClick={() => setDrawerOpen(true)}
+          >
             <Plus className="icon-control" />
             {t("actions.add")}
           </Button>
@@ -119,33 +128,37 @@ export default function AssetsClient() {
 
   return (
     <div className="flex flex-col gap-8 sm:gap-12">
-      <div className="flex flex-col gap-6">
-        <div className="flex min-h-11 items-center justify-between gap-4">
-          <h1 className="text-foreground text-base font-medium">
-            {t("page.title")}
-          </h1>
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-            <ToolbarAction
-              variant="outline"
-              label={t("actions.import")}
-              icon={<Upload className="size-4" aria-hidden="true" />}
-              onClick={() => setImportOpen(true)}
-            />
-            {walletChains.length > 0 ? (
-              <ToolbarAction
-                variant="outline"
-                label={t("wallet.actions.add")}
-                icon={<Wallet className="size-4" aria-hidden="true" />}
-                onClick={() => setWalletOpen(true)}
+      <div className="flex flex-col gap-4 sm:gap-6">
+        <PageHeader
+          title={t("page.title")}
+          actions={
+            <>
+              <PageActionsMenu
+                actions={[
+                  {
+                    icon: Upload,
+                    label: t("actions.import"),
+                    onSelect: () => setImportOpen(true),
+                  },
+                  ...(walletChains.length > 0
+                    ? [
+                        {
+                          icon: Wallet,
+                          label: t("wallet.actions.add"),
+                          onSelect: () => setWalletOpen(true),
+                        },
+                      ]
+                    : []),
+                ]}
               />
-            ) : null}
-            <ToolbarAction
-              label={t("actions.add")}
-              icon={<Plus className="size-4" aria-hidden="true" />}
-              onClick={() => setDrawerOpen(true)}
-            />
-          </div>
-        </div>
+              <ToolbarAction
+                label={t("actions.add")}
+                icon={<Plus aria-hidden />}
+                onClick={() => setDrawerOpen(true)}
+              />
+            </>
+          }
+        />
 
         <PageLead
           figure={

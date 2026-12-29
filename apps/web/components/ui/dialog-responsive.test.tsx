@@ -28,14 +28,14 @@ function renderOpen(dismissible: boolean | undefined) {
   const onOpenChange = vi.fn();
   render(
     <NextIntlClientProvider locale="en" messages={enCommon}>
-    <DrawerDialog
-      dismissible={dismissible}
-      onOpenChange={onOpenChange}
-      open
-      title="Add"
-    >
-      <p>Form</p>
-    </DrawerDialog>
+      <DrawerDialog
+        dismissible={dismissible}
+        onOpenChange={onOpenChange}
+        open
+        title="Add"
+      >
+        <p>Form</p>
+      </DrawerDialog>
     </NextIntlClientProvider>,
   );
   return onOpenChange;
@@ -91,7 +91,10 @@ for (const [name, isDesktop] of [
       content().scrollTop = 300;
       rerender(dialog(page));
       assert.equal(content().scrollTop, 0);
-      assert.ok(document.activeElement === title(), `focus on the title of ${page}`);
+      assert.ok(
+        document.activeElement === title(),
+        `focus on the title of ${page}`,
+      );
       assert.equal(title().textContent, `Page ${page}`);
     }
 
@@ -165,3 +168,46 @@ for (const [locale, messages] of [
     }
   });
 }
+
+test("the mobile form bar keeps Cancel and the linked submit available above the scroll area", async () => {
+  setViewport(false);
+  const close = vi.fn();
+  const submit = vi.fn();
+  render(
+    <NextIntlClientProvider locale="en" messages={enCommon}>
+      <DrawerDialog
+        open
+        title="New account"
+        mobileForm="single-action"
+        description="Enter a starting balance."
+        onOpenChange={close}
+        footer={
+          <button form="new-account" type="submit">
+            Save
+          </button>
+        }
+      >
+        <form
+          id="new-account"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+        >
+          <input aria-label="Name" />
+        </form>
+      </DrawerDialog>
+    </NextIntlClientProvider>,
+  );
+  const title = screen.getByRole("heading", { name: "New account" });
+  const save = screen.getByRole("button", { name: "Save" });
+  assert.ok(title.parentElement?.contains(save));
+  assert.equal(
+    title.parentElement?.contains(screen.getByRole("textbox")),
+    false,
+  );
+  fireEvent.click(save);
+  assert.equal(submit.mock.calls.length, 1);
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  assert.deepEqual(close.mock.calls, [[false]]);
+});

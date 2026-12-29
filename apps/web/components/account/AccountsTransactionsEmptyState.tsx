@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { FirstTransactionsActions } from "@/components/account/FirstTransactionsActions";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { useSampleTransactions } from "@/components/onboarding/tour-parts";
 import { PreviewCard, PreviewTable } from "@/components/preview/PreviewCard";
 import { Button } from "@/components/ui/button";
@@ -37,20 +38,15 @@ const AccountsTransactionsEmptyState: React.FC<
   }));
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-foreground text-xl font-semibold tracking-tight">
-            {t("transactions")}
-          </h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            {noAccounts
-              ? t("accounts-transactions-no-account-description")
-              : t("accounts-transactions-empty-description")}
-          </p>
-        </div>
-      </div>
+    <div className="flex flex-col gap-4 sm:gap-6">
+      <PageHeader
+        title={t("transactions")}
+        description={
+          noAccounts
+            ? t("accounts-transactions-no-account-description")
+            : t("accounts-transactions-empty-description")
+        }
+      />
 
       {/* CTA: an account first; with one, its first transactions, added or imported. */}
       <div>

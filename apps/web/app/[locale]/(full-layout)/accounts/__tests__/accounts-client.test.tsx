@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
@@ -55,7 +55,9 @@ type BalanceChart = {
 const h = vi.hoisted(() => ({
   accounts: [] as Account[],
   accountsSummary: {} as AccountsSummary,
+  transactions: [] as { transactionKey: number }[],
   importOpen: false,
+  addOpen: false,
   importAccounts: null as null | Account[],
   offlineSuccess: null as
     null | ((account: { accountKey: number } | null) => Promise<void>),
@@ -102,7 +104,7 @@ vi.mock("@/lib/api/account/useAccounts", () => ({
 }));
 vi.mock("@/lib/api/account/useTransactions", () => ({
   default: () => ({
-    data: { transactions: [] },
+    data: { transactions: h.transactions },
     isLoading: false,
     isPlaceholderData: false,
   }),
@@ -130,28 +132,20 @@ vi.mock("@/components/account/StatementImportFlow", () => ({
   useStatementImportAvailable: () => true,
 }));
 vi.mock("@/components/account/AccountTransactionImportModal", () => ({
-  // The dialog opens from its trigger, as the real one's DialogTrigger does.
-  default: ({
-    isOpen,
-    setOpen,
-    trigger,
-    accounts,
-  }: {
-    isOpen: boolean;
-    setOpen: (open: boolean) => void;
-    trigger?: ReactNode;
-    accounts: Account[];
-  }) => {
+  default: ({ isOpen, accounts }: { isOpen: boolean; accounts: Account[] }) => {
     h.importOpen = isOpen;
     h.importAccounts = accounts;
-    return <span onClick={() => setOpen(true)}>{trigger}</span>;
+    return null;
   },
 }));
 vi.mock("@/components/account/AccountTransactionAddModal", () => ({
-  default: ({ trigger }: { trigger?: ReactNode }) => <>{trigger}</>,
+  default: ({ isOpen }: { isOpen: boolean }) => {
+    h.addOpen = isOpen;
+    return null;
+  },
 }));
 vi.mock("@/components/account/AccountCreateModal", () => ({
-  default: () => null,
+  default: ({ trigger }: { trigger?: ReactNode }) => <>{trigger}</>,
 }));
 vi.mock("@/components/account/AccountCreateSyncModal", () => ({
   default: () => null,
@@ -176,11 +170,6 @@ vi.mock("@/components/account/AccountsList", () => ({ default: () => null }));
 vi.mock("@/components/account/TransactionsList", () => ({
   default: () => null,
 }));
-vi.mock("@/components/dashboard/TimeframeSelect", () => ({
-  default: ({ setTimeframe }: { setTimeframe: (timeframe: string) => void }) => (
-    <button onClick={() => setTimeframe("ALL")}>All Time</button>
-  ),
-}));
 vi.mock("@/components/onboarding/AccountsOnboarding", () => ({
   AccountsOnboarding: () => null,
 }));
@@ -196,8 +185,10 @@ vi.mock("@/components/ui/DataProvenance", () => ({
 afterEach(() => {
   cleanup();
   h.accounts = [];
+  h.transactions = [];
   h.accountsSummary = {};
   h.importOpen = false;
+  h.addOpen = false;
   h.importAccounts = null;
   h.offlineSuccess = null;
   h.balanceChart = null;
@@ -213,7 +204,10 @@ test("All Time asks for metrics through today with no lower date bound", async (
   h.accounts = [{ accountKey: 1, myAccess: "owner" }];
   renderPage();
 
-  await userEvent.click(screen.getByRole("button", { name: "All Time" }));
+  await userEvent.click(screen.getByRole("button", { name: "Actions" }));
+  await userEvent.click(
+    screen.getByRole("menuitemradio", { name: "All Time" }),
+  );
   const [range] = h.metricsRange.mock.lastCall ?? [];
   assert.equal(range.fromDate, undefined);
   assert.ok(range.toDate instanceof Date);
@@ -227,7 +221,9 @@ function renderPage() {
     >
       <AccountsClient
         serverRenderedAt={0}
-        initialAccountsData={{ accounts: h.accounts, ...h.accountsSummary } as never}
+        initialAccountsData={
+          { accounts: h.accounts, ...h.accountsSummary } as never
+        }
         initialConfigsData={{} as never}
       />
     </NextIntlClientProvider>,
@@ -241,13 +237,46 @@ test("the toolbar reaches the statement import, for the accounts the person may 
   ];
   renderPage();
 
+  await userEvent.click(screen.getByRole("button", { name: "Actions" }));
   await userEvent.click(
-    screen.getByRole("button", { name: "Import transactions" }),
+    screen.getByRole("menuitem", { name: "Import transactions" }),
   );
-  assert.equal(h.importOpen, true);
+  await waitFor(() => assert.equal(h.importOpen, true));
   assert.deepEqual(
     h.importAccounts?.map((account) => account.accountKey),
     [1],
+  );
+});
+
+test("Add account stays beside the heading and adding a transaction is in Actions", async () => {
+  h.accounts = [{ accountKey: 1, myAccess: "owner" }];
+  renderPage();
+
+  const add = screen.getByRole("button", { name: "Add account" });
+  assert.ok(
+    add
+      .closest("header")
+      ?.contains(screen.getByRole("heading", { name: "Accounts" })),
+  );
+  const user = userEvent.setup();
+  screen.getByRole("button", { name: "Actions" }).focus();
+  await user.keyboard("{Enter}");
+  const item = await screen.findByRole("menuitem", { name: "Add transaction" });
+  item.focus();
+  await user.keyboard("{Enter}");
+  await waitFor(() => assert.equal(h.addOpen, true));
+  assert.equal(screen.queryByRole("menu"), null);
+});
+
+test("view-only accounts keep the time period picker without transaction actions", async () => {
+  h.accounts = [{ accountKey: 2, myAccess: "read" }];
+  renderPage();
+  await userEvent.click(screen.getByRole("button", { name: "Actions" }));
+  assert.equal(screen.queryByRole("menuitem"), null);
+  assert.equal(screen.getAllByRole("menuitemradio").length, 6);
+  assert.equal(
+    screen.getByRole("menuitemradio", { checked: true }).textContent,
+    commonMessages["timeframe-ytd"],
   );
 });
 
@@ -308,6 +337,45 @@ test("the balance chart draws the API's series in its currency", () => {
   assert.equal(screen.queryByRole("note"), null);
 });
 
+test("an opening balance alone leaves room for the first transaction", () => {
+  h.accounts = [{ accountKey: 1, myAccess: "owner" }];
+  h.transactions = [{ transactionKey: -1 }];
+  h.balanceChart = series();
+  h.balanceChart.data!.points = [];
+  renderPage();
+
+  assert.equal(
+    screen.queryByText(commonMessages["empty-chart-description"]),
+    null,
+  );
+  assert.equal(
+    screen.queryByRole("region", { name: commonMessages["balance-growth"] }),
+    null,
+  );
+  assert.equal(
+    screen.queryByRole("heading", {
+      name: commonMessages["accounts-overview-lead"]["left-over"],
+    }),
+    null,
+  );
+  screen.getByRole("button", { name: "Import a statement" });
+});
+
+test("an empty balance chart still explains an unavailable exchange rate", () => {
+  h.accounts = [{ accountKey: 1, myAccess: "owner" }];
+  h.balanceChart = series({
+    isComplete: false,
+    unconvertedAccounts: 1,
+    unconvertedCurrencies: ["USD"],
+  });
+  h.balanceChart.data!.points = [];
+  renderPage();
+  assert.match(
+    screen.getByRole("note").textContent ?? "",
+    /USD is left out of this chart/,
+  );
+});
+
 test("the balance chart waits for its series", () => {
   h.accounts = [{ accountKey: 1, myAccess: "owner" }];
   h.balanceChart = { isLoading: true };
@@ -342,8 +410,10 @@ test("a failed balance series says so and offers to try again, rather than an em
   };
   renderPage();
 
-  // Only the cash flow's empty chart says it fills in with transactions; the balance chart does not.
-  assert.equal(screen.queryAllByText(commonMessages["empty-chart-description"]).length, 1);
+  assert.equal(
+    screen.queryByText(commonMessages["empty-chart-description"]),
+    null,
+  );
   await userEvent.click(screen.getByRole("button", { name: "Try again" }));
   assert.equal(refetch.mock.calls.length, 1);
 });
@@ -469,7 +539,9 @@ test("an unconverted account today shows the partial header total with a notice 
   const { container } = renderPage();
 
   assert.match(container.textContent ?? "", /€1,000\.00/);
-  const notes = screen.getAllByRole("note").map((node) => node.textContent ?? "");
+  const notes = screen
+    .getAllByRole("note")
+    .map((node) => node.textContent ?? "");
   assert.equal(notes.length, 2);
   assert.match(notes[0], /1 account in JPY is left out of this total/);
   assert.match(notes[1], /1 account in JPY is left out of this chart/);

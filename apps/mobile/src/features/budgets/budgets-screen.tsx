@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button'
 import { BackControl } from '@/components/ui/back-control'
 import { paddedPageColumn, pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
-import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { List, ListRow } from '@/components/ui/list-row'
 import { PageHeader } from '@/components/ui/page-header'
 import { PreviewCard } from '@/components/ui/preview-card'
@@ -79,13 +78,11 @@ export function BudgetsScreen({ state, pushOffer, onOpenBudget, onEditBudget, on
   const [first] = state.budgets
   const totals = budgetsLead(state.budgets)
   const monthName = first ? new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(first.year, first.month - 1, 15))) : ''
-  // The empty state's own "Create your first budget" is the one add there.
-  const showCreate = Boolean(onCreateBudget) && !empty
   return (
     <View style={styles.safeArea}>
       <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
         <ScrollView
-          contentContainerStyle={[styles.content, showCreate && styles.contentUnderButton]}
+          contentContainerStyle={styles.content}
           refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}
         >
           {empty ? (
@@ -93,7 +90,10 @@ export function BudgetsScreen({ state, pushOffer, onOpenBudget, onEditBudget, on
           ) : (
             <View style={[styles.page, styles.listPage]}>
               <View style={styles.leadBlock}>
-                <PageHeader action={memberFilter ? <MemberFilterButton model={memberFilter.model} onChange={memberFilter.onChange} value={memberFilter.value} /> : undefined} title={t('navigation.budgets')} />
+                <PageHeader
+                  primaryAction={onCreateBudget ? <Button icon="plus" label={t('budgets.create')} onPress={onCreateBudget} testID="budgets-create" /> : null}
+                  action={memberFilter ? <MemberFilterButton model={memberFilter.model} onChange={memberFilter.onChange} value={memberFilter.value} /> : undefined} title={t('navigation.budgets')}
+                />
                 {state.status === 'refresh-error' ? <StaleBanner label={t('budgets.stale')} palette={palette} /> : null}
                 {first && totals ? (
                   <BudgetLead {...totals} currency={first.currencyCode} locale={locale} name={monthName} period={first.period}>
@@ -109,7 +109,6 @@ export function BudgetsScreen({ state, pushOffer, onOpenBudget, onEditBudget, on
           )}
         </ScrollView>
       </SafeAreaView>
-      {showCreate && onCreateBudget ? <FloatingActionButton aboveTabBar accessibilityLabel={t('budgets.create')} onPress={onCreateBudget} testID="budgets-create" /> : null}
     </View>
   )
 }
@@ -260,7 +259,6 @@ export function Action({ label, onPress, palette, primary = false, disabled = fa
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
-  contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
   page: { ...pageColumn, gap: themeTokens.spacing[6] },
   listPage: { gap: themeTokens.layout.pageGap },
   leadBlock: { gap: themeTokens.spacing[4] },

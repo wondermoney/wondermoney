@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/button'
 import { useSheetPanelStyle } from '@/components/ui/content-column'
 import { Icon } from '@/components/ui/icon'
 import { useReportOverlay } from '@/components/ui/open-overlays'
-import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { FullScreenSafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -297,7 +297,7 @@ export function Sheet({
   const { onScroll, onLayout } = useFocusedFieldInView(scroll)
   return (
     <SheetModal dismissLabel={closeLabel ?? title} dismissRole="button" onClose={onClose} visible={visible}>
-      <SafeAreaView
+      <FullScreenSafeAreaView
         edges={['bottom']}
         style={[styles.sheet, styles.sheetTall, panel, { backgroundColor: palette.popover, borderColor: palette.border }, themeTokens.shadow.overlay]}
         testID={testID}
@@ -318,7 +318,7 @@ export function Sheet({
           {children}
         </ScrollView>
         {footer ? <View style={[styles.footer, { borderTopColor: palette.border }]}>{footer}</View> : null}
-      </SafeAreaView>
+      </FullScreenSafeAreaView>
     </SheetModal>
   )
 }
@@ -367,7 +367,7 @@ export function OptionSheet<T extends string | number>({
   const panel = useSheetPanelStyle()
   return (
     <SheetModal dismissLabel={dismissLabel ?? title} onClose={onClose} visible={visible}>
-      <SafeAreaView
+      <FullScreenSafeAreaView
         edges={['bottom']}
         style={[styles.sheet, panel, { backgroundColor: palette.popover, borderColor: palette.border }, themeTokens.shadow.overlay]}
         testID={testID}
@@ -411,7 +411,7 @@ export function OptionSheet<T extends string | number>({
             </Fragment>
           ))}
         </ScrollView>
-      </SafeAreaView>
+      </FullScreenSafeAreaView>
     </SheetModal>
   )
 }

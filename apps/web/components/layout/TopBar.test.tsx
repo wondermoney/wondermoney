@@ -69,9 +69,18 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const locales = [
-  { locale: "en", messages: { ...enCommon, ...enNavigation, ...enCommandPalette } },
-  { locale: "pt", messages: { ...ptCommon, ...ptNavigation, ...ptCommandPalette } },
-  { locale: "es", messages: { ...esCommon, ...esNavigation, ...esCommandPalette } },
+  {
+    locale: "en",
+    messages: { ...enCommon, ...enNavigation, ...enCommandPalette },
+  },
+  {
+    locale: "pt",
+    messages: { ...ptCommon, ...ptNavigation, ...ptCommandPalette },
+  },
+  {
+    locale: "es",
+    messages: { ...esCommon, ...esNavigation, ...esCommandPalette },
+  },
 ] as const;
 
 function renderTopBar(
@@ -139,3 +148,27 @@ test("a page outside any section shows no tab row", () => {
   assert.equal(screen.queryByRole("navigation", { name: nav.accounts }), null);
   assert.equal(screen.queryByRole("navigation", { name: nav.portfolio }), null);
 });
+
+test("an object owns its back link without a second row of module tabs", () => {
+  route.pathname = "/accounts/123";
+  renderTopBar();
+  assert.equal(screen.queryByRole("navigation"), null);
+});
+
+for (const [path, href, label] of [
+  ["/accounts/transactions/review", "/accounts/transactions", nav.transactions],
+  ["/accounts/12/transactions", "/accounts/12", nav.account],
+  ["/portfolio/8/transactions", "/portfolio/8", nav.portfolio],
+  ["/budgets/1/2026/12", "/budgets", nav.budgets],
+  ["/settings", "/more", enCommon.more],
+]) {
+  test(`the mobile header on ${path} returns to its parent`, () => {
+    route.pathname = path;
+    renderTopBar();
+    assert.equal(
+      screen.getByRole("link", { name: label }).getAttribute("href"),
+      href,
+    );
+    assert.equal(screen.queryByRole("navigation"), null);
+  });
+}

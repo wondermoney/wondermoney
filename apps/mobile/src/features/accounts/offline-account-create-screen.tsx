@@ -148,6 +148,7 @@ export function OfflineAccountCreateScreen({
         onClose={onBack}
         onSave={editing ? stageReview : phase === 'review' ? () => void confirm() : undefined}
         saveDisabled={editing ? !formReady || pending : pending}
+        next={editing}
         saveLabel={editing ? t('offlineAccount.review') : pending ? t('offlineAccount.creating') : t('offlineAccount.confirm')}
         saving={!editing && pending}
         title={t('offlineAccount.title')}
@@ -329,7 +330,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn, gap: themeTokens.spacing[4] },
-  input: { ...textStyles.body, minHeight: themeTokens.size.control, borderWidth: 1, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[3] },
+  input: { ...textStyles.input, minHeight: themeTokens.size.control, borderWidth: 1, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[3] },
   sheet: { maxHeight: '80%', borderTopWidth: 1, borderTopLeftRadius: themeTokens.radius.xl, borderTopRightRadius: themeTokens.radius.xl, paddingTop: themeTokens.spacing[4], paddingHorizontal: themeTokens.layout.screenPadding, gap: themeTokens.spacing[3] },
   sheetList: { flexGrow: 0 },
   sheetNote: { paddingVertical: themeTokens.spacing[3] },

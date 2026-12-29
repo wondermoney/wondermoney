@@ -8,7 +8,7 @@ import { usePalette } from '@/theme/use-palette'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'destructive' | 'destructive-quiet' | 'ghost' | 'link'
 
-/** Web's `size` scale: `default` h-10, `sm` h-9, `icon` a 40×40 square (pass `icon`, no visible label). */
+/** Web's `size` scale: `default` h-11, `sm` h-9, `icon` a 44×44 square (pass `icon`, no visible label). */
 export type ButtonSize = 'default' | 'sm' | 'icon'
 
 export type ButtonProps = {
@@ -67,7 +67,7 @@ export type ButtonProps = {
  * - `ghost`     — text only, for a tertiary action inside a dense row.
  * - `link`      — inline `primary` text, no box; for "Review them"-style links.
  *
- * Drawn at web's 40pt (`h-10`), 36 for `sm`, with `hitSlop` making the touch
+ * Drawn at web's 44pt (`h-11`), 36 for `sm`, with `hitSlop` making the touch
  * target up to the 44pt floor. Label is 14/500 (`text-sm font-medium`).
  *
  * Press is opacity, never a fade of the fill toward the canvas: fading a fill
@@ -127,8 +127,10 @@ export function Button({
         (block || fullWidth) && styles.block,
         {
           backgroundColor: surface.background,
-          borderColor: focused ? palette.ring : surface.border,
-          borderWidth: focused ? 2 : surface.border === 'transparent' ? 0 : 1,
+          borderColor: surface.border,
+          borderWidth: surface.border === 'transparent' ? 0 : 1,
+          outlineColor: palette.ring,
+          outlineWidth: focused ? 2 : 0,
         },
         pressed && styles.pressed,
         inert && styles.inert,
@@ -137,13 +139,13 @@ export function Button({
     >
       <View style={styles.content}>
         {loading ? <ActivityIndicator color={surface.label} size="small" /> : null}
-        {icon && !loading ? <Icon color={surface.label} name={icon} /> : null}
+        {icon && !loading ? <Icon color={surface.label} name={icon} size={iconOnly ? themeTokens.size.icon : themeTokens.size.iconSmall} /> : null}
         {/* The label survives the loading state. A spinner replacing it is how
             someone loses track of which control they pressed — and a spinner
             over a live button is how a form gets submitted twice. An icon-size
             button keeps the label for screen readers only. */}
         {iconOnly ? null : (
-          <Text variant={quiet ? 'bodyStrong' : 'action'} style={{ color: surface.label }}>
+          <Text variant="action" style={[styles.label, { color: surface.label }]}>
             {label}
           </Text>
         )}
@@ -193,12 +195,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: themeTokens.spacing[4],
     paddingVertical: themeTokens.spacing[2],
   },
-  small: { paddingHorizontal: themeTokens.spacing[3] },
+  small: { paddingHorizontal: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[1] },
   icon: { width: themeTokens.size.control, paddingHorizontal: 0 },
   link: { paddingHorizontal: 0, alignSelf: 'flex-start' },
   quiet: { paddingHorizontal: themeTokens.spacing[1], paddingVertical: 0, alignSelf: 'flex-start' },
   block: { alignSelf: 'stretch' },
-  content: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
+  label: { flexShrink: 1, textAlign: 'center' },
+  content: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
   count: {
     minWidth: 20,
     height: 20,

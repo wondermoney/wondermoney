@@ -13,14 +13,17 @@ import { openCommandPalette } from "./command-palette-store";
 import Logo from "./Logo";
 import {
   currentChild,
+  isPrimary,
   isWithin,
   NAVIGATION_GROUPS,
   type NavigationItem,
+  PRIMARY_NAVIGATION,
 } from "./navigation";
+import PrivacyModeToggle from "./PrivacyModeToggle";
 import { useVisibleNavigation } from "./useVisibleNavigation";
 
 const rowClass =
-  "flex h-9 items-center gap-3 rounded-md px-3 text-sm transition-colors duration-[var(--duration-micro)] ease-out motion-reduce:transition-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-hidden";
+  "flex min-h-9 items-center gap-3 rounded-md px-3 text-sm transition-colors duration-[var(--duration-micro)] ease-out motion-reduce:transition-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-hidden";
 const idleRowClass =
   "text-muted-foreground hover:bg-foreground/5 hover:text-foreground";
 const currentRowClass = "bg-primary/10 text-primary font-medium";
@@ -89,33 +92,32 @@ function Destination({
 }
 
 /**
- * The desktop shell's navigation: the destinations in their three groups,
- * then Settings, Help and the person's menu at the foot. Under `lg` the
- * bottom tab bar and the mobile top bar take over.
+ * The same five destinations lead on every screen. The wider rail also has
+ * room for direct shortcuts to the modules on More.
  */
 export default function Sidebar() {
   const t = useTranslations();
   const locale = useLocale();
   const pathname = usePathname();
   const items = useVisibleNavigation();
-  const ungrouped = items.filter((item) => item.group === undefined);
+  const shortcuts = items.filter((item) => !isPrimary(item));
 
   return (
     <aside className="border-border bg-background sticky top-0 hidden h-dvh w-62 shrink-0 flex-col border-r lg:flex">
-      <div className="px-6 pt-4 pb-2">
-        <Logo className="h-10 w-28" />
+      <div className="px-6 pt-4 pb-4">
+        <Logo className="h-8 w-24" />
       </div>
       <nav
         aria-label={t("navigation.sidebar-nav")}
         className="flex-1 overflow-y-auto px-3 pb-4"
       >
         <ul className="flex flex-col gap-0.5">
-          {ungrouped.map((item) => (
+          {PRIMARY_NAVIGATION.map((item) => (
             <Destination key={item.id} item={item} pathname={pathname} />
           ))}
         </ul>
         {NAVIGATION_GROUPS.map((group) => {
-          const members = items.filter((item) => item.group === group.id);
+          const members = shortcuts.filter((item) => item.group === group.id);
           if (members.length === 0) return null;
           const headingId = `sidebar-group-${group.id}`;
           return (
@@ -136,22 +138,25 @@ export default function Sidebar() {
         })}
       </nav>
       <div className="border-border flex flex-col gap-0.5 border-t p-3">
-        <button
-          type="button"
-          onClick={(event) => openCommandPalette(event.currentTarget)}
-          aria-label={`${t("command-palette.footer-cta")} (${t("command-palette.shortcut")})`}
-          aria-keyshortcuts="Meta+K Control+K"
-          className={cn(rowClass, idleRowClass)}
-        >
-          <SearchIcon className="icon-action" aria-hidden="true" />
-          {t("command-palette.footer-cta")}
-          <span
-            className="text-muted-foreground ml-auto text-xs"
-            aria-hidden="true"
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={(event) => openCommandPalette(event.currentTarget)}
+            aria-label={`${t("command-palette.footer-cta")} (${t("command-palette.shortcut")})`}
+            aria-keyshortcuts="Meta+K Control+K"
+            className={cn(rowClass, idleRowClass, "flex-1")}
           >
-            {t("command-palette.shortcut")}
-          </span>
-        </button>
+            <SearchIcon className="icon-action" aria-hidden="true" />
+            {t("command-palette.footer-cta")}
+            <span
+              className="text-muted-foreground ml-auto text-xs"
+              aria-hidden="true"
+            >
+              {t("command-palette.shortcut")}
+            </span>
+          </button>
+          <PrivacyModeToggle />
+        </div>
         <Link
           href="/settings"
           aria-current={isWithin(pathname, "/settings") ? "page" : undefined}
@@ -169,10 +174,7 @@ export default function Sidebar() {
           rel="noopener noreferrer"
           className={cn(rowClass, idleRowClass)}
         >
-          <HelpCircleIcon
-            className="icon-action"
-            aria-hidden="true"
-          />
+          <HelpCircleIcon className="icon-action" aria-hidden="true" />
           {t("help")}
         </Link>
         <div className="mt-2">

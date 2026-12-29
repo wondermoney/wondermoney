@@ -83,10 +83,13 @@ const addDaysTo = (date: Date, days: number) =>
  */
 export function LatestTransactionsSection({
   member = null,
+  hideEmpty = false,
   aside,
 }: {
   /** One member's transactions, or Shared's; null for everyone's. */
   member?: MemberFilter;
+  /** Home already presents the ways to add a first account. */
+  hideEmpty?: boolean;
   aside?: ReactNode;
 } = {}) {
   const t = useTranslations("homeOverview.latest");
@@ -112,6 +115,7 @@ export function LatestTransactionsSection({
   const cards = useCreditCardSummaries(null, { enabled: household });
 
   if (latest.isPending) {
+    if (hideEmpty) return aside ?? null;
     return (
       <>
         <Section id="latest-heading" title={tTimeline("title")} busy>
@@ -161,9 +165,10 @@ export function LatestTransactionsSection({
   if (
     transactions.length === 0 &&
     payments.length === 0 &&
-    !upcomingBusy &&
+    (!upcomingBusy || hideEmpty) &&
     !upcomingFailed
   ) {
+    if (hideEmpty) return aside ?? null;
     return (
       <>
         <Section id="latest-heading" title={tTimeline("title")}>

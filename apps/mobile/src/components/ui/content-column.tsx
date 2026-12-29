@@ -28,14 +28,6 @@ export const pageColumn: ViewStyle = { width: '100%', maxWidth: CONTENT_MAX_WIDT
  */
 export const paddedPageColumn: ViewStyle = { width: '100%', maxWidth: COLUMN_MAX_WIDTH, alignSelf: 'center' }
 
-/**
- * The space on each side of the column in a view `availableWidth` points
- * wide; 0 when the column fills it.
- */
-export function contentGutter(availableWidth: number): number {
-  return Math.max(0, Math.floor((availableWidth - COLUMN_MAX_WIDTH) / 2))
-}
-
 /** What sits beside the screens in the same window: the tab rail on a wide window. */
 const BesideScreensContext = createContext(0)
 
@@ -44,22 +36,9 @@ export function BesideScreensProvider({ width, children }: { width: number; chil
 }
 
 /**
- * The gutter beside the current screen's column, from the window's width
- * (it follows rotation and split view) less what sits beside the screen. For
- * pieces that float over a screen rather than scroll in it, such as the
- * floating action button, so they line up with the column.
- */
-export function useContentGutter(): number {
-  const { width } = useWindowDimensions()
-  return contentGutter(width - useContext(BesideScreensContext))
-}
-
-/**
  * A bottom sheet's panel: no wider than the column and centred under the
  * screens it opens over, so beside the tab rail it lines up with the tab's
- * column rather than the window. Unchanged on phones in portrait. A large
- * iPhone in landscape is wide enough to show the rail, so a sheet opened from
- * a tab screen there starts right of it.
+ * column rather than the window. Unchanged on phones in portrait. A wide tablet reserves space for the rail on both tab and detail screens.
  */
 export function useSheetPanelStyle(): ViewStyle {
   const { width } = useWindowDimensions()

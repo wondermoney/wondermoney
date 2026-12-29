@@ -31,7 +31,14 @@ import {
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
 
 import {
@@ -320,14 +327,7 @@ export default function AccountsList({
       >
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           {dragHandle}
-          <AccountMark
-            logoUrl={account.accountFinancialInstitutionKey?.logoUrl}
-            label={
-              account.accountFinancialInstitutionKey?.displayName ??
-              account.accountName ??
-              t("unknown")
-            }
-          />
+          <AccountMark account={account} label={name} />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <p className="text-foreground min-w-0 text-sm font-medium">
@@ -420,7 +420,8 @@ export default function AccountsList({
               account.appuserCurrencyAvailableBalance !==
                 account.appuserCurrencyBalance && (
                 <p className="text-muted-foreground text-xs">
-                  {t("available")}<Colon />{" "}
+                  {t("available")}
+                  <Colon />{" "}
                   <span className="font-mono">
                     <Amount
                       value={account.appuserCurrencyAvailableBalance}
@@ -552,25 +553,25 @@ export default function AccountsList({
         )}
       </div>
       {showTotal ? (
-      <div className="border-border flex items-center justify-between border-t py-3">
-        <span className="text-muted-foreground text-sm font-medium">
-          {t("total")}
-        </span>
-        <span className="text-foreground flex items-center gap-2 font-mono text-sm font-semibold">
-          {totalBalance !== null
-            ? formatAmount(totalBalance, userCurrency ?? undefined)
-            : total.kind === "mixed-currencies"
-              ? t("total-balance-mixed-currencies")
-              : t("total-balance-incomplete")}
-          {/* A balance with no exchange rate is why a total is partial or missing. */}
-          {totalUnconverted && userCurrency ? (
-            <UnconvertedTotalWarning
-              unconverted={totalUnconverted}
-              currency={userCurrency}
-            />
-          ) : null}
-        </span>
-      </div>
+        <div className="border-border flex items-center justify-between border-t py-3">
+          <span className="text-muted-foreground text-sm font-medium">
+            {t("total")}
+          </span>
+          <span className="text-foreground flex items-center gap-2 font-mono text-sm font-semibold">
+            {totalBalance !== null
+              ? formatAmount(totalBalance, userCurrency ?? undefined)
+              : total.kind === "mixed-currencies"
+                ? t("total-balance-mixed-currencies")
+                : t("total-balance-incomplete")}
+            {/* A balance with no exchange rate is why a total is partial or missing. */}
+            {totalUnconverted && userCurrency ? (
+              <UnconvertedTotalWarning
+                unconverted={totalUnconverted}
+                currency={userCurrency}
+              />
+            ) : null}
+          </span>
+        </div>
       ) : null}
 
       <InspectorDrawer

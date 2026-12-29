@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { PageHeader } from "@/components/layout/PageHeader";
 import LoanFormDrawer from "@/components/loan/LoanFormDrawer";
 import LoansLead from "@/components/loan/LoansLead";
 import LoansTable from "@/components/loan/LoansTable";
@@ -45,15 +46,11 @@ export default function LoansClient() {
 
   if (loans.length === 0) {
     return (
-      <div className="flex flex-col gap-6">
-        <div className="space-y-1">
-          <h1 className="text-foreground text-xl font-semibold tracking-tight">
-            {t("empty.title")}
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            {t("empty.description")}
-          </p>
-        </div>
+      <div className="flex flex-col gap-4 sm:gap-6">
+        <PageHeader
+          title={t("empty.title")}
+          description={t("empty.description")}
+        />
         <Button
           className="w-fit max-sm:min-h-11"
           onClick={() => setDrawerOpen(true)}
@@ -101,17 +98,17 @@ export default function LoansClient() {
 
   return (
     <div className="flex flex-col gap-8 sm:gap-12">
-      <div className="flex flex-col gap-6">
-        <div className="flex min-h-11 items-center justify-between gap-4">
-          <h1 className="text-foreground text-base font-medium">
-            {t("page.title")}
-          </h1>
-          <ToolbarAction
-            label={t("actions.add")}
-            icon={<Plus className="size-4" aria-hidden="true" />}
-            onClick={() => setDrawerOpen(true)}
-          />
-        </div>
+      <div className="flex flex-col gap-4 sm:gap-6">
+        <PageHeader
+          title={t("page.title")}
+          actions={
+            <ToolbarAction
+              label={t("actions.add")}
+              icon={<Plus aria-hidden />}
+              onClick={() => setDrawerOpen(true)}
+            />
+          }
+        />
         {overview ? (
           <LoansLead overview={overview} loans={loans} />
         ) : overviewQuery.isError ? (

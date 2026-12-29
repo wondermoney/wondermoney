@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: themeTokens.spacing[4],
   },
   categoryText: { ...textStyles.bodyStrong, fontWeight: '600' as const },
-  input: { ...textStyles.body, minHeight: 96, borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[3], textAlignVertical: 'top' },
+  input: { ...textStyles.input, minHeight: 96, borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[3], textAlignVertical: 'top' },
   notice: { ...textStyles.meta },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2], justifyContent: 'flex-end' },
   button: {

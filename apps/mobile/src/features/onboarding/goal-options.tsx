@@ -192,12 +192,12 @@ export function GoalOptions({ goals, onToggle }: { goals: readonly OnboardingGoa
   )
 }
 
-/** Web `FirstRunIconTile`: a 36pt muted rounded tile with an 18pt glyph in the step's tone. */
+/** Web `FirstRunIconTile`: a 36pt muted rounded tile with an 16pt glyph in the step's tone. */
 export function IconTile({ icon, color }: { icon: IconName; color: string }) {
   const palette = usePalette()
   return (
     <View style={[styles.tile, { backgroundColor: palette.muted }]}>
-      <Icon color={color} name={icon} size={18} />
+      <Icon color={color} name={icon} size={themeTokens.size.iconSmall} />
     </View>
   )
 }

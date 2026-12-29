@@ -12,10 +12,8 @@ import { usePalette } from '@/theme/use-palette'
  * a neutral hairline, 24pt to the 18/600 heading and 24pt to the content. The
  * default `plain` keeps the head without the rule (older call sites).
  *
- * `variant="open"` is the calm-structure section: no rule at all, a 20/600
- * head in full foreground and 16pt to the content. The screen separates open
- * sections with a 32pt gap. Pilot screens (Home) use it; the
- * other screens keep `ruled` until they move over.
+ * `variant="open"` uses the same heading with 16pt to the content.
+ * Separate sections with 32pt of space.
  *
  * @param title   sentence case, `section` role. Never uppercase, never tracked.
  * @param action  one trailing control ("See all"), not a row of them.

@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 
 import { BudgetsSections } from "@/components/budget/BudgetsSections";
 import { MemberFilterControl } from "@/components/household/MemberFilterSelect";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { getServerApi } from "@/lib/api/api-server";
 import { getBudgetsFull } from "@/lib/api/budget/useBudgetsFull";
 import { getHousehold } from "@/lib/api/household/useHousehold";
@@ -48,16 +49,16 @@ export default async function BudgetsOverview({
 
   return (
     <div className="flex flex-col gap-8 sm:gap-12">
-      {/* Tighter to the lead than the sections are to each other. */}
-      <div className="-mb-2 flex min-h-11 items-center justify-between gap-2 sm:-mb-6">
-        <h1 className="text-foreground text-base font-medium">
-          {t("navigation.budgets")}
-        </h1>
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <MemberFilterControl className="w-40 sm:w-44" />
-          <CreateBudgetButton />
-        </div>
-      </div>
+      <PageHeader
+        className="-mb-4 sm:-mb-6"
+        title={t("navigation.budgets")}
+        actions={
+          <>
+            <MemberFilterControl className="w-40 sm:w-44" />
+            <CreateBudgetButton />
+          </>
+        }
+      />
       <BudgetsSections budgets={budgets} />
     </div>
   );

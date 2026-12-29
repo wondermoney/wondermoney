@@ -124,6 +124,7 @@ export default function ValuationDrawer({
 
   return (
     <DrawerDialog
+      mobileForm="single-action"
       open={open}
       onOpenChange={onOpenChange}
       title={valuation ? t("valuation.editTitle") : t("valuation.addTitle")}

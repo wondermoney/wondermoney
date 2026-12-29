@@ -319,6 +319,7 @@ const PortfolioTransactionEditModal = (
 
   return (
     <DrawerDialog
+      mobileForm="single-action"
       open={isOpen}
       onOpenChange={(open) => {
         if (!open) closeModal();

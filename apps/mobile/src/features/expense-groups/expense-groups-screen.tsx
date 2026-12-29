@@ -5,7 +5,6 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
-import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { List, ListGroupHeading, ListRow } from '@/components/ui/list-row'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
@@ -27,7 +26,7 @@ export type ExpenseGroupsViewState =
 /**
  * Groups, from the More tab: where the reader stands across them, then each group with how many
  * people are in it and where the reader stands in it, per currency ("You are owed €40.00", "You owe $12.50", "Settled up"). Archived
- * groups follow under their own heading. "New group" is the floating "+", hidden from viewers.
+ * groups follow under their own heading. "New group" is a title action, hidden from viewers.
  */
 export function ExpenseGroupsScreen({ state, canWrite, onRefresh, onOpenGroup, onCreateGroup }: Readonly<{
   state: ExpenseGroupsViewState
@@ -48,13 +47,16 @@ export function ExpenseGroupsScreen({ state, canWrite, onRefresh, onOpenGroup, o
     <View style={styles.safe}>
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
         <ScrollView
-          contentContainerStyle={[styles.content, canWrite && !empty && styles.underButton]}
+          contentContainerStyle={styles.content}
           refreshControl={<RefreshControl onRefresh={() => void onRefresh()} refreshing={Boolean(state.refreshing)} tintColor={palette.primary} />}
         >
           <View style={styles.page}>
             {state.status === 'refresh-error' ? <Alert label={t('expenseGroups.stale')} /> : null}
             <View style={styles.lead}>
-              <PageHeader title={t('expenseGroups.title')} />
+              <PageHeader
+                primaryAction={canWrite && !empty ? <Button icon="plus" label={t('expenseGroups.new')} onPress={onCreateGroup} testID="expense-groups-new" /> : null}
+                title={t('expenseGroups.title')}
+              />
               {empty ? null : <YourPositionLead groups={state.groups} locale={locale} />}
             </View>
             {empty ? (
@@ -81,7 +83,6 @@ export function ExpenseGroupsScreen({ state, canWrite, onRefresh, onOpenGroup, o
           </View>
         </ScrollView>
       </SafeAreaView>
-      {canWrite && !empty ? <FloatingActionButton accessibilityLabel={t('expenseGroups.new')} onPress={onCreateGroup} testID="expense-groups-new" /> : null}
     </View>
   )
 }
@@ -115,8 +116,7 @@ function GroupRow({ group, locale, onPress, separated }: Readonly<{ group: Expen
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
-  underButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
+  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
   page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   lead: { gap: themeTokens.spacing[4] },
   empty: { gap: themeTokens.spacing[3] },

@@ -189,6 +189,7 @@ export default function CryptoWalletFormDrawer({
 
   return (
     <DrawerDialog
+      mobileForm="single-action"
       open={open}
       onOpenChange={onOpenChange}
       title={t("wallet.addTitle")}

@@ -11,6 +11,8 @@
     "home": "Vai alla home"
   },
   "common": {
+    "next": "Avanti",
+    "save": "Salva",
     "back": "Indietro",
     "selectDate": "Seleziona una data",
     "clearDate": "Cancella data",
@@ -63,6 +65,9 @@
     "accountReadOnly": "Puoi vedere questo conto ma non modificarlo."
   },
   "navigation": {
+    "search": "Cerca",
+    "findPage": "Trova una pagina",
+    "noMatches": "Nessuna pagina trovata",
     "home": "Home",
     "accounts": "Conti",
     "budgets": "Budget",

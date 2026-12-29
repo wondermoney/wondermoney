@@ -10,6 +10,7 @@ import GoalCard from "@/components/goals/GoalCard";
 import GoalCreateDialog from "@/components/goals/GoalCreateDialog";
 import GoalsEmptyState from "@/components/goals/GoalsEmptyState";
 import GoalsLead from "@/components/goals/GoalsLead";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import DataLoadError from "@/components/ui/DataLoadError";
 import {
@@ -93,46 +94,48 @@ export function GoalsClient() {
     <div className="flex flex-col gap-8 sm:gap-12">
       <GoalCreateDialog isOpen={createGoalOpen} setOpen={setCreateGoalOpen} />
 
-      <div className="flex flex-col gap-6">
-        <div className="flex min-h-11 items-center justify-between gap-4">
-          <h1 className="text-foreground text-base font-medium">
-            {t("goals.title")}
-          </h1>
-          {/* With no goals yet, the empty state explains them and has the one
-              button that creates one. */}
-          {allGoals.length > 0 ? (
-            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <ToolbarAction
-                    variant="outline"
-                    label={t("filters")}
-                    icon={<ListFilter className="size-4" aria-hidden="true" />}
-                  />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuCheckboxItem
-                    checked={showAchieved}
-                    onCheckedChange={setShowAchieved}
-                  >
-                    {t("goals.show-achieved")}
-                  </DropdownMenuCheckboxItem>
-                  <DropdownMenuCheckboxItem
-                    checked={showArchived}
-                    onCheckedChange={setShowArchived}
-                  >
-                    {t("goals.show-archived")}
-                  </DropdownMenuCheckboxItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <ToolbarAction
-                label={t("goals.create")}
-                icon={<Plus className="size-4" aria-hidden="true" />}
-                onClick={openCreateGoal}
-              />
-            </div>
-          ) : null}
-        </div>
+      <div className="flex flex-col gap-4 sm:gap-6">
+        <PageHeader
+          title={t("goals.title")}
+          actions={
+            allGoals.length > 0 ? (
+              <>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-muted-foreground max-sm:size-11"
+                      aria-label={t("filters")}
+                      title={t("filters")}
+                    >
+                      <ListFilter aria-hidden />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuCheckboxItem
+                      checked={showAchieved}
+                      onCheckedChange={setShowAchieved}
+                    >
+                      {t("goals.show-achieved")}
+                    </DropdownMenuCheckboxItem>
+                    <DropdownMenuCheckboxItem
+                      checked={showArchived}
+                      onCheckedChange={setShowArchived}
+                    >
+                      {t("goals.show-archived")}
+                    </DropdownMenuCheckboxItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <ToolbarAction
+                  label={t("goals.create")}
+                  icon={<Plus className="size-4" aria-hidden="true" />}
+                  onClick={openCreateGoal}
+                />
+              </>
+            ) : null
+          }
+        />
         <GoalsLead goals={activeGoals} />
       </div>
 

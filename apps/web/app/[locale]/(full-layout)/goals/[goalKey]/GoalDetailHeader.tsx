@@ -1,18 +1,12 @@
-import { Archive, ArrowLeft, MoreHorizontal, Pencil } from "lucide-react";
+import { Archive, ArrowUpRight, Pencil, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useRef } from "react";
 
 import GoalStatusBadge from "@/components/goals/GoalStatusBadge";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { PageActionsMenu } from "@/components/layout/PageActionsMenu";
 import { LeadProgress } from "@/components/ui/LeadProgress";
 import { ObjectHeader } from "@/components/ui/ObjectHeader";
 import { LeadStat } from "@/components/ui/PageLead";
+import { ToolbarAction } from "@/components/ui/ToolbarAction";
 import type { Goal, GoalSummary } from "@/lib/api/goals/types";
 import { formatGoalDate, formatGoalPercentage } from "@/lib/goals/format";
 import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
@@ -46,14 +40,8 @@ export default function GoalDetailHeader({
   const t = useTranslations();
   const locale = useLocale();
   const formatGoalCurrency = useFormatGoalCurrency();
-  const dialogOpenedFromMenu = useRef(false);
   const currency = getCurrency(goal);
   const progress = Math.min(100, Math.max(0, summary.progressPercentage ?? 0));
-
-  const openManagementDialog = (openDialog: () => void) => {
-    dialogOpenedFromMenu.current = true;
-    openDialog();
-  };
 
   return (
     // One header for the goal, on the shared ObjectHeader. "Available" was
@@ -77,54 +65,29 @@ export default function GoalDetailHeader({
       currency={currency}
       valueLabel={t("goals.available")}
       actions={
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={onAssignMoney}>{t("goals.assign-money")}</Button>
-          <Button variant="secondary" onClick={onMoveMoneyOut}>
-            {t("goals.move-money-out")}
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              {/* Ghost, not outline: this sits beside a solid primary and a
-                  secondary, and a violet-bordered violet-lettered button
-                  pulled as much attention as the primary next to it. */}
-              <Button
-                variant="ghost"
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <MoreHorizontal
-                  className="icon-control"
-                  aria-hidden="true"
-                />
-                <span className="max-sm:sr-only">{t("goals.manage")}</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="start"
-              onCloseAutoFocus={(event) => {
-                if (!dialogOpenedFromMenu.current) return;
-                event.preventDefault();
-                dialogOpenedFromMenu.current = false;
-                document
-                  .querySelector<HTMLElement>(
-                    '[role="alertdialog"] button, [role="dialog"] button',
-                  )
-                  ?.focus();
-              }}
-            >
-              <DropdownMenuItem onSelect={() => openManagementDialog(onEdit)}>
-                <Pencil className="mr-2 size-4" aria-hidden="true" />
-                {t("goals.edit")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="text-destructive-text focus:text-destructive-text"
-                onSelect={() => openManagementDialog(onArchive)}
-              >
-                <Archive className="mr-2 size-4" aria-hidden="true" />
-                {t("goals.archive")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <>
+          <PageActionsMenu
+            actions={[
+              {
+                icon: ArrowUpRight,
+                label: t("goals.move-money-out"),
+                onSelect: onMoveMoneyOut,
+              },
+              { icon: Pencil, label: t("goals.edit"), onSelect: onEdit },
+              {
+                icon: Archive,
+                label: t("goals.archive"),
+                destructive: true,
+                onSelect: onArchive,
+              },
+            ]}
+          />
+          <ToolbarAction
+            label={t("goals.assign-money")}
+            icon={<Plus aria-hidden />}
+            onClick={onAssignMoney}
+          />
+        </>
       }
       stats={
         <>
