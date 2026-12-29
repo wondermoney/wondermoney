@@ -10,6 +10,7 @@ import StatementImportFlow from "./StatementImportFlow";
 
 type OfflineProps = {
   isOpen: boolean;
+  quickAdd?: boolean;
   closeModal: () => void;
   onCancel?: () => void;
   onSuccess?: () => void;
@@ -60,10 +61,11 @@ function renderFlow({ open = true }: { open?: boolean } = {}) {
   return { ...view, props };
 }
 
-test("with no account to import into, the manual-account dialog comes first", () => {
+test("the first statement can start with an empty or zero account balance", () => {
   renderFlow();
 
   screen.getByTestId("offline-modal");
+  assert.equal(h.offline?.quickAdd, true);
   assert.equal(screen.queryByTestId("import-modal"), null);
 });
 
@@ -72,6 +74,7 @@ test("an account shared only to view does not take an import", () => {
   renderFlow();
 
   screen.getByTestId("offline-modal");
+  assert.equal(h.offline?.quickAdd, false);
 });
 
 test("once the account exists, the import opens on it", () => {

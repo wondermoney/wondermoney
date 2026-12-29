@@ -45,6 +45,7 @@ export default function StatementImportFlow({
     <>
       <AccountAddOfflineModal
         isOpen={open && needsAccount && !accountAdded}
+        quickAdd={data?.accounts.length === 0}
         // On success the import takes over once the account is listed; leaving is `onCancel`.
         closeModal={() => {}}
         onCancel={onClose}
