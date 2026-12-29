@@ -413,6 +413,16 @@ describe('documented responses match the API', () => {
       },
       route: 'POST /v1/budget/:budgetKey/incomes',
     },
+    {
+      call: async (household) => {
+        const { budget } = await addBudget(db.em(), household, { lines: [{ amount: 100, name: 'Groceries', year: new Date().getFullYear() }] });
+        const salary = { amount: 1850.5, isRecurrent: true, name: 'Net salary', recurrency: 'MONTHLY' };
+        const added = await budgets.as(household.appuser).post(`/v1/budget/${budget.budgetKey}/incomes`).send({ incomes: [salary] });
+        const [income] = (added.body as { incomes: { budgetTemplateIncomeKey: number; }[] }).incomes;
+        return budgets.as(household.appuser).patch(`/v1/budget/${budget.budgetKey}/incomes/${income!.budgetTemplateIncomeKey}`).send({ ...salary, amount: 1700 });
+      },
+      route: 'PATCH /v1/budget/:budgetKey/incomes/:incomeKey',
+    },
 
     // -------------------------------------------------------------------------
     // Categories

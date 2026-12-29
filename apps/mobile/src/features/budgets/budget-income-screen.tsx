@@ -1,0 +1,139 @@
+import { incomePayment, monthlyIncomeAmount } from '@wondermoney/shared/budget-recurrence'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Alert, StyleSheet, View } from 'react-native'
+
+import { Button } from '@/components/ui/button'
+import { pageColumn } from '@/components/ui/content-column'
+import { FormBar } from '@/components/ui/form-bar'
+import { FormGroup, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
+import { Notice } from '@/components/ui/notice'
+import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { Text } from '@/components/ui/text'
+import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
+import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
+import { themeTokens } from '@/theme/tokens'
+import { usePalette } from '@/theme/use-palette'
+
+import { budgetIncomeWriteSchema, type BudgetIncomeWrite, type BudgetRecurrence } from './budgets-contract'
+import { occurrencesPerYear, type BudgetIncomeViewModel } from './budgets-view-model'
+import { classifyBudgetIncomeFailure, type BudgetIncomeFailure } from './use-budget-income-mutation'
+
+const ONE_TIME = 'ONE_TIME'
+type Cadence = BudgetRecurrence | typeof ONE_TIME
+const CADENCES: readonly BudgetRecurrence[] = ['MONTHLY', 'MONTHLY_14', 'QUARTERLY', 'BI_ANNUALLY', 'ANNUALLY']
+
+export type BudgetIncomeViewState =
+  | { status: 'loading' | 'error' | 'not-found' }
+  /** `income` is null to add one. */
+  | { status: 'ready'; income: BudgetIncomeViewModel | null; currency: string }
+
+type Props = Readonly<{
+  state: BudgetIncomeViewState
+  pending: boolean
+  onBack: () => void
+  onRetry: () => void | Promise<void>
+  onSave: (income: BudgetIncomeWrite) => Promise<void>
+  onDelete: () => Promise<void>
+}>
+
+/** Adds one of a budget's incomes, or changes or deletes it. */
+export function BudgetIncomeScreen(props: Props) {
+  const { t } = useTranslation()
+  const palette = usePalette()
+  const { state, onBack, onRetry } = props
+  if (state.status === 'ready') return <IncomeForm key={state.income?.id ?? 'new'} {...props} currency={state.currency} income={state.income} />
+  return (
+    <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
+      <FormBar closeLabel={t('common.close')} onClose={onBack} title={t('budgetIncome.title')} />
+      <View style={styles.center}>
+        {state.status === 'loading'
+          ? <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('loading')}</Text>
+          : (
+            <>
+              <Text tone="muted" variant="body">{t(state.status === 'not-found' ? 'budgetIncome.failures.not-found' : 'budgetIncome.loadError')}</Text>
+              {state.status === 'error' ? <Button label={t('common.retry')} onPress={() => void onRetry()} /> : null}
+            </>
+          )}
+      </View>
+    </SafeAreaView>
+  )
+}
+
+function IncomeForm({ income, currency, pending, onBack, onSave, onDelete }: Omit<Props, 'state' | 'onRetry'> & Readonly<{ income: BudgetIncomeViewModel | null; currency: string }>) {
+  const { t, i18n } = useTranslation()
+  const palette = usePalette()
+  const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
+  const recurrence = income?.recurrence ?? 'MONTHLY'
+  const [name, setName] = useState(income?.name ?? '')
+  const [amount, setAmount] = useState(income ? formatNumberInput(incomePayment(income.amount, occurrencesPerYear[recurrence], currency), locale) : '')
+  const [cadence, setCadence] = useState<Cadence>(recurrence)
+  const [failure, setFailure] = useState<BudgetIncomeFailure | null>(null)
+
+  const payment = parseNumberInput(amount, locale)
+  const recurring = cadence === ONE_TIME ? { isRecurrent: false } : { isRecurrent: true, recurrency: cadence }
+  const parsed = budgetIncomeWriteSchema.safeParse({
+    name,
+    amount: payment === null ? null : monthlyIncomeAmount(payment, cadence === ONE_TIME ? 1 : occurrencesPerYear[cadence], currency),
+    ...recurring,
+  })
+  const amountError = amount !== '' && !parsed.success && parsed.error.issues.some(({ path }) => path[0] === 'amount') ? t('budgetIncome.amountError') : null
+
+  const attempt = async (write: () => Promise<void>) => {
+    if (pending) return
+    setFailure(null)
+    try {
+      await write()
+    } catch (error) {
+      setFailure(classifyBudgetIncomeFailure(error))
+    }
+  }
+  const confirmDelete = () => Alert.alert(t('budgetIncome.deleteTitle', { name: income?.name ?? '' }), t('budgetIncome.deleteMessage'), [
+    { text: t('common.cancel'), style: 'cancel' },
+    { text: t('budgetIncome.delete'), style: 'destructive', onPress: () => void attempt(onDelete) },
+  ])
+
+  return (
+    <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
+      <FormBar
+        closeDisabled={pending}
+        closeLabel={t('common.close')}
+        onClose={onBack}
+        onSave={() => { if (parsed.success) void attempt(() => onSave(parsed.data)) }}
+        saveDisabled={pending || !parsed.success}
+        saveLabel={t('budgetIncome.save')}
+        saving={pending}
+        title={t(income ? 'budgetIncome.editTitle' : 'budgetCreate.income.add')}
+      />
+      <FormScrollView contentContainerStyle={styles.content}>
+        <View style={styles.page}>
+          {failure ? <Notice message={t(`budgetIncome.failures.${failure}`)} tone="destructive" /> : null}
+          <FormGroup>
+            <FormTextRow key="name" editable={!pending} label={t('budgetCreate.income.name')} maxLength={100} onChangeText={setName} value={name} />
+            <FormTextRow key="amount" editable={!pending} error={amountError} keyboardType="decimal-pad" label={t('budgetCreate.income.amount')} onChangeText={setAmount} placeholder={formatMoneyForDisplay(0, { locale, currency }, false)} value={amount} />
+            <FormSelectRow<Cadence>
+              key="recurrence"
+              disabled={pending}
+              label={t('budgetCreate.income.recurrence')}
+              onChange={setCadence}
+              options={[...CADENCES.map((value) => ({ value, label: t(`budgetMonth.recurrence.${value}`) })), { value: ONE_TIME, label: t('budgetCreate.income.oneTime') }]}
+              placeholder={t('transactionCreate.choose')}
+              value={cadence}
+            />
+          </FormGroup>
+          <Text tone="muted" variant="meta">{t('budgetIncome.helper')}</Text>
+          {income ? <View style={styles.actions}><Button disabled={pending} icon="trash" label={t('budgetIncome.delete')} onPress={confirmDelete} variant="destructive-quiet" /></View> : null}
+        </View>
+      </FormScrollView>
+    </SafeAreaView>
+  )
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1 },
+  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
+  page: { ...pageColumn, gap: themeTokens.spacing[4] },
+  center: { flex: 1, alignItems: 'flex-start', justifyContent: 'center', padding: themeTokens.layout.screenPadding, gap: themeTokens.spacing[4] },
+  actions: { flexDirection: 'row', marginTop: themeTokens.spacing[4] },
+})

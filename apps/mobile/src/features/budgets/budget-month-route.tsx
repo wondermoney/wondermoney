@@ -1,8 +1,10 @@
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 
+import { isHouseholdViewer } from '@/features/expense-groups/expense-groups-view-model'
 import { mapGoals } from '@/features/goals/goals-view-model'
 import { useGoals } from '@/features/goals/use-goals'
+import { useHousehold } from '@/features/household/use-household'
 import { ApiError } from '@/lib/api/errors'
 
 import { BudgetMonthScreen, type BudgetMonthViewState } from './budget-month-screen'
@@ -26,6 +28,7 @@ export function BudgetMonthRoute() {
   // read the year route makes (shared query key), so switching views reuses it.
   const yearQuery = useBudgetYear(budgetId, year)
   const goals = useGoals()
+  const isViewer = isHouseholdViewer(useHousehold().data)
   const suggestionsQuery = useBudgetSuggestions(budgetId, year, month)
   const categoryMutation = useBudgetCategoryMutation()
   const categoryDeleteMutation = useBudgetCategoryDeleteMutation()
@@ -103,6 +106,10 @@ export function BudgetMonthRoute() {
       router.push({ pathname: '/budgets/[budgetId]/categories/add', params: { budgetId: String(budgetId), year: String(year), month: String(month) } })
     }}
     onEdit={() => { if (budgetId !== null) router.push({ pathname: '/budgets/[budgetId]/edit', params: { budgetId: String(budgetId) } }) }}
+    onOpenIncome={isViewer ? undefined : (incomeId) => {
+      if (budgetId === null || year === null || month === null) return
+      router.push({ pathname: '/budgets/[budgetId]/income', params: { budgetId: String(budgetId), year: String(year), month: String(month), ...(incomeId === null ? {} : { incomeId: String(incomeId) }) } })
+    }}
     onManageAccounts={() => { if (budgetId !== null) router.push({ pathname: '/budgets/[budgetId]/accounts', params: { budgetId: String(budgetId) } }) }}
     onViewYear={() => { if (budgetId !== null && year !== null) router.replace({ pathname: '/budgets/[budgetId]/[year]', params: { budgetId: String(budgetId), year: String(year) } }) }}
   />

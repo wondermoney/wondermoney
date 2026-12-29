@@ -15689,6 +15689,137 @@
         }
       }
     },
+    "/v1/budget/{budgetKey}/incomes/{incomeKey}": {
+      "patch": {
+        "description": "**Required scope:** `write`.\n\nChanges one of a budget's incomes, named by its `budgetTemplateIncomeKey`. Send every field, with `amount` as the income's monthly equivalent, as when adding one. Category amounts stay as they are. An income that is not one of this budget's answers 404. Answers with all of the budget's incomes.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Change a budget's income",
+        "tags": [
+          "Budgets"
+        ],
+        "x-required-scopes": [
+          "write"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true,
+            "name": "budgetKey",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true,
+            "name": "incomeKey",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 999999999,
+                    "description": "The income's monthly equivalent in the budget's currency, positive and with at most the decimals the currency has, or 2 when it has fewer: 2200 paid once a year is sent as 183.33. The budget adds these up as its monthly income."
+                  },
+                  "isRecurrent": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "recurrency": {
+                    "type": "string",
+                    "enum": [
+                      "ANNUALLY",
+                      "BI_ANNUALLY",
+                      "MONTHLY",
+                      "MONTHLY_14",
+                      "QUARTERLY"
+                    ],
+                    "description": "The frequency the income is paid at, kept beside its monthly equivalent. Required when `isRecurrent` is true."
+                  }
+                },
+                "required": [
+                  "amount",
+                  "isRecurrent",
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetIncomeList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing, malformed or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token does not carry a scope this operation accepts, or, on a write, the token belongs to a household viewer, who has read-only access (`household_read_only`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request did not match the endpoint’s validator.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A rate limit was exceeded. Honour the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/budget/{budgetKey}/suggestions": {
       "get": {
         "description": "**Required scope:** any of `read`, `write`.",

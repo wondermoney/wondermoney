@@ -44,6 +44,22 @@
     "of-amount": "sur {amount}",
     "categories": "Catégories"
   },
+  "budgetIncome": {
+    "title": "Revenus",
+    "add": "Ajouter un revenu",
+    "monthly": "Revenus par mois",
+    "left": "Reste à prévoir",
+    "over": "Vous avez prévu <money></money> par mois de plus que vos revenus.",
+    "review": "Vérifier les revenus",
+    "empty": "Ajoutez vos revenus pour voir ce qu’il vous reste à prévoir.",
+    "payment": "<money></money>, {times}",
+    "edit": "Modifier {name}",
+    "delete": "Supprimer {name}",
+    "delete-title": "Supprimer {name} ?",
+    "delete-description": "Les montants des catégories et vos transactions ne changent pas.",
+    "saved": "Revenu enregistré",
+    "deleted": "Revenu supprimé"
+  },
   "budgetForecast": {
     "title": "Prévision",
     "months-label": "Mois à afficher",

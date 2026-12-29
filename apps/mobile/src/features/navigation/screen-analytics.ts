@@ -57,6 +57,7 @@ const routePatterns: readonly RoutePattern[] = [
   [['budgets', WILDCARD, 'accounts'], 'budget_accounts'],
   [['budgets', WILDCARD, 'edit'], 'budget_edit'],
   [['budgets', WILDCARD, 'categories', 'add'], 'budget_add_category'],
+  [['budgets', WILDCARD, 'income'], 'budget_income'],
   [['budgets', WILDCARD, WILDCARD], 'budget_year'],
   [['budgets', WILDCARD, WILDCARD, WILDCARD], 'budget_month'],
 

@@ -6,7 +6,7 @@ import { Budget } from '@entity/Budget';
 import { BudgetTemplateIncome } from '@entity/BudgetTemplateIncome';
 import type { Tenant } from '@entity/Tenant';
 import { Recurrency } from '@utils/budget';
-import { BadRequestError } from '@utils/errors';
+import { BadRequestError, NotFoundError } from '@utils/errors';
 import { big, displayScale, toNumber } from '@utils/money';
 
 /**
@@ -68,18 +68,8 @@ export async function addIncomesToBudget(
   em: EntityManager,
   input: { budgetKey: number; incomes: AddedBudgetIncomeInput[]; tenant: Tenant },
 ): Promise<BudgetTemplateIncome[] | null> {
-  return em.transactional(async (tx) => {
-    const budget = await tx.findOne(
-      Budget,
-      { budgetKey: input.budgetKey, deletedAt: null, tenantKey: input.tenant },
-      { lockMode: LockMode.PESSIMISTIC_WRITE },
-    );
-    if (!budget) return null;
-    await tx.populate(budget, ['currencyKey']);
-    const decimals = incomeDecimals(budget);
-    if (input.incomes.some(({ amount }) => toNumber(amount, decimals) !== toNumber(amount))) {
-      throw new BadRequestError(`Amount must have at most ${decimals} decimals`);
-    }
+  return withLockedBudget(em, input, async (tx, budget) => {
+    assertKeptDecimals(budget, input.incomes);
 
     const existing = await tx.find(BudgetTemplateIncome, { budgetKey: budget }, { orderBy: { budgetTemplateIncomeKey: 'asc' } });
     const byKey = new Map(existing.map((income) => [income.budgetTemplateIncomeKey, income]));
@@ -93,6 +83,67 @@ export async function addIncomesToBudget(
       if (!replaced) throw new BadRequestError('replaceIncomeKey names no income of this budget');
       setIncomeAmount(replaced, budget, income);
     }
+  });
+}
+
+/**
+ * Changes one income of a budget the caller can see: its name, amount and frequency. Answers and
+ * locks as `addIncomesToBudget` does; an income that is not one of this budget's is not found (404),
+ * whoever's it is.
+ */
+export async function updateBudgetIncome(
+  em: EntityManager,
+  input: { budgetKey: number; income: BudgetIncomeInput; incomeKey: number; tenant: Tenant },
+): Promise<BudgetTemplateIncome[] | null> {
+  return withLockedBudget(em, input, async (tx, budget) => {
+    assertKeptDecimals(budget, [input.income]);
+    const income = await budgetIncomeOrThrow(tx, budget, input.incomeKey);
+    income.name = input.income.name;
+    setIncomeAmount(income, budget, input.income);
+  });
+}
+
+/** Removes one income from a budget the caller can see. Answers as `updateBudgetIncome` does. */
+export async function deleteBudgetIncome(
+  em: EntityManager,
+  input: { budgetKey: number; incomeKey: number; tenant: Tenant },
+): Promise<BudgetTemplateIncome[] | null> {
+  return withLockedBudget(em, input, async (tx, budget) => {
+    tx.remove(await budgetIncomeOrThrow(tx, budget, input.incomeKey));
+  });
+}
+
+function assertKeptDecimals(budget: Budget, incomes: readonly BudgetIncomeInput[]) {
+  const decimals = incomeDecimals(budget);
+  if (incomes.some(({ amount }) => toNumber(amount, decimals) !== toNumber(amount))) {
+    throw new BadRequestError(`Amount must have at most ${decimals} decimals`);
+  }
+}
+
+async function budgetIncomeOrThrow(tx: EntityManager, budget: Budget, incomeKey: number) {
+  const income = await tx.findOne(BudgetTemplateIncome, { budgetKey: budget, budgetTemplateIncomeKey: incomeKey });
+  if (!income) throw new NotFoundError('Income not found');
+  return income;
+}
+
+/**
+ * Runs `change` on the budget with its row locked and answers with the budget's incomes afterwards,
+ * oldest first, or null when the caller has no such budget.
+ */
+async function withLockedBudget(
+  em: EntityManager,
+  { budgetKey, tenant }: { budgetKey: number; tenant: Tenant },
+  change: (tx: EntityManager, budget: Budget) => Promise<void>,
+): Promise<BudgetTemplateIncome[] | null> {
+  return em.transactional(async (tx) => {
+    const budget = await tx.findOne(
+      Budget,
+      { budgetKey, deletedAt: null, tenantKey: tenant },
+      { lockMode: LockMode.PESSIMISTIC_WRITE },
+    );
+    if (!budget) return null;
+    await tx.populate(budget, ['currencyKey']);
+    await change(tx, budget);
     await tx.flush();
 
     return tx.find(BudgetTemplateIncome, { budgetKey: budget }, { orderBy: { budgetTemplateIncomeKey: 'asc' } });

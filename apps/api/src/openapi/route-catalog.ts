@@ -42,6 +42,7 @@ import {
   getBudgetTemplateByYearUntilMonthRequestSchema,
   updateBudgetAccountsRequestSchema,
   updateBudgetCategoryAmountRequestSchema,
+  updateBudgetIncomeRequestSchema,
   updateBudgetRequestSchema,
   updateBudgetTemplateRequestSchema,
 } from '@validators/budget';
@@ -635,6 +636,13 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     summary: 'Add incomes to a budget',
     description: 'Adds incomes to an existing budget. Send each income\'s monthly equivalent as `amount`, in the budget\'s currency, positive and with at most the decimals the currency has, or 2 when it has fewer, beside the frequency it is paid at, as when creating a budget. To replace one of the budget\'s incomes instead of adding a second one, name it in `replaceIncomeKey` (its `budgetTemplateIncomeKey`, as `GET /v1/budget/full` and this route list it): its amount and frequency change, and it keeps its name. An income without `replaceIncomeKey` is added, even beside one of the same name. A key that is not one of this budget\'s incomes, or named by two incomes, answers 400 and changes nothing. Answers with all of the budget\'s incomes.',
     request: addBudgetIncomesRequestSchema,
+    response: listResponse('BudgetIncomeList', 'incomes', budgetIncomeSchema),
+  },
+  'PATCH /v1/budget/:budgetKey/incomes/:incomeKey': {
+    tag: 'Budgets',
+    summary: 'Change a budget\'s income',
+    description: 'Changes one of a budget\'s incomes, named by its `budgetTemplateIncomeKey`. Send every field, with `amount` as the income\'s monthly equivalent, as when adding one. Category amounts stay as they are. An income that is not one of this budget\'s answers 404. Answers with all of the budget\'s incomes.',
+    request: updateBudgetIncomeRequestSchema,
     response: listResponse('BudgetIncomeList', 'incomes', budgetIncomeSchema),
   },
   'PATCH /v1/budget/:budgetKey': {

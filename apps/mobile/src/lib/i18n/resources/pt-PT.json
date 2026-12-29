@@ -3110,6 +3110,31 @@
     "scopeForward": "Mês selecionado e todos os meses seguintes",
     "confirmMessage": "Aplicar este montante e recorrência a partir de {{start}}, incluindo anos seguintes? Os meses anteriores, saldos das contas e transações de despesa não serão alterados."
   },
+  "budgetIncome": {
+    "title": "Rendimento",
+    "empty": "Adiciona o teu rendimento para veres quanto falta planear.",
+    "over": "Planeaste mais {{amount}} por mês do que o teu rendimento.",
+    "aMonth": "{{amount}} por mês",
+    "monthly": "Rendimento por mês",
+    "left": "Por planear",
+    "editTitle": "Editar rendimento",
+    "helper": "Conta em todos os meses deste orçamento. Os valores das categorias ficam como estão.",
+    "amountError": "Introduz um valor superior a 0.",
+    "save": "Guardar rendimento",
+    "delete": "Eliminar rendimento",
+    "deleteTitle": "Eliminar {{name}}?",
+    "deleteMessage": "Os valores das categorias e as tuas transações ficam como estão.",
+    "loadError": "Não foi possível carregar o rendimento deste orçamento.",
+    "failures": {
+      "demo": "O modo de demonstração é só de leitura. O rendimento não foi alterado.",
+      "read-only": "$t(common.householdReadOnly)",
+      "access": "Já não tens acesso para alterar este orçamento.",
+      "not-found": "Este rendimento já não está no orçamento.",
+      "unknown": "Não foi possível confirmar a alteração. Verifica o rendimento do orçamento antes de tentares novamente.",
+      "invalid": "Introduz um nome e um valor superior a 0.",
+      "general": "Não foi possível guardar o rendimento. Tenta novamente."
+    }
+  },
   "budgetCreate": {
     "title": "Criar orçamento",
     "inventoryLoading": "A carregar inventário de orçamentos",

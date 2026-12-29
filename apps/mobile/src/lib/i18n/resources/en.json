@@ -3110,6 +3110,31 @@
     "scopeForward": "Selected month and all following months",
     "confirmMessage": "Apply this amount and recurrence from {{start}} onward, including later years? Earlier months, account balances, and spending transactions will not change."
   },
+  "budgetIncome": {
+    "title": "Income",
+    "empty": "Add your income to see how much of it is left to plan.",
+    "over": "You've planned {{amount}} a month more than your income.",
+    "aMonth": "{{amount}} a month",
+    "monthly": "Income a month",
+    "left": "Left to plan",
+    "editTitle": "Edit income",
+    "helper": "It counts in every month of this budget. Your category amounts stay as they are.",
+    "amountError": "Enter an amount above 0.",
+    "save": "Save income",
+    "delete": "Delete income",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteMessage": "Your category amounts and transactions stay as they are.",
+    "loadError": "Could not load this budget's income.",
+    "failures": {
+      "demo": "Demo mode is read-only. The income was not changed.",
+      "read-only": "$t(common.householdReadOnly)",
+      "access": "You no longer have access to change this budget.",
+      "not-found": "This income is no longer in the budget.",
+      "unknown": "We couldn't confirm the change. Check the budget's income before trying again.",
+      "invalid": "Enter a name and an amount above 0.",
+      "general": "The income could not be saved. Try again."
+    }
+  },
   "budgetCreate": {
     "title": "Create budget",
     "inventoryLoading": "Loading budget inventory",

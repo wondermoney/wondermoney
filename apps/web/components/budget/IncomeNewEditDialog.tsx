@@ -40,13 +40,19 @@ const recurrencyOptions = [
   { value: "BI_ANNUALLY", label: "recurrency_biannually" },
 ];
 
-const createIncomeSchema = (t: (key: string) => string, locale: string) =>
+const createIncomeSchema = (
+  t: (key: string) => string,
+  locale: string,
+  positiveAmount: boolean,
+) =>
   z
   .object({
     id: z.string(),
     name: z.string().trim().min(1, t("invalid-name")),
     amount: zLocaleNumber(locale, t("invalid-amount")).pipe(
-      z.number().min(0, t("invalid-amount")),
+      positiveAmount
+        ? z.number().positive(t("budget-amount-positive"))
+        : z.number().min(0, t("invalid-amount")),
     ),
     isRecurrent: z.boolean(),
     recurrency: z
@@ -77,8 +83,13 @@ type Props = {
   open: boolean;
   setOpen: (open: boolean) => void;
   income?: IncomeData;
-  onNewIncomeCreated?: (income: IncomeData) => void;
-  onIncomeEdited?: (income: IncomeData) => void;
+  /** The frequency a new income starts on. */
+  defaultRecurrency?: IncomeData["recurrency"];
+  /** Refuses a zero amount, as the API does for a budget that already exists. */
+  positiveAmount?: boolean;
+  /** Either may save the income first: one that answers false did not, and the dialog stays open. */
+  onNewIncomeCreated?: (income: IncomeData) => void | Promise<boolean>;
+  onIncomeEdited?: (income: IncomeData) => void | Promise<boolean>;
 };
 
 const IncomeNewEditDialog: React.FC<Props> = ({
@@ -86,12 +97,17 @@ const IncomeNewEditDialog: React.FC<Props> = ({
   open,
   setOpen,
   income,
+  defaultRecurrency = "ANNUALLY",
+  positiveAmount = false,
   onNewIncomeCreated,
   onIncomeEdited,
 }) => {
   const t = useTranslations();
   const locale = useLocale();
-  const schema = useMemo(() => createIncomeSchema(t, locale), [t, locale]);
+  const schema = useMemo(
+    () => createIncomeSchema(t, locale, positiveAmount),
+    [t, locale, positiveAmount],
+  );
   const methods = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -99,7 +115,7 @@ const IncomeNewEditDialog: React.FC<Props> = ({
       name: income?.name ?? "",
       amount: income?.amount ?? 0,
       isRecurrent: income?.isRecurrent ?? true,
-      recurrency: income?.recurrency ?? "ANNUALLY",
+      recurrency: income?.recurrency ?? defaultRecurrency,
     },
   });
 
@@ -108,12 +124,12 @@ const IncomeNewEditDialog: React.FC<Props> = ({
     name: "isRecurrent",
   });
 
-  const onSubmit: SubmitHandler<IncomeData> = (data) => {
-    if (income !== undefined) {
-      onIncomeEdited?.({ ...data, id: income.id });
-    } else {
-      onNewIncomeCreated?.({ ...data, id: Date.now().toString() });
-    }
+  const onSubmit: SubmitHandler<IncomeData> = async (data) => {
+    const saved =
+      income !== undefined
+        ? onIncomeEdited?.({ ...data, id: income.id })
+        : onNewIncomeCreated?.({ ...data, id: Date.now().toString() });
+    if (saved && !(await saved)) return;
 
     setOpen(false);
     methods.reset();

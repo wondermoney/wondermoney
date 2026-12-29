@@ -3110,6 +3110,31 @@
     "scopeForward": "Au mois choisi et à tous les suivants",
     "confirmMessage": "Appliquer ce montant et cette fréquence à partir de {{start}}, années suivantes comprises ? Les mois précédents, les soldes et les transactions ne changeront pas."
   },
+  "budgetIncome": {
+    "title": "Revenus",
+    "empty": "Ajoutez vos revenus pour voir ce qu’il vous reste à prévoir.",
+    "over": "Vous avez prévu {{amount}} par mois de plus que vos revenus.",
+    "aMonth": "{{amount}} par mois",
+    "monthly": "Revenus par mois",
+    "left": "Reste à prévoir",
+    "editTitle": "Modifier le revenu",
+    "helper": "Il compte dans tous les mois de ce budget. Les montants des catégories ne changent pas.",
+    "amountError": "Saisissez un montant supérieur à 0.",
+    "save": "Enregistrer le revenu",
+    "delete": "Supprimer le revenu",
+    "deleteTitle": "Supprimer {{name}} ?",
+    "deleteMessage": "Les montants des catégories et vos transactions ne changent pas.",
+    "loadError": "Les revenus de ce budget n’ont pas pu être chargés.",
+    "failures": {
+      "demo": "La démo est en lecture seule. Le revenu n’a pas changé.",
+      "read-only": "$t(common.householdReadOnly)",
+      "access": "Vous n’avez plus l’accès nécessaire pour modifier ce budget.",
+      "not-found": "Ce revenu n’est plus dans le budget.",
+      "unknown": "Le changement n’a pas pu être confirmé. Vérifiez les revenus du budget avant de réessayer.",
+      "invalid": "Saisissez un nom et un montant supérieur à 0.",
+      "general": "Le revenu n’a pas pu être enregistré. Réessayez."
+    }
+  },
   "budgetCreate": {
     "title": "Créer un budget",
     "inventoryLoading": "Chargement de vos budgets",

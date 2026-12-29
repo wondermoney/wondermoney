@@ -3110,6 +3110,31 @@
     "scopeForward": "Mes seleccionado y todos los meses siguientes",
     "confirmMessage": "¿Aplicar este importe y periodicidad desde {{start}}, incluidos los años siguientes? Los meses anteriores, saldos de cuentas y transacciones de gastos no cambiarán."
   },
+  "budgetIncome": {
+    "title": "Ingresos",
+    "empty": "Añade tus ingresos para ver cuánto te queda por planificar.",
+    "over": "Has planificado {{amount}} al mes más de lo que ingresas.",
+    "aMonth": "{{amount}} al mes",
+    "monthly": "Ingresos al mes",
+    "left": "Por planificar",
+    "editTitle": "Editar ingreso",
+    "helper": "Cuenta en todos los meses de este presupuesto. Los importes de las categorías no cambian.",
+    "amountError": "Introduce un importe superior a 0.",
+    "save": "Guardar ingreso",
+    "delete": "Eliminar ingreso",
+    "deleteTitle": "¿Eliminar {{name}}?",
+    "deleteMessage": "Los importes de las categorías y tus transacciones no cambian.",
+    "loadError": "No se pudieron cargar los ingresos de este presupuesto.",
+    "failures": {
+      "demo": "El modo de demostración es de solo lectura. El ingreso no ha cambiado.",
+      "read-only": "$t(common.householdReadOnly)",
+      "access": "Ya no tienes acceso para cambiar este presupuesto.",
+      "not-found": "Este ingreso ya no está en el presupuesto.",
+      "unknown": "No pudimos confirmar el cambio. Revisa los ingresos del presupuesto antes de volver a intentarlo.",
+      "invalid": "Introduce un nombre y un importe superior a 0.",
+      "general": "No se pudo guardar el ingreso. Vuelve a intentarlo."
+    }
+  },
   "budgetCreate": {
     "title": "Crear presupuesto",
     "inventoryLoading": "Cargando inventario de presupuestos",

@@ -306,6 +306,28 @@ export const createBudgetEndpoint = writeEndpoint({
   schema: budgetCreateResponseSchema,
 })
 
+/** An income of an existing budget: `amount` is its monthly equivalent (`monthlyIncomeAmount`), above zero. */
+export const budgetIncomeWriteSchema = z.object({
+  amount: z.number().finite().positive().max(999999999),
+  isRecurrent: z.boolean(),
+  name: z.string().trim().min(1).max(100),
+  recurrency: budgetRecurrenceSchema.optional(),
+}).strict().refine((income) => !income.isRecurrent || income.recurrency !== undefined, { path: ['recurrency'] })
+
+export type BudgetIncomeWrite = z.input<typeof budgetIncomeWriteSchema>
+
+const budgetIncomesResponseSchema = z.object({ incomes: z.array(budgetIncomeSchema) })
+
+export function createAddBudgetIncomeEndpoint(budgetId: number) {
+  if (!isValidBudgetId(budgetId)) throw new Error('A positive safe budget id is required.')
+  return writeEndpoint({ method: 'POST', path: `/v1/budget/${budgetId}/incomes`, schema: budgetIncomesResponseSchema })
+}
+
+export function createBudgetIncomeEndpoint(method: 'PATCH' | 'DELETE', budgetId: number, incomeId: number) {
+  if (!isValidBudgetId(budgetId) || !isValidBudgetId(incomeId)) throw new Error('A positive safe budget/income id is required.')
+  return writeEndpoint({ method, path: `/v1/budget/${budgetId}/incomes/${incomeId}`, schema: budgetIncomesResponseSchema })
+}
+
 export function createBudgetAddCategoryEndpoint(budgetId: number) {
   if (!isValidBudgetId(budgetId)) throw new Error('A positive safe budget id is required.')
   return writeEndpoint({
