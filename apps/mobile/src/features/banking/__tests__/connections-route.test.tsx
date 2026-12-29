@@ -87,7 +87,7 @@ jest.mock('../use-bank-connection-disconnect-mutation', () => ({
   }),
   classifyBankConnectionDisconnectFailure: jest.requireActual('../use-bank-connection-disconnect-mutation').classifyBankConnectionDisconnectFailure,
 }))
-jest.mock('@/features/notifications/bank-alerts-push-offer', () => ({ BankAlertsPushOffer: () => 'push offer' }))
+jest.mock('@/features/notifications/push-offer', () => ({ PushOffer: ({ category }: { category: string }) => category }))
 jest.mock('../connections-screen', () => ({
   ConnectionsScreen: (props: {
     justStarted: boolean
@@ -282,7 +282,7 @@ describe('ConnectionsRoute', () => {
   })
 
   it.each([
-    ['success', 'push offer'],
+    ['success', 'bankSyncAlerts'],
     ['error', 'none'],
     ['no_accounts', 'none'],
     [undefined, 'none'],

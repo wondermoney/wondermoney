@@ -4395,18 +4395,24 @@
     "saveError": "Cette modification n’a pas pu être confirmée. Vos préférences sont en cours d’actualisation depuis le serveur.",
     "push": {
       "title": "Notifications push",
-      "description": "Recevez des alertes sur ce téléphone. Chacune est désactivée tant que vous ne l’activez pas, et le téléphone demande l’autorisation la première fois.",
+      "description": "Recevez des alertes sur ce téléphone. Chacune est désactivée tant que vous ne l’activez pas, et le téléphone demande l’autorisation la première fois. Si vous activez les e-mails et les notifications push, vous recevez les deux.",
       "budgetAlerts": {
         "title": "Alertes de budget",
-        "description": "Quand une catégorie de budget atteint 80 % ou 100 % du montant disponible pour le mois."
+        "description": "Quand une catégorie de budget atteint 80 % ou 100 % du montant disponible pour le mois.",
+        "offerTitle": "Recevoir les alertes de budget sur ce téléphone ?",
+        "enabledTitle": "Les alertes de budget sont activées"
       },
       "creditCardDueReminders": {
         "title": "Rappels de relevé de carte à payer",
-        "description": "Quelques jours avant l’échéance d’un relevé de carte clôturé."
+        "description": "Quelques jours avant l’échéance d’un relevé de carte clôturé.",
+        "offerTitle": "Recevoir les rappels de relevé de carte à payer sur ce téléphone ?",
+        "enabledTitle": "Les rappels de relevé de carte à payer sont activés"
       },
       "bankSyncAlerts": {
         "title": "Alertes de connexion bancaire",
-        "description": "Quand une connexion bancaire va expirer, que la banque y a mis fin ou que la synchronisation échoue plusieurs fois."
+        "description": "Quand une connexion bancaire va expirer, que la banque y a mis fin ou que la synchronisation échoue plusieurs fois.",
+        "offerTitle": "Recevoir les alertes de connexion bancaire sur ce téléphone ?",
+        "enabledTitle": "Les alertes de connexion bancaire sont activées"
       },
       "privacy": "Les notifications n’affichent jamais de montant ni de commerçant. Ouvrez WonderMoney pour voir les chiffres.",
       "denied": "Les notifications de WonderMoney sont désactivées dans les réglages de votre téléphone. Activez-les, puis réessayez.",
@@ -4419,13 +4425,17 @@
       "testNoDevice": "Activez d’abord une notification push pour enregistrer ce téléphone.",
       "testError": "La notification de test n’a pas pu être envoyée. Réessayez.",
       "offer": {
-        "title": "Recevoir les alertes de connexion bancaire sur ce téléphone ?",
-        "message": "WonderMoney peut vous prévenir quand une connexion bancaire va expirer, que la banque y a mis fin ou que la synchronisation échoue plusieurs fois.",
         "turnOn": "Activer",
         "notNow": "Pas maintenant",
         "settings": "Autres notifications",
-        "enabledTitle": "Les alertes de connexion bancaire sont activées",
-        "enabledMessage": "Vous pouvez les désactiver à tout moment dans « Réglages des notifications »."
+        "enabledMessage": "Vous pouvez les désactiver à tout moment dans « Réglages des notifications ».",
+        "privacy": "Aucun montant ne s’affiche sur l’écran verrouillé."
+      },
+      "email": {
+        "active": "L’e-mail reste actif.",
+        "paused": "L’e-mail reste en pause.",
+        "off": "L’e-mail reste désactivé.",
+        "unknown": "État de l’e-mail indisponible."
       }
     }
   },
