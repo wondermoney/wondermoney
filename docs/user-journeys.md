@@ -331,7 +331,7 @@ flowchart TD
 | A support inbox (`SUPPORT_EMAIL`) | Emails do not invite a reply, the team alerts are only logged, and the feedback form is not offered |
 | File storage | Statement import is not offered, so the reminders leave that step out and the import reminder never goes. A data export downloads straight away and sends no email |
 | A push setup | Nothing to set up: push is always available, and off until a person turns a category on |
-| Email confirmation (`AI_REQUIRES_VERIFIED_EMAIL`) | No confirmation email at sign-up. Where it is on, the tips and the import reminder go only to confirmed addresses, and AI features wait for it |
+| Email confirmation (`AI_REQUIRES_VERIFIED_EMAIL`) | No confirmation email at sign-up. Where it is on, AI features require a confirmed address. The bank key lapse email does not |
 | The scheduler | None of the timed messages go |
 
 A self-hosted server also shows the [first server setup](#first-server-setup-web) page.
@@ -664,8 +664,8 @@ account.
 | Purpose | Explain why the pending key disappeared and offer a way to bring in transactions |
 | Audience and conditions | The person's own pending Enable Banking key lapsed after seven days. The household still has no transactions or trades, including in private accounts |
 | Timing and frequency | At the daily 08:00 UTC bank sweep that removes the key. Once per lapse, at most once per person in 90 days. Delivery details expire after 30 days and the claim lasts 90 days |
-| Never when | An active or replacement key, previous personal data, an import or sync in progress, another optional email in three days or three in seven days. No demo, viewer, inactive account, unconfirmed address where confirmation is required, or server without an email provider |
-| Consent | Email category `GROWTH`, on by default. Pause all and the category unsubscribe both stop it |
+| Never when | An active or replacement key, previous personal data, an import or sync in progress, another optional email in three days or three in seven days. No demo, viewer, inactive account or server without an email provider |
+| Consent | Email category `GROWTH`, on by default. Pause all and the category unsubscribe both stop it. An unconfirmed mailbox gets a generic greeting |
 | Action | Import a bank statement, or start a fresh key. Without file storage, only start a fresh key |
 | Languages | English, Portuguese, Spanish, Italian and French |
 | How we know it works | `bank_key_setup_abandoned` records the lapse. `email_link_opened` with campaign `bank_key_lapse_rescue` records a visit from the email |

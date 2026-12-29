@@ -253,7 +253,22 @@ describe('bank key lapse rescue email', () => {
     expect(provider.sent).toEqual([]);
   });
 
-  it('respects GROWTH opt-out, pause-all, demo, household viewers, unconfirmed email, and noOptionalEmailSince(3d)', async () => {
+  it('sends an unverified mailbox generic copy even when AI requires confirmation', async () => {
+    const home = await newcomerWithLapsedKey(db.em(), { keepAccount: true, verified: false });
+    const send = vi.mocked(sendRenderedEmail).mockClear().mockResolvedValue({ providerMessageIds: ['rescue'], type: 'accepted' });
+    await runSweep(
+      (input) => sendBankKeyLapseRescueEmail(input, () => ({ headers: {}, url: 'https://app.example.test/en/unsubscribe?token=T' })),
+      { env: { AI_REQUIRES_VERIFIED_EMAIL: 'true', AWS_ACCESS_KEY_ID: 'test', AWS_SECRET_ACCESS_KEY: 'test', SMTP_HOST: 'smtp.example.test' } },
+    );
+    expect(send).toHaveBeenCalledTimes(1);
+    const message = send.mock.lastCall?.[0];
+    expect(message?.to).toEqual({ email: home.appuser.emailAddress });
+    expect(message?.text).toContain('start=import');
+    expect(message?.text).toContain('bankKeyStep=create_application');
+    expect(`${message?.subject} ${message?.html} ${message?.text}`).not.toMatch(/Owner|\/accounts\/\d+|BEGIN CERTIFICATE|PRIVATE KEY|[€$£]\s*\d|\d\s*[€$£]/u);
+  });
+
+  it('respects GROWTH opt-out, pause-all, demo, household viewers, and noOptionalEmailSince(3d)', async () => {
     const em = db.em();
     const growthOff = await newcomerWithLapsedKey(em);
     em.create(EmailNotificationPreference, { appuserKey: growthOff.appuser, growthEmailsEnabled: false }, { partial: true });
@@ -279,8 +294,6 @@ describe('bank key lapse rescue email', () => {
        values (?, 'activation-nudge-last:v1', ?, 'sent', 1, ?, ?)`,
       [recentOptional.appuser.appuserKey, ago(2 * DAY_MS), ago(2 * DAY_MS), ago(2 * DAY_MS)],
     );
-
-    await newcomerWithLapsedKey(em, { verified: false });
 
     // Someone who got an optional email 4 days ago, or only asked for the bank-key setup link yesterday, still receives it.
     const eligibleOldOptional = await newcomerWithLapsedKey(em);

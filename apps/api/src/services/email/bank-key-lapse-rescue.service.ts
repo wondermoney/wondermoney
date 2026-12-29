@@ -7,7 +7,6 @@ import { HouseholdRole } from '@entity/AppuserTenant';
 import { EnableBankingCredentialStatus } from '@entity/EnableBankingCredential';
 import { TenantType } from '@entity/Tenant';
 import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
-import { confirmedAddressSql } from '@service/email/confirmed-address';
 import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
 import { supportInbox } from '@service/email/email-transport';
@@ -26,8 +25,6 @@ export interface BankKeyLapseRescueDeps {
   /** Only owners returned by the committed Day 7 purge. */
   appuserKeys: readonly number[];
   em: EntityManager;
-  /** Read for whether this server asks people to confirm their address; the worker's own by default. */
-  env?: NodeJS.ProcessEnv;
   importAvailable: boolean;
   now: Date;
   send?: (input: BankKeyLapseRescueEmailInput) => Promise<RenderedEmailOutcome>;
@@ -53,7 +50,7 @@ interface BankKeyLapseRescueRecipient {
 }
 
 /** Reused when claiming so new data, a new key or a changed preference cancels a queued send. */
-function eligibleForLapseRescue(now: Date, env: NodeJS.ProcessEnv) {
+function eligibleForLapseRescue(now: Date) {
   const noRecentEmail = noOptionalEmailSince(new Date(now.getTime() - GAP_MS));
   const belowCap = withinOptionalEmailWeeklyCap(now);
   const nothingInProgress = noArrivalInProgress(now);
@@ -78,7 +75,6 @@ function eligibleForLapseRescue(now: Date, env: NodeJS.ProcessEnv) {
         and not exists (
           select 1 from "email_notification_preference" "p"
            where "p"."appuser_key" = "a"."appuser_key" and "p"."deleted_at" is null and not "p"."growth_emails_enabled")
-        ${confirmedAddressSql(env)}
         and exists (
           select 1 from "appuser_tenant" "m"
             join "tenant" "h" on "h"."tenant_key" = "m"."tenant_key" and "h"."tenant_type" = ? and "h"."record_active" and "h"."deleted_at" is null
@@ -156,15 +152,15 @@ export async function sendBankKeyLapseRescueEmail(
  * Atomically claims the person's rescue email for this 90-day window, re-verifying eligibility so
  * concurrent runs or arriving data cannot trigger a duplicate or stale send.
  */
-async function claimBankKeyLapseRescue(tx: EntityManager, appuserKey: number, now: Date, env: NodeJS.ProcessEnv): Promise<EmailClaim | null> {
+async function claimBankKeyLapseRescue(tx: EntityManager, recipient: BankKeyLapseRescueRecipient, now: Date): Promise<EmailClaim | null> {
   const connection = tx.getConnection();
-  const eligible = eligibleForLapseRescue(now, env);
+  const eligible = eligibleForLapseRescue(now);
   const cooldownCutoff = new Date(now.getTime() - BANK_KEY_LAPSE_RESCUE_COOLDOWN_MS);
   const claimed = await connection.execute<{ sentEmailKey: number }>(
     `insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at")
      select "a"."appuser_key", ?, ?, 'sending', 1, ?, ?
        from "appuser" "a"
-      where "a"."appuser_key" = ? and ${eligible.sql}
+      where "a"."appuser_key" = ? and "a"."email_address" = ? and ${eligible.sql}
      on conflict ("appuser_appuser_key", "email_type") do update
        set "sent_at" = excluded."sent_at", "status" = 'sending', "attempt_count" = 1,
            "provider_outcome" = null, "provider_message_ids" = null, "terminal_reason" = null,
@@ -173,7 +169,7 @@ async function claimBankKeyLapseRescue(tx: EntityManager, appuserKey: number, no
      returning "sent_email_key" as "sentEmailKey"`,
     [
       BANK_KEY_LAPSE_RESCUE_EMAIL_TYPE, now, now, now,
-      appuserKey,
+      recipient.appuserKey, recipient.emailAddress,
       ...eligible.params,
       cooldownCutoff,
     ],
@@ -193,12 +189,16 @@ async function claimBankKeyLapseRescue(tx: EntityManager, appuserKey: number, no
  */
 export async function sendBankKeyLapseRescueEmails(deps: BankKeyLapseRescueDeps): Promise<ClaimedEmailRun> {
   const { em, now } = deps;
-  const env = deps.env ?? process.env;
   const send = deps.send ?? sendBankKeyLapseRescueEmail;
-  const eligible = eligibleForLapseRescue(now, env);
+  const eligible = eligibleForLapseRescue(now);
   // The key has been erased. A LIMIT here would lose every owner beyond it permanently.
+  // Confirmation is only for personalising the greeting. An unverified mailbox still gets the tip.
   const recipients = deps.appuserKeys.length === 0 ? [] : await em.getConnection().execute<BankKeyLapseRescueRecipient[]>(
-    `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."first_name" as "firstName", "a"."language"
+    `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."language",
+            case when exists (
+              select 1 from "better_auth"."user" "u"
+               where "u"."id" = "a"."external_user_id" and "u"."email" = "a"."email_address" and "u"."emailVerified"
+            ) then "a"."first_name" end as "firstName"
        from "appuser" "a"
       where "a"."appuser_key" in (${deps.appuserKeys.map(() => '?').join(', ')}) and ${eligible.sql}
       order by "a"."appuser_key"`,
@@ -206,7 +206,7 @@ export async function sendBankKeyLapseRescueEmails(deps: BankKeyLapseRescueDeps)
   );
 
   return sendClaimedEmails({
-    claim: (recipient) => claimBankKeyLapseRescue(em, recipient.appuserKey, now, env),
+    claim: (recipient, tx) => claimBankKeyLapseRescue(tx, recipient, now),
     em,
     label: 'Bank key lapse rescue',
     recipients,
