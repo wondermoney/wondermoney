@@ -6,7 +6,6 @@ import { AppuserAccountType } from '@entity/Appuser';
 import { visibleAccountToPersonSql } from '@service/account/account-visibility-sql';
 import { ACTIVATION_NUDGE_EMAIL_TYPE } from '@service/email/activation-nudge.service';
 import { type ClaimedEmailRun, claimSentEmail, sendClaimedEmails } from '@service/email/claimed-email-run';
-import { confirmedAddressSql } from '@service/email/confirmed-address';
 import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
 import { supportInbox } from '@service/email/email-transport';
@@ -39,8 +38,6 @@ export const LAST_ACTIVATION_NUDGE_BATCH_SIZE = 300;
 
 export interface LastActivationNudgeDeps {
   em: EntityManager;
-  /** Read for whether this server asks people to confirm their address; the worker's own by default. */
-  env?: NodeJS.ProcessEnv;
   importAvailable: boolean;
   limit?: number;
   now: Date;
@@ -122,16 +119,16 @@ function nothingArrived(now: Date): { params: unknown[]; sql: string } {
  * The people due the last reminder at `now`: created at least three days earlier, sent the first
  * reminder between two and five days earlier (the provider took it: a send that was refused, or whose
  * answer never came, does not count), active and not deleted, not the demo account, not opted out of
- * tips to get started (nor of every optional email), with a confirmed address where the server asks
- * for one, a member who can add an account (not a household viewer), with no setup step or import
- * worked on in the last hour, never sent it before, and with no data ({@link nothingArrived}).
+ * tips to get started (nor of every optional email), a member who can add an account (not a household
+ * viewer), with no setup step or import worked on in the last hour, never sent it before, and with no
+ * data ({@link nothingArrived}).
  *
  * First reminders that said they were the only one have a key of their own, and lead to none.
  *
  * The worker has no tenant context, so this reads every household; ownership and membership keep
  * the account a link opens, and what decides the links, to what the person sees in their own.
  */
-export async function findLastActivationNudgeRecipients(em: EntityManager, now: Date, limit = LAST_ACTIVATION_NUDGE_BATCH_SIZE, env: NodeJS.ProcessEnv = process.env): Promise<LastActivationNudgeRecipient[]> {
+export async function findLastActivationNudgeRecipients(em: EntityManager, now: Date, limit = LAST_ACTIVATION_NUDGE_BATCH_SIZE): Promise<LastActivationNudgeRecipient[]> {
   const ago = (ms: number) => new Date(now.getTime() - ms);
   const noData = nothingArrived(now);
   const quietSince = ago(LAST_ACTIVATION_NUDGE_QUIET_MS);
@@ -158,7 +155,6 @@ export async function findLastActivationNudgeRecipients(em: EntityManager, now: 
       where "a"."created_at" <= ?
         and "a"."deleted_at" is null and "a"."record_active" = true and "a"."account_type" <> ?
         and "a"."marketing_opt_out" is null
-        ${confirmedAddressSql(env)}
         and coalesce("p"."growth_emails_enabled", true)
         and "home"."tenant_key" is not null
         and ${noRecentSetupStep.sql}
@@ -243,7 +239,7 @@ export async function sendLastActivationNudges(deps: LastActivationNudgeDeps): P
     claim: (recipient) => claimSentEmail(em, recipient.appuserKey, LAST_ACTIVATION_NUDGE_EMAIL_TYPE, nothingArrived(deps.now)),
     em,
     label: 'Last activation nudge',
-    recipients: await findLastActivationNudgeRecipients(em, deps.now, deps.limit, deps.env),
+    recipients: await findLastActivationNudgeRecipients(em, deps.now, deps.limit),
     send: (recipient) => send({
       appuserKey: recipient.appuserKey,
       emailAddress: recipient.emailAddress,

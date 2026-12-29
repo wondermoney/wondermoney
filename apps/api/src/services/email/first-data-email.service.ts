@@ -7,7 +7,6 @@ import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
 import { TenantType } from '@entity/Tenant';
 import { TransactionImportSessionStatus } from '@entity/TransactionImportSession';
 import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
-import { confirmedAddressSql } from '@service/email/confirmed-address';
 import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
 import { supportInbox } from '@service/email/email-transport';
@@ -51,8 +50,6 @@ export interface FirstDataArrival {
 
 export interface FirstDataEmailDeps {
   em: EntityManager;
-  /** Read for whether this server asks people to confirm their address; the worker's own by default. */
-  env?: NodeJS.ProcessEnv;
   limit?: number;
   now: Date;
   send?: (input: FirstDataEmailInput) => Promise<RenderedEmailOutcome>;
@@ -121,9 +118,7 @@ export async function closePassedFirstDataEmails(em: EntityManager, now: Date): 
  * The people due the first-data email at `now`: active, not the demo account, not opted out of tips
  * to get started (nor of every optional email), never sent it, and whose first bank sync or import
  * brought transactions in the last days ({@link closePassedFirstDataEmails} runs first and leaves
- * only those). On a server that asks people to confirm their address ({@link confirmedAddressSql}),
- * only to a confirmed one: a name, counts and dates should not reach somebody else's mailbox. Someone
- * who confirms before {@link FIRST_DATA_UNTIL_MS} is up still gets it.
+ * only those).
  *
  * What counts as their own data is the activation measure's rule (`docs/analytics/activation-reporting.md`):
  * booked transactions on accounts they own, and transactions in portfolios they own, in a regular
@@ -145,7 +140,7 @@ export async function closePassedFirstDataEmails(em: EntityManager, now: Date): 
  * The worker has no tenant context, so this reads every household; ownership and membership keep
  * each person's counts to their own.
  */
-export async function findFirstDataRecipients(em: EntityManager, now: Date, limit = FIRST_DATA_BATCH_SIZE, env: NodeJS.ProcessEnv = process.env): Promise<FirstDataRecipient[]> {
+export async function findFirstDataRecipients(em: EntityManager, now: Date, limit = FIRST_DATA_BATCH_SIZE): Promise<FirstDataRecipient[]> {
   const quietSince = new Date(now.getTime() - FIRST_DATA_QUIET_MS);
   const noRecentSetupStep = noSetupStepSince({ appuserKey: '"a"."appuser_key"', tenantKey: '"mine"."tenant_key"' }, quietSince, now);
   const nothingInProgress = noArrivalInProgress(now);
@@ -193,7 +188,6 @@ export async function findFirstDataRecipients(em: EntityManager, now: Date, limi
       where "a"."first_data_email_from" is not null
         and "a"."deleted_at" is null and "a"."record_active" = true and "a"."account_type" <> ?
         and "a"."marketing_opt_out" is null
-        ${confirmedAddressSql(env)}
         and coalesce("p"."growth_emails_enabled", true)
         and greatest("cash"."arrived_at", "trades"."arrived_at") <= ?
         and ${nothingInProgress.sql}
@@ -329,7 +323,7 @@ export async function sendFirstDataEmails(deps: FirstDataEmailDeps): Promise<Cla
     claim: (recipient) => claimFirstDataEmail(em, recipient),
     em,
     label: 'First data email',
-    recipients: await findFirstDataRecipients(em, now, deps.limit, deps.env),
+    recipients: await findFirstDataRecipients(em, now, deps.limit),
     send: (recipient) => send({
       appuserKey: recipient.appuserKey,
       arrival: recipient.arrival,

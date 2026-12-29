@@ -10,7 +10,6 @@ import { TenantType } from '@entity/Tenant';
 import { loadConnectionHealth } from '@service/bank-sync-alerts/bank-sync-alert-health.repository';
 import { decideBankSyncAlert } from '@service/bank-sync-alerts/bank-sync-alert-policy';
 import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
-import { confirmedAddressSql } from '@service/email/confirmed-address';
 import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
 import { supportInbox } from '@service/email/email-transport';
@@ -36,8 +35,6 @@ const NEWS_REACH_MS = 60 * DAY_MS;
 
 export interface QuietEmailDeps {
   em: EntityManager;
-  /** Read for whether this server asks people to confirm their address; the worker's own by default. */
-  env?: NodeJS.ProcessEnv;
   limit?: number;
   now: Date;
   send?: (input: QuietEmailInput) => Promise<RenderedEmailOutcome>;
@@ -82,10 +79,10 @@ const utcDay = (now: Date, daysAgo: number) => new Date(now.getTime() - daysAgo 
  * SQL: the person `a` may get the email at `now`, whatever there is to tell: active, not the demo
  * account, a known last day of use {@link QUIET_AFTER_DAYS} to {@link QUIET_UNTIL_DAYS} days ago, not
  * opted out of tips to get started (nor of every optional email), none of these emails in six
- * months, no optional email in three days, a confirmed address where the server asks for one, and
- * no bank connection of theirs that ended or was refused while an open account still hangs on it.
+ * months, no optional email in three days, and no bank connection of theirs that ended or was refused
+ * while an open account still hangs on it.
  */
-function mayGetQuietEmail(now: Date, env: NodeJS.ProcessEnv): { params: unknown[]; sql: string } {
+function mayGetQuietEmail(now: Date): { params: unknown[]; sql: string } {
   const noRecentEmail = noOptionalEmailSince(new Date(now.getTime() - QUIET_EMAIL_GAP_MS));
   return {
     params: [
@@ -99,7 +96,6 @@ function mayGetQuietEmail(now: Date, env: NodeJS.ProcessEnv): { params: unknown[
         and not exists (
           select 1 from "email_notification_preference" "p"
            where "p"."appuser_key" = "a"."appuser_key" and "p"."deleted_at" is null and "p"."growth_emails_enabled" = false)
-        ${confirmedAddressSql(env)}
         and ${noRecentEmail.sql}
         and not exists (
           select 1 from "bank_connection" "c"
@@ -129,8 +125,8 @@ function mayGetQuietEmail(now: Date, env: NodeJS.ProcessEnv): { params: unknown[
  * The worker has no tenant context, so this reads every household; ownership and membership keep
  * each person's counts to their own.
  */
-export async function findQuietRecipients(em: EntityManager, now: Date, limit = QUIET_EMAIL_BATCH_SIZE, env: NodeJS.ProcessEnv = process.env): Promise<QuietRecipient[]> {
-  const may = mayGetQuietEmail(now, env);
+export async function findQuietRecipients(em: EntityManager, now: Date, limit = QUIET_EMAIL_BATCH_SIZE): Promise<QuietRecipient[]> {
+  const may = mayGetQuietEmail(now);
   const rows = await em.getConnection().execute<RecipientRow[]>(
     `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."first_name" as "firstName", "a"."language",
             "a"."last_used_on"::text as "lastUsedOn", "a"."quiet_email_at" as "previousAt",
@@ -223,9 +219,9 @@ export async function sendQuietEmail(
  * run took it. Giving it back restores the date and leaves the row as refused, which puts the
  * person last in the next runs ({@link findQuietRecipients}).
  */
-async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now: Date, env: NodeJS.ProcessEnv): Promise<EmailClaim | null> {
+async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now: Date): Promise<EmailClaim | null> {
   const connection = em.getConnection();
-  const may = mayGetQuietEmail(now, env);
+  const may = mayGetQuietEmail(now);
   const claimed = await connection.execute<{ sentEmailKey: number }>(
     `with "taken" as (
        update "appuser" "a" set "quiet_email_at" = ? where "a"."appuser_key" = ? and ${may.sql} returning "a"."appuser_key")
@@ -254,13 +250,12 @@ async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now
 /** One run: the next {@link QUIET_EMAIL_BATCH_SIZE} people due the quiet email get it ({@link sendClaimedEmails} has what each outcome does). */
 export async function sendQuietEmails(deps: QuietEmailDeps): Promise<ClaimedEmailRun> {
   const { em, now } = deps;
-  const env = deps.env ?? process.env;
   const send = deps.send ?? sendQuietEmail;
   return sendClaimedEmails({
-    claim: (recipient) => claimQuietEmail(em, recipient, now, env),
+    claim: (recipient) => claimQuietEmail(em, recipient, now),
     em,
     label: 'Quiet email',
-    recipients: await findQuietRecipients(em, now, deps.limit, env),
+    recipients: await findQuietRecipients(em, now, deps.limit),
     send: (recipient) => send({
       appuserKey: recipient.appuserKey,
       emailAddress: recipient.emailAddress,

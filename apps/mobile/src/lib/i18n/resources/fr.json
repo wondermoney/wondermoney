@@ -1626,11 +1626,12 @@
     },
     "verifyEmail": {
       "title": "Vérifiez votre adresse e-mail pour scanner des reçus",
-      "body": "Pour lire des reçus, votre adresse e-mail doit être vérifiée. Un lien de vérification vient de vous être envoyé. Ouvrez-le, puis réessayez.",
-      "resend": "Renvoyer l’e-mail de vérification",
+      "body": "Pour lire des reçus, votre adresse e-mail doit être vérifiée. Envoyez un lien de confirmation à votre adresse, ouvrez-le, puis réessayez.",
+      "send": "Envoyer l’e-mail de confirmation",
+      "resend": "Renvoyer l’e-mail de confirmation",
       "sending": "Envoi…",
-      "sent": "E-mail de vérification envoyé. Regardez votre boîte de réception.",
-      "failed": "L’e-mail de vérification n’a pas pu être envoyé. Réessayez dans un instant."
+      "sent": "E-mail de confirmation envoyé. Regardez votre boîte de réception.",
+      "failed": "L’e-mail de confirmation n’a pas pu être envoyé. Réessayez dans un instant."
     },
     "failures": {
       "demo": "La lecture des reçus n’est pas disponible dans la démo.",
@@ -5112,12 +5113,13 @@
     },
     "verifyEmail": {
       "title": "Vérifiez votre adresse e-mail pour associer ces colonnes avec l’IA",
-      "body": "L’IA peut associer les colonnes de ce fichier une fois votre adresse e-mail vérifiée. Un lien de vérification vient de vous être envoyé. Ouvrez-le, puis réessayez l’association. Pas besoin d’envoyer à nouveau le fichier.",
-      "notYet": "Votre adresse e-mail n’est pas encore vérifiée. Ouvrez le lien, puis réessayez.",
-      "sent": "E-mail de vérification envoyé. Regardez votre boîte de réception.",
-      "failed": "L’e-mail de vérification n’a pas pu être envoyé. Réessayez dans un instant.",
+      "body": "L’IA peut associer les colonnes de ce fichier une fois votre adresse e-mail vérifiée. Envoyez un lien de confirmation à votre adresse, ouvrez-le, puis réessayez l’association. Pas besoin d’envoyer à nouveau le fichier.",
+      "notYet": "Votre adresse e-mail n’est pas encore vérifiée. Confirmez votre adresse e-mail, puis réessayez.",
+      "sent": "E-mail de confirmation envoyé. Regardez votre boîte de réception.",
+      "failed": "L’e-mail de confirmation n’a pas pu être envoyé. Réessayez dans un instant.",
       "retry": "Réessayer l’association",
-      "resend": "Renvoyer l’e-mail de vérification",
+      "send": "Envoyer l’e-mail de confirmation",
+      "resend": "Renvoyer l’e-mail de confirmation",
       "sending": "Envoi…"
     }
   },

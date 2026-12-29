@@ -9,7 +9,6 @@ import { TenantType } from '@entity/Tenant';
 import { TransactionImportSessionStatus } from '@entity/TransactionImportSession';
 import { writableAccountToPersonSql } from '@service/account/account-visibility-sql';
 import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
-import { confirmedAddressSql } from '@service/email/confirmed-address';
 import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
 import { IMPORTED_WITHIN, type ReminderMonth, reminderMonth } from '@service/email/import-reminder-window';
@@ -36,8 +35,6 @@ const MAX_UNANSWERED = 2;
 
 export interface ImportReminderDeps {
   em: EntityManager;
-  /** Read for whether this server asks people to confirm their address; the worker's own by default. */
-  env?: NodeJS.ProcessEnv;
   limit?: number;
   now: Date;
   send?: (input: ImportReminderEmailInput) => Promise<RenderedEmailOutcome>;
@@ -158,16 +155,16 @@ const isUnanswered = `not exists (
  * - it does not have the month that ended ({@link hasMonth});
  * - it was not named already in two reminders that went unanswered.
  *
- * The person is active, not the demo account, with import reminders on, a confirmed address where
- * the server asks for one, no import or sync running, no optional email in three days and no quiet
- * email in thirty, and has not been reminded this month. After two reminders in a row with no import
- * at all, or none into what they named, nothing goes until the person imports again.
+ * The person is active, not the demo account, with import reminders on, no import or sync running,
+ * no optional email in three days and no quiet email in thirty, and has not been reminded this month.
+ * After two reminders in a row with no import at all, or none into what they named, nothing goes until
+ * the person imports again.
  *
  * The worker has no tenant context, so this reads every household; membership and the write rule
  * keep each name to someone who may see it. Someone whose mailbox refused this month's reminder
  * comes last, then whoever imported most recently comes first.
  */
-export async function findImportReminderRecipients(em: EntityManager, now: Date, options: { appuserKey?: number; env?: NodeJS.ProcessEnv; limit?: number } = {}): Promise<ImportReminderRecipient[]> {
+export async function findImportReminderRecipients(em: EntityManager, now: Date, options: { appuserKey?: number; limit?: number } = {}): Promise<ImportReminderRecipient[]> {
   const month = reminderMonth(now);
   if (!month) return [];
   const { appuserKey } = options;
@@ -211,7 +208,6 @@ export async function findImportReminderRecipients(em: EntityManager, now: Date,
         and not exists (
           select 1 from "email_notification_preference" "p"
            where "p"."appuser_key" = "a"."appuser_key" and "p"."deleted_at" is null and "p"."import_reminders_enabled" = false)
-        ${confirmedAddressSql(options.env ?? process.env)}
         and ("a"."quiet_email_at" is null or "a"."quiet_email_at" <= ?)
         and ${noRecentEmail.sql}
         and ${nothingInProgress.sql}
@@ -269,9 +265,9 @@ export async function sendImportReminderEmail(
  * read again here, and those are the ones the email names. Giving it back forgets the accounts and
  * leaves the row as refused, which puts the person last in the next runs.
  */
-async function claimImportReminder(em: EntityManager, recipient: ImportReminderRecipient, now: Date, month: ReminderMonth, env?: NodeJS.ProcessEnv): Promise<EmailClaim | null> {
+async function claimImportReminder(em: EntityManager, recipient: ImportReminderRecipient, now: Date, month: ReminderMonth): Promise<EmailClaim | null> {
   const connection = em.getConnection();
-  const [due] = await findImportReminderRecipients(em, now, { appuserKey: recipient.appuserKey, env });
+  const [due] = await findImportReminderRecipients(em, now, { appuserKey: recipient.appuserKey });
   if (!due) return null;
   recipient.accounts = due.accounts;
   const claimed = await connection.execute<{ sentEmailKey: number }>(
@@ -305,14 +301,14 @@ async function claimImportReminder(em: EntityManager, recipient: ImportReminderR
 
 /** One run: the next {@link IMPORT_REMINDER_BATCH_SIZE} people due the reminder get it ({@link sendClaimedEmails} has what each outcome does). */
 export async function sendImportReminders(deps: ImportReminderDeps): Promise<ClaimedEmailRun> {
-  const { em, env, now } = deps;
+  const { em, now } = deps;
   const month = reminderMonth(now);
   const send = deps.send ?? sendImportReminderEmail;
   return sendClaimedEmails({
-    claim: (recipient) => month ? claimImportReminder(em, recipient, now, month, env) : Promise.resolve(null),
+    claim: (recipient) => month ? claimImportReminder(em, recipient, now, month) : Promise.resolve(null),
     em,
     label: 'Import reminder',
-    recipients: await findImportReminderRecipients(em, now, { env, limit: deps.limit }),
+    recipients: await findImportReminderRecipients(em, now, { limit: deps.limit }),
     send: (recipient) => send({
       accounts: recipient.accounts,
       appuserKey: recipient.appuserKey,

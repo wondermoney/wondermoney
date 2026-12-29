@@ -56,7 +56,7 @@ flowchart LR
 | Looks before signing up | "Try the demo" opens the example account | Five screens: what it does, budgets, privacy, goals, "Save your setup" | [Intro before sign-up](#intro-before-sign-up-mobile) |
 | Explores the example | Can look at everything and change nothing | The same | [Demo banner](#demo-banner) |
 | Was invited | The invitation opens a page with their email filled in | The link opens the same web page | [Household invitation](#household-invitation) |
-| Signs up | Email and password, Google or single sign-on | Those, or Apple | [Confirm your address](#confirm-your-address), only on servers that ask for it |
+| Signs up | Email and password, Google or single sign-on | Those, or Apple | None |
 
 ### 2. Sign-up to first data
 
@@ -303,7 +303,7 @@ flowchart TD
 | A support inbox (`SUPPORT_EMAIL`) | Emails do not invite a reply, the team alerts are only logged, and the feedback form is not offered |
 | File storage | Statement import is not offered, so the reminders leave that step out and the import reminder never goes. A data export downloads straight away and sends no email |
 | A push setup | Nothing to set up: push is always available, and off until a person turns a category on |
-| Email confirmation (`AI_REQUIRES_VERIFIED_EMAIL`) | No confirmation email at sign-up. Where it is on, the tips and the import reminder go only to confirmed addresses, and AI features wait for it |
+| Email confirmation (`AI_REQUIRES_VERIFIED_EMAIL`) | AI features do not wait for a confirmed address. Even where it is on, no confirmation email goes at sign-up and the tips and import reminder do not wait for it; confirmation is only requested when an unverified account uses an AI feature |
 | The scheduler | None of the timed messages go |
 
 A self-hosted server also shows the [first server setup](#first-server-setup-web) page, and never
@@ -375,7 +375,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Message | Why | When |
 |---|---|---|
 | [Welcome](#welcome) | Say the account is ready and how to start | At sign-up |
-| [Confirm your address](#confirm-your-address) | Prove the address is theirs | At sign-up, on servers that ask |
+| [Confirm your address](#confirm-your-address) | Prove the address is theirs | On request |
 | [Password reset](#password-reset) | Let them back in | On request |
 | [Security emails](#security-emails) | Warn of a change to how they sign in | At once |
 | [Data export ready](#data-export-ready) | Their file is waiting | When it is done |
@@ -404,9 +404,9 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Field | |
 |---|---|
 | Purpose | Check that the address belongs to the person |
-| Audience and conditions | At sign-up with a password, only on servers that ask for it (`AI_REQUIRES_VERIFIED_EMAIL`). On any server, someone who presses "resend" on the notice that asks them to confirm |
-| Timing and frequency | At once, and again on each resend |
-| Never when | At sign-up on a server that does not ask |
+| Audience and conditions | Someone with an unverified address who presses "Send confirmation email" (or "Resend") on the notice shown when they use an AI feature on a server with `AI_REQUIRES_VERIFIED_EMAIL`, or who reconnects an older account |
+| Timing and frequency | At once, on each request |
+| Never when | Automatically at sign-up (even when `AI_REQUIRES_VERIFIED_EMAIL` is on) |
 | Consent | None needed: about the account |
 | Action | Confirm email address |
 | Languages | All four |
@@ -552,7 +552,7 @@ account.
 | Purpose | Help someone who signed up and has no data yet, with the step that fits where they stopped |
 | Audience and conditions | Signed up between one hour and four days ago, may change the household, and nobody in it has a bank account linked, a transaction or a linked portfolio. One of three versions: **the bank key is waiting** (they made a key, did not activate it, and need one); **first transactions** (accounts added by hand, all empty); **first account** (no accounts) |
 | Timing and frequency | Checked every 15 minutes, and not while they were setting something up in the last hour, asking for the [bank key setup link](#bank-key-setup-link) included. Once ever, whichever version |
-| Never when | A household viewer; the demo; the address is not confirmed on a server that asks |
+| Never when | A household viewer; the demo |
 | Consent | Email category `GROWTH`, on by default |
 | Action | Continue the key setup; or open the account, import or add a transaction; or connect a bank, import or add an account. "Import" is left out without file storage |
 | Languages | All four |
@@ -566,7 +566,7 @@ account.
 | Purpose | One last offer of help, leading with importing a statement |
 | Audience and conditions | Got the first reminder two to five days ago, signed up at least three days ago, and still sees no transaction or trade, their own or shared with them |
 | Timing and frequency | Checked every 15 minutes, after an hour without setting anything up. Once ever |
-| Never when | They ever had data of their own, even if deleted; a sync or import is running; a household viewer; the demo; the address is not confirmed on a server that asks |
+| Never when | They ever had data of their own, even if deleted; a sync or import is running; a household viewer; the demo |
 | Consent | Email category `GROWTH`, on by default |
 | Action | Import a statement, or get started |
 | Languages | All four |
@@ -580,7 +580,7 @@ account.
 | Purpose | Tell someone who left while the data was loading that it has arrived: how many transactions, in how many accounts, since when. Never an amount |
 | Audience and conditions | Their first bank sync or their own import brought transactions or trades |
 | Timing and frequency | At least an hour after the last row arrived and after an hour with no activity the server recorded; at most four days after the first data. Once ever |
-| Never when | They had data before; everything was typed by hand; the demo; the address is not confirmed on a server that asks |
+| Never when | They had data before; everything was typed by hand; the demo |
 | Consent | Email category `GROWTH`, on by default |
 | Action | See your transactions, or your portfolio |
 | Languages | All four |
@@ -594,7 +594,7 @@ account.
 | Purpose | Give someone who stopped coming a reason to look: how many transactions arrived since. Never an amount or a name |
 | Audience and conditions | Last used the web app, the mobile app or the API 21 to 35 days ago, and their own accounts have new transactions since |
 | Timing and frequency | Checked every day at 14:30 Lisbon. At most once every six months |
-| Never when | Another optional email in the last three days; nothing new; one of their bank connections needs them; a household viewer; the demo; the address is not confirmed on a server that asks; the server does not know when they last came |
+| Never when | Another optional email in the last three days; nothing new; one of their bank connections needs them; a household viewer; the demo; the server does not know when they last came |
 | Consent | Email category `GROWTH`, on by default. The day of last use is kept only while this category is on |
 | Action | See your transactions |
 | Languages | All four |
@@ -608,7 +608,7 @@ account.
 | Purpose | Remind someone who keeps an account by importing that last month is missing. Names the accounts, never an amount |
 | Audience and conditions | They were the last to import into the account, within three months; they may still change it; it is open, not a credit card and has no working bank connection; and it does not have the month that ended |
 | Timing and frequency | 15:30 Lisbon on the 4th to the 8th. At most once a month. Stops after two without an import, until they import again |
-| Never when | Another optional email in the last three days; a "while you were away" email in the last 30; an import or sync running; the server has no file storage; the demo; the address is not confirmed on a server that asks |
+| Never when | Another optional email in the last three days; a "while you were away" email in the last 30; an import or sync running; the server has no file storage; the demo |
 | Consent | Email category `IMPORT_REMINDERS`, on by default |
 | Action | Import the statement, one link per account |
 | Languages | All four |
@@ -1176,15 +1176,15 @@ accounts.
 
 | Field | |
 |---|---|
-| Purpose | Say why an AI feature did not run, and send the link again |
-| Audience and conditions | They used an AI feature with an address not yet confirmed, on a server that asks. On the web: the assistant, receipt reading and imports. On mobile: imports |
+| Purpose | Say why an AI feature did not run, and send a confirmation link on request |
+| Audience and conditions | They used an AI feature with an address not yet confirmed, on a server that asks. On the web: the assistant, receipt reading and imports. On mobile: receipt reading and imports |
 | Timing and frequency | Where they were, each time, until confirmed |
 | Never when | The server does not ask |
 | Consent | None asked |
-| Action | [Resend the email](#confirm-your-address); in an import, match the columns again |
+| Action | [Send or resend the email](#confirm-your-address); in an import, match the columns again |
 | Languages | All four |
 | How we know it works | Not measured |
-| Code | `apps/web/components/auth/EmailVerificationNotice.tsx`, `apps/mobile/src/features/imports/column-match-notice.tsx` |
+| Code | `apps/web/components/auth/EmailVerificationNotice.tsx`, `apps/mobile/src/features/imports/column-match-notice.tsx`, `apps/mobile/src/features/transactions/transaction-ocr-screen.tsx` |
 
 #### AI allowance notice
 

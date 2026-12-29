@@ -33,11 +33,10 @@ export async function handleActivationNudgeJob(deps: {
   }
   const shared = {
     em: deps.em ?? DI.em,
-    env,
     importAvailable: resolveStorageConfig(env) !== null,
     ...(deps.spacingMs === undefined ? {} : { spacingMs: deps.spacingMs }),
   };
-  const first = await sendActivationNudges({ ...shared, now: deps.now ?? new Date(), ...(deps.send ? { send: deps.send } : {}) });
+  const first = await sendActivationNudges({ ...shared, env, now: deps.now ?? new Date(), ...(deps.send ? { send: deps.send } : {}) });
   log.info({ ...first, queue: ACTIVATION_NUDGE_QUEUE }, 'Activation nudge run finished');
   // Its own time: the first can take minutes.
   const last = await sendLastActivationNudges({ ...shared, now: deps.now ?? new Date(), ...(deps.sendLast ? { send: deps.sendLast } : {}) });

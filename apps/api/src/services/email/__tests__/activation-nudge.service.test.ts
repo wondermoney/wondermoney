@@ -235,15 +235,17 @@ describe('the activation nudge', () => {
     expect(provider.sent.map((input) => input.appuserKey)).toEqual([household.appuser.appuserKey]);
   });
 
-  it('reaches an address nobody confirmed, unless the server asks people to confirm it', async () => {
+  it('reaches an address nobody confirmed, even when AI requires a verified email', async () => {
     const em = db.em();
     const unconfirmed = await newcomer(em, 2.5, false);
     const provider = acceptingProvider();
 
-    await run(provider.send, NOW, { AI_REQUIRES_VERIFIED_EMAIL: 'true' });
-    expect(provider.sent).toEqual([]);
-
-    await run(provider.send);
+    vi.stubEnv('AI_REQUIRES_VERIFIED_EMAIL', 'true');
+    try {
+      await run(provider.send, NOW, { AI_REQUIRES_VERIFIED_EMAIL: 'true' });
+    } finally {
+      vi.unstubAllEnvs();
+    }
     expect(provider.sent.map((input) => input.appuserKey)).toEqual([unconfirmed.appuser.appuserKey]);
   });
 

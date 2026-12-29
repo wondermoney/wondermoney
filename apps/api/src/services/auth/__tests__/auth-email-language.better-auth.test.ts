@@ -5,9 +5,9 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The real better-auth, against a real database built from the migrations (its `better_auth`
-// schema has no entities). Its pool reads `DB_*` and `sendOnSignUp` reads
-// `AI_REQUIRES_VERIFIED_EMAIL` when the module is first imported, so it is imported only once the
-// test database exists. Mail leaves through a captured transport instead of the log driver.
+// schema has no entities). Its pool reads `DB_*` when the module is first imported, so it is
+// imported only once the test database exists. Mail leaves through a captured transport instead of
+// the log driver.
 vi.unmock('@service/auth/better-auth');
 
 const sent = vi.hoisted(() => [] as { html: string; subject: string; text: string; to: string }[]);
@@ -32,9 +32,10 @@ type BetterAuthModule = typeof import('@service/auth/better-auth');
 const APP = 'https://app.example.test';
 
 /*
- * The password-reset and verification emails better-auth sends, end to end: they go out in the
- * account's language with their link landing on the app in its locale, a sign-up is mailed in the
- * sign-up page's language before its account exists, and an address with no account gets the same
+ * The password-reset and verification emails better-auth sends, end to end: sign-up sends no
+ * verification email even when AI requires a verified address; on-demand verification and password
+ * reset go out in the account's language with their link landing on the app in its locale (or the
+ * request's page language before an account exists), and an address with no account gets the same
  * answer and no email. Needs a real server (`TEST_POSTGRES_URL`).
  */
 describe.runIf(process.env['TEST_POSTGRES_URL'])('auth emails in the account language', () => {
@@ -147,12 +148,17 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('auth emails in the account lan
     expect(linkIn(sentEmail(1)).searchParams.get('callbackURL')).toBe('wondermoney://reset-password');
   });
 
-  it("mails a sign-up its verification link in the sign-up page's language before its account exists", async () => {
+  it("sends no verification email at sign-up even when AI requires one, and mails on-demand verification in the page's language before an account exists", async () => {
     const email = `${randomUUID()}@example.test`;
 
-    const response = await post('/sign-up/email', { callbackURL: `${APP}/es`, email, name: 'ana', password: 'correct horse battery staple' });
+    const signUp = await post('/sign-up/email', { callbackURL: `${APP}/es`, email, name: 'ana', password: 'correct horse battery staple' });
 
-    expect(response.status).toBe(200);
+    expect(signUp.status).toBe(200);
+    expect(sent).toHaveLength(0);
+
+    const requested = await post('/send-verification-email', { callbackURL: `${APP}/es`, email });
+
+    expect(requested.status).toBe(200);
     expect(sent).toHaveLength(1);
     expect(languageOf(sentEmail(0))).toBe('es');
     const link = linkIn(sentEmail(0));
@@ -165,6 +171,8 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('auth emails in the account lan
     const email = `${randomUUID()}@example.test`;
     const destination = `${APP}/es`;
     await post('/sign-up/email', { callbackURL: destination, email, name: 'Ana', password: 'correct horse battery staple' });
+    expect(sent).toHaveLength(0);
+    await post('/send-verification-email', { callbackURL: destination, email });
     const link = linkIn(sentEmail(0));
     const path = `${link.pathname}${link.search}`;
     const verified = async () => {
@@ -194,8 +202,13 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('auth emails in the account lan
     expect(await verified()).toBe(true);
   });
 
-  it('mails a sign-up with no page locale in English, landing on the app', async () => {
-    const response = await post('/sign-up/email', { email: `${randomUUID()}@example.test`, name: 'ana', password: 'correct horse battery staple' });
+  it('mails an on-demand verification with no page locale in English, landing on the app', async () => {
+    const email = `${randomUUID()}@example.test`;
+    const signUp = await post('/sign-up/email', { email, name: 'ana', password: 'correct horse battery staple' });
+    expect(signUp.status).toBe(200);
+    expect(sent).toHaveLength(0);
+
+    const response = await post('/send-verification-email', { email });
 
     expect(response.status).toBe(200);
     expect(languageOf(sentEmail(0))).toBe('en');

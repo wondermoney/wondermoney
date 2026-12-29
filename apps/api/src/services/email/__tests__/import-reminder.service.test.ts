@@ -82,7 +82,7 @@ describe('the import reminder', () => {
   // From the migrations: logins live in better-auth's own table, which has no entity.
   const db = useTestDatabase({ schema: 'migrations' });
   const sql = (query: string, params: unknown[] = []) => db.em().getConnection().execute<Record<string, unknown>[]>(query, params);
-  const run = (send: Send, now = NOW, options: { env?: NodeJS.ProcessEnv; limit?: number } = {}) => sendImportReminders({ em: db.em(), env: {}, now, send, spacingMs: 0, ...options });
+  const run = (send: Send, now = NOW, options: { limit?: number } = {}) => sendImportReminders({ em: db.em(), now, send, spacingMs: 0, ...options });
   const reminders = (appuser: Appuser) => db.em().fork().count(ImportReminder, { appuserKey: { appuserKey: appuser.appuserKey } });
   const sentRow = (appuser: Appuser, month = '2026-12') => db.em().fork().findOne(SentEmail, { appuser: { appuserKey: appuser.appuserKey }, emailType: `import-reminder:${month}` });
 
@@ -454,18 +454,27 @@ describe('the import reminder', () => {
     expect(provider.told()).toEqual([[otherOff.appuser.appuserKey, [otherOff.account.accountKey]]]);
   });
 
-  it('goes only to a confirmed address on a server that asks for one', async () => {
+  it('reaches an unconfirmed address even when AI requires a verified email', async () => {
     const em = db.em();
     const login = ({ emailAddress, externalUserId }: Appuser, confirmed: boolean) =>
       sql('insert into "better_auth"."user" ("id", "name", "email", "emailVerified") values (?, ?, ?, ?)', [externalUserId, 'Owner', emailAddress, confirmed]);
-    await login((await behind(em)).appuser, false);
+    const unconfirmed = await behind(em);
+    await login(unconfirmed.appuser, false);
     const confirmed = await behind(em);
     await login(confirmed.appuser, true);
     const provider = acceptingProvider();
 
-    await run(provider.send, NOW, { env: { AI_REQUIRES_VERIFIED_EMAIL: 'true' } });
+    vi.stubEnv('AI_REQUIRES_VERIFIED_EMAIL', 'true');
+    try {
+      await run(provider.send, NOW);
+    } finally {
+      vi.unstubAllEnvs();
+    }
 
-    expect(provider.told()).toEqual([[confirmed.appuser.appuserKey, [confirmed.account.accountKey]]]);
+    expect(provider.told()).toEqual([
+      [unconfirmed.appuser.appuserKey, [unconfirmed.account.accountKey]],
+      [confirmed.appuser.appuserKey, [confirmed.account.accountKey]],
+    ]);
   });
 
   it('keeps three days from another optional email, and thirty from the email to someone gone quiet', async () => {

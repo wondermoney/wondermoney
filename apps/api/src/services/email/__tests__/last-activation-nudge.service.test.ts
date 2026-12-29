@@ -46,7 +46,7 @@ describe('the last activation reminder', () => {
   // From the migrations: whether an address is verified lives in better-auth's own table, which has no entity.
   const db = useTestDatabase({ schema: 'migrations' });
   const sql = (query: string, params: unknown[] = []) => db.em().getConnection().execute<Record<string, number>[]>(query, params);
-  const run = (send: Send, now = NOW, env: NodeJS.ProcessEnv = {}) => sendLastActivationNudges({ em: db.em(), env, importAvailable: true, now, send, spacingMs: 0 });
+  const run = (send: Send, now = NOW) => sendLastActivationNudges({ em: db.em(), importAvailable: true, now, send, spacingMs: 0 });
 
   /** `appuser` signed up `signedUpAgo` before {@link NOW} and was sent the first reminder an hour later, unless told otherwise. */
   async function reminded(appuser: Appuser, { firstAgo, firstType = 'activation-nudge:v2', signedUpAgo = 3.5 * DAY_MS, status = 'sent', verified = true }: { firstAgo?: null | number; firstType?: string; signedUpAgo?: number; status?: string; verified?: boolean } = {}): Promise<void> {
@@ -336,17 +336,19 @@ describe('the last activation reminder', () => {
     expect(provider.sent).toEqual([]);
   });
 
-  it('goes only to a confirmed address where the server asks for one', async () => {
+  it('reaches an unconfirmed address even when AI requires a verified email', async () => {
     const em = db.em();
     const unconfirmed = await newcomer(em, { verified: false });
     const confirmed = await newcomer(em);
     const provider = acceptingProvider();
 
-    await run(provider.send, NOW, { AI_REQUIRES_VERIFIED_EMAIL: 'true' });
-    expect(provider.recipients()).toEqual([confirmed.appuser.appuserKey]);
-
-    await run(provider.send);
-    expect(provider.recipients()).toEqual([confirmed.appuser.appuserKey, unconfirmed.appuser.appuserKey]);
+    vi.stubEnv('AI_REQUIRES_VERIFIED_EMAIL', 'true');
+    try {
+      await run(provider.send, NOW);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(provider.recipients().toSorted((a, b) => a - b)).toEqual([unconfirmed.appuser.appuserKey, confirmed.appuser.appuserKey].toSorted((a, b) => a - b));
   });
 
   it('waits an hour after the last setup step or work on an import', async () => {

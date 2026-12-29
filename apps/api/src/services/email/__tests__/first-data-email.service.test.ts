@@ -51,7 +51,7 @@ describe('the first-data email', () => {
     if (row?.['key'] === undefined) throw new Error('The insert returned no key');
     return row['key'];
   };
-  const run = (send: Send, now = NOW, env: NodeJS.ProcessEnv = {}) => sendFirstDataEmails({ em: db.em(), env, now, send, spacingMs: 0 });
+  const run = (send: Send, now = NOW) => sendFirstDataEmails({ em: db.em(), now, send, spacingMs: 0 });
 
   /** The email may go to `appuser` for data that arrived since `from` (two days before {@link NOW}, unless told). */
   const openFrom = (appuser: Appuser, from = ago(2 * DAY_MS)) => sql('update "appuser" set "first_data_email_from" = ? where "appuser_key" = ?', [from, appuser.appuserKey]);
@@ -388,50 +388,24 @@ describe('the first-data email', () => {
     expect(provider.recipients()).toEqual([otherOff.appuser.appuserKey]);
   });
 
-  describe('on a server that asks people to confirm their address', () => {
-    const ASKS = { AI_REQUIRES_VERIFIED_EMAIL: 'true' };
-    /** The login behind `appuser`, its address confirmed or not. */
+  it('reaches an unconfirmed address even when AI requires a verified email', async () => {
+    const em = db.em();
     const login = ({ emailAddress, externalUserId }: Appuser, confirmed: boolean) =>
       sql('insert into "better_auth"."user" ("id", "name", "email", "emailVerified") values (?, ?, ?, ?)', [externalUserId, 'Owner', emailAddress, confirmed]);
+    const unconfirmed = await firstSync(em);
+    await login(unconfirmed.appuser, false);
+    const confirmed = await firstSync(em);
+    await login(confirmed.appuser, true);
+    const provider = acceptingProvider();
 
-    it('waits for the address to be confirmed, and goes once it is, within the four days', async () => {
-      const em = db.em();
-      const unconfirmed = await firstSync(em);
-      await login(unconfirmed.appuser, false);
-      const confirmed = await firstSync(em);
-      await login(confirmed.appuser, true);
-      await firstSync(em); // No login: nothing confirmed.
-      const provider = acceptingProvider();
+    vi.stubEnv('AI_REQUIRES_VERIFIED_EMAIL', 'true');
+    try {
+      await run(provider.send, NOW);
+    } finally {
+      vi.unstubAllEnvs();
+    }
 
-      await run(provider.send, NOW, ASKS);
-      expect(provider.recipients()).toEqual([confirmed.appuser.appuserKey]);
-
-      await sql('update "better_auth"."user" set "emailVerified" = true');
-      await run(provider.send, after(2 * DAY_MS), ASKS);
-      expect(provider.recipients()).toEqual([confirmed.appuser.appuserKey, unconfirmed.appuser.appuserKey]);
-    });
-
-    it('does not go to an address confirmed only after the four days', async () => {
-      const home = await firstSync(db.em());
-      await login(home.appuser, false);
-      const provider = acceptingProvider();
-      await run(provider.send, NOW, ASKS);
-
-      await sql('update "better_auth"."user" set "emailVerified" = true');
-      await run(provider.send, after(5 * DAY_MS), ASKS);
-
-      expect(provider.sent).toEqual([]);
-    });
-
-    it('goes to an unconfirmed address on a server that does not ask', async () => {
-      const home = await firstSync(db.em());
-      await login(home.appuser, false);
-      const provider = acceptingProvider();
-
-      await run(provider.send);
-
-      expect(provider.recipients()).toEqual([home.appuser.appuserKey]);
-    });
+    expect(provider.recipients()).toEqual([unconfirmed.appuser.appuserKey, confirmed.appuser.appuserKey]);
   });
 
   describe('waits', () => {

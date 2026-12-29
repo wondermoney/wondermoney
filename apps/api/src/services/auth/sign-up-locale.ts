@@ -13,15 +13,14 @@ export function acceptLanguageLocale(header: null | string | undefined): SignupR
 }
 
 /**
- * An email/password sign-up that names no `callbackURL` gets the app's page in the language its
- * `Accept-Language` asks for, `<appUrl>/<locale>`: the callback the web sign-up form sends.
+ * A sign-up or verification-email request that names no `callbackURL` gets the app's page in the
+ * language its `Accept-Language` asks for, `<appUrl>/<locale>`: the callback the web app sends.
  *
- * The verification email better-auth sends at sign-up goes out before the account exists, so its
- * language and the page its link lands on come from that callback's locale. The mobile app has no
- * web page to name, so it sends its app language as `Accept-Language`, and its first email and
- * landing page match a web sign-up's. The callback is built here from the app's own URL, never
- * from the request, and a callback the client did send is kept as it is (better-auth checks it
- * against the trusted origins). Without a supported language, nothing changes.
+ * When a verification email goes out before an `Appuser` row exists (or without a client callback),
+ * its language and the page its link lands on come from that callback's locale. The callback is
+ * built here from the app's own URL, never from the request, and a callback the client did send is
+ * kept as it is (better-auth checks it against the trusted origins). Without a supported language,
+ * nothing changes.
  */
 export const signUpLocale = ({ appUrl }: { appUrl: string }): BetterAuthPlugin => {
   const base = appUrl.replace(/\/$/u, '');
@@ -34,7 +33,7 @@ export const signUpLocale = ({ appUrl }: { appUrl: string }): BetterAuthPlugin =
             const locale = body && !body.callbackURL ? acceptLanguageLocale(ctx.headers?.get('accept-language')) : undefined;
             return Promise.resolve(locale ? { context: { body: { ...body, callbackURL: `${base}/${locale}` } } } : undefined);
           }),
-          matcher: (context) => context.path === '/sign-up/email',
+          matcher: (context) => context.path === '/sign-up/email' || context.path === '/send-verification-email',
         },
       ],
     },
