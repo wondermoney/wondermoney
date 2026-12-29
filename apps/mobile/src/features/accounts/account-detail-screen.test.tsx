@@ -60,6 +60,21 @@ jest.mock('victory-native', () => ({
 }))
 
 describe('AccountDetailScreen', () => {
+  it('shows the expected balance right under the bank\u2019s, in the same currency, and opens its entries', async () => {
+    const entry = { amount: -20, description: 'Lunch', merchantName: null, transactionDate: '2026-12-28T12:00:00.000Z', transactionKey: 9 }
+    const onOpenExpectedEntry = jest.fn()
+    const { view } = await renderScreen({ status: 'loaded', data: { ...openBanking, expectedBalance: { appuserCurrencyBalance: 72.2, balance: 80, entries: [entry] } } }, { onOpenExpectedEntry })
+    expect(view.getByTestId('account-balance')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: `Expected balance, ${formatCurrency(72.2, { locale: 'en', currency: 'EUR' })}` }))
+    await fireEvent.press(view.getByTestId('expected-balance-entry'))
+    expect(onOpenExpectedEntry).toHaveBeenCalledWith(entry)
+  })
+
+  it('shows no expected balance when there is none', async () => {
+    const { view } = await renderScreen({ status: 'loaded', data: { ...openBanking, expectedBalance: null } })
+    expect(view.queryByTestId('account-expected-balance')).toBeNull()
+  })
+
   it('shows a card’s remaining installment commitment and its plans', async () => {
     const onOpenInstallmentPlan = jest.fn()
     const plan = { installmentPlanKey: 11, accountKey: 42, currency: 'USD', description: 'Laptop', purchaseDate: '2026-08-20', totalAmount: 100, installmentCount: 4, paidCount: 2, paidAmount: 50, remainingCount: 2, remainingAmount: 50 }

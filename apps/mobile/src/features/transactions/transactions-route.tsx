@@ -23,17 +23,15 @@ import { SplitWithGroupScreen } from '@/features/expense-groups/split-with-group
 import { useGroupAccess } from '@/features/expense-groups/use-group-access'
 import { useTranslation } from 'react-i18next'
 
-import { localCalendarDay, localDayRange } from '@/lib/dates/transaction-date'
-
-import type { LinkedTransactionDto } from './reimbursements-contract'
 import { classifyReimbursementFailure } from './reimbursements-view-model'
 import { TransactionMatchScreen } from './transaction-match-screen'
 import { TransactionReimbursementScreen } from './transaction-reimbursement-screen'
 import type { TransactionFilters, TransactionSplitLineRequest, TransferEditDraft } from './transactions-contract'
-import { firstParam, focusParam, initialFilters, type TransactionsRouteParams } from './transactions-link'
+import { firstParam, focusParam, initialFilters, transactionHref, type TransactionsRouteParams } from './transactions-link'
 import { type BulkDeleteOutcome, type BulkScope, type DeleteOneResult, TransactionsScreen, type ReviewResult, type TransactionsFreshness, type TransactionsViewState, type UnlinkReimbursementResult } from './transactions-screen'
 import { mapTransactions, type TransactionViewModel } from './transactions-view-model'
 import { hasRealTransaction } from './real-transactions'
+import { useAnswerBankWait } from './use-answer-bank-wait'
 import { useEditTransactionAmount } from './use-edit-transaction-amount'
 import { useEditTransactionAttribution } from './use-edit-transaction-attribution'
 import { useEditTransactionTransfer } from './use-edit-transaction-transfer'
@@ -62,26 +60,9 @@ function classifyResult(error: unknown, blockAccess: (state: 'mfa-required') => 
   // The bank changed its date since the row was loaded, or it is still yesterday for the server.
   if (error.code === 'http' && error.serverCode === 'transaction_date_too_far') return 'date-too-far'
   if (error.code === 'http' && error.serverCode === 'transaction_date_in_future') return 'date-in-future'
+  // It was matched, or its account lost its bank, since the row was loaded.
+  if (error.code === 'http' && error.serverCode === 'transaction_not_waiting') return 'not-waiting'
   return 'error'
-}
-
-/**
- * Where the other side of a reimbursement link is shown: its account's ledger (all accounts when
- * the API did not say which), on its own day, opened on it.
- */
-export function linkedTransactionHref(linked: LinkedTransactionDto): Href {
-  const params: Record<string, string> = { focus: String(linked.transactionKey) }
-  const day = linked.transactionDate ? localCalendarDay(linked.transactionDate) : null
-  if (day) {
-    try {
-      Object.assign(params, localDayRange(day, day))
-    } catch {
-      // An unreadable date opens the ledger's usual range; the row may then not be in it.
-    }
-  }
-  return linked.accountKey
-    ? { pathname: '/accounts/[accountId]/transactions', params: { ...params, accountId: String(linked.accountKey) } } as Href
-    : { pathname: '/accounts/transactions', params } as Href
 }
 
 export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean }) {
@@ -114,6 +95,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const deletion = useDeleteTransactions()
   const amountMutation = useEditTransactionAmount()
   const saveOpeningBalance = useOpeningBalance()
+  const bankWaitMutation = useAnswerBankWait()
   const transferMutation = useEditTransactionTransfer()
   const attributionMutation = useEditTransactionAttribution()
   const setSplits = useSetTransactionSplits()
@@ -230,6 +212,15 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     }
   }
 
+  const runAnswerBankWait = async (transactionId: number, included: boolean): Promise<ReviewResult> => {
+    try {
+      await bankWaitMutation.mutateAsync({ transactionId, included })
+      return 'success'
+    } catch (error) {
+      return classifyResult(error, blockAccess)
+    }
+  }
+
   const runSaveSplit = async (transactionId: number, lines: readonly TransactionSplitLineRequest[]): Promise<ReviewResult> => {
     try {
       await setSplits.mutateAsync({ transactionId, lines })
@@ -293,7 +284,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     categories={categoryState}
     accountCount={accountsQuery.data?.accounts.length}
     hasAnyTransactions={hasAnyTransactions}
-    pending={mutation.isPending || deletion.bulk.isPending || deletion.single.isPending || amountMutation.isPending || transferMutation.isPending || attributionMutation.isPending || setSplits.isPending || removeSplits.isPending || unlinkReimbursement.isPending}
+    pending={mutation.isPending || deletion.bulk.isPending || deletion.single.isPending || amountMutation.isPending || transferMutation.isPending || attributionMutation.isPending || bankWaitMutation.isPending || setSplits.isPending || removeSplits.isPending || unlinkReimbursement.isPending}
     accountName={accountName}
     perAccount={perAccount}
     lead={perAccount ? undefined : lead}
@@ -325,10 +316,11 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     onSaveSplit={runSaveSplit}
     onRemoveSplit={runRemoveSplit}
     onMatchBank={setMatchRow}
+    onAnswerBankWait={runAnswerBankWait}
     onMarkReimbursement={(row) => setReimburseId(row.id)}
     onSplitWithGroup={groupAccess.canWrite ? (row) => setGroupShareId(row.id) : undefined}
     onUnlinkReimbursement={runUnlinkReimbursement}
-    onOpenTransaction={(linked) => router.push(linkedTransactionHref(linked))}
+    onOpenTransaction={(linked) => router.push(transactionHref(linked))}
     focusTransactionId={focusTransactionId}
     readOnlyAccountIds={readOnlyAccountIds}
     members={members}

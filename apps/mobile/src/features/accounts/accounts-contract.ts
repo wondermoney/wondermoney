@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { accountAttributionSchema } from '../household/member-attribution'
 import { fxRateDateSchema, fxStatusSchema } from '../../lib/api/fx-status'
 import { readEndpoint, tolerantEnum, writeEndpoint } from '../../lib/api/runtime-schema'
+import { onDeviceCalendar } from '../../lib/dates/transaction-date'
 
 const currencySchema = z.object({
   code: z.string().regex(/^[A-Z]{3}$/),
@@ -43,6 +44,24 @@ export const creditCardSettingsSchema = z.object({
 })
 
 export type CreditCardSettingsDto = z.infer<typeof creditCardSettingsSchema>
+
+/**
+ * A bank account's balance with the entries typed on it that the bank has not sent yet. `balance` and
+ * each `amount` are signed, in the account's currency, and the bank's `balance` plus the amounts is
+ * `balance`; `appuserCurrencyBalance` is in the owner's currency, null without a rate.
+ */
+export const expectedBalanceSchema = z.object({
+  appuserCurrencyBalance: z.number().finite().nullable(),
+  balance: z.number().finite(),
+  entries: z.array(z.object({
+    amount: z.number().finite(),
+    description: z.string().nullish(),
+    merchantName: z.string().nullish(),
+    transactionDate: z.string(),
+    transactionKey: z.number().int().positive(),
+  })),
+})
+export type ExpectedBalanceDto = z.infer<typeof expectedBalanceSchema>
 
 /**
  * The caller's access to an account (#95): `owner` owns it, `write` may change it and its
@@ -94,6 +113,8 @@ const accountSummaryObjectSchema = z.object({
   // The account type's key ('CHECKING', 'CREDIT_CARD', 'MORTGAGE', …) for the row's glyph when there
   // is no institution logo. Optional: older APIs don't send it.
   accountType: z.string().max(255).nullish().catch(null),
+  // Null when it is no different from `balance`, or on an older API. A malformed one shows nothing.
+  expectedBalance: expectedBalanceSchema.nullish().catch(null),
   // How `appuserCurrencyBalance` was converted; optional, an older API doesn't send them.
   fxStatus: fxStatusSchema,
   fxRateDate: fxRateDateSchema,
@@ -248,13 +269,14 @@ export function parseAccountId(value: unknown): number | null {
   return isValidAccountId(parsed) ? parsed : null
 }
 
+/** With the device's time zone: an entry counts in `expectedBalance` for a number of its calendar days. */
 export function createAccountDetailEndpoint(accountId: number) {
   if (!isValidAccountId(accountId)) throw new Error('A positive safe account id is required.')
-  return readEndpoint({
+  return onDeviceCalendar(readEndpoint({
     method: 'GET',
     path: `/v1/account/${accountId}`,
     schema: accountDetailResponseSchema,
-  })
+  }))
 }
 
 export function createUpdateAccountEndpoint(accountId: number) {

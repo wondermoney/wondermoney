@@ -60,10 +60,11 @@ jest.mock('./accounts-screen', () => ({
   },
 }))
 jest.mock('./account-detail-screen', () => ({
-  AccountDetailScreen: ({ state, onBack, onViewTransactions, onOpenInstallmentPlan, onAcceptInstallmentSuggestion, onImportTransactions, onConnectBank, holdsPortfolio }: { state: { status: string; data?: { installmentPlans?: { commitment: { status: string; data?: { remainingAmount: number } | null } } } }; onBack: () => void; onViewTransactions: () => void; onOpenInstallmentPlan?: (planId: number) => void; onAcceptInstallmentSuggestion?: (key: string) => void; onImportTransactions?: () => void; onConnectBank?: () => void; holdsPortfolio?: boolean }) => {
+  AccountDetailScreen: ({ state, onBack, onViewTransactions, onOpenInstallmentPlan, onAcceptInstallmentSuggestion, onImportTransactions, onConnectBank, onOpenExpectedEntry, holdsPortfolio }: { onOpenExpectedEntry?: (entry: object) => void; state: { status: string; data?: { installmentPlans?: { commitment: { status: string; data?: { remainingAmount: number } | null } } } }; onBack: () => void; onViewTransactions: () => void; onOpenInstallmentPlan?: (planId: number) => void; onAcceptInstallmentSuggestion?: (key: string) => void; onImportTransactions?: () => void; onConnectBank?: () => void; holdsPortfolio?: boolean }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     const commitment = state.data?.installmentPlans?.commitment
     return <><Native.Text>{state.status}</Native.Text>
+      <Native.Pressable accessibilityRole="button" accessibilityLabel="Open entry" onPress={() => onOpenExpectedEntry?.({ amount: -20, transactionDate: '2026-12-28T12:00:00.000Z', transactionKey: 90 })}><Native.Text>Open entry</Native.Text></Native.Pressable>
       {commitment ? <Native.Text>{`commitment ${commitment.status} ${commitment.data?.remainingAmount ?? 'none'}`}</Native.Text> : null}
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Open plan" onPress={() => onOpenInstallmentPlan?.(5)}><Native.Text>Open plan</Native.Text></Native.Pressable>
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Accept suggestion" onPress={() => onAcceptInstallmentSuggestion?.('s-1')}><Native.Text>Accept suggestion</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack}><Native.Text>Back</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Account transactions" onPress={onViewTransactions}><Native.Text>Account transactions</Native.Text></Native.Pressable>
@@ -336,6 +337,17 @@ describe('accounts route adapters', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/accounts/[accountId]/installments/[planId]', params: { accountId: '42', planId: '5' } })
     await fireEvent.press(view.getByRole('button', { name: 'Accept suggestion' }))
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/accounts/[accountId]/installments/create', params: { accountId: '42', suggestion: 's-1' } })
+  })
+
+  it('opens an entry of the expected balance on its own day in the account\u2019s ledger', async () => {
+    mockParams = { accountId: '42' }
+    mockUseAccount.mockReturnValue({ isInvalidId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    const view = await render(<AccountDetailRoute />)
+    await fireEvent.press(view.getByRole('button', { name: 'Open entry' }))
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/accounts/[accountId]/transactions',
+      params: { accountId: '42', focus: '90', fromDate: expect.any(String), toDate: expect.any(String) },
+    })
   })
 
   it('uses router history when Back has a previous route', async () => {

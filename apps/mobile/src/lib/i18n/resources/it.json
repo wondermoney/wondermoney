@@ -760,6 +760,11 @@
     "invalidResponse": {
       "title": "Impossibile verificare i dati del conto",
       "message": "Non è stato possibile verificare i dati del conto ricevuti"
+    },
+    "expectedBalance": {
+      "title": "Saldo atteso",
+      "description": "Il saldo della banca più ciò che hai aggiunto e che la banca non ha ancora inviato.",
+      "bankBalance": "Saldo della banca"
     }
   },
   "accountForecast": {
@@ -1042,6 +1047,7 @@
       "in-group": "Questa transazione è condivisa in un gruppo, quindi la sua divisione appartiene al gruppo. Cambiala con Modifica quote.",
       "date-too-far": "$t(transactions.ownDate.tooFar)",
       "date-in-future": "$t(transactions.ownDate.future)",
+      "not-waiting": "La transazione è cambiata, quindi la tua risposta non è stata salvata.",
       "error": "Impossibile modificare le transazioni selezionate. Riprova"
     },
     "moreFilters_zero": "Filtri",
@@ -1222,6 +1228,16 @@
         "pending": "La banca non ha ancora contabilizzato questo pagamento, e quello inserito da te paga una rata. Abbinali quando sarà contabilizzato.",
         "loan-repayment": "La data o l’importo della banca non è compatibile con la rata del prestito collegata alla tua transazione. Modifica prima quella rata, poi abbinale."
       }
+    },
+    "bankWait": {
+      "waiting": "In attesa della banca",
+      "notSent": "Non inviato dalla banca",
+      "inBalance": "Già nel saldo della banca",
+      "notInBalance": "Non ancora nel saldo della banca",
+      "waitingNote": "Conta nel saldo atteso per 7 giorni dalla sua data, o finché la banca non lo invia.",
+      "notSentNote": "La banca non l’ha inviato entro 7 giorni, quindi non conta più nel saldo atteso.",
+      "notSentAnswerNote": "Abbinalo alla transazione della banca o indica che è già nel saldo della banca.",
+      "upcomingNote": "Conta nel saldo atteso a partire dalla sua data."
     },
     "transfer": {
       "mark": "Segna come trasferimento",

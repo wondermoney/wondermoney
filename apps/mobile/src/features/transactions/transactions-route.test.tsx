@@ -47,6 +47,8 @@ jest.mock('./use-delete-transactions', () => ({
 jest.mock('@/features/accounts/use-opening-balance', () => ({ useOpeningBalance: () => jest.fn() }))
 jest.mock('./use-edit-transaction-amount', () => ({ useEditTransactionAmount: () => ({ mutateAsync: mockMutateAmountAsync, isPending: false }) }))
 jest.mock('./use-edit-transaction-transfer', () => ({ useEditTransactionTransfer: () => ({ mutateAsync: mockMutateTransferAsync, isPending: false }) }))
+const mockAnswerAsync = jest.fn()
+jest.mock('./use-answer-bank-wait', () => ({ useAnswerBankWait: () => ({ mutateAsync: mockAnswerAsync, isPending: false }) }))
 jest.mock('./use-edit-transaction-attribution', () => ({ useEditTransactionAttribution: () => ({ mutateAsync: jest.fn(), isPending: false }) }))
 jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS }))
 jest.mock('./use-transaction-splits', () => ({ useSetTransactionSplits: () => ({ mutateAsync: mockSetSplitsAsync, isPending: false }), useRemoveTransactionSplits: () => ({ mutateAsync: mockRemoveSplitsAsync, isPending: false }) }))
@@ -441,6 +443,17 @@ describe('TransactionsRoute', () => {
     expect(view.queryByText('reimburse 90')).not.toBeOnTheScreen()
     await act(async () => { (mockCapturedProps.onMarkReimbursement as (row: { id: number }) => void)({ id: 90 }) })
     expect(view.getByText('reimburse 90')).toBeOnTheScreen()
+  })
+
+  it('answers whether the bank\u2019s balance has an entry, and tells a refused answer apart', async () => {
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    await render(<TransactionsRoute />)
+    const answer = mockCapturedProps.onAnswerBankWait as (id: number, included: boolean) => Promise<string>
+    mockAnswerAsync.mockResolvedValueOnce(undefined)
+    expect(await answer(41, false)).toBe('success')
+    expect(mockAnswerAsync).toHaveBeenCalledWith({ transactionId: 41, included: false })
+    mockAnswerAsync.mockRejectedValueOnce(new ApiError('http', 409, { serverCode: 'transaction_not_waiting' }))
+    expect(await answer(41, true)).toBe('not-waiting')
   })
 
   it('follows a link to a row that is not loaded into its account’s ledger, on its own day', async () => {

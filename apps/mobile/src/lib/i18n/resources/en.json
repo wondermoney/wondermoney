@@ -760,6 +760,11 @@
     "invalidResponse": {
       "title": "Could not verify account data",
       "message": "The account data received could not be verified"
+    },
+    "expectedBalance": {
+      "title": "Expected balance",
+      "description": "The bank’s balance plus what you added that the bank hasn’t sent yet.",
+      "bankBalance": "Bank’s balance"
     }
   },
   "accountForecast": {
@@ -1042,6 +1047,7 @@
       "in-group": "This transaction is shared in a group, so its split is the group’s. Change it with Edit shares.",
       "date-too-far": "$t(transactions.ownDate.tooFar)",
       "date-in-future": "$t(transactions.ownDate.future)",
+      "not-waiting": "This entry has changed, so your answer wasn’t saved.",
       "error": "The selected transactions could not be changed. Try again"
     },
     "moreFilters_zero": "Filters",
@@ -1222,6 +1228,16 @@
         "pending": "The bank hasn’t posted this payment yet, and your entry pays an installment. Match them once it’s posted.",
         "loan-repayment": "The bank’s date or amount doesn’t fit the loan repayment linked to your entry. Adjust the repayment first, then match them."
       }
+    },
+    "bankWait": {
+      "waiting": "Waiting for the bank",
+      "notSent": "Not sent by the bank",
+      "inBalance": "Already in the bank’s balance",
+      "notInBalance": "Not in the bank’s balance yet",
+      "waitingNote": "Counted in the expected balance for 7 days from its date, or until the bank sends it.",
+      "notSentNote": "The bank didn’t send it within 7 days, so it no longer counts in the expected balance.",
+      "notSentAnswerNote": "Match it with the bank’s transaction, or say it is already in the bank’s balance.",
+      "upcomingNote": "Counts in the expected balance from its date on."
     },
     "transfer": {
       "mark": "Mark as transfer",

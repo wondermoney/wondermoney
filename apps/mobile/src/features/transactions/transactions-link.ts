@@ -1,4 +1,6 @@
-import { supportedTimeZone } from '@/lib/dates/transaction-date'
+import type { Href } from 'expo-router'
+
+import { localCalendarDay, localDayRange, supportedTimeZone } from '@/lib/dates/transaction-date'
 
 import type { TransactionFilters } from './transactions-contract'
 import { DEFAULT_RANGE_DAYS, presetRange } from './transactions-date-range'
@@ -54,4 +56,24 @@ export function initialFilters(params: TransactionsRouteParams, reviewOnly: bool
     excludeTransfers: true,
     limit: 100,
   }
+}
+
+/**
+ * Where one transaction is shown, for the other side of a reimbursement link or an entry of an
+ * account's expected balance: its account's ledger (all accounts when the API did not say which),
+ * on its own day, opened on it.
+ */
+export function transactionHref({ accountKey, transactionDate, transactionKey }: Readonly<{ accountKey?: number | null; transactionDate: string | null; transactionKey: number }>): Href {
+  const params: Record<string, string> = { focus: String(transactionKey) }
+  const day = transactionDate ? localCalendarDay(transactionDate) : null
+  if (day) {
+    try {
+      Object.assign(params, localDayRange(day, day))
+    } catch {
+      // An unreadable date opens the ledger's usual range; the row may then not be in it.
+    }
+  }
+  return accountKey
+    ? { pathname: '/accounts/[accountId]/transactions', params: { ...params, accountId: String(accountKey) } } as Href
+    : { pathname: '/accounts/transactions', params } as Href
 }
