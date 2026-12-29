@@ -249,3 +249,16 @@ test("Google sign-in shows email verification instructions with a safe destinati
   assert.equal(apiPost.mock.calls.at(-1)?.[1]?.next, "/en/settings?tab=connections");
   assert.match(response.headers.get("set-cookie") ?? "", /better-auth\.session_token=;.*Max-Age=0/);
 });
+
+test("an invited single sign-on signup hands off only the confirmed scope outside the URL", async () => {
+  stubSession(true);
+  const scope = "a".repeat(64);
+  apiPost.mockResolvedValue({ data: { joinScope: scope, outcome: "signup", method: "oidc" } });
+  const response = await GET(new NextRequest(`${APP_ORIGIN}/en/auth/complete?invite=synthetic`));
+  const location = new URL(response.headers.get("location") ?? "");
+  assert.equal(location.pathname, "/en/join");
+  assert.equal(location.searchParams.get("joined"), "1");
+  assert.equal(location.searchParams.get("signup_completed"), "1");
+  assert.equal(response.cookies.get("wm-joined")?.value, scope);
+  assert.ok(!location.href.includes(scope) && !location.href.includes("synthetic"));
+});
