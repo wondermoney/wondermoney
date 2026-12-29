@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { type EntityManager, LockMode } from '@mikro-orm/core';
-import { renderHouseholdInviteEmail } from '@wondermoney/react-email';
+import { renderHouseholdInviteAcceptedEmail, renderHouseholdInviteEmail } from '@wondermoney/react-email';
 
 import { householdMaxMembers } from '@config/household';
 import { instanceName } from '@config/instance-name';
@@ -10,11 +10,13 @@ import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { HouseholdInvite, HouseholdInviteStatus } from '@entity/HouseholdInvite';
 import { Tenant } from '@entity/Tenant';
 import { sendRenderedEmail } from '@service/email/email';
+import { isEmailConfigured } from '@service/email/email-transport';
 import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import { accountLocale, copyLocale } from '@utils/account-language';
 import { FRONTEND_URL } from '@utils/constants';
 import { BadRequestError, ConflictError, ERROR_CODE, ForbiddenError, NotFoundError } from '@utils/errors';
 import { fireAndForget } from '@utils/fire-and-forget';
+import logger from '@utils/logger';
 
 import { findActiveMembership, type HouseholdMemberView, lockTenant, ownerKeyOf, revokeBankConnectionsOf, revokePendingInvites, toMemberView } from './household-membership.service';
 import { householdCan } from './household-permissions';
@@ -290,6 +292,58 @@ function sendInviteEmail(email: string, inviter: Appuser, token: string): void {
 }
 
 /**
+ * Notify the inviter in their account language once their invite is accepted, so they know who
+ * joined and can choose which private accounts to share. Skipped for the demo account, inactive
+ * inviter accounts, or when no email provider is configured; never fails the acceptance itself.
+ */
+async function loadInviter(tx: EntityManager, invite: HouseholdInvite): Promise<Appuser | null> {
+  const inviterKey = (invite.inviterAppuserKey as unknown as undefined | { appuserKey?: number })?.appuserKey;
+  if (!inviterKey) return null;
+  return tx.findOne(Appuser, { appuserKey: inviterKey }, { filters: false, refresh: true });
+}
+
+function sendInviteAcceptedEmail(householdInviteKey: number, inviter: Appuser, member: Appuser): void {
+  if (inviter.accountType === AppuserAccountType.DEMO || member.accountType === AppuserAccountType.DEMO) return;
+  if (!inviter.recordActive || inviter.deletedAt || !inviter.emailAddress) return;
+  if (!isEmailConfigured()) {
+    logger.info({ appuserKey: inviter.appuserKey, householdInviteKey }, 'Household invite accepted email not sent: no email provider is configured');
+    return;
+  }
+  const inviterFirstName = inviter.firstName?.trim();
+  const inviterEmail = inviter.emailAddress;
+  const inviterLanguage = inviter.language;
+  const inviterKey = inviter.appuserKey;
+  const memberName = inviterLabel(member);
+  const send = async () => {
+    const link = accountLocale(inviterLanguage);
+    const base = FRONTEND_URL.replace(/\/$/u, '');
+    const rendered = await renderHouseholdInviteAcceptedEmail({
+      accountsUrl: `${base}/${link}/accounts`,
+      brandName: instanceName(),
+      ...(inviterFirstName ? { firstName: inviterFirstName } : {}),
+      language: copyLocale(inviterLanguage),
+      memberName,
+      settingsUrl: `${base}/${link}/settings`,
+    });
+    const outcome = await sendRenderedEmail({
+      headers: {},
+      html: rendered.html,
+      idempotencyKey: `household-invite-accepted/${householdInviteKey}`,
+      subject: rendered.subject,
+      text: rendered.text,
+      to: { email: inviterEmail, ...(inviterFirstName ? { name: inviterFirstName } : {}) },
+    });
+    if (outcome.type === 'rejected') {
+      logger.warn({ appuserKey: inviterKey, errorCode: outcome.errorCode, householdInviteKey }, 'Household invite accepted email refused by the email provider');
+    } else if (outcome.type === 'unknown') {
+      logger.warn({ appuserKey: inviterKey, householdInviteKey }, 'Household invite accepted email: the email provider did not say whether it was sent');
+    }
+    return outcome;
+  };
+  fireAndForget(send(), { appuserKey: inviterKey, householdInviteKey, scope: 'household-invite-accepted' });
+}
+
+/**
  * Validate an invite token for the person it was sent to: a new signup, or a signed-in user
  * accepting it. Throws if the token is unknown, not pending, expired, or the email doesn't match
  * the invited email. Expired tokens are lazily marked EXPIRED.
@@ -352,12 +406,15 @@ async function claimInviteSeat(tx: EntityManager, invite: HouseholdInvite): Prom
  * releases the invite rather than burning it.
  */
 export async function consumeInvite(em: EntityManager, invite: HouseholdInvite, newMember: Appuser): Promise<Tenant> {
-  return em.transactional(async (tx) => {
-    const tenant = await claimInviteSeat(tx, invite);
-    await tx.getRepository(AppuserTenant).createAppuserTenant(newMember, tenant, invite.role);
+  const { inviter, tenant } = await em.transactional(async (tx) => {
+    const claimedTenant = await claimInviteSeat(tx, invite);
+    await tx.getRepository(AppuserTenant).createAppuserTenant(newMember, claimedTenant, invite.role);
     await tx.flush();
-    return tenant;
+    const loadedInviter = await loadInviter(tx, invite);
+    return { inviter: loadedInviter, tenant: claimedTenant };
   });
+  if (inviter) sendInviteAcceptedEmail(invite.householdInviteKey, inviter, newMember);
+  return tenant;
 }
 
 /**
@@ -398,7 +455,7 @@ export async function acceptInviteAsExistingUser(em: EntityManager, user: Appuse
     throw new ConflictError('You are already in this household.', ERROR_CODE.ALREADY_HOUSEHOLD_MEMBER);
   }
 
-  const joined = await em.transactional(async (tx) => {
+  const { inviter, target: joined } = await em.transactional(async (tx) => {
     // Both households are locked, in key order so two people swapping households cannot deadlock. The
     // one they leave must hold no data, so an account still being saved there is waited for.
     for (const tenantKey of [currentTenant.tenantKey, targetKey].sort((a, b) => a - b)) {
@@ -427,7 +484,9 @@ export async function acceptInviteAsExistingUser(em: EntityManager, user: Appuse
     // Someone coming back finds the shares and accounts they left (`account-access.ts`): they count
     // again among who sees those, so the household's transfer pairs are matched again once this commits.
     await recordTransferMatchingAfterAudienceChange(tx, { tenantKey: target.tenantKey });
-    return target;
+    const loadedInviter = await loadInviter(tx, invite);
+    return { inviter: loadedInviter, target };
   });
+  if (inviter) sendInviteAcceptedEmail(invite.householdInviteKey, inviter, user);
   return joined;
 }

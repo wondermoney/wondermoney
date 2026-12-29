@@ -1,7 +1,9 @@
 import type { EntityManager } from '@mikro-orm/core';
+import { renderHouseholdMemberRemovedEmail } from '@wondermoney/react-email';
 
+import { instanceName } from '@config/instance-name';
 import { AccountStandbyConnection } from '@entity/AccountStandbyConnection';
-import { Appuser } from '@entity/Appuser';
+import { Appuser, AppuserAccountType } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { BankConnection } from '@entity/BankConnection';
 import { EnableBankingConnection } from '@entity/EnableBankingConnection';
@@ -11,12 +13,15 @@ import { PushDevice } from '@entity/PushDevice';
 import { SimplefinConnection } from '@entity/SimplefinConnection';
 import { Tenant } from '@entity/Tenant';
 import { endAllAuthSessions } from '@service/auth/better-auth';
+import { isEmailConfigured } from '@service/email/email-transport';
 import { forgetConnectionLinks } from '@service/enable-banking/account-standby.service';
 import { wipeAccessUrl } from '@service/simplefin/simplefin-credential';
 import { accountsOnConnections, endBankWaits } from '@service/transaction/bank-wait.service';
 import { lockAccounts } from '@service/transaction/transaction-lock';
 import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
+import { copyLocale } from '@utils/account-language';
 import { BadRequestError, ERROR_CODE, ForbiddenError, NotFoundError } from '@utils/errors';
+import { fireAndForget } from '@utils/fire-and-forget';
 import logger from '@utils/logger';
 
 import { householdCan } from './household-permissions';
@@ -195,7 +200,7 @@ export async function leaveOrRemoveMember(
   deps: RemoveMemberDeps = {},
 ): Promise<void> {
   const isSelf = requester.appuserKey === targetAppuserKey;
-  const removed = await em.transactional(async (tx) => {
+  const { removed, removedAt } = await em.transactional(async (tx) => {
     const locked = await lockTenant(tx, tenant.tenantKey);
     if (targetAppuserKey === ownerKeyOf(locked)) {
       throw new BadRequestError('The household owner cannot be removed. Transfer ownership first, or delete your account to dissolve the household.');
@@ -219,18 +224,62 @@ export async function leaveOrRemoveMember(
     // Who sees the private accounts they own or have a share in changed: the household's transfer
     // pairs are matched again once this commits.
     await recordTransferMatchingAfterAudienceChange(tx, { tenantKey: locked.tenantKey });
-    return membership.appuserKey;
+    return { removed: membership.appuserKey, removedAt: now };
   });
 
-  if (!isSelf && removed.externalUserId) {
-    const endSessions = deps.endSessions ?? endAllAuthSessions;
-    try {
-      await endSessions(removed.externalUserId);
-    } catch (error) {
-      // The membership is already gone, so every request they make is refused; only the sign-out is late.
-      logger.error({ appuserKey: removed.appuserKey, error }, 'Could not end the sessions of a removed household member');
+  if (!isSelf) {
+    if (removed.externalUserId) {
+      const endSessions = deps.endSessions ?? endAllAuthSessions;
+      try {
+        await endSessions(removed.externalUserId);
+      } catch (error) {
+        // The membership is already gone, so every request they make is refused; only the sign-out is late.
+        logger.error({ appuserKey: removed.appuserKey, error }, 'Could not end the sessions of a removed household member');
+      }
     }
+    sendMemberRemovedEmail(tenant.tenantKey, removed, removedAt);
   }
+}
+
+/**
+ * Inform a member who was removed by an owner or admin that they lost access and were signed out.
+ * Never sent when a member leaves voluntarily, for the demo account, or when no email provider is
+ * configured; never fails the removal itself.
+ */
+function sendMemberRemovedEmail(tenantKey: number, member: Appuser, removedAt: Date): void {
+  if (member.accountType === AppuserAccountType.DEMO) return;
+  if (!member.recordActive || member.deletedAt || !member.emailAddress) return;
+  if (!isEmailConfigured()) {
+    logger.info({ appuserKey: member.appuserKey, tenantKey }, 'Household member removed email not sent: no email provider is configured');
+    return;
+  }
+  const firstName = member.firstName?.trim();
+  const emailAddress = member.emailAddress;
+  const language = member.language;
+  const appuserKey = member.appuserKey;
+  const send = async () => {
+    const { sendRenderedEmail } = await import('@service/email/email');
+    const rendered = await renderHouseholdMemberRemovedEmail({
+      brandName: instanceName(),
+      ...(firstName ? { firstName } : {}),
+      language: copyLocale(language),
+    });
+    const outcome = await sendRenderedEmail({
+      headers: {},
+      html: rendered.html,
+      idempotencyKey: `household-member-removed/${tenantKey}/${appuserKey}/${removedAt.toISOString()}`,
+      subject: rendered.subject,
+      text: rendered.text,
+      to: { email: emailAddress, ...(firstName ? { name: firstName } : {}) },
+    });
+    if (outcome.type === 'rejected') {
+      logger.warn({ appuserKey, errorCode: outcome.errorCode, tenantKey }, 'Household member removed email refused by the email provider');
+    } else if (outcome.type === 'unknown') {
+      logger.warn({ appuserKey, tenantKey }, 'Household member removed email: the email provider did not say whether it was sent');
+    }
+    return outcome;
+  };
+  fireAndForget(send(), { appuserKey, scope: 'household-member-removed', tenantKey });
 }
 
 /**

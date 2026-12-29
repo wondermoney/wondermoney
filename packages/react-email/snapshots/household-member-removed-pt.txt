@@ -1,0 +1,106 @@
+# household-member-removed-pt: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## pt
+Subject: Foste removido do teu agregado no WonderMoney
+Preheader: Deixaste de ter acesso a este agregado e a tua sessão foi terminada.
+
+Olá Rui,
+
+
+FOSTE REMOVIDO DO AGREGADO
+
+Foste removido do agregado no WonderMoney e a tua sessão foi terminada em todos os teus dispositivos.
+
+Deixaste de ter acesso às contas, orçamentos e objetivos partilhados, e as ligações bancárias que lá tinhas foram desligadas. As contas e as transações que adicionaste ficam no agregado.
+
+A tua conta do WonderMoney continua a ser tua. Se voltares a iniciar sessão, terás um agregado só teu.
+
+Recebes este email porque foste removido de um agregado no WonderMoney.
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## en
+Subject: You were removed from your WonderMoney household
+Preheader: You no longer have access to this household and have been signed out.
+
+Hi Rui,
+
+
+YOU WERE REMOVED FROM THE HOUSEHOLD
+
+You were removed from the household on WonderMoney and signed out on all your devices.
+
+You no longer have access to its shared accounts, budgets and goals, and any bank connections you linked there have been disconnected. The accounts and transactions you added stay with the household.
+
+Your WonderMoney account is still yours. If you sign in again, you'll have a household of your own.
+
+You're receiving this because you were removed from a household on WonderMoney.
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Te han quitado de tu hogar en WonderMoney
+Preheader: Ya no tienes acceso a este hogar y se ha cerrado tu sesión.
+
+Hola Rui,
+
+
+TE HAN QUITADO DEL HOGAR
+
+Te han quitado del hogar en WonderMoney y se ha cerrado tu sesión en todos tus dispositivos.
+
+Ya no tienes acceso a las cuentas, presupuestos y objetivos compartidos, y las conexiones bancarias que habías vinculado allí se han desconectado. Las cuentas y las transacciones que añadiste se quedan en el hogar.
+
+Tu cuenta de WonderMoney sigue siendo tuya. Si vuelves a iniciar sesión, tendrás tu propio hogar.
+
+Recibes este correo porque te han quitado de un hogar en WonderMoney.
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Non fai più parte della famiglia su WonderMoney
+Preheader: Non hai più accesso a questa famiglia e le tue sessioni sono state chiuse.
+
+Ciao Rui,
+
+
+NON FAI PIÙ PARTE DELLA FAMIGLIA
+
+Il tuo account è stato rimosso dalla famiglia su WonderMoney e tutte le tue sessioni sono state chiuse.
+
+Non hai più accesso ai conti, ai budget e agli obiettivi condivisi, e le connessioni bancarie che avevi collegato lì sono state scollegate. I conti e le transazioni che hai aggiunto restano alla famiglia.
+
+Il tuo account WonderMoney resta tuo. Se accedi di nuovo, avrai una famiglia tutta tua.
+
+Ricevi questa email perché il tuo account è stato rimosso da una famiglia su WonderMoney.
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Vous ne faites plus partie du foyer sur WonderMoney
+Preheader: Vous n’avez plus accès à ce foyer et toutes vos sessions ont été fermées.
+
+Bonjour Rui,
+
+
+VOUS NE FAITES PLUS PARTIE DU FOYER
+
+Votre accès au foyer sur WonderMoney a été retiré et toutes vos sessions ont été fermées sur vos appareils.
+
+Vous n’avez plus accès aux comptes, budgets et objectifs partagés, et les connexions bancaires que vous y aviez liées ont été déconnectées. Les comptes et les transactions que vous avez ajoutés restent dans le foyer.
+
+Votre compte WonderMoney reste le vôtre. Si vous vous reconnectez, vous disposerez de votre propre foyer.
+
+Vous recevez cet e-mail car votre accès à un foyer WonderMoney a été retiré.
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
