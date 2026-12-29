@@ -1,7 +1,7 @@
 import type { Job } from 'pg-boss';
 
 import { enqueueFinancialEmailCoordinator, enqueueFinancialEmailUser, type FinancialEmailCoordinatorPayload } from '@app/jobs/financial-emails.queue';
-import { getLisbonBudgetPeriod, getLisbonWeeklyPeriod, parseScheduledFor } from '@service/budget/aggregation-periods';
+import { getLisbonBudgetPeriod, getLisbonWeeklyPeriod, isLisbonFirstOfMonth, parseScheduledFor } from '@service/budget/aggregation-periods';
 import { isEmailConfigured } from '@service/email/email-transport';
 import { FinancialEmailCandidateRepository } from '@service/email/financial-email-candidate.repository';
 import { createWorkerEnqueueAdapter, type PartialBossLike } from '@service/queue/enqueue';
@@ -18,6 +18,11 @@ export async function handleFinancialEmailCoordinator(job: Job<Partial<Financial
   const scheduledFor = job.data.scheduledFor ?? (createdOn instanceof Date ? createdOn.toISOString() : typeof createdOn === 'string' ? new Date(createdOn).toISOString() : undefined);
   if (!scheduledFor) throw new Error('financial_email_scheduled_for_required');
   const instant = parseScheduledFor(scheduledFor).toISOString();
+  // When the 1st of the month in Lisbon time is a Monday, the monthly story is the only digest sent
+  // that morning; skip Weekly insights so the two summaries never collide.
+  if (stream === 'weekly' && isLisbonFirstOfMonth(instant)) {
+    return { candidates: 0, continuation: 'not_needed', continued: false, nextCursor: job.data.cursor ?? 0, pages: 0, queued: 0, reason: 'skipped_monthly_story_day' } as const;
+  }
   const period = stream === 'budget'
     ? getLisbonBudgetPeriod(instant).localDate.replaceAll('-', '')
     : stream === 'monthlyStory'

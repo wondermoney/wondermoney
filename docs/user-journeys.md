@@ -321,20 +321,40 @@ A self-hosted server also shows the [first server setup](#first-server-setup-web
 
 ## When messages meet
 
-Each message decides on its own whether to go. Two rules look at the others:
+Each message decides on its own whether to go, within four shared rules:
 
+- **Monday the 1st** (`jobs/financial-emails.coordinator.ts`,
+  `services/email/financial-email-user-worker.service.ts`). When the 1st of a month in Lisbon time
+  is a Monday (for example, Monday 1 February 2027), [weekly insights](#weekly-insights) is skipped
+  so the [monthly story](#monthly-story) is the only summary sent that morning.
+- **The weekly limit** (`withinOptionalEmailWeeklyCap` in
+  `apps/api/src/services/email/recent-optional-email.ts`). Non-urgent optional emails stop once a
+  person has received three optional emails in the past seven days. Jobs reserve a slot before
+  sending, so two jobs cannot both take the last one. Failed or suppressed deliveries free the
+  slot. An uncertain outcome counts in case the message arrived. The limit applies to
+  [first reminder](#first-reminder), [last reminder](#last-reminder),
+  [your first transactions are in](#your-first-transactions-are-in),
+  [while you were away](#while-you-were-away), [import reminder](#import-reminder),
+  [budget alert](#budget-alert) (email only; [budget push](#budget-push) is never suppressed),
+  [weekly insights](#weekly-insights) and [monthly story](#monthly-story).
+  [Bank connection alert](#bank-connection-alert), [bank recovery](#bank-recovery) and
+  [card payment reminder](#card-payment-reminder) are exempt from being blocked because missing them
+  can cost the person data or money, though when sent they still count toward the seven-day total
+  for non-urgent emails. Always-sent emails (including [welcome](#welcome), security, password,
+  confirmation, export, bank key setup link, invitation, invitation accepted, account shared,
+  removed from household, API token and account deleted) never count and are never blocked, and push never counts.
 - **The three-day rule** (`noOptionalEmailSince` in
-  `apps/api/src/services/email/recent-optional-email.ts`). Only two messages use it: the
+  `apps/api/src/services/email/recent-optional-email.ts`). Used by the
   [import reminder](#import-reminder) and [while you were away](#while-you-were-away). Neither goes
-  within three days of another optional email. It counts the welcome email too. It does not count
-  the security, password, confirmation, export, bank key setup link, invitation, invitation
-  accepted, account shared, removed from household, API token and account deleted emails, nor push.
+  within three days of another optional email. Always-sent emails and push do not count.
 - **Around the import reminder.** It also waits 30 days after a "while you were away" email.
 
-The [last reminder](#last-reminder) waits two days after the first one. It and the
+The [last reminder](#last-reminder) waits two days after the first one, and records
+`appuser.last_activation_email_at` so neither activation reminder nor a manual email ever reaches
+the person again, even after `sent_email` rows are purged at 30 days. It and the
 [first reminder](#first-reminder) also wait an hour after the person asks for the
 [bank key setup link](#bank-key-setup-link), as after any other step of setting up.
-**No other message checks what the person already got that day.** There is no daily or weekly limit.
+There is no per-day cap below the rolling weekly limit of three optional emails.
 
 | When | Regular time | Messages |
 |---|---|---|
@@ -342,24 +362,23 @@ The [last reminder](#last-reminder) waits two days after the first one. It and t
 | Every day | 08:00 UTC | Bank connection alert, email and push |
 | Every day | 09:00 Lisbon | Budget alert, email and push |
 | Every day | 09:00 UTC | Card payment reminder, email and push; API token expiring |
-| Mondays | 09:00 Lisbon | Weekly insights |
+| Mondays | 09:00 Lisbon | Weekly insights (skipped when the Monday is the 1st of the month in Lisbon time) |
 | The 1st | 09:00 Lisbon | Monthly story |
 | Every day | 14:30 Lisbon | While you were away |
 | The 4th to the 8th | 15:30 Lisbon | Import reminder |
 
-What can reach one person on the same day:
+What can still reach one person on the same day:
 
-| Together | Why nothing stops it |
+| Together | Why it can happen |
 |---|---|
-| Weekly insights and the monthly story | Both at 09:00 Lisbon when the 1st is a Monday. The next one is 1 February 2027 |
-| A budget alert with either summary | The same hour, and neither looks at the other |
-| A bank alert, a budget alert and a card reminder | Three separate daily checks within about an hour |
-| Several card reminders | One per card statement, not one per person |
-| Email and push about the same event | Two separate switches; with both on, both go |
-| Welcome and the first reminder | About an hour apart on the day of sign-up |
-| Bank recovery and any other email | It goes an hour after the failure, whatever else was sent |
-| "Your first transactions are in" and a summary or alert | It waits for the person to stop, not for other emails |
-| An email sent by hand and any of these | Only the import reminder and "while you were away" would wait, and only if the sending was recorded in `sent_email` |
+| A budget alert with either summary | Both run at 09:00 Lisbon while the person is still under the weekly limit of three optional emails |
+| A bank alert, a budget alert and a card reminder | Three separate daily checks within about an hour; bank alerts and card reminders are exempt from the weekly limit |
+| Several card reminders | One per card statement, not one per person, and exempt from the weekly limit |
+| Email and push about the same event | Two separate switches; with both on, both go (and the weekly limit never suppresses push) |
+| Welcome and the first reminder | About an hour apart on the day of sign-up; welcome is an always-sent email and does not count toward the weekly limit |
+| Bank recovery and any other email | It goes an hour after the failure and is exempt from the weekly limit |
+| "Your first transactions are in" and a summary or alert | It waits for the person to stop, not for other emails, while under the weekly limit |
+| An email sent by hand and any of these | Manual emails follow the 90-day rule below and count toward the three-day and weekly limits only if recorded in `sent_email` |
 
 ## The catalogue
 
@@ -596,7 +615,7 @@ account.
 | Purpose | Help someone who signed up and has no data yet, with the step that fits where they stopped |
 | Audience and conditions | Signed up between one hour and four days ago, may change the household, and nobody in it has a bank account linked, a transaction or a linked portfolio. One of three versions: **the bank key is waiting** (they made a key, did not activate it, and need one); **first transactions** (accounts added by hand, all empty); **first account** (no accounts) |
 | Timing and frequency | Checked every 15 minutes, and not while they were setting something up in the last hour, asking for the [bank key setup link](#bank-key-setup-link) included. Once ever, whichever version |
-| Never when | A household viewer; the demo; the address is not confirmed on a server that asks |
+| Never when | Three optional emails already went in the last seven days; `appuser.last_activation_email_at` is set; a household viewer; the demo; the address is not confirmed on a server that asks |
 | Consent | Email category `GROWTH`, on by default |
 | Action | Continue key setup, add transactions to an empty account or add a first account. The first-account version suggests comparing a plan from a calculator or guide with a month of spending. Everyone receiving that version sees the suggestion. No analytics data selects the copy. "Import" is left out without file storage |
 | Languages | All five |
@@ -609,8 +628,8 @@ account.
 |---|---|
 | Purpose | One last offer of help, leading with importing a statement |
 | Audience and conditions | Got the first reminder two to five days ago, signed up at least three days ago, and still sees no transaction or trade, their own or shared with them |
-| Timing and frequency | Checked every 15 minutes, after an hour without setting anything up. Once ever |
-| Never when | They ever had data of their own, even if deleted; a sync or import is running; a household viewer; the demo; the address is not confirmed on a server that asks |
+| Timing and frequency | Checked every 15 minutes, after an hour without setting anything up. Once ever; stamps `appuser.last_activation_email_at` so the promise outlasts the 30-day `sent_email` purge |
+| Never when | Three optional emails already went in the last seven days; `appuser.last_activation_email_at` is already set; they ever had data of their own, even if deleted; a sync or import is running; a household viewer; the demo; the address is not confirmed on a server that asks |
 | Consent | Email category `GROWTH`, on by default |
 | Action | Import a statement, or get started |
 | Languages | All four |
@@ -624,7 +643,7 @@ account.
 | Purpose | Tell someone who left while the data was loading that it has arrived: how many transactions, in how many accounts, since when. Never an amount |
 | Audience and conditions | Their first bank sync or their own import brought transactions or trades |
 | Timing and frequency | At least an hour after the last row arrived and after an hour with no activity the server recorded; at most four days after the first data. Once ever |
-| Never when | They had data before; everything was typed by hand; the demo; the address is not confirmed on a server that asks |
+| Never when | Three optional emails already went in the last seven days; they had data before; everything was typed by hand; the demo; the address is not confirmed on a server that asks |
 | Consent | Email category `GROWTH`, on by default |
 | Action | See your transactions, or your portfolio |
 | Languages | All four |
@@ -638,7 +657,7 @@ account.
 | Purpose | Give someone who stopped coming a reason to look: how many transactions arrived since. Never an amount or a name |
 | Audience and conditions | Last used the web app, the mobile app or the API 21 to 35 days ago, and their own accounts have new transactions since |
 | Timing and frequency | Checked every day at 14:30 Lisbon. At most once every six months |
-| Never when | Another optional email in the last three days; nothing new; one of their bank connections needs them; a household viewer; the demo; the address is not confirmed on a server that asks; the server does not know when they last came |
+| Never when | Another optional email in the last three days, or three optional emails in the last seven days; nothing new; one of their bank connections needs them; a household viewer; the demo; the address is not confirmed on a server that asks; the server does not know when they last came |
 | Consent | Email category `GROWTH`, on by default. The day of last use is kept only while this category is on |
 | Action | See your transactions |
 | Languages | All four |
@@ -652,7 +671,7 @@ account.
 | Purpose | Remind someone who keeps an account by importing that last month is missing. Names the accounts, never an amount |
 | Audience and conditions | They were the last to import into the account, within three months; they may still change it; it is open, not a credit card and has no working bank connection; and it does not have the month that ended |
 | Timing and frequency | 15:30 Lisbon on the 4th to the 8th. At most once a month. Stops after two without an import, until they import again |
-| Never when | Another optional email in the last three days; a "while you were away" email in the last 30; an import or sync running; the server has no file storage; the demo; the address is not confirmed on a server that asks |
+| Never when | Another optional email in the last three days, or three optional emails in the last seven days; a "while you were away" email in the last 30; an import or sync running; the server has no file storage; the demo; the address is not confirmed on a server that asks |
 | Consent | Email category `IMPORT_REMINDERS`, on by default |
 | Action | Import the statement, one link per account |
 | Languages | All four |
@@ -666,7 +685,7 @@ account.
 | Purpose | Warn while there is still time to change something |
 | Audience and conditions | A category in a budget they can see reached 80% or 100% of what it has for the month, money carried over included |
 | Timing and frequency | Checked every day at 09:00 Lisbon. All of a day's crossings in one email; each category, month and level once per person |
-| Never when | The category has nothing available, or its figures are incomplete; the household still has an account on the old bank provider; the demo |
+| Never when | Three optional emails already went in the last seven days (email only; [budget push](#budget-push) still goes); the category has nothing available, or its figures are incomplete; the household still has an account on the old bank provider; the demo |
 | Consent | Email category `BUDGET_ALERTS`, on by default |
 | Action | View budgets |
 | Languages | All four |
@@ -680,7 +699,7 @@ account.
 | Purpose | Last week in short: what was spent, compared with the week before, the top category and the budgets |
 | Audience and conditions | They can see spending in the week that ended |
 | Timing and frequency | Mondays at 09:00 Lisbon, once a week. Dropped if it is three days late |
-| Never when | Nothing was spent that week; the household still has an account on the old bank provider; the demo |
+| Never when | The Monday is the 1st of the month in Lisbon time (the [monthly story](#monthly-story) goes alone); three optional emails already went in the last seven days; nothing was spent that week; the household still has an account on the old bank provider; the demo |
 | Consent | Email category `WEEKLY_INSIGHTS`, on by default |
 | Action | View summary (opens Home) |
 | Languages | All four |
@@ -694,7 +713,7 @@ account.
 | Purpose | Last month in short: income, spending, what changed, recurring payments, budgets, savings and net worth |
 | Audience and conditions | They can see at least one transaction in the month, transfers aside. With fewer than three earlier months to compare, a simpler version. On a server with AI, a model words the opening unless the person hid AI features |
 | Timing and frequency | The 1st at 09:00 Lisbon, once a month. Dropped if it is three days late |
-| Never when | The month had no activity; the household still has an account on the old bank provider; the demo; the server has no email provider |
+| Never when | Three optional emails already went in the last seven days; the month had no activity; the household still has an account on the old bank provider; the demo; the server has no email provider |
 | Consent | Email category `MONTHLY_STORY`, on by default |
 | Action | See your reports |
 | Languages | All four |
@@ -1321,14 +1340,27 @@ To the server's support inbox (`SUPPORT_EMAIL`), never to a user.
 
 ## Emails sent by hand
 
-One-off emails written and sent by the maintainer, outside the catalogue. No code sends them, so
-nothing checks for them either. The three-day rule counts one only if its sending was recorded in
-the server's list of sent emails (`sent_email`).
+One-off emails written and sent by the maintainer, outside the catalogue. Because no automated job
+sends them, whoever prepares a send must follow the written rule (Decision #6B):
 
-**That list cannot be relied on later.** Its rows are deleted after the retention period, 30 days
-(`services/privacy/retention-period.ts`). After that, nothing on the server says who was told what.
-This register is what remains, so each one-off email gets a row here with what it promised. No
-audience sizes, results or names.
+- **Frequency:** at most one manual email per person in 90 days.
+- **Exclusions:** never send to anyone who paused all optional email (`appuser.marketing_opt_out`
+  is set), turned tips off (`email_notification_preference.growth_emails_enabled = false`), or was
+  promised "this is the last email" (`appuser.last_activation_email_at` is set).
+- **Unsubscribe:** every manual email must include an unsubscribe link.
+- **Register first:** add a row to the register below before sending, with what the email promises.
+  If a manual email promises silence ("this is the last one"), stamp
+  `appuser.last_activation_email_at` on its recipients so the promise survives the 30-day
+  `sent_email` retention purge (`services/privacy/retention-period.ts`).
+
+Before the first manual send after upgrading, check earlier promises against the private sending
+records. The daily purge preserves promises still on file from the original one-off reminder
+and the automated last reminder.
+For earlier manual promises, record the timestamp from the original send on each recipient’s
+account. Keep recipient lists and the per-person 90-day history private.
+
+The three-day rule and the weekly limit count a manual email only if its sending was recorded in
+the server's list of sent emails (`sent_email`). The register describes each send. Keep audience sizes, results and names out of it.
 
 | Date | Email | To whom | Promised |
 |---|---|---|---|
@@ -1338,39 +1370,42 @@ audience sizes, results or names.
 
 ## Open decisions
 
-Seven questions for the maintainer. **Six remain open; question 5 is decided.** Each has what the
-code does today, the options and one recommendation. When one is decided, write "Decided", the date
-and the choice here, and update the entries it changes.
+Seven questions for the maintainer. **Questions 1, 2, 5, 6 and 7 are decided. Only 3 and 4 remain open.**
+The open questions include a recommendation. When one is decided, write "Decided", the date and
+the choice here, and update the entries it changes.
 
 ### 1. Which message wins when several are due
 
-**Status: open.**
+**Status: Decided (2026-12-29) — B.**
 
-**Today:** nothing wins; all go. Only the import reminder and "while you were away" step aside. On
-Monday 1 February 2027 the weekly insights and the monthly story are both due at 09:00 Lisbon, and
-any budget alert goes in the same hour.
+When the 1st of the month in Lisbon time is a Monday (such as Monday 1 February 2027),
+`Weekly insights` is skipped cleanly in both `apps/api/src/jobs/financial-emails.coordinator.ts`
+and `apps/api/src/services/email/financial-email-user-worker.service.ts` so `Monthly story` is the
+only digest sent that morning.
 
 - **A.** Leave it as it is.
 - **B.** When the 1st is a Monday, send only the monthly story and skip that week's summary.
 - **C.** An order for every optional email, one a day: alerts first, then summaries, then tips.
 
-**Recommendation: B**, before 1 February. It fixes the one clash that is sure to happen, for
-everyone at once, with a small change. C can follow if question 2 asks for it.
-
 ### 2. A weekly limit for optional messages
 
-**Status: open.**
+**Status: Decided (2026-12-29) — B.**
 
-**Today:** no limit. In a busy week one person can get a weekly summary, a monthly story, a budget
-alert every day, a reminder per card and an alert per bank.
+A rolling seven-day cap of at most three optional emails per person
+(`withinOptionalEmailWeeklyCap` / `optionalEmailCountSince` in
+`apps/api/src/services/email/recent-optional-email.ts`) is enforced across non-urgent optional
+senders: `activation-nudge`, `last-activation-nudge`, `first-data-email`, `quiet-email`,
+`import-reminder`, `weekly-insights`, `monthly-story` and `budget-alert` (email only — budget push
+is never suppressed). Urgent/actionable categories (`BANK_SYNC_ALERTS`, `ACCOUNT_RECOVERY`,
+`CREDIT_CARD_DUE_REMINDERS`) and always-sent emails are exempt from being blocked by the cap.
+Urgent optional emails sent in the window still count toward the seven-day total for non-urgent
+senders; always-sent emails (`welcome:v1`, `security:*`, `bank-key-setup-link:v1`, and the rest)
+never count.
 
 - **A.** No limit.
 - **B.** At most three optional emails in seven days. Bank connection alerts, bank recovery and
   card payment reminders are exempt, as they are about something that costs the person if missed.
 - **C.** No limit, but budget alerts at most twice a week, with the crossings gathered.
-
-**Recommendation: B.** It is one rule that is easy to explain, and the shared check
-(`noOptionalEmailSince`) already reads most of what was sent. Always-sent emails never count.
 
 ### 3. Email and push about the same event
 
@@ -1434,10 +1469,15 @@ budget, first goal and goal reached belong on the screen where they happen, if a
 
 ### 6. Rules for emails sent by hand
 
-**Status: open.**
+**Status: Decided (2026-12-29) — B.**
 
-**Today:** no rule. Three are in the register, all from December 2026. No code sends these emails, so
-leaving out people who paused optional email is up to whoever sends one.
+Manual emails follow the written rule in [Emails sent by hand](#emails-sent-by-hand): at most one
+per person in 90 days; never to anyone who paused all optional email, turned tips off, or has
+`appuser.last_activation_email_at` set; an unsubscribe link in each; and an entry in the register
+before sending. `appuser.last_activation_email_at` is written when
+[last reminder](#last-reminder) sends (and when a manual email promises silence) and checked by both
+activation reminders so "this is the last email" promises survive the 30-day `sent_email` retention
+purge.
 
 - **A.** Decide each time.
 - **B.** A written rule: at most one per person in 90 days; never to anyone who paused all optional
@@ -1445,22 +1485,21 @@ leaving out people who paused optional email is up to whoever sends one.
   each; recorded in the register above before sending.
 - **C.** No more emails by hand: a message worth sending becomes an entry in the catalogue.
 
-**Recommendation: B.** It protects the promises already made and still leaves room to write to
-people. To keep "the last one" after the 30 days, the promise has to be stored somewhere that
-lasts, which would be its own issue.
-
 ### 7. The test a new message must pass
 
-**Status: open.**
+**Status: Decided (2026-12-29) — B.**
 
-**Today:** no written test. The messages share a style in practice: plain, no amounts in tips or
-push, a reason at the bottom, one button.
+Every pull request that adds a new user-facing message answers five questions (matching the
+catalogue entry fields in `docs/user-journeys.md`):
+
+1. What does the person learn or avoid?
+2. Would they miss it if it did not come?
+3. What stops it?
+4. What is the one action?
+5. How will we know it works, or why is that not measured?
 
 - **A.** Leave it to review.
 - **B.** Five questions answered in the pull request: What does the person learn or avoid? Would
   they miss it if it did not come? What stops it? What is the one action? How will we know it
   works, or why is that not measured?
 - **C.** The same, plus the maintainer's approval of the text in every language.
-
-**Recommendation: B.** The answers are the fields of the catalogue entry, so it costs little. C
-suits an email that goes to everyone at once, and question 6 covers those.

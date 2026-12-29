@@ -17,7 +17,7 @@ import { EmailCategory } from '@service/email/email-preferences';
 import { supportInbox } from '@service/email/email-transport';
 import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
 import { QUIET_AFTER_DAYS, QUIET_EMAIL_EVERY, QUIET_UNTIL_DAYS } from '@service/email/quiet-email-window';
-import { noOptionalEmailSince } from '@service/email/recent-optional-email';
+import { noOptionalEmailSince, withinOptionalEmailWeeklyCap } from '@service/email/recent-optional-email';
 import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
 import { FRONTEND_URL } from '@utils/constants';
 
@@ -90,9 +90,10 @@ const utcDay = (now: Date, daysAgo: number) => new Date(now.getTime() - daysAgo 
  */
 function mayGetQuietEmail(now: Date, env: NodeJS.ProcessEnv): { params: unknown[]; sql: string } {
   const noRecentEmail = noOptionalEmailSince(new Date(now.getTime() - QUIET_EMAIL_GAP_MS));
+  const withinCap = withinOptionalEmailWeeklyCap(now);
   return {
     params: [
-      AppuserAccountType.DEMO, utcDay(now, QUIET_UNTIL_DAYS), utcDay(now, QUIET_AFTER_DAYS), now, ...noRecentEmail.params,
+      AppuserAccountType.DEMO, utcDay(now, QUIET_UNTIL_DAYS), utcDay(now, QUIET_AFTER_DAYS), now, ...noRecentEmail.params, ...withinCap.params,
       BankConnectionStatus.ERROR, BankConnectionStatus.EXPIRED, BankConnectionStatus.REVOKED, now,
     ],
     sql: `"a"."deleted_at" is null and "a"."record_active" = true and "a"."account_type" <> ?
@@ -104,6 +105,7 @@ function mayGetQuietEmail(now: Date, env: NodeJS.ProcessEnv): { params: unknown[
            where "p"."appuser_key" = "a"."appuser_key" and "p"."deleted_at" is null and "p"."growth_emails_enabled" = false)
         ${confirmedAddressSql(env)}
         and ${noRecentEmail.sql}
+        and ${withinCap.sql}
         and not exists (
           select 1 from "bank_connection" "c"
            where "c"."appuser_key" = "a"."appuser_key" and "c"."deleted_at" is null and ("c"."status" in (?, ?, ?) or "c"."access_valid_until" <= ?)
@@ -243,6 +245,7 @@ async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now
      returning "sent_email_key" as "sentEmailKey"`,
     [now, recipient.appuserKey, ...may.params, QUIET_EMAIL_TYPE],
     'get',
+    em.getTransactionContext(),
   ) as undefined | { sentEmailKey: number };
   if (!claimed) return null;
   return {
@@ -263,7 +266,7 @@ export async function sendQuietEmails(deps: QuietEmailDeps): Promise<ClaimedEmai
   const env = deps.env ?? process.env;
   const send = deps.send ?? sendQuietEmail;
   return sendClaimedEmails({
-    claim: (recipient) => claimQuietEmail(em, recipient, now, env),
+    claim: (recipient, tx) => claimQuietEmail(tx, recipient, now, env),
     em,
     label: 'Quiet email',
     onAccepted: async (recipient) => {
