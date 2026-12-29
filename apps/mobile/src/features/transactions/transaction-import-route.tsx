@@ -50,7 +50,11 @@ export function TransactionImportRoute() {
   const accountModels = accountsQuery.data ? mapAccounts(accountsQuery.data).filter((account) => canWriteAccount(account) && !account.closed) : []
   const accountsUnavailable = accountsQuery.isError && !accountsQuery.data
   // Another member's account says whose it is, as on Accounts; a file's accounts map to any of these.
-  const accounts = accountModels.map((account) => ({ id: account.accountId, name: importAccountLabel(account, t) }))
+  const accounts = accountModels.map((account) => ({
+    id: account.accountId,
+    name: importAccountLabel(account, t),
+    ownCard: account.isOwnedByViewer && Boolean(account.creditCard),
+  }))
   const selectedAccount = accountModels.find((account) => account.accountId === selectedAccountId) ?? null
   const formatUnknown = selectedAccount?.csvImportFormat === 'unknown'
 

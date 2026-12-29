@@ -38,6 +38,7 @@ export type BudgetsViewState =
   | { status: 'refresh-error'; budgets: readonly BudgetViewModel[]; refreshing?: boolean }
 
 export type BudgetsScreenProps = {
+  pushOffer?: React.ReactNode
   state: BudgetsViewState
   onOpenBudget: (budgetId: number, year: number, month: number) => void
   onEditBudget?: (budgetId: number) => void
@@ -55,7 +56,7 @@ export type BudgetsScreenProps = {
 }
 
 
-export function BudgetsScreen({ state, onOpenBudget, onEditBudget, onRefresh, onBack, onCreateBudget, goals = [], onOpenGoal, onOpenGoals, memberFilter }: BudgetsScreenProps) {
+export function BudgetsScreen({ state, pushOffer, onOpenBudget, onEditBudget, onRefresh, onBack, onCreateBudget, goals = [], onOpenGoal, onOpenGoals, memberFilter }: BudgetsScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -100,6 +101,7 @@ export function BudgetsScreen({ state, onOpenBudget, onEditBudget, onRefresh, on
                   </BudgetLead>
                 ) : null}
               </View>
+              {pushOffer}
               <BudgetsList budgets={state.budgets} locale={locale} onEditBudget={onEditBudget} onOpenBudget={onOpenBudget} />
               <BudgetsNearLimit budgets={state.budgets} locale={locale} monthName={monthName} onOpenBudget={onOpenBudget} />
               {onOpenGoal && onOpenGoals ? <BudgetGoalsSection goals={goals} locale={locale} onOpenGoal={onOpenGoal} onOpenGoals={onOpenGoals} /> : null}

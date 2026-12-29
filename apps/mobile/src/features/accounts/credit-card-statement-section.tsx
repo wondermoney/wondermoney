@@ -10,6 +10,7 @@ import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { PushOffer } from '@/features/notifications/push-offer'
 import { themeTokens } from '@/theme/tokens'
 
 import type { CreditCardStatementDto } from './accounts-contract'
@@ -32,7 +33,7 @@ function formatStatementDate(value: string, locale: string): string {
  * The current credit-card statement on an account's page: what it charges, when it is due and how
  * much of the limit is still free. Only rendered for an account that is a card.
  */
-export function CreditCardStatementSection({ state, currency, locale, accountId, onRetry }: { state: CreditCardStatementState; currency: string; locale: string; accountId: number; onRetry?: () => void | Promise<void> }) {
+export function CreditCardStatementSection({ ownCard, state, currency, locale, accountId, onRetry }: { ownCard: boolean; state: CreditCardStatementState; currency: string; locale: string; accountId: number; onRetry?: () => void | Promise<void> }) {
   const { t } = useTranslation()
   const formatMoney = useFormatMoney()
   const [selectedEnd, setSelectedEnd] = useState<string | null>(null)
@@ -83,6 +84,7 @@ export function CreditCardStatementSection({ state, currency, locale, accountId,
             title={t('creditCardStatement.availableCredit')}
           />
         </List>
+        {ownCard ? <PushOffer category="creditCardDueReminders" /> : null}
         <Section title={t('creditCardStatement.historyTitle')} variant="open" testID="credit-card-statement-history">
           {sortedStatements.length === 0 ? (
             <Text tone="muted" variant="meta">{t('creditCardStatement.empty')}</Text>

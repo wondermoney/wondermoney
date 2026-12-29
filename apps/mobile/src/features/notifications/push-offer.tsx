@@ -1,16 +1,15 @@
 import { type Href, useRouter } from 'expo-router'
-import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { Text } from '@/components/ui/text'
 import { SETTINGS_HREF } from '@/features/more/settings-ui'
-import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
-import { useBankAlertsPushOffer } from './use-bank-alerts-push-offer'
+import type { PushCategory } from './push-contract'
+import { usePushOffer } from './use-push-offer'
 
 const FAILURE_KEY = {
   denied: 'notifications.push.denied',
@@ -18,18 +17,11 @@ const FAILURE_KEY = {
   unavailable: 'notifications.push.unavailable',
 } as const
 
-/** Offers bank connection alerts as push once, where a new bank connection lands. Renders nothing otherwise. */
-export function BankAlertsPushOffer() {
+export function PushOffer({ category, contextKey }: { category: PushCategory; contextKey?: string }) {
   const { t } = useTranslation()
   const palette = usePalette()
   const router = useRouter()
-  const offer = useBankAlertsPushOffer()
-  const shownRef = useRef(false)
-  useEffect(() => {
-    if (!offer || shownRef.current) return
-    shownRef.current = true
-    captureAnalyticsEvent('push_offer_shown', { category: 'bankSyncAlerts' })
-  }, [offer])
+  const offer = usePushOffer(category, contextKey)
   if (!offer) return null
 
   const { phase } = offer
@@ -38,13 +30,14 @@ export function BankAlertsPushOffer() {
   const failure = phase === 'denied' || phase === 'error' || phase === 'unavailable' ? phase : null
 
   return (
-    <View accessibilityLiveRegion="polite" style={[styles.card, { borderColor: palette.border }]} testID="bank-alerts-push-offer">
+    <View accessibilityLiveRegion="polite" style={[styles.card, { borderColor: palette.border }]} testID="push-offer">
       <Text accessibilityRole="header" variant="metaStrong">
-        {t(enabled ? 'notifications.push.offer.enabledTitle' : 'notifications.push.offer.title')}
+        {t(enabled ? `notifications.push.${category}.enabledTitle` : `notifications.push.${category}.offerTitle`)}
       </Text>
       <Text tone="muted" variant="meta">
-        {t(enabled ? 'notifications.push.offer.enabledMessage' : 'notifications.push.offer.message')}
+        {t(enabled ? 'notifications.push.offer.enabledMessage' : `notifications.push.${category}.description`)}
       </Text>
+      {!enabled ? <Text tone="muted" variant="label">{t('notifications.push.offer.privacy')}</Text> : null}
       {failure ? (
         <Text accessibilityRole="alert" tone={failure === 'error' ? 'destructive' : 'default'} variant="meta">{t(FAILURE_KEY[failure])}</Text>
       ) : null}
