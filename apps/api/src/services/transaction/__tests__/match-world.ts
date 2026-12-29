@@ -12,7 +12,7 @@ import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
 import syncService, { type BankSyncTransaction } from '@service/account/account-initial-sync-transaction.service';
-import { connectionRef, providerFromClient } from '@service/bank-providers/__tests__/helpers';
+import { connectionRef, giveBankConnection, providerFromClient } from '@service/bank-providers/__tests__/helpers';
 import { LoanAllocationSource, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 
 import { transactionCreationService, type TransactionData } from '../transaction-creation.service';
@@ -39,6 +39,7 @@ export async function matchWorld(db: ReturnType<typeof useTestDatabase>) {
   const credential = em.create(EnableBankingCredential, { applicationId: `app-${appuser.appuserKey}`, appuserKey: appuser, encryptionKeyVersion: 1, privateKeyAuthTag: 'tag', privateKeyCiphertext: 'cipher', privateKeyIv: 'iv', tenantKey: tenant }, { partial: true });
   const connection = em.create(EnableBankingConnection, { accessValidUntil: new Date(Date.now() + 1e9), appuserKey: appuser, aspspCountry: 'PT', aspspName: 'Bank', enableBankingCredentialKey: credential, sessionId: `s-${tenant.tenantKey}`, state: `s-${tenant.tenantKey}`, status: EnableBankingConnectionStatus.LINKED, tenantKey: tenant }, { partial: true });
   await em.flush();
+  await giveBankConnection(em, connection);
   const account = await addAccount(em, household, { appuserCurrencyBalance: 1000, balance: 1000, name: 'Synced' });
   Object.assign(account, { accountId: `acc-${tenant.tenantKey}`, balanceIncludesPending: false, enableBankingConnectionKey: connection });
   const merchant = await addMerchant(em, household, 'Continente');

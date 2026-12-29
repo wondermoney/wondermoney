@@ -1,5 +1,5 @@
 import { RequestContext } from '@mikro-orm/core';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('@service/recurring/post-transaction-ingestion-detection.service', () => ({ triggerRecurringDetectionAfterTransactionIngestion: vi.fn().mockResolvedValue(undefined) }));
@@ -12,6 +12,7 @@ import { AccountShare, AccountShareAccess } from '@entity/AccountShare';
 import { AccountType } from '@entity/AccountType';
 import type { Appuser } from '@entity/Appuser';
 import { AppuserMerchantCategory, Source } from '@entity/AppuserMerchantCategory';
+import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { AppuserTransactionCategory } from '@entity/AppuserTransactionCategory';
 import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
@@ -24,7 +25,8 @@ import accountInitialSyncAccountService from '@service/account/account-initial-s
 import accountInitialSyncTransactionService from '@service/account/account-initial-sync-transaction.service';
 import { setAccountShares } from '@service/account/account-share.service';
 import { EnableBankingProvider } from '@service/bank-providers/enable-banking.provider';
-import type { BankProvider } from '@service/bank-providers/types';
+import { AccountUnavailableError } from '@service/bank-providers/errors';
+import type { BankConnectionRef, BankProvider } from '@service/bank-providers/types';
 import { runBankSyncPhases } from '@service/bank-sync-run/bank-sync-run';
 
 import { forgetConnectionLinks, promoteStandbyConnections } from '../account-standby.service';
@@ -55,18 +57,28 @@ describe('an account a partner\'s bank connection serves', () => {
   const db = useTestDatabase({ postgresUrl: process.env['TEST_POSTGRES_URL'] });
   /** What the bank answers, for whichever session asks, and the sessions' accounts it was asked for. */
   const bank = { asked: [] as string[], balance: '1000.00' as null | string, rows: [] as unknown[] };
+  /** What happens in the household while the bank is asked for a balance or for transactions. */
+  const during: { balances?: (uid: string) => Promise<unknown>; transactions?: (uid: string) => Promise<unknown> } = {};
   const client = {
-    getAccountBalances: (uid: string) => {
+    getAccountBalances: async (uid: string) => {
       bank.asked.push(uid);
-      return Promise.resolve({ balances: bank.balance === null ? [] : [{ balance_amount: { amount: bank.balance, currency: 'EUR' }, balance_type: 'CLBD' }] });
+      const answer = { balances: bank.balance === null ? [] : [{ balance_amount: { amount: bank.balance, currency: 'EUR' }, balance_type: 'CLBD' }] };
+      await during.balances?.(uid);
+      return answer;
     },
-    getAccountTransactions: (uid: string) => {
+    getAccountTransactions: async (uid: string) => {
       bank.asked.push(uid);
-      return Promise.resolve({ transactions: bank.rows });
+      const answer = { transactions: bank.rows };
+      await during.transactions?.(uid);
+      return answer;
     },
   } as unknown as EnableBankingClient;
   const provider = new EnableBankingProvider({ clientFor: () => client });
   let sequence = 0;
+  beforeEach(() => {
+    delete during.balances;
+    delete during.transactions;
+  });
 
   /** `who` links the bank with a session of their own that shares `accounts`, as the callback does. */
   async function link(household: Household, who: Appuser, accounts: Session[]): Promise<Bank> {
@@ -80,12 +92,14 @@ describe('an account a partner\'s bank connection serves', () => {
     return { connection, enableBanking, who };
   }
 
-  function sync(household: Household, { connection, who }: Bank, through: BankProvider = provider) {
+  const refOf = (household: Household, { connection, who }: Bank): BankConnectionRef => ({ appuserId: who.appuserKey, bankConnectionKey: connection.bankConnectionKey, externalId: connection.externalId ?? '', provider: 'enable_banking', status: BankConnectionStatus.LINKED, tenantId: household.tenant.tenantKey });
+
+  function sync(household: Household, from: Bank, through: BankProvider = provider) {
     bank.asked = [];
     // In a context of its own, as the worker runs each job.
     return RequestContext.create(db.orm.em, () => runBankSyncPhases({
       accountService: accountInitialSyncAccountService,
-      connection: { appuserId: who.appuserKey, bankConnectionKey: connection.bankConnectionKey, externalId: connection.externalId ?? '', provider: 'enable_banking', status: BankConnectionStatus.LINKED, tenantId: household.tenant.tenantKey },
+      connection: refOf(household, from),
       correlationId: 'correlation', fetchWindowDays: 90, provider: through, queueJobId: 'job', transactionService: accountInitialSyncTransactionService,
     }));
   }
@@ -108,6 +122,9 @@ describe('an account a partner\'s bank connection serves', () => {
     const offer = await db.em().findOneOrFail(ExistingAccountOffer, { appuserKey: member }, { filters: false });
     await decideExistingAccountOffer(db.em(), offer.existingAccountOfferKey, { appuserKey: member.appuserKey, tenantKey: household.tenant.tenantKey }, answer);
   }
+
+  /** The owner makes the account private to themselves, as from the sharing screen. */
+  const hide = (household: Household, owner: Appuser, account: Account) => setAccountShares(db.em(), account.accountKey, { appuserKey: owner.appuserKey, householdRole: HouseholdRole.OWNER, tenantKey: household.tenant.tenantKey }, { isPrivate: true, shares: [] });
 
   /** The household's accounts at the bank, deleted ones included. */
   const accountsOf = (household: Household) => db.em().find(Account, { accountNumber: { $ne: null }, tenantKey: household.tenant }, { filters: false, orderBy: { accountKey: 'asc' } });
@@ -220,6 +237,22 @@ describe('an account a partner\'s bank connection serves', () => {
     expect(assigned.map((row) => [row.appuserKey.appuserKey, row.categoryKey.categoryKey])).toEqual([[owner.appuserKey, groceries.categoryKey]]);
   });
 
+  it('stores the owner\'s rows with the partner\'s categories once the owner has left the household', async () => {
+    const { household, owner, partner, partners } = await served();
+    const em = db.em();
+    const merchant = em.create(TransactionMerchant, { name: 'Shop B', normalizedName: 'shop b', tenantKey: household.tenant }, { partial: true });
+    const [groceries, gifts] = [await addCategory(em, household, 'Groceries'), await addCategory(em, household, 'Gifts')];
+    for (const [appuserKey, categoryKey] of [[owner, groceries], [partner, gifts]] as const) em.create(AppuserMerchantCategory, { appuserKey, categoryKey, source: Source.USER, transactionMerchantKey: merchant }, { partial: true });
+    await em.flush();
+    await em.nativeUpdate(AppuserTenant, { appuserKey: owner }, { deletedAt: new Date(), recordActive: false }, { filters: false });
+
+    await sync(household, partners);
+
+    expect((await rowsOf(household)).map((row) => row.appuserKey?.appuserKey)).toEqual([owner.appuserKey, owner.appuserKey]);
+    const assigned = await db.em().find(AppuserTransactionCategory, {}, { filters: false });
+    expect(assigned.map((row) => [row.appuserKey.appuserKey, row.categoryKey.categoryKey])).toEqual([[partner.appuserKey, gifts.categoryKey]]);
+  });
+
   it('dates a card\'s purchases for its owner when the partner\'s connection serves the card', async () => {
     const em = db.em();
     em.create(AccountType, { description: 'CREDIT_CARD' }, { partial: true });
@@ -294,7 +327,7 @@ describe('an account a partner\'s bank connection serves', () => {
 
     it('leaves the partner\'s connection, and is not copied by its next sync, when the owner makes it private', async () => {
       const { account, household, owner, partners } = await served();
-      await setAccountShares(db.em(), account.accountKey, { appuserKey: owner.appuserKey, tenantKey: household.tenant.tenantKey }, { isPrivate: true, shares: [] });
+      await hide(household, owner, account);
 
       await sync(household, partners);
 
@@ -331,6 +364,90 @@ describe('an account a partner\'s bank connection serves', () => {
       await sync(household, partners, listingBefore(async () => { again = await link(household, owner, [joint('uid-owner-2')]); }));
 
       expect((await accountsOf(household)).map((row) => ({ connection: idOf(row), key: row.accountKey }))).toEqual([{ connection: again!.connection.bankConnectionKey, key: account.accountKey }]);
+    });
+
+    it('keeps the balance it was left with when its owner makes it private while the bank is asked for one', async () => {
+      const { account, household, owner, partners } = await served();
+      let left: Account | undefined;
+      during.balances = async () => {
+        await hide(household, owner, account);
+        [left] = await accountsOf(household);
+      };
+
+      const run = await sync(household, partners);
+
+      expect(left).toMatchObject({ balance: 1000, openingBalance: 1050 });
+      const [after, ...others] = await accountsOf(household);
+      expect(others).toEqual([]);
+      expect(after).toMatchObject({ accountName: left!.accountName, appuserCurrencyBalance: left!.appuserCurrencyBalance, balance: 1000, openingBalance: 1050, refreshedAt: left!.refreshedAt });
+      expect(idOf(after!)).toBeUndefined();
+      expect(await rowsOf(household)).toHaveLength(1);
+      expect(run).toMatchObject({ account: { accountsTotal: 0, balanceUnavailableAccountIds: [], failedAccountIds: [] }, status: 'full_success' });
+    });
+
+    it('takes no balance once it is hidden from the partner, even while it still sits on their connection', async () => {
+      const { account, household, partner, partners } = await served();
+      during.balances = async () => {
+        await db.em().nativeUpdate(Account, { accountKey: account.accountKey }, { isPrivate: true }, { filters: false });
+        await db.em().nativeDelete(AccountShare, { appuserKey: partner }, { filters: false });
+      };
+
+      await sync(household, partners);
+
+      expect((await accountsOf(household)).map((row) => row.balance)).toEqual([1000]);
+    });
+
+    it('takes no balance from the partner\'s sync when its owner links the bank again while the bank is asked for one', async () => {
+      const { account, household, owner, partners } = await served();
+      let again: Bank | undefined;
+      during.balances = async () => {
+        again = await link(household, owner, [joint('uid-owner-2')]);
+        await db.em().nativeUpdate(Account, { accountKey: account.accountKey }, { balance: 777 }, { filters: false });
+      };
+
+      await sync(household, partners);
+
+      expect((await accountsOf(household)).map((row) => ({ balance: row.balance, connection: idOf(row), id: row.accountId }))).toEqual([{ balance: 777, connection: again!.connection.bankConnectionKey, id: 'uid-owner-2' }]);
+    });
+
+    it('stays deleted as it was when its owner deletes it while the bank is asked for a balance', async () => {
+      const { account, household, partners } = await served();
+      during.balances = () => db.em().nativeUpdate(Account, { accountKey: account.accountKey }, { deletedAt: new Date() }, { filters: false });
+
+      await sync(household, partners);
+
+      expect((await accountsOf(household)).map((row) => ({ balance: row.balance, deleted: row.deletedAt != null }))).toEqual([{ balance: 1000, deleted: true }]);
+    });
+
+    it('is not asked for transactions once its owner made it private while another account\'s were fetched', async () => {
+      const { account, household, owner, partner, partners } = await served();
+      const em = db.em();
+      // Never synced, so its turn comes first.
+      em.create(Account, { accountId: 'uid-own', accountName: 'Own', accountNumber: 'PT50000201239876543210987', accountOwnerAppuserKey: partner, balance: 1, bankConnectionKey: partners.connection, closed: false, currencyKey: household.currency, isPrivate: false, tenantKey: household.tenant }, { partial: true });
+      await em.flush();
+      const fetched: string[] = [];
+      during.transactions = async (uid) => {
+        fetched.push(uid);
+        if (uid === 'uid-own') await hide(household, owner, account);
+      };
+
+      const run = await sync(household, partners);
+
+      expect([...new Set(fetched)]).toEqual(['uid-own']);
+      expect(run).toMatchObject({ status: 'full_success', transaction: { accountsProcessed: 1, accountsTotal: 1 } });
+      expect((await rowsOf(household)).filter((row) => row.accountKey?.accountKey === account.accountKey)).toHaveLength(1);
+    });
+
+    it('is not marked closed at the bank by the partner\'s sync after its owner linked the bank again', async () => {
+      const { household, owner, partners } = await served();
+      during.transactions = async () => {
+        await link(household, owner, [joint('uid-owner-2')]);
+        throw new AccountUnavailableError('gone');
+      };
+
+      await sync(household, partners);
+
+      expect((await accountsOf(household)).map((row) => row.bankUnavailableSince ?? null)).toEqual([null]);
     });
 
     it('is not fetched through a partner whose connection only shares its number', async () => {
@@ -394,6 +511,47 @@ describe('an account a partner\'s bank connection serves', () => {
 
     const accounts = await accountsOf(household);
     expect(accounts.map((row) => ({ balance: row.balance, owner: row.accountOwnerAppuserKey?.appuserKey }))).toEqual([{ balance: 960, owner: account.accountOwnerAppuserKey?.appuserKey }, { balance: 960, owner: partner.appuserKey }]);
+  });
+
+  it('finds the transactions of an account that only carries its older Enable Banking pointer', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    for (const name of ['CARD_PAYMENT', 'DEPOSIT', 'PAYMENT']) em.create(TransactionType, { displayName: name, name }, { partial: true });
+    // The two tables number their connections apart from here on.
+    em.create(BankConnection, { appuserKey: household.appuser, externalId: 'other', provider: 'simplefin', status: BankConnectionStatus.LINKED, tenantKey: household.tenant }, { partial: true });
+    await em.flush();
+    bank.balance = '1000.00';
+    bank.rows = [paid('A', 10, '50.00')];
+    const owners = await link(household, household.appuser, [joint('uid-owner')]);
+    expect(owners.enableBanking.enableBankingConnectionKey).not.toBe(owners.connection.bankConnectionKey);
+    await db.em().nativeUpdate(Account, { accountId: 'uid-owner' }, { balance: 1000, bankConnectionKey: null }, { filters: false });
+
+    const run = await RequestContext.create(db.orm.em, () => accountInitialSyncTransactionService.syncTransactionsForRequisition({ connection: refOf(household, owners), fetchWindowDays: 90 }, { provider }));
+
+    expect(run).toMatchObject({ accountsProcessed: 1, status: 'completed' });
+    expect((await rowsOf(household)).map((row) => [row.enableBankingTransactionId, row.balance])).toEqual([['A', 1000]]);
+  });
+
+  it('locks and reads a member\'s own account once more after the bank answers, and asks the bank once', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    for (const name of ['CARD_PAYMENT', 'DEPOSIT', 'PAYMENT']) em.create(TransactionType, { displayName: name, name }, { partial: true });
+    bank.balance = '1000.00';
+    bank.rows = [paid('A', 10, '50.00')];
+    const owners = await link(household, household.appuser, [joint('uid-owner')]);
+    await sync(household, owners);
+    const statements: string[] = [];
+    const logged = vi.spyOn(db.orm.config.getLogger(), 'logQuery').mockImplementation((entry) => { statements.push(entry.query ?? ''); });
+    during.balances = () => Promise.resolve(statements.splice(0));
+    bank.asked = [];
+    const enabled = vi.spyOn(db.orm.config.getLogger(), 'isEnabled').mockReturnValue(true);
+
+    await RequestContext.create(db.orm.em, () => accountInitialSyncAccountService.syncAccountsForRequisition({ connection: refOf(household, owners) }, { provider }));
+    logged.mockRestore();
+    enabled.mockRestore();
+
+    expect(bank.asked).toEqual(['uid-owner']);
+    expect(statements.filter((sql) => / from "?account"? /.test(sql)).map((sql) => sql.includes('for no key update'))).toEqual([true, false]);
   });
 
   it('leaves the same bank account in another household alone', async () => {

@@ -6,6 +6,7 @@ import { generateInternalTransactionId } from '@wondermoney/shared';
 import { DI } from '@app/database/di';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
+import type { Appuser } from '@entity/Appuser';
 import { BankConnectionStatus } from '@entity/BankConnection';
 import { Currency } from '@entity/Currency';
 import { FxStatus, SettlementBasis, Transaction } from '@entity/Transaction';
@@ -28,7 +29,7 @@ import type {
 import { type AccountFailureReporter, captureAccountFailure } from '@service/bank-sync-run/bank-sync-run';
 import { reportableSyncError } from '@service/bank-sync-run/database-error';
 import { isAccountUnavailable, isProviderRejection, isProviderTimeout, type PhaseOutageCode, phaseOutageCodeOf, providerErrorInfoOf, type ProviderRateLimit, providerRateLimitOf, providerReportedCodeOf, sharedOutageCodeOf } from '@service/bank-sync-run/provider-failure';
-import { ACCOUNT_HOLDER_POPULATE, accountHolder, type AccountHolder, memberMaySync } from '@service/bank-sync/account-holder';
+import { ACCOUNT_HOLDER_POPULATE, accountHolder, type AccountHolder, categorizingMember, isOwnedBy, memberMaySync, rereadForSync } from '@service/bank-sync/account-holder';
 import { checkBankBalance } from '@service/bank-sync/balance-check.service';
 import { connectionHousehold } from '@service/bank-sync/connection-household';
 import { CARD_HISTORY_ATTEMPTS, cardHistoryDays, fetchWindowFor, FULL_HISTORY_WINDOW_DAYS, historyWindowFor, SyncDeadlineReachedError, TransactionPageLimitError } from '@service/bank-sync/sync-window';
@@ -158,16 +159,15 @@ class AccountInitialSyncTransactionService {
     const tenant = await connectionHousehold(em, connection, log);
 
     // `bankConnectionKey` is the provider-agnostic pointer; the legacy Enable Banking column is
-    // the fallback for a row the start-up backfill has not reached yet (and for old fixtures). Only
-    // for one without the pointer: the two tables number their connections apart, so another
-    // member's account can sit on an Enable Banking connection of this same number.
+    // the fallback for a row the start-up backfill has not reached yet. It is followed to the
+    // connection it stands for: the two tables number theirs apart, so its own number says nothing.
     // Only the household's own accounts: their transactions are the ones this sync may touch.
     // Stalest first: a run that reaches its deadline leaves the freshest accounts for the next one,
     // so the same accounts are never starved run after run.
     const linkedAccounts = await em.find(Account, {
       $or: [
         { bankConnectionKey: connection.bankConnectionKey },
-        { bankConnectionKey: null, enableBankingConnectionKey: connection.bankConnectionKey },
+        { bankConnectionKey: null, enableBankingConnectionKey: { bankConnectionKey: connection.bankConnectionKey } },
       ],
       deletedAt: undefined,
       tenantKey: tenant.tenantKey,
@@ -185,11 +185,14 @@ class AccountInitialSyncTransactionService {
     const currencies = new Map<string, Currency | null>();
     const settledStatusByName = { BOOKED: txnStatusBooked, PENDING: txnStatusPending };
 
-    // Whose rows each account's are (`account-holder.ts`), and the rows created for each of them.
+    // Whose rows each account's are, and whose categories they get (`account-holder.ts`); and the rows
+    // created, by the person whose categories they get.
     const holderOf = (account: Account) => accountHolder(account, tenant);
-    const createdFor = new Map<number, number[]>(accounts.map((account) => [holderOf(account).appuserKey.appuserKey, []]));
-    // Train each holder's local model once for this sync; every row the sync creates for them reuses
-    // it. Best-effort: a training failure leaves no batch and the sync untouched.
+    const categorizedFor = new Map<number, Appuser>();
+    for (const account of accounts) categorizedFor.set(account.accountKey, await categorizingMember(em, holderOf(account), tenant));
+    const createdFor = new Map<number, number[]>([...categorizedFor.values()].map((person) => [person.appuserKey, []]));
+    // Train each of these people's local model once for this sync; every row the sync creates for them
+    // reuses it. Best-effort: a training failure leaves no batch and the sync untouched.
     const bayesBatches = new Map<number, BayesCategorizationBatch>();
     for (const viewerAppuserKey of createdFor.keys()) {
       const batch = await prepareBayesCategorization(em, { tenantKey: tenant.tenantKey.tenantKey, viewerAppuserKey }).catch((error: unknown) => {
@@ -235,6 +238,12 @@ class AccountInitialSyncTransactionService {
     const catchUpOwedAccountIds = new Set<string>();
     // Loan repayments this sync marked for review. Kept across the accounts: a later account's rows can make room for one of an earlier account.
     const reviewed: number[] = [];
+    // Another member's accounts that this connection stopped serving while the phase ran: no part of it.
+    const leftAccounts = new Set<Account>();
+    const leave = (account: Account) => {
+      leftAccounts.add(account);
+      log.info({ accountKey: account.accountKey, bankConnectionKey: connection.bankConnectionKey }, 'Account initial sync skipped another member\'s account that this connection no longer serves');
+    };
     for (const [index, account] of accounts.entries()) {
       if (deps.deadlineAt !== undefined && Date.now() >= deps.deadlineAt) {
         const rest = accounts.slice(index).map((later) => later.accountId ?? String(later.accountKey));
@@ -243,11 +252,18 @@ class AccountInitialSyncTransactionService {
         log.warn({ accountsLeft: rest.length, requisitionId }, 'Account initial sync stopped: the run reached its deadline');
         break;
       }
+      // The phase can last long: another member's account may have been hidden from this one, moved or
+      // deleted since it began.
+      if (!isOwnedBy(account, tenant) && !await rereadForSync(em, account, tenant)) {
+        leave(account);
+        continue;
+      }
       let accountCreated = 0; let accountFailed = 0; let accountSkipped = 0; let accountNotStored: SyncedTransactionNotStoredError | undefined;
       // A credit card's rows are dated by the purchase, not the booking (`synced-transaction-date.ts`).
       const card = isCardAccount(account);
       const holder = holderOf(account);
-      const createdKeys = createdFor.get(holder.appuserKey.appuserKey) ?? [];
+      const categorizer = categorizedFor.get(account.accountKey) ?? holder.appuserKey;
+      const createdKeys = createdFor.get(categorizer.appuserKey) ?? [];
       try {
         const fetched = await this.fetchTransactionWindow({ account, client, connection, deadlineAt: deps.deadlineAt, log, minDays: fetchWindow.minDays, pendingDays: await this.pendingWindowDays(em, account, enableBanking), report, requisitionId, windowDays: fetchWindowFor(account, fetchWindow) });
         const transactions = fetched.response;
@@ -369,7 +385,7 @@ class AccountInitialSyncTransactionService {
         // How often a stored row took a new reference by its content: expected after a joint account
         // moved to the other holder's consent, or a reconnect. Counts only: a reference names a row.
         if (referencesRekeyed > 0) log.info({ accountKey: account.accountKey, referencesRekeyed, requisitionId }, 'Enable Banking named stored transactions by new entry_references; matched them by content and re-keyed them');
-        transactionsCategorized += await this.categorizeNewTransactions(em, holder, createdKeys.slice(accountTransactionsStart));
+        transactionsCategorized += await this.categorizeNewTransactions(em, categorizer, holder.tenantKey.tenantKey, createdKeys.slice(accountTransactionsStart));
         await this.auditMissingOccurrences(em.fork({ keepTransactionContext: true }), account, holder, booked, enableBanking, card);
         // The running balance is a chain over the whole account, not a per-batch suffix.
         // Persisting the batch above leaves the newly created rows without a balance and the rows it
@@ -386,7 +402,7 @@ class AccountInitialSyncTransactionService {
             // A gap near the migration must never shift the already recorded running balances.
             const firstNewDay = startOfNextUtcDay(historyThrough);
             await this.rebuildChain(em, holder, account, async (tx, stored) => {
-              if (isOnConnection(stored, connection)) await restoreBankBalance(tx, stored, account, holder, deps.bankBalances?.get(account.accountKey));
+              if (isOnConnection(stored, account, connection)) await restoreBankBalance(tx, stored, account, holder, deps.bankBalances?.get(account.accountKey));
               await endRowsOnAccountBalance(tx, stored, { $gte: firstNewDay });
             });
           }
@@ -397,7 +413,7 @@ class AccountInitialSyncTransactionService {
         } else {
           if (derivedBalanceReplacedAccountIds.has(account.accountId ?? '')) await this.logDerivedBalanceDrift(em, account, connection, log);
           const rewritten = await this.rebuildChain(em, holder, account, async (tx, stored) => {
-            if (!isOnConnection(stored, connection)) {
+            if (!isOnConnection(stored, account, connection)) {
               // Taken off the connection meanwhile. A rebuild would open a manual account on its opening
               // balance, away from the balance it holds, so its rows end on that one instead.
               await endRowsOnAccountBalance(tx, stored, { $ne: null });
@@ -477,11 +493,12 @@ class AccountInitialSyncTransactionService {
       }
     }
 
+    const servedAccounts = accounts.filter((account) => !leftAccounts.has(account));
     // Every row this sync could store is stored: what its later rows made room for counts again. While an
     // account failed, gave no access or still owes older days, a mark that stands is not final: the next
     // sync may store what makes room for it.
     const complete = failedAccountIds.length === 0 && unavailableAccountIds.length === 0 && catchUpOwedAccountIds.size === 0 && !missingConnection;
-    await this.checkReviews(em, tenant.tenantKey.tenantKey, { accountKeys: accounts.map((account) => account.accountKey), complete, marked: reviewed });
+    await this.checkReviews(em, tenant.tenantKey.tenantKey, { accountKeys: servedAccounts.map((account) => account.accountKey), complete, marked: reviewed });
 
     // A credit is stored as income (DEPOSIT). Pair the ones that are the other half of a
     // transfer between two of the household's accounts, over the widest window this sync fetched. On its own
@@ -515,9 +532,9 @@ class AccountInitialSyncTransactionService {
     // with the date it first said so. Best-effort — a marker write must never fail the sync it describes.
     // An account synced over the short window after its catch-up failed is not fresh: the days
     // between its refresh and that window are still owed, and the refresh is where the next one starts.
-    const refreshedAccounts = accounts.filter((account) => processedAccountIds.has(account.accountId ?? String(account.accountKey)) && !catchUpOwedAccountIds.has(account.accountId ?? String(account.accountKey)));
-    const answeredAccounts = accounts.filter((account) => answeredAccountIds.has(account.accountId ?? String(account.accountKey)));
-    const goneAccounts = accounts.filter((account) => unavailableAccountIds.includes(account.accountId ?? String(account.accountKey)));
+    const refreshedAccounts = servedAccounts.filter((account) => processedAccountIds.has(account.accountId ?? String(account.accountKey)) && !catchUpOwedAccountIds.has(account.accountId ?? String(account.accountKey)));
+    const answeredAccounts = servedAccounts.filter((account) => answeredAccountIds.has(account.accountId ?? String(account.accountKey)));
+    const goneAccounts = servedAccounts.filter((account) => unavailableAccountIds.includes(account.accountId ?? String(account.accountKey)));
     if (answeredAccounts.length > 0 || goneAccounts.length > 0) {
       const refreshedAt = new Date();
       const refreshed = new Set(refreshedAccounts);
@@ -531,7 +548,11 @@ class AccountInitialSyncTransactionService {
       // Each on its own, so one that is refused leaves the others marked.
       for (const { account, changes } of markers) {
         try {
-          await writeIsolated<Account>(em, account, changes, (write) => withAccountsLocked(em, tenant.tenantKey.tenantKey, [account.accountKey], write));
+          await writeIsolated<Account>(em, account, changes, (write) => withAccountsLocked(em, tenant.tenantKey.tenantKey, [account.accountKey], async (tx) => {
+            // What this connection's bank said is not true of the connection the account is on by now.
+            const ownAndAnswered = isOwnedBy(account, tenant) && !goneSinceByAccount.has(account.accountKey);
+            if (ownAndAnswered || await rereadForSync(tx, account, tenant)) await write(tx);
+          }));
         } catch (error) {
           log.warn({ accountId: account.accountId, error: sanitizeError(error) }, 'Failed to store account sync markers');
         }
@@ -562,13 +583,13 @@ class AccountInitialSyncTransactionService {
     // Nothing synced fails the phase, gone accounts included: a connection whose every account is gone
     // syncs nothing and must not read as fine. A gone account beside one that synced only keeps the
     // phase from being complete.
-    const status = processedAccountIds.size === 0 ? 'failed' : failedAccountIds.length > 0 || unavailableAccountIds.length > 0 ? 'partial' : 'completed';
+    const status = processedAccountIds.size === 0 && servedAccounts.length > 0 ? 'failed' : failedAccountIds.length > 0 || unavailableAccountIds.length > 0 ? 'partial' : 'completed';
     if (expiredConsentCount > 0 && expiredConsentCount === failedAccountIds.length) reportedErrorCode = 'consent_expired';
     reportedErrorCode ??= sharedOutageCodeOf(failedAccountIds, outageByAccount);
     // A gone account counts as a refusal here: when no account answers, the bank may have ended the
     // consent, and the worker asks Enable Banking whether it did.
-    const signals = { ...(processedAccountIds.size === 0 && rejectedCount + unavailableAccountIds.length === accounts.length ? { everyAccountRejected: true } : {}), ...(rateLimited ? { rateLimited } : {}), ...(reportedErrorCode ? { reportedErrorCode } : {}) };
-    return { accountsFailed: failedAccountIds.length, accountsProcessed: processedAccountIds.size, accountsTotal: accounts.length, appuserKey: getAppuserKey(appuserRef), ...signals, failedAccountIds, ...(historyShortened.length > 0 ? { historyShortened } : {}), requisitionId, requisitionKey, status, transactionsCategorized, transactionsCreated, transactionsFailed, transactionsFetched, transactionsSkipped, ...(unavailableAccountIds.length > 0 ? { unavailableAccountIds } : {}) };
+    const signals = { ...(processedAccountIds.size === 0 && rejectedCount + unavailableAccountIds.length === servedAccounts.length ? { everyAccountRejected: true } : {}), ...(rateLimited ? { rateLimited } : {}), ...(reportedErrorCode ? { reportedErrorCode } : {}) };
+    return { accountsFailed: failedAccountIds.length, accountsProcessed: processedAccountIds.size, accountsTotal: servedAccounts.length, appuserKey: getAppuserKey(appuserRef), ...signals, failedAccountIds, ...(historyShortened.length > 0 ? { historyShortened } : {}), requisitionId, requisitionKey, status, transactionsCategorized, transactionsCreated, transactionsFailed, transactionsFetched, transactionsSkipped, ...(unavailableAccountIds.length > 0 ? { unavailableAccountIds } : {}) };
   }
 
   /** See `account-initial-sync-account.service.ts`'s identical-purpose `resolveSyncTarget`. */
@@ -581,12 +602,12 @@ class AccountInitialSyncTransactionService {
    * since is undone. Both steps are best-effort and never fail the sync. Returns how many rows got a
    * category.
    */
-  private async categorizeNewTransactions(em: EntityManager, holder: AccountHolder, createdKeys: number[]): Promise<number> {
+  private async categorizeNewTransactions(em: EntityManager, categorizer: Appuser, tenantKey: number, createdKeys: number[]): Promise<number> {
     if (createdKeys.length === 0) return 0;
-    const applied = await applyRulesToNewTransactions(em.fork({ keepTransactionContext: true }), holder.tenantKey.tenantKey, createdKeys, 'account-initial-sync');
+    const applied = await applyRulesToNewTransactions(em.fork({ keepTransactionContext: true }), tenantKey, createdKeys, 'account-initial-sync');
     const categorized = applied.filter((evaluation) => evaluation.changes.category).length;
     // Categorization is on by default; the categorizer itself is the single enable/disable gate.
-    return categorized + await categorizeNewTransactions(em, holder.appuserKey, holder.tenantKey.tenantKey, createdKeys);
+    return categorized + await categorizeNewTransactions(em, categorizer, tenantKey, createdKeys);
   }
   /**
    * The account's balance, derived from its chain when the bank gave none this sync
@@ -598,7 +619,7 @@ class AccountInitialSyncTransactionService {
    */
   private async deriveStaleBalance(em: EntityManager, account: Account, holder: AccountHolder, connection: BankConnectionRef) {
     return this.rebuildChain(em, holder, account, async (tx, stored) => {
-      if (!isOnConnection(stored, connection)) {
+      if (!isOnConnection(stored, account, connection)) {
         await endRowsOnAccountBalance(tx, stored, { $ne: null });
         return null;
       }
@@ -686,7 +707,7 @@ class AccountInitialSyncTransactionService {
   /** Compares the bank's balance with its transactions (`balance-check.service.ts`). Best-effort: it never fails the account. */
   private async checkBalance(em: EntityManager, holder: AccountHolder, account: Account, connection: BankConnectionRef, log: Pick<typeof logger, 'info' | 'warn'>, compare: { card: boolean; fetchedFrom: Date; restart: boolean }): Promise<void> {
     try {
-      const moved = await this.rebuildChain(em, holder, account, async (tx, stored) => (isOnConnection(stored, connection) ? checkBankBalance(tx, stored, compare) : null));
+      const moved = await this.rebuildChain(em, holder, account, async (tx, stored) => (isOnConnection(stored, account, connection) ? checkBankBalance(tx, stored, compare) : null));
       if (moved) log.info({ accountKey: account.accountKey }, 'The bank\'s balance moved by more than its transactions explain');
     } catch (error) {
       log.warn({ accountKey: account.accountKey, error: sanitizeError(error) }, 'Could not compare the bank\'s balance with its transactions');
@@ -1340,9 +1361,14 @@ class AccountInitialSyncTransactionService {
   private resolveType(row: BankSyncTransaction, types: Map<string, TransactionType>) { const credit = (row.creditDebitIndicator ?? '').toLowerCase() === 'credit'; return credit ? types.get('DEPOSIT') ?? null : types.get('PAYMENT') ?? types.get('CARD_PAYMENT') ?? null; }
 }
 
-/** Whether the account, as stored, is still on the connection being synced. */
-function isOnConnection(stored: Account, connection: BankConnectionRef): boolean {
-  return (stored.bankConnectionKey?.bankConnectionKey ?? stored.enableBankingConnectionKey?.enableBankingConnectionKey) === connection.bankConnectionKey;
+/**
+ * Whether the account, as stored, is still on the connection being synced. One with only the older
+ * pointer is while that points where it did when this phase found the account by it.
+ */
+function isOnConnection(stored: Account, found: Account, connection: BankConnectionRef): boolean {
+  if (stored.bankConnectionKey) return stored.bankConnectionKey.bankConnectionKey === connection.bankConnectionKey;
+  const older = stored.enableBankingConnectionKey?.enableBankingConnectionKey;
+  return older !== undefined && older === found.enableBankingConnectionKey?.enableBankingConnectionKey;
 }
 
 /**

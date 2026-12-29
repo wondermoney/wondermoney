@@ -12,7 +12,7 @@ import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/
 import { EnableBankingCredential } from '@entity/EnableBankingCredential';
 import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
-import { connectionRef as conn, providerFromClient } from '@service/bank-providers/__tests__/helpers';
+import { connectionRef as conn, giveBankConnection, providerFromClient } from '@service/bank-providers/__tests__/helpers';
 import { SCHEDULED_SYNC_WINDOW } from '@service/bank-sync/sync-window';
 import { getCashflowReport } from '@service/reports/cashflow.service';
 import { reportFiltersSchema } from '@validators/reports';
@@ -40,6 +40,7 @@ describe('bank sync: incoming money is income unless it is an own-account transf
     const credential = em.create(EnableBankingCredential, { applicationId: `app-${household.appuser.appuserKey}`, appuserKey: household.appuser, encryptionKeyVersion: 1, privateKeyAuthTag: 'tag', privateKeyCiphertext: 'cipher', privateKeyIv: 'iv', tenantKey: household.tenant }, { partial: true });
     const connection = em.create(EnableBankingConnection, { accessValidUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), appuserKey: household.appuser, aspspCountry: 'PT', aspspName: 'Bank', enableBankingCredentialKey: credential, sessionId: 'session-1', state: 'state-1', status: EnableBankingConnectionStatus.LINKED, tenantKey: household.tenant }, { partial: true });
     await em.flush();
+    await giveBankConnection(em, connection);
     const current = household.account;
     const savings = await addAccount(em, household, { name: 'Savings' });
     for (const [account, accountId] of [[current, 'acc-current'], [savings, 'acc-savings']] as const) {

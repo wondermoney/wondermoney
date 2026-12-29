@@ -1,5 +1,8 @@
+import type { EntityManager } from '@mikro-orm/postgresql';
+
 import { AccountFinancialInstitutionProvider } from '@entity/AccountFinancialInstitution';
-import { BankConnectionStatus } from '@entity/BankConnection';
+import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
+import type { EnableBankingConnection } from '@entity/EnableBankingConnection';
 
 import type { BankConnectionRef, BankProvider, BankProviderBalance, BankProviderTransaction, BankProviderTransactions } from '../types';
 
@@ -26,6 +29,15 @@ export function connectionRef(bankConnectionKey = 1, overrides: Partial<BankConn
     tenantId: 3,
     ...overrides,
   };
+}
+
+/**
+ * Gives a stored Enable Banking connection the bank connection a sync names it by, under the same
+ * number, as the start-up backfill gives every one. Its accounts may still carry the older pointer only.
+ */
+export async function giveBankConnection(em: EntityManager, connection: EnableBankingConnection): Promise<void> {
+  connection.bankConnectionKey = em.create(BankConnection, { appuserKey: connection.appuserKey, bankConnectionKey: connection.enableBankingConnectionKey, externalId: connection.sessionId ?? connection.state, provider: 'enable_banking', status: BankConnectionStatus.LINKED, tenantKey: connection.tenantKey }, { partial: true });
+  await em.flush();
 }
 
 /**
