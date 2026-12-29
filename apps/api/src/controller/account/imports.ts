@@ -12,6 +12,7 @@ import { importReadFailureReason, logImportReadFailure } from '@service/analytic
 import s3Service from '@service/storage/s3';
 import { assertOpenForImport } from '@service/transaction-import/import-account';
 import { previewImportFile } from '@service/transaction-import/import-preview.service';
+import { noteStatementPreview } from '@service/transaction-import/import-recovery';
 import { TransactionImportService } from '@service/transaction-import/transaction-import.service';
 import { BadRequestError, ERROR_CODE, type ErrorCode, NotFoundError } from '@utils/errors';
 import { getAccountPresignedUrlForUploadRequestSchema, previewAccountCsvImportRequestSchema, startAccountCsvImportRequestSchema } from '@validators/account';
@@ -120,6 +121,7 @@ export async function previewAccountCsvImport(req: Request, res: Response, next:
     next(new BadRequestError('Invalid CSV object key'));
     return;
   }
+  await noteStatementPreview(DI.em, authedContext(req), new Date());
   const importFormat = resolveAccountCsvImportFormat(account.accountFinancialInstitutionKey?.name);
   let buffer: Buffer;
   try {

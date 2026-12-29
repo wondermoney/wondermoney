@@ -28,6 +28,12 @@ import BankKeyWaitingNudgeEmail, {
   getBankKeyWaitingNudgePreheader,
   getBankKeyWaitingNudgeSubject,
 } from "./templates/bank-key-waiting-nudge.js";
+import ImportRecoveryEmail, {
+  type ImportRecoveryEmailProps,
+  getImportRecoveryPreheader,
+  getImportRecoverySubject,
+} from "./templates/import-recovery.js";
+export type { ImportRecoveryEmailProps } from "./templates/import-recovery.js";
 import BankRecoveryEmail, {
   getBankRecoveryPreheader,
   getBankRecoverySubject,
@@ -459,6 +465,17 @@ export async function renderDataExportReadyEmail(
   const output = await renderElement(createElement(DataExportReadyEmail, props));
 
   return { subject: getDataExportReadySubject(props), preheader: getDataExportReadyPreheader(props), ...output };
+}
+
+export async function renderImportRecoveryEmail(
+  props: ImportRecoveryEmailProps,
+): Promise<RenderedEmail> {
+  assertWebUrl("recoveryUrl", props.recoveryUrl);
+  assertWebUrl("settingsUrl", props.settingsUrl);
+  assertWebUrl("unsubscribeUrl", props.unsubscribeUrl);
+  const output = await renderElement(createElement(ImportRecoveryEmail, props));
+
+  return { subject: getImportRecoverySubject(props), preheader: getImportRecoveryPreheader(props), ...output };
 }
 
 export async function renderBankRecoveryEmail(

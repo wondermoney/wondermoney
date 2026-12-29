@@ -31,6 +31,7 @@ interface Account {
   externalUserId: string;
   firstName?: string;
   goalFirstPlanClaimed?: boolean;
+  importRecoveryClaimed?: boolean;
   lastActivationEmailAt?: Date | null;
   lastName?: string;
   lastUsedOn?: null | string;
@@ -178,6 +179,7 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     appuser.emailAddress = `deleted+${appuser.appuserKey}@deleted.invalid`;
     appuser.externalUserId = `deleted:${appuser.appuserKey}`;
     appuser.firstName = 'Deleted';
+    appuser.importRecoveryClaimed = false;
     appuser.mobileNumber = null;
     appuser.mobileNumberPrefix = null;
     appuser.marketingOptIn = null;
@@ -194,6 +196,7 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     for (const membership of tenantMemberships) {
       membership.deletedAt = now;
       membership.recordActive = false;
+      membership.statementPreviewAt = null;
     }
     for (const requisition of foundRequisitions) requisition.deletedAt = now;
     for (const consent of foundAssistantConsents) {

@@ -5623,6 +5623,16 @@
         }
       }
     },
+    "/v1/user/me/unfinished-import": {
+      "get": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/user/api-tokens": {
       "get": {
         "description": "",

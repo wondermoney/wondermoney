@@ -6,6 +6,8 @@ import { initMobileI18n } from '@/lib/i18n'
 import { TransactionImportReviewScreen, type TransactionImportReviewScreenProps } from './transaction-import-review-screen'
 import type { ReviewRowModel } from './transaction-import-review-view-model'
 
+jest.mock('@/lib/server/use-instance', () => ({ useSupportEmail: () => null }))
+
 const newRow: ReviewRowModel = { id: 1, sourceRow: 2, title: 'Cafe', amount: -12.5, currency: 'EUR', date: '2026-11-03T00:00:00.000Z', status: 'new', marker: null, decidable: true, included: true, error: null }
 const duplicateRow: ReviewRowModel = { ...newRow, id: 2, sourceRow: 3, title: 'Rent', amount: -800, status: 'duplicate', marker: 'duplicate', included: false }
 const nearRow: ReviewRowModel = { ...newRow, id: 3, sourceRow: 4, title: 'Grocer', status: 'possible_duplicate', marker: 'possible_duplicate', included: false }
@@ -288,9 +290,11 @@ describe('TransactionImportReviewScreen', () => {
     expect(onCancel).toHaveBeenCalled()
   })
 
-  it('says a file could not be read', async () => {
+  it('shows CSV guidance for an unreadable file even without a support inbox', async () => {
     const { view } = await renderScreen({ stage: { kind: 'read-failed' } })
     expect(view.getByText(/We couldn't read this file/)).toBeOnTheScreen()
+    expect(view.getByText(/decimal separator/)).toBeOnTheScreen()
+    expect(view.queryByText('Ask for help')).toBeNull()
   })
 
   it('retries a session that did not load', async () => {

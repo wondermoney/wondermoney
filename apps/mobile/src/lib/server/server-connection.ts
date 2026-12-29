@@ -52,6 +52,7 @@ export function hostOf(url: string): string {
 
 const instanceSchema = z.object({
   apiVersion: z.number().int().positive(),
+  supportEmail: z.string().email().nullable().optional().catch(undefined),
   // The web app's address (`APP_URL`), for a link opened on another device ("Finish on a
   // computer"). Absent on an older server, and malformed, it reads as absent.
   appUrl: z.string().min(1).optional().catch(undefined),

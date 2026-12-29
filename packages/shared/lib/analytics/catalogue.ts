@@ -260,6 +260,8 @@ export const ANALYTICS_IN_APP_NUDGES = [
   'passkey_offer',
   'bank_alert_banner',
   'waiting_bank_key_card',
+  'import_resume',
+  'import_guidance',
   'empty_account_actions',
   'demo_banner',
   'calculator_review',

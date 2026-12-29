@@ -10,6 +10,7 @@ import { decideBankSyncAlert, endedAccessEmailTiming } from '@service/bank-sync-
 import { BANK_KEY_LAPSE_RESCUE_COOLDOWN_MS, BANK_KEY_LAPSE_RESCUE_EMAIL_TYPE } from '@service/email/bank-key-lapse-rescue-window';
 import { IMPORTED_WITHIN, reviewsReadFrom } from '@service/email/import-reminder-window';
 import { QUIET_EMAIL_EVERY, QUIET_UNTIL_DAYS } from '@service/email/quiet-email-window';
+import { RECOVERY_WINDOW_MS } from '@service/transaction-import/import-recovery';
 import { importedAtSql } from '@service/transaction-import/reached-accounts';
 
 import { eraseDeletedAccounts } from './deleted-account-erasure';
@@ -31,6 +32,7 @@ import { storageKeyFromUrl } from './row-erasure';
  * | `assistantAuditLog` | assistant and MCP audit log rows | they were written |
  * | `sentEmails` | sent email records | the last send attempt |
  * | `quietPeople` | the day an account was last used, and when its quiet email went | (not 30 days) they can no longer decide a quiet email |
+ * | `statementPreviews` | the last pre-session CSV preview time | once the 48-hour recovery window ends |
  * | `importReminders` | which accounts an import reminder named, and when | (not 30 days) it can no longer decide one: three months |
  * | `reachedAccounts` | which accounts a statement import reached, and the newest day in each | (not 30 days) an import reminder no longer reads it: three months after the import, or the 9th after a file was reviewed and not imported; at once for a deleted account |
  * | `signInDevices` | the kinds of device an account signed in from | the device was last seen |
@@ -113,6 +115,9 @@ export async function runRetentionPurge(input: RetentionPurgeInput): Promise<Ret
     ['assistantAuditLog', () => purgeAssistantAuditLog(em, now, limits)],
     ['sentEmails', () => purgeSentEmails(em, now, limits)],
     ['quietPeople', () => clearQuietEmailDates(em, now)],
+    ['statementPreviews', async () => affected(await em.getConnection().execute(
+      'update appuser_tenant set statement_preview_at = null where statement_preview_at <= ?', [new Date(now.getTime() - RECOVERY_WINDOW_MS)], 'run',
+    ))],
     ['importReminders', () => purgeImportReminders(em, now, limits)],
     ['reachedAccounts', () => purgeReachedAccounts(em, now, limits)],
     ['signInDevices', () => purgeSignInDevices(em, now, limits)],
@@ -236,6 +241,7 @@ const crossingMonthOver = (column: string) => `coalesce(
  * "this is the last email" promise past the 30-day purge.
  * And the first-data email's (`first-data:v1`): `appuser.first_data_email_from` keeps it to one. The
  * quiet email's (`quiet:v1`) too: `appuser.quiet_email_at` keeps it to one in six months.
+ * Import recovery remains one-time through `appuser.import_recovery_claimed`.
  * An import reminder's (`import-reminder:<yyyy-mm>`) names its month, which goes on for days, not weeks.
  */
 export async function purgeSentEmails(em: EntityManager, now: Date, limits: Limits = defaultLimits()): Promise<BatchedDelete> {

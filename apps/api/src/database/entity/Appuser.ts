@@ -90,6 +90,10 @@ export class Appuser extends Base {
   @Property({ default: false, hidden: true })
   goalFirstPlanClaimed = false;
 
+  /** Taken before dispatch. The delivery log expires, this one-time guard does not. */
+  @Property({ default: false, hidden: true })
+  importRecoveryClaimed = false;
+
   @Property({ columnType: 'timestamptz', nullable: true })
   isObfuscated?: Date;
 

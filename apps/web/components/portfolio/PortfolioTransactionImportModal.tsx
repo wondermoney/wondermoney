@@ -17,6 +17,7 @@ import { z } from "zod";
 import ColumnMatchNotice, {
   type ColumnMatchProblem,
 } from "@/components/import/ColumnMatchNotice";
+import { ImportGuidance } from "@/components/import/ImportGuidance";
 import { ManualAssetImportFlow } from "@/components/manual-asset/ManualAssetImportFlow";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -44,6 +45,7 @@ import useSuggestPortfolioImportColumnMapping, {
   isSuggestionRefusedWithoutAi,
 } from "@/lib/api/portfolio/useSuggestPortfolioImportColumnMapping";
 import useTriggerPortfolioImportSessionParse from "@/lib/api/portfolio/useTriggerPortfolioImportSessionParse";
+import type { UnfinishedImport } from "@/lib/api/transaction-import/useUnfinishedImport";
 import {
   extractPortfolioImportCsvColumns,
   getPortfolioImportAvailableColumns,
@@ -79,6 +81,7 @@ import {
 
 interface PortfolioTransactionImportModalProps {
   defaultPortfolioId?: string;
+  resume?: Extract<UnfinishedImport, { kind: "portfolio" }>;
   isOpen: boolean;
   setOpen: (open: boolean) => void;
   trigger?: React.ReactNode;
@@ -249,7 +252,7 @@ function getPortfolioImportPlaceholderStepLabel(
 
 const PortfolioTransactionImportModal: React.FC<
   PortfolioTransactionImportModalProps
-> = ({ defaultPortfolioId, isOpen, setOpen, trigger }) => {
+> = ({ defaultPortfolioId, isOpen, resume, setOpen, trigger }) => {
   const t = useTranslations();
   const canImportFiles = useFeature((features) => features.fileStorage);
   const methods = useForm<FormProps>({
@@ -260,9 +263,11 @@ const PortfolioTransactionImportModal: React.FC<
   const [files, setFiles] = useState<File[]>([]);
   const [activeImportSessionId, setActiveImportSessionId] = useState<
     number | undefined
-  >();
+  >(resume?.id);
+  const [needsColumns, setNeedsColumns] = useState(false);
+  const [unsupported, setUnsupported] = useState(false);
   const [activeFileName, setActiveFileName] = useState<string | undefined>();
-  const [importMode, setImportMode] = useState<PortfolioImportMode>("trades");
+  const [importMode, setImportMode] = useState<PortfolioImportMode>(resume?.format ?? "trades");
   // Header columns read locally from the selected file, tagged with the file
   // they came from so a removed or replaced file never shows stale columns.
   const [localCsv, setLocalCsv] = useState<{ file: File; columns: string[] }>();
@@ -472,6 +477,8 @@ const PortfolioTransactionImportModal: React.FC<
     setStepRecovery(undefined);
     lastSuggestedImportSessionIdRef.current = undefined;
     setMaxUploadSizeBytes(undefined);
+    setUnsupported(false);
+    setNeedsColumns(false);
     setFiles([]);
     setActiveImportSessionId(undefined);
     setActiveFileName(undefined);
@@ -526,7 +533,10 @@ const PortfolioTransactionImportModal: React.FC<
         const run = funnelFor(file);
         /** An import the person has left meanwhile did not fail them. */
         const failed = (stop: Parameters<ImportFunnel["failed"]>[0]) => {
-          if (activeRunTokenRef.current === runToken) run.failed(stop);
+          if (activeRunTokenRef.current === runToken) {
+            setUnsupported(stop.reason === "unsupported_file" || stop.reason === "columns_not_found");
+            run.failed(stop);
+          }
         };
         try {
           setStepRecovery(undefined);
@@ -650,6 +660,7 @@ const PortfolioTransactionImportModal: React.FC<
       const { data: suggestion } = await suggestPortfolioImportColumnMapping({
         importSessionId: activeImportSessionId,
       });
+      setNeedsColumns(!suggestion.columnMapping);
       const problem =
         knownAiNotUsedReason(suggestion.aiNotUsedReason) ??
         (isRetry && !suggestion.columnMapping ? "match_failed" : undefined);
@@ -909,10 +920,14 @@ const PortfolioTransactionImportModal: React.FC<
             clearTransientState();
           }
         }}
-        onFileChange={setFiles}
-        onFileReject={(reason) =>
-          newFunnel().failed({ reason, step: "upload" })
-        }
+        onFileChange={(files) => {
+          setUnsupported(false);
+          setFiles(files);
+        }}
+        onFileReject={(reason) => {
+          setUnsupported(reason === "unsupported_file");
+          newFunnel().failed({ reason, step: "upload" });
+        }}
         recovery={
           stepRecovery?.step === "upload" ? (
             <PortfolioImportStepRecoveryAlert
@@ -1081,6 +1096,11 @@ const PortfolioTransactionImportModal: React.FC<
         <form className="flex min-h-0 w-full flex-1">
           <PortfolioImportSessionShell currentStep={currentStep} fileName={fileName}>
             {content}
+            {((currentStep === "upload" && unsupported) ||
+              (currentStep === "columnMapping" && (needsColumns || !!previewColumnMapping?.warning) && !previewColumnMapping?.suggestion && !stepRecovery) ||
+              (preview?.status === "failed" && ["unsupported_file", "columns_not_found", "mixed_number_formats", "extraction_failed", "unreadable"].includes(preview.summary.failureClass ?? ""))) && (
+              <ImportGuidance format={importMode === "positions" ? "positions" : "broker"} />
+            )}
           </PortfolioImportSessionShell>
         </form>
       </Form>

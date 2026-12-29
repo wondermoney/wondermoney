@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
 
 import { Amount, MISSING } from '@/components/ui/amount'
+import { ImportGuidance } from '@/features/imports/import-guidance'
 import { BackControl } from '@/components/ui/back-control'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
@@ -87,6 +88,8 @@ export function TransactionImportColumnsScreen({ state, locale, onMappingChange,
               tone="destructive"
             />
           ) : null}
+
+          {readFailed || (preview.source === 'none' && !canReadAgain) ? <ImportGuidance format="statement" /> : null}
 
           {matchable ? (
             <ColumnMatchNotice

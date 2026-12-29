@@ -3,6 +3,17 @@
     "first_budget": "First budget saved. You can adjust your plan as you go.",
     "goal_reached": "Goal reached — archive it or set your next target."
   },
+  "importRecovery": {
+    "bankGuide": "Use a CSV with a header row and columns for date, description and amount. Use the same decimal separator throughout.",
+    "tradesGuide": "Include the trade date, ticker or ISIN, buy or sell, quantity and unit price or total. Use the same decimal separator throughout.",
+    "statement": "Bank CSV",
+    "pdf": "PDF statement",
+    "broker": "Broker CSV",
+    "subject": "Import help – {{format}}",
+    "feedback": "Ask for help",
+    "useCsv": "Try a CSV",
+    "mailError": "Couldn’t open your email app."
+  },
   "loading": "Loading",
   "error": "Could not load the app",
   "retry": "Retry",
@@ -4372,7 +4383,7 @@
     },
     "accountRecovery": {
       "title": "Account recovery emails",
-      "description": "One email, about an hour after the first sync of a bank you connected fails or brings only part of your data.",
+      "description": "One email about an hour after an unfinished first import or a failed or incomplete first bank sync.",
       "detail": "This does not include security alerts about your login, which are always sent."
     },
     "bankSyncAlerts": {

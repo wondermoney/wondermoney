@@ -48,6 +48,7 @@ const { controllerStub } = vi.hoisted(() => {
 
 vi.mock('@controller/goal', controllerStub);
 vi.mock('@controller/user', controllerStub);
+vi.mock('@controller/transaction-import', controllerStub);
 vi.mock('@controller/data-export', controllerStub);
 vi.mock('@controller/data-restore', controllerStub);
 vi.mock('@controller/onboarding', controllerStub);
@@ -157,6 +158,7 @@ describe('route ordering', () => {
   describe('user router', () => {
     const cases: [Method, string, string][] = [
       ['get', '/me/profile', 'getCurrentUserProfile'],
+      ['get', '/me/unfinished-import', 'getUnfinishedImport'],
       ['get', '/me/onboarding', 'getOnboardingBootstrap'],
       ['get', '/me/email-notification-preferences', 'getEmailNotificationPreferences'],
       ['delete', '/me', 'deleteCurrentUserAccount'],

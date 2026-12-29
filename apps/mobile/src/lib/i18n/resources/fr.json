@@ -3,6 +3,17 @@
     "first_budget": "Premier budget enregistré. Vous pouvez ajuster votre plan à tout moment.",
     "goal_reached": "Objectif atteint. Archivez-le ou fixez votre prochain objectif."
   },
+  "importRecovery": {
+    "bankGuide": "Utilisez un CSV avec une ligne d’en-têtes et des colonnes pour la date, la description et le montant. Gardez le même séparateur décimal partout.",
+    "tradesGuide": "Indiquez la date de l’opération, le symbole ou l’ISIN, l’achat ou la vente, la quantité et le prix unitaire ou total. Gardez le même séparateur décimal partout.",
+    "statement": "CSV bancaire",
+    "pdf": "Relevé PDF",
+    "broker": "CSV du courtier",
+    "subject": "Aide à l’importation – {{format}}",
+    "feedback": "Demander de l’aide",
+    "useCsv": "Essayer un CSV",
+    "mailError": "Impossible d’ouvrir votre application de messagerie."
+  },
   "loading": "Chargement",
   "error": "L’application n’a pas pu être chargée",
   "retry": "Réessayer",
@@ -4372,7 +4383,7 @@
     },
     "accountRecovery": {
       "title": "E-mails sur les synchronisations incomplètes",
-      "description": "Un seul e-mail, environ une heure après la première synchronisation d’une banque que vous avez connectée, si elle a échoué ou n’a importé qu’une partie de vos données.",
+      "description": "Un e-mail environ une heure après une première importation restée en suspens ou une première synchronisation bancaire incomplète ou en échec.",
       "detail": "Les alertes de sécurité sur vos connexions à WonderMoney n’en font pas partie : elles sont toujours envoyées."
     },
     "bankSyncAlerts": {

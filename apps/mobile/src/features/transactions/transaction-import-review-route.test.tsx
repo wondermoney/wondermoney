@@ -120,6 +120,8 @@ const transactionInvalidations = (invalidate: jest.SpyInstance) => invalidate.mo
 
 const failures = () => captured.mock.calls.flatMap(([event, properties]) => (event === 'import_failed' ? [[properties.step, properties.reason]] : []))
 
+jest.mock('@/lib/server/use-instance', () => ({ useSupportEmail: () => null }))
+
 describe('TransactionImportReviewRoute', () => {
   beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset(); mockBlockAccess.mockReset(); captured.mockReset(); forgetTransactionImportFunnel(); jest.mocked(rememberImportedData).mockReset(); resetFailures() })
 
@@ -146,6 +148,20 @@ describe('TransactionImportReviewRoute', () => {
     await fireEvent.press(commit)
     await waitFor(() => expect(server.writes()).toEqual(['POST commit']))
     expect(mockWrite.mock.calls[0][1].body).toEqual({ acknowledgeMismatch: true })
+  })
+
+  it('offers an on-device retry after PDF extraction fails without committing or offering card reminders', async () => {
+    const server = fakeServer({ status: 'failed', format: 'pdf' })
+    server.state.errorCode = 'extraction_failed'
+    server.state.rows = []
+
+    const { view, props } = await renderReview({ accounts: [{ id: 7, name: 'Account', ownCard: true }] })
+    expect(await view.findByText(/decimal separator/)).toBeOnTheScreen()
+    expect(view.queryByText(/on the web/)).toBeNull()
+    expect(view.queryByText('creditCardDueReminders')).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Import another file' }))
+    expect(props.onImportAnother).toHaveBeenCalledTimes(1)
+    expect(mockWrite).not.toHaveBeenCalled()
   })
 
   it('asks for another try later when the spreadsheet reader stayed busy', async () => {
@@ -513,9 +529,12 @@ describe('TransactionImportReviewRoute', () => {
       const server = fakeServer({ status: 'failed' })
       server.state.errorCode = errorCode
       const { client } = await renderReview({ mapped: false })
-      await waitFor(() => expect(captured.mock.calls).toEqual([['import_failed', { kind: 'transactions', format: 'statement', step: 'read', reason }]]))
+      await waitFor(() => expect(captured.mock.calls).toEqual(expect.arrayContaining([
+        ['import_failed', { kind: 'transactions', format: 'statement', step: 'read', reason }],
+        ['in_app_nudge_interacted', { nudge: 'import_guidance', action: 'shown' }],
+      ])))
       await act(async () => { await client.invalidateQueries() })
-      expect(captured).toHaveBeenCalledTimes(1)
+      expect(captured).toHaveBeenCalledTimes(2)
       client.clear()
     })
 

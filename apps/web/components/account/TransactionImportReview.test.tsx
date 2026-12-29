@@ -16,6 +16,9 @@ import type {
 import messages from "../../messages/en/common.json";
 import TransactionImportReview from "./TransactionImportReview";
 
+vi.mock("@/lib/api/instance/useInstance", () => ({ useSupportEmail: () => null }));
+vi.mock("@/lib/analytics/track", () => ({ track: vi.fn() }));
+
 const mocks = vi.hoisted(() => ({
   cancel: vi.fn(async () => ({})),
   commit: vi.fn(async () => ({})),
@@ -188,6 +191,7 @@ function renderReview(
   view: TransactionImportView | undefined,
   onFinished = vi.fn(),
   accounts: Account[] = [],
+  onSwitch?: (format: "statement" | "pdf") => void,
 ) {
   mocks.view.current = view;
   const tree = () => (
@@ -196,6 +200,7 @@ function renderReview(
         accounts={accounts}
         funnel={funnel}
         importId="import-1"
+        onSwitch={onSwitch}
         onCancelled={vi.fn()}
         onFinished={onFinished}
       />
@@ -1234,4 +1239,13 @@ test("a review that cannot be loaded is told once, and nothing private with it",
 test("a cancelled import is not a failure", () => {
   renderReview({ rows, session: session({ status: "cancelled" }) });
   assert.deepEqual(track.mock.calls, []);
+});
+
+test("an unreadable PDF offers a fresh CSV without resubmitting the document", async () => {
+  const change = vi.fn();
+  renderReview({ rows, session: pdfSession({ errorCode: "extraction_failed", status: "failed" }) }, vi.fn(), [], change);
+  screen.getByText(messages.importRecovery.bankGuide);
+  await userEvent.click(screen.getByRole("button", { name: messages.importRecovery.useCsv }));
+  assert.deepEqual(change.mock.calls, [["statement"]]);
+  assert.equal(mocks.parse.mock.calls.length, 0);
 });

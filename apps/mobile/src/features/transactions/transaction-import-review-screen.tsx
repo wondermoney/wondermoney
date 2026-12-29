@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
 import { Amount } from '@/components/ui/amount'
+import { ImportGuidance } from '@/features/imports/import-guidance'
 import { BackControl } from '@/components/ui/back-control'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -41,6 +42,7 @@ export type TransactionImportReviewScreenProps = Readonly<{
   locale: string
   /** The name the file had; `null` for an import started without one (it is named by its day). */
   fileName: string | null
+  pdf?: boolean
   createdAt: string | null
   /** `null` until the session is first read. */
   pushOffer?: React.ReactNode
@@ -155,6 +157,9 @@ export function TransactionImportReviewScreen(props: TransactionImportReviewScre
                   ? READ_FAILURE_MESSAGES[stage.reason ?? 'unreadable']
                   : stage.kind === 'expired' ? 'transactionImport.review.expired' : 'transactionImport.review.unsupported')}
               </FormNotice>
+              {stage.kind === 'read-failed' && stage.reason !== 'access' && stage.reason !== 'reader-busy' ? (
+                <ImportGuidance format={props.pdf ? 'pdf' : 'statement'} />
+              ) : null}
               <View style={styles.actions}>
                 {stage.kind === 'unsupported' ? null : <Button block label={t('transactionImport.importAnother')} onPress={props.onImportAnother} />}
                 <Button block label={t('transactionImport.done')} onPress={props.onDone} variant={stage.kind === 'unsupported' ? 'primary' : 'outline'} />

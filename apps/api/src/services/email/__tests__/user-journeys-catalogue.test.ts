@@ -63,6 +63,14 @@ describe('the catalogue of messages in docs/user-journeys.md', () => {
     expect(differences(Object.values(EmailCategory), namesIn(entries, 'Consent', /email category `([^`]+)`/gi), { field: 'Consent', label: 'optional email category', written: (name) => `Email category \`${name}\`` })).toEqual([]);
   });
 
+  it('places each recovery campaign under the switch that stops it', () => {
+    for (const kind of ['bank', 'import']) {
+      const entry = entries.find(({ fields }) => fields.get('Code')?.includes(`Template \`${kind}-recovery\``));
+      expect(entry?.fields.get('Consent')).toContain(`Email category \`${EmailCategory.ACCOUNT_RECOVERY}\``);
+      expect(entry?.fields.get('How we know it works')).toContain(`campaign \`${kind}_recovery\``);
+    }
+  });
+
   it('has every push category', () => {
     expect(differences(PUSH_CATEGORIES, namesIn(entries, 'Consent', /push category `([^`]+)`/gi), { field: 'Consent', label: 'push category', written: (name) => `Push category \`${name}\`` })).toEqual([]);
   });

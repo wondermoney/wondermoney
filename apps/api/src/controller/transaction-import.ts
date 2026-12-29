@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 
 import { DI } from '@app/database/di';
 import { authedContext } from '@middleware/authed-context';
+import { findUnfinishedImport } from '@service/transaction-import/import-recovery';
 import { TransactionImportService } from '@service/transaction-import/transaction-import.service';
 import { zParse } from '@validators/parser';
 import { commitTransactionImportSchema, createPdfTransactionImportSchema, createTransactionImportSchema, decideTransactionImportRowsSchema, getTransactionImportSchema, mapTransactionImportAccountsSchema, mapTransactionImportCategoriesSchema, parseTransactionImportSchema, transactionImportRequestSchema } from '@validators/transaction-import';
@@ -50,6 +51,12 @@ export async function createPdfTransactionImport(req: Request, res: Response) {
   const session = await serviceFor(req).createPdf(scopeOf(req), body);
   res.setHeader('Cache-Control', 'no-store');
   return res.status(201).json({ session });
+}
+
+export async function getUnfinishedImport(req: Request, res: Response) {
+  const session = await findUnfinishedImport(DI.em, scopeOf(req), new Date());
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ session });
 }
 
 /** `GET /:importId`: the summary, and one page of rows (`?status=&page=&pageSize=`). */

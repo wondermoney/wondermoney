@@ -3,6 +3,21 @@
     "first_budget": "Primer presupuesto guardado. Puedes ajustar el plan cuando quieras.",
     "goal_reached": "Objetivo alcanzado — archívalo o fija tu próxima meta."
   },
+  "importRecovery": {
+    "unfinished": "Tienes una importación pendiente.",
+    "resume": "Retomar importación",
+    "bankGuide": "Usa un CSV con una fila de encabezados y columnas para la fecha, la descripción y el importe. Usa siempre el mismo separador decimal.",
+    "tradesGuide": "Incluye la fecha de la operación, el símbolo o ISIN, la compra o venta, la cantidad y el precio unitario o total. Usa siempre el mismo separador decimal.",
+    "positionsGuide": "Incluye el símbolo o ISIN, la cantidad, el coste medio y la moneda. Usa siempre el mismo separador decimal.",
+    "statement": "CSV del banco",
+    "pdf": "Extracto en PDF",
+    "broker": "CSV del bróker",
+    "positions": "CSV de posiciones",
+    "subject": "Ayuda con la importación – {format}",
+    "feedback": "Pedir ayuda",
+    "useCsv": "Probar con un CSV",
+    "usePdf": "Probar con un extracto en PDF"
+  },
   "legacy-bank-migration": {
     "access-approved": "El acceso al banco está autorizado. Si quedan cuentas por revisar, aparecerán aquí.",
     "title": "Vuelve a conectar tu banco",
@@ -2530,7 +2545,7 @@
     },
     "accountRecovery": {
       "title": "Correos de recuperación de cuenta",
-      "description": "Un correo, alrededor de una hora después de que la primera sincronización de un banco que conectaste falle o traiga solo parte de tus datos.",
+      "description": "Un correo aproximadamente una hora después de que la primera importación quede pendiente o la primera sincronización bancaria falle o quede incompleta.",
       "detail": "No incluyen alertas de seguridad sobre tu inicio de sesión, que siempre se envían."
     },
     "bankSyncAlerts": {

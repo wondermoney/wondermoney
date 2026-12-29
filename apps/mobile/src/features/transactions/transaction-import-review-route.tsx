@@ -159,6 +159,7 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = fa
       dateOrder={session ? dateOrderPrompt(session) : null}
       failure={finished || gone ? null : actions.failure}
       fileName={session?.fileName ?? null}
+      pdf={session?.format === 'pdf'}
       filter={filter}
       filters={session ? filterOptions(session.counts, filter) : []}
       loadFailed={query.isError && !query.isNotFound}

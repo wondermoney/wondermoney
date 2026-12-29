@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native'
 
+import { ImportGuidance } from '@/features/imports/import-guidance'
 import { BackControl } from '@/components/ui/back-control'
 import { pageColumn } from '@/components/ui/content-column'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
@@ -110,6 +111,7 @@ export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, o
                   {state.failureReason ?? t(`portfolioImport.failures.${state.reason}`)}
                 </Text>
               )}
+              {['unmapped-columns', 'processing-failed', 'general'].includes(state.reason) ? <ImportGuidance format="broker" /> : null}
               {state.matchProblem ? (
                 <>
                   <ColumnMatchNotice

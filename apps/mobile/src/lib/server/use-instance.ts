@@ -75,6 +75,10 @@ export function usePasskeyAvailable(): boolean {
   })
 }
 
+export function useSupportEmail(): string | null {
+  return useInstance().data?.supportEmail ?? null
+}
+
 /**
  * The web app's address, as the server reports it (`appUrl`), for a link the person opens on a
  * computer. Null while the description loads, when it can't be fetched, and on an older server.

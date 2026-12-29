@@ -176,6 +176,13 @@ import {
   HISTORICAL_ASSET_PRICE_BACKFILL_QUEUE,
 } from '@app/jobs/historical-asset-price-backfill.queue';
 import {
+  ensureImportRecoveryQueue,
+  IMPORT_RECOVERY_CRON,
+  IMPORT_RECOVERY_QUEUE,
+  scheduleImportRecoveryJob,
+  unscheduleImportRecoveryJob,
+} from '@app/jobs/import-recovery.queue';
+import {
   ensureImportReminderQueue,
   IMPORT_REMINDER_CRON,
   IMPORT_REMINDER_QUEUE,
@@ -449,6 +456,7 @@ export const createWorker = (deps: WorkerDeps = {}) => {
     await ensureCreditCardDueReminderQueue(boss);
     await ensureActivationNudgeQueue(boss);
     await ensureFirstDataEmailQueue(boss);
+    await ensureImportRecoveryQueue(boss);
     await ensureQuietEmailQueue(boss);
     await ensureImportReminderQueue(boss);
     await ensurePushSendQueue(boss);
@@ -509,6 +517,8 @@ export const createWorker = (deps: WorkerDeps = {}) => {
       if (isEmailConfigured()) await scheduleActivationNudgeJob(boss);
       await unscheduleFirstDataEmailJob(boss);
       if (isEmailConfigured()) await scheduleFirstDataEmailJob(boss);
+      await unscheduleImportRecoveryJob(boss);
+      if (isEmailConfigured()) await scheduleImportRecoveryJob(boss);
       await unscheduleQuietEmailJob(boss);
       if (isEmailConfigured()) await scheduleQuietEmailJob(boss, FINANCIAL_EMAIL_TIME_ZONE);
       await unscheduleImportReminderJob(boss);
@@ -948,6 +958,14 @@ export const createWorker = (deps: WorkerDeps = {}) => {
         async () => {
           const { handleFirstDataEmailJob } = await import('@app/jobs/first-data-email.worker');
           await runInRequestContext(() => handleFirstDataEmailJob({ logger: log }));
+        },
+      ));
+      await boss.work(IMPORT_RECOVERY_QUEUE, workCronJobs<Job<unknown>>(
+        IMPORT_RECOVERY_QUEUE,
+        { checkinMarginMinutes: 30, maxRuntimeMinutes: 30, monitorSlug: IMPORT_RECOVERY_QUEUE, schedule: IMPORT_RECOVERY_CRON },
+        async () => {
+          const { handleImportRecoveryJob } = await import('@app/jobs/import-recovery.worker');
+          await runInRequestContext(() => handleImportRecoveryJob({ logger: log }));
         },
       ));
       await boss.work(QUIET_EMAIL_QUEUE, workCronJobs<Job<unknown>>(

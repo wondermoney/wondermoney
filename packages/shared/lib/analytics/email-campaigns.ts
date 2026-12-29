@@ -20,6 +20,7 @@ export const ANALYTICS_EMAIL_CAMPAIGNS = [
   'card_payment_reminder',
   'first_data',
   'goal_first_plan',
+  'import_recovery',
   'import_reminder',
   'monthly_story',
   'quiet_check_in',
