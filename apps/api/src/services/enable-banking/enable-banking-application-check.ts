@@ -3,7 +3,7 @@ import { BadRequestError, ERROR_CODE } from '@utils/errors';
 
 import { createEnableBankingClient, type EnableBankingApplication, type EnableBankingClient } from './enable-banking-client.service';
 import type { DecryptedEnableBankingCredential } from './enable-banking-credential.service';
-import { enableBankingErrorOf } from './enable-banking-error';
+import { enableBankingErrorOf, isEnableBankingKeyMismatch } from './enable-banking-error';
 import { signEnableBankingJwt } from './enable-banking-jwt.service';
 
 /** Enable Banking's application IDs are UUIDs (`GetApplicationResponse.kid`, "string (uuid4)"). */
@@ -67,8 +67,8 @@ export class EnableBankingCredentialRefusedError extends BadRequestError {
  *    the outcome matters for activation, so there is no need to download the whole catalogue.
  *
  * From either call: `NO_ACCOUNTS_ADDED` is {@link EnableBankingApplicationNotActivatedError}; a 401,
- * 403 or 404 with a code saying the key is not accepted is
- * {@link EnableBankingApplicationNotFoundError}; any other 4xx but 429 is
+ * 403 or 404 with a code saying the key is not accepted, or a 401 "Wrong signature" (which has no
+ * code), is {@link EnableBankingApplicationNotFoundError}; any other 4xx but 429 is
  * {@link EnableBankingCredentialRefusedError}. A rate limit, a timeout or an outage is rethrown as
  * the client mapped it: the application may be fine.
  */
@@ -115,6 +115,7 @@ function classifyCallError(error: unknown): unknown {
 
 function isUnknownApplication(error: unknown): boolean {
   const info = enableBankingErrorOf(error);
+  if (isEnableBankingKeyMismatch(info)) return true;
   return Boolean(info?.code && UNKNOWN_APPLICATION_CODES.has(info.code) && UNKNOWN_APPLICATION_STATUSES.has(info.status ?? 0));
 }
 
