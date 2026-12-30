@@ -4,7 +4,7 @@ steps:
 - on: app
   open: /en/accounts/11
   do:
-  - wait: { for: Low point in the next 30 days, timeout: 30000 }
+  - wait: { for: Outflow, timeout: 30000 }
   - wait: { ms: 3500 }
   screen: blank-account
   landmarks:

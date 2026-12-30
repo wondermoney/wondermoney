@@ -29,7 +29,6 @@ steps:
       for: Outflow
       timeout: 30000
   # The projected line starts animating after the account metrics load.
-  - wait: { for: Low point in the next 30 days, timeout: 30000 }
   - wait:
       ms: 3500
   screen: member-access
