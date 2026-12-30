@@ -26,8 +26,10 @@ steps:
   - tap: Add transaction
   - wait:
       for: Add Fees
+  - wait: { for: Import transactions, timeout: 20000 }
   - wait:
       ms: 1400
   screen: portfolio-transaction-create
   landmarks:
   - Add Fees
+  - Import transactions

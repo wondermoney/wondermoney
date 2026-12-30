@@ -65,8 +65,17 @@ Reset and capture renew that timeout. Status and browser activity do not.
 
 ## Published web captures
 
+To try a refresh in isolation, set `ATLAS_HOME` to an absolute directory outside
+the checkout for the entire session, including import, planning and capture.
+Only the Atlas tools receive this setting. The app and database use the same
+disposable environments as usual.
+
 The [Atlas captures workflow](../../.github/workflows/atlas-captures.yml) recaptures outdated
-web journeys after each merge to `develop` and all of them every night. It publishes one file
+web journeys after each merge to `develop` and all of them every night. It also
+recaptures profiles with missing required controls in the previous publication.
+If a new run misses a required control, the job retries the task on a fresh stack.
+The previous capture stays in place if the retry fails. Ordinary visual differences
+remain available for review. The workflow publishes one file
 on the `atlas-captures` pre-release. Add the latest ones to this computer from a checkout with
 current history, then compare or refresh the boards.
 

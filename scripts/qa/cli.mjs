@@ -112,7 +112,8 @@ async function capture(info, journey, profile = 'desktop,phone') {
   if (!selected || !profile.split(',').every((p) => selected.targets.some((t) => t.profile === p)))
     throw Error('Missing requested profile for ' + journey)
   if (!selected.targets.every((t) => t.fixture === info.fixture)) throw Error('Wrong fixture for ' + journey)
-  const tooling = { ...runtimeEnv(), ...sdkEnv() }
+  // Keep doctor and capture in the same store as the caller's runs and baseline.
+  const tooling = { ...runtimeEnv(), ...sdkEnv(), ATLAS_HOME: process.env.ATLAS_HOME }
   if (flags.includes('--android')) tooling.PATH = androidToolPath()
   try {
     execFileSync('atlas', ['doctor', '--live', ...flags], {

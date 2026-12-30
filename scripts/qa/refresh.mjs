@@ -85,13 +85,24 @@ const wm = (...args) => {
   }
 }
 
+function missingControls(review) {
+  return review.rows.flatMap((row) => row.captures.filter((capture) => capture.missing.length))
+}
+
+export function dueProfiles(call = atlas) {
+  const { captured, outdated, uncommitted, missing } = call('baseline', '--profile', web)
+  const due = new Set([...outdated, ...uncommitted, ...missing])
+  // An older publication can contain all the images but miss required controls.
+  if (captured) {
+    const review = call('compare', '--shared', '--profile', web)
+    for (const { journey, profile } of missingControls(review)) due.add(journey + '/' + profile)
+  }
+  return due
+}
+
 function plan({ all, shards: limit = '4' }) {
   if (!/^[1-9]\d?$/.test(limit)) throw Error(usage)
-  let due
-  if (!all) {
-    const { outdated, uncommitted, missing } = atlas('baseline', '--profile', web)
-    due = new Set([...outdated, ...uncommitted, ...missing])
-  }
+  const due = all ? undefined : dueProfiles()
   return shards(tasksFor(atlas('catalog', '--profile', web).journeys, due), Number(limit))
 }
 
@@ -119,13 +130,22 @@ async function stop() {
 
 const label = ({ journeys, profiles }) => journeys.join('+') + '/' + profiles.join(',')
 
+export function shareRun(run, call = atlas) {
+  const missing = missingControls(call('compare', '--run', run))
+  if (missing.length) {
+    const details = missing.map((c) => `${c.journey}/${c.profile} ${c.screen} missing ${c.missing.join(', ')}`)
+    throw Error(details.join(' | '))
+  }
+  call('baseline', '--run', run)
+}
+
 function captureJourney(id, profiles) {
   const before = new Set(atlas('runs'))
   wm('capture', '--journey', id, '--profile', profiles.join(','))
   const added = atlas('runs').filter((run) => !before.has(run))
   if (added.length !== 1) throw Error('Expected one completed capture')
   // Share each one right away, so a later failure cannot lose it.
-  atlas('baseline', '--run', added[0])
+  shareRun(added[0])
 }
 
 async function run(group) {
