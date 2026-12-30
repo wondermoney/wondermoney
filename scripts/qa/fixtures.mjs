@@ -101,8 +101,19 @@ export async function prepareFixture(fixture, { env, review, execute = apply }) 
 export async function fixtureStorage(fixture = 'owner', { cookies, origin, read, write }) {
   const state = { cookies: [...cookies], origins: [] }
   if (!fixtureNames.includes(fixture)) throw Error('Unsupported QA fixture')
-  if (fixture === 'owner' || fixture === 'anon') return state
+  if (fixture === 'anon') return state
   const plan = fixtures[fixture]
+  if (fixture === 'owner') {
+    const { accounts } = await read('/v1/account')
+    const current = accounts?.find((row) => row.accountKey === plan.accountKey)
+    if (
+      current?.accountName !== 'ActivoBank Current Account' ||
+      current.myAccess !== 'owner' ||
+      current.closed
+    )
+      throw Error('Expected the seeded owner current account at key ' + plan.accountKey)
+    return state
+  }
   if (plan.instanceAdmin) {
     await read('/v1/admin/bank-sync/health')
     return state

@@ -149,6 +149,38 @@ test('reserved keys match the actual web deep links, including both first-save s
   ])
 })
 
+test('cash accounts uses the verified owner account for both native and web deep links', async () => {
+  const key = fixtures.owner.accountKey
+  const current = { accountKey: key, accountName: 'ActivoBank Current Account', myAccess: 'owner' }
+  const verify = (row, name) =>
+    fixtureStorage(name, {
+      cookies: [],
+      read: async (path) => {
+        assert.equal(path, '/v1/account')
+        return { accounts: [row] }
+      },
+    })
+  assert.deepEqual(await verify(current), { cookies: [], origins: [] })
+  await verify(current, 'owner')
+  for (const change of [
+    { accountKey: 11 },
+    { accountName: 'Different' },
+    { myAccess: 'read' },
+    { closed: true },
+  ])
+    await assert.rejects(verify({ ...current, ...change }), /owner current account/)
+  for (const web of [false, true]) {
+    const file = 'cash-accounts' + (web ? '-web' : '') + '.flow.yaml'
+    const url = new URL('../../.atlas/modules/accounts/flows/' + file, import.meta.url)
+    const { steps } = parse(readFileSync(url, 'utf8'))
+    const root = (web ? '/en' : '') + '/accounts'
+    assert.deepEqual(
+      steps.map((step) => step.open),
+      [root, root + '/' + key, root + '/' + key + '/transactions'],
+    )
+  }
+})
+
 test('unavailable fixtures and non-template targets fail before any setup', async () => {
   const h = harness()
   for (const fixture of ['unknown', 'toString', '']) {
@@ -260,7 +292,7 @@ test('warmup reserves admin requests for the fixture check and the two signed-in
 })
 
 test('storage distinguishes the instance admin, accountless members and weekly visits', async () => {
-  assert.deepEqual(await fixtureStorage(undefined, { cookies: [] }), { cookies: [], origins: [] })
+  assert.deepEqual(await fixtureStorage('anon', { cookies: [] }), { cookies: [], origins: [] })
   await fixtureStorage('admin', {
     cookies: [],
     read: async (path) => assert.equal(path, '/v1/admin/bank-sync/health'),

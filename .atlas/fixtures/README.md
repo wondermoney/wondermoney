@@ -34,12 +34,14 @@ on each client. Run mutating flows once per fresh profile, separately from read-
   For example, return review needs an aged visit and unavailable account needs a synthetic
   interrupted connection.
 
-Numbers in paths and landmarks are **sample fixture keys**. Inspect the intended entity
-and owner before running. The prior gallery had current account 11, card 14, unavailable
-account 42, budget 3, goal 3, mortgage 9, property 5, group 3, portfolio 10 and asset 11.
-Some focused checks use a separate seed with account 7 and budget 2. First-write examples
-use accounts 11 and 12 and portfolios 13 and 14. Adjust the selected flow and matching
-checks for the actual keys and month in the disposable checkout. Avoid global replacements.
+Numbers in paths and landmarks are **fixture-specific keys**. Check the entity and
+access on the disposable API. The managed `owner` seed has current account 7,
+Family credit card 10, laptop plan 2, Acme transaction 332, household budget 2,
+salary 3, emergency goal 2, Porto dinner group 2, home mortgage 7, home property 3,
+long-term portfolio 7, AAPL asset 11 and custom category 36. It has no interrupted
+bank connection. Account 42 in the unavailable-account example needs separate setup.
+Member and manager paths use account 11. First-write examples use accounts 11 and 12
+and portfolios 13 and 14. Update only the matching flow and checks when a key changes.
 An expired link in a recovery flow is intentionally inert. Never submit it.
 
 ## Web

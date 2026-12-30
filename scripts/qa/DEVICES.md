@@ -17,6 +17,14 @@ workspace. For concurrent iOS and Android sessions use separate worktrees. Check
   emulator. The launcher can install a supplied build. Omit `--app` for a bare
   device. It leaves build compilation and Metro startup to the developer.
 
+On iOS, a local build can use the lease's exact loopback origin. For that
+workflow start with `--device ios` and omit `--app`. Use the returned `api`
+as `EXPO_PUBLIC_API_BASE_URL` and set `EXPO_PUBLIC_APP_ENV=local` when
+bundling. Keep Xcode's simulator signing enabled so Secure Store can use
+the keychain. Check the same lease and UDID in `status`, then install with
+`xcrun simctl install "$UDID" "$IOS_APP"`. Rebundle when the API port changes.
+The `appInstalled` flag only records installations made by the launcher.
+
 ## Run a signed-out check
 
 Set `IOS_APP` to a simulator `.app` directory or `ANDROID_APK` to an emulator
