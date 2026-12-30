@@ -2,6 +2,7 @@
   "adminBankSync": {
     "title": "État de la synchronisation bancaire",
     "description": "Activité de synchronisation de toutes les connexions bancaires de ce serveur. Des totaux seulement : ni personne, ni foyer, ni compte n’apparaît ici.",
+    "retry-description": "Attendez la fin du compte à rebours, puis réessayez de charger le rapport de synchronisation bancaire.",
     "generated": "Mis à jour {time}",
     "connections-title": "Connexions",
     "total": "Total",

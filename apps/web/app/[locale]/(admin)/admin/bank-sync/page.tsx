@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { BankSyncHealthView } from "@/components/admin/BankSyncHealthView";
+import { BankSyncRetry } from "@/components/admin/BankSyncRetry";
 import AppShell from "@/components/layout/AppShell";
 import { getAdminBankSync } from "@/lib/api/admin/bank-sync-health";
 import { getServerApi } from "@/lib/api/api-server";
@@ -27,7 +28,11 @@ export default async function AdminBankSyncPage({
   return (
     <PrivacyModeBoundary>
       <AppShell>
-        <BankSyncHealthView health={data.health} failing={data.failing} />
+        {"rateLimit" in data ? (
+          <BankSyncRetry error={data} />
+        ) : (
+          <BankSyncHealthView health={data.health} failing={data.failing} />
+        )}
       </AppShell>
     </PrivacyModeBoundary>
   );

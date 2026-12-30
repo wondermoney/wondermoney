@@ -3,6 +3,14 @@ bank-health:
     - label: Bank sync health
       any:
         - Bank sync health
+bank-health-wait:
+  checks:
+    - label: Bank sync health
+      any:
+        - Bank sync health
+    - label: Too many requests
+      any:
+        - Too many requests
 missing-account:
   checks:
     - label: Try again

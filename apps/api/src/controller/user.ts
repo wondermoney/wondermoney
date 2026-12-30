@@ -67,6 +67,13 @@ export async function getCurrentUserProfile(req: Request, res: Response) {
   return res.json({
     profile: {
       ...profile,
+      // The bank-sync limiter runs before its admin gate, so two 429s tell the web server
+      // nothing about access. Confirm only the current session, never a household role,
+      // a token or a user selected by the caller. Ordinary profiles omit this field.
+      ...(req.user?.accountType === AppuserAccountType.ADMIN && !req.apiToken && req.authUser?.user.id
+        && req.authUser.user.id === req.user.externalUserId && req.query['include'] === 'instanceAdmin'
+        ? { instanceAdmin: true }
+        : {}),
       // Local UI state only. The profile already knows both sides of the membership.
       // Never send the last visit or the underlying identifiers to the client.
       reviewScope: req.user?.externalUserId && req.tenant && req.user.accountType !== AppuserAccountType.DEMO && householdCan(req.householdRole, 'writeSharedData')

@@ -2,6 +2,7 @@
   "adminBankSync": {
     "title": "Bank sync health",
     "description": "Sync activity across every bank connection on this server. Counts only: no people, households or accounts appear here.",
+    "retry-description": "Wait for the countdown to finish, then try loading the bank sync report again.",
     "generated": "Updated {time}",
     "connections-title": "Connections",
     "total": "Total",

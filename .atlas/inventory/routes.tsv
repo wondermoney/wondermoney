@@ -1,5 +1,5 @@
 client	source	route	entry points and related flows	reference	direct smoke path
-web	apps/web/app/[locale]/(admin)/admin/bank-sync/page.tsx	/admin/bank-sync	guardrails / restricted-admin, instance-admin / bank-health	—	—
+web	apps/web/app/[locale]/(admin)/admin/bank-sync/page.tsx	/admin/bank-sync	guardrails / restricted-admin, instance-admin / bank-health, instance-admin-retry / bank-health-wait	—	—
 web	apps/web/app/[locale]/(example)/example/budgets/page.tsx	/example/budgets	example-tour	—	—
 web	apps/web/app/[locale]/(example)/example/page.tsx	/example	example-tour	44	—
 web	apps/web/app/[locale]/(example)/example/portfolio/page.tsx	/example/portfolio	example-tour	—	—

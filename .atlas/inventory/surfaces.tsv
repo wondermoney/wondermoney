@@ -599,6 +599,7 @@ apps/web/components/activation/WeeklyReminder.tsx	component	WeeklyReminder	weekl
 apps/web/components/activation/WeeklySummary.tsx	component	WeeklySummary, WeeklyReviewHistory	weekly-spending-summary
 apps/web/components/admin/BankSyncHealthView.tsx	dialogs	TriangleAlert	guardrails, instance-admin
 apps/web/components/admin/BankSyncHealthView.tsx	navigation	PageHeader, TableHeader	guardrails, instance-admin
+apps/web/components/admin/BankSyncRetry.tsx	navigation	PageHeader	instance-admin-retry
 apps/web/components/analytics/AnalyticsIdentity.tsx	states	onSuccess	shared component
 apps/web/components/assistant/AiAllowanceNotice.tsx	states	AiAllowanceNotice	shared component
 apps/web/components/assistant/AssistantChat.tsx	states	AiAllowanceNotice, EmailVerificationNotice	shared component
