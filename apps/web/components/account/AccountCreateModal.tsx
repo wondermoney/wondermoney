@@ -25,6 +25,10 @@ import {
 } from "../ui/accordion";
 import OpenBankingNotice from "./OpenBankingNotice";
 
+// Each choice fills its grid cell, including where Button defaults to lg:h-10.
+const accountChoiceClassName =
+  "relative flex h-full flex-1 flex-col items-center justify-start gap-4 p-4 whitespace-normal lg:h-full";
+
 interface AccountAddModalProps {
   isOpen: boolean;
   setOpen: (open: boolean) => void;
@@ -107,7 +111,7 @@ const AccountAddModal: React.FC<AccountAddModalProps> = ({
               // The linked option still leads somewhere without a key: the setup wizard, which
               // goes on to the bank list once the key is active.
               <Button
-                className="relative flex h-full flex-1 flex-col items-center justify-start gap-4 p-4 whitespace-normal"
+                className={accountChoiceClassName}
                 onClick={(e) => {
                   e.stopPropagation();
                   setOpen(false);
@@ -134,7 +138,7 @@ const AccountAddModal: React.FC<AccountAddModalProps> = ({
               </Button>
             ) : (
               <Button
-                className="relative flex h-full flex-1 flex-col items-center justify-start gap-4 p-4 whitespace-normal"
+                className={accountChoiceClassName}
                 onClick={(e) => {
                   e.stopPropagation();
                   onAddSyncAccountClick();
@@ -152,7 +156,7 @@ const AccountAddModal: React.FC<AccountAddModalProps> = ({
               </Button>
             )}
             <Button
-              className="flex h-full flex-1 flex-col items-center justify-start gap-4 p-4 whitespace-normal"
+              className={accountChoiceClassName}
               onClick={(e) => {
                 e.stopPropagation();
                 onAddOfflineAccountClick();
