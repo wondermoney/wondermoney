@@ -92,7 +92,7 @@ native-alternative:
     - label: Review account
       any: [Review account]
   notes:
-    - Leave the manual account form open for manual-first-entry.
+    - The manual alternative opens an editable account. Leave it unsaved.
 manual-account:
   checks:
     - label: Review account

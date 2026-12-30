@@ -80,7 +80,7 @@ manual-first-entry:
   fixture:
     ios: startios
     android: startandroid
-  precondition: Open the manual account form during native setup
+  precondition: Choose See everything in one place in native-setup and leave setup unfinished
   screens:
     - manual-account
     - manual-account-review

@@ -3,12 +3,18 @@ title: Review a manual account during mobile setup
 steps:
   - on: app
     only: [ios, android]
-    # Continue on the form opened by native-setup. A cold link restarts onboarding.
+    # On relaunch setup restores the chosen goal at the bank connection step.
+    open: /onboarding
+    do:
+      - wait: { for: Add an account manually, timeout: 20000 }
+      - tap: Add an account manually
+      - wait: { for: Review account, timeout: 20000 }
     screen: manual-account
     landmarks: [Review account]
   - on: app
     only: [ios, android]
     do:
       - tap: Review account
+      - wait: { for: Save account only, timeout: 20000 }
     screen: manual-account-review
     landmarks: [Save and add a transaction, Save account only]
