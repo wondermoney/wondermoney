@@ -547,6 +547,22 @@ test("no impression for a temporary fallback, hidden options, or a waiting bank 
   ]);
 });
 
+test("a waiting bank key leaves the statement import as the only other way in", async () => {
+  h.waiting = h.credentialRequired = true;
+  const view = render(card({ goal: "spending" }));
+  assert.equal(screen.getAllByRole("button").length, 1);
+  await userEvent.click(option(copy.import));
+  screen.getByTestId("statement-import");
+  assert.deepEqual(events(), [
+    ["in_app_nudge_interacted", { action: "clicked", choice: "import", nudge: "waiting_bank_key_card" }],
+  ]);
+  view.unmount();
+
+  h.importAvailable = false;
+  render(card({ goal: "spending" }));
+  assert.equal(screen.queryAllByRole("button").length, 0);
+});
+
 test("a deferred goal exposes only its account actions until all starting points open", async () => {
   const view = render(card({ goal: "budget" }));
   view.rerender(card({ goal: "budget" }));

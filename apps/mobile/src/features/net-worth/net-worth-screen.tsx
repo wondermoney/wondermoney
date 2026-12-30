@@ -196,10 +196,11 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
   const { noAccounts } = sections
   const emptyHero = noAccounts && state.status === 'loaded' && !hasSheet && !state.data.rows.length
     && state.data.total === 0 && state.data.completeness !== 'partial'
-  const starting = emptyHero && !noAccounts.budget && !noAccounts.savingsGoal && !noAccounts.hasPortfolio
-    && !noAccounts.pending && !sections.bankKeyWaiting && !sections.bankAlert
+  const nothingYet = emptyHero && !noAccounts.budget && !noAccounts.savingsGoal && !noAccounts.hasPortfolio
+    && !noAccounts.pending && !sections.bankAlert
     && !(sections.loans.status === 'loaded' && sections.loans.data.hasLoans)
     && !sections.upcoming?.payments.length
+  const starting = nothingYet && !sections.bankKeyWaiting
   const hasContent = (id: DashboardLayoutEntry['id']) => {
     if (!noAccounts) return true
     if (id === 'balance-sheet') return hasSheet
@@ -267,7 +268,14 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
             <BankAlertBanner locale={locale} model={sections.bankAlert} onDismiss={() => props.onDismissBankAlert?.()} onNavigate={props.onNavigate} />
           ) : null}
 
-          {sections.bankKeyWaiting ? <BankKeyWaitingCard locale={locale} model={sections.bankKeyWaiting} onNavigate={props.onNavigate} /> : null}
+          {sections.bankKeyWaiting ? (
+            <BankKeyWaitingCard
+              importAvailable={Boolean(nothingYet && noAccounts?.importAvailable)}
+              locale={locale}
+              model={sections.bankKeyWaiting}
+              onNavigate={props.onNavigate}
+            />
+          ) : null}
 
           {sections.catchUp ? <ReturnReview {...sections.catchUp} onNavigate={props.onNavigate} /> : null}
 

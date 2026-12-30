@@ -7,7 +7,7 @@ import { type LayoutChangeEvent, StyleSheet, View } from 'react-native'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
-import { THEN_IMPORT } from '@/features/accounts/after-account-created'
+import { IMPORT_FIRST_ACCOUNT_HREF } from '@/features/accounts/after-account-created'
 import { NoAccountOptionList } from '@/features/accounts/no-account-options'
 import { connectBankHref } from '@/features/banking/connect-bank-entry'
 import { ExampleDataOption } from '@/features/example-data/example-data-option'
@@ -22,7 +22,7 @@ import { useFirstAccountChoices } from './use-first-account-choices'
 const destinations: Record<FirstAction, string> = {
   ...creationPaths,
   manual: '/accounts/create',
-  import: `/accounts/create?then=${THEN_IMPORT}`,
+  import: IMPORT_FIRST_ACCOUNT_HREF,
   card: '/accounts/create?then=card',
   connect: connectBankHref('home_card'),
 }
