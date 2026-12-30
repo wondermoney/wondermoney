@@ -133,10 +133,19 @@ export function androidToolPath() {
   return existsSync(join(tools, 'adb')) ? tools + ':' + process.env.PATH : process.env.PATH
 }
 
-function systemImage(root) {
+export function systemImage(root, { platform, arch } = process) {
   const images = join(root, 'system-images')
-  const abi = process.arch === 'arm64' ? 'arm64-v8a' : 'x86_64'
+  const abi = arch === 'arm64' ? 'arm64-v8a' : 'x86_64'
   const requested = process.env.WM_QA_ANDROID_IMAGE
+  // On Apple Silicon the API 35 and 36 guests dropped adb reverse routes even
+  // during raw screencap. Prefer the verified phone image for local QA only.
+  if (
+    requested === undefined &&
+    platform === 'darwin' &&
+    arch === 'arm64' &&
+    existsSync(join(images, 'android-33', 'google_apis', abi, 'system.img'))
+  )
+    return 'system-images;android-33;google_apis;' + abi
   const apis = existsSync(images) ? readdirSync(images).filter((api) => /^android-\d+$/.test(api)) : []
   for (const api of apis.sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))) {
     for (const tag of ['google_apis', 'google_apis_playstore', 'default']) {
@@ -269,7 +278,7 @@ async function createEmulator(pending, record) {
   )
   await once(child, 'spawn')
   child.unref()
-  const started = { ...device, pid: child.pid }
+  const started = { ...device, pid: child.pid, image }
   record(started)
   const deadline = Date.now() + 180000
   while (Date.now() < deadline) {

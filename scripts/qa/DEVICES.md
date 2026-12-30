@@ -10,15 +10,24 @@ workspace. For concurrent iOS and Android sessions use separate worktrees. Check
   chooses the newest available runtime that supports an iPhone.
 - For Android, set `ANDROID_HOME` to a local SDK with the emulator, platform
   tools, command line tools and a phone image. Install Java for `avdmanager`.
-  The launcher uses the newest installed numeric API with a `google_apis`,
-  `google_apis_playstore` or `default` image for the host ABI (`arm64-v8a` or
-  `x86_64`). It creates a headless Pixel 6 AVD with snapshots disabled.
+  On Apple Silicon the launcher prefers the installed API 33 Google APIs
+  arm64 image for capture stability. Otherwise it uses the newest installed
+  numeric API with a `google_apis`, `google_apis_playstore` or `default` image
+  for the host ABI (`arm64-v8a` or `x86_64`). It creates a headless Pixel 6
+  AVD with snapshots disabled. Check `device.image` in the returned status.
 - Use a local test build of `money.wonder.app` compiled for that simulator or
   emulator. The launcher can install a supplied build. Omit `--app` for a bare
   device. It leaves build compilation and Metro startup to the developer.
 
-Set `WM_QA_ANDROID_IMAGE` for one launch to reproduce a run on a specific
-Android image. This example selects API 35 with Google APIs on an ARM64 host.
+On Apple Silicon, install **Google APIs ARM 64 v8a System Image** for Android 13
+(API 33) in SDK Manager. The SDK package is
+`system-images;android-33;google_apis;arm64-v8a`. In local tests the API 35 and
+36 guests lost their reverse ports during raw screenshot transfers even with
+Maestro closed. API 33 kept both routes at the original 1080 × 2400 resolution.
+The launcher never installs packages or changes an existing AVD.
+
+For version-specific checks, set `WM_QA_ANDROID_IMAGE` on one launch. An
+explicit selection takes priority, including when API 33 is installed.
 
 ```sh
 WM_QA_ANDROID_IMAGE='system-images;android-35;google_apis;arm64-v8a' \
@@ -27,7 +36,7 @@ WM_QA_ANDROID_IMAGE='system-images;android-35;google_apis;arm64-v8a' \
 
 Use the exact SDK package ID, including the host ABI. Quote it so the shell
 preserves the semicolons. An empty, unavailable or incompatible selection
-fails before AVD creation. Omit the variable to use the newest compatible image.
+fails before AVD creation. Omit the variable for the host default above.
 Run `pnpm wm env down` before switching images.
 
 On iOS, a local build can use the lease's exact loopback origin. For that
