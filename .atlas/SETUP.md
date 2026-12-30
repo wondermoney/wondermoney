@@ -235,6 +235,19 @@ day and the low point is −15. An isolated account forecast fixture is sufficie
 Review payments must show Water through Transit and omit Later bill. Close and dismiss.
 The ordinary forecast should remain. Check hidden amounts and a lost read share separately.
 
+## Goal contribution
+
+Use an English writable household with an active savings goal, a monthly shortfall and
+money available to assign. Leave amounts visible and the review undismissed. Capture
+through the assignment sheet. Then test the native keyboard separately.
+
+1. Lower the proposed amount. With the keyboard still visible, tap Cancel once.
+   The sheet should close. Reopen it and check the original proposal.
+2. Lower the amount again. Tap Assign to goal once with the keyboard open. Check that
+   the confirmation names the goal and amount and explains that no transfer occurs.
+3. Cancel the confirmation and check that the reserve did not change. Confirm once
+   with disposable data and check that only the goal reservation changed.
+
 ## Monthly review in Reports
 
 Use an English synthetic household with complete cash flow in the two previous calendar
