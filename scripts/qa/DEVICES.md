@@ -17,6 +17,19 @@ workspace. For concurrent iOS and Android sessions use separate worktrees. Check
   emulator. The launcher can install a supplied build. Omit `--app` for a bare
   device. It leaves build compilation and Metro startup to the developer.
 
+Set `WM_QA_ANDROID_IMAGE` for one launch to reproduce a run on a specific
+Android image. This example selects API 35 with Google APIs on an ARM64 host.
+
+```sh
+WM_QA_ANDROID_IMAGE='system-images;android-35;google_apis;arm64-v8a' \
+  pnpm wm env up --api-only --fixture anon --device android
+```
+
+Use the exact SDK package ID, including the host ABI. Quote it so the shell
+preserves the semicolons. An empty, unavailable or incompatible selection
+fails before AVD creation. Omit the variable to use the newest compatible image.
+Run `pnpm wm env down` before switching images.
+
 On iOS, a local build can use the lease's exact loopback origin. For that
 workflow start with `--device ios` and omit `--app`. Use the returned `api`
 as `EXPO_PUBLIC_API_BASE_URL` and set `EXPO_PUBLIC_APP_ENV=local` when

@@ -136,13 +136,17 @@ export function androidToolPath() {
 function systemImage(root) {
   const images = join(root, 'system-images')
   const abi = process.arch === 'arm64' ? 'arm64-v8a' : 'x86_64'
+  const requested = process.env.WM_QA_ANDROID_IMAGE
   const apis = existsSync(images) ? readdirSync(images).filter((api) => /^android-\d+$/.test(api)) : []
   for (const api of apis.sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))) {
     for (const tag of ['google_apis', 'google_apis_playstore', 'default']) {
-      if (existsSync(join(images, api, tag, abi, 'system.img')))
-        return ['system-images', api, tag, abi].join(';')
+      const image = ['system-images', api, tag, abi].join(';')
+      if (requested !== undefined && requested !== image) continue
+      if (existsSync(join(images, api, tag, abi, 'system.img'))) return image
     }
   }
+  if (requested !== undefined)
+    throw Error(`WM_QA_ANDROID_IMAGE must match an installed ${abi} phone image under ${images}`)
   throw Error('Install an Android phone system image for ' + abi + ' under ' + images)
 }
 
