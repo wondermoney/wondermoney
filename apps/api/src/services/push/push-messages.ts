@@ -227,7 +227,7 @@ const WEEKLY_COPY: Record<PushLanguage, string> = {
   en: 'Your weekly review is ready.',
   es: 'Tu resumen semanal está listo.',
   fr: 'Votre bilan de la semaine est prêt.',
-  it: 'Il tuo riepilogo settimanale è pronto.',
+  it: 'La tua revisione settimanale è pronta.',
   pt: 'O teu resumo semanal está pronto.',
 };
 export function renderWeekly(ref: string, language: PushLanguage): RenderedPush {

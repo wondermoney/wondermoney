@@ -4592,10 +4592,10 @@
       "detail": "Cada um é enviado uma única vez, exceto o último, que chega no máximo uma vez a cada seis meses."
     },
     "marketingOptOut": {
-      "title": "Cancelar subscrição de todos os emails de marketing",
-      "description": "Desativa todos os emails opcionais acima de uma só vez. Podes reativá-los a qualquer momento.",
-      "toggleOnLabel": "Cancelar subscrição de todos os emails de marketing",
-      "toggleOffLabel": "Voltar a subscrever emails de marketing"
+      "title": "Pausar todos os emails opcionais",
+      "description": "Pausa os emails opcionais acima, incluindo notificações de orçamento, resumos e ligações bancárias. As mensagens de início de sessão e segurança continuam a ser enviadas. Podes retomar os emails opcionais a qualquer momento.",
+      "toggleOnLabel": "Pausar todos os emails opcionais",
+      "toggleOffLabel": "Retomar emails opcionais"
     },
     "dataContext": "Os emails usam a informação de transações atualmente disponível. Podes alterar estas opções a qualquer momento.",
     "status": {
@@ -4605,7 +4605,7 @@
     },
     "pauseReason": {
       "delivery": "Não conseguimos enviar estes emails para o endereço da tua conta. Confirma que é um endereço de email válido.",
-      "marketingOptOut": "Esta preferência está ativa, mas cancelaste a subscrição de todos os emails de marketing.",
+      "marketingOptOut": "Esta preferência está ativa, mas todos os emails opcionais estão pausados.",
       "generic": "Esta preferência está ativa, mas a entrega por email encontra-se em pausa."
     },
     "toggleOnLabel": "Ativar {{name}}",

@@ -49,7 +49,7 @@ describe('NotificationsScreen', () => {
     expect(view.getByRole('switch', { name: 'Turn on Account recovery emails' })).toBeOnTheScreen()
     // growth (tips to get started) stored off → offer "Turn on"
     expect(view.getByRole('switch', { name: 'Turn on Tips to get started' })).toBeOnTheScreen()
-    expect(view.getByRole('switch', { name: 'Unsubscribe from all marketing emails' })).toBeOnTheScreen()
+    expect(view.getByRole('switch', { name: 'Pause all optional emails' })).toBeOnTheScreen()
     expect(view.getByRole('switch', { name: 'Turn off Bank connection alerts' })).toBeOnTheScreen()
     expect(view.getByRole('switch', { name: 'Turn off Card payment reminders' })).toBeOnTheScreen()
     expect(view.getByText(/7 days and 1 day before/)).toBeOnTheScreen()

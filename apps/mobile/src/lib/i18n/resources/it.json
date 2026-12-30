@@ -16,34 +16,34 @@
     "error": "Non è stato possibile confermare la modifica. Riprova."
   },
   "weeklySummary": {
-    "title": "Riepilogo settimanale",
+    "title": "Revisione settimanale",
     "invitation": "La tua settimana è pronta.",
     "review": "Rivedi la mia settimana",
     "skip": "Salta questa settimana",
     "reopen": "Riapri questa settimana",
-    "finish": "Completa il riepilogo",
+    "finish": "Completa la revisione",
     "back": "Indietro",
     "done": "Sei in pari.",
     "gap": "Hai saltato questa settimana.",
-    "counts": "I riepiloghi precedenti contano ancora.",
+    "counts": "Le revisioni precedenti contano ancora.",
     "view": "Vedi riepilogo",
-    "history": "Cronologia dei riepiloghi",
-    "older": "Mostra i riepiloghi precedenti",
-    "finished": "Completato",
-    "skipped": "Saltato",
-    "ready": "Pronto",
+    "history": "Cronologia delle revisioni",
+    "older": "Mostra le revisioni precedenti",
+    "finished": "Completata",
+    "skipped": "Saltata",
+    "ready": "Pronta",
     "numbers": "La tua settimana in cifre",
     "hidden": "Mostra gli importi per rivedere la tua settimana.",
     "changes": "Questo riepilogo usa i pagamenti visibili oggi. Le modifiche possono cambiare il totale.",
-    "removed": "Questi pagamenti non sono più disponibili. La cronologia è salvata.",
-    "error": "Impossibile aggiornare il riepilogo. Riprova.",
+    "removed": "Questi pagamenti non sono più disponibili. La cronologia delle revisioni è salvata.",
+    "error": "Impossibile aggiornare la revisione. Riprova.",
     "more": "in più rispetto a",
     "less": "in meno rispetto a",
     "same": "Come nel periodo",
     "next": "Torna lunedì prossimo per vedere i nuovi movimenti.",
     "close": "Chiudi riepilogo",
-    "completed_one": "{{count}} riepilogo",
-    "completed_other": "{{count}} riepiloghi"
+    "completed_one": "{{count}} revisione",
+    "completed_other": "{{count}} revisioni"
   },
   "firstAnswer": {
     "title": "Il tuo primo report delle spese",
@@ -66,7 +66,7 @@
     "more": "Mostra tutte le categorie",
     "less": "Mostra meno categorie",
     "payment": "Pagamento",
-    "toggle": "Mostra configurazione delle spese e riepiloghi settimanali nella Home",
+    "toggle": "Mostra configurazione delle spese e revisioni settimanali nella Home",
     "show": "Mostra gli importi per vedere il report delle spese.",
     "details": "Vedi pagamenti",
     "payments_one": "{{count}} pagamento",
@@ -4592,10 +4592,10 @@
       "detail": "Ognuna viene inviata una sola volta, tranne l'ultima, che arriva al massimo una volta ogni sei mesi."
     },
     "marketingOptOut": {
-      "title": "Annulla l'iscrizione a tutte le email di marketing",
-      "description": "Disattiva in un colpo solo tutte le email facoltative qui sopra. Puoi riattivarle in qualsiasi momento.",
-      "toggleOnLabel": "Annulla l'iscrizione a tutte le email di marketing",
-      "toggleOffLabel": "Iscriviti di nuovo alle email di marketing"
+      "title": "Metti in pausa tutte le email facoltative",
+      "description": "Metti in pausa le email facoltative elencate qui sopra, incluse le notifiche su budget, riepiloghi e connessioni bancarie. I messaggi di accesso e sicurezza vengono comunque inviati. Puoi riattivare le email facoltative in qualsiasi momento.",
+      "toggleOnLabel": "Metti in pausa tutte le email facoltative",
+      "toggleOffLabel": "Riattiva le email facoltative"
     },
     "dataContext": "Le email usano le informazioni sulle transazioni disponibili al momento. Puoi cambiare queste scelte in qualsiasi momento.",
     "status": {
@@ -4605,7 +4605,7 @@
     },
     "pauseReason": {
       "delivery": "Non riusciamo a inviare queste email all'indirizzo del tuo account. Verifica che sia un indirizzo email valido.",
-      "marketingOptOut": "Questa preferenza è attiva, ma hai annullato l'iscrizione a tutte le email di marketing.",
+      "marketingOptOut": "Questa preferenza è attiva, ma tutte le email facoltative sono in pausa.",
       "generic": "Questa preferenza è attiva, ma l'invio delle email è al momento in pausa."
     },
     "toggleOnLabel": "Attiva {{name}}",
