@@ -282,15 +282,20 @@ export function ReportCategoryMark({ categoryKey, marks, size = 'md' }: { catego
   return <EntityMark {...(mark ? { icon: mark } : { glyph: 'tag' as const })} size={size} />
 }
 
+const UNCATEGORIZED = 'Uncategorized'
+
 /**
  * Category names as web shows them: the reports endpoints send a system
  * category as its raw key (`CAFE_RESTAURANTS_BARS`), which web translates with
  * the category picker's names ("Cafe, Restaurants & Bars"). Anything else —
- * a person's own category, an account — keeps its name.
+ * a person's own category, an account — keeps its name. Spending without a category arrives as
+ * the English "Uncategorized", whatever the language.
  */
 export function useReportCategoryName() {
   const { t } = useTranslation()
-  return useCallback((name: string, isSystemCategory?: boolean) => translateCategoryName(name, t, isSystemCategory), [t])
+  return useCallback((name: string, isSystemCategory?: boolean) => (
+    name === UNCATEGORIZED && isSystemCategory !== false ? t('transactions.uncategorized') : translateCategoryName(name, t, isSystemCategory)
+  ), [t])
 }
 
 /**
