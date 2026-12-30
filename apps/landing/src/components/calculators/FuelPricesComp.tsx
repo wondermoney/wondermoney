@@ -298,7 +298,6 @@ function History() {
               domain={[0, "auto"]}
               tickFormatter={(value: number) => formatMoney(locale, value, { decimals: 2 })}
               tick={{ fontSize: 12 }}
-              width={56}
             />
             <Tooltip
               // @ts-expect-error Recharts tooltip types are very broken

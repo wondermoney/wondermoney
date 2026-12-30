@@ -140,3 +140,22 @@ it("replaces example sales with reviewed portfolio lots and recalculates the est
   expect(screen.getByText("2025-01-01 → 2026-03-10 · 433 days")).toBeTruthy();
   expect(pushGtmEvent).toHaveBeenCalledExactlyOnceWith({ event: "tool_used", tool: "investment_tax", page_type: "tools/portugal-shares-etf-capital-gains-calculator" });
 });
+
+it("shows every figure of a sale in the short list as well as in the table", () => {
+  const { container } = render(<InvestmentTaxCalculatorComp locale="en" />);
+  const table = container.querySelector("table")!;
+  // The container query shows one or the other, by the width of the panel.
+  const list = table.parentElement!.previousElementSibling!;
+  expect(list.className).toContain("@xl:hidden");
+  expect(table.parentElement!.className).toContain("hidden");
+
+  const items = within(list as HTMLElement).getAllByRole("listitem");
+  expect(items).toHaveLength(example.operations.length);
+  example.operations.forEach((operation, index) => {
+    const figures = [operation.gain, operation.excluded, operation.taxed].map(money);
+    expect([...items[index].querySelectorAll("dd")].map((cell) => cell.textContent)).toEqual(figures);
+    const row = table.querySelectorAll("tbody tr")[index];
+    expect([...row.querySelectorAll("td")].map((cell) => cell.textContent)).toEqual(figures);
+    expect(items[index].querySelector("p")!.textContent).toBe(row.querySelector("th")!.textContent);
+  });
+});
