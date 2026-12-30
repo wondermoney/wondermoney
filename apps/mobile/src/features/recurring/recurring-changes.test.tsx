@@ -1,5 +1,6 @@
 import { fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
+import { AppState } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 import { inTimeZone } from '@/test/time-zone'
@@ -8,6 +9,13 @@ import { recurringItemsResponseSchema } from './recurring-contract'
 import { RecurringScreen } from './recurring-screen'
 import { mapRecurringItems } from './recurring-view-model'
 import { recurringItemFixture } from './test-fixtures'
+
+const mockCapture = jest.fn()
+const initialAppState = AppState.currentState
+jest.mock('@/lib/telemetry/use-inspection-scope', () => ({ useInspectionScope: () => ({ focused: true, scope: 1 }) }))
+jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args: unknown[]) => mockCapture(...args) }))
+beforeEach(() => { AppState.currentState = 'active'; mockCapture.mockClear() })
+afterEach(() => { AppState.currentState = initialAppState })
 
 const mockStorage = new Map<string, string>()
 let mockHidden = false
@@ -48,6 +56,13 @@ it('opens the read-only series, hides it on loss of access and dismisses only th
   expect(view.getAllByText('Jul 1, 2026').length).toBeGreaterThan(0)
   expect(view.getAllByText('Jun 1, 2026').length).toBeGreaterThan(0)
   expect(view.getByText('Expected amount')).toBeOnTheScreen()
+  const expected = (action: string) => ['in_app_nudge_interacted', { nudge: 'recurring_change', action }]
+  expect(mockCapture.mock.calls).toEqual(['shown', 'clicked'].map(expected))
+  let sheet = view.getByText('Expected amount').parent
+  while (sheet && !sheet.props.onShow) sheet = sheet.parent
+  if (!sheet) throw new Error('Missing inspection sheet')
+  await fireEvent(sheet, 'show')
+  expect(mockCapture.mock.calls).toEqual(['shown', 'clicked', 'completed'].map(expected))
   await view.rerender(screen(chargeChange.id, []))
   expect(view.queryByText('Expected amount')).toBeNull()
   expect(view.queryByRole('button', action)).toBeNull()
@@ -62,6 +77,7 @@ it('opens the read-only series, hides it on loss of access and dismisses only th
   await reopened.rerender(screen('b'.repeat(64)))
   expect(await reopened.findByRole('button', action)).toBeOnTheScreen()
   expect(mutation).not.toHaveBeenCalled()
+  expect(mockCapture.mock.calls).toEqual(['shown', 'clicked', 'completed', 'shown', 'dismissed'].map(expected))
 })
 
 it.each(['en', 'pt-PT', 'es', 'fr', 'it'])('shows both dated amounts only outside privacy mode in %s', async (locale) => {

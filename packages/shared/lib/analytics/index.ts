@@ -3,6 +3,7 @@ export * from './email-campaigns';
 export * from './feature-screens';
 export * from './first-account';
 export * from './import-funnel';
+export * from './inspection';
 export * from './legacy-names';
 export * from './markdown';
 export * from './planning-review';

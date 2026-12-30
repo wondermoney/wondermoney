@@ -7,6 +7,7 @@ import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import { Section } from "@/components/ui/RuledSection";
+import { useInspection } from "@/lib/analytics/useInspection";
 import type { Account } from "@/lib/api/account/useAccounts";
 import type { RecurringItem } from "@/lib/api/recurring/useRecurringItems";
 import { usePrivacyMode } from "@/lib/privacy/usePrivacyMode";
@@ -53,6 +54,7 @@ function Review({
   );
   const t = useTranslations("recurring");
   const formatDate = useFormatShortDate();
+  const { offer, detail, request, close, dismiss: trackDismissal } = useInspection("recurring_change", !isDismissed);
   if (isDismissed) return children;
 
   const date = (value: string) =>
@@ -95,23 +97,24 @@ function Review({
           </p>
         </div>
         {payments}
-        <div className="flex flex-wrap items-center gap-2">
+        <div ref={offer} className="flex flex-wrap items-center gap-2">
           <DrawerDialog
             closable
+            onClose={close}
             contentClassName="wrap-anywhere md:max-w-lg"
             title={item.displayName}
             description={[accountName, t(item.type), t(item.cadence)]
               .filter(Boolean)
               .join(" · ")}
             trigger={
-              <Button type="button" className="px-0" variant="link">
+              <Button type="button" className="px-0" variant="link" onClick={request}>
                 {t("viewSeries")}
               </Button>
             }
           >
             <div className="grid gap-4 text-sm">
               {payments}
-              <dl className="grid gap-2 border-t pt-4">
+              <dl ref={detail} className="grid gap-2 border-t pt-4">
                 <div className="flex flex-wrap justify-between gap-2">
                   <dt>{t("expectedCharge")}</dt>
                   <dd>
@@ -130,7 +133,10 @@ function Review({
               </dl>
             </div>
           </DrawerDialog>
-          <Button type="button" variant="ghost" onClick={dismiss}>
+          <Button type="button" variant="ghost" onClick={() => {
+            trackDismissal();
+            dismiss();
+          }}>
             {t("dismissChange")}
           </Button>
         </div>

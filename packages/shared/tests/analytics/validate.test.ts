@@ -158,7 +158,7 @@ describe('analyticsEventProblems', () => {
     }
   });
 
-  it.each(['recurring_review', 'weekly_review', 'monthly_review'])('allows %s without any payment details', nudge => {
+  it.each(['recurring_review', 'recurring_change', 'forecast_shortfall', 'weekly_review', 'monthly_review'])('allows %s without any payment details', nudge => {
     for (const surface of ['web', 'mobile'] as const) {
       for (const action of ['shown', 'clicked', 'dismissed', 'completed']) {
         const properties = { nudge, action };
