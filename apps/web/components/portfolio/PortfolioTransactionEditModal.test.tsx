@@ -9,8 +9,8 @@ import { afterEach, beforeAll, test, vi } from "vitest";
 
 import api from "@/lib/api/api";
 
-import messages from "../../messages/en/common.json";
 import deMessages from "../../messages/de/common.json";
+import messages from "../../messages/en/common.json";
 import esMessages from "../../messages/es/common.json";
 import frMessages from "../../messages/fr/common.json";
 import itMessages from "../../messages/it/common.json";

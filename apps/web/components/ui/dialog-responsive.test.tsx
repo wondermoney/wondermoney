@@ -6,8 +6,8 @@ import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
-import enCommon from "../../messages/en/common.json";
 import deCommon from "../../messages/de/common.json";
+import enCommon from "../../messages/en/common.json";
 import esCommon from "../../messages/es/common.json";
 import frCommon from "../../messages/fr/common.json";
 import itCommon from "../../messages/it/common.json";
