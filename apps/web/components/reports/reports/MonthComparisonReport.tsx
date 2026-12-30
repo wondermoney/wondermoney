@@ -105,14 +105,16 @@ export function MonthComparisonReport() {
   );
 
   const monthPickers = (
-    <div className="grid w-full grid-cols-2 gap-3 sm:w-auto">
+    <div className="flex w-full flex-wrap gap-3 sm:w-auto">
       <MonthPicker
+        className="min-w-36 flex-1"
         id="month-comparison-base"
         label={t("baseMonth")}
         onChange={setBase}
         value={base}
       />
       <MonthPicker
+        className="min-w-36 flex-1"
         id="month-comparison-compare"
         label={t("compareMonth")}
         onChange={setCompare}

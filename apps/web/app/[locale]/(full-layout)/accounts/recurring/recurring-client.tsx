@@ -564,7 +564,11 @@ export default function RecurringClient({
             <Section id="recurring-all" title={t("allRecurringPayments")}>
               <RecurringItemsTable
                 items={tableItems}
-                getCategoryLabel={getCategoryLabel}
+                getCategoryLabel={(item) =>
+                  item.category
+                    ? getCategoryLabel(item)
+                    : midPhrase(t("uncategorized"), locale)
+                }
                 getCurrencyCode={getCurrencyCode}
                 onConfirm={(key) => handleRecurringAction(key, "confirm")}
                 onDismiss={(key) => handleRecurringAction(key, "dismiss")}

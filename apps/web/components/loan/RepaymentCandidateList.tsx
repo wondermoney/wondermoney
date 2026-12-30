@@ -60,7 +60,7 @@ export default function RepaymentCandidateList({
     <div className="space-y-3">
       {candidates.map((candidate) => (
         <Card key={candidate.transaction.transactionKey}>
-          <CardContent className="flex items-center justify-between gap-4 p-4">
+          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <div className="space-y-1">
               <div className="font-medium">
                 {candidate.transaction.description ??
@@ -102,7 +102,7 @@ export default function RepaymentCandidateList({
                   t("detail.repayments.reasonsUnavailable")}
               </div>
             </div>
-            <div className="text-right">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 sm:block sm:text-right">
               <div className="font-mono">
                 <Amount
                   value={candidate.amount}
@@ -110,7 +110,7 @@ export default function RepaymentCandidateList({
                 />
               </div>
               <Button
-                className="mt-2"
+                className="sm:mt-2"
                 onClick={() => onSelect(candidate.transaction.transactionKey)}
               >
                 <Link2 className="size-4" />

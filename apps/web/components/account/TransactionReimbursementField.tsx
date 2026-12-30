@@ -518,8 +518,8 @@ function ReimbursementSection({ transaction, role, disabled }: SectionProps) {
           onLinked={() => setPicking(false)}
         />
       ) : canLink && remaining > 0 ? (
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-muted-foreground text-xs">{t(`hint-${role}`)}</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-muted-foreground min-w-40 flex-1 text-xs">{t(`hint-${role}`)}</p>
           <Button
             type="button"
             variant="outline"
