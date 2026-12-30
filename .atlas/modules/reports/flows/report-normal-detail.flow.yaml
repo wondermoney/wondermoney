@@ -1,0 +1,25 @@
+name: report-normal-detail
+title: Read the Spending vs normal report
+steps:
+  - on: app
+    open: /reports
+    do:
+      - wait: { for: Cash flow }
+      - scroll: { to: "Month, December 2026" }
+      - wait: { ms: 800 }
+    screen: report-normal
+    landmarks: [Spending vs normal]
+  - on: app
+    do:
+      - tap: "Month, December 2026"
+      - wait: { ms: 700 }
+    screen: report-normal-month
+    landmarks: [December 2026]
+  - on: app
+    do:
+      - tap: December 2026
+      - wait: { ms: 600 }
+      - scroll: down
+      - wait: { ms: 800 }
+    screen: report-normal-categories
+    landmarks: [Normal]

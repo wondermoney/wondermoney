@@ -32,6 +32,15 @@ async function renderScreen(props: Partial<InstallmentPlanDetailScreenProps> = {
 const euro = (value: number) => formatCurrency(value, { locale: 'en', currency: 'EUR' })
 
 describe('InstallmentPlanDetailScreen', () => {
+  it('offers editing only with write access', async () => {
+    const onEdit = jest.fn()
+    const { view } = await renderScreen({ onEdit })
+    await fireEvent.press(view.getByRole('button', { name: 'Edit' }))
+    expect(onEdit).toHaveBeenCalledTimes(1)
+    const readOnly = await renderScreen({ onDelete: undefined })
+    expect(readOnly.view.queryByRole('button', { name: 'Edit' })).toBeNull()
+  })
+
   it('leads with what is still to come, then the total, the paid amount and how far along the plan is', async () => {
     const { view } = await renderScreen()
     expect(view.getByRole('header', { name: 'Laptop' })).toBeOnTheScreen()

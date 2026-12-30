@@ -1,0 +1,58 @@
+bank-health:
+  checks:
+    - label: Bank sync health
+      any:
+        - Bank sync health
+bank-health-wait:
+  checks:
+    - label: Bank sync health
+      any:
+        - Bank sync health
+    - label: Too many requests
+      any:
+        - Too many requests
+missing-account:
+  checks:
+    - label: Try again
+      any:
+        - Try again
+restricted-admin:
+  checks:
+    - label: Page not found
+      any:
+        - Page not found
+expired-goal:
+  checks:
+    - label: Go to goals
+      any:
+        - Go to goals
+expired-budget:
+  checks:
+    - label: Go to budgets
+      any:
+        - Go to budgets
+missing-page:
+  checks:
+    - label: Go back home
+      any:
+        - Go back home
+recovered-home:
+  checks:
+    - label: Net worth
+      any:
+        - Net worth
+missing-route:
+  checks:
+    - label: Page not found
+      any:
+        - Page not found
+error-home:
+  checks:
+    - label: Net worth
+      any:
+        - Net worth
+hidden-sitemap:
+  checks:
+    - label: Page not found
+      any:
+        - Page not found

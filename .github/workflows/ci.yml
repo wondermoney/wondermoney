@@ -4,7 +4,8 @@ name: CI
 # branches, on GitHub-hosted runners (free for public repositories). Turbo runs each task only in
 # the packages that have it. Pushes and manual runs check everything; a pull request that changes
 # only apps/ and packages/ checks the packages it affects and skips the jobs of the apps it does
-# not (.github/scripts/ci-scope.sh, the "Affected apps" job).
+# not (.github/scripts/ci-scope.sh, the "Affected apps" job). PRs confined to scripts/qa/
+# and .atlas/ run the catalog and QA tests without starting workspace jobs. See .github/QA-CI.md.
 #
 # "Type-check, lint, test and build", the last job, is the one check to wait on: it needs every
 # other job and passes only when none of them failed or was cancelled.
@@ -15,6 +16,11 @@ on:
   # second full set of runners on every merge to develop.
   pull_request:
     branches-ignore: [main]
+  # develop's merge queue: tests a pull request on top of develop and the ones queued before it,
+  # and merges it only if this passes. It checks everything, like a push, because the tested
+  # commit becomes develop's head, which the release pull request is judged by. Without this
+  # trigger the required check would never report and nothing could merge.
+  merge_group:
   push:
     branches: [develop, main]
   workflow_dispatch:
@@ -70,6 +76,7 @@ jobs:
       selfhost: ${{ steps.apps.outputs.selfhost }}
       chart: ${{ steps.apps.outputs.chart }}
       verified_merge: ${{ steps.apps.outputs.verified_merge }}
+      journeys: ${{ steps.apps.outputs.journeys }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -80,6 +87,7 @@ jobs:
       - id: apps
         env:
           AFFECTED: ${{ steps.scope.outputs.affected }}
+          QA_ONLY: ${{ steps.scope.outputs.qa_only }}
           GH_TOKEN: ${{ github.token }}
           RUN_SELFHOST: ${{ inputs.run_selfhost }}
           RUN_CHART: ${{ inputs.run_chart }}
@@ -100,6 +108,9 @@ jobs:
           echo "verified_merge=$verified_merge" >> "$GITHUB_OUTPUT"
 
           if [ "$verified_merge" = true ]; then
+            packages='[]'
+          elif [ "$QA_ONLY" = true ]; then
+            echo "QA tooling only. Running the catalog and QA tests." >> "$GITHUB_STEP_SUMMARY"
             packages='[]'
           elif [ -z "$AFFECTED" ]; then
             packages='["@wondermoney/api","@wondermoney/web","@wondermoney/mobile","@wondermoney/docs","@wondermoney/landing","@wondermoney/indexnow","@wondermoney/react-email","@wondermoney/shared"]'
@@ -127,7 +138,7 @@ jobs:
           selfhost=false
           if [ "${RUN_SELFHOST:-false}" = true ]; then
             selfhost=true
-          elif changed=$(git diff --name-only HEAD^1 HEAD 2>/dev/null); then
+          elif changed=$(git diff --no-renames --name-only HEAD^1 HEAD 2>/dev/null); then
             if grep -qE '^(apps/api/deploy/selfhost/|\.github/workflows/(ci|publish-images)\.yml$)' <<<"$changed"; then
               selfhost=true
             fi
@@ -140,7 +151,7 @@ jobs:
           chart=false
           if [ "${RUN_CHART:-false}" = true ]; then
             chart=true
-          elif changed=$(git diff --name-only HEAD^1 HEAD 2>/dev/null); then
+          elif changed=$(git diff --no-renames --name-only HEAD^1 HEAD 2>/dev/null); then
             if grep -qE '^(charts/|\.github/scripts/chart-kind-test\.sh$)' <<<"$changed"; then
               chart=true
             fi
@@ -148,6 +159,108 @@ jobs:
             chart=true
           fi
           echo "chart=$chart" >> "$GITHUB_OUTPUT"
+
+          # A Markdown-only edit can stale the generated catalog without touching an app.
+          journeys=true
+          if [ "$verified_merge" = true ]; then
+            journeys=false
+          elif [ "$QA_ONLY" != true ] && [ "$GITHUB_EVENT_NAME" = pull_request ] && paths=$(git diff --no-renames --name-only HEAD^1 HEAD); then
+            if ! grep -qE '^(\.atlas/|apps/(web|mobile|api)/|packages/shared/|\.github/workflows/ci\.yml$|\.github/scripts/ci-scope\.(sh|test\.mjs)$|scripts/qa/|scripts/(lockfile-changes|verify-changed|vitest-related-count)(\.test)?\.mjs$|package\.json$|pnpm-lock\.yaml$)' <<<"$paths"; then
+              journeys=false
+            fi
+          fi
+          echo "journeys=$journeys" >> "$GITHUB_OUTPUT"
+
+  journeys:
+    name: Screen and journey catalog
+    needs: changes
+    if: needs.changes.outputs.journeys == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      report: ${{ steps.catalog.outputs.report }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      # Only the root tools are needed here. With the app workspace's hoisted linker,
+      # even a filtered install would restore thousands of unrelated dependencies.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - id: workspace
+        run: pnpm --filter wondermoney install --frozen-lockfile --ignore-scripts --node-linker=isolated
+      - run: node --test .atlas/catalog.test.mjs .github/scripts/ci-scope.test.mjs scripts/*.test.mjs scripts/qa/*.test.mjs
+      - name: Check definitions and indexes, list journeys for review
+        id: catalog
+        if: "!cancelled() && steps.workspace.outcome == 'success'"
+        run: |
+          args=()
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then args=(--base HEAD^1); fi
+          node .atlas/catalog.mjs "${args[@]}"
+
+  # The writer has no checkout and treats the read-only job's output as untrusted data.
+  # Fork and Dependabot runs keep the Actions summary. Posting is advisory.
+  journey-comment:
+    name: Update Atlas PR comment
+    needs: [changes, journeys]
+    if: >-
+      !cancelled() && needs.changes.result == 'success' &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Create or refresh one comment for this PR head
+        continue-on-error: true
+        shell: node {0}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RESULT: ${{ needs.journeys.result }}
+          REPORT: ${{ needs.journeys.outputs.report }}
+        run: |
+          const { execFileSync } = require('node:child_process')
+          const { GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID, PR, HEAD_SHA, RESULT, REPORT } = process.env
+          const api = (...args) => execFileSync('gh', ['api', ...args], { encoding: 'utf8' }).trim()
+          const root = 'repos/' + GITHUB_REPOSITORY
+          const url = GITHUB_SERVER_URL + '/' + GITHUB_REPOSITORY
+          const marker = '<!-- wondermoney-atlas-review -->'
+          const comments = root + '/issues/' + PR + '/comments'
+          const id = api(comments, '--paginate', '--jq',
+            '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("' + marker + '"))) | .id'
+          ).split('\n')[0]
+          if (!id && RESULT === 'skipped') process.exit(0)
+
+          const data = JSON.parse(REPORT || '{}')
+          const plain = value => String(value).slice(0, 250).replace(/[^\w./()[\] ·,…-]/g, '?')
+          const items = (list = []) => list.slice(0, 12).map(value => '- `' + plain(value) + '`')
+          const status = RESULT === 'skipped' ? 'No relevant changes' : RESULT !== 'success' ? 'Checks failed'
+            : data.warningCount ? 'Passed with warnings' : 'Checks passed'
+          const lines = [marker, '## App Atlas · ' + status, '', 'Commit `' + HEAD_SHA.slice(0, 8) + '` · ' +
+            '[Full report](' + url + '/actions/runs/' + GITHUB_RUN_ID + ') · ' +
+            '[Catalog](' + url + '/blob/' + HEAD_SHA + '/.atlas/COVERAGE.md)', '']
+          if (data.overview) {
+            lines.push(plain(data.overview), '', '**Changes**', '', ...data.changes.map(line => '- ' + plain(line)))
+            if (data.errorCount) lines.push('', '**Errors (' + Number(data.errorCount) + ')**', '', ...items(data.errors))
+            if (data.warningCount) lines.push('', '**Warnings (' + Number(data.warningCount) +
+              ')** · Review unmapped client files', '', ...items(data.warnings))
+            if (data.affected) lines.push('', '<details><summary>Journeys to review (' + Number(data.affected) +
+              ')</summary>', '', ...items(data.review), '', '</details>')
+            if (data.warningCount > 5 || data.errorCount > 5 || data.affected > 12)
+              lines.push('', 'See the full report for the remaining entries.')
+          }
+          if (RESULT === 'failure' && !data.errorCount) lines.push('', 'Check the catalog job log for the failed step.')
+          lines.push('', 'Static checks only. Verify affected screens in Trazo and OpenPencil.')
+          if (api(root + '/pulls/' + PR, '--jq', '.head.sha') !== HEAD_SHA) process.exit(0)
+          api(id ? root + '/issues/comments/' + id : comments, '--method', id ? 'PATCH' : 'POST',
+            '-f', 'body=' + lines.join('\n'), '--silent')
 
   # Type-check, lint, the tests of every package but the API, and the builds run as parallel jobs;
   # "Type-check, lint, test and build", the last job, gathers them and every other job under one
@@ -962,7 +1075,7 @@ jobs:
   # Every job must be listed in needs: the first step fails, naming it, when one is not.
   checks:
     name: Type-check, lint, test and build
-    needs: [changes, lint-api, lint-rest, shellcheck, test, mobile-test, build-web, build-rest, install, chart, leak-check, api, api-unit-tests, api-db-tests, api-coverage, api-perf, web-e2e, mobile]
+    needs: [changes, journeys, journey-comment, lint-api, lint-rest, shellcheck, test, mobile-test, build-web, build-rest, install, chart, leak-check, api, api-unit-tests, api-db-tests, api-coverage, api-perf, web-e2e, mobile]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

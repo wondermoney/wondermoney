@@ -1,0 +1,28 @@
+name: native-finances
+title: Review additional account and debt forms
+steps:
+- on: app
+  open: /accounts/create
+  screen: account-manual
+  landmarks:
+  - Add manual account
+- on: app
+  open: /accounts/10/installments/create
+  screen: new-installment
+  landmarks:
+  - New installment plan
+- on: app
+  open: /goals/debt-strategy
+  screen: debt-strategy
+  landmarks:
+  - Debt payoff strategy
+- on: app
+  open: /loans/7/edit
+  screen: loan-edit
+  landmarks:
+  - Edit loan
+- on: app
+  open: /assets/3/edit
+  screen: asset-edit
+  landmarks:
+  - Edit asset

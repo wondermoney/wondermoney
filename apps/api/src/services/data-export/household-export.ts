@@ -34,7 +34,7 @@ import { EXPORT_FORMAT, EXPORT_FORMAT_VERSION, type ExportManifest } from './exp
  *   and portfolio links to them; and rules that name them in a condition.
  *   A rule naming a deleted account the member could see is exported without that account.
  * - Merchants: only those the member can reach (on a visible transaction, in their own merchant
- *   categories or in a rule) and may use (`usableMerchantSql`), never the household's
+ *   categories or in a rule) and may name (`usableMerchantSql`), never the household's
  *   whole merchant table, whose names would describe the other member's private spending. Every
  *   merchant is the household's own (`global` is always false). A learned category naming one
  *   that is not there is left out.
@@ -543,7 +543,14 @@ class HouseholdExport {
 
   private async* preferences() {
     const [user] = await rowsOf(this.db, sql`
-      select au.language, au.preferences, c.code as currency, ${sql.raw(tsx('au.onboarding_completed_at'))} as onboarding_completed_at, ${sql.raw(tsx('au.marketing_opt_in'))} as marketing_opt_in, ${sql.raw(tsx('au.marketing_opt_out'))} as marketing_opt_out,
+      select au.language, au.preferences,
+        (select jsonb_agg(jsonb_build_object('weekStart', r.week_start,
+           'skippedAt', ${sql.raw(tsx('r.skipped_at'))}, 'reopenedAt', ${sql.raw(tsx('r.reopened_at'))},
+           'finishedAt', ${sql.raw(tsx('r.finished_at'))}) order by r.week_start)
+         from weekly_spending_review r join appuser_tenant m on m.appuser_tenant_key = r.appuser_tenant_key
+         where m.appuser_key = au.appuser_key and m.tenant_key = ${this.scope.tenantKey} and m.record_active and m.deleted_at is null) as weekly_reviews,
+        (select m.home_progress from appuser_tenant m where m.appuser_key = au.appuser_key and m.tenant_key = ${this.scope.tenantKey}
+         and m.record_active and m.deleted_at is null) as home_progress, c.code as currency, ${sql.raw(tsx('au.onboarding_completed_at'))} as onboarding_completed_at, ${sql.raw(tsx('au.marketing_opt_in'))} as marketing_opt_in, ${sql.raw(tsx('au.marketing_opt_out'))} as marketing_opt_out,
         enp.weekly_insights_enabled, enp.monthly_story_enabled, enp.budget_alerts_enabled, enp.growth_emails_enabled, enp.account_recovery_enabled, enp.bank_sync_alerts_enabled,
         enp.credit_card_due_reminders_enabled, enp.import_reminders_enabled
       from appuser au
@@ -554,6 +561,8 @@ class HouseholdExport {
     const flag = (value: unknown) => (value === null || value === undefined ? null : bool(value));
     yield {
       // The member's own document, as the app reads it; null when the stored one cannot be read.
+      ...(user['weekly_reviews'] ? { weeklyReviews: user['weekly_reviews'] } : {}),
+      ...(user['home_progress'] ? { homeProgress: user['home_progress'] } : {}),
       appPreferences: userPreferencesSchema.safeParse(user['preferences'] ?? {}).data ?? null,
       currency: str(user['currency']),
       emailNotifications: {

@@ -1,0 +1,13 @@
+name: help
+title: Read product changes
+steps:
+- on: app
+  open: /en/faq
+  do:
+  - wait:
+      for: What changed at WonderMoney
+  - wait:
+      ms: 1400
+  screen: faq
+  landmarks:
+  - What changed at WonderMoney

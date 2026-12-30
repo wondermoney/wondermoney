@@ -174,3 +174,90 @@ export function shareInSmallestAmounts(magnitude: bigint, weights: readonly bigi
   }
   return shares;
 }
+
+/** One editable leaf, using the month's existing recurrence-normalized plan and net spending. */
+interface ReviewLine {
+  id: number;
+  budgeted: number;
+  rolledOver: number;
+  rolloverEnabled: boolean;
+  rolloverIncomplete?: boolean;
+  spent: number;
+}
+
+export interface BudgetEditPlan extends ReviewLine {
+  totalPlanned: number;
+  incomes: readonly { amount: number }[];
+  currency: string;
+  expiresAt: number;
+}
+
+/** Replace just this line in the plan. Enabling rollover can start a chain whose carry only the server knows. */
+export function previewBudgetEdit(plan: BudgetEditPlan, monthly: number, rolloverEnabled: boolean) {
+  const total = plan.totalPlanned - plan.budgeted + monthly;
+  if (!(monthly > 0) || !Number.isFinite(total)) return null;
+  const remaining = rolloverEnabled && !plan.rolloverEnabled
+    ? null
+    : zeroIfUnshown(monthly + (rolloverEnabled ? plan.rolledOver : 0) - plan.spent, plan.currency);
+  const left = leftToPlan(plan.incomes, total, plan.currency);
+  return { remaining, total, gap: left !== null && Number.isFinite(left) && left < 0 ? -left : null };
+}
+
+/** One actual overrun, never a pace projection or a parent subtotal. The ledger covers the same UTC days. */
+export function budgetReview<Line extends ReviewLine>(input: {
+  budgetId: number;
+  year: number;
+  month: number;
+  period?: { firstDay: string; lastDay: string } | null;
+  currency: string;
+  complete: boolean;
+  accountKeys: number[];
+  household?: {
+    viewerAppuserKey: number | null;
+    members: readonly { appuserKey: number; role: string }[];
+  };
+  lines: readonly Line[];
+}, today = new Date()) {
+  const { household, budgetId, period, lines, accountKeys, currency } = input;
+  const person = household?.members.find(m => m.appuserKey === household.viewerAppuserKey);
+  const owner = household?.members.find(m => m.role === 'owner');
+  if (!owner || !person || !['owner', 'admin', 'member', 'viewer'].includes(person.role)) return null;
+  if (!input.complete || !period || !currency || !accountKeys.length || !accountKeys.every(id => Number.isSafeInteger(id) && id > 0)) return null;
+
+  const fromDate = `${period.firstDay}T00:00:00.000Z`;
+  const toDate = `${period.lastDay}T23:59:59.999Z`;
+  const end = new Date(toDate);
+  if (!(new Date(fromDate) <= today && today <= end) || end.getUTCFullYear() !== input.year || end.getUTCMonth() + 1 !== input.month) return null;
+
+  let line: Line | undefined;
+  let over = 0;
+  for (const candidate of lines) {
+    const { spent, budgeted, rolledOver } = candidate;
+    if (candidate.rolloverIncomplete || ![spent, budgeted, rolledOver].every(Number.isFinite)) return null;
+    const excess = zeroIfUnshown(spent - (budgeted + rolledOver), currency);
+    if (spent > 0 && excess > over) {
+      line = candidate;
+      over = excess;
+    }
+  }
+  if (!line) return null;
+  return {
+    line, over, expiresAt: end.getTime() + 1,
+    canEdit: person.role !== 'viewer',
+    // One dismissal for the whole budget period, independent of which category is currently over.
+    key: `budget-review.${owner.appuserKey}.${person.appuserKey}.${budgetId}.${period.firstDay}`,
+    range: { fromDate, toDate, timezone: 'UTC' },
+  };
+}
+
+/** A month can outlast the maximum timer delay. Recheck before expiring an open review. */
+export function onBudgetReviewExpiry(expiresAt: number, close: () => void) {
+  let timer: ReturnType<typeof setTimeout>;
+  const check = () => {
+    const remaining = expiresAt - Date.now();
+    if (remaining <= 0) close();
+    else timer = setTimeout(check, Math.min(remaining, 2_000_000_000));
+  };
+  check();
+  return () => clearTimeout(timer);
+}

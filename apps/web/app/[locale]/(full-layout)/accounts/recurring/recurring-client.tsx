@@ -10,6 +10,7 @@ import AccountAddOfflineModal from "@/components/account/AccountCreateOfflineMod
 import AccountAddSyncModal from "@/components/account/AccountCreateSyncModal";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { RecurringCategoryImpact } from "@/components/recurring/RecurringCategoryImpact";
+import { RecurringChargeReviews } from "@/components/recurring/RecurringChargeReviews";
 import { RecurringDetectionEmptyState } from "@/components/recurring/RecurringDetectionEmptyState";
 import { RecurringItemsTable } from "@/components/recurring/RecurringItemsTable";
 import { RecurringLead } from "@/components/recurring/RecurringLead";
@@ -139,12 +140,13 @@ export default function RecurringClient({
     };
   }, []);
 
-  const { data: accountsData } = useAccounts(
+  const accountsQuery = useAccounts(
     serverSeed(initialAccountsData, serverRenderedAt),
   );
 
-  const { data: recurringItemsData } = useRecurringItems(
+  const itemsQuery = useRecurringItems(
     serverSeed(initialRecurringItemsData, serverRenderedAt),
+    true,
   );
   const { data: recurringSummaryData } = useRecurringSummary(
     serverSeed(initialRecurringSummaryData, serverRenderedAt),
@@ -154,9 +156,10 @@ export default function RecurringClient({
   const dismissRecurringMutation = useDismissRecurring();
   const updateRecurringMutation = useUpdateRecurring();
 
+  const accountsData = accountsQuery.data;
   const accounts = accountsData?.accounts ?? [];
   const noAccounts = accounts.length === 0;
-  const recurringItems = recurringItemsData?.items ?? [];
+  const recurringItems = itemsQuery.data?.items ?? [];
   const reviewItems = recurringItems.filter(needsRecurringReview);
   const includedItems = recurringItems.filter(
     (item) =>
@@ -529,6 +532,16 @@ export default function RecurringClient({
                 />
               </Section>
             </div>
+          ) : null}
+
+          {!accountsQuery.isFetching &&
+          !accountsQuery.isError &&
+          !itemsQuery.isFetching &&
+          !itemsQuery.isError ? (
+            <RecurringChargeReviews
+              items={recurringItems}
+              accounts={accounts}
+            />
           ) : null}
 
           <SectionRow>

@@ -8,7 +8,8 @@ SELECT
   count(DISTINCT if(properties.platform = 'mobile', distinct_id, NULL)) AS mobile,
   count(DISTINCT if(properties.platform = 'api', distinct_id, NULL)) AS api
 FROM events
-WHERE event = 'user_active'
+WHERE {filters.native(null)}
+  AND event = 'user_active'
   AND timestamp >= toStartOfWeek(now() - INTERVAL 26 WEEK, 1)
 GROUP BY week
 ORDER BY week

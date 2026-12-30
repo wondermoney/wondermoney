@@ -1,0 +1,36 @@
+name: role-manager-web
+title: Household administrator permissions on a shared account
+steps:
+- on: app
+  open: /en/settings?tab=household
+  do:
+  - wait:
+      for: Members
+  - wait:
+      ms: 1400
+  screen: manager-household
+  landmarks:
+  - Members
+- on: app
+  open: /en/accounts
+  do:
+  - wait:
+      for: Outflow
+      timeout: 30000
+  - wait:
+      ms: 1800
+  screen: manager-accounts
+  landmarks:
+  - ActivoBank Current Account
+- on: app
+  open: /en/accounts/11
+  do:
+  - wait:
+      for: Outflow
+      timeout: 30000
+  # The projected line starts animating after the account metrics load.
+  - wait:
+      ms: 3500
+  screen: manager-access
+  landmarks:
+  - Add transaction

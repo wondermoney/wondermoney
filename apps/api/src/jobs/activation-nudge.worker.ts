@@ -37,10 +37,10 @@ export async function handleActivationNudgeJob(deps: {
     importAvailable: resolveStorageConfig(env) !== null,
     ...(deps.spacingMs === undefined ? {} : { spacingMs: deps.spacingMs }),
   };
-  const first = await sendActivationNudges({ ...shared, now: deps.now ?? new Date(), ...(deps.send ? { send: deps.send } : {}) });
+  const first = await sendActivationNudges({ ...shared, now: deps.now, ...(deps.send ? { send: deps.send } : {}) });
   log.info({ ...first, queue: ACTIVATION_NUDGE_QUEUE }, 'Activation nudge run finished');
   // Its own time: the first can take minutes.
-  const last = await sendLastActivationNudges({ ...shared, now: deps.now ?? new Date(), ...(deps.sendLast ? { send: deps.sendLast } : {}) });
+  const last = await sendLastActivationNudges({ ...shared, now: deps.now, ...(deps.sendLast ? { send: deps.sendLast } : {}) });
   log.info({ ...last, queue: ACTIVATION_NUDGE_QUEUE }, 'Last activation nudge run finished');
   if (first.stopped || last.stopped) throw new Error('Activation nudge run stopped at a sign of a provider or setup problem');
   return { first, last };

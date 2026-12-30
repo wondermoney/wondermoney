@@ -1,0 +1,9 @@
+name: sign-in-web
+steps:
+  - on: app
+    open: /en/auth/login
+    do:
+      - wait: { for: Sign in with a passkey, timeout: 30000 }
+    screen: sign-in
+    landmarks: [Continue, Sign in with a passkey]
+title: Sign in with email

@@ -20,7 +20,7 @@ export default async function AccountsRecurringPage({
   const [initialAccountsData, initialRecurringItemsData, initialRecurringSummaryData] =
     await Promise.all([
       getAccounts(api),
-      getRecurringItems(api),
+      getRecurringItems(api, true),
       getRecurringSummary(api),
     ]);
   // A Server Component renders once per request, so reading the clock here is

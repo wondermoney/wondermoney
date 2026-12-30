@@ -1,0 +1,9 @@
+name: waiting-bank-import-web
+title: Find statement import while the bank key is waiting
+steps:
+  - on: app
+    open: /en
+    do:
+      - wait: { for: Your bank key is waiting for activation }
+    screen: waiting-bank-import
+    landmarks: [Your bank key is waiting for activation, Import a statement]

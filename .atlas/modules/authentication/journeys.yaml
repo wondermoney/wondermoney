@@ -1,0 +1,166 @@
+sign-in:
+  title: Sign in with email
+  fixture: anon
+  precondition: signed out
+  screens:
+    - sign-in
+  flows:
+    web: sign-in-web
+  sources:
+    - apps/web/components/auth
+    - apps/mobile/src/features/auth
+    - apps/mobile/src/app/sign-in.tsx
+    - apps/mobile/src/lib/env/env.ts
+sign-up:
+  title: Choose a goal and register with email
+  fixture: anon
+  precondition: signed out
+  screens:
+    - sign-up-welcome
+    - sign-up-goals
+    - sign-up-registration
+    - sign-up-security
+    - sign-up
+  flows:
+    web: sign-up-web
+  sources:
+    - apps/web/components/auth
+    - apps/web/app/[locale]/(no-layout)/auth/signup
+    - apps/mobile/src/features/intro
+    - apps/mobile/src/features/auth
+    - apps/mobile/src/app/welcome.tsx
+    - apps/mobile/src/app/sign-up.tsx
+    - packages/shared/lib/onboarding-goals
+auth-recovery:
+  title: Recover access and inspect invalid links
+  profiles:
+    - desktop
+    - phone
+  fixture: anon
+  precondition: signed out
+  screens:
+    - forgot-password
+    - expired-reset
+    - verify-email
+    - provider-failure
+    - invalid-invite
+    - expired-unsubscribe
+  sources:
+    - apps/web/components/auth
+    - apps/web/app/[locale]/(no-layout)/auth/forgot/page.tsx
+    - apps/web/app/[locale]/(no-layout)/auth/reset/page.tsx
+    - apps/web/app/[locale]/(no-layout)/auth/check-email/page.tsx
+    - apps/web/app/[locale]/(no-layout)/auth/auth-code-error/page.tsx
+    - apps/web/app/[locale]/(no-layout)/join/page.tsx
+    - apps/web/app/[locale]/(no-layout)/unsubscribe/page.tsx
+auth-challenge:
+  title: Switch from authenticator to a recovery code
+  profiles:
+    - desktop
+    - phone
+  fixture: anon
+  precondition: signed out
+  screens:
+    - authenticator
+    - backup-code
+  sources:
+    - apps/web/components/auth
+    - apps/web/app/[locale]/(no-layout)/auth/mfa/page.tsx
+# Each link redirects to the same login page. Check each entry independently.
+access-guards:
+  title: Open Accounts while signed out
+  profiles:
+    - desktop
+    - phone
+  fixture: anon
+  precondition: signed out on an initialized server
+  screens:
+    - protected-accounts
+  sources:
+    - apps/web/lib/auth/middleware.ts
+    - apps/web/components/auth
+    - apps/web/app/[locale]/(full-layout)/accounts/page.tsx
+goals-guard:
+  title: Open Goals while signed out
+  profiles:
+    - desktop
+    - phone
+  fixture: anon
+  precondition: signed out on an initialized server
+  screens:
+    - protected-goals
+  sources:
+    - apps/web/lib/auth/middleware.ts
+    - apps/web/components/auth/LoginForm.tsx
+    - apps/web/app/[locale]/(full-layout)/goals/page.tsx
+onboarding-guard:
+  title: Start onboarding while signed out
+  profiles:
+    - desktop
+    - phone
+  fixture: anon
+  precondition: signed out on an initialized server
+  screens:
+    - protected-onboarding
+  sources:
+    - apps/web/lib/auth/middleware.ts
+    - apps/web/components/auth/LoginForm.tsx
+    - apps/web/components/onboarding
+    - apps/web/app/[locale]/(no-layout)/onboarding/welcome/page.tsx
+consent-guard:
+  title: Open the OAuth consent page while signed out
+  profiles:
+    - desktop
+    - phone
+  fixture: anon
+  precondition: signed out on an initialized server
+  screens:
+    - protected-consent
+  sources:
+    - apps/web/lib/auth/middleware.ts
+    - apps/web/components/auth/LoginForm.tsx
+    - apps/web/app/[locale]/(no-layout)/oauth/consent/page.tsx
+setup-guard:
+  title: Visit setup on an initialized server
+  profiles:
+    - desktop
+    - phone
+  fixture: anon
+  precondition: signed out on an initialized server
+  screens:
+    - initialized-setup
+  sources:
+    - apps/web/lib/auth/middleware.ts
+    - apps/web/components/auth/LoginForm.tsx
+    - apps/web/app/[locale]/(no-layout)/setup/page.tsx
+native-recovery:
+  title: Check password recovery and alternate server selection
+  profiles:
+    - ios
+    - android
+  fixture: anon
+  precondition: signed out
+  screens:
+    - password-email
+    - password-link
+    - alternate-server
+  sources:
+    - apps/mobile/src/features/auth
+    - apps/mobile/src/app/forgot-password.tsx
+    - apps/mobile/src/app/reset-password.tsx
+    - apps/mobile/src/app/connect-server.tsx
+native-verification:
+  title: Switch between the mobile authenticator and backup code
+  profiles:
+    - ios
+    - android
+  fixture: mfa
+  precondition: Active MFA challenge, no code entered
+  screens:
+    - native-mfa
+    - native-totp
+  sources:
+    - scripts/qa/fixtures/mfa.mjs
+    - apps/mobile/src/lib/env/env.ts
+    - apps/mobile/src/features/auth
+    - apps/mobile/src/app/access.tsx

@@ -15,6 +15,8 @@ export interface BankKeyWaitingNudgeEmailProps {
   /** Absolute link for the button: the web app's bank key setup, where they left off. */
   ctaUrl: string;
   firstName?: string;
+  /** Absolute link that starts a statement import, which needs no key; omitted when the server cannot import files, which drops that offer. */
+  importUrl?: string;
   /** When the waiting key lapses unless it is activated (a `Date` or an ISO string). */
   keyExpiresAt: EmailDate;
   language: TransactionalEmailLanguage;
@@ -36,12 +38,14 @@ interface Step {
 
 interface LanguageCopy {
   activate: Step;
+  alternative: string;
   computer: string;
   cta: string;
   footer: (brand: string) => string;
   heading: string;
   intro: string;
   lapses: (date: string) => string;
+  noKey: string;
   paste: (brand: string) => Step;
   preheader: string;
   reply: string;
@@ -59,8 +63,10 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     paste: (brand) => ({ label: "Paste the application ID", detail: `Back in ${brand}; then you choose your bank.` }),
     lapses: (date) => `The key waits until ${date}. After that, you start again with a new certificate.`,
     computer: "It's easiest on a computer, with Enable Banking and the setup side by side.",
+    noKey: "You can also start without the key: import a statement now and connect your bank later.",
     reply: "Stuck, or missing something? Reply to this email: we read every message.",
     cta: "Continue the setup",
+    alternative: "Or import a statement",
     footer: (brand) => `You're receiving this because you created a ${brand} account and haven't connected your bank to it yet.`,
     unsubscribe: "Unsubscribe from tips to get started",
   },
@@ -73,8 +79,10 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     paste: (brand) => ({ label: "Cola o ID da aplicação", detail: `De volta ao ${brand}; depois escolhes o teu banco.` }),
     lapses: (date) => `A chave espera até ${date}. Depois disso, recomeças com um novo certificado.`,
     computer: "É mais fácil num computador, com a Enable Banking e a configuração lado a lado.",
+    noKey: "Também podes começar sem a chave: importa um extrato agora e liga o teu banco mais tarde.",
     reply: "Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.",
     cta: "Continuar a configuração",
+    alternative: "Ou importar um extrato",
     footer: (brand) => `Recebes este email porque criaste uma conta ${brand} e ainda não lhe ligaste o teu banco.`,
     unsubscribe: "Deixar de receber dicas para começar",
   },
@@ -87,8 +95,10 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     paste: (brand) => ({ label: "Pega el ID de la aplicación", detail: `De vuelta en ${brand}; después eliges tu banco.` }),
     lapses: (date) => `La clave espera hasta el ${date}. Después, empiezas de nuevo con un certificado nuevo.`,
     computer: "Es más fácil en un ordenador, con Enable Banking y la configuración una al lado de la otra.",
+    noKey: "También puedes empezar sin la clave: importa un extracto ahora y conecta tu banco más tarde.",
     reply: "¿Te has atascado o echas algo en falta? Responde a este correo: leemos todos los mensajes.",
     cta: "Continuar la configuración",
+    alternative: "O importar un extracto",
     footer: (brand) => `Recibes este correo porque creaste una cuenta de ${brand} y todavía no le has conectado tu banco.`,
     unsubscribe: "Dejar de recibir consejos para empezar",
   },
@@ -101,8 +111,10 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     paste: (brand) => ({ label: "Incolla l'ID dell'applicazione", detail: `Di nuovo su ${brand}; poi scegli la tua banca.` }),
     lapses: (date) => `La chiave resta in attesa fino al ${date}. Dopo, ricominci con un nuovo certificato.`,
     computer: "È più semplice da un computer, con Enable Banking e la configurazione affiancati.",
+    noKey: "Puoi anche iniziare senza la chiave: importa subito un estratto conto e collega la tua banca più tardi.",
     reply: "Qualcosa non è chiaro o ti manca qualcosa? Rispondi a questa email: leggiamo ogni messaggio.",
     cta: "Continua la configurazione",
+    alternative: "Oppure importa un estratto conto",
     footer: (brand) => `Ricevi questa email perché hai creato un account ${brand} e non hai ancora collegato la tua banca.`,
     unsubscribe: "Annulla l'iscrizione ai consigli per iniziare",
   },
@@ -115,8 +127,10 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     paste: (brand) => ({ label: "Coller l’identifiant de l’application Enable Banking", detail: `Dans ${brand}. Vous choisissez ensuite votre banque.` }),
     lapses: (date) => `La clé reste en attente jusqu’au ${date}. Ensuite, il faudra recommencer avec un nouveau certificat.`,
     computer: "C’est plus simple sur un ordinateur, avec Enable Banking et la configuration côte à côte.",
+    noKey: "Vous pouvez aussi commencer sans la clé : importez un relevé dès maintenant et connectez votre banque plus tard.",
     reply: "Un problème, ou une fonction qui vous manque ? Répondez à cet e-mail : nous lisons chaque message.",
     cta: "Continuer la configuration",
+    alternative: "Ou importer un relevé",
     footer: (brand) => `Vous recevez cet e-mail car vous avez créé un compte ${brand} et n’y avez pas encore connecté votre banque.`,
     unsubscribe: "Se désabonner des conseils de prise en main",
   },
@@ -128,8 +142,8 @@ export const getBankKeyWaitingNudgePreheader = (props: Pick<BankKeyWaitingNudgeE
 /**
  * The activation nudge's variant for a waiting Enable Banking key, sent instead of the
  * first-account one: what is left to do (activate the application at Enable Banking, paste its ID),
- * the day the key lapses, and one button to the web setup, where they left off. Notification mail (tips
- * to get started): its unsubscribe turns off that kind only. The sentence inviting a reply appears
+ * the day the key lapses, and one button to the web setup, where they left off. Where the server imports
+ * files, it also offers a statement import, which needs no key. Notification mail (tips to get started): its unsubscribe turns off that kind only. The sentence inviting a reply appears
  * only when the server has an inbox that reads replies (`replyEnabled`).
  */
 export default function BankKeyWaitingNudgeEmail(props: BankKeyWaitingNudgeEmailProps) {
@@ -137,7 +151,7 @@ export default function BankKeyWaitingNudgeEmail(props: BankKeyWaitingNudgeEmail
   const brand = resolveBrandName(props.brandName);
   const steps = [t.activate, t.paste(brand)];
   const lapses = t.lapses(formatLongDate(props.keyExpiresAt, props.language));
-  const body = [t.intro, `${lapses} ${t.computer}`, ...(props.replyEnabled ? [t.reply] : [])];
+  const body = [t.intro, `${lapses} ${t.computer}`, ...(props.importUrl ? [t.noKey] : []), ...(props.replyEnabled ? [t.reply] : [])];
 
   return (
     <LifecycleNudgeLayout
@@ -149,6 +163,7 @@ export default function BankKeyWaitingNudgeEmail(props: BankKeyWaitingNudgeEmail
       steps={steps}
       ctaLabel={t.cta}
       ctaUrl={campaignUrl(props.ctaUrl, "activation_bank_key_waiting")}
+      alternative={props.importUrl ? { label: t.alternative, href: campaignUrl(props.importUrl, "activation_bank_key_waiting") } : undefined}
       footer={{ kind: "notification", reason: t.footer(brand), settingsUrl: props.settingsUrl, unsubscribeLabel: t.unsubscribe, unsubscribeUrl: props.unsubscribeUrl }}
       brandName={brand}
     />

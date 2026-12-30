@@ -52,19 +52,55 @@ only the app sees. SimpleFIN's `bank_connection_started` is sent with the token,
 (`signup`, `login`), so the catalogue keeps nine mobile events. `docs/analytics-events.md` lists
 the old names and what replaced them.
 
+**Record (2026-12-30, #2306)** The existing `in_app_nudge_interacted` records
+`bank_setup_help` when actionable Enable Banking guidance enters view (`shown`) and on
+deliberate recovery (`clicked`, with `choice` of `retry`, `existing_key`, `import` or `add`).
+Only the next action within 30 minutes in the same local membership can count.
+Opening the existing key form is the last observed step on that form. No input, error,
+provider response, credential, account or household value is included. Automatic retries
+send no click. Waiting key and empty account impressions also require viewport visibility,
+screen focus and foreground. A distinct `bank_app_inactive_notice` records `shown` once
+per visible inactive application notice when listing banks or starting a connection.
+The guide and settings choices exist only on web. Mobile records no notice click.
+The API remains responsible for outcomes.
+
+**Record (2026-12-30, #2310)** The shared `in_app_nudge_interacted` catalogue adds
+`page_tour` and an optional `feature` drawn from four existing screen labels for web tours.
+Mobile sends neither. Mobile screen visits and authenticated activity keep their existing meanings.
+
 **Record (2026-12-29, #2225)** The existing `in_app_nudge_interacted` event accepts
 `first_spending`. A click opens the filtered review. The new `completed` action records the
 client receiving a successful response to a confirmed category choice in that review.
 No additional properties, financial details, identifiers or text are sent.
+
+**Record (2026-12-30, #2308)** `in_app_nudge_interacted` accepts `budget_overrun`
+and `goal_contribution` with the existing actions. Budget clicks distinguish `plan` and
+`transactions` in the optional `choice` enum. Completion requires a successful response
+to a changed plan or confirmed reservation through the review. No figures, scope,
+identifiers, text or error details are sent.
 
 **Record (2026-12-29, #2229)** The Budgets link uses `in_app_nudge_interacted` with
 `recurring_review` and `shown`, `clicked`, `dismissed` or `completed`. Completion is the
 client receiving success for a queue decision after this entry path. No outcome, series,
 account, household, merchant, amount or count is included.
 
+**Record (2026-12-30, #2309)** For `forecast_shortfall` and `recurring_change`,
+`in_app_nudge_interacted` carries only `nudge` and `action`. A visible offer records
+`shown`, a request `clicked`, presentation of its read-only detail `completed` and
+explicit dismissal of the offer `dismissed`. The current request stays in memory for up
+to 30 seconds. No account, series, payment, amount, date, content or identifier is sent.
+Usage analytics and an enabled, identifiable account are required.
+
 **Record (2026-12-29, #2230)** The Home catch-up uses `in_app_nudge_interacted` with
 `return_review`. The `completed` action requires a successful transaction review after following
 the offer. The local visit, scope, transaction details and review count stay out of analytics.
+
+**Record (2026-12-30, #2307)** `in_app_nudge_interacted` accepts `weekly_review` and
+`monthly_review`. Both use `shown` for a visible offer, `clicked` for its primary action and
+`dismissed` for explicit dismissal. Weekly `completed` requires a successful mark as reviewed
+from the linked ledger. Monthly `completed` means the matching, unmasked cash flow result
+became visible. No scope, filters, dates, amounts, identifiers or other properties are added.
+See [review outcomes](../../../docs/analytics/review-outcomes.md).
 
 **Record (2026-12-29, #2188)** Import help uses `in_app_nudge_interacted` with
 `import_guidance` and a fixed action when shown or opened. The support address, message,

@@ -146,7 +146,7 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   with an extra outline on focus. In a clipped form group, `rowFocus` draws the focus
   indication inside the row. Both preserve the value's position and error colour.
 - **Header and navigation.** Use the same 56pt header on every browsing screen, with the
-  96 × 32 wordmark linking home, search, amount visibility and avatar in that order. Section
+  87 × 32 wordmark linking home, search, amount visibility and avatar in that order. Section
   tabs sit below it with a 44pt row, 24pt gap and a 2pt active underline. On detail pages,
   use a back link to the parent in place of tabs. Keep the 64pt bottom bar with Home, Accounts,
   Budgets, Portfolio and More. More opens a full page. Keep the parent selected on details.
@@ -187,6 +187,14 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   `Sheet`. Relative times
   ("Balances updated 1 day ago") come from `lib/formatters/relative-time`, worded as web words
   them, because Hermes lacks `Intl.RelativeTimeFormat` on some runtimes.
+
+- **Opening.** The splash stays until the first real screen can be drawn: that screen calls
+  `useFirstScreenReady` (`features/root/first-screen.ts`), and the launch cover, the same picture,
+  fades into it. No loading page in between. A page whose layout depends on several answers shows
+  one placeholder until it has them, with a time limit (`useFirstArrangement`), instead of drawing
+  and rearranging. An explanation opens as a `Sheet` over the page, never in its place.
+- **Setup steps.** One instruction in a sentence or two, and the button for it. Alternatives and
+  asides wait behind "Other options" (`enable-banking-setup-screen.tsx`).
 
 ## Rules that are easy to break here
 

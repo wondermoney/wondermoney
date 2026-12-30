@@ -1,0 +1,33 @@
+---
+title: WonderMoney 1.46.0
+description: Começa com um objetivo, revê o primeiro mês de despesas e vê quanto rendimento ainda tens para distribuir.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.46.0)
+
+## Atualizar
+
+A API adiciona automaticamente cinco colunas em quatro migrações. Não precisas de executar passos manuais. A definição opcional `ANALYTICS_INTERNAL_EMAILS` do processo em segundo plano identifica as contas da equipa nas estatísticas de utilização. As exportações usam o formato 1.30 e incluem uma preferência opcional para a sugestão de ligação à IA.
+
+## Novo
+
+- [Escolhe um objetivo antes de te registares](/pt/docs/start-here/create-account) e passa diretamente à tarefa correspondente. Podes terminar mais tarde no Início. Se entrares num agregado, um breve guia explica a tua função.
+- Quando o banco deixar de partilhar uma conta, abre a conta para veres quem pode [rever a ligação](/pt/docs/accounts-transactions/manage-bank-connections).
+- [Edita os rendimentos do orçamento](/pt/docs/budgets/adjust-delete-budget) para veres quanto falta distribuir. Recebes um aviso se o plano ultrapassar os rendimentos. Em Orçamentos também podes rever possíveis despesas recorrentes.
+- Vê em que categoria gastaste mais no primeiro mês e revê as transações que ainda não têm categoria. Após 30 dias de ausência, o Início pode propor uma breve revisão.
+- Volta a tentar ligar o banco, confirma as colunas antes de importar extratos e repete a leitura de um CSV da carteira. Na web, o Início permite retomar a revisão de um extrato recente.
+- Recebe menos emails não urgentes. Escolhe quando verificar o email para usar IA. A aceitação de um convite para o agregado e a remoção de um membro passam a ter confirmação por email.
+
+## Aplicação móvel
+
+Guarda uma conta manual e adiciona a primeira transação no mesmo passo. Revê extratos PDF no telemóvel, ajusta as sugestões de despesas em conjunto e escolhe alertas de orçamento ou de cartão. A conta também mostra o saldo previsto com os pagamentos que o banco ainda não enviou.
+
+## Correções
+
+- A nova ligação ao banco mantém-se mesmo que a anterior volte a sincronizar. As contas desligadas mantêm o último saldo do banco quando chegam transações em atraso. Ao conciliar um pagamento, o montante conta uma só vez mesmo que o banco não envie o saldo.
+- A mudança da ligação bancária de uma conta partilhada para a de outro membro deixou de duplicar transações.
+- A pré-visualização das transações mostra os montantes em ecrãs estreitos.
+
+## Agradecimentos
+
+- @nip10

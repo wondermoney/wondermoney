@@ -21,7 +21,7 @@
     "scope-mcp-propose-hint": "Il permesso Proposte consente a un client MCP di preparare modifiche a categorie, stato di controllo e note. Restano in attesa in Impostazioni › Assistente › Modifiche in sospeso; il client non può mai applicarle, solo tu puoi farlo.",
     "expiry": "Scadenza",
     "expiry-days": "{days} giorni",
-    "totp": "Codice di autenticazione",
+    "totp": "Codice dell'app di autenticazione",
     "totp-hint": "Serve solo se usi l'autenticazione a due fattori.",
     "create": "Crea token",
     "list-title": "I tuoi token",
@@ -39,8 +39,8 @@
     "cancel": "Annulla",
     "revoked": "Token revocato",
     "error-create": "Impossibile creare il token. Riprova.",
-    "error-totp-required": "Inserisci il codice di autenticazione per creare un token.",
-    "error-invalid-totp": "Il codice di autenticazione non è valido.",
+    "error-totp-required": "Inserisci il codice dell'app di autenticazione per creare un token.",
+    "error-invalid-totp": "Il codice dell'app di autenticazione non è valido.",
     "error-session-not-fresh": "Accedi di nuovo prima di creare un token.",
     "error-revoke": "Impossibile revocare il token. Riprova."
   }

@@ -6,6 +6,7 @@ import { goalFixture } from '@/features/goals/test-fixtures'
 import { PrivacyToggle } from '@/features/preferences/privacy-toggle'
 import type { PreferenceStorage } from '@/features/preferences/preference-storage'
 import { initMobileI18n } from '@/lib/i18n'
+import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { memoryPreferenceStorage, PrivacyModeProvider, renderedText } from '@/test/privacy-mode'
 import { inTimeZone } from '@/test/time-zone'
 
@@ -15,6 +16,7 @@ import type { BudgetMonthRow } from './home-sections'
 import { NetWorthScreen, type HomeSections, type NetWorthData, type NetWorthScreenProps } from './net-worth-screen'
 
 // The Skia canvas needs a native backend jest doesn't have.
+jest.mock('@/lib/telemetry/analytics', () => ({ ...jest.requireActual('@/lib/telemetry/analytics'), captureAnalyticsEvent: jest.fn() }))
 jest.mock('victory-native', () => ({ CartesianChart: () => null, Area: () => null, Line: () => null }))
 jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn(async () => null), setItemAsync: jest.fn(async () => undefined) }))
 
@@ -84,6 +86,12 @@ async function renderScreen(overrides: Partial<NetWorthScreenProps> = {}, sectio
 }
 
 describe('NetWorthScreen (Home)', () => {
+  it('draws one placeholder, and none of the sections, until it knows what stands on the page', async () => {
+    const { view } = await renderScreen({ arranged: false })
+    expect(view.getByTestId('home-skeleton')).toBeOnTheScreen()
+    expect(view.queryAllByRole('header')).toHaveLength(0)
+  })
+
   it('leads with net worth, its freshness, the changes since last month and over the history, and own/owe', async () => {
     const { view } = await renderScreen()
     expect(view.getByRole('header', { name: 'Net worth' })).toBeOnTheScreen()
@@ -96,8 +104,8 @@ describe('NetWorthScreen (Home)', () => {
     expect(view.getByLabelText('-€100.00')).toBeOnTheScreen()
     expect(view.getByLabelText('+€300.00')).toBeOnTheScreen()
     // Owned: 1500 + 325; owed: the negative account and the loan, as positives.
-    expect(view.getByLabelText('You own, €1,825.00')).toBeOnTheScreen()
-    expect(view.getByLabelText('You owe, €625.00')).toBeOnTheScreen()
+    expect(view.getByTestId('net-worth-own')).toHaveAccessibleName('You own, €1,825.00')
+    expect(view.getByTestId('net-worth-owe')).toHaveAccessibleName('You owe, €625.00')
     expect(view.getByTestId('net-worth-chart')).toBeOnTheScreen()
   })
 
@@ -118,8 +126,8 @@ describe('NetWorthScreen (Home)', () => {
 
   it('reads loans of which none could be converted as not available, never as nothing owed', async () => {
     const { view } = await renderScreen({ state: { status: 'loaded', data: { ...data, completeness: 'partial', rows: [{ type: 'accounts', name: 'Main account', balance: 1500 }], unsupportedLoanCount: 1 } } })
-    expect(view.getByLabelText('You owe, Not available')).toBeOnTheScreen()
-    expect(view.getByLabelText('You own, €1,500.00')).toBeOnTheScreen()
+    expect(view.getByTestId('net-worth-owe')).toHaveAccessibleName('You owe, Not available')
+    expect(view.getByTestId('net-worth-own')).toHaveAccessibleName('You own, €1,500.00')
     expect(view.queryByText('€0.00')).toBeNull()
   })
 
@@ -333,6 +341,21 @@ describe('NetWorthScreen (Home)', () => {
     const { view } = await renderScreen(emptyHome, { noAccounts: { importAvailable: true }, bankKeyWaiting: { expiresAt: null } })
     expect(view.queryByTestId('home-no-accounts')).toBeNull()
     expect(view.getByTestId('home-bank-key-waiting')).toBeOnTheScreen()
+  })
+
+  it('offers a statement import beside a waiting bank key, on an empty Home where the server stores files', async () => {
+    const bankKeyWaiting = { expiresAt: null }
+    const { view, props } = await renderScreen(emptyHome, { noAccounts: { importAvailable: true }, bankKeyWaiting })
+    await fireEvent.press(view.getByRole('button', { name: /^Import a statement/ }))
+    expect(props.onNavigate).toHaveBeenLastCalledWith('/accounts/create?then=import')
+    expect(captureAnalyticsEvent).toHaveBeenCalledWith('in_app_nudge_interacted', { action: 'clicked', choice: 'import', nudge: 'waiting_bank_key_card' })
+    await view.unmount()
+    for (const noAccounts of [{ importAvailable: false }, { importAvailable: true, budget: true }, null]) {
+      const other = await renderScreen(emptyHome, { noAccounts, bankKeyWaiting })
+      expect(other.view.getByTestId('home-bank-key-waiting')).toBeOnTheScreen()
+      expect(other.view.queryByTestId('no-account-option-import')).toBeNull()
+      await other.view.unmount()
+    }
   })
 
   it('offers the example data last in the no-accounts card, and nowhere else', async () => {

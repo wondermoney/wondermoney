@@ -1,0 +1,15 @@
+name: native-verification
+title: Switch between the mobile authenticator and backup code
+steps:
+- on: app
+  do:
+  - tap: Use a backup code
+  screen: native-mfa
+  landmarks:
+  - Enter one of your backup codes
+- on: app
+  do:
+  - tap: Use your authenticator app instead
+  screen: native-totp
+  landmarks:
+  - Use a backup code

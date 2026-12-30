@@ -1,0 +1,123 @@
+name: privacy-persistence
+title: Mask amounts in Appearance and revisit the main sections
+steps:
+- on: app
+  open: /en/settings?tab=appearance
+  do:
+  - wait:
+      for: Language
+  - wait:
+      ms: 1400
+  screen: privacy-entry
+  landmarks:
+  - Language
+- on: app
+  do:
+  - tap: Hide amounts
+  - wait:
+      for:
+        id: atlas-show-amounts
+  - wait:
+      ms: 1400
+  screen: privacy-toggle
+  landmarks:
+  - id: atlas-show-amounts
+- on: app
+  open: /en
+  do:
+  - wait:
+      for:
+        id: atlas-show-amounts
+  - wait:
+      ms: 1400
+  screen: masked-home
+  landmarks:
+  - id: atlas-show-amounts
+- on: app
+  open: /en/accounts
+  do:
+  - wait:
+      for:
+        id: atlas-show-amounts
+  - wait:
+      ms: 1400
+  screen: masked-accounts
+  landmarks:
+  - id: atlas-show-amounts
+- on: app
+  open: /en/accounts/transactions
+  do:
+  - wait:
+      for:
+        id: atlas-show-amounts
+  - wait:
+      ms: 1400
+  screen: masked-payments
+  landmarks:
+  - id: atlas-show-amounts
+- on: app
+  open: /en/accounts/recurring
+  do:
+  - wait:
+      for:
+        id: atlas-show-amounts
+  - wait:
+      ms: 1400
+  screen: masked-recurring
+  landmarks:
+  - id: atlas-show-amounts
+- on: app
+  open: /en/budgets
+  do:
+  - wait:
+      for:
+        id: atlas-show-amounts
+  - wait:
+      ms: 1400
+  screen: masked-budget
+  landmarks:
+  - id: atlas-show-amounts
+- on: app
+  open: /en/goals
+  do:
+  - wait:
+      for:
+        id: atlas-show-amounts
+  - wait:
+      ms: 1400
+  screen: masked-goals
+  landmarks:
+  - id: atlas-show-amounts
+- on: app
+  open: /en/loans
+  do:
+  - wait:
+      for:
+        id: atlas-show-amounts
+  - wait:
+      ms: 1400
+  screen: masked-loans
+  landmarks:
+  - id: atlas-show-amounts
+- on: app
+  open: /en/portfolio
+  do:
+  - wait:
+      for:
+        id: atlas-show-amounts
+  - wait:
+      ms: 1400
+  screen: masked-portfolio
+  landmarks:
+  - id: atlas-show-amounts
+- on: app
+  open: /en/reports
+  do:
+  - wait:
+      for:
+        id: atlas-show-amounts
+  - wait:
+      ms: 1400
+  screen: masked-reports
+  landmarks:
+  - id: atlas-show-amounts

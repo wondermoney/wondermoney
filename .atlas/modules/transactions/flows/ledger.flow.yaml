@@ -1,0 +1,19 @@
+name: ledger
+title: Filter the household ledger and review recurring payments
+steps:
+- on: app
+  open: /accounts/recurring
+  screen: recurring
+  landmarks:
+  - Bills & subscriptions
+- on: app
+  open: /accounts/transactions
+  screen: transactions
+  landmarks:
+  - Transactions
+- on: app
+  do:
+  - tap: Filters
+  screen: transaction-filters
+  landmarks:
+  - Filters

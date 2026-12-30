@@ -1,0 +1,94 @@
+investments:
+  title: Trace portfolio performance to trades
+  fixture: owner
+  screens:
+    - portfolio
+    - portfolio-detail
+    - portfolio-transactions
+    - all-trades
+  flows:
+    web: investments-web
+  sources:
+    - apps/web/components/portfolio
+    - apps/mobile/src/features/portfolios
+    - apps/web/app/[locale]/(full-layout)/portfolio/page.tsx
+    - apps/mobile/src/app/(app)/(tabs)/portfolio.tsx
+    - apps/web/app/[locale]/(full-layout)/portfolio/[portfolioId]/page.tsx
+    - apps/mobile/src/app/(app)/portfolio/[portfolioId].tsx
+    - apps/web/app/[locale]/(full-layout)/portfolio/[portfolioId]/transactions/page.tsx
+    - apps/mobile/src/app/(app)/portfolio/[portfolioId]/activity.tsx
+    - apps/web/app/[locale]/(full-layout)/portfolio/transactions/page.tsx
+    - apps/mobile/src/app/(app)/portfolio/activity.tsx
+trade:
+  title: Inspect holdings and start recording a trade
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  screens:
+    - portfolio-holdings
+    - trade-entry
+    - portfolio-transaction-create
+  sources:
+    - apps/web/components/portfolio
+    - apps/web/app/[locale]/(full-layout)/portfolio/[portfolioId]/holdings/page.tsx
+    - apps/web/app/[locale]/(full-layout)/portfolio/[portfolioId]/page.tsx
+create-portfolio:
+  title: Save a portfolio and reach the first trade
+  profiles:
+    - desktop
+    - phone
+  fixture:
+    desktop: wizarddesk
+    phone: wizardphone
+  precondition: Disposable household with no portfolios. Saves a portfolio.
+  screens:
+    - portfolio-entry
+    - portfolio-name
+    - portfolio-saved
+  flows:
+    phone: create-portfolio-phone
+  sources:
+    - apps/web/components/portfolio
+    - apps/web/app/[locale]/(full-layout)/portfolio/page.tsx
+first-investment:
+  title: Save a savings certificate in a new portfolio
+  profiles:
+    - desktop
+    - phone
+  fixture:
+    desktop: wizarddesk
+    phone: wizardphone
+  precondition: After create-portfolio on this profile. Saves a trade.
+  screens:
+    - investment-start
+    - investment-form
+    - investment-types
+    - certificate-kind
+    - certificate-series
+    - certificate-confirm
+    - certificate-saved
+  flows:
+    phone: first-investment-phone
+  sources:
+    - apps/web/components/portfolio
+    - apps/web/app/[locale]/(full-layout)/portfolio/[portfolioId]/page.tsx
+native-portfolio:
+  title: Inspect holdings and trading tools
+  profiles:
+    - ios
+    - android
+  fixture: owner
+  screens:
+    - holding-detail
+    - portfolio-settings
+    - portfolio-new
+    - investment-import
+    - trade-create
+  sources:
+    - apps/mobile/src/features/portfolios
+    - apps/mobile/src/app/(app)/portfolio/[portfolioId]/holding/[assetId].tsx
+    - apps/mobile/src/app/(app)/portfolio/[portfolioId]/settings.tsx
+    - apps/mobile/src/app/(app)/portfolio/create.tsx
+    - apps/mobile/src/app/(app)/portfolio/[portfolioId]/import.tsx
+    - apps/mobile/src/app/(app)/portfolio/[portfolioId]/transaction-create.tsx

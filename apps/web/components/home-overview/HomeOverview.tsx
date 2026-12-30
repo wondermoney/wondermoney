@@ -4,36 +4,45 @@ import {
   type DashboardSectionId,
   mergeDashboardLayout,
 } from "@wondermoney/shared/dashboard-layout";
-import { normalizeOnboardingGoals } from "@wondermoney/shared/onboarding-goals";
+import { offersFirstAnswer } from "@wondermoney/shared/first-answer";
+import { normalizeOnboardingGoals, setupChecklist } from "@wondermoney/shared/onboarding-goals";
+import { canPromoteReview } from "@wondermoney/shared/return-visit";
 import { Plus, SlidersHorizontal } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Fragment, type ReactNode, useState } from "react";
 
 import AccountsFreshness from "@/components/account/AccountsFreshness";
-import { BankKeyWaitingCard } from "@/components/activation/BankKeyWaitingCard";
+import { BankKeyWaitingCard, useBankKeyWaiting } from "@/components/activation/BankKeyWaitingCard";
+import { FirstAnswer } from "@/components/activation/FirstAnswer";
 import {
   NoAccountsCard,
   useNoAccountsCardShown,
 } from "@/components/activation/NoAccountsCard";
 import { SetupChecklistCard } from "@/components/activation/SetupChecklistCard";
+import { WeeklySummary } from "@/components/activation/WeeklySummary";
 import ExistingAccountOffers from "@/components/banking/ExistingAccountOffers";
 import GoalCard from "@/components/goals/GoalCard";
 import { MemberFilterControl } from "@/components/household/MemberFilterSelect";
 import { Button } from "@/components/ui/button";
 import { SectionRow } from "@/components/ui/RuledSection";
 import useAccounts from "@/lib/api/account/useAccounts";
+import useBankingAlerts from "@/lib/api/banking/useBankingAlerts";
 import useBudgetsFull from "@/lib/api/budget/useBudgetsFull";
 import useGoals from "@/lib/api/goals/useGoals";
+import useHousehold from "@/lib/api/household/useHousehold";
 import useNetWorth from "@/lib/api/net-worth/useNetWorth";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
+import { useUnfinishedImport } from "@/lib/api/transaction-import/useUnfinishedImport";
 import useUserPreferences from "@/lib/api/user-preferences/useUserPreferences";
 import { balanceSheet } from "@/lib/home/month-overview";
 import { useReturnVisit } from "@/lib/home/ReturnVisitProvider";
 import type { MemberFilter } from "@/lib/household/member-attribution";
+import { findMe } from "@/lib/household/permissions";
 import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import { useMemberFilter } from "@/lib/household/useMemberFilter";
 import type { MobileStoreLinks } from "@/lib/mobile-app/store-links";
+import { useDismissibleActivation } from "@/lib/utils/useDismissibleActivation";
 import { useHydrated } from "@/lib/utils/useHydrated";
 
 import { BalanceSheetSection } from "./BalanceSheetSection";
@@ -51,6 +60,7 @@ import { NetWorthHero } from "./NetWorthHero";
 import { ReturnReview } from "./ReturnReview";
 import { ThisMonthSection } from "./ThisMonthSection";
 import { useChecklistTransactions } from "./useHomeTransactions";
+import { WeeklyReview } from "./WeeklyReview";
 
 const PortfolioTransactionAddModal = dynamic(
   () => import("@/components/portfolio/PortfolioTransactionAddModal"),
@@ -77,15 +87,37 @@ function FirstInvestment({ portfolioKey }: { portfolioKey: number }) {
   );
 }
 
+/** Leave the next action to the bank or import recovery banner while it is needed. */
+function SpendingActivation({ children, latestVisible }: { children: ReactNode; latestVisible: boolean }) {
+  const household = useHousehold({ enabled: false });
+  const accounts = useAccounts({ enabled: false });
+  const role = household.data && findMe(household.data, null)?.role;
+  const { waiting } = useBankKeyWaiting();
+  const alerts = useBankingAlerts();
+  const unfinished = useUnfinishedImport();
+  if (waiting || alerts.isError || alerts.data?.alerts.length || unfinished.data) return null;
+  return (
+    <WeeklySummary homeBlocked={!latestVisible || !canPromoteReview(role, accounts.data?.accounts)}>
+      {children && <FirstAnswer>{children}</FirstAnswer>}
+    </WeeklySummary>
+  );
+}
+
 /**
  * The ways in for a household with no accounts, then the activation checklist. While the card
  * offers them, the checklist leaves its own account row out, so the empty Home asks once.
  */
 function HomeActivation({
+  spending,
+  returning,
   member,
   latestVisible,
   onboardingGoals,
+  weekly,
 }: {
+  spending: boolean;
+  returning: boolean;
+  weekly?: Omit<Parameters<typeof WeeklyReview>[0], "setupPending">;
   onboardingGoals?: readonly string[];
   member: MemberFilter;
   latestVisible: boolean;
@@ -106,25 +138,45 @@ function HomeActivation({
         !!onboardingGoals?.includes("financial_freedom"),
     },
   );
+  const { isDismissed } = useDismissibleActivation("setup-checklist");
   const accountCount = accountsData?.accounts?.length ?? 0;
   const portfolioCount = portfoliosData?.portfolios?.length ?? 0;
+  const completed = {
+    account: accountCount > 0,
+    transactions: hasTransactions,
+    card: accountsData?.accounts.some((a) => !!a.creditCard && !a.closed),
+    goal: goals && goals.goals.length > 0,
+    budget: budgetsData && budgetsData.budgets.length > 0,
+    portfolio: portfoliosData && portfolioCount > 0,
+  };
+
+  const checklist = accountsLoaded && !readOnly ? (
+    <SetupChecklistCard
+      hasAccount={completed.account}
+      hideAccountStep={noAccountsCard}
+      hasTransactions={hasTransactions}
+      onboardingGoals={onboardingGoals}
+      hasCard={completed.card}
+      hasGoal={completed.goal}
+      hasBudget={completed.budget}
+      hasPortfolio={completed.portfolio}
+    />
+  ) : null;
+  const pending = setupChecklist(onboardingGoals, completed).steps.some((step) => !completed[step]);
+  if (spending) {
+    if (readOnly || isDismissed || member !== null || !accountCount || returning) return null;
+    return <SpendingActivation latestVisible={latestVisible}>{pending ? checklist : null}</SpendingActivation>;
+  }
 
   return (
     <>
-      {accountsLoaded && !readOnly ? (
-        <SetupChecklistCard
-          hasAccount={accountCount > 0}
-          hideAccountStep={noAccountsCard}
-          hasTransactions={hasTransactions}
-          onboardingGoals={onboardingGoals}
-          hasCard={accountsData?.accounts.some(
-            (a) => !!a.creditCard && !a.closed,
-          )}
-          hasGoal={goals && goals.goals.length > 0}
-          hasBudget={budgetsData && budgetsData.budgets.length > 0}
-          hasPortfolio={portfoliosData && portfolioCount > 0}
+      {checklist}
+      {weekly && (
+        <WeeklyReview
+          {...weekly}
+          setupPending={!isDismissed && pending}
         />
-      ) : null}
+      )}
     </>
   );
 }
@@ -170,6 +222,7 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
   const t = useTranslations("homeOverview.customize");
   const preferences = useUserPreferences();
   const returning = useReturnVisit();
+  const catchingUp = returning?.offeredAt && returning.promoted;
   const [customizing, setCustomizing] = useState(false);
   const layout = mergeDashboardLayout(preferences.data?.dashboardLayout);
   // One member's (or Shared) home, from the URL's `member`. The budget month and loans stay the
@@ -257,7 +310,7 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
           />
         )}
         {hydrated && returning?.offeredAt && !preferences.isPending ? (
-          <ReturnReview visit={returning.visit} hidden={!latestVisible || preferences.isError || member !== null || noAccounts} />
+          <ReturnReview visit={returning.visit} hidden={customizing || !latestVisible || preferences.isError || member !== null || noAccounts} />
         ) : null}
         {starting && onlyPortfolio?.balance === 0 && (
           <FirstInvestment portfolioKey={onlyPortfolio.portfolioKey} />
@@ -278,11 +331,22 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
             }
           />
         )}
-        {hydrated && !noBalances && !(noAccounts && hasPortfolio) ? (
+        {hydrated && !catchingUp && !noBalances && !(noAccounts && hasPortfolio) ? (
           <HomeActivation
+            spending={offersFirstAnswer(!!preferences.data?.previewFeatures, preferences.data?.onboardingGoals)}
+            returning={!!returning?.offeredAt}
             onboardingGoals={preferences.data?.onboardingGoals}
             member={member}
             latestVisible={latestVisible}
+            weekly={returning?.weekly && latestVisible && member === null && !noAccounts && preferences.isSuccess ? {
+              visit: returning.visit,
+              weekly: returning.weekly,
+              customizing,
+              preferencesBusy: preferences.isFetching || worthQuery.isFetching || !worthQuery.isSuccess,
+              stores: !!stores,
+              insightsVisible: layout.some(entry => entry.id === "insights" && !entry.hidden),
+              portfolioVisible: layout.some(entry => entry.id === "balance-sheet" && !entry.hidden) && !!worth?.netWorth.suggestPortfolioLink,
+            } : undefined}
           />
         ) : null}
       </div>
@@ -317,7 +381,7 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
             );
           })}
 
-      {hydrated && !noBalances && stores ? (
+      {hydrated && !catchingUp && !noBalances && stores ? (
         <MobileCompanionCard stores={stores} />
       ) : null}
       <CustomizeHomeSheet open={customizing} onOpenChange={setCustomizing} />

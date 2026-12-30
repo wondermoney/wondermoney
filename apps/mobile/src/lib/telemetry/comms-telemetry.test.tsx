@@ -1,5 +1,6 @@
 import { fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
+import { AppState } from 'react-native'
 
 import { IntroScreen } from '@/features/intro/intro-screen'
 import { BankAlertBanner } from '@/features/net-worth/bank-alert-banner'
@@ -20,6 +21,8 @@ jest.mock('@/features/example-data/example-data-option', () => ({
 }))
 
 describe('mobile comms and onboarding telemetry', () => {
+  const initial = AppState.currentState
+  afterEach(() => { AppState.currentState = initial })
   beforeEach(() => {
     mockCapture.mockReset()
   })
@@ -156,9 +159,11 @@ describe('mobile comms and onboarding telemetry', () => {
     await bankBanner.unmount()
 
     mockCapture.mockReset()
+    AppState.currentState = 'active'
     const keyCard = await render(
       <I18nextProvider i18n={i18n}>
         <BankKeyWaitingCard
+          visible
           locale="en"
           model={{ expiresAt: new Date('2026-12-31T00:00:00Z') }}
           onNavigate={onNavigate}

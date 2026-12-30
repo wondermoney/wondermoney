@@ -1,0 +1,12 @@
+name: report-sections-web
+title: Read the Cash flow report
+steps:
+- on: app
+  open: /en/reports
+  do:
+  - wait: { for: Money in less money out in this period, timeout: 25000 }
+  - wait: { ms: 1400 }
+  screen: report-cashflow
+  landmarks:
+  - Cash flow
+  - Money in less money out in this period

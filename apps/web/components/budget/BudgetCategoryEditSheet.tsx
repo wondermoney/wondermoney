@@ -2,6 +2,10 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
+import {
+  type BudgetEditPlan,
+  previewBudgetEdit,
+} from "@wondermoney/shared/budget-recurrence";
 import { useLocale, useTranslations } from "next-intl";
 import { SubmitHandler, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
@@ -15,6 +19,7 @@ import useBudgetSuggestions from "@/lib/api/budget/useBudgetSuggestions";
 import useEditBudgetCategory from "@/lib/api/budget/useEditBudgetCategory";
 import { isDemoReadOnlyError } from "@/lib/api/errors";
 import { useBudgetSuggestionAmount } from "@/lib/budget/useBudgetSuggestionAmount";
+import { getCategoryTranslationKey } from "@/lib/utils/categories";
 import {
   getCurrencySymbol,
   SupportedCurrencyCodes,
@@ -75,6 +80,8 @@ type Props = {
   month: number;
   category: BudgetRow;
   currency: SupportedCurrencyCodes;
+  review?: BudgetEditPlan;
+  onReviewSaved?: () => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Where focus goes when the sheet closes; the sheet has no trigger of its own. */
@@ -103,6 +110,8 @@ export function BudgetCategoryEditSheet({
   month,
   category,
   currency,
+  review,
+  onReviewSaved,
   open,
   onOpenChange,
   onCloseAutoFocus,
@@ -122,6 +131,7 @@ export function BudgetCategoryEditSheet({
         ? convertRecurrencyMonthsIntoString(category.recurrency)
         : Recurrency.MONTHLY,
       rolloverEnabled: category.rolloverEnabled ?? false,
+      applyToFollowingMonths: !review,
     },
   });
   const {
@@ -132,6 +142,7 @@ export function BudgetCategoryEditSheet({
 
   const recurrency = useWatch({ control: form.control, name: "recurrency" });
 
+  const rollover = useWatch({ control: form.control, name: "rolloverEnabled" });
   const editBudgetCategoryMutation = useEditBudgetCategory();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -148,11 +159,17 @@ export function BudgetCategoryEditSheet({
     suggestion?.hasEnoughData && suggestion.suggested !== null
       ? suggestionAmount(
           suggestion.suggested,
-          recurrency ? convertRecurrencyIntoMonthsInYear(recurrency) : undefined,
+          recurrency
+            ? convertRecurrencyIntoMonthsInYear(recurrency)
+            : undefined,
         )
       : null;
 
   const onSubmit: SubmitHandler<FormSchema> = async (values) => {
+    if (review && new Date().getTime() >= review.expiresAt) {
+      onOpenChange(false);
+      return;
+    }
     const amount =
       values.budgeted !== defaultValues?.budgeted ? values.budgeted : undefined;
     const recurrency =
@@ -183,6 +200,7 @@ export function BudgetCategoryEditSheet({
         rolloverEnabled,
         applyToFollowingMonths: values.applyToFollowingMonths,
       });
+      if (review) onReviewSaved?.();
       // Forward edits can affect later months and years. Refresh server-rendered
       // rows as well as cached budget views and the budget versus actual report.
       await invalidateBudgets(queryClient, { refresh: () => router.refresh() });
@@ -205,13 +223,26 @@ export function BudgetCategoryEditSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        className="flex flex-col gap-0 px-0"
+        className={
+          review
+            ? "flex w-full flex-col gap-0 px-0"
+            : "flex flex-col gap-0 px-0"
+        }
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <SheetHeader className="shrink-0 px-6">
-          <SheetTitle>{t("edit-budget-category")}</SheetTitle>
+          <SheetTitle className="wrap-anywhere">
+            {t("edit-budget-category")}
+            {review
+              ? ` · ${category.isSystemCategory ? t(getCategoryTranslationKey(category.name)) : category.name}`
+              : null}
+          </SheetTitle>
           <SheetDescription>
-            {t("edit-budget-category-description")}
+            {t(
+              review
+                ? "budgetReview.helper"
+                : "edit-budget-category-description",
+            )}
           </SheetDescription>
         </SheetHeader>
         <Form {...form}>
@@ -258,6 +289,14 @@ export function BudgetCategoryEditSheet({
                     ? field.value
                     : (parseLocaleNumber(field.value, locale) ?? 0);
 
+                const monthly = convertMonthlyAmountToAnuallizedMonthlyAmount(
+                  budgetedPreviewValue,
+                  recurrency
+                    ? convertRecurrencyIntoMonthsInYear(recurrency)
+                    : 12,
+                );
+                const preview =
+                  review && previewBudgetEdit(review, monthly, rollover);
                 return (
                   <FormItem>
                     <FormLabel>{t("amount")}</FormLabel>
@@ -265,7 +304,8 @@ export function BudgetCategoryEditSheet({
                       <MoneyInput type="tel" currency={currency} {...field} />
                     </FormControl>
                     <FormDescription>
-                      {t("total-yearly-value")}<Colon />{" "}
+                      {t("total-yearly-value")}
+                      <Colon />{" "}
                       <Amount
                         value={
                           budgetedPreviewValue *
@@ -278,17 +318,44 @@ export function BudgetCategoryEditSheet({
                       ({t("value-x-recurrence")})
                     </FormDescription>
                     <FormDescription>
-                      {t("monthly-value-annualized")}<Colon />{" "}
-                      <Amount
-                        value={convertMonthlyAmountToAnuallizedMonthlyAmount(
-                          budgetedPreviewValue,
-                          recurrency
-                            ? convertRecurrencyIntoMonthsInYear(recurrency)
-                            : 12,
-                        )}
-                        currency={currency}
-                      />
+                      {t("monthly-value-annualized")}
+                      <Colon /> <Amount value={monthly} currency={currency} />
                     </FormDescription>
+                    {preview && review ? (
+                      <div
+                        role="status"
+                        aria-atomic="true"
+                        className="space-y-1 border-t pt-3 text-sm"
+                      >
+                        <p className="font-medium">
+                          {t("budgetReview.preview")}
+                        </p>
+                        {(
+                          [
+                            ["spent", review.spent],
+                            ["remaining", preview.remaining],
+                            ["total", preview.total],
+                            ["gap", preview.gap],
+                          ] as const
+                        ).map(([label, value]) =>
+                          value === null ? null : (
+                            <p
+                              key={label}
+                              className="flex flex-wrap justify-between gap-x-2"
+                            >
+                              <span>{t(`budgetReview.${label}`)}</span>
+                              <Amount
+                                value={value}
+                                currency={currency}
+                                tone={
+                                  label === "remaining" ? "threshold" : "level"
+                                }
+                              />
+                            </p>
+                          ),
+                        )}
+                      </div>
+                    ) : null}
                     <FormMessage />
                   </FormItem>
                 );
@@ -347,7 +414,6 @@ export function BudgetCategoryEditSheet({
                     <FormControl>
                       <Checkbox
                         id="apply-to-following-months"
-                        defaultChecked={true}
                         checked={field.value}
                         onCheckedChange={(value: boolean) =>
                           form.setValue(field.name, value)

@@ -1,0 +1,33 @@
+---
+title: WonderMoney 1.46.0
+description: Start with a goal, review your first month of spending and see how much income you have left to budget.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.46.0)
+
+## Upgrading
+
+The API adds five columns automatically in four migrations. No manual upgrade is required. The optional worker setting `ANALYTICS_INTERNAL_EMAILS` flags team accounts in analytics. Exports now use format 1.30 and include an optional preference for the AI connection tip.
+
+## New
+
+- [Choose a goal before you register](/en/docs/start-here/create-account) and go straight to the matching task. You can finish later from Home. If you join a household, a short guide explains your role.
+- When a bank stops sharing an account, open the account to see who can [review the connection](/en/docs/accounts-transactions/manage-bank-connections).
+- [Edit income in a budget](/en/docs/budgets/adjust-delete-budget) to see how much you have left to plan. You get a warning if the plan exceeds income. From Budgets you can also review possible recurring bills.
+- See the largest category in your first month of spending and review transactions that still need a category. After 30 days away, Home can offer a short review.
+- Retry a bank connection, check columns before importing statements and try a portfolio CSV again. On the web, Home can reopen a recent unfinished statement review.
+- Get fewer non-urgent emails. Choose when to verify your email for AI. Household invitations and removals now have email confirmations.
+
+## Mobile
+
+Save a manual account and add your first transaction in one step. Review PDF statements on your phone, edit spending suggestions together and choose budget or card alerts. Your account also shows the expected balance for payments the bank has yet to send.
+
+## Fixes
+
+- A new bank connection stays in place if the old one syncs again. Disconnected accounts keep their last bank balance when late transactions arrive. Matching a payment counts it once even if the bank sends no balance.
+- Switching a shared account to another member’s bank connection no longer duplicates transactions.
+- Transaction previews show amounts on narrow screens.
+
+## Thanks to
+
+- @nip10

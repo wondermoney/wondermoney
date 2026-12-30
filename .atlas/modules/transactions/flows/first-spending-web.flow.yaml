@@ -1,0 +1,15 @@
+name: first-spending-web
+title: Review uncategorized spending
+steps:
+  - on: app
+    open: /en/accounts/transactions
+    screen: first-spending
+    landmarks: [Review uncategorized spending]
+  - on: app
+    do:
+      - tap: Review uncategorized spending
+      - wait: { for: Show all transactions, timeout: 30000 }
+      # Totals refresh separately after the review filter is applied.
+      - wait: { ms: 1400 }
+    screen: uncategorized-spending
+    landmarks: [Show all transactions, Corner shop]

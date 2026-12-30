@@ -1,5 +1,13 @@
 {
   "reports": {
+    "monthReview": {
+      "title": "Riepilogo mensile · {month}",
+      "higher": "Le spese sono aumentate rispetto a {month}.",
+      "lower": "Le spese sono diminuite rispetto a {month}.",
+      "same": "Le spese sono rimaste invariate rispetto a {month}.",
+      "open": "Vedi report mensile",
+      "dismiss": "Nascondi riepilogo mensile"
+    },
     "title": "Report",
     "subtitle": "Capisci i tuoi soldi con analisi chiare e mirate.",
     "filters": {

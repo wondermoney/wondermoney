@@ -1,0 +1,38 @@
+name: create-account
+title: Save a first manual account with no opening balance
+steps:
+- on: app
+  open: /en/accounts
+  do:
+  - wait:
+      for: Add an account by hand
+  - wait:
+      ms: 1400
+  screen: manual-entry
+  landmarks:
+  - Add an account by hand
+- on: app
+  do:
+  - tap: Add an account by hand
+  - wait:
+      for:
+        id: atlas-name
+  - wait:
+      ms: 1400
+  screen: manual-account-name
+  landmarks:
+  - id: atlas-name
+- on: app
+  do:
+  - type:
+      into:
+        id: atlas-name
+      text: Everyday test
+  - tap: Add account
+  - wait:
+      for: Everyday test
+  - wait:
+      ms: 1400
+  screen: manual-saved
+  landmarks:
+  - Everyday test

@@ -1,0 +1,175 @@
+sign-in:
+  checks:
+    - label: Continue with email
+      any:
+        - Continue
+    - label: Passkey sign-in
+      any:
+        - Sign in with a passkey
+      profiles: [desktop, phone]
+  notes:
+    - Compare signed-out English builds with password sign-in enabled and an existing account on the server.
+    - The password field appears after the email step. Managed web uses Chromium with passkey support. Other providers depend on server settings.
+sign-up-welcome:
+  checks:
+    - label: Start
+      any:
+        - Get started
+    - label: Sign in directly
+      any:
+        - I already have an account
+  notes:
+    - Start on the default server with a clean signed-out client. The net worth card is an example.
+sign-up-goals:
+  checks:
+    - label: Choose a goal
+      any:
+        - See everything in one place
+    - label: Proceed without choosing
+      any:
+        - Decide later
+  notes:
+    - One tap opens registration. No account is created at this point.
+sign-up-registration:
+  checks:
+    - label: View security details
+      any:
+        - How we protect your data
+    - label: Use email
+      any:
+        - Continue with email
+    - label: Return to sign-in
+      any:
+        - Already a member? Sign in
+  notes:
+    - The selected goal is repeated here. Social providers depend on server credentials and platform availability.
+sign-up-security:
+  checks:
+    - label: Return to registration
+      any:
+        - Got it
+  notes:
+    - Expect the same read-only access explanation in a desktop dialog, phone web drawer or native screen.
+sign-up:
+  checks:
+    - label: Register with email
+      any:
+        - Join now
+  notes:
+    - Use a signed-out English client on an initialized server with open registration and passwords enabled.
+    - Stop before entering credentials. Native registration includes password confirmation.
+forgot-password:
+  checks:
+    - label: Send reset email
+      any:
+        - Send reset email
+expired-reset:
+  checks:
+    - label: This reset link is no longer valid
+      any:
+        - This reset link is no longer valid
+verify-email:
+  checks:
+    - label: Check your email
+      any:
+        - Check your email
+provider-failure:
+  checks:
+    - label: We couldn't complete your sign in
+      any:
+        - We couldn't complete your sign in
+invalid-invite:
+  checks:
+    - label: Go to WonderMoney
+      any:
+        - Go to WonderMoney
+expired-unsubscribe:
+  checks:
+    - label: This unsubscribe link no longer works
+      any:
+        - This unsubscribe link no longer works
+authenticator:
+  checks:
+    - label: Use a backup code
+      any:
+        - Use a backup code
+backup-code:
+  checks:
+    - label: Submit
+      any:
+        - Submit
+protected-accounts:
+  checks:
+    - label: Continue
+      any:
+        - Continue
+    - label: Passkey sign-in
+      any:
+        - Sign in with a passkey
+  notes:
+    - Check that /en/auth/login preserves /en/accounts in the next parameter.
+protected-goals:
+  checks:
+    - label: Continue
+      any:
+        - Continue
+    - label: Passkey sign-in
+      any:
+        - Sign in with a passkey
+  notes:
+    - Check that /en/auth/login preserves /en/goals in the next parameter.
+protected-onboarding:
+  checks:
+    - label: Continue
+      any:
+        - Continue
+    - label: Passkey sign-in
+      any:
+        - Sign in with a passkey
+  notes:
+    - Check that /en/auth/login preserves /en/onboarding/welcome in the next parameter.
+protected-consent:
+  checks:
+    - label: Continue
+      any:
+        - Continue
+    - label: Passkey sign-in
+      any:
+        - Sign in with a passkey
+  notes:
+    - Check that /en/auth/login preserves /en/oauth/consent in the next parameter.
+initialized-setup:
+  checks:
+    - label: Continue
+      any:
+        - Continue
+    - label: Passkey sign-in
+      any:
+        - Sign in with a passkey
+  notes:
+    - An initialized server redirects setup to /en/auth/login without a return path.
+password-email:
+  checks:
+    - label: Send reset email
+      any:
+        - Send reset email
+password-link:
+  checks:
+    - label: Set a new password
+      any:
+        - Set a new password
+alternate-server:
+  checks:
+    - label: Connect your server
+      any:
+        - Connect your server
+native-mfa:
+  checks:
+    - label: Enter one of your backup codes
+      any:
+        - Enter one of your backup codes
+native-totp:
+  checks:
+    - label: Use a backup code
+      any:
+        - Use a backup code

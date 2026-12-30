@@ -72,7 +72,7 @@ async function main() {
     // ──────────────────────────────────────────
     // 1. Create user via better-auth
     // ──────────────────────────────────────────
-    const email = `test+${uuidv4()}@example.invalid`;
+    const email = `test-${uuidv4()}@wonder.money`;
 
     console.log(`Creating better-auth user: ${email}`);
     const { id: externalUserId } = await createUser({ email, password });

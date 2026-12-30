@@ -1,0 +1,165 @@
+accounts:
+  checks:
+    - label: Add account
+      any:
+        - Add account
+        - accounts-add
+account-detail:
+  checks:
+    - label: Add transaction
+      any:
+        - Add transaction
+        - account-add-transaction
+account-activity:
+  checks:
+    - label: Filters
+      any:
+        - Filters
+        - Transactions
+add-account-entry:
+  checks:
+    - label: Add account
+      any:
+        - Add account
+        - accounts-add
+  notes:
+    - Web offers linked and unlinked accounts. Native opens its account creation route.
+account-create:
+  checks:
+    - label: Set up bank sync
+      any:
+        - Set up bank sync
+        - Add manual account
+  notes:
+    - Web offers linked and unlinked accounts. Native opens its account creation route.
+manage-account:
+  checks:
+    - label: Manage an editable account
+      any:
+        - account-menu-7
+        - account-add-transaction
+account-edit:
+  checks:
+    - label: Save
+      any:
+        - Save
+      profiles:
+        - desktop
+        - phone
+        - android
+    - label: Save
+      any:
+        - Save details
+      profiles:
+        - ios
+  notes:
+    - Save can be disabled until a field changes. Leave without saving.
+manual-entry:
+  checks:
+    - label: Add an account by hand
+      any:
+        - Add an account by hand
+  notes:
+    - Start with no accounts and a different disposable user per profile.
+manual-account-name:
+  checks:
+    - label: atlas-name
+      any:
+        - atlas-name
+  notes:
+    - Start with no accounts and a different disposable user per profile.
+manual-saved:
+  checks:
+    - label: Everyday test
+      any:
+        - Everyday test
+  notes:
+    - Start with no accounts and a different disposable user per profile.
+credit-card:
+  checks:
+    - label: Family credit card
+      any:
+        - Family credit card
+installment-plan:
+  checks:
+    - label: Edit
+      any:
+        - Edit
+installment-options:
+  checks:
+    - label: Save
+      any:
+        - Save
+    - label: Edit installment plan
+      any: [Edit installment plan]
+unavailable-account:
+  checks:
+    - label: Review bank connections
+      any:
+        - Review bank connections
+  notes:
+    - Use an English synthetic account with a valid unavailable date and a manageable connection. Check the date and both possible causes. Only the text guidance should appear for a viewer.
+forecast-shortfall:
+  checks:
+    - label: Review payments
+      any:
+        - Review payments
+    - label: Dismiss
+      any:
+        - Dismiss
+forecast-payments:
+  checks:
+    - label: Crossing payment
+      any:
+        - Transit
+        - "Transit, -€10.00"
+    - label: Close
+      any:
+        - Close
+  notes:
+    - The fourth payment should be visible in the review. The later payment should be absent.
+bank-setup:
+  checks:
+    - label: Set up bank sync
+      any:
+        - Set up bank sync
+bank-history:
+  checks:
+    - label: Sync history
+      any:
+        - Sync history
+simplefin:
+  checks:
+    - label: Connect with SimpleFIN
+      any:
+        - Connect with SimpleFIN
+crypto-wallet:
+  checks:
+    - label: Add crypto wallet
+      any:
+        - Add crypto wallet
+account-manual:
+  checks:
+    - label: Add manual account
+      any:
+        - Add manual account
+new-installment:
+  checks:
+    - label: New installment plan
+      any:
+        - New installment plan
+debt-strategy:
+  checks:
+    - label: Debt payoff strategy
+      any:
+        - Debt payoff strategy
+loan-edit:
+  checks:
+    - label: Edit loan
+      any:
+        - Edit loan
+asset-edit:
+  checks:
+    - label: Edit asset
+      any:
+        - Edit asset

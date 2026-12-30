@@ -1,0 +1,16 @@
+name: weekly-reminder-offer
+title: Choose a weekly reminder after finishing a review
+steps:
+  - on: app
+    # Home claims this offer on first focus. Reopening it loses the prompt.
+    do:
+      - scroll: { to: Manage email }
+    screen: reminder-offer
+    landmarks: [Get weekly reminders, Not now, Manage email]
+  - on: app
+    do:
+      - tap: Get weekly reminders
+      - wait: { for: Reminders are on for this phone. }
+      - scroll: { to: Manage email }
+    screen: reminder-confirmed
+    landmarks: ["Reminders are on for this phone.", Manage email]

@@ -56,6 +56,7 @@ describe('budget screens', () => {
     expect(view.getAllByText('120%').length).toBeGreaterThan(0)
     expect(StyleSheet.flatten(view.getByTestId('budget-progress-7').props.style).width).toBe('100%')
     const row = view.getByRole('button', { name: /Household plan.*Planned.*Spent.*Over budget/ })
+    expect(view.getByTestId('budget-row')).toBe(row)
     await fireEvent.press(row)
     expect(onOpenBudget).toHaveBeenCalledWith(7, 2026, 7)
   })

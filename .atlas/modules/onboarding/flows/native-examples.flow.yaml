@@ -1,0 +1,32 @@
+name: native-examples
+title: Explore the example household tabs
+steps:
+- on: app
+  open: /(tabs)
+  screen: native-sample-entry
+  landmarks:
+  - Look around with example data
+- on: app
+  do:
+  - tap: Look around with example data
+  screen: native-sample-home
+  landmarks:
+  - Add my own data
+- on: app
+  do:
+  - tap: Transactions
+  screen: native-sample-transactions
+  landmarks:
+  - Add my own data
+- on: app
+  do:
+  - tap: Budgets
+  screen: native-sample-budgets
+  landmarks:
+  - Add my own data
+- on: app
+  do:
+  - tap: Portfolio
+  screen: native-sample-portfolio
+  landmarks:
+  - Add my own data

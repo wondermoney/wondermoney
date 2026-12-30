@@ -1,0 +1,8 @@
+name: report-sections
+title: Read the Cash flow report
+steps:
+- on: app
+  open: /reports/cashflow
+  screen: report-cashflow
+  landmarks:
+  - Cash flow

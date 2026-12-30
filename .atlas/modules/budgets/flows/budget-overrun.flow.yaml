@@ -1,0 +1,16 @@
+name: budget-overrun
+title: Review an overspent category
+steps:
+  - on: app
+    open: /budgets
+    do:
+      - tap: { id: budget-row }
+      - scroll: { to: Categories }
+    screen: budget-overrun
+    landmarks: [Review plan, View transactions]
+  - on: app
+    do:
+      - tap: Review plan
+      - scroll: { to: { id: budget-review-total } }
+    screen: budget-plan-preview
+    landmarks: [Preview for this month, { id: budget-review-total }]

@@ -59,7 +59,7 @@
       "active": "Attivo",
       "paid": "Estinto",
       "closed": "Chiuso",
-      "paused": "Sospeso",
+      "paused": "In pausa",
       "overdue": "Scaduto"
     },
     "repayment": {

@@ -1,5 +1,13 @@
 {
   "reports": {
+    "monthReview": {
+      "title": "Resumo mensal · {month}",
+      "higher": "As despesas foram maiores do que em {month}.",
+      "lower": "As despesas foram menores do que em {month}.",
+      "same": "As despesas foram iguais às de {month}.",
+      "open": "Ver relatório mensal",
+      "dismiss": "Dispensar resumo mensal"
+    },
     "title": "Relatórios",
     "subtitle": "Compreende o teu dinheiro com informação calma e focada.",
     "filters": {

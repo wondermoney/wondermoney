@@ -1,0 +1,9 @@
+name: goals-guard
+title: Open Goals while signed out
+steps:
+  - on: app
+    open: /en/goals
+    do:
+      - wait: { for: Sign in with a passkey, timeout: 30000 }
+    screen: protected-goals
+    landmarks: [Continue, Sign in with a passkey]

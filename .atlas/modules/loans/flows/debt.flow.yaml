@@ -1,0 +1,23 @@
+name: debt
+title: Review outstanding debt and start a loan
+steps:
+- on: app
+  open: /loans
+  screen: loans
+  landmarks:
+  - Add loan
+- on: app
+  open: /loans/7
+  screen: loan-detail
+  landmarks:
+  - Home mortgage
+- on: app
+  open: /loans
+  screen: loan-entry
+  landmarks:
+  - Add loan
+- on: app
+  open: /loans/create
+  screen: loan-create
+  landmarks:
+  - Add loan

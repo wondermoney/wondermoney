@@ -1,0 +1,23 @@
+name: native-funding
+title: Inspect bank and wallet entry points
+steps:
+- on: app
+  open: /more/banking/connect
+  screen: bank-setup
+  landmarks:
+  - Set up bank sync
+- on: app
+  open: /more/banking/history
+  screen: bank-history
+  landmarks:
+  - Sync history
+- on: app
+  open: /more/banking/simplefin/connect
+  screen: simplefin
+  landmarks:
+  - Connect with SimpleFIN
+- on: app
+  open: /assets/crypto-wallet
+  screen: crypto-wallet
+  landmarks:
+  - Add crypto wallet

@@ -2427,6 +2427,17 @@
   "got-it": "Entendido",
   "demo-mode-restricted": "Algunas acciones están restringidas en este modo.",
   "goals": {
+    "contribution": {
+      "review": "Revisar aportación",
+      "dismiss": "Ocultar este mes",
+      "monthly": "Falta este mes",
+      "remaining": "Restante para el objetivo",
+      "available": "Disponible para asignar",
+      "why": "La vista previa usa el menor de los tres importes. Puedes reducirlo para dejar margen para otros gastos.",
+      "reserve": "La asignación reserva dinero en WonderMoney. No se realiza ninguna transferencia bancaria.",
+      "stale": "Revisa los importes actualizados antes de asignar dinero.",
+      "limit": "Introduce un importe de hasta {amount}."
+    },
     "type-label": "Tipo de objetivo",
     "type-save_up": "Ahorrar",
     "type-save_up-hint": "Reserva dinero para una meta.",
@@ -2678,6 +2689,11 @@
     "saveError": "No se pudo confirmar este cambio. Tus preferencias se están actualizando desde el servidor."
   },
   "forecast": {
+    "shortfall": "El saldo podría bajar de cero el {date}",
+    "estimate": "Los gastos o ingresos sin registrar pueden cambiar esta estimación.",
+    "review": "Revisar pagos",
+    "through": "Pagos hasta el {date}",
+    "dismiss": "Descartar",
     "lowPoint": "Punto más bajo en los próximos {days} días",
     "notCounted": "No cuenta en los informes",
     "projected": "Previsto",
@@ -2690,6 +2706,12 @@
     "subscriptions": "Suscripciones",
     "bills": "Facturas",
     "estimateHint": "Incluye pagos confirmados y detecciones de alta confianza",
+    "chargeChanged": "El importe del pago ha cambiado",
+    "latestCharge": "Último pago",
+    "previousCharge": "Pago anterior",
+    "viewSeries": "Ver serie",
+    "dismissChange": "Ocultar cambio",
+    "expectedCharge": "Importe previsto",
     "reviewActionLabel": "Revisar pagos recurrentes detectados",
     "monthlyTotal": "Total mensual",
     "fixedSubscriptions": "Suscripciones fijas",
@@ -2932,7 +2954,6 @@
       "fieldDataProtectionEmail": "Email for data protection matters",
       "fieldPrivacyUrl": "Privacy URL of the application",
       "fieldTermsUrl": "Terms URL of the application",
-      "dataProtectionEmailHint": "Tu propio email: la aplicación es tuya.",
       "copyValue": "Copiar {field}",
       "applicationIdPlaceholder": "p. ej. 6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab",
       "activate": "Activar",
@@ -2959,20 +2980,18 @@
       "next": "Siguiente",
       "signIn": {
         "title": "Iniciar sesión en Enable Banking",
-        "why": "Antes de conectar un banco, crea una cuenta gratuita en Enable Banking, separada de tu cuenta de WonderMoney, y una aplicación para uso personal. Los bancos solo comparten datos con aplicaciones registradas.",
-        "body": "Introduce tu email en su página de inicio de sesión y abre el enlace que te envía. No hay contraseña.",
+        "why": "Los bancos solo comparten datos con aplicaciones registradas. Enable Banking registra la tuya, gratis y solo en lectura.",
+        "body": "Introduce allí tu email y abre el enlace que te llegue. No hay contraseña.",
         "open": "Abrir Enable Banking"
       },
       "create": {
         "title": "Crear la aplicación",
-        "body": "En el Control Panel, abre “API applications” y baja hasta “Add a new application”. Rellena el formulario de arriba abajo: estos valores siguen su orden.",
+        "body": "Abre “API applications” y busca “Add a new application”. Copia estos valores en el formulario.",
         "environment": "Environment: Production",
-        "environmentWhy": "No Sandbox. Una aplicación Sandbox nunca llega a un banco real.",
-        "allFieldsRequired": "Con Production seleccionado, el formulario necesita todos los campos.",
+        "environmentWhy": "Elige esta opción. Sandbox nunca llega a un banco real.",
         "certificate": "Certificado público",
-        "certificateHint": "En el paso 2 del formulario, elige “Generate outside the browser and import public certificate”. Pega este certificado en “Public certificate in PEM format” y luego selecciona “Register”.",
+        "certificateHint": "En el paso 2 del formulario, elige “Generate outside the browser and import public certificate”, pega este certificado y selecciona “Register”.",
         "waiting": "Hay un certificado esperando hasta el {date}, pero este servidor no puede mostrarlo de nuevo. Si no lo registraste en Enable Banking, crea uno nuevo.",
-        "waitingSame": "Este certificado espera el ID de la aplicación hasta el {date}. Si ya lo registraste en Enable Banking, continúa.",
         "haveKey": "Ya tengo una clave",
         "replace": {
           "title": "¿Crear un certificado nuevo?",
@@ -2983,18 +3002,15 @@
       },
       "activate": {
         "title": "Activar la aplicación",
-        "body": "Cuando la envíes, la página de la aplicación muestra dos botones.",
-        "link": "Activate by linking accounts",
-        "linkHint": "Elige este y vincula una de tus cuentas bancarias.",
-        "request": "Request activation",
-        "requestHint": "Sáltalo: es para empresas y exige verificar la empresa.",
+        "body": "En la página de tu aplicación, elige “Activate by linking accounts” y vincula una de tus propias cuentas bancarias.",
         "refused": {
           "title": "Enable Banking rechazó esta aplicación. Normalmente significa que:",
           "unfinished": "La activación aún no ha terminado.",
           "requested": "Se eligió \"Request activation\" en lugar de \"Activate by linking accounts\".",
           "linking": "La vinculación de tu cuenta bancaria aún está en curso en el banco.",
           "then": "Termina de vincular tu cuenta en Enable Banking. El ID sigue aquí. Puedes revisarlo y volver a intentarlo."
-        }
+        },
+        "warning": "No “Request activation”: esa opción es para empresas."
       },
       "troubleshooting": {
         "title": "La clave sigue pendiente de activación",
@@ -3007,7 +3023,6 @@
       "applicationId": {
         "title": "Pegar el ID de la aplicación",
         "label": "ID de la aplicación",
-        "hint": "Aparece en la parte superior de la página de la aplicación.",
         "invalid": "Eso no parece un ID de aplicación. Cópialo de la página de la aplicación en Enable Banking.",
         "notFound": {
           "title": "Enable Banking no reconoce este ID de aplicación con este certificado. Comprueba que:",
@@ -3024,7 +3039,8 @@
         "revisit": "Ir al paso {step}: {title}",
         "pem": "Esto parece una clave o un certificado. Copia el ID de la aplicación de la parte superior de su página en Enable Banking.",
         "review": "Revisar ID",
-        "retry": "Reintentar"
+        "retry": "Reintentar",
+        "body": "Cópialo de la página de tu aplicación en Enable Banking."
       },
       "done": {
         "title": "La sincronización bancaria está lista",
@@ -3037,26 +3053,23 @@
         "action": "Volver a iniciar sesión"
       },
       "handoff": {
-        "openControlPanel": "Abrir Panel de Control",
-        "signInReturn": "Enable Banking se abre fuera de WonderMoney. Tras abrir el enlace de inicio de sesión enviado por correo, vuelve a esta configuración y continúa a Crear la aplicación.",
-        "createReturn": "Crea la aplicación en Enable Banking, luego vuelve aquí y continúa a la activación. Mantén esta configuración abierta para copiar los valores y el certificado.",
-        "activateReturn": "Termina de vincular tu propia cuenta en Enable Banking para activar la aplicación. Después vuelve a WonderMoney, continúa a ID de la aplicación y pega el ID de la página de la aplicación.",
-        "applicationIdReturn": "Vuelve de Enable Banking con el ID de la aplicación. Pégalo aquí para completar la configuración y luego elige tu banco en WonderMoney.",
-        "resume": "Puedes cerrar esta configuración y volver a abrir Conectar un banco para continuar. Un certificado guardado sigue disponible hasta que caduque."
+        "openControlPanel": "Abrir Panel de Control"
       },
       "import": {
-        "action": "Importar un extracto",
-        "hint": "No necesitas clave bancaria: sube un archivo exportado de tu banco. Puedes conectar un banco más adelante."
+        "action": "Importar un extracto"
       },
       "manual": {
-        "action": "Añadir una cuenta manualmente",
-        "hint": "Empieza con un saldo que actualices tú, luego importa un extracto o añade transacciones. Puedes conectar un banco más adelante."
+        "action": "Añadir una cuenta manualmente"
       },
       "floating": {
         "open": "Mantener los pasos encima",
-        "openHint": "Muestra estos pasos en una ventana pequeña que se queda encima de Enable Banking mientras rellenas su formulario.",
         "active": "Los pasos están en una ventana pequeña encima de tus otras ventanas. Ciérrala, o trae los pasos de vuelta aquí, cuando termines.",
         "bringBack": "Traer los pasos aquí"
+      },
+      "options": {
+        "action": "Otras opciones",
+        "resume": "Puedes cerrar esta configuración y continuar más tarde.",
+        "keptUntil": "Puedes cerrar esta configuración y continuar más tarde. Tu certificado se guarda hasta el {date}."
       }
     }
   },
@@ -3525,6 +3538,7 @@
     "plan-progress": "{paid} de {count} pagadas",
     "plan-next": "Próxima el {date}",
     "plan-finished": "Todas las cuotas cargadas",
+    "remaining-count": "{count, plural, one {# cuota por venir} other {# cuotas por venir}}",
     "plan-remaining": "pendiente",
     "suggestions-title": "Posibles compras en cuotas",
     "suggestions-description": "Estos movimientos parecen una compra pagada en cuotas. Nada cambia hasta que crees un plan.",

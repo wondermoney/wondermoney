@@ -10,13 +10,15 @@ export const PUSH_CATEGORIES = ['budgetAlerts', 'creditCardDueReminders', 'bankS
 export type PushCategory = (typeof PUSH_CATEGORIES)[number]
 
 export const pushPreferencesSchema = z.object({
+  // The server adds this marker only for a session with an enrolled phone.
+  weeklyReview: z.literal(true).optional(),
   bankSyncAlerts: z.boolean(),
   budgetAlerts: z.boolean(),
   creditCardDueReminders: z.boolean(),
 })
 
 export type PushPreferencesDto = z.infer<typeof pushPreferencesSchema>
-export type PushPreferencePatch = Readonly<Partial<PushPreferencesDto>>
+export type PushPreferencePatch = Readonly<Partial<Pick<PushPreferencesDto, PushCategory>>>
 
 export type PushDeviceRegistration = Readonly<{
   appVersion?: string
@@ -43,3 +45,16 @@ export const sendTestPushEndpoint = writeEndpoint({
   schema: z.object({ status: z.string() }),
   successStatuses: [202],
 })
+
+const reminderSchema = z.object({
+  available: z.boolean(),
+  offer: z.boolean(),
+  enabled: z.boolean(),
+  thisPhone: z.boolean(),
+  weeklyEmail: z.boolean(),
+  claimed: z.boolean().optional(),
+})
+export type ReminderState = z.infer<typeof reminderSchema>
+const reminderPath = '/v1/user/me/weekly-reminder'
+export const getReminder = readEndpoint({ method: 'GET', path: reminderPath, schema: reminderSchema })
+export const changeReminder = writeEndpoint({ method: 'PUT', path: reminderPath, schema: reminderSchema })

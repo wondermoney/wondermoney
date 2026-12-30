@@ -38,7 +38,7 @@ const sampleGoals = [
 export default function GoalsEmptyState({
   onCreateGoal,
 }: {
-  onCreateGoal: () => void;
+  onCreateGoal?: () => void;
 }) {
   const t = useTranslations();
   const fmt = useSampleMoney();
@@ -57,10 +57,12 @@ export default function GoalsEmptyState({
         </p>
       </div>
 
-      <Button className="w-fit gap-2 max-sm:min-h-11" onClick={onCreateGoal}>
-        <Plus className="size-4" aria-hidden="true" />
-        {t("goals.create")}
-      </Button>
+      {onCreateGoal && (
+        <Button className="w-fit gap-2 max-sm:min-h-11" onClick={onCreateGoal}>
+          <Plus className="size-4" aria-hidden="true" />
+          {t("goals.create")}
+        </Button>
+      )}
 
       <PreviewCard title={<h3>{t("goals.title")}</h3>}>
         <div className="space-y-4 p-4">

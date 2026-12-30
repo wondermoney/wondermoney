@@ -195,8 +195,8 @@ A PostHog SQL insight, one row per referrer class, over the last 90 days:
 | `signups` | `signup` events with that `referrer_class` | As `entrances`, and also every new user who turned analytics off in the app: the class reaches the `signup` event only with analytics on on both sites |
 | `activations` | Of those signups, the accounts with a `first_budget_created` or `first_goal_created`, at any time after their signup | As `signups`: the activation events are service events, but they are counted only for signups that carry a class |
 
-The query is [`docs/analytics/referrer-class.sql`](analytics/referrer-class.sql), on the product
-dashboard (`docs/analytics/README.md`). Read it as the per-tool funnel: signups and activations
+The query is [`docs/analytics/referrer-class.sql`](analytics/referrer-class.sql), on the Acquisition
+sources dashboard (`docs/analytics/README.md`). Read it as the per-tool funnel: signups and activations
 undercount against the site's visits by roughly the share of new users who turn the app's
 analytics off, so compare classes with each other, and a column with itself over time, rather than
 signups with entrances as a conversion rate. Signups that came from no website visit, or with
@@ -212,7 +212,7 @@ arriving from outside the site (search, other sites, direct). Activations count 
 first budget or goal, at any time after their signup in the window.
 
 The query is [`docs/analytics/landing-funnel.sql`](analytics/landing-funnel.sql), on the
-product dashboard (`docs/analytics/README.md`).
+Acquisition sources dashboard (`docs/analytics/README.md`).
 
 Read it with the switches in mind: a signup counts only when analytics was on on both sites
 (the default), so signups and activations undercount against the site's columns, by roughly the

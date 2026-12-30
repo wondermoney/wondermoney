@@ -1,14 +1,17 @@
 import { DI } from '@app/app';
 import type { Tenant } from '@entity/Tenant';
-import { TransactionMerchant } from '@entity/TransactionMerchant';
+import type { TransactionMerchant } from '@entity/TransactionMerchant';
 import { BadRequestError, NotFoundError } from '@utils/errors';
 
 import { findOrCreateHouseholdMerchant } from './household-merchant';
+import { findListedMerchant } from './merchant-visibility';
 
 export interface ResolveTransactionMerchantInput {
   tenant: Tenant;
   transactionMerchantId?: null | number;
   transactionMerchantName?: null | string;
+  /** The member entering the transaction. */
+  viewerAppuserKey: number;
 }
 
 class TransactionMerchantService {
@@ -16,16 +19,11 @@ class TransactionMerchantService {
    * The merchant of a transaction entered by hand: the household's merchant chosen by key, or the
    * household's live merchant of the typed name (case, accents and spacing aside), created when it
    * has none, as bank sync and imports name theirs (`findOrCreateHouseholdMerchant`). Never a
-   * merchant of another household.
+   * merchant of another household; a key the merchant list leaves out for the member is not found.
    */
   async resolveMerchant(input: ResolveTransactionMerchantInput): Promise<TransactionMerchant> {
     if (input.transactionMerchantId != null) {
-      const merchant = await DI.em.findOne(TransactionMerchant, {
-        deletedAt: undefined,
-        tenantKey: input.tenant,
-        transactionMerchantKey: input.transactionMerchantId,
-      });
-
+      const merchant = await findListedMerchant(input.tenant.tenantKey, input.viewerAppuserKey, input.transactionMerchantId);
       if (!merchant) throw new NotFoundError('TransactionMerchant not found');
       return merchant;
     }

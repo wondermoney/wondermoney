@@ -1,0 +1,7 @@
+name: return-review-web
+title: Pick up one transaction review on Home
+steps:
+  - on: app
+    open: /en
+    screen: return-review
+    landmarks: [Pick up where you left off. Start with one transaction waiting for review., Review now, Not now]

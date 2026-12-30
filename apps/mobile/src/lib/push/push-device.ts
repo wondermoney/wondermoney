@@ -54,6 +54,8 @@ function projectId(): string | undefined {
   return fromEas ?? extra?.eas?.projectId
 }
 
+export const hasPushProject = () => !!projectId()
+
 export const expoPushDevice: PushDevicePort = {
   getPermission: async () => toPermission(await Notifications.getPermissionsAsync()),
   requestPermission: async () => {

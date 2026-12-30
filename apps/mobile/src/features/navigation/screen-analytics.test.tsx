@@ -43,6 +43,7 @@ describe('resolveFeatureScreen', () => {
 
   it.each([
     ['/accounts/8142', 'account_detail'],
+    [`/weekly-review/${'a'.repeat(64)}`, 'weekly_spending_review'],
     ['/accounts/8142/edit', 'account_edit'],
     ['/accounts/8142/transactions', 'account_transactions'],
     ['/budgets/b_9/2026', 'budget_year'],

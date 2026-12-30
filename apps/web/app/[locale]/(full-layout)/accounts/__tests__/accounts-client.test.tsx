@@ -54,6 +54,10 @@ type BalanceChart = {
 
 const h = vi.hoisted(() => ({
   accounts: [] as Account[],
+  role: "member" as "member" | "viewer" | "legacy" | "loading",
+  search: "",
+  bankError: false,
+  fileStorage: true,
   accountsSummary: {} as AccountsSummary,
   transactions: [] as { transactionKey: number }[],
   importOpen: false,
@@ -82,7 +86,7 @@ vi.mock("next/dynamic", () => ({
   },
 }));
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(h.search),
 }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: h.push, replace: h.replace }),
@@ -92,7 +96,21 @@ vi.mock("@/lib/auth/user-context", () => ({
 }));
 vi.mock("@/lib/utils/useHydrated", () => ({ useHydrated: () => true }));
 vi.mock("@/lib/account/useBankConnectionResult", () => ({
-  useBankConnectionResult: () => null,
+  useBankConnectionResult: () => (h.bankError ? "error" : null),
+}));
+vi.mock("@/lib/api/household/useHousehold", () => ({
+  default: () => ({
+    isSuccess: h.role !== "loading",
+    data:
+      h.role === "loading"
+        ? undefined
+        : {
+            viewerAppuserKey: h.role === "legacy" ? null : 1,
+            members: [
+              { appuserKey: 1, role: h.role === "legacy" ? "member" : h.role },
+            ],
+          },
+  }),
 }));
 vi.mock("@/lib/api/account/useAccounts", () => ({
   default: () => ({
@@ -129,7 +147,12 @@ vi.mock("@/lib/api/configs/useConfigs", () => ({
   default: () => ({ data: { categories: [] }, isLoading: false }),
 }));
 vi.mock("@/components/account/StatementImportFlow", () => ({
-  useStatementImportAvailable: () => true,
+  useStatementImportAvailable: () => h.fileStorage,
+}));
+vi.mock("@/lib/api/instance/useInstance", () => ({
+  useConfirmedFeature: (
+    select: (features: { fileStorage: boolean }) => boolean,
+  ) => select({ fileStorage: h.fileStorage }),
 }));
 vi.mock("@/components/account/AccountTransactionImportModal", () => ({
   default: ({ isOpen, accounts }: { isOpen: boolean; accounts: Account[] }) => {
@@ -148,16 +171,19 @@ vi.mock("@/components/account/AccountCreateModal", () => ({
   default: ({ trigger }: { trigger?: ReactNode }) => <>{trigger}</>,
 }));
 vi.mock("@/components/account/AccountCreateSyncModal", () => ({
-  default: () => null,
+  default: ({ isOpen }: { isOpen: boolean }) =>
+    isOpen ? <div data-testid="link-bank" /> : null,
 }));
 vi.mock("@/components/account/AccountCreateOfflineModal", () => ({
   default: ({
+    isOpen,
     onSuccess,
   }: {
+    isOpen: boolean;
     onSuccess: (account: { accountKey: number } | null) => Promise<void>;
   }) => {
     h.offlineSuccess = onSuccess;
-    return null;
+    return isOpen ? <div data-testid="manual-account" /> : null;
   },
 }));
 vi.mock("@/components/account/AccountsEmptyStateV2", () => ({
@@ -184,6 +210,10 @@ vi.mock("@/components/ui/DataProvenance", () => ({
 
 afterEach(() => {
   cleanup();
+  h.role = "member";
+  h.search = "";
+  h.bankError = false;
+  h.fileStorage = true;
   h.accounts = [];
   h.transactions = [];
   h.accountsSummary = {};
@@ -213,8 +243,8 @@ test("All Time asks for metrics through today with no lower date bound", async (
   assert.ok(range.toDate instanceof Date);
 });
 
-function renderPage() {
-  return render(
+function page() {
+  return (
     <NextIntlClientProvider
       locale="en"
       messages={{ ...commonMessages, ...navigationMessages }}
@@ -226,9 +256,28 @@ function renderPage() {
         }
         initialConfigsData={{} as never}
       />
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
 }
+
+function renderPage() {
+  return render(page());
+}
+
+test("without storage the toolbar and bank recovery keep the manual paths only", async () => {
+  h.accounts = [{ accountKey: 1, myAccess: "owner" }];
+  h.bankError = true;
+  h.fileStorage = false;
+  renderPage();
+  assert.ok(screen.getByText(commonMessages["bank-recovery-add-manually"]));
+  assert.ok(
+    !screen.queryByText(commonMessages["bank-recovery-import-statement"]),
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Actions" }));
+  assert.ok(screen.getByRole("menuitem", { name: "Add transaction" }));
+  assert.ok(!screen.queryByRole("menuitem", { name: "Import transactions" }));
+  assert.equal(screen.getAllByRole("menuitemradio").length, 6);
+});
 
 test("the toolbar reaches the statement import, for the accounts the person may write to", async () => {
   h.accounts = [
@@ -267,6 +316,67 @@ test("Add account stays beside the heading and adding a transaction is in Action
   await waitFor(() => assert.equal(h.addOpen, true));
   assert.equal(screen.queryByRole("menu"), null);
 });
+
+test("the household role controls account creation independently of access to an existing account", async () => {
+  h.accounts = [{ accountKey: 2, myAccess: "read" }];
+  const { rerender } = renderPage();
+  const addAccount = () =>
+    screen.queryByRole("button", { name: "Add account" });
+  assert.ok(addAccount());
+
+  h.role = "loading";
+  rerender(page());
+  assert.ok(!addAccount());
+  h.role = "viewer";
+  // The account list can still contain the last household’s writable data.
+  h.accounts = [{ accountKey: 2, myAccess: "owner" }];
+  rerender(page());
+  assert.ok(!addAccount());
+  await userEvent.click(screen.getByRole("button", { name: "Actions" }));
+  assert.equal(screen.queryByRole("menuitem"), null);
+  assert.equal(screen.getAllByRole("menuitemradio").length, 6);
+  await userEvent.keyboard("{Escape}");
+
+  h.role = "member";
+  rerender(page());
+  assert.ok(addAccount());
+});
+
+test.each(["member", "legacy"] as const)(
+  "a first-run link waits for the household before opening for a %s response",
+  (role) => {
+    h.accounts = [{ accountKey: 2, myAccess: "owner" }];
+    h.role = "loading";
+    h.search = "add=true&firstRun=manual";
+    const { rerender } = renderPage();
+    assert.ok(!screen.queryByTestId("manual-account"));
+    assert.ok(!screen.queryByRole("button", { name: "Add account" }));
+    h.role = role;
+    rerender(page());
+    screen.getByTestId("manual-account");
+    screen.getByRole("button", { name: "Add account" });
+  },
+);
+
+test.each(["manual", "sync"])(
+  "a viewer cannot open %s creation from a link or bank recovery",
+  (mode) => {
+    h.accounts = [{ accountKey: 2, myAccess: "read" }];
+    h.role = "viewer";
+    h.bankError = true;
+    h.search = `add=true&firstRun=${mode}`;
+    renderPage();
+    assert.ok(!screen.queryByTestId("manual-account"));
+    assert.ok(!screen.queryByTestId("link-bank"));
+    assert.ok(
+      !screen.queryByText(commonMessages["bank-recovery-add-manually"]),
+    );
+    assert.ok(!screen.queryByText(commonMessages["bank-recovery-retry"]));
+    assert.ok(
+      !screen.queryByText(commonMessages["bank-recovery-import-statement"]),
+    );
+  },
+);
 
 test("view-only accounts keep the time period picker without transaction actions", async () => {
   h.accounts = [{ accountKey: 2, myAccess: "read" }];

@@ -1,6 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
-import { Alert, type AlertButton, Platform } from 'react-native'
+import { Alert, type AlertButton, AppState, Platform } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 
@@ -10,6 +10,9 @@ import type { EnableBankingSetupFailure } from '../enable-banking-setup-view-mod
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn(), canGoBack: () => true, replace: jest.fn() }),
 }))
+
+const mockCapture = jest.fn()
+jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args: unknown[]) => mockCapture(...args) }))
 
 const values = [
   { field: 'name' as const, value: 'WonderMoney' },
@@ -70,9 +73,51 @@ const press = async (view: Awaited<ReturnType<typeof setup>>['view'], name: stri
   await act(async () => { await fireEvent.press(view.getByRole('button', { name })) })
 }
 
+/** What is not the step's own action waits behind this. */
+/** The sheet's close button; the scrim behind it has the same name. */
+const closeOptions = async (view: Awaited<ReturnType<typeof setup>>['view']) => {
+  await act(async () => { await fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]) })
+}
+const openOptions = (view: Awaited<ReturnType<typeof setup>>['view']) => press(view, 'Other options')
+
 describe('EnableBankingSetupScreen', () => {
   const originalOS = Platform.OS
   afterEach(() => { Object.defineProperty(Platform, 'OS', { value: originalOS }) })
+
+  it('waits for focused, visible help and separates a manual retry from the next explanation', async () => {
+    const initial = AppState.currentState
+    try {
+      AppState.currentState = 'active'
+      const { view, update } = await setup({ initialStep: 'application_id', onChooseImport: jest.fn(), measureHelp: true })
+      await fireEvent.changeText(view.getByLabelText('Application ID'), '6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab')
+      const first = { manualFailures: 1, failure: { reason: 'application-not-found', revisit: null } } as const
+      await update({ ...first, measureHelp: false })
+      const card = view.getByTestId('bank-setup-help')
+      let scroll = card.parent
+      while (scroll && !scroll.props.onScroll) scroll = scroll.parent
+      if (!scroll) throw new Error('Missing setup scroll view')
+      await fireEvent(scroll, 'layout', { nativeEvent: { layout: { height: 500 } } })
+      await fireEvent(card, 'layout', { nativeEvent: { layout: { y: 620, height: 200 } } })
+      await update(first)
+      expect(mockCapture).not.toHaveBeenCalled()
+      await fireEvent(scroll, 'scroll', { nativeEvent: { contentOffset: { y: 300 } } })
+      await update(first)
+      await press(view, 'Try again')
+      await update({ manualFailures: 1, retrying: true })
+      await update({ failure: { reason: 'refused', revisit: null }, manualFailures: 2 })
+      await fireEvent(view.getByTestId('bank-setup-help'), 'layout', { nativeEvent: { layout: { y: 350, height: 120 } } })
+      await press(view, /Import a bank statement instead/)
+      const shown = { nudge: 'bank_setup_help', action: 'shown' }
+      expect(mockCapture.mock.calls).toEqual([
+        ['in_app_nudge_interacted', shown],
+        ['in_app_nudge_interacted', { ...shown, action: 'clicked', choice: 'retry' }],
+        ['in_app_nudge_interacted', shown],
+        ['in_app_nudge_interacted', { ...shown, action: 'clicked', choice: 'import' }],
+      ])
+    } finally {
+      AppState.currentState = initial
+    }
+  })
 
   it('shows a household viewer the read-only notice instead of the steps', async () => {
     const { view } = await setup({ gate: 'read-only' })
@@ -84,7 +129,7 @@ describe('EnableBankingSetupScreen', () => {
   it('reports each step it shows, null behind the sign-in notice, and nothing for a viewer', async () => {
     const onStepShown = jest.fn()
     const { view } = await setup({ onStepShown })
-    await press(view, 'Continue')
+    await press(view, "I'm signed in")
     expect(onStepShown.mock.calls).toEqual([['sign_in'], ['create_application']])
 
     const behindSignIn = jest.fn()
@@ -99,9 +144,7 @@ describe('EnableBankingSetupScreen', () => {
   it('offers to sign in again before step 1 when the session is too old to finish', async () => {
     const { view, props } = await setup({ gate: 'sign-in-again', onChooseManual: jest.fn(), onChooseImport: jest.fn() })
     expect(view.getByText('Connect to Enable Banking')).toBeOnTheScreen()
-    expect(view.queryByText(/A saved certificate stays available/)).not.toBeOnTheScreen()
-    expect(view.queryByRole('button', { name: 'Add an account manually instead' })).not.toBeOnTheScreen()
-    expect(view.queryByRole('button', { name: 'Import a statement instead' })).not.toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Other options' })).not.toBeOnTheScreen()
     expect(view.queryByText('Step 1 of 5')).not.toBeOnTheScreen()
     await press(view, 'Sign in again')
     expect(props.onSignInAgain).toHaveBeenCalledTimes(1)
@@ -114,11 +157,11 @@ describe('EnableBankingSetupScreen', () => {
   })
 
   it.each([
-    ['ios', 'Switch between Safari and WonderMoney to copy each value'],
-    ['android', 'return to that tab from your recent apps'],
-  ])('on %s, says how to go back and forth with the Control Panel', async (os, hint) => {
+    ['ios', 'The form stays open in Safari while you copy'],
+    ['android', 'The form stays open in your recent apps while you copy'],
+  ])('on %s, says where the form waits while the values are copied', async (os, hint) => {
     Object.defineProperty(Platform, 'OS', { value: os })
-    const { view } = await setup({ initialStep: 'create_application' })
+    const { view } = await setup({ initialStep: 'create_application', certificatePem: CERTIFICATE })
     expect(view.getByText(new RegExp(hint))).toBeOnTheScreen()
   })
 
@@ -127,7 +170,7 @@ describe('EnableBankingSetupScreen', () => {
     ['missing', "This server didn't send the values to enter in Enable Banking. Try again, or ask the person who runs it.", true],
     ['loading', 'Loading the values to enter in Enable Banking…', false],
   ] as const)('says when the Control Panel values are %s', async (valuesStatus, message, retry) => {
-    const { view, props } = await setup({ initialStep: 'create_application', values: [], valuesStatus })
+    const { view, props } = await setup({ initialStep: 'create_application', certificatePem: CERTIFICATE, values: [], valuesStatus })
     expect(view.getByText(message)).toBeOnTheScreen()
     if (retry) {
       await press(view, 'Retry')
@@ -142,19 +185,37 @@ describe('EnableBankingSetupScreen', () => {
     expect(view.getByText('Step 1 of 5')).toBeOnTheScreen()
     // One line of why the person signs up with a third party at all.
     expect(view.getByText(/Banks only share data with registered apps/)).toBeOnTheScreen()
-    expect(view.getByText('Sign in to Enable Banking')).toBeOnTheScreen()
+    expect(view.getByText('Get a free Enable Banking account')).toBeOnTheScreen()
     await press(view, 'Open Enable Banking')
     expect(props.onOpenUrl).toHaveBeenCalledWith('https://enablebanking.com/sign-in/')
   })
 
   it('walks forwards and back through the steps', async () => {
     const { view } = await setup({ certificatePem: CERTIFICATE })
-    await press(view, 'Continue')
+    await press(view, "I'm signed in")
     expect(view.getByText('Step 2 of 5')).toBeOnTheScreen()
-    await press(view, 'Continue')
+    await press(view, "I've registered it")
     expect(view.getByText('Activate by linking accounts')).toBeOnTheScreen()
     await press(view, 'Back')
     expect(view.getByText('Create the application')).toBeOnTheScreen()
+  })
+
+  it('leaves from any step with "Finish later", Back going one step back', async () => {
+    const { view, props } = await setup({ initialStep: 'activate' })
+    await press(view, 'Back')
+    expect(props.onBack).not.toHaveBeenCalled()
+    await press(view, 'Finish later')
+    expect(props.onBack).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['sign_in', 'create_application', 'activate', 'application_id'] as const)('keeps the %s step to its own actions, the rest behind one button', async (initialStep) => {
+    const { view } = await setup({ initialStep, certificatePem: CERTIFICATE, onChooseManual: jest.fn(), onChooseImport: jest.fn(), handoff: { onShare: jest.fn() } })
+    const others = ['I already have a key', 'Import a statement instead', 'Add an account manually instead', 'Finish on a computer']
+    for (const name of others) expect(view.queryByRole('button', { name: new RegExp(`^${name}`) })).not.toBeOnTheScreen()
+    await openOptions(view)
+    for (const name of others) expect(view.getByRole('button', { name: new RegExp(`^${name}`) })).toBeOnTheScreen()
+    await closeOptions(view)
+    expect(view.queryByRole('button', { name: 'I already have a key' })).not.toBeOnTheScreen()
   })
 
   it('says why when the server\'s shared credential serves another household', async () => {
@@ -167,7 +228,8 @@ describe('EnableBankingSetupScreen', () => {
       const { view, props } = await setup({ initialStep: 'create_application' })
       expect(view.queryByLabelText('Authenticator code')).not.toBeOnTheScreen()
       // Nothing to register yet, so nothing to continue to.
-      expect(view.queryByRole('button', { name: 'Continue' })).not.toBeOnTheScreen()
+      expect(view.queryByRole('button', { name: "I've registered it" })).not.toBeOnTheScreen()
+      expect(view.queryByText('Environment')).not.toBeOnTheScreen()
       await press(view, 'Create certificate')
       expect(props.onCreateCertificate).toHaveBeenCalledWith(undefined)
     })
@@ -181,27 +243,31 @@ describe('EnableBankingSetupScreen', () => {
       expect(view.getByLabelText('Authenticator code').props.value).toBe('')
     })
 
-    it('offers both copying and sharing the certificate, and says which works best on a phone', async () => {
+    it('copies the certificate from the list of values, and shares it from the other options', async () => {
       const { view, props } = await setup({ initialStep: 'create_application', certificatePem: CERTIFICATE })
       await press(view, 'Copy certificate')
       expect(props.onCopy).toHaveBeenCalledWith(CERTIFICATE)
       expect(view.getByText('Copied.')).toBeOnTheScreen()
+      await openOptions(view)
       await press(view, 'Share certificate')
       expect(props.onShareCertificate).toHaveBeenCalledTimes(1)
-      expect(view.getByText(/On a phone, copying works best/)).toBeOnTheScreen()
     })
 
     it('says so when the share sheet does not open', async () => {
       const { view } = await setup({ initialStep: 'create_application', certificatePem: CERTIFICATE, onShareCertificate: jest.fn().mockResolvedValue(false) })
+      await openOptions(view)
       await press(view, 'Share certificate')
       expect(view.getByText("Couldn't open the share sheet. Copy the certificate instead.")).toBeOnTheScreen()
     })
 
-    it('puts Production in a warning and gives every Control Panel value a copy button, named as the form names it', async () => {
-      const { view, props } = await setup({ initialStep: 'create_application' })
-      expect(view.getByText('Choose Production')).toBeOnTheScreen()
-      expect(view.getByText(/open “API applications” and scroll to “Add a new application”/)).toBeOnTheScreen()
-      expect(view.getByText(/paste the certificate into “Public certificate in PEM format”, then select “Register”/)).toBeOnTheScreen()
+    it('says to choose Production and gives every Control Panel value a copy button, named as the form names it', async () => {
+      const { view, props } = await setup({ initialStep: 'create_application', certificatePem: CERTIFICATE })
+      expect(view.getByText('Production')).toBeOnTheScreen()
+      expect(view.getByText(/Sandbox never reaches a real bank/)).toBeOnTheScreen()
+      expect(view.getByText(/open “API applications” and find “Add a new application”/)).toBeOnTheScreen()
+      expect(view.getByText('Generate outside the browser and import public certificate')).toBeOnTheScreen()
+      expect(view.getByText('Public certificate in PEM format')).toBeOnTheScreen()
+      expect(view.getByText(/select “Register”/)).toBeOnTheScreen()
       for (const [label, value] of [
         ['Application name', 'WonderMoney'],
         ['Allowed redirect URLs', 'https://api.example.test/v1/banking/enable-banking/callback'],
@@ -214,8 +280,7 @@ describe('EnableBankingSetupScreen', () => {
         expect(props.onCopy).toHaveBeenLastCalledWith(value)
       }
       expect(props.onCopy).toHaveBeenCalledTimes(6)
-      expect(view.getByText('Your own email: the application is yours.')).toBeOnTheScreen()
-      await press(view, 'Open Control Panel')
+      await press(view, 'Open Enable Banking')
       expect(props.onOpenUrl).toHaveBeenCalledWith('https://enablebanking.com/cp/applications')
     })
 
@@ -226,14 +291,14 @@ describe('EnableBankingSetupScreen', () => {
       await press(view, 'Copy Allowed redirect URLs')
       await press(view, 'Copy certificate')
       expect(view.getAllByText('Copied.')).toHaveLength(3)
-      await press(view, 'Continue')
+      await press(view, "I've registered it")
       await press(view, 'Back')
       expect(view.queryByText('Copied.')).not.toBeOnTheScreen()
     })
 
     it('says when a value could not be copied, on its row, and keeps the values already copied', async () => {
       const onCopy = jest.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false)
-      const { view } = await setup({ initialStep: 'create_application', onCopy })
+      const { view } = await setup({ initialStep: 'create_application', certificatePem: CERTIFICATE, onCopy })
       await press(view, 'Copy Application name')
       await press(view, 'Copy Allowed redirect URLs')
       expect(view.getByText("Couldn't copy. Press and hold the value to copy it instead.")).toBeOnTheScreen()
@@ -244,7 +309,7 @@ describe('EnableBankingSetupScreen', () => {
       const { alert, last } = spyOnAlerts()
       const { view, props } = await setup({ initialStep: 'create_application', pendingExpiresAt: '2026-12-03T10:00:00.000Z' })
       expect(view.getByText(/A certificate is waiting until/)).toBeOnTheScreen()
-      expect(view.getByRole('button', { name: 'Continue' })).toBeOnTheScreen()
+      expect(view.getByRole('button', { name: "I've registered it" })).toBeOnTheScreen()
       await press(view, 'Create a new certificate')
       expect(alert).toHaveBeenCalledTimes(1)
       expect(props.onCreateCertificate).not.toHaveBeenCalled()
@@ -257,17 +322,19 @@ describe('EnableBankingSetupScreen', () => {
       const { view, props } = await setup({ initialStep: 'create_application', certificatePem: CERTIFICATE, pendingExpiresAt: '2026-12-03T10:00:00.000Z' })
       await press(view, 'Copy certificate')
       expect(props.onCopy).toHaveBeenCalledWith(CERTIFICATE)
+      expect(view.queryByRole('button', { name: 'Create certificate' })).not.toBeOnTheScreen()
+      expect(view.getByRole('button', { name: "I've registered it" })).toBeOnTheScreen()
+      await openOptions(view)
       await press(view, 'Share certificate')
       expect(props.onShareCertificate).toHaveBeenCalledTimes(1)
-      expect(view.getByText(/This certificate waits for its application ID until/)).toBeOnTheScreen()
-      expect(view.queryByRole('button', { name: 'Create certificate' })).not.toBeOnTheScreen()
-      expect(view.getByRole('button', { name: 'Continue' })).toBeOnTheScreen()
+      expect(view.getByText(/Your certificate is kept until/)).toBeOnTheScreen()
     })
 
     it('replaces a waiting certificate only after a confirmation that says the uploaded one stops working', async () => {
       const { alert, last } = spyOnAlerts()
       const { view, props } = await setup({ initialStep: 'create_application', certificatePem: CERTIFICATE, pendingExpiresAt: '2026-12-03T10:00:00.000Z', askForCode: true })
 
+      await openOptions(view)
       await press(view, 'Create a new certificate')
       expect(last().message).toMatch(/already uploaded to Enable Banking will stop working/)
       await act(async () => { last().buttons.find((button) => button.style === 'cancel')?.onPress?.() })
@@ -278,7 +345,15 @@ describe('EnableBankingSetupScreen', () => {
       await act(async () => { last().buttons.find((button) => button.style === 'destructive')?.onPress?.() })
       expect(props.onCreateCertificate).toHaveBeenCalledWith('654321')
       expect(alert).toHaveBeenCalledTimes(2)
+      // The new certificate is on the step itself.
+      expect(view.queryByRole('button', { name: 'Close' })).not.toBeOnTheScreen()
       alert.mockRestore()
+    })
+
+    it('asks for the code on the step when replacing the certificate was refused for it', async () => {
+      const { view } = await setup({ initialStep: 'create_application', certificatePem: CERTIFICATE, askForCode: true, failure: { reason: 'totp-required', revisit: null } })
+      expect(view.getByLabelText('Authenticator code')).toBeOnTheScreen()
+      expect(view.getByRole('button', { name: 'Create a new certificate' })).toBeOnTheScreen()
     })
   })
 
@@ -286,7 +361,7 @@ describe('EnableBankingSetupScreen', () => {
     const { view, props } = await setup({ initialStep: 'activate' })
     expect(view.getByText(/choose “Activate by linking accounts”/)).toBeOnTheScreen()
     expect(view.getByText(/Not “Request activation”/)).toBeOnTheScreen()
-    await press(view, 'Open Control Panel')
+    await press(view, 'Open Enable Banking')
     expect(props.onOpenUrl).toHaveBeenCalledWith('https://enablebanking.com/cp/applications')
   })
 
@@ -333,9 +408,10 @@ describe('EnableBankingSetupScreen', () => {
       expect(view.getByText('The clipboard has no text to paste.')).toBeOnTheScreen()
     })
 
-    it('shows until when the certificate waits', async () => {
+    it('shows until when the certificate waits, among the other options', async () => {
       const { view } = await setup({ initialStep: 'application_id', pendingExpiresAt: '2026-12-03T10:00:00.000Z' })
-      expect(view.getByText(/The certificate waits for its application ID until/)).toBeOnTheScreen()
+      await openOptions(view)
+      expect(view.getByText(/Your certificate is kept until/)).toBeOnTheScreen()
     })
   })
 
@@ -429,8 +505,9 @@ describe('manual setup escape', () => {
     async (initialStep) => {
       const onChooseManual = jest.fn()
       const { view, props } = await setup({ initialStep, onChooseManual, certificatePem: CERTIFICATE, pendingExpiresAt: '2026-12-03T10:00:00.000Z' })
-      expect(view.getByText(/A saved certificate stays available until its expiry/)).toBeOnTheScreen()
-      await press(view, 'Add an account manually instead')
+      await openOptions(view)
+      expect(view.getByText(/You can close this setup and continue later/)).toBeOnTheScreen()
+      await press(view, /^Add an account manually instead/)
       expect(onChooseManual).toHaveBeenCalledTimes(1)
       expect(props.onCreateCertificate).not.toHaveBeenCalled()
       expect(props.onActivate).not.toHaveBeenCalled()
@@ -439,25 +516,27 @@ describe('manual setup escape', () => {
 
   it('is hidden for a household viewer', async () => {
     const viewer = await setup({ gate: 'read-only', onChooseManual: jest.fn() })
-    expect(viewer.view.queryByRole('button', { name: 'Add an account manually instead' })).not.toBeOnTheScreen()
+    expect(viewer.view.queryByRole('button', { name: 'Other options' })).not.toBeOnTheScreen()
   })
 
   it('offers a statement import only when the server takes files, and never to a viewer', async () => {
     const onChooseImport = jest.fn()
     const { view } = await setup({ initialStep: 'create_application', onChooseManual: jest.fn(), onChooseImport })
-    await press(view, 'Import a statement instead')
+    await openOptions(view)
+    await press(view, /^Import a statement instead/)
     expect(onChooseImport).toHaveBeenCalledTimes(1)
     await view.unmount()
     const noFiles = await setup({ onChooseManual: jest.fn() })
-    expect(noFiles.view.queryByRole('button', { name: 'Import a statement instead' })).not.toBeOnTheScreen()
+    await openOptions(noFiles.view)
+    expect(noFiles.view.queryByRole('button', { name: /^Import a statement instead/ })).not.toBeOnTheScreen()
     await noFiles.view.unmount()
     const viewer = await setup({ gate: 'read-only', onChooseManual: jest.fn(), onChooseImport })
-    expect(viewer.view.queryByRole('button', { name: 'Import a statement instead' })).not.toBeOnTheScreen()
+    expect(viewer.view.queryByRole('button', { name: 'Other options' })).not.toBeOnTheScreen()
   })
 
   it('waits for a credential mutation before allowing navigation away', async () => {
     const { view } = await setup({ activating: true, onChooseManual: jest.fn() })
-    expect(view.getByRole('button', { name: 'Add an account manually instead' })).toBeDisabled()
+    expect(view.getByRole('button', { name: 'Other options' })).toBeDisabled()
   })
 })
 
@@ -470,18 +549,19 @@ describe('Email me a link', () => {
   const sent = () => jest.fn().mockResolvedValue({ status: 'sent', emailAddress: 'person@example.test' })
 
   it.each([
-    ['sign_in', 'Continue'], ['create_application', 'Create certificate'], ['activate', 'Continue'], ['application_id', 'Activate'],
+    ['sign_in', "I'm signed in"], ['create_application', 'Create certificate'], ['activate', "I've linked an account"], ['application_id', 'Activate'],
   ] as const)("is offered on the %s step beside its own action, which stays", async (step, own) => {
     const { view } = await setup({ initialStep: step, handoff: emailTo(sent()) })
+    await openOptions(view)
     expect(view.getByRole('button', { name: EMAIL_ACTION })).toBeOnTheScreen()
     expect(view.getByRole('button', { name: own })).toBeOnTheScreen()
-    expect(view.getByText("Only if you'd like to: every step works on this phone.")).toBeOnTheScreen()
     expect(view.queryByRole('button', { name: SHARE_ACTION })).not.toBeOnTheScreen()
   })
 
   it.each(EVERY_STEP)('sends one email for the %s step on one tap, and names the address it went to', async (step) => {
     const onEmail = sent()
     const { view } = await setup({ initialStep: step, handoff: emailTo(onEmail) })
+    await openOptions(view)
     await press(view, EMAIL_ACTION)
     expect(onEmail).toHaveBeenCalledTimes(1)
     expect(onEmail).toHaveBeenCalledWith(step)
@@ -493,6 +573,7 @@ describe('Email me a link', () => {
     let finish: (value: unknown) => void = () => undefined
     const onEmail = jest.fn(() => new Promise((resolve) => { finish = resolve }))
     const { view } = await setup({ handoff: emailTo(onEmail) })
+    await openOptions(view)
     const button = view.getByRole('button', { name: EMAIL_ACTION })
     await act(async () => {
       await fireEvent.press(button)
@@ -509,6 +590,7 @@ describe('Email me a link', () => {
     ['rate-limited', "You've asked for this email several times. Try again later, share the link instead, or carry on here."],
   ] as const)('says so when the send is %s, and never that it was sent', async (status, message) => {
     const { view } = await setup({ handoff: emailTo(jest.fn().mockResolvedValue({ status })) })
+    await openOptions(view)
     await press(view, EMAIL_ACTION)
     expect(view.getByRole('alert')).toHaveTextContent(message)
     expect(view.queryByText(/^Sent to/)).not.toBeOnTheScreen()
@@ -517,6 +599,7 @@ describe('Email me a link', () => {
   it.each(['failed', 'rate-limited'] as const)('offers the share sheet too when the send is %s, and keeps what was said', async (status) => {
     const onShare = jest.fn().mockResolvedValue(true)
     const { view } = await setup({ initialStep: 'activate', handoff: emailTo(jest.fn().mockResolvedValue({ status }), onShare) })
+    await openOptions(view)
     expect(view.queryByRole('button', { name: 'Share the link instead' })).not.toBeOnTheScreen()
     await press(view, EMAIL_ACTION)
     await press(view, 'Share the link instead')
@@ -528,6 +611,7 @@ describe('Email me a link', () => {
   it('says so when neither the email nor the share sheet worked, with both still there, and drops the share once an email goes', async () => {
     const onEmail = jest.fn().mockResolvedValueOnce({ status: 'failed' }).mockResolvedValueOnce({ status: 'sent', emailAddress: 'person@example.test' })
     const { view } = await setup({ handoff: emailTo(onEmail, jest.fn().mockResolvedValue(false)) })
+    await openOptions(view)
     await press(view, EMAIL_ACTION)
     await press(view, 'Share the link instead')
     expect(view.getByRole('alert')).toHaveTextContent(/Couldn't open the share sheet/)
@@ -540,6 +624,7 @@ describe('Email me a link', () => {
   it('keeps the application ID and the code typed on the step, whether or not the email went', async () => {
     const onEmail = jest.fn().mockResolvedValueOnce({ status: 'failed' }).mockResolvedValueOnce({ status: 'sent', emailAddress: 'person@example.test' })
     const { view, props } = await setup({ initialStep: 'application_id', certificatePem: CERTIFICATE, askForCode: true, handoff: emailTo(onEmail) })
+    await openOptions(view)
     const id = '6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab'
     await act(async () => {
       await fireEvent.changeText(view.getByTestId('enable-banking-application-id'), id)
@@ -556,9 +641,12 @@ describe('Email me a link', () => {
 
   it('leaves the confirmation on the step it was asked on', async () => {
     const { view } = await setup({ handoff: emailTo(sent()) })
+    await openOptions(view)
     await press(view, EMAIL_ACTION)
-    await press(view, 'Continue')
+    await closeOptions(view)
+    await press(view, "I'm signed in")
     expect(view.getByTestId('enable-banking-setup-create_application')).toBeOnTheScreen()
+    await openOptions(view)
     expect(view.queryByText(/^Sent to/)).not.toBeOnTheScreen()
   })
 
@@ -572,6 +660,7 @@ describe('Finish on a computer', () => {
   it.each(EVERY_STEP)('sends the link to the %s step to the share sheet', async (step) => {
     const onShare = jest.fn().mockResolvedValue(true)
     const { view } = await setup({ initialStep: step, certificatePem: CERTIFICATE, handoff: { onShare } })
+    await openOptions(view)
     await press(view, SHARE_ACTION)
     expect(onShare).toHaveBeenCalledWith(step)
     expect(view.queryByRole('alert')).not.toBeOnTheScreen()
@@ -580,12 +669,14 @@ describe('Finish on a computer', () => {
 
   it.each(EVERY_STEP)('is not offered on the %s step when the server does not report its web address, nor the email', async (initialStep) => {
     const { view } = await setup({ initialStep, handoff: null })
+    await openOptions(view)
     expect(view.queryByRole('button', { name: SHARE_ACTION })).not.toBeOnTheScreen()
     expect(view.queryByRole('button', { name: EMAIL_ACTION })).not.toBeOnTheScreen()
   })
 
   it('says so on the step when the share sheet does not open', async () => {
     const { view } = await setup({ initialStep: 'activate', handoff: { onShare: jest.fn().mockResolvedValue(false) } })
+    await openOptions(view)
     await press(view, SHARE_ACTION)
     expect(view.getByRole('alert')).toHaveTextContent(/Couldn't open the share sheet\. You can carry on here/)
   })
@@ -608,6 +699,7 @@ describe('a key Enable Banking made', () => {
   it('fills in the key and the application ID from the chosen file, and saves both', async () => {
     const own = ownKey()
     const { view } = await setup({ initialStep: 'create_application', ownKey: own })
+    await openOptions(view)
     await press(view, 'I already have a key')
     expect(view.getByTestId('enable-banking-setup-own_key')).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Test & Save' })).toBeDisabled()
@@ -634,6 +726,7 @@ describe('a key Enable Banking made', () => {
   it('keeps an incomplete pasted key local, then accepts the complete PKCS#1 file', async () => {
     const own = ownKey()
     const { view } = await setup({ initialStep: 'create_application', ownKey: own })
+    await openOptions(view)
     await press(view, 'I already have a key')
     await fireEvent.changeText(view.getByLabelText('Application ID'), ID)
     const rsa = KEY.replaceAll('PRIVATE KEY', 'RSA PRIVATE KEY')
@@ -649,6 +742,7 @@ describe('a key Enable Banking made', () => {
   it('keeps the application ID when the file is not named after one', async () => {
     const own = ownKey({ onPickFile: jest.fn().mockResolvedValue({ status: 'picked', name: 'key.pem', text: KEY }) })
     const { view } = await setup({ initialStep: 'create_application', ownKey: own })
+    await openOptions(view)
     await press(view, 'I already have a key')
     await fireEvent.changeText(view.getByLabelText('Application ID'), OTHER_ID)
     await press(view, 'Choose the .pem file')
@@ -661,6 +755,7 @@ describe('a key Enable Banking made', () => {
   ])('says so for %s, and fills in nothing', async (_case, picked, message) => {
     const own = ownKey({ onPickFile: jest.fn().mockResolvedValue(picked) })
     const { view } = await setup({ initialStep: 'create_application', ownKey: own })
+    await openOptions(view)
     await press(view, 'I already have a key')
     await press(view, 'Choose the .pem file')
     expect(view.getByText(message)).toBeOnTheScreen()
@@ -671,6 +766,7 @@ describe('a key Enable Banking made', () => {
   it('explains a refusal in the form, keeps what was entered, and sends the authenticator code once', async () => {
     const own = ownKey()
     const { view, update } = await setup({ initialStep: 'create_application', ownKey: own })
+    await openOptions(view)
     await press(view, 'I already have a key')
     await press(view, 'Choose the .pem file')
     await press(view, 'Test & Save')
@@ -690,11 +786,13 @@ describe('a key Enable Banking made', () => {
   it('goes back to the step it was opened from, and forgets the key', async () => {
     const own = ownKey()
     const { view } = await setup({ initialStep: 'create_application', ownKey: own })
+    await openOptions(view)
     await press(view, 'I already have a key')
     await press(view, 'Choose the .pem file')
     await press(view, 'Back')
     expect(own.onClose).toHaveBeenCalledTimes(1)
     expect(view.getByTestId('enable-banking-setup-create_application')).toBeOnTheScreen()
+    await openOptions(view)
     await press(view, 'I already have a key')
     expect(view.getByLabelText('Private key').props.value).toBe('')
   })

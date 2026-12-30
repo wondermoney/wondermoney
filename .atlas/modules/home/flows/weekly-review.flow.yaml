@@ -1,0 +1,8 @@
+name: weekly-review
+title: Check one pending transaction this week
+steps:
+  - on: app
+    do:
+      - scroll: { to: Not now }
+    screen: weekly-review
+    landmarks: [Weekly check-in. Review one pending transaction., Review now, Not now]

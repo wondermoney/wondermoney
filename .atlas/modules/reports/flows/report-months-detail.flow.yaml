@@ -1,0 +1,8 @@
+name: report-months-detail
+title: Read the Compare months report
+steps:
+- on: app
+  open: /reports/month-comparison
+  screen: report-months
+  landmarks:
+  - Compare months

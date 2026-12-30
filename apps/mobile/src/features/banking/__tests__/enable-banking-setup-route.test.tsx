@@ -45,6 +45,7 @@ jest.mock('@/components/ui/form-scroll-view', () => {
   }
 })
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useRouter: () => ({ back: jest.fn(), canGoBack: () => true, replace: jest.fn() }),
 }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({
@@ -112,7 +113,7 @@ async function renderRoute(onActivated = jest.fn(), { waitForScreen = true, retu
   return { view, onActivated, onChooseManual }
 }
 
-const press = async (view: Awaited<ReturnType<typeof renderRoute>>['view'], name: string) => {
+const press = async (view: Awaited<ReturnType<typeof renderRoute>>['view'], name: string | RegExp) => {
   await act(async () => { await fireEvent.press(view.getByRole('button', { name })) })
 }
 
@@ -163,7 +164,7 @@ describe('EnableBankingSetupRoute', () => {
     for (const [index, [button, title]] of [
       ['Back', 'Activate by linking accounts'],
       ['Back', 'Create the application'],
-      ['Continue', 'Activate by linking accounts'],
+      ["I've registered it", 'Activate by linking accounts'],
     ].entries()) {
       await press(view, button)
       expect(view.getByRole('header', { name: new RegExp(title) })).toBeOnTheScreen()
@@ -187,6 +188,7 @@ describe('EnableBankingSetupRoute', () => {
     const { view, onActivated } = await renderRoute()
     await press(view, 'Back')
     await press(view, 'Back')
+    await press(view, 'Other options')
     await press(view, 'I already have a key')
     await press(view, 'Choose the .pem file')
     await press(view, 'Test & Save')
@@ -196,6 +198,7 @@ describe('EnableBankingSetupRoute', () => {
     // Left and opened again, the form does not start with the last answer.
     expect(view.getByText('Enter your authenticator code to continue.')).toBeOnTheScreen()
     await press(view, 'Back')
+    await press(view, 'Other options')
     await press(view, 'I already have a key')
     expect(view.queryByText('Enter your authenticator code to continue.')).not.toBeOnTheScreen()
     await press(view, 'Choose the .pem file')
@@ -211,7 +214,8 @@ describe('EnableBankingSetupRoute', () => {
     const saved = { ...PENDING, pending: { ...PENDING.pending, certificatePem: CERTIFICATE } }
     mockCredential = { data: saved, isLoading: false }
     const { view, onChooseManual, onActivated } = await renderRoute()
-    await press(view, 'Add an account manually instead')
+    await press(view, 'Other options')
+    await press(view, /^Add an account manually instead/)
     expect(onChooseManual).toHaveBeenCalledTimes(1)
     expect(mockCredential.data).toBe(saved)
     expect(mockCreate).not.toHaveBeenCalled()
@@ -231,6 +235,7 @@ describe('EnableBankingSetupRoute', () => {
     expect(view.getByTestId('enable-banking-setup-create_application')).toBeOnTheScreen()
     await press(view, 'Copy certificate')
     expect(device.copyText).toHaveBeenCalledWith(CERTIFICATE)
+    await press(view, 'Other options')
     await press(view, 'Share certificate')
     expect(device.shareCertificate).toHaveBeenCalledWith(CERTIFICATE, 'Enable Banking certificate')
     expect(view.queryByRole('button', { name: 'Create certificate' })).not.toBeOnTheScreen()
@@ -282,7 +287,7 @@ describe('EnableBankingSetupRoute', () => {
       onError(new ApiError('http', 403, { serverCode: 'totp_required' }))
     })
     const { view } = await renderRoute()
-    await press(view, 'Continue')
+    await press(view, "I'm signed in")
     await press(view, 'Create certificate')
     expect(mockCreate).toHaveBeenLastCalledWith({ totpCode: undefined }, expect.anything())
     expect(view.getByText('Enter your authenticator code to continue.')).toBeOnTheScreen()
@@ -503,9 +508,11 @@ describe('EnableBankingSetupRoute', () => {
     mockCredential = { data: PENDING, isLoading: false }
     mockWebAppUrl = 'https://app.example.test'
     const { view } = await renderRoute()
+    await press(view, 'Other options')
     await press(view, 'Finish on a computer')
     expect(mockShareLink).toHaveBeenCalledWith('https://app.example.test/en?bankKeyStep=application_id', 'Finish setting up your bank key')
     await press(view, 'Back')
+    await press(view, 'Other options')
     await press(view, 'Finish on a computer')
     expect(mockShareLink).toHaveBeenLastCalledWith('https://app.example.test/en?bankKeyStep=activate', 'Finish setting up your bank key')
     expect(view.queryByRole('button', { name: EMAIL_ACTION })).not.toBeOnTheScreen()
@@ -516,6 +523,7 @@ describe('EnableBankingSetupRoute', () => {
     mockWebAppUrl = 'https://app.example.test'
     mockFeatures = { bankKeySetupEmail: true }
     const { view } = await renderRoute()
+    await press(view, 'Other options')
     await press(view, EMAIL_ACTION)
     expect(mockEmailLink.mock.calls).toEqual([[{ step: 'sign_in' }]])
     expect(view.getByText(/^Sent to person@example\.test\./)).toBeOnTheScreen()
@@ -532,6 +540,7 @@ describe('EnableBankingSetupRoute', () => {
     mockFeatures = { bankKeySetupEmail: true }
     mockEmailLink.mockRejectedValue(error)
     const { view } = await renderRoute()
+    await press(view, 'Other options')
     await press(view, EMAIL_ACTION)
     expect(view.getByText(message)).toBeOnTheScreen()
     await press(view, 'Share the link instead')

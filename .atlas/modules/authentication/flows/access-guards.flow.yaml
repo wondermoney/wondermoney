@@ -1,0 +1,9 @@
+name: access-guards
+title: Open Accounts while signed out
+steps:
+  - on: app
+    open: /en/accounts
+    do:
+      - wait: { for: Sign in with a passkey, timeout: 30000 }
+    screen: protected-accounts
+    landmarks: [Continue, Sign in with a passkey]

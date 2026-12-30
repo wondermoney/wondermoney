@@ -1,15 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
 
-import useOnboarding from "@/lib/api/user/useOnboarding";
-import useUpdateOnboarding from "@/lib/api/user/useUpdateOnboarding";
-import { useUser } from "@/lib/auth/user-context";
-
-import { DrawerDialog } from "../ui/dialog-responsive";
-import { LearningTip } from "../ui/learning-tip";
-import { OnboardingCarousel } from "./OnboardingCarousel";
+import { PageTour } from "./PageTour";
 import {
   TourPanel,
   TourPlan,
@@ -77,33 +70,6 @@ function YearlyYTDPreview() {
 
 export function BudgetsYearlyViewOnboarding() {
   const t = useTranslations();
-  const user = useUser();
-  const { data: onboardingData } = useOnboarding(user?.id);
-  const [isYearlyBudgetsOnboardingOpen, setIsYearlyBudgetsOnboardingOpen] =
-    useState(false);
-
-  const shouldShowYearlyBudgetsOnboarding = onboardingData?.onboarding.some(
-    (o) => o.step === 5 && !o.done,
-  );
-
-  const updateOnboardingMutation = useUpdateOnboarding({
-    userId: user?.id!,
-    stepId: 5,
-  });
-
-  useEffect(() => {
-    if (shouldShowYearlyBudgetsOnboarding !== undefined) {
-      const timer = setTimeout(() => {
-        if (shouldShowYearlyBudgetsOnboarding) {
-          setIsYearlyBudgetsOnboardingOpen(true);
-          updateOnboardingMutation.mutate();
-        }
-      }, 1000);
-
-      return () => clearTimeout(timer);
-    }
-  }, [shouldShowYearlyBudgetsOnboarding, updateOnboardingMutation]);
-
   const onboardingSlides = [
     {
       preview: <YearlyStatsPreview />,
@@ -119,25 +85,5 @@ export function BudgetsYearlyViewOnboarding() {
     },
   ];
 
-  return (
-    <DrawerDialog
-      title={t("onboarding.budgets-yearly.title")}
-      description={t("onboarding.budgets-yearly.description")}
-      onOpen={() => updateOnboardingMutation.mutate()}
-      open={isYearlyBudgetsOnboardingOpen}
-      onOpenChange={setIsYearlyBudgetsOnboardingOpen}
-      trigger={
-        <LearningTip asButton>
-          {t("onboarding.budgets-yearly.triggerLabel")}
-        </LearningTip>
-      }
-    >
-      <OnboardingCarousel
-        slides={onboardingSlides}
-        onComplete={() => setIsYearlyBudgetsOnboardingOpen(false)}
-        nextLabel={t("next")}
-        completeLabel={t("got-it")}
-      />
-    </DrawerDialog>
-  );
+  return <PageTour feature="budget_year" slides={onboardingSlides} />;
 }

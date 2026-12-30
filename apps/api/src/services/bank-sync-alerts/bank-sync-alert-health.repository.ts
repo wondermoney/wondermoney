@@ -14,6 +14,7 @@ export interface ConnectionHealthRow extends ConnectionHealth {
 }
 
 export type ConnectionHealthScope =
+  | { appuserKey: number; scope: 'owner' }
   | { appuserKey: number; scope: 'viewer'; tenantKey: number }
   | { enableBankingConnectionKey: number; scope: 'connection' }
   | { scope: 'all' };
@@ -51,7 +52,8 @@ interface RawRow {
  *
  * Scopes: `all` for the daily sweep (a worker runs with no tenant filter); `viewer` for the
  * in-app alerts, which must return only the viewer's own connections in their household (the
- * other members' connections, and so their private accounts, stay out); `connection` for a send
+ * other members' connections, and so their private accounts, stay out); `owner` for the quiet
+ * email worker rechecking one person across households; `connection` for a send
  * re-checking its alert.
  */
 export async function loadConnectionHealth(em: EntityManager, scope: ConnectionHealthScope): Promise<ConnectionHealthRow[]> {
@@ -60,6 +62,9 @@ export async function loadConnectionHealth(em: EntityManager, scope: ConnectionH
   if (scope.scope === 'viewer') {
     where = 'and c.appuser_key = ? and c.tenant_key = ?';
     params.push(scope.appuserKey, scope.tenantKey);
+  } else if (scope.scope === 'owner') {
+    where = 'and c.appuser_key = ?';
+    params.push(scope.appuserKey);
   } else if (scope.scope === 'connection') {
     where = 'and c.enable_banking_connection_key = ?';
     params.push(scope.enableBankingConnectionKey);
@@ -108,6 +113,8 @@ export async function loadConnectionHealth(em: EntityManager, scope: ConnectionH
        ${where}
      order by c.enable_banking_connection_key`,
     params,
+    'all',
+    em.getTransactionContext(),
   );
 
   return rows.map((row) => ({

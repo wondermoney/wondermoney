@@ -237,4 +237,6 @@ export interface GoalAccountRequest {
 
 export interface GetAvailableToAssignResponse {
   availableToAssign: number;
+  isComplete?: boolean;
+  unconvertedAccounts?: number;
 }

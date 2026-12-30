@@ -7,6 +7,7 @@ import type { Href } from 'expo-router'
  * somewhere else.
  */
 const ROUTES: readonly RegExp[] = [
+  /^\/weekly-review\/[a-f0-9]{64}$/u,
   /^\/budgets$/u,
   /^\/budgets\/\d{1,10}\/\d{4}\/(?:[1-9]|1[0-2])$/u,
   /^\/accounts\/\d{1,10}$/u,
@@ -28,6 +29,7 @@ export function notificationHref(data: unknown): Href | null {
 export function notificationPushCategory(data: unknown): AnalyticsPushCategory | null {
   const href = notificationHref(data)
   if (typeof href !== 'string') return null
+  if (href.startsWith('/weekly-review/')) return 'weeklyReview'
   if (href === '/more/banking') return 'bankSyncAlerts'
   if (href === '/budgets' || href.startsWith('/budgets/')) return 'budgetAlerts'
   if (href.startsWith('/accounts/')) return 'creditCardDueReminders'

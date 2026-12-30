@@ -19,6 +19,7 @@ import {
 } from "@/components/onboarding/first-run/StartingPoint";
 import { useChooseGoal } from "@/components/onboarding/first-run/useChooseGoal";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/analytics/track";
 
 import { useBankKeyWaiting } from "./BankKeyWaitingCard";
 import { NoAccountOptionList } from "./NoAccountOptions";
@@ -51,7 +52,31 @@ export function EmptyHome({
     select(next);
     onStart(next);
   }
-  if (waiting) return null;
+  if (waiting) {
+    // `BankKeyWaitingCard` above leads. An import needs no key, so it stays beside it.
+    if (!actions.includes("import")) return null;
+    return (
+      <NoAccountOptionList
+        className="mx-auto w-full max-w-[632px]"
+        options={[
+          {
+            key: "import",
+            icon: actionIcons.import,
+            label: common("homeOverview.noAccounts.import"),
+            hint: common("homeOverview.noAccounts.importHint"),
+            onSelect: () => {
+              track("in_app_nudge_interacted", {
+                action: "clicked",
+                choice: "import",
+                nudge: "waiting_bank_key_card",
+              });
+              onStart("import");
+            },
+          },
+        ]}
+      />
+    );
+  }
   return (
     <section ref={section} className="mx-auto w-full max-w-[632px] space-y-5">
       <div className="flex items-center justify-between gap-3">

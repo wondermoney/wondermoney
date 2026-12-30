@@ -1,3 +1,4 @@
+import { chargeReviews } from '@wondermoney/shared/recurring-review'
 import type { TFunction } from 'i18next'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,13 +22,16 @@ import { PageHeader } from '@/components/ui/page-header'
 import { ProgressBar } from '@/components/ui/progress-bar'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { EmptyState, Section } from '@/components/ui/section'
+import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import { useTimedDismissal } from '@/features/net-worth/use-timed-dismissal'
 import { formatTransactionDate, transactionDateEnd, transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { translateCategoryName } from '@/lib/formatters/category-name'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
 import { formatRelativeTime } from '@/lib/formatters/relative-time'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
+import { useInspection, useInspectionViewport, type InspectionViewport } from '@/lib/telemetry/use-inspection'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 import { FailureState, LoadingState } from '@/features/accounts/screen-states'
@@ -44,6 +48,7 @@ export type RecurringViewState =
   | {
     status: 'loaded' | 'refresh-error'
     rows: readonly RecurringRowViewModel[]
+    reviewAccounts?: Parameters<typeof chargeReviews>[1]
     summary: RecurringSummaryViewModel | null
     refreshing: boolean
     itemsLoading?: boolean
@@ -103,7 +108,8 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
   const [now] = useState(() => Date.now())
   const today = dayKey(new Date(now))
   const [selectedDay, setSelectedDay] = useState(today)
-  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null)
+  const viewport = useInspectionViewport()
+  const { ref: scrollRef } = viewport.scroll
   const reviewY = useRef(0)
   const openedReview = useRef(false)
   const run = async (action: (() => Promise<RecurringActionResult>) | undefined) => {
@@ -178,14 +184,14 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
   const rowActions = (row: RecurringRowViewModel) => {
     const actions: React.ReactNode[] = []
     if (row.status === 'candidate') {
-      actions.push(<Button accessibilityLabel={t('recurring.confirmMerchant', { merchant: row.name })} disabled={writesDisabled} key="confirm" label={t('recurring.confirm')} onPress={() => void run(onConfirm ? () => onConfirm(row.id) : undefined)} size="sm" />)
-      actions.push(<Button accessibilityLabel={t('recurring.notRecurringMerchant', { merchant: row.name })} disabled={writesDisabled} key="dismiss" label={t('recurring.notRecurring')} onPress={() => setDismissRow(row)} size="sm" variant="outline" />)
+      actions.push(<Button accessibilityLabel={t('recurring.confirmMerchant', { merchant: row.name })} disabled={writesDisabled} key="confirm" label={t('recurring.confirm')} onPress={() => void run(onConfirm ? () => onConfirm(row.id) : undefined)} size="sm" testID="recurring-confirm" />)
+      actions.push(<Button accessibilityLabel={t('recurring.notRecurringMerchant', { merchant: row.name })} disabled={writesDisabled} key="dismiss" label={t('recurring.notRecurring')} onPress={() => setDismissRow(row)} size="sm" testID="recurring-dismiss" variant="outline" />)
     } else if (row.status === 'confirmed') {
       actions.push(<Button accessibilityLabel={t('recurring.markNotRecurringMerchant', { merchant: row.name })} disabled={writesDisabled} key="dismiss" label={t('recurring.markNotRecurring')} onPress={() => setDismissRow(row)} size="sm" variant="ghost" />)
     } else if (row.status === 'dismissed') {
       actions.push(<Button accessibilityLabel={t('recurring.restoreMerchant', { merchant: row.name })} disabled={writesDisabled} key="restore" label={t('recurring.restore')} onPress={() => void run(onRestore ? () => onRestore(row.id) : undefined)} size="sm" variant="outline" />)
     }
-    actions.push(<Button accessibilityLabel={t('recurring.edit')} disabled={writesDisabled} key="edit" label={t('recurring.edit')} onPress={() => setEditRow(row)} size="sm" variant="ghost" />)
+    actions.push(<Button accessibilityHint={row.name} accessibilityLabel={t('recurring.edit')} disabled={writesDisabled} key="edit" label={t('recurring.edit')} onPress={() => setEditRow(row)} size="sm" testID="recurring-edit" variant="ghost" />)
     // A quiet button's words start where the row's do.
     return <View style={[styles.rowActions, row.status === 'confirmed' && styles.quietActions]}>{actions}</View>
   }
@@ -193,7 +199,7 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
   return <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
     <ScrollView
       contentContainerStyle={styles.content}
-      ref={scrollRef}
+      {...viewport.scroll}
       refreshControl={<RefreshControl onRefresh={() => void onRefresh()} refreshing={state.refreshing} tintColor={palette.primary} />}
     >
       <View style={styles.page}>
@@ -270,6 +276,7 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
                         : t('recurring.usuallyPerCharge', { amount: money(fallback, currency, locale, hidden) })
                       return (
                         <ListRow
+                          actions={rowActions(row)}
                           density="comfortable"
                           figure={<RecurringAmount currency={currency} locale={locale} row={row} />}
                           leading={<RecurringMark row={row} />}
@@ -278,15 +285,19 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
                           meta={[describe(row, t, locale), usually]}
                           separated={index > 0}
                           title={row.name}
-                        >
-                          {rowActions(row)}
-                        </ListRow>
+                        />
                       )
                     })}
                   </List>
                 </Section>
               </View>
             ) : null}
+
+            {!hidden && state.status === 'loaded' && state.reviewAccounts
+              ? chargeReviews(rows, state.reviewAccounts).reduceRight<React.ReactNode>((next, review) => (
+                <ChargeReview viewport={viewport} key={review.change.id} review={review} locale={locale}>{next}</ChargeReview>
+              ), null)
+              : null}
 
             <Section title={t('recurring.upcoming')} variant="open">
               <Upcoming currencyOf={currencyOf} locale={locale} now={now} rows={includedRows} />
@@ -299,6 +310,7 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
                 <List>
                   {historyRows.map((row, index) => (
                     <ListRow
+                      actions={rowActions(row)}
                       badge={row.status === 'confirmed' ? undefined : <StatusBadge row={row} />}
                       density="comfortable"
                       figure={<RecurringAmount currency={currencyOf(row)} locale={locale} row={row} />}
@@ -316,7 +328,6 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
                         <Fact label={t('recurring.nextExpected')} value={formatDate(row.nextExpectedAt, locale)} />
                         <Fact label={t('recurring.lastPaid')} value={formatDate(row.lastSeenAt, locale)} />
                       </View>
-                      {rowActions(row)}
                     </ListRow>
                   ))}
                 </List>
@@ -389,6 +400,64 @@ function StatusBadge({ row }: { row: RecurringRowViewModel }) {
 /** Web's `RecurringTile`: the payment's category, or what kind of payment it is when it has none. */
 function RecurringMark({ row }: { row: RecurringRowViewModel }) {
   return row.categoryMark ? <EntityMark icon={row.categoryMark} /> : <EntityMark glyph={row.type === 'bill' ? 'receipt-text' : 'repeat'} />
+}
+
+function ChargeReview({ review, locale, children, viewport }: {
+  viewport: InspectionViewport
+  review: ReturnType<typeof chargeReviews<RecurringRowViewModel>>[number]
+  locale: string
+  children: React.ReactNode
+}) {
+  const { item: row, accountName, change } = review
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const { loaded, dismissed, dismiss } = useTimedDismissal(`charge-change.${change.id}`, Number.MAX_SAFE_INTEGER)
+  const { offer, request, onShow, close, dismiss: trackDismissal } = useInspection('recurring_change', viewport, loaded && !dismissed)
+  if (!loaded) return null
+  if (dismissed) return children
+
+  const payments = (
+    <View style={styles.notices}>
+      {([['latestCharge', change.latest], ['previousCharge', change.previous]] as const).map(([label, payment]) => (
+        <View key={label} style={styles.charge}>
+          <View>
+            <Text variant="body">{t(`recurring.${label}`)}</Text>
+            <Text tone="muted" variant="amountSmall">{formatDate(payment.date, locale)}</Text>
+          </View>
+          <Amount value={payment.amount} currency={change.currency} locale={locale} size="amount" />
+        </View>
+      ))}
+    </View>
+  )
+  return (
+    <Section title={t('recurring.chargeChanged')} variant="ruled">
+      <View style={styles.lead}>
+        <View style={styles.dated}>
+          <RecurringMark row={row} />
+          <Text style={styles.shrink} variant="bodyStrong">{row.name}</Text>
+        </View>
+        {payments}
+        <View ref={offer} style={styles.chargeActions}>
+          <Button label={t('recurring.viewSeries')} variant="link" onPress={() => { request(); setOpen(true) }} />
+          <Button label={t('recurring.dismissChange')} variant="ghost" onPress={() => { trackDismissal(); dismiss() }} />
+        </View>
+      </View>
+      <Sheet closeLabel={t('common.close')} title={row.name} visible={open} onShow={onShow} onClose={() => { close(); setOpen(false) }}>
+        <View style={styles.lead}>
+          <Text tone="muted" variant="meta">{[accountName, typeLabel(row, t), cadenceLabel(row, t)].filter(Boolean).join(' · ')}</Text>
+          {payments}
+          <View style={styles.charge}>
+            <Text variant="body">{t('recurring.expectedCharge')}</Text>
+            <RecurringAmount row={row} currency={row.currency} locale={locale} />
+          </View>
+          <View style={styles.charge}>
+            <Text variant="body">{t('recurring.nextExpected')}</Text>
+            <Text variant="amount">{formatDate(row.nextExpectedAt, locale)}</Text>
+          </View>
+        </View>
+      </Sheet>
+    </Section>
+  )
 }
 
 function Fact({ label, value }: { label: string; value: string }) {
@@ -548,8 +617,8 @@ function CategoryImpact({ rows, currencyOf, locale }: { rows: readonly Recurring
 function Dialog({ title, message, children }: { title: string; message: string; children: React.ReactNode }) {
   const palette = usePalette()
   return (
-    <View style={[styles.scrim, { backgroundColor: palette.scrim }]}>
-      <View accessibilityViewIsModal style={[styles.dialog, { backgroundColor: palette.popover, borderColor: palette.border }, themeTokens.shadow.overlay]}>
+    <View accessibilityViewIsModal style={[styles.scrim, { backgroundColor: palette.scrim }]}>
+      <View style={[styles.dialog, { backgroundColor: palette.popover, borderColor: palette.border }, themeTokens.shadow.overlay]}>
         <Text accessibilityRole="header" variant="section">{title}</Text>
         <Text tone="muted" variant="meta">{message}</Text>
         <View style={styles.dialogActions}>{children}</View>
@@ -582,7 +651,7 @@ function ConfirmDismiss({ row, pending, onCancel, onConfirm }: { row: RecurringR
 
 function MetadataEditor({ row, categories, categoriesUnavailable, pending, onCancel, onSave }: { row: RecurringRowViewModel | null; categories: readonly CategoryOption[]; categoriesUnavailable: boolean; pending: boolean; onCancel: () => void; onSave: (metadata: RecurringMetadataInput) => Promise<void> }) {
   const palette = usePalette()
-  return row ? <View style={[StyleSheet.absoluteFill, { backgroundColor: palette.background }]}><EditorForm categories={categories} categoriesUnavailable={categoriesUnavailable} key={row.id} onCancel={onCancel} onSave={onSave} pending={pending} row={row} /></View> : null
+  return row ? <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { backgroundColor: palette.background }]}><EditorForm categories={categories} categoriesUnavailable={categoriesUnavailable} key={row.id} onCancel={onCancel} onSave={onSave} pending={pending} row={row} /></View> : null
 }
 
 type Validation = Readonly<{ field: 'name' | 'amount' | 'range'; message: string }>
@@ -634,7 +703,7 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
     <FormTextRow editable={!pending} error={errorFor(field)} inputMode="decimal" label={label} onChangeText={onChange} placeholder="0.00" value={value} />
   )
   // A flow inside the screen: the form bar's ✕ closes it, ✓ saves.
-  return <SafeAreaView accessibilityViewIsModal style={[styles.safe, { backgroundColor: palette.background }]}>
+  return <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
     <FormBar
       closeDisabled={pending}
       closeLabel={t('recurring.editor.cancel')}
@@ -712,6 +781,8 @@ const styles = StyleSheet.create({
   underline: { textDecorationLine: 'underline' },
   dated: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   hug: { alignSelf: 'flex-start' },
+  charge: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[2] },
+  chargeActions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2] },
   rowActions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2], marginTop: themeTokens.spacing[3] },
   quietActions: { marginTop: themeTokens.spacing[1], marginBottom: -themeTokens.spacing[2], marginLeft: -themeTokens.spacing[3] },
   facts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: themeTokens.spacing[4], rowGap: themeTokens.spacing[1], marginTop: themeTokens.spacing[2] },

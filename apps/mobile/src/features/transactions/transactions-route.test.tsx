@@ -6,7 +6,8 @@ import { transactionFixture } from './test-fixtures'
 import { TransactionsRoute } from './transactions-route'
 
 const mockComplete = jest.fn()
-jest.mock('@/features/net-worth/return-visit-provider', () => ({ useReturnVisit: () => ({ visit: { complete: mockComplete } }) }))
+const mockWeeklySaved = jest.fn()
+jest.mock('@/features/net-worth/return-visit-provider', () => ({ useReturnVisit: () => ({ visit: { beginWeeklySave: () => mockWeeklySaved, cancelWeekly: jest.fn(), checkWeeklyRole: jest.fn(), complete: mockComplete } }) }))
 const mockUseTransactions = jest.fn()
 const mockMutateAsync = jest.fn()
 const mockMutateAmountAsync = jest.fn()
@@ -222,9 +223,11 @@ describe('TransactionsRoute', () => {
     const review = mockCapturedProps.onMarkReviewed as (id: number) => Promise<string>
     mockMutateAsync.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({})
     await act(async () => { await review(1) })
+    expect(mockWeeklySaved).not.toHaveBeenCalled()
     expect(mockComplete).not.toHaveBeenCalled()
     await act(async () => { await review(1) })
     expect(mockComplete).toHaveBeenCalledTimes(1)
+    expect(mockWeeklySaved).toHaveBeenCalledTimes(1)
   })
   it('passes the validated nested account id and maps not found', async () => {
     mockParams = { accountId: '7' }

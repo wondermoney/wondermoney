@@ -12,6 +12,13 @@ By default the app talks to the hosted API. Point it at a local or self-hosted o
 `EXPO_PUBLIC_API_BASE_URL` in `.env`, or with **Use a different server** on the sign-in
 screen.
 
+For a [disposable QA workspace](../../scripts/qa/DEVICES.md), start the lease
+before bundling an iOS simulator build. Use `EXPO_PUBLIC_APP_ENV=local` and set
+`EXPO_PUBLIC_API_BASE_URL` to the exact `api` origin from `pnpm wm env status`
+in that checkout. Only `http://127.0.0.1` accepts a variable port (1024–65535).
+Rebundle when the lease changes. Port 3001 on the Mac may belong to another
+workspace. Check that the selected server matches your lease before signing in.
+
 ## Development
 
 ```bash

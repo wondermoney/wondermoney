@@ -8,12 +8,17 @@
  */
 import assert from "node:assert/strict";
 
+import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
 
 import type { Household, HouseholdMember } from "@/lib/api/household/types";
+import {
+  instanceFeatures,
+  queryClientWithInstance,
+} from "@/lib/api/instance/instance-fixture";
 
 import enCommon from "../../../../messages/en/common.json";
 import enHousehold from "../../../../messages/en/household.json";
@@ -177,17 +182,34 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-function renderPage() {
+function renderPage(fileStorage = true) {
   render(
-    <NextIntlClientProvider
-      locale="en"
-      messages={{ ...enCommon, ...enHousehold }}
-      onError={() => {}}
+    <QueryClientProvider
+      client={queryClientWithInstance(instanceFeatures({ fileStorage }))}
     >
-      <Portfolio />
-    </NextIntlClientProvider>,
+      <NextIntlClientProvider
+        locale="en"
+        messages={{ ...enCommon, ...enHousehold }}
+        onError={() => {}}
+      >
+        <Portfolio />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
   );
 }
+
+test.each([true, false])(
+  "portfolio tools match file storage (%s) and keep creation available",
+  async (fileStorage) => {
+    renderPage(fileStorage);
+    await userEvent.click(screen.getByRole("button", { name: "Actions" }));
+    assert.ok(screen.getByRole("menuitem", { name: "Create portfolio" }));
+    assert.equal(
+      Boolean(screen.queryByRole("menuitem", { name: "Import transactions" })),
+      fileStorage,
+    );
+  },
+);
 
 /** The filter every section was given; one entry means they all agree. */
 const filters = () => {

@@ -119,7 +119,13 @@ beforeAll(() => {
   })) as unknown as typeof window.matchMedia;
 });
 
+const access = vi.hoisted(() => ({ canWrite: true }));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => access,
+}));
+
 beforeEach(() => {
+  access.canWrite = true;
   route.pathname = "/";
   routerMock.push.mockReset();
   offlineAccountDialog.props = null;
@@ -364,6 +370,25 @@ test("while the cached data hydrates, the loading state shows", () => {
   openWithHotkey();
 
   assert.ok(screen.getByText(enCommandPalette["command-palette"].loading));
+});
+
+test("viewers keep personal settings and cannot start shared writes from search", () => {
+  access.canWrite = false;
+  renderPalette();
+  openWithHotkey();
+  for (const action of [
+    "add transaction",
+    "add account",
+    "create budget",
+    "create goal",
+    "import csv",
+  ]) {
+    typeInPalette(action);
+    assert.ok(screen.getByText(enCommandPalette["command-palette"].empty));
+  }
+  typeInPalette("dark");
+  fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
+  assert.deepEqual(themeMock.setTheme.mock.calls, [["dark"]]);
 });
 
 test("a server without file storage hides the import action", () => {

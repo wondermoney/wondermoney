@@ -51,8 +51,11 @@ vi.mock("@/lib/auth/user-context", () => ({ useUser: () => ({ id: "1" }) }));
 vi.mock("@/lib/account/useOpenCreatedAccount", () => ({
   useOpenCreatedAccount: () => () => {},
 }));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
-  useIsHouseholdViewer: () => false,
+vi.mock("@/lib/api/household/useHousehold", () => ({
+  default: () => ({
+    isSuccess: true,
+    data: { viewerAppuserKey: null, members: [] },
+  }),
 }));
 vi.mock("@/components/account/StatementImportFlow", () => ({
   useStatementImportAvailable: () => true,

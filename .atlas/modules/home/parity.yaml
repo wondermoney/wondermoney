@@ -1,0 +1,347 @@
+waiting-bank-import:
+  checks:
+    - label: Key awaiting activation
+      any: [Your bank key is waiting for activation, home-bank-key-waiting]
+    - label: Statement import
+      any: [Import a statement, no-account-option-import]
+  notes:
+    - Check that the ordinary first-account choices are hidden. Confirm separately that disabling storage hides import.
+home:
+  checks:
+    - label: You own
+      any:
+        - You own
+      profiles:
+        - desktop
+        - phone
+        - android
+    - label: You own
+      any:
+        - net-worth-own
+      profiles:
+        - ios
+    - label: You owe
+      any:
+        - You owe
+      profiles:
+        - desktop
+        - phone
+        - android
+    - label: You owe
+      any:
+        - net-worth-owe
+      profiles:
+        - ios
+  notes:
+    - Use a populated household. Check that the spoken names include the current balances.
+more:
+  checks:
+    - label: Settings
+      any:
+        - Settings
+      profiles:
+        - desktop
+        - phone
+        - android
+    - label: Settings
+      any:
+        - Settings, opens in the app
+      profiles:
+        - ios
+    - label: Reports
+      any:
+        - Reports
+      profiles:
+        - desktop
+        - phone
+        - android
+    - label: Reports
+      any:
+        - Reports, opens in the app
+      profiles:
+        - ios
+dashboard:
+  checks:
+    - label: Net worth
+      any:
+        - Net worth
+customize-home:
+  checks:
+    - label: Always shown first
+      any:
+        - Always shown first
+        - Customize home
+nav-start:
+  checks:
+    - label: Net worth
+      any:
+        - Net worth
+hidden-balances:
+  checks:
+    - label: Hidden amount
+      any:
+        - Hidden amount
+user-menu:
+  checks:
+    - label: Net worth
+      any:
+        - Net worth
+user-options:
+  checks:
+    - label: Logout
+      any:
+        - Logout
+search-home:
+  checks:
+    - label: Net worth
+      any:
+        - Net worth
+search-dialog:
+  checks:
+    - label: Go to
+      any:
+        - Go to
+native-tools:
+  checks:
+    - label: Net worth
+      any:
+        - Net worth
+native-concealed:
+  checks:
+    - label: Show amounts
+      any:
+        - Show amounts
+native-visible:
+  checks:
+    - label: Hide amounts
+      any:
+        - Hide amounts
+native-search:
+  checks:
+    - label: Search
+      any:
+        - Search
+return-review:
+  checks:
+    - label: Return after a long absence
+      any: [Pick up where you left off. Start with one transaction waiting for review.]
+    - label: Review waiting transactions
+      any:
+        - Review now
+    - label: Dismiss for this visit
+      any:
+        - Not now
+  notes:
+    - Start on English Home with a writable synthetic account, a matching local visit at least 30 days old, one reviewable transaction and no competing alerts.
+    - Reset the local visit before each capture. Web opens the inbox and mobile opens the unreviewed ledger.
+    - Confirm that a promoted review suppresses the other Home prompts and the duplicate review row. Verify that a viewer or a person with only read access sees no review offer.
+weekly-review:
+  checks:
+    - label: Review waiting transactions
+      any:
+        - Review now
+    - label: Dismiss this week
+      any:
+        - Not now
+  notes:
+    - Open English Home directly after a recent visit. Use one editable transaction, a completed setup and no competing prompts. Expect just one Review now action.
+    - Check that the weekly offer waits for higher priority recovery prompts to clear. Repeat with the latest transactions section hidden and verify the offer stays hidden.
+privacy-entry:
+  checks:
+    - label: Language
+      any:
+        - Language
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+privacy-toggle:
+  checks:
+    - label: atlas-show-amounts
+      any:
+        - atlas-show-amounts
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+masked-home:
+  checks:
+    - label: atlas-show-amounts
+      any:
+        - atlas-show-amounts
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+masked-accounts:
+  checks:
+    - label: atlas-show-amounts
+      any:
+        - atlas-show-amounts
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+masked-payments:
+  checks:
+    - label: atlas-show-amounts
+      any:
+        - atlas-show-amounts
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+masked-recurring:
+  checks:
+    - label: atlas-show-amounts
+      any:
+        - atlas-show-amounts
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+masked-budget:
+  checks:
+    - label: atlas-show-amounts
+      any:
+        - atlas-show-amounts
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+masked-goals:
+  checks:
+    - label: atlas-show-amounts
+      any:
+        - atlas-show-amounts
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+masked-loans:
+  checks:
+    - label: atlas-show-amounts
+      any:
+        - atlas-show-amounts
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+masked-portfolio:
+  checks:
+    - label: atlas-show-amounts
+      any:
+        - atlas-show-amounts
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+masked-reports:
+  checks:
+    - label: atlas-show-amounts
+      any:
+        - atlas-show-amounts
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+faq:
+  checks:
+    - label: What changed at WonderMoney
+      any:
+        - What changed at WonderMoney
+setup-home:
+  checks:
+    - label: See completed task count
+      any: ['2/4', 2 of 4 steps complete]
+    - label: Expand the checklist
+      any: [Show onboarding steps, Finish setup]
+    - label: Start budgeting from spending
+      any: [Build a budget from your spending, 'Build a budget from your spending, Incomplete']
+  notes:
+    - On native, scroll past the net worth trend to see the action.
+    - Use an onboarded member with spending selected, one account, posted expenses and no budget or portfolio.
+setup-expanded:
+  checks:
+    - label: Recognize the linked account
+      any: [Connect or add your accounts, 'Connect or add your accounts, Complete']
+    - label: Recognize recorded payments
+      any: [Add your transactions, 'Add your transactions, Complete']
+    - label: Identify the next task
+      any: [Build a budget from your spending, 'Build a budget from your spending, Incomplete']
+    - label: Identify the remaining investment task
+      any: [Track your investments, 'Track your investments, Incomplete']
+  notes:
+    - Check that the account and transaction tasks are complete and two tasks remain.
+setup-next:
+  checks:
+    - label: Continue budget setup
+      any: [Continue, Next]
+    - label: Choose who the budget covers
+      any: ['Who is this budget for?']
+      profiles: [desktop, phone]
+    - label: Choose household size
+      any: ['How many people live in your household?']
+      profiles: [ios, android]
+  notes:
+    - Compare the first decision and step count across platforms before entering any budget information.
+spending-ready:
+  checks:
+    - label: Open a populated breakdown
+      any: [See my spending]
+    - label: Pause the invitation
+      any: [Later]
+  notes:
+    - Confirm two out of three steps and the correct account, date range and payment count.
+spending-answer:
+  checks:
+    - label: Recognize the completed setup
+      any: [Setup complete]
+    - label: Finish on either device
+      any: [Done]
+  notes:
+    - Check three out of three, the ranked categories, and the €416 total.
+spending-payments:
+  checks:
+    - label: Return to the categories
+      any: [Back to spending]
+    - label: Clear the setup prompt
+      any: [Done]
+  notes:
+    - The seven grocery payments total €184. Verify equivalent portions for split transactions.
+summary-ready:
+  checks:
+    - label: Review my week
+      any: [Review my week]
+    - label: Skip this week
+      any: [Skip this week]
+summary-skip:
+  checks:
+    - label: Reopen this week
+      any: [Reopen this week]
+    - label: Past reviews still count.
+      any: [Past reviews still count.]
+summary-reopened:
+  checks:
+    - label: Review my week
+      any: [Review my week]
+    - label: Skip this week
+      any: [Skip this week]
+summary-breakdown:
+  checks:
+    - label: Groceries
+      any: [Groceries]
+    - label: Finish review
+      any: [Finish review]
+    - label: Back
+      any: [Back]
+summary-back:
+  checks:
+    - label: Review my week
+      any: [Review my week]
+    - label: Skip this week
+      any: [Skip this week]
+summary-complete:
+  checks:
+    - label: View summary
+      any: [View summary]
+    - label: Review history
+      any: [Review history]
+summary-history:
+  checks:
+    - label: Reviewed
+      any: [Reviewed]
+    - label: View summary
+      any: [View summary]
+reminder-offer:
+  checks:
+    - label: Explicit enrollment
+      any: [Get weekly reminders]
+    - label: Optional dismissal
+      any: [Not now]
+    - label: Independent email preference
+      any: [Manage email]
+reminder-confirmed:
+  checks:
+    - label: Registered phone
+      any: [Reminders are on for this phone.]
+    - label: Independent email preference
+      any: [Manage email]

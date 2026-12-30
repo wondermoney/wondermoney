@@ -1,0 +1,43 @@
+name: debt-web
+title: Review outstanding debt and start a loan
+steps:
+- on: app
+  open: /en/loans
+  do:
+  - wait:
+      for: Outstanding debt
+  - wait:
+      ms: 1400
+  screen: loans
+  landmarks:
+  - Outstanding debt
+- on: app
+  open: /en/loans/7
+  do:
+  - wait:
+      for: Link repayment
+  - wait:
+      ms: 1400
+  screen: loan-detail
+  landmarks:
+  - Link repayment
+- on: app
+  open: /en/loans
+  do:
+  - wait:
+      for: Add loan
+  - wait:
+      ms: 1400
+  screen: loan-entry
+  landmarks:
+  - Add loan
+- on: app
+  do:
+  - tap: Add loan
+  - wait:
+      for: Rate type
+  - wait:
+      ms: 1400
+  screen: loan-create
+  landmarks:
+  - Rate type

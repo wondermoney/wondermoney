@@ -175,6 +175,7 @@ function BudgetRow({ budget, grouped, locale, separated, onPress, onEdit }: { bu
       onMorePress={onEdit ? () => Alert.alert(budget.name, undefined, [{ text: t('budgets.edit'), onPress: onEdit }, { text: t('common.cancel'), style: 'cancel' }], { cancelable: true }) : undefined}
       onPress={onPress}
       separated={separated}
+      testID="budget-row"
       title={budget.name}
     >
       <View style={styles.rowBody}>

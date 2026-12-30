@@ -1,0 +1,53 @@
+name: property-web
+title: Review a property and its valuation
+steps:
+- on: app
+  open: /en/assets
+  do:
+  - wait:
+      for: Family home
+  - wait:
+      ms: 1400
+  screen: assets
+  landmarks:
+  - Family home
+- on: app
+  open: /en/assets/3
+  do:
+  - wait:
+      for: Update value
+  - wait:
+      ms: 1400
+  screen: asset-detail
+  landmarks:
+  - Update value
+- on: app
+  do:
+  - tap: Update value
+  - wait:
+      for: Save value
+  - wait:
+      ms: 1400
+  screen: asset-valuation
+  landmarks:
+  - Save value
+- on: app
+  open: /en/assets
+  do:
+  - wait:
+      for: Add asset
+  - wait:
+      ms: 1400
+  screen: asset-entry
+  landmarks:
+  - Add asset
+- on: app
+  do:
+  - tap: Add asset
+  - wait:
+      for: Private asset
+  - wait:
+      ms: 1400
+  screen: asset-create
+  landmarks:
+  - Private asset

@@ -457,6 +457,22 @@ class HouseholdRestore {
     // The reader already parsed it with `userPreferencesSchema` (`restore-format.ts`), which reports
     // a bad value with its file and row; parsing again here could only throw a bare ZodError.
     const stored = document === null ? null : JSON.stringify(document);
+    if (preferences.homeProgress && preferences.memberId === this.parsed.manifest.exportedBy.memberId) {
+      await sql`update appuser_tenant set home_progress = ${JSON.stringify(preferences.homeProgress)}::jsonb
+        where tenant_key = ${this.target.tenantKey} and appuser_key = ${this.target.appuserKey}
+        and record_active and deleted_at is null`.execute(this.db);
+      if (preferences.weeklyReviews?.length) {
+        await sql`insert into weekly_spending_review
+          (ref, appuser_tenant_key, week_start, skipped_at, reopened_at, finished_at, revision)
+          select replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', ''),
+              m.appuser_tenant_key, r."weekStart", r."skippedAt", r."reopenedAt", r."finishedAt", 1
+          from appuser_tenant m cross join jsonb_to_recordset(${JSON.stringify(preferences.weeklyReviews)}::jsonb)
+            as r("weekStart" text, "skippedAt" timestamptz, "reopenedAt" timestamptz, "finishedAt" timestamptz)
+          where m.tenant_key = ${this.target.tenantKey} and m.appuser_key = ${this.target.appuserKey}
+            and m.record_active and m.deleted_at is null
+          on conflict (appuser_tenant_key, week_start) do nothing`.execute(this.db);
+      }
+    }
     const flags = preferences.emailNotifications;
     // Turning tips to get started off forgets the last day of use, as in the settings (`services/user/last-used.ts`).
     await sql`

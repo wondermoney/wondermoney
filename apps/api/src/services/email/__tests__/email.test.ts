@@ -36,6 +36,16 @@ describe('internal admin emails', () => {
     vi.unstubAllEnvs();
   });
 
+  it('routes a signup alert to the team inbox and returns the provider outcome', async () => {
+    resendSendMock.mockResolvedValue({ data: { id: 'resend-id' }, error: null });
+    const { sendSignupEmail } = await loadModule('production');
+    const outcome = await sendSignupEmail({ userEmail: `test-${crypto.randomUUID()}@wonder.money` }, 'FR');
+
+    expect(outcome.type).toBe('accepted');
+    expect(resendSendMock).toHaveBeenCalledOnce();
+    expect(resendSendMock.mock.calls[0]?.[0]).toMatchObject({ to: 'support@wonder.money' });
+  });
+
   it('renders the admin account deleted email as branded HTML to support@ with the detail rows', async () => {
     resendSendMock.mockResolvedValue({ data: { id: 'resend-id' }, error: null });
     const { sendAccountDeletedEmail } = await loadModule('production');
@@ -419,6 +429,20 @@ describe('transactional user emails (welcome)', () => {
     vi.unstubAllEnvs();
   });
 
+  it.each(['EN', 'PT', 'ES', 'IT', 'FR'] as const)('marks only the actual welcome action in %s, with no recipient parameters', async (language) => {
+    const { sendWelcomeEmail } = await loadModule('production');
+    for (const joined of [false, true]) {
+      await sendWelcomeEmail({ ...user, ...(joined ? { householdOwnerName: 'Grace' } : {}), language, markAction: true });
+      const { headers, html, text } = resendSendMock.mock.calls.at(-1)?.[0] as { headers?: object; html: string; text: string };
+      const home = `https://app.example.test/${language.toLowerCase()}`;
+      const url = `${home}${joined ? '' : '/accounts'}?utm_source=wondermoney&utm_medium=email&utm_campaign=welcome_${joined ? 'home' : 'setup'}`;
+      expect(html.match(/href="[^"]*utm_[^"]*"/gu)).toEqual([`href="${url.replaceAll('&', '&amp;')}"`]);
+      expect(html).toContain(`href="${home}/settings"`);
+      expect(text).toContain(url);
+      expect(headers).toBeUndefined();
+    }
+  });
+
   it('renders the welcome email as account mail: an add-an-account CTA, a settings link and no unsubscribe', async () => {
     const { sendWelcomeEmail } = await loadModule('production');
     await sendWelcomeEmail(user);
@@ -635,8 +659,9 @@ describe('without an email provider or a team inbox', () => {
   });
 
   it('does not email a team alert when no team inbox is configured', async () => {
-    const { sendAccountDeletedEmail } = await loadSelfHosted();
+    const { sendAccountDeletedEmail, sendSignupEmail } = await loadSelfHosted();
 
+    await expect(sendSignupEmail({ userEmail: `test-${crypto.randomUUID()}@wonder.money` }, 'EN')).resolves.toEqual({ type: 'intercepted' });
     await expect(sendAccountDeletedEmail({ appuserKey: 1, deletedAt: new Date(), userEmail: 'u@example.com' })).resolves.toEqual({ type: 'intercepted' });
     expect(resendSendMock).not.toHaveBeenCalled();
   });

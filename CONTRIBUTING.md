@@ -72,7 +72,8 @@ schema only (data goes in seeders), and `.env` must point at a local database.
 2. Keep the change focused: one fix or feature per pull request.
 3. Add or update tests for behaviour you change. A good test fails for a reason a user
    would care about; it asserts outcomes, not implementation details.
-4. Make sure the checks pass locally (see above); CI runs the same ones.
+4. Make sure the checks pass locally (see above); CI runs the same ones. An approved pull
+   request goes through a merge queue, which runs them again on top of `develop` and merges it.
 5. Use a [Conventional Commits](https://www.conventionalcommits.org) subject, such as
    `fix(budget): keep rollover when a category is renamed`.
 6. Open a pull request describing what changed and why, with screenshots for UI changes.
@@ -190,6 +191,13 @@ section.
 - An Italian `meta.json` has only a `title`. The section follows the English page order.
 - Button and menu names are the app's own (`apps/web/messages/it`).
 - The legal pages are not in Italian: link to the English ones and say that they are in English.
+
+## Changing a screen or journey
+
+Find the user task in the [screen and journey catalog](.atlas/COVERAGE.md). Update the
+affected [Atlas module](.atlas/README.md) in the same PR when routes, actions, fixtures
+or expected states change. Check the web and native variants. Describe what you verified
+and any missing coverage. Keep local credentials, capture evidence and design files out of Git.
 
 ## Shipping a feature behind preview features
 

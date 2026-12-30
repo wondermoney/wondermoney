@@ -46,9 +46,10 @@ export async function getProfile(
  * `fetch: false` reads what another observer on the screen loaded (the shell's demo banner)
  * without requesting it again.
  */
-export default function useProfile({ fetch = true }: { fetch?: boolean } = {}) {
+export default function useProfile({ fetch = true, refresh = false } = {}) {
   return useQuery({
     enabled: fetch,
+    ...(refresh ? { refetchOnMount: "always" as const } : {}),
     queryFn: () => getProfile(),
     queryKey: profileQueryKey,
     // Whether this is the demo account does not change within a session.

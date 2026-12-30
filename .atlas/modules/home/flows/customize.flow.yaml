@@ -1,0 +1,15 @@
+name: customize
+title: Arrange the Home sections
+steps:
+- on: app
+  open: /(tabs)
+  screen: dashboard
+  landmarks:
+  - Net worth
+  - id: net-worth-own
+  - id: net-worth-owe
+- on: app
+  open: /home/customize
+  screen: customize-home
+  landmarks:
+  - Customize home

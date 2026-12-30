@@ -1,0 +1,15 @@
+name: record-payment-web
+title: Start a manual expense
+steps:
+  - on: app
+    open: /en/accounts/transactions
+    do:
+      - wait: { for: Add transaction }
+      - wait: { ms: 1400 }
+    screen: payment-entry
+    landmarks: [Add transaction]
+  - on: app
+    do:
+      - tap: Add transaction
+    screen: transaction-create
+    landmarks: [Card payment]

@@ -5,17 +5,9 @@ import { visibleAccountCond } from '@app/database/filters/tenant-filter';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import type { InstantRange } from '@service/budget/aggregation-periods';
 import type { MonthlyStoryRecurringChange } from '@service/budget/aggregation-types';
+import { isMaterialRecurringChange } from '@service/recurring/recurring-materiality';
 import { loadPaidRecurringOccurrences } from '@service/recurring/recurring-schedule.service';
 import { RecurringSeriesStatus } from '@service/recurring/recurring-types';
-
-// A change is only worth surfacing to the user if it clears both thresholds: a purely
-// relative move (e.g. EUR 0.50 -> EUR 1.00) can be 100% but still noise, and a purely
-// absolute move on a large fixed cost (e.g. rent EUR 1000 -> EUR 1030) is only 3%. Requiring
-// both keeps FX-rounding drift on tiny subscriptions from being flagged as a "change" while
-// still catching genuinely material price hikes. This mirrors the 10% convention
-// `classifyAmountType` already uses elsewhere in the recurring domain.
-const RELATIVE_CHANGE_THRESHOLD = new Big(0.1);
-const ABSOLUTE_CHANGE_THRESHOLD_EUR = new Big(2);
 
 function isWithinRange(instant: Date, range: InstantRange): boolean {
   return instant >= range.start && instant < range.end;
@@ -82,9 +74,7 @@ export async function computeMonthlyRecurringChanges(
     if (priorOccurrence.currency && latestInMonth.currency && priorOccurrence.currency !== latestInMonth.currency) continue;
 
     const previous = new Big(priorOccurrence.amount);
-    const absoluteDelta = current.minus(previous).abs();
-    const relativeDelta = previous.gt(0) ? absoluteDelta.div(previous) : new Big(0);
-    if (relativeDelta.gte(RELATIVE_CHANGE_THRESHOLD) && absoluteDelta.gte(ABSOLUTE_CHANGE_THRESHOLD_EUR)) {
+    if (isMaterialRecurringChange(previous, current)) {
       changes.push({
         currencyCode: latestInMonth.currency ?? priorOccurrence.currency ?? undefined,
         displayName: item.displayName,

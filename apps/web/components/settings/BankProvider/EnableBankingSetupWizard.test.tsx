@@ -57,6 +57,7 @@ const h = vi.hoisted(() => ({
   signOut: vi.fn(async () => {}),
   accounts: [] as { accountKey: number }[],
   importAvailable: true,
+  scope: "first",
   push: vi.fn<(href: string) => void>(),
   pasteDialog: null as null | { initialApplicationId?: string; isUpdate?: boolean; open?: boolean; onSaved?: () => void },
 }));
@@ -71,8 +72,9 @@ vi.mock("@/lib/api/user/useEnableBankingCredential", () => ({
   }),
   useCreateEnableBankingCertificate: () => ({ isPending: false, mutate: h.create }),
 }));
+vi.mock("@/lib/api/user/useProfile", () => ({ default: () => ({ isSuccess: true, data: { demo: false, reviewScope: h.scope } }) }));
 vi.mock("@/lib/analytics/track", () => ({ track: h.track }));
-vi.mock("@/lib/api/instance/useInstance", () => ({ useEnableBankingSetup: () => SETUP }));
+vi.mock("@/lib/api/instance/useInstance", () => ({ useConfirmedFeature: () => true, useEnableBankingSetup: () => SETUP }));
 vi.mock("@/lib/api/useRateLimitToast", () => ({ useRateLimitToast: () => () => false }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: h.push }) }));
 vi.mock("@/lib/api/account/useAccounts", () => ({ default: () => ({ data: { accounts: h.accounts }, isSuccess: true }) }));
@@ -126,6 +128,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   h.activate.mockReset();
   h.create.mockReset();
   h.credential = null;
@@ -135,6 +138,8 @@ afterEach(() => {
   h.pasteDialog = null;
   h.accounts = [];
   h.importAvailable = true;
+  vi.restoreAllMocks();
+  h.scope = "first";
   h.push.mockReset();
 });
 
@@ -176,6 +181,9 @@ async function openWizard(onChooseBank = vi.fn(), onChooseManual?: () => void) {
 
 const heading = (name: string) => screen.getByRole("heading", { name });
 const next = () => screen.getByRole("button", { name: "Next" });
+/** What is not the step itself waits behind one button. */
+const openOptions = (user: { click: (element: Element) => Promise<void> }) =>
+  user.click(screen.getByRole("button", { name: "Other options" }));
 
 test("step 1 opens Enable Banking's sign-in page in a new tab and links the guide", async () => {
   await openWizard();
@@ -189,6 +197,16 @@ test("step 1 opens Enable Banking's sign-in page in a new tab and links the guid
   assert.equal(signIn.getAttribute("target"), "_blank");
   const guide = screen.getByRole("link", { name: "Step-by-step guide" });
   assert.match(guide.getAttribute("href") ?? "", /\/en\/docs\/start-here\/connect-first-bank-account$/);
+});
+
+test("the filled button is the one to press next: Enable Banking first, then Next", async () => {
+  const { user } = await openWizard();
+  const filled = (element: Element) => element.className.split(/\s+/).includes("bg-primary");
+  const link = screen.getByRole("link", { name: "Open Enable Banking" });
+  link.addEventListener("click", (event) => event.preventDefault());
+  assert.deepEqual([filled(link), filled(next())], [true, false]);
+  await user.click(link);
+  assert.deepEqual([filled(screen.getByRole("link", { name: "Open Enable Banking" })), filled(next())], [false, true]);
 });
 
 test("step 2 lists this server's values to copy, warns about Production, and needs a certificate to go on", async () => {
@@ -243,8 +261,8 @@ test("step 3 says which activation button to press and which to skip", async () 
   const { user } = await openWizard();
 
   heading("Activate the application");
-  assert.ok(screen.getByText("Activate by linking accounts"));
-  assert.ok(screen.getByText("Request activation"));
+  assert.ok(screen.getByText(/choose “Activate by linking accounts”/));
+  assert.ok(screen.getByText(/Not “Request activation”/));
   assert.ok(screen.getByText(/for businesses/));
   await user.click(screen.getByRole("button", { name: "Back" }));
   heading("Create the application");
@@ -424,6 +442,67 @@ test("an outage leaves the ID valid and the first actionable error still offers 
   await user.click(screen.getByRole("button", { name: "Add an account manually instead" }));
   screen.getByTestId("manual-account-form");
   assert.equal(h.create.mock.calls.length, 0);
+});
+
+test("only visible recovery guidance counts, once per refusal, with bounded manual choices", async () => {
+  const observations: ((visible: boolean) => void)[] = [];
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(private callback: (entries: unknown[]) => void) {}
+    observe() {
+      observations.push((visible) => this.callback([{ isIntersecting: visible, intersectionRatio: Number(visible) }]));
+    }
+    disconnect() {}
+  });
+  const help = () => h.track.mock.calls.filter(([name]) => name === "in_app_nudge_interacted").map(([, props]) => props);
+  const shown = { action: "shown", nudge: "bank_setup_help" };
+  h.credential = PENDING_WITH_CERTIFICATE;
+  h.accounts = [{ accountKey: 10 }];
+  window.localStorage.setItem(STORAGE_KEY, "application_id");
+  for (const code of ["enable_banking_application_not_activated", "enable_banking_application_not_found", "enable_banking_credential_refused"]) {
+    h.activate.mockImplementationOnce((_input, { onError }) => onError?.(apiError(code)));
+  }
+  const { user } = await openWizard();
+  await user.type(screen.getByLabelText("Application ID"), APPLICATION_ID);
+  const submit = () => user.click(screen.getByRole("button", { name: /^(Activate|Try again)$/ }));
+  await submit();
+  assert.equal(observations.length, 0);
+  await submit();
+  observations.at(-1)!(false);
+  assert.deepEqual(help(), []);
+  observations.at(-1)!(true);
+  observations.at(-1)!(true);
+  assert.deepEqual(help(), [shown]);
+  await submit();
+  observations.at(-1)!(true);
+  await user.click(screen.getByRole("button", { name: "Import a bank statement instead" }));
+  observations.at(-1)!(true);
+  assert.deepEqual(help(), [
+    shown, { ...shown, action: "clicked", choice: "retry" },
+    shown, { ...shown, action: "clicked", choice: "import" },
+  ]);
+});
+
+test.each(["in another household", "after 30 minutes"])("visible guidance cannot credit a retry %s", async (boundary) => {
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(private callback: (entries: unknown[]) => void) {}
+    observe() { this.callback([{ isIntersecting: true, intersectionRatio: 1 }]); }
+    disconnect() {}
+  });
+  h.credential = PENDING_WITH_CERTIFICATE;
+  window.localStorage.setItem(STORAGE_KEY, "application_id");
+  h.activate.mockImplementationOnce((_input, { onError }) => onError?.(apiError("enable_banking_application_not_found")));
+  const { user } = await openWizard();
+  const field = screen.getByLabelText("Application ID");
+  await user.type(field, APPLICATION_ID);
+  await user.click(screen.getByRole("button", { name: "Activate" }));
+  if (boundary === "in another household") h.scope = "second";
+  else vi.spyOn(Date, "now").mockReturnValue(Date.now() + 30 * 60_000);
+  await user.type(field, " ");
+  await user.click(screen.getByRole("button", { name: "Try again" }));
+  assert.equal(h.activate.mock.calls.length, 2);
+  assert.deepEqual(h.track.mock.calls.filter(([name]) => name === "in_app_nudge_interacted"), [
+    ["in_app_nudge_interacted", { action: "shown", nudge: "bank_setup_help" }],
+  ]);
 });
 
 test("two manual key failures offer an import even when they land on different steps", async () => {
@@ -698,7 +777,8 @@ test("reopened with a key waiting, step 2 downloads the same certificate again i
   assert.equal(await created[0]?.text(), CERTIFICATE.certificatePem);
   await user.click(screen.getByRole("button", { name: "Copy certificate" }));
   assert.deepEqual(writeText.mock.calls.at(-1), [CERTIFICATE.certificatePem]);
-  assert.ok(screen.getByText(/waits for its application ID until Dec 3, 2026/));
+  await openOptions(user);
+  assert.ok(screen.getByText(/certificate is kept until Dec 3, 2026/));
   assert.equal(screen.queryByRole("button", { name: "Create certificate" }), null);
   assert.equal((next() as HTMLButtonElement).disabled, false);
   assert.equal(h.create.mock.calls.length, 0);
@@ -709,6 +789,7 @@ test("a new certificate, with one waiting, is created only once the person confi
   h.create.mockImplementation(createsTheCertificate);
   const { user } = await openWizard();
 
+  await openOptions(user);
   await user.click(screen.getByRole("button", { name: "Create a new certificate" }));
   const confirm = screen.getByRole("alertdialog");
   assert.match(confirm.textContent ?? "", /already uploaded to Enable Banking will stop working/);
@@ -728,6 +809,7 @@ test("the confirmation asks for the authenticator code when two-factor is on, an
   h.session = { user: { id: "user-1", twoFactorEnabled: true } };
   const { user } = await openWizard();
 
+  await openOptions(user);
   await user.click(screen.getByRole("button", { name: "Create a new certificate" }));
   const confirm = within(screen.getByRole("alertdialog"));
   await user.type(confirm.getByLabelText("Authenticator code"), "123456");
@@ -809,6 +891,7 @@ test("\"I already have a key\" leaves the wizard for the paste form, which also 
   window.localStorage.setItem(STORAGE_KEY, "create_application");
   const { onChooseBank, user } = await openWizard();
 
+  await openOptions(user);
   await user.click(screen.getByRole("button", { name: "I already have a key" }));
   assert.equal(screen.queryByRole("heading", { name: "Create the application" }), null);
   assert.ok(screen.getByTestId("paste-key-form"));
@@ -931,6 +1014,7 @@ test("the paste form opened from the wizard says Update when a key is already ac
   window.localStorage.setItem(STORAGE_KEY, "create_application");
   const { user } = await openWizard();
 
+  await openOptions(user);
   await user.click(screen.getByRole("button", { name: "I already have a key" }));
   assert.equal(h.pasteDialog?.isUpdate, true);
 });
@@ -1016,7 +1100,9 @@ test.each(["sign_in", "create_application", "activate", "application_id"])(
     window.localStorage.setItem(STORAGE_KEY, step);
     const onChooseManual = vi.fn();
     const { user, onChooseBank } = await openWizard(vi.fn(), onChooseManual);
-    assert.ok(screen.getByText(enCommon.bankProvider.wizard.handoff.resume));
+    assert.equal(screen.queryByRole("button", { name: "Add an account manually instead" }), null);
+    await openOptions(user);
+    assert.ok(screen.getByText(/You can close this setup and continue later/));
     await user.click(
       screen.getByRole("button", { name: "Add an account manually instead" }),
     );
@@ -1036,6 +1122,7 @@ test("the default manual escape opens the existing account dialog and leaves set
   h.credential = PENDING_WITH_CERTIFICATE;
   window.localStorage.setItem(STORAGE_KEY, "application_id");
   const { user } = await openWizard();
+  await openOptions(user);
   await user.click(
     screen.getByRole("button", { name: "Add an account manually instead" }),
   );
@@ -1060,6 +1147,7 @@ test("importing instead starts with an account, then opens the import on it, and
   h.credential = PENDING_WITH_CERTIFICATE;
   window.localStorage.setItem(STORAGE_KEY, "create_application");
   const { user } = await openWizard();
+  await openOptions(user);
   await user.click(importButton()!);
   assert.equal(screen.queryByTestId("statement-import"), null);
   await user.click(
@@ -1076,6 +1164,7 @@ test("importing instead starts with an account, then opens the import on it, and
 test("importing instead opens the import at once with an account to write to", async () => {
   h.accounts = [{ accountKey: 3 }];
   const { user } = await openWizard();
+  await openOptions(user);
   await user.click(importButton()!);
   assert.ok(screen.getByTestId("statement-import"));
   assert.equal(screen.queryByTestId("manual-account-form"), null);
@@ -1083,20 +1172,24 @@ test("importing instead opens the import at once with an account to write to", a
 
 test("importing is not offered by a server that takes no files", async () => {
   h.importAvailable = false;
-  await openWizard();
+  const { user } = await openWizard();
+  await openOptions(user);
+  assert.ok(screen.getByRole("button", { name: "Add an account manually instead" }));
   assert.equal(importButton(), null);
 });
 
 test.each(["create_application", "activate", "application_id"])(
-  "%s links directly to the provider Control Panel and explains returning",
+  "%s links directly to the provider Control Panel, and stays open for the return",
   async (step) => {
     h.credential = PENDING_WITH_CERTIFICATE;
     window.localStorage.setItem(STORAGE_KEY, step);
-    await openWizard();
+    const { user } = await openWizard();
     const link = screen.getByRole("link", { name: "Open Control Panel" });
     assert.equal(link.getAttribute("href"), ENABLE_BANKING_APPLICATIONS_URL);
     assert.equal(link.getAttribute("target"), "_blank");
-    assert.ok(screen.getByText(/return|Return/));
+    link.addEventListener("click", (event) => event.preventDefault());
+    await user.click(link);
+    assert.ok(screen.getByRole("dialog"));
   },
 );
 
@@ -1111,12 +1204,10 @@ test("signing back in to resume setup only offers the Enable Banking connection"
   await openWizard(vi.fn(), vi.fn());
 
   heading("Connect to Enable Banking");
-  const { handoff, manual, signInAgain } = enCommon.bankProvider.wizard;
+  const { options, signInAgain } = enCommon.bankProvider.wizard;
   assert.ok(screen.getByText(signInAgain.body));
   assert.ok(screen.getByRole("button", { name: signInAgain.action }));
-  assert.equal(screen.queryByText(handoff.resume), null);
-  assert.equal(importButton(), null);
-  assert.equal(screen.queryByRole("button", { name: manual.action }), null);
+  assert.equal(screen.queryByRole("button", { name: options.action }), null);
 });
 
 test("step 2 lists the values in the order of Enable Banking's form, with the person's own email for data protection", async () => {
@@ -1136,8 +1227,6 @@ test("step 2 lists the values in the order of Enable Banking's form, with the pe
     "Copy Terms URL of the application",
   ]);
   assert.ok(screen.getByDisplayValue("person@example.test"));
-  assert.ok(screen.getByText("Your own email: the application is yours."));
-  assert.ok(screen.getByText("With Production selected, the form needs every field."));
 });
 
 test("step 2 leaves out the data protection email when the session has none", async () => {

@@ -1,0 +1,26 @@
+source	case or template	related flow and limits
+apps/web/cypress/e2e/app.cy.ts	redirects anonymous users to the localized login page	access-guards
+apps/web/cypress/e2e/assistant.cy.ts	shows the assistant launcher on the authenticated settings page	integrations (settings only, skipped Cypress suite, launcher needs AI-enabled server)
+apps/web/cypress/e2e/assistant.cy.ts	opens the consent screen before assistant access is enabled	integrations (settings only, skipped Cypress suite, launcher needs AI-enabled server)
+apps/web/cypress/e2e/assistant.cy.ts	dismisses the consent screen	integrations (settings only, skipped Cypress suite, launcher needs AI-enabled server)
+apps/web/cypress/e2e/assistant.cy.ts	shows the launcher and bottom nav on mobile	integrations (settings only, skipped Cypress suite, launcher needs AI-enabled server)
+apps/web/cypress/e2e/first-run-onboarding.cy.ts	redirects anonymous users away from the route-based onboarding entry	onboarding-guard, first-run
+apps/web/cypress/e2e/goals.cy.ts	routes to the localized login page when goals are accessed without auth	goals-guard
+apps/web/cypress/e2e/goals.cy.ts	redirects unauthenticated users away from goals on mobile	goals-guard
+apps/web/cypress/e2e/mobile-nav.cy.ts	does not render the bottom nav on the login page	sign-in, sign-up, access-guards
+apps/web/cypress/e2e/mobile-nav.cy.ts	does not render the bottom nav on the signup page	sign-in, sign-up, access-guards
+apps/web/cypress/e2e/mobile-nav.cy.ts	redirects unauthenticated users away from protected pages on mobile	sign-in, sign-up, access-guards
+apps/web/cypress/e2e/no-tracking.cy.ts	loads no analytics or tag manager without keys	network policy, no visual assertion
+apps/web/cypress/e2e/portfolio-import.cy.ts	imports ${input.brokerLabel} positions and broker P&L from ${input.fileName}	imports, native-portfolio (upload entry only, file assertions belong to Cypress)
+apps/web/cypress/e2e/privacy-mode.cy.ts	shows the seeded balance while off, so the check below is meaningful	privacy-persistence, quick-access
+apps/web/cypress/e2e/privacy-mode.cy.ts	hides amounts from Appearance and remembers the choice after a reload	privacy-persistence, quick-access
+apps/web/cypress/e2e/privacy-mode.cy.ts	leaks no money figure on ${route}	privacy-persistence, quick-access
+apps/web/cypress/e2e/security-headers.cy.ts	serves pages with a nonce-based policy and the hardening headers	HTTP assertions only
+apps/web/cypress/e2e/security-headers.cy.ts	gives every response a new nonce	HTTP assertions only
+apps/web/cypress/e2e/security-headers.cy.ts	stamps the response's nonce on every script the page renders	HTTP assertions only
+apps/web/scripts/e2e-smoke-agent-browser.sh	Login	sign-in
+apps/web/scripts/e2e-smoke-agent-browser.sh	Save manual account	create-account
+apps/web/scripts/e2e-smoke-agent-browser.sh	Create merchant and payment	first-expense
+apps/web/scripts/e2e-smoke-agent-browser.sh	Create portfolio	create-portfolio
+apps/web/scripts/e2e-smoke-agent-browser.sh	Add first portfolio transaction	first-investment (local certificate). External ticker and second buy require quotes.
+apps/mobile/src/test/jest-smoke.test.ts	Jest runtime only	No device assertion. Use the native matrix.

@@ -8,7 +8,8 @@ SELECT
   coalesce(properties.failed_rows, 'unavailable') AS failed_rows,
   count() AS imports
 FROM events
-WHERE event = 'import_committed'
+WHERE {filters.native(null)}
+  AND event = 'import_committed'
   AND properties.result = 'partial'
   AND timestamp >= toStartOfWeek(now() - INTERVAL 12 WEEK, 1)
 GROUP BY kind, format, failure_class, failed_rows

@@ -65,6 +65,8 @@ const publicEnv: NextConfig["env"] = {
 const nextConfig: NextConfig = {
   // The self-hosting image (Dockerfile) builds a standalone server; Vercel builds as before.
   ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
+  // Keep the idle Next badge off the phone navigation during managed QA captures.
+  ...(process.env.WM_QA === "1" ? { devIndicators: false as const } : {}),
   poweredByHeader: false,
   // Next 16.3+ makes `next dev` write a managed "agent rules" block into AGENTS.md whenever it
   // detects a coding agent, and rewrite it whenever the installed version words it differently,

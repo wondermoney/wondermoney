@@ -12,7 +12,8 @@ SELECT
   coalesce(properties.reason, 'unavailable') AS reason,
   count() AS failures
 FROM events
-WHERE event = 'import_failed'
+WHERE {filters.native(null)}
+  AND event = 'import_failed'
   AND timestamp >= toStartOfWeek(now() - INTERVAL 12 WEEK, 1)
 GROUP BY surface, kind, format, step, phase, reason
 ORDER BY failures DESC

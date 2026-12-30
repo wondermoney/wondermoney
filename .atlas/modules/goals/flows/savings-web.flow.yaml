@@ -1,0 +1,43 @@
+name: savings-web
+title: Check progress and assign money to a savings goal
+steps:
+- on: app
+  open: /en/goals
+  do:
+  - wait:
+      for: Emergency fund
+  - wait:
+      ms: 1400
+  screen: goals
+  landmarks:
+  - Emergency fund
+- on: app
+  open: /en/goals/2
+  do:
+  - wait:
+      for: Assign money
+  - wait:
+      ms: 1400
+  screen: goal-detail
+  landmarks:
+  - Assign money
+- on: app
+  open: /en/goals
+  do:
+  - wait:
+      for: Create goal
+  - wait:
+      ms: 1400
+  screen: goal-create
+  landmarks:
+  - Create goal
+- on: app
+  do:
+  - tap: Create goal
+  - wait:
+      for: Pay off debt
+  - wait:
+      ms: 1400
+  screen: goal-form
+  landmarks:
+  - Pay off debt

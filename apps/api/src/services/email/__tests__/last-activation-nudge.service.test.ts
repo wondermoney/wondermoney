@@ -327,6 +327,24 @@ describe('the last activation reminder', () => {
     expect(provider.recipients()).toEqual([appuser.appuserKey]);
   });
 
+  it('does not make a last-reminder promise after tips are turned off during the batch', async () => {
+    const em = db.em();
+    const first = await withEmptyAccount(em, { signedUpAgo: 3.6 * DAY_MS });
+    const next = await withEmptyAccount(em);
+    const provider = acceptingProvider();
+
+    await run(async (input) => {
+      if (!provider.sent.length) {
+        em.create(EmailNotificationPreference, { appuserKey: next.appuser, growthEmailsEnabled: false }, { partial: true });
+        await em.flush();
+      }
+      return provider.send(input);
+    });
+
+    expect(provider.recipients()).toEqual([first.appuser.appuserKey]);
+    expect(await sql('select last_activation_email_at from appuser where appuser_key = ?', [next.appuser.appuserKey])).toEqual([{ last_activation_email_at: null }]);
+  });
+
   it('skips someone whose data arrives while the run is sending to others', async () => {
     const em = db.em();
     const before = await withEmptyAccount(em, { signedUpAgo: 3.6 * DAY_MS });

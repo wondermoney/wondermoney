@@ -53,10 +53,12 @@ import {
 import { CashflowSection, TimelineSection, type LatestView, type TimelineView, type UpcomingState } from './home-cashflow'
 import { balanceSheet, formatMonthName, netWorthChanges, type CashflowView, type NetWorthChange, type NoAccountsCardModel, type ResolvedHistoryPoint, type BankKeyWaitingCardModel, type UnvaluedCounts } from './home-model'
 import type { NetWorthRowDto } from './net-worth-contract'
+import { WeeklySummary } from './weekly-summary'
+import { FirstAnswer } from './first-answer'
 import { ReturnReview } from './return-review'
 import { IncompleteMonthsNote } from './incomplete-months-note'
 import { NetWorthChart } from './net-worth-chart'
-import { useCardViewport } from './use-first-account-choices'
+import { useCardViewport } from '@/lib/telemetry/use-card-viewport'
 import { NoAccountsCard } from './no-accounts-card'
 import { PortfolioLinkSuggestion, type PortfolioLinkSaveResult, type PortfolioLinkSuggestionModel } from './portfolio-link-suggestion'
 import type { PortfolioAccountLinkInput } from '@/features/portfolios/portfolio-account-link'
@@ -96,11 +98,14 @@ export type HomeSections = {
   /** The oldest sync among the connected accounts; null when none syncs. */
   freshness: Date | null
   /** null while its inputs load, or once dismissed. */
+  firstAnswer?: boolean
+  weeklySummaryBlocked?: boolean
   setup: SetupSteps | null
   /** Home's no-accounts card (web `NoAccountsCard`); null or absent shows none. */
   noAccounts?: NoAccountsCardModel | null
   homeFocused?: boolean
   measureChoices?: boolean
+  measureWaiting?: boolean
   /** The bank connection alerts not yet dismissed; null or absent shows nothing. */
   bankAlert?: BankAlertBannerModel | null
   catchUp?: Omit<Parameters<typeof ReturnReview>[0], 'onNavigate'>
@@ -151,6 +156,8 @@ export type NetWorthScreenProps = {
   onLinkPortfolio?: (portfolioId: number, accountLink: PortfolioAccountLinkInput) => Promise<PortfolioLinkSaveResult>
   /** Called when a finger touches the page, before anything it does there. */
   onTouch?: () => void
+  /** False while Home opens: a placeholder stands in for the whole page (`useFirstArrangement`). */
+  arranged?: boolean
   /** Opens "Customize home"; omitted where the affordance should not show. */
   onCustomize?: () => void
   /** Whose home this is: everyone, one member or Shared. Omitted (a household of one), not shown. */
@@ -167,7 +174,8 @@ export type NetWorthScreenProps = {
  * one section, not the page.
  */
 export function NetWorthScreen(props: NetWorthScreenProps) {
-  const { state, sections, today, onRefresh, layout = defaultDashboardLayout() } = props
+  const { arranged = true, state, sections, today, onRefresh, layout = defaultDashboardLayout() } = props
+  const checklist = sections.setup ? <SetupChecklist onDismiss={props.onDismissSetup} onNavigate={props.onNavigate} steps={sections.setup} /> : null
   const { i18n, t } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -184,7 +192,9 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
     }
   }, [onRefresh])
 
-  const viewport = useCardViewport()
+  const waiting = sections.bankKeyWaiting
+  const viewport = useCardViewport({ display: waiting ? 'waiting' : 'choices' })
+  const weeklyViewport = useCardViewport()
   const loaded = state.status === 'loaded' || state.status === 'refresh-error' ? state.data : null
   // Null until the net worth names it: the sections below load on their own, and an amount without
   // a currency beats one in the wrong currency.
@@ -196,10 +206,11 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
   const { noAccounts } = sections
   const emptyHero = noAccounts && state.status === 'loaded' && !hasSheet && !state.data.rows.length
     && state.data.total === 0 && state.data.completeness !== 'partial'
-  const starting = emptyHero && !noAccounts.budget && !noAccounts.savingsGoal && !noAccounts.hasPortfolio
-    && !noAccounts.pending && !sections.bankKeyWaiting && !sections.bankAlert
+  const nothingYet = emptyHero && !noAccounts.budget && !noAccounts.savingsGoal && !noAccounts.hasPortfolio
+    && !noAccounts.pending && !sections.bankAlert
     && !(sections.loans.status === 'loaded' && sections.loans.data.hasLoans)
     && !sections.upcoming?.payments.length
+  const starting = nothingYet && !sections.bankKeyWaiting
   const hasContent = (id: DashboardLayoutEntry['id']) => {
     if (!noAccounts) return true
     if (id === 'balance-sheet') return hasSheet
@@ -250,26 +261,48 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
     ),
   }
 
+  if (!arranged) {
+    return (
+      <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: palette.background }]}>
+        <View style={styles.content}><View style={styles.page}><HeroSkeleton /></View></View>
+      </SafeAreaView>
+    )
+  }
+
   return (
     <SafeAreaView edges={['left', 'right']} onTouchStart={props.onTouch} style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <ScrollView
         contentContainerStyle={styles.content}
-        onLayout={viewport.onLayout}
-        onScroll={starting ? viewport.onScroll : undefined}
+        onLayout={(event) => { viewport.onLayout(event); weeklyViewport.onLayout(event) }}
+        onScroll={starting || waiting || sections.catchUp?.weekly ? event => {
+          viewport.onScroll(event)
+          weeklyViewport.onScroll(event)
+        } : undefined}
         refreshControl={<RefreshControl onRefresh={() => void pullToRefresh()} refreshing={pulling} tintColor={palette.primary} />}
       >
         <View style={styles.page}>
           {emptyHero ? (
             starting ? null : <PageHeader title={t('navigation.home')} />
-          ) : <NetWorthHero {...props} locale={locale} />}
+          ) : <NetWorthHero {...props} locale={locale} answer={sections.firstAnswer ? (
+            <WeeklySummary homeBlocked={sections.weeklySummaryBlocked}>{checklist && <FirstAnswer onNavigate={props.onNavigate}>{checklist}</FirstAnswer>}</WeeklySummary>
+          ) : null} />}
 
           {sections.bankAlert ? (
             <BankAlertBanner locale={locale} model={sections.bankAlert} onDismiss={() => props.onDismissBankAlert?.()} onNavigate={props.onNavigate} />
           ) : null}
 
-          {sections.bankKeyWaiting ? <BankKeyWaitingCard locale={locale} model={sections.bankKeyWaiting} onNavigate={props.onNavigate} /> : null}
+          {sections.bankKeyWaiting ? (
+            <BankKeyWaitingCard
+              onLayout={viewport.onCardLayout}
+              visible={Boolean(sections.homeFocused && sections.measureWaiting && viewport.inView)}
+              importAvailable={Boolean(nothingYet && noAccounts?.importAvailable)}
+              locale={locale}
+              model={sections.bankKeyWaiting}
+              onNavigate={props.onNavigate}
+            />
+          ) : null}
 
-          {sections.catchUp ? <ReturnReview {...sections.catchUp} onNavigate={props.onNavigate} /> : null}
+          {sections.catchUp ? <ReturnReview {...sections.catchUp} inView={weeklyViewport.inView} onLayout={weeklyViewport.onCardLayout} onNavigate={props.onNavigate} /> : null}
 
           {starting ? (
             <NoAccountsCard
@@ -294,7 +327,7 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
             </View>
           ) : null}
 
-          {!noAccounts && sections.setup ? <SetupChecklist onDismiss={props.onDismissSetup} onNavigate={props.onNavigate} steps={sections.setup} /> : null}
+          {!noAccounts && !sections.firstAnswer ? checklist : null}
 
           {layout
             .filter((entry) => entry.id !== 'net-worth' && !entry.hidden && hasContent(entry.id))
@@ -309,14 +342,14 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
 
 export type NetWorthHeroProps = Pick<NetWorthScreenProps, 'state' | 'today' | 'onRefresh' | 'onRetryHistory'>
   & Partial<Pick<NetWorthScreenProps, 'onLogout' | 'onViewHistory' | 'onNavigate' | 'onCustomize' | 'memberFilter'>>
-  & { sections: Pick<HomeSections, 'freshness' | 'history' | 'noAccounts'>; locale: string }
+  & { answer?: ReactNode; sections: Pick<HomeSections, 'freshness' | 'history' | 'noAccounts'>; locale: string }
 
 /**
  * The figure Home opens with: its changes, what is owned and owed, and the month-closing trend. Each
  * way on (sign out, add an account, the month-by-month table) shows only with its callback; the
  * example data passes none.
  */
-export function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onViewHistory, onNavigate, onRetryHistory, onCustomize, memberFilter }: NetWorthHeroProps) {
+export function NetWorthHero({ answer, state, sections, today, locale, onRefresh, onLogout, onViewHistory, onNavigate, onRetryHistory, onCustomize, memberFilter }: NetWorthHeroProps) {
   // Every figure formatted here is an accessibility reading; the visible ones are `Amount`s.
   const moneyLabel = useMoneyLabel()
   const { hidden } = usePrivacyMode()
@@ -353,11 +386,7 @@ export function NetWorthHero({ state, sections, today, locale, onRefresh, onLogo
     return (
       <View style={styles.hero}>
         {header}
-        <View accessible accessibilityLabel={t('netWorth.loading')} accessibilityRole="progressbar" style={styles.heroSkeleton}>
-          {[{ width: 288, height: 64 }, { width: 256, height: 20 }, { width: 320, height: 48 }, { width: '100%' as const, height: 176 }].map((size, index) => (
-            <View key={index} style={[styles.skeleton, { width: size.width, height: size.height, backgroundColor: palette.muted }]} />
-          ))}
-        </View>
+        <HeroSkeleton />
       </View>
     )
   }
@@ -454,17 +483,18 @@ export function NetWorthHero({ state, sections, today, locale, onRefresh, onLogo
           <Text tone="muted" variant="meta" testID="net-worth-unconverted-currencies">{t('netWorth.unconvertedCurrencies', { currencies: formatCurrencyList(data.unconvertedCurrencies, locale) })}</Text>
         ) : null}
         <View style={[styles.ownOwe, largeText && styles.ownOweStacked]}>
-          <View accessible accessibilityLabel={totalReading(t('home.sheet.own'), sheet.ownTotal)} style={largeText ? styles.ownOweLine : styles.ownOweItem}>
+          <View accessible accessibilityLabel={totalReading(t('home.sheet.own'), sheet.ownTotal)} testID="net-worth-own" style={largeText ? styles.ownOweLine : styles.ownOweItem}>
             <Text tone="muted" variant="meta">{t('home.sheet.own')}</Text>
             <Amount currency={data.primaryCurrency} locale={locale} size="amountLarge" value={sheet.ownTotal} />
           </View>
-          <View accessible accessibilityLabel={totalReading(t('home.sheet.owe'), sheet.oweTotal)} style={largeText ? styles.ownOweLine : styles.ownOweItem}>
+          <View accessible accessibilityLabel={totalReading(t('home.sheet.owe'), sheet.oweTotal)} testID="net-worth-owe" style={largeText ? styles.ownOweLine : styles.ownOweItem}>
             <Text tone="muted" variant="meta">{t('home.sheet.owe')}</Text>
             <Amount currency={data.primaryCurrency} locale={locale} size="amountLarge" value={sheet.oweTotal} />
           </View>
         </View>
       </View>
 
+      {answer}
       {sections.history.status === 'loading' ? (
         <View style={[styles.skeleton, { height: 176, backgroundColor: palette.muted }]} />
       ) : sections.history.status === 'error' ? (
@@ -505,6 +535,18 @@ export function NetWorthHero({ state, sections, today, locale, onRefresh, onLogo
           <Button label={t('netWorth.viewTrend')} onPress={onViewHistory} trailingIcon="chevron-right" variant="link" />
         </View>
       ) : null}
+    </View>
+  )
+}
+
+function HeroSkeleton() {
+  const { t } = useTranslation()
+  const palette = usePalette()
+  return (
+    <View accessible accessibilityLabel={t('netWorth.loading')} accessibilityRole="progressbar" style={styles.heroSkeleton} testID="home-skeleton">
+      {[{ width: 288, height: 64 }, { width: 256, height: 20 }, { width: 320, height: 48 }, { width: '100%' as const, height: 176 }].map((size, index) => (
+        <View key={index} style={[styles.skeleton, { width: size.width, height: size.height, backgroundColor: palette.muted }]} />
+      ))}
     </View>
   )
 }

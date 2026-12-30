@@ -1,0 +1,23 @@
+name: investments
+title: Trace portfolio performance to trades
+steps:
+- on: app
+  open: /portfolio
+  screen: portfolio
+  landmarks:
+  - id: portfolio-add
+- on: app
+  open: /portfolio/7
+  screen: portfolio-detail
+  landmarks:
+  - Long-term investments
+- on: app
+  open: /portfolio/7/activity
+  screen: portfolio-transactions
+  landmarks:
+  - Transactions
+- on: app
+  open: /portfolio/activity
+  screen: all-trades
+  landmarks:
+  - Transactions

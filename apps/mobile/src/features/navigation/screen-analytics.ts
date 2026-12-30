@@ -34,6 +34,7 @@ const routePatterns: readonly RoutePattern[] = [
   [['onboarding'], 'onboarding'],
   [['onboarding', 'create-account'], 'onboarding_create_account'],
   [['home', 'customize'], 'home_customize'],
+  [['weekly-review', WILDCARD], 'weekly_spending_review'],
 
   [['accounts'], 'accounts'],
   [['goals'], 'goals'],

@@ -123,6 +123,19 @@ describe('bank key lapse rescue email', () => {
     }));
   };
 
+  it('requires seven full days at the sweep and never repeats the same lapse', async () => {
+    const em = db.em();
+    const justBefore = await newcomerWithLapsedKey(em, { ageMs: 7 * DAY_MS - 1 });
+    const exact = await newcomerWithLapsedKey(em, { ageMs: 7 * DAY_MS });
+    const justAfter = await newcomerWithLapsedKey(em, { ageMs: 7 * DAY_MS + 1 });
+    const provider = acceptingProvider();
+
+    await runSweep(provider.send);
+    expect(provider.recipients()).toEqual([exact.appuser.appuserKey, justAfter.appuser.appuserKey]);
+    await runSweep(provider.send, { now: after(DAY_MS) });
+    expect(provider.recipients()).toEqual([exact.appuser.appuserKey, justAfter.appuser.appuserKey, justBefore.appuser.appuserKey]);
+  });
+
   it('sends once when a pending key lapses at Day 7 and the household has zero transactions or trades', async () => {
     const em = db.em();
     const lapsed = await newcomerWithLapsedKey(em, { ageMs: 7 * DAY_MS + HOUR_MS });
@@ -431,11 +444,11 @@ describe('bank key lapse rescue email rendering', () => {
     return { links, message, unsubscribeFor };
   }
 
-  it.each(Object.values(SupportedLanguages))('keeps the entire general tip identical to first-account help in %s', async (language) => {
-    const recipient = { ...input, emailVerified: false, firstName: 'PrivateName', language };
+  it.each(Object.values(SupportedLanguages).flatMap((language) => [
+    { importAvailable: true, language }, { importAvailable: false, language },
+  ]))('keeps the entire general tip identical to first-account help in $language (imports: $importAvailable)', async ({ importAvailable, language }) => {
+    const recipient = { ...input, emailVerified: false, firstName: 'PrivateName', importAvailable, language };
     const { message } = await send(recipient);
-    const noStorage = await send({ ...recipient, importAvailable: false });
-    expect(noStorage.message).toEqual(message);
     await sendActivationNudgeEmail({ ...recipient, variant: { kind: 'first_account' } }, () => unsubscribe);
     const tip = vi.mocked(sendRenderedEmail).mock.lastCall?.[0];
     expect(message).toEqual({ ...tip, idempotencyKey: message.idempotencyKey });

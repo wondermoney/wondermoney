@@ -1,6 +1,6 @@
 import { LockMode } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { type DashboardLayoutEntry, dashboardLayoutForGoals } from '@wondermoney/shared';
+import { type DashboardLayoutEntry, dashboardLayoutForGoals, offersFirstAnswer } from '@wondermoney/shared';
 
 import { DI } from '@app/database/di';
 import { Appuser } from '@entity/Appuser';
@@ -45,6 +45,9 @@ export class UserPreferencesService {
       const next = userPreferencesSchema.parse({ ...current, ...patch });
       if (goalsLayoutApplies(appuser, current, patch)) {
         next.dashboardLayout = dashboardLayoutForGoals(next.onboardingGoals);
+      }
+      if (offersFirstAnswer(current.previewFeatures, current.onboardingGoals) && !offersFirstAnswer(next.previewFeatures, next.onboardingGoals)) {
+        await tx.execute('update appuser_tenant set weekly_device_key = null where appuser_key = ? and weekly_device_key is not null', [appuserKey]);
       }
       appuser.preferences = next;
       await tx.flush();

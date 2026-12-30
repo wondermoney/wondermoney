@@ -10,6 +10,7 @@ import {
   createReportCsvEndpoint,
   createSankeyEndpoint,
   createSpendingByCategoryEndpoint,
+  createSpendingVsNormalEndpoint,
   type ReportFilters,
 } from './reports-contract'
 
@@ -27,6 +28,17 @@ const budgetVsActualFixture = {
 }
 
 describe('reports contract', () => {
+  it('uses the selected calendar month without falling back to the shared date range', () => {
+    const endpoint = createSpendingVsNormalEndpoint({
+      ...baseFilters, accountKeys: ['1', '3'], memberKeys: ['shared'], timezone: 'Europe/Lisbon', includePending: true,
+    }, '2026-11')
+    const [path, query] = endpoint.path.split('?')
+    expect(path).toBe('/v1/reports/spending-vs-normal')
+    expect(Object.fromEntries(new URLSearchParams(query))).toEqual({
+      month: '2026-11', accountKeys: '1,3', memberKeys: 'shared', timezone: 'Europe/Lisbon', includePending: 'true',
+    })
+  })
+
   it('builds the from/to query for the minimal filter set', () => {
     const endpoint = createBudgetVsActualEndpoint(baseFilters)
     expect(endpoint.method).toBe('GET')

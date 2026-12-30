@@ -1,0 +1,21 @@
+name: setup-checklist-web
+title: Inspect spending setup on Home
+steps:
+  - on: app
+    open: /en
+    capture: false
+    do:
+      - wait: { for: Build a budget from your spending, timeout: 20000 }
+  - on: app
+    screen: setup-home
+    landmarks: [Build a budget from your spending]
+  - on: app
+    screen: setup-expanded
+    do:
+      - tap: Finish setup
+    landmarks: [Track your investments]
+  - on: app
+    screen: setup-next
+    do:
+      - tap: Build a budget from your spending
+    landmarks: ['Who is this budget for?']

@@ -20,7 +20,7 @@ import { useRecurringSummary } from './use-recurring-summary'
 export function RecurringRoute() {
   const { review } = useLocalSearchParams<{ review?: string }>()
   const accounts = useAccounts()
-  const items = useRecurringItems()
+  const items = useRecurringItems({ includeChargeChanges: true, refreshOnMount: true })
   const summary = useRecurringSummary()
   const categories = useCategories()
   const mutation = useRecurringMutations()
@@ -40,6 +40,8 @@ export function RecurringRoute() {
     const agenda = occurrences.data ? mapRecurringOccurrences(occurrences.data) : []
     state = {
       status: accounts.error || items.isRefreshFailure || summary.isRefreshFailure || occurrences.isRefreshFailure ? 'refresh-error' : 'loaded',
+       reviewAccounts: items.isFetchedAfterMount && !items.isFetching && !items.isError && !accounts.isFetching && !accounts.isError
+         ? accounts.data?.accounts : undefined,
        rows: items.data ? mapRecurringItems(items.data) : [],
        summary: summary.data ? mapRecurringSummary(summary.data) : null,
        refreshing: accounts.isRefreshing || items.isRefreshing || summary.isRefreshing || occurrences.isRefreshing,

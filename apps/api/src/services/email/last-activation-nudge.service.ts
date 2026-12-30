@@ -41,7 +41,8 @@ export interface LastActivationNudgeDeps {
   env?: NodeJS.ProcessEnv;
   importAvailable: boolean;
   limit?: number;
-  now: Date;
+  /** Fixed clock for tests. The worker reads the current time again before each claim. */
+  now?: Date;
   send?: (input: LastActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>;
   /** The pause between sends; tests pass 0. */
   spacingMs?: number;
@@ -127,7 +128,7 @@ function nothingArrived(now: Date): { params: unknown[]; sql: string } {
  * The worker has no tenant context, so this reads every household; ownership and membership keep
  * the account a link opens, and what decides the links, to what the person sees in their own.
  */
-export async function findLastActivationNudgeRecipients(em: EntityManager, now: Date, limit = LAST_ACTIVATION_NUDGE_BATCH_SIZE): Promise<LastActivationNudgeRecipient[]> {
+export async function findLastActivationNudgeRecipients(em: EntityManager, now: Date, limit = LAST_ACTIVATION_NUDGE_BATCH_SIZE, appuserKey?: number): Promise<LastActivationNudgeRecipient[]> {
   const ago = (ms: number) => new Date(now.getTime() - ms);
   const noData = nothingArrived(now);
   const quietSince = ago(LAST_ACTIVATION_NUDGE_QUIET_MS);
@@ -168,13 +169,17 @@ export async function findLastActivationNudgeRecipients(em: EntityManager, now: 
         and ${noData.sql}
         and not exists (
           select 1 from "sent_email" "s" where "s"."appuser_appuser_key" = "a"."appuser_key" and "s"."email_type" = ?)
+        ${appuserKey === undefined ? '' : 'and "a"."appuser_key" = ?'}
       order by "first"."sent_at", "a"."appuser_key"
       limit ?`,
     [
       ACTIVATION_NUDGE_EMAIL_TYPE, ago(LAST_ACTIVATION_NUDGE_GAP_MS), ago(LAST_ACTIVATION_NUDGE_UNTIL_MS),
       ago(LAST_ACTIVATION_NUDGE_AFTER_MS), AppuserAccountType.DEMO,
-      ...noRecentSetupStep.params, ...withinCap.params, quietSince, now, quietSince, now, ...noData.params, LAST_ACTIVATION_NUDGE_EMAIL_TYPE, limit,
+      ...noRecentSetupStep.params, ...withinCap.params, quietSince, now, quietSince, now, ...noData.params, LAST_ACTIVATION_NUDGE_EMAIL_TYPE,
+      ...(appuserKey === undefined ? [] : [appuserKey]), limit,
     ],
+    'all',
+    em.getTransactionContext(),
   );
 }
 
@@ -264,10 +269,10 @@ async function claimLastActivationNudge(em: EntityManager, appuserKey: number, n
  * outcome does). A run can take minutes, so each claim checks again that nothing has arrived.
  */
 export async function sendLastActivationNudges(deps: LastActivationNudgeDeps): Promise<ClaimedEmailRun> {
-  const { em } = deps;
+  const { em, now = new Date() } = deps;
   const send = deps.send ?? sendLastActivationNudgeEmail;
   return sendClaimedEmails({
-    claim: (recipient, tx) => claimLastActivationNudge(tx, recipient.appuserKey, deps.now),
+    claim: (recipient, tx) => claimLastActivationNudge(tx, recipient.appuserKey, deps.now ?? new Date()),
     em,
     label: 'Last activation nudge',
     onAccepted: async (recipient) => {
@@ -278,7 +283,8 @@ export async function sendLastActivationNudges(deps: LastActivationNudgeDeps): P
         { env: deps.env },
       );
     },
-    recipients: await findLastActivationNudgeRecipients(em, deps.now, deps.limit),
+    recipients: await findLastActivationNudgeRecipients(em, now, deps.limit),
+    refresh: (tx, appuserKey) => findLastActivationNudgeRecipients(tx, deps.now ?? new Date(), 1, appuserKey),
     send: async (recipient) => send({
       appuserKey: recipient.appuserKey,
       emailAddress: recipient.emailAddress,

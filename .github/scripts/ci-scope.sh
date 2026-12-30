@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Decides whether a CI run checks the whole workspace or only what a pull request affects, and
-# writes the turbo arguments for that to $GITHUB_OUTPUT as `affected`:
+# A pull request confined to scripts/qa/ and .atlas/ sets qa_only=true. The catalog job
+# covers these tools and no workspace jobs start. Otherwise `affected` supplies Turbo's scope:
 #   - empty: the full run. Pushes (develop and main, which the release pull request and the API
-#     deploys gate on), manual runs, and pull requests that change anything outside apps/ and
+#     deploys gate on), develop's merge queue, manual runs, and pull requests that change anything outside apps/ and
 #     packages/ other than Markdown (the lockfile, root configuration, workflows and scripts).
 #   - `--affected`: a pull request that changes only apps/ and packages/. Turbo then runs a task
 #     only in the packages the change touches and the packages that depend on them, comparing
@@ -24,7 +24,16 @@ full() {
 [ "${GITHUB_EVENT_NAME:-}" = pull_request ] || full "a ${GITHUB_EVENT_NAME:-local} run checks everything"
 git rev-parse -q --verify 'HEAD^1' >/dev/null || full "no base commit to compare with (fetch-depth: 2 missing?)"
 
-changed="$(git diff --name-only 'HEAD^1' HEAD)"
+# Include both sides when a file moves across the boundary. Use Git pathspecs for the
+# allowlist so quoted filenames, whitespace and newlines cannot hide an unrelated file.
+changed="$(git diff --no-renames --name-only 'HEAD^1' HEAD)" || full "cannot list changed paths"
+[ -n "$changed" ] || full "no changed paths to classify"
+if git diff --quiet --no-renames 'HEAD^1' HEAD -- . ':(exclude).atlas/**' ':(exclude)scripts/qa/**'; then
+  echo "Only QA tooling changed. Checking the catalog and QA tools."
+  echo "qa_only=true" >> "$OUTPUT"
+  exit 0
+fi
+
 outside="$(grep -v -E '^(apps|packages)/|\.md$' <<<"$changed" || true)"
 if [ -n "$outside" ]; then
   echo "Changed outside apps/ and packages/:"

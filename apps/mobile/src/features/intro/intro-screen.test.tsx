@@ -90,7 +90,10 @@ describe('IntroScreen', () => {
     await press('Get started')
     await press('Build a budget')
     await press('How we protect your data')
-    await press('Back')
+    // The step stays where it is, under the sheet.
+    expect(view.getByText('sign-up-buttons')).toBeOnTheScreen()
+    await press('Got it')
+    expect(view.queryByText(/Open Banking under PSD2/)).not.toBeOnTheScreen()
     expect(view.getByText('Build a budget')).toBeOnTheScreen()
     expect(view.getByText('sign-up-buttons')).toBeOnTheScreen()
   })

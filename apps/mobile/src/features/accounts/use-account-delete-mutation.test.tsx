@@ -33,8 +33,10 @@ describe('useAccountDeleteMutation', () => {
       ['account-insights', 8, 'cashflow'], ['budgets', 'list', 8], ['budgets', 'month', 8, 1, 2026, 12],
       ['recurring', 8, 'items'], ['reports', 8, 'cashflow'], ['insights', 8, 'current'],
       ['goals', 8], ['goals', 'archived', 8], ['goal', 8, 4], ['goal-activity', 8, 4],
+      // The merchants to pick on a new transaction, and the Reports merchant filter.
+      ['transaction-create', 8, 'merchants', '', 20], ['reports', 8, 'merchants', ''],
     ]
-    const unaffected = [['accounts', 7], ['net-worth', 7], ['categories', 8], ['rules', 'read', 8], ['portfolio-create', 8, 'currencies']]
+    const unaffected = [['accounts', 7], ['net-worth', 7], ['categories', 8], ['rules', 'read', 8], ['portfolio-create', 8, 'currencies'], ['transaction-create', 8, 'types'], ['transaction-create', 7, 'merchants', '', 20]]
     seedQueries(client, [...removed, ...affected, ...unaffected])
     let committed = false
     mockWrite.mockImplementation(async (_endpoint, options) => {

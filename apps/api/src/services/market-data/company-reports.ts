@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { sql } from '@mikro-orm/core';
+
 import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
 import { DI } from '@app/database/di';
 import { CompanyReport } from '@entity/CompanyReport';
@@ -48,9 +50,8 @@ async function fetchReport(symbol: string, claim: string, previous: CompanyRepor
     const failures = previous?.nextAttemptAt ? previous.failures + 1 : 1;
     const delay = RETRY_MINUTES[failures - 1];
     const retryAfter = error instanceof MarketDataProviderError ? error.retryAfter ?? 0 : 0;
-    const now = new Date();
-    const nextAttemptAt = delay ? new Date(now.getTime() + Math.max(delay * MINUTE, retryAfter * 1000)) : null;
-    await DI.em.nativeUpdate(CompanyReport, { claim, symbol }, { claim: null, failures, nextAttemptAt, updatedAt: now });
+    const nextAttemptAt = delay ? sql<Date>`now() + ${Math.max(delay * MINUTE, retryAfter * 1000)} * interval '1 millisecond'` : null;
+    await DI.em.nativeUpdate(CompanyReport, { claim, symbol }, { claim: null, failures, nextAttemptAt, updatedAt: new Date() });
     throw error;
   }
   const fetchedAt = new Date();
@@ -72,7 +73,7 @@ export async function loadCompanyReport(symbol: string): Promise<SavedReport> {
     const row = await DI.em.findOne(CompanyReport, { deletedAt: null, symbol }, { disableIdentityMap: true });
     const cached = row && saved(row);
     if (cached && cached.fetchedAt.getTime() > Date.now() - FRESH_MS) return cached;
-    if (row?.nextAttemptAt && row.nextAttemptAt.getTime() > Date.now()) {
+    if (row?.nextAttemptPending) {
       if (cached) return cached;
       if (!row.claim) throw new MarketDataProviderError('yahoo', 'server_error', 'Company report retry pending');
       // Another replica is fetching the very first answer. Wait only for that cold miss.
@@ -125,7 +126,7 @@ export async function queueTrackedReports(): Promise<void> {
 export async function refreshPendingReports(): Promise<void> {
   if (!marketData().has('reports')) return;
   const deadline = Date.now() + 4 * MINUTE;
-  const rows = await DI.em.find(CompanyReport, { deletedAt: null, nextAttemptAt: { $lte: new Date() } }, {
+  const rows = await DI.em.find(CompanyReport, { deletedAt: null, nextAttemptAt: { $lte: sql<Date>`now()` } }, {
     disableIdentityMap: true, limit: 100, orderBy: { nextAttemptAt: 'asc', symbol: 'asc' },
   });
   for (const row of rows) {

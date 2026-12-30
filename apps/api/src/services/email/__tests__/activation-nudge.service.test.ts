@@ -104,6 +104,27 @@ describe('the activation nudge', () => {
     expect(await attempt(() => Promise.resolve(false))).toMatchObject({ due: 1, sent: 1 });
   });
 
+  it('withdraws a waiting-key reminder when the household gets data and respects a late opt-out', async () => {
+    const em = db.em();
+    const first = await newcomer(em, 3);
+    const started = await newcomer(em);
+    await bankKey(em, started.appuser, 1);
+    const paused = await newcomer(em);
+    const provider = acceptingProvider();
+
+    await run(async (input) => {
+      if (!provider.sent.length) {
+        const account = await addAccount(em, started);
+        await addTransaction(em, started, { account, amount: -10, date: NOW, status: 'BOOKED' });
+        paused.appuser.marketingOptOut = NOW;
+        await em.flush();
+      }
+      return provider.send(input);
+    });
+
+    expect(provider.sent.map(({ appuserKey }) => appuserKey)).toEqual([first.appuser.appuserKey]);
+  });
+
   it('goes once to an account with no financial account an hour after it signed up', async () => {
     const { appuser } = await newcomer(db.em());
     const provider = acceptingProvider();
@@ -799,6 +820,19 @@ describe('the activation nudge email', () => {
     expect(message.html).toMatch(/href="[^"]*\/pt\?bankKeyStep=resume&amp;utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=activation_bank_key_waiting"/);
     expect(message.html).not.toContain('start=manual');
     expect(message.text).toContain('5 de dezembro de 2026');
+    // The import comes second, after the button to the setup.
+    expect(message.html).toMatch(/bankKeyStep=resume[\s\S]*href="[^"]*\/pt\?start=import&amp;utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=activation_bank_key_waiting"/);
+  });
+
+  it('offers no import beside the waiting key when the server cannot import files', async () => {
+    vi.mocked(sendRenderedEmail).mockResolvedValue({ providerMessageIds: ['m'], type: 'accepted' });
+
+    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', emailVerified: true, importAvailable: false, language: SupportedLanguages.EN, variant: { keyExpiresAt: new Date('2026-12-05T09:30:00.000Z'), kind: 'bank_key_waiting' } }, () => unsubscribe);
+
+    const message = lastMessage();
+    expect(message.html).toContain('bankKeyStep=resume');
+    expect(message.html).not.toContain('start=import');
+    expect(message.text).not.toContain('import a statement');
   });
 
   it('links a confirmed recipient directly to add or import in the empty account, with the same unsubscribe', async () => {

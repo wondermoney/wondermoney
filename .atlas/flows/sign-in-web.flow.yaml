@@ -1,7 +1,0 @@
-name: sign-in-web
-steps:
-  - on: app
-    open: /en/auth/login
-    screen: sign-in
-    landmarks: [Continue]
-title: Sign in with email

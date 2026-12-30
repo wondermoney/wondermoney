@@ -21,6 +21,8 @@ export type ListRowProps = {
   leading?: React.ReactNode
   /** Any extra content under the meta lines (a progress bar, a review note). */
   children?: React.ReactNode
+  /** Controls below the summary. VoiceOver reaches each one independently. */
+  actions?: React.ReactNode
   onPress?: () => void
   /** A pressable row that picks one of a list (a statement): tinted and announced as selected. */
   selected?: boolean
@@ -57,6 +59,7 @@ export function ListRow({
   badge,
   leading,
   children,
+  actions,
   onPress,
   selected,
   onMorePress,
@@ -99,9 +102,27 @@ export function ListRow({
     </>
   )
 
-  // The leading element, the row's own press and the "…" are siblings, not
-  // nested: VoiceOver reaches a leading control (a checkbox) and the menu on
-  // their own, and the row reads as one element between them.
+  const summary = onPress ? (
+    <Pressable
+      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityRole="button"
+      accessibilityState={selected === undefined ? undefined : { selected }}
+      onPress={onPress}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      style={actions ? styles.summaryTarget : styles.main}
+      testID={testID}
+    >
+      {content}
+    </Pressable>
+  ) : (
+    <View accessibilityLabel={accessibilityLabel} accessible style={actions ? undefined : styles.main} testID={testID}>
+      {content}
+    </View>
+  )
+
+  // Keep the summary, inline controls, leading checkbox and trailing menu
+  // separate. An accessible parent swallows its buttons on iOS.
   return (
     <View
       style={[
@@ -112,24 +133,12 @@ export function ListRow({
       ]}
     >
       {leading ? <View style={styles.leading}>{leading}</View> : null}
-      {onPress ? (
-        <Pressable
-          accessibilityLabel={accessibilityLabel ?? title}
-          accessibilityRole="button"
-          accessibilityState={selected === undefined ? undefined : { selected }}
-          onPress={onPress}
-          onPressIn={() => setPressed(true)}
-          onPressOut={() => setPressed(false)}
-          style={styles.main}
-          testID={testID}
-        >
-          {content}
-        </Pressable>
-      ) : (
-        <View accessibilityLabel={accessibilityLabel} accessible style={styles.main} testID={testID}>
-          {content}
+      {actions ? (
+        <View style={styles.main}>
+          {summary}
+          {actions}
         </View>
-      )}
+      ) : summary}
       {onMorePress ? (
         <Pressable
           accessibilityLabel={moreAccessibilityLabel ?? title}
@@ -234,6 +243,7 @@ const styles = StyleSheet.create({
   // The row's padding lives here so the pressable itself is the 44pt target.
   // A row with one line sits level with its mark.
   main: { flex: 1, alignSelf: 'stretch', justifyContent: 'center', minWidth: 0, minHeight: themeTokens.touchTarget.minimum, paddingVertical: themeTokens.spacing[3] },
+  summaryTarget: { justifyContent: 'center', minHeight: themeTokens.touchTarget.minimum },
   comfortable: { marginTop: themeTokens.spacing[1] },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
   titleGroup: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2], flex: 1, minWidth: 0 },

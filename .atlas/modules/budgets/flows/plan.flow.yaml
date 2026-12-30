@@ -1,0 +1,18 @@
+name: plan
+title: Read the annual plan and its monthly breakdown
+steps:
+- on: app
+  open: /budgets
+  screen: budgets
+  landmarks:
+  - id: budgets-create
+- on: app
+  open: /budgets/2/2026
+  screen: budget-year
+  landmarks:
+  - Household budget
+- on: app
+  open: /budgets/2/2026/12
+  screen: budget-month
+  landmarks:
+  - Household budget

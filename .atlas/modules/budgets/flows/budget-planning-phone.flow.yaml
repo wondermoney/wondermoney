@@ -1,0 +1,53 @@
+name: budget-planning-phone
+title: Build a budget through category allocation
+steps:
+- on: app
+  open: /en/budgets/wizard
+  do:
+  - wait:
+      for: Who is this budget for?
+  - wait:
+      ms: 1400
+  screen: budget-create
+  landmarks:
+  - Who is this budget for?
+- on: app
+  do:
+  - tap: Continue
+  - wait:
+      for: How many people live in your household?
+  - wait:
+      ms: 1400
+  screen: budget-household
+  landmarks:
+  - How many people live in your household?
+- on: app
+  do:
+  - tap: Continue
+  - wait:
+      for: From your household, how many dependents do you have?
+  - wait:
+      ms: 1400
+  screen: budget-dependents
+  landmarks:
+  - From your household, how many dependents do you have?
+- on: app
+  do:
+  - tap: Continue
+  - wait:
+      for: What is your total household income?
+  - wait:
+      ms: 1400
+  screen: budget-income
+  landmarks:
+  - What is your total household income?
+- on: app
+  do:
+  - tap: Continue
+  - wait:
+      for: How much are you spending?
+  - wait:
+      ms: 1400
+  screen: budget-categories
+  landmarks:
+  - How much are you spending?

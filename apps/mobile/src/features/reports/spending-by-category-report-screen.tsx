@@ -1,3 +1,5 @@
+import { answerReport } from '@wondermoney/shared/first-answer'
+import { type ComponentRef, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
@@ -11,6 +13,8 @@ import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
+import { ReportAnswer } from './report-answer'
+import type { ReportFilters } from './reports-contract'
 import type { ReportDatePreset } from './report-date-presets'
 import { ReportFiltersBar } from './report-filters-bar'
 import type { ReportCategoryMarks } from './report-filter-options'
@@ -38,6 +42,7 @@ export type SpendingByCategoryReportViewState =
   | { status: 'loaded'; report: SpendingByCategoryReportViewModel; refreshing?: boolean; completeness?: AmountsCompleteness }
 
 export type SpendingByCategoryReportBodyProps = {
+  filters?: ReportFilters
   state: SpendingByCategoryReportViewState
   currencyCode: string | null
   categoryMarks?: ReportCategoryMarks
@@ -59,7 +64,8 @@ export type SpendingByCategoryReportScreenProps = SpendingByCategoryReportBodyPr
  * less is the good direction), then the top 12 categories with their icons, each bar drawn to the
  * largest one's scale, the rest folded into "Other".
  */
-export function SpendingByCategoryReportBody({ state, currencyCode, categoryMarks, exportState, onExport, onRefresh }: SpendingByCategoryReportBodyProps) {
+export function SpendingByCategoryReportBody({ filters, state, currencyCode, categoryMarks, exportState, onExport, onRefresh }: SpendingByCategoryReportBodyProps) {
+  const list = useRef<ComponentRef<typeof View>>(null)
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -79,6 +85,7 @@ export function SpendingByCategoryReportBody({ state, currencyCode, categoryMark
     content = <ReportSectionFailure invalid={state.status === 'invalid-response'} onRetry={onRefresh} />
   } else {
     const { report } = state
+    const answer = filters && !state.refreshing && answerReport(filters, report.total, currencyCode, state.completeness?.isComplete)
     summary = (
       <>
         <View accessible accessibilityLabel={`${t('reports.spendingByCategory.total')}, ${money(report.total)}`} style={styles.figure}>
@@ -98,7 +105,8 @@ export function SpendingByCategoryReportBody({ state, currencyCode, categoryMark
     content = report.bars.length === 0 ? (
       <ReportEmptyState description={t('reports.spendingByCategory.emptyMessage')} icon="pie-chart" title={t('reports.spendingByCategory.emptyTitle')} />
     ) : (
-      <View style={styles.list}>
+      <View style={styles.list} ref={list} collapsable={!answer}>
+        {answer && <ReportAnswer list={list} report={answer} />}
         {report.bars.map((bar) => {
           const name = categoryName(bar.name, categoryMarks?.get(bar.key)?.isSystemCategory)
           return (
@@ -135,7 +143,7 @@ export function SpendingByCategoryReportScreen({ state, preset, currencyCode, fi
       onRefresh={onRefresh}
       refreshing={Boolean(state.status === 'loaded' && state.refreshing)}
     >
-      <SpendingByCategoryReportBody categoryMarks={filterOptions.categoryMarks} currencyCode={currencyCode} exportState={exportState} onExport={onExport} onRefresh={onRefresh} state={state} />
+      <SpendingByCategoryReportBody filters={filterState.filters} categoryMarks={filterOptions.categoryMarks} currencyCode={currencyCode} exportState={exportState} onExport={onExport} onRefresh={onRefresh} state={state} />
     </ReportStandalonePage>
   )
 }

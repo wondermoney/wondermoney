@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { GoalReachedNotice } from "@/components/activation/MilestoneNotice";
 import DebtStrategySection from "@/components/goals/DebtStrategySection";
 import GoalCard from "@/components/goals/GoalCard";
+import { GoalContribution } from "@/components/goals/GoalContribution";
 import GoalCreateDialog from "@/components/goals/GoalCreateDialog";
 import GoalsEmptyState from "@/components/goals/GoalsEmptyState";
 import GoalsLead from "@/components/goals/GoalsLead";
@@ -28,10 +29,17 @@ import type { Goal } from "@/lib/api/goals/types";
 import useGoals from "@/lib/api/goals/useGoals";
 import useRestoreGoal from "@/lib/api/goals/useRestoreGoal";
 import { goalsForView } from "@/lib/goals/view";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 
 import GoalsSkeleton from "./loading";
 
-function ArchivedGoalCard({ goal }: { goal: Goal }) {
+function ArchivedGoalCard({
+  goal,
+  canWrite,
+}: {
+  goal: Goal;
+  canWrite: boolean;
+}) {
   const t = useTranslations();
   const mutation = useRestoreGoal(goal.goalKey);
 
@@ -55,30 +63,34 @@ function ArchivedGoalCard({ goal }: { goal: Goal }) {
       <div className="min-w-0 flex-1 opacity-60">
         <GoalCard goal={goal} />
       </div>
-      <Button
-        variant="outline"
-        size="sm"
-        className="shrink-0"
-        onClick={restore}
-        disabled={mutation.isPending}
-      >
-        <RotateCcw className="size-4" aria-hidden="true" />
-        {t("goals.restore")}
-      </Button>
+      {canWrite && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="shrink-0"
+          onClick={restore}
+          disabled={mutation.isPending}
+        >
+          <RotateCcw className="size-4" aria-hidden="true" />
+          {t("goals.restore")}
+        </Button>
+      )}
     </div>
   );
 }
 
 export function GoalsClient() {
   const t = useTranslations();
+  const { canWrite } = useHouseholdWriteAccess();
   const searchParams = useSearchParams();
   const [createGoalOpen, setCreateGoalOpen] = useState(searchParams.get("create") === "true");
   const [showAchieved, setShowAchieved] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
-  const { data, error, isError, isLoading, refetch } = useGoals({
+  const query = useGoals({
     includeArchived: true,
   });
 
+  const { data, error, isError, isLoading, refetch } = query;
   const openCreateGoal = () => setCreateGoalOpen(true);
 
   if (isLoading) return <GoalsSkeleton />;
@@ -95,7 +107,9 @@ export function GoalsClient() {
 
   return (
     <div className="flex flex-col gap-8 sm:gap-12">
-      <GoalCreateDialog isOpen={createGoalOpen} setOpen={setCreateGoalOpen} />
+      {canWrite && (
+        <GoalCreateDialog isOpen={createGoalOpen} setOpen={setCreateGoalOpen} />
+      )}
 
       <div className="flex flex-col gap-4 sm:gap-6">
         <PageHeader
@@ -130,20 +144,26 @@ export function GoalsClient() {
                     </DropdownMenuCheckboxItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <ToolbarAction
-                  label={t("goals.create")}
-                  icon={<Plus className="size-4" aria-hidden="true" />}
-                  onClick={openCreateGoal}
-                />
+                {canWrite && (
+                  <ToolbarAction
+                    label={t("goals.create")}
+                    icon={<Plus className="size-4" aria-hidden="true" />}
+                    onClick={openCreateGoal}
+                  />
+                )}
               </>
             ) : null
           }
         />
         <GoalsLead goals={activeGoals} />
+        {canWrite &&
+          activeGoals.some(
+            (goal) => goal.type === "save_up" && goal.status === "active",
+          ) && <GoalContribution goals={query} />}
       </div>
 
       {allGoals.length === 0 ? (
-        <GoalsEmptyState onCreateGoal={openCreateGoal} />
+        <GoalsEmptyState onCreateGoal={canWrite ? openCreateGoal : undefined} />
       ) : goals.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t("goals.no-active")}</p>
       ) : (
@@ -169,7 +189,7 @@ export function GoalsClient() {
             <ul className="divide-border divide-y">
               {archivedGoals.map((goal) => (
                 <li key={goal.goalKey}>
-                  <ArchivedGoalCard goal={goal} />
+                  <ArchivedGoalCard goal={goal} canWrite={canWrite} />
                 </li>
               ))}
             </ul>

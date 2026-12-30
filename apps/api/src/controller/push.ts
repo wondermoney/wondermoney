@@ -1,7 +1,9 @@
 import type { Request, Response } from 'express';
 
+import { DI } from '@app/database/di';
 import { zParse } from '@app/validators/parser';
 import { authedUser } from '@middleware/authed-context';
+import { weeklyRegistration } from '@service/home-progress/weekly-reminder';
 import { pushDeviceService } from '@service/push/push-device.service';
 import { queuePushNotification } from '@service/push/push-notifier';
 import { pushPreferenceService } from '@service/push/push-preference.service';
@@ -9,7 +11,7 @@ import { ConflictError, UnauthorizedError } from '@utils/errors';
 import { patchPushPreferencesSchema, registerPushDeviceSchema, unregisterPushDeviceSchema } from '@validators/push';
 
 /** Push needs a real sign-in session: the device ends with it. A personal API token has none. */
-function sessionIdOf(req: Request): string {
+export function sessionIdOf(req: Request): string {
   const id = req.authUser?.session.id;
   if (!id || id.startsWith('api-token:')) throw new UnauthorizedError('Push devices need a signed-in session');
   return id;
@@ -38,14 +40,18 @@ export async function unregisterPushDevice(req: Request, res: Response) {
 /** `GET /v1/user/me/push-preferences` — the push categories, each off until turned on. */
 export async function getPushPreferences(req: Request, res: Response) {
   const user = authedUser(req);
-  return res.json(await pushPreferenceService.getForAppuser(user.appuserKey));
+  const preferences = await pushPreferenceService.getForAppuser(user.appuserKey);
+  const weekly = await weeklyRegistration(DI.em, user.appuserKey, req.authUser?.session.id);
+  return res.json(weekly ? { ...preferences, weeklyReview: true } : preferences);
 }
 
 /** `PATCH /v1/user/me/push-preferences` — turns categories on or off and answers them all. */
 export async function patchPushPreferences(req: Request, res: Response) {
   const user = authedUser(req);
   const { body } = await zParse(patchPushPreferencesSchema, req);
-  return res.json(await pushPreferenceService.patchForAppuser(user.appuserKey, body));
+  const preferences = await pushPreferenceService.patchForAppuser(user.appuserKey, body);
+  const weekly = await weeklyRegistration(DI.em, user.appuserKey, req.authUser?.session.id);
+  return res.json(weekly ? { ...preferences, weeklyReview: true } : preferences);
 }
 
 /** `POST /v1/user/me/push-test` — send a test notification to every phone the person registered. */

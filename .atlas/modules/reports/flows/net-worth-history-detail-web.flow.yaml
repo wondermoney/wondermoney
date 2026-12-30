@@ -1,0 +1,14 @@
+name: net-worth-history-detail-web
+title: Read the Net worth over time report
+steps:
+- on: app
+  open: /en/reports
+  do:
+  - wait: { for: Money in less money out in this period, timeout: 25000 }
+  - wait: { for: Liabilities, timeout: 25000 }
+  - scroll: { to: Net worth over time }
+  - wait: { ms: 1400 }
+  screen: net-worth-history
+  landmarks:
+  - Net worth over time
+  - Liabilities

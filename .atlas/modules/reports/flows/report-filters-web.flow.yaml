@@ -1,0 +1,22 @@
+name: report-filters-web
+title: Filter spending and cash flow
+steps:
+- on: app
+  open: /en/reports
+  do:
+  - wait: { for: Money in less money out in this period, timeout: 25000 }
+  - wait: { ms: 1400 }
+  screen: reports
+  landmarks:
+  - Cash flow
+  - Money in less money out in this period
+- on: app
+  do:
+  - tap: Filters
+  - wait:
+      for: All merchants
+  - wait:
+      ms: 1400
+  screen: report-options
+  landmarks:
+  - All merchants

@@ -1,0 +1,9 @@
+name: consent-guard
+title: Open the OAuth consent page while signed out
+steps:
+  - on: app
+    open: /en/oauth/consent
+    do:
+      - wait: { for: Sign in with a passkey, timeout: 30000 }
+    screen: protected-consent
+    landmarks: [Continue, Sign in with a passkey]

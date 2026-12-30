@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
+import { renderToString } from "react-dom/server";
 import { afterEach, test, vi } from "vitest";
 
 import type { ReportFilters, ReportResponse, SpendingByCategoryRow, SpendingByCategoryTotals } from "@/lib/api/reports/types";
@@ -28,6 +29,9 @@ vi.mock("@/lib/api/reports/spendingByCategory", () => ({
 }));
 vi.mock("@/lib/api/category/useCategories", () => ({
   default: () => ({ data: { categories: [] } }),
+}));
+vi.mock("@/lib/api/user-preferences/useUserPreferences", () => ({
+  default: () => ({ data: { previewFeatures: false } }),
 }));
 vi.mock("@/components/reports/filters/useReportFilters", () => ({
   useReportFilters: () => ({ filters: state.dates }),
@@ -163,6 +167,30 @@ test("requests a separate whole day when the selected period is one day", () => 
     filters.fromDate === new Date(2026, 2, 28).toISOString() &&
     filters.toDate === new Date(2026, 2, 28, 23, 59, 59, 999).toISOString(),
   ));
+});
+
+test("the spending link uses the viewer's calendar after hydrating server markup", () => {
+  state.response = respond([groceries], 0);
+  const report = (
+    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+      <SpendingByCategoryReport />
+    </NextIntlClientProvider>
+  );
+  const container = document.body.appendChild(document.createElement("div"));
+  container.innerHTML = renderToString(report);
+  const viewer = {
+    fromDate: "2026-06-30T23:00:00.000Z",
+    toDate: "2026-07-31T22:59:59.999Z",
+    timezone: "Europe/Lisbon",
+  };
+  state.dates = viewer;
+  render(report, { container, hydrate: true });
+
+  const link = screen.getByRole("link", { name: /See the transactions behind this total/ });
+  const url = new URL(link.getAttribute("href") ?? "", "https://app.example");
+  assert.equal(url.searchParams.get("fromDate"), viewer.fromDate);
+  assert.equal(url.searchParams.get("toDate"), viewer.toDate);
+  assert.equal(url.searchParams.get("timezone"), viewer.timezone);
 });
 
 test("the total opens the list of the money out it adds up", () => {

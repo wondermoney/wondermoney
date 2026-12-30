@@ -1,4 +1,77 @@
 {
+  "weeklyReminder": {
+    "title": "Promemoria settimanali",
+    "when": "Il lunedì alle 09:00, ora di Lisbona, solo se hai una settimana da rivedere. La schermata di blocco non mostra importi.",
+    "emailOn": "La tua email settimanale è attiva.",
+    "emailOff": "La tua email settimanale è disattivata.",
+    "on": "I promemoria sono attivi su questo telefono.",
+    "other": "I promemoria sono attivi sul telefono che hai scelto.",
+    "enable": "Ricevi promemoria settimanali",
+    "disable": "Disattiva promemoria",
+    "dismiss": "Non ora",
+    "manage": "Gestisci email",
+    "denied": "Consenti le notifiche nelle impostazioni del telefono e riprova.",
+    "permission": "Apri impostazioni del telefono",
+    "unavailable": "Non è stato possibile registrare questo telefono. Riprova più tardi.",
+    "error": "Non è stato possibile confermare la modifica. Riprova."
+  },
+  "weeklySummary": {
+    "title": "Revisione settimanale",
+    "invitation": "La tua settimana è pronta.",
+    "review": "Rivedi la mia settimana",
+    "skip": "Salta questa settimana",
+    "reopen": "Riapri questa settimana",
+    "finish": "Completa la revisione",
+    "back": "Indietro",
+    "done": "Sei in pari.",
+    "gap": "Hai saltato questa settimana.",
+    "counts": "Le revisioni precedenti contano ancora.",
+    "view": "Vedi riepilogo",
+    "history": "Cronologia delle revisioni",
+    "older": "Mostra le revisioni precedenti",
+    "finished": "Completata",
+    "skipped": "Saltata",
+    "ready": "Pronta",
+    "numbers": "La tua settimana in cifre",
+    "hidden": "Mostra gli importi per rivedere la tua settimana.",
+    "changes": "Questo riepilogo usa i pagamenti visibili oggi. Le modifiche possono cambiare il totale.",
+    "removed": "Questi pagamenti non sono più disponibili. La cronologia delle revisioni è salvata.",
+    "error": "Impossibile aggiornare la revisione. Riprova.",
+    "more": "in più rispetto a",
+    "less": "in meno rispetto a",
+    "same": "Come nel periodo",
+    "next": "Torna lunedì prossimo per vedere i nuovi movimenti.",
+    "close": "Chiudi riepilogo",
+    "completed_one": "{{count}} revisione",
+    "completed_other": "{{count}} revisioni"
+  },
+  "firstAnswer": {
+    "title": "Il tuo primo report delle spese",
+    "question": "Dove sono finiti i miei soldi?",
+    "see": "Vedi le mie spese",
+    "later": "Più tardi",
+    "done": "Fine",
+    "back": "Torna alle spese",
+    "resume": "Riprendi la configurazione delle spese",
+    "add": "Vedi movimenti",
+    "history": "Scegli un mese nei report",
+    "waiting": "Aggiungi o importa un pagamento per vedere le tue spese. Il saldo iniziale mostra quanto hai.",
+    "updating": "Aggiornamento dei movimenti in corso. Torna quando saranno pronti.",
+    "incomplete": "Alcune spese non sono disponibili. Controlla i conti e i tassi di cambio.",
+    "retry": "Riprova",
+    "error": "Impossibile aggiornare il report. I tuoi progressi sono salvati.",
+    "complete": "Configurazione completata",
+    "total": "Spese registrate",
+    "accounts": "Tutti i conti visibili",
+    "more": "Mostra tutte le categorie",
+    "less": "Mostra meno categorie",
+    "payment": "Pagamento",
+    "toggle": "Mostra configurazione delle spese e revisioni settimanali nella Home",
+    "show": "Mostra gli importi per vedere il report delle spese.",
+    "details": "Vedi pagamenti",
+    "payments_one": "{{count}} pagamento",
+    "payments_other": "{{count}} pagamenti"
+  },
   "milestones": {
     "first_budget": "Primo budget salvato. Puoi modificare il piano quando vuoi.",
     "goal_reached": "Obiettivo raggiunto — archivialo o fissa il prossimo traguardo."
@@ -598,6 +671,7 @@
     "latest": {
       "reviewSummary_one": "{{count}} transazione da controllare · {{amount}} in totale",
       "reviewSummary_other": "{{count}} transazioni da controllare · {{amount}} in totale",
+      "weekly": "Controllo settimanale. Verifica una transazione in sospeso.",
       "catchUp": "Riprendi da dove avevi lasciato. Inizia controllando una transazione in sospeso.",
       "notNow": "Non ora",
       "reviewNow": "Controlla ora",
@@ -817,6 +891,11 @@
     }
   },
   "accountForecast": {
+    "shortfall": "Il saldo potrebbe scendere sotto zero il {{date}}",
+    "estimate": "Le spese o le entrate non registrate possono cambiare questa stima.",
+    "review": "Controlla i pagamenti",
+    "through": "Pagamenti fino al {{date}}",
+    "dismiss": "Ignora",
     "lowPoint": "Punto più basso nei prossimi {{days}} giorni",
     "unavailable": "Non ci sono ancora abbastanza dati per una previsione su questo conto.",
     "next": "Prossimi pagamenti previsti",
@@ -1887,6 +1966,12 @@
     },
     "monthlyEstimate": "Totale mensile stimato",
     "estimateHint": "Include i pagamenti confermati e quelli rilevati con alta affidabilità",
+    "chargeChanged": "L’importo del pagamento è cambiato",
+    "latestCharge": "Ultimo pagamento",
+    "previousCharge": "Pagamento precedente",
+    "viewSeries": "Vedi serie",
+    "dismissChange": "Nascondi modifica",
+    "expectedCharge": "Importo previsto",
     "reviewActionLabel": "Controlla i pagamenti ricorrenti rilevati",
     "needsReviewTitle": "Da controllare",
     "notRecurring": "Non ricorrente",
@@ -2038,7 +2123,7 @@
     "create": "Crea categoria",
     "edit": "Modifica",
     "editNamed": "Modifica {{name}}",
-    "writeBlocked": "Le modifiche alle categorie sono sospese mentre viene controllato il risultato di una richiesta precedente.",
+    "writeBlocked": "Le modifiche alle categorie sono in pausa mentre viene controllato il risultato di una richiesta precedente.",
     "demoWriteBlocked": "I profili demo sono in sola lettura. Le modifiche alle categorie non sono disponibili per questo accesso.",
     "subcategories_one": "{{count}} sottocategoria",
     "subcategories_other": "{{count}} sottocategorie",
@@ -3395,6 +3480,17 @@
     }
   },
   "goals": {
+    "contribution": {
+      "review": "Rivedi contributo",
+      "dismiss": "Nascondi per questo mese",
+      "monthly": "Manca questo mese",
+      "remaining": "Mancante al traguardo",
+      "available": "Disponibile da assegnare",
+      "why": "L’anteprima usa il minore dei tre importi. Puoi ridurlo per lasciare spazio ad altre spese.",
+      "reserve": "L’assegnazione riserva denaro in WonderMoney. Non viene effettuato alcun bonifico.",
+      "stale": "Rivedi gli importi aggiornati prima di assegnare denaro.",
+      "limit": "Inserisci un importo fino a {{amount}}."
+    },
     "title": "Obiettivi",
     "create": "Crea obiettivo",
     "previewEmergency": "Fondo di emergenza",
@@ -3741,7 +3837,7 @@
       "6M": "6 mesi",
       "YTD": "Da inizio anno",
       "1Y": "1 anno",
-      "ALL": "Sempre"
+      "ALL": "Da sempre"
     },
     "addTransaction": "Aggiungi transazione",
     "selectPortfolio": "Seleziona portafoglio",
@@ -3862,7 +3958,7 @@
   "portfolioSettings": {
     "delete": "Elimina portafoglio",
     "deleteConfirm": "Eliminare {{name}}?",
-    "deleteDescription": "Il portafoglio e le sue transazioni vengono rimossi dalle viste del nucleo familiare, compreso lo storico del patrimonio netto. Il conto collegato viene mantenuto.",
+    "deleteDescription": "Il portafoglio e le sue transazioni vengono rimossi dalle viste della famiglia, compreso lo storico del patrimonio netto. Il conto collegato viene mantenuto.",
     "deleteFailed": "Impossibile eliminare il portafoglio. Riprova.",
     "back": "Torna al portafoglio",
     "title": "Impostazioni del portafoglio",
@@ -3870,14 +3966,14 @@
     "name": "Nome del portafoglio",
     "description": "Descrizione",
     "blankDescription": "Lascia vuota la descrizione per rimuoverla",
-    "benchmarkSymbol": "Ticker del benchmark",
+    "benchmarkSymbol": "Ticker di riferimento",
     "blankBenchmark": "Lascia vuoto per rimuovere il confronto con il benchmark",
     "benchmarkCleared": "Rimuovi il benchmark attuale",
     "excluded": "Escludi dalla dashboard aggregata",
     "excludedHelper": "Esclude questo portafoglio dai totali, dalle posizioni e dai grafici di tutti i portafogli insieme. La sua pagina e il tuo patrimonio netto continuano a includerlo.",
     "allocation": {
       "heading": "Allocazione obiettivo",
-      "helper": "Imposta le percentuali obiettivo per ogni classe di attività. Il totale non deve per forza arrivare al 100%.",
+      "helper": "Imposta le percentuali obiettivo per ogni classe di attivo. Il totale non deve per forza arrivare al 100%.",
       "presets": {
         "conservative": "Prudente",
         "balanced": "Bilanciato",
@@ -4373,9 +4469,9 @@
       "turnOff": "Disattiva l'autenticazione a due fattori",
       "turningOff": "Disattivazione…",
       "setupHeading": "Scansiona o inserisci questa chiave",
-      "setupHelper": "Aggiungi questa chiave alla tua app di autenticazione, poi inserisci il codice di 6 cifre che genera.",
+      "setupHelper": "Aggiungi questa chiave alla tua app di autenticazione, poi inserisci il codice a 6 cifre che genera.",
       "secretLabel": "Chiave di configurazione",
-      "codeLabel": "Codice di 6 cifre",
+      "codeLabel": "Codice a 6 cifre",
       "codePlaceholder": "123456",
       "confirm": "Conferma il codice",
       "confirming": "Conferma in corso…",
@@ -4385,7 +4481,7 @@
       "noPasswordOnServer": "Per attivare o disattivare l'autenticazione a due fattori serve una password dell'account, e questo server non usa password: accedi tramite la tua organizzazione o il tuo provider. Cerca un secondo passaggio nelle impostazioni di quel provider.",
       "demoReadOnly": "I profili demo sono in sola lettura. L'autenticazione a due fattori non può essere modificata.",
       "errors": {
-        "validation": "Inserisci il codice di 6 cifre della tua app di autenticazione.",
+        "validation": "Inserisci il codice a 6 cifre della tua app di autenticazione.",
         "invalidCode": "Il codice non è corretto. Riprova.",
         "invalidPassword": "Password non valida",
         "sessionNotFresh": "Esci e accedi di nuovo prima di modificare l'autenticazione a due fattori.",
@@ -4404,7 +4500,7 @@
     "acknowledge": "Ho capito che questa operazione elimina definitivamente il mio account e non si può annullare",
     "deleteAction": "Elimina l'account definitivamente",
     "deleting": "Eliminazione dell'account…",
-    "deleteTotpLabel": "Codice dell'autenticatore",
+    "deleteTotpLabel": "Codice dell'app di autenticazione",
     "deleteTotpHint": "Dalla tua app di autenticazione, perché hai attiva l'autenticazione a due fattori.",
     "deleteStaleSessionTitle": "Prima accedi di nuovo",
     "signInAgain": "Accedi di nuovo",
@@ -4415,13 +4511,13 @@
       "mfa": "Per eliminare l'account serve l'autenticazione a più fattori.",
       "cancelled": "L'eliminazione dell'account è stata annullata. Il tuo account non è cambiato.",
       "session-not-fresh": "Per sicurezza, eliminare il tuo account richiede un accesso recente. Accedi di nuovo ora e WonderMoney ti riporterà qui.",
-      "totp-required": "Inserisci il codice dell'autenticatore per continuare.",
-      "invalid-totp": "Quel codice dell'autenticatore non è valido. Inserisci quello attuale.",
+      "totp-required": "Inserisci il codice dell'app di autenticazione per continuare.",
+      "invalid-totp": "Quel codice dell'app di autenticazione non è valido. Inserisci quello attuale.",
       "rate-limited": "Troppi tentativi. Attendi qualche minuto e riprova."
     },
     "passkeys": {
       "heading": "Passkey",
-      "helper": "Accedi con l'impronta digitale, il volto o il PIN del dispositivo invece della password. L'accesso con passkey non richiede il codice di autenticazione.",
+      "helper": "Accedi con l'impronta digitale, il volto o il PIN del dispositivo invece della password. L'accesso con passkey non richiede il codice dell'app di autenticazione.",
       "loading": "Caricamento delle passkey…",
       "loadFailed": "Non è stato possibile caricare le tue passkey. Riprova più tardi.",
       "retry": "Riprova",
@@ -4434,7 +4530,7 @@
       "adding": "Aggiunta in corso…",
       "added": "Passkey aggiunta.",
       "unsupported": "Qui questo dispositivo non può usare le passkey. Puoi aggiungerne una dalla web app.",
-      "totpLabel": "Codice dell'autenticatore",
+      "totpLabel": "Codice dell'app di autenticazione",
       "totpHint": "Dalla tua app di autenticazione, perché hai attiva l'autenticazione a due fattori.",
       "delete": "Elimina",
       "deleteNamed": "Elimina {{name}}",
@@ -4461,7 +4557,7 @@
       "detail": "Viene inviata al massimo un'email sul budget al giorno."
     },
     "weeklyInsights": {
-      "title": "Approfondimenti settimanali",
+      "title": "Riepilogo settimanale",
       "description": "Ricevi ogni lunedì un riepilogo oggettivo dell'ultima settimana completa.",
       "detail": "Quando è disponibile, include un contesto utile su spese, categorie e budget."
     },
@@ -4496,10 +4592,10 @@
       "detail": "Ognuna viene inviata una sola volta, tranne l'ultima, che arriva al massimo una volta ogni sei mesi."
     },
     "marketingOptOut": {
-      "title": "Annulla l'iscrizione a tutte le email di marketing",
-      "description": "Disattiva in un colpo solo tutte le email facoltative qui sopra. Puoi riattivarle in qualsiasi momento.",
-      "toggleOnLabel": "Annulla l'iscrizione a tutte le email di marketing",
-      "toggleOffLabel": "Iscriviti di nuovo alle email di marketing"
+      "title": "Metti in pausa tutte le email facoltative",
+      "description": "Metti in pausa le email facoltative elencate qui sopra, incluse le notifiche su budget, riepiloghi e connessioni bancarie. I messaggi di accesso e sicurezza vengono comunque inviati. Puoi riattivare le email facoltative in qualsiasi momento.",
+      "toggleOnLabel": "Metti in pausa tutte le email facoltative",
+      "toggleOffLabel": "Riattiva le email facoltative"
     },
     "dataContext": "Le email usano le informazioni sulle transazioni disponibili al momento. Puoi cambiare queste scelte in qualsiasi momento.",
     "status": {
@@ -4509,7 +4605,7 @@
     },
     "pauseReason": {
       "delivery": "Non riusciamo a inviare queste email all'indirizzo del tuo account. Verifica che sia un indirizzo email valido.",
-      "marketingOptOut": "Questa preferenza è attiva, ma hai annullato l'iscrizione a tutte le email di marketing.",
+      "marketingOptOut": "Questa preferenza è attiva, ma tutte le email facoltative sono in pausa.",
       "generic": "Questa preferenza è attiva, ma l'invio delle email è al momento in pausa."
     },
     "toggleOnLabel": "Attiva {{name}}",
@@ -4583,8 +4679,8 @@
         "description": "Prova un’opzione o torna più tardi."
       },
       "viewer": {
-        "title": "Il tuo nucleo familiare",
-        "description": "Puoi vedere le finanze del tuo nucleo familiare. Un membro con permessi di modifica può aggiungere conti.",
+        "title": "La tua famiglia",
+        "description": "Puoi vedere le finanze della tua famiglia. Un membro con permessi di modifica può aggiungere conti.",
         "cta": "Vai alla Home"
       },
       "connect": {
@@ -4902,15 +4998,15 @@
       "credentialRequired": {
         "sharedUnavailable": "La connessione bancaria condivisa di questo server copre una sola famiglia, quindi la tua ha bisogno di una chiave propria."
       },
-      "activated": "La tua chiave Enable Banking è attiva. Scegli la tua banca per collegarla.",
+      "activated": "La tua chiave Enable Banking è attiva.",
       "guidance": {
         "firstBank": {
           "title": "Scegli la banca che hai collegato su Enable Banking",
-          "message": "La tua applicazione Enable Banking condivide solo i conti collegati a essa. Scegli la banca che hai collegato quando l'hai attivata. Per un'altra banca, apri la tua applicazione su Enable Banking, scegli “Link accounts”, poi torna qui."
+          "message": "Per un'altra banca, collegala prima lì con “Link accounts”."
         },
         "moreBanks": {
           "title": "Prima collega la banca su Enable Banking",
-          "message": "La tua applicazione Enable Banking condivide solo i conti collegati a essa. Prima di scegliere una nuova banca, o un nuovo conto in una banca che usi già, apri la tua applicazione su Enable Banking, scegli “Link accounts” e collegalo lì. Già fatto? Scegli la tua banca."
+          "message": "Apri lì la tua applicazione e scegli “Link accounts”. Già fatto? Scegli la tua banca."
         },
         "open": "Apri Enable Banking"
       }
@@ -4944,50 +5040,48 @@
     },
     "keySetup": {
       "heading": "Configura la sincronizzazione bancaria",
-      "helper": "Registra una volta sola la tua applicazione gratuita di Enable Banking. WonderMoney crea la chiave e la conserva cifrata su questo server; non la vedi mai.",
       "stepOf": "Passaggio {{number}} di {{total}}",
       "steps": {
-        "sign_in": "Accedi a Enable Banking",
+        "sign_in": "Crea un account gratuito su Enable Banking",
         "create_application": "Crea l'applicazione",
         "activate": "Attivala collegando i conti",
         "application_id": "Incolla l'ID dell'applicazione",
         "done": "Scegli la tua banca"
       },
-      "continue": "Continua",
       "previous": "Indietro",
       "openHint": {
         "ios": "Apre Enable Banking in Safari",
         "android": "Apre Enable Banking in una scheda del browser"
       },
       "signIn": {
-        "body": "Enable Banking collega la tua banca a WonderMoney, in sola lettura. Inserisci lì la tua email: ti invia un link per accedere, senza password da creare.",
-        "why": "Prima di collegare una banca, crea un account gratuito su Enable Banking, separato dal tuo account WonderMoney, e un'applicazione per uso personale. Le banche condividono i dati solo con applicazioni registrate.",
-        "mailHint": "Apri il link dell'email su questo telefono, poi torna qui.",
-        "open": "Apri Enable Banking"
+        "body": "Inserisci lì la tua email, poi apri su questo telefono il link che ricevi.",
+        "why": "Le banche condividono i dati solo con applicazioni registrate. Enable Banking registra la tua, gratis e in sola lettura.",
+        "open": "Apri Enable Banking",
+        "done": "Ho effettuato l'accesso"
       },
       "create": {
-        "certificateIntro": "WonderMoney crea la chiave e ti dà il suo certificato, la metà pubblica, da registrare con la tua applicazione.",
+        "certificateIntro": "Prima WonderMoney crea un certificato. Enable Banking lo usa per riconoscere la tua applicazione.",
         "createCertificate": "Crea certificato",
         "recreate": "Crea un nuovo certificato",
         "replaceTitle": "Creare un nuovo certificato?",
         "replaceMessage": "Il certificato che hai già registrato su Enable Banking smetterà di funzionare. Dovrai registrare anche quello nuovo nella tua applicazione lì.",
         "replaceConfirm": "Crea un nuovo certificato",
         "pendingNotice": "Un certificato è in attesa fino al {{date}}, ma questo server non può mostrarlo di nuovo. Se non l'hai registrato su Enable Banking, creane uno nuovo.",
-        "waitingSame": "Questo certificato attende l'ID dell'applicazione fino al {{date}}. Se l'hai già registrato su Enable Banking, continua.",
         "copyCertificate": "Copia certificato",
         "shareCertificate": "Condividi certificato",
         "shareTitle": "Certificato Enable Banking",
         "shareFailed": "Impossibile aprire la condivisione. Copia il certificato invece.",
-        "certificateHint": "Su un telefono copiare funziona meglio: incolla il certificato in “Public certificate in PEM format” su Enable Banking. Condividilo per salvarlo in File o inviarlo a un computer.",
-        "productionTitle": "Scegli Production",
-        "productionMessage": "Imposta Environment su Production. Un'applicazione Sandbox non raggiunge mai una banca reale.",
-        "formIntro": "Su Enable Banking, apri “API applications” e scorri fino a “Add a new application”. Copia ogni valore nel campo con lo stesso nome: con Production scelto, il modulo li richiede tutti.",
-        "keyChoice": "Al passo 2 del modulo, scegli “Generate outside the browser and import public certificate”. Salta i comandi OpenSSL, incolla il certificato in “Public certificate in PEM format”, poi seleziona “Register”.",
-        "openControlPanel": "Apri il Control Panel",
+        "productionMessage": "Scegli questa opzione. Sandbox non raggiunge mai una banca reale.",
+        "formIntro": "Su Enable Banking, apri “API applications” e cerca “Add a new application”. Copia questi dati nel modulo.",
         "switchHint": {
-          "ios": "Enable Banking si apre in Safari. Passa da Safari a WonderMoney per copiare ogni valore: il modulo resta come l’hai lasciato.",
-          "android": "Enable Banking si apre in una scheda del browser. Per incollare il valore successivo, torna qui a copiarlo, poi rientra in quella scheda dalle app recenti: il modulo resta lì."
-        }
+          "ios": "Il modulo resta aperto in Safari mentre copi.",
+          "android": "Il modulo resta aperto tra le app recenti mentre copi."
+        },
+        "keyChoiceLabel": "Passo 2 del modulo",
+        "keyChoiceHint": "Scegli questa opzione e salta i comandi OpenSSL.",
+        "copyCertificateFailed": "Impossibile copiare. Condividi il certificato da “Altre opzioni”.",
+        "register": "Poi seleziona “Register” nel modulo.",
+        "done": "L'ho registrata"
       },
       "fields": {
         "environment": "Ambiente",
@@ -4997,22 +5091,22 @@
         "description": "Application description",
         "gdprEmail": "Email for data protection matters",
         "privacyUrl": "Privacy URL of the application",
-        "termsUrl": "Terms URL of the application",
-        "gdprEmailHint": "La tua email: l'applicazione è tua."
+        "termsUrl": "Terms URL of the application"
       },
       "copyValue": "Copia {{field}}",
       "copied": "Copiato.",
       "copyFailed": "Impossibile copiare. Tieni premuto il valore per copiarlo.",
       "activate": {
-        "body": "Nella pagina dell'applicazione su Enable Banking, scegli “Activate by linking accounts” e collega uno dei tuoi conti bancari. Così si attiva per il tuo uso personale.",
-        "warning": "Non “Request activation”: è per le aziende e richiede verifiche aziendali.",
+        "body": "Nella pagina della tua applicazione, scegli “Activate by linking accounts” e collega uno dei tuoi conti bancari.",
+        "warning": "Non “Request activation”: quella è per le aziende.",
         "refused": {
           "title": "Enable Banking ha rifiutato questa applicazione. Di solito significa che:",
           "unfinished": "L'attivazione non è ancora completata.",
           "requested": "È stato scelto “Request activation” invece di “Activate by linking accounts”.",
           "linking": "Il collegamento del tuo conto bancario è ancora in corso presso la banca.",
           "then": "Completa il collegamento del conto in Enable Banking. L’ID è ancora qui. Puoi controllarlo e riprovare."
-        }
+        },
+        "done": "Ho collegato un conto"
       },
       "troubleshooting": {
         "title": "La chiave è ancora in attesa di attivazione",
@@ -5023,7 +5117,7 @@
         "import": "Importa invece un estratto conto"
       },
       "applicationId": {
-        "body": "Copia l'ID dell'applicazione dalla sua pagina su Enable Banking, poi incollalo qui.",
+        "body": "Copialo dalla pagina della tua applicazione su Enable Banking.",
         "label": "ID dell'applicazione",
         "placeholder": "es. 6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab",
         "paste": "Incolla",
@@ -5037,7 +5131,6 @@
           "production": "Sia l'applicazione Production che hai attivato collegando i conti.",
           "pem": "Se il browser ha scaricato un file .pem quando hai registrato l'applicazione, usa quella chiave. Non dovrai collegare di nuovo la banca."
         },
-        "waiting": "Il certificato attende il suo ID dell'applicazione fino al {{date}}.",
         "submit": "Attiva",
         "submitting": "Attivazione…",
         "retrying": "Enable Banking sta ancora preparando la tua applicazione. Nuovo tentativo in corso…",
@@ -5057,7 +5150,7 @@
         "invalid": "Questa non sembra una chiave privata. Incolla tutto il contenuto del file .pem di Enable Banking, comprese le righe BEGIN e END.",
         "notFound": "Enable Banking non riconosce questo ID dell'applicazione con questa chiave. Controlla che il file .pem sia quello di questa applicazione."
       },
-      "totpLabel": "Codice dell'autenticatore",
+      "totpLabel": "Codice dell'app di autenticazione",
       "totpHint": "Dalla tua app di autenticazione, perché hai attiva l'autenticazione a due fattori.",
       "revisit": "Vai al passaggio {{number}}: {{title}}",
       "signInAgain": "Accedi di nuovo",
@@ -5067,8 +5160,8 @@
         "notActivated": "Questa applicazione non è ancora attiva. Scegli “Activate by linking accounts”, collega uno dei tuoi conti bancari e riprova.",
         "refused": "Enable Banking ha rifiutato questa chiave. Controlla che l'applicazione sia attivata con “Activate by linking accounts”, poi riprova.",
         "pendingMissing": "Questo certificato è scaduto o è stato sostituito. Crea un nuovo certificato e registralo di nuovo.",
-        "totpRequired": "Inserisci il codice dell'autenticatore per continuare.",
-        "invalidTotp": "Quel codice dell'autenticatore non è valido. Inserisci quello attuale.",
+        "totpRequired": "Inserisci il codice dell'app di autenticazione per continuare.",
+        "invalidTotp": "Quel codice dell'app di autenticazione non è valido. Inserisci quello attuale.",
         "sessionNotFresh": "Per sicurezza, accedi di nuovo prima di configurare la tua chiave.",
         "rateLimited": "Troppi tentativi. Attendi qualche minuto e riprova.",
         "demo": "Questa azione non è disponibile in modalità demo.",
@@ -5087,31 +5180,28 @@
         "failed": "Impossibile caricare i valori da inserire su Enable Banking. Controlla la connessione e riprova.",
         "missing": "Questo server non ha inviato i valori da inserire su Enable Banking. Riprova o chiedi a chi lo gestisce."
       },
-      "handoff": {
-        "signInReturn": "Enable Banking si apre fuori da WonderMoney. Dopo aver aperto il link di accesso ricevuto via email su questo telefono, torna a questa configurazione e continua con Crea l'applicazione.",
-        "createReturn": "Crea l'applicazione su Enable Banking, poi torna qui e continua con l'attivazione. Tieni aperta questa configurazione per copiare i valori e il certificato.",
-        "activateReturn": "Completa il collegamento del tuo conto su Enable Banking per attivare l'applicazione. Poi torna su WonderMoney, continua con ID applicazione e incolla l'ID dalla pagina dell'applicazione.",
-        "resume": "Puoi chiudere questa configurazione e riaprire Collega una banca per continuare. Un certificato salvato resta disponibile fino alla scadenza."
-      },
       "import": {
         "action": "Importa un estratto conto",
-        "hint": "Non serve una chiave bancaria: carica un file esportato dalla tua banca. Puoi collegare una banca in seguito."
+        "hint": "Carica un file della tua banca. Non serve una chiave."
       },
       "manual": {
         "action": "Aggiungi un conto manualmente",
-        "hint": "Inizia con un saldo da aggiornare a mano, poi importa un estratto conto o aggiungi transazioni. Puoi collegare una banca in seguito."
+        "hint": "Inizia con un saldo da aggiornare a mano."
       },
       "computer": {
         "action": "Completa da computer",
-        "hint": "Puoi fare tutti i passaggi su questo telefono. Se preferisci usare un computer, inviati un link a questo passaggio.",
         "shareTitle": "Completa la configurazione della tua chiave bancaria",
         "failed": "Impossibile aprire la condivisione. Puoi continuare qui, oppure aprire WonderMoney in un browser e proseguire dalla Home.",
         "emailAction": "Inviami un link per completare da computer",
-        "emailHint": "Solo se preferisci: puoi fare tutti i passaggi su questo telefono.",
         "sent": "Inviato a {{email}}. Accedi con lo stesso account per riprendere da questo passaggio o continua qui.",
         "emailRateLimited": "Hai già chiesto questa email più volte. Riprova più tardi, condividi il link o continua qui.",
         "emailFailed": "Impossibile inviare l'email. Riprova, condividi il link o continua qui.",
         "shareInstead": "Condividi il link"
+      },
+      "options": {
+        "action": "Altre opzioni",
+        "resume": "Puoi chiudere questa configurazione e continuare più tardi.",
+        "keptUntil": "Il tuo certificato viene conservato fino al {{date}}."
       }
     },
     "existingAccountOffers": {
@@ -5604,6 +5694,28 @@
     }
   },
   "reports": {
+    "spendingVsNormal": {
+      "title": "Spese rispetto alla norma",
+      "subtitle": "Dove sono andati i soldi questo mese e quali categorie sono state sopra o sotto la loro norma degli ultimi tre mesi.",
+      "month": "Mese",
+      "spent": "Speso",
+      "normal": "Norma",
+      "change": "Variazione rispetto alla norma",
+      "noBaseline": "Nessun riferimento",
+      "baselineTooSmall": "Troppo piccola per un confronto",
+      "noData": {
+        "title": "Nessuna spesa questo mese",
+        "description": "Prova un altro mese o verifica che i conti siano collegati."
+      }
+    },
+    "monthReview": {
+      "title": "Riepilogo mensile · {{month}}",
+      "higher": "Le spese sono aumentate rispetto a {{month}}.",
+      "lower": "Le spese sono diminuite rispetto a {{month}}.",
+      "same": "Le spese sono rimaste invariate rispetto a {{month}}.",
+      "open": "Vedi report mensile",
+      "dismiss": "Nascondi riepilogo mensile"
+    },
     "back": "Torna ai Report",
     "errorTitle": "Impossibile caricare questo report",
     "errorMessage": "Controlla la connessione e riprova",
@@ -6067,6 +6179,8 @@
     "transactionUnavailable": "Dettagli della transazione non disponibili"
   },
   "installments": {
+    "edit": "Modifica",
+    "editTitle": "Modifica piano rateale",
     "title": "Rate",
     "badgeLabel": "Rata {{number}} di {{total}}",
     "transactionDetail": "Rata",
@@ -6377,9 +6491,9 @@
     "empty": "Nessuna modifica in sospeso. Quando l'assistente o un client MCP propone una modifica, la trovi qui.",
     "aiHidden": "Le funzionalità IA sono nascoste per il tuo account. Riattivale in Impostazioni › Aspetto per vedere le modifiche proposte.",
     "apply": "Applica",
-    "dismiss": "Ignora",
+    "dismiss": "Scarta",
     "applyNamed": "Applica: {{title}}",
-    "dismissNamed": "Ignora: {{title}}",
+    "dismissNamed": "Scarta: {{title}}",
     "expires": "Scade il {{date}}",
     "untitledTransaction": "Transazione",
     "unavailable_one": "Non è possibile mostrare {{count}} altra transazione: non puoi più vederla.",
@@ -6469,6 +6583,18 @@
     "accountDefaultUnnamed": "Predefinito del conto",
     "jointTitle": "Conto cointestato",
     "jointHelper": "Le sue spese contano come Condiviso. Non cambia chi può vederlo."
+  },
+  "budgetReview": {
+    "helper": "Inserisci l’importo per ogni occorrenza. Le spese registrate restano invariate.",
+    "review": "Rivedi il piano",
+    "spending": "Vedi transazioni",
+    "dismiss": "Nascondi per questo mese",
+    "spent": "Speso finora",
+    "available": "Disponibile questo mese",
+    "preview": "Anteprima di questo mese",
+    "remaining": "Residuo della categoria",
+    "total": "Totale pianificato",
+    "gap": "Oltre le entrate"
   },
   "budgetPage": {
     "leftLine": "da spendere a {{month}}",

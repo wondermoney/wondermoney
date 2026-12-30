@@ -1,5 +1,6 @@
+import type { Contribution } from '@wondermoney/shared/goal-contribution'
 import type { TFunction } from 'i18next'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, BackHandler, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 
@@ -102,7 +103,7 @@ export function GoalDetailScreen(props: GoalDetailScreenProps) {
 }
 
 type ReserveAction = 'assign' | 'move-out'
-type ReserveFailure = GoalWriteFailure | 'validation' | 'insufficient-reserve'
+type ReserveFailure = 'limit' | GoalWriteFailure | 'validation' | 'insufficient-reserve'
 type OpenSheet = null | 'assign' | 'move-out' | 'edit' | 'manage'
 
 /**
@@ -204,7 +205,7 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
             {goal.editable ? (
               <View style={styles.actionRow}>
                 <Button disabled={mutationDisabled} label={t('goalDetail.assignMoney')} onPress={() => setSheet('assign')} style={styles.flex} />
-                <Button disabled={mutationDisabled} label={t('goalDetail.moveMoneyOut')} onPress={() => setSheet('move-out')} style={styles.flex} variant="secondary" />
+                <Button disabled={mutationDisabled || goal.availableAmount <= 0} label={t('goalDetail.moveMoneyOut')} onPress={() => setSheet('move-out')} style={styles.flex} variant="secondary" />
               </View>
             ) : null}
           </View>
@@ -253,8 +254,7 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
                 pending={mutationPending}
                 disabled={mutationDisabled}
                 isGoalWriteBlocked={isGoalWriteBlocked}
-                onAssign={onAssign}
-                onMoveOut={onMoveOut}
+                onWrite={sheet === 'assign' ? onAssign : onMoveOut}
                 onCancel={() => setSheet(null)}
                 onSuccess={(message) => { setAnnouncement(message); setSheet(null) }}
               />
@@ -333,58 +333,72 @@ function classifyReserveFailure(error: unknown, action: ReserveAction): ReserveF
   return classifyGoalWriteFailure(error)
 }
 
-function ReserveEditor({ action, goal, locale, pending, disabled, isGoalWriteBlocked, onAssign, onMoveOut, onCancel, onSuccess }: {
+export function ReserveEditor({ action, goal, locale, pending, disabled, isGoalWriteBlocked, onWrite, onCancel, onSuccess, review }: {
   action: ReserveAction
-  goal: GoalDetailViewModel
+  goal: Pick<GoalDetailViewModel, 'name' | 'currencyCode'> & { availableAmount?: number }
+  review?: Contribution
   locale: string
   pending: boolean
   disabled: boolean
   isGoalWriteBlocked: GoalDetailScreenProps['isGoalWriteBlocked']
-  onAssign: GoalDetailScreenProps['onAssign']
-  onMoveOut: GoalDetailScreenProps['onMoveOut']
+  onWrite: GoalDetailScreenProps['onAssign']
   onCancel: () => void
   onSuccess: (announcement: string) => void
 }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
-  const [amountInput, setAmountInput] = useState('')
+  const [amountInput, setAmountInput] = useState(() => review ? formatNumberInput(review.amount, locale) : '')
+  const alertOpen = useRef(false)
+  const active = useRef(false)
+  useEffect(() => {
+    active.current = true
+    return () => { active.current = false }
+  }, [])
   const [confirming, setConfirming] = useState(false)
   const [failure, setFailure] = useState<ReserveFailure | null>(null)
 
   const requestConfirmation = () => {
-    if (disabled || confirming) return
+    if (disabled || confirming || alertOpen.current) return
     const amount = parseLocalizedGoalMoney(amountInput, locale)
     if (amount === null) { setFailure('validation'); return }
-    if (action === 'move-out' && amount > goal.availableAmount) { setFailure('insufficient-reserve'); return }
+    if (review && amount > review.amount) { setFailure('limit'); return }
+    if (action === 'move-out' && amount > (goal.availableAmount ?? 0)) { setFailure('insufficient-reserve'); return }
     const frozen = { action, amount }
-    const formattedAmount = formatMoney(frozen.amount, { locale, currency: goal.currencyCode })
+    const formattedAmount = formatMoney(frozen.amount, { locale, currency: goal.currencyCode, maximumFractionDigits: review ? 4 : undefined })
+    alertOpen.current = true
+    const cancel = () => { alertOpen.current = false; setConfirming(false) }
     setFailure(null)
     setConfirming(true)
     Alert.alert(
       t(`goalDetail.reserve.confirm.${frozen.action}.title`, { goal: goal.name }),
       t(`goalDetail.reserve.confirm.${frozen.action}.message`, { goal: goal.name, amount: formattedAmount }),
       [
-        { text: t('common.cancel'), style: 'cancel', onPress: () => setConfirming(false) },
+        { text: t('common.cancel'), style: 'cancel', onPress: cancel },
         { text: t(`goalDetail.reserve.${frozen.action}`), onPress: () => {
+          if (!alertOpen.current || !active.current) return
+          alertOpen.current = false
           if (isGoalWriteBlocked()) { setConfirming(false); return }
-          const write = frozen.action === 'assign' ? onAssign : onMoveOut
-          void write(frozen.amount).then(() => {
+          void onWrite(frozen.amount).then(() => {
             setAmountInput('')
             setFailure(null)
             onSuccess(t(`goalDetail.reserve.success.${frozen.action}`, { amount: formattedAmount, goal: goal.name }))
           }).catch((error) => setFailure(classifyReserveFailure(error, frozen.action))).finally(() => setConfirming(false))
         } },
       ],
-      { cancelable: true, onDismiss: () => setConfirming(false) },
+      { cancelable: true, onDismiss: cancel },
     )
   }
 
   return (
     <View style={styles.form}>
-      <Text tone="muted" variant="meta">{t('goalDetail.reserve.helper')}</Text>
-      {action === 'move-out' ? <LeadStat label={t('goals.available')} text={formatMoney(goal.availableAmount, { locale, currency: goal.currencyCode })} /> : null}
-      {failure ? <Notice tone="destructive" title={t(`goalDetail.reserve.failures.${failure}`)} /> : null}
-      <Field label={t('goalDetail.reserve.amount')} hint={t('goalDetail.reserve.amountHint', { currency: goal.currencyCode })} value={amountInput} onChange={(value) => { setAmountInput(value); setFailure(null) }} editable={!disabled && !confirming} money invalid={failure === 'validation' || failure === 'insufficient-reserve'} />
+      {review ? <Text variant="bodyStrong">{review.name}</Text> : null}
+      <Text tone="muted" variant="meta">{t(review ? 'goals.contribution.reserve' : 'goalDetail.reserve.helper')}</Text>
+      {review ? <LeadStat label={t('goals.contribution.available')} text={formatMoney(review.available, { locale, currency: goal.currencyCode, maximumFractionDigits: 4 })} /> : null}
+      {action === 'move-out' && goal.availableAmount !== undefined ? <LeadStat label={t('goals.available')} text={formatMoney(goal.availableAmount, { locale, currency: goal.currencyCode })} /> : null}
+      {failure ? <Notice tone="destructive" title={failure === 'limit' && review
+        ? t('goals.contribution.limit', { amount: formatMoney(review.amount, { locale, currency: goal.currencyCode }) })
+        : t(`goalDetail.reserve.failures.${failure}`)} /> : null}
+      <Field label={t('goalDetail.reserve.amount')} hint={t('goalDetail.reserve.amountHint', { currency: goal.currencyCode })} value={amountInput} onChange={(value) => { setAmountInput(value); setFailure(null) }} editable={!disabled && !confirming} money invalid={failure === 'validation' || failure === 'insufficient-reserve' || failure === 'limit'} />
       <View style={styles.formActions}>
         <Button
           block

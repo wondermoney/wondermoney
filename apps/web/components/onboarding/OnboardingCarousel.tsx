@@ -23,6 +23,8 @@ export type OnboardingSlide = {
 interface OnboardingCarouselProps {
   slides: OnboardingSlide[];
   onComplete: () => void;
+  onNext?: () => void;
+  ref?: React.Ref<HTMLDivElement>;
   nextLabel: string;
   completeLabel: string;
 }
@@ -30,6 +32,8 @@ interface OnboardingCarouselProps {
 export function OnboardingCarousel({
   slides,
   onComplete,
+  onNext,
+  ref,
   nextLabel,
   completeLabel,
 }: OnboardingCarouselProps) {
@@ -65,12 +69,13 @@ export function OnboardingCarousel({
     if (isLastSlide) {
       onComplete();
     } else {
+      if (api?.canScrollNext()) onNext?.();
       api?.scrollNext();
     }
   }
 
   return (
-    <div className="px-4 py-2 md:px-0">
+    <div ref={ref} className="px-4 py-2 md:px-0">
       <Carousel setApi={setApi}>
         <CarouselContent>
           {slides.map((slide, index) => (

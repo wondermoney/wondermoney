@@ -1,0 +1,28 @@
+name: property
+title: Review a property and its valuation
+steps:
+- on: app
+  open: /assets
+  screen: assets
+  landmarks:
+  - Add asset
+- on: app
+  open: /assets/3
+  screen: asset-detail
+  landmarks:
+  - Update value
+- on: app
+  open: /assets/3/value
+  screen: asset-valuation
+  landmarks:
+  - Update value
+- on: app
+  open: /assets
+  screen: asset-entry
+  landmarks:
+  - Add asset
+- on: app
+  open: /assets/create
+  screen: asset-create
+  landmarks:
+  - Add asset

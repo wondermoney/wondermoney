@@ -1,0 +1,18 @@
+debt:
+  title: Review outstanding debt and start a loan
+  fixture: owner
+  screens:
+    - loans
+    - loan-detail
+    - loan-entry
+    - loan-create
+  flows:
+    web: debt-web
+  sources:
+    - apps/web/components/loan
+    - apps/mobile/src/features/loans
+    - apps/web/app/[locale]/(full-layout)/loans/page.tsx
+    - apps/mobile/src/app/(app)/loans/index.tsx
+    - apps/web/app/[locale]/(full-layout)/loans/[loanId]/page.tsx
+    - apps/mobile/src/app/(app)/loans/[loanId].tsx
+    - apps/mobile/src/app/(app)/loans/create.tsx

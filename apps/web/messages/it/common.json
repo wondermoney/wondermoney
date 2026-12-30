@@ -315,7 +315,7 @@
   "passwords-match-error": "Le password non coincidono",
   "password-too-short": "Usa almeno {min} caratteri.",
   "enter-otp": "Inserisci qui sotto il codice della tua app di autenticazione:",
-  "asset-class": "Classe di attivi / Nome del fondo",
+  "asset-class": "Classe di attivo / Nome del fondo",
   "chart-1m": "Grafico 1 m",
   "ter": "TER",
   "weight-%": "Peso %",
@@ -382,9 +382,9 @@
   "deleting-account": "Eliminazione dell'account…",
   "delete-wondermoney-account-sign-in-again": "Per sicurezza, eliminare il tuo account richiede un accesso recente. Tornerai subito qui.",
   "delete-wondermoney-account-sign-in-again-action": "Accedi di nuovo",
-  "delete-wondermoney-account-totp": "Codice dell'autenticatore",
-  "delete-wondermoney-account-error-totp-required": "Inserisci il codice dell'autenticatore per continuare.",
-  "delete-wondermoney-account-error-invalid-totp": "Questo codice dell'autenticatore non è valido.",
+  "delete-wondermoney-account-totp": "Codice dell'app di autenticazione",
+  "delete-wondermoney-account-error-totp-required": "Inserisci il codice dell'app di autenticazione per continuare.",
+  "delete-wondermoney-account-error-invalid-totp": "Questo codice dell'app di autenticazione non è valido.",
   "privacy-data-sharing-title": "Condivisione dei dati bancari",
   "privacy-data-sharing-description": "WonderMoney accede alle tue banche collegate in sola lettura: non può spostare denaro né modificare dati. Rivedi, rinnova o revoca l'accesso da Connessioni.",
   "privacy-data-sharing-cta": "Gestisci connessioni",
@@ -899,7 +899,7 @@
   "portfolio-import-resolution-reason-label": "Motivo della risoluzione",
   "portfolio-import-resolution-reason-no-exchange-currency-match": "Nessuna corrispondenza di borsa e valuta",
   "portfolio-import-resolution-reason-profile-isin-mismatch": "ISIN del profilo non corrispondente",
-  "portfolio-import-resolution-reason-no-recent-price-history": "Nessuno storico prezzi recente",
+  "portfolio-import-resolution-reason-no-recent-price-history": "Nessuno storico recente dei prezzi",
   "portfolio-import-resolution-reason-openfigi-only-candidates": "Candidati solo da OpenFIGI",
   "portfolio-import-resolution-reason-provider-error": "Errore del fornitore",
   "portfolio-import-reason-unknown": "Motivo della risoluzione non disponibile",
@@ -911,7 +911,7 @@
   "portfolio-import-candidate-rejected-reason": "Motivo del rifiuto",
   "portfolio-import-rejected-reason-no-exchange-currency-match": "Nessuna corrispondenza di borsa e valuta",
   "portfolio-import-rejected-reason-profile-isin-mismatch": "ISIN del profilo non corrispondente",
-  "portfolio-import-rejected-reason-no-recent-price-history": "Nessuno storico prezzi recente",
+  "portfolio-import-rejected-reason-no-recent-price-history": "Nessuno storico recente dei prezzi",
   "portfolio-import-rejected-reason-openfigi-only-candidates": "Candidati solo da OpenFIGI",
   "portfolio-import-rejected-reason-provider-error": "Errore del fornitore",
   "portfolio-import-rejected-reason-unknown": "Motivo del rifiuto non disponibile",
@@ -1254,7 +1254,7 @@
   "account-sync-bank-issue-action": "Collega di nuovo il conto",
   "alert-click-review-transactions": "Fai clic qui per controllarle.",
   "alert-processing-account-data-budget": "Stiamo elaborando i dati del tuo conto, attendi un momento.",
-  "deposit": "Deposito",
+  "deposit": "Versamento",
   "withdrawal": "Prelievo",
   "settings": "Impostazioni",
   "initial-balance": "Saldo iniziale",
@@ -1286,7 +1286,7 @@
   "transaction-type-CARD_CREDIT": "Accredito su carta",
   "transaction-type-CHARGE": "Addebito",
   "transaction-type-CHARGE_REFUND": "Rimborso di addebito",
-  "transaction-type-DEPOSIT": "Deposito",
+  "transaction-type-DEPOSIT": "Versamento",
   "transaction-type-EXCHANGE": "Cambio valuta",
   "transaction-type-FEE": "Commissione",
   "transaction-type-LOAN": "Prestito",
@@ -1304,7 +1304,7 @@
   "financial-transaction-type-BUY": "Acquisto",
   "financial-transaction-type-SELL": "Vendita",
   "financial-transaction-type-DIVIDEND": "Dividendo",
-  "financial-transaction-type-DEPOSIT": "Deposito",
+  "financial-transaction-type-DEPOSIT": "Versamento",
   "financial-transaction-type-WITHDRAWAL": "Prelievo",
   "financial-transaction-type-OFFER": "Offerta",
   "ocr-process-ongoing": "Estrazione dei dati in corso, ci vorrà poco...",
@@ -1353,8 +1353,8 @@
   "portfolio-currency-help": "Imposta la valuta di visualizzazione",
   "portfolio-currency-help-label": "Scopri di più sulla valuta del portafoglio",
   "edit-category": "Modifica categoria",
-  "add-category": "Aggiungi categoria",
-  "add-new-category": "Aggiungi una nuova categoria",
+  "add-category": "Crea categoria",
+  "add-new-category": "Crea una nuova categoria",
   "no-category-found": "Nessuna categoria trovata",
   "search-category": "Cerca categorie",
   "top-categories": "Categorie principali",
@@ -1689,7 +1689,7 @@
   "budget-starter-category-business-tools": "Strumenti di lavoro",
   "budget-starter-category-professional-services": "Servizi professionali",
   "budget-advanced-category-editing": "Modifica avanzata delle categorie",
-  "budget-advanced-category-editing-description": "Rivedi prima le categorie suggerite. Apri questa sezione solo se ti serve aggiungere ora una categoria personalizzata.",
+  "budget-advanced-category-editing-description": "Rivedi prima le categorie suggerite. Apri questa sezione solo se ti serve creare ora una categoria personalizzata.",
   "budget-show-advanced-category-options": "Mostra opzioni avanzate",
   "budget-hide-advanced-category-options": "Nascondi opzioni avanzate",
   "opening-balance-optional-hint": "Facoltativo. Lascia vuoto per iniziare da zero. Usa un saldo negativo per i debiti.",
@@ -2333,7 +2333,7 @@
   "portfolio-benchmark-symbol-hint": "Usato per il confronto con il benchmark di questo portafoglio. Lascia vuoto per usare SPY. I portafogli combinati usano SPY.",
   "delete-portfolio": "Elimina portafoglio",
   "delete-portfolio-confirm": "Eliminare {name}?",
-  "delete-portfolio-description": "Il portafoglio e le sue transazioni vengono rimossi dalle viste del nucleo familiare, compreso lo storico del patrimonio netto. Il conto collegato viene mantenuto.",
+  "delete-portfolio-description": "Il portafoglio e le sue transazioni vengono rimossi dalle viste della famiglia, compreso lo storico del patrimonio netto. Il conto collegato viene mantenuto.",
   "portfolio-settings": "Impostazioni del portafoglio",
   "cost-basis-method": "Metodo del prezzo di carico",
   "cost-basis-fifo": "FIFO (prima i lotti più vecchi)",
@@ -2427,6 +2427,17 @@
   "got-it": "Ho capito",
   "demo-mode-restricted": "Alcune azioni sono limitate in questa modalità.",
   "goals": {
+    "contribution": {
+      "review": "Rivedi contributo",
+      "dismiss": "Nascondi per questo mese",
+      "monthly": "Manca questo mese",
+      "remaining": "Mancante al traguardo",
+      "available": "Disponibile da assegnare",
+      "why": "L’anteprima usa il minore dei tre importi. Puoi ridurlo per lasciare spazio ad altre spese.",
+      "reserve": "L’assegnazione riserva denaro in WonderMoney. Non viene effettuato alcun bonifico.",
+      "stale": "Rivedi gli importi aggiornati prima di assegnare denaro.",
+      "limit": "Inserisci un importo fino a {amount}."
+    },
     "type-label": "Tipo di obiettivo",
     "type-save_up": "Risparmia",
     "type-save_up-hint": "Metti da parte denaro per raggiungere un traguardo.",
@@ -2645,21 +2656,21 @@
       "detail": "Ognuna viene inviata una sola volta, tranne l'ultima, che arriva al massimo una volta ogni sei mesi."
     },
     "marketingOptOut": {
-      "title": "Sospendi tutte le email facoltative",
-      "description": "Sospendi le email facoltative elencate qui sotto, incluse le notifiche su budget, riepiloghi e connessioni bancarie. I messaggi di accesso e sicurezza vengono comunque inviati. Puoi riattivare le email facoltative in qualsiasi momento.",
-      "toggleOnLabel": "Sospendi tutte le email facoltative",
+      "title": "Metti in pausa tutte le email facoltative",
+      "description": "Metti in pausa le email facoltative elencate qui sotto, incluse le notifiche su budget, riepiloghi e connessioni bancarie. I messaggi di accesso e sicurezza vengono comunque inviati. Puoi riattivare le email facoltative in qualsiasi momento.",
+      "toggleOnLabel": "Metti in pausa tutte le email facoltative",
       "toggleOffLabel": "Riattiva le email facoltative"
     },
     "dataContext": "Le email usano le informazioni sulle transazioni disponibili al momento. Puoi cambiare queste scelte in qualsiasi momento.",
     "status": {
       "active": "Attive",
-      "paused": "Sospese",
+      "paused": "In pausa",
       "off": "Disattivate"
     },
     "pauseReason": {
       "delivery": "Non riusciamo a inviare queste email all'indirizzo del tuo account. Verifica che sia un indirizzo email valido.",
-      "marketingOptOut": "Questa preferenza è attiva, ma tutte le email facoltative sono sospese.",
-      "generic": "Questa preferenza è attiva, ma l'invio delle email è al momento sospeso."
+      "marketingOptOut": "Questa preferenza è attiva, ma tutte le email facoltative sono in pausa.",
+      "generic": "Questa preferenza è attiva, ma l'invio delle email è al momento in pausa."
     },
     "toggleOnLabel": "Attiva {name}",
     "toggleOffLabel": "Disattiva {name}",
@@ -2678,6 +2689,11 @@
     "saveError": "Non è stato possibile confermare questa modifica. Stiamo ricaricando le tue preferenze dal server."
   },
   "forecast": {
+    "shortfall": "Il saldo potrebbe scendere sotto zero il {date}",
+    "estimate": "Le spese o le entrate non registrate possono cambiare questa stima.",
+    "review": "Controlla i pagamenti",
+    "through": "Pagamenti fino al {date}",
+    "dismiss": "Ignora",
     "lowPoint": "Punto più basso nei prossimi {days} giorni",
     "notCounted": "Non incluso nei report",
     "projected": "Previsto",
@@ -2690,6 +2706,12 @@
     "subscriptions": "Abbonamenti",
     "bills": "Bollette",
     "estimateHint": "Include i pagamenti confermati e quelli rilevati con alta affidabilità",
+    "chargeChanged": "L’importo del pagamento è cambiato",
+    "latestCharge": "Ultimo pagamento",
+    "previousCharge": "Pagamento precedente",
+    "viewSeries": "Vedi serie",
+    "dismissChange": "Nascondi modifica",
+    "expectedCharge": "Importo previsto",
     "reviewActionLabel": "Controlla i pagamenti ricorrenti rilevati",
     "monthlyTotal": "Totale mensile",
     "fixedSubscriptions": "Abbonamenti fissi",
@@ -2932,11 +2954,10 @@
       "fieldDataProtectionEmail": "Email for data protection matters",
       "fieldPrivacyUrl": "Privacy URL of the application",
       "fieldTermsUrl": "Terms URL of the application",
-      "dataProtectionEmailHint": "La tua email: l'applicazione è tua.",
       "copyValue": "Copia {field}",
       "applicationIdPlaceholder": "es. 6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab",
       "activate": "Attiva",
-      "totp": "Codice dell'autenticatore",
+      "totp": "Codice dell'app di autenticazione",
       "copied": "Copiato.",
       "copiedShort": "Copiato",
       "copyFailed": "Impossibile copiare. Seleziona il testo e copialo.",
@@ -2945,8 +2966,8 @@
       "errorSandbox": "Questa è un'applicazione Sandbox, che non raggiunge nessuna banca reale. Registra una nuova applicazione con l'ambiente Production.",
       "errorNotActivated": "Questa applicazione non è ancora attiva. Nel Control Panel, scegli \"Activate by linking accounts\", collega uno dei tuoi conti bancari e riprova.",
       "errorPendingMissing": "Questo certificato è scaduto o è stato sostituito. Crea un nuovo certificato e registralo di nuovo.",
-      "errorTotpRequired": "Inserisci il codice dell'autenticatore per continuare.",
-      "errorInvalidTotp": "Questo codice dell'autenticatore non è valido.",
+      "errorTotpRequired": "Inserisci il codice dell'app di autenticazione per continuare.",
+      "errorInvalidTotp": "Questo codice dell'app di autenticazione non è valido.",
       "errorSessionNotFresh": "Per sicurezza, accedi di nuovo prima di configurare la tua chiave.",
       "errorGeneric": "Qualcosa è andato storto. Riprova.",
       "errorUnavailable": "Impossibile raggiungere Enable Banking o questo server. Riprova tra poco."
@@ -2959,20 +2980,18 @@
       "next": "Avanti",
       "signIn": {
         "title": "Accedi a Enable Banking",
-        "why": "Prima di collegare una banca, crea un account gratuito su Enable Banking, separato dal tuo account WonderMoney, e un'applicazione per uso personale. Le banche condividono i dati solo con applicazioni registrate.",
-        "body": "Inserisci la tua email nella pagina di accesso e apri il link che ti invia. Non serve una password.",
+        "why": "Le banche condividono i dati solo con applicazioni registrate. Enable Banking registra la tua, gratis e in sola lettura.",
+        "body": "Inserisci lì la tua email, poi apri il link che ricevi. Non serve una password.",
         "open": "Apri Enable Banking"
       },
       "create": {
         "title": "Crea l'applicazione",
-        "body": "Nel Control Panel, apri “API applications” e scorri fino a “Add a new application”. Compila il modulo dall'alto in basso: questi valori ne seguono l'ordine.",
+        "body": "Apri “API applications” e cerca “Add a new application”. Copia questi valori nel modulo.",
         "environment": "Environment: Production",
-        "environmentWhy": "Non Sandbox. Un'applicazione Sandbox non raggiunge mai una banca reale.",
-        "allFieldsRequired": "Con Production selezionato, il modulo richiede tutti i campi.",
+        "environmentWhy": "Scegli questa opzione. Sandbox non raggiunge mai una banca reale.",
         "certificate": "Certificato pubblico",
-        "certificateHint": "Al passo 2 del modulo, scegli “Generate outside the browser and import public certificate”. Incolla questo certificato in “Public certificate in PEM format”, poi seleziona “Register”.",
+        "certificateHint": "Al passo 2 del modulo, scegli “Generate outside the browser and import public certificate”, incolla questo certificato, poi seleziona “Register”.",
         "waiting": "Un certificato è in attesa fino al {date}, ma questo server non può mostrarlo di nuovo. Se non l'hai registrato su Enable Banking, creane uno nuovo.",
-        "waitingSame": "Questo certificato attende l'ID dell'applicazione fino al {date}. Se l'hai già registrato su Enable Banking, continua.",
         "haveKey": "Ho già una chiave",
         "replace": {
           "title": "Creare un nuovo certificato?",
@@ -2983,18 +3002,15 @@
       },
       "activate": {
         "title": "Attiva l'applicazione",
-        "body": "Dopo l'invio, la pagina dell'applicazione mostra due pulsanti.",
-        "link": "Activate by linking accounts",
-        "linkHint": "Scegli questo e collega uno dei tuoi conti bancari.",
-        "request": "Request activation",
-        "requestHint": "Saltalo: è per le aziende e richiede la verifica aziendale.",
+        "body": "Nella pagina della tua applicazione, scegli “Activate by linking accounts” e collega uno dei tuoi conti bancari.",
         "refused": {
           "title": "Enable Banking ha rifiutato questa applicazione. Di solito significa che:",
           "unfinished": "L'attivazione non è ancora completata.",
           "requested": "È stato scelto \"Request activation\" invece di \"Activate by linking accounts\".",
           "linking": "Il collegamento del tuo conto bancario è ancora in corso presso la banca.",
           "then": "Completa il collegamento del conto in Enable Banking. L’ID è ancora qui. Puoi controllarlo e riprovare."
-        }
+        },
+        "warning": "Non “Request activation”: quella è per le aziende."
       },
       "troubleshooting": {
         "title": "La chiave è ancora in attesa di attivazione",
@@ -3007,7 +3023,6 @@
       "applicationId": {
         "title": "Incolla l'ID dell'applicazione",
         "label": "ID dell'applicazione",
-        "hint": "Si trova in alto nella pagina dell'applicazione.",
         "invalid": "Non sembra un ID dell'applicazione. Copialo dalla pagina dell'applicazione su Enable Banking.",
         "notFound": {
           "title": "Enable Banking non riconosce questo ID dell'applicazione con questo certificato. Controlla che:",
@@ -3024,7 +3039,8 @@
         "revisit": "Vai al passaggio {step}: {title}",
         "pem": "Sembra una chiave o un certificato. Copia l’ID dell’applicazione dalla parte superiore della sua pagina in Enable Banking.",
         "review": "Verifica ID",
-        "retry": "Riprova"
+        "retry": "Riprova",
+        "body": "Copialo dalla pagina della tua applicazione su Enable Banking."
       },
       "done": {
         "title": "La sincronizzazione bancaria è pronta",
@@ -3037,26 +3053,23 @@
         "action": "Accedi di nuovo"
       },
       "handoff": {
-        "openControlPanel": "Apri il pannello di controllo",
-        "signInReturn": "Enable Banking si apre fuori da WonderMoney. Dopo aver aperto il link di accesso ricevuto via email, torna a questa configurazione e continua con Crea l'applicazione.",
-        "createReturn": "Crea l'applicazione su Enable Banking, poi torna qui e continua con l'attivazione. Tieni aperta questa configurazione per copiare i valori e il certificato.",
-        "activateReturn": "Completa il collegamento del tuo conto su Enable Banking per attivare l'applicazione. Poi torna su WonderMoney, continua con ID applicazione e incolla l'ID dalla pagina dell'applicazione.",
-        "applicationIdReturn": "Torna da Enable Banking con l'ID applicazione. Incollalo qui per completare la configurazione, poi scegli la tua banca su WonderMoney.",
-        "resume": "Puoi chiudere questa configurazione e riaprire Collega una banca per continuare. Un certificato salvato resta disponibile fino alla scadenza."
+        "openControlPanel": "Apri il pannello di controllo"
       },
       "import": {
-        "action": "Importa un estratto conto",
-        "hint": "Non serve una chiave bancaria: carica un file esportato dalla tua banca. Puoi collegare una banca in seguito."
+        "action": "Importa un estratto conto"
       },
       "manual": {
-        "action": "Aggiungi un conto manualmente",
-        "hint": "Inizia con un saldo da aggiornare a mano, poi importa un estratto conto o aggiungi transazioni. Puoi collegare una banca in seguito."
+        "action": "Aggiungi un conto manualmente"
       },
       "floating": {
         "open": "Tieni i passaggi in primo piano",
-        "openHint": "Mostra questi passaggi in una piccola finestra che resta sopra Enable Banking mentre compili il suo modulo.",
         "active": "I passaggi sono in una piccola finestra sopra le altre. Chiudila, o riporta qui i passaggi, quando hai finito.",
         "bringBack": "Riporta qui i passaggi"
+      },
+      "options": {
+        "action": "Altre opzioni",
+        "resume": "Puoi chiudere questa configurazione e continuare più tardi.",
+        "keptUntil": "Puoi chiudere questa configurazione e continuare più tardi. Il tuo certificato viene conservato fino al {date}."
       }
     }
   },
@@ -3440,7 +3453,7 @@
   "mobile-devices-revoke-title": "Revocare questo dispositivo?",
   "mobile-devices-revoke-description": "Il dispositivo {name} verrà disconnesso e dovrà scansionare un nuovo codice QR per ricollegarsi.",
   "mobile-devices-revoke-confirm": "Revoca dispositivo",
-  "holding-price-history": "Cronologia prezzi",
+  "holding-price-history": "Storico dei prezzi",
   "holding-price-set": "Imposta prezzo",
   "holding-price-set-title": "Imposta un prezzo",
   "holding-price-edit-title": "Modifica prezzo manuale",
@@ -3451,12 +3464,12 @@
   "holding-price-save": "Salva prezzo",
   "holding-price-remove": "Rimuovi prezzo manuale",
   "holding-price-delete-title": "Rimuovere il prezzo manuale del {date}?",
-  "holding-price-delete-description": "Torna a valere il prezzo di mercato e la cronologia del portafoglio viene ricalcolata da quella data.",
+  "holding-price-delete-description": "Torna a valere il prezzo di mercato e lo storico del portafoglio viene ricalcolato da quella data.",
   "holding-price-delete-confirm": "Rimuovi",
   "holding-price-delete-error": "Impossibile rimuovere il prezzo manuale. Riprova.",
   "holding-price-save-error": "Impossibile salvare il prezzo. Riprova.",
-  "holding-price-history-error": "Impossibile caricare la cronologia prezzi.",
-  "holding-price-history-empty": "Non c'è ancora una cronologia prezzi per questa posizione.",
+  "holding-price-history-error": "Impossibile caricare lo storico dei prezzi.",
+  "holding-price-history-empty": "Non c'è ancora uno storico dei prezzi per questa posizione.",
   "holding-price-no-currency": "Questo titolo non ha una valuta, quindi non è possibile impostarne il prezzo.",
   "holding-price-manual": "Manuale",
   "holding-price-chart-market": "Prezzo",
@@ -3525,6 +3538,7 @@
     "plan-progress": "{paid} di {count} pagate",
     "plan-next": "Prossima: {date}",
     "plan-finished": "Tutte le rate addebitate",
+    "remaining-count": "{count, plural, one {# rata ancora da pagare} other {# rate ancora da pagare}}",
     "plan-remaining": "da pagare",
     "suggestions-title": "Possibili acquisti a rate",
     "suggestions-description": "Queste transazioni sembrano un unico acquisto pagato a rate. Non cambia nulla finché non crei un piano.",
@@ -3667,7 +3681,7 @@
     "save-error": "Impossibile salvare la proprietà. Riprova.",
     "save-invalid": "Le quote devono sommare al 100%."
   },
-  "portfolio-metric-sharpe-basis": "Rendimento e volatilità dall'inizio; tasso di riferimento fisso del 4,5% per tutte le valute.",
+  "portfolio-metric-sharpe-basis": "Rendimento e volatilità da sempre; tasso di riferimento fisso del 4,5% per tutte le valute.",
   "file-uploader-choose-file": "Scegli un file",
   "budgetWizardProgress": {
     "step": "Passaggio {current} di {total} · {name}",
@@ -3684,7 +3698,7 @@
   "summary-less-details": "Meno dettagli",
   "activation-setup-hint": "Completa la configurazione",
   "financial-markets-example-companies": "Aziende da esplorare",
-  "price-history-1m": "Cronologia 1M",
+  "price-history-1m": "Storico 1M",
   "sign-in-steps": {
     "continue": "Continua",
     "change-email": "Usa un'altra email"

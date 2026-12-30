@@ -72,12 +72,6 @@ export type SankeyLayoutResult = {
   totalValue: number;
 };
 
-const KIND_COLUMN: Record<SankeyNodeKind, number> = {
-  income: 0,
-  expense: 1,
-  account: 2,
-};
-
 const CHART_PALETTE: Record<SankeyNodeKind, string> = {
   income: "var(--color-chart-1)",
   expense: "var(--color-chart-2)",
@@ -86,10 +80,6 @@ const CHART_PALETTE: Record<SankeyNodeKind, string> = {
 
 export function resolveNodeColor(node: SankeyNode): string {
   return node.color ?? CHART_PALETTE[node.kind];
-}
-
-function resolveNodeColumn(node: SankeyNode, columns: number): number {
-  return Math.min(KIND_COLUMN[node.kind], columns - 1);
 }
 
 function resolveNodeX(
@@ -135,7 +125,8 @@ export function computeSankeyLayout(
 
   const generator = sankey<D3Input, D3Node, D3Link & SankeyExtraProperties>()
     .nodeId((node) => node.id)
-    .nodeAlign((node) => resolveNodeColumn(node, columns))
+    // Let d3 pack the actual graph depth. With expenses only, an imposed
+    // expense column of 1 would leave column 0 empty and crash the layout.
     .nodeWidth(nodeWidth)
     .nodePadding(nodePadding)
     .extent([

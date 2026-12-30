@@ -1,0 +1,15 @@
+name: report-sankey-detail-web
+title: Read the Cash flow Sankey report
+steps:
+- on: app
+  open: /en/reports
+  do:
+  - wait: { for: Money in less money out in this period, timeout: 25000 }
+  - wait: { for: { id: atlas-sankey-row }, timeout: 25000 }
+  - scroll: { to: Cash flow Sankey }
+  - wait: { for: { id: atlas-sankey-visible } }
+  - wait: { ms: 1400 }
+  screen: report-sankey
+  landmarks:
+  - Cash flow Sankey
+  - { id: atlas-sankey-visible }

@@ -48,6 +48,7 @@ export type InstallmentPlanDetailScreenProps = Readonly<{
   onRetryAccess?: () => void | Promise<void>
   onLogout: () => void | Promise<void>
   /** Delete the plan, after the screen's confirmation. Omitted, deleting is not offered. */
+  onEdit?: () => void
   onDelete?: () => void | Promise<void>
   deleting?: boolean
   deleteFailure?: InstallmentWriteFailure | null
@@ -60,7 +61,7 @@ export type InstallmentPlanDetailScreenProps = Readonly<{
  * installment with its scheduled day, the statement it falls on and its status. Upcoming
  * installments are projections: they are not transactions and no balance counts them.
  */
-export function InstallmentPlanDetailScreen({ state, backHref, onBack, onRetry, onRetryAccess, onLogout, onDelete, deleting = false, deleteFailure = null, linking }: InstallmentPlanDetailScreenProps) {
+export function InstallmentPlanDetailScreen({ state, backHref, onBack, onRetry, onRetryAccess, onLogout, onEdit, onDelete, deleting = false, deleteFailure = null, linking }: InstallmentPlanDetailScreenProps) {
   const { t, i18n } = useTranslation()
   const [menuFor, setMenuFor] = useState<InstallmentDto | null>(null)
   const palette = usePalette()
@@ -116,6 +117,9 @@ export function InstallmentPlanDetailScreen({ state, backHref, onBack, onRetry, 
           <View style={styles.headerBlock}>
             {back}
             <ObjectHeader
+              primaryAction={onEdit ? (
+                <Button label={t('installments.edit')} icon="pencil" variant="outline" onPress={onEdit} disabled={deleting || linking?.pending} />
+              ) : undefined}
               action={onDelete ? (
                 <IconButton accessibilityLabel={t('installments.delete.action')} disabled={deleting} icon="trash" loading={deleting} onPress={confirmDelete} style={styles.overflow} />
               ) : undefined}

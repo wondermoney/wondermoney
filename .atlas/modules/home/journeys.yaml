@@ -1,0 +1,224 @@
+waiting-bank-import:
+  title: Find statement import while the bank key is waiting
+  fixture: waiting-key
+  precondition: Empty Home with a waiting bank key and file storage enabled
+  screens: [waiting-bank-import]
+  flows: { web: waiting-bank-import-web }
+  sources:
+    - apps/web/components/activation/EmptyHome.tsx
+    - apps/web/components/activation/BankKeyWaitingCard.tsx
+    - apps/mobile/src/features/net-worth/bank-key-waiting-card.tsx
+    - apps/mobile/src/features/net-worth/net-worth-screen.tsx
+    - apps/mobile/src/features/accounts/after-account-created.ts
+overview:
+  title: Check balances and find Reports and Settings
+  fixture: owner
+  screens:
+    - home
+    - more
+  flows:
+    web: overview-web
+  sources:
+    - apps/web/components/home-overview
+    - apps/web/components/layout/BottomNav.tsx
+    - apps/web/app/[locale]/(full-layout)/page.tsx
+    - apps/web/app/[locale]/(full-layout)/more
+    - apps/mobile/src/features/net-worth/net-worth-screen.tsx
+    - apps/mobile/src/features/more/more-screen.tsx
+customize:
+  title: Arrange the Home sections
+  fixture: owner
+  screens:
+    - dashboard
+    - customize-home
+  flows:
+    web: customize-web
+  sources:
+    - apps/web/components/home-overview
+    - apps/mobile/src/features/preferences
+    - apps/mobile/src/app/(app)/(tabs)/index.tsx
+    - apps/web/app/[locale]/(full-layout)/page.tsx
+    - apps/mobile/src/app/(app)/home/customize.tsx
+quick-access:
+  title: Use search, privacy and the account menu
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  screens:
+    - nav-start
+    - hidden-balances
+    - user-menu
+    - user-options
+    - search-home
+    - search-dialog
+  sources:
+    - apps/web/components/layout
+    - apps/web/app/[locale]/(full-layout)/page.tsx
+native-navigation:
+  title: Inspect navigation, search and privacy
+  profiles:
+    - ios
+    - android
+  fixture: owner
+  screens:
+    - native-tools
+    - native-concealed
+    - native-visible
+    - native-search
+  sources:
+    - apps/mobile/src/features/navigation
+    - apps/mobile/src/features/more
+    - apps/mobile/src/app/(app)/(tabs)/index.tsx
+return-review:
+  title: Pick up one transaction review on Home
+  fixture: returning
+  precondition: Scoped visit aged 31 days and one editable payment awaiting review
+  screens:
+    - return-review
+  flows:
+    web: return-review-web
+  sources:
+    - apps/web/components/home-overview/ReturnReview.tsx
+    - apps/web/components/home-overview/HomeOverview.tsx
+    - apps/web/components/home-overview/LatestTransactionsSection.tsx
+    - apps/web/components/home-overview/ImportResumeBanner.tsx
+    - apps/web/lib/home/ReturnVisitProvider.tsx
+    - apps/mobile/src/features/net-worth/net-worth-route.tsx
+    - apps/mobile/src/features/net-worth/return-visit-provider.tsx
+    - apps/mobile/src/features/transactions/transaction-import-resume.ts
+    - apps/mobile/src/features/net-worth/return-review.tsx
+    - packages/shared/lib/return-visit
+weekly-review:
+  title: Check one pending transaction this week
+  fixture: weekly
+  precondition: Recent visit, one editable payment awaiting review and no weekly marker
+  screens:
+    - weekly-review
+  flows:
+    web: weekly-review-web
+  sources:
+    - apps/web/components/home-overview/WeeklyReview.tsx
+    - apps/web/components/home-overview/ImportResumeBanner.tsx
+    - apps/mobile/src/features/transactions/transaction-import-resume.ts
+    - apps/web/components/home-overview/HomeOverview.tsx
+    - apps/web/components/home-overview/ReturnReview.tsx
+    - apps/web/components/home-overview/LatestTransactionsSection.tsx
+    - apps/web/lib/home/ReturnVisitProvider.tsx
+    - apps/mobile/src/features/net-worth/net-worth-route.tsx
+    - apps/mobile/src/features/net-worth/return-review.tsx
+    - apps/mobile/src/features/net-worth/return-visit-provider.tsx
+    - packages/shared/lib/return-visit
+privacy-persistence:
+  title: Mask amounts in Appearance and revisit the main sections
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  screens:
+    - privacy-entry
+    - privacy-toggle
+    - masked-home
+    - masked-accounts
+    - masked-payments
+    - masked-recurring
+    - masked-budget
+    - masked-goals
+    - masked-loans
+    - masked-portfolio
+    - masked-reports
+  sources:
+    - apps/web/components/settings
+    - apps/web/components/home-overview
+    - apps/web/components/account
+    - apps/web/components/recurring
+    - apps/web/components/budget
+    - apps/web/components/goals
+    - apps/web/components/loan
+    - apps/web/components/portfolio
+    - apps/web/components/reports
+    - apps/web/app/[locale]/(full-layout)/settings/page.tsx
+    - apps/web/app/[locale]/(full-layout)/page.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/page.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/transactions/page.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/recurring/page.tsx
+    - apps/web/app/[locale]/(full-layout)/budgets/page.tsx
+    - apps/web/app/[locale]/(full-layout)/goals/page.tsx
+    - apps/web/app/[locale]/(full-layout)/loans/page.tsx
+    - apps/web/app/[locale]/(full-layout)/portfolio/page.tsx
+    - apps/web/app/[locale]/(full-layout)/reports/page.tsx
+help:
+  title: Read product changes
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  screens:
+    - faq
+  sources:
+    - apps/web/components/faq
+    - apps/web/app/[locale]/(no-layout)/faq/page.tsx
+setup-checklist:
+  title: Follow the spending goal from Home to budget setup
+  fixture: spending-checklist
+  precondition: Spending goal, posted expenses and no budget with Preview features off
+  screens: [setup-home, setup-expanded, setup-next]
+  flows: { web: setup-checklist-web }
+  sources:
+    - packages/shared/lib/onboarding-goals
+    - apps/web/components/activation/SetupChecklistCard.tsx
+    - apps/mobile/src/features/net-worth/home-sections.tsx
+    - apps/web/app/[locale]/(no-layout)/budgets/wizard
+    - apps/mobile/src/features/budgets/budget-create-screen.tsx
+    - apps/mobile/src/features/net-worth/use-setup-checklist-dismissal.ts
+first-answer:
+  title: See where posted payments went
+  fixture: spending-answer
+  precondition: Writable member with the spending preview, a settled Everyday statement and no first answer
+  screens: [spending-ready, spending-answer, spending-payments]
+  flows: { web: first-answer-web }
+  sources:
+    - packages/shared/lib/first-answer
+    - apps/api/src/services/home-progress
+    - apps/web/components/activation/FirstAnswer.tsx
+    - apps/mobile/src/features/net-worth/first-answer.tsx
+    - apps/web/components/reports/reports/SpendingByCategoryReport.tsx
+    - apps/web/components/reports/sankey/sankey-layout.ts
+    - apps/mobile/src/features/reports/spending-by-category-report-screen.tsx
+    - apps/mobile/src/features/preferences/use-dashboard-layout.ts
+    - apps/mobile/src/features/preferences/use-preview-features.ts
+weekly-spending-summary:
+  title: Review a week of posted spending
+  fixture: spending-week
+  precondition: Previous Lisbon review finished at €82 and latest full week ready at €94
+  screens: [summary-ready, summary-skip, summary-reopened, summary-breakdown, summary-back, summary-complete, summary-history]
+  flows: { web: weekly-spending-summary-web }
+  sources:
+    - packages/shared/lib/first-answer
+    - apps/api/src/services/home-progress/weekly-reviews.ts
+    - apps/web/components/activation/WeeklySummary.tsx
+    - apps/web/components/home-overview/HomeOverview.tsx
+    - apps/mobile/src/features/net-worth/weekly-summary.tsx
+    - apps/mobile/src/features/net-worth/weekly-review-contract.ts
+    - apps/mobile/src/features/net-worth/net-worth-screen.tsx
+    - apps/web/app/[locale]/(full-layout)/reports/page.tsx
+    - apps/mobile/src/features/reports/reports-hub-screen.tsx
+    - apps/mobile/src/app/(app)/weekly-review/[ref].tsx
+    - apps/mobile/src/features/navigation/screen-analytics.ts
+    - apps/mobile/src/app/(app)/_layout.tsx
+    - apps/mobile/src/features/notifications/push-deep-link.ts
+    - apps/mobile/src/features/notifications/use-push-lifecycle.ts
+weekly-reminder-offer:
+  title: Choose a weekly reminder after finishing a review
+  profiles: [ios, android]
+  fixture: review-offer
+  precondition: Finished review with weekly email on, no prior offer and simulated permission on request
+  screens: [reminder-offer, reminder-confirmed]
+  sources:
+    - scripts/qa/fixtures/reminder-metro.cjs
+    - scripts/qa/fixtures/reminder-device.cjs
+    - apps/mobile/src/features/net-worth/weekly-summary.tsx
+    - apps/mobile/src/features/notifications/weekly-reminder.tsx
+    - apps/mobile/src/features/notifications/push-registration.ts
+    - apps/mobile/src/features/notifications/push-contract.ts
+    - apps/mobile/src/lib/push/push-device.ts

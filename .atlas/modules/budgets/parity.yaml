@@ -1,0 +1,130 @@
+budgets:
+  checks:
+    - label: Create budget
+      any:
+        - Create budget
+        - budgets-create
+budget-year:
+  checks:
+    - label: Planned
+      any:
+        - Planned
+    - label: Spent
+      any:
+        - Spent
+budget-month:
+  checks:
+    - label: Planned
+      any:
+        - Planned
+    - label: Spent
+      any:
+        - Spent
+budget-create:
+  checks:
+    - label: Who is this budget for?
+      any:
+        - Who is this budget for?
+  notes:
+    - Continuing from Income writes a budget. Use a fresh user for each profile.
+budget-household:
+  checks:
+    - label: How many people live in your household?
+      any:
+        - How many people live in your household?
+  notes:
+    - Continuing from Income writes a budget. Use a fresh user for each profile.
+budget-dependents:
+  checks:
+    - label: From your household, how many dependents do you have?
+      any:
+        - From your household, how many dependents do you have?
+  notes:
+    - Continuing from Income writes a budget. Use a fresh user for each profile.
+budget-income:
+  checks:
+    - label: What is your total household income?
+      any:
+        - What is your total household income?
+  notes:
+    - Continuing from Income writes a budget. Use a fresh user for each profile.
+budget-categories:
+  checks:
+    - label: How much are you spending?
+      any:
+        - How much are you spending?
+  notes:
+    - Continuing from Income writes a budget. Use a fresh user for each profile.
+budget-actions:
+  checks:
+    - label: Open budget menu
+      any:
+        - budget-menu-2
+      profiles:
+        - desktop
+        - phone
+budget-controls:
+  checks:
+    - label: Edit budget
+      any:
+        - Edit budget
+    - label: Save
+      any:
+        - Save
+        - Save details
+  notes:
+    - Confirm the name, month start day and overspending controls belong to the selected budget.
+budget-overrun:
+  checks:
+    - label: Review plan
+      any:
+        - Review plan
+    - label: View transactions
+      any:
+        - View transactions
+    - label: Dismiss
+      any:
+        - Dismiss for this month
+  notes:
+    - Start with a current writable synthetic budget, visible amounts and an overspent category.
+budget-plan-preview:
+  checks:
+    - label: Preview
+      any:
+        - Preview for this month
+    - label: Total
+      any:
+        - Total planned
+        - budget-review-total
+  notes:
+    - Stop before saving. Check that applying the edit to later months requires an explicit choice.
+create-plan:
+  checks:
+    - label: Create budget
+      any:
+        - Create budget
+budget-accounts:
+  checks:
+    - label: Linked accounts
+      any:
+        - Linked accounts
+budget-new-category:
+  checks:
+    - label: Add existing category
+      any:
+        - Add existing category
+budget-earnings:
+  checks:
+    - label: Add income
+      any:
+        - Add income
+income-create:
+  checks:
+    - label: Save income
+      any:
+        - Save income
+income-edit:
+  checks:
+    - label: Edit income
+      any:
+        - Edit income

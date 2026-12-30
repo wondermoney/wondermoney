@@ -36,7 +36,15 @@ const categorySchema = z.object({
   icon: z.string().nullish(),
 })
 
+const settledCharge = z.object({ amount: finiteMoney.positive(), date: z.iso.datetime() })
+
 export const recurringItemSchema = z.object({
+  chargeChange: z.object({
+    id: z.string().regex(/^[a-f0-9]{64}$/),
+    currency: z.string().regex(/^[A-Z]{3}$/),
+    previous: settledCharge,
+    latest: settledCharge,
+  }).optional().catch(undefined),
   recurringSeriesKey: positiveId,
   type: recurringTypeResponseSchema,
   status: recurringStatusSchema,
@@ -181,6 +189,7 @@ export const recurringDetectionEndpoint = writeEndpoint({
 })
 
 export const recurringItemsEndpoint = readEndpoint({ method: 'GET', path: '/v1/recurring', schema: recurringItemsResponseSchema })
+export const recurringChargesEndpoint = readEndpoint({ method: 'GET', path: '/v1/recurring?includeChargeChanges=true', schema: recurringItemsResponseSchema })
 export const recurringSummaryEndpoint = readEndpoint({ method: 'GET', path: '/v1/recurring/summary', schema: recurringSummarySchema })
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/

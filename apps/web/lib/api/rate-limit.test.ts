@@ -34,6 +34,19 @@ test("detects a 429 by status", () => {
   assert.equal(isRateLimitError(rateLimited({ data: {} }), NOW), true);
 });
 
+test("only the admin API can count down its full fifteen-minute window", () => {
+  for (const [family, expected] of [
+    ["adminApi", 900],
+    ["read", MAX_RATE_LIMIT_RETRY_SECONDS],
+  ] as const) {
+    const error = rateLimited({
+      data: { family },
+      headers: { "Retry-After": "86400" },
+    });
+    assert.equal(getRateLimitInfo(error, NOW)?.retryAfterSeconds, expected);
+  }
+});
+
 test("detects RATE_LIMITED by body code even when the status is rewritten", () => {
   const info = getRateLimitInfo(
     rateLimited({ status: 400, data: { code: RATE_LIMITED_ERROR_CODE } }),

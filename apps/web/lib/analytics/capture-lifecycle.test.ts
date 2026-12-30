@@ -9,6 +9,7 @@ import {
   subscribeToCaptureConsent,
 } from "./capture-lifecycle";
 import { setAnalyticsConsent } from "./consent";
+import { track } from "./track";
 
 const h = vi.hoisted(() => ({
   capture: vi.fn(),
@@ -78,5 +79,21 @@ test("switching accounts discards the old buffer and opt-out drops captures sync
   assert.equal(h.capture.mock.calls.length, 0);
   setAnalyticsConsent("denied");
   captureWhenReady("onboarding_completed", {});
+  assert.equal(h.capture.mock.calls.length, 0);
+});
+
+test("review activity obeys instance, consent and account suppression", () => {
+  const send = () => {
+    track("in_app_nudge_interacted", { nudge: "weekly_review", action: "shown" });
+    track("in_app_nudge_interacted", { nudge: "monthly_review", action: "completed" });
+  };
+  setAnalyticsCaptureContext("account-a", "suppressed");
+  send();
+  setAnalyticsCaptureContext("account-a", "ready");
+  setAnalyticsConsent("denied");
+  send();
+  setAnalyticsConsent("granted");
+  vi.stubEnv("NODE_ENV", "development");
+  send();
   assert.equal(h.capture.mock.calls.length, 0);
 });

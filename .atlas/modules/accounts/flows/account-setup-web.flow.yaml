@@ -1,0 +1,23 @@
+name: account-setup-web
+title: Choose how to add an account
+steps:
+- on: app
+  open: /en/accounts
+  do:
+  - wait:
+      for: Last transactions
+  - wait:
+      ms: 1400
+  screen: add-account-entry
+  landmarks:
+  - Add account
+- on: app
+  do:
+  - tap: Add account
+  - wait:
+      for: Set up bank sync
+  - wait:
+      ms: 1400
+  screen: account-create
+  landmarks:
+  - Set up bank sync

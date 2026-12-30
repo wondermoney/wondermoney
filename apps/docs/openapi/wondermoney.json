@@ -7154,6 +7154,55 @@
               "null"
             ]
           },
+          "chargeChange": {
+            "type": "object",
+            "properties": {
+              "currency": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "latest": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "number"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "date"
+                ]
+              },
+              "previous": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "number"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "date"
+                ]
+              }
+            },
+            "required": [
+              "currency",
+              "id",
+              "latest",
+              "previous"
+            ]
+          },
           "frequency": {
             "type": "string"
           },
@@ -11248,10 +11297,10 @@
                   }
                 }
               ],
-              "description": "Comma-separated merchant keys, at most 50: only those merchants, to name the ones a report link picked. The answer holds every one the caller may see, whatever `limit`; the others (another household's, deleted, or seen only on another member's private account) are left out."
+              "description": "Comma-separated merchant keys, at most 50: only those merchants, to name the ones a report link picked. The answer holds every one the caller may see, whatever `limit`; the others (another household's, deleted, or used only on deleted accounts or other members' private ones) are left out."
             },
             "required": false,
-            "description": "Comma-separated merchant keys, at most 50: only those merchants, to name the ones a report link picked. The answer holds every one the caller may see, whatever `limit`; the others (another household's, deleted, or seen only on another member's private account) are left out.",
+            "description": "Comma-separated merchant keys, at most 50: only those merchants, to name the ones a report link picked. The answer holds every one the caller may see, whatever `limit`; the others (another household's, deleted, or used only on deleted accounts or other members' private ones) are left out.",
             "name": "keys",
             "in": "query"
           },
@@ -25370,6 +25419,18 @@
             },
             "required": false,
             "name": "fromDate",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "includeChargeChanges",
             "in": "query"
           },
           {

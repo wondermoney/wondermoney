@@ -45,6 +45,7 @@ import useGoals from "@/lib/api/goals/useGoals";
 import { useFeature } from "@/lib/api/instance/useInstance";
 import useLoans from "@/lib/api/loan/useLoans";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { usePrivacyMode } from "@/lib/privacy/usePrivacyMode";
 import { useHydrated } from "@/lib/utils/useHydrated";
 
@@ -209,6 +210,7 @@ function PaletteContents({ open }: { open: boolean }) {
   const canImportFiles = useFeature((features) => features.fileStorage);
   const assistantAvailable = useFeature((features) => features.ai.assistant);
 
+  const { canWrite } = useHouseholdWriteAccess();
   const accountsQuery = useAccounts();
   const budgetsQuery = useBudgetsFull();
   const goalsQuery = useGoals();
@@ -247,7 +249,7 @@ function PaletteContents({ open }: { open: boolean }) {
 
   const accounts = accountsQuery.data?.accounts ?? [];
   // Transactions are added and imported only into accounts the person may change.
-  const editableAccounts = writableAccounts(accounts);
+  const editableAccounts = canWrite ? writableAccounts(accounts) : [];
   const budgets = budgetsQuery.data?.budgets ?? [];
   const goals = goalsQuery.data?.goals ?? [];
   const portfolios = portfoliosQuery.data?.portfolios ?? [];
@@ -369,32 +371,35 @@ function PaletteContents({ open }: { open: boolean }) {
       });
     }
   }
+  if (canWrite)
+    actionItems.push(
+      {
+        id: "action:create-budget",
+        group: "actions",
+        label: t("create-budget"),
+        keywords: ["create budget", "new budget", "wizard"],
+        icon: PieChart,
+        // The budgets page's create button routes to the wizard; so does this.
+        run: () => router.push("/budgets/wizard"),
+      },
+      {
+        id: "action:create-goal",
+        group: "actions",
+        label: t("goals.create"),
+        keywords: ["create goal", "new goal"],
+        icon: Target,
+        run: () => setCreateGoalOpen(true),
+      },
+      {
+        id: "action:add-account",
+        group: "actions",
+        label: t("add-account"),
+        keywords: ["add account", "new account", "bank", "link"],
+        icon: Landmark,
+        run: () => setAddAccountOpen(true),
+      },
+    );
   actionItems.push(
-    {
-      id: "action:create-budget",
-      group: "actions",
-      label: t("create-budget"),
-      keywords: ["create budget", "new budget", "wizard"],
-      icon: PieChart,
-      // The budgets page's create button routes to the wizard; so does this.
-      run: () => router.push("/budgets/wizard"),
-    },
-    {
-      id: "action:create-goal",
-      group: "actions",
-      label: t("goals.create"),
-      keywords: ["create goal", "new goal"],
-      icon: Target,
-      run: () => setCreateGoalOpen(true),
-    },
-    {
-      id: "action:add-account",
-      group: "actions",
-      label: t("add-account"),
-      keywords: ["add account", "new account", "bank", "link"],
-      icon: Landmark,
-      run: () => setAddAccountOpen(true),
-    },
     {
       id: "action:toggle-theme",
       group: "actions",
@@ -551,26 +556,33 @@ function PaletteContents({ open }: { open: boolean }) {
           trigger={null}
         />
       ) : null}
-      <AccountAddModal
-        isOpen={addAccountOpen}
-        setOpen={setAddAccountOpen}
-        onAddSyncAccountClick={() => {
-          setAddAccountOpen(false);
-          setAddSyncOpen(true);
-        }}
-        onAddOfflineAccountClick={() => {
-          setAddAccountOpen(false);
-          setAddOfflineOpen(true);
-        }}
-        trigger={false}
-      />
-      <AccountAddSyncModal isOpen={addSyncOpen} setOpen={setAddSyncOpen} />
-      <AccountAddOfflineModal
-        isOpen={addOfflineOpen}
-        closeModal={() => setAddOfflineOpen(false)}
-        onSuccess={openCreatedAccount}
-      />
-      <GoalCreateDialog isOpen={createGoalOpen} setOpen={setCreateGoalOpen} />
+      {canWrite && (
+        <>
+          <AccountAddModal
+            isOpen={addAccountOpen}
+            setOpen={setAddAccountOpen}
+            onAddSyncAccountClick={() => {
+              setAddAccountOpen(false);
+              setAddSyncOpen(true);
+            }}
+            onAddOfflineAccountClick={() => {
+              setAddAccountOpen(false);
+              setAddOfflineOpen(true);
+            }}
+            trigger={false}
+          />
+          <AccountAddSyncModal isOpen={addSyncOpen} setOpen={setAddSyncOpen} />
+          <AccountAddOfflineModal
+            isOpen={addOfflineOpen}
+            closeModal={() => setAddOfflineOpen(false)}
+            onSuccess={openCreatedAccount}
+          />
+          <GoalCreateDialog
+            isOpen={createGoalOpen}
+            setOpen={setCreateGoalOpen}
+          />
+        </>
+      )}
     </>
   );
 }

@@ -1,0 +1,11 @@
+name: unavailable-account-web
+title: Review an unavailable account's bank connection
+steps:
+  - on: app
+    open: /en/accounts/42
+    do:
+      - wait: { for: Review bank connections, timeout: 30000 }
+      # Let the adjacent balance chart finish drawing before taking the shot.
+      - wait: { ms: 1800 }
+    screen: unavailable-account
+    landmarks: [Review bank connections]

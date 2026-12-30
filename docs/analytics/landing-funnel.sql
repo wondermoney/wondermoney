@@ -13,7 +13,8 @@ WITH
         AND properties.cta_position IN ('cta_banner', 'result', 'tool_result')) AS next_step_clicks,
       countIf(event = 'calculator_handoff_started') AS handoffs
     FROM events
-    WHERE timestamp > now() - INTERVAL 90 DAY
+    WHERE {filters.native(null)}
+      AND timestamp > now() - INTERVAL 90 DAY
       AND event IN ('$pageview', 'tool_used', 'curated_list_entry_click', 'cta_click',
         'calculator_handoff_started')
       AND isNotNull(properties.landing_source)
@@ -22,7 +23,8 @@ WITH
   signups AS (
     SELECT distinct_id, properties.landing_source AS source
     FROM events
-    WHERE event = 'signup'
+    WHERE {filters.native(null)}
+      AND event = 'signup'
       AND timestamp > now() - INTERVAL 90 DAY
       AND isNotNull(properties.landing_source)
   ),

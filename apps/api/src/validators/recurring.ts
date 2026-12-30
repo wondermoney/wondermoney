@@ -16,6 +16,7 @@ export const recurringListSchema = z.object({
   query: z.object({
     amountType: z.enum(RecurringAmountType).optional(),
     fromDate: z.iso.datetime().optional(),
+    includeChargeChanges: z.enum(['true', 'false']).optional(),
     status: z.enum(RecurringSeriesStatus).optional(),
     toDate: z.iso.datetime().optional(),
     type: z.enum(RecurringSeriesType).optional(),

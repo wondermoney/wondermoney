@@ -1,0 +1,267 @@
+# Disposable native devices
+
+Run the [workspace setup](README.md) from a trusted checkout. Use one device per
+workspace. For concurrent iOS and Android sessions use separate worktrees. Check
+`pnpm wm env status` before starting and leave an existing session alone.
+
+## Local prerequisites
+
+- On macOS, select Xcode with an installed iOS simulator runtime. The launcher
+  chooses the newest available runtime that supports an iPhone.
+- For Android, set `ANDROID_HOME` to a local SDK with the emulator, platform
+  tools, command line tools and a phone image. Install Java for `avdmanager`.
+  The launcher uses the newest installed numeric API with a `google_apis`,
+  `google_apis_playstore` or `default` image for the host ABI (`arm64-v8a` or
+  `x86_64`). It creates a headless Pixel 6 AVD with snapshots disabled.
+- Use a local test build of `money.wonder.app` compiled for that simulator or
+  emulator. The launcher can install a supplied build. Omit `--app` for a bare
+  device. It leaves build compilation and Metro startup to the developer.
+
+Set `WM_QA_ANDROID_IMAGE` for one launch to reproduce a run on a specific
+Android image. This example selects API 35 with Google APIs on an ARM64 host.
+
+```sh
+WM_QA_ANDROID_IMAGE='system-images;android-35;google_apis;arm64-v8a' \
+  pnpm wm env up --api-only --fixture anon --device android
+```
+
+Use the exact SDK package ID, including the host ABI. Quote it so the shell
+preserves the semicolons. An empty, unavailable or incompatible selection
+fails before AVD creation. Omit the variable to use the newest compatible image.
+Run `pnpm wm env down` before switching images.
+
+On iOS, a local build can use the lease's exact loopback origin. For that
+workflow start with `--device ios` and omit `--app`. Use the returned `api`
+as `EXPO_PUBLIC_API_BASE_URL` and set `EXPO_PUBLIC_APP_ENV=local` when
+bundling. Keep Xcode's simulator signing enabled so Secure Store can use
+the keychain. Check the same lease and UDID in `status`, then install with
+`xcrun simctl install "$UDID" "$IOS_APP"`. Rebundle when the API port changes.
+The `appInstalled` flag only records installations made by the launcher.
+
+## Run a signed-out check
+
+Set `IOS_APP` to a simulator `.app` directory or `ANDROID_APK` to an emulator
+`.apk` file. Choose **one** startup command in the checkout.
+
+```sh
+pnpm wm env up --api-only --fixture anon --device ios --app "$IOS_APP"
+pnpm wm env up --api-only --fixture anon --device android --app "$ANDROID_APK"
+```
+
+Check `device.id`, `device.platform` and `api` in the returned status. Point the
+test app at this API with “Use a different server” or the build's local API
+configuration. On Android use a bundled local build that permits HTTP to
+`127.0.0.1` and points to `http://127.0.0.1:3001`. The launcher maps both
+that **emulator** port and the dynamic API port to the lease's loopback API.
+It never binds port 3001 on the host. Do not use `10.0.2.2:3001` or assume
+that port 3001 on the Mac belongs to your stack. A signed-out capture clears
+app state, including any previously selected Expo development server. Follow
+[the native setup guide](../../.atlas/SETUP.md#capture-and-finish) for Metro,
+language and theme. Verify the app starts signed out. For authenticated journeys
+prepare and check the synthetic account on this device separately. The
+private `nativeLoginFile` returned for a signed-in device lease contains
+the current account's credentials. Never print it, include it in a flow,
+or take a screenshot of the password. Reauthenticate after reset.
+
+Set `PLATFORM` to `ios` or `android` for the device above. The capture command
+uses the workspace's device ID and runs live Atlas doctor before capture.
+
+```sh
+pnpm wm env status
+pnpm wm env capture --journey sign-in --profile "$PLATFORM"
+pnpm wm env down
+```
+
+Run `down` even if capture fails. Close any interactive Atlas session first.
+To start with fresh app data, use `down` and a new `up`. A database reset
+preserves the device.
+
+## Two-factor verification
+
+Start a new device lease as above with `--fixture mfa`. The supervisor enrolls
+the new account through Better Auth, closes its enrollment session and checks
+that a fresh sign-in stops at a TOTP challenge. Enrollment codes and backup
+codes stay out of the lease files. Reset enrolls again on a fresh database.
+
+Sign in on the leased device with its `nativeLoginFile` credentials. Verify
+the local server first. Leave the authenticator challenge in the foreground
+with **Use a backup code** visible. Do not enter a code. Close the interactive
+Atlas session, then run
+
+```sh
+pnpm wm env capture --journey native-verification --profile "$PLATFORM"
+pnpm wm env down
+```
+
+The managed capture preserves the open challenge on this device. If it has
+expired, start a new sign-in before capturing.
+
+## Native household join
+
+Use a fresh disposable build checkout and device for each acceptance. Choose
+one setup command and omit the worker. Use `ios` or `android` for `PLATFORM`.
+
+```sh
+pnpm wm env up --api-only --fixture joinios --device ios
+pnpm wm env up --api-only --fixture joinandroid --device android
+```
+
+In the disposable build checkout only, save this as `apps/mobile/qa-entry.js`
+and use it as the bundle entry in place of `expo-router/entry`.
+
+```js
+require('../../scripts/qa/fixtures/join.cjs')(
+  require('expo-file-system'),
+  require('./src/lib/auth/join-invite-token-store'),
+  {
+    mode: process.env.EXPO_PUBLIC_APP_ENV,
+    origin:
+      require('expo-secure-store').getItem('wondermoney.serverUrl') ?? process.env.EXPO_PUBLIC_API_BASE_URL,
+    platform: require('react-native').Platform.OS,
+  },
+)
+require('expo-router/entry')
+```
+
+Set `EXPO_PUBLIC_APP_ENV=local`. Use the exact lease API origin on iOS and
+`http://127.0.0.1:3001` on Android. Android requires a debuggable build with
+`run-as` access to the app's private cache. Install on the verified device,
+sign in with its private `nativeLoginFile` and confirm Home. Keep the server
+selection on this QA stack for the entire check. Stop the app.
+
+Close any previous interactive Atlas session. Run `pnpm wm env invite` once.
+The supervisor stages the pending invitation in the app's private cache.
+Launch the app directly on the leased device. On iOS use
+`xcrun simctl launch "$UDID" money.wonder.app`. On Android use
+`adb -s "$SERIAL" shell am start -n money.wonder.app/.MainActivity`.
+The test entry removes the file and hands the token to the in-memory store.
+
+Wait for Home, then attach with `atlas device --ios "$UDID" -- snapshot`
+(use `--android "$SERIAL"` on Android). Do not use `atlas device -- open`
+for this flow. Closing a session that launched the app can terminate it
+and lose the one-use invitation or guide. Open the token-free route on
+the same device with the matching command. Keep the confirmation and
+login screens out of evidence.
+
+```sh
+xcrun simctl openurl "$UDID" wondermoney:///settings/household/join
+adb -s "$SERIAL" shell am start -a android.intent.action.VIEW -d wondermoney:///settings/household/join money.wonder.app
+```
+
+**Join changes membership.** Check the loopback server, generated invitee
+and viewer role before tapping Join once. This leaves the synthetic user's
+empty household and joins the other accountless test household. Leave the
+guide open with **View members** and **Skip** visible. Detach with a plain
+`atlas device --ios "$UDID" -- close` or `atlas device --android "$SERIAL" -- close`,
+leaving the app running. Then run
+
+```sh
+pnpm wm env capture --journey household-join --profile "$PLATFORM"
+pnpm wm env down
+```
+
+Capture preserves the foreground sheet. If it closes or acceptance fails,
+check the result and use a fresh lease for another attempt. Always run
+`down` and discard the private build. Never publish it.
+
+## Home visits
+
+Use a fresh device with `--fixture returning` for `return-review` or
+`--fixture weekly` for `weekly-review`. The app stores the previous visit in
+SecureStore. A browser storage file cannot prepare a native visit.
+
+In the disposable build checkout only, save this as `apps/mobile/qa-entry.js`
+and use it as the Expo bundle entry in place of `expo-router/entry`.
+
+```js
+require('../../scripts/qa/fixtures/visit.cjs')(require('expo-secure-store'), {
+  mode: process.env.EXPO_PUBLIC_APP_ENV,
+  origin: process.env.EXPO_PUBLIC_API_BASE_URL,
+  fixture: process.env.EXPO_PUBLIC_QA_VISIT,
+})
+require('expo-router/entry')
+```
+
+Set `EXPO_PUBLIC_APP_ENV=local` and `EXPO_PUBLIC_QA_VISIT` to the lease fixture
+at build time. Use the same loopback URL as the installed app. Sign in once
+and wait on Home for the first visit to be recorded. Close the interactive
+session and run the matching capture. The next launch prepares that existing
+visit once, dismisses the setup checklist and leaves the original scope intact.
+A 31-day absence shows “Pick up where you left off.” A one-minute absence
+can show “Weekly check-in.” Use a new device to repeat the test.
+
+## Weekly reminder offer
+
+Use a **disposable build checkout** with the same revision as the QA workspace.
+In that copy only, append this line to `apps/mobile/metro.config.js` after the
+existing export. Discard the build and copy when done. Never publish this build.
+
+```js
+require('../../scripts/qa/fixtures/reminder-metro.cjs')(module.exports)
+```
+
+Set `WM_QA_MOCK_NOTIFICATION_DEVICE=1`, `EXPO_PUBLIC_APP_ENV=local` and the
+loopback `EXPO_PUBLIC_API_BASE_URL` for the device as described above. Make a
+fresh bundle. Only the reminder's device check and notification provider are
+simulated. The provider starts with permission undetermined and grants it when
+requested. The app still has to register with the local API and enable reminders.
+
+Start a `review-offer` lease with the test device and no delivery worker.
+Sign in on the device. Home claims the prompt the first time it appears.
+Leave Home open and close the interactive Atlas session. Run
+
+```sh
+pnpm wm env capture --journey weekly-reminder-offer --profile "$PLATFORM"
+pnpm wm env down
+```
+
+Check that reminders are enabled for this phone and email remains on.
+This tests the in-app choice. Real permission prompts and delivery require
+an authorized physical device and a separate test.
+
+## Ownership and recovery
+
+The lease records a random owner before boot and saves the assigned device ID.
+iOS checks the generated name alongside the UDID. An interrupted create with
+no saved UDID can be recovered only by a unique match for that owner's name.
+Android keeps its private AVD and port reservation in `~/.wondermoney/qa/`.
+It probes both console and adb ports and rechecks the generated AVD name before
+sending commands. A saved PID can delay cleanup while a process exits. It is
+never used to terminate a process.
+
+Android can lose its API mappings when adb reconnects. Reset and capture
+check the mappings on the verified emulator. Capture warns when it restores
+a missing route before or after live doctor. After doctor and after capture,
+if adb reports the emulator offline, still authorizing or its exact serial
+missing, the launcher rechecks the lease and routes up to three more times
+with three seconds of total delay. An unauthorized device, ownership
+mismatch or conflicting route fails immediately.
+If a route disappeared while Trazo was running, the final check restores it
+and fails the command even if screenshots were recorded. Status is read-only.
+After a transport failure, check the device, the app state and any writes
+before another capture. No journey is replayed automatically.
+
+If the supervisor dies, run `pnpm wm env down` from the same checkout with the
+same SDK available. If ownership checks fail, preserve the lease and inspect
+the reported mismatch before retrying. Never stop an emulator by port alone,
+restart the shared adb server or delete another workspace's simulator.
+
+Run `node --test scripts/qa/devices.test.mjs scripts/qa/mobile.test.mjs` for
+offline tests with simulated SDK commands. For a live lifecycle check, omit
+`--app`, verify the device in `status`, then run `down` and confirm `status`
+reports `stopped`.
+
+To check the Android transport without Maestro or an app, use a fresh bare
+lease. Set `SERIAL` to the verified `device.id` and run these read-only checks
+before `down`. Both route lists should show the same API mappings. Check the
+byte counts for truncated frames. A stock 1080 × 2400 Pixel 6 on API 36
+returned 10,368,016 bytes per raw frame.
+
+```sh
+ADB="$ANDROID_HOME/platform-tools/adb"
+"$ADB" -s "$SERIAL" reverse --list
+for frame in 1 2 3 4 5 6; do
+  "$ADB" -s "$SERIAL" exec-out screencap | wc -c
+done
+"$ADB" -s "$SERIAL" reverse --list
+```

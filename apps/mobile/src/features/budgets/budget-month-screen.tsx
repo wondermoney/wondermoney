@@ -12,6 +12,7 @@ import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import type { GoalListItemViewModel } from '@/features/goals/goals-view-model'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
+import { PlanningViewport, planningViewport } from '@/lib/telemetry/use-planning-review'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -37,6 +38,7 @@ export type BudgetMonthViewState =
 
 export type BudgetMonthScreenProps = {
   pushOffer?: React.ReactNode
+  overrunReview?: React.ReactNode
   state: BudgetMonthViewState
   onBack: () => void
   onRetry: () => void | Promise<void>
@@ -64,9 +66,10 @@ export type BudgetMonthScreenProps = {
 }
 
 
-export function BudgetMonthScreen({ state, pushOffer, onBack, onRetry, onPrevious, onNext, onEdit, onAddCategory, categoryPending = false, onSaveCategory, onRemoveCategory, onManageAccounts, onOpenIncome, onViewYear, yearTotals, completeness, yearCompleteness, goals = [], onOpenGoal, onOpenGoals, suggestions }: BudgetMonthScreenProps) {
+export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onRetry, onPrevious, onNext, onEdit, onAddCategory, categoryPending = false, onSaveCategory, onRemoveCategory, onManageAccounts, onOpenIncome, onViewYear, yearTotals, completeness, yearCompleteness, goals = [], onOpenGoal, onOpenGoals, suggestions }: BudgetMonthScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
+  const [viewport] = useState(planningViewport)
   const [showUnplanned, setShowUnplanned] = useState(false)
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   useEffect(() => {
@@ -92,7 +95,7 @@ export function BudgetMonthScreen({ state, pushOffer, onBack, onRetry, onPreviou
   const onChangeView = onViewYear ? (view: BudgetView) => { if (view === 'year') onViewYear() } : undefined
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <FormScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl enabled={!categoryPending} refreshing={Boolean(state.refreshing)} onRefresh={() => { if (!categoryPending) void onRetry() }} tintColor={palette.primary} />}>
+      <FormScrollView onLayout={viewport.onLayout} onScroll={overrunReview ? viewport.onScroll : undefined} contentContainerStyle={styles.content} refreshControl={<RefreshControl enabled={!categoryPending} refreshing={Boolean(state.refreshing)} onRefresh={() => { if (!categoryPending) void onRetry() }} tintColor={palette.primary} />}>
         <View style={styles.page}>
           <BudgetDetailHeader
             primaryAction={onAddCategory ? <Button icon="plus" label={t('budgetMonth.addCategory')} disabled={categoryPending} onPress={onAddCategory} testID="budget-add-category" /> : null}
@@ -128,6 +131,7 @@ export function BudgetMonthScreen({ state, pushOffer, onBack, onRetry, onPreviou
             view="month"
           />
           {pushOffer}
+          <PlanningViewport.Provider value={viewport}>{overrunReview}</PlanningViewport.Provider>
           <Section title={t('budgetMonth.categories')} variant="open">
             <View>
               {budget.categories.length === 0 ? (

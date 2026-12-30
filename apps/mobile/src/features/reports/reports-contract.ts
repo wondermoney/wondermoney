@@ -103,7 +103,15 @@ export const cashflowPointSchema = z.object({
 })
 
 const cashflowResponseSchema = reportResponseSchema(z.array(cashflowPointSchema))
-  .extend({ totals: z.object({ income: reportAmount, expenses: reportAmount, net: reportAmount }).optional() })
+  .extend({
+    // Keep the server's calendar and scope so the review can check the selected filters.
+    filters: reportFiltersEchoSchema.extend({
+      memberKeys: z.array(z.string()).optional(),
+      tagKeys: z.array(z.string()).optional(),
+      timezone: z.string().optional(),
+    }),
+    totals: z.object({ income: reportAmount, expenses: reportAmount, net: reportAmount }).optional(),
+  })
 export type CashflowPoint = z.infer<typeof cashflowPointSchema>
 
 const sankeyNodeSchema = z.object({
@@ -242,6 +250,32 @@ export const monthComparisonDataSchema = z.object({
 export type MonthComparisonData = z.infer<typeof monthComparisonDataSchema>
 
 const monthComparisonResponseSchema = reportResponseSchema(monthComparisonDataSchema)
+
+const spendingVsNormalResponseSchema = reportResponseSchema(z.object({
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+  rows: z.array(z.object({
+    categoryKey: z.string(),
+    parentKey: z.string().nullable(),
+    name: z.string(),
+    total: reportAmount,
+    normal: reportAmount.nullable(),
+    ratio: reportAmount.nullable(),
+  })),
+}))
+
+export type SpendingVsNormalResponse = z.infer<typeof spendingVsNormalResponseSchema>
+
+export function createSpendingVsNormalEndpoint(filters: ReportFilters, month: string) {
+  // The server resolves this calendar month in the viewer's time zone.
+  const params = new URLSearchParams(reportQuery(filters))
+  for (const key of ['fromDate', 'toDate', 'base', 'compare']) params.delete(key)
+  params.set('month', month)
+  return readEndpoint({
+    method: 'GET',
+    path: `/v1/reports/spending-vs-normal?${params}`,
+    schema: spendingVsNormalResponseSchema,
+  })
+}
 
 export function createSpendingByCategoryEndpoint(filters: ReportFilters) {
   return readEndpoint({

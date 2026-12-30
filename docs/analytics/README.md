@@ -1,12 +1,13 @@
 # Product analytics dashboard
 
 The four questions of the analytics epic (#628), answered from the events in
-[`docs/analytics-events.md`](../analytics-events.md). Each row below is one SQL insight on the
-dashboard in the hosted PostHog project, in the same order:
+[`docs/analytics-events.md`](../analytics-events.md). Each row below is one SQL insight in the
+hosted PostHog project. All are on the **Product analytics** dashboard, except Landing attribution and
+Signups by referrer class, which are on **Acquisition sources**:
 
 | Insight | Question | Query |
 |---|---|---|
-| Activation | Of last 90 days' signups, how many were activated (their own money data arrived: a bank sync, an import or a portfolio transaction), ever and within 24h, and how many came back in week 2, activated or not; beside them onboarding, first account, budget or goal and first portfolio, by platform and website page | [`activation.sql`](activation.sql) |
+| Activation | Of last 90 days' signups, how many saved a manual entry, added a portfolio transaction or committed an import with rows, ever and within 24h, and how many came back in week 2, activated or not; beside them onboarding, first account, budget or goal and first portfolio, by platform and website page | [`activation.sql`](activation.sql) |
 | Weekly active users | People active each week, by client | [`weekly-active-users.sql`](weekly-active-users.sql) |
 | Retention by signup week | Share of each signup week active in its 4th and 12th week | [`retention.sql`](retention.sql) |
 | Bank connections per week | Started, abandoned, completed and failed connections per week and provider | [`bank-connections.sql`](bank-connections.sql) |
@@ -15,7 +16,7 @@ dashboard in the hosted PostHog project, in the same order:
 | Bank syncs per week | Syncs that succeeded, were retried, or ended partial or failed with no retry left | [`bank-sync-incidents.sql`](bank-sync-incidents.sql) |
 | Bank sync incidents by cause | Why syncs end in an incident, by kind and code | [`bank-sync-failures.sql`](bank-sync-failures.sql) |
 | Imports | Each import step and failure, by kind and format | [`imports.sql`](imports.sql) |
-| Statement import failure diagnostics | Failed request phase and allowlisted reason, by surface, kind and format | [`import-failures.sql`](import-failures.sql) |
+| Statement import failures by phase | Failed step, request phase and allowlisted reason, by surface, kind and format | [`import-failures.sql`](import-failures.sql) |
 | Partial imports by cause | Imports that wrote only some of their rows, by format, main failure class and range of rows | [`import-partial.sql`](import-partial.sql) |
 | Landing attribution | Per website tool or list: visits to signups and activations | [`landing-funnel.sql`](landing-funnel.sql) ([how it works](../landing-attribution.md)) |
 | Signups by referrer class | Per kind of source a website visit came from (AI assistant, search, social, direct, other): visits to signups and activations | [`referrer-class.sql`](referrer-class.sql) ([how it works](../landing-attribution.md#signups-from-ai-assistants)) |
@@ -24,7 +25,13 @@ dashboard in the hosted PostHog project, in the same order:
 The separate [durable first-activation report](activation-reporting.md) uses the read-only
 PostgreSQL query [`activation-postgres.sql`](activation-postgres.sql) for a signup cohort's
 onboarding, first financial account and first actual transaction, with 24-hour age eligibility.
-It is an operator database report, not a PostHog insight.
+Use it to include bank syncs that brought booked transactions and to credit owners in shared
+households. The Activation insight measures writes by the person. The two acquisition insights
+use a separate milestone for `activations` (first budget or goal).
+
+The standalone [discovery report](discovery-outcomes.md) follows web page tours and the AI
+connections and mobile companion offers for seven days, separating visits from first observed
+and repeat use in [discovery-outcomes.sql](discovery-outcomes.sql).
 
 The standalone [bank key handoff report](bank-key-handoff.md) follows people from their first
 accepted mobile request through a signed-in web open and key activation over seven days.
@@ -32,6 +39,7 @@ accepted mobile request through a signed-in web open and key activation over sev
 
 The dashboard is **Product analytics** in the hosted PostHog project:
 <https://eu.posthog.com/project/3621/dashboard/1142647>. Its tiles are grouped by question.
+**Acquisition sources** is at <https://eu.posthog.com/project/3621/dashboard/1162634>.
 
 Two more dashboards in the same project are built with PostHog's own insight editor from
 catalogue events, not from SQL here:
@@ -68,8 +76,8 @@ events WonderMoney never sent; they are kept for their history and nothing new l
   and steps, count each step per week; a behavioural step undercounts against a service step by
   roughly the share of people who turned analytics off in the browser while their account allows
   it, which is small now that both default on. Weeks before 2026-11-29 undercount far more on web.
-- **Platform at signup** is the client of the person's first `user_active`, since `signup`
-  itself carries none.
+- **Platform at signup** comes from the first `signup`. For older signups without it, the
+  first `user_active` supplies an estimate, which can differ if someone changed devices.
 - **Weeks start on Monday**, in the project's timezone; `user_active` is once per UTC day and
   client (from #785; before it, once per UTC day from whichever client came first, so the API
   almost never showed). Count people with `count(DISTINCT distinct_id)`, never events.
@@ -77,7 +85,9 @@ events WonderMoney never sent; they are kept for their history and nothing new l
   the team's own (`apps/api/src/config/internal-account.ts`). The project's test-user filter leaves
   them out through a cohort of `internal = true`: a cohort reads the person as they are now, so it
   also covers what the apps sent before the first server event. A SQL insight has no such filter
-  unless it adds one.
+  of its own: every query here has `{filters.native(null)}` where it picks its events or people,
+  and the insight needs **Filter out internal and test users** turned on. With it off, the
+  placeholder filters nothing.
 - **Tags.** From #785 every event carries `app` (`wondermoney`), `surface` (`landing`, `docs`,
   `web`, `mobile`, `server`) and `environment` (`production`, `staging`, `development`). Filter
   on `properties.app = 'wondermoney'` and `properties.environment = 'production'` instead of
@@ -144,6 +154,7 @@ events WonderMoney never sent; they are kept for their history and nothing new l
 ## Changing it
 
 Edit the query here first, in a pull request, then paste it into the insight's SQL in PostHog.
+Keep `{filters.native(null)}` in it, and check that **Filter out internal and test users** is on.
 Each query sets its own date window, so the dashboard's date picker does not change it. Keep a
 `LIMIT` above the rows the query can return: PostHog shows only the first 100 rows without one.
 A query names only events and properties in the catalogue; a new question that needs an event

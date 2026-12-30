@@ -3,6 +3,7 @@ import {
   useQuery,
   type UseQueryOptions,
 } from "@tanstack/react-query";
+import type { ChargeChange } from "@wondermoney/shared/recurring-review";
 import type { AxiosInstance } from "axios";
 
 import api from "../api";
@@ -40,6 +41,7 @@ export interface RecurringCurrency {
 
 export interface RecurringItem {
   recurringSeriesKey: number;
+  chargeChange?: ChargeChange;
   type: RecurringType;
   status: RecurringStatus;
   source: RecurringSource;
@@ -68,9 +70,13 @@ export interface GetRecurringItemsResponse {
 
 export async function getRecurringItems(
   apiClient: AxiosInstance = api,
+  includeChargeChanges = false,
 ): Promise<GetRecurringItemsResponse> {
-  const { data } =
-    await apiClient.get<GetRecurringItemsResponse>("/v1/recurring");
+  const { data } = await apiClient.get<GetRecurringItemsResponse>(
+    includeChargeChanges
+      ? "/v1/recurring?includeChargeChanges=true"
+      : "/v1/recurring",
+  );
   return data;
 }
 
@@ -81,10 +87,13 @@ export default function useRecurringItems<R = GetRecurringItemsResponse>(
     UseQueryOptions<GetRecurringItemsResponse, Error, R>,
     "queryKey" | "queryFn"
   >,
+  includeChargeChanges = false,
 ) {
   return useQuery({
-    queryKey: recurringItemsQueryKey,
-    queryFn: () => getRecurringItems(),
+    queryKey: includeChargeChanges
+      ? [...recurringItemsQueryKey, "changes"]
+      : recurringItemsQueryKey,
+    queryFn: () => getRecurringItems(api, includeChargeChanges),
     placeholderData: keepPreviousData,
     staleTime: 60_000,
     ...options,

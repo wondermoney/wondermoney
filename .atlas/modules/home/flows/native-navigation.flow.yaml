@@ -1,0 +1,28 @@
+name: native-navigation
+title: Inspect navigation, search and privacy
+steps:
+- on: app
+  open: /(tabs)
+  screen: native-tools
+  landmarks:
+  - Net worth
+  - id: net-worth-own
+  - id: net-worth-owe
+- on: app
+  do:
+  - tap: Hide amounts
+  screen: native-concealed
+  landmarks:
+  - Show amounts
+- on: app
+  do:
+  - tap: Show amounts
+  screen: native-visible
+  landmarks:
+  - Hide amounts
+- on: app
+  do:
+  - tap: Search
+  screen: native-search
+  landmarks:
+  - Search

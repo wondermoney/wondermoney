@@ -1,0 +1,27 @@
+assets:
+  checks:
+    - label: Add asset
+      any:
+        - Add asset
+asset-detail:
+  checks:
+    - label: Update value
+      any:
+        - Update value
+asset-valuation:
+  checks:
+    - label: Save value
+      any:
+        - Save value
+        - Update value
+asset-entry:
+  checks:
+    - label: Add asset
+      any:
+        - Add asset
+asset-create:
+  checks:
+    - label: Private asset
+      any:
+        - Private asset
+        - Add asset

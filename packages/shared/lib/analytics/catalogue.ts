@@ -1,4 +1,4 @@
-import { ANALYTICS_EMAIL_CAMPAIGNS } from './email-campaigns';
+import { ANALYTICS_EMAIL_CAMPAIGNS, WELCOME_CAMPAIGNS } from './email-campaigns';
 import { featureScreens } from './feature-screens';
 import type {
   AnalyticsCatalogue,
@@ -180,18 +180,15 @@ const AI_CLIENT_KIND = {
   optional: true,
 } as const;
 
+// A handoff can resume only a step before the bank list.
+const BANK_KEY_LINK_STEPS = ['sign_in', 'create_application', 'activate', 'application_id'] as const;
+
 /**
  * The steps of the Enable Banking key setup wizard, in order, by their stable ids
  * (`ENABLE_BANKING_SETUP_STEP` in web's `components/settings/BankProvider/enable-banking-setup-steps.ts`;
  * web's tests keep the two equal).
  */
-export const ANALYTICS_BANK_KEY_SETUP_STEPS = [
-  'sign_in',
-  'create_application',
-  'activate',
-  'application_id',
-  'done',
-] as const;
+export const ANALYTICS_BANK_KEY_SETUP_STEPS = [...BANK_KEY_LINK_STEPS, 'done'] as const;
 
 export type AnalyticsBankKeySetupStep = (typeof ANALYTICS_BANK_KEY_SETUP_STEPS)[number];
 
@@ -245,9 +242,10 @@ export const ANALYTICS_EMAIL_CATEGORIES = [
 export type AnalyticsEmailCategory = (typeof ANALYTICS_EMAIL_CATEGORIES)[number];
 
 /**
- * The push notification categories (`PUSH_CATEGORIES` in the API; an API test keeps the two equal).
+ * Account-wide categories plus the phone-specific weekly reminder.
  */
 export const ANALYTICS_PUSH_CATEGORIES = [
+  'weeklyReview',
   'budgetAlerts',
   'bankSyncAlerts',
   'creditCardDueReminders',
@@ -258,26 +256,37 @@ export type AnalyticsPushCategory = (typeof ANALYTICS_PUSH_CATEGORIES)[number];
 /** The in-app nudges measured by `in_app_nudge_interacted`. */
 export const ANALYTICS_IN_APP_NUDGES = [
   'ai_connections',
+  'page_tour',
   'recurring_review',
+  'recurring_change',
   'first_budget',
+  'budget_overrun',
+  'goal_contribution',
   'goal_reached',
   'setup_checklist',
   'mobile_companion',
   'home_insights',
   'first_spending',
+  'first_answer',
+  'weekly_spending_summary',
   'rule_suggestion',
   'ready_made_rules',
   'passkey_offer',
   'bank_alert_banner',
   'waiting_bank_key_card',
+  'bank_setup_help',
+  'bank_app_inactive_notice',
   'import_resume',
   'import_guidance',
   'empty_account_actions',
+  'forecast_shortfall',
   'demo_banner',
   'calculator_review',
   'calculator_bridge',
   'household_join',
   'return_review',
+  'weekly_review',
+  'monthly_review',
 ] as const;
 
 export type AnalyticsInAppNudge = (typeof ANALYTICS_IN_APP_NUDGES)[number];
@@ -433,7 +442,7 @@ const BANK_SYNC_PROPERTIES = {
  * (`pnpm --filter @wondermoney/shared analytics-events`).
  */
 export const ANALYTICS_EVENTS = {
-  // Service events: sent by the API for every user of the hosted instance (`README.md`).
+  // Service events follow the API outbox and service analytics objection rules.
   signup: {
     description: 'A new account was created.',
     surfaces: ['server'],
@@ -491,6 +500,20 @@ export const ANALYTICS_EVENTS = {
       },
       platform: authPlatform,
     },
+  },
+  weekly_review_finished: {
+    description: 'A member finished a weekly spending summary. Emitted once after the decision commits.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'retention',
+    properties: {},
+  },
+  weekly_review_skipped: {
+    description: 'A member explicitly skipped a weekly spending summary.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'retention',
+    properties: {},
   },
   user_active: {
     description:
@@ -879,15 +902,15 @@ export const ANALYTICS_EVENTS = {
   },
   bank_key_setup_link_requested: {
     description:
-      'The person asked, in the mobile app, for an email to their own address with a link to the Enable Banking key setup on the web, once per request the server took. A request refused by the rate limit sends nothing. Never the address or the link.',
+      'The server accepted a request from mobile to email a link to bank key setup on the web. Recorded before sending, even if the provider refuses the email. Rate-limited requests send nothing. Never includes the address or link.',
     surfaces: ['server'],
     tier: 'service',
     question: 'bank_connections',
     properties: {
       step: {
         type: 'enum',
-        values: ANALYTICS_BANK_KEY_SETUP_STEPS,
-        description: 'The step they were on, which the link opens. Never `done`: the email is offered on the steps before it.',
+        values: BANK_KEY_LINK_STEPS,
+        description: 'The requested step, before activation.',
       },
     },
   },
@@ -1033,7 +1056,7 @@ export const ANALYTICS_EVENTS = {
     properties: {
       step: {
         type: 'enum',
-        values: ['sign_in', 'create_application', 'activate', 'application_id'],
+        values: BANK_KEY_LINK_STEPS,
         description: 'The step requested on the phone.',
       },
     },
@@ -1131,7 +1154,7 @@ export const ANALYTICS_EVENTS = {
   },
   bank_connection_started: {
     description:
-      'The person began connecting a bank: left for the bank to give consent (Enable Banking), or opened the SimpleFIN setup. How it ends is the service event `bank_connection_completed` or `bank_connection_failed`.',
+      'The person left for the bank to give consent through Enable Banking or submitted a SimpleFIN setup token. The service records the outcome as `bank_connection_completed` or `bank_connection_failed`.',
     surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'bank_connections',
@@ -1264,7 +1287,7 @@ export const ANALYTICS_EVENTS = {
   },
   feedback_submitted: {
     description:
-      'The person sent feedback from the app. The message itself is never sent.',
+      'Web records feedback after the email provider accepts it. Mobile records the handoff to the mail app, where the person can still cancel. Split by `surface` and exclude mobile when counting provider acceptance. Analytics receives only the category.',
     surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: null,
@@ -1286,14 +1309,14 @@ export const ANALYTICS_EVENTS = {
   },
   email_link_opened: {
     description:
-      'The person opened the web or mobile app from a link in one of the optional emails, once per opening. On web, someone signed out is counted when the page opens after they sign in. Opening the email itself is never tracked, and account and security emails are not counted.',
+      'The person opened the web or mobile app from a link in one of the optional emails, once per opening. On web, someone signed out is counted when the page opens after they sign in. The transactional welcome counts only its verified signed-in web action during the first week (welcome_setup for Accounts, welcome_home for Home). Other account and security links and opening the email itself are never tracked.',
     surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'retention',
     properties: {
       campaign: {
         type: 'enum',
-        values: ANALYTICS_EMAIL_CAMPAIGNS,
+        values: [...ANALYTICS_EMAIL_CAMPAIGNS, ...WELCOME_CAMPAIGNS],
         description: 'Which email the link was in, never whose.',
       },
     },
@@ -1359,13 +1382,19 @@ export const ANALYTICS_EVENTS = {
       action: {
         type: 'enum',
         values: ANALYTICS_IN_APP_NUDGE_ACTIONS,
-        description: 'Shown, clicked, dismissed or completed. For first_spending, completion follows a successful response to a confirmed category choice. For recurring_review, it follows a successful Confirm or Not recurring decision in the queue opened from Budgets. For return_review, it follows the first successful mark as reviewed in the inbox opened from the Home offer.',
+        description: 'Shown, clicked, dismissed or completed. For first_answer, completion follows viewing a populated breakdown. For first_spending, completion follows a successful response to a confirmed category choice. For recurring_review, it follows a successful Confirm or Not recurring decision in the queue opened from Budgets. For return_review and weekly_review, it follows the first successful mark as reviewed in the inbox opened from that Home offer. For monthly_review, it means the requested month of cash flow became visible with the same filters. For budget_overrun and goal_contribution, completion requires a successful response to a changed plan or confirmed reservation from that review. For forecast_shortfall and recurring_change, it means the requested payment list or matching series became visible.',
+      },
+      feature: {
+        type: 'enum',
+        optional: true,
+        values: ['accounts', 'transactions', 'budget_month', 'budget_year'],
+        description: 'Web page_tour only. The tour shown on opening. Next is clicked, closing early is dismissed and only the final button is completed. Feature use is measured separately.',
       },
       choice: {
         type: 'enum',
         optional: true,
-        values: ['add', 'import', 'connect'],
-        description: 'The option clicked on an empty manual account.',
+        values: ['add', 'import', 'connect', 'plan', 'transactions', 'retry', 'existing_key', 'guide', 'settings'],
+        description: 'Empty account action, waiting key import, bank_setup_help recovery (retry, existing_key, add or import), or a web bank_app_inactive_notice link (guide or settings). A budget_overrun click distinguishes `plan` from `transactions`.',
       },
     },
   },

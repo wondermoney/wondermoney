@@ -10,12 +10,14 @@ const mockCanGoBack = jest.fn()
 let mockParams: { accountId?: string | string[] } = {}
 const mockUseAccounts = jest.fn()
 const mockUseAccount = jest.fn()
+const mockForecast = jest.fn()
 const mockUseInsights = jest.fn()
 const mockUseAccountMetrics = jest.fn()
 const mockUseRecentTransactions = jest.fn()
 let mockReadOnly = false
 let mockFileStorage = true
 let mockProviders: string[] | undefined
+jest.mock('@/features/navigation/demo-banner', () => ({ useProfileDemoFlag: () => false }))
 jest.mock('@/features/preferences/use-ai-hidden', () => ({ useAiHiddenPreference: () => false }))
 const mockUseTransactions = jest.fn()
 const mockUseBalanceSeries = jest.fn()
@@ -23,6 +25,7 @@ let mockAccountsState: unknown
 let mockRefreshAccounts: () => Promise<void>
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useRouter: () => ({ push: mockPush, replace: mockReplace, back: mockBack, canGoBack: mockCanGoBack }),
   useLocalSearchParams: () => mockParams,
 }))
@@ -37,7 +40,7 @@ jest.mock('./use-account', () => ({ useAccount: (id: number | null) => mockUseAc
 const mockHoldsPortfolio = jest.fn((_id: number | null, _enabled: boolean): boolean | null => false)
 jest.mock('./use-account-holds-portfolio', () => ({ useAccountHoldsPortfolio: (id: number | null, enabled: boolean) => mockHoldsPortfolio(id, enabled) }))
 jest.mock('./use-account-recalculation', () => ({ useAccountRecalculation: () => ({ state: { phase: 'idle' }, start: jest.fn(), reset: jest.fn() }) }))
-jest.mock('./use-account-forecast', () => ({ useAccountForecast: () => ({ data: undefined, isAccessTransition: false, isLoading: false, refetch: jest.fn() }) }))
+jest.mock('./use-account-forecast', () => ({ useAccountForecast: () => mockForecast() }))
 jest.mock('./use-credit-card-statements', () => ({ useCreditCardStatements: () => ({ data: undefined, error: null, isAccessTransition: false, isLoading: false, refetch: jest.fn() }) }))
 jest.mock('@/features/account-insights/use-account-insights', () => ({ useAccountInsights: () => mockUseInsights() }))
 jest.mock('@/features/account-insights/use-account-metrics', () => ({ useAccountMetrics: (...args: unknown[]) => mockUseAccountMetrics(...args) }))
@@ -63,11 +66,12 @@ jest.mock('./accounts-screen', () => ({
   },
 }))
 jest.mock('./account-detail-screen', () => ({
-  AccountDetailScreen: ({ state, onBack, onViewTransactions, onOpenInstallmentPlan, onAcceptInstallmentSuggestion, onImportTransactions, onConnectBank, onReviewBankConnection, onOpenExpectedEntry, holdsPortfolio }: { onOpenExpectedEntry?: (entry: object) => void; state: { status: string; data?: { installmentPlans?: { commitment: { status: string; data?: { remainingAmount: number } | null } } } }; onBack: () => void; onViewTransactions: () => void; onOpenInstallmentPlan?: (planId: number) => void; onAcceptInstallmentSuggestion?: (key: string) => void; onImportTransactions?: () => void; onConnectBank?: () => void; onReviewBankConnection?: () => void; holdsPortfolio?: boolean }) => {
+  AccountDetailScreen: ({ state, onBack, onViewTransactions, onOpenInstallmentPlan, onAcceptInstallmentSuggestion, onImportTransactions, onConnectBank, onReviewBankConnection, onOpenExpectedEntry, holdsPortfolio }: { onOpenExpectedEntry?: (entry: object) => void; state: { status: string; data?: { forecast?: { shortfall?: { point: { balance: number } } }; installmentPlans?: { commitment: { status: string; data?: { remainingAmount: number } | null } } } }; onBack: () => void; onViewTransactions: () => void; onOpenInstallmentPlan?: (planId: number) => void; onAcceptInstallmentSuggestion?: (key: string) => void; onImportTransactions?: () => void; onConnectBank?: () => void; onReviewBankConnection?: () => void; holdsPortfolio?: boolean }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     const commitment = state.data?.installmentPlans?.commitment
     return <><Native.Text>{state.status}</Native.Text>
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Open entry" onPress={() => onOpenExpectedEntry?.({ amount: -20, transactionDate: '2026-12-28T12:00:00.000Z', transactionKey: 90 })}><Native.Text>Open entry</Native.Text></Native.Pressable>
+      {state.data?.forecast?.shortfall ? <Native.Text>{`shortfall ${state.data.forecast.shortfall.point.balance}`}</Native.Text> : null}
       {commitment ? <Native.Text>{`commitment ${commitment.status} ${commitment.data?.remainingAmount ?? 'none'}`}</Native.Text> : null}
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Open plan" onPress={() => onOpenInstallmentPlan?.(5)}><Native.Text>Open plan</Native.Text></Native.Pressable>
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Accept suggestion" onPress={() => onAcceptInstallmentSuggestion?.('s-1')}><Native.Text>Accept suggestion</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack}><Native.Text>Back</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Account transactions" onPress={onViewTransactions}><Native.Text>Account transactions</Native.Text></Native.Pressable>
@@ -87,6 +91,7 @@ describe('accounts route adapters', () => {
     mockCanGoBack.mockReturnValue(false)
     mockUseAccounts.mockReset()
     mockUseAccount.mockReset()
+    mockForecast.mockReturnValue({ data: undefined, isAccessTransition: false, isLoading: false, refetch: jest.fn() })
     const resource = (data: unknown) => ({ data, isAccessTransition: false, isLoading: false, isRefreshFailure: false, isRefreshing: false, error: null, refetch: jest.fn() })
     mockUseInsights.mockReturnValue({ metrics: resource({ metrics: [] }), cashflow: resource({ cashflow: [] }), categories: resource({ categorySpending: [] }) })
     mockUseAccountMetrics.mockReturnValue({ ...resource({ metrics: [] }), isInvalidId: false })
@@ -281,6 +286,38 @@ describe('accounts route adapters', () => {
     mockFileStorage = false
     const without = await render(<AccountDetailRoute />)
     expect(without.queryByRole('button', { name: 'Import' })).not.toBeOnTheScreen()
+  })
+
+  it('keeps forecast review read-only on a role change and drops it on a failed refresh or lost access', async () => {
+    mockParams = { accountId: '42' }
+    mockProviders = []
+    const account = {
+      accountKey: 42, accountType: 'CASH', closed: false, source: 'manual', balance: 0,
+      accountOwnerAppuserKey: { currencyKey: { code: 'EUR' } }, currencyKey: { code: 'EUR' },
+    }
+    const now = Date.now()
+    const points = Array.from({ length: 30 }, (_, i) => ({ date: new Date(now + i * 86400000).toISOString().slice(0, 10), balance: -4 }))
+    const from = points[0].date
+    const series = {
+      accountKey: 42, complete: true, currency: 'EUR', openingBalance: 0, points, lowPoint: points[0],
+      projected: [{ name: 'Water', date: from, amount: 4, accountKey: 42, currency: 'EUR', seriesKey: 1 }],
+    }
+    const data = { from, days: 30, accounts: [series] }
+    mockForecast.mockReturnValue({ data })
+    mockUseAccount.mockReturnValue({ data: { account: { ...account, myAccess: 'owner' } } })
+    const view = await render(<AccountDetailRoute />)
+    expect(view.getByText('shortfall -4')).toBeOnTheScreen()
+    mockReadOnly = true
+    mockUseAccount.mockReturnValue({ data: { account: { ...account, myAccess: 'read' } } })
+    await view.rerender(<AccountDetailRoute />)
+    expect(view.getByText('shortfall -4')).toBeOnTheScreen()
+    mockForecast.mockReturnValue({ data, isError: true, isRefreshFailure: true })
+    await view.rerender(<AccountDetailRoute />)
+    expect(view.queryByText('shortfall -4')).toBeNull()
+    mockForecast.mockReturnValue({ data })
+    mockUseAccount.mockReturnValue({ isNotFound: true })
+    await view.rerender(<AccountDetailRoute />)
+    expect(view.queryByText('shortfall -4')).toBeNull()
   })
 
   it('only opens the connection list for an eligible account and drops the action after a refresh', async () => {

@@ -1,0 +1,22 @@
+groups:
+  checks:
+    - label: New group
+      any:
+        - New group
+group-detail:
+  checks:
+    - label: Add shared expense
+      any:
+        - Add shared expense
+        - Porto dinner with friends
+group-entry:
+  checks:
+    - label: New group
+      any:
+        - New group
+group-create:
+  checks:
+    - label: Create group
+      any:
+        - Create group
+        - New group

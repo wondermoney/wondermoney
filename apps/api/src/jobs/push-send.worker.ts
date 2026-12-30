@@ -4,7 +4,7 @@ import type { Logger } from 'pino';
 import { parsePushSendPayload, type PushSendPayload } from '@app/jobs/push-send.queue';
 import { ExpoPushRequestError } from '@service/push/expo-push-client';
 import { reportPushProblem } from '@service/push/push-problems';
-import { checkPushReceipts, type PushSenderDeps, sendPushNotification } from '@service/push/push-sender';
+import { checkPushReceipts, type PushSenderDeps, sendPushNotification, sendWeeklyReminder } from '@service/push/push-sender';
 import logger from '@utils/logger';
 
 /**
@@ -23,6 +23,12 @@ export async function handlePushSendJob(job: Job<unknown>, deps: PushSenderDeps 
     return false;
   }
   try {
+    if (payload.type === 'weekly-sweep') {
+      const { sweepWeekly } = await import('@service/home-progress/weekly-reminder');
+      const { DI } = await import('@app/database/di');
+      return await sweepWeekly(deps.em ?? DI.em, deps.enqueue, deps.now?.() ?? new Date(), payload.after);
+    }
+    if (payload.type === 'weekly') return await sendWeeklyReminder(payload, deps);
     if (payload.type === 'receipts') {
       const result = await checkPushReceipts(payload.tickets, deps);
       log.info({ ...result, jobId: job.id, queue: 'push-send' }, 'Push receipts checked');

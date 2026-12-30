@@ -29,3 +29,8 @@ export const ANALYTICS_EMAIL_CAMPAIGNS = [
 ] as const;
 
 export type AnalyticsEmailCampaign = (typeof ANALYTICS_EMAIL_CAMPAIGNS)[number];
+
+// Only the signed-in web destination may count these. Keep out of optional sends,
+// generic UTM recognition and mobile's direct campaign shortcut.
+export const WELCOME_CAMPAIGNS = ['welcome_setup', 'welcome_home'] as const;
+export type WelcomeCampaign = (typeof WELCOME_CAMPAIGNS)[number];

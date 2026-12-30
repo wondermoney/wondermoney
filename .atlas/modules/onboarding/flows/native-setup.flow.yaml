@@ -1,0 +1,33 @@
+name: native-setup
+title: Choose a goal and reach the account choice
+steps:
+- on: app
+  open: /onboarding
+  screen: native-welcome
+  landmarks:
+  - Start setup
+- on: app
+  do:
+  - tap: Start setup
+  screen: native-goals
+  landmarks:
+  - See everything in one place
+- on: app
+  do:
+  - tap: See everything in one place
+  - tap: Continue
+  screen: native-privacy
+  landmarks:
+  - Read-only means read-only.
+- on: app
+  do:
+  - tap: Continue
+  screen: native-connect
+  landmarks:
+  - Add account manually
+- on: app
+  do:
+  - tap: Skip setup
+  screen: native-alternative
+  landmarks:
+  - Skip for now

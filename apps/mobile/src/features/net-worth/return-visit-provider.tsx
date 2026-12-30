@@ -1,4 +1,4 @@
-import { ReturnVisit } from '@wondermoney/shared/return-visit'
+import { ReturnVisit, type WeeklyReview } from '@wondermoney/shared/return-visit'
 import { useGlobalSearchParams, usePathname } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
@@ -9,7 +9,7 @@ import { useServerSwitch } from '@/components/providers/server-switch-provider'
 import { useProfile } from '@/features/self/use-self-resource'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
-const VisitContext = createContext<{ visit: ReturnVisit; offeredAt: number | null } | null>(null)
+const VisitContext = createContext<{ visit: ReturnVisit; weekly: WeeklyReview; promoted: boolean; offeredAt: number | null } | null>(null)
 export const useReturnVisit = () => useContext(VisitContext)
 
 /** Behind the lock and onboarding gates, including visits that never reach Home. */
@@ -24,7 +24,14 @@ export function ReturnVisitProvider({ children }: { children: ReactNode }) {
   const review = pathname === '/accounts/transactions' && params.filter === 'unreviewed'
   const redirected = useRef(false)
   const visit = useMemo(() => new ReturnVisit(SecureStore, server && scope ? `${server}/${scope}` : '', action =>
-    captureAnalyticsEvent('in_app_nudge_interacted', { nudge: 'return_review', action })), [server, scope])
+    captureAnalyticsEvent('in_app_nudge_interacted', { nudge: 'return_review', action }),
+    action => captureAnalyticsEvent('in_app_nudge_interacted', { nudge: 'weekly_review', action })), [server, scope])
+  const plainInbox = review && Object.keys(params).length === 1
+  useEffect(() => {
+    if (review && !plainInbox) visit.cancelWeekly()
+  }, [visit, review, plainInbox])
+  const weekly = useSyncExternalStore(visit.subscribe, visit.weeklySnapshot)
+  const promoted = useSyncExternalStore(visit.subscribe, visit.promotedSnapshot)
   const offeredAt = useSyncExternalStore(visit.subscribe, visit.snapshot)
 
   useEffect(() => {
@@ -42,5 +49,5 @@ export function ReturnVisitProvider({ children }: { children: ReactNode }) {
     return () => subscription.remove()
   }, [visit, home, review, joining])
 
-  return <VisitContext.Provider value={{ visit, offeredAt }}>{children}</VisitContext.Provider>
+  return <VisitContext.Provider value={{ visit, offeredAt, weekly, promoted }}>{children}</VisitContext.Provider>
 }

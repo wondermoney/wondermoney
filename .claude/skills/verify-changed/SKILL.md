@@ -8,6 +8,14 @@ description: The WonderMoney agent dev flow - verify a branch with `pnpm verify:
 Several agents share one machine and one test Postgres, so every agent runs the same **tiered**
 check, once, on exactly what its branch changed. CI runs the full suites.
 
+## Screen and journey coverage
+
+For Atlas and client changes, read the [catalog workflow](../../../.atlas/README.md).
+Tier 3 checks the committed definitions and indexes. For stale generated files, update the
+owning module first and run `node .atlas/catalog.mjs --write`. Review the affected journeys and
+unmapped client files in the output. After pushing, check the App Atlas PR comment and
+the full Actions summary. Verify the actual UI separately with Trazo and OpenPencil.
+
 ## The loop
 
 1. **While developing**, run only the test files you touch or that cover your change, with
@@ -42,6 +50,26 @@ paths (Markdown aside), and runs for those only. `--dry-run` prints the plan.
 
 Every step runs even after a failure; the exit code is 1 when any failed. Tier 3 reads commits,
 so commit before the run that counts.
+
+**Lockfile changes.** When `pnpm-lock.yaml` changed, the packages that resolve to something
+different, at any depth, are checked too, even with none of their files changed. So are the
+packages that import a library's `dist/` when its build tools or dependencies changed. The run
+installs first, then per package:
+
+- its `type-check`;
+- its whole `test` for docs, indexnow, react-email and shared, which take seconds;
+- for api, web, mobile and landing, the tests that reach a file importing a changed dependency of
+  its `package.json`, up to 100 test files. Nothing when only something deeper changed.
+
+A package whose own files changed too keeps the checks of the table. Everything left out that a
+changed dependency can break has a `NOT RUN` row with the command for it: tests, lint, builds,
+the API's generated documents and migrations, what the root tools drive, install settings. The summary then ends `All passed (only what ran)`:
+run those commands when the update is risky, or leave them to CI. `--full` adds the affected
+packages' full suites.
+
+The install step fails, and nothing runs after it, when a `node_modules` is a symlink to another
+checkout. Start such a checkout with `node scripts/verify-changed.mjs`: `pnpm verify:changed`
+makes pnpm itself install a changed lockfile through the symlink before the script begins.
 
 **Database.** Set `TEST_POSTGRES_URL` to the shared test Postgres (a server URL whose database
 already exists, such as `wmdb`) to run the DB-backed tests (`describe.runIf(TEST_POSTGRES_URL)`)

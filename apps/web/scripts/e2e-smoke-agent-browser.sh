@@ -8,10 +8,11 @@
 # Signup is intentionally NOT part of this script: production's signup form
 # is gated by an invisible reCAPTCHA that reliably rejects automated browser
 # traffic. Create a test account by hand once, then reuse it
-# via WM_EMAIL/WM_PASSWORD below.
+# via WM_EMAIL/WM_PASSWORD below. Its address follows the test-accounts skill
+# (.claude/skills/test-accounts/SKILL.md).
 #
 # Usage:
-#   WM_EMAIL="you+smoke@wonder.money" WM_PASSWORD="..." \
+#   WM_EMAIL="test-<uuid>@wonder.money" WM_PASSWORD="..." \
 #     ./scripts/e2e-smoke-agent-browser.sh
 #
 # Env vars:
@@ -146,15 +147,8 @@ ab wait 500
 ab press Enter
 ab wait 300
 
-# Transaction type: real accessible label, but options are a listbox --
-# clicking an option text closes the modal (see header comment), so use
-# keyboard nav. "ATM" is pre-highlighted first; 2 downs reaches "Card payment".
-ab find label "Transaction type" click
-ab wait 300
-ab press ArrowDown
-ab press ArrowDown
-ab press Enter
-ab wait 300
+# Confirm the manual entry default before saving a payment.
+ab wait --text "Card payment"
 
 # Merchant: type to search, then click the real "Create merchant ..." button
 # (a genuine <button>, safe to target by role) rather than the option list.

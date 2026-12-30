@@ -9,7 +9,8 @@ SELECT
   countIf(properties.result = 'partial' AND toString(properties.final) = 'true') AS partial,
   countIf(properties.result = 'failed' AND toString(properties.final) = 'true') AS failed
 FROM events
-WHERE event IN ('account_add_sync_failed', 'account_sync_succeeded', 'bank_sync_completed')
+WHERE {filters.native(null)}
+  AND event IN ('account_add_sync_failed', 'account_sync_succeeded', 'bank_sync_completed')
   AND timestamp >= toStartOfWeek(now() - INTERVAL 12 WEEK, 1)
 GROUP BY week, flow
 ORDER BY week, flow

@@ -1,0 +1,45 @@
+number	screen	web task	native task	related flow
+01	sign-in	`/auth/login`	sign-in screen (signed out)	sign-in
+02	home	`/home`	`(tabs)`	overview
+03	accounts	`/accounts`	`(tabs)/accounts`	cash-accounts
+04	account-detail	`/accounts/<accountId>`	`accounts/<accountId>`	cash-accounts
+05	account-create	"""Add account"" on `/accounts`"	`accounts/create`	account-setup, create-account, manual-first-entry
+06	transactions	`/accounts/transactions`	`accounts/transactions`	ledger
+07	transaction-create	"""Add transaction"" on `/accounts/transactions`"	`accounts/transactions/create`	record-payment, first-expense
+08	transaction-edit	edit a row on `/accounts/transactions`	tap a row in `accounts/transactions`	edit-payment, native-edit
+09	transactions-import	import on `/accounts/transactions`	`accounts/transactions/import`	imports, native-ledger
+10	transactions-review	`/accounts/transactions/review`	`more/pending-changes`	categorize, native-ledger
+11	recurring	`/accounts/recurring`	`accounts/recurring`	ledger
+12	budgets	`/budgets`	`(tabs)/budgets`	plan
+13	budget-year	`/budgets/<budgetId>/<year>`	`budgets/<budgetId>/<year>`	plan
+14	budget-create	`/budgets/wizard`	`budgets/create`	budget-planning, native-budget
+15	goals	`/goals`	`goals`	savings
+16	goal-detail	`/goals/<goalKey>`	`goals/<goalId>`	savings
+17	goal-create	"""Add goal"" on `/goals`"	`goals/create`	savings
+18	loans	`/loans`	`loans`	debt
+19	loan-detail	`/loans/<loanId>`	`loans/<loanId>`	debt
+20	portfolio	`/portfolio`	`(tabs)/portfolio`	investments
+21	portfolio-detail	`/portfolio/<portfolioId>`	`portfolio/<portfolioId>`	investments
+22	portfolio-holdings	`/portfolio/<portfolioId>/holdings`	`portfolio/<portfolioId>/holding/<assetId>`	trade, native-portfolio
+23	portfolio-transactions	`/portfolio/<portfolioId>/transactions`	`portfolio/<portfolioId>/activity`	investments
+24	portfolio-transaction-create	"""Add transaction"" on a portfolio"	`portfolio/<portfolioId>/transaction-create`	trade, native-portfolio, first-investment
+25	portfolio-import	import on a portfolio	`portfolio/<portfolioId>/import`	imports, native-portfolio
+26	assets	`/assets`	`assets`	property
+27	asset-detail	`/assets/<assetId>`	`assets/<assetId>`	property
+28	markets	`/financial-markets`	`markets`	markets
+29	markets-explorer	`/financial-markets/explorer`	`markets/screener`	markets
+30	watchlist	`/financial-markets/watchlist`	`markets/watchlist`	markets
+31	groups	`/groups`	`groups`	split-expenses
+32	group-detail	`/groups/<groupId>`	`groups/<groupId>`	split-expenses
+33	reports	`/reports`	`reports`	report-filters
+34	report-cashflow	cash flow on `/reports`	`reports/cashflow`	report-sections
+35	report-spending	spending by category on `/reports`	`reports/spending-by-category`	report-spending-detail
+36	net-worth-history	net worth on `/reports`	`net-worth/history`	net-worth-history-detail
+37	settings	`/settings`	`(tabs)/more`	personal-settings, overview
+38	settings-household	household in `/settings`	`settings/household`	money-settings
+39	settings-categories	categories in `/settings`	`settings/categories`	money-settings
+40	settings-rules	rules in `/settings`	`settings/rules`	money-settings
+41	settings-security	security in `/settings`	`settings/security`	personal-settings
+42	bank-connections	bank sync in `/settings`	`more/banking`	money-settings
+43	onboarding-welcome	`/onboarding/welcome` (empty account)	first run (empty account)	first-run, native-setup
+44	example-data	"""Look around with example data"" on `/onboarding/account` or Home (empty account, demo on), then its four screens; `/example` opened directly goes Home"	the same option on the onboarding account step or Home (it has no address to open); its screens are tabs in it	example-tour, native-examples

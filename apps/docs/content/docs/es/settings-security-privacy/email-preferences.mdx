@@ -19,39 +19,39 @@ Puedes activar o desactivar cada categoría de forma independiente. Todas empiez
 
 - **Alertas de presupuesto** envían un correo cuando una categoría del presupuesto alcanza el 80% o el 100% de lo que tiene para el mes, incluido el dinero que pasó de meses anteriores. Cada categoría te avisa, como máximo, una vez en cada nivel al mes, y recibes, como máximo, un correo de presupuesto al día. Cubren todos los presupuestos que puedes ver: los del hogar, sin importar quién los creó, y tus presupuestos personales.
 - **Resumen semanal** envía los lunes un resumen de la semana que terminó. Una semana sin gastos no envía ninguno.
-- **Resumen mensual** envía el día 1 un resumen del mes que terminó: tus ingresos y gastos comparados con lo habitual, lo que más cambió, los pagos recurrentes, los presupuestos, la tasa de ahorro y el patrimonio neto. Mientras no haya tres meses anteriores con los que comparar, cuenta el propio mes. Un mes sin transacciones que puedas ver no envía ninguno. Si el servidor tiene un proveedor de IA, un modelo puede reescribir las frases iniciales; con **Configuración > Privacidad > Ocultar funciones de IA** activado, no lo hace.
-- **Correos de recuperación de cuenta** envían un correo alrededor de una hora después de que la primera sincronización de un banco que conectaste falle o traiga solo parte de tus datos, si volver a conectar el banco puede resolverlo, con un botón que abre tus cuentas, donde puedes hacerlo. Si sales de la página del banco antes de terminar, no se envía ningún correo. Si tu primera importación falla o queda pendiente durante una hora, esta categoría también puede enviarte un único correo con consejos sobre CSV.
-- **Alertas de conexiones bancarias** avisan al miembro que conectó el banco de que la conexión necesita atención:
+- **Resumen mensual** envía el día 1 un resumen del mes que terminó: tus ingresos y gastos comparados con lo habitual, lo que más cambió, los pagos recurrentes, los presupuestos, la tasa de ahorro y el patrimonio neto. Mientras no haya tres meses anteriores con los que comparar, cuenta el propio mes. Solo lo recibes si hay al menos una transacción visible que no sea una transferencia. Si el servidor tiene un proveedor de IA, un modelo puede reescribir las frases iniciales; con **Configuración > Privacidad > Ocultar funciones de IA** activado, no lo hace.
+- **Correos de recuperación de cuenta** envían un correo alrededor de una hora después de que la primera sincronización de un banco que conectaste falle o traiga solo parte de tus datos, si volver a conectar el banco puede resolverlo, con un botón que abre tus cuentas, donde puedes hacerlo. Si sales de la página del banco antes de terminar, no se envía ningún correo. Si tu primera importación falla o queda pendiente, puedes recibir un único correo con consejos sobre CSV tras una hora sin avanzar y antes de que pasen 48 horas. Necesitas almacenamiento de archivos y permiso para hacer cambios. Si cancelas, completas una importación, sincronizas correctamente o añades tus propios datos, ya no se envía.
+- **Alertas de conexiones bancarias** avisan al miembro que conectó el banco a través de Enable Banking de que la conexión necesita atención:
   - unos 7 días antes de que termine el acceso al banco, y de nuevo en el último día;
-  - 3 días después de que termine el acceso al banco, si no has vuelto a conectar;
+  - entre 3 y 6 días después de que termine el acceso si no has vuelto a conectar el banco. Esta alerta llega por correo, sin notificación push.
   - cuando el banco termina el acceso antes de tiempo;
   - cuando las sincronizaciones llevan dos días fallando, por algo que puedes resolver, como un consentimiento o una clave de Enable Banking rechazados, o porque el banco sigue sin responder.
 
   Los problemas más cortos, y otros en los que no puedes hacer nada, no envían correo. Recibes cada alerta una vez cada vez que ocurre, así que un acceso renovado o una nueva serie de fallos puede volver a avisarte. Sobre un acceso que terminó recibes un único correo, y ninguno si el banco lo había terminado antes de tiempo y ya se te avisó.
-- **Recordatorios de pago de la tarjeta** envían un correo por extracto, unos días antes del vencimiento de un extracto cerrado de una tarjeta de crédito tuya, si aún tiene saldo pendiente.
-- **Recordatorios de importación** envían un correo entre el día 4 y el 8 si una cuenta que mantienes importando extractos no tiene el mes que terminó. Indica el nombre de cada cuenta, con un enlace a su importación, y nunca muestra un importe.
+- **Recordatorios de pago de la tarjeta** llegan una vez por cada extracto cerrado de tu tarjeta con saldo pendiente, el día del vencimiento o hasta tres días antes.
+- **Recordatorios de importación** envían un correo entre el día 4 y el 8 si una cuenta que mantienes importando extractos no tiene el mes que terminó. Con tu dirección de correo confirmada, recibes un enlace por cuenta con su nombre. En caso contrario, el enlace abre Cuentas. Ninguna versión muestra importes.
   - Una cuenta entra si fuiste la última persona en importar un extracto en ella, en los últimos tres meses, y si está abierta, puedes modificarla, no es una tarjeta de crédito y ninguna conexión bancaria que funcione la sincroniza.
   - Tiene el mes cuando alguien importa un archivo en ella después de que terminara el mes, o cuando un archivo o un banco trae algo con fecha del día 16 en adelante. Abrir un archivo que no trae nada nuevo también cuenta.
   - Recibes, como máximo, uno al mes, y ninguno en los tres días siguientes a otro correo de estas categorías ni en los 30 días siguientes a **Dos minutos para repasar tu mes** o **Mientras no estabas** (abajo).
   - Tras dos recordatorios sin ninguna importación en una de las cuentas que nombraron, esas cuentas quedan fuera hasta que importes en una de ellas. Si no importas nada, los recordatorios paran hasta que vuelvas a importar.
 - **Consejos para empezar** puede incluir estos correos.
-  - **Un primer recordatorio**, alrededor de una hora después de registrarte y nunca después de los primeros cuatro días, si tu hogar no tiene cuentas, o solo tiene cuentas vacías añadidas a mano. Muestra el siguiente paso: añadir una cuenta, terminar de configurar tu clave bancaria o añadir las primeras transacciones. Espera a que dejes de configurar.
+  - **Un primer recordatorio**, alrededor de una hora después de registrarte y nunca después de los primeros cuatro días, si tu hogar no tiene cuentas, o solo tiene cuentas vacías añadidas a mano y puedes editar al menos una. Muestra el siguiente paso: añadir una cuenta, terminar de configurar tu clave bancaria o añadir las primeras transacciones. Espera a que dejes de configurar. Si tu clave bancaria está pendiente y hay almacenamiento de archivos, el correo de configuración también te permite importar un extracto sin clave.
   - **Un último recordatorio**, entre dos y cinco días después del primero y al menos tres días después de registrarte, si sigues sin transacciones y no ves ninguna en tu hogar. Ninguno de los dos recordatorios se envía a un observador del hogar.
-  - **Tus primeras transacciones han llegado**, cuando tu primera sincronización bancaria o importación trae transacciones: cuántas, en cuántas de tus cuentas y desde cuándo. Espera alrededor de una hora sin sincronizaciones, inicios de sesión ni cambios tuyos, y nunca se envía más de cuatro días después de que lleguen. Las transacciones que escribes a mano no lo envían.
-  - **Dos minutos para repasar tu mes** puede llegar tras 14 a 21 días de ausencia si registras o importas transacciones, sin sincronización bancaria ni transacciones nuevas. Abre Inicio sin revelar detalles de tu actividad. Entre este correo y **Mientras no estabas**, recibes como máximo uno cada seis meses.
-  - **Mientras no estabas**, entre 21 y 35 días después de que usaras WonderMoney por última vez, si han llegado transacciones nuevas a tus propias cuentas: cuántas, y a cuántas cuentas. Se envía, como máximo, una vez cada seis meses, nunca en los tres días siguientes a otro correo de estas categorías, ni mientras una conexión bancaria tuya te necesite. Las cuentas de un hogar en el que eres observador no cuentan.
+  - **Tus primeras transacciones han llegado**, cuando una sincronización bancaria o una importación tuya trae por primera vez transacciones u operaciones de inversión a tus cuentas o carteras. El correo espera una hora sin actividad y deja de enviarse al cabo de cuatro días. Las entradas manuales por sí solas no lo generan.
+  - **Dos minutos para repasar tu mes** puede llegar tras 14 a 21 días de ausencia si registras o importas transacciones, sin sincronización bancaria ni transacciones nuevas. Abre Inicio sin revelar detalles de tu actividad. Entre este correo y **Mientras no estabas**, recibes como máximo uno cada seis meses. Da prioridad a un recordatorio de importación previsto para hoy o los próximos cinco días.
+  - **Mientras no estabas**, entre 21 y 35 días después de tu última visita si desde entonces han llegado a tus cuentas transacciones visibles y contabilizadas con fecha de los últimos 60 días. Ninguno de estos dos correos se envía a observadores, mientras una conexión bancaria necesite atención ni en los tres días después de otro correo opcional.
   - **Tu clave bancaria pendiente ha caducado** llega si pasan siete días sin activarla y tu hogar no tiene transacciones ni operaciones de inversión. Puedes importar un extracto si hay almacenamiento de archivos o crear una clave nueva. Los observadores no reciben este correo. Se envía como máximo una vez en 90 días y solo si no has recibido correos opcionales en los últimos tres días y has recibido menos de tres en los últimos siete.
-  - Entre tres y cinco días después de recibir tus primeras transacciones, puedes recibir una sola sugerencia basada en tu objetivo si aún no tienes presupuesto, meta de ahorro ni cartera.
+  - Entre tres y cinco días después de la primera transacción contabilizada en una cuenta tuya, puedes recibir una sugerencia para un primer plan. Necesitas permiso de edición, no tener presupuesto, meta ni cartera, llevar al menos un día sin actividad y no haber recibido correos opcionales en los últimos tres días. Nunca llega después del último recordatorio.
 
   Los tres primeros se envían una única vez. Ninguno muestra un importe ni un saldo.
 
-Solo recibes los detalles de la clave caducada en una dirección de correo confirmada. En caso contrario, recibes un consejo general con un enlace a Inicio, sin tu nombre ni detalles de la configuración.
+En los consejos y recordatorios de importación, solo recibes datos personales como nombres de cuentas, número de transacciones o progreso de la configuración si la dirección está confirmada y coincide con la que usas para iniciar sesión. En caso contrario, recibes un consejo general sin tu nombre ni enlaces a cuentas concretas. El repaso de dos minutos y los consejos para recuperar una importación son generales para todos.
 
-Tras tres correos opcionales en siete días, se pausan los correos no urgentes. Puedes seguir recibiendo alertas bancarias, correos de recuperación y recordatorios de tarjetas. Si el mes empieza en lunes, el resumen mensual sustituye al semanal.
+Tras tres correos opcionales en siete días, se pausan los correos no urgentes. Las alertas bancarias, los correos de recuperación y los recordatorios de tarjetas pueden seguir llegando y cuentan para ese límite. Si el mes empieza en lunes, el resumen mensual sustituye al semanal.
 
 Las alertas de presupuesto, el resumen semanal y el resumen mensual se envían a las 09:00 de Lisboa. Cuentan las mismas transacciones que los informes: todas las del hogar que puedes ver, incluidas las pendientes y las que no tienen categoría, y nunca una transacción oculta ni la cuenta privada de otro miembro que no ha compartido contigo. Ninguno de los tres se envía mientras tu hogar tenga una cuenta abierta que siga conectada a través de GoCardless, porque las cifras estarían desactualizadas: [vuelve a conectarla](/es/docs/accounts-transactions/manage-bank-connections#volver-a-conectar-una-cuenta-de-gocardless).
 
-Los correos se envían en el idioma de tu cuenta. Cada categoría muestra si está en **Envío activo**, **En pausa** o **Envío desactivado**. Queda en pausa mientras el interruptor principal pause todos los correos opcionales, o mientras no se pueda entregar correo en tu dirección.
+Los correos se envían en el idioma de tu cuenta. Cada categoría muestra si está en **Envío activo**, **En pausa** o **Envío desactivado**. Al pausar todos los correos opcionales, se pausan las categorías que dejaste activadas. Las alertas de presupuesto y los dos resúmenes también pueden quedar en pausa si tu dirección no es válida.
 
 Las alertas de conexiones bancarias aparecen también como un aviso en la pantalla de inicio, en la web y en la aplicación móvil, con un enlace para volver a conectar el banco. Cerrar el aviso oculta esa alerta hasta la siguiente. Cuando un acceso ha terminado, el aviso se queda hasta que vuelvas a conectar el banco, elimines la conexión, cierres sus cuentas o lo descartes.
 
@@ -74,21 +74,21 @@ Eliminar tu cuenta borra todo esto de inmediato.
 
 ## Interruptor principal
 
-El interruptor principal (**Pausar todos los correos opcionales** en la web, **Cancelar la suscripción a todos los correos de marketing** en la aplicación móvil) desactiva de una vez todas las categorías anteriores. Tu elección en cada categoría se conserva y vuelve a aplicarse cuando desactivas el interruptor principal. No detiene los correos que siempre se envían ni las notificaciones push.
+El interruptor principal (**Pausar todos los correos opcionales**) desactiva de una vez todas las categorías anteriores. Tu elección en cada categoría se conserva y vuelve a aplicarse cuando desactivas el interruptor principal. No detiene los correos que siempre se envían ni las notificaciones push.
 
 ## Correos que siempre se envían
 
 Algunos correos tratan sobre tu propia cuenta, así que ninguna categoría ni el interruptor principal los detienen, y no tienen enlace para darte de baja:
 
 - el correo de bienvenida, una vez, cuando creas tu cuenta (también cuando te unes a un hogar mediante una invitación);
-- el enlace de verificación cuando lo solicitas para una función de IA que requiere una dirección confirmada,
+- el enlace de verificación cuando lo solicitas para una función de IA que requiere una dirección confirmada o cuando necesitas confirmar tu dirección para volver a conectar una cuenta antigua.
 - el correo para restablecer la contraseña, cuando lo pides;
-- el correo que avisa de que la exportación de datos que pediste está lista. En un servidor sin almacenamiento de archivos, la exportación se descarga al momento, así que no hay correo;
+- el correo que avisa de que la exportación de datos que pediste está lista. Sin almacenamiento de archivos, descárgala directamente desde la aplicación web. No se envía ningún correo.
 - el enlace a la configuración de la clave bancaria, cuando lo pides en la aplicación móvil;
 - el aviso de que uno de tus tokens de API caduca en el plazo de una semana;
 - una invitación a un hogar, enviada a la dirección que invitas, en el idioma de tu cuenta;
 - la confirmación cuando alguien acepta tu invitación o un aviso si el propietario o un administrador te elimina del hogar,
-- el correo que te avisa de que otro miembro ve ahora una cuenta tuya, cuando conecta la misma cuenta bancaria y elige usar la que ya tenías. Si eres tú quien comparte una cuenta, no se envía ninguno;
+- recibes un correo cuando otro miembro conecta la misma cuenta bancaria y elige ver tu cuenta privada existente. Compartirla en la configuración no envía ningún correo.
 - la confirmación de que tu cuenta se ha eliminado, una vez, a la dirección que tenía;
 - los correos de seguridad de abajo.
 
@@ -98,7 +98,7 @@ Cada uno indica al final por qué lo recibiste. Cuando un correo te invita a res
 
 Recibes un correo cuando algo cambia en la forma de iniciar sesión en tu cuenta:
 
-- **Nuevo inicio de sesión**: se inició sesión en tu cuenta desde un dispositivo en el que no se ha usado en los últimos 30 días. Un dispositivo es aquí un tipo de navegador en un sistema, como Firefox en Windows, o la aplicación móvil en iOS o Android, así que una actualización del navegador no es un dispositivo nuevo. El primer dispositivo que usas no envía ninguno. Un navegador o una aplicación que no dice qué es siempre envía uno;
+- **Nuevo inicio de sesión**: se inició sesión en tu cuenta desde un dispositivo en el que no se ha usado en los últimos 30 días. Un dispositivo es aquí un tipo de navegador en un sistema, como Firefox en Windows, o la aplicación móvil en iOS o Android, así que una actualización del navegador no es un dispositivo nuevo. El primer dispositivo que usas no envía ninguno. A partir de entonces, un navegador o una aplicación que no se identifica siempre genera una alerta.
 - **Contraseña cambiada**: tu contraseña se cambió en la configuración o se restableció desde la página de inicio de sesión;
 - **Contraseña añadida**: una cuenta que solo iniciaba sesión con Google, Apple o inicio de sesión único obtuvo una contraseña al restablecerla;
 - **Autenticación en dos pasos activada** o **desactivada**;
@@ -123,11 +123,11 @@ Si no ves el centro de preferencias de correo, comprueba que has iniciado sesió
 
 ## Notificaciones push en la aplicación móvil
 
-La aplicación móvil también puede mostrar las alertas de presupuesto, los recordatorios de pago de la tarjeta y las alertas de conexiones bancarias como notificaciones push. En **Más > Configuración > Notificaciones**, en la sección **Notificaciones push**, cada una está desactivada hasta que la activas, y el teléfono pide permiso la primera vez. **Enviar notificación de prueba** comprueba que el teléfono las recibe.
+La aplicación móvil también puede mostrar las alertas de presupuesto, los recordatorios de pago de la tarjeta y las alertas de conexiones bancarias como notificaciones push. En **Más > Configuración > Notificaciones**, en la sección **Notificaciones push**, cada una está desactivada hasta que la activas, y el teléfono pide permiso la primera vez. Elige **Enviar notificación de prueba** y comprueba si la recibes en el teléfono.
 
-La aplicación puede ofrecerte alertas bancarias al conectar un banco, alertas de presupuesto tras tu primer presupuesto y recordatorios de pago al consultar o importar un extracto de tarjeta. Cada opción es voluntaria y aparece una vez por teléfono. Junto a cada interruptor de notificaciones push puedes consultar el estado del correo correspondiente. Si activas ambos, puedes recibir los dos.
+Tras la configuración inicial, si todas las notificaciones push están desactivadas, la aplicación puede ofrecerte alertas bancarias al conectar un banco. También puede ofrecerte alertas de presupuesto tras tu primer presupuesto y recordatorios de pago cuando consultas un extracto o importas transacciones de una tarjeta tuya. Cada opción es voluntaria y aparece una vez por teléfono. Junto a cada interruptor de notificaciones push puedes consultar el estado del correo correspondiente. Si activas ambos, puedes recibir los dos.
 
-Las notificaciones push nunca muestran importes ni comercios: abre la aplicación para ver las cifras. Pertenecen a tu cuenta, son independientes de las categorías de correo anteriores y llegan a cada teléfono en el que permitiste las notificaciones. Si gestionas tu propio servidor, consulta [Notificaciones push](/es/docs/self-hosting/mobile-app#notificaciones-push).
+Las notificaciones push omiten importes y datos de comercios. Una alerta sobre una sola categoría del presupuesto puede mostrar su nombre en la pantalla de bloqueo. Las notificaciones llegan a los teléfonos registrados mientras tengas la sesión iniciada, independientemente del correo. Si gestionas tu propio servidor, consulta [Notificaciones push](/es/docs/self-hosting/mobile-app#notificaciones-push).
 
 ## Páginas relacionadas
 

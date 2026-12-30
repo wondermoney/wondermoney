@@ -1,0 +1,15 @@
+name: recurring-review-web
+title: Review recurring payments from Budgets
+steps:
+  - on: app
+    open: /en/budgets
+    do:
+      - wait: { for: Review detected recurring payments, timeout: 30000 }
+    screen: budget-review-link
+    landmarks: [Review detected recurring payments]
+  - on: app
+    do:
+      - tap: Review detected recurring payments
+      - wait: { for: Weekly produce box, timeout: 30000 }
+    screen: recurring-queue
+    landmarks: [Needs review]

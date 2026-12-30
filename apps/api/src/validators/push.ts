@@ -6,11 +6,14 @@ import { EXPO_PUSH_TOKEN_PATTERN } from '@service/push/push-device.service';
 const expoPushToken = z.string().trim().max(255).regex(EXPO_PUSH_TOKEN_PATTERN, 'Expected an Expo push token');
 
 export const registerPushDeviceSchema = z.object({
-  body: z.object({
-    appVersion: z.string().trim().min(1).max(32).optional(),
-    platform: z.enum(PushDevicePlatform),
-    token: expoPushToken,
-  }).strict(),
+  body: z
+    .object({
+      appVersion: z.string().trim().min(1).max(32).optional(),
+      platform: z.enum(PushDevicePlatform),
+      previousToken: expoPushToken.optional(),
+      token: expoPushToken,
+    })
+    .strict(),
 });
 
 export const unregisterPushDeviceSchema = z.object({
@@ -26,4 +29,11 @@ export const patchPushPreferencesSchema = z.object({
     })
     .strict()
     .refine((value) => Object.keys(value).length > 0, 'At least one preference is required'),
+});
+
+export const weeklyReminderSchema = z.object({
+  body: z.discriminatedUnion('action', [
+    z.strictObject({ action: z.literal('enable'), token: expoPushToken }),
+    z.strictObject({ action: z.enum(['claim', 'dismiss', 'disable']) }),
+  ]),
 });

@@ -5,8 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/Link";
-import { track } from "@/lib/analytics/track";
-import { useTrackNudgeShown } from "@/lib/analytics/use-track-nudge-shown";
+import { useDiscovery } from "@/lib/analytics/use-discovery";
 import { useMobileCompanion } from "@/lib/api/user/useMobileCompanion";
 import { useIsDemoProfile } from "@/lib/api/user/useProfile";
 import type { MobileStoreLinks } from "@/lib/mobile-app/store-links";
@@ -16,13 +15,6 @@ const DISMISS_MS = 90 * 24 * 60 * 60 * 1000;
 const linkClass =
   "text-primary inline-flex min-h-11 items-center text-sm underline-offset-4 hover:underline";
 
-function trackClick() {
-  track("in_app_nudge_interacted", {
-    nudge: "mobile_companion",
-    action: "clicked",
-  });
-}
-
 export function MobileCompanionCard({ stores }: { stores: MobileStoreLinks }) {
   const t = useTranslations();
   const isDemo = useIsDemoProfile({ fetch: false });
@@ -31,11 +23,13 @@ export function MobileCompanionCard({ stores }: { stores: MobileStoreLinks }) {
     DISMISS_MS,
   );
   const visible = useMobileCompanion(!isDemo && !isDismissed);
-  useTrackNudgeShown("mobile_companion", visible);
+  const { observe, record } = useDiscovery("mobile_companion");
+  const trackClick = () => record("clicked");
   if (!visible) return null;
 
   return (
     <aside
+      ref={observe}
       aria-label={t("homeOverview.mobileCompanion.title")}
       className="border-border bg-card rounded-lg border p-4"
     >
@@ -55,10 +49,7 @@ export function MobileCompanionCard({ stores }: { stores: MobileStoreLinks }) {
           className="-mt-2 -mr-2 size-11 shrink-0"
           aria-label={t("homeOverview.mobileCompanion.dismiss")}
           onClick={() => {
-            track("in_app_nudge_interacted", {
-              nudge: "mobile_companion",
-              action: "dismissed",
-            });
+            record("dismissed");
             dismiss();
           }}
         >

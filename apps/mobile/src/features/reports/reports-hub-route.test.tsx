@@ -1,9 +1,14 @@
-import { render } from '@testing-library/react-native'
+import { fireEvent, render } from '@testing-library/react-native'
+import { AppState } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { inTimeZone } from '@/test/time-zone'
 
+import { createCashflowEndpoint, type ReportFilters } from './reports-contract'
 import { ReportsHubRoute } from './reports-hub-route'
+
+jest.mock('@/features/net-worth/weekly-summary', () => ({ WeeklyReviewHistory: () => null }))
 
 // Real CartesianChart/Line render onto a Skia canvas, unavailable in this project's jest
 // environment — same rationale/mock as portfolio-performance-chart.test.tsx.
@@ -11,9 +16,32 @@ jest.mock('victory-native', () => ({
   CartesianChart: () => null,
 }))
 
+const mockStore = new Map<string, string>()
+let mockHidden = false
+let mockServer = 'http://127.0.0.1:3100'
+const mockMembers = [{ appuserKey: 1, role: 'owner' }, { appuserKey: 2, role: 'viewer' }]
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: async (key: string) => mockStore.get(key) ?? null,
+  setItemAsync: async (key: string, value: string) => { mockStore.set(key, value) },
+}))
+jest.mock('@/features/household/use-household', () => ({
+  useHousehold: () => ({ isSuccess: true, data: { members: mockMembers, viewerAppuserKey: 2 } }),
+}))
+jest.mock('@/features/navigation/demo-banner', () => ({ useProfileDemoFlag: () => false }))
+jest.mock('@/components/providers/server-switch-provider', () => ({ useServerSwitch: () => ({ apiBaseUrl: mockServer }) }))
+jest.mock('@/lib/privacy/privacy-mode', () => ({ usePrivacyMode: () => ({ hidden: mockHidden }) }))
+
+const mockTrack = jest.fn()
+const initialAppState = AppState.currentState
+jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args: unknown[]) => mockTrack(...args) }))
 const mockReplace = jest.fn()
-jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace }) }))
-jest.mock('./use-report-filter-options', () => ({ useReportFilterOptions: () => ({ accounts: [], categories: [], merchants: [], currencies: [] }) }))
+jest.mock('expo-router', () => ({ useIsFocused: () => true, useRouter: () => ({ replace: mockReplace }) }))
+jest.mock('./use-report-filter-options', () => ({
+  useReportFilterOptions: () => ({
+    accounts: [], categories: [], merchants: [], currencies: [],
+    members: { multiMember: true, members: mockMembers.map((member) => ({ ...member, name: String(member.appuserKey) })) },
+  }),
+}))
 // The household's first account belongs to a member who keeps dollars; the viewer keeps euros.
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { accounts: [{ accountOwnerAppuserKey: { currencyKey: { code: 'USD' } }, currencyKey: { code: 'USD' } }] } }) }))
 jest.mock('./use-report-export', () => ({ useReportExport: () => ({ state: { status: 'idle' }, exportCsv: jest.fn() }) }))
@@ -36,6 +64,8 @@ const loadedCashflow: MockQuery = {
 
 let mockSankeyQuery = idleQuery()
 let mockCashflowQuery = idleQuery()
+let mockNormalQuery: MockQuery = idleQuery()
+jest.mock('./use-spending-vs-normal', () => ({ useSpendingVsNormal: () => ({ ...mockNormalQuery, month: '2026-12', setMonth: jest.fn() }) }))
 let mockSpendingQuery: MockQuery = { ...idleQuery(), priorData: undefined }
 let mockNetWorthQuery = idleQuery()
 let mockBudgetQuery = idleQuery()
@@ -43,7 +73,8 @@ let mockPortfolioQuery = idleQuery()
 let mockComparisonQuery = idleQuery()
 
 jest.mock('./use-sankey-report', () => ({ useSankeyReport: () => mockSankeyQuery }))
-jest.mock('./use-cashflow-report', () => ({ useCashflowReport: () => mockCashflowQuery }))
+let mockReport: ((filters: ReportFilters) => MockQuery) | undefined
+jest.mock('./use-cashflow-report', () => ({ useCashflowReport: (filters: ReportFilters) => mockReport?.(filters) ?? mockCashflowQuery }))
 jest.mock('./use-spending-by-category-report', () => ({ useSpendingByCategoryReport: () => mockSpendingQuery }))
 jest.mock('./use-net-worth-history-report', () => ({ useNetWorthHistoryReport: () => mockNetWorthQuery }))
 jest.mock('./use-budget-vs-actual', () => ({ useBudgetVsActualReport: () => mockBudgetQuery }))
@@ -53,8 +84,8 @@ jest.mock('./use-month-comparison-report', () => ({
   useMonthComparisonReport: () => mockComparisonQuery,
 }))
 
-async function renderRoute() {
-  const i18n = await initMobileI18n('en')
+async function renderRoute(locale = 'en') {
+  const i18n = await initMobileI18n(locale)
   return render(<I18nextProvider i18n={i18n}><ReportsHubRoute /></I18nextProvider>)
 }
 
@@ -63,11 +94,31 @@ describe('ReportsHubRoute', () => {
     mockReplace.mockReset()
     mockSankeyQuery = idleQuery()
     mockCashflowQuery = idleQuery()
+    mockNormalQuery = idleQuery()
     mockSpendingQuery = { ...idleQuery(), priorData: undefined }
     mockNetWorthQuery = idleQuery()
     mockBudgetQuery = idleQuery()
     mockPortfolioQuery = idleQuery()
     mockComparisonQuery = idleQuery()
+  })
+
+  it('distinguishes a missing normal from a real monthly change', async () => {
+    mockNormalQuery = {
+      ...idleQuery(), isLoading: false,
+      data: { completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, data: { month: '2026-12', rows: [
+        { categoryKey: '8', name: 'Trips', total: 125, normal: 100, ratio: 1.25, parentKey: null },
+        { categoryKey: '10', name: 'Bus', total: 40, normal: 40, ratio: 1, parentKey: '8' },
+        { categoryKey: '11', name: 'Taxi', total: 26, normal: 40, ratio: 0.65, parentKey: '8' },
+        { categoryKey: '9', name: 'Train', total: 40, normal: null, ratio: null, parentKey: '8' },
+      ] } },
+    }
+    const view = await renderRoute()
+    expect(view.getByText('Spending vs normal')).toBeOnTheScreen()
+    expect(view.getByText('+25%')).toBeOnTheScreen()
+    expect(view.getByText('0%')).toBeOnTheScreen()
+    expect(view.getByText('-35%')).toBeOnTheScreen()
+    expect(view.getByText('No baseline')).toBeOnTheScreen()
+    expect(view.getByText('Train')).toBeOnTheScreen()
   })
 
   it('shows a loading state per section while every report is still loading', async () => {
@@ -99,5 +150,106 @@ describe('ReportsHubRoute', () => {
     const view = await renderRoute()
     expect(view.getAllByTestId('report-filters-bar')).toHaveLength(1)
     expect(view.getByRole('button', { name: 'Filters' })).toBeTruthy()
+  })
+})
+
+describe('monthly review in Reports', () => {
+  inTimeZone('America/New_York')
+  let request: URLSearchParams
+
+  beforeEach(() => {
+    jest.useFakeTimers()
+    jest.setSystemTime(new Date('2027-01-01T05:15:00Z'))
+    mockTrack.mockClear()
+    AppState.currentState = 'active'
+    mockStore.clear()
+    mockHidden = false
+    mockServer = 'http://127.0.0.1:3100'
+    mockReport = (filters) => {
+      const endpoint = createCashflowEndpoint(filters)
+      request = new URLSearchParams(endpoint.path.split('?')[1])
+      const december = { month: '2026-12-01T00:00:00.000Z', income: 705, expenses: 212, net: 493 }
+      const november = { month: '2026-11-01T00:00:00.000Z', income: 500, expenses: 300, net: 200 }
+      return {
+        ...loadedCashflow,
+        data: endpoint.schema.parse({
+          filters,
+          generatedAt: new Date().toISOString(),
+          completeness: { currencyCode: 'GBP', isComplete: true, unconvertedTransactions: 0 },
+          data: request.get('fromDate') === '2026-12-01T05:00:00.000Z' ? [december] : [november, december],
+        }),
+      }
+    }
+  })
+
+  afterEach(() => {
+    AppState.currentState = initialAppState
+    mockReport = undefined
+    jest.useRealTimers()
+  })
+
+  it('opens the actual December report for Shared and shows its net after applying the local dates', async () => {
+    const view = await renderRoute()
+    await fireEvent.press(view.getByRole('button', { name: 'Filters' }))
+    await fireEvent.press(view.getByRole('button', { name: /^Member, Everyone/ }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Shared' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Close filters' }))
+    expect(view.getByRole('header', { name: /December 2026/ })).toBeOnTheScreen()
+    expect(view.getByText(/lower than in November 2026/)).toBeOnTheScreen()
+    let card = view.getByText(/lower than in November 2026/).parent
+    while (card && !card.props.onLayout) card = card.parent
+    const reports = card?.parent
+    let scroll = reports?.parent
+    while (scroll && !scroll.props.onScroll) scroll = scroll.parent
+    if (!card || !reports || !scroll) throw new Error('Missing layout')
+    const layout = (y: number, height: number) => ({ nativeEvent: { layout: { y, height } } })
+    await fireEvent(scroll, 'layout', layout(0, 500))
+    await fireEvent(reports, 'layout', layout(140, 1800))
+    await fireEvent(card, 'layout', layout(520, 200))
+    expect(mockTrack).not.toHaveBeenCalled()
+    await fireEvent(scroll, 'scroll', { nativeEvent: { contentOffset: { y: 400 } } })
+    expect(mockTrack).toHaveBeenCalledTimes(1)
+    await fireEvent.press(view.getByRole('button', { name: 'View monthly report' }))
+    expect(Object.fromEntries(request)).toMatchObject({
+      memberKeys: 'shared', timezone: 'America/New_York',
+      fromDate: '2026-12-01T05:00:00.000Z', toDate: '2027-01-01T04:59:59.999Z',
+    })
+    expect(view.getByRole('button', { name: 'Date range, Dec 1, 2026 – Dec 31, 2026' })).toBeOnTheScreen()
+    expect(view.getByLabelText('Cash flow, £493.00')).toBeOnTheScreen()
+    expect(mockTrack).toHaveBeenCalledTimes(2)
+    await fireEvent(scroll, 'scroll', { nativeEvent: { contentOffset: { y: 0 } } })
+    expect(mockTrack.mock.calls).toEqual(['shown', 'clicked', 'completed'].map(action => [
+      'in_app_nudge_interacted', { action, nudge: 'monthly_review' },
+    ]))
+    expect(view.queryByText(/Monthly review/)).toBeNull()
+  })
+
+  it('hides the entire review in privacy mode and isolates dismissal by server', async () => {
+    mockHidden = true
+    const hidden = await renderRoute()
+    expect(hidden.queryByText(/Monthly review/)).toBeNull()
+    await hidden.unmount()
+    mockHidden = false
+    const view = await renderRoute()
+    await fireEvent.press(view.getByRole('button', { name: 'Dismiss monthly review' }))
+    expect(view.queryByText(/Monthly review/)).toBeNull()
+    expect(mockTrack.mock.calls.map(([, event]) => event.action)).toEqual(['shown', 'dismissed'])
+    expect([...mockStore.values()]).toEqual([expect.stringMatching(/^\d+$/)])
+    await view.unmount()
+    const reopened = await renderRoute()
+    expect(reopened.queryByText(/Monthly review/)).toBeNull()
+    await reopened.unmount()
+    mockServer = 'http://127.0.0.1:3200'
+    expect((await renderRoute()).getByText(/Monthly review/)).toBeOnTheScreen()
+  })
+
+  it.each(['en', 'pt-PT', 'es', 'fr', 'it'])('names the month and both controls in %s', async (locale) => {
+    const i18n = await initMobileI18n(locale)
+    const view = await renderRoute(locale)
+    const month = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(2026, 11, 1))
+    expect(view.getByRole('header', { name: i18n.t('reports.monthReview.title', { month }) })).toBeOnTheScreen()
+    for (const action of ['open', 'dismiss']) {
+      expect(view.getByRole('button', { name: i18n.t(`reports.monthReview.${action}`) })).toBeOnTheScreen()
+    }
   })
 })

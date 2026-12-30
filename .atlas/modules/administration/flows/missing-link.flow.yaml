@@ -1,0 +1,16 @@
+name: missing-link
+title: Return home from an unknown web address
+steps:
+- on: app
+  open: /en/atlas-unavailable-path
+  screen: missing-page
+  landmarks: [Page not found, Go back home]
+- on: app
+  do:
+  - tap: Go back home
+  - wait:
+      for: Net worth
+  - wait:
+      ms: 1400
+  screen: recovered-home
+  landmarks: [Net worth]

@@ -6,6 +6,7 @@ import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { StrictMode, useEffect } from "react";
 import { afterEach, beforeEach, test, vi } from "vitest";
 
+import EmailLinkVisit from "@/app/EmailLinkVisit";
 import { setAnalyticsConsent } from "@/lib/analytics/consent";
 import { identifyNewAccount } from "@/lib/analytics/identify-new-account";
 import {
@@ -27,6 +28,12 @@ const h = vi.hoisted(() => ({
   user: { id: "auth-a" } as null | { id: string },
   pending: false,
   demo: false,
+  check: undefined as
+    | undefined
+    | ((value: {
+        data: ServiceAnalytics & { welcomeCampaign: string };
+      }) => void),
+  failCheck: undefined as undefined | ((error: Error) => void),
   answer: undefined as
     undefined | ((value: { data: ServiceAnalytics }) => void),
   reject: undefined as undefined | ((error: Error) => void),
@@ -77,8 +84,13 @@ vi.mock("@/lib/api/user/useProfile", () => ({
 }));
 vi.mock("@/lib/api/api", () => ({
   default: {
-    get: () =>
+    get: (path: string) =>
       new Promise<{ data: ServiceAnalytics }>((resolve, reject) => {
+        if (path.endsWith("?include=welcome")) {
+          h.check = resolve;
+          h.failCheck = reject;
+          return;
+        }
         h.answer = resolve;
         h.reject = reject;
       }),
@@ -93,7 +105,10 @@ beforeEach(() => {
   h.user = { id: "auth-a" };
   h.pending = false;
   h.demo = false;
+  h.check = undefined;
+  h.failCheck = undefined;
   h.answer = undefined;
+  window.history.replaceState(null, "", "/");
   h.reject = undefined;
   h.captured = [];
   h.aliases = [];
@@ -108,6 +123,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   client.clear();
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
 });
 
@@ -136,6 +152,7 @@ function App({
     <QueryClientProvider client={client}>
       <AnalyticsInit />
       <AnalyticsIdentity />
+      <EmailLinkVisit />
       {signup ? <SignupEntry /> : <Onboarding completed={completed} />}
     </QueryClientProvider>
   );
@@ -369,4 +386,127 @@ test("a failed account request never releases early onboarding", async () => {
   view.rerender(<App completed />);
   assert.equal(h.posthog.__loaded, false);
   assert.deepEqual(h.captured, []);
+});
+
+const setup =
+  "/en/accounts?utm_source=wondermoney&utm_medium=email&utm_campaign=welcome_setup";
+const home =
+  "/fr?utm_source=wondermoney&utm_medium=email&utm_campaign=welcome_home";
+const openLink = (path: string) => window.history.replaceState(null, "", path);
+const visits = () =>
+  h.captured.filter(({ event }) => event === "email_link_opened");
+
+test.each([
+  [setup, "welcome_setup"],
+  [home, "welcome_home"],
+])(
+  "a signed-in welcome waits for both permission and the matching accepted action on %s",
+  async (path, campaign) => {
+    openLink(path);
+    h.user = { id: ACCOUNT_ID };
+    const view = render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+    assert.equal(Boolean(h.check), false);
+    await accountAnswers();
+    await waitFor(() => assert.ok(h.check));
+    assert.deepEqual(visits(), []);
+    await act(() =>
+      h.check?.({
+        data: {
+          distinctId: ACCOUNT_ID,
+          enabled: true,
+          available: true,
+          welcomeCampaign: campaign,
+        },
+      }),
+    );
+    view.rerender(<App completed />);
+    assert.deepEqual(visits(), [
+      { event: "email_link_opened", id: ACCOUNT_ID, properties: { campaign } },
+    ]);
+    assert.equal(window.location.search, "");
+  },
+);
+
+test.each([
+  setup.replace("/accounts", "/settings"),
+  home.replace("/fr?", "/fr/accounts?"),
+  setup.replace("utm_source=wondermoney", "utm_source=other"),
+  setup + "&utm_campaign=welcome_setup",
+  setup + "&token=private",
+  setup + "#other",
+  "/en/auth/login?next=" + encodeURIComponent(setup),
+  "/en/accounts?campaign=welcome_setup",
+  "/en/auth/reset?utm_source=wondermoney&utm_medium=email&utm_campaign=welcome_home",
+])(
+  "an unrelated or ambiguous address cannot claim a welcome visit for %s",
+  async (path) => {
+    openLink(path);
+    h.user = { id: ACCOUNT_ID };
+    render(<App />);
+    await accountAnswers();
+    await waitFor(() => assert.equal(h.posthog.id, ACCOUNT_ID));
+    assert.equal(h.check, undefined);
+    assert.deepEqual(visits(), []);
+  },
+);
+
+test.each([
+  "objection",
+  "browser",
+  "anonymous",
+  "demo",
+  "disabled",
+  "switch",
+  "mismatch",
+  "wrong action",
+  "expired",
+  "revoked",
+  "failed",
+])("drops a welcome visit on %s", async (reason) => {
+  openLink(setup);
+  h.user = { id: ACCOUNT_ID };
+  if (reason === "browser") setAnalyticsConsent("denied");
+  if (reason === "disabled") delete h.env.NEXT_PUBLIC_POSTHOG_KEY;
+  if (reason === "demo") h.demo = true;
+  if (reason === "anonymous") h.user = null;
+  const view = render(<App />);
+  if (h.user && reason !== "disabled")
+    await accountAnswers(reason !== "objection", h.demo ? null : ACCOUNT_ID);
+  if (
+    [
+      "switch",
+      "mismatch",
+      "wrong action",
+      "expired",
+      "revoked",
+      "failed",
+    ].includes(reason)
+  ) {
+    await waitFor(() => assert.ok(h.check));
+    if (reason === "switch") {
+      h.user = { id: OTHER_ID };
+      view.rerender(<App />);
+    }
+    if (reason === "expired")
+      vi.spyOn(Date, "now").mockReturnValue(Date.now() + 31_000);
+    if (reason === "revoked") act(() => setAnalyticsConsent("denied"));
+    await act(async () => {
+      if (reason === "failed") h.failCheck?.(new Error("offline"));
+      else
+        h.check?.({
+          data: {
+            available: true,
+            enabled: true,
+            distinctId: reason === "mismatch" ? OTHER_ID : ACCOUNT_ID,
+            welcomeCampaign:
+              reason === "wrong action" ? "welcome_home" : "welcome_setup",
+          },
+        });
+    });
+  } else assert.equal(h.check, undefined);
+  assert.deepEqual(visits(), []);
 });

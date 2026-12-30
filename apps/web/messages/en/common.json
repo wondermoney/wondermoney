@@ -2427,6 +2427,17 @@
   "got-it": "Got it",
   "demo-mode-restricted": "Some actions are restricted in this mode.",
   "goals": {
+    "contribution": {
+      "review": "Review contribution",
+      "dismiss": "Hide for this month",
+      "monthly": "Left this month",
+      "remaining": "Remaining to target",
+      "available": "Available to assign",
+      "why": "The preview uses the lowest of these three amounts. You can lower it to leave room for other expenses.",
+      "reserve": "Assigning reserves money in WonderMoney. No bank transfer is made.",
+      "stale": "Review the latest figures before assigning money.",
+      "limit": "Enter an amount up to {amount}."
+    },
     "type-label": "Goal type",
     "type-save_up": "Save up",
     "type-save_up-hint": "Set aside money toward a target.",
@@ -2678,6 +2689,11 @@
     "saveError": "This change could not be confirmed. Your preferences are being refreshed from the server."
   },
   "forecast": {
+    "shortfall": "Balance could fall below zero on {date}",
+    "estimate": "Unrecorded spending or income could change this estimate.",
+    "review": "Review payments",
+    "through": "Payments through {date}",
+    "dismiss": "Dismiss",
     "lowPoint": "Low point in the next {days} days",
     "notCounted": "Not counted in reports",
     "projected": "Projected",
@@ -2690,6 +2706,12 @@
     "subscriptions": "Subscriptions",
     "bills": "Bills",
     "estimateHint": "Includes confirmed and high-confidence detected payments",
+    "chargeChanged": "Payment amount changed",
+    "latestCharge": "Latest payment",
+    "previousCharge": "Previous payment",
+    "viewSeries": "View series",
+    "dismissChange": "Dismiss change",
+    "expectedCharge": "Expected amount",
     "reviewActionLabel": "Review detected recurring payments",
     "monthlyTotal": "Monthly total",
     "fixedSubscriptions": "Fixed subscriptions",
@@ -2932,7 +2954,6 @@
       "fieldDataProtectionEmail": "Email for data protection matters",
       "fieldPrivacyUrl": "Privacy URL of the application",
       "fieldTermsUrl": "Terms URL of the application",
-      "dataProtectionEmailHint": "Your own email: the application is yours.",
       "copyValue": "Copy {field}",
       "applicationIdPlaceholder": "e.g. 6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab",
       "activate": "Activate",
@@ -2959,20 +2980,18 @@
       "next": "Next",
       "signIn": {
         "title": "Sign in to Enable Banking",
-        "why": "Before linking a bank, create a separate, free Enable Banking account and a provider application for personal use. Banks only share data with registered apps.",
-        "body": "Enter your email on its sign-in page and open the link it emails you. There's no password.",
+        "why": "Banks only share data with registered apps. Enable Banking registers yours, free and read-only.",
+        "body": "Enter your email there, then open the link it sends you. There's no password.",
         "open": "Open Enable Banking"
       },
       "create": {
         "title": "Create the application",
-        "body": "In the Control Panel, open “API applications” and scroll down to “Add a new application”. Fill in the form from top to bottom: these values follow its order.",
+        "body": "Open “API applications” and find “Add a new application”. Copy these values into the form.",
         "environment": "Environment: Production",
-        "environmentWhy": "Not Sandbox. A Sandbox application never reaches a real bank.",
-        "allFieldsRequired": "With Production selected, the form needs every field.",
+        "environmentWhy": "Choose this one. Sandbox never reaches a real bank.",
         "certificate": "Public certificate",
-        "certificateHint": "In the form's step 2, choose “Generate outside the browser and import public certificate”. Paste this certificate into “Public certificate in PEM format”, then select “Register”.",
+        "certificateHint": "In the form's step 2, choose “Generate outside the browser and import public certificate”, paste this certificate, then select “Register”.",
         "waiting": "A certificate is waiting until {date}, but this server can't show it again. If you didn't upload it to Enable Banking, create a new one.",
-        "waitingSame": "This certificate waits for its application ID until {date}. If you already uploaded it to Enable Banking, go on.",
         "haveKey": "I already have a key",
         "replace": {
           "title": "Create a new certificate?",
@@ -2983,18 +3002,15 @@
       },
       "activate": {
         "title": "Activate the application",
-        "body": "Once you submit, the application's page shows two buttons.",
-        "link": "Activate by linking accounts",
-        "linkHint": "Choose this and link one of your own bank accounts.",
-        "request": "Request activation",
-        "requestHint": "Skip this: it's for businesses and needs company verification.",
+        "body": "On your application's page, choose “Activate by linking accounts” and link one of your own bank accounts.",
         "refused": {
           "title": "Enable Banking refused this application. Usually that means:",
           "unfinished": "The activation isn't finished yet.",
           "requested": "\"Request activation\" was chosen instead of \"Activate by linking accounts\".",
           "linking": "Linking your bank account is still in progress at the bank.",
           "then": "Finish linking your account in Enable Banking. Your ID is still here, so you can check it and try again."
-        }
+        },
+        "warning": "Not “Request activation”: that one is for businesses."
       },
       "troubleshooting": {
         "title": "The key is still waiting for activation",
@@ -3007,7 +3023,6 @@
       "applicationId": {
         "title": "Paste the application ID",
         "label": "Application ID",
-        "hint": "Shown near the top of the application's page.",
         "invalid": "That doesn't look like an application ID. Copy it from the application's page in Enable Banking.",
         "notFound": {
           "title": "Enable Banking doesn't recognise this application ID with this certificate. Check that:",
@@ -3024,7 +3039,8 @@
         "revisit": "Go to step {step}: {title}",
         "pem": "This looks like a key or certificate. Copy the application ID from the top of the application’s page in Enable Banking.",
         "review": "Review ID",
-        "retry": "Try again"
+        "retry": "Try again",
+        "body": "Copy it from your application's page in Enable Banking."
       },
       "done": {
         "title": "Bank sync is ready",
@@ -3037,26 +3053,23 @@
         "action": "Sign in again"
       },
       "handoff": {
-        "openControlPanel": "Open Control Panel",
-        "signInReturn": "Enable Banking opens outside WonderMoney. After opening its emailed sign-in link, return to this setup and continue to Create the application.",
-        "createReturn": "Create the application in Enable Banking, then return here and continue to activation. Keep this setup open to copy the values and certificate.",
-        "activateReturn": "Finish linking your own account in Enable Banking to activate the application. Then return to WonderMoney, continue to Application ID, and paste the ID from the application's page.",
-        "applicationIdReturn": "Return from Enable Banking with the application ID. Paste it here to finish setup, then choose your bank in WonderMoney.",
-        "resume": "You can close this setup and reopen Connect a bank to continue. A saved certificate stays available until its expiry."
+        "openControlPanel": "Open Control Panel"
       },
       "import": {
-        "action": "Import a statement instead",
-        "hint": "No bank key needed: upload a file exported from your bank. You can connect a bank later."
+        "action": "Import a statement instead"
       },
       "manual": {
-        "action": "Add an account manually instead",
-        "hint": "Start with a balance you update yourself, then import a statement or add transactions. You can connect a bank later."
+        "action": "Add an account manually instead"
       },
       "floating": {
         "open": "Keep the steps on top",
-        "openHint": "Shows these steps in a small window that stays above Enable Banking while you fill in its form.",
         "active": "The steps are in a small window on top of your other windows. Close it, or bring them back here, when you're done.",
         "bringBack": "Bring the steps back here"
+      },
+      "options": {
+        "action": "Other options",
+        "resume": "You can close this setup and continue later.",
+        "keptUntil": "You can close this setup and continue later. Your certificate is kept until {date}."
       }
     }
   },
@@ -3525,6 +3538,7 @@
     "plan-progress": "{paid} of {count} paid",
     "plan-next": "Next {date}",
     "plan-finished": "All installments charged",
+    "remaining-count": "{count, plural, one {# installment to come} other {# installments to come}}",
     "plan-remaining": "to come",
     "suggestions-title": "Possible installment purchases",
     "suggestions-description": "These rows look like one purchase paid in installments. Nothing changes until you create a plan.",

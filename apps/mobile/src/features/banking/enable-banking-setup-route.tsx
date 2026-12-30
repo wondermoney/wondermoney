@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useIsFocused } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -13,6 +14,7 @@ import { useConfirmedFeature, useEnableBankingSetup, useWebAppUrl } from '@/lib/
 
 import { bankKeyLinkEmailFailure, bankKeySetupWebUrl } from './bank-key-handoff'
 import type { BankKeyHandoff } from './bank-key-handoff-action'
+import { BankSetupLoading } from './bank-setup-loading'
 import { copyText, openControlPanel, pickKeyFile, readClipboardText, shareCertificate, shareLink } from './enable-banking-setup-device'
 import { EnableBankingSetupScreen, type EnableBankingSetupGate } from './enable-banking-setup-screen'
 import {
@@ -70,7 +72,11 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
   const credential = useEnableBankingCredential()
   const setup = useEnableBankingSetup()
   // The data protection email Enable Banking's form asks for: the person's own.
-  const email = useProfile().data?.profile.emailAddress ?? null
+  const profileQuery = useProfile()
+  const profile = profileQuery.data?.profile
+  const email = profile?.emailAddress ?? null
+  const focused = useIsFocused()
+  const providerEnabled = useConfirmedFeature((features) => features.bankSyncProviders?.includes('enable_banking') ?? features.bankSync)
   const householdQuery = useHousehold()
   const household = useHouseholdMembers()
   const createCertificate = useCreateEnableBankingCertificate()
@@ -79,6 +85,9 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
   const emailLink = useEmailBankKeySetupLink()
   const invalidateCredential = useInvalidateEnableBankingCredential()
   const [failure, setFailure] = useState<EnableBankingSetupFailure | null>(null)
+  const scope = profileQuery.isSuccess && profile?.demo === false && profile.reviewScope && runtime
+    ? `${runtime.epochId}/${profile.reviewScope}` : null
+  const [failureScope, setFailureScope] = useState<string | null>(null)
   const [manualFailures, setManualFailures] = useState(0)
   const [ownKeyFailure, setOwnKeyFailure] = useState<EnableBankingSetupFailure | null>(null)
   const [askForCode, setAskForCode] = useState(false)
@@ -95,7 +104,9 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
   })
 
   // The resume point and the gate are read once both are known; the screen keeps its own step after.
-  if (credential.isLoading || session.isLoading || householdQuery.isLoading) return null
+  if (credential.isLoading || session.isLoading || householdQuery.isLoading) {
+    return <BankSetupLoading onBack={onBack} onboardingVersion={onboardingVersion} />
+  }
 
   // The certificate made in this visit, else the waiting key's as the server keeps it: coming back
   // later copies or shares the same certificate again instead of making a new one.
@@ -116,6 +127,7 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
       createCertificate.reset()
       void invalidateCredential()
     }
+    setFailureScope(scope)
     setFailure(classified)
   }
 
@@ -162,6 +174,7 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
 
   return (
     <EnableBankingSetupScreen
+      measureHelp={focused && providerEnabled && household.roleConfirmed && !!scope && scope === failureScope}
       gate={gate}
       initialStep={initialEnableBankingSetupStep(credential.data ?? undefined)}
       sharedUnavailable={sharedUnavailable}
@@ -169,7 +182,6 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
       valuesStatus={setup.status}
       onRetryValues={setup.retry}
       certificatePem={certificatePem}
-      certificateMadeHere={madeHere !== null}
       pendingExpiresAt={madeHere ? null : pendingCertificateExpiry(credential.data ?? undefined)}
       creatingCertificate={createCertificate.isPending}
       activating={activate.isPending}

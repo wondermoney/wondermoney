@@ -40,6 +40,8 @@ export type TransactionChange =
   | 'added'
   /** Rows deleted, or an amount or a date changed. */
   | 'money'
+  /** An account deleted, and its rows with it. The merchants used on no other account leave the merchant lists. */
+  | 'account-deleted'
   /** Their account became a joint one or stopped, so its money moved between a member and Shared. */
   | 'account-owner'
 
@@ -120,8 +122,12 @@ const securedAssets: Affects = (key, epochId) => isManualAssetQueryOfEpoch(epoch
 /** Who owes whom in the expense groups. */
 const groups: Affects = (key, epochId) => key[0] === 'expense-groups' && key[1] === epochId
 
+/** The merchants to pick on a new transaction, and to filter the reports by. */
+const merchants: Affects = (key, epochId) => (key[0] === 'transaction-create' || key[0] === 'reports') && key[1] === epochId && key[2] === 'merchants'
+
 // `accounts` holds the card statements and the forecasts too.
 const added = [rows, spending, insights, bills, accounts, goals, installments, netWorth, linkChoices]
+const money = [...added, loans, securedAssets, groups]
 const retyped = [rows, spending, insights, bills, linkChoices, groups]
 
 const AFFECTED: Readonly<Record<TransactionChange, readonly Affects[]>> = {
@@ -138,7 +144,8 @@ const AFFECTED: Readonly<Record<TransactionChange, readonly Affects[]>> = {
   'loan-repayment': [rows, spending, insights, netWorth, loans, securedAssets, linkChoices],
   'bank-balance': [rows, accountDetails, balanceCharts, netWorthHistory],
   added,
-  money: [...added, loans, securedAssets, groups],
+  money,
+  'account-deleted': [...money, merchants],
   'account-owner': [rows, spending, accounts, netWorth],
 }
 

@@ -1,0 +1,33 @@
+name: cash-accounts-web
+title: Inspect balances and activity for a bank account
+steps:
+- on: app
+  open: /en/accounts
+  do:
+  - wait:
+      for: Last transactions
+  - wait:
+      ms: 1400
+  screen: accounts
+  landmarks:
+  - ActivoBank Current Account
+- on: app
+  open: /en/accounts/7
+  do:
+  - wait:
+      for: Account balance
+  - wait:
+      ms: 1400
+  screen: account-detail
+  landmarks:
+  - Account balance
+- on: app
+  open: /en/accounts/7/transactions
+  do:
+  - wait:
+      for: Filters
+  - wait:
+      ms: 1400
+  screen: account-activity
+  landmarks:
+  - Filters

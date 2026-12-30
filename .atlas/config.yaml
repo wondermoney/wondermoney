@@ -1,73 +1,46 @@
 project: wondermoney
-guidelines: [apps/web/DESIGN.md, apps/mobile/DESIGN.md, apps/mobile/src/components/ui/PARITY.md]
+guidelines:
+  - apps/web/DESIGN.md
+  - apps/mobile/DESIGN.md
+  - apps/mobile/src/components/ui/PARITY.md
 profiles:
-  desktop: { platform: web, url: 'http://127.0.0.1:3000', viewport: [1440, 960] }
-  phone: { platform: web, url: 'http://127.0.0.1:3000', viewport: [390, 844] }
-  ios: { platform: ios, appId: money.wonder.app, scheme: wondermoney }
-  android: { platform: android, appId: money.wonder.app, scheme: wondermoney }
-shared: [apps/web/components/ui, apps/mobile/src/components/ui]
-journeys:
-  sign-in:
-    title: Sign in with email
-    screens: [sign-in]
-    flows: { web: sign-in-web }
-    sources: [apps/web/components/auth, apps/mobile/src/features/auth, apps/mobile/src/app/sign-in.tsx]
-  sign-up:
-    title: Choose a goal and register with email
-    screens: [sign-up-welcome, sign-up-goals, sign-up-registration, sign-up-security, sign-up]
-    flows: { web: sign-up-web }
-    sources:
-      - apps/web/components/auth
-      - 'apps/web/app/[locale]/(no-layout)/auth/signup'
-      - apps/mobile/src/features/intro
-      - apps/mobile/src/features/auth
-      - apps/mobile/src/app/welcome.tsx
-      - apps/mobile/src/app/sign-up.tsx
-      - packages/shared/lib/onboarding-goals
-  manual-first-entry:
-    title: Review a manual account during mobile setup
-    screens: [manual-account, manual-account-review]
-    sources:
-      - apps/mobile/src/features/onboarding/onboarding-create-account-route.tsx
-      - apps/mobile/src/features/accounts/offline-account-create-screen.tsx
-  household-join:
-    title: Find the household after joining as a viewer
-    screens: [household-joined]
-    flows: { web: household-join-web }
-    sources: [apps/web/components/auth/HouseholdJoinGuide.tsx, apps/web/lib/household/join-guide.ts, apps/mobile/src/features/household/household-join-guide.tsx, apps/api/src/controller/household.ts]
-  first-spending:
-    title: Review uncategorized spending
-    screens: [first-spending, uncategorized-spending]
-    flows: { web: first-spending-web }
-    sources:
-      - apps/web/components/account/FirstSpendingInsight.tsx
-      - apps/web/components/account/ReviewCategoryPicker.tsx
-      - apps/mobile/src/features/transactions/first-spending-insight.tsx
-      - apps/mobile/src/features/transactions/review-category-picker.tsx
-      - packages/shared/lib/first-spending
-  recurring-review:
-    title: Review recurring payments from Budgets
-    screens: [budget-review-link, recurring-queue]
-    flows: { web: recurring-review-web }
-    sources:
-      - apps/web/components/budget/RecurringReviewLink.tsx
-      - apps/web/components/budget/BudgetsSections.tsx
-      - apps/web/app/[locale]/(full-layout)/accounts/recurring
-      - apps/mobile/src/features/budgets/recurring-review-link.tsx
-      - apps/mobile/src/features/budgets/budgets-screen.tsx
-      - apps/mobile/src/features/recurring
-      - packages/shared/lib/recurring-review
-  return-review:
-    title: Pick up one transaction review on Home
-    screens: [return-review]
-    flows: { web: return-review-web }
-    sources: [apps/web/components/home-overview/ReturnReview.tsx, apps/mobile/src/features/net-worth/return-review.tsx, packages/shared/lib/return-visit]
-  unavailable-account:
-    title: Review an unavailable account's bank connection
-    screens: [unavailable-account]
-    flows: { web: unavailable-account-web }
-    sources:
-      - apps/web/components/account/AccountBankUnavailable.tsx
-      - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx
-      - apps/mobile/src/features/accounts/account-detail-screen.tsx
-      - apps/mobile/src/features/accounts/account-detail-route.tsx
+  desktop:
+    platform: web
+    url: http://127.0.0.1:3000
+    viewport:
+      - 1440
+      - 960
+  phone:
+    platform: web
+    url: http://127.0.0.1:3000
+    viewport:
+      - 390
+      - 844
+  ios:
+    platform: ios
+    appId: money.wonder.app
+    scheme: wondermoney
+  android:
+    platform: android
+    appId: money.wonder.app
+    scheme: wondermoney
+shared:
+  - apps/web/components/ui
+  - apps/mobile/src/components/ui
+modules:
+  - authentication
+  - onboarding
+  - household
+  - home
+  - accounts
+  - transactions
+  - budgets
+  - goals
+  - loans
+  - assets
+  - groups
+  - investments
+  - markets
+  - reports
+  - settings
+  - administration

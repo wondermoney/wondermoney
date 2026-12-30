@@ -62,4 +62,16 @@ describe('lifecycle mail to an unverified destination', () => {
     expect(messages[1]?.text).not.toMatch(/start=(?:add|import)|activation_first_transactions/);
     expect(messages[3]).toEqual(messages[4]);
   });
+
+  it('names the statement import in the first tip only when the server can import files', async () => {
+    const transport = vi.mocked(sendRenderedEmail).mockReset().mockResolvedValue({ providerMessageIds: ['m'], type: 'accepted' });
+    const recipient = { appuserKey: 7, emailAddress: 'reader@example.test', emailVerified: false, language: SupportedLanguages.EN };
+    for (const importAvailable of [true, false]) {
+      await sendActivationNudgeEmail({ ...recipient, importAvailable, variant: { kind: 'first_account' } }, () => ({ headers: {}, url: 'https://app.example.test/unsubscribe' }));
+    }
+    const [withImport, without] = transport.mock.calls.map(([message]) => message);
+    expect(withImport?.text).toContain('import a statement');
+    expect(without?.text).toContain('connect a bank or add an account by hand');
+    expect(without?.text).not.toContain('import');
+  });
 });

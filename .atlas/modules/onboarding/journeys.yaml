@@ -1,0 +1,124 @@
+first-run:
+  title: Walk through first setup and reach the final step
+  profiles:
+    - desktop
+    - phone
+  fixture:
+    desktop: startdesk
+    phone: startphone
+  precondition: Fresh setup on a separate account per profile
+  screens:
+    - onboarding-welcome
+    - onboarding-goals
+    - onboarding-privacy
+    - onboarding-account
+    - onboarding-alternatives
+    - onboarding-sync
+    - onboarding-finished
+  flows:
+    phone: first-run-phone
+  sources:
+    - apps/web/components/onboarding
+    - apps/web/app/[locale]/(no-layout)/onboarding/account/page.tsx
+    - apps/web/app/[locale]/(no-layout)/onboarding/complete/page.tsx
+    - apps/web/app/[locale]/(no-layout)/onboarding/goals/page.tsx
+    - apps/web/app/[locale]/(no-layout)/onboarding/privacy/page.tsx
+    - apps/web/app/[locale]/(no-layout)/onboarding/restore/page.tsx
+    - apps/web/app/[locale]/(no-layout)/onboarding/sync/page.tsx
+    - apps/web/app/[locale]/(no-layout)/onboarding/welcome/page.tsx
+setup-options:
+  title: Review restore and offline setup
+  profiles:
+    - desktop
+    - phone
+  fixture: empty
+  screens:
+    - onboarding-restore
+    - manual-balance
+    - manual-balance-form
+  sources:
+    - apps/web/components/onboarding
+    - apps/web/components/account
+    - apps/web/app/[locale]/(no-layout)/onboarding/restore/page.tsx
+    - apps/web/app/[locale]/(no-layout)/onboarding/account/page.tsx
+setup-completion:
+  title: Review the standalone setup summary
+  profiles:
+    - desktop
+    - phone
+  fixture: empty
+  screens:
+    - onboarding-complete
+  sources:
+    - apps/web/components/onboarding
+    - apps/web/app/[locale]/(no-layout)/onboarding/complete/page.tsx
+native-setup:
+  title: Choose a goal and reach the account choice
+  profiles:
+    - ios
+    - android
+  fixture:
+    ios: startios
+    android: startandroid
+  precondition: fresh
+  screens:
+    - native-welcome
+    - native-goals
+    - native-privacy
+    - native-connect
+    - native-alternative
+  sources:
+    - apps/mobile/src/features/onboarding
+    - apps/mobile/src/app/onboarding/index.tsx
+manual-first-entry:
+  title: Review a manual account during mobile setup
+  profiles:
+    - ios
+    - android
+  fixture:
+    ios: startios
+    android: startandroid
+  precondition: Open the manual account form during native setup
+  screens:
+    - manual-account
+    - manual-account-review
+  sources:
+    - apps/mobile/src/features/onboarding/onboarding-create-account-route.tsx
+    - apps/mobile/src/features/accounts/offline-account-create-screen.tsx
+example-tour:
+  title: Explore a sample household without importing data
+  profiles:
+    - desktop
+    - phone
+  fixture: example
+  screens:
+    - example-entry
+    - example-home
+    - example-transactions
+    - example-budgets
+    - example-portfolio
+  sources:
+    - apps/web/components/example
+    - apps/web/components/onboarding
+    - apps/web/app/[locale]/(example)/example/budgets/page.tsx
+    - apps/web/app/[locale]/(example)/example/page.tsx
+    - apps/web/app/[locale]/(example)/example/portfolio/page.tsx
+    - apps/web/app/[locale]/(example)/example/transactions/page.tsx
+    - apps/web/app/[locale]/(no-layout)/onboarding/account/page.tsx
+native-examples:
+  title: Explore the example household tabs
+  profiles:
+    - ios
+    - android
+  fixture: example-home
+  screens:
+    - native-sample-entry
+    - native-sample-home
+    - native-sample-transactions
+    - native-sample-budgets
+    - native-sample-portfolio
+  sources:
+    - apps/mobile/src/features/example-data
+    - apps/mobile/src/features/onboarding
+    - apps/mobile/src/app/(app)/(tabs)/index.tsx
+    - apps/mobile/src/app/example.tsx

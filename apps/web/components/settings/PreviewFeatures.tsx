@@ -1,7 +1,10 @@
 "use client";
 
+import { offersFirstAnswer } from "@wondermoney/shared/first-answer";
 import { useTranslations } from "next-intl";
 
+import { FirstAnswer } from "@/components/activation/FirstAnswer";
+import { WeeklyReminder } from "@/components/activation/WeeklyReminder";
 import { SettingsSection } from "@/components/settings/SettingsSection";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/Label";
@@ -127,6 +130,7 @@ export default function PreviewFeatures() {
                 </div>
               ) : null}
             </div>
+            {offersFirstAnswer(enabled, preferences.data?.onboardingGoals) && <><FirstAnswer settings /><WeeklyReminder /></>}
           </section>
         )}
       </div>

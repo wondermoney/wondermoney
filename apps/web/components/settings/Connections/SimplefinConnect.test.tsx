@@ -109,6 +109,16 @@ test("offers Connect with SimpleFIN when the server lists it, with where to get 
   assert.equal(field.getAttribute("spellcheck"), "false");
 });
 
+test("closing SimpleFIN setup without submitting records no connection start", async () => {
+  renderButton(["simplefin"]);
+  const { field, user } = await openAndPaste(TOKEN);
+  assert.deepEqual(state.track.mock.calls, []);
+  await user.keyboard("{Escape}");
+  await waitFor(() => assert.equal(field.isConnected, false));
+  assert.deepEqual(state.track.mock.calls, []);
+  assert.deepEqual(state.post.mock.calls, []);
+});
+
 test("posts the setup token once, clears the field as it is sent and stores it nowhere", async () => {
   renderButton(["simplefin"]);
   const setItem = vi.spyOn(Storage.prototype, "setItem");

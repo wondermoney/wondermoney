@@ -498,8 +498,11 @@ describe('the first action after registration', () => {
     expect(view.getByText('Step 4 of 4')).toBeOnTheScreen()
     expect(view.getByText('Connect your bank')).toBeOnTheScreen()
     await fireEvent.press(view.getByText('How we protect your data'))
-    expect(view.queryByText('Finish later')).toBeNull()
-    await fireEvent.press(view.getByLabelText('Back'))
+    // Over the step, which stays as it was.
+    expect(view.getByText(/Open Banking under PSD2/)).toBeOnTheScreen()
+    expect(view.getByText('Finish later')).toBeOnTheScreen()
+    await fireEvent.press(view.getByText('Got it'))
+    expect(view.queryByText(/Open Banking under PSD2/)).toBeNull()
     await fireEvent.press(view.getByText('Set up Enable Banking'))
     expect(props.onConnectBank).toHaveBeenCalledTimes(1)
     await fireEvent.press(view.getByText('Add an account manually'))

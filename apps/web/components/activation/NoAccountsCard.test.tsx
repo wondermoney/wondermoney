@@ -316,6 +316,50 @@ test("a server that takes no statement files does not offer the import", () => {
   option(copy.manual);
 });
 
+test("a SimpleFIN-only server still offers the bank choice", async () => {
+  h.enableBanking = false;
+  h.simplefin = true;
+  renderCard();
+  await userEvent.click(option(copy.connect));
+  screen.getByTestId("add-account");
+  assert.deepEqual(events(), [
+    viewed,
+    ["first_account_choice_selected", { presentation: "list", choice: "bank" }],
+  ]);
+});
+
+test("without bank providers a connect link leaves the available choices usable", async () => {
+  h.enableBanking = false;
+  h.search = "start=connect";
+  window.history.replaceState(null, "", "/en?start=connect");
+  renderCard();
+
+  assert.ok(!screen.queryByTestId("add-account"));
+  assert.ok(!screen.queryByRole("button", { name: new RegExp(copy.connect) }));
+  assert.equal(window.location.search, "");
+  option(copy.import);
+  await userEvent.click(option(copy.manual));
+  screen.getByTestId("manual-account");
+  assert.deepEqual(events(), [
+    ["first_account_choices_viewed", { presentation: "list", choices: ["manual", "import"] }],
+    ["first_account_choice_selected", { presentation: "list", choice: "manual" }],
+  ]);
+});
+
+test("a press while providers load is dropped when banking is disabled", async () => {
+  h.instanceKnown = false;
+  const view = renderCard();
+  await userEvent.click(option(copy.connect));
+  h.instanceKnown = true;
+  h.enableBanking = false;
+  h.importAvailable = false;
+  view.rerender(card());
+  assert.ok(!screen.queryByTestId("add-account"));
+  assert.deepEqual(events(), [
+    ["first_account_choices_viewed", { presentation: "list", choices: ["manual"] }],
+  ]);
+});
+
 test("a household viewer, who cannot add an account, is not offered one", () => {
   h.viewer = true;
   const view = renderCard();
@@ -360,6 +404,14 @@ test("a statement link still starts the import with an existing account, except 
   renderCard();
   screen.getByTestId("statement-import");
   assert.equal(screen.queryByRole("heading", { name: copy.title }), null);
+});
+
+test("a statement link starts the import while a bank key waits, which hides Home's other ways in", () => {
+  h.search = "start=import";
+  h.waiting = h.credentialRequired = true;
+  render(card({ goal: "spending" }), { reactStrictMode: true });
+  screen.getByTestId("statement-import");
+  assert.equal(screen.queryByTestId("resume-import"), null);
 });
 
 test("a manual link needs an empty household and an import link needs storage", () => {
@@ -537,6 +589,22 @@ test("no impression for a temporary fallback, hidden options, or a waiting bank 
   assert.deepEqual(events(), [
     ["first_account_choices_viewed", { presentation: "suggested", choices: ["import", "manual"] }],
   ]);
+});
+
+test("a waiting bank key leaves the statement import as the only other way in", async () => {
+  h.waiting = h.credentialRequired = true;
+  const view = render(card({ goal: "spending" }));
+  assert.equal(screen.getAllByRole("button").length, 1);
+  await userEvent.click(option(copy.import));
+  screen.getByTestId("statement-import");
+  assert.deepEqual(events(), [
+    ["in_app_nudge_interacted", { action: "clicked", choice: "import", nudge: "waiting_bank_key_card" }],
+  ]);
+  view.unmount();
+
+  h.importAvailable = false;
+  render(card({ goal: "spending" }));
+  assert.equal(screen.queryAllByRole("button").length, 0);
 });
 
 test("a deferred goal exposes only its account actions until all starting points open", async () => {

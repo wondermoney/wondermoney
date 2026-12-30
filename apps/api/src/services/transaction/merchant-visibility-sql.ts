@@ -1,21 +1,18 @@
-import { type Kysely, type RawBuilder, sql } from 'kysely';
+import { type RawBuilder, sql } from 'kysely';
 
-import type { SqlDatabase } from '@app/database/sql';
 import { visibleAccountSql } from '@service/account/account-visibility-sql';
 
-/*
- * Which merchants a member may use, as SQL. Kept free of the app and the ORM so the export, which
- * runs in the worker, can use it; `merchant-visibility.ts` re-exports it.
- */
-
 /**
- * SQL: the merchant aliased `alias` is one `viewerAppuserKey` may use in household `tenantKey`.
+ * SQL: a member's export, or a rule already in the household, may name the merchant aliased `alias`,
+ * for `viewerAppuserKey` in household `tenantKey`.
  *
- * The household's own merchant, unless the household knows it only from another member's private
- * accounts (the carve-out of `findMerchantsSeenOnlyOnOthersPrivateAccounts` in
- * `merchant-visibility.ts`). Anything else, another household's merchant included, is not usable.
- * Raw SQL for queries that bypass the tenant filter; `deleted_at` on the merchant is the caller's.
- * `alias` is a code literal, never input.
+ * The household's own merchant, unless the household knows it only from private accounts the member
+ * cannot see. Another household's merchant is never one. Unlike the merchant list
+ * (`findMerchantsNotListed` in `merchant-visibility.ts`), it does not look at whether an account was
+ * deleted: the learned categories and rules in the export still name the merchants of deleted
+ * accounts, and a restore needs them. Raw SQL for queries that bypass the tenant filter, free of the
+ * app and the ORM because the export runs in the worker; `deleted_at` on the merchant is the
+ * caller's. `alias` is a code literal, never input.
  */
 export function usableMerchantSql(alias: string, tenantKey: number, viewerAppuserKey: number): RawBuilder<boolean> {
   const merchantKey = sql.ref(`${alias}.transaction_merchant_key`);
@@ -25,22 +22,4 @@ export function usableMerchantSql(alias: string, tenantKey: number, viewerAppuse
     where usable_t.tenant_key = ${tenantKey} and usable_t.deleted_at is null and usable_t.transaction_merchant_key = ${merchantKey}
     ${visibleOnly ? sql`and coalesce(${sql.raw(visibleAccountSql('usable_a', viewerAppuserKey))}, true)` : sql``})`;
   return sql<boolean>`(${merchantTenant} = ${tenantKey} and (${usedBy(true)} or not ${usedBy(false)}))`;
-}
-
-/** Whether the live merchant `merchantKey` is usable by the viewer ({@link usableMerchantSql}). */
-export async function isMerchantUsable(db: Kysely<SqlDatabase>, tenantKey: number, viewerAppuserKey: number, merchantKey: number): Promise<boolean> {
-  const { rows } = await sql<{ usable: boolean }>`
-    select 1 as usable from transaction_merchant m
-    where m.transaction_merchant_key = ${merchantKey} and m.deleted_at is null and ${usableMerchantSql('m', tenantKey, viewerAppuserKey)}`.execute(db);
-  return rows.length > 0;
-}
-
-/** Which of the live merchants `merchantKeys` the viewer may use ({@link usableMerchantSql}). */
-export async function usableMerchantKeys(db: Kysely<SqlDatabase>, tenantKey: number, viewerAppuserKey: number, merchantKeys: readonly number[]): Promise<Set<number>> {
-  if (merchantKeys.length === 0) return new Set();
-  const { rows } = await sql<{ transaction_merchant_key: number }>`
-    select m.transaction_merchant_key from transaction_merchant m
-    where m.transaction_merchant_key = any(${[...new Set(merchantKeys)]}) and m.deleted_at is null
-      and m.tenant_key = ${tenantKey} and ${usableMerchantSql('m', tenantKey, viewerAppuserKey)}`.execute(db);
-  return new Set(rows.map((row) => row.transaction_merchant_key));
 }

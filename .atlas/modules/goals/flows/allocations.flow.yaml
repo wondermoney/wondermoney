@@ -1,0 +1,63 @@
+name: allocations
+title: Review money assignments, shared expenses and loan matches
+steps:
+- on: app
+  open: /en/goals/2
+  do:
+  - wait:
+      for: Assign money
+  - wait:
+      ms: 1400
+  screen: goal-assignment-entry
+  landmarks:
+  - Assign money
+- on: app
+  do:
+  - tap: Assign money
+  - wait:
+      for: Assign money to goal
+  - wait:
+      ms: 1400
+  screen: goal-assignment
+  landmarks:
+  - Assign money to goal
+- on: app
+  open: /en/groups/2
+  do:
+  - wait:
+      for: Add shared expense
+  - wait:
+      ms: 1400
+  screen: shared-expense-entry
+  landmarks:
+  - Add shared expense
+- on: app
+  do:
+  - tap: Add shared expense
+  - wait:
+      for: Load older transactions
+  - wait:
+      ms: 1400
+  screen: shared-expense
+  landmarks:
+  - Load older transactions
+- on: app
+  open: /en/loans/7
+  do:
+  - wait:
+      for: Link repayment
+  - wait:
+      ms: 1400
+  screen: loan-match-entry
+  landmarks:
+  - Link repayment
+- on: app
+  do:
+  - tap: Link repayment
+  - wait:
+      for: 'Confidence: Low'
+  - wait:
+      ms: 1400
+  screen: loan-match
+  landmarks:
+  - 'Confidence: Low'

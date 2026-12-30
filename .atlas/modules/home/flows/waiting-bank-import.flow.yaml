@@ -1,0 +1,7 @@
+name: waiting-bank-import
+title: Find statement import while the bank key is waiting
+steps:
+  - on: app
+    open: /(tabs)
+    screen: waiting-bank-import
+    landmarks: [{ id: home-bank-key-waiting }, { id: no-account-option-import }]

@@ -1,0 +1,8 @@
+name: instance-admin
+title: Inspect bank synchronization as server administrator
+steps:
+- on: app
+  open: /en/admin/bank-sync
+  screen: bank-health
+  landmarks:
+  - Bank sync health

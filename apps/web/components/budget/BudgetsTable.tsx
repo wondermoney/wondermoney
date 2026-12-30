@@ -3,7 +3,7 @@
 import { isOverPlan, zeroIfUnshown } from "@wondermoney/shared/budget-recurrence";
 import { MoreHorizontal, Pencil, PieChart, Trash } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 
 import { Amount } from "@/components/ui/Amount";
 import { Progress } from "@/components/ui/progress";
@@ -17,6 +17,7 @@ import {
 import { Text } from "@/components/ui/Typography";
 import { useRouter } from "@/i18n/navigation";
 import type { BudgetFull } from "@/lib/api/budget/useBudgetsFull";
+import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import { cn } from "@/lib/utils";
 import {
   calculatePlannedAndSpentValue,
@@ -60,6 +61,73 @@ const countBudgetedCategories = (budget: BudgetFull) =>
 const monthlyIncomeOf = (budget: BudgetFull) =>
   budget.incomes.reduce((total, income) => total + income.amount, 0);
 
+type BudgetDialog = {
+  action: "edit" | "delete";
+  budget: BudgetFull;
+  restoreFocus: (event: Event) => void;
+};
+
+function BudgetRowMenu({
+  budget,
+  onAction,
+}: {
+  budget: BudgetFull;
+  onAction: (dialog: BudgetDialog) => void;
+}) {
+  const t = useTranslations();
+  const requested = useRef<BudgetDialog["action"] | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  function restoreFocus(event: Event) {
+    event.preventDefault();
+    trigger.current?.focus();
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild ref={trigger}>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="ml-auto flex"
+          aria-label={`${t("open-menu")}, ${budget.name}`}
+          data-testid={`budget-menu-${budget.budgetKey}`}
+        >
+          <MoreHorizontal aria-hidden />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        onCloseAutoFocus={(event) => {
+          // Let the menu release its focus trap before opening either dialog.
+          if (!requested.current) return;
+          event.preventDefault();
+          onAction({ action: requested.current, budget, restoreFocus });
+          requested.current = null;
+        }}
+      >
+        <DropdownMenuItem
+          data-testid="budget-edit"
+          className="gap-2"
+          onSelect={() => {
+            requested.current = "edit";
+          }}
+        >
+          <Pencil aria-hidden className="icon-control" /> {t("edit")}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className="text-destructive-text gap-2"
+          onSelect={() => {
+            requested.current = "delete";
+          }}
+        >
+          <Trash aria-hidden className="icon-control" /> {t("delete")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
   const t = useTranslations();
   const formatShare = useFormatShare();
@@ -68,46 +136,8 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
   const router = useRouter();
   const isDesktop = useBreakpoint("md");
 
-  const [budgetData, setBudgetData] = useState<{
-    name: BudgetFull["name"] | null;
-    key: BudgetFull["budgetKey"] | null;
-    rolloverCarriesOverspend?: BudgetFull["rolloverCarriesOverspend"];
-    periodStartDay?: BudgetFull["periodStartDay"];
-  }>({ name: null, key: null });
-
-  const [editBudgetModalIsOpen, setEditBudgetModalIsOpen] = useState(false);
-  const editBudgetCloseModal = () => {
-    setEditBudgetModalIsOpen(false);
-    setBudgetData({ name: null, key: null });
-  };
-  const editBudgetOpenModal = useCallback(
-    (rowIndex: number) => {
-      const { name, budgetKey, rolloverCarriesOverspend, periodStartDay } =
-        budgets[rowIndex];
-      setBudgetData({
-        name,
-        key: budgetKey,
-        rolloverCarriesOverspend,
-        periodStartDay,
-      });
-      setEditBudgetModalIsOpen(true);
-    },
-    [budgets],
-  );
-
-  const [deleteBudgetModalIsOpen, setDeleteBudgetModalIsOpen] = useState(false);
-  const deleteBudgetCloseModal = () => {
-    setDeleteBudgetModalIsOpen(false);
-    setBudgetData({ name: null, key: null });
-  };
-  const deleteBudgetOpenModal = useCallback(
-    (rowIndex: number) => {
-      const { name, budgetKey } = budgets[rowIndex];
-      setBudgetData({ name, key: budgetKey });
-      setDeleteBudgetModalIsOpen(true);
-    },
-    [budgets],
-  );
+  const isViewer = useIsHouseholdViewer();
+  const [dialog, setDialog] = useState<BudgetDialog | null>(null);
 
   const columnHelper = useMemo(() => createColumnHelper<BudgetFull>(), []);
 
@@ -239,42 +269,20 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
           </CellNumeric>
         ),
       }),
+    ],
+    [columnHelper, t, budgetStats],
+  );
+
+  const actionsColumn = useMemo(
+    () =>
       columnHelper.display({
         id: "actions",
-        enableHiding: false,
-        cell: ({ cell }) => (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="ml-auto flex size-8 p-0">
-                <span className="sr-only">{t("open-menu")}</span>
-                <MoreHorizontal className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                className="flex items-center gap-2"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  editBudgetOpenModal(cell.row.index);
-                }}
-              >
-                <Pencil className="text-foreground size-4" /> {t("edit")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="text-destructive-text flex items-center gap-2"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  deleteBudgetOpenModal(cell.row.index);
-                }}
-              >
-                <Trash className="size-4" /> {t("delete")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+        size: 1,
+        cell: ({ row }) => (
+          <BudgetRowMenu budget={row.original} onAction={setDialog} />
         ),
       }),
-    ],
-    [columnHelper, t, budgetStats, editBudgetOpenModal, deleteBudgetOpenModal],
+    [columnHelper],
   );
 
   const columns: ColumnDef<BudgetFull, any>[] = useMemo(
@@ -282,7 +290,7 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
       columnHelper.accessor("name", {
         header: t("budgetPage.budget"),
         cell: ({ row }) => (
-          <div className="flex items-center gap-3">
+          <div className="flex w-0 min-w-full items-center gap-3 md:w-40">
             <span
               aria-hidden="true"
               className="bg-primary/10 text-primary hidden size-9 shrink-0 items-center justify-center rounded-lg sm:flex"
@@ -290,7 +298,7 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
               <PieChart className="size-4.5" />
             </span>
           <div className="flex max-w-40 min-w-0 flex-col gap-1 sm:max-w-xs">
-            <div className="flex min-w-0 items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <Text
                 variant="smallText"
                 className="text-foreground block truncate font-medium"
@@ -320,7 +328,7 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
       columnHelper.display({
         header: t("budgetPage.spent"),
         id: "progress",
-        size: isDesktop ? 320 : 170,
+        size: isDesktop ? 320 : 140,
         cell: ({ row }) => {
           const {
             progress,
@@ -339,7 +347,7 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
             return (
               <Text
                 variant="smallText"
-                className="text-muted-foreground block whitespace-nowrap"
+                className="text-muted-foreground block md:whitespace-nowrap"
               >
                 {t("budget-row-nothing-budgeted")}
               </Text>
@@ -359,7 +367,7 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
                 />
                 <Text
                   variant="smallText"
-                  className="text-destructive-text block whitespace-nowrap"
+                  className="text-destructive-text block md:whitespace-nowrap"
                 >
                   {t("over-budget")}
                 </Text>
@@ -371,7 +379,7 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
             return (
               <Text
                 variant="smallText"
-                className="text-muted-foreground block whitespace-nowrap"
+                className="text-muted-foreground block md:whitespace-nowrap"
               >
                 {t("budget-row-nothing-spent")}
               </Text>
@@ -436,6 +444,7 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
         },
       }),
       ...(isDesktop ? desktopColumns : []),
+      ...(isViewer ? [] : [actionsColumn]),
     ],
     [
       formatShare,
@@ -445,6 +454,8 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
       rowMetadata,
       isDesktop,
       desktopColumns,
+      isViewer,
+      actionsColumn,
     ],
   );
 
@@ -463,26 +474,27 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
         onRowClick={onRowClick}
         variant="ledger"
       />
-      {budgetData.key && budgetData.name && (
-        <>
-          <BudgetEditModal
-            // A fresh form per budget and per saved state: the form reads its
-            // values only when it mounts.
-            key={`${budgetData.key}-${budgetData.name}-${budgetData.rolloverCarriesOverspend}-${budgetData.periodStartDay}`}
-            isOpen={editBudgetModalIsOpen}
-            onOpenChange={setEditBudgetModalIsOpen}
-            budgetName={budgetData.name}
-            budgetKey={budgetData.key}
-            rolloverCarriesOverspend={budgetData.rolloverCarriesOverspend}
-            periodStartDay={budgetData.periodStartDay}
-          />
-          <BudgetDeleteModal
-            isOpen={deleteBudgetModalIsOpen}
-            closeModal={deleteBudgetCloseModal}
-            budgetName={budgetData.name}
-            budgetKey={budgetData.key}
-          />
-        </>
+      {!isViewer && dialog?.action === "edit" && (
+        <BudgetEditModal
+          isOpen
+          onOpenChange={(open) => {
+            if (!open) setDialog(null);
+          }}
+          onCloseAutoFocus={dialog.restoreFocus}
+          budgetName={dialog.budget.name}
+          budgetKey={dialog.budget.budgetKey}
+          rolloverCarriesOverspend={dialog.budget.rolloverCarriesOverspend}
+          periodStartDay={dialog.budget.periodStartDay}
+        />
+      )}
+      {!isViewer && dialog?.action === "delete" && (
+        <BudgetDeleteModal
+          isOpen
+          closeModal={() => setDialog(null)}
+          onCloseAutoFocus={dialog.restoreFocus}
+          budgetName={dialog.budget.name}
+          budgetKey={dialog.budget.budgetKey}
+        />
       )}
     </>
   );

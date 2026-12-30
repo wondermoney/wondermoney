@@ -8,6 +8,9 @@ import { transactionsRootKey } from '@/features/transactions/query-keys'
 
 import {
   createDeleteInstallmentPlanEndpoint,
+  createEditInstallmentPlanEndpoint,
+  installmentPlanEditSchema,
+  type InstallmentPlanEdit,
   createInstallmentLinkEndpoint,
   createInstallmentPlanEndpoint,
   createInstallmentUnlinkEndpoint,
@@ -109,6 +112,26 @@ export function useCreateInstallmentPlan() {
         commit: () => refreshAfterWrite(queryClient, runtime.epochId, body.accountKey),
       })
     },
+    onError,
+  })
+}
+
+export function useEditInstallmentPlan() {
+  const { runtime } = useProductRuntime()
+  if (!runtime) throw new Error('useEditInstallmentPlan requires an authenticated runtime')
+  const queryClient = useQueryClient()
+  const onError = useBlockOnMfa()
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: ({ planId, changes }: { planId: number; changes: InstallmentPlanEdit }) =>
+      runtime.apiClient.write(createEditInstallmentPlanEndpoint(planId), {
+        body: installmentPlanEditSchema.parse(changes),
+        commit: (response) => {
+          queryClient.setQueryData(installmentPlanDetailKey(runtime.epochId, planId), response)
+          refreshAfterWrite(queryClient, runtime.epochId, response.installmentPlan.accountKey)
+        },
+      }),
     onError,
   })
 }

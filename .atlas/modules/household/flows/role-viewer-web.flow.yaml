@@ -1,0 +1,43 @@
+name: role-viewer-web
+title: Inspect a shared account as a viewer
+steps:
+  - on: app
+    open: /en/settings?tab=household
+    screen: viewer-household
+    landmarks: [Members]
+  - on: app
+    open: /en/accounts
+    do:
+      - wait: { for: Outflow, timeout: 30000 }
+      - wait: { ms: 1800 }
+    screen: viewer-accounts
+    landmarks: [ActivoBank Current Account]
+  - on: app
+    open: /en/accounts/7
+    do:
+      - wait: { for: Outflow, timeout: 30000 }
+      # The projected line starts animating after the account metrics load.
+      - wait: { ms: 3500 }
+    screen: viewer-access
+    landmarks: [View only]
+  - on: app
+    open: /en/goals
+    do:
+      - wait: { for: Emergency fund }
+      - wait: { ms: 900 }
+    screen: viewer-goals
+    landmarks: [Emergency fund]
+  - on: app
+    open: /en/goals/2
+    do:
+      - wait: { for: Emergency fund }
+      - wait: { ms: 900 }
+    screen: viewer-goal
+    landmarks: [Emergency fund]
+  - on: app
+    open: /en/budgets
+    do:
+      - wait: { for: Household budget }
+      - wait: { ms: 900 }
+    screen: viewer-budgets
+    landmarks: [Household budget]

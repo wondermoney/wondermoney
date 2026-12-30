@@ -461,6 +461,7 @@ export async function acceptInviteAsExistingUser(em: EntityManager, user: Appuse
 
     const target = await claimInviteSeat(tx, invite);
     const now = new Date();
+    current.weeklyDevice = null;
     current.recordActive = false;
     current.deletedAt = now;
     await revokeBankConnectionsOf(tx, source, user.appuserKey, now);

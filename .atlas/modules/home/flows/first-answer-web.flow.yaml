@@ -1,0 +1,21 @@
+name: first-answer-web
+title: See where posted payments went
+steps:
+  - on: app
+    open: /en
+    do:
+      - wait: { for: See my spending, timeout: 20000 }
+    screen: spending-ready
+    landmarks: [See my spending, Later]
+  - on: app
+    do:
+      - tap: See my spending
+    screen: spending-answer
+    landmarks: [Setup complete, Done]
+  - on: app
+    do:
+      - tap: Groceries
+      - wait: { for: Back to spending }
+      - scroll: { to: Back to spending }
+    screen: spending-payments
+    landmarks: [Back to spending, Done]

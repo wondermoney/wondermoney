@@ -1,0 +1,8 @@
+name: net-worth-history-detail
+title: Read the Net worth over time report
+steps:
+- on: app
+  open: /reports/net-worth-history
+  screen: net-worth-history
+  landmarks:
+  - Net worth over time

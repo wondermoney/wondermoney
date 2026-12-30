@@ -1,0 +1,23 @@
+name: setup-checklist
+title: Inspect spending setup on Home
+steps:
+  - on: app
+    open: /sign-in
+    capture: false
+    do:
+      - wait: { for: Net worth, timeout: 20000 }
+  - on: app
+    screen: setup-home
+    do:
+      - scroll: { to: 'Build a budget from your spending, Incomplete' }
+    landmarks: ['Build a budget from your spending, Incomplete']
+  - on: app
+    screen: setup-expanded
+    do:
+      - tap: Show onboarding steps
+    landmarks: ['Track your investments, Incomplete']
+  - on: app
+    screen: setup-next
+    do:
+      - tap: 'Build a budget from your spending, Incomplete'
+    landmarks: ['How many people live in your household?']

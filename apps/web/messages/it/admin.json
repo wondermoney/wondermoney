@@ -2,6 +2,7 @@
   "adminBankSync": {
     "title": "Stato della sincronizzazione bancaria",
     "description": "Attività di sincronizzazione di tutte le connessioni bancarie di questo server. Solo conteggi: qui non compaiono persone, famiglie né conti.",
+    "retry-description": "Attendi la fine del conto alla rovescia, poi riprova a caricare il rapporto sulla sincronizzazione bancaria.",
     "generated": "Aggiornato: {time}",
     "connections-title": "Connessioni",
     "total": "Totale",

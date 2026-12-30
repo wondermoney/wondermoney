@@ -1,9 +1,13 @@
 import { fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
+import { AppState } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 
 import { ConnectBankScreen, type ConnectBankScreenProps } from './connect-bank-screen'
+
+const mockCapture = jest.fn()
+jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args: unknown[]) => mockCapture(...args) }))
 
 const rows = [
   { id: '1', name: 'Revolut', logo: 'https://logo/revolut.png' },
@@ -22,10 +26,57 @@ async function setup(overrides: Partial<ConnectBankScreenProps> = {}) {
     ...overrides,
   }
   const view = await render(<I18nextProvider i18n={i18n}><ConnectBankScreen {...props} /></I18nextProvider>)
-  return { view, props }
+  const update = (next: Partial<ConnectBankScreenProps>) =>
+    view.rerender(<I18nextProvider i18n={i18n}><ConnectBankScreen {...props} {...next} /></I18nextProvider>)
+  return { view, props, update }
 }
 
 describe('ConnectBankScreen', () => {
+  it.each(['list', 'start'])('counts each visible inactive %s notice once and never invents a recovery click', async source => {
+    const initial = AppState.currentState
+    mockCapture.mockClear()
+    try {
+      AppState.currentState = 'background'
+      const inactive: Partial<ConnectBankScreenProps> = source === 'list'
+        ? { state: { status: 'application-inactive' } } : { startFailure: 'application-inactive' }
+      const { view, update } = await setup({ measureInactive: true, guidance: 'first-bank', onOpenEnableBanking: jest.fn() })
+      await update(inactive)
+      const layout = async () => {
+        const card = view.getByRole('alert').parent
+        let scroll = card?.parent
+        while (scroll && !scroll.props.onScroll) scroll = scroll.parent
+        if (!card || !scroll) throw new Error('Missing notice or bank scroll view')
+        await fireEvent(scroll, 'layout', { nativeEvent: { layout: { height: 500 } } })
+        await fireEvent(card, 'layout', { nativeEvent: { layout: { y: 620, height: 100 } } })
+        const scrollView = scroll
+        return (y: number) => fireEvent(scrollView, 'scroll', { nativeEvent: { contentOffset: { y } } })
+      }
+      const scroll = await layout()
+      await scroll(400)
+      expect(mockCapture).not.toHaveBeenCalled()
+      await update({ ...inactive, measureInactive: false })
+      AppState.currentState = 'active'
+      await scroll(0)
+      await update(inactive)
+      expect(mockCapture).not.toHaveBeenCalled()
+      await scroll(400)
+      await scroll(0)
+      await scroll(400)
+      if (source === 'start') await fireEvent.press(view.getByRole('button', { name: 'Open Enable Banking' }))
+      const shown = ['in_app_nudge_interacted', { nudge: 'bank_app_inactive_notice', action: 'shown' }]
+      expect(mockCapture.mock.calls).toEqual([shown])
+      await update({})
+      await update({ startFailure: 'general' })
+      await update({})
+      await update(inactive)
+      expect(mockCapture.mock.calls).toEqual([shown])
+      await layout()
+      expect(mockCapture.mock.calls).toEqual([shown, shown])
+    } finally {
+      AppState.currentState = initial
+    }
+  })
+
   it('shows a loading state', async () => {
     const { view } = await setup({ state: { status: 'loading' } })
     expect(view.getByRole('progressbar')).toBeOnTheScreen()
@@ -47,14 +98,14 @@ describe('ConnectBankScreen', () => {
     const { view } = await setup({ keyActivated: true })
     expect(view.getByText('Step 5 of 5')).toBeOnTheScreen()
     expect(view.getByText('Choose your bank')).toBeOnTheScreen()
-    expect(view.getByText('Your Enable Banking key is active. Choose your bank to connect it.')).toBeOnTheScreen()
+    expect(view.getByText('Your Enable Banking key is active.')).toBeOnTheScreen()
     expect(view.getByText('Revolut')).toBeOnTheScreen()
   })
 
   it('asks for the bank linked at activation on the first link, with a way to Enable Banking for another bank', async () => {
     const { view } = await setup({ guidance: 'first-bank', onOpenEnableBanking: jest.fn() })
     expect(view.getByText('Choose the bank you linked in Enable Banking')).toBeOnTheScreen()
-    expect(view.getByText(/Pick the bank you linked when you activated it/)).toBeOnTheScreen()
+    expect(view.getByText(/For another bank, link it there first with “Link accounts”/)).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Open Enable Banking' })).toBeOnTheScreen()
     expect(view.getByText('Revolut')).toBeOnTheScreen()
   })
@@ -63,7 +114,7 @@ describe('ConnectBankScreen', () => {
     const onOpenEnableBanking = jest.fn()
     const { view } = await setup({ guidance: 'more-banks', onOpenEnableBanking })
     expect(view.getByText('First, link the bank in Enable Banking')).toBeOnTheScreen()
-    expect(view.getByText(/select “Link accounts” and link it/)).toBeOnTheScreen()
+    expect(view.getByText(/select “Link accounts”\. Already linked\? Pick your bank/)).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Open Enable Banking' }))
     expect(onOpenEnableBanking).toHaveBeenCalledTimes(1)
   })

@@ -1,20 +1,21 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
-import { recordVisit } from '@wondermoney/shared/return-visit'
+import { recordVisit, VISIT_KEY } from '@wondermoney/shared/return-visit'
 import * as SecureStore from 'expo-secure-store'
 import { I18nextProvider } from 'react-i18next'
-import { AppState, type AppStateStatus } from 'react-native'
+import { AppState, type AppStateStatus, ScrollView } from 'react-native'
 
 import { AppSessionProvider } from '@/components/providers/app-session-context'
 import { AuthenticatedRouteBoundary } from '@/components/providers/authenticated-route-boundary'
 import { ProductRuntimeProvider } from '@/components/providers/product-runtime-provider'
 import { OnboardingGate } from '@/features/onboarding/onboarding-gate'
 import { initMobileI18n } from '@/lib/i18n'
+import { useCardViewport } from '@/lib/telemetry/use-card-viewport'
 
 import { ReturnReview } from './return-review'
 import { ReturnVisitProvider, useReturnVisit } from './return-visit-provider'
 
-let mockStored: string | null
+const mockStored = new Map<string, string>()
 let mockScope: string
 let mockPath: string
 let mockCount: number
@@ -22,8 +23,8 @@ let mockError: boolean
 const mockTrack = jest.fn()
 const mockNavigate = jest.fn()
 jest.mock('expo-secure-store', () => ({
-  getItem: () => mockStored,
-  setItem: (_key: string, value: string) => { mockStored = value },
+  getItem: (key: string) => mockStored.get(key) ?? null,
+  setItem: (key: string, value: string) => { mockStored.set(key, value) },
 }))
 jest.mock('expo-router', () => ({
   usePathname: () => mockPath, useGlobalSearchParams: () => ({}), useRouter: () => ({ replace: mockNavigate }),
@@ -31,16 +32,22 @@ jest.mock('expo-router', () => ({
 jest.mock('@/lib/auth/provision-app-user', () => ({ provisionAppUser: async () => ({ joinScope: 'a'.repeat(64) }) }))
 jest.mock('@/components/providers/server-switch-provider', () => ({ useServerSwitch: () => ({ apiBaseUrl: 'local' }) }))
 jest.mock('@/features/self/use-self-resource', () => ({ useProfile: () => ({
-  isSuccess: true, data: { profile: { demo: false, reviewScope: mockScope } },
+  isFetchedAfterMount: true, isSuccess: true, data: { profile: { demo: false, reviewScope: mockScope } },
 }) }))
 jest.mock('@/features/transactions/use-transaction-review-summary', () => ({
   useTransactionReviewSummary: () => ({ data: { count: mockCount }, isFetchedAfterMount: true, isSuccess: !mockError }),
 }))
 jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args: unknown[]) => mockTrack(...args) }))
 
-function Home({ blocked }: { blocked: boolean }) {
+function Home({ blocked, weekly }: { blocked: boolean; weekly?: boolean }) {
   const returning = useReturnVisit()
-  return returning?.offeredAt ? <ReturnReview visit={returning.visit} blocked={blocked} ready onNavigate={mockNavigate} /> : null
+  const viewport = useCardViewport()
+  return returning?.offeredAt || (weekly && returning?.weekly) ? (
+    <ScrollView testID="home" onLayout={viewport.onLayout} onScroll={viewport.onScroll}>
+      <ReturnReview role="member" promoted={returning.promoted} weekly={returning.weekly} visit={returning.visit}
+        inView={viewport.inView} onLayout={viewport.onCardLayout} blocked={blocked} ready onNavigate={mockNavigate} />
+    </ScrollView>
+  ) : null
 }
 
 const now = Date.UTC(2026, 11, 29)
@@ -48,7 +55,7 @@ const month = 30 * 86400000
 let emit: (state: AppStateStatus) => void
 const initial = AppState.currentState
 beforeEach(() => {
-  mockStored = null
+  mockStored.clear()
   mockScope = 'person-household'
   mockCount = 1
   mockError = false
@@ -63,9 +70,9 @@ beforeEach(() => {
   })
 })
 afterEach(() => { AppState.currentState = initial; jest.restoreAllMocks() })
-const open = async (blocked = false) => {
-  const i18n = await initMobileI18n('en')
-  return render(<I18nextProvider i18n={i18n}><ReturnVisitProvider><Home blocked={blocked} /></ReturnVisitProvider></I18nextProvider>)
+const open = async (blocked = false, weekly = false, locale = 'en') => {
+  const i18n = await initMobileI18n(locale)
+  return render(<I18nextProvider i18n={i18n}><ReturnVisitProvider><Home blocked={blocked} weekly={weekly} /></ReturnVisitProvider></I18nextProvider>)
 }
 
 it.each(['first visit', 'too soon', 'different account', 'viewer', 'no change', 'stale on failure', 'deep link', 'bank alert'])('no suggestion on %s', async reason => {
@@ -126,7 +133,7 @@ it.each([false, true])('a household rejoin owns Home even after dismissal (late 
   await view.findByText(i18n.t('household.guide.title'))
   expect(mockNavigate).not.toHaveBeenCalled()
   expect(mockTrack).not.toHaveBeenCalled()
-  if (late) expect(mockStored).toBe('')
+  if (late) expect(mockStored.get(VISIT_KEY)).toBe('')
   mockScope = 'person-household'
   await fireEvent.press(view.getByRole('button', { name: i18n.t('household.guide.skip') }))
   await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/onboarding'))
@@ -135,4 +142,41 @@ it.each([false, true])('a household rejoin owns Home even after dismissal (late 
   await view.unmount()
   client.clear()
   expect((await open()).queryByText('Review now')).toBeNull()
+})
+
+it.each(['en', 'pt-PT', 'es', 'fr', 'it'])('the weekly action opens the unreviewed ledger in %s', async locale => {
+  recordVisit(SecureStore, 'local/person-household', now - 86400000)
+  const i18n = await initMobileI18n(locale)
+  const view = await open(false, true, locale)
+  expect(view.getByText(i18n.t('home.latest.weekly'))).toBeOnTheScreen()
+  await fireEvent.press(view.getByRole('button', { name: i18n.t('home.latest.reviewNow') }))
+  expect(mockNavigate).toHaveBeenCalledWith('/accounts/transactions?filter=unreviewed')
+  expect(view.queryByRole('button')).toBeNull()
+  expect(mockTrack.mock.calls).toEqual(['shown', 'clicked'].map(action => ['in_app_nudge_interacted', { action, nudge: 'weekly_review' }]))
+})
+
+it('weekly dismissal survives a background cycle and a new session', async () => {
+  recordVisit(SecureStore, 'local/person-household', now - 86400000)
+  const view = await open(false, true)
+  await fireEvent.press(view.getByRole('button', { name: 'Not now' }))
+  await act(() => emit('background'))
+  await act(() => emit('active'))
+  expect(view.queryByRole('button')).toBeNull()
+  await view.unmount()
+  expect((await open(false, true)).queryByRole('button')).toBeNull()
+  expect(mockTrack.mock.calls).toEqual(['shown', 'dismissed'].map(action => ['in_app_nudge_interacted', { action, nudge: 'weekly_review' }]))
+})
+
+it('waits for the weekly card to scroll into view and counts it once', async () => {
+  recordVisit(SecureStore, 'local/person-household', now - 86400000)
+  const view = await open(false, true)
+  const scroll = view.getByTestId('home')
+  await fireEvent(scroll, 'layout', { nativeEvent: { layout: { height: 500 } } })
+  let card = view.getByRole('button', { name: 'Review now' }).parent
+  while (card && !card.props.onLayout) card = card.parent
+  if (!card || card === scroll) throw new Error('Missing card')
+  await fireEvent(card, 'layout', { nativeEvent: { layout: { y: 600, height: 150 } } })
+  expect(mockTrack).not.toHaveBeenCalled()
+  for (const y of [300, 0, 300]) await fireEvent(scroll, 'scroll', { nativeEvent: { contentOffset: { y } } })
+  expect(mockTrack.mock.calls).toEqual([['in_app_nudge_interacted', { action: 'shown', nudge: 'weekly_review' }]])
 })

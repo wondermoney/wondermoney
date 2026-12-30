@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { afterEach, test, vi } from "vitest";
+
+import { inspectionViewport } from "@/lib/analytics/inspection-test-utils";
+import { setStoredPrivacyMode } from "@/lib/privacy/privacy-test-utils";
 
 import commonMessages from "../../../../../../messages/en/common.json";
 import AccountClient from "../account-client";
@@ -16,7 +19,11 @@ import AccountClient from "../account-client";
  * instead.
  */
 
+vi.mock("@/components/activation/useFirstAccountChoices", () => ({ useConfirmedWriter: () => true }));
+
 const h = vi.hoisted(() => ({
+  forecast: null as ReturnType<typeof forecast> | null,
+  forecastError: false,
   transactions: [] as { transactionKey: number }[],
   importAvailable: true,
   track: vi.fn(),
@@ -45,6 +52,7 @@ const h = vi.hoisted(() => ({
 const account = () => ({
   accountKey: 7,
   accountName: "Cash",
+  accountType: "CASH",
   myAccess: h.myAccess,
   source: h.source,
   closed: h.closed,
@@ -66,6 +74,7 @@ const account = () => ({
 vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
   useIsHouseholdViewer: () => h.householdViewer,
 }));
+vi.mock("@/lib/analytics/useInspectionScope", () => ({ useInspectionScope: () => "reader" }));
 vi.mock("@/lib/analytics/track", () => ({ track: h.track }));
 vi.mock("@/lib/api/user-preferences/useAiHidden", () => ({ default: () => h.hidden }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
@@ -93,7 +102,7 @@ vi.mock("@/lib/api/account/useBalanceSeries", () => ({
   default: () => ({
     data: {
       currencyCode: "EUR",
-      points: [],
+      points: h.forecast ? [{ balance: 100 }] : [],
       completeness: {
         currencyCode: "EUR",
         isComplete: true,
@@ -115,7 +124,7 @@ vi.mock("@/lib/api/account/useAccountMetrics", () => ({
   }),
 }));
 vi.mock("@/lib/api/account/useAccountForecast", () => ({
-  default: () => ({ data: { accounts: [] } }),
+  default: () => ({ data: h.forecast ?? { accounts: [] }, isError: h.forecastError }),
 }));
 vi.mock("@/components/account/StatementImportFlow", () => ({
   useStatementImportAvailable: () => h.importAvailable,
@@ -145,6 +154,7 @@ vi.mock("@/lib/api/portfolio/usePortfolios", () => ({
                 accountLink: {
                   accountKey,
                   accountName: "Cash",
+  accountType: "CASH",
                   mode: "includes_holdings",
                 },
               })),
@@ -191,11 +201,13 @@ vi.mock("@/components/ui/ObjectHeader", () => ({
     title,
     actions,
     provenance,
+    aside,
     note,
   }: {
     title: string;
     actions?: ReactNode;
     provenance?: ReactNode;
+    aside?: ReactNode;
     note?: ReactNode;
   }) => (
     <header>
@@ -203,6 +215,7 @@ vi.mock("@/components/ui/ObjectHeader", () => ({
       {provenance}
       {actions}
       {note}
+      {aside}
     </header>
   ),
 }));
@@ -210,9 +223,6 @@ vi.mock("@/components/ui/Link", () => ({
   Link: ({ href, children }: { href: string; children: ReactNode }) => (
     <a href={href}>{children}</a>
   ),
-}));
-vi.mock("@/components/account/ProjectedTransactions", () => ({
-  default: () => null,
 }));
 vi.mock("@/components/account/AccountMark", () => ({
   AccountMark: () => null,
@@ -227,7 +237,12 @@ vi.mock("@/components/ui/DataProvenance", () => ({
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   h.transactions = [];
+  h.forecast = null;
+  h.forecastError = false;
+  setStoredPrivacyMode(false);
+  vi.restoreAllMocks();
   h.track.mockClear();
   h.hidden = false;
   h.instanceKnown = true;
@@ -281,6 +296,11 @@ function pageElement(initialStart?: string) {
 }
 
 test("an account with no transactions offers a statement to import, one to add, or the bank instead", async () => {
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(private callback: (entries: unknown[]) => void) {}
+    observe() { this.callback([{ isIntersecting: true, intersectionRatio: 1 }]); }
+    disconnect() {}
+  });
   renderPage();
 
   await userEvent.click(option("Import a statement")!);
@@ -512,4 +532,86 @@ test("an account its bank still gives access to says nothing of the kind", () =>
   renderPage();
 
   assert.ok(!screen.queryByTestId("account-bank-unavailable"));
+});
+
+function forecast(deficit = 5) {
+  const start = Date.now();
+  const day = (i: number) => new Date(start + i * 86400000).toISOString().slice(0, 10);
+  const points = Array.from({ length: 30 }, (_, i) => ({
+    date: day(i),
+    balance: i === 0 ? 20 : i === 1 ? -deficit : -deficit - 10,
+  }));
+  const item = { accountKey: 7, currency: "EUR" };
+  return {
+    days: 30,
+    from: day(0),
+    accounts: [{
+      ...item, complete: true, openingBalance: 100, points, lowPoint: points[2],
+      projected: [
+        { ...item, date: day(0), seriesKey: 1, name: "Utilities", amount: 80 },
+        { ...item, date: day(1), seriesKey: 2, name: "Transit", amount: 20 + deficit },
+        { ...item, date: day(2), seriesKey: 3, name: "Later bill", amount: 10 },
+      ],
+    }],
+  };
+}
+
+test("a viewer can open the contributing payments even with no ledger rows, then dismiss only this forecast warning", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  const visible = inspectionViewport();
+  h.forecast = forecast();
+  h.myAccess = "read";
+  h.householdViewer = true;
+  const user = userEvent.setup();
+  const view = renderPage();
+  assert.match(view.container.textContent ?? "", /−€5\.00/);
+  const review = screen.getByRole("button", { name: "Review payments" });
+  const expected = (action: string) => ["in_app_nudge_interacted", { nudge: "forecast_shortfall", action }];
+  visible(review.parentElement!, 0);
+  assert.deepEqual(h.track.mock.calls, []);
+  visible(review.parentElement!);
+  visible(review.parentElement!);
+  review.focus();
+  await user.keyboard("{Enter}");
+  const payments = within(screen.getByRole("dialog", { name: /Payments through/ }));
+  assert.deepEqual(payments.getAllByRole("listitem").map((row) => row.querySelector("p")?.textContent), ["Utilities", "Transit"]);
+  assert.equal(payments.queryByText("Later bill"), null);
+  const rows = payments.getByRole("list");
+  assert.deepEqual(h.track.mock.calls, ["shown", "clicked"].map(expected));
+  window.dispatchEvent(new Event("blur"));
+  visible(rows);
+  await user.keyboard("{Escape}");
+  await user.click(review);
+  const retry = within(screen.getByRole("dialog")).getByRole("list");
+  visible(retry);
+  visible(retry);
+  assert.deepEqual(h.track.mock.calls, ["shown", "clicked", "clicked", "completed"].map(expected));
+  await user.keyboard("{Escape}");
+  assert.equal(document.activeElement, review);
+  await user.click(screen.getByRole("button", { name: "Dismiss" }));
+  assert.deepEqual(h.track.mock.calls.at(-1), expected("dismissed"));
+  h.forecast = forecast();
+  view.rerender(pageElement());
+  assert.equal(option("Review payments"), null);
+  assert.match(view.container.textContent ?? "", /−€15\.00/);
+  h.forecast = forecast(7);
+  view.rerender(pageElement());
+  assert.ok(option("Review payments"));
+  assert.match(view.container.textContent ?? "", /−€7\.00/);
+  h.listed = false;
+  view.rerender(pageElement());
+  assert.equal(option("Review payments"), null);
+});
+
+test("hidden amounts and a failed refresh suppress the shortfall even with cached data", () => {
+  h.forecast = forecast();
+  setStoredPrivacyMode(true);
+  const view = renderPage();
+  assert.equal(option("Review payments"), null);
+  assert.doesNotMatch(view.container.innerHTML, /below zero|5\.00/);
+  h.forecastError = true;
+  setStoredPrivacyMode(false);
+  view.rerender(pageElement());
+  assert.equal(option("Review payments"), null);
+  assert.equal(h.track.mock.calls.some(([, event]) => event.nudge === "forecast_shortfall"), false);
 });

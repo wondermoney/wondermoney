@@ -1,0 +1,16 @@
+name: forecast-shortfall
+title: Review payments behind a forecast shortfall
+steps:
+  - on: app
+    open: /accounts
+    do:
+      - scroll: { to: { id: account-row } }
+      - tap: { id: account-row }
+      - scroll: { to: Review payments }
+    screen: forecast-shortfall
+    landmarks: [Review payments]
+  - on: app
+    do:
+      - tap: Review payments
+    screen: forecast-payments
+    landmarks: [Next expected payments, Close]

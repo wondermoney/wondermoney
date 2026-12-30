@@ -1,5 +1,5 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { mapCategories } from '@/features/categories/categories-view-model'
@@ -27,7 +27,7 @@ import { classifyReimbursementFailure } from './reimbursements-view-model'
 import { TransactionMatchScreen } from './transaction-match-screen'
 import { TransactionReimbursementScreen } from './transaction-reimbursement-screen'
 import type { TransactionFilters, TransactionSplitLineRequest, TransferEditDraft } from './transactions-contract'
-import { firstParam, focusParam, initialFilters, transactionHref, type TransactionsRouteParams } from './transactions-link'
+import { firstParam, focusParam, initialFilters, REVIEW_FILTERS, transactionHref, type TransactionsRouteParams } from './transactions-link'
 import { type BulkDeleteOutcome, type BulkScope, type DeleteOneResult, TransactionsScreen, type ReviewResult, type TransactionsFreshness, type TransactionsViewState, type UnlinkReimbursementResult } from './transactions-screen'
 import { mapTransactions, type TransactionViewModel } from './transactions-view-model'
 import { hasRealTransaction } from './real-transactions'
@@ -154,9 +154,17 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     : accounts.length === 0 || accounts.some(canWriteAccount)
 
   const returning = useReturnVisit()
+  const visit = returning?.visit
+  useEffect(() => {
+    if (!reviewOnly || !visit) return
+    if (filters !== REVIEW_FILTERS || !members.roleConfirmed) visit.cancelWeekly()
+    else visit.checkWeeklyRole(members.viewerRole)
+  }, [visit, reviewOnly, filters, members.roleConfirmed, members.viewerRole])
   const runAction = async (action: TransactionBulkAction): Promise<ReviewResult> => {
     try {
+      const weeklySaved = action.type === 'review' && reviewOnly && filters === REVIEW_FILTERS ? visit?.beginWeeklySave() : undefined
       const outcome = await mutation.mutateAsync(action)
+      weeklySaved?.()
       if (action.type === 'review' && reviewOnly && filters.needsReview) returning?.visit.complete()
       if (action.type === 'category' && outcome.ruleSuggestion) setRuleSuggestion(outcome.ruleSuggestion)
       return 'success'

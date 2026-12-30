@@ -31,7 +31,7 @@ import { canBeRaised, isEstimated, onEstimate, restateForeignRows } from '@servi
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { toMerchantDto } from '@service/transaction/merchant-logo';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
-import { findMerchantsSeenOnlyOnOthersPrivateAccounts } from '@service/transaction/merchant-visibility';
+import { findMerchantsNotListed } from '@service/transaction/merchant-visibility';
 import { updateTransactionAttribution } from '@service/transaction/transaction-attribution.service';
 import { MANUAL_CATEGORIZATION_SOURCE, TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { applyBulkTransactionChange, BULK_CHANGE_POPULATE } from '@service/transaction/transaction-bulk-update.service';
@@ -324,15 +324,15 @@ export async function getTransactionMerchants(req: Request, res: Response) {
   } = await zParse(getTransactionMerchantsRequestSchema, req);
   const { appuserKey, tenantKey } = authedContext(req);
   const normalizedSearch = search ? normalizeMerchantName(search) : undefined;
-  const privateMerchantKeys = await findMerchantsSeenOnlyOnOthersPrivateAccounts(tenantKey, appuserKey);
+  const leftOutKeys = await findMerchantsNotListed(tenantKey, appuserKey);
 
   const transactionMerchants = await DI.em.find(
     TransactionMerchant,
     {
       deletedAt: undefined,
       ...(normalizedSearch ? { normalizedName: { $like: `%${normalizedSearch}%` } } : {}),
-      ...(keys || privateMerchantKeys.length > 0
-        ? { transactionMerchantKey: { ...(keys ? { $in: keys } : {}), ...(privateMerchantKeys.length > 0 ? { $nin: privateMerchantKeys } : {}) } }
+      ...(keys || leftOutKeys.length > 0
+        ? { transactionMerchantKey: { ...(keys ? { $in: keys } : {}), ...(leftOutKeys.length > 0 ? { $nin: leftOutKeys } : {}) } }
         : {}),
       tenantKey: req.tenant,
     },

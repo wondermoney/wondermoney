@@ -38,9 +38,9 @@ if [ -n "${E2E_TEST_PASSWORD:-}" ]; then
 else
   PW="$(node -e 'const { randomBytes } = require("node:crypto"); process.stdout.write(randomBytes(24).toString("base64url"));')"
 fi
-TAG="$RANDOM"
-OWNER="test+hho${TAG}@wonder.money"
-PARTNER="test+hhp${TAG}@wonder.money"
+new_uuid () { node -e 'process.stdout.write(require("node:crypto").randomUUID())'; }
+OWNER="test-$(new_uuid)@wonder.money"
+PARTNER="test-$(new_uuid)@wonder.money"
 FAILED=0
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

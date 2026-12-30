@@ -1,4 +1,16 @@
 {
+  "budgetReview": {
+    "helper": "Inserisci l’importo per ogni occorrenza. Le spese registrate restano invariate.",
+    "review": "Rivedi il piano",
+    "spending": "Vedi transazioni",
+    "dismiss": "Nascondi per questo mese",
+    "spent": "Speso finora",
+    "available": "Disponibile questo mese",
+    "preview": "Anteprima di questo mese",
+    "remaining": "Residuo della categoria",
+    "total": "Totale pianificato",
+    "gap": "Oltre le entrate"
+  },
   "budgetPage": {
     "spent": "Speso",
     "planned": "Previsto",

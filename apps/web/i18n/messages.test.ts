@@ -255,3 +255,14 @@ test("no message key contains a dot", () => {
     assert.deepEqual(dotted(messages), [], `${path} has dotted keys`);
   }
 });
+
+test("the weekly review and the prompt to check one transaction have different names", () => {
+  for (const locale of routing.locales) {
+    const home = filesFor(locale).find((file) => file.name === "home.json")!.messages;
+    const review = valueAt(home, "weeklySummary.title");
+    const prompt = valueAt(home, "homeOverview.latest.weekly");
+
+    assert.ok(typeof review === "string" && typeof prompt === "string", locale);
+    assert.ok(!prompt.startsWith(review), `${locale}: both are called "${review}"`);
+  }
+});

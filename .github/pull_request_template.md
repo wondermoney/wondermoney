@@ -8,6 +8,10 @@
 
 <!-- The checks you ran (`pnpm type-check && pnpm lint && pnpm test`) and anything you tried by hand. Screenshots for UI changes. -->
 
+<!-- For UI changes, check the App Atlas comment or Screen and journey catalog CI summary. Mention affected
+     journeys, tested profiles, unverified states and any catalog updates. Keep private
+     run files, device data, credentials and localhost links out of public PRs. -->
+
 ## Checklist
 
 - [ ] The pull request targets `develop`

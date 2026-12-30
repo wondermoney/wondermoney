@@ -1,7 +1,9 @@
+import { unregisterPushDevice } from '@/lib/push/push-sign-out'
 import type { ApiClient } from '@/lib/api/client'
 import type { PushDevicePort, PushTokenStore } from '@/lib/push/push-device'
 
 import {
+  changeReminder,
   pushPreferencesEndpoint,
   registerPushDeviceEndpoint,
   updatePushPreferencesEndpoint,
@@ -26,17 +28,23 @@ export type EnablePushOutcome =
 
 const noop = () => undefined
 
-async function registerToken(deps: PushDeps): Promise<boolean> {
+async function registerToken(deps: PushDeps): Promise<false | string> {
   const { device } = deps
   if (!device.platform) return false
   const token = await device.getToken()
   if (!token) return false
+  const previousToken = await deps.store.load()
   await deps.api.write(registerPushDeviceEndpoint, {
-    body: { token, platform: device.platform, ...(device.appVersion ? { appVersion: device.appVersion } : {}) },
+    body: {
+      token,
+      ...(previousToken && previousToken !== token ? { previousToken } : {}),
+      platform: device.platform,
+      ...(device.appVersion ? { appVersion: device.appVersion } : {}),
+    },
     commit: noop,
   })
   await deps.store.save(token)
-  return true
+  return token
 }
 
 /**
@@ -71,7 +79,7 @@ export async function disablePushCategory(deps: Readonly<{ api: Api; device: Pic
  */
 export async function refreshPushRegistration(deps: PushDeps): Promise<'registered' | 'skipped'> {
   if ((await deps.device.getPermission()) !== 'granted') {
-    await deps.device.stopTokenUpdates()
+    await unregisterPushDevice(deps)
     return 'skipped'
   }
   const preferences = await deps.api.read(pushPreferencesEndpoint)
@@ -80,4 +88,15 @@ export async function refreshPushRegistration(deps: PushDeps): Promise<'register
     return 'skipped'
   }
   return (await registerToken(deps)) ? 'registered' : 'skipped'
+}
+
+export async function enableWeeklyReminder(deps: PushDeps) {
+  let permission = await deps.device.getPermission()
+  if (permission === 'undetermined') permission = await deps.device.requestPermission()
+  if (permission !== 'granted') return { status: 'denied' as const }
+  const token = await registerToken(deps)
+  if (!token) return { status: 'unavailable' as const }
+  const state = await deps.api.write(changeReminder, { body: { action: 'enable', token }, commit: noop })
+  if (!state?.enabled || !state.thisPhone) throw new Error('Reminder registration was not confirmed')
+  return { status: 'enabled' as const, state }
 }

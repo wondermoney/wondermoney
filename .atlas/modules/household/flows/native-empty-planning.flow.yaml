@@ -1,0 +1,28 @@
+name: native-empty-planning
+title: Explore vacant plans and reports
+steps:
+- on: app
+  open: /goals
+  screen: start-goals
+  landmarks:
+  - Create goal
+- on: app
+  open: /loans
+  screen: start-loans
+  landmarks:
+  - Add loan
+- on: app
+  open: /assets
+  screen: start-assets
+  landmarks:
+  - Add asset
+- on: app
+  open: /groups
+  screen: start-groups
+  landmarks:
+  - New group
+- on: app
+  open: /reports
+  screen: start-reports
+  landmarks:
+  - Reports

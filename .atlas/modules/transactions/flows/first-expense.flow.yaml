@@ -1,0 +1,53 @@
+name: first-expense
+title: Record a card payment in the new manual account
+steps:
+- on: app
+  open: /en/accounts/11
+  do:
+  - wait: { for: Outflow, timeout: 30000 }
+  - wait: { ms: 3500 }
+  screen: blank-account
+  landmarks:
+  - Your first transaction
+- on: app
+  do:
+  - tap: Add a transaction
+  screen: expense-form
+  landmarks:
+  - Card payment
+- on: app
+  do:
+  - tap: Card payment
+  screen: expense-type
+  landmarks:
+  - Card payment
+- on: app
+  do:
+  - tap: Card payment
+  - tap: Search or add a merchant
+  - type:
+      into:
+        id: atlas-merchant
+      text: Stationery shop
+  screen: expense-merchant
+  landmarks:
+  - Create merchant “Stationery shop”
+- on: app
+  do:
+  - tap: Create merchant “Stationery shop”
+  - type:
+      into:
+        id: atlas-amount
+      text: '12'
+  screen: expense-ready
+  landmarks:
+  - Stationery shop
+- on: app
+  do:
+  - tap:
+      id: atlas-submit-payment
+  - wait:
+      ms: 1600
+  screen: expense-saved
+  landmarks:
+  - Stationery shop

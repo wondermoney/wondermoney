@@ -1,7 +1,0 @@
-name: return-review-web
-title: Pick up one transaction review on Home
-steps:
-  - on: app
-    open: /en
-    screen: return-review
-    landmarks: [Review now, Not now]

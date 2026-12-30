@@ -21,13 +21,15 @@ const h = vi.hoisted(() => ({
   credentialRequired: true,
   track: vi.fn(),
   viewer: false,
+  enabled: true,
   search: "",
   wizard: null as null | { entry: string; open: boolean; requestedStep?: string | null; onChooseBank: () => void; onOpenChange: (open: boolean) => void },
 }));
 
+vi.mock("./useFirstAccountChoices", () => ({ useConfirmedWriter: () => true }));
 vi.mock("@/lib/analytics/track", () => ({ track: h.track }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(h.search) }));
-vi.mock("@/lib/api/instance/useInstance", () => ({ useFeature: () => true }));
+vi.mock("@/lib/api/instance/useInstance", () => ({ useFeature: () => h.enabled, useInstanceKnown: () => true }));
 vi.mock("@/lib/api/user/useEnableBankingCredential", () => ({ default: () => h.credential }));
 vi.mock("@/lib/api/user/useBankLinkCredential", () => ({ default: () => ({ credentialRequired: h.credentialRequired }) }));
 vi.mock("@/lib/household/useIsHouseholdViewer", () => ({ useIsHouseholdViewer: () => h.viewer }));
@@ -43,10 +45,12 @@ vi.mock("@/components/account/AccountCreateSyncModal", () => ({
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   h.credential = { data: null, isSuccess: true };
   h.credentialRequired = true;
   h.track.mockClear();
   h.viewer = false;
+  h.enabled = true;
   h.search = "";
   h.wizard = null;
   window.history.replaceState(null, "", "/en");
@@ -97,6 +101,14 @@ test.each([
   assert.equal(view.container.innerHTML, "");
 });
 
+test("a cached pending key cannot offer setup after the provider is disabled", () => {
+  h.enabled = false;
+  h.credential = { data: credential("pending", PENDING), isSuccess: true };
+  renderCard();
+  assert.equal(screen.queryByText(copy.title), null);
+  assert.equal(h.track.mock.calls.length, 0);
+});
+
 test("is not there for a household viewer, who cannot add a key", () => {
   h.credential = { data: credential("pending", PENDING), isSuccess: true };
   h.viewer = true;
@@ -130,16 +142,22 @@ test("a link with ?bankKeyStep=activate opens the setup at that step, once, and 
   h.credential = { data: credential("pending", PENDING), isSuccess: true };
   h.search = "bankKeyStep=activate";
   window.history.replaceState(null, "", "/en?bankKeyStep=activate");
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(private callback: (entries: unknown[]) => void) {}
+    observe() { this.callback([{ isIntersecting: true, intersectionRatio: 1 }]); }
+    disconnect() {}
+  });
   renderCard();
 
   screen.getByTestId("setup-wizard");
   assert.equal(h.wizard?.requestedStep, "activate");
-  assert.deepEqual(h.track.mock.calls, [["in_app_nudge_interacted", { action: "shown", nudge: "waiting_bank_key_card" }]]);
+  assert.deepEqual(h.track.mock.calls, []);
   assert.equal(window.location.search, "");
 
   // Closed, it opens next time where the person left off, not at the link's step.
   act(() => h.wizard!.onOpenChange(false));
   assert.equal(screen.queryByTestId("setup-wizard"), null);
+  assert.deepEqual(h.track.mock.calls, [["in_app_nudge_interacted", { action: "shown", nudge: "waiting_bank_key_card" }]]);
   assert.equal(h.wizard?.requestedStep, null);
 });
 
@@ -162,7 +180,6 @@ test.each(["sign_in", "create_application", "activate", "application_id"])(
     assert.equal(router.searchParams().toString(), "member=7");
     act(() => h.wizard!.onOpenChange(false));
     assert.deepEqual(h.track.mock.calls, [
-      ["in_app_nudge_interacted", { action: "shown", nudge: "waiting_bank_key_card" }],
       ["bank_key_setup_link_opened", { step }],
     ]);
   },

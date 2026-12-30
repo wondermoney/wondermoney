@@ -119,7 +119,7 @@ const APP_ATTEST_ENVIRONMENT = process.env.WONDERMONEY_APP_ATTEST_ENVIRONMENT ==
 const config: ExpoConfig = {
   name: 'WonderMoney',
   slug: 'wondermoney',
-  version: '1.0.28',
+  version: '1.0.29',
   ...(EAS_PROJECT_ID ? {
     runtimeVersion: { policy: 'fingerprint' },
     updates: {
@@ -151,7 +151,7 @@ const config: ExpoConfig = {
   android: {
     package: 'money.wonder.app',
     adaptiveIcon: {
-      backgroundColor: '#845EC2',
+      backgroundColor: '#6044b5',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',

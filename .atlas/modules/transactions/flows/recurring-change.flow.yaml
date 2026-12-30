@@ -1,0 +1,16 @@
+name: recurring-change
+title: Inspect a changed recurring charge
+steps:
+  - on: app
+    open: /accounts/recurring
+    do:
+      # Bring the actions above the fixed tab bar before tapping View series.
+      - scroll: { to: Upcoming }
+    screen: recurring-change
+    landmarks: [Payment amount changed, View series, Dismiss change]
+  - on: app
+    do:
+      - tap: View series
+      - wait: { for: Expected amount, timeout: 20000 }
+    screen: recurring-series
+    landmarks: [Expected amount, Next expected, Close]

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, TextInput, useColorScheme, View } from 'react-native'
 
@@ -7,12 +7,14 @@ import { pageColumn } from '@/components/ui/content-column'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { useCardViewport, useSetupImpression } from '@/lib/telemetry/use-card-viewport'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
 import { BankSetupNavigation } from './bank-setup-navigation'
+import { BankSetupProgress } from './bank-setup-progress'
 import type { BankLinkGuidance } from './bank-link-credential-policy'
-import { ENABLE_BANKING_SETUP_STEP, ENABLE_BANKING_SETUP_STEPS, enableBankingSetupStepNumber } from './enable-banking-setup-view-model'
+import { ENABLE_BANKING_SETUP_STEP, enableBankingSetupStepNumber } from './enable-banking-setup-view-model'
 import type { BankInstitutionRow } from './institutions-view-model'
 import { filterBankInstitutions } from './institutions-view-model'
 import { startBankConnectionFailureMessageKey, type StartBankConnectionFailure } from './use-start-bank-connection'
@@ -31,6 +33,7 @@ export type ConnectBankScreenProps = {
   state: ConnectBankScreenState
   pendingBankId: string | null
   startFailure: StartBankConnectionFailure | null
+  measureInactive?: boolean
   /** The Enable Banking key was set up just now: the bank list is the setup's last step. */
   keyActivated?: boolean
   /**
@@ -48,11 +51,24 @@ export type ConnectBankScreenProps = {
   onSelectBank: (row: BankInstitutionRow) => void
 }
 
-export function ConnectBankScreen({ onboardingVersion, state, pendingBankId, startFailure, keyActivated = false, guidance = null, openFailed = false, onOpenEnableBanking, onBack, onRetry, onSelectBank }: ConnectBankScreenProps) {
+// A fresh display starts when the error comes back after clearing. Focus changes
+// and scrolling away leave the same display in place.
+function useInactiveNotice(active: boolean, eligible: boolean) {
+  const display = useMemo(() => active ? {} : null, [active])
+  const viewport = useCardViewport({ display })
+  useSetupImpression('bank_app_inactive_notice', display, eligible && viewport.inView)
+  return viewport
+}
+
+export function ConnectBankScreen({ measureInactive = false, onboardingVersion, state, pendingBankId, startFailure, keyActivated = false, guidance = null, openFailed = false, onOpenEnableBanking, onBack, onRetry, onSelectBank }: ConnectBankScreenProps) {
   const { t } = useTranslation()
   const palette = themeTokens.colors[useColorScheme() === 'dark' ? 'dark' : 'light']
   const [query, setQuery] = useState('')
   const starting = pendingBankId !== null
+  const listInactive = state.status === 'application-inactive'
+  const startInactive = startFailure === 'application-inactive' && state.status !== 'access-transition'
+  const listNotice = useInactiveNotice(listInactive, measureInactive)
+  const startNotice = useInactiveNotice(startInactive, measureInactive)
 
   if (state.status === 'access-transition') return null
 
@@ -60,33 +76,34 @@ export function ConnectBankScreen({ onboardingVersion, state, pendingBankId, sta
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <FormScrollView contentContainerStyle={styles.content}>
+      <FormScrollView
+        contentContainerStyle={styles.content}
+        onLayout={event => {
+          listNotice.onLayout(event)
+          startNotice.onLayout(event)
+        }}
+        onScroll={event => {
+          listNotice.onScroll(event)
+          startNotice.onScroll(event)
+        }}
+      >
         <View style={styles.page}>
           <BankSetupNavigation disabled={starting} onBack={onBack} onboardingVersion={onboardingVersion} />
-          <PageHeader palette={palette} title={t('banking.connect.heading')} instruction={t('banking.connect.helper')} />
-
           {keyActivated ? (
             // The setup's last step: choosing the bank (enable-banking-setup-view-model.ts).
-            <View style={styles.heading}>
-              <Text allowFontScaling style={[styles.meta, { color: palette.mutedForeground }]}>
-                {t('banking.keySetup.stepOf', { number: enableBankingSetupStepNumber(ENABLE_BANKING_SETUP_STEP.chooseBank), total: ENABLE_BANKING_SETUP_STEPS.length })}
-              </Text>
-              <Text accessibilityRole="header" allowFontScaling style={[styles.institution, { color: palette.foreground }]}>
-                {t(`banking.keySetup.steps.${ENABLE_BANKING_SETUP_STEP.chooseBank}`)}
-              </Text>
-            </View>
-          ) : null}
-
-          {keyActivated ? (
-            <View style={[styles.notice, { borderColor: palette.border }]}>
+            <>
+              <BankSetupProgress number={enableBankingSetupStepNumber(ENABLE_BANKING_SETUP_STEP.chooseBank)} />
+              <PageHeader title={t(`banking.keySetup.steps.${ENABLE_BANKING_SETUP_STEP.chooseBank}`)} />
               <Text accessibilityLiveRegion="polite" allowFontScaling style={[styles.noticeBody, { color: palette.foreground }]}>
                 {t('banking.connect.activated')}
               </Text>
-            </View>
-          ) : null}
+            </>
+          ) : (
+            <PageHeader title={t('banking.connect.heading')} instruction={t('banking.connect.helper')} />
+          )}
 
           {startFailure ? (
-            <View style={[styles.notice, { borderColor: palette.border, backgroundColor: palette.muted }]}>
+            <View onLayout={startInactive ? startNotice.onCardLayout : undefined} style={[styles.notice, { borderColor: palette.border, backgroundColor: palette.muted }]}>
               <Text accessibilityRole="alert" allowFontScaling style={[styles.noticeBody, { color: palette.foreground }]}>
                 {t(startBankConnectionFailureMessageKey(startFailure))}
               </Text>
@@ -139,8 +156,8 @@ export function ConnectBankScreen({ onboardingVersion, state, pendingBankId, sta
             </View>
           ) : null}
 
-          {state.status === 'application-inactive' ? (
-            <View style={[styles.notice, { borderColor: palette.border, backgroundColor: palette.muted }]}>
+          {listInactive ? (
+            <View onLayout={listNotice.onCardLayout} style={[styles.notice, { borderColor: palette.border, backgroundColor: palette.muted }]}>
               <Text accessibilityRole="alert" allowFontScaling style={[styles.noticeTitle, { color: palette.foreground }]}>
                 {t('banking.connect.applicationInactive.title')}
               </Text>

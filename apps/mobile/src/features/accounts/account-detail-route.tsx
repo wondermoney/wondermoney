@@ -1,7 +1,9 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { firstShortfall } from '@wondermoney/shared/account-shortfall'
+import { type Href, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useProfileDemoFlag } from '@/features/navigation/demo-banner'
 import { useAiHiddenPreference } from '@/features/preferences/use-ai-hidden'
 import { ApiError } from '@/lib/api/errors'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
@@ -50,6 +52,7 @@ function sectionState<Value, Data>(query: { data?: Value; isLoading: boolean }, 
 }
 
 export function AccountDetailRoute() {
+  const focused = useIsFocused()
   const params = useLocalSearchParams<{ accountId?: string | string[] }>()
   const accountId = parseAccountId(params.accountId)
   const query = useAccount(accountId)
@@ -58,7 +61,8 @@ export function AccountDetailRoute() {
   const readsPdf = useConfirmedFeature((features) => Boolean(features.statementImport))
   const aiHidden = useAiHiddenPreference()
   const enableBanking = useConfirmedFeature((features) => features.bankSyncProviders?.includes('enable_banking') ?? true)
-  const { readOnly } = useHouseholdMembers()
+  const { readOnly, roleConfirmed, viewerRole } = useHouseholdMembers()
+  const demo = useProfileDemoFlag()
   const bankReviewAvailable = useConfirmedFeature((features) => features.bankSync && features.bankSyncProviders?.includes('enable_banking'))
   const simplefin = useConfirmedFeature((features) => features.bankSyncProviders?.includes('simplefin'))
   const bankHref = enableBanking ? connectBankHref('add_account') : simplefin ? '/more/banking/simplefin/connect' as Href : null
@@ -93,6 +97,10 @@ export function AccountDetailRoute() {
   else if (query.isLoading) state = { status: 'loading' }
   else if (query.data) {
     const forecastSeries = forecast.data?.accounts.find((series) => series.accountKey === accountId) ?? null
+    // A view-only member can inspect the same rows. Never promote cached data after a failed read.
+    const shortfall = forecastSeries && forecast.data && !forecast.isRefreshFailure && !query.isRefreshFailure
+      ? firstShortfall(query.data.account, forecast.data, forecastSeries)
+      : null
     const data: AccountDetailData = {
       ...mapAccountDetail(query.data.account),
       metrics: metrics.data
@@ -103,7 +111,7 @@ export function AccountDetailRoute() {
         : balanceSeries.isLoading ? { status: 'loading' } : { status: 'error' },
       balanceCompleteness: balanceSeries.data?.completeness,
       forecast: forecastSeries
-        ? { status: 'loaded', series: forecastSeries }
+        ? { status: 'loaded', series: forecastSeries, shortfall }
         : forecast.isLoading ? { status: 'loading' } : forecast.data ? { status: 'unavailable' } : { status: 'error' },
       creditCardStatement: creditCardStatementState(creditCard, statements),
       installmentPlans: creditCard ? {
@@ -130,6 +138,8 @@ export function AccountDetailRoute() {
 
   return (
     <AccountDetailScreen
+      measureEmptyActions={focused && demo === false && roleConfirmed &&
+        (viewerRole === 'owner' || viewerRole === 'admin' || viewerRole === 'member')}
       state={state}
       recentTransactions={recentTransactions}
        onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/accounts') }}

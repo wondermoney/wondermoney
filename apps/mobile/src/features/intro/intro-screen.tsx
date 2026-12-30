@@ -62,8 +62,6 @@ export function IntroScreen({ onSignIn, saveActions, demoAction, focused = true 
     setStep('save')
   }
 
-  if (security) return <IntroSecurity focused={focused} onClose={() => setSecurity(false)} />
-
   return (
     <SafeAreaView style={[styles.page, { backgroundColor: palette.background }]}>
       <View style={[styles.bar, { borderBottomColor: palette.border }]}>
@@ -134,6 +132,7 @@ export function IntroScreen({ onSignIn, saveActions, demoAction, focused = true 
           </>
         ) : null}
       </ScrollView>
+      <IntroSecurity onClose={() => setSecurity(false)} visible={security} />
     </SafeAreaView>
   )
 }

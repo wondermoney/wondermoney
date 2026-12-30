@@ -275,6 +275,16 @@ describe('the usage analytics switch', () => {
   afterEach(() => resetAnalytics())
   const config = { environment: 'production', apiKey: 'phc_key' }
 
+  it('does not send review activity with usage off or on a server without analytics', () => {
+    const { port, capture } = fakeClient()
+    for (const installed of [undefined, config]) {
+      initAnalytics({ config: installed, createClient: () => port, enabled: !installed })
+      captureAnalyticsEvent('in_app_nudge_interacted', { nudge: 'weekly_review', action: 'shown' })
+      captureAnalyticsEvent('in_app_nudge_interacted', { nudge: 'monthly_review', action: 'completed' })
+    }
+    expect(capture).not.toHaveBeenCalled()
+  })
+
   it('sends a discarded portfolio file only with consent and only as a format and kind', () => {
     const { port, capture } = fakeClient()
     initAnalytics({ config, createClient: () => port, enabled: false })
@@ -323,6 +333,19 @@ describe('the usage analytics switch', () => {
 
     expect(createClient).toHaveBeenCalledTimes(1)
     expect(capture).toHaveBeenCalledWith('onboarding_completed', { app: 'wondermoney', environment: 'production', surface: 'mobile' })
+  })
+
+  it('never replays a mail handoff or a rating request made with analytics off', () => {
+    const { port, capture } = fakeClient()
+    initAnalytics({ config, createClient: () => port })
+    setAnalyticsEnabled(false)
+    captureAnalyticsEvent('feedback_submitted', { category: 'bug' })
+    captureAnalyticsEvent('rating_prompt_requested')
+    setAnalyticsEnabled(true)
+    expect(capture).not.toHaveBeenCalled()
+
+    captureAnalyticsEvent('rating_prompt_requested')
+    expect(capture.mock.calls).toEqual([['rating_prompt_requested', { app: 'wondermoney', environment: 'production', surface: 'mobile' }]])
   })
 
   it('goes anonymous and stops every capture when turned off, and resumes when turned back on', () => {

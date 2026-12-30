@@ -10,6 +10,10 @@ set. Match Atlas shots by profile, journey and screen in the run manifest. Confi
 
 ## Read first
 
+- Check [the catalog](../../.atlas/COVERAGE.md) and the affected module’s journey, fixture,
+  flow and parity rules. Match evidence to its revision. Distinguish missing coverage from
+  design defects and keep unimplemented explorations in a separate OpenPencil copy.
+
 - `apps/web/DESIGN.md` for web, `apps/mobile/DESIGN.md` for mobile, `apps/landing/DESIGN.md`
   for the marketing site.
 - `apps/mobile/src/components/ui/PARITY.md` for how mobile components map to web's.
@@ -34,6 +38,10 @@ Open every screenshot in the directory with the Read tool. For each one:
    overlaps.
 
 ## Report
+
+For Atlas runs, include the run IDs and verified links to Trazo for QA and OpenPencil for
+design review. Report gaps in either tool. Only create a custom dashboard, HTML report or
+viewer on explicit request.
 
 One section per screen that has findings, in the order of the files. Each finding: where on the
 screen, the rule it breaks (quote the `DESIGN.md` line, or say "consistency", "theme" or

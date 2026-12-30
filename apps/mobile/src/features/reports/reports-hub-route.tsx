@@ -1,3 +1,4 @@
+import { monthReview } from '@wondermoney/shared/month-review'
 import { useTranslation } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
@@ -27,9 +28,10 @@ import { useReportExport } from './use-report-export'
 import { useReportFilterOptions } from './use-report-filter-options'
 import { useReportFilters } from './use-report-filters'
 import { useSankeyReport } from './use-sankey-report'
+import { useSpendingVsNormal } from './use-spending-vs-normal'
 import { useSpendingByCategoryReport } from './use-spending-by-category-report'
 
-/** All seven reports composed on one page (RAD audit — mobile linked each one
+/** All eight reports composed on one page (RAD audit — mobile linked each one
  * out to its own screen while web always showed them inline, the biggest
  * cross-platform IA gap found). One shared filter/date-range state drives
  * every section's query, matching web's single ReportFiltersBar; each
@@ -45,6 +47,7 @@ export function ReportsHubRoute() {
   const sankeyExport = useReportExport('sankey', filters)
   const cashflowQuery = useCashflowReport(filters)
   const cashflowExport = useReportExport('cashflow', filters)
+  const normal = useSpendingVsNormal(filters)
   const spendingQuery = useSpendingByCategoryReport(filters)
   const spendingExport = useReportExport('spending-by-category', filters)
   const comparisonMonths = useMonthComparisonMonths()
@@ -113,17 +116,22 @@ export function ReportsHubRoute() {
   else if (portfolioQuery.error instanceof ApiError && portfolioQuery.error.code === 'invalid-response') portfolioState = { status: 'invalid-response' }
   else portfolioState = { status: 'error' }
 
-  const refreshing = [sankeyQuery, cashflowQuery, spendingQuery, comparisonQuery, netWorthQuery, budgetQuery, portfolioQuery].some((query) => query.isFetching)
+  const refreshing = [sankeyQuery, cashflowQuery, spendingQuery, normal, comparisonQuery, netWorthQuery, budgetQuery, portfolioQuery].some((query) => query.isFetching)
   const refreshAll = async () => {
     if (filterState.refreshDate?.()) return
     await Promise.all([
-      sankeyQuery.refetch(), cashflowQuery.refetch(), spendingQuery.refetch(), comparisonQuery.refetch(),
+      sankeyQuery.refetch(), cashflowQuery.refetch(), spendingQuery.refetch(), normal.refetch(), comparisonQuery.refetch(),
       netWorthQuery.refetch(), budgetQuery.refetch(), portfolioQuery.refetch(),
     ])
   }
 
   return (
     <ReportsHubScreen
+      reviewResult={cashflowQuery.error || cashflowQuery.isAccessTransition ? null
+        : cashflowQuery.isLoading || cashflowQuery.isFetching ? 'waiting'
+          : cashflowState.status === 'loaded' && cashflowState.report.points.length ? cashflowQuery.data ?? null : null}
+      review={cashflowState.status === 'loaded' && !cashflowState.stale && !cashflowState.refreshing && cashflowQuery.data
+        ? monthReview(cashflowQuery.data, filters) : null}
       preset={filterState.preset}
       filterState={filterState}
       filterOptions={filterOptions}
@@ -132,6 +140,7 @@ export function ReportsHubRoute() {
       onRefreshAll={refreshAll}
       sankey={{ state: sankeyState, currencyCode: reportCurrencyCode(sankeyQuery.data), exportState: sankeyExport.state, onExport: sankeyExport.exportCsv, onRefresh: async () => { await sankeyQuery.refetch() } }}
       cashflow={{ state: cashflowState, currencyCode: reportCurrencyCode(cashflowQuery.data), exportState: cashflowExport.state, onExport: cashflowExport.exportCsv, onRefresh: async () => { await cashflowQuery.refetch() } }}
+      normal={normal}
       spendingByCategory={{ state: spendingState, currencyCode: reportCurrencyCode(spendingQuery.data), exportState: spendingExport.state, onExport: spendingExport.exportCsv, onRefresh: async () => { await spendingQuery.refetch() } }}
       monthComparison={{ state: comparisonState, currencyCode: reportCurrencyCode(comparisonQuery.data), months: comparisonMonths, exportState: comparisonExport.state, onExport: comparisonExport.exportCsv, onRefresh: async () => { await comparisonQuery.refetch() } }}
       netWorthHistory={{ state: netWorthState, currencyCode: reportCurrencyCode(netWorthQuery.data), exportState: netWorthExport.state, onExport: netWorthExport.exportCsv, onRefresh: async () => { await netWorthQuery.refetch() } }}

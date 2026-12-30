@@ -1,0 +1,29 @@
+name: native-empty
+title: Find starting actions before connecting data
+steps:
+- on: app
+  open: /(tabs)
+  screen: start-home
+  landmarks:
+  - Choose a starting point
+  - id: no-account-option-manual
+- on: app
+  open: /accounts
+  screen: start-accounts
+  landmarks:
+  - id: accounts-add
+- on: app
+  open: /accounts/transactions
+  screen: start-ledger
+  landmarks:
+  - Transactions
+- on: app
+  open: /budgets
+  screen: start-budget
+  landmarks:
+  - Create your first budget
+- on: app
+  open: /portfolio
+  screen: start-investments
+  landmarks:
+  - Portfolio

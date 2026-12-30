@@ -1,0 +1,178 @@
+household-join:
+  title: Find the household after joining as a viewer
+  fixture:
+    desktop: joindesk
+    phone: joinphone
+    ios: joinios
+    android: joinandroid
+  precondition: fresh viewer guide
+  screens:
+    - household-joined
+  flows:
+    web: household-join-web
+  sources:
+    - apps/web/components/auth/HouseholdJoinGuide.tsx
+    - apps/web/lib/household/join-guide.ts
+    - apps/mobile/src/features/household/household-join-guide.tsx
+    - apps/api/src/controller/household.ts
+role-viewer:
+  title: Check a viewer's access to a shared account
+  fixture: viewer
+  precondition: Accepted viewer invitation, an open shared account, Emergency fund goal 2 and Household budget
+  screens:
+    - viewer-household
+    - viewer-accounts
+    - viewer-access
+    - viewer-goals
+    - viewer-goal
+    - viewer-budgets
+  flows:
+    web: role-viewer-web
+  sources:
+    - apps/web/app/[locale]/(full-layout)/accounts/accounts-client.tsx
+    - apps/web/components/account/AccountsEmptyStateV2.tsx
+    - apps/mobile/src/features/accounts/accounts-route.tsx
+    - apps/mobile/src/features/accounts/accounts-screen.tsx
+    - apps/web/lib/household/useHouseholdWriteAccess.ts
+    - apps/web/lib/account/useAccountCreationAccess.ts
+    - apps/web/components/layout/CommandPalette.tsx
+    - apps/web/app/[locale]/(full-layout)/goals/goals-client.tsx
+    - apps/web/app/[locale]/(full-layout)/goals/[goalKey]/goal-detail-client.tsx
+    - apps/web/app/[locale]/(full-layout)/budgets/create-budget-button.tsx
+    - apps/web/app/[locale]/(full-layout)/budgets/create-budget-empty-button.tsx
+    - apps/mobile/src/features/goals/goals-route.tsx
+    - apps/mobile/src/features/goals/goal-detail-route.tsx
+    - apps/mobile/src/features/budgets/budgets-route.tsx
+role-member:
+  title: Member permissions on a shared account
+  fixture: member
+  screens:
+    - member-household
+    - member-accounts
+    - member-access
+  flows:
+    web: role-member-web
+  sources:
+    - apps/web/components/household
+    - apps/mobile/src/features/household
+    - apps/web/components/settings
+    - apps/web/components/account
+    - apps/mobile/src/features/accounts
+    - apps/web/app/[locale]/(full-layout)/settings/page.tsx
+    - apps/mobile/src/app/(app)/settings/household.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/page.tsx
+    - apps/mobile/src/app/(app)/(tabs)/accounts.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/page.tsx
+    - apps/mobile/src/app/(app)/accounts/[accountId].tsx
+role-manager:
+  title: Household administrator permissions on a shared account
+  fixture: manager
+  screens:
+    - manager-household
+    - manager-accounts
+    - manager-access
+  flows:
+    web: role-manager-web
+  sources:
+    - apps/web/components/household
+    - apps/mobile/src/features/household
+    - apps/web/components/settings
+    - apps/web/components/account
+    - apps/mobile/src/features/accounts
+    - apps/web/app/[locale]/(full-layout)/settings/page.tsx
+    - apps/mobile/src/app/(app)/settings/household.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/page.tsx
+    - apps/mobile/src/app/(app)/(tabs)/accounts.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/page.tsx
+    - apps/mobile/src/app/(app)/accounts/[accountId].tsx
+empty-household:
+  title: Find starting actions without financial history
+  profiles:
+    - desktop
+    - phone
+  fixture: blank
+  screens:
+    - empty-home
+    - empty-accounts
+    - empty-transactions
+    - empty-budgets
+    - empty-portfolio
+  sources:
+    - apps/web/components/activation
+    - apps/web/components/home-overview
+    - apps/web/components/account
+    - apps/web/components/budget
+    - apps/web/components/portfolio
+    - apps/web/app/[locale]/(full-layout)/page.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/page.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/transactions/page.tsx
+    - apps/web/app/[locale]/(full-layout)/budgets/page.tsx
+    - apps/web/app/[locale]/(full-layout)/portfolio/page.tsx
+empty-planning:
+  title: Start planning without balances
+  profiles:
+    - desktop
+    - phone
+  fixture: blank
+  screens:
+    - empty-goals
+    - empty-loans
+    - empty-assets
+    - empty-groups
+    - empty-reports
+  sources:
+    - apps/web/components/goals
+    - apps/web/components/loan
+    - apps/web/components/manual-asset
+    - apps/web/components/expense-group
+    - apps/web/components/reports
+    - apps/web/app/[locale]/(full-layout)/goals/page.tsx
+    - apps/web/app/[locale]/(full-layout)/loans/page.tsx
+    - apps/web/app/[locale]/(full-layout)/assets/page.tsx
+    - apps/web/app/[locale]/(full-layout)/groups/page.tsx
+    - apps/web/app/[locale]/(full-layout)/reports/page.tsx
+native-empty:
+  title: Find starting actions before connecting data
+  profiles:
+    - ios
+    - android
+  fixture: blank
+  screens:
+    - start-home
+    - start-accounts
+    - start-ledger
+    - start-budget
+    - start-investments
+  sources:
+    - apps/mobile/src/features/accounts
+    - apps/mobile/src/features/onboarding
+    - apps/mobile/src/features/budgets
+    - apps/mobile/src/features/portfolios
+    - apps/mobile/src/app/(app)/(tabs)/index.tsx
+    - apps/mobile/src/app/(app)/(tabs)/accounts.tsx
+    - apps/mobile/src/app/(app)/accounts/transactions.tsx
+    - apps/mobile/src/app/(app)/(tabs)/budgets.tsx
+    - apps/mobile/src/app/(app)/(tabs)/portfolio.tsx
+native-empty-planning:
+  title: Explore vacant plans and reports
+  profiles:
+    - ios
+    - android
+  fixture: blank
+  screens:
+    - start-goals
+    - start-loans
+    - start-assets
+    - start-groups
+    - start-reports
+  sources:
+    - apps/mobile/src/features/goals
+    - apps/mobile/src/features/loans
+    - apps/mobile/src/features/manual-assets
+    - apps/mobile/src/features/expense-groups
+    - apps/mobile/src/features/reports
+    - apps/mobile/src/app/(app)/goals/index.tsx
+    - apps/mobile/src/app/(app)/loans/index.tsx
+    - apps/mobile/src/app/(app)/assets/index.tsx
+    - apps/mobile/src/app/(app)/groups/index.tsx
+    - apps/mobile/src/app/(app)/reports/index.tsx

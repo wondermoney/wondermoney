@@ -1,0 +1,24 @@
+name: customize-web
+title: Arrange the Home sections
+steps:
+- on: app
+  open: /en
+  do:
+  - wait:
+      for: You own
+  - wait:
+      ms: 1400
+  screen: dashboard
+  landmarks:
+  - Net worth
+- on: app
+  do:
+  - tap:
+      id: atlas-customize
+  - wait:
+      for: Always shown first
+  - wait:
+      ms: 1400
+  screen: customize-home
+  landmarks:
+  - Always shown first

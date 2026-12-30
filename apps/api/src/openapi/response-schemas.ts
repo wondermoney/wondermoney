@@ -1228,8 +1228,11 @@ export const holdingTotalsSchema = open('HoldingTotals', {
   transactionCount: z.number().int(),
 });
 
+const settledCharge = z.object({ amount: z.number(), date: z.iso.datetime() });
+
 export const recurringSeriesSchema = open('RecurringSeries', {
   amount: nullableNumber,
+  chargeChange: z.object({ currency: z.string(), id: z.string(), latest: settledCharge, previous: settledCharge }).optional(),
   frequency: z.string().optional(),
   name: z.string(),
   nextExpectedDate: nullableString,

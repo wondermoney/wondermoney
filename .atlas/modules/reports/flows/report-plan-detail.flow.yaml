@@ -1,0 +1,8 @@
+name: report-plan-detail
+title: Read the Budget vs actual report
+steps:
+- on: app
+  open: /reports/budget-vs-actual
+  screen: report-plan
+  landmarks:
+  - Budget vs actual
