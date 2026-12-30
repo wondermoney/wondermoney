@@ -94,7 +94,7 @@ imports:
   profiles:
     - desktop
     - phone
-  fixture: owner
+  fixture: imports
   screens:
     - import-entry
     - import-actions

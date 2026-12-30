@@ -35,15 +35,15 @@ export function warmupStorage({ fixture, storage }) {
 export function fixtureRuntimeEnv(fixture, apiOrigin) {
   // Only expose the local review UI. No session or bank keys are configured.
   if (fixture === 'unavailable') return { BANK_PROVIDERS: 'enable_banking' }
-  // The waiting-key journey stops at the import entry point. Keep both S3
+  // The waiting-key and imports journeys stop before upload. Keep both S3
   // endpoints on an unused path of the supervisor's own API. Any attempted
   // upload fails locally. No AWS defaults, buckets or hosted credentials.
-  if (fixture !== 'waiting-key') return {}
+  if (fixture !== 'waiting-key' && fixture !== 'imports') return {}
   if (!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(apiOrigin) || Number(apiOrigin.split(':').at(-1)) > 65535)
     throw Error('Expected the QA API loopback origin')
   const endpoint = apiOrigin + '/qa-no-uploads'
   return {
-    BANK_PROVIDERS: 'enable_banking',
+    ...(fixture === 'waiting-key' ? { BANK_PROVIDERS: 'enable_banking' } : {}),
     AWS_ACCESS_KEY_ID: randomBytes(16).toString('hex'),
     AWS_SECRET_ACCESS_KEY: randomBytes(32).toString('hex'),
     AWS_EC2_METADATA_DISABLED: 'true',
@@ -81,6 +81,7 @@ export async function prepareFixture(fixture, { env, review, execute = apply }) 
   if (fixture === 'anon') return
   const local = fixtureEnvironment(env)
   if (fixture === 'owner') return review()
+  if (fixture === 'imports') return { ...(await review()), fixture }
 
   const plan = fixtures[fixture]
   let ownerEmail
@@ -107,7 +108,9 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
   if (!fixtureNames.includes(fixture)) throw Error('Unsupported QA fixture')
   if (fixture === 'anon') return state
   const plan = fixtures[fixture]
-  if (fixture === 'owner') {
+  if (fixture === 'owner' || fixture === 'imports') {
+    if (fixture === 'imports' && (await read('/v1/instance')).features?.fileStorage !== true)
+      throw Error('Expected file storage on the local import fixture')
     const { accounts } = await read('/v1/account')
     const current = accounts?.find((row) => row.accountKey === plan.accountKey)
     if (

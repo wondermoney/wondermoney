@@ -47,6 +47,9 @@ An expired link in a recovery flow is intentionally inert. Never submit it.
 
 ## Web
 
+For `imports`, use the dedicated `imports` fixture. It enables the file controls on a
+local server without a real storage backend. Do not select or upload a file.
+
 Use plain Atlas for signed-out journeys. For authenticated runs use a fresh, private
 Playwright context for the intended fixture. This example assumes `ATLAS_DIR` is the
 App Atlas installation and both local origins have been verified as yours. Close the

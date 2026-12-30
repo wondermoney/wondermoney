@@ -66,6 +66,7 @@ has no account. `unavailable` uses a bank-linked account and a fixed date.
 | `unavailable` | [Account 42](../../.atlas/SETUP.md#unavailable-account) is open but unavailable since December 1, 2026. The owner can review the expired synthetic Example Bank connection. Web starts with amounts hidden. |
 | `shortfall` | Checking account 42 starts with €35. Five confirmed €10 bills fall on successive days from today. The fourth, Transit, takes the balance to −€5 and the fifth to −€15. |
 | `changed-charge` | A confirmed weekly series with two settled charges of €20 and €25, most recently yesterday. |
+| `imports` | The reviewer household with storage enabled for both import dialogs. Uploads point at an unused loopback path. Stop at the file picker without choosing a file. |
 | `waiting-key` | An unactivated personal key generated and encrypted locally. The import option is enabled with disposable storage settings directed at an unused path on this stack’s loopback API. |
 
 **Stop at the connections list for `unavailable`.** The fixture enables the

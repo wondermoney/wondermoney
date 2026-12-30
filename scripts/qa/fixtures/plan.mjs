@@ -5,6 +5,7 @@ import { spendingPlan } from './spending.mjs'
 // existing keys, and reserve new ones only on the fresh private template.
 export const fixtures = {
   owner: { accountKey: 7 },
+  imports: { accountKey: 7 },
   anon: {},
   mfa: {},
   viewer: { role: 'viewer', accountKey: 7 },

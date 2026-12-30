@@ -455,3 +455,23 @@ test('waiting-key exposes the import option only with a pending key and loopback
   credential.status = 'active'
   await assert.rejects(check(), /inactive personal bank key/)
 })
+
+test('imports enables the owner dialogs without storage credentials or bank providers', async () => {
+  const h = harness()
+  const account = await prepareFixture('imports', h)
+  assert.equal(account.fixture, 'imports')
+  assert.deepEqual(h.actions, [{ review: true }])
+  const origin = 'http://127.0.0.1:49153'
+  const env = fixtureRuntimeEnv('imports', origin)
+  assert.equal(env.S3_ENDPOINT, origin + '/qa-no-uploads')
+  assert.equal(env.S3_PUBLIC_ENDPOINT, env.S3_ENDPOINT)
+  assert.equal(env.BANK_PROVIDERS, undefined)
+  assert.equal(env.AWS_EC2_METADATA_DISABLED, 'true')
+  assert.throws(() => fixtureRuntimeEnv('imports', 'https://example.com'), /loopback/)
+  const accounts = [{ accountKey: 7, accountName: 'ActivoBank Current Account', myAccess: 'owner' }]
+  const features = { fileStorage: false }
+  const read = async (path) => (path === '/v1/instance' ? { features } : { accounts })
+  await assert.rejects(fixtureStorage('imports', { cookies: [], read }), /file storage/)
+  features.fileStorage = true
+  await fixtureStorage('imports', { cookies: [], read })
+})
