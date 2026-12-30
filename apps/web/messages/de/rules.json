@@ -26,7 +26,7 @@
     "deleted": "Regel gelöscht",
     "save-error": "Die Regel konnte nicht gespeichert werden.",
     "reorder-error": "Die neue Reihenfolge konnte nicht gespeichert werden.",
-    "limit-reached": "Ein Haushalt kann bis zu {max} Regeln haben.",
+    "limit-reached": "Ein Haushalt kann bis zu {max} Regeln haben. Löschen Sie eine, um eine neue hinzuzufügen.",
     "delete-title": "„{name}“ löschen?",
     "delete-description": "Die Regel wird nicht mehr ausgeführt. Transaktionen, die sie schon geändert hat, bleiben, wie sie sind.",
     "delete": "Löschen",
@@ -155,7 +155,11 @@
       "values-required": "Wählen Sie mindestens einen Eintrag aus.",
       "category-required": "Wählen Sie eine Kategorie aus.",
       "merchant-required": "Wählen Sie einen Händler aus oder geben Sie einen ein.",
-      "tags-required": "Wählen Sie mindestens ein Schlagwort aus."
+      "tags-required": "Wählen Sie mindestens ein Schlagwort aus.",
+      "action-not-found": "{field, select, category {Wählen Sie eine andere Kategorie} merchant {Wählen Sie einen anderen Händler} tags {Wählen Sie ein anderes Schlagwort} other {Wählen Sie einen anderen Wert}} oder ändern Sie die Aktion.",
+      "condition-not-found": "{field, select, account {Wählen Sie ein anderes Konto} category {Wählen Sie eine andere Kategorie} other {Wählen Sie einen anderen Wert}} oder ändern Sie die Bedingung.",
+      "rule-not-found": "Etwas in dieser Regel wurde nicht gefunden. Prüfen Sie die Bedingungen und Aktionen.",
+      "rule-deleted": "Diese Regel gibt es nicht mehr. Um Ihre Änderungen zu behalten, erstellen Sie eine neue Regel."
     },
     "from-transaction": "Regel erstellen",
     "from-transaction-hint": "Transaktionen wie diese automatisch bearbeiten.",
