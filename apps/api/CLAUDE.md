@@ -357,7 +357,10 @@ Every integration is optional and fails closed: unconfigured, its feature report
   with `ANALYTICS_OUTBOX_MODE=live` (`isAnalyticsOutboxEnabled`); the worker purges undelivered
   rows older than 30 days, and delivered ones 30 days after delivery (below). Under the same
   switch, a new signup that brought a website visitor id queues `analytics.visitor-alias`, which
-  links that visitor to the account in PostHog (`docs/landing-attribution.md`).
+  links that visitor to the account in PostHog (`docs/landing-attribution.md`). The worker marks
+  test accounts (`test+<uuid>@example.invalid`, the `test-accounts` skill) and the addresses in
+  `ANALYTICS_INTERNAL_EMAILS` with the person property `internal` (`config/internal-account.ts`);
+  it sends no address, and nothing but analytics may depend on the mark.
 - **Retention.** The daily `privacy.retention-purge` job (`services/privacy/retention-purge.service.ts`)
   deletes the personal data the privacy policy keeps for `PERSONAL_DATA_RETENTION_DAYS` (30): a
   household its owner's account deletion dissolved and the anonymised account record
