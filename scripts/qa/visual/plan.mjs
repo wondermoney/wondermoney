@@ -6,12 +6,14 @@ import { impact } from '../../../.atlas/impact.mjs'
 
 // Explicitly reviewed web journeys only. The baseline and candidate must
 // also agree on the exact flow, ordered screens and managed fixture.
-const reviewed = new Map(
+export const reviewed = new Map(
   Object.entries({
     'sign-in': 'anon',
     'first-answer': 'spending-answer',
     'setup-checklist': 'spending-checklist',
     'weekly-review': 'weekly',
+    'return-review': 'returning',
+    'waiting-bank-import': 'waiting-key',
     overview: 'owner',
     'cash-accounts': 'owner',
     'account-change': 'owner',
@@ -19,7 +21,8 @@ const reviewed = new Map(
     ledger: 'owner',
     'first-spending': 'spend',
     'recurring-change': 'changed-charge',
-    'recurring-review': 'owner',
+    'recurring-review': 'candidate',
+    imports: 'imports',
     'budget-overrun': 'overrun',
     'budget-change': 'owner',
     'goal-contribution': 'contribution',

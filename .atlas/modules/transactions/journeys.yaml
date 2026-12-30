@@ -95,6 +95,7 @@ imports:
     - desktop
     - phone
   fixture: imports
+  flows: { web: imports-web }
   screens:
     - import-entry
     - import-actions
