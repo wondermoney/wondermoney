@@ -1,7 +1,7 @@
 # Product analytics dashboard
 
 The four questions of the analytics epic (#628), answered from the events in
-[`docs/analytics-events.md`](../analytics-events.md). Each file here is one SQL insight on the
+[`docs/analytics-events.md`](../analytics-events.md). Each row below is one SQL insight on the
 dashboard in the hosted PostHog project, in the same order:
 
 | Insight | Question | Query |
@@ -25,6 +25,10 @@ The separate [durable first-activation report](activation-reporting.md) uses the
 PostgreSQL query [`activation-postgres.sql`](activation-postgres.sql) for a signup cohort's
 onboarding, first financial account and first actual transaction, with 24-hour age eligibility.
 It is an operator database report, not a PostHog insight.
+
+The standalone [bank key handoff report](bank-key-handoff.md) follows people from their first
+accepted mobile request through a signed-in web open and key activation over seven days.
+[`bank-key-handoff.sql`](bank-key-handoff.sql) is a read-only PostHog query outside the dashboard.
 
 The dashboard is **Product analytics** in the hosted PostHog project:
 <https://eu.posthog.com/project/3621/dashboard/1142647>. Its tiles are grouped by question.
@@ -55,7 +59,7 @@ events WonderMoney never sent; they are kept for their history and nothing new l
   and `_disconnected`) come from the
   server for every account on the hosted instance that has not objected, keyed by the account's
   random external id. Behavioural events (`*_started`, `import_mapped`, `import_reviewed`,
-  `import_failed`, `bank_connection_abandoned`, `bank_key_setup_step_viewed`,
+  `import_failed`, `bank_connection_abandoned`, `bank_key_setup_step_viewed`, `bank_key_setup_link_opened`,
   `email_link_opened`) come from the apps
   unless the person turned **Usage analytics** off (on by default since 2026-11-29, opt-in on the
   web before), identified with the same external id while they are signed in

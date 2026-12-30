@@ -548,7 +548,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Consent | None needed: asked for |
 | Action | A secondary action emails a link to the current step. Sign in with the same account to resume it. A lapsed certificate needs replacing first. The phone stays on the same step |
 | Languages | All five |
-| How we know it works | With usage analytics on, `bank_key_setup_link_requested` counts accepted requests whether or not a message was sent, and `bank_key_setup_link_opened` counts setups opened from those emails after sign-in. Both name only the requested step. `bank_key_setup_step_viewed` records the step shown |
+| How we know it works | The [bank key handoff query](analytics/bank-key-handoff.sql) follows `bank_key_setup_link_requested` (server acceptance, even if sending fails) through `bank_key_setup_link_opened` (signed-in web open with usage analytics) to `bank_key_activated` within seven days. The link events name the requested step, while `bank_key_setup_step_viewed` records the step shown. See [counting and consent limits](analytics/bank-key-handoff.md) |
 | Code | Template `bank-key-setup-link`; `services/email/bank-key-setup-link-email.service.ts`, `apps/mobile/src/features/banking/bank-key-handoff-action.tsx` |
 
 #### API token expiring
