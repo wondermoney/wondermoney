@@ -40,6 +40,7 @@ export type GoalsViewState =
 
 export type GoalsScreenProps = {
   state: GoalsViewState
+  contribution?: React.ReactNode
   onRefresh: () => void | Promise<void>
   onLogout: () => void | Promise<void>
   onViewGoal: (goalId: number) => void
@@ -56,7 +57,7 @@ export type GoalsScreenProps = {
  * strategy. Achieved and archived goals are hidden until the title row's filters ask for them.
  * Creating a goal is a title action.
  */
-export function GoalsScreen({ state, onRefresh, onLogout, onViewGoal, onCreateGoal, onViewDebtStrategy, createBlocked, onRestoreGoal, restorePending }: GoalsScreenProps) {
+export function GoalsScreen({ state, contribution, onRefresh, onLogout, onViewGoal, onCreateGoal, onViewDebtStrategy, createBlocked, onRestoreGoal, restorePending }: GoalsScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const [showAchieved, setShowAchieved] = useState(false)
@@ -106,6 +107,7 @@ export function GoalsScreen({ state, onRefresh, onLogout, onViewGoal, onCreateGo
             {createBlocked ? <Notice tone="destructive" title={t('goals.createUnknownTitle')} message={t('goals.createUnknownMessage')} /> : null}
             {state.status === 'refresh-error' ? <Notice title={t('goals.stale')} /> : null}
             <GoalsLead goals={active} locale={locale} />
+            {contribution}
           </View>
 
           {empty ? (

@@ -1,12 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { Contribution } from "@wondermoney/shared/goal-contribution";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
 import DataLoadError from "@/components/ui/DataLoadError";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
@@ -23,7 +25,7 @@ import { isDemoReadOnlyError } from "@/lib/api/errors";
 import useAssignGoalMoney from "@/lib/api/goals/useAssignGoalMoney";
 import useAvailableToAssign from "@/lib/api/goals/useAvailableToAssign";
 import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
-import { zLocaleNumber } from "@/lib/utils/number";
+import { formatLocaleNumberInput, zLocaleNumber } from "@/lib/utils/number";
 
 import { Input } from "../ui/input";
 
@@ -34,17 +36,26 @@ export default function AssignMoneyDialog({
   isOpen,
   onOpenChange,
   currencyCode,
+  review,
 }: {
   goalKey: number;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   currencyCode?: string;
+  review?: {
+    offer: Contribution;
+    recheck: (before: Contribution) => Promise<boolean>;
+    onAssigned: () => void;
+  };
 }) {
   const t = useTranslations();
   const locale = useLocale();
   const formatGoalCurrency = useFormatGoalCurrency();
   const mutation = useAssignGoalMoney(goalKey);
-  const availableQuery = useAvailableToAssign({ enabled: isOpen });
+  const availableQuery = useAvailableToAssign({ enabled: isOpen && !review });
+  const submitting = useRef(false);
+  const active = useRef(false);
+  const initialAmount = formatLocaleNumberInput(review?.offer.amount, locale);
   const availableToAssign = availableQuery.data?.availableToAssign ?? 0;
   // Typed in the user's locale ("1.234,56" for pt and es); unreadable input is
   // an error, never another number.
@@ -53,10 +64,22 @@ export default function AssignMoneyDialog({
       .number()
       .gt(0, { message: t("goals.amount-must-be-positive") })
       .multipleOf(0.0001, t("invalid-amount"))
-      .max(availableToAssign, {
-        message: t("goals.assign-money-insufficient", {
-          amount: formatGoalCurrency(availableToAssign, currencyCode, locale),
-        }),
+      .max(review?.offer.amount ?? availableToAssign, {
+        message: review
+          ? t("goals.contribution.limit", {
+              amount: formatGoalCurrency(
+                review.offer.amount,
+                currencyCode,
+                locale,
+              ),
+            })
+          : t("goals.assign-money-insufficient", {
+              amount: formatGoalCurrency(
+                availableToAssign,
+                currencyCode,
+                locale,
+              ),
+            }),
       }),
   );
   const form = useForm<FormValues, undefined, { amount: number }>({
@@ -65,16 +88,28 @@ export default function AssignMoneyDialog({
   });
 
   useEffect(() => {
-    if (isOpen) form.reset({ amount: "" });
-  }, [form, isOpen]);
+    active.current = isOpen;
+    if (isOpen) form.reset({ amount: initialAmount });
+    return () => {
+      active.current = false;
+    };
+  }, [form, initialAmount, isOpen]);
 
   const onSubmit = async (values: { amount: number }) => {
-    if (!availableQuery.data) return;
+    if (!availableQuery.data || submitting.current) return;
+    submitting.current = true;
     try {
+      if (review && !(await review.recheck(review.offer))) {
+        toast.error(t("goals.contribution.stale"));
+        onOpenChange(false);
+        return;
+      }
+      if (!active.current) return;
       await mutation.mutateAsync(
         { amount: values.amount },
         {
           onSuccess: () => {
+            review?.onAssigned();
             toast.success(t("goals.assign-money-success"));
             onOpenChange(false);
           },
@@ -90,12 +125,33 @@ export default function AssignMoneyDialog({
       }
 
       toast.error(t("server-error"));
+    } finally {
+      submitting.current = false;
     }
   };
+
+  const submit = (
+    <Button
+      type="submit"
+      form="assign-goal-money-form"
+      loading={form.formState.isSubmitting || mutation.isPending}
+      disabled={
+        form.formState.isSubmitting ||
+        mutation.isPending ||
+        !availableQuery.data
+      }
+    >
+      {t(review ? "goals.assign-money" : "submit")}
+    </Button>
+  );
 
   return (
     <DrawerDialog
       open={isOpen}
+      mobileForm={review ? "single-action" : undefined}
+      footer={review ? submit : undefined}
+      description={review ? t("goals.contribution.reserve") : undefined}
+      dismissible={!review || !form.formState.isSubmitting}
       onOpenChange={onOpenChange}
       title={t("goals.assign-money-title")}
     >
@@ -103,8 +159,13 @@ export default function AssignMoneyDialog({
         <form
           id="assign-goal-money-form"
           className="w-full space-y-4"
-          onSubmit={form.handleSubmit(onSubmit)}
+          onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
         >
+          {review && (
+            <p className="text-sm font-medium wrap-anywhere">
+              {review.offer.name}
+            </p>
+          )}
           <FormField
             control={form.control}
             name="amount"
@@ -112,7 +173,7 @@ export default function AssignMoneyDialog({
               <FormItem>
                 <FormLabel required>{t("goals.amount")}</FormLabel>
                 <FormControl>
-                  <Input {...field} inputMode="decimal" />
+                  <Input {...field} className="font-mono" inputMode="decimal" />
                 </FormControl>
                 {availableQuery.isError && !availableQuery.data ? (
                   <DataLoadError
@@ -121,29 +182,24 @@ export default function AssignMoneyDialog({
                   />
                 ) : (
                   <p className="text-muted-foreground text-sm">
-                    {t("goals.available-to-assign")}<Colon />{" "}
-                    {availableQuery.data
-                      ? formatGoalCurrency(availableToAssign, currencyCode, locale)
-                      : "—"}
+                    {t("goals.available-to-assign")}
+                    <Colon />{" "}
+                    {availableQuery.data ? (
+                      <Amount
+                        value={availableToAssign}
+                        currency={currencyCode ?? null}
+                        maximumFractionDigits={review ? 4 : undefined}
+                      />
+                    ) : (
+                      "—"
+                    )}
                   </p>
                 )}
                 <FormMessage />
               </FormItem>
             )}
           />
-          <div className="flex justify-end">
-            <Button
-              type="submit"
-              loading={form.formState.isSubmitting || mutation.isPending}
-              disabled={
-                form.formState.isSubmitting ||
-                mutation.isPending ||
-                !availableQuery.data
-              }
-            >
-              {t("submit")}
-            </Button>
-          </div>
+          {!review && <div className="flex justify-end">{submit}</div>}
         </form>
       </Form>
     </DrawerDialog>

@@ -2427,6 +2427,17 @@
   "got-it": "Got it",
   "demo-mode-restricted": "Some actions are restricted in this mode.",
   "goals": {
+    "contribution": {
+      "review": "Review contribution",
+      "dismiss": "Hide for this month",
+      "monthly": "Left this month",
+      "remaining": "Remaining to target",
+      "available": "Available to assign",
+      "why": "The preview uses the lowest of these three amounts. You can lower it to leave room for other expenses.",
+      "reserve": "Assigning reserves money in WonderMoney. No bank transfer is made.",
+      "stale": "Review the latest figures before assigning money.",
+      "limit": "Enter an amount up to {amount}."
+    },
     "type-label": "Goal type",
     "type-save_up": "Save up",
     "type-save_up-hint": "Set aside money toward a target.",

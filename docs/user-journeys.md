@@ -148,6 +148,7 @@ flowchart LR
 | Plans category amounts | Suggestions in the budget wizard and category editor | First-budget review and category editor | [Budget suggestions card](#budget-suggestions-card) |
 | Uses the app regularly or arrives from an AI assistant | Reports offers a read-only connection | None | [AI connections](#ai-connections-web) |
 | Saves a first budget | Confirmation on Budgets | Confirmation and an optional [budget alerts offer](#budget-alerts-offer-mobile) | [First budget saved](#first-budget-saved) |
+| Opens Goals with a monthly savings shortfall | Review one contribution | The same | [Goal contribution](#goal-contribution) |
 | Reaches a savings or debt target | Confirmation beside the goal | The same | [Goal reached](#goal-reached) |
 | Creates a first goal | None | None | None |
 | Adds a portfolio | If an account may hold the same money, a question | The same | [Is this the same money?](#is-this-the-same-money) |
@@ -975,6 +976,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | [Mobile companion](#mobile-companion) | Web | Hidden for 90 days, or when the app is in use |
 | [AI connections](#ai-connections-web) | Web | Dismissed, connected or AI hidden |
 | [First budget saved](#first-budget-saved) | Web, mobile | Leaving the first view of the saved budget |
+| [Goal contribution](#goal-contribution) | Web, mobile | Dismissed or assigned this UTC month, or no longer eligible |
 | [Goal reached](#goal-reached) | Web, mobile | The goal is no longer active or falls below target |
 | [Empty account actions](#empty-account-actions) | Web, mobile | The first transaction |
 | [Page tours](#page-tours-web) | Web | Seen once |
@@ -1216,6 +1218,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Languages | All five |
 | How we know it works | With usage analytics enabled, `in_app_nudge_interacted` with `first_budget` records the impression |
 | Code | `apps/api/src/controller/budget.ts`, `apps/web/components/activation/MilestoneNotice.tsx`, `apps/mobile/src/features/budgets/first-budget-push-offer.tsx` |
+
+#### Goal contribution
+
+| Field | |
+|---|---|
+| Purpose | Let someone review a smaller savings contribution while leaving room for other expenses |
+| Audience and conditions | A writer opens Goals in a personal or shared household. Take the highest-priority eligible active save-up goal, keeping list order for ties. Show the least of the monthly shortfall, remaining target and Available to assign, rounded down in the viewer’s currency |
+| Timing and frequency | One offer at a time. Dismissal or a successful assignment through this review stops it for the UTC month on this device. Only the opaque account and household scope, month and expiry are kept locally |
+| Never when | Amounts hidden, demo, missing write access or scope, debt, paused, archived, completed or funded goal, missing monthly need, incomplete figures, mismatched currency or no positive amount after rounding |
+| Consent | In the app only. No email, push or new analytics |
+| Action | Review, lower the amount or cancel. Only explicit confirmation rechecks eligibility and availability and requests a reservation in WonderMoney. The goal target stays the same and no bank transfer occurs |
+| Languages | All five |
+| How we know it works | Synthetic `GoalContribution.test.tsx` and `goal-contribution.test.tsx` exercise the edited assignment and success state. Cancel or a changed balance sends no write. `goal-assignment.concurrency.test.ts` checks the remaining balance after competing assignments |
+| Code | `packages/shared/lib/goal-contribution`, `apps/web/components/goals/GoalContribution.tsx`, `apps/mobile/src/features/goals/goal-contribution.tsx` |
 
 #### Goal reached
 

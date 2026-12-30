@@ -322,6 +322,16 @@ export function createGoalActivityEndpoint(goalId: number, offset: number) {
   })
 }
 
+export const availableToAssignEndpoint = readEndpoint({
+  method: 'GET',
+  path: '/v1/goals/available-to-assign',
+  schema: z.object({
+    availableToAssign: z.number().finite(),
+    isComplete: z.boolean(),
+    unconvertedAccounts: z.number().int().nonnegative(),
+  }),
+})
+
 export const goalsEndpoint = readEndpoint({
   method: 'GET',
   path: '/v1/goals',

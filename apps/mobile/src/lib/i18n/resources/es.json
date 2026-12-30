@@ -3395,6 +3395,17 @@
     }
   },
   "goals": {
+    "contribution": {
+      "review": "Revisar aportación",
+      "dismiss": "Ocultar este mes",
+      "monthly": "Falta este mes",
+      "remaining": "Restante para el objetivo",
+      "available": "Disponible para asignar",
+      "why": "La vista previa usa el menor de los tres importes. Puedes reducirlo para dejar margen para otros gastos.",
+      "reserve": "La asignación reserva dinero en WonderMoney. No se realiza ninguna transferencia bancaria.",
+      "stale": "Revisa los importes actualizados antes de asignar dinero.",
+      "limit": "Introduce un importe de hasta {{amount}}."
+    },
     "title": "Objetivos",
     "create": "Crear objetivo",
     "previewEmergency": "Fondo de emergencia",
