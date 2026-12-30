@@ -475,3 +475,37 @@ test('imports enables the owner dialogs without storage credentials or bank prov
   features.fileStorage = true
   await fixtureStorage('imports', { cookies: [], read })
 })
+
+test('Budgets can review the seeded detected bill but not a confirmed or inaccessible one', async () => {
+  const { entries, bills, lines } = moneyPlan('candidate', new Date('2027-01-01T22:00:00Z'))
+  assert.deepEqual(entries.map((e) => e.date.toISOString().slice(0, 10)), [
+    '2026-12-17', '2026-12-24', '2026-12-31',
+  ])
+  assert.equal(lines[0].year, 2027)
+  assert.equal(lines[0].month, 1)
+  const accounts = [{ accountKey: 3, myAccess: 'owner' }]
+  const budgets = [{ name: 'Monthly groceries' }]
+  const item = {
+    accountKey: { accountKey: 3 },
+    recurringSeriesKey: 1,
+    confidenceScore: bills[0].confidenceScore,
+    displayName: bills[0].name,
+    status: 'candidate',
+    type: 'bill',
+    source: 'detected',
+  }
+  const check = (patch, list = budgets) =>
+    fixtureStorage('candidate', {
+      cookies: [],
+      read: async (path) => {
+        if (path === '/v1/budget/full') return { budgets: list }
+        if (path === '/v1/recurring') return { items: [{ ...item, ...patch }] }
+        assert.equal(path, '/v1/account')
+        return { accounts }
+      },
+    })
+  await check({})
+  for (const patch of [{ accountKey: null }, { status: 'confirmed' }, { confidenceScore: 90 }])
+    await assert.rejects(check(patch), /editable recurring candidate/)
+  await assert.rejects(check({}, []), /editable recurring candidate/)
+})

@@ -106,6 +106,7 @@ imports:
     - apps/web/components/account
     - apps/web/components/portfolio
     - apps/web/components/import
+    - apps/web/components/layout/PageActionsMenu.tsx
     - apps/web/app/[locale]/(full-layout)/accounts/transactions/page.tsx
     - apps/web/app/[locale]/(full-layout)/portfolio/page.tsx
 native-ledger:
@@ -141,7 +142,7 @@ native-edit:
     - apps/mobile/src/app/(app)/accounts/transactions.tsx
 recurring-review:
   title: Review recurring payments from Budgets
-  fixture: owner
+  fixture: candidate
   precondition: A reviewable recurring candidate and access to Budgets
   screens:
     - budget-review-link

@@ -169,6 +169,19 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
   }
 
   if (fixture === 'overrun') await verifyOverrun(read)
+  if (fixture === 'candidate') {
+    const { hasReviewableExpense } = await import('../../packages/shared/lib/recurring-review/index.ts')
+    const { budgets } = await read('/v1/budget/full')
+    const { items } = await read('/v1/recurring')
+    if (
+      budgets?.length !== 1 ||
+      budgets[0].name !== 'Monthly groceries' ||
+      items?.length !== 1 ||
+      items[0].displayName !== 'Weekly produce box' ||
+      !hasReviewableExpense(items, accounts)
+    )
+      throw Error('Expected a budget and one editable recurring candidate')
+  }
   if (plan.unavailableSince) {
     const { features } = await read('/v1/instance')
     const credential = await read('/v1/user/enable-banking-credential')

@@ -13,6 +13,6 @@ steps:
     do:
       - tap: { id: account-menu-7 }
       - tap: { id: account-edit }
-      - wait: { for: Ownership }
+      - wait: { for: Sharing }
     screen: account-edit
-    landmarks: [Edit Account, Ownership]
+    landmarks: [Edit Account, Sharing, Save]

@@ -34,7 +34,7 @@ account-setup:
 account-change:
   title: Inspect account details without saving
   fixture: owner
-  precondition: Shared current account 7 with write access, cancel without saving
+  precondition: Owner’s current account 7 with write access, cancel without saving
   screens:
     - manage-account
     - account-edit
