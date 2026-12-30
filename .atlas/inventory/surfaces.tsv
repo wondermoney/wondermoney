@@ -68,8 +68,9 @@ apps/mobile/src/features/banking/connect-bank-screen.tsx	states	isPending	accoun
 apps/mobile/src/features/banking/connections-route.tsx	states	isNotFound, isPending, onSuccess	account-setup, money-settings, native-funding
 apps/mobile/src/features/banking/connections-screen.tsx	states	SettingsLoading, SettingsNotice, consentNotice	account-setup, money-settings, native-funding
 apps/mobile/src/features/banking/enable-banking-setup-route.tsx	states	isLoading, isPending, onSuccess, sharedUnavailable	account-setup, money-settings, native-funding
+apps/mobile/src/features/banking/enable-banking-setup-screen.tsx	dialogs	Sheet	account-setup, money-settings, native-funding
 apps/mobile/src/features/banking/enable-banking-setup-screen.tsx	navigation	BankSetupNavigation, PageHeader	account-setup, money-settings, native-funding
-apps/mobile/src/features/banking/enable-banking-setup-screen.tsx	states	Banner, SettingsNotice, failureNotice, openFailedNotice, pasteEmpty, pendingNotice, setNotice, sharedUnavailable, viewerNotice	account-setup, money-settings, native-funding
+apps/mobile/src/features/banking/enable-banking-setup-screen.tsx	states	SettingsNotice, failureNotice, pasteEmpty, pendingNotice, setNotice, sharedUnavailable, viewerNotice	account-setup, money-settings, native-funding
 apps/mobile/src/features/banking/simplefin-connect-route.tsx	states	isPending, onSuccess	account-setup, money-settings, native-funding
 apps/mobile/src/features/banking/simplefin-connect-screen.tsx	navigation	PageHeader	account-setup, money-settings, native-funding
 apps/mobile/src/features/banking/simplefin-connect-screen.tsx	states	SettingsNotice	account-setup, money-settings, native-funding
@@ -983,7 +984,7 @@ apps/web/components/settings/BankProvider/EnableBankingKeySettings.tsx	states	is
 apps/web/components/settings/BankProvider/EnableBankingKeySetupDialog.tsx	dialogs	DrawerDialog	classify, integrations, money-settings, personal-settings, privacy-persistence, role-manager, role-member, rule-library
 apps/web/components/settings/BankProvider/EnableBankingKeySetupDialog.tsx	navigation	Link	classify, integrations, money-settings, personal-settings, privacy-persistence, role-manager, role-member, rule-library
 apps/web/components/settings/BankProvider/EnableBankingKeySetupDialog.tsx	states	isPending, onSuccess, toastSaveSuccess, useRateLimitToast	classify, integrations, money-settings, personal-settings, privacy-persistence, role-manager, role-member, rule-library
-apps/web/components/settings/BankProvider/EnableBankingSetupWizard.tsx	dialogs	AccountAddOfflineModal, AlertDialog, DrawerDialog, EnableBankingKeySetupDialog, TriangleAlert	classify, integrations, money-settings, personal-settings, privacy-persistence, role-manager, role-member, rule-library
+apps/web/components/settings/BankProvider/EnableBankingSetupWizard.tsx	dialogs	AccountAddOfflineModal, AlertDialog, Collapsible, DrawerDialog, EnableBankingKeySetupDialog	classify, integrations, money-settings, personal-settings, privacy-persistence, role-manager, role-member, rule-library
 apps/web/components/settings/BankProvider/EnableBankingSetupWizard.tsx	navigation	AlertDialogHeader	classify, integrations, money-settings, personal-settings, privacy-persistence, role-manager, role-member, rule-library
 apps/web/components/settings/BankProvider/EnableBankingSetupWizard.tsx	states	errorApplicationNotFound, errorUnavailable, isPending, isSuccess, onSuccess, useRateLimitToast	classify, integrations, money-settings, personal-settings, privacy-persistence, role-manager, role-member, rule-library
 apps/web/components/settings/CalendarFeed.tsx	dialogs	AlertDialog	classify, integrations, money-settings, personal-settings, privacy-persistence, role-manager, role-member, rule-library

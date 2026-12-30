@@ -16,6 +16,7 @@ import { ServerSwitchProvider } from '@/components/providers/server-switch-provi
 import { SessionPreferencesProvider, useSessionPreferences } from '@/components/providers/session-preferences-provider'
 import { AppStatusBar } from '@/components/shell/app-status-bar'
 import { forgetServerLinks, keepLinksWithServer } from '@/features/auth/forget-server-links'
+import { hideNativeSplash } from '@/features/bootstrap/native-splash'
 import { RootRouter } from '@/features/root/root-router'
 import { isValidApiBaseUrl } from '@/lib/api/fetch-transport'
 import { clearBetterAuthSession, sessionOriginToClear } from '@/lib/auth/session-namespace'
@@ -34,6 +35,7 @@ import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
 SplashScreen.preventAutoHideAsync()
+SplashScreen.setOptions({ duration: 200, fade: true })
 
 const appStatePort = {
   get currentState() {
@@ -95,10 +97,6 @@ initErrorReporting({
   enabled: telemetryPreferences.stored.crashReports && telemetryPreferences.crashReports,
 })
 
-const hideNativeSplash = () => {
-  void SplashScreen.hideAsync()
-}
-
 export default function RootLayout() {
   const deviceLocale = getLocales()[0]?.languageTag ?? 'en'
   const [fontsLoaded, fontError] = useFonts({
@@ -121,10 +119,16 @@ export default function RootLayout() {
   )
 }
 
+// The navigators' own background is grey, or black: it showed whenever a screen had not drawn yet.
+const navigationThemes = {
+  dark: { ...DarkTheme, colors: { ...DarkTheme.colors, background: themeTokens.colors.dark.background } },
+  light: { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: themeTokens.colors.light.background } },
+}
+
 function RootTheme() {
   const { resolvedTheme, resolvedLocale } = useSessionPreferences()
   return (
-    <ThemeProvider value={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={navigationThemes[resolvedTheme]}>
       <AppStatusBar />
       <SafeAreaProvider>
         {/* Feeds the keyboard's position to FormScrollView, so a focused field stays above it. */}
@@ -206,7 +210,7 @@ export function RootRuntime({
        key={`${serverSwitch.apiBaseUrl}#${generation}`}
        locale={locale}
        createSessionLifecycle={currentDependencies.dependencies.createSessionLifecycle}
-      onReady={hideNativeSplash}
+      onStartFailed={hideNativeSplash}
     >
        <PasswordRecoveryProvider adapter={currentDependencies.dependencies.passwordRecovery}>
         <ProductRuntimeProvider

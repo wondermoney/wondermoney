@@ -1,9 +1,9 @@
 import React from 'react'
-import { render } from '@testing-library/react-native'
+import { act, render } from '@testing-library/react-native'
 
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
-import { RootRouter } from './root-router'
+import { FIRST_SCREEN_LIMIT_MS, RootRouter } from './root-router'
 
 const mockUseProductRuntime = jest.fn()
 const mockStackProps = jest.fn()
@@ -72,6 +72,22 @@ describe('RootRouter', () => {
     mockUseProductRuntime.mockReturnValue({ routeState: { status: 'signed-out' } })
     await view.rerender(<RootRouter />)
     expect(view.queryByText('example')).toBeNull()
+  })
+
+  it('keeps the launch cover until a first screen is ready, but not for ever', async () => {
+    jest.useFakeTimers()
+    try {
+      mockUseProductRuntime.mockReturnValue({ routeState: { status: 'authenticated' }, runtime: { epochId: 1, principalId: 'person' } })
+      const view = await render(<RootRouter />)
+      const cover = () => view.queryByRole('progressbar', { name: /loading/i })
+      expect(cover()).toBeOnTheScreen()
+      await act(async () => { await jest.advanceTimersByTimeAsync(FIRST_SCREEN_LIMIT_MS - 100) })
+      expect(cover()).toBeOnTheScreen()
+      await act(async () => { await jest.advanceTimersByTimeAsync(1000) })
+      expect(cover()).not.toBeOnTheScreen()
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('registers sign-up in the signed-out branch', async () => {

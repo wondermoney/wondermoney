@@ -50,6 +50,7 @@ jest.mock('@/lib/server/use-instance', () => ({
   useConfirmedFeature: (select: (features: { fileStorage: boolean }) => boolean) => select({ fileStorage: mockFileStorage }),
 }))
 
+jest.mock('@/features/banking/use-bank-link-credential', () => ({ useBankLinkCredential: () => ({ status: 'credential-required', sharedUnavailable: false }) }))
 jest.mock('./use-onboarding-bootstrap', () => ({
   useOnboardingBootstrap: () => mockLoadedBootstrap,
 }))

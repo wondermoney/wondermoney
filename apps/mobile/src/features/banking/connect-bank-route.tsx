@@ -10,6 +10,7 @@ import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import { BANK_CONNECTION_RETURN_URL, bankConnectionsHref, isBankConsentAbandoned, readBankConnectionResult } from './bank-connection-return'
+import { BankSetupLoading } from './bank-setup-loading'
 import { parseConnectBankEntry } from './connect-bank-entry'
 import type { ConnectBankScreenState } from './connect-bank-screen'
 import { ConnectBankScreen } from './connect-bank-screen'
@@ -99,6 +100,8 @@ export function ConnectBankRoute() {
       ? '/accounts/create?then=import'
       : `/onboarding/create-account?version=${onboardingVersion}&then=import&from=account`) as Href)
   }
+
+  if (credential.status === 'loading') return <BankSetupLoading onBack={leave} onboardingVersion={onboardingVersion} />
 
   if (credential.status === 'credential-required') {
     return (

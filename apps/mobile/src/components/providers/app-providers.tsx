@@ -4,7 +4,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { Platform, View } from 'react-native'
 
-import { BootstrapScreen } from '@/features/bootstrap/bootstrap-screen'
+import { LaunchScreen } from '@/features/bootstrap/launch-screen'
 import { StartupErrorScreen } from '@/features/bootstrap/startup-error-screen'
 import type { SessionLifecycleState } from '@/lib/auth/session-lifecycle'
 import { initMobileI18n } from '@/lib/i18n'
@@ -23,7 +23,8 @@ export type AppProvidersProps<Session = unknown> = {
   children: ReactNode
   locale: string
   createSessionLifecycle: () => SessionLifecycle<Session>
-  onReady?: () => void
+  /** The translations could not load, so nothing below will ever uncover the native splash. */
+  onStartFailed?: () => void
 }
 
 type ActiveLifecycle<Session> = {
@@ -35,13 +36,12 @@ export function AppProviders<Session>({
   children,
   locale,
   createSessionLifecycle,
-  onReady,
+  onStartFailed,
 }: AppProvidersProps<Session>) {
   const [queryClient] = useState(createQueryClient)
   const [i18nInstance, setI18nInstance] = useState<i18n | null>(null)
   const [lifecycleState, setLifecycleState] = useState<SessionLifecycleState<Session>>({ status: 'loading' })
   const [retryRequest, setRetryRequest] = useState(0)
-  const readyNotified = useRef(false)
   const mounted = useRef(false)
   const activeLifecycle = useRef<ActiveLifecycle<Session> | null>(null)
   const latestRequest = useRef(0)
@@ -113,23 +113,13 @@ export function AppProviders<Session>({
       .then((instance) => { if (current) setI18nInstance(instance) })
       .catch(() => {
         // Never leave the native splash frozen forever if i18n fails unexpectedly.
-        if (current && onReady && !readyNotified.current) {
-          readyNotified.current = true
-          onReady()
-        }
+        if (current) onStartFailed?.()
       })
 
     return () => {
       current = false
     }
-  }, [i18nInstance, locale, onReady])
-
-  useEffect(() => {
-    if (i18nInstance && onReady && !readyNotified.current) {
-      readyNotified.current = true
-      onReady()
-    }
-  }, [i18nInstance, onReady])
+  }, [i18nInstance, locale, onStartFailed])
 
   const retry = useCallback(() => {
     setRetryRequest((current) => current + 1)
@@ -144,20 +134,10 @@ export function AppProviders<Session>({
 
   if (!i18nInstance) return null
 
-  const bootstrapLabels = {
-    loadingLabel: i18nInstance.t('loading'),
-    errorLabel: i18nInstance.t('error'),
-    retryLabel: i18nInstance.t('retry'),
-  }
-
-  let bootstrap: ReactNode = null
-  if (lifecycleState.status === 'loading') {
-    bootstrap = <BootstrapScreen status="loading" {...bootstrapLabels} />
-  } else if (lifecycleState.status === 'recoverable-error') {
-    bootstrap = <StartupErrorScreen onRetry={retry} />
-  } else if (lifecycleState.status === 'disposed') {
-    bootstrap = <BootstrapScreen status="loading" {...bootstrapLabels} />
-  }
+  // The native splash stays over this: what follows it, a screen or an error, hides it.
+  const bootstrap = productVisible ? null
+    : lifecycleState.status === 'recoverable-error' ? <StartupErrorScreen onRetry={retry} />
+      : <LaunchScreen label={i18nInstance.t('loading')} />
 
   const session = productVisible ? lifecycleState.session : null
 

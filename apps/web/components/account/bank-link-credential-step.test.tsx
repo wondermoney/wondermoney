@@ -358,6 +358,7 @@ test("first run: the bank wizard switches to the onboarding manual form", async 
   renderWith(<FirstRunAccountStep />, { household: "user", instance: "user" });
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: enCommon.bankProviderCredentialRequired.cta }));
+  await user.click(screen.getByRole("button", { name: wizard.options.action }));
   await user.click(screen.getByRole("button", { name: wizard.manual.action }));
   assert.ok(screen.getByRole("heading", { name: onboarding.connect.manualTitle }));
   assert.equal((screen.getByLabelText(onboarding.connect.manualNameLabel) as HTMLInputElement).value, enCommon["my-account"]);

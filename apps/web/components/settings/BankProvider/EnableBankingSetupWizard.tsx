@@ -5,13 +5,12 @@ import { looksLikePem } from "@wondermoney/shared/enable-banking";
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
   CircleCheck,
   Copy,
   Download,
   ExternalLink,
   PictureInPicture2,
-  TriangleAlert,
-  X,
 } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { type ClipboardEvent, useCallback, useEffect, useId, useRef, useState } from "react";
@@ -33,6 +32,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/Label";
@@ -118,6 +122,29 @@ function downloadCertificate(
   link.download = CERTIFICATE_FILE_NAME;
   link.click();
   URL.revokeObjectURL(url);
+}
+
+/** One of the ways out under "Other options". */
+function WizardOption({
+  disabled,
+  label,
+  onClick,
+}: {
+  disabled: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      className="h-auto min-h-11 self-start text-left whitespace-normal"
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {label}
+    </Button>
+  );
 }
 
 interface Props {
@@ -221,6 +248,9 @@ export default function EnableBankingSetupWizard({
     () => new Set(),
   );
   const [copyFailedField, setCopyFailedField] = useState<string | null>(null);
+  // Enable Banking was opened from this step: the filled button is then the one that goes on.
+  const [visited, setVisited] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   // Null when closed. Pass only a recognised ID to the existing-key form in memory.
   const [pasteId, setPasteId] = useState<string | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
@@ -319,6 +349,8 @@ export default function EnableBankingSetupWizard({
     setCertificateError(null);
     setCopiedFields(new Set());
     setCopyFailedField(null);
+    setVisited(false);
+    setOptionsOpen(false);
     if (next === STEP.done) forgetRememberedStep(userId);
     else rememberStep(userId, next);
   };
@@ -342,6 +374,8 @@ export default function EnableBankingSetupWizard({
       setCertificateError(null);
       setCopiedFields(new Set());
       setCopyFailedField(null);
+      setVisited(false);
+      setOptionsOpen(false);
       floating.close();
     }
     onOpenChange(next);
@@ -538,7 +572,6 @@ export default function EnableBankingSetupWizard({
     field: string;
     label: string;
     value: string;
-    hint?: string;
   }[] = setup
     ? [
         {
@@ -562,7 +595,6 @@ export default function EnableBankingSetupWizard({
                 field: "dataProtectionEmail",
                 label: tGenerated("fieldDataProtectionEmail"),
                 value: userEmail,
-                hint: tGenerated("dataProtectionEmailHint"),
               },
             ]
           : []),
@@ -609,36 +641,36 @@ export default function EnableBankingSetupWizard({
   // Offered beside each way out to Enable Banking, where the steps are about to go out of sight.
   const floatingButton =
     floating.supported && !floatingWindow ? (
-      <div className="flex flex-col gap-1">
-        <Button
-          type="button"
-          variant="ghost"
-          className="min-h-11 self-start"
-          onClick={() => void openFloating()}
-        >
-          <PictureInPicture2 className="size-4" aria-hidden />
-          {t("floating.open")}
-        </Button>
-        <Text variant="mutedText" className="text-xs">
-          {t("floating.openHint")}
-        </Text>
-      </div>
+      <Button
+        type="button"
+        variant="ghost"
+        className="min-h-11"
+        onClick={() => void openFloating()}
+      >
+        <PictureInPicture2 className="size-4" aria-hidden />
+        {t("floating.open")}
+      </Button>
     ) : null;
 
-  const controlPanelLink = (
-    <>
-      <Button asChild variant="secondary" className="min-h-11 self-start">
+  const enableBankingLink = (href: string, label: string, primary: boolean) => (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        asChild
+        variant={primary ? "default" : "secondary"}
+        className="min-h-11"
+      >
         <a
-          href={ENABLE_BANKING_APPLICATIONS_URL}
+          href={href}
           target="_blank"
           rel="noreferrer"
+          onClick={() => setVisited(true)}
         >
           <ExternalLink className="size-4" aria-hidden />
-          {t("handoff.openControlPanel")}
+          {label}
         </a>
       </Button>
       {floatingButton}
-    </>
+    </div>
   );
 
   const certificateButtons = (pem: string, again: boolean) => (
@@ -759,8 +791,28 @@ export default function EnableBankingSetupWizard({
   );
 
   const nextButton = (next: EnableBankingSetupStep, disabled = false) => (
-    <Button type="button" disabled={disabled} onClick={() => goTo(next)}>
+    <Button
+      type="button"
+      variant={visited || refused ? "default" : "secondary"}
+      disabled={disabled}
+      onClick={() => goTo(next)}
+    >
       {t(refused ? "applicationId.review" : "next")}
+    </Button>
+  );
+
+  // Its confirmation is a dialog on the page, out of sight from the floating window.
+  const recreateButton = floatingWindow ? null : (
+    <Button
+      type="button"
+      variant="ghost"
+      className="h-auto min-h-11 self-start text-left whitespace-normal"
+      onClick={() => {
+        setCertificateError(null);
+        setReplaceOpen(true);
+      }}
+    >
+      {tGenerated("recreate")}
     </Button>
   );
 
@@ -793,16 +845,11 @@ export default function EnableBankingSetupWizard({
         <Text variant="mutedText" className="text-sm">
           {t("signIn.body")}
         </Text>
-        <Button asChild variant="secondary" className="self-start">
-          <a href={ENABLE_BANKING_SIGN_IN_URL} target="_blank" rel="noreferrer">
-            <ExternalLink className="size-4" aria-hidden />
-            {t("signIn.open")}
-          </a>
-        </Button>
-        {floatingButton}
-        <Text variant="mutedText" className="text-sm">
-          {t("handoff.signInReturn")}
-        </Text>
+        {enableBankingLink(
+          ENABLE_BANKING_SIGN_IN_URL,
+          t("signIn.open"),
+          !visited,
+        )}
         {guideLink}
       </div>
     );
@@ -814,21 +861,21 @@ export default function EnableBankingSetupWizard({
         <Text variant="mutedText" className="text-sm">
           {t("create.body")}
         </Text>
-        {controlPanelLink}
-        <Text variant="mutedText" className="text-sm">
-          {t("handoff.createReturn")}
-        </Text>
+        {enableBankingLink(
+          ENABLE_BANKING_APPLICATIONS_URL,
+          t("handoff.openControlPanel"),
+          !visited,
+        )}
 
-        <Alert variant="warning" role="note">
-          <TriangleAlert className="size-4" aria-hidden />
-          <div className="flex flex-col gap-1">
-            <p className="text-sm font-medium">{t("create.environment")}</p>
-            <p className="text-sm">{t("create.environmentWhy")}</p>
-          </div>
-        </Alert>
+        <div className="flex flex-col gap-1">
+          <p className="text-sm font-medium">{t("create.environment")}</p>
+          <Text variant="mutedText" className="text-xs">
+            {t("create.environmentWhy")}
+          </Text>
+        </div>
 
         <dl className="flex flex-col gap-4">
-          {controlPanelValues.map(({ field, label, value, hint }) => (
+          {controlPanelValues.map(({ field, label, value }) => (
             <div key={field} className="flex flex-col gap-1">
               <dt className="text-muted-foreground flex items-center gap-2 text-xs">
                 {label}
@@ -858,40 +905,21 @@ export default function EnableBankingSetupWizard({
                   {copyIcon(field)}
                 </Button>
               </dd>
-              {hint ? (
-                <Text variant="mutedText" className="text-xs">
-                  {hint}
-                </Text>
-              ) : null}
               {copyFailedNote(field)}
             </div>
           ))}
         </dl>
-        {setup ? (
-          <Text variant="mutedText" className="-mt-2 text-xs">
-            {t("create.allFieldsRequired")}
-          </Text>
-        ) : null}
 
         <section className="flex flex-col gap-3" aria-labelledby={`${id}-cert`}>
           <p id={`${id}-cert`} className="text-sm font-medium">
             {t("create.certificate")}
           </p>
-          <Text variant="mutedText" className="text-sm">
-            {t("create.certificateHint")}
-          </Text>
           {certificatePem ? (
             <>
+              <Text variant="mutedText" className="text-sm">
+                {t("create.certificateHint")}
+              </Text>
               {certificateButtons(certificatePem, !liveCertificate)}
-              {!liveCertificate && pendingExpiresAt ? (
-                <Text variant="mutedText" className="text-sm">
-                  {t("create.waitingSame", {
-                    date: format.dateTime(new Date(pendingExpiresAt), {
-                      dateStyle: "medium",
-                    }),
-                  })}
-                </Text>
-              ) : null}
             </>
           ) : pendingExpiresAt ? (
             <Text variant="mutedText" className="text-sm">
@@ -916,20 +944,7 @@ export default function EnableBankingSetupWizard({
               </Button>
             </>
           )}
-          {/* Its confirmation is a dialog on the page, out of sight from the floating window. */}
-          {pendingExpiresAt && !floatingWindow ? (
-            <Button
-              type="button"
-              variant="link"
-              className="h-auto self-start p-0"
-              onClick={() => {
-                setCertificateError(null);
-                setReplaceOpen(true);
-              }}
-            >
-              {tGenerated("recreate")}
-            </Button>
-          ) : null}
+          {pendingExpiresAt && !certificatePem ? recreateButton : null}
           {certificateError && !replaceOpen ? (
             <Alert variant="destructive" className="text-sm">
               {certificateError}
@@ -937,19 +952,7 @@ export default function EnableBankingSetupWizard({
           ) : null}
         </section>
 
-        <div className="flex flex-col gap-2">
-          {floatingWindow ? null : (
-            <Button
-              type="button"
-              variant="link"
-              className="h-auto self-start p-0"
-              onClick={openPasteForm}
-            >
-              {t("create.haveKey")}
-            </Button>
-          )}
-          {guideLink}
-        </div>
+        {guideLink}
       </div>
     );
     footer = footerFor(nextButton(STEP.activate, !hasCertificate));
@@ -974,42 +977,14 @@ export default function EnableBankingSetupWizard({
         <Text variant="mutedText" className="text-sm">
           {t("activate.body")}
         </Text>
-        {controlPanelLink}
-        {!refused ? (
-          <Text variant="mutedText" className="text-sm">
-            {t("handoff.activateReturn")}
-          </Text>
-        ) : null}
-        {/* The two buttons the application's page shows, drawn with our own parts: the one to
-            press, and the one to skip. */}
-        <ul className="divide-border divide-y">
-          <li className="flex items-start gap-3 py-3">
-            <Check
-              className="text-success-text mt-0.5 size-4 shrink-0"
-              aria-hidden
-            />
-            <div className="min-w-0">
-              <p className="text-sm font-medium">{t("activate.link")}</p>
-              <p className="text-muted-foreground text-xs leading-5">
-                {t("activate.linkHint")}
-              </p>
-            </div>
-          </li>
-          <li className="flex items-start gap-3 py-3">
-            <X
-              className="text-muted-foreground mt-0.5 size-4 shrink-0"
-              aria-hidden
-            />
-            <div className="min-w-0">
-              <p className="text-muted-foreground text-sm font-medium">
-                {t("activate.request")}
-              </p>
-              <p className="text-muted-foreground text-xs leading-5">
-                {t("activate.requestHint")}
-              </p>
-            </div>
-          </li>
-        </ul>
+        {enableBankingLink(
+          ENABLE_BANKING_APPLICATIONS_URL,
+          t("handoff.openControlPanel"),
+          !visited && !refused,
+        )}
+        <Text variant="mutedText" className="text-sm">
+          {t("activate.warning")}
+        </Text>
         {guideLink}
       </div>
     );
@@ -1025,9 +1000,13 @@ export default function EnableBankingSetupWizard({
         }}
       >
         <Text variant="mutedText" className="text-sm">
-          {t("handoff.applicationIdReturn")}
+          {t("applicationId.body")}
         </Text>
-        {controlPanelLink}
+        {enableBankingLink(
+          ENABLE_BANKING_APPLICATIONS_URL,
+          t("handoff.openControlPanel"),
+          false,
+        )}
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${id}-application-id`}>
             {t("applicationId.label")}
@@ -1048,9 +1027,6 @@ export default function EnableBankingSetupWizard({
               setActivateError(null);
             }}
           />
-          <Text variant="mutedText" className="text-xs">
-            {t("applicationId.hint")}
-          </Text>
         </div>
         {totpField}
         {retrying ? (
@@ -1181,6 +1157,8 @@ export default function EnableBankingSetupWizard({
     );
   }
 
+  const busy = createCertificate.isPending || activate.isPending || retrying;
+
   const title = needsSignIn
     ? t("signInAgain.title")
     : step
@@ -1228,51 +1206,48 @@ export default function EnableBankingSetupWizard({
           <div className="flex flex-col gap-6">
             {body}
             {shownStep && shownStep !== STEP.done ? (
-              <section className="border-border flex flex-col gap-2 border-t pt-4">
-                <Text variant="mutedText" className="text-sm">
-                  {t("handoff.resume")}
-                </Text>
-                {importAvailable && !alternative && !troubleshooting ? (
-                  <>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="min-h-11 self-start"
-                      disabled={
-                        createCertificate.isPending ||
-                        activate.isPending ||
-                        retrying
-                      }
-                      onClick={chooseImport}
-                    >
-                      {t("import.action")}
-                    </Button>
-                    <Text variant="mutedText" className="text-xs">
-                      {t("import.hint")}
-                    </Text>
-                  </>
-                ) : null}
-                {alternative && !importAvailable ? null : (
-                  <>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="h-auto min-h-11 self-start text-left whitespace-normal"
-                      disabled={
-                        createCertificate.isPending ||
-                        activate.isPending ||
-                        retrying
-                      }
-                      onClick={chooseManual}
-                    >
-                      {t("manual.action")}
-                    </Button>
-                    <Text variant="mutedText" className="text-xs">
-                      {t("manual.hint")}
-                    </Text>
-                  </>
-                )}
-              </section>
+              <Collapsible
+                open={optionsOpen}
+                onOpenChange={setOptionsOpen}
+                className="border-border border-t pt-2"
+              >
+                <CollapsibleTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="group min-h-11 self-start"
+                  >
+                    {t("options.action")}
+                    <ChevronDown
+                      className="size-4 transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+                      aria-hidden
+                    />
+                  </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="flex flex-col">
+                  {step === STEP.createApplication &&
+                  pendingExpiresAt &&
+                  certificatePem
+                    ? recreateButton
+                    : null}
+                  <WizardOption disabled={busy} label={t("create.haveKey")} onClick={openPasteForm} />
+                  {importAvailable && !alternative && !troubleshooting
+                    ? <WizardOption disabled={busy} label={t("import.action")} onClick={chooseImport} />
+                    : null}
+                  {alternative && !importAvailable
+                    ? null
+                    : <WizardOption disabled={busy} label={t("manual.action")} onClick={chooseManual} />}
+                  <Text variant="mutedText" className="px-4 pt-2 text-xs">
+                    {pendingExpiresAt
+                      ? t("options.keptUntil", {
+                          date: format.dateTime(new Date(pendingExpiresAt), {
+                            dateStyle: "medium",
+                          }),
+                        })
+                      : t("options.resume")}
+                  </Text>
+                </CollapsibleContent>
+              </Collapsible>
             ) : null}
           </div>
         )}

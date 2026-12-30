@@ -1,5 +1,6 @@
 import {
   createAuthRecoveryCoordinator,
+  SHARED_CHECK_MS,
   type AuthRecoveryPort,
 } from './auth-recovery'
 
@@ -55,6 +56,58 @@ describe('auth recovery coordinator', () => {
       status: 'available',
       snapshot: { accessToken: 'external-token', tokenGeneration: 1 },
     })
+  })
+
+  it('shares one session check between requests that start together, and only those', async () => {
+    const { auth, coordinator } = createHarness()
+    const check = deferred<ReturnType<typeof sessionResult>>()
+    jest.mocked(auth.getSession).mockReturnValueOnce(check.promise)
+    const together = [coordinator.getTokenSnapshot(), coordinator.getTokenSnapshot(), coordinator.getTokenSnapshot()]
+    expect(auth.getSession).toHaveBeenCalledTimes(1)
+    check.resolve(sessionResult('token-a'))
+    for (const result of await Promise.all(together)) {
+      expect(result).toEqual({ status: 'available', snapshot: { accessToken: 'token-a', tokenGeneration: 0 } })
+    }
+    await coordinator.getTokenSnapshot()
+    expect(auth.getSession).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not hold later requests behind a check the server never answers', async () => {
+    const { auth, coordinator } = createHarness()
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000)
+    try {
+      jest.mocked(auth.getSession).mockReturnValueOnce(new Promise(() => undefined))
+      void coordinator.getTokenSnapshot()
+      now.mockReturnValue(1_000 + SHARED_CHECK_MS)
+      await expect(coordinator.getTokenSnapshot()).resolves.toMatchObject({ status: 'available' })
+    } finally {
+      now.mockRestore()
+    }
+  })
+
+  it('asks once more, together, when the check it joined failed', async () => {
+    const { auth, coordinator } = createHarness()
+    jest.mocked(auth.getSession).mockRejectedValueOnce(new Error('offline'))
+    const results = await Promise.all([1, 2, 3].map(() => coordinator.getTokenSnapshot()))
+    expect(results.map((result) => result.status)).toEqual(['unavailable', 'available', 'available'])
+    expect(auth.getSession).toHaveBeenCalledTimes(2)
+  })
+
+  it('never answers a refused request from a check that started before the refusal', async () => {
+    const { auth, coordinator } = createHarness()
+    const initial = await coordinator.getTokenSnapshot()
+    if (initial.status !== 'available') throw new Error('test setup failed')
+    const older = deferred<ReturnType<typeof sessionResult>>()
+    jest.mocked(auth.getSession)
+      .mockReturnValueOnce(older.promise)
+      .mockResolvedValueOnce(sessionResult('token-new'))
+    const pending = coordinator.getTokenSnapshot()
+    await expect(coordinator.refreshAfterUnauthorized(initial.snapshot)).resolves.toMatchObject({
+      status: 'available', snapshot: { accessToken: 'token-new' },
+    })
+    older.resolve(sessionResult('token-new'))
+    await pending
+    expect(auth.refreshSession).not.toHaveBeenCalled()
   })
 
   it('single-flights same-generation refresh and advances after same-token success', async () => {

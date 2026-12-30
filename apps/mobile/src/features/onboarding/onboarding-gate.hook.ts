@@ -10,6 +10,8 @@ import { useOnboardingBootstrap } from './use-onboarding-bootstrap'
 
 export type OnboardingGateView = Readonly<{
   bootstrapReady: boolean
+  /** The server answered, one way or another: the app knows whether onboarding comes first. */
+  settled: boolean
   required: boolean
   completed: boolean
 }>
@@ -75,6 +77,7 @@ export function useOnboardingGate(deferForJoin = false): OnboardingGateView {
     bootstrapReady: !!onboarding,
     completed: onboarding?.completed ?? false,
     required: onboarding?.required ?? false,
+    settled: !bootstrap.isLoading,
   }
 }
 

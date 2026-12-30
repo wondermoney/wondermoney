@@ -12,8 +12,9 @@ import { themeTokens, type Palette } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
 import { BankSetupNavigation } from './bank-setup-navigation'
+import { BankSetupProgress } from './bank-setup-progress'
 import type { BankLinkGuidance } from './bank-link-credential-policy'
-import { ENABLE_BANKING_SETUP_STEP, ENABLE_BANKING_SETUP_STEPS, enableBankingSetupStepNumber } from './enable-banking-setup-view-model'
+import { ENABLE_BANKING_SETUP_STEP, enableBankingSetupStepNumber } from './enable-banking-setup-view-model'
 import type { BankInstitutionRow } from './institutions-view-model'
 import { filterBankInstitutions } from './institutions-view-model'
 import { startBankConnectionFailureMessageKey, type StartBankConnectionFailure } from './use-start-bank-connection'
@@ -88,27 +89,18 @@ export function ConnectBankScreen({ measureInactive = false, onboardingVersion, 
       >
         <View style={styles.page}>
           <BankSetupNavigation disabled={starting} onBack={onBack} onboardingVersion={onboardingVersion} />
-          <PageHeader palette={palette} title={t('banking.connect.heading')} instruction={t('banking.connect.helper')} />
-
           {keyActivated ? (
             // The setup's last step: choosing the bank (enable-banking-setup-view-model.ts).
-            <View style={styles.heading}>
-              <Text allowFontScaling style={[styles.meta, { color: palette.mutedForeground }]}>
-                {t('banking.keySetup.stepOf', { number: enableBankingSetupStepNumber(ENABLE_BANKING_SETUP_STEP.chooseBank), total: ENABLE_BANKING_SETUP_STEPS.length })}
-              </Text>
-              <Text accessibilityRole="header" allowFontScaling style={[styles.institution, { color: palette.foreground }]}>
-                {t(`banking.keySetup.steps.${ENABLE_BANKING_SETUP_STEP.chooseBank}`)}
-              </Text>
-            </View>
-          ) : null}
-
-          {keyActivated ? (
-            <View style={[styles.notice, { borderColor: palette.border }]}>
+            <>
+              <BankSetupProgress number={enableBankingSetupStepNumber(ENABLE_BANKING_SETUP_STEP.chooseBank)} />
+              <PageHeader title={t(`banking.keySetup.steps.${ENABLE_BANKING_SETUP_STEP.chooseBank}`)} />
               <Text accessibilityLiveRegion="polite" allowFontScaling style={[styles.noticeBody, { color: palette.foreground }]}>
                 {t('banking.connect.activated')}
               </Text>
-            </View>
-          ) : null}
+            </>
+          ) : (
+            <PageHeader title={t('banking.connect.heading')} instruction={t('banking.connect.helper')} />
+          )}
 
           {startFailure ? (
             <View onLayout={startInactive ? startNotice.onCardLayout : undefined} style={[styles.notice, { borderColor: palette.border, backgroundColor: palette.muted }]}>
