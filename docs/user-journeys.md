@@ -452,11 +452,9 @@ What can still reach one person on the same day:
 
 Every entry has the same nine fields. "None" and "not measured" are answers, not gaps.
 
-**Languages.** "All five" means English (`en`), Portuguese (`pt`), Spanish (`es`), Italian (`it`)
-and French (`fr`). Both apps, emails and push notifications support all five. Emails and push
-notifications also exist in German (`de`), which nobody can choose until the web app has it. Emails
-and their links into the web app use the language of the person's account unless the entry says
-otherwise; a German email's links open the web app in English until then.
+**Languages.** "All six" means English (`en`), Portuguese (`pt`), Spanish (`es`), Italian (`it`),
+French (`fr`) and German (`de`). Both apps, emails and push notifications support all six. Emails and
+their links into the web app use the language of the person's account unless the entry says otherwise.
 
 **How we know it works.** Opening an email is never tracked. For optional emails the API records
 provider-accepted sends as `comms_email_sent` (`campaign`, `category`, `locale`), and both the web
@@ -500,7 +498,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The demo account |
 | Consent | None needed: about the account |
 | Action | Add your first account (opens Accounts), or open the app for a household member |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | [Welcome reporting](analytics/welcome.md) separates `welcome:v1` provider outcomes, signed-in web visits from the button (`email_link_opened` with `welcome_setup` or `welcome_home`, subject to analytics choices) and first-week financial accounts and booked transactions across entry points. Opening the email itself is never tracked. |
 | Code | Template `welcome`; `services/email/welcome-email.service.ts` |
 
@@ -514,7 +512,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | Automatically at sign-up (even when `AI_REQUIRES_VERIFIED_EMAIL` is on) |
 | Consent | None needed: about the account |
 | Action | Confirm email address |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Private. In synthetic `auth-email-language.better-auth.test.ts`, following the link leaves the address unverified until the recipient submits the confirmation form. Do not track verification links or decisions. |
 | Code | Template `email-verification`; `services/auth/better-auth.ts` |
 
@@ -528,7 +526,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The address has no account |
 | Consent | None needed: asked for |
 | Action | Choose a new password. Using it signs the account out everywhere |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Private. Synthetic `password-reset-sessions.better-auth.test.ts` checks that the new password works and previous sessions end, including a paired phone. An invalid token leaves sessions intact. Keep recovery activity out of analytics. |
 | Code | Template `password-reset`; `services/auth/better-auth.ts` |
 
@@ -542,7 +540,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The demo account; the first device when establishing the baseline, even if unknown |
 | Consent | None needed: about the account's safety |
 | Action | Open the security settings. The email says what to do if it was not them |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Private. Synthetic `security-emails.better-auth.test.ts` checks one warning for a new browser and one for a password change. `security-alerts.integration.test.ts` covers second factors and passkeys. Whether someone recognized or acted on an alert stays private. |
 | Code | Template `security-alert`; `services/email/security-email.service.ts`, `services/auth/security-alerts.ts`, `services/auth/sign-in-device.service.ts` |
 
@@ -556,7 +554,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The export failed or the server has no file storage (download directly on web) |
 | Consent | None needed: asked for |
 | Action | Download your data (opens the privacy settings) |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Private. Synthetic `data-export.service.test.ts` checks archive readiness, expiring access, and one-time streaming without file storage. `data-export.http.test.ts` downloads the ZIP and denies another member access. Keep download activity private. |
 | Code | Template `data-export-ready`; `services/data-export/data-export.service.ts` |
 
@@ -570,7 +568,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The demo account; a household viewer; the server cannot send it (the app offers the share sheet instead) |
 | Consent | None needed: asked for |
 | Action | A secondary action emails a link to the current step. Sign in with the same account to resume it. A lapsed certificate needs replacing first. The phone stays on the same step |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | The [handoff query](analytics/bank-key-handoff.sql) counts each mature requester once. `bank_key_setup_link_requested` precedes provider acceptance. A matching signed-in web `bank_key_setup_link_opened` requires usage analytics. `bank_key_setup_step_viewed` is an impression. Only a later `bank_key_activated` within the attempt counts toward `activated_after_open`. Service objections, lapse and replacement limit [seven-day attribution](analytics/bank-key-handoff.md). Synthetic `bank-key-handoff.test.mjs` checks ordering and retries. Delivery and a device switch remain unknown. |
 | Code | Template `bank-key-setup-link`; `services/email/bank-key-setup-link-email.service.ts`, `apps/mobile/src/features/banking/bank-key-handoff-action.tsx` |
 
@@ -584,7 +582,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The token was revoked; the server has no email provider |
 | Consent | None needed: about the account |
 | Action | Open API tokens |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Private. Synthetic `api-token-expiry.worker.test.ts` checks one reminder per eligible expiry, suppression after revocation or loss of membership, and no send without a provider. Replacement and continued token use stay private. |
 | Code | Template `api-token-expiry`; `jobs/api-token-expiry.worker.ts` |
 
@@ -598,7 +596,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The address is the demo account or the inviter's own; the household is full |
 | Consent | None from the person invited: a member asked for it, and they may have no account |
 | Action | Accept the invitation |
-| Languages | All five, in the language of the person who invites |
+| Languages | All six, in the language of the person who invites |
 | How we know it works | `household_invite_sent` and `household_invite_accepted` |
 | Code | Template `household-invite`; `services/household/household-invite.service.ts` |
 
@@ -612,7 +610,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The demo account; the inviter's account is no longer active; the server has no email provider |
 | Consent | None needed: about the household |
 | Action | Choose accounts to share (opens Accounts) |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | The service event `household_invite_accepted` records joining before this notice. Synthetic `household-lifecycle-emails.test.ts` checks the inviter notified and `account-shares.http.test.ts` checks effective access after a share. Keep subsequent sharing choices private. |
 | Code | Template `household-invite-accepted`; `services/household/household-invite.service.ts` |
 
@@ -626,7 +624,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | A separate copy or a settings change. The worker skips a removed share or account, an account now shared with everyone, or either person no longer active in that household |
 | Consent | None needed: about who sees their data |
 | Action | Review who sees this account |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Private. Synthetic `account-share-notice.worker.test.ts` checks one owner notice and suppresses stale shares. `account-shares.http.test.ts` checks what each member can actually see. An owner review stays private. |
 | Code | Template `account-shared`; `jobs/account-share-notice.worker.ts` |
 
@@ -640,7 +638,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The member left voluntarily, has a demo or inactive account, or the server has no email provider |
 | Consent | None needed: about the account |
 | Action | None |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Private. Synthetic `household-lifecycle-emails.test.ts` checks forced removal, voluntary departure and failed session revocation. `household-leave-bank-sync.test.ts` checks the removed member’s bank stops syncing into the household. Receipt stays private. |
 | Code | Template `household-member-removed`; `services/household/household-membership.service.ts` |
 
@@ -654,7 +652,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The demo account; the server has no email provider |
 | Consent | None needed: about the account |
 | Action | None |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | The existing service event `account_deleted` counts deletions subject to service objections. Synthetic `account-deletion-confirmation-email.test.ts` checks one confirmation after commit, none on rollback and no send without a provider. Leave receipt private. |
 | Code | Template `account-deleted`; `services/account/account-deletion.service.ts` |
 
@@ -708,7 +706,7 @@ for the links again. If the delivery address changed, the worker skips that pers
 | Never when | Three optional emails already went in the last seven days; `appuser.last_activation_email_at` is set; a household viewer; the demo |
 | Consent | Email category `GROWTH`, on by default |
 | Action | An unconfirmed address gets a general tip to open the app and connect a bank, import a statement (when file storage is available) or add an account by hand, without setup details. A confirmed address gets the next step for that person. For an empty manual account, the button opens the transaction form with the account selected. A second link opens statement import when file storage is available. Both links survive sign-in. A waiting bank key links to setup, with a second link to import a statement, which needs no key, when file storage is available. The first-account version for confirmed addresses suggests comparing a plan from a calculator or guide with a month of spending. Everyone receiving that version sees the suggestion. No analytics data selects the copy |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `activation_email_sent` with the version sent. The general tip always uses `activation_first_account` to keep setup progress out of the link. We count `comms_email_sent` and `email_link_opened` with campaign `activation_bank_key_waiting`, `activation_first_transactions` or `activation_first_account`. See the before and after comparison in [`activation-reporting.md`](analytics/activation-reporting.md) |
 | Code | Template `bank-key-waiting-nudge`, template `first-transactions-nudge`, template `activation-nudge`, template `lifecycle-tip`. `services/email/activation-nudge.service.ts` |
 
@@ -722,7 +720,7 @@ for the links again. If the delivery address changed, the worker skips that pers
 | Never when | Three optional emails already went in the last seven days; `appuser.last_activation_email_at` is already set; they ever had data of their own, even if deleted; a sync or import is running; a household viewer; the demo |
 | Consent | Email category `GROWTH`, on by default |
 | Action | Open the app to enter a purchase by hand. For a confirmed address, open the appropriate setup step, leading with a statement import when available |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `activation_last_reminder` |
 | Code | Template `last-activation-nudge`, template `lifecycle-tip`. `services/email/last-activation-nudge.service.ts` |
 
@@ -750,7 +748,7 @@ for the links again. If the delivery address changed, the worker skips that pers
 | Never when | Three optional emails already went in the last seven days; a sync or import is still running, they had earlier data (even deleted), everything was typed by hand, or the account is the demo |
 | Consent | Email category `GROWTH`, on by default |
 | Action | Open the app. A confirmed address gets a direct link to transactions or a portfolio |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `first_data` |
 | Code | Template `first-data`, template `lifecycle-tip`, `services/email/first-data-email.service.ts`, `jobs/first-data-email.queue.ts` |
 
@@ -764,7 +762,7 @@ for the links again. If the delivery address changed, the worker skips that pers
 | Never when | A bank is linked to an open account of theirs or needs attention, there is [news](#while-you-were-away), an import or sync is running, or an import reminder is due today or within five days. Also skips the demo, viewers, anyone with no known last use and anyone with an optional email in the last three days or three in the last seven |
 | Consent | Email category `GROWTH`, on by default. Turning off tips clears the day of last use |
 | Action | Open Home |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `comms_email_sent` on provider acceptance and `email_link_opened` with campaign `quiet_check_in` |
 | Code | Template `quiet-check-in`, `services/email/quiet-email.service.ts`, `services/email/import-reminder.service.ts` |
 
@@ -778,7 +776,7 @@ for the links again. If the delivery address changed, the worker skips that pers
 | Never when | They paused optional email, turned off tips, received a last-reminder promise, had another optional email in three days or reached three in seven days. Also excluded during a sync or import, in the demo or without an email provider |
 | Consent | Email category `GROWTH`, on by default |
 | Action | Open Home for the next step. For a confirmed address the first saved choice opens budget setup with spending suggestions, portfolio creation, goal creation or adding a card. Skip an existing card. Default to budget setup |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `goal_first_plan` |
 | Code | Template `goal-first-plan`, template `lifecycle-tip`, `services/email/goal-first-plan.service.ts`, `jobs/first-data-email.worker.ts` |
 
@@ -792,7 +790,7 @@ for the links again. If the delivery address changed, the worker skips that pers
 | Never when | Another optional email in the last three days, or three optional emails in the last seven days; nothing new; one of their bank connections needs them; a household viewer; the demo; the server does not know when they last came |
 | Consent | Email category `GROWTH`, on by default. The day of last use is kept only while this category is on |
 | Action | Open the transactions list. The personal version can link straight to the account |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `while_away`; [`retention.sql`](analytics/retention.sql) for the wider picture |
 | Code | Template `quiet`, template `lifecycle-tip`. `services/email/quiet-email.service.ts` |
 
@@ -806,7 +804,7 @@ for the links again. If the delivery address changed, the worker skips that pers
 | Never when | Another optional email in the last three days, or three optional emails in the last seven days; either quiet email in the last 30 days; an import or sync running; the server has no file storage; the demo |
 | Consent | Email category `IMPORT_REMINDERS`, on by default |
 | Action | Open Accounts and choose where to import the statement. A confirmed address gets one import link per account |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `import_reminder`; [`imports.sql`](analytics/imports.sql) for imports in general |
 | Code | Template `import-reminder`, template `lifecycle-tip`. `services/email/import-reminder.service.ts`, `services/email/import-reminder-window.ts` |
 
@@ -820,7 +818,7 @@ for the links again. If the delivery address changed, the worker skips that pers
 | Never when | Three optional emails already went in the last seven days (email only; [budget push](#budget-push) still goes); the category has nothing available, or its figures are incomplete; the household still has an account on the old bank provider; the demo |
 | Consent | Email category `BUDGET_ALERTS`, on by default |
 | Action | View budgets |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `budget_alert` |
 | Code | Template `budget-threshold-alert`; `jobs/financial-emails.coordinator.ts`, `services/email/financial-email-user-worker.service.ts`, `services/budget/tenant-financial-aggregation.service.ts` |
 
@@ -834,7 +832,7 @@ for the links again. If the delivery address changed, the worker skips that pers
 | Never when | The Monday is the 1st of the month in Lisbon time (the [monthly story](#monthly-story) goes alone); three optional emails already went in the last seven days; nothing was spent that week; the household still has an account on the old bank provider; the demo |
 | Consent | Email category `WEEKLY_INSIGHTS`, on by default |
 | Action | View summary (opens Home) |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `weekly_insights` |
 | Code | Template `weekly-insights`; `jobs/financial-emails.coordinator.ts`, `services/email/financial-email-user-worker.service.ts` |
 
@@ -848,7 +846,7 @@ for the links again. If the delivery address changed, the worker skips that pers
 | Never when | Three optional emails already went in the last seven days; the month had no activity; the household still has an account on the old bank provider; the demo; the server has no email provider |
 | Consent | Email category `MONTHLY_STORY`, on by default |
 | Action | See your reports |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `monthly_story` |
 | Code | Template `monthly-story`; `jobs/financial-emails.coordinator.ts`, `services/email/financial-email-user-worker.service.ts` |
 
@@ -862,7 +860,7 @@ for the links again. If the delivery address changed, the worker skips that pers
 | Never when | The access ended more than six days ago; it ended, on its date or early, and was [reconnected](#bank-alert-banner); the bank ended it early and that was already said; the failure is one the person cannot change; it was fixed before sending; the connection has no open account |
 | Consent | Email category `BANK_SYNC_ALERTS`, on by default |
 | Action | Reconnect your bank, or open the bank provider settings when Enable Banking refuses the key |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `bank_connection_alert`; [`bank-connections.sql`](analytics/bank-connections.sql) and [`bank-sync-failures.sql`](analytics/bank-sync-failures.sql) for the connections |
 | Code | Template `bank-sync-alert`; `services/bank-sync-alerts/bank-sync-alert-policy.ts`, `services/bank-sync-alerts/bank-sync-alert-email.channel.ts` |
 
@@ -890,7 +888,7 @@ for the links again. If the delivery address changed, the worker skips that pers
 | Never when | The same first sync succeeded before sending (a later regular sync does not count), or the failure is in `NO_RECOVERY_ERROR_CODES`. The account belongs to another household (`account_in_other_household`), the bank no longer shares it (`account_unavailable`), only the balance is missing (`balance_unavailable`) or the Enable Banking application is inactive (`provider_application_inactive`) |
 | Consent | Email category `ACCOUNT_RECOVERY`, on by default |
 | Action | View your accounts (opens Accounts), to see what came in and connect the bank again if something is missing |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `bank_recovery`; [`bank-sync-incidents.sql`](analytics/bank-sync-incidents.sql) for the failures |
 | Code | Template `bank-recovery`, `services/bank-sync/bank-recovery.service.ts`, `services/bank-sync/bank-sync-incident.service.ts`, `jobs/account-initial-sync.worker.ts`, `jobs/bank-recovery-dispatch.queue.ts`, `jobs/worker.ts` |
 
@@ -904,7 +902,7 @@ for the links again. If the delivery address changed, the worker skips that pers
 | Never when | The statement is paid; the owner left the household; the server has no email provider |
 | Consent | Email category `CREDIT_CARD_DUE_REMINDERS`, on by default |
 | Action | View statement |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `card_payment_reminder` |
 | Code | Template `credit-card-due-reminder`; `services/account/credit-card-due-reminder-email.channel.ts` |
 
@@ -933,7 +931,7 @@ name on the lock screen. "Pause all" does not stop push.
 | Never when | The category is off, no phone is registered or there is no new eligible crossing. Email preferences and the weekly email limit do not block push |
 | Consent | Push category `budgetAlerts`, off by default, and the phone's permission. The app [offers it after the first budget](#budget-alerts-offer-mobile) |
 | Action | Opens the budget month if all crossings belong to it, otherwise the Budgets list |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `comms_push_sent`, `push_offer_shown`, `push_category_toggled` and `push_notification_opened` (`budgetAlerts`) |
 | Code | `services/push/budget-push.ts`, `services/push/push-messages.ts` |
 
@@ -947,7 +945,7 @@ name on the lock screen. "Pause all" does not stop push.
 | Never when | The access end date has passed; the category is off; no phone is registered; the cases of the email |
 | Consent | Push category `bankSyncAlerts`, off by default, and the phone's permission. The app [offers it after a connection](#phone-alerts-offer-mobile) |
 | Action | Opens the bank connections |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `comms_push_sent`, `push_offer_shown`, `push_category_toggled` and `push_notification_opened` (`bankSyncAlerts`) |
 | Code | `services/bank-sync-alerts/bank-sync-alert-push.channel.ts`, `services/push/push-messages.ts` |
 
@@ -961,7 +959,7 @@ name on the lock screen. "Pause all" does not stop push.
 | Never when | The category is off; no phone is registered; the statement is paid |
 | Consent | Push category `creditCardDueReminders`, off by default, and the phone's permission. The app [offers it on a card statement or import](#card-reminders-offer-mobile) |
 | Action | Opens the card |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `comms_push_sent`, `push_offer_shown`, `push_category_toggled` and `push_notification_opened` (`creditCardDueReminders`) |
 | Code | `services/push/push-messages.ts`, `services/account/credit-card-due-reminder.service.ts` |
 
@@ -975,7 +973,7 @@ name on the lock screen. "Pause all" does not stop push.
 | Never when | No qualifying activity, incomplete data, pending imports or sync, paused or disabled progress, completed or skipped weeks, including reopened skips. The worker checks consent, membership, device and session again before dispatch. |
 | Consent | Off by default. After a completed review, the app offers reminders once. Enabling requires permission on the chosen phone. Change this under Settings → Appearance → Preview features. Web can turn it off. Weekly email remains independent. |
 | Action | The notification opens the current review or its completed summary after sign-in. A skipped week stays skipped. Stale or unauthorized links return Home. |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | The category `weeklyReview` distinguishes offers, toggles, Expo acceptances and opens. An acceptance does not confirm delivery. |
 | Code | `services/home-progress/weekly-reminder.ts`, `jobs/push-send.worker.ts`, `apps/mobile/src/features/notifications/weekly-reminder.tsx` |
 
@@ -989,7 +987,7 @@ name on the lock screen. "Pause all" does not stop push.
 | Never when | No phone is registered or the rate limit is reached |
 | Consent | None beyond the phone's permission: asked for |
 | Action | Opens the notification settings |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Synthetic `push.http.test.ts` requires a registered phone. `comms-telemetry.test.ts` excludes test tickets from `comms_push_sent`. `use-push-lifecycle.test.tsx` routes a test tap to settings without an open event. Only the person can confirm receipt on the device. |
 | Code | `controller/push.ts`, `middleware/rate-limit.ts`, `services/push/push-messages.ts`, `services/push/push-notifier.ts` |
 
@@ -1045,7 +1043,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | Any other account |
 | Consent | None asked |
 | Action | Create an account (only where sign-up is open), or read how to host your own |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `demo_session_started` counts the demo sessions; `in_app_nudge_interacted` (`demo_banner`) tracks impressions and clicks; `from_demo` on `signup_started` and `signup` attributes sign-ups from the banner |
 | Code | `apps/web/components/layout/DemoBanner.tsx`, `apps/mobile/src/features/navigation/demo-banner.tsx` |
 
@@ -1059,7 +1057,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | Someone signed in on the phone before, or the app points at another server: those go straight to sign-in |
 | Consent | None asked. The goals are kept on the phone until there is an account |
 | Action | Sign up with Apple, Google or email; sign in; or open the demo |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `onboarding_step_viewed`, `onboarding_step_skipped` and `onboarding_goals_selected` (once the goals reach the account) |
 | Code | `apps/mobile/src/app/welcome.tsx`, `apps/mobile/src/features/intro/intro-screen.tsx`, `apps/mobile/src/lib/auth/first-run-intro.ts` |
 
@@ -1073,7 +1071,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | There is no pending pairing request |
 | Consent | The phone shows the full server address and waits for confirmation before contacting the server or saving a session |
 | Action | Check the address, then confirm to exchange the code and sign in, or cancel |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Private. Synthetic `use-pairing.test.tsx` checks that confirmation stores the session before switching servers and cancellation does neither. `mobile-pairing.concurrency.test.ts` allows one session for concurrent exchanges. Never track codes, servers or pairing decisions. |
 | Code | `apps/mobile/src/features/auth/pairing-confirm.tsx`, `apps/mobile/src/features/auth/pairing-notice.ts`, `apps/mobile/src/features/auth/use-pairing.ts`, `services/auth/mobile-pairing.service.ts` |
 
@@ -1087,7 +1085,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | The server has an account |
 | Consent | None asked |
 | Action | Create the account; a link to the docs for each part that is off |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Synthetic `first-run-setup.better-auth.test.ts` checks initial provisioning ends setup and makes the first user admin under local authentication. `setup-page.test.tsx` covers the single sign-on exception. A signup alone cannot establish setup, and self-hosted servers need no analytics. |
 | Code | `apps/web/app/[locale]/(no-layout)/setup/page.tsx`, `apps/web/components/instance-setup/InstanceSetupChecklist.tsx` |
 
@@ -1101,7 +1099,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | They finished it on any device; they are in the middle of a result brought from a calculator on the website; a link from an email or the mobile app opened one thing on Home, until they move on to another page |
 | Consent | None asked |
 | Action | Connect a bank, import, add by hand, or restore an export from another server |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `onboarding_started`, `onboarding_step_viewed`, `onboarding_step_skipped`, `onboarding_goals_selected`, `onboarding_completed` |
 | Code | `apps/web/components/onboarding/first-run/`, `apps/api/src/controller/onboarding.ts` |
 
@@ -1115,7 +1113,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | It was finished or skipped on any device. An invitation guide takes priority and the bank picker can stay open during setup |
 | Consent | None asked |
 | Action | Connect a bank, import, or add by hand |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `onboarding_step_viewed`, `onboarding_step_skipped`, `onboarding_goals_selected` and `onboarding_completed` |
 | Code | `apps/mobile/src/features/onboarding/onboarding-screen.tsx`, `apps/mobile/src/features/onboarding/onboarding-gate.hook.ts` |
 
@@ -1129,7 +1127,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | Creating an account outside onboarding or on the statement import path. An uncertain save or a server that returns no account key never opens the transaction form. Only the new, open, writable manual account owned by the caller qualifies |
 | Consent | Both saves are optional and confirmed separately. Usage analytics can be turned off in Privacy. No new email or push |
 | Action | Save the account only, or save and open Add transaction with that account selected. Retry a delayed account read without saving again. Back or Close leaves the saved account available. Confirm the transaction to see the ledger |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | With usage analytics on, compare `onboarding_step_viewed` for `first_transaction` when the form is ready with the API's `first_manual_transaction_created` for `platform=mobile` and `entry_point=onboarding`. The latter uses one event ID per person, separate from `onboarding_completed`. Other manual entries use `entry_point=other`. Neither event includes account or transaction details |
 | Code | `apps/mobile/src/features/onboarding/onboarding-create-account-route.tsx`, `apps/mobile/src/features/transactions/manual-transaction-route.tsx`, `apps/api/src/controller/account/transactions.ts` |
 
@@ -1143,7 +1141,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | No invitation link. A sign-in alone never accepts one for an existing account |
 | Consent | Sign up with the invited address or explicitly choose Join while signed in with that address |
 | Action | Join, leave or retry. A signed-out mobile user with an invalid invitation can continue without it |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | The invitation check itself is not measured. After a successful join at sign-up or with an existing account, the API records the service event `household_invite_accepted` only when the analytics outbox is in live mode and the person has not objected to service analytics. The usage analytics switch does not affect this event |
 | Code | `apps/web/components/auth/JoinInviteFlow.tsx`, `apps/mobile/src/features/auth/use-invite-deep-link.ts`, `apps/mobile/src/features/household/household-join-route.tsx`, `services/household/household-invite.service.ts` |
 
@@ -1157,7 +1155,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | A login alone, an expired, revoked or used invitation, a failed join or access check, a removed member, an unknown role or a different session or household |
 | Consent | None asked. Sharing stays as it was. The existing welcome and invitation acceptance emails are unchanged |
 | Action | View accounts if any open account is visible, otherwise view members in Household. Both are read actions, including for viewers |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | After `household_invite_accepted`, count the first verified choice with `in_app_nudge_interacted` (nudge `household_join`, action `clicked`) where usage analytics is enabled. No invitation, household, role, account or destination in this event |
 | Code | `apps/api/src/controller/household.ts`, `apps/web/components/auth/HouseholdJoinGuide.tsx`, `apps/mobile/src/features/household/household-join-guide.tsx` |
 
@@ -1171,7 +1169,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | An allowed change. Hidden accounts stay out of the list |
 | Consent | None asked |
 | Action | None. Only the account owner or household owner can manage sharing |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Not measured |
 | Code | `apps/web/components/household/HouseholdReadOnlyNotifier.tsx`, `apps/mobile/src/features/accounts/account-edit-screen.tsx`, `apps/mobile/src/features/accounts/account-sharing-section.tsx` |
 
@@ -1185,7 +1183,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | The proposal is missing, invalid, expired or for the other kind of review |
 | Consent | They choose what to save. Figures stay out of URLs and analytics |
 | Action | Edit and confirm or discard. Either choice leads to the [calculator account bridge](#calculator-account-bridge) when they have no accounts and can add one |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `in_app_nudge_interacted` (`calculator_review`) for showing, confirming and discarding the proposal |
 | Code | `apps/web/components/budget/CalculatorBudgetHandoffReview.tsx`, `apps/web/components/goals/CalculatorGoalHandoffReview.tsx` |
 
@@ -1199,7 +1197,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | A household viewer, any visible account, or the account list or role is unknown |
 | Consent | No bank connection or import starts until they choose it |
 | Action | Open bank setup or statement import on Home. Add by hand is offered when either is unavailable. “Not now” continues to the saved plan or, after discarding, the list |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `in_app_nudge_interacted` (`calculator_bridge`) for showing, choosing setup or skipping, then `first_account_created` |
 | Code | `apps/web/components/calculator-handoff/CalculatorAccountBridge.tsx`, `apps/web/components/activation/NoAccountsCard.tsx` |
 
@@ -1213,7 +1211,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | A household viewer; while the accounts load or failed to load |
 | Consent | The card works with usage analytics off. Measurement follows the existing usage analytics choice |
 | Action | Add by hand, import a statement with file storage or connect a bank where offered. Changing a goal and opening the list select no account action |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `first_account_choices_viewed` records the available choices once per exposure. `first_account_choice_selected` records a press. Compare separately with `bank_key_setup_started` from `home_card`, `first_account_created` and [first data](analytics/activation-reporting.md#first-account-choices-on-empty-home). [Setup outcomes](analytics/setup-outcomes.md) compares offered paths with later saves and reports booked data separately |
 | Code | `apps/web/components/activation/NoAccountsCard.tsx`, `apps/web/components/activation/EmptyHome.tsx`, `apps/mobile/src/features/net-worth/no-accounts-card.tsx` |
 
@@ -1227,7 +1225,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | The household has an account; the server has no demo household; the demo account |
 | Consent | None asked |
 | Action | "Look around with example data" opens Home, transactions, budgets and portfolio of the demo household, to read only. "Add my own data" goes back to the ways to add an account |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `example_data_opened`, by where it was opened. It counts neither as onboarding done nor as a first account |
 | Code | `apps/web/components/example/`, `apps/web/lib/example/`, `apps/mobile/src/features/example-data/`, `apps/api/src/middleware/example-household.ts` |
 
@@ -1241,7 +1239,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | Demo, household viewer, existing checklist dismissal or completed setup. Hidden amounts withhold the breakdown. An unfinished import, sync in progress or missing conversion holds up completion. |
 | Consent | The person turns on Preview features. No push permission. Suppress the default spending-to-budget email in the preview when there is no separate plan goal. |
 | Action | A visible account earns the first step, a posted spending payment the second. See my spending reveals the category breakdown for the latest populated month in the last year. Seeing the result earns the third step. Viewing the same unfiltered month in Reports also counts. When no recent month qualifies, choose a full older month there. Inspect any category. Done clears the card for this member and household. The transaction inbox is unchanged. |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | The `first_answer` nudge records display, opening, pause and successful reveal. The API records personal progress independently of analytics. |
 | Code | `apps/api/src/services/home-progress`, `packages/shared/lib/first-answer`, `apps/web/components/activation/FirstAnswer.tsx`, `apps/mobile/src/features/net-worth/first-answer.tsx` |
 
@@ -1255,7 +1253,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | Household viewers on both clients and the demo on web. While the [first account card](#first-account-card) shows, web omits the account step and mobile hides the checklist |
 | Consent | None asked |
 | Action | The collapsed checklist links to the first unfinished choice. Spending, budgeting and all-in-one start a budget, investments open a portfolio, financial freedom starts a goal and credit card opens account setup. Exploring or no choice defaults to budgeting. On the web the wizard asks for visibility and budget details before showing spending suggestions first. On mobile, the first budget opens with a spending review available after creation |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `in_app_nudge_interacted` (`setup_checklist`); the steps include `first_account_created`, `first_budget_created`, `first_portfolio_created`, `first_goal_created` |
 | Code | `apps/web/components/activation/SetupChecklistCard.tsx`, `apps/mobile/src/features/net-worth/home-sections.tsx` |
 
@@ -1269,7 +1267,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | Only an opening balance, missing or failed summary, or no eligible work. Transfers and view-only accounts do not count. Both clients hide cached totals for household viewers and people with only read access |
 | Consent | None asked. Opening the list changes nothing |
 | Action | Open the review inbox on web or the unreviewed list on mobile |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Not measured separately from the weekly and return offers |
 | Code | `apps/web/components/home-overview/LatestTransactionsSection.tsx`, `apps/mobile/src/features/net-worth/home-cashflow.tsx`, `apps/mobile/src/features/net-worth/net-worth-route.tsx`, `services/transaction/transaction-review-summary.service.ts` |
 
@@ -1283,7 +1281,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | No qualifying posted spending or incomplete data means no new invitation. Pause, turning the feature off, bank recovery and the return prompt take priority on Home. Hidden amounts withhold the breakdown. The ordinary inbox stays available, including when a member skips a week. |
 | Consent | Part of the spending preview. The [weekly review reminder](#weekly-review-reminder) needs a separate opt-in. The weekly email setting stays independent. |
 | Action | **Review my week** opens the totals and categories. A comparison appears only for a comparable preceding week. Back keeps the week ready. **Finish review** counts once across devices, in the month of the Monday it opened. **Skip this week** leaves the count alone and allows reopening until the next Monday. No action changes the transaction inbox. History recalculates totals from records the member can still see. |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | The `weekly_spending_summary` nudge tracks Home impressions and openings. The API emits `weekly_review_finished` or `weekly_review_skipped` for a new decision. Progress works independently of analytics. |
 | Code | `apps/api/src/services/home-progress/weekly-reviews.ts`, `packages/shared/lib/first-answer`, `apps/web/components/activation/WeeklySummary.tsx`, `apps/mobile/src/features/net-worth/weekly-summary.tsx` |
 
@@ -1297,7 +1295,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | First visit, unknown scope or access, demo, viewer, member filter, stale or failed review, missing local storage or browser locking, onboarding, directed arrival, household join, bank or import recovery, other active Home prompts or a [return review](#return-review) that week |
 | Consent | Local UI state determines eligibility. Usage analytics is optional. [Weekly insights](#weekly-insights) runs independently |
 | Action | The usual review row moves under the lead. Review now opens the web inbox or the mobile unreviewed list. Not now restores the ordinary row |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | With usage analytics on, `in_app_nudge_interacted` with `weekly_review` counts shown, clicked and dismissed. Only the first successful mark as reviewed from this link counts as completed. [Review outcomes](analytics/review-outcomes.md) separates it from ordinary access and `return_review`. |
 | Code | `packages/shared/lib/return-visit`, `apps/web/components/home-overview/WeeklyReview.tsx`, `apps/mobile/src/features/net-worth/net-worth-route.tsx`, `apps/mobile/src/features/net-worth/return-review.tsx` |
 
@@ -1311,7 +1309,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | First visit, unknown history, unavailable storage, demo, unknown or read-only access, hidden latest transactions, a member filter, a deep link, unfinished onboarding, a pending web passkey offer, an empty or failed review, bank problems, unresolved bank choices, a required bank key waiting for activation or a pending web import review. Joining a household clears the previous visit on both clients, even when rejoining the same household |
 | Consent | Local UI state only. No analytics or email history is used. Server retention stays the same. Usage analytics is optional |
 | Action | Review one transaction. The usual review row moves up under the Home lead. Web opens the review inbox and mobile opens Transactions filtered to unreviewed rows. Not now leaves the usual row in place |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | With usage analytics on, `in_app_nudge_interacted` with `return_review` records shown, dismissed or clicked. The first successful mark as reviewed in the linked inbox records `completed` once. No amounts, dates, counts or identifiers |
 | Code | `packages/shared/lib/return-visit`, `apps/web/components/home-overview/ReturnReview.tsx`, `apps/mobile/src/features/net-worth/return-review.tsx` |
 
@@ -1339,7 +1337,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | Amounts hidden, demo, membership unavailable, report loading or failed, missing rates, unknown calendar or scope, transfers or pending transactions included, month missing or cut short, or already viewing just that month |
 | Consent | Optional in the app, independent of messaging preferences. Only dismissal is stored locally. Usage analytics is optional. |
 | Action | “View monthly report” sets the range to that month, keeps the other filters and returns to cash flow. Without earlier history the same action works without a comparison |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | With usage analytics on, `in_app_nudge_interacted` with `monthly_review` counts shown, clicked and dismissed. Completed means the requested month of cash flow became visible with the same filters and amounts unmasked. [Review outcomes](analytics/review-outcomes.md) measures a visit, without inferring any further action. |
 | Code | `packages/shared/lib/month-review`, `apps/web/components/reports/MonthReview.tsx`, `apps/mobile/src/features/reports/month-review.tsx` |
 
@@ -1353,7 +1351,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | Demo, AI hidden, an OAuth grant or active MCP read token exists, the check fails, or the member dismissed the card on any device |
 | Consent | The early offer uses only a consented referral class. Opening settings grants no access. Each client needs separate approval |
 | Action | Open the OAuth instructions in Settings or dismiss permanently for this account |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | With usage analytics on, `in_app_nudge_interacted` with `ai_connections` records shown, clicked and saved dismissal. [Seven-day outcomes](analytics/discovery-outcomes.md) separate Settings visits from a later `ai_client_connected`. Neither proves use of the assistant. |
 | Code | `apps/web/components/activation/McpDiscoveryCard.tsx`, `apps/web/lib/reports/mcp-discovery.ts`, `apps/api/src/controller/mcp.ts` |
 
@@ -1367,7 +1365,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | A projection alone, equal amounts, refunds that clear the excess, a stale month, incomplete spending or rollover, missing category recurrence, unknown access, demo or hidden amounts |
 | Consent | In the app only. Subject to usage analytics. No email, push or automatic changes |
 | Action | View transactions for the category, linked accounts and budget dates, or open Review plan. Preview remaining, total planned and any known income gap. Save changes only this month unless the person explicitly selects following months |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | [Planning outcomes](analytics/planning-outcomes.md) uses `in_app_nudge_interacted` with `budget_overrun` for displays, dismissals and separate plan and transaction clicks. Only a successful change through Review plan counts as completed. |
 | Code | `packages/shared/tests/budget-review.test.ts`, `apps/web/components/budget/BudgetOverrunReview.test.tsx`, `apps/mobile/src/features/budgets/budget-overrun-review.test.tsx` |
 
@@ -1381,7 +1379,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | A failed save, an edit, another member’s save or a later budget |
 | Consent | In the app only. No email or change to push settings. When available, the [budget alerts offer](#budget-alerts-offer-mobile) shares the confirmation and needs a tap to enable alerts |
 | Action | Review the plan and adjust it as needed |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | With usage analytics enabled, `in_app_nudge_interacted` with `first_budget` records the impression |
 | Code | `apps/api/src/controller/budget.ts`, `apps/web/components/activation/MilestoneNotice.tsx`, `apps/mobile/src/features/budgets/first-budget-push-offer.tsx` |
 
@@ -1395,7 +1393,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | Amounts hidden, demo, missing write access or scope, debt, paused, archived, completed or funded goal, missing monthly need, incomplete figures, mismatched currency or no positive amount after rounding |
 | Consent | In the app only. Subject to usage analytics. No email or push |
 | Action | Review, lower the amount or cancel. Only explicit confirmation rechecks eligibility and availability and requests a reservation in WonderMoney. The goal target stays the same and no bank transfer occurs |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | [Planning outcomes](analytics/planning-outcomes.md) uses `in_app_nudge_interacted` with `goal_contribution` for displays, dismissals and editor openings. Only a confirmed reservation that succeeds through this review counts as completed. |
 | Code | `packages/shared/lib/goal-contribution`, `apps/web/components/goals/GoalContribution.tsx`, `apps/mobile/src/features/goals/goal-contribution.tsx` |
 
@@ -1409,7 +1407,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | Below target, paused, archived or marked complete |
 | Consent | In the app only. No email or push |
 | Action | Open the goal to archive it or set another target |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | With usage analytics enabled, `in_app_nudge_interacted` with `goal_reached` records the impression without goal details |
 | Code | `apps/web/components/activation/MilestoneNotice.tsx`, `apps/mobile/src/features/goals/goals-screen.tsx` |
 
@@ -1423,7 +1421,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | A household viewer, or an account shared to look at only |
 | Consent | None asked |
 | Action | Under the balance, add a transaction here, choose a statement from device files (with file storage), or connect the bank as a separate account where available. CSV works without AI. Both apps offer PDF when the server can read it and AI is visible. Reading pages with AI requires an explicit choice and may require email verification. Review the rows and acknowledge any balance mismatch before importing |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | With usage analytics on, `in_app_nudge_interacted` records when `empty_account_actions` enters view and which option is clicked (add, import or connect) on web and mobile. The import and bank connection events cover the next steps |
 | Code | `apps/web/components/account/EmptyAccountActions.tsx`, `apps/mobile/src/features/accounts/empty-account-actions.tsx` |
 
@@ -1437,7 +1435,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | A successful passkey sign-in already satisfies both factors |
 | Consent | None asked. Part of signing in |
 | Action | Enter an authenticator or backup code, or leave sign-in |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Not measured separately. Keep codes private |
 | Code | `apps/web/components/auth/MfaForm.tsx`, `apps/mobile/src/features/auth/access-blocked-screen.tsx`, `apps/mobile/src/features/auth/mfa-challenge-form.tsx` |
 
@@ -1451,7 +1449,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | No stored download after failure or expiry. Without storage the web app streams the archive once within 30 minutes and mobile directs the person to web |
 | Consent | Only on request. Password protection is optional |
 | Action | Download the ready archive or try again after failure |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Not measured separately. A [ready email](#data-export-ready) does not establish a download |
 | Code | `apps/web/components/settings/DataExport.tsx`, `apps/mobile/src/features/security/data-export-section.tsx`, `services/data-export/data-export.service.ts` |
 
@@ -1465,7 +1463,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | No push switches on web. A missing email status on mobile is unknown |
 | Consent | Optional email starts on, push starts off. Pausing email keeps each category choice and leaves push alone |
 | Action | Change a switch, allow notifications on the phone or request a test |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | With usage analytics, `push_category_toggled` records mobile push changes. A queued test does not confirm receipt |
 | Code | `apps/web/components/settings/Notifications.tsx`, `apps/mobile/src/features/notifications/notifications-screen.tsx`, `services/email/email-notification-preference.service.ts`, `services/push/push-preference.service.ts` |
 
@@ -1479,7 +1477,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | The mail app’s one-click unsubscribe acts directly without a page |
 | Consent | Opening the page changes nothing. Only confirmation applies the opt-out |
 | Action | Unsubscribe, retry or open notification settings |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Not measured separately. The stored preference determines eligibility |
 | Code | `apps/web/components/email/UnsubscribeFlow.tsx`, `apps/web/components/email/UnsubscribeConfirm.tsx`, `services/email/email-global-opt-out.service.ts` |
 
@@ -1493,7 +1491,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | It was seen on any browser |
 | Consent | None asked |
 | Action | Next, then "Got it" |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | With usage analytics on, `in_app_nudge_interacted` with `page_tour` and a fixed `feature` separates visible opening, Next, dismissal and the final button (`completed`). The saved step still means opened. [Seven-day outcomes](analytics/discovery-outcomes.md) distinguish visits, prior use and later writes. Synthetic `tours.test.tsx` checks the interactions. |
 | Code | `apps/web/components/onboarding/AccountsOnboarding.tsx`, `AccountsTransactionsOnboarding.tsx`, `BudgetsMonthlyViewOnboarding.tsx` and `BudgetsYearlyViewOnboarding.tsx` beside it, with `PageTour.tsx` and `apps/web/lib/analytics/use-discovery.ts` |
 
@@ -1529,7 +1527,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | The web question is closed. The terms and privacy links appear only when the server provides both |
 | Consent | Reading the notice grants no access. The person authorizes access at their bank and can withdraw it there |
 | Action | Read about Enable Banking, consent expiry and how to stop syncing. The mobile note has no action |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Synthetic `OpenBankingNotice.test.tsx` checks links with and without instance terms. `connections-screen.test.tsx` checks the read-only explanation even on an empty list. Display cannot prove comprehension or consent. |
 | Code | `apps/web/components/account/OpenBankingNotice.tsx`, `apps/mobile/src/features/banking/connections-screen.tsx` |
 
@@ -1543,7 +1541,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | SimpleFIN is unavailable or the server has yet to confirm it. Viewers and demo users cannot connect |
 | Consent | The person submits the token. The server exchanges it for an access URL and stores that URL encrypted |
 | Action | Open SimpleFIN Bridge, paste the token and connect. Web confirms the connection and mobile returns to bank connections. The first sync brings in accounts separately |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | With usage analytics enabled, submitting the token records `bank_connection_started` with provider `simplefin`. Opening or cancelling setup records no start. The server records `bank_connection_completed` or `bank_connection_failed` for the link attempt. A successful link does not establish a successful sync |
 | Code | `apps/web/components/settings/Connections/SimplefinConnectDialog.tsx`, `apps/mobile/src/features/banking/simplefin-connect-screen.tsx`, `apps/mobile/src/features/banking/simplefin-connect-route.tsx`, `controller/banking-simplefin.ts`, `services/simplefin/simplefin-connection.service.ts` |
 
@@ -1557,7 +1555,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | The request succeeds or fails for another reason |
 | Consent | None asked |
 | Action | Reactivate the application in Enable Banking or register a new one and add its key. The web notice links to the setup guide and, outside onboarding, bank provider settings. Mobile gives instructions |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | With usage analytics enabled, `in_app_nudge_interacted` records `bank_app_inactive_notice` once in view and web clicks on the guide or settings where available. Mobile records no notice click. [Setup outcomes](analytics/setup-outcomes.md) treats a later Enable Banking `bank_connection_started` or `bank_connection_completed` as a proxy. Neither establishes provider reactivation. |
 | Code | `apps/web/components/account/BankApplicationInactiveNotice.tsx`, `apps/mobile/src/features/banking/connect-bank-screen.tsx`, `apps/mobile/src/features/banking/use-start-bank-connection.ts` |
 
@@ -1585,7 +1583,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | A household viewer; the server's shared key covers the household |
 | Consent | None asked |
 | Action | Continue, at the step where they left off. On an empty Home, where this card hides the ways to add a first account, a row below it starts a statement import when file storage is available |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `in_app_nudge_interacted` (`waiting_bank_key_card` on entering view, with `choice: import` on an import press); [`bank-key-setup-funnel.sql`](analytics/bank-key-setup-funnel.sql); `bank_key_setup_abandoned` counts the lapsed ones |
 | Code | `apps/web/components/activation/BankKeyWaitingCard.tsx`, `apps/web/components/activation/EmptyHome.tsx`, `apps/mobile/src/features/net-worth/bank-key-waiting-card.tsx` |
 
@@ -1641,7 +1639,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | The access ended, on its date or early, and a Reconnect took over any of its accounts, even if one stayed behind, for as long as that connection is not removed; the connection was removed or has no open account; the list could not load. A mobile app older than the ended access alert leaves it out |
 | Consent | None asked |
 | Action | Reconnect, or open the bank provider settings and the guide when Enable Banking refuses the key |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `in_app_nudge_interacted` (`bank_alert_banner`) |
 | Code | `apps/web/components/home-overview/BankAlertsBanner.tsx`, `apps/mobile/src/features/net-worth/bank-alert-banner.tsx`, `services/bank-sync-alerts/bank-sync-alert-in-app.ts` |
 
@@ -1660,7 +1658,7 @@ accounts.
 | Never when | They closed the bank's page and did not come back through it. On mobile the connection list then shows what happened |
 | Consent | None asked |
 | Action | Try again, add by hand or import; for no accounts, open Enable Banking to link the bank |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `bank_connection_completed`, `bank_connection_failed`, and on mobile `bank_connection_abandoned`; [`bank-connection-failures.sql`](analytics/bank-connection-failures.sql) |
 | Code | `apps/web/components/settings/BankConnectionReturn.tsx`, `apps/web/components/account/BankConnectionResultNotice.tsx`, `apps/web/components/account/BankAccountSyncStatusBanner.tsx`, `apps/mobile/src/features/banking/connections-route.tsx` |
 
@@ -1674,7 +1672,7 @@ accounts.
 | Never when | During onboarding, in the demo, without push support or if the phone cannot store the offer or has already shown it |
 | Consent | "Turn on" asks for the phone's permission and turns on that category only |
 | Action | Turn on, not now, or open the notification settings |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `push_offer_shown` and `push_category_toggled` (`bankSyncAlerts`) |
 | Code | `apps/mobile/src/features/notifications/push-offer.tsx`, `apps/mobile/src/features/notifications/use-push-offer.ts` |
 
@@ -1688,7 +1686,7 @@ accounts.
 | Never when | Accounts added by hand |
 | Consent | None asked |
 | Action | None on the badge itself |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Synthetic `account-sync-status.service.test.ts` checks freshness boundaries, incident priority and manual accounts. The service event `account_sync_succeeded` covers a full scheduled refresh. It cannot establish a particular badge was seen or an individual account recovered. |
 | Code | `apps/web/components/account/AccountSyncBadge.tsx`, `services/account/account-sync-status.service.ts`, `apps/mobile/src/features/accounts/accounts-screen.tsx` |
 
@@ -1702,7 +1700,7 @@ accounts.
 | Never when | Amounts are hidden, the opening is negative, the projection only reaches zero, the account type is unknown or a card, the balance is unavailable, derived or stale, conversion data is missing or provisional, or a required read failed |
 | Consent | In the app only. Measurement follows usage analytics. Dismissal stays in memory for this visit |
 | Action | Review payments opens the scheduled items through that day, including those beyond the preview. It records no transactions and leaves the ordinary forecast in place |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | [Inspection outcomes](analytics/inspection-outcomes.md) uses `in_app_nudge_interacted` with `forecast_shortfall`. Count the visible offer (`shown`), request (`clicked`), visible contributing payments through the first shortfall (`completed`) and warning dismissal (`dismissed`). Inspection says nothing about a payment or resolution |
 | Code | `packages/shared/lib/account-shortfall`, `apps/web/components/account/ForecastShortfall.tsx`, `apps/mobile/src/features/accounts/forecast-card.tsx` |
 
@@ -1716,7 +1714,7 @@ accounts.
 | Never when | The account is hidden, manual or has no valid `bankUnavailableSince` date |
 | Consent | No separate consent to show this notice. No new notifications or analytics |
 | Action | Review bank connections opens Settings → Connections on web or More → Bank connections on mobile. Only for an open account when the server confirms the person manages the current connection and supports the provider. A member can manage their own connection even with a read share. Household viewers cannot. Otherwise, check with the bank or whoever linked the account. Opening the list starts no sync or bank visit |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Synthetic `account-bank-unavailable.http.test.ts` checks who is offered the connection link. `AccountBankUnavailable.test.tsx` and `account-detail-screen.test.tsx` check the route. In `enable-banking-provider-sync.test.ts`, a subsequent successful transaction response for that account clears the date, even with no rows. Navigation or losing access cannot establish recovery. |
 | Code | `apps/api/src/controller/account/accounts.ts`, `apps/web/components/account/AccountBankUnavailable.tsx`, `apps/mobile/src/features/accounts/account-detail-screen.tsx` |
 
@@ -1730,7 +1728,7 @@ accounts.
 | Never when | Nothing to decide. A household viewer sees it without the buttons |
 | Consent | None asked |
 | Action | Use the household's account (its owner then gets [Account shared](#account-shared)), or add a separate copy |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Private. Synthetic `bank-link-existing-account.http.test.ts` verifies that using a private household account grants read access without duplication, a separate choice adds a copy, and only the linking member can decide once. Connection completion alone cannot distinguish the choices. |
 | Code | `apps/web/components/banking/ExistingAccountOffers.tsx`, `apps/mobile/src/features/banking/existing-account-offers-section.tsx` |
 
@@ -1744,7 +1742,7 @@ accounts.
 | Never when | Nothing to decide. A household viewer sees it without the buttons |
 | Consent | None asked |
 | Action | Same card, a different card, or dismiss |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Private. Synthetic `bank-link-reconnect-card.http.test.ts` checks that a match keeps one account, a different card adds one, and dismissal adds none. It rejects repeated answers and answers from another member. Do not track card matches. |
 | Code | `apps/web/components/banking/ReconnectCardQuestions.tsx`, `apps/mobile/src/features/banking/reconnect-card-questions-section.tsx` |
 
@@ -1758,7 +1756,7 @@ accounts.
 | Never when | No such account. The mobile app does not show it |
 | Consent | None asked |
 | Action | Open the bank connections |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Synthetic `LegacyBankMigrationBanner.test.tsx` checks the connections link through a pending match. `enable-banking-reconnect.test.ts` checks that a confirmed migration preserves the account and history and cannot run twice. Opening settings or linking a bank cannot establish migration. |
 | Code | `apps/web/components/home-overview/LegacyBankMigrationBanner.tsx` |
 
@@ -1795,7 +1793,7 @@ accounts.
 | Never when | During onboarding, in the demo, without push support, after permission was refused or if the phone cannot remember the offer |
 | Consent | Only “Turn on” asks for permission if needed and enables `budgetAlerts`. Email stays as it was |
 | Action | Turn on, decline or open notification settings. The offer explains that amounts stay off the lock screen |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `push_offer_shown` and `push_category_toggled` (`budgetAlerts`) |
 | Code | `apps/mobile/src/features/budgets/budget-create-route.tsx`, `apps/mobile/src/features/notifications/push-offer.tsx` |
 
@@ -1809,7 +1807,7 @@ accounts.
 | Never when | During onboarding, in the demo, without push support, after permission was refused or if the phone cannot remember the offer |
 | Consent | Only “Turn on” asks for permission if needed and enables `creditCardDueReminders`. Email stays as it was |
 | Action | Turn on, decline or open notification settings. The offer explains that amounts stay off the lock screen |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `push_offer_shown` and `push_category_toggled` (`creditCardDueReminders`) |
 | Code | `apps/mobile/src/features/accounts/credit-card-statement-section.tsx`, `apps/mobile/src/features/transactions/transaction-import-review-route.tsx`, `apps/mobile/src/features/notifications/push-offer.tsx` |
 
@@ -1823,7 +1821,7 @@ accounts.
 | Never when | Nothing unusual. No spending comparison with incomplete history, and no pace warning with incomplete spending or rollover |
 | Consent | None asked. No AI is involved |
 | Action | Opens the transactions or the budget behind it; "Ask the assistant" on the web when it is available |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `in_app_nudge_interacted` (`home_insights`) |
 | Code | `services/insights/insights.generators.ts`, `services/insights/insights.constants.ts`, `apps/web/components/home-overview/InsightsSection.tsx`, `apps/mobile/src/features/net-worth/home-sections.tsx` |
 
@@ -1837,7 +1835,7 @@ accounts.
 | Never when | Everything is linked |
 | Consent | None asked |
 | Action | Link a portfolio |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Private. Synthetic `portfolio-account-link.test.ts` checks the saved link and visibility. `net-worth.portfolio-account-link.test.ts` checks that holdings count once, cash-only accounts still add separately and members cannot infer a hidden link. Dismissal establishes no link. |
 | Code | `services/portfolio/portfolio-account-link.ts`, `apps/web/components/home-overview/PortfolioLinkSuggestion.tsx`, `apps/mobile/src/features/net-worth/portfolio-link-suggestion.tsx` |
 
@@ -1851,7 +1849,7 @@ accounts.
 | Never when | Demo, privacy mode, incomplete or unavailable totals, a filtered list or no spending. Hidden rows, transfers between own accounts, expired entries, income and categories excluded from spending cannot trigger it |
 | Consent | In the app only. No email or push. Analytics is optional and has no effect on eligibility |
 | Action | Name the month, largest category and amount. Members who can edit can open the same dates with only uncategorized outgoing spending, choose a category and confirm or cancel. Read-only rows stay read-only. Split lines use the existing split editor. A [rule suggestion](#rule-suggestion) still needs its own decision |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | With usage analytics on, `in_app_nudge_interacted` for `first_spending` records `shown`, `clicked` to open review, `dismissed` and `completed` after the API accepts a confirmed category choice. No dates, amounts, names, merchants or transaction identifiers |
 | Code | `packages/shared/lib/first-spending`, `apps/web/components/account/FirstSpendingInsight.tsx`, `apps/mobile/src/features/transactions/first-spending-insight.tsx` |
 
@@ -1865,7 +1863,7 @@ accounts.
 | Never when | It was declined for that pattern |
 | Consent | None asked. No rule is made without their confirmation |
 | Action | Create rule, or don't suggest again |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `in_app_nudge_interacted` (`rule_suggestion`) |
 | Code | `services/rules/rule-suggestion.service.ts`, `apps/web/components/rules/useRuleSuggestionPrompt.ts`, `apps/mobile/src/features/rules/rule-suggestion-prompt.tsx` |
 
@@ -1879,7 +1877,7 @@ accounts.
 | Never when | Any of the set is installed; on mobile, in the demo |
 | Consent | None asked. Nothing is installed without a preview and a confirmation |
 | Action | Preview, then add |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `in_app_nudge_interacted` (`ready_made_rules`) |
 | Code | `apps/web/components/rules/RulePresetOffer.tsx`, `apps/mobile/src/features/rules/rule-preset-offer.tsx` |
 
@@ -1893,7 +1891,7 @@ accounts.
 | Never when | The preview fails or finds no changes. On the web, opening the dialog by hand can still show a zero count |
 | Consent | Only confirmation starts a run. It includes hidden transactions but skips accounts the person cannot edit |
 | Action | Apply or choose "Not now" |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Synthetic `ApplyRulesDialog.test.tsx` and `rule-apply-offer.test.tsx` check the preview, confirmation and reported result. `rule-run.test.ts` checks that the dry run leaves rows untouched, the completed job changes eligible rows only and a repeat changes nothing. Queue acceptance alone cannot establish completion. |
 | Code | `apps/web/components/rules/ApplyRulesDialog.tsx`, `apps/mobile/src/features/rules/rule-apply-offer.tsx`, `services/rules/rule-run.service.ts` |
 
@@ -1907,7 +1905,7 @@ accounts.
 | Never when | Amounts are hidden, a member filter is active, the account is read-only, the person is a viewer or in the demo, or the required data is unavailable. Skip confirmed, dismissed, paused, ended and already included payments |
 | Consent | Optional in the app. Analytics follow the person's choice and never determine eligibility |
 | Action | Open Needs review in Bills & subscriptions. Only an explicit Confirm or Not recurring decision changes a payment. Opening or hiding the link never scans, confirms or changes a budget |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Compare `in_app_nudge_interacted` for `recurring_review` by platform. Count `shown`, `clicked` and `dismissed` separately from `completed`, sent for each successful queue decision reached from Budgets. No payment details or identifiers |
 | Code | `apps/web/components/budget/RecurringReviewLink.tsx`, `apps/mobile/src/features/budgets/recurring-review-link.tsx`, `packages/shared/lib/recurring-review/index.ts`, `apps/web/app/[locale]/(full-layout)/accounts/recurring/recurring-client.tsx`, `apps/mobile/src/features/recurring/recurring-route.tsx` |
 
@@ -1921,7 +1919,7 @@ accounts.
 | Never when | Amounts are hidden, the server supplies no comparison, the series is unconfirmed or inactive, or the payments are ambiguous. Exclude hidden, pending and expired entries, refunds, transfers, duplicate cycles, missing or estimated conversions and insufficient history within the detector’s 28 months |
 | Consent | Optional in the app. Only an opaque key scoped to this reader, household, account, series and payment and a dismissal expiry stay on the device. Measurement follows usage analytics. No email or push |
 | Action | Compare dates and amounts. View series opens the matching account, schedule and expected amount in a read-only panel. Dismiss change hides only the observation. Neither action updates the bill or starts detection |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | [Inspection outcomes](analytics/inspection-outcomes.md) uses `in_app_nudge_interacted` with `recurring_change`. Count the visible offer (`shown`), request (`clicked`), visible matching series (`completed`) and change dismissal (`dismissed`). The separate `recurring_review` measures queue decisions. Neither measures savings |
 | Code | `apps/api/src/services/recurring/recurring-charge-changes.ts`, `packages/shared/lib/recurring-review/index.ts`, `apps/web/components/recurring/RecurringChargeReviews.tsx`, `apps/mobile/src/features/recurring/recurring-screen.tsx` |
 
@@ -1935,7 +1933,7 @@ accounts.
 | Never when | No suggestion with fewer than two months of spending or a zero median. Mobile skips missing categories and unknown recurrences, viewers and demo profiles. A link alone cannot open a first-save review. Manual setup still works without history. A failed request leaves individual editors usable without a suggestion |
 | Consent | Navigation changes nothing. Creation and category changes each require confirmation. Usage analytics is optional and independent of eligibility |
 | Action | Web applies one or all. On mobile, choose suggestions, edit the amounts per occurrence, check the monthly total and save for that month only. Closing discards unsaved edits. Retry checks the month and skips confirmed writes. In either editor, fill an amount and save |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | With usage analytics enabled, `budget_suggestions_completed` records Finish after successful application on web or confirmation of all selected changes on mobile. No event properties. Compare with `first_budget_created` for first budgets |
 | Code | `apps/web/components/budget/BudgetSuggestionsCard.tsx`, `apps/web/components/budget/BudgetCategoryEditSheet.tsx`, `apps/web/app/[locale]/(no-layout)/budgets/wizard/categories/page.tsx`, `apps/mobile/src/features/budgets/first-budget-review.tsx`, `apps/mobile/src/features/budgets/use-budget-suggestions.ts`, `apps/mobile/src/features/budgets/budget-category-editor.tsx`, `services/budget/budget-suggestions.service.ts`, `services/budget/budget-suggestions.ts` |
 
@@ -1949,7 +1947,7 @@ accounts.
 | Never when | It was answered in that browser; the browser does not store the answer |
 | Consent | None asked |
 | Action | Add a passkey, or not now |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | `in_app_nudge_interacted` (`passkey_offer`) |
 | Code | `apps/web/components/auth/PasskeyOffer.tsx`, `apps/web/lib/auth/passkey-offer.ts` |
 
@@ -1963,7 +1961,7 @@ accounts.
 | Never when | The server has no assistant; they hid AI features |
 | Consent | This is the consent: nothing is sent to the AI provider before "Enable" |
 | Action | Enable, or not now |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Private. Synthetic `AssistantPanel.test.tsx` checks that chat waits for accepted consent, “Not now” hides the launcher and closing alone saves nothing. Keep consent choices and questions out of analytics. |
 | Code | `apps/web/components/assistant/AssistantConsentScreen.tsx`, `apps/web/components/assistant/AssistantPanel.tsx` |
 
@@ -1977,7 +1975,7 @@ accounts.
 | Never when | The server does not ask |
 | Consent | None asked |
 | Action | [Send or resend the email](#confirm-your-address); in an import, match the columns again |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Private. Synthetic `EmailVerificationNotice.test.tsx` and `column-match-notice.test.tsx` check resend, failure and retry. A sent request can still leave the address unverified. [Confirmation](#confirm-your-address) requires a separate action. |
 | Code | `apps/web/components/auth/EmailVerificationNotice.tsx`, `apps/mobile/src/features/imports/column-match-notice.tsx`, `apps/mobile/src/features/transactions/transaction-ocr-screen.tsx` |
 
@@ -1991,7 +1989,7 @@ accounts.
 | Never when | There is allowance left |
 | Consent | None asked |
 | Action | None; an import goes on with the columns picked by hand |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Synthetic `AiAllowanceNotice.test.tsx` and `column-match-notice.test.tsx` check the reset explanation and absence of a retry action on mobile. `ai-allowance.service.test.ts` verifies renewed access on the next UTC day for a daily cap. No evidence that someone retried or completed an import. |
 | Code | `apps/web/components/assistant/AiAllowanceNotice.tsx`, `apps/mobile/src/features/imports/column-match-notice.tsx` |
 
@@ -2005,7 +2003,7 @@ accounts.
 | Never when | Everything is known |
 | Consent | None asked |
 | Action | None |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Synthetic `PortfolioStatusNotices.test.tsx` checks that processing, partial and unavailable history have distinct warnings. Ready history clears its own warning and classification clears the other independently. A disappearing warning cannot establish someone read it. |
 | Code | `apps/web/components/portfolio/PortfolioHistoryStatusBanner.tsx`, `apps/web/components/portfolio/PortfolioUnclassifiedHoldingsBanner.tsx` |
 
@@ -2019,7 +2017,7 @@ accounts.
 | Never when | The data is complete or the server reports no missing conversions |
 | Consent | None asked |
 | Action | None. Both apps name the affected currencies when known. The web note then explains that rates update automatically |
-| Languages | All five |
+| Languages | All six |
 | How we know it works | Synthetic `UnconvertedTotalWarning.test.tsx`, `unconverted-amounts-note.test.tsx` and both clients’ `fee-conversion-notice.test.tsx` check omissions are explained and complete figures need no warning. Display alone cannot establish that rates recovered or anyone saw the warning. |
 | Code | `apps/web/components/ui/UnconvertedAmountsNotice.tsx`, `apps/web/components/portfolio/PortfolioHistoryCurrencyNotice.tsx`, `apps/web/components/portfolio/FeeConversionNotice.tsx`, `apps/mobile/src/components/ui/unconverted-amounts-note.tsx`, `apps/mobile/src/features/portfolios/portfolio-performance-chart.tsx`, `apps/mobile/src/features/portfolios/fee-conversion-notice.tsx` |
 
