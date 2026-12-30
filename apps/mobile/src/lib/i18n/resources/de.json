@@ -6440,7 +6440,12 @@
       "amountInvalid": "Geben Sie einen Betrag ab 0 mit höchstens 4 Nachkommastellen ein.",
       "rangeInvalid": "„Von“ darf nicht größer sein als „Bis“.",
       "categoryRequired": "Wählen Sie eine Kategorie aus.",
-      "merchantRequired": "Geben Sie einen Händlernamen ein."
+      "merchantRequired": "Geben Sie einen Händlernamen ein.",
+      "categoryNotFound": "Wählen Sie eine andere Kategorie oder ändern Sie die Aktion.",
+      "merchantNotFound": "Wählen Sie einen anderen Händler oder ändern Sie die Aktion.",
+      "limitReached": "Ein Haushalt kann bis zu {{max}} Regeln haben. Löschen Sie eine, um eine neue hinzuzufügen.",
+      "notFound": "Etwas in dieser Regel wurde nicht gefunden. Prüfen Sie die Bedingungen und Aktionen.",
+      "ruleDeleted": "Diese Regel gibt es nicht mehr. Um Ihre Änderungen zu behalten, erstellen Sie eine neue Regel."
     },
     "preview": {
       "title": "Vorschau",

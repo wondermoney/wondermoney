@@ -162,6 +162,7 @@ describe('RuleEditorSheet', () => {
     ['pt-PT', 'Não foi possível guardar a regra. Um agregado pode ter até 321 regras. Elimina uma para adicionar outra.'],
     ['it', "Impossibile salvare la regola. Una famiglia può avere al massimo 321 regole. Eliminane una per aggiungerne un'altra."],
     ['fr', 'La règle n’a pas pu être enregistrée. Un foyer peut avoir jusqu’à 321 règles. Supprimez-en une pour en ajouter une autre.'],
+    ['de', 'Die Regel konnte nicht gespeichert werden. Ein Haushalt kann bis zu 321 Regeln haben. Löschen Sie eine, um eine neue hinzuzufügen.'],
   ])('says in %s how many rules a household can have when it has them all', async (language, message) => {
     mockWrite.mockImplementation(async (endpoint: { path: string }) => {
       if (endpoint.path === '/v1/rule/preview') return { matchCount: 0, changeCount: 0, transactions: [] }
@@ -178,6 +179,7 @@ describe('RuleEditorSheet', () => {
     ['pt-PT', 'Não foi possível guardar a regra. Esta regra já não existe. Para manteres as tuas alterações, cria uma regra nova.'],
     ['it', 'Impossibile salvare la regola. Questa regola non esiste più. Per conservare le modifiche, crea una nuova regola.'],
     ['fr', 'La règle n’a pas pu être enregistrée. Cette règle n’existe plus. Pour conserver vos modifications, créez une nouvelle règle.'],
+    ['de', 'Die Regel konnte nicht gespeichert werden. Diese Regel gibt es nicht mehr. Um Ihre Änderungen zu behalten, erstellen Sie eine neue Regel.'],
   ])('says in %s what to do when the rule was deleted while it was being edited, refreshes the list and keeps the edits', async (language, message) => {
     mockWrite.mockImplementation(async (endpoint: { path: string }) => {
       if (endpoint.path === '/v1/rule/preview') return { matchCount: 0, changeCount: 0, transactions: [] }
