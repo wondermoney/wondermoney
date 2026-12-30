@@ -2103,7 +2103,8 @@
       "pt-PT": "Português (Portugal)",
       "es": "Español",
       "it": "Italiano",
-      "fr": "Français"
+      "fr": "Français",
+      "de": "Deutsch"
     },
     "languageScope": "Language changes the app interface on this device and the language of your emails. Emails that are not translated yet arrive in English."
   },
