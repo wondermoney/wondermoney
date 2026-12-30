@@ -100,6 +100,33 @@ describe('analyticsEventProblems', () => {
     expect(analyticsEventProblems(ANALYTICS_EVENTS, 'mobile', 'rating_prompt_requested', { rating: 5 })).not.toEqual([]);
   });
 
+  it('limits page tours to four screen labels without routes, context or content', () => {
+    const event = 'in_app_nudge_interacted';
+    const tour = { nudge: 'page_tour', action: 'shown' };
+    for (const feature of ['accounts', 'transactions', 'budget_month', 'budget_year']) {
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, 'web', event, { ...tour, feature })).toEqual([]);
+    }
+    for (const extra of [
+      { feature: '/accounts/42' }, { feature: 'oauth_consent' }, { feature: 'custom label' },
+      { reviewScope: 'local' }, { amount: 1 }, { title: 'example' }, { step: 1 },
+    ]) {
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, 'web', event, { ...tour, ...extra })).not.toEqual([]);
+    }
+  });
+
+  it('accepts budget review choices without accepting budget tour labels or paths as choices', () => {
+    const event = 'in_app_nudge_interacted';
+    const click = { nudge: 'budget_overrun', action: 'clicked' };
+    for (const surface of ['web', 'mobile'] as const) {
+      for (const choice of ['plan', 'transactions']) {
+        expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { ...click, choice })).toEqual([]);
+      }
+      for (const choice of ['budget_month', 'budget_year', '/accounts/transactions']) {
+        expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { ...click, choice })).not.toEqual([]);
+      }
+    }
+  });
+
   it('allows the recurring review journey without any payment details', () => {
     for (const surface of ['web', 'mobile'] as const) {
       for (const action of ['shown', 'clicked', 'dismissed', 'completed']) {
@@ -145,6 +172,8 @@ describe('analyticsEventProblems', () => {
         ['household_join', 'clicked'],
         ['first_spending', 'completed'],
         ['recurring_review', 'completed'],
+        ['budget_overrun', 'completed'],
+        ['goal_contribution', 'completed'],
         ['return_review', 'completed'],
       ]) {
         expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { nudge, action })).toEqual([]);

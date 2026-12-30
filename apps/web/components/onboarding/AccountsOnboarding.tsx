@@ -2,11 +2,7 @@
 
 import { Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
 
-import useOnboarding from "@/lib/api/user/useOnboarding";
-import useUpdateOnboarding from "@/lib/api/user/useUpdateOnboarding";
-import { useUser } from "@/lib/auth/user-context";
 import {
   PREVIEW_ACCOUNTS,
   PREVIEW_MONTH,
@@ -15,9 +11,7 @@ import {
 } from "@/lib/preview/sample-accounts";
 import { useSampleMoney } from "@/lib/preview/useSampleMoney";
 
-import { DrawerDialog } from "../ui/dialog-responsive";
-import { LearningTip } from "../ui/learning-tip";
-import { OnboardingCarousel } from "./OnboardingCarousel";
+import { PageTour } from "./PageTour";
 import {
   TourPanel,
   TourSpending,
@@ -138,33 +132,6 @@ function SpendingCategoriesPreview() {
 
 export function AccountsOnboarding() {
   const t = useTranslations();
-  const user = useUser();
-  const { data: onboardingData } = useOnboarding(user?.id);
-  const [isAccountsOnboardingOpen, setIsAccountsOnboardingOpen] =
-    useState(false);
-
-  const shouldShowAccountsOnboarding = onboardingData?.onboarding.some(
-    (o) => o.step === 2 && !o.done,
-  );
-
-  const updateOnboardingMutation = useUpdateOnboarding({
-    userId: user?.id!,
-    stepId: 2,
-  });
-
-  useEffect(() => {
-    if (shouldShowAccountsOnboarding !== undefined) {
-      const timer = setTimeout(() => {
-        if (shouldShowAccountsOnboarding) {
-          setIsAccountsOnboardingOpen(true);
-          updateOnboardingMutation.mutate();
-        }
-      }, 1000);
-
-      return () => clearTimeout(timer);
-    }
-  }, [shouldShowAccountsOnboarding, updateOnboardingMutation]);
-
   const onboardingSlides = [
     {
       preview: <BalanceOverviewPreview />,
@@ -180,27 +147,5 @@ export function AccountsOnboarding() {
     },
   ];
 
-  return (
-    <DrawerDialog
-      title={t("onboarding.accounts.title")}
-      description={t("onboarding.accounts.description")}
-      onOpen={() => {
-        updateOnboardingMutation.mutate();
-      }}
-      open={isAccountsOnboardingOpen}
-      onOpenChange={setIsAccountsOnboardingOpen}
-      trigger={
-        <LearningTip asButton>
-          {t("onboarding.accounts.triggerLabel")}
-        </LearningTip>
-      }
-    >
-      <OnboardingCarousel
-        slides={onboardingSlides}
-        onComplete={() => setIsAccountsOnboardingOpen(false)}
-        nextLabel={t("next")}
-        completeLabel={t("got-it")}
-      />
-    </DrawerDialog>
-  );
+  return <PageTour feature="accounts" slides={onboardingSlides} />;
 }

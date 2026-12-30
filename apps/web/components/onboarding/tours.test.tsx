@@ -5,9 +5,18 @@
  */
 import assert from "node:assert/strict";
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
+
+import { setAnalyticsCaptureContext } from "@/lib/analytics/capture-lifecycle";
+import { setAnalyticsConsent } from "@/lib/analytics/consent";
 
 import enBudget from "../../messages/en/budget.json";
 import enCategories from "../../messages/en/categories.json";
@@ -36,6 +45,13 @@ import { BudgetsYearlyViewOnboarding } from "./BudgetsYearlyViewOnboarding";
 import { OnboardingCarousel } from "./OnboardingCarousel";
 
 const h = vi.hoisted(() => ({
+  capture: vi.fn(),
+  save: vi.fn(),
+  unseen: false,
+  configured: true,
+  user: "member",
+  demo: false,
+  scope: "first",
   accounts: { data: undefined, isPending: true } as {
     data: { accounts: never[]; currencyCode?: string } | undefined;
     isPending: boolean;
@@ -43,12 +59,25 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/api/account/useAccounts", () => ({ default: () => h.accounts }));
 vi.mock("@/lib/api/user/useOnboarding", () => ({
-  default: () => ({ data: { onboarding: [] } }),
+  default: () => ({ data: { onboarding: [{ step: 2, done: !h.unseen }] } }),
 }));
 vi.mock("@/lib/api/user/useUpdateOnboarding", () => ({
-  default: () => ({ mutate: () => {} }),
+  default: () => ({ mutate: h.save }),
 }));
-vi.mock("@/lib/auth/user-context", () => ({ useUser: () => ({ id: "1" }) }));
+vi.mock("@/lib/auth/user-context", () => ({ useUser: () => ({ id: h.user }) }));
+
+vi.mock("posthog-js", () => ({
+  default: { __loaded: true, capture: h.capture },
+}));
+vi.mock("@/lib/utils/analytics-enabled", () => ({
+  isAnalyticsEnabled: () => h.configured,
+}));
+vi.mock("@/lib/api/user/useProfile", () => ({
+  default: () => ({
+    isSuccess: true,
+    data: { demo: h.demo, reviewScope: h.scope },
+  }),
+}));
 
 const locales = {
   en: { ...enCommon, ...enBudget, ...enCategories, ...enOnboarding },
@@ -94,10 +123,21 @@ beforeEach(() => {
   // Only the date: the tour's own timers stay real.
   vi.useFakeTimers({ now: new Date(2026, 8, 20, 12), toFake: ["Date"] });
   keeps("USD");
+  setAnalyticsCaptureContext(h.user, "ready");
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  localStorage.clear();
+  setAnalyticsCaptureContext(undefined, "suppressed");
+  h.save.mockClear();
+  h.capture.mockClear();
+  h.user = "member";
+  h.demo = h.unseen = false;
+  h.scope = "first";
+  h.configured = true;
 });
 
 /** Every text of a tour, one entry per element that holds text. */
@@ -175,6 +215,155 @@ for (const tour of tourNames) {
 
   test(`the ${tour} tour says its figures are an example`, () => {
     assert.ok(textsOf(tour, "pt").includes(ptCommon.preview));
+  });
+}
+
+function mountTour(tour: Tour = "accounts") {
+  let intersect = (_visible: boolean) => {};
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(
+        private callback: (entries: { isIntersecting: boolean }[]) => void,
+      ) {}
+      observe(node: HTMLElement) {
+        // Ignore Embla's own slide observations.
+        if (node.getAttribute("aria-roledescription") !== "slide") {
+          intersect = (isIntersecting) => this.callback([{ isIntersecting }]);
+        }
+      }
+      disconnect() {}
+      unobserve() {}
+    },
+  );
+  const Component = tours[tour];
+  const tree = () => (
+    <NextIntlClientProvider locale="en" messages={locales.en}>
+      <Component />
+    </NextIntlClientProvider>
+  );
+  const view = render(tree());
+  return {
+    show: () => intersect(true),
+    rerender: () => view.rerender(tree()),
+    open: () =>
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: locales.en.onboarding[tour].triggerLabel,
+        }),
+      ),
+    dismiss: () =>
+      fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" }),
+  };
+}
+
+function events() {
+  return h.capture.mock.calls.map(([event, props]) => [event, props]);
+}
+
+function expected(feature: string, ...actions: string[]) {
+  return actions.map((action) => [
+    "in_app_nudge_interacted",
+    { nudge: "page_tour", feature, action },
+  ]);
+}
+
+for (const [tour, feature] of [
+  ["accounts", "accounts"],
+  ["transactions", "transactions"],
+  ["budgets-monthly", "budget_month"],
+  ["budgets-yearly", "budget_year"],
+] as const) {
+  test(`${tour} measures one visible opening, dismissal and a fresh reopening`, () => {
+    const view = mountTour(tour);
+    view.open();
+    assert.equal(h.save.mock.calls.length, 1);
+    assert.deepEqual(events(), []);
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    view.show();
+    assert.deepEqual(events(), []);
+    hidden.mockReturnValue(false);
+    document.dispatchEvent(new Event("visibilitychange"));
+    view.rerender();
+    view.show();
+    assert.deepEqual(events(), expected(feature, "shown"));
+    view.dismiss();
+    view.show();
+    view.open();
+    view.show();
+    assert.deepEqual(
+      events(),
+      expected(feature, "shown", "dismissed", "shown"),
+    );
+  });
+}
+
+test("automatic opening persists seen before any Next or final button", () => {
+  vi.useFakeTimers();
+  h.unseen = true;
+  const view = mountTour();
+  act(() => vi.advanceTimersByTime(999));
+  assert.equal(screen.queryByRole("dialog"), null);
+  act(() => vi.advanceTimersByTime(1));
+  assert.ok(screen.getByRole("dialog"));
+  view.show();
+  assert.equal(h.save.mock.calls.length, 1);
+  assert.deepEqual(events(), expected("accounts", "shown"));
+});
+
+test("Next advances, reaching the last slide alone is not completion, and Got it closes once", () => {
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(320);
+  vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockImplementation(
+    function (this: HTMLElement) {
+      return this.getAttribute("aria-roledescription") === "slide"
+        ? Array.from(this.parentElement!.children).indexOf(this) * 320
+        : 0;
+    },
+  );
+  const view = mountTour();
+  view.open();
+  view.show();
+  for (let i = 0; i < 2; i++)
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  assert.deepEqual(
+    events(),
+    expected("accounts", "shown", "clicked", "clicked"),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+  assert.equal(screen.queryByRole("dialog"), null);
+  assert.deepEqual(
+    events(),
+    expected("accounts", "shown", "clicked", "clicked", "completed"),
+  );
+  assert.equal(h.save.mock.calls.length, 1);
+});
+
+for (const reason of ["demo", "disabled instance", "opt-out", "objection"]) {
+  test(`tour works silently for ${reason}`, () => {
+    if (reason === "demo") h.demo = true;
+    if (reason === "disabled instance") h.configured = false;
+    if (reason === "opt-out") setAnalyticsConsent("denied");
+    if (reason === "objection")
+      setAnalyticsCaptureContext(h.user, "suppressed");
+    const view = mountTour();
+    view.open();
+    view.show();
+    view.dismiss();
+    assert.equal(h.save.mock.calls.length, 1);
+    assert.deepEqual(events(), []);
+  });
+}
+
+for (const change of ["user", "scope"] as const) {
+  test(`an open tour cannot carry actions across a ${change} change`, () => {
+    const view = mountTour();
+    view.open();
+    view.show();
+    h[change] = "second";
+    view.rerender();
+    view.show();
+    view.dismiss();
+    assert.deepEqual(events(), expected("accounts", "shown"));
   });
 }
 

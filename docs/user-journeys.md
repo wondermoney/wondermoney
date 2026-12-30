@@ -1279,7 +1279,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Consent | No new permission. Pairing starts only on request and alerts stay off until enabled on the phone |
 | Action | Open the App Store or Google Play, or go to Connect the mobile app in Settings → Security |
 | Languages | English, Portuguese, Spanish, Italian and French |
-| How we know it works | With consent, `in_app_nudge_interacted` with `mobile_companion` and `shown`, `clicked` or `dismissed` |
+| How we know it works | With usage analytics on, `in_app_nudge_interacted` with `mobile_companion` records shown, clicked or dismissed. [Seven-day outcomes](analytics/discovery-outcomes.md) separate mobile dashboard visits from authenticated mobile activity (`user_active`). Neither proves an install or pairing. |
 | Code | `apps/web/components/home-overview/MobileCompanionCard.tsx`, `apps/api/src/services/user/mobile-companion.ts`. Set `APP_STORE_URL` and `PLAY_STORE_URL` on the web server |
 
 #### Monthly review in Reports
@@ -1307,7 +1307,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Consent | The early offer uses only a consented referral class. Opening settings grants no access. Each client needs separate approval |
 | Action | Open the OAuth instructions in Settings or dismiss permanently for this account |
 | Languages | All five |
-| How we know it works | With usage analytics enabled, `in_app_nudge_interacted` with `ai_connections` records shown, clicked and dismissed |
+| How we know it works | With usage analytics on, `in_app_nudge_interacted` with `ai_connections` records shown, clicked and saved dismissal. [Seven-day outcomes](analytics/discovery-outcomes.md) separate Settings visits from a later `ai_client_connected`. Neither proves use of the assistant. |
 | Code | `apps/web/components/activation/McpDiscoveryCard.tsx`, `apps/web/lib/reports/mcp-discovery.ts`, `apps/api/src/controller/mcp.ts` |
 
 #### Category over budget
@@ -1447,8 +1447,8 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Consent | None asked |
 | Action | Next, then "Got it" |
 | Languages | All five |
-| How we know it works | Synthetic `tours.test.tsx` checks the final button completes the carousel and Next only advances it. The saved onboarding step can change on opening. It cannot establish that the person finished or understood the tour. |
-| Code | `apps/web/components/onboarding/AccountsOnboarding.tsx`, `AccountsTransactionsOnboarding.tsx`, `BudgetsMonthlyViewOnboarding.tsx` and `BudgetsYearlyViewOnboarding.tsx` beside it |
+| How we know it works | With usage analytics on, `in_app_nudge_interacted` with `page_tour` and a fixed `feature` separates visible opening, Next, dismissal and the final button (`completed`). The saved step still means opened. [Seven-day outcomes](analytics/discovery-outcomes.md) distinguish visits, prior use and later writes. Synthetic `tours.test.tsx` checks the interactions. |
+| Code | `apps/web/components/onboarding/AccountsOnboarding.tsx`, `AccountsTransactionsOnboarding.tsx`, `BudgetsMonthlyViewOnboarding.tsx` and `BudgetsYearlyViewOnboarding.tsx` beside it, with `PageTour.tsx` and `apps/web/lib/analytics/use-discovery.ts` |
 
 ### In the apps: bank connections
 
