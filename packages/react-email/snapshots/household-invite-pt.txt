@@ -144,7 +144,7 @@ Guten Tag,
 
 SIE WURDEN IN EINEN HAUSHALT EINGELADEN
 
-Marta lädt Sie in einen Haushalt in WonderMoney ein, um Konten, Budgets und Ziele mit Ihnen zu teilen.
+Marta lädt Sie in einen WonderMoney-Haushalt ein, um Konten, Budgets und Ziele mit Ihnen zu teilen.
 
 Einladung annehmen https://app.wonder.money/pt/join?token=EXAMPLE
 
@@ -156,7 +156,7 @@ Dieser Link läuft in 7 Tagen ab.
 
 Falls Sie keine Einladung erwarten, können Sie diese E-Mail ignorieren.
 
-Sie erhalten diese E-Mail, weil jemand diese Adresse in einen Haushalt in WonderMoney eingeladen hat.
+Sie erhalten diese E-Mail, weil jemand diese Adresse in einen WonderMoney-Haushalt eingeladen hat.
 
 ----------------------------------------
 

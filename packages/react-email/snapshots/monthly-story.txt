@@ -526,7 +526,7 @@ IHR MONATSRÜCKBLICK
 
 July cost €420 more than usual. Travel and eating out explain most of the increase. Your savings rate went from 28% to 19%.
 
-Einnahmen im Vergleich zu sonst
+Einnahmen im Vergleich zum Üblichen
 
 ----------------------------------------
 
@@ -542,7 +542,7 @@ July 2026
 
 
 
-Ausgaben im Vergleich zu sonst
+Ausgaben im Vergleich zum Üblichen
 
 ----------------------------------------
 
@@ -598,7 +598,7 @@ Ihre Zahlen
 
 Sparquote
 
-zuvor 28%
+üblich: 28%
 
 19%
 

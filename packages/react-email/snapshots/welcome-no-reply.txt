@@ -230,7 +230,7 @@ Alles ist bereit. Fügen Sie jetzt Ihr erstes Konto hinzu, so wie es Ihnen am be
 
 Bank verbinden
 
-Neue Transaktionen kommen jeden Tag automatisch an.
+Neue Transaktionen werden jeden Tag automatisch abgerufen.
 
 2
 
@@ -246,7 +246,7 @@ Für Bargeld oder eine Bank, die noch nicht unterstützt wird.
 
 WonderMoney ist kostenlos und Open Source: keine Werbung, keine Bezahlversion, und Ihre Daten werden nie verkauft.
 
-Wir überfüllen Ihren Posteingang nicht. Sie erhalten nur E-Mails zu Ihren eigenen Finanzen, etwa Budgetwarnungen und Ihren Wochenrückblick, und können jede davon in den Einstellungen abbestellen.
+Wir überhäufen Sie nicht mit E-Mails. Wir schreiben Ihnen nur zu Ihren eigenen Finanzen, etwa mit Budgetwarnungen und Ihrem Wochenrückblick. Jede dieser E-Mails können Sie in den Einstellungen abbestellen.
 
 Erstes Konto hinzufügen https://app.wonder.money/en/accounts
 

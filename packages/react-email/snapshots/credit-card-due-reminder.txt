@@ -114,11 +114,11 @@ Guten Tag Marta,
 
 IHRE KARTENABRECHNUNG IST BALD FÄLLIG
 
-Gold Card: Die Kartenabrechnung für 1 October – 31 October ist abgeschlossen, offen sind noch €428.30. Die Zahlung ist bis zum 25 November fällig. Wenn Sie rechtzeitig zahlen, vermeiden Sie Zinsen und Mahngebühren.
+Die Kartenabrechnung für Gold Card (1 October – 31 October) ist abgeschlossen. Offen sind noch €428.30, fällig am 25 November. Wenn Sie bis dahin zahlen, vermeiden Sie Zinsen und Mahngebühren.
 
 Abrechnung ansehen https://app.wonder.money/en/accounts/12?tab=statements&utm_source=wondermoney&utm_medium=email&utm_campaign=card_payment_reminder
 
-Sie erhalten diese E-Mail, weil Sie für eine Karte in WonderMoney einen Abrechnungszeitraum festgelegt haben.
+Sie erhalten diese E-Mail, weil Sie für eine Karte in WonderMoney einen Abrechnungstag festgelegt haben.
 
 Erinnerungen an Kartenabrechnungen abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
 

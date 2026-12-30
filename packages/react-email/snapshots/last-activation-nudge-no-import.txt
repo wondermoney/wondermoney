@@ -154,7 +154,7 @@ Guten Tag Marta,
 
 FÜGEN SIE IHRE ERSTEN TRANSAKTIONEN HINZU
 
-In WonderMoney sind noch keine Ihrer Transaktionen. Schon nach den ersten sehen Sie, wohin Ihr Geld fließt.
+Sie haben noch keine Transaktionen in WonderMoney. Schon nach den ersten sehen Sie, wohin Ihr Geld fließt.
 
 1
 
@@ -166,7 +166,7 @@ Das ist unsere letzte Erinnerung dazu.
 
 Jetzt beginnen https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
 
-Sie erhalten diese E-Mail, weil Sie sich bei WonderMoney registriert haben und dort noch keine Ihrer Transaktionen sind.
+Sie erhalten diese E-Mail, weil Sie sich bei WonderMoney registriert und noch keine Transaktionen hinzugefügt haben.
 
 Tipps für den Einstieg abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
 

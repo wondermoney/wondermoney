@@ -730,7 +730,7 @@ for (const language of EMAIL_LANGUAGES) {
   const resetUrl = "https://api.example.test/api/auth/reset-password/T0K3N?callbackURL=https%3A%2F%2Fapp.example.test%2Fes%2Fauth%2Freset";
   const verificationUrl = "https://api.example.test/api/auth/verify-email?token=T0K3N&callbackURL=https%3A%2F%2Fapp.example.test%2Fes";
   const acceptUrl = "https://app.example.test/es/join?token=T0K3N";
-  const words = { en: /^Reset your/, pt: /palavra-passe/i, es: /contraseña/i, it: /^Reimposta la tua password/, fr: /^Réinitialisation de votre mot de passe/, de: /^Ihr WonderMoney-Passwort/ } as const;
+  const words = { en: /^Reset your/, pt: /palavra-passe/i, es: /contraseña/i, it: /^Reimposta la tua password/, fr: /^Réinitialisation de votre mot de passe/, de: /^Setzen Sie Ihr WonderMoney-Passwort zurück/ } as const;
   const subjects = new Set<string>();
   for (const language of EMAIL_LANGUAGES) {
     const reset = await renderPasswordResetEmail({ language, firstName: "Ada", resetUrl });

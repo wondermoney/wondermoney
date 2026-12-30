@@ -120,7 +120,7 @@ Bank neu verbinden https://app.wonder.money/en/settings?tab=connections&utm_sour
 
 Sie erhalten diese E-Mail, weil eine Bank mit Ihrem WonderMoney-Konto verbunden ist.
 
-Warnungen zur Bankanbindung abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
+Warnungen zu Bankanbindungen abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 

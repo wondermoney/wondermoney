@@ -118,9 +118,9 @@ Exportieren Sie bei Ihrer Bank oder Ihrem Broker eine CSV-Datei mit den Spalten�
 
 Startseite öffnen https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=import_recovery
 
-Diese Adresse hat E-Mails zu unvollständigen Synchronisierungen abonniert. Unten können Sie sie abbestellen.
+Sie erhalten diese E-Mail, weil „Hilfe bei Import und Synchronisierung“ für diese Adresse eingeschaltet ist. Unten können Sie das abbestellen.
 
-E-Mails zu unvollständigen Synchronisierungen abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
+Hilfe bei Import und Synchronisierung abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 

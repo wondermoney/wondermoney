@@ -118,7 +118,7 @@ SO PRÜFEN SIE IHRE TRANSAKTIONEN
 
 App öffnen https://app.example.test/en?utm_source=wondermoney&utm_medium=email&utm_campaign=first_data
 
-Diese Adresse hat diese E-Mails abonniert. Unten können Sie sie abbestellen.
+Sie erhalten diese E-Mail, weil solche Tipps für diese Adresse eingeschaltet sind. Unten können Sie das ändern.
 
 Tipps für den Einstieg abbestellen https://app.example.test/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.example.test/en/settings?tab=notifications
 

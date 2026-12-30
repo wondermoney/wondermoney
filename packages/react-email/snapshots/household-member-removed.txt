@@ -118,7 +118,7 @@ Sie haben keinen Zugriff mehr auf diesen Haushalt. Sie wurden auf allen Ihren Ge
 
 Die Konten und Transaktionen, die Sie hinzugefügt haben, bleiben im Haushalt. Ihre Bankanbindungen dort wurden getrennt.
 
-Ihr WonderMoney-Konto gehört weiterhin Ihnen. Wenn Sie sich wieder anmelden, haben Sie einen eigenen Haushalt.
+Ihr WonderMoney-Konto bleibt bestehen. Wenn Sie sich wieder anmelden, haben Sie einen eigenen Haushalt.
 
 Sie erhalten diese E-Mail, weil Sie aus einem Haushalt in WonderMoney entfernt wurden.
 

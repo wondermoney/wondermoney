@@ -227,7 +227,7 @@ WonderMoney · Radix Catch, Lda. · Portugal
 
 ## de
 Subject: Ihr Wochenrückblick
-Preheader: Ausgaben, größte Kategorie und Budgetstand der abgeschlossenen Woche.
+Preheader: Ausgaben, größte Kategorie und Budgetstand der vergangenen Woche.
 
 Guten Tag Marta,
 

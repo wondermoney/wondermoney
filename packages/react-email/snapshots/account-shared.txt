@@ -126,7 +126,7 @@ RUI SIEHT JETZT „JOINT CURRENT ACCOUNT“
 
 Rui hat dasselbe Bankkonto mit WonderMoney verbunden und nutzt nun Ihr Konto, statt eine zweite Kopie anzulegen. Dieses Mitglied kann deshalb „Joint current account“, den Saldo und die Transaktionen ansehen.
 
-Ändern kann es dort nichts. Sie bestimmen, wer dieses Konto sieht: Öffnen Sie die Freigabe des Kontos, um auch das Bearbeiten zu erlauben oder das Konto wieder zu verbergen.
+Bearbeiten kann dieses Mitglied das Konto nicht. Sie bestimmen, wer dieses Konto sieht: Öffnen Sie die Freigabe des Kontos, um auch das Bearbeiten zu erlauben oder das Konto wieder zu verbergen.
 
 Prüfen, wer dieses Konto sieht https://app.wonder.money/en/accounts?edit=42
 

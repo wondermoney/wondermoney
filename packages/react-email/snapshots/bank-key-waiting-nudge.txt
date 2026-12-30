@@ -206,7 +206,7 @@ Se désabonner des conseils de prise en main https://app.wonder.money/en/unsubsc
 WonderMoney · Radix Catch, Lda. · Portugal
 
 ## de
-Subject: Ihr Enable-Banking-Schlüssel wartet auf die Aktivierung
+Subject: Ihr Enable-Banking-Schlüssel ist noch nicht aktiviert
 Preheader: Es fehlt ein Schritt bei Enable Banking, dann können Sie Ihre Bank verbinden.
 
 Guten Tag Marta,
@@ -224,9 +224,9 @@ Falls Sie die Anwendung noch nicht erstellt haben, finden Sie in der Einrichtung
 
 2
 
-Anwendungs-ID einfügen
+ID der Anwendung einfügen
 
-In WonderMoney. Danach wählen Sie Ihre Bank aus.
+Das machen Sie wieder in WonderMoney. Danach wählen Sie Ihre Bank aus.
 
 Sie können den Schlüssel bis zum 22. Dezember 2026 aktivieren. Danach beginnen Sie mit einem neuen Zertifikat von vorn. Am einfachsten geht es am Computer, mit Enable Banking und der Einrichtung nebeneinander.
 

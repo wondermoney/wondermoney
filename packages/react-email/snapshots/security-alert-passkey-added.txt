@@ -162,7 +162,7 @@ Preheader: Die Anmeldung ist jetzt auch damit möglich.
 Guten Tag Marta,
 
 
-IHREM KONTO WURDE EIN PASSKEY HINZUGEFÜGT
+EIN PASSKEY WURDE HINZUGEFÜGT
 
 Ihrem WonderMoney-Konto wurde ein neuer Passkey hinzugefügt. Die Anmeldung ist jetzt auch damit möglich.
 

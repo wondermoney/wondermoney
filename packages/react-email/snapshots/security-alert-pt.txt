@@ -157,14 +157,14 @@ WonderMoney · Radix Catch, Lda. · Portugal
 
 ## de
 Subject: Neue Anmeldung bei Ihrem WonderMoney-Konto
-Preheader: Das Gerät oder der Browser wurde zuletzt nicht für Ihr Konto verwendet.
+Preheader: Das Gerät oder der Browser wurde dafür in letzter Zeit nicht verwendet.
 
 Guten Tag Tomás,
 
 
-NEUE ANMELDUNG BEI IHREM KONTO
+NEUE ANMELDUNG
 
-Bei Ihrem WonderMoney-Konto gab es gerade eine neue Anmeldung. Das Gerät oder der Browser wurde zuletzt nicht für Ihr Konto verwendet.
+Bei Ihrem WonderMoney-Konto gab es gerade eine neue Anmeldung. Das Gerät oder der Browser wurde dafür in letzter Zeit nicht verwendet.
 
 Sicherheitseinstellungen prüfen https://app.wonder.money/pt/settings?tab=security
 

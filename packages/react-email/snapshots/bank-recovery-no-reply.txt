@@ -182,7 +182,7 @@ Preheader: Ihre Bank ist verbunden, aber die erste Synchronisierung ist fehlgesc
 Guten Tag,
 
 
-VERVOLLSTÄNDIGEN SIE IHRE BANKDATEN
+PRÜFEN SIE, OB IHRE KONTEN VOLLSTÄNDIG SIND
 
 Ihre Bank ist verbunden, aber die erste Synchronisierung ist fehlgeschlagen oder hat nur einen Teil Ihrer Daten abgerufen. Ihre Konten in WonderMoney sind deshalb möglicherweise unvollständig.
 
@@ -204,7 +204,7 @@ Konten ansehen https://app.wonder.money/en/accounts?utm_source=wondermoney&utm_m
 
 Sie erhalten diese E-Mail, weil die erste Synchronisierung einer Bank, die Sie in WonderMoney verbunden haben, nicht vollständig war.
 
-E-Mails zu unvollständigen Synchronisierungen abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
+Hilfe bei Import und Synchronisierung abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 

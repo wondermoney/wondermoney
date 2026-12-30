@@ -190,7 +190,7 @@ Der Enable-Banking-Schlüssel, den Sie in WonderMoney erstellt haben, ist nach 7
 
 Kontoauszug importieren https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_key_lapse_rescue
 
-Laden Sie bei Ihrer Bank einen Kontoauszug als CSV-Datei herunter und importieren Sie ihn in Ihr Konto.
+Laden Sie bei Ihrer Bank einen Kontoauszug als CSV-Datei herunter und importieren Sie ihn anschließend.
 
 2
 

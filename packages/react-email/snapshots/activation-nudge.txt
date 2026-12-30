@@ -230,7 +230,7 @@ Fügen Sie Ihr erstes Konto zu WonderMoney hinzu, um Ihre Einnahmen und Ausgaben
 
 Bank verbinden https://app.wonder.money/en?start=connect&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
 
-Neue Transaktionen kommen jeden Tag automatisch an.
+Neue Transaktionen werden jeden Tag automatisch abgerufen.
 
 2
 

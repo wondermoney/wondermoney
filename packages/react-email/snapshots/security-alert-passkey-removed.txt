@@ -152,7 +152,7 @@ Preheader: Die Anmeldung ist damit nicht mehr möglich.
 Guten Tag Marta,
 
 
-EIN PASSKEY WURDE AUS IHREM KONTO ENTFERNT
+EIN PASSKEY WURDE ENTFERNT
 
 Ein Passkey wurde aus Ihrem WonderMoney-Konto entfernt. Die Anmeldung ist damit nicht mehr möglich.
 
