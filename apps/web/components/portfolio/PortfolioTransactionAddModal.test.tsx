@@ -340,6 +340,41 @@ for (const [zone, now, picked, sent] of [
   });
 }
 
+test("the certificate picker exposes every description and lets the keyboard reach the last series", async () => {
+  const user = userEvent.setup();
+  renderModal();
+  await user.click(selectTrigger(messages["transaction-type-placeholder"]));
+  await user.click(
+    await screen.findByRole("option", {
+      name: messages["financial-transaction-type-BUY"],
+    }),
+  );
+  await user.click(
+    screen.getByRole("tab", {
+      name: messages["portfolio-ca-asset-kind-certificado-aforro"],
+    }),
+  );
+
+  const trigger = selectTrigger(messages["portfolio-ca-series-label"]);
+  trigger.focus();
+  await user.keyboard("{ArrowDown}");
+  const options = await screen.findAllByRole("option");
+  assert.equal(options.length, 6);
+  for (const series of ["a", "b", "c", "d", "e", "f"] as const) {
+    screen.getByRole("option", {
+      name: messages[`portfolio-ca-series-${series}-description`],
+    });
+  }
+  await user.keyboard("{End}");
+  await waitFor(() => assert.ok(document.activeElement === options.at(-1)));
+  await user.keyboard("{Enter}");
+  await waitFor(() => assert.ok(document.activeElement === trigger));
+  assert.equal(
+    trigger.textContent,
+    messages["portfolio-ca-series-f-description"],
+  );
+});
+
 /** The API's answer for each principal asked about. */
 function estimateRedemptions(estimates: Record<number, number | null>) {
   return vi.spyOn(api, "get").mockImplementation(async (_url, config) => ({
