@@ -4,17 +4,11 @@ steps:
 - on: app
   open: /en/reports
   do:
-  - wait:
-      for:
-        id: net-worth-history-report
-  - wait:
-      ms: 1200
-  - scroll:
-      to: Net worth over time
-  - wait:
-      for: Net worth over time
-  - wait:
-      ms: 1400
+  - wait: { for: Money in less money out in this period, timeout: 25000 }
+  - wait: { for: Liabilities, timeout: 25000 }
+  - scroll: { to: Net worth over time }
+  - wait: { ms: 1400 }
   screen: net-worth-history
   landmarks:
   - Net worth over time
+  - Liabilities

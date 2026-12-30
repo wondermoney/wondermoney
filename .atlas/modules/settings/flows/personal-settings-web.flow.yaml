@@ -25,12 +25,12 @@ steps:
   open: /en/settings?tab=privacy
   do:
   - wait:
-      for: Analytics and crash reports
+      for: Account visibility
   - wait:
       ms: 1400
   screen: settings-privacy
   landmarks:
-  - Analytics and crash reports
+  - Account visibility
 - on: app
   open: /en/settings?tab=appearance
   do:

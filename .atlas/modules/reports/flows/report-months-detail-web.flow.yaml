@@ -4,18 +4,11 @@ steps:
 - on: app
   open: /en/reports
   do:
-  - wait:
-      for:
-        id: month-comparison-report
-  - wait:
-      ms: 1200
-  - scroll:
-      to:
-        id: month-comparison-report
-  - wait:
-      for: Compare months
-  - wait:
-      ms: 1400
+  - wait: { for: Money in less money out in this period, timeout: 25000 }
+  - wait: { for: Metric, timeout: 25000 }
+  - scroll: { to: Compare months }
+  - wait: { ms: 1400 }
   screen: report-months
   landmarks:
   - Compare months
+  - Metric

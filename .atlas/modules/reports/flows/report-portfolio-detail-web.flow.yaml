@@ -4,17 +4,11 @@ steps:
 - on: app
   open: /en/reports
   do:
-  - wait:
-      for:
-        id: portfolio-performance-report
-  - wait:
-      ms: 1200
-  - scroll:
-      to: Portfolio performance
-  - wait:
-      for: Portfolio performance
-  - wait:
-      ms: 1400
+  - wait: { for: Money in less money out in this period, timeout: 25000 }
+  - wait: { for: Net contributions, timeout: 25000 }
+  - scroll: { to: Portfolio performance }
+  - wait: { ms: 1400 }
   screen: report-portfolio
   landmarks:
   - Portfolio performance
+  - Net contributions

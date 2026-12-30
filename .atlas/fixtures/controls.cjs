@@ -102,6 +102,9 @@ if (run && process.env.ATLAS_WEB_ORIGIN) {
           // Next mounts its route announcer on the client. Adding attributes
           // to server markup before this point causes React hydration errors.
           if (!document.querySelector('next-route-announcer')) return
+          // Sankey renders the diagram and a narrow-screen table in the same card.
+          const sankey = matchMedia('(min-width: 640px)').matches ? 'svg[role="img"]' : 'tbody tr'
+          report('sankey-report', sankey, 'sankey')
           report('spending-by-category-report', 'li', 'spending')
           report('spending-vs-normal-report', 'tbody tr', 'normal')
           const normalMonth = document.getElementById('spending-vs-normal-month')

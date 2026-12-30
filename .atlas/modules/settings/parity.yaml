@@ -10,9 +10,14 @@ settings-security:
         - Change password
 settings-privacy:
   checks:
+    - label: Account visibility
+      any: [Account visibility]
+      profiles: [desktop, phone]
     - label: Analytics and crash reports
-      any:
-        - Analytics and crash reports
+      any: [Analytics and crash reports]
+      profiles: [ios, android]
+  notes:
+    - Web shows analytics controls only when telemetry is available. Native keeps the section even when no switch is available.
 settings-appearance:
   checks:
     - label: Language
