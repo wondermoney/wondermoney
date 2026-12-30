@@ -69,25 +69,30 @@ native-goals:
     - Native uses four setup steps. Web includes sync and a conditional completion screen.
 native-privacy:
   checks:
-    - label: Read-only means read-only.
-      any:
-        - Read-only means read-only.
+    - label: Read-only Open Banking
+      any: [Read-only Open Banking]
+    - label: Close the security sheet
+      any: [Got it]
   notes:
-    - Native uses four setup steps. Web includes sync and a conditional completion screen.
+    - Open the security sheet from the bank connection step.
 native-connect:
   checks:
-    - label: Add account manually
-      any:
-        - Add account manually
+    - label: Connect your bank
+      any: [Connect your bank]
+    - label: Add an account manually
+      any: [Add an account manually]
+    - label: Finish later
+      any: [Finish later]
   notes:
     - Native uses four setup steps. Web includes sync and a conditional completion screen.
 native-alternative:
   checks:
-    - label: Skip for now
-      any:
-        - Skip for now
+    - label: Account name
+      any: [Account name]
+    - label: Review account
+      any: [Review account]
   notes:
-    - Native uses four setup steps. Web includes sync and a conditional completion screen.
+    - Leave the manual account form open for manual-first-entry.
 manual-account:
   checks:
     - label: Review account

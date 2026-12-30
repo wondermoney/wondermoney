@@ -3,7 +3,7 @@ title: Review a manual account during mobile setup
 steps:
   - on: app
     only: [ios, android]
-    open: /onboarding/create-account?version=1&from=account
+    # Continue on the form opened by native-setup. A cold link restarts onboarding.
     screen: manual-account
     landmarks: [Review account]
   - on: app

@@ -34,7 +34,7 @@ between stacks. Keep passwords, cookies, device sessions and evidence outside Gi
 | `blank` | Setup and tips complete, no accounts or financial records. |
 | `example` | Fresh accountless visitor at onboarding for `example-tour` on web. |
 | `example-home` | Setup and tips complete, no accounts, ready for `native-examples` from Home. |
-| `startdesk`, `startphone`, `startios`, `startandroid` | Fresh profiles at first setup. For native manual entry, navigate to the manual account form first. |
+| `startdesk`, `startphone`, `startios`, `startandroid` | Fresh profiles at first setup. Run `native-setup` first on a signed-in device, then `manual-first-entry` on the same open form. Stop before saving. |
 | `joindesk`, `joinphone` | A new viewer has joined a new accountless household. Web receives the one-use guide cookie for `/en/join` from its own authenticated join scope. |
 | `joinios`, `joinandroid` | An isolated user with an empty household and a pending viewer invitation to another accountless household. [Accept on the device](DEVICES.md#native-household-join) before capture. |
 | `wizarddesk`, `wizardphone` | Setup complete, first-save tips enabled. No accounts, portfolios or budgets. |

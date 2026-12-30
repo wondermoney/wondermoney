@@ -69,6 +69,8 @@ native-setup:
     - native-alternative
   sources:
     - apps/mobile/src/features/onboarding
+    - apps/mobile/src/features/intro/intro-security.tsx
+    - apps/mobile/src/features/accounts/offline-account-create-screen.tsx
     - apps/mobile/src/app/onboarding/index.tsx
 manual-first-entry:
   title: Review a manual account during mobile setup
