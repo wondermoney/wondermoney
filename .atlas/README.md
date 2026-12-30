@@ -51,8 +51,13 @@ blocks broken module, profile, fixture, screen, flow and parity references, stal
 source references, and a stale `COVERAGE.md` or `inventory/matrix.tsv`. Resolve conflicts
 in the YAML and source inventories first, then regenerate those two files with `--write`.
 
-The PR run summary lists affected journeys and profiles and flags unmapped client files
-for review. Use `--base origin/develop` locally to see the list. Review shared components,
+On same-repository PRs, GitHub Actions updates a single **App Atlas** comment with
+catalog totals, changed files, added and removed journeys, errors and warnings.
+Expand **Journeys to review** for a preview. **Full report** opens the run summary with
+all affected journeys and profiles. Fork and Dependabot PRs use the run summary only.
+Posting the comment is best effort and has no bearing on the catalog check.
+
+Use `--base origin/develop` locally to see the list. Review shared components,
 new branches, labels and interactions manually. Source matches alone never fail the check.
 Explain any unchanged definitions when the UI changes.
 

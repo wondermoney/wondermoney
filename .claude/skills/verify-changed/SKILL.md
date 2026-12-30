@@ -13,7 +13,8 @@ check, once, on exactly what its branch changed. CI runs the full suites.
 For Atlas and client changes, read the [catalog workflow](../../../.atlas/README.md).
 Tier 3 checks the committed definitions and indexes. For stale generated files, update the
 owning module first and run `node .atlas/catalog.mjs --write`. Review the affected journeys and
-unmapped client files in the output. Verify the actual UI separately with Trazo and OpenPencil.
+unmapped client files in the output. After pushing, check the App Atlas PR comment and
+the full Actions summary. Verify the actual UI separately with Trazo and OpenPencil.
 
 ## The loop
 
