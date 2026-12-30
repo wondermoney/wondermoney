@@ -68,6 +68,7 @@ import useTransactions from "@/lib/api/account/useTransactions";
 import type { GetConfigsResponse } from "@/lib/api/configs/useConfigs";
 import useConfigs from "@/lib/api/configs/useConfigs";
 import { useUser } from "@/lib/auth/user-context";
+import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import {
   cancelFirstRunHandoff,
   completeFirstRunHandoff,
@@ -119,6 +120,7 @@ export default function AccountsClient({
   const openCreatedAccount = useOpenCreatedAccount();
   const queryClient = useQueryClient();
   const user = useUser();
+  const viewer = useIsHouseholdViewer();
   // Back from a bank connection this page started.
   const bankConnection = useBankConnectionResult();
   // True when this mount is the hydration of server HTML (a hard load), as
@@ -337,12 +339,13 @@ export default function AccountsClient({
     !isLoadingAccountsData &&
     accountsData?.accounts &&
     accountsData.accounts.length > 0;
-  // Transactions go only into accounts the person may change, not ones shared to view.
+  // The household role controls account creation. A member can add a new
+  // account even when every existing account is shared with them to view.
   const editableAccounts = writableAccounts(accountsData?.accounts ?? []);
-  const hasEditableAccounts = editableAccounts.length > 0;
+  const hasEditableAccounts = !viewer && editableAccounts.length > 0;
 
   const recoveryBanner =
-    bankConnection === "error" ? (
+    bankConnection === "error" && !viewer ? (
       <BankAccountSyncStatusBanner
         csvRequiresAccount={!hasAccounts}
         onRetryBankConnection={onRecoveryRetry}
@@ -363,23 +366,30 @@ export default function AccountsClient({
     return <AccountsEmptyStateV2 />;
   }
 
+  // Links and bank recovery can open these dialogs without the toolbar.
+  const accountDialogs = !viewer ? (
+    <>
+      <AccountAddSyncModal
+        isOpen={accountAddSyncModalIsOpen}
+        setOpen={closeAccountAddSyncModal}
+      />
+      <AccountAddOfflineModal
+        isOpen={accountAddOfflineModalIsOpen}
+        closeModal={closeAccountAddOfflineModal}
+        onSuccess={handleOfflineAccountSuccess}
+        onCancel={() => {
+          setPendingCsvImport(false);
+          setIsRecoveryCsvImport(false);
+        }}
+      />
+    </>
+  ) : null;
+
   if (!hasAccounts) {
     return (
       <div className="flex flex-col gap-6">
         <AccountsEmptyStateV2 recoveryState={recoveryBanner} />
-        <AccountAddSyncModal
-          isOpen={accountAddSyncModalIsOpen}
-          setOpen={closeAccountAddSyncModal}
-        />
-        <AccountAddOfflineModal
-          isOpen={accountAddOfflineModalIsOpen}
-          closeModal={closeAccountAddOfflineModal}
-          onSuccess={handleOfflineAccountSuccess}
-          onCancel={() => {
-            setPendingCsvImport(false);
-            setIsRecoveryCsvImport(false);
-          }}
-        />
+        {accountDialogs}
       </div>
     );
   }
@@ -487,18 +497,20 @@ export default function AccountsClient({
                   onChange: setTimeframe,
                 }}
               />
-              <AccountAddModal
-                isOpen={accountAddModalIsOpen}
-                setOpen={setAccountAddModalIsOpen}
-                onAddSyncAccountClick={onAddSyncAccountClick}
-                onAddOfflineAccountClick={onAddOfflineAccountClick}
-                trigger={
-                  <ToolbarAction
-                    label={t("add-account")}
-                    icon={<Plus aria-hidden />}
-                  />
-                }
-              />
+              {!viewer ? (
+                <AccountAddModal
+                  isOpen={accountAddModalIsOpen}
+                  setOpen={setAccountAddModalIsOpen}
+                  onAddSyncAccountClick={onAddSyncAccountClick}
+                  onAddOfflineAccountClick={onAddOfflineAccountClick}
+                  trigger={
+                    <ToolbarAction
+                      label={t("add-account")}
+                      icon={<Plus aria-hidden />}
+                    />
+                  }
+                />
+              ) : null}
             </>
           }
         />
@@ -720,20 +732,7 @@ export default function AccountsClient({
       {/* Spending by category: follows the member filter, its control in the section's head. */}
       <AccountsCategorySpending fromDate={fromDate} toDate={toDate} />
 
-      {/* Modals */}
-      <AccountAddSyncModal
-        isOpen={accountAddSyncModalIsOpen}
-        setOpen={closeAccountAddSyncModal}
-      />
-      <AccountAddOfflineModal
-        isOpen={accountAddOfflineModalIsOpen}
-        closeModal={closeAccountAddOfflineModal}
-        onSuccess={handleOfflineAccountSuccess}
-        onCancel={() => {
-          setPendingCsvImport(false);
-          setIsRecoveryCsvImport(false);
-        }}
-      />
+      {accountDialogs}
     </div>
   );
 }

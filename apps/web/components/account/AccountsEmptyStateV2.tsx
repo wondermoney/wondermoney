@@ -126,8 +126,16 @@ export default function AccountsEmptyStateV2({
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
       <PageHeader
-        title={t("activation-source-of-truth-title")}
-        description={t("activation-source-of-truth-description")}
+        title={
+          viewer
+            ? t("household.guide.empty")
+            : t("activation-source-of-truth-title")
+        }
+        description={
+          viewer
+            ? t("household.guide.viewer")
+            : t("activation-source-of-truth-description")
+        }
       />
 
       {recoveryState}
@@ -154,24 +162,24 @@ export default function AccountsEmptyStateV2({
                 {t("homeOverview.noAccounts.import")}
               </Button>
             ) : null}
+            <AccountAddModal
+              isOpen={accountAddModalIsOpen}
+              setOpen={setAccountAddModalIsOpen}
+              onAddSyncAccountClick={onAddSyncAccountClick}
+              onAddOfflineAccountClick={onAddOfflineAccountClick}
+              trigger={
+                <Button size="lg" variant="outline" className="min-h-11 gap-2">
+                  <Plus className="size-4" />
+                  {t("homeOverview.noAccounts.connect")}
+                </Button>
+              }
+            />
+            <div className="text-muted-foreground flex items-center gap-2 text-xs">
+              <Lock className="h-3.5 w-3.5 shrink-0" />
+              <span>{t("accounts-security-description")}</span>
+            </div>
           </>
         ) : null}
-        <AccountAddModal
-          isOpen={accountAddModalIsOpen}
-          setOpen={setAccountAddModalIsOpen}
-          onAddSyncAccountClick={onAddSyncAccountClick}
-          onAddOfflineAccountClick={onAddOfflineAccountClick}
-          trigger={
-            <Button size="lg" variant="outline" className="min-h-11 gap-2">
-              <Plus className="size-4" />
-              {t("homeOverview.noAccounts.connect")}
-            </Button>
-          }
-        />
-        <div className="text-muted-foreground flex items-center gap-2 text-xs">
-          <Lock className="h-3.5 w-3.5 shrink-0" />
-          <span>{t("accounts-security-description")}</span>
-        </div>
         <HelpHint href={docsHref}>{t("help-hint-accounts")}</HelpHint>
       </div>
 
@@ -472,21 +480,24 @@ export default function AccountsEmptyStateV2({
         </div>
       </PreviewCard>
 
-      {/* Modals */}
-      <AccountAddSyncModal
-        isOpen={accountAddSyncModalIsOpen}
-        setOpen={(open) => {
-          setAccountAddSyncModalIsOpen(open);
-          if (!open) handleFirstRunAccountCancel();
-        }}
-      />
-      <AccountAddOfflineModal
-        isOpen={accountAddOfflineModalIsOpen}
-        quickAdd
-        closeModal={() => setAccountAddOfflineModalIsOpen(false)}
-        onCancel={handleFirstRunAccountCancel}
-        onSuccess={handleOfflineAccountSuccess}
-      />
+      {!viewer ? (
+        <>
+          <AccountAddSyncModal
+            isOpen={accountAddSyncModalIsOpen}
+            setOpen={(open) => {
+              setAccountAddSyncModalIsOpen(open);
+              if (!open) handleFirstRunAccountCancel();
+            }}
+          />
+          <AccountAddOfflineModal
+            isOpen={accountAddOfflineModalIsOpen}
+            quickAdd
+            closeModal={() => setAccountAddOfflineModalIsOpen(false)}
+            onCancel={handleFirstRunAccountCancel}
+            onSuccess={handleOfflineAccountSuccess}
+          />
+        </>
+      ) : null}
     </div>
   );
 }
