@@ -1,0 +1,7 @@
+name: weekly-review-web
+title: Check one pending transaction this week
+steps:
+  - on: app
+    open: /en
+    screen: weekly-review
+    landmarks: [Weekly check-in. Review one pending transaction., Review now, Not now]

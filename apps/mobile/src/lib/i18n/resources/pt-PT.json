@@ -598,6 +598,7 @@
     "latest": {
       "reviewSummary_one": "{{count}} transação por rever · {{amount}} no total",
       "reviewSummary_other": "{{count}} transações por rever · {{amount}} no total",
+      "weekly": "Revisão semanal. Revê uma transação pendente.",
       "catchUp": "Retoma onde ficaste. Começa por rever uma transação pendente.",
       "notNow": "Agora não",
       "reviewNow": "Rever agora",

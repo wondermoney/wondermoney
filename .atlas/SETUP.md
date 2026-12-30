@@ -131,15 +131,6 @@ The first-save marker and wizard state live in memory. A cold link to a budget c
 reproduce this review. Keep this authenticated, mutating journey separate from the
 signed-out sign-in capture until a disposable account can be provisioned by the flow.
 
-## Monthly review in Reports
-
-Use an English synthetic household with complete cash flow in the two previous calendar
-months and different net amounts. A local component fixture can serve the Reports filter
-and cash flow at `/en/reports`. Start with amounts shown, the default range and no dismissal.
-Open “View monthly report”. Check the previous month’s first and last local days, the same
-member and the resulting monthly net. Repeat without earlier history, then with amounts
-hidden. Check dismissal separately on a fresh fixture. No email or provider is needed.
-
 ## Return review
 
 Use an English writable synthetic account with at least one editable transaction awaiting
@@ -153,6 +144,18 @@ state. Use an authenticated fixture that seeds each fresh context, or an isolate
 fixture with synthetic responses for layout checks. Reset the timestamp per profile. Open Home
 directly and check that only one Review now action appears. Dismiss, reopen, then repeat with
 a fresh fixture and review a transaction. The usual review row returns after dismissal.
+
+## Weekly review
+
+Use a separate English synthetic fixture per profile with a writable account, one
+transaction awaiting review, Latest transactions visible and setup complete. Keep Home
+free of other prompts. Start with a recent matching visit under 30 days old and no
+weekly marker for this membership. Open Home directly. For layout only, an isolated
+Home review component with synthetic responses and a fresh browser context suffices.
+Check both themes, hidden amounts and large text. Dismiss, background and reopen.
+The ordinary inbox row should remain and the check-in should stay gone this week.
+In a fresh fixture, follow Review now to the web inbox or the mobile unreviewed list.
+Mark the transaction reviewed and refresh. Check that the row and its count disappear.
 
 ## Unavailable account
 
@@ -174,3 +177,12 @@ for 10 each on successive days from today. The first negative balance is −5 on
 day and the low point is −15. An isolated account forecast fixture is sufficient for layout.
 Review payments must show Water through Transit and omit Later bill. Close and dismiss.
 The ordinary forecast should remain. Check hidden amounts and a lost read share separately.
+
+## Monthly review in Reports
+
+Use an English synthetic household with complete cash flow in the two previous calendar
+months and different net amounts. A local component fixture can serve the Reports filter
+and cash flow at `/en/reports`. Start with amounts shown, the default range and no dismissal.
+Open “View monthly report”. Check the previous month’s first and last local days, the same
+member and the resulting monthly net. Repeat without earlier history, then with amounts
+hidden. Check dismissal separately on a fresh fixture. No email or provider is needed.

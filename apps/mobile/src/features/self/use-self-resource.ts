@@ -9,13 +9,14 @@ import type { ReadEndpoint } from '@/lib/api/runtime-schema'
 import { profileEndpoint } from './self-contracts'
 import { profileKey } from './query-keys'
 
-function useSelfResource<Value>(endpoint: ReadEndpoint<Value>) {
+function useSelfResource<Value>(endpoint: ReadEndpoint<Value>, refresh: boolean) {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('Self resource requires an authenticated runtime')
   const handledError = useRef<unknown>(null)
   const key = profileKey(runtime.epochId)
   const query = useQuery({
     queryKey: key,
+    ...(refresh ? { refetchOnMount: 'always' as const } : {}),
     queryFn: () => runtime.apiClient.read(endpoint),
     retry: false,
     refetchOnReconnect: false,
@@ -44,4 +45,4 @@ function useSelfResource<Value>(endpoint: ReadEndpoint<Value>) {
   }
 }
 
-export const useProfile = () => useSelfResource(profileEndpoint)
+export const useProfile = ({ refresh = false } = {}) => useSelfResource(profileEndpoint, refresh)

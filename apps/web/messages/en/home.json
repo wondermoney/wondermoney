@@ -163,6 +163,7 @@
     },
     "latest": {
       "review-summary": "{count, plural, one {# transaction to review} other {# transactions to review}} · {amount} in total",
+      "weekly": "Weekly check-in. Review one pending transaction.",
       "catch-up": "Pick up where you left off. Start with one transaction waiting for review.",
       "not-now": "Not now",
       "review-now": "Review now",

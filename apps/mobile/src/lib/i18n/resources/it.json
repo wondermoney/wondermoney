@@ -598,6 +598,7 @@
     "latest": {
       "reviewSummary_one": "{{count}} transazione da controllare · {{amount}} in totale",
       "reviewSummary_other": "{{count}} transazioni da controllare · {{amount}} in totale",
+      "weekly": "Controllo settimanale. Verifica una transazione in sospeso.",
       "catchUp": "Riprendi da dove avevi lasciato. Inizia controllando una transazione in sospeso.",
       "notNow": "Non ora",
       "reviewNow": "Controlla ora",

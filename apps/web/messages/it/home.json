@@ -163,6 +163,7 @@
     },
     "latest": {
       "review-summary": "{count, plural, one {# transazione da controllare} other {# transazioni da controllare}} · {amount} in totale",
+      "weekly": "Controllo settimanale. Verifica una transazione in sospeso.",
       "catch-up": "Riprendi da dove avevi lasciato. Inizia controllando una transazione in sospeso.",
       "not-now": "Non ora",
       "review-now": "Controlla ora",

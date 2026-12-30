@@ -1,6 +1,6 @@
-import { expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { recordVisit, ReturnVisit } from '../lib/return-visit';
+import { recordVisit, ReturnVisit, VISIT_KEY } from '../lib/return-visit';
 
 const now = Date.UTC(2026, 11, 29);
 const month = 30 * 86400000;
@@ -8,8 +8,8 @@ const month = 30 * 86400000;
 function session() {
   let stored: string | null = null;
   const store = {
-    getItem: () => stored,
-    setItem: (_key: string, value: string) => { stored = value; },
+    getItem: (key: string) => key === VISIT_KEY ? stored : null,
+    setItem: (key: string, value: string) => { if (key === VISIT_KEY) stored = value; },
   };
   const track = vi.fn();
   const visit = new ReturnVisit(store, 'household', track);
@@ -61,7 +61,95 @@ it('unknown, future, corrupt and unwritable visits never qualify', () => {
   const { store } = session();
   expect(recordVisit(store, 'new household', now)).toBe(false);
   expect(recordVisit(store, 'new household', now - month)).toBe(false);
-  store.setItem('', 'null');
+  store.setItem(VISIT_KEY, 'null');
   expect(recordVisit(store, 'new household', now)).toBe(false);
   expect(recordVisit({ ...store, setItem: () => { throw new Error('full'); } }, 'new household', now + month)).toBe(false);
+});
+
+describe('weekly review', () => {
+  const sunday = new Date(2027, 0, 3, 23, 59).getTime();
+  const monday = new Date(2027, 0, 4).getTime();
+  const track = vi.fn();
+  const values = new Map<string, string>();
+  const store = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+  };
+  function arrive(scope = 'local/person-household', at = sunday) {
+    recordVisit(store, scope, at - 1000);
+    const visit = new ReturnVisit(store, scope, track);
+    visit.open('home', at);
+    visit.claimWeekly(at);
+    return visit;
+  }
+  beforeEach(() => {
+    track.mockClear();
+    values.clear();
+  });
+
+  it('uses local Monday even across a year change, without repeating after a clock rollback', () => {
+    const visit = arrive(undefined, new Date(2026, 11, 28).getTime());
+    expect(visit.weeklySnapshot()).toBe('shown');
+    visit.stop('dismissed');
+    expect(visit.weeklySnapshot()).toBeNull();
+    expect(arrive().weeklySnapshot()).toBeNull();
+    expect(arrive(undefined, monday).weeklySnapshot()).toBe('shown');
+    expect(arrive().weeklySnapshot()).toBeNull();
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it('keeps only the week per server and opaque membership through sign-out and other logins', () => {
+    for (const scope of ['local/person-household', 'other/person-household', 'local/person-other', 'local/other-household']) {
+      const visit = arrive(scope);
+      expect(visit.weeklySnapshot()).toBe('shown');
+      visit.stop('clicked');
+      visit.open('review', sunday);
+      visit.complete();
+      values.delete(VISIT_KEY);
+    }
+    expect([...values.values()]).toEqual(Array(4).fill('2026-12-28'));
+    expect(arrive().weeklySnapshot()).toBeNull();
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it('reserves nothing on a directed arrival and gives the 30-day return the entire week', () => {
+    const visit = new ReturnVisit(store, 'local/person-household', track);
+    visit.open('other', sunday);
+    visit.open('home', sunday);
+    expect(visit.weeklySnapshot()).toBeNull();
+    visit.close();
+    recordVisit(store, 'local/person-household', sunday - month);
+    visit.open('home', sunday);
+    expect(visit.snapshot()).toBe(sunday);
+    expect(visit.weeklySnapshot()).toBeNull();
+    visit.stop('dismissed');
+    expect(arrive().weeklySnapshot()).toBeNull();
+  });
+
+  it('only one pending tab can show the check-in, and leaving Home cancels a late claim', () => {
+    const tabs = ['first', 'second', 'left'].map(() => new ReturnVisit(store, 'scope', track));
+    recordVisit(store, 'scope', sunday - 1);
+    for (const tab of tabs) tab.open('home', sunday);
+    tabs[2]!.close();
+    for (const tab of tabs.reverse()) tab.claimWeekly(sunday);
+    expect(tabs.map(tab => tab.weeklySnapshot())).toEqual([null, 'shown', null]);
+  });
+
+  it.each(['read fails', 'write fails', 'silent write', 'corrupt'])('skips unreliable history when %s', reason => {
+    recordVisit(store, 'scope', sunday - 1);
+    const visit = new ReturnVisit({
+      getItem(key) {
+        if (key !== VISIT_KEY && reason === 'read fails') throw new Error();
+        if (key !== VISIT_KEY && reason === 'corrupt') return '0';
+        return store.getItem(key);
+      },
+      setItem(key, value) {
+        if (key !== VISIT_KEY && reason === 'write fails') throw new Error();
+        if (key === VISIT_KEY || reason !== 'silent write') store.setItem(key, value);
+      },
+    }, 'scope', track);
+    visit.open('home', sunday);
+    visit.claimWeekly(sunday);
+    expect(visit.weeklySnapshot()).toBeNull();
+  });
 });

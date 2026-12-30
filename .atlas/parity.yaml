@@ -44,6 +44,20 @@ sign-up:
   notes:
     - Use a signed-out English client on an initialized server with open registration and passwords enabled.
     - Stop before entering credentials. Native registration includes password confirmation.
+monthly-review:
+  checks:
+    - label: View monthly report
+      any: [View monthly report]
+    - label: Dismiss monthly review
+      any: [dismiss-monthly-review, Dismiss monthly review]
+  notes:
+    - Start on English Reports with amounts visible and complete cash flow for the last two full months.
+monthly-cashflow:
+  checks:
+    - label: Monthly cash flow
+      any: [Money in less money out in this period]
+  notes:
+    - Web shows Last month and mobile shows the two calendar dates. Verify the dates, member and net against the fixture.
 manual-account-review:
   checks:
     - label: Continue to the first transaction
@@ -94,20 +108,6 @@ recurring-queue:
       any: [Not recurring]
   notes:
     - Stop before changing any payment. Mobile asks for confirmation before marking a payment as not recurring.
-monthly-review:
-  checks:
-    - label: View monthly report
-      any: [View monthly report]
-    - label: Dismiss monthly review
-      any: [dismiss-monthly-review, Dismiss monthly review]
-  notes:
-    - Start on English Reports with amounts visible and complete cash flow for the last two full months.
-monthly-cashflow:
-  checks:
-    - label: Monthly cash flow
-      any: [Money in less money out in this period]
-  notes:
-    - Web shows Last month and mobile shows the two calendar dates. Verify the dates, member and net against the fixture.
 return-review:
   checks:
     - label: Review waiting transactions
@@ -117,6 +117,14 @@ return-review:
   notes:
     - Start on English Home with a writable synthetic account, a matching local visit at least 30 days old, one reviewable transaction and no competing alerts.
     - Reset the local visit before each capture. Web opens the inbox and mobile opens the unreviewed ledger.
+weekly-review:
+  checks:
+    - label: Review waiting transactions
+      any: [Review now]
+    - label: Dismiss this week
+      any: [Not now]
+  notes:
+    - Open English Home directly after a recent visit. Use one editable transaction, a completed setup and no competing prompts. Expect just one Review now action.
 unavailable-account:
   checks:
     - label: Review bank connections

@@ -4,7 +4,7 @@ import {
   type DashboardSectionId,
   mergeDashboardLayout,
 } from "@wondermoney/shared/dashboard-layout";
-import { normalizeOnboardingGoals } from "@wondermoney/shared/onboarding-goals";
+import { normalizeOnboardingGoals, setupChecklist } from "@wondermoney/shared/onboarding-goals";
 import { Plus, SlidersHorizontal } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
@@ -34,6 +34,7 @@ import type { MemberFilter } from "@/lib/household/member-attribution";
 import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import { useMemberFilter } from "@/lib/household/useMemberFilter";
 import type { MobileStoreLinks } from "@/lib/mobile-app/store-links";
+import { useDismissibleActivation } from "@/lib/utils/useDismissibleActivation";
 import { useHydrated } from "@/lib/utils/useHydrated";
 
 import { BalanceSheetSection } from "./BalanceSheetSection";
@@ -51,6 +52,7 @@ import { NetWorthHero } from "./NetWorthHero";
 import { ReturnReview } from "./ReturnReview";
 import { ThisMonthSection } from "./ThisMonthSection";
 import { useChecklistTransactions } from "./useHomeTransactions";
+import { WeeklyReview } from "./WeeklyReview";
 
 const PortfolioTransactionAddModal = dynamic(
   () => import("@/components/portfolio/PortfolioTransactionAddModal"),
@@ -85,7 +87,9 @@ function HomeActivation({
   member,
   latestVisible,
   onboardingGoals,
+  weekly,
 }: {
+  weekly?: Omit<Parameters<typeof WeeklyReview>[0], "setupPending">;
   onboardingGoals?: readonly string[];
   member: MemberFilter;
   latestVisible: boolean;
@@ -106,25 +110,38 @@ function HomeActivation({
         !!onboardingGoals?.includes("financial_freedom"),
     },
   );
+  const { isDismissed } = useDismissibleActivation("setup-checklist");
   const accountCount = accountsData?.accounts?.length ?? 0;
   const portfolioCount = portfoliosData?.portfolios?.length ?? 0;
+  const completed = {
+    account: accountCount > 0,
+    transactions: hasTransactions,
+    card: accountsData?.accounts.some((a) => !!a.creditCard && !a.closed),
+    goal: goals && goals.goals.length > 0,
+    budget: budgetsData && budgetsData.budgets.length > 0,
+    portfolio: portfoliosData && portfolioCount > 0,
+  };
 
   return (
     <>
       {accountsLoaded && !readOnly ? (
         <SetupChecklistCard
-          hasAccount={accountCount > 0}
+          hasAccount={completed.account}
           hideAccountStep={noAccountsCard}
           hasTransactions={hasTransactions}
           onboardingGoals={onboardingGoals}
-          hasCard={accountsData?.accounts.some(
-            (a) => !!a.creditCard && !a.closed,
-          )}
-          hasGoal={goals && goals.goals.length > 0}
-          hasBudget={budgetsData && budgetsData.budgets.length > 0}
-          hasPortfolio={portfoliosData && portfolioCount > 0}
+          hasCard={completed.card}
+          hasGoal={completed.goal}
+          hasBudget={completed.budget}
+          hasPortfolio={completed.portfolio}
         />
       ) : null}
+      {weekly && (
+        <WeeklyReview
+          {...weekly}
+          setupPending={!isDismissed && setupChecklist(onboardingGoals, completed).steps.some((step) => !completed[step])}
+        />
+      )}
     </>
   );
 }
@@ -283,6 +300,15 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
             onboardingGoals={preferences.data?.onboardingGoals}
             member={member}
             latestVisible={latestVisible}
+            weekly={returning?.weekly && latestVisible && member === null && !noAccounts && preferences.isSuccess ? {
+              visit: returning.visit,
+              weekly: returning.weekly,
+              customizing,
+              preferencesBusy: preferences.isFetching || worthQuery.isFetching || !worthQuery.isSuccess,
+              stores: !!stores,
+              insightsVisible: layout.some(entry => entry.id === "insights" && !entry.hidden),
+              portfolioVisible: layout.some(entry => entry.id === "balance-sheet" && !entry.hidden) && !!worth?.netWorth.suggestPortfolioLink,
+            } : undefined}
           />
         ) : null}
       </div>

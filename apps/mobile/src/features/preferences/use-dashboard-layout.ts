@@ -22,6 +22,7 @@ export function useDashboardLayout() {
     onboardingGoals: query.data?.onboardingGoals,
     storedLayout: query.data?.dashboardLayout,
     isLoading: query.isLoading,
+    settled: query.isSuccess && !query.isFetching,
     isLoadError: query.isError,
     isSaving: update.isPending,
     saveError: update.isError,

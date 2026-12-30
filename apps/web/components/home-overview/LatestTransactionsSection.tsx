@@ -32,9 +32,7 @@ import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 import { CashflowTimeline, TimelineKey } from "./CashflowTimeline";
 import { UpcomingSection } from "./UpcomingSection";
-import { useHomeLatestTransactions } from "./useHomeTransactions";
-
-const SHOWN = 6;
+import { LATEST_SHOWN, useHomeLatestTransactions } from "./useHomeTransactions";
 
 /**
  * The review inbox at a glance, above the latest transactions: how many rows are
@@ -52,7 +50,7 @@ function ReviewStatusRow() {
   const review = summary.data;
 
   // Loading, failed or nothing waiting: the section's rows stand on their own.
-  if (returning?.offeredAt || !review || review.count === 0) return null;
+  if (returning?.offeredAt || returning?.weekly === "shown" || !review || review.count === 0) return null;
 
   return (
     <div className="border-border mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b pb-4">
@@ -121,7 +119,7 @@ export function LatestTransactionsSection({
     return (
       <>
         <Section id="latest-heading" title={tTimeline("title")} busy>
-          <RowsSkeleton rows={SHOWN} />
+          <RowsSkeleton rows={LATEST_SHOWN} />
         </Section>
         {aside}
       </>
@@ -142,7 +140,7 @@ export function LatestTransactionsSection({
     );
   }
 
-  const transactions = latest.data.transactions.slice(0, SHOWN);
+  const transactions = latest.data.transactions.slice(0, LATEST_SHOWN);
   // An offline account with only its opening balance has no real transaction (that row's key is
   // negative), so the review status stays out of it, exactly as for an empty account.
   const hasTransactions = transactions.some(
@@ -237,7 +235,7 @@ export function LatestTransactionsSection({
         >
           {hasTransactions ? <ReviewStatusRow /> : null}
           {transactions.length > 0 ? (
-            <TransactionsList transactions={transactions} limit={SHOWN} />
+            <TransactionsList transactions={transactions} limit={LATEST_SHOWN} />
           ) : (
             <p className="text-muted-foreground text-sm">{t("empty-body")}</p>
           )}
