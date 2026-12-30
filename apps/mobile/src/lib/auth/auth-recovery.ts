@@ -42,6 +42,9 @@ export type TrustedUnauthorizedRecoveryResult =
   | { status: 'mfa-required' }
   | { status: 'auth-session' }
 
+/** How long after it started a session check is still shared with new requests. */
+export const SHARED_CHECK_MS = 2_000
+
 type AuthRecoveryDependencies<Session extends AuthRecoverySession> = {
   auth: AuthRecoveryPort<Session>
   transitionAuthenticatedContext: (
@@ -112,19 +115,33 @@ export function createAuthRecoveryCoordinator<
   }
 
   // Requests that start together share one session check, so a page of them waits for one round
-  // trip, not one each. Only while it is under way: the next request checks again. A 401 never
-  // joins it (`performRefreshAfterUnauthorized`), since it may have started before the refusal.
-  let snapshotFlight: { epoch: number; result: Promise<TokenSnapshotResult> } | null = null
-  const getTokenSnapshot = (): Promise<TokenSnapshotResult> => {
-    if (lifecycle === 'active' && snapshotFlight?.epoch === authEpoch) return snapshotFlight.result
+  // trip, not one each. Only a check that just started is joined: one the server never answers
+  // must not hold up later requests (Android sets no limit of its own on a request). A joined
+  // check that fails is asked again, since it may have been sent before the session was replaced.
+  // A 401 never joins one (`performRefreshAfterUnauthorized`): it may predate the refusal.
+  let snapshotFlight: { epoch: number; startedAt: number; result: Promise<TokenSnapshotResult> } | null = null
+  const startSnapshot = (): Promise<TokenSnapshotResult> => {
     const flight = {
       epoch: authEpoch,
+      startedAt: Date.now(),
       result: readTokenSnapshot().finally(() => {
         if (snapshotFlight === flight) snapshotFlight = null
       }),
     }
     snapshotFlight = flight
     return flight.result
+  }
+  const joinableSnapshot = () => {
+    if (lifecycle !== 'active' || snapshotFlight?.epoch !== authEpoch) return null
+    const age = Date.now() - snapshotFlight.startedAt
+    return age >= 0 && age < SHARED_CHECK_MS ? snapshotFlight.result : null
+  }
+  const getTokenSnapshot = async (): Promise<TokenSnapshotResult> => {
+    const joined = joinableSnapshot()
+    if (!joined) return startSnapshot()
+    const result = await joined
+    if (result.status === 'available') return result
+    return joinableSnapshot() ?? startSnapshot()
   }
 
   const transitionRevoked = async (): Promise<TrustedUnauthorizedRecoveryResult> => {

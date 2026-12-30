@@ -1,5 +1,6 @@
 import {
   createAuthRecoveryCoordinator,
+  SHARED_CHECK_MS,
   type AuthRecoveryPort,
 } from './auth-recovery'
 
@@ -71,12 +72,25 @@ describe('auth recovery coordinator', () => {
     expect(auth.getSession).toHaveBeenCalledTimes(2)
   })
 
-  it('checks again after a failed shared check', async () => {
+  it('does not hold later requests behind a check the server never answers', async () => {
+    const { auth, coordinator } = createHarness()
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000)
+    try {
+      jest.mocked(auth.getSession).mockReturnValueOnce(new Promise(() => undefined))
+      void coordinator.getTokenSnapshot()
+      now.mockReturnValue(1_000 + SHARED_CHECK_MS)
+      await expect(coordinator.getTokenSnapshot()).resolves.toMatchObject({ status: 'available' })
+    } finally {
+      now.mockRestore()
+    }
+  })
+
+  it('asks once more, together, when the check it joined failed', async () => {
     const { auth, coordinator } = createHarness()
     jest.mocked(auth.getSession).mockRejectedValueOnce(new Error('offline'))
-    await expect(Promise.all([coordinator.getTokenSnapshot(), coordinator.getTokenSnapshot()]))
-      .resolves.toEqual([{ status: 'unavailable' }, { status: 'unavailable' }])
-    await expect(coordinator.getTokenSnapshot()).resolves.toMatchObject({ status: 'available' })
+    const results = await Promise.all([1, 2, 3].map(() => coordinator.getTokenSnapshot()))
+    expect(results.map((result) => result.status)).toEqual(['unavailable', 'available', 'available'])
+    expect(auth.getSession).toHaveBeenCalledTimes(2)
   })
 
   it('never answers a refused request from a check that started before the refusal', async () => {
