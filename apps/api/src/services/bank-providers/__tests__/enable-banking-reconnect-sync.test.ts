@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 
+import { RequestContext } from '@mikro-orm/core';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -15,12 +16,13 @@ import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
+import accountService from '@service/account/account-initial-sync-account.service';
 import accountInitialSyncTransactionService, { type BankSyncTransaction, enableBankingTransactionIdFor, withStableIdOccurrences } from '@service/account/account-initial-sync-transaction.service';
 import type { EnableBankingClient } from '@service/enable-banking/enable-banking-client.service';
 import { createInitialEnableBankingAccounts } from '@service/enable-banking/enable-banking-initial-accounts.service';
 
 import { EnableBankingProvider } from '../enable-banking.provider';
-import type { BankConnectionRef } from '../types';
+import type { BankAccountsResult, BankConnectionRef } from '../types';
 
 /*
  * Renewing a bank consent starts a new Enable Banking session, and the bank gives every account a new
@@ -71,7 +73,7 @@ const cardFeed = (): RawRow[] => [
 ];
 
 describe('syncing an Enable Banking bank after a reconnect gave its accounts new uids', () => {
-  const db = useTestDatabase();
+  const db = useTestDatabase({ postgresUrl: process.env['TEST_POSTGRES_URL'] });
   /** What the stubbed bank answers per account `uid`. */
   let feeds: Record<string, RawRow[]> = {};
   const client = {
@@ -101,7 +103,7 @@ describe('syncing an Enable Banking bank after a reconnect gave its accounts new
     const enableBankingConnection = em.create(EnableBankingConnection, { accessValidUntil, appuserKey: household.appuser, aspspCountry: 'PT', aspspName: 'Test Bank', bankConnectionKey: connection, sessionId: `session-${sequence}`, state: `state-${sequence}`, status: EnableBankingConnectionStatus.LINKED, tenantKey: household.tenant }, { partial: true });
     await em.flush();
     await createInitialEnableBankingAccounts(em, enableBankingConnection, sessionAccounts);
-    return { connection, household };
+    return { connection, enableBankingConnection, household };
   }
 
   function refOf(bank: { connection: BankConnection; household: Household }): BankConnectionRef {
@@ -142,6 +144,69 @@ describe('syncing an Enable Banking bank after a reconnect gave its accounts new
 
   const checking = (uid: string) => ({ account_id: { iban: IBAN }, cash_account_type: 'CACC', currency: 'EUR', identification_hash: 'id-hash-checking', name: 'Checking', uid });
   const card = (uid: string) => ({ cash_account_type: 'CARD', currency: 'EUR', identification_hash: 'id-hash-card', name: 'Visa Classic', uid });
+
+  it.each(['checking-b', 'checking-a'])('keeps both pointers on the reconnect when the old sync lists the account before it moves to uid %s', async (uid) => {
+    const household = await seed();
+    const first = await link(household, [checking('checking-a'), card('card-a')]);
+    const { accountKey } = await db.em().findOneOrFail(Account, { accountId: 'checking-a' });
+    const read = () => db.em().findOneOrFail(Account, { accountKey });
+    const bank = new EnableBankingProvider({ clientFor: (connection) => ({
+      ...client,
+      getAccountBalances: () => Promise.resolve({ balances: [{ balance_amount: { amount: connection.sessionId === first.connection.externalId ? '10.00' : '42.00' }, balance_type: 'CLBD' }] }),
+    }) });
+    const refresh = (connection: BankConnectionRef) => RequestContext.create(db.orm.em, () => accountService.syncAccountsForRequisition({ connection }, { provider: bank }));
+
+    // The old session still serves the card. Commit the reconnect in a separate session after
+    // the provider read the old list, before the sync looks up the checking account by uid or IBAN.
+    let renewed!: Awaited<ReturnType<typeof link>>;
+    let listed!: BankAccountsResult;
+    const listing = vi.spyOn(bank, 'listAccounts');
+    listing.mockImplementationOnce(async (connection) => {
+      listed = await provider.listAccounts(connection);
+      renewed = await link(household, [checking(uid)]);
+      return listed;
+    });
+    const old = await refresh(refOf(first));
+    const pointers = {
+      accountId: uid,
+      bankConnectionKey: { bankConnectionKey: renewed.connection.bankConnectionKey },
+      enableBankingConnectionKey: { enableBankingConnectionKey: renewed.enableBankingConnection.enableBankingConnectionKey },
+    };
+    expect(await read()).toMatchObject(pointers);
+    expect(old).toMatchObject({ accountsCreated: 0, accountsFailed: 0, accountsTotal: 1, accountsUpdated: 1 });
+    expect((await db.em().findOneOrFail(Account, { accountId: 'card-a' })).balance).toBe(10);
+    expect(await refresh(refOf(renewed))).toMatchObject({ accountsCreated: 0, accountsUpdated: 1, status: 'completed' });
+    expect(await read()).toMatchObject({ ...pointers, balance: 42 });
+    // Replaying the old list after the move must not reclaim the account or replace its balance.
+    listing.mockResolvedValueOnce(listed);
+    expect(await refresh(refOf(first))).toMatchObject({ accountsCreated: 0, accountsFailed: 0, accountsTotal: 1, accountsUpdated: 1 });
+    expect(await read()).toMatchObject({ ...pointers, balance: 42 });
+    expect(await refresh(refOf(renewed))).toMatchObject({ accountsCreated: 0, accountsUpdated: 1, status: 'completed' });
+    expect(await read()).toMatchObject({ ...pointers, balance: 42 });
+  });
+
+  it.each(['list', 'balance'])('skips the last account when a reconnect retires its session during the %s request', async (during) => {
+    const household = await seed();
+    const first = await link(household, [checking('checking-a')]);
+    const original = await db.em().findOneOrFail(Account, { accountId: 'checking-a' });
+    const reconnect = () => link(household, [checking('checking-b')]);
+    const bank = new EnableBankingProvider({ clientFor: () => ({
+      ...client,
+      getAccountBalances: async () => {
+        if (during === 'balance') await reconnect();
+        return { balances: [{ balance_amount: { amount: '10.00' }, balance_type: 'CLBD' }] };
+      },
+    }) });
+    if (during === 'list') vi.spyOn(bank, 'listAccounts').mockImplementationOnce(async (connection) => {
+      const listed = await provider.listAccounts(connection);
+      await reconnect();
+      return listed;
+    });
+
+    const result = await accountService.syncAccountsForRequisition({ connection: refOf(first) }, { em: db.em(), provider: bank });
+    expect(result).toMatchObject({ accountsFailed: 0, accountsTotal: 0, status: 'completed' });
+    expect(await db.em().findOneOrFail(Account, { accountKey: original.accountKey })).toMatchObject({ accountId: 'checking-b', balance: original.balance });
+  });
 
   it('keeps one copy of every row, with or without an entry_reference, when a reconnect changes the uids', async () => {
     const household = await seed();

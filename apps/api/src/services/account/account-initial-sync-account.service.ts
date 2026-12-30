@@ -15,7 +15,7 @@ import type { BankConnectionRef, BankProvider, BankProviderBalance } from '@serv
 import { type AccountFailureReporter, type BankSyncRunErrorCode, captureAccountFailure } from '@service/bank-sync-run/bank-sync-run';
 import { reportableSyncError } from '@service/bank-sync-run/database-error';
 import { isProviderRejection, isRetryableBalanceFailure, type PhaseOutageCode, phaseOutageCodeOf, providerErrorInfoOf, type ProviderRateLimit, providerRateLimitOf, providerReportedCodeOf, sharedOutageCodeOf, skippableBalanceFailureCodeOf } from '@service/bank-sync-run/provider-failure';
-import { ACCOUNT_HOLDER_POPULATE, accountHolder, type AccountHolder, isOwnedBy, memberMaySync, rereadForSync } from '@service/bank-sync/account-holder';
+import { ACCOUNT_HOLDER_POPULATE, accountHolder, type AccountHolder, memberMaySync, rereadForSync } from '@service/bank-sync/account-holder';
 import { connectionHousehold } from '@service/bank-sync/connection-household';
 import { convertWithStatus, type FxConversion, rateScope } from '@service/currency/exchange-rate';
 import backgroundOperationService from '@service/operations/background-operation.service';
@@ -184,10 +184,9 @@ class AccountInitialSyncAccountService {
     const tenant = await connectionHousehold(em, connection, log);
     const household = { accountOwnerAppuserKey: tenant.appuserKey, tenantKey: tenant.tenantKey };
     const onConnection = { bankConnectionKey: connection.bankConnectionKey, deletedAt: undefined, tenantKey: tenant.tenantKey };
-    // The other members' accounts this connection serves (`account-standby.service.ts`), read before
-    // the provider lists them. One that has left the connection by the time its turn comes (its owner
-    // deleted it, or linked their bank again) is no part of this run, never an account to create.
-    const servedForOthers = new Set((await em.find(Account, onConnection)).filter((account) => !isOwnedBy(account, tenant)).map((account) => account.accountId));
+    // Remember the ids before the provider lists them. A reconnect can move even the connection
+    // owner's account to a new session and change its id. Never recreate it under the old id.
+    const servedAtStart = new Set((await em.find(Account, onConnection)).map((account) => account.accountId));
 
     const providerAccounts = await client.listAccounts(connection);
     const accountIds = providerAccounts.accounts.map((account) => account.externalId);
@@ -229,8 +228,7 @@ class AccountInitialSyncAccountService {
     const fulfilled: { accountId: string; created: boolean; institutionId: string }[] = [];
     const failedAccountIds: string[] = [];
     const heldByAnotherHouseholdAccountIds: string[] = [];
-    // Accounts that are no part of the run, neither synced nor failed: deleted by the person, or
-    // another member's that this connection no longer serves.
+    // Accounts deleted or no longer served by this connection count as neither synced nor failed.
     const skippedAccountIds: string[] = [];
     const takenAccountKeys = new Set<number>();
     const balanceUnavailableAccountIds: string[] = [];
@@ -260,9 +258,9 @@ class AccountInitialSyncAccountService {
       // carry one `accountId` here, listed once each: each is taken once.
       const linked = await em.findOne(Account, { accountId, ...onConnection, ...(takenAccountKeys.size > 0 ? { accountKey: { $nin: [...takenAccountKeys] } } : {}) }, { orderBy: { accountKey: 'asc' }, populate: ACCOUNT_HOLDER_POPULATE });
       if (linked) takenAccountKeys.add(linked.accountKey);
-      if (linked ? !await memberMaySync(em, linked, tenant) : servedForOthers.has(accountId)) {
+      if (linked ? !await memberMaySync(em, linked, tenant) : servedAtStart.has(accountId)) {
         skippedAccountIds.push(accountId);
-        log.info({ accountKey: linked?.accountKey, bankConnectionKey: connection.bankConnectionKey }, 'Account initial sync skipped another member\'s account that this connection no longer serves');
+        log.info({ accountKey: linked?.accountKey, bankConnectionKey: connection.bankConnectionKey }, 'Account initial sync skipped an account that this connection no longer serves');
         continue;
       }
       const existingDeleted = linked ? null : await em.findOne(Account, { accountId, ...household, deletedAt: { $ne: null } });
@@ -374,7 +372,11 @@ class AccountInitialSyncAccountService {
       // this member meanwhile. So an account already stored is read again under its lock, and written
       // only if it is still where this sync found it.
       const writeStored = (found: Account) => withAccountsLocked(em as unknown as SqlEntityManager, tenant.tenantKey.tenantKey, [found.accountKey], async (tx) => {
-        return await rereadForSync(tx, found, tenant) ? write(tx, found) : null;
+        if (!await rereadForSync(tx, found, tenant)) return null;
+        // A uid or IBAN lookup can already have found the account on its new session. A reconnect
+        // moves both pointers together. This sync would change just the bank connection.
+        if (found.enableBankingConnectionKey && found.bankConnectionKey && found.bankConnectionKey.bankConnectionKey !== connection.bankConnectionKey) return null;
+        return write(tx, found);
       });
       const wasExisting = Boolean(existingActive);
       // Created here only when this flush inserted it: on a unique conflict another sync made it.
