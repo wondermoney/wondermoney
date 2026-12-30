@@ -700,7 +700,7 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
   const currentCategory = categoryOptions.find((option) => option.value === (categoryKey ?? 0))?.label ?? row.categoryName ?? t('recurring.editor.noCategory')
   const errorFor = (field: Validation['field']) => (validation?.field === field ? validation.message : null)
   const amountRow = (label: string, value: string, onChange: (next: string) => void, field: Validation['field']) => (
-    <FormTextRow editable={!pending} error={errorFor(field)} inputMode="decimal" label={label} onChangeText={onChange} placeholder="0.00" value={value} />
+    <FormTextRow editable={!pending} error={errorFor(field)} inputMode="decimal" label={label} onChangeText={onChange} placeholder="0" value={value} />
   )
   // A flow inside the screen: the form bar's ✕ closes it, ✓ saves.
   return <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>

@@ -58,6 +58,18 @@ describe('FormBar', () => {
       expect(style.minHeight).toBeGreaterThanOrEqual(themeTokens.touchTarget.minimum)
     }
   })
+
+  it('gives the title half the row, so a long word in it stays whole', async () => {
+    const view = await renderLocalised(
+      <FormBar closeLabel="Schließen" onClose={jest.fn()} onSave={jest.fn()} saveLabel="Speichern" testID="bar" title="Vermögenswert hinzufügen" />,
+      'de',
+    )
+    const slot = StyleSheet.flatten(view.getByRole('header', { name: 'Vermögenswert hinzufügen' }).parent!.props.style)
+    const action = StyleSheet.flatten(view.getByRole('button', { name: 'Speichern' }).props.style)
+    expect(slot.flex / action.flex).toBe(2)
+    expect(slot.minWidth / action.minWidth).toBe(2)
+    for (const label of ['Abbrechen', 'Speichern']) expect(view.getByText(label).props.numberOfLines).toBe(1)
+  })
 })
 
 describe('FormRow', () => {

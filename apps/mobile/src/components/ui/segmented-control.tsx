@@ -68,6 +68,7 @@ export function SegmentedControl<T extends string>({
         onPress={() => onChange(option.value)}
         style={({ pressed }) => [
           styles.segment,
+          !scrollable && styles.segmentShrink,
           small && styles.segmentSmall,
           fill && styles.segmentFill,
           selected
@@ -90,7 +91,7 @@ export function SegmentedControl<T extends string>({
       <ScrollView
         accessibilityLabel={accessibilityLabel}
         accessibilityRole="tablist"
-        contentContainerStyle={[styles.track, small && styles.trackSmall, { backgroundColor: palette.muted }]}
+        contentContainerStyle={[styles.track, styles.trackScrollable, small && styles.trackSmall, { backgroundColor: palette.muted }]}
         horizontal
         showsHorizontalScrollIndicator={false}
         testID={testID}
@@ -119,10 +120,12 @@ const styles = StyleSheet.create({
   track: {
     flexDirection: 'row',
     alignItems: 'center',
+    maxWidth: '100%',
     minHeight: themeTokens.size.control,
     padding: themeTokens.spacing[1],
     borderRadius: themeTokens.radius.md,
   },
+  trackScrollable: { maxWidth: undefined },
   trackSmall: { minHeight: themeTokens.size.controlSmall, padding: 4 },
   segmentSmall: { minHeight: SEGMENT_HEIGHT_SMALL, paddingHorizontal: themeTokens.spacing[2] },
   segment: {
@@ -131,6 +134,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: themeTokens.spacing[3],
     borderRadius: themeTokens.radius.sm,
   },
+  // Long labels or large text: the segments narrow to the screen, so their text shrinks to fit.
+  segmentShrink: { flexShrink: 1 },
   segmentFill: { flex: 1, alignItems: 'center' },
   pressed: { opacity: 0.72 },
 })
