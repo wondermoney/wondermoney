@@ -43,7 +43,7 @@ do not test invitation delivery or submission.
 For the wizard flows, use one profile at a time. Run `create-account` before
 `first-expense`, and `create-portfolio` before `first-investment`. Keep the
 same workspace between each pair. The first account and portfolio keys are
-16 and 13 on desktop, 17 and 14 on phone. Start `budget-planning` from a reset
+11 and 13 on desktop, 12 and 14 on phone. Start `budget-planning` from a reset
 fixture. The private template reserves these keys by skipping unused sequence
 values. If the seed already used a required key, preparation stops. Check the
 seed and matching Atlas paths before retrying.

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { parse } from 'yaml'
 import { databaseEnv } from './database.mjs'
 import { fixtureNames, fixtureRuntimeEnv, fixtureStorage, prepareFixture, warmupStorage } from './fixtures.mjs'
 import { fixtures, moneyPlan } from './fixtures/plan.mjs'
@@ -59,11 +60,9 @@ test('reserved keys match the actual web deep links, including both first-save s
     const { accountKey, portfolioKey } = fixtures[name]
     const path =
       journey === 'first-investment' ? '/en/portfolio/' + portfolioKey : '/en/accounts/' + accountKey
-    const source = readFileSync(new URL('../../' + flow, import.meta.url), 'utf8')
-    assert.ok(
-      source.split('\n').some((line) => line.trim() === 'open: ' + path),
-      flow,
-    )
+    const { steps } = parse(readFileSync(new URL('../../' + flow, import.meta.url), 'utf8'))
+    const paths = steps.map((step) => step.open).filter(Boolean)
+    assert.ok(paths.includes(path), `${flow} opens ${paths.join(', ')} but ${name} reserves ${path}`)
     checked.add(name)
   }
   assert.deepEqual([...checked].sort(), [
