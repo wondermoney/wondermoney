@@ -27,12 +27,18 @@ import {
 } from "@/components/ui/Select";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
-import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
+import {
+  getReachedRuleLimit,
+  isDemoReadOnlyError,
+  isHouseholdReadOnlyError,
+} from "@/lib/api/errors";
 import {
   importRules,
+  MAX_RULES_PER_HOUSEHOLD,
   type RuleImportMode,
   useImportRules,
 } from "@/lib/api/rule/useRules";
+import { rulesImportRefusal } from "@/lib/rules/rules-import-refusal";
 
 /** Mirrors the API's limit, so an oversized file is refused before it is sent. */
 export const MAX_RULES_FILE_BYTES = 1024 * 1024;
@@ -56,10 +62,13 @@ export function ImportRulesDialog({
   open,
   onOpenChange,
   onImported,
+  ruleCount,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onImported: () => void;
+  /** How many rules the household has, so the review can tell when a file takes it past its limit. */
+  ruleCount: number;
 }) {
   const t = useTranslations("rules.import");
   const tRoot = useTranslations();
@@ -101,11 +110,31 @@ export function ImportRulesDialog({
 
   const plan = dryRun.isSuccess ? dryRun.data : null;
   const planning = dryRun.isFetching;
+  const refusalText = (cause: unknown) => {
+    const refusal = rulesImportRefusal(cause);
+    return refusal ? t(refusal.key, refusal.values) : undefined;
+  };
+  const reviewErrorText = (cause: unknown) => {
+    if (isDemoReadOnlyError(cause)) return tRoot("demo-read-only-description");
+    if (isHouseholdReadOnlyError(cause))
+      return tRoot("household.readOnly.description");
+    return refusalText(cause) ?? t("review-error");
+  };
+  // Replacing drops the rules already here, so deleting some would not help.
+  const limitText = (max: number) =>
+    t(mode === "replace" ? "limit-reached-replace" : "limit-reached", { max });
+  const pastLimit =
+    plan !== null &&
+    plan.creates.length > 0 &&
+    (mode === "replace" ? 0 : ruleCount) + plan.creates.length >
+      MAX_RULES_PER_HOUSEHOLD;
   const error =
     fileError ??
     (dryRun.error
-      ? (getApiErrorMessage(dryRun.error) ?? t("review-error"))
-      : null);
+      ? reviewErrorText(dryRun.error)
+      : pastLimit
+        ? limitText(MAX_RULES_PER_HOUSEHOLD)
+        : null);
 
   const reset = () => {
     fileRead.current += 1;
@@ -138,7 +167,10 @@ export function ImportRulesDialog({
     }
     try {
       const value: unknown = JSON.parse(await readFileText(selected));
-      if (read === fileRead.current) setFile({ name: selected.name, value });
+      if (read !== fileRead.current) return;
+      if (value !== null && typeof value === "object" && !Array.isArray(value))
+        setFile({ name: selected.name, value });
+      else setFileError(t("file-invalid"));
     } catch {
       if (read === fileRead.current) setFileError(t("file-invalid"));
     }
@@ -149,6 +181,7 @@ export function ImportRulesDialog({
     plan !== null &&
     !planning &&
     plan.creates.length > 0 &&
+    !pastLimit &&
     !committing;
 
   const onConfirm = async (): Promise<void> => {
@@ -174,7 +207,12 @@ export function ImportRulesDialog({
         });
         return;
       }
-      toast.error(t("error"), { description: getApiErrorMessage(cause) });
+      // `HouseholdReadOnlyNotifier` explains it.
+      if (isHouseholdReadOnlyError(cause)) return;
+      const max = getReachedRuleLimit(cause);
+      toast.error(t("error"), {
+        description: max ? limitText(max) : refusalText(cause),
+      });
     } finally {
       commitInFlight.current = false;
       setCommitting(false);
@@ -222,7 +260,11 @@ export function ImportRulesDialog({
           </div>
 
           {mode === "replace" && plan ? (
-            <Text role="alert" className="text-warning-text text-sm">
+            <Text
+              as="p"
+              role="alert"
+              className="text-warning-text text-sm"
+            >
               {t("replace-warning", { count: plan.removed })}
             </Text>
           ) : null}
@@ -235,7 +277,11 @@ export function ImportRulesDialog({
           ) : null}
 
           {error ? (
-            <Text role="alert" className="text-destructive-text text-sm">
+            <Text
+              as="p"
+              role="alert"
+              className="text-destructive-text text-sm"
+            >
               {error}
             </Text>
           ) : null}

@@ -33,6 +33,7 @@
       "unavailable": "Category not available"
     },
     "installed": "{count, plural, =0 {No rules added} one {# rule added} other {# rules added}}",
-    "install-error": "The rules could not be added."
+    "install-error": "The rules could not be added.",
+    "limit-reached": "A household can have up to {max, number} rules. Delete some, then try again."
   }
 }

@@ -14,8 +14,10 @@ import { Appuser, SupportedLanguages } from '@entity/Appuser';
 import { Category } from '@entity/Category';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { EnableBankingCredential } from '@entity/EnableBankingCredential';
-import { Rule } from '@entity/Rule';
+import { Rule, RuleMatchMode } from '@entity/Rule';
 import ruleRoutes from '@route/rule';
+import { RULE_DEFINITION_VERSION } from '@service/rules/rule-schema';
+import { MAX_RULES_PER_HOUSEHOLD } from '@service/rules/rule.service';
 
 /*
  * Locale rule presets: a household can see everything a preset would add before adding it, and
@@ -129,6 +131,22 @@ describe('rule presets', () => {
     expect(names.filter((name) => name === 'Continente')).toHaveLength(1);
     expect(result.skipped).toEqual(['Continente']);
     expect(names.slice(1)).toEqual(result.created);
+  });
+
+  it('refuses a preset that takes the household past its rule limit, with the limit, and adds none of it', async () => {
+    await seedSystemCategories();
+    const household = await seedHousehold(db.em());
+    const em = db.em();
+    for (let position = 0; position < MAX_RULES_PER_HOUSEHOLD; position++) {
+      em.create(Rule, { actions: [{ type: 'hide' }], active: true, conditions: [{ field: 'merchant', operator: 'contains', value: 'x' }], match: RuleMatchMode.ALL, name: `Rule ${position}`, position, stopProcessing: false, tenantKey: household.tenant, version: RULE_DEFINITION_VERSION }, { partial: true });
+    }
+    await em.flush();
+
+    const response = await rules.as(household.appuser).post('/v1/rule/presets/pt-PT/install');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({ code: 'rule_limit_reached', details: { max: String(MAX_RULES_PER_HOUSEHOLD) } });
+    expect(await liveRules(household)).toHaveLength(MAX_RULES_PER_HOUSEHOLD);
   });
 
   it('previews exactly what installing creates, and writes nothing', async () => {

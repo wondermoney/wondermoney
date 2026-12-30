@@ -26,7 +26,11 @@ import {
 } from "@/components/ui/Select";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
-import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
+import {
+  getReachedRuleLimit,
+  isDemoReadOnlyError,
+  isHouseholdReadOnlyError,
+} from "@/lib/api/errors";
 import {
   type RulePresetInstallResult,
   type RulePresetSummary,
@@ -89,7 +93,12 @@ export function RulePresetDialog({
         });
         return;
       }
-      toast.error(getApiErrorMessage(error) ?? t("install-error"));
+      // `HouseholdReadOnlyNotifier` explains it.
+      if (isHouseholdReadOnlyError(error)) return;
+      const max = getReachedRuleLimit(error);
+      toast.error(t("install-error"), {
+        description: max ? t("limit-reached", { max }) : undefined,
+      });
     }
   };
 

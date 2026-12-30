@@ -33,6 +33,7 @@
       "unavailable": "Categoría no disponible"
     },
     "installed": "{count, plural, =0 {No se añadió ninguna regla} one {# regla añadida} other {# reglas añadidas}}",
-    "install-error": "No se pudieron añadir las reglas."
+    "install-error": "No se pudieron añadir las reglas.",
+    "limit-reached": "Un hogar puede tener hasta {max, number} reglas. Elimina algunas y vuelve a intentarlo."
   }
 }

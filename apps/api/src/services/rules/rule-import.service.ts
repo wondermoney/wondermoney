@@ -9,7 +9,7 @@ import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { writableAccountWhere } from '@service/account/account-access';
 import { findMerchantsNotListed } from '@service/transaction/merchant-visibility';
 import { getRef } from '@utils/em-helpers';
-import { BadRequestError } from '@utils/errors';
+import { BadRequestError, ERROR_CODE } from '@utils/errors';
 
 import {
   type CategoryReference,
@@ -169,35 +169,40 @@ export async function importRules(em: EntityManager, actor: Actor, file: unknown
   });
 }
 
+const notAnExport = (message: string) => new BadRequestError(message, ERROR_CODE.RULE_FILE_INVALID);
+const fileTooLarge = () => new BadRequestError('The file is larger than 1 MB', ERROR_CODE.RULE_FILE_TOO_LARGE);
+/** `index` is the rule's place in the file, from 0; `details.position` counts from 1, as a person does. */
+const invalidRule = (index: number, message: string) => new BadRequestError(message, ERROR_CODE.RULE_FILE_RULE_INVALID, { position: String(index + 1) });
+
 /** Validate the uploaded file, with errors a person can act on. */
 export function parseImportFile(file: unknown): RulesExportFile {
   let raw = file;
 
   if (typeof raw === 'string') {
-    if (Buffer.byteLength(raw, 'utf8') > MAX_IMPORT_BYTES) throw new BadRequestError('The file is larger than 1 MB');
+    if (Buffer.byteLength(raw, 'utf8') > MAX_IMPORT_BYTES) throw fileTooLarge();
     try {
       raw = JSON.parse(raw);
     } catch {
-      throw new BadRequestError('The file is not valid JSON');
+      throw notAnExport('The file is not valid JSON');
     }
   }
 
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new BadRequestError('The file is not a WonderMoney rules export');
+    throw notAnExport('The file is not a WonderMoney rules export');
   }
 
   if (Buffer.byteLength(JSON.stringify(raw), 'utf8') > MAX_IMPORT_BYTES) {
-    throw new BadRequestError('The file is larger than 1 MB');
+    throw fileTooLarge();
   }
 
   const candidate = raw as Record<string, unknown>;
-  if (candidate['format'] !== RULE_EXPORT_FORMAT) throw new BadRequestError('The file is not a WonderMoney rules export');
+  if (candidate['format'] !== RULE_EXPORT_FORMAT) throw notAnExport('The file is not a WonderMoney rules export');
   if (candidate['version'] !== RULE_EXPORT_VERSION) {
-    throw new BadRequestError(`Unsupported rules export version: ${String(candidate['version'])}`);
+    throw new BadRequestError(`Unsupported rules export version: ${String(candidate['version'])}`, ERROR_CODE.RULE_FILE_VERSION_UNSUPPORTED);
   }
-  if (!Array.isArray(candidate['rules'])) throw new BadRequestError('The file has no rules list');
+  if (!Array.isArray(candidate['rules'])) throw notAnExport('The file has no rules list');
   if (candidate['rules'].length > MAX_IMPORT_RULES) {
-    throw new BadRequestError(`The file has more than ${MAX_IMPORT_RULES} rules`);
+    throw new BadRequestError(`The file has more than ${MAX_IMPORT_RULES} rules`, ERROR_CODE.RULE_FILE_TOO_MANY_RULES, { max: String(MAX_IMPORT_RULES) });
   }
 
   const parsed = rulesExportFileSchema.safeParse(raw);
@@ -206,7 +211,9 @@ export function parseImportFile(file: unknown): RulesExportFile {
       .slice(0, 3)
       .map((issue) => `${issue.path.length > 0 ? issue.path.join('.') : 'file'}: ${issue.message}`)
       .join('; ');
-    throw new BadRequestError(`Invalid rules file: ${details}`);
+    const message = `Invalid rules file: ${details}`;
+    const index = parsed.error.issues.map(({ path: [list, position] }) => (list === 'rules' ? position : undefined)).find((position) => typeof position === 'number');
+    throw index === undefined ? notAnExport(message) : invalidRule(index, message);
   }
   return parsed.data;
 }
@@ -251,7 +258,7 @@ function planImport(rules: ExportedRule[], lookups: Lookups, options: { createMi
   const categoriesToCreate = new Map<string, string>();
   const seenNames = new Set(options.existingNames);
 
-  for (const rule of rules) {
+  for (const [index, rule] of rules.entries()) {
     const key = normalize(rule.name);
     if (seenNames.has(key)) {
       duplicates.push({ name: rule.name });
@@ -259,7 +266,7 @@ function planImport(rules: ExportedRule[], lookups: Lookups, options: { createMi
     }
     seenNames.add(key);
 
-    const resolution = resolveRule(rule, lookups, options.createMissingCategories);
+    const resolution = resolveRule(rule, index, lookups, options.createMissingCategories);
     for (const name of resolution.missingCategories) {
       const categoryName = normalize(name);
       if (!categoriesToCreate.has(categoryName)) categoriesToCreate.set(categoryName, name);
@@ -291,7 +298,7 @@ function resolveCategory(reference: CategoryReference, lookups: Lookups): Catego
   return { kind: 'missing', name: reference.name };
 }
 
-function resolveRule(rule: ExportedRule, lookups: Lookups, createMissingCategories: boolean): RuleResolution {
+function resolveRule(rule: ExportedRule, index: number, lookups: Lookups, createMissingCategories: boolean): RuleResolution {
   const unresolved: RuleImportUnresolved[] = [];
   const missingCategories = new Set<string>();
   let blockedByOther = false;
@@ -393,7 +400,7 @@ function resolveRule(rule: ExportedRule, lookups: Lookups, createMissingCategori
   }
 
   if (conditions.length === 0 || actions.length === 0) {
-    if (unresolved.length === 0) throw new BadRequestError(`Rule "${rule.name}" has no conditions or actions left after resolving its references`);
+    if (unresolved.length === 0) throw invalidRule(index, `Rule "${rule.name}" has no conditions or actions left after resolving its references`);
     return { kind: 'skip', missingCategories: [], unresolved };
   }
   if (hardUnresolved) return { kind: 'skip', missingCategories: blockedByOther ? [] : [...missingCategories], unresolved };
@@ -405,7 +412,7 @@ function resolveRule(rule: ExportedRule, lookups: Lookups, createMissingCategori
   const parsedMatch = ruleMatchSchema.safeParse(rule.match);
   if (!parsedConditions.success || !parsedActions.success || !parsedMatch.success) {
     const issues = [parsedConditions, parsedActions, parsedMatch].flatMap((parsed) => (parsed.success ? [] : parsed.error.issues.map((issue) => issue.message)));
-    throw new BadRequestError(`Rule "${rule.name}" is not a valid rule: ${[...new Set(issues)].slice(0, 3).join('; ')}`);
+    throw invalidRule(index, `Rule "${rule.name}" is not a valid rule: ${[...new Set(issues)].slice(0, 3).join('; ')}`);
   }
 
   return {
