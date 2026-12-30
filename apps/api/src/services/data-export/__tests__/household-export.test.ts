@@ -474,6 +474,38 @@ describe('household export', () => {
     expect(partners.data['merchant-categories']).toEqual([]);
   });
 
+  /*
+   * The merchant list leaves out a merchant used only on a deleted account; the export does not. The
+   * learned categories and rules in it go on naming such a merchant, and a restore needs it to keep them.
+   */
+  it('names every merchant its transactions, learned categories and rules use, deleted accounts\' included', async () => {
+    const em = db.em();
+    const owner = await seedHousehold(em);
+    const partner = await addPartner(em, owner);
+    const doomed = await addAccount(em, owner);
+    const spent = await addMerchant(em, owner, 'Bakery');
+    const learned = await addMerchant(em, owner, 'Learned Gym');
+    const ruled = await addMerchant(em, owner, 'Ruled Gym');
+    const unnamed = await addMerchant(em, owner, 'Unnamed Gym');
+    await addTransaction(em, owner, { amount: -9, date: new Date('2026-07-10T12:00:00Z'), merchant: spent, status: 'BOOKED' });
+    for (const merchant of [learned, ruled, unnamed]) await addTransaction(em, owner, { account: doomed, amount: -30, date: new Date('2026-07-10T12:00:00Z'), merchant, status: 'BOOKED' });
+    em.create(AppuserMerchantCategory, { appuserKey: owner.appuser, categoryKey: await addCategory(em, owner, 'Sports'), source: Source.MANUAL, transactionMerchantKey: learned }, { partial: true });
+    em.create(Rule, { actions: [{ merchantId: ruled.transactionMerchantKey, type: 'set_merchant' }], conditions: [{ field: 'description', operator: 'contains', source: 'cleaned', value: 'gym' }], name: 'Gym', position: 0, tenantKey: owner.tenant }, { partial: true });
+    doomed.deletedAt = new Date();
+    await em.flush();
+
+    const { data } = await exportFor(scopeOf(owner));
+    const partners = await exportFor(scopeOf(owner, partner));
+
+    const nameOf = new Map(data['merchants']!.map((row) => [row['id'], row['name']]));
+    expect([...nameOf.values()].sort()).toEqual(['Bakery', 'Learned Gym', 'Ruled Gym']);
+    expect(data['transactions']!.map((row) => nameOf.get(row['merchantId']))).toEqual(['Bakery']);
+    expect(data['merchant-categories']!.map((row) => nameOf.get(row['merchantId']))).toEqual(['Learned Gym']);
+    expect(data['rules']!.flatMap((row) => row['actions'] as { merchantId: number }[]).map((action) => nameOf.get(action.merchantId))).toEqual(['Ruled Gym']);
+    // The learned category is the owner's own; the rule is the household's.
+    expect(partners.data['merchants']!.map((row) => row['name']).sort()).toEqual(['Bakery', 'Ruled Gym']);
+  });
+
   it('refuses a member of another household', async () => {
     const { neighbour, owner } = await households();
 
