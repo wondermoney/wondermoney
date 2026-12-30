@@ -431,11 +431,11 @@ describe('bank key lapse rescue email rendering', () => {
     return { links, message, unsubscribeFor };
   }
 
-  it.each(Object.values(SupportedLanguages))('keeps the entire general tip identical to first-account help in %s', async (language) => {
-    const recipient = { ...input, emailVerified: false, firstName: 'PrivateName', language };
+  it.each(Object.values(SupportedLanguages).flatMap((language) => [
+    { importAvailable: true, language }, { importAvailable: false, language },
+  ]))('keeps the entire general tip identical to first-account help in $language (imports: $importAvailable)', async ({ importAvailable, language }) => {
+    const recipient = { ...input, emailVerified: false, firstName: 'PrivateName', importAvailable, language };
     const { message } = await send(recipient);
-    const noStorage = await send({ ...recipient, importAvailable: false });
-    expect(noStorage.message).toEqual(message);
     await sendActivationNudgeEmail({ ...recipient, variant: { kind: 'first_account' } }, () => unsubscribe);
     const tip = vi.mocked(sendRenderedEmail).mock.lastCall?.[0];
     expect(message).toEqual({ ...tip, idempotencyKey: message.idempotencyKey });

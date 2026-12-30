@@ -799,6 +799,19 @@ describe('the activation nudge email', () => {
     expect(message.html).toMatch(/href="[^"]*\/pt\?bankKeyStep=resume&amp;utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=activation_bank_key_waiting"/);
     expect(message.html).not.toContain('start=manual');
     expect(message.text).toContain('5 de dezembro de 2026');
+    // The import comes second, after the button to the setup.
+    expect(message.html).toMatch(/bankKeyStep=resume[\s\S]*href="[^"]*\/pt\?start=import&amp;utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=activation_bank_key_waiting"/);
+  });
+
+  it('offers no import beside the waiting key when the server cannot import files', async () => {
+    vi.mocked(sendRenderedEmail).mockResolvedValue({ providerMessageIds: ['m'], type: 'accepted' });
+
+    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', emailVerified: true, importAvailable: false, language: SupportedLanguages.EN, variant: { keyExpiresAt: new Date('2026-12-05T09:30:00.000Z'), kind: 'bank_key_waiting' } }, () => unsubscribe);
+
+    const message = lastMessage();
+    expect(message.html).toContain('bankKeyStep=resume');
+    expect(message.html).not.toContain('start=import');
+    expect(message.text).not.toContain('import a statement');
   });
 
   it('links a confirmed recipient directly to add or import in the empty account, with the same unsubscribe', async () => {

@@ -32,6 +32,8 @@ type LifecycleEmail = (
   | { campaign: 'quiet_check_in' }
   | {
     campaign: LifecycleTipEmailProps['campaign'];
+    /** Whether the server can import files: the general tip for getting started then names the import. */
+    importAvailable?: boolean;
     renderDetailed: (home: string, shared: LifecycleProps) => Promise<RenderedEmail>;
   }
 ) & {
@@ -85,6 +87,7 @@ export async function sendLifecycleEmail(
       ...shared,
       campaign: email.campaign,
       ctaUrl: reminder ? `${home}/accounts` : email.campaign === 'while_away' ? `${home}/accounts/transactions` : home,
+      importAvailable: email.importAvailable,
     });
   }
   return sendRenderedEmail({
