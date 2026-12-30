@@ -28,6 +28,8 @@ evidence in a private directory outside the repository. Clean up after failures 
    full gallery group the platforms by screen with a light/dark toggle, findings and a
    summary by severity. Only publish or replace a gallery when explicitly requested.
 
+Any other account you create follows the `test-accounts` skill.
+
 ## Store screenshots
 
 The App Store and Google Play set (issue #795) is a different run: raw mobile screens for a

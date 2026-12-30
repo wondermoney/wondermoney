@@ -31,6 +31,7 @@ hold the commands. This skill is the order, the gates and the report.
    (`gh run view <id> --log-failed`); the remaining steps wait.
 
 5. **After.** Work through "After the deploy": each check, each one-off script. Tick the boxes.
+   A check that needs an account follows the `test-accounts` skill.
 
 6. **Tag and notes** (`CONTRIBUTING.md`, "Release notes", steps 2 to 5): create the draft with
    `--generate-notes --notes-start-tag <previous tag>`, then replace its body with an

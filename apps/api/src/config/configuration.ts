@@ -36,6 +36,7 @@ import { z } from 'zod';
 import { CRYPTO_EXPLORER_ENV, isCryptoExplorerUrl } from './crypto-explorers';
 import { databaseUrlProblem, parseDatabaseUrl } from './database-target';
 import { defaultBrowserOrigins, resolveAppUrl } from './instance-urls';
+import { isInternalEmailList } from './internal-account';
 import { loadDotenv } from './load-dotenv';
 import { parseMarketDataProviders } from './market-data-providers';
 import { isMerchantLogoTemplate } from './merchant-logo-template';
@@ -311,6 +312,10 @@ const apiSchema = sharedSchema.extend({
 });
 
 const workerSchema = sharedSchema.extend({
+  // The team's own accounts, marked in product analytics (`internal-account.ts`).
+  ANALYTICS_INTERNAL_EMAILS: z.string().trim()
+    .refine(isInternalEmailList, 'ANALYTICS_INTERNAL_EMAILS must be addresses or @domains separated by commas, such as ana@example.com,@example.org')
+    .optional(),
   // Minimum hours between unattended bank syncs per connection
   // (`services/account/account-auto-sync-scheduler.service.ts`). PSD2 lets a bank cap
   // unattended access at four calls a day per account, so 6 or more keeps one app inside it.

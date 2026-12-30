@@ -178,6 +178,8 @@ config:
   NEXT_PUBLIC_GTM_ID: ""
   NEXT_PUBLIC_POSTHOG_KEY: ""
   ANALYTICS_OUTBOX_MODE: ""
+  # Your team's addresses or @domains, separated by commas, marked as `internal` in those events.
+  ANALYTICS_INTERNAL_EMAILS: ""
 
   # ─── Monitoring (optional) ───────────────────────────────────────────────────
   HEALTH_MAX_JOB_AGE_MINUTES: ""

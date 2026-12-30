@@ -69,6 +69,11 @@ events WonderMoney never sent; they are kept for their history and nothing new l
 - **Weeks start on Monday**, in the project's timezone; `user_active` is once per UTC day and
   client (from #785; before it, once per UTC day from whichever client came first, so the API
   almost never showed). Count people with `count(DISTINCT distinct_id)`, never events.
+- **Test and team accounts.** Server events set the person property `internal` for test accounts and
+  the team's own (`apps/api/src/config/internal-account.ts`). The project's test-user filter leaves
+  them out through a cohort of `internal = true`: a cohort reads the person as they are now, so it
+  also covers what the apps sent before the first server event. A SQL insight has no such filter
+  unless it adds one.
 - **Tags.** From #785 every event carries `app` (`wondermoney`), `surface` (`landing`, `docs`,
   `web`, `mobile`, `server`) and `environment` (`production`, `staging`, `development`). Filter
   on `properties.app = 'wondermoney'` and `properties.environment = 'production'` instead of
