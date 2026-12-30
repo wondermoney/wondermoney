@@ -151,7 +151,7 @@ const config: ExpoConfig = {
   android: {
     package: 'money.wonder.app',
     adaptiveIcon: {
-      backgroundColor: '#845EC2',
+      backgroundColor: '#6044b5',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',

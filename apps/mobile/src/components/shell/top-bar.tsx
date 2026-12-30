@@ -66,11 +66,10 @@ export function TopBar({ person, tools, pathname, onNavigateSection, onPressLogo
           style={({ pressed }) => [styles.logoTarget, pressed && styles.pressed]}
           testID="app-top-bar-logo"
         >
-          {/* Match web's themed Logo with Image fill in the 96 × 32 top-bar slot.
-              Contain would inset both sides by 4pt and break the left gutter. */}
+          {/* Web's themed Logo: 32 tall at the left gutter, at the wordmark's own proportions. */}
           <Image
             accessible={false}
-            resizeMode="stretch"
+            resizeMode="contain"
             source={
               dark
                 ? require('@/assets/images/wondermoney-logo-dark.png')
@@ -265,7 +264,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: themeTokens.layout.screenPadding,
   },
   logoTarget: { height: themeTokens.touchTarget.minimum, justifyContent: 'center' },
-  logo: { width: 96, height: 32 },
+  // The wordmark is 2884 by 1059.
+  logo: { width: 32 * (2884 / 1059), height: 32 },
   trigger: {
     height: themeTokens.touchTarget.minimum,
     width: themeTokens.touchTarget.minimum,

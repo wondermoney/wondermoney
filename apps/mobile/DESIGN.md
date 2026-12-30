@@ -146,7 +146,7 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   with an extra outline on focus. In a clipped form group, `rowFocus` draws the focus
   indication inside the row. Both preserve the value's position and error colour.
 - **Header and navigation.** Use the same 56pt header on every browsing screen, with the
-  96 × 32 wordmark linking home, search, amount visibility and avatar in that order. Section
+  87 × 32 wordmark linking home, search, amount visibility and avatar in that order. Section
   tabs sit below it with a 44pt row, 24pt gap and a 2pt active underline. On detail pages,
   use a back link to the parent in place of tabs. Keep the 64pt bottom bar with Home, Accounts,
   Budgets, Portfolio and More. More opens a full page. Keep the parent selected on details.
