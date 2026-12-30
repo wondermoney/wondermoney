@@ -24,12 +24,14 @@ import pt from "../../messages/pt/reports.json";
 import { CashflowReport } from "./reports/CashflowReport";
 
 const state = vi.hoisted(() => ({
+  track: vi.fn(),
   viewer: 2,
   demo: false,
   fetching: false,
   placeholder: false,
   filters: {} as ReportFilters,
 }));
+vi.mock("@/lib/analytics/track", () => ({ track: state.track }));
 vi.mock("@/components/activation/McpDiscoveryCard", () => ({
   McpDiscoveryCard: () => <a href="#settings">Connect AI</a>,
 }));
@@ -117,7 +119,16 @@ function report(locale: keyof typeof locales = "en") {
   );
 }
 
+let intersect: (visible: boolean) => void;
 beforeEach(() => {
+  state.track.mockClear();
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(callback: (entries: object[]) => void) {
+      intersect = (visible) => callback([{ isIntersecting: visible, intersectionRatio: visible ? 1 : 0 }]);
+    }
+    observe() {}
+    disconnect() {}
+  });
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2027, 0, 1, 0, 15));
   history.replaceState(
@@ -134,6 +145,7 @@ afterEach(() => {
   state.viewer = 2;
   state.demo = state.fetching = state.placeholder = false;
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 test("Reports offers AI connections only after the monthly review clears", () => {
@@ -163,6 +175,10 @@ test("a viewer opens December cash flow with the same filters and sees just that
     /£705\.00.*£212\.00.*lower.*November 2026/,
   );
   const original = state.filters;
+  intersect(false);
+  assert.equal(state.track.mock.calls.length, 0);
+  intersect(true);
+  intersect(true);
   fireEvent.click(screen.getByRole("button", { name: "View monthly report" }));
   view.rerender(report());
   assert.deepEqual(state.filters, {
@@ -174,6 +190,13 @@ test("a viewer opens December cash flow with the same filters and sees just that
   assert.equal(document.activeElement, screen.getByTestId("cashflow-report"));
   assert.match(screen.getByTestId("cashflow-report").textContent!, /£493\.00/);
   assert.equal(screen.queryByRole("region", { name: /December 2026/ }), null);
+  intersect(false);
+  assert.equal(state.track.mock.calls.length, 2);
+  intersect(true);
+  intersect(true);
+  assert.deepEqual(state.track.mock.calls, ["shown", "clicked", "completed"].map(action => [
+    "in_app_nudge_interacted", { action, nudge: "monthly_review" },
+  ]));
 });
 
 test("dismissal survives reopening only in the same scope and stores no totals", () => {
@@ -184,6 +207,7 @@ test("dismissal survives reopening only in the same scope and stores no totals",
   view.unmount();
   const next = render(report());
   assert.equal(screen.queryByText(/Monthly review/), null);
+  assert.deepEqual(state.track.mock.calls.map(([, event]) => event.action), ["shown", "dismissed"]);
   assert.match(localStorage.getItem(localStorage.key(0)!)!, /^\d+$/);
   state.viewer = 1;
   next.rerender(report());
@@ -224,3 +248,19 @@ for (const locale of Object.keys(locales) as (keyof typeof locales)[]) {
     assert.ok(screen.getByRole("button", { name: text.dismiss }));
   });
 }
+
+test.each(["masked", "viewer", "background", "direct", "placeholder"])(
+  "opening the month cannot complete a different or unavailable visit (%s)", reason => {
+    const view = render(report());
+    fireEvent.click(screen.getByRole("button", { name: "View monthly report" }));
+    if (reason === "masked") act(() => writePrivacyMode(true));
+    if (reason === "viewer") state.viewer = 1;
+    if (reason === "background") window.dispatchEvent(new Event("pagehide"));
+    if (reason === "direct") view.unmount();
+    if (reason === "placeholder") state.placeholder = true;
+    if (reason === "direct") render(report());
+    else view.rerender(report());
+    intersect(true);
+    assert.deepEqual(state.track.mock.calls.map(([, event]) => event.action), ["shown", "clicked"]);
+  },
+);

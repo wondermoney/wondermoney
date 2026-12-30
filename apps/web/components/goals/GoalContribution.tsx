@@ -9,10 +9,11 @@ import {
   stillCurrent,
 } from "@wondermoney/shared/goal-contribution";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
 import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
+import { usePlanningReview } from "@/lib/analytics/use-planning-review";
 import useAccounts from "@/lib/api/account/useAccounts";
 import type { GetGoalsResponse } from "@/lib/api/goals/types";
 import useAvailableToAssign from "@/lib/api/goals/useAvailableToAssign";
@@ -55,7 +56,11 @@ function Review({
 }) {
   const t = useTranslations("goals.contribution");
   const locale = useLocale();
-  const [preview, setPreview] = useState<Contribution | null>(null);
+  const [editor, setEditor] = useState<{
+    offer: Contribution;
+    assigned: () => void;
+  } | null>(null);
+  const preview = editor?.offer;
   const { isDismissed, dismiss } = useDismissibleActivation(
     scope,
     32 * 86400000,
@@ -72,14 +77,34 @@ function Review({
     accounts.data?.currencyCode,
     currencyDecimals,
   );
-  if (isDismissed || accounts.isError || capacity.isError || !offer)
-    return null;
-  if (
+  const waiting =
     !preview &&
     (!capacity.isFetchedAfterMount ||
-      [profile, household, accounts, goals, capacity].some((q) => q.isFetching))
-  )
-    return null;
+      [profile, household, accounts, goals, capacity].some(
+        (q) => q.isFetching,
+      ));
+  const visible =
+    !isDismissed && !accounts.isError && !capacity.isError && !waiting;
+  const { card, review } = usePlanningReview(
+    "goal_contribution",
+    visible && !!offer && !goals.isError,
+    !!preview,
+  );
+  const owner = household.data?.members.find(
+    (member) => member.role === "owner",
+  )?.appuserKey;
+  useLayoutEffect(
+    () => review.cancel,
+    [
+      review,
+      owner,
+      household.data?.viewerAppuserKey,
+      offer?.goalKey,
+      offer?.currencyCode,
+      locale,
+    ],
+  );
+  if (!visible || !offer) return null;
 
   const recheck = async (before: Contribution) => {
     const [list, balance, person] = await Promise.all([
@@ -105,7 +130,7 @@ function Review({
   };
 
   return (
-    <div className="space-y-3 text-sm">
+    <div ref={card} className="space-y-3 text-sm">
       <div className="flex flex-wrap items-baseline gap-2 font-medium">
         <span className="wrap-anywhere">{offer.name}</span>
         <Amount value={offer.amount} currency={offer.currencyCode} />
@@ -129,11 +154,18 @@ function Review({
         <Button
           type="button"
           variant="secondary"
-          onClick={() => setPreview(offer)}
+          onClick={() => setEditor({ offer, assigned: review.open() })}
         >
           {t("review")}
         </Button>
-        <Button type="button" variant="ghost" onClick={dismiss}>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            review.dismiss();
+            dismiss();
+          }}
+        >
           {t("dismiss")}
         </Button>
       </div>
@@ -145,8 +177,18 @@ function Review({
             goalKey={preview.goalKey}
             currencyCode={preview.currencyCode}
             isOpen
-            onOpenChange={() => setPreview(null)}
-            review={{ offer: preview, recheck, onAssigned: dismiss }}
+            onOpenChange={() => {
+              review.cancel();
+              setEditor(null);
+            }}
+            review={{
+              offer: preview,
+              recheck,
+              onAssigned: () => {
+                editor?.assigned();
+                dismiss();
+              },
+            }}
           />
         )}
     </div>

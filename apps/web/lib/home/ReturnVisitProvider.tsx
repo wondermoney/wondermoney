@@ -18,7 +18,9 @@ import {
 
 import { usePathname } from "@/i18n/navigation";
 import { track } from "@/lib/analytics/track";
+import useHousehold from "@/lib/api/household/useHousehold";
 import useProfile from "@/lib/api/user/useProfile";
+import { findMe } from "@/lib/household/permissions";
 
 const VisitContext = createContext<{
   visit: ReturnVisit;
@@ -44,6 +46,8 @@ export function ReturnVisitProvider({ children }: { children: ReactNode }) {
     profile.isSuccess && profile.data.demo === false
       ? profile.data.reviewScope
       : undefined;
+  const household = useHousehold({ enabled: false });
+  const role = household.isSuccess ? findMe(household.data, null)?.role : null;
   const pathname = usePathname();
   const params = useSearchParams();
   const plainHome = pathname === "/" && !params.size;
@@ -52,9 +56,14 @@ export function ReturnVisitProvider({ children }: { children: ReactNode }) {
     () =>
       new ReturnVisit(storage, scope ?? "", (action) =>
         track("in_app_nudge_interacted", { nudge: "return_review", action }),
+        (action) => track("in_app_nudge_interacted", { nudge: "weekly_review", action }),
       ),
     [scope],
   );
+  useEffect(() => {
+    visit.checkWeeklyRole(role);
+    if (params.size) visit.cancelWeekly();
+  }, [visit, role, params]);
   const weekly = useSyncExternalStore(
     visit.subscribe,
     visit.weeklySnapshot,

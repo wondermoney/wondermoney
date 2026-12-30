@@ -242,9 +242,14 @@ describe('AccountDetailScreen', () => {
     try {
       AppState.currentState = 'active'
       await fireEvent(scroll, 'layout', { nativeEvent: { layout: { height: 500 } } })
-      await fireEvent(card, 'layout', { nativeEvent: { layout: { y: 680, height: 100 } } })
+      // The card is in the lead section. Its own offset alone would put it in view.
+      await fireEvent(card, 'layout', { nativeEvent: { layout: { y: 180, height: 100 } } })
       expect(mockCapture).not.toHaveBeenCalled()
-      await fireEvent(scroll, 'scroll', { nativeEvent: { contentOffset: { y: 400 } } })
+      if (!card.parent) throw new Error('Missing lead section')
+      await fireEvent(card.parent, 'layout', { nativeEvent: { layout: { y: 500, height: 300 } } })
+      expect(mockCapture).not.toHaveBeenCalled()
+      for (const y of [400, 0, 400]) await fireEvent(scroll, 'scroll', { nativeEvent: { contentOffset: { y } } })
+      expect(mockCapture).toHaveBeenCalledTimes(1)
     } finally {
       AppState.currentState = initial
     }

@@ -186,7 +186,8 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
   }, [onRefresh])
 
   const waiting = sections.bankKeyWaiting
-  const viewport = useCardViewport(waiting ? 'waiting' : 'choices')
+  const viewport = useCardViewport({ display: waiting ? 'waiting' : 'choices' })
+  const weeklyViewport = useCardViewport()
   const loaded = state.status === 'loaded' || state.status === 'refresh-error' ? state.data : null
   // Null until the net worth names it: the sections below load on their own, and an amount without
   // a currency beats one in the wrong currency.
@@ -257,8 +258,11 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
     <SafeAreaView edges={['left', 'right']} onTouchStart={props.onTouch} style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <ScrollView
         contentContainerStyle={styles.content}
-        onLayout={viewport.onLayout}
-        onScroll={starting || waiting ? viewport.onScroll : undefined}
+        onLayout={(event) => { viewport.onLayout(event); weeklyViewport.onLayout(event) }}
+        onScroll={starting || waiting || sections.catchUp?.weekly ? event => {
+          viewport.onScroll(event)
+          weeklyViewport.onScroll(event)
+        } : undefined}
         refreshControl={<RefreshControl onRefresh={() => void pullToRefresh()} refreshing={pulling} tintColor={palette.primary} />}
       >
         <View style={styles.page}>
@@ -281,7 +285,7 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
             />
           ) : null}
 
-          {sections.catchUp ? <ReturnReview {...sections.catchUp} onNavigate={props.onNavigate} /> : null}
+          {sections.catchUp ? <ReturnReview {...sections.catchUp} inView={weeklyViewport.inView} onLayout={weeklyViewport.onCardLayout} onNavigate={props.onNavigate} /> : null}
 
           {starting ? (
             <NoAccountsCard

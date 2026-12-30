@@ -54,7 +54,7 @@ export type ConnectBankScreenProps = {
 // and scrolling away leave the same display in place.
 function useInactiveNotice(active: boolean, eligible: boolean) {
   const display = useMemo(() => active ? {} : null, [active])
-  const viewport = useCardViewport(display)
+  const viewport = useCardViewport({ display })
   useSetupImpression('bank_app_inactive_notice', display, eligible && viewport.inView)
   return viewport
 }

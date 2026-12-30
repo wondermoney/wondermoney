@@ -253,7 +253,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
 
   const actionable = failure && enableBankingSetupFailureLanding(failure.reason) === step
   const help = actionable && props.gate === 'steps' && !ownKeyOpen && !props.retrying ? failure : null
-  const viewport = useCardViewport(help)
+  const viewport = useCardViewport({ display: help })
   const recovery = useRef(0)
   const beginRecovery = useCallback(() => { recovery.current = Date.now() + 30 * 60_000 }, [])
   useSetupImpression('bank_setup_help', help, !!props.measureHelp && viewport.inView, beginRecovery)

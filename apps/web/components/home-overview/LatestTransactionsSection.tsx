@@ -69,6 +69,7 @@ function ReviewStatusRow() {
       </p>
       <Link
         href="/accounts/transactions/review"
+        onClick={() => returning?.visit.cancelWeekly()}
         className={buttonVariants({ size: "sm", variant: "secondary" })}
       >
         {t("review-now")}

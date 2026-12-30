@@ -1,4 +1,4 @@
-import type { MonthReview } from '@wondermoney/shared/month-review'
+import type { MonthReview, MonthlyResult } from '@wondermoney/shared/month-review'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native'
@@ -6,6 +6,7 @@ import { RefreshControl, ScrollView, type ScrollViewInstance, StyleSheet, View }
 import { PageHeader } from '@/components/ui/page-header'
 import { themeTokens } from '@/theme/tokens'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { useCardViewport } from '@/lib/telemetry/use-card-viewport'
 import { usePalette } from '@/theme/use-palette'
 
 import { BudgetVsActualBody, type BudgetVsActualBodyProps } from './budget-vs-actual-screen'
@@ -24,6 +25,7 @@ import type { useReportFilters } from './use-report-filters'
 
 export type ReportsHubScreenProps = {
   review?: MonthReview | null
+  reviewResult?: MonthlyResult
   preset: ReportDatePreset
   filterState: ReturnType<typeof useReportFilters>
   filterOptions: ReturnType<typeof useReportFilterOptions>
@@ -47,6 +49,7 @@ export type ReportsHubScreenProps = {
  */
 export function ReportsHubScreen({
   review,
+  reviewResult,
   preset,
   filterState,
   filterOptions,
@@ -63,6 +66,7 @@ export function ReportsHubScreen({
 }: ReportsHubScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
+  const viewport = useCardViewport({ nested: true })
   const scroll = useRef<ScrollViewInstance>(null)
   const { categoryMarks } = filterOptions
 
@@ -70,6 +74,8 @@ export function ReportsHubScreen({
     <SafeAreaView style={[sharedStyles.safeArea, { backgroundColor: palette.background }]}>
       <ScrollView
         ref={scroll}
+        onLayout={viewport.onLayout}
+        onScroll={viewport.onScroll}
         contentContainerStyle={sharedStyles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefreshAll()} tintColor={palette.primary} />}
       >
@@ -79,13 +85,19 @@ export function ReportsHubScreen({
             <PageHeader title={t('reportsHub.title')} />
             <ReportFiltersBar filterOptions={filterOptions} filterState={filterState} onSelectPreset={onSelectPreset} preset={preset} />
           </View>
-          <View style={sharedStyles.reports}>
+          <View style={sharedStyles.reports} onLayout={viewport.onContainerLayout}>
             <CashflowReportBody {...cashflow} />
-            {review && (
-              <MonthlyReview review={review} onOpen={() => {
-                onSelectPreset({ kind: 'custom', from: review.from, to: review.to })
-                scroll.current?.scrollTo({ y: 0, animated: false })
-              }} />
+            {reviewResult !== undefined && (
+              <MonthlyReview
+                review={review ?? null}
+                result={reviewResult}
+                filters={filterState.filters}
+                viewport={viewport}
+                onOpen={(review) => {
+                  onSelectPreset({ kind: 'custom', from: review.from, to: review.to })
+                  scroll.current?.scrollTo({ y: 0, animated: false })
+                }}
+              />
             )}
             <SpendingByCategoryReportBody {...spendingByCategory} categoryMarks={categoryMarks} />
             <SankeyReportBody {...sankey} />

@@ -1,3 +1,4 @@
+import { campaignUrl } from "../campaign-url";
 import { resolveBrandName } from "../components/Brand";
 import { LifecycleNudgeLayout } from "../components/LifecycleNudgeLayout";
 import type { TransactionalEmailLanguage, WelcomeEmailProps } from "../types";
@@ -157,7 +158,7 @@ export default function WelcomeEmail(props: WelcomeEmailProps) {
       body={body}
       {...(owner ? {} : { steps: t.steps })}
       ctaLabel={owner ? t.joined.cta(brand) : t.cta}
-      ctaUrl={props.ctaUrl}
+      ctaUrl={props.markAction ? campaignUrl(props.ctaUrl, owner ? "welcome_home" : "welcome_setup") : props.ctaUrl}
       footer={{ kind: "account", reason: t.footer(brand), settingsUrl: props.settingsUrl }}
       brandName={brand}
     />

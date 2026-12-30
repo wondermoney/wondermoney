@@ -31,6 +31,7 @@ import {
 import { RowsSkeleton, SectionEmpty, SectionError, type SectionState } from './home-sections'
 import { peakDay, timelineScale, type TimelineDay, type UpcomingPayment } from './home-timeline'
 import { MonthBars } from './month-bars'
+import { useReturnVisit } from './return-visit-provider'
 
 type Navigate = (href: string) => void
 
@@ -255,13 +256,17 @@ function ReviewStatusRow({ review, locale, onNavigate }: { review: TransactionRe
   const { t } = useTranslation()
   const palette = usePalette()
   const formatMoney = useFormatMoney()
+  const returning = useReturnVisit()
   if (review.count === 0) return null
   return (
     <View style={[styles.review, { borderBottomColor: palette.border }]}>
       <Text style={styles.flex} tone="muted" variant="meta">
         {t('home.latest.reviewSummary', { amount: formatMoney(review.totalAbs, { currency: review.currency, locale }), count: review.count })}
       </Text>
-      <Button label={t('home.latest.reviewNow')} onPress={() => onNavigate('/accounts/transactions?filter=unreviewed')} variant="secondary" />
+      <Button label={t('home.latest.reviewNow')} onPress={() => {
+        returning?.visit.cancelWeekly()
+        onNavigate('/accounts/transactions?filter=unreviewed')
+      }} variant="secondary" />
     </View>
   )
 }

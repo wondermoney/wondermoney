@@ -429,6 +429,20 @@ describe('transactional user emails (welcome)', () => {
     vi.unstubAllEnvs();
   });
 
+  it.each(['EN', 'PT', 'ES', 'IT', 'FR'] as const)('marks only the actual welcome action in %s, with no recipient parameters', async (language) => {
+    const { sendWelcomeEmail } = await loadModule('production');
+    for (const joined of [false, true]) {
+      await sendWelcomeEmail({ ...user, ...(joined ? { householdOwnerName: 'Grace' } : {}), language, markAction: true });
+      const { headers, html, text } = resendSendMock.mock.calls.at(-1)?.[0] as { headers?: object; html: string; text: string };
+      const home = `https://app.example.test/${language.toLowerCase()}`;
+      const url = `${home}${joined ? '' : '/accounts'}?utm_source=wondermoney&utm_medium=email&utm_campaign=welcome_${joined ? 'home' : 'setup'}`;
+      expect(html.match(/href="[^"]*utm_[^"]*"/gu)).toEqual([`href="${url.replaceAll('&', '&amp;')}"`]);
+      expect(html).toContain(`href="${home}/settings"`);
+      expect(text).toContain(url);
+      expect(headers).toBeUndefined();
+    }
+  });
+
   it('renders the welcome email as account mail: an add-an-account CTA, a settings link and no unsubscribe', async () => {
     const { sendWelcomeEmail } = await loadModule('production');
     await sendWelcomeEmail(user);

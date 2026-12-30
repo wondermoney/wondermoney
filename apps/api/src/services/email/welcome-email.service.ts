@@ -1,7 +1,14 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
+import type { WelcomeCampaign } from '@wondermoney/shared';
 
+import { isInternalAccountEmail } from '@config/internal-account';
 import { type Appuser, AppuserAccountType } from '@entity/Appuser';
+import { AppuserTenant } from '@entity/AppuserTenant';
+import { SentEmail } from '@entity/SentEmail';
+import type { Tenant } from '@entity/Tenant';
+import { isAnalyticsOutboxEnabled, isCanonicalExternalUserId } from '@service/analytics/analytics-outbox.service';
 import { type RenderedEmailOutcome, sendWelcomeEmail, type WelcomeEmailInput } from '@service/email/email';
+import { isEmailConfigured } from '@service/email/email-transport';
 import logger from '@utils/logger';
 
 /** The welcome's `sent_email` key: one row per account, so it goes once. */
@@ -40,21 +47,25 @@ export async function sendWelcomeEmailOnce(
   ) as undefined | { sentEmailKey: number };
   if (!claimed) return 'already-sent';
 
+  // Preserve the actual link variant on the expiring claim, never a household or recipient marker.
+  let campaign: undefined | WelcomeCampaign;
   const record = (status: 'failed' | 'sent' | 'unknown', providerOutcome: null | RenderedEmailOutcome['type'], messageIds: null | string[], terminalReason: null | string) =>
     connection.execute(
-      `update "sent_email" set "status" = ?, "provider_outcome" = ?, "provider_message_ids" = ?::jsonb, "terminal_reason" = ?, "retryable" = false, "updated_at" = now()
+      `update "sent_email" set "status" = ?, "provider_outcome" = ?, "provider_message_ids" = ?::jsonb, "terminal_reason" = ?, "metadata" = ?::jsonb, "retryable" = false, "updated_at" = now()
        where "sent_email_key" = ?`,
-      [status, providerOutcome === 'intercepted' ? null : providerOutcome, messageIds ? JSON.stringify(messageIds) : null, terminalReason, claimed.sentEmailKey],
+      [status, providerOutcome === 'intercepted' ? null : providerOutcome, messageIds ? JSON.stringify(messageIds) : null, terminalReason, campaign ? JSON.stringify({ campaign }) : null, claimed.sentEmailKey],
     );
 
   let outcome: RenderedEmailOutcome;
   try {
     const householdOwnerName = await joinedHouseholdOwnerName(em, appuser.appuserKey);
+    if (isEmailConfigured() && canMeasureWelcome(appuser)) campaign = householdOwnerName ? 'welcome_home' : 'welcome_setup';
     outcome = await provider.send({
       emailAddress: appuser.emailAddress,
       ...(appuser.firstName ? { firstName: appuser.firstName } : {}),
       ...(householdOwnerName ? { householdOwnerName } : {}),
       language: appuser.language,
+      markAction: Boolean(campaign),
     });
   } catch (error) { // no-excuse-ok: catch -- a welcome that fails to send must never fail the sign-up
     logger.error({ appuserKey: appuser.appuserKey, error }, 'Welcome email failed to send');
@@ -79,6 +90,12 @@ export async function sendWelcomeEmailOnce(
   }
 }
 
+function canMeasureWelcome(user: Appuser): boolean {
+  return isAnalyticsOutboxEnabled() && user.accountType === AppuserAccountType.REGULAR
+    && !user.analyticsObjectedAt && isCanonicalExternalUserId(user.externalUserId)
+    && !isInternalAccountEmail(user.emailAddress);
+}
+
 /**
  * The owner's name of the household this account is an active member of, when somebody else owns
  * it: their first name, else their email address (as the invite email names its sender). Null for
@@ -99,4 +116,21 @@ async function joinedHouseholdOwnerName(em: EntityManager, appuserKey: number): 
   ) as undefined | { emailAddress: string; firstName: null | string };
   if (!row) return null;
   return row.firstName?.trim() || row.emailAddress;
+}
+
+/** A common link proves no identity. Only confirm a matching, accepted action for this session's
+ * own signup, still in its original household, within seven days of signup. */
+export async function currentWelcomeCampaign(em: EntityManager, user: Appuser, tenant: Tenant): Promise<undefined | WelcomeCampaign> {
+  const age = Date.now() - user.createdAt.getTime();
+  if (age < 0 || age >= 168 * 3_600_000 || !canMeasureWelcome(user)) return undefined;
+  const sent = await em.findOne(SentEmail, {
+    appuser: user, deletedAt: null, emailType: WELCOME_EMAIL_TYPE,
+    providerOutcome: 'accepted', status: 'sent', terminalReason: null,
+  });
+  const expected = tenant.ownerAppuserKey.appuserKey === user.appuserKey ? 'welcome_setup' : 'welcome_home';
+  if (!sent || sent.sentAt > new Date() || sent.metadata?.['campaign'] !== expected) return undefined;
+  const membership = await em.findOne(AppuserTenant, {
+    appuserKey: user, createdAt: { $lte: sent.sentAt }, deletedAt: null, recordActive: true, tenantKey: tenant,
+  });
+  return membership ? expected : undefined;
 }

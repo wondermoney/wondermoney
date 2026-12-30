@@ -48,6 +48,7 @@ if (run && process.env.ATLAS_WEB_ORIGIN) {
           if (record?.scope)
             localStorage.setItem(key, JSON.stringify({ ...record, at: Date.now() - 31 * 86400000 }))
         }, process.env.ATLAS_WEB_ORIGIN)
+      if (process.env.ATLAS_WEB_NATIVE_IDS === '1') return context
       await context.addInitScript((origin) => {
         if (location.origin !== origin || location.hostname !== '127.0.0.1') return
         const ids = new Map([

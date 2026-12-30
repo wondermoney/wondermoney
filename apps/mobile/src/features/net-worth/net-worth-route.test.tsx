@@ -103,7 +103,7 @@ jest.mock('./return-visit-provider', () => ({
     const { useState } = jest.requireActual<typeof import('react')>('react')
     const [dismissed, dismiss] = useState(false)
     if (dismissed) return null
-    const visit = { claimWeekly: jest.fn(), show: jest.fn(), stop: () => dismiss(true) }
+    const visit = { cancelWeekly: jest.fn(), showWeekly: jest.fn(), claimWeekly: jest.fn(), show: jest.fn(), stop: () => dismiss(true) }
     if (mockWeekly) return { weekly: 'shown', promoted: true, visit }
     return mockReturning ? { offeredAt: 1, promoted: true, visit } : null
   },

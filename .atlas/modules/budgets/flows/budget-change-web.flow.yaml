@@ -3,6 +3,10 @@ title: Open settings from the budget row
 steps:
   - on: app
     open: /en/budgets
+    # The server renders the menu before it can respond. The owner fixture's
+    # goals arrive via a client query once the budget section is interactive.
+    do:
+      - wait: { for: Goals & Reserves, timeout: 30000 }
     screen: budget-actions
     landmarks: [{ id: budget-menu-2 }]
   - on: app

@@ -81,6 +81,7 @@ type Props = {
   category: BudgetRow;
   currency: SupportedCurrencyCodes;
   review?: BudgetEditPlan;
+  onReviewSaved?: () => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Where focus goes when the sheet closes; the sheet has no trigger of its own. */
@@ -110,6 +111,7 @@ export function BudgetCategoryEditSheet({
   category,
   currency,
   review,
+  onReviewSaved,
   open,
   onOpenChange,
   onCloseAutoFocus,
@@ -198,6 +200,7 @@ export function BudgetCategoryEditSheet({
         rolloverEnabled,
         applyToFollowingMonths: values.applyToFollowingMonths,
       });
+      if (review) onReviewSaved?.();
       // Forward edits can affect later months and years. Refresh server-rendered
       // rows as well as cached budget views and the budget versus actual report.
       await invalidateBudgets(queryClient, { refresh: () => router.refresh() });

@@ -6,7 +6,9 @@ import { themeTokens } from '@/theme/tokens'
 import { captureAnalyticsEvent } from './analytics'
 
 /** ScrollView mounts offscreen children. Only crossing the viewport changes render state. */
-export function useCardViewport(display: unknown = true) {
+export function useCardViewport({ display = true, nested = false }: { display?: unknown; nested?: boolean } = {}) {
+  const offset = useRef<number | null>(nested ? null : 0)
+  const [containerTopVisible, setContainerTopVisible] = useState(false)
   // Switching away and back still requires a new layout, even with the same account.
   const token = useMemo(() => ({ display }), [display])
   const [visible, setVisible] = useState<typeof token | null>(null)
@@ -14,14 +16,22 @@ export function useCardViewport(display: unknown = true) {
   const card = useRef<{ y: number; height: number; token: typeof token } | null>(null)
 
   function update() {
-    if (!card.current) return
+    if (offset.current === null) return
     const { y, height } = viewport.current
-    const top = themeTokens.layout.screenPadding + card.current.y
+    const parent = themeTokens.layout.screenPadding + offset.current
+    if (nested) setContainerTopVisible(parent >= y && parent < y + height)
+    if (!card.current) return
+    const top = parent + card.current.y
     setVisible(height > 0 && card.current.height > 0 && top < y + height && top + card.current.height > y ? card.current.token : null)
   }
 
   return {
     inView: display != null && visible === token,
+    containerTopVisible,
+    onContainerLayout({ nativeEvent }: LayoutChangeEvent) {
+      offset.current = nativeEvent.layout.y
+      update()
+    },
     onLayout({ nativeEvent }: LayoutChangeEvent) {
       viewport.current.height = nativeEvent.layout.height
       update()

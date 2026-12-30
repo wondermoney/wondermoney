@@ -1,4 +1,4 @@
-import { ANALYTICS_EMAIL_CAMPAIGNS } from './email-campaigns';
+import { ANALYTICS_EMAIL_CAMPAIGNS, WELCOME_CAMPAIGNS } from './email-campaigns';
 import { featureScreens } from './feature-screens';
 import type {
   AnalyticsCatalogue,
@@ -258,6 +258,8 @@ export const ANALYTICS_IN_APP_NUDGES = [
   'page_tour',
   'recurring_review',
   'first_budget',
+  'budget_overrun',
+  'goal_contribution',
   'goal_reached',
   'setup_checklist',
   'mobile_companion',
@@ -278,6 +280,8 @@ export const ANALYTICS_IN_APP_NUDGES = [
   'calculator_bridge',
   'household_join',
   'return_review',
+  'weekly_review',
+  'monthly_review',
 ] as const;
 
 export type AnalyticsInAppNudge = (typeof ANALYTICS_IN_APP_NUDGES)[number];
@@ -1286,14 +1290,14 @@ export const ANALYTICS_EVENTS = {
   },
   email_link_opened: {
     description:
-      'The person opened the web or mobile app from a link in one of the optional emails, once per opening. On web, someone signed out is counted when the page opens after they sign in. Opening the email itself is never tracked, and account and security emails are not counted.',
+      'The person opened the web or mobile app from a link in one of the optional emails, once per opening. On web, someone signed out is counted when the page opens after they sign in. The transactional welcome counts only its verified signed-in web action during the first week (welcome_setup for Accounts, welcome_home for Home). Other account and security links and opening the email itself are never tracked.',
     surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'retention',
     properties: {
       campaign: {
         type: 'enum',
-        values: ANALYTICS_EMAIL_CAMPAIGNS,
+        values: [...ANALYTICS_EMAIL_CAMPAIGNS, ...WELCOME_CAMPAIGNS],
         description: 'Which email the link was in, never whose.',
       },
     },
@@ -1359,7 +1363,7 @@ export const ANALYTICS_EVENTS = {
       action: {
         type: 'enum',
         values: ANALYTICS_IN_APP_NUDGE_ACTIONS,
-        description: 'Shown, clicked, dismissed or completed. For first_spending, completion follows a successful response to a confirmed category choice. For recurring_review, it follows a successful Confirm or Not recurring decision in the queue opened from Budgets. For return_review, it follows the first successful mark as reviewed in the inbox opened from the Home offer.',
+        description: 'Shown, clicked, dismissed or completed. For first_spending, completion follows a successful response to a confirmed category choice. For recurring_review, it follows a successful Confirm or Not recurring decision in the queue opened from Budgets. For return_review and weekly_review, it follows the first successful mark as reviewed in the inbox opened from that Home offer. For monthly_review, it means the requested month of cash flow became visible with the same filters. For budget_overrun and goal_contribution, completion requires a successful response to a changed plan or confirmed reservation from that review.',
       },
       feature: {
         type: 'enum',
@@ -1370,8 +1374,8 @@ export const ANALYTICS_EVENTS = {
       choice: {
         type: 'enum',
         optional: true,
-        values: ['add', 'import', 'connect', 'retry', 'existing_key', 'guide', 'settings'],
-        description: 'Empty account action, waiting key import, bank_setup_help recovery (retry, existing_key, add or import), or a web bank_app_inactive_notice link (guide or settings).',
+        values: ['add', 'import', 'connect', 'plan', 'transactions', 'retry', 'existing_key', 'guide', 'settings'],
+        description: 'Empty account action, waiting key import, bank_setup_help recovery (retry, existing_key, add or import), or a web bank_app_inactive_notice link (guide or settings). A budget_overrun click distinguishes `plan` from `transactions`.',
       },
     },
   },

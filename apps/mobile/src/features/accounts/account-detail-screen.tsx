@@ -143,7 +143,7 @@ function AccountDetailContent({ measureEmptyActions, state, recentTransactions, 
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const back = <BackControl fallback="/accounts" onPress={onBack} />
   const [moreOpen, setMoreOpen] = useState(false)
-  const viewport = useCardViewport(state.status === 'loaded' ? state.data.accountId : null)
+  const viewport = useCardViewport({ nested: true, display: state.status === 'loaded' ? state.data.accountId : null })
 
   if (state.status === 'access-transition') return null
   if (state.status === 'loading') return <LoadingState header={<View style={styles.back}>{back}</View>} label={t('accountDetail.loading')} />
@@ -212,7 +212,7 @@ function AccountDetailContent({ measureEmptyActions, state, recentTransactions, 
       <BackBar fallback="/accounts" onPress={onBack} />
       <ScrollView contentContainerStyle={styles.content} onLayout={viewport.onLayout} onScroll={emptyManualAccount ? viewport.onScroll : undefined}>
         <View style={styles.page}>
-          <View style={styles.lead}>
+          <View style={styles.lead} onLayout={viewport.onContainerLayout}>
             <ObjectHeader
               primaryAction={onCreateTransaction ? <Button icon="plus" label={t('accountsOverview.addTransaction')} onPress={onCreateTransaction} testID="account-add-transaction" /> : null}
               action={moreActions.length > 1 || !writable ? (

@@ -23,7 +23,8 @@ import { SentEmail } from '@entity/SentEmail';
 import { TenantStatus } from '@entity/TenantStatus';
 
 const APP = 'https://app.example.test';
-const PASSWORD = 'correct horse battery staple';
+const PASSWORD = crypto.randomUUID();
+const testAddress = () => `test-${crypto.randomUUID()}@wonder.money`;
 
 /*
  * The welcome email, from the sign-up form to the provider: a new account gets one, whatever
@@ -81,28 +82,30 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('the welcome email on sign-up',
     provider.sendWelcomeEmail.mockResolvedValue({ providerMessageIds: ['message'], type: 'accepted' });
 
     // A new account, its callback replayed (a retry, a second tab) and a later sign-in.
-    const ownerCookie = await signUp('marta@example.test');
+    const ownerAddress = testAddress();
+    const memberAddress = testAddress();
+    const ownerCookie = await signUp(ownerAddress);
     expect((await callback(ownerCookie, { locale: 'en' })).body.outcome).toBe('signup');
-    await vi.waitFor(() => { expect(welcomesTo('marta@example.test')).toHaveLength(1); });
+    await vi.waitFor(() => { expect(welcomesTo(ownerAddress)).toHaveLength(1); });
     expect((await callback(ownerCookie, { locale: 'en' })).body.outcome).toBe('login');
-    expect((await callback(await signIn('marta@example.test'), { locale: 'en' })).body.outcome).toBe('login');
+    expect((await callback(await signIn(ownerAddress), { locale: 'en' })).body.outcome).toBe('login');
 
     // The owner invites a member, who signs up through the invite in Portuguese.
-    const owner = await db.em().findOneOrFail(Appuser, { emailAddress: 'marta@example.test' });
+    const owner = await db.em().findOneOrFail(Appuser, { emailAddress: ownerAddress });
     const household = await db.em().findOneOrFail(AppuserTenant, { appuserKey: owner, role: HouseholdRole.OWNER });
     const inviteEm = db.em();
     inviteEm.create(HouseholdInvite, {
-      emailAddress: 'tomas@example.test', expiresAt: new Date(Date.now() + 86_400_000), inviterAppuserKey: owner,
+      emailAddress: memberAddress, expiresAt: new Date(Date.now() + 86_400_000), inviterAppuserKey: owner,
       role: HouseholdRole.MEMBER, status: HouseholdInviteStatus.PENDING, tenantKey: household.tenantKey, token: 'welcome-invite-token',
     }, { partial: true });
     await inviteEm.flush();
-    const memberCookie = await signUp('tomas@example.test');
+    const memberCookie = await signUp(memberAddress);
     expect((await callback(memberCookie, { inviteToken: 'welcome-invite-token', locale: 'pt' })).body.outcome).toBe('signup');
-    await vi.waitFor(() => { expect(welcomesTo('tomas@example.test')).toHaveLength(1); });
+    await vi.waitFor(() => { expect(welcomesTo(memberAddress)).toHaveLength(1); });
 
-    expect(welcomesTo('marta@example.test')).toHaveLength(1);
-    expect(welcomesTo('marta@example.test')[0]?.[0]).not.toHaveProperty('householdOwnerName');
-    expect(welcomesTo('tomas@example.test')[0]?.[0]).toMatchObject({ householdOwnerName: 'marta', language: SupportedLanguages.PT });
+    expect(welcomesTo(ownerAddress)).toHaveLength(1);
+    expect(welcomesTo(ownerAddress)[0]?.[0]).not.toHaveProperty('householdOwnerName');
+    expect(welcomesTo(memberAddress)[0]?.[0]).toMatchObject({ householdOwnerName: ownerAddress.split('@')[0], language: SupportedLanguages.PT, markAction: false });
     await vi.waitFor(async () => {
       expect(await db.em().count(SentEmail, { emailType: 'welcome:v1', status: 'sent' })).toBe(2);
     });
@@ -111,12 +114,13 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('the welcome email on sign-up',
   it('lets the sign-up through when the email provider fails', async () => {
     provider.sendWelcomeEmail.mockRejectedValue(new Error('SMTP connection refused'));
 
-    const cookie = await signUp('rui@example.test');
+    const email = testAddress();
+    const cookie = await signUp(email);
     expect((await callback(cookie, { locale: 'es' })).body.outcome).toBe('signup');
 
     await vi.waitFor(async () => {
-      const rui = await db.em().findOneOrFail(Appuser, { emailAddress: 'rui@example.test' });
-      expect(await db.em().findOne(SentEmail, { appuser: rui, emailType: 'welcome:v1' })).toMatchObject({ status: 'failed' });
+      const user = await db.em().findOneOrFail(Appuser, { emailAddress: email });
+      expect(await db.em().findOne(SentEmail, { appuser: user, emailType: 'welcome:v1' })).toMatchObject({ status: 'failed' });
     });
   });
 });

@@ -65,6 +65,7 @@ export class ReturnVisit {
   private weekly: WeeklyReview = null;
   private shown = false;
   private following = false;
+  private weeklyClick: { at: number; role: string } | null = null;
   private offeredAt: number | null = null;
   private listeners = new Set<() => void>();
 
@@ -72,6 +73,7 @@ export class ReturnVisit {
     private readonly storage: Storage,
     private readonly scope: string,
     private readonly track: (action: ReviewAction) => void,
+    private readonly trackWeekly?: (action: ReviewAction) => void,
   ) {}
 
   subscribe = (listener: () => void) => {
@@ -98,6 +100,10 @@ export class ReturnVisit {
     this.route = route;
     this.shown = false;
     if (route !== 'review') this.following = false;
+    // Only the very next route can receive a weekly click. A failed navigation expires quickly.
+    if (route !== 'review' || (this.weeklyClick && (now < this.weeklyClick.at || now - this.weeklyClick.at >= 30_000))) {
+      this.cancelWeekly();
+    }
     const elapsed = elapsedSinceVisit(this.storage, this.scope, now);
     if (!arriving || route !== 'home' || elapsed === null) return this.offer(null);
     if (elapsed >= ABSENCE) {
@@ -134,6 +140,7 @@ export class ReturnVisit {
 
   close() {
     this.route = null;
+    this.cancelWeekly();
     this.following = false;
     this.offer(null);
   }
@@ -145,12 +152,46 @@ export class ReturnVisit {
     this.track('shown');
   }
 
-  stop(action?: 'clicked' | 'dismissed') {
-    if (this.weekly) return this.offer(null);
+  /** Claiming the week only reserves the UI. Wait for a visible card or a press. */
+  showWeekly() {
+    if (this.weekly !== 'shown' || this.shown) return;
+    this.shown = true;
+    this.trackWeekly?.('shown');
+  }
+
+  cancelWeekly() {
+    this.weeklyClick = null;
+  }
+
+  checkWeeklyRole(role?: string | null) {
+    if (this.weeklyClick?.role !== role) this.cancelWeekly();
+  }
+
+  stop(action?: 'clicked' | 'dismissed', weeklyRole?: string | null, sameWindow = true) {
+    if (this.weekly) {
+      if (action && this.weekly === 'shown' && weeklyRole && ['owner', 'admin', 'member'].includes(weeklyRole)) {
+        this.showWeekly();
+        if (action === 'clicked' && sameWindow) this.weeklyClick = { at: Date.now(), role: weeklyRole };
+        this.trackWeekly?.(action);
+      }
+      return this.offer(null);
+    }
     if (!this.offeredAt) return;
     this.offer(null);
     this.following = action === 'clicked';
     if (action) this.track(action);
+  }
+
+  /** A delayed save from an earlier visit must never consume a later click. */
+  beginWeeklySave() {
+    const click = this.weeklyClick;
+    if (!click || this.route !== 'review') return;
+    return () => {
+      if (this.weeklyClick !== click || !this.listeners.size || this.route !== 'review') return;
+      this.cancelWeekly();
+      const elapsed = Date.now() - click.at;
+      if (elapsed >= 0 && elapsed < 15 * 60_000) this.trackWeekly?.('completed');
+    };
   }
 
   complete() {
