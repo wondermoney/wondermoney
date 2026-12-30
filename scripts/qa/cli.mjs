@@ -4,6 +4,7 @@ import { createConnection } from 'node:net'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { runtimeEnv } from './database.mjs'
+import { androidToolPath } from './devices.mjs'
 import { claim, collectPending, dir, prepare, recover, socket } from './lease.mjs'
 import { checkFixtureWorker, fixtureNames, warmupStorage } from './fixtures.mjs'
 import { appPath, targetFlags } from './mobile.mjs'
@@ -107,15 +108,19 @@ async function capture(info, journey, profile = 'desktop,phone') {
   if (!selected || !profile.split(',').every((p) => selected.targets.some((t) => t.profile === p)))
     throw Error('Missing requested profile for ' + journey)
   if (!selected.targets.every((t) => t.fixture === info.fixture)) throw Error('Wrong fixture for ' + journey)
+  const tooling = { ...runtimeEnv(), ...sdkEnv() }
+  if (flags.includes('--android')) tooling.PATH = androidToolPath()
   try {
-    execFileSync('atlas', ['doctor', '--live', ...flags], { stdio: ['ignore', 'pipe', 'inherit'] })
+    execFileSync('atlas', ['doctor', '--live', ...flags], {
+      stdio: ['ignore', 'pipe', 'inherit'],
+      env: tooling,
+    })
   } catch (error) {
     if (error.stdout) console.error(error.stdout.toString())
     throw error
   }
   const captureEnv = {
-    ...runtimeEnv(),
-    ...sdkEnv(),
+    ...tooling,
     NODE_OPTIONS: '--require=' + JSON.stringify(resolve('.atlas/fixtures/controls.cjs')),
     ATLAS_FIXTURE_DEVICES: info.fixture !== 'anon' ? info.device?.id : undefined,
     ATLAS_FOREGROUND: info.fixture === 'mfa' ? '1' : undefined,

@@ -13,7 +13,7 @@ import {
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
-import { adb, allocateDevice, removeDevice, verifyDevice } from './devices.mjs'
+import { adb, allocateDevice, androidToolPath, removeDevice, verifyDevice } from './devices.mjs'
 import { configureDevice, ensureApiRoutes } from './mobile.mjs'
 
 // Hermetic tool shims. Never launch simctl or an SDK on the test host.
@@ -158,7 +158,8 @@ function androidTools(t) {
 }
 
 test('Android restores lost QA API routes only on its own emulator, preserving other mappings', async (t) => {
-  const { root, log } = androidTools(t)
+  const { root, log, sdk } = androidTools(t)
+  assert.equal(androidToolPath().split(':')[0], join(sdk, 'platform-tools'))
   const device = await allocateDevice('android', randomUUID(), () => {})
   const home = join(root, 'wm-qa-' + device.owner)
   const routes = join(home, 'routes')

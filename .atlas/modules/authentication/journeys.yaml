@@ -10,6 +10,7 @@ sign-in:
     - apps/web/components/auth
     - apps/mobile/src/features/auth
     - apps/mobile/src/app/sign-in.tsx
+    - apps/mobile/src/lib/env/env.ts
 sign-up:
   title: Choose a goal and register with email
   fixture: anon
@@ -113,5 +114,7 @@ native-verification:
     - native-mfa
     - native-totp
   sources:
+    - scripts/qa/fixtures/mfa.mjs
+    - apps/mobile/src/lib/env/env.ts
     - apps/mobile/src/features/auth
     - apps/mobile/src/app/access.tsx
