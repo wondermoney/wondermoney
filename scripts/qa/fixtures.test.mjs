@@ -206,6 +206,38 @@ test('unknown fixtures and non-template targets fail before any setup', async ()
   assert.equal(h.actions.length, 0)
 })
 
+test('only the two example tours enable the local demo for an accountless visitor', async () => {
+  const origin = 'http://127.0.0.1:49152'
+  assert.equal(fixtures.example.onboarding, 'untouched')
+  assert.equal(fixtures['example-home'].onboarding, undefined)
+  for (const fixture of fixtureNames) {
+    const env = fixtureRuntimeEnv(fixture, origin)
+    if (!['example', 'example-home'].includes(fixture)) {
+      assert.equal(env.DEMO_SIGN_IN_ENABLED, undefined)
+      continue
+    }
+    assert.deepEqual(env, { DEMO_SIGN_IN_ENABLED: 'true' })
+    assert.throws(() => fixtureRuntimeEnv(fixture, 'https://example.org'), /loopback/)
+    const responses = {
+      '/v1/account': { accounts: [] },
+      '/v1/instance': { features: { exampleData: true } },
+      '/v1/user/me/profile': { profile: { demo: false } },
+      '/v1/example': { household: { name: 'Example' } },
+    }
+    const check = () => fixtureStorage(fixture, { cookies: [], read: async (path) => responses[path] })
+    await check()
+    responses['/v1/example'].household = null
+    await assert.rejects(check(), /Missing local example/)
+    responses['/v1/user/me/profile'].profile.demo = true
+    await assert.rejects(check(), /separate accountless visitor/)
+    responses['/v1/user/me/profile'].profile.demo = false
+    responses['/v1/instance'].features.exampleData = false
+    await assert.rejects(check(), /Expected example data/)
+    responses['/v1/account'].accounts.push({ accountKey: 1 })
+    await assert.rejects(check(), /new accountless household/)
+  }
+})
+
 test('the unavailable account has a separate fixture with the worker off on every profile', () => {
   const plan = fixtures.unavailable
   assert.equal(plan.accountKey, 42)

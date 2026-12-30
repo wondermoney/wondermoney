@@ -3,9 +3,13 @@ sign-in:
     - label: Continue with email
       any:
         - Continue
+    - label: Passkey sign-in
+      any:
+        - Sign in with a passkey
+      profiles: [desktop, phone]
   notes:
     - Compare signed-out English builds with password sign-in enabled and an existing account on the server.
-    - The password field appears after the email step. Provider buttons depend on server settings.
+    - The password field appears after the email step. Managed web uses Chromium with passkey support. Other providers depend on server settings.
 sign-up-welcome:
   checks:
     - label: Start
@@ -99,36 +103,51 @@ protected-accounts:
     - label: Continue
       any:
         - Continue
+    - label: Passkey sign-in
+      any:
+        - Sign in with a passkey
   notes:
-    - An initialized, signed-out instance redirects these entries to login.
+    - Check that /en/auth/login preserves /en/accounts in the next parameter.
 protected-goals:
   checks:
     - label: Continue
       any:
         - Continue
+    - label: Passkey sign-in
+      any:
+        - Sign in with a passkey
   notes:
-    - An initialized, signed-out instance redirects these entries to login.
+    - Check that /en/auth/login preserves /en/goals in the next parameter.
 protected-onboarding:
   checks:
     - label: Continue
       any:
         - Continue
+    - label: Passkey sign-in
+      any:
+        - Sign in with a passkey
   notes:
-    - An initialized, signed-out instance redirects these entries to login.
+    - Check that /en/auth/login preserves /en/onboarding/welcome in the next parameter.
 protected-consent:
   checks:
     - label: Continue
       any:
         - Continue
+    - label: Passkey sign-in
+      any:
+        - Sign in with a passkey
   notes:
-    - An initialized, signed-out instance redirects these entries to login.
+    - Check that /en/auth/login preserves /en/oauth/consent in the next parameter.
 initialized-setup:
   checks:
     - label: Continue
       any:
         - Continue
+    - label: Passkey sign-in
+      any:
+        - Sign in with a passkey
   notes:
-    - An initialized, signed-out instance redirects these entries to login.
+    - An initialized server redirects setup to /en/auth/login without a return path.
 password-email:
   checks:
     - label: Send reset email

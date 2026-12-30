@@ -66,26 +66,72 @@ auth-challenge:
   sources:
     - apps/web/components/auth
     - apps/web/app/[locale]/(no-layout)/auth/mfa/page.tsx
+# Each link redirects to the same login page. Check each entry independently.
 access-guards:
-  title: Follow protected links while signed out
+  title: Open Accounts while signed out
   profiles:
     - desktop
     - phone
   fixture: anon
-  precondition: signed out
+  precondition: signed out on an initialized server
   screens:
     - protected-accounts
+  sources:
+    - apps/web/lib/auth/middleware.ts
+    - apps/web/components/auth
+    - apps/web/app/[locale]/(full-layout)/accounts/page.tsx
+goals-guard:
+  title: Open Goals while signed out
+  profiles:
+    - desktop
+    - phone
+  fixture: anon
+  precondition: signed out on an initialized server
+  screens:
     - protected-goals
+  sources:
+    - apps/web/lib/auth/middleware.ts
+    - apps/web/components/auth/LoginForm.tsx
+    - apps/web/app/[locale]/(full-layout)/goals/page.tsx
+onboarding-guard:
+  title: Start onboarding while signed out
+  profiles:
+    - desktop
+    - phone
+  fixture: anon
+  precondition: signed out on an initialized server
+  screens:
     - protected-onboarding
+  sources:
+    - apps/web/lib/auth/middleware.ts
+    - apps/web/components/auth/LoginForm.tsx
+    - apps/web/components/onboarding
+    - apps/web/app/[locale]/(no-layout)/onboarding/welcome/page.tsx
+consent-guard:
+  title: Open the OAuth consent page while signed out
+  profiles:
+    - desktop
+    - phone
+  fixture: anon
+  precondition: signed out on an initialized server
+  screens:
     - protected-consent
+  sources:
+    - apps/web/lib/auth/middleware.ts
+    - apps/web/components/auth/LoginForm.tsx
+    - apps/web/app/[locale]/(no-layout)/oauth/consent/page.tsx
+setup-guard:
+  title: Visit setup on an initialized server
+  profiles:
+    - desktop
+    - phone
+  fixture: anon
+  precondition: signed out on an initialized server
+  screens:
     - initialized-setup
   sources:
-    - apps/web/components/auth
-    - apps/web/components/onboarding
-    - apps/web/app/[locale]/(full-layout)/accounts/page.tsx
-    - apps/web/app/[locale]/(full-layout)/goals/page.tsx
-    - apps/web/app/[locale]/(no-layout)/onboarding/welcome/page.tsx
-    - apps/web/app/[locale]/(no-layout)/oauth/consent/page.tsx
+    - apps/web/lib/auth/middleware.ts
+    - apps/web/components/auth/LoginForm.tsx
     - apps/web/app/[locale]/(no-layout)/setup/page.tsx
 native-recovery:
   title: Check password recovery and alternate server selection

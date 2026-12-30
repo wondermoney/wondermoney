@@ -1,0 +1,9 @@
+name: setup-guard
+title: Visit setup on an initialized server
+steps:
+  - on: app
+    open: /en/setup
+    do:
+      - wait: { for: Sign in with a passkey, timeout: 30000 }
+    screen: initialized-setup
+    landmarks: [Continue, Sign in with a passkey]

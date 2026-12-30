@@ -11,8 +11,16 @@ authentication	auth-recovery	desktop	anon	signed out	.atlas/modules/authenticati
 authentication	auth-recovery	phone	anon	signed out	.atlas/modules/authentication/flows/auth-recovery.flow.yaml	forgot-password, expired-reset, verify-email, provider-failure, invalid-invite, expired-unsubscribe
 authentication	auth-challenge	desktop	anon	signed out	.atlas/modules/authentication/flows/auth-challenge.flow.yaml	authenticator, backup-code
 authentication	auth-challenge	phone	anon	signed out	.atlas/modules/authentication/flows/auth-challenge.flow.yaml	authenticator, backup-code
-authentication	access-guards	desktop	anon	signed out	.atlas/modules/authentication/flows/access-guards.flow.yaml	protected-accounts, protected-goals, protected-onboarding, protected-consent, initialized-setup
-authentication	access-guards	phone	anon	signed out	.atlas/modules/authentication/flows/access-guards.flow.yaml	protected-accounts, protected-goals, protected-onboarding, protected-consent, initialized-setup
+authentication	access-guards	desktop	anon	signed out on an initialized server	.atlas/modules/authentication/flows/access-guards.flow.yaml	protected-accounts
+authentication	access-guards	phone	anon	signed out on an initialized server	.atlas/modules/authentication/flows/access-guards.flow.yaml	protected-accounts
+authentication	goals-guard	desktop	anon	signed out on an initialized server	.atlas/modules/authentication/flows/goals-guard.flow.yaml	protected-goals
+authentication	goals-guard	phone	anon	signed out on an initialized server	.atlas/modules/authentication/flows/goals-guard.flow.yaml	protected-goals
+authentication	onboarding-guard	desktop	anon	signed out on an initialized server	.atlas/modules/authentication/flows/onboarding-guard.flow.yaml	protected-onboarding
+authentication	onboarding-guard	phone	anon	signed out on an initialized server	.atlas/modules/authentication/flows/onboarding-guard.flow.yaml	protected-onboarding
+authentication	consent-guard	desktop	anon	signed out on an initialized server	.atlas/modules/authentication/flows/consent-guard.flow.yaml	protected-consent
+authentication	consent-guard	phone	anon	signed out on an initialized server	.atlas/modules/authentication/flows/consent-guard.flow.yaml	protected-consent
+authentication	setup-guard	desktop	anon	signed out on an initialized server	.atlas/modules/authentication/flows/setup-guard.flow.yaml	initialized-setup
+authentication	setup-guard	phone	anon	signed out on an initialized server	.atlas/modules/authentication/flows/setup-guard.flow.yaml	initialized-setup
 authentication	native-recovery	ios	anon	signed out	.atlas/modules/authentication/flows/native-recovery.flow.yaml	password-email, password-link, alternate-server
 authentication	native-recovery	android	anon	signed out	.atlas/modules/authentication/flows/native-recovery.flow.yaml	password-email, password-link, alternate-server
 authentication	native-verification	ios	mfa	Active MFA challenge, no code entered	.atlas/modules/authentication/flows/native-verification.flow.yaml	native-mfa, native-totp
@@ -27,10 +35,10 @@ onboarding	native-setup	ios	startios	fresh	.atlas/modules/onboarding/flows/nativ
 onboarding	native-setup	android	startandroid	fresh	.atlas/modules/onboarding/flows/native-setup.flow.yaml	native-welcome, native-goals, native-privacy, native-connect, native-alternative
 onboarding	manual-first-entry	ios	startios	Open the manual account form during native setup	.atlas/modules/onboarding/flows/manual-first-entry.flow.yaml	manual-account, manual-account-review
 onboarding	manual-first-entry	android	startandroid	Open the manual account form during native setup	.atlas/modules/onboarding/flows/manual-first-entry.flow.yaml	manual-account, manual-account-review
-onboarding	example-tour	desktop	empty		.atlas/modules/onboarding/flows/example-tour.flow.yaml	example-entry, example-home, example-transactions, example-budgets, example-portfolio
-onboarding	example-tour	phone	empty		.atlas/modules/onboarding/flows/example-tour.flow.yaml	example-entry, example-home, example-transactions, example-budgets, example-portfolio
-onboarding	native-examples	ios	blank		.atlas/modules/onboarding/flows/native-examples.flow.yaml	native-sample-entry, native-sample-home, native-sample-transactions, native-sample-budgets, native-sample-portfolio
-onboarding	native-examples	android	blank		.atlas/modules/onboarding/flows/native-examples.flow.yaml	native-sample-entry, native-sample-home, native-sample-transactions, native-sample-budgets, native-sample-portfolio
+onboarding	example-tour	desktop	example		.atlas/modules/onboarding/flows/example-tour.flow.yaml	example-entry, example-home, example-transactions, example-budgets, example-portfolio
+onboarding	example-tour	phone	example		.atlas/modules/onboarding/flows/example-tour.flow.yaml	example-entry, example-home, example-transactions, example-budgets, example-portfolio
+onboarding	native-examples	ios	example-home		.atlas/modules/onboarding/flows/native-examples.flow.yaml	native-sample-entry, native-sample-home, native-sample-transactions, native-sample-budgets, native-sample-portfolio
+onboarding	native-examples	android	example-home		.atlas/modules/onboarding/flows/native-examples.flow.yaml	native-sample-entry, native-sample-home, native-sample-transactions, native-sample-budgets, native-sample-portfolio
 household	household-join	desktop	joindesk	fresh viewer guide	.atlas/modules/household/flows/household-join-web.flow.yaml	household-joined
 household	household-join	phone	joinphone	fresh viewer guide	.atlas/modules/household/flows/household-join-web.flow.yaml	household-joined
 household	household-join	ios	joinios	fresh viewer guide	.atlas/modules/household/flows/household-join.flow.yaml	household-joined

@@ -615,8 +615,8 @@ apps/web/components/auth/JoinInviteConfirm.tsx	states	isPending, isSuccess, useR
 apps/web/components/auth/JoinInviteFlow.tsx	navigation	Link	access-guards, auth-challenge, auth-recovery, sign-in, sign-up
 apps/web/components/auth/JoinInviteFlow.tsx	states	JoinInviteInvalid	access-guards, auth-challenge, auth-recovery, sign-in, sign-up
 apps/web/components/auth/JoinLoggedInBlock.tsx	states	setPending	access-guards, auth-challenge, auth-recovery, sign-in, sign-up
-apps/web/components/auth/LoginForm.tsx	navigation	Link	access-guards, auth-challenge, auth-recovery, sign-in, sign-up
-apps/web/components/auth/LoginForm.tsx	states	isLoading, markPasskeyOfferPending	access-guards, auth-challenge, auth-recovery, sign-in, sign-up
+apps/web/components/auth/LoginForm.tsx	navigation	Link	access-guards, auth-challenge, auth-recovery, consent-guard, goals-guard, onboarding-guard, setup-guard, sign-in, sign-up
+apps/web/components/auth/LoginForm.tsx	states	isLoading, markPasskeyOfferPending	access-guards, auth-challenge, auth-recovery, consent-guard, goals-guard, onboarding-guard, setup-guard, sign-in, sign-up
 apps/web/components/auth/OAuthConsent.tsx	states	isLoading, setPending	access-guards, auth-challenge, auth-recovery, sign-in, sign-up
 apps/web/components/auth/PasskeyOffer.tsx	dialogs	DrawerDialog, PasskeyOfferDialog	access-guards, auth-challenge, auth-recovery, sign-in, sign-up
 apps/web/components/auth/PasskeyOffer.tsx	states	clearPasskeyOfferPending, isPasskeyOfferPending, isPending	access-guards, auth-challenge, auth-recovery, sign-in, sign-up
@@ -845,19 +845,19 @@ apps/web/components/manual-asset/ValuationDrawer.tsx	dialogs	DatePicker, DrawerD
 apps/web/components/manual-asset/ValuationDrawer.tsx	states	isPending	empty-planning, property
 apps/web/components/manual-asset/WalletAddressRow.tsx	dialogs	ShieldAlert	empty-planning, property
 apps/web/components/manual-asset/WalletAddressRow.tsx	states	WalletPublicOnlyNotice, addressInvalid	empty-planning, property
-apps/web/components/onboarding/AccountsOnboarding.tsx	dialogs	PageTour	access-guards, example-tour, first-run, setup-completion, setup-options
-apps/web/components/onboarding/AccountsTransactionsOnboarding.tsx	dialogs	PageTour	access-guards, example-tour, first-run, setup-completion, setup-options
-apps/web/components/onboarding/BudgetsMonthlyViewOnboarding.tsx	dialogs	PageTour	access-guards, example-tour, first-run, setup-completion, setup-options
-apps/web/components/onboarding/BudgetsYearlyViewOnboarding.tsx	dialogs	PageTour	access-guards, example-tour, first-run, setup-completion, setup-options
-apps/web/components/onboarding/OnboardingGoalsUpload.tsx	states	isSuccess	access-guards, example-tour, first-run, setup-completion, setup-options
-apps/web/components/onboarding/PageTour.tsx	dialogs	DrawerDialog	access-guards, example-tour, first-run, setup-completion, setup-options
-apps/web/components/onboarding/first-run/FirstAction.tsx	dialogs	SignupGoalPicker	access-guards, example-tour, first-run, setup-completion, setup-options
-apps/web/components/onboarding/first-run/FirstActionSetup.tsx	dialogs	AccountAddOfflineModal, AccountAddSyncModal, Dialog, SimplefinConnectDialog	access-guards, example-tour, first-run, setup-completion, setup-options
-apps/web/components/onboarding/first-run/FirstActionSetup.tsx	states	connectErrorBanner, instancePending, noAccountsBanner, onSuccess, useInstancePending	access-guards, example-tour, first-run, setup-completion, setup-options
-apps/web/components/onboarding/first-run/FirstRunAccountStep.tsx	dialogs	SimplefinConnectDialog	access-guards, example-tour, first-run, setup-completion, setup-options
-apps/web/components/onboarding/first-run/FirstRunAccountStep.tsx	states	BankApplicationInactiveNotice, balanceInvalid, banksLoading, connectErrorBanner, createOffline, credentialLoading, isLoading, isPending, noAccountsBanner, onSuccess, setBalanceInvalid, sharedCredentialUnavailable, sharedUnavailable	access-guards, example-tour, first-run, setup-completion, setup-options
-apps/web/components/onboarding/first-run/FirstRunOnboardingRedirectGate.tsx	states	isPending, isSuccess	access-guards, example-tour, first-run, setup-completion, setup-options
-apps/web/components/onboarding/first-run/FirstRunSyncStep.tsx	states	statusUnavailable	access-guards, example-tour, first-run, setup-completion, setup-options
+apps/web/components/onboarding/AccountsOnboarding.tsx	dialogs	PageTour	onboarding-guard, example-tour, first-run, setup-completion, setup-options
+apps/web/components/onboarding/AccountsTransactionsOnboarding.tsx	dialogs	PageTour	onboarding-guard, example-tour, first-run, setup-completion, setup-options
+apps/web/components/onboarding/BudgetsMonthlyViewOnboarding.tsx	dialogs	PageTour	onboarding-guard, example-tour, first-run, setup-completion, setup-options
+apps/web/components/onboarding/BudgetsYearlyViewOnboarding.tsx	dialogs	PageTour	onboarding-guard, example-tour, first-run, setup-completion, setup-options
+apps/web/components/onboarding/OnboardingGoalsUpload.tsx	states	isSuccess	onboarding-guard, example-tour, first-run, setup-completion, setup-options
+apps/web/components/onboarding/PageTour.tsx	dialogs	DrawerDialog	onboarding-guard, example-tour, first-run, setup-completion, setup-options
+apps/web/components/onboarding/first-run/FirstAction.tsx	dialogs	SignupGoalPicker	onboarding-guard, example-tour, first-run, setup-completion, setup-options
+apps/web/components/onboarding/first-run/FirstActionSetup.tsx	dialogs	AccountAddOfflineModal, AccountAddSyncModal, Dialog, SimplefinConnectDialog	onboarding-guard, example-tour, first-run, setup-completion, setup-options
+apps/web/components/onboarding/first-run/FirstActionSetup.tsx	states	connectErrorBanner, instancePending, noAccountsBanner, onSuccess, useInstancePending	onboarding-guard, example-tour, first-run, setup-completion, setup-options
+apps/web/components/onboarding/first-run/FirstRunAccountStep.tsx	dialogs	SimplefinConnectDialog	onboarding-guard, example-tour, first-run, setup-completion, setup-options
+apps/web/components/onboarding/first-run/FirstRunAccountStep.tsx	states	BankApplicationInactiveNotice, balanceInvalid, banksLoading, connectErrorBanner, createOffline, credentialLoading, isLoading, isPending, noAccountsBanner, onSuccess, setBalanceInvalid, sharedCredentialUnavailable, sharedUnavailable	onboarding-guard, example-tour, first-run, setup-completion, setup-options
+apps/web/components/onboarding/first-run/FirstRunOnboardingRedirectGate.tsx	states	isPending, isSuccess	onboarding-guard, example-tour, first-run, setup-completion, setup-options
+apps/web/components/onboarding/first-run/FirstRunSyncStep.tsx	states	statusUnavailable	onboarding-guard, example-tour, first-run, setup-completion, setup-options
 apps/web/components/portfolio/FeeConversionNotice.tsx	states	FeeConversionNotice	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
 apps/web/components/portfolio/HoldingActivitySummary.tsx	states	UnconvertedAmountsNotice	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
 apps/web/components/portfolio/HoldingAnalystRatings.tsx	states	isCompanyInfoLoading, isLoading, isQuoteCurrencyUnavailable	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
