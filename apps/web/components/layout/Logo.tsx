@@ -64,7 +64,7 @@ export default function Logo({ className }: { className?: string } = {}) {
         alt={instanceName}
         fill
         sizes="146px"
-        className="dark:hidden"
+        className="object-contain object-left dark:hidden"
       />
       <Image
         priority
@@ -73,7 +73,7 @@ export default function Logo({ className }: { className?: string } = {}) {
         aria-hidden
         fill
         sizes="146px"
-        className="hidden dark:block"
+        className="hidden object-contain object-left dark:block"
       />
     </Linki18n>
   );
