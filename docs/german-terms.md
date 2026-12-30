@@ -85,7 +85,8 @@ end. Nouns have their article, and their plural after a comma where it is not ob
 | emergency fund | der Notgroschen | (10) |
 | monthly story | der Monatsrückblick | the email and the page |
 | weekly insights | der Wochenrückblick | the email |
-| monthly review, weekly review | der Monatsüberblick, der Wochenüberblick | the cards on Reports and Home |
+| monthly review, weekly review | der Monatscheck, der Wochencheck | the cards on Reports and Home, and the reminder; (22) |
+| weekly check-in (one transaction to check) | Diese Woche zu prüfen | the prompt on Home; (22) |
 | insight | der Hinweis | never "Einblick" or "Insight" |
 | overview | die Übersicht | |
 | dashboard | das Dashboard | |
@@ -443,3 +444,5 @@ The built-in categories, by their key in `apps/web/messages/en/categories.json` 
 20. Landing says "Bankverbindung" and "Bankanbindung" about equally often. In Germany a
     "Bankverbindung" is an account's IBAN and bank.
 21. Landing also says "Handy", which is less formal than the rest of the copy.
+22. The review, the email and the prompt are three different things, so their names must not be close.
+    "Wochenüberblick" next to "Wochenrückblick" would read as the same one.
