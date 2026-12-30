@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, test, vi } from "vitest";
@@ -124,6 +124,13 @@ function renderGoalReview(handoff?: CalculatorGoalHandoffPayload) {
   return render(goalReview(handoff));
 }
 
+// After cookie cleanup the account bridge navigates from a React effect.
+function waitForNavigation(destination: string) {
+  return waitFor(() => {
+    assert.deepEqual(mocks.replace.mock.calls, [[destination]]);
+  });
+}
+
 test("pre-fills goal proposal, lets user edit fields, saves only on confirm, and clears cookie", async () => {
   const user = userEvent.setup();
   renderGoalReview();
@@ -145,6 +152,7 @@ test("pre-fills goal proposal, lets user edit fields, saves only on confirm, and
   await user.type(targetInput, "1600");
 
   await user.click(screen.getByRole("button", { name: "Save goal" }));
+  await waitForNavigation("/goals/42");
 
   assert.equal(mocks.createGoal.mock.calls.length, 1);
   assert.deepEqual(mocks.createGoal.mock.calls[0]?.[0], {
@@ -157,7 +165,6 @@ test("pre-fills goal proposal, lets user edit fields, saves only on confirm, and
     type: "save_up",
   });
   assert.equal(mocks.clearCookie.mock.calls.length, 1);
-  assert.deepEqual(mocks.replace.mock.calls[0], ["/goals/42"]);
 });
 
 test("discarding clears the handoff cookie without creating a goal", async () => {
@@ -165,10 +172,10 @@ test("discarding clears the handoff cookie without creating a goal", async () =>
   renderGoalReview();
 
   await user.click(screen.getByRole("button", { name: "Discard" }));
+  await waitForNavigation("/goals");
 
   assert.equal(mocks.createGoal.mock.calls.length, 0);
   assert.equal(mocks.clearCookie.mock.calls.length, 1);
-  assert.deepEqual(mocks.replace.mock.calls[0], ["/goals"]);
 });
 
 test("does not save a contribution that rounds to zero", async () => {
@@ -441,7 +448,7 @@ test("a viewer goes straight to goals even with no visible accounts", async () =
   const user = userEvent.setup();
   renderGoalReview();
   await user.click(screen.getByRole("button", { name: "Discard" }));
-  assert.deepEqual(mocks.replace.mock.calls, [["/goals"]]);
+  await waitForNavigation("/goals");
   assert.equal(mocks.track.mock.calls.length, 2);
 });
 
