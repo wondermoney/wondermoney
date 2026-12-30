@@ -40,7 +40,7 @@ jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args:
 
 function Home({ blocked, weekly }: { blocked: boolean; weekly?: boolean }) {
   const returning = useReturnVisit()
-  return returning?.offeredAt || (weekly && returning?.weekly) ? <ReturnReview weekly={returning.weekly} visit={returning.visit} blocked={blocked} ready onNavigate={mockNavigate} /> : null
+  return returning?.offeredAt || (weekly && returning?.weekly) ? <ReturnReview promoted={returning.promoted} weekly={returning.weekly} visit={returning.visit} blocked={blocked} ready onNavigate={mockNavigate} /> : null
 }
 
 const now = Date.UTC(2026, 11, 29)

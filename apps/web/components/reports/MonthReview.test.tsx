@@ -11,6 +11,7 @@ import {
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, test, vi } from "vitest";
 
+import ReportsPage from "@/app/[locale]/(full-layout)/reports/page";
 import type { ReportFilters } from "@/lib/api/reports/types";
 import { writePrivacyMode } from "@/lib/privacy/privacy-mode-store";
 
@@ -28,6 +29,23 @@ const state = vi.hoisted(() => ({
   fetching: false,
   placeholder: false,
   filters: {} as ReportFilters,
+}));
+vi.mock("@/components/activation/McpDiscoveryCard", () => ({
+  McpDiscoveryCard: () => <a href="#settings">Connect AI</a>,
+}));
+vi.mock("@/lib/api/account/useAccounts", () => ({
+  default: () => ({ data: { accounts: [{ accountKey: 7 }] } }),
+}));
+vi.mock("@/components/reports/filters/ReportFiltersBar", () => ({ ReportFiltersBar: () => null }));
+vi.mock("@/components/reports/reports", async () => ({
+  ...await import("./reports/CashflowReport"),
+  SpendingByCategoryReport: () => null,
+  SankeyReport: () => null,
+  MonthComparisonReport: () => null,
+  SpendingVsNormalReport: () => null,
+  NetWorthHistoryReport: () => null,
+  BudgetVsActualReport: () => null,
+  PortfolioPerformanceReport: () => null,
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(location.search),
@@ -116,6 +134,25 @@ afterEach(() => {
   state.viewer = 2;
   state.demo = state.fetching = state.placeholder = false;
   vi.useRealTimers();
+});
+
+test("Reports offers AI connections only after the monthly review clears", () => {
+  state.viewer = 1;
+  const page = () => (
+    <NextIntlClientProvider locale="en" messages={{ ...common, ...en }}>
+      <ReportsPage />
+    </NextIntlClientProvider>
+  );
+  state.fetching = true;
+  const view = render(page());
+  const links = () => screen.queryAllByRole("link", { name: "Connect AI" });
+  assert.equal(links().length, 0);
+  state.fetching = false;
+  view.rerender(page());
+  assert.equal(links().length, 0);
+  fireEvent.click(screen.getByRole("button", { name: "Dismiss monthly review" }));
+  assert.equal(links().length, 1);
+  assert.ok(screen.getByTestId("cashflow-report"));
 });
 
 test("a viewer opens December cash flow with the same filters and sees just that month's result", () => {

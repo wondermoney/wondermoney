@@ -5,10 +5,12 @@ import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
+import { useConfirmedWriter } from "@/components/activation/useFirstAccountChoices";
 import { Button } from "@/components/ui/button";
 import { writableAccounts } from "@/lib/account/account-access";
 import { track } from "@/lib/analytics/track";
 import useAccounts from "@/lib/api/account/useAccounts";
+import { useConfirmedFeature } from "@/lib/api/instance/useInstance";
 import {
   type UnfinishedImport,
   useUnfinishedImport,
@@ -29,6 +31,13 @@ function record(action: "shown" | "clicked" | "dismissed") {
 }
 
 export function ImportResumeBanner() {
+  const writer = useConfirmedWriter();
+  const files = useConfirmedFeature((features) => features.fileStorage);
+  // Drop the open review too if this member can no longer import.
+  return writer && files ? <WritableImportResume /> : null;
+}
+
+function WritableImportResume() {
   const t = useTranslations();
   const { data: session, isError, refetch } = useUnfinishedImport();
   const { data } = useAccounts();

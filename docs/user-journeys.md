@@ -1163,7 +1163,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 |---|---|
 | Purpose | Show the next unfinished choice above the remaining account, transaction, budget and portfolio steps |
 | Audience and conditions | At least one step is missing. After a real transaction arrives, the saved onboarding choices set the order and can add a goal or credit card step. An opening balance does not count |
-| Timing and frequency | On Home. "Hide for now" hides it for 14 days on that browser or phone, then it returns. Gone when all are done |
+| Timing and frequency | On Home, after any [return review](#return-review) clears. "Hide for now" hides it for 14 days on that browser or phone, then it returns. Gone when all are done |
 | Never when | Household viewers and the demo on the web. The account step is left out while the [first account card](#first-account-card) shows |
 | Consent | None asked |
 | Action | The collapsed checklist links to the first unfinished choice. Spending, budgeting and all-in-one start a budget, investments open a portfolio, financial freedom starts a goal and credit card opens account setup. Exploring or no choice defaults to budgeting. On the web the wizard asks for visibility and budget details before showing spending suggestions first. On mobile, the first budget opens with a spending review available after creation |
@@ -1192,7 +1192,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Purpose | Help someone pick up one unfinished task on Home |
 | Audience and conditions | A signed-in person with a previous visit on this browser or phone in the same account and household. The fresh review summary must include a transaction they can change |
 | Timing and frequency | On a direct return to Home after at least 30 elapsed days. Every signed-in visit replaces one local timestamp and scope, even on another screen. Dismissing, following the link, leaving Home or backgrounding ends the offer. Signing out clears the record |
-| Never when | First visit, unknown history, unavailable storage, demo, viewer, hidden latest transactions, a member filter, a deep link, an empty or failed review, bank alerts, a waiting bank key or a pending web import review. Joining a household clears the previous visit on both clients, even when rejoining the same household |
+| Never when | First visit, unknown history, unavailable storage, demo, unknown or read-only access, hidden latest transactions, a member filter, a deep link, unfinished onboarding, a pending web passkey offer, an empty or failed review, bank problems, unresolved bank choices, a required bank key waiting for activation or a pending web import review. Joining a household clears the previous visit on both clients, even when rejoining the same household |
 | Consent | Local UI state only. No analytics or email history is used. Server retention stays the same. Usage analytics is optional |
 | Action | Review one transaction. The usual review row moves up under the Home lead. Web opens the review inbox and mobile opens Transactions filtered to unreviewed rows. Not now leaves the usual row in place |
 | Languages | All five |
@@ -1205,7 +1205,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 |---|---|
 | Purpose | Offer the phone app and explain that optional alerts keep amounts and merchant names off the lock screen |
 | Audience and conditions | A booked transaction on an account they own or a transaction in their own portfolio, with web activity on at least two distinct UTC days in the retained `user_active` history |
-| Timing and frequency | Below the sections on web Home. Dismissal lasts 90 days in that browser. Home checks again on return or when the tab regains focus |
+| Timing and frequency | Below the sections on web Home once any [return review](#return-review) clears. Dismissal lasts 90 days in that browser. Home checks again on return or when the tab regains focus |
 | Never when | Demo, missing either store listing, analytics off or objected to, mobile activity in the retained history, a registered push device or a completed pairing |
 | Consent | No new permission. Pairing starts only on request and alerts stay off until enabled on the phone |
 | Action | Open the App Store or Google Play, or go to Connect the mobile app in Settings → Security |
@@ -1233,7 +1233,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 |---|---|
 | Purpose | Explain how to let an external AI assistant read data with OAuth |
 | Audience and conditions | A member with a booked transaction in an account they own or a transaction in their own portfolio, on a server offering MCP with OAuth |
-| Timing and frequency | Reports after five distinct signed-in days in this browser, or earlier on an AI assistant referral. The browser keeps only the last UTC day and a count until the threshold, then a flag |
+| Timing and frequency | Reports after five distinct signed-in days in this browser, or earlier on an AI assistant referral. Wait for cash flow to settle and any [monthly review](#monthly-review-in-reports) to clear. The browser keeps only the last UTC day and a count until the threshold, then a flag |
 | Never when | Demo, AI hidden, an OAuth grant or active MCP read token exists, the check fails, or the member dismissed the card on any device |
 | Consent | The early offer uses only a consented referral class. Opening settings grants no access. Each client needs separate approval |
 | Action | Open the OAuth instructions in Settings or dismiss permanently for this account |
@@ -1420,7 +1420,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Purpose | Explain the expected columns after a read failure and reopen an unfinished review |
 | Audience and conditions | The importer in the current household, on web or mobile. Web Home offers the most recently updated review |
 | Timing and frequency | Help appears with the problem. The Home banner lasts up to 48 hours from the last update, until dismissal, completion or expiry. Mobile keeps its existing on-device transaction review |
-| Never when | Home offers no review to a viewer or after write access is lost. No PDF suggestion without storage and enabled statement AI. No feedback link without a support inbox |
+| Never when | Home offers no review to a viewer, without confirmed write access or without file storage. A signed-out phone shows no previous import. No PDF suggestion without storage and enabled statement AI. No feedback link without a support inbox |
 | Consent | The person opens their own mail app to ask for help. Only the format appears in the subject. Usage analytics follow their choice |
 | Action | Check the CSV columns, change format, ask for help or resume the review |
 | Languages | English, Portuguese, Spanish, Italian and French |
@@ -1840,7 +1840,7 @@ accounts.
 | Purpose | Get ratings in the App Store and on Google Play from people the app already works for |
 | Audience and conditions | Their own account shows transactions a bank sync brought, or an import on this phone wrote rows; and they opened the app on at least three different days |
 | Timing and frequency | On Home with its figures loaded, after four seconds without a touch and at least 15 seconds after the app opened or came back. At most once per app version and once in 14 days. It is the phone's own prompt, with no question of ours before it and no button that opens it. The store decides whether it shows, and never says |
-| Never when | Onboarding is not finished; the demo or the [example data](#example-data); anything failed since the app started, or Home shows a bank problem; the app lock is turned on; a TestFlight build, a phone without the Play Store, or an older development build. The app asks only when Home is in front with no sheet or menu open; the phone shows its prompt a moment later, so on Android it can still cover something opened in between |
+| Never when | During onboarding, a return or weekly review, bank key activation, the demo or the [example data](#example-data). Skip after any failure since startup, while Home shows a bank problem, with app lock on, in TestFlight or an older development build, or without the Play Store on Android. Home must be in front with no sheet or menu open. On Android the system prompt can still cover something opened a moment later |
 | Consent | None asked. The phone keeps, and sends nowhere: how many days the app was opened (up to three) with the last of them, whether an import brought data, and the version and day of the last request. All but the last request, which belongs to the phone, is cleared when the session ends or another account takes over |
 | Action | Rate, or close it |
 | Languages | The phone's; the text is Apple's or Google's |

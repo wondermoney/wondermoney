@@ -7,6 +7,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { type ReactNode, StrictMode } from "react";
 import { afterEach, beforeEach, test, vi } from "vitest";
 
+import { markPasskeyOfferPending } from "@/lib/auth/passkey-offer";
 import {
   ReturnVisitProvider,
   useReturnVisit,
@@ -27,6 +28,7 @@ const state = vi.hoisted(() => ({
   alert: false,
   track: vi.fn(),
   blocker: "",
+  portfolio: false,
 }));
 vi.mock("@/lib/analytics/track", () => ({ track: state.track }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => state.params }));
@@ -56,13 +58,14 @@ vi.mock("@/lib/api/user/useProfile", () => ({
   default: () => ({
     isSuccess: true,
     isFetchedAfterMount: true,
-    data: { demo: false, reviewScope: state.scope },
+    data: { demo: false, reviewScope: state.scope, bankSyncCredentials: state.blocker === "shared" ? "instance" : "user" },
   }),
 }));
 vi.mock("@/lib/api/account/useTransactionReviewSummary", () => ({
   default: () => ({
     data: { count: state.count, totalAbs: 999, currency: "EUR" },
     isError: state.failed,
+    isSuccess: !state.failed,
     isFetchedAfterMount: state.blocker !== "cached",
   }),
 }));
@@ -76,39 +79,43 @@ vi.mock("@/lib/api/banking/useLegacyBankMigration", () => ({
   useLegacyBankMigrationOverview: () => ({ isSuccess: true }),
 }));
 vi.mock("@/lib/api/transaction-import/useUnfinishedImport", () => ({
-  useUnfinishedImport: () => ({ data: state.blocker === "import" ? {} : null }),
+  useUnfinishedImport: () => ({
+    isSuccess: state.blocker !== "loading import",
+    data: state.blocker === "import" ? {} : null,
+  }),
 }));
 vi.mock("@/lib/api/user/useEnableBankingCredential", () => ({
-  default: () => ({}),
+  default: () => ({ isSuccess: true, data: { pending: state.blocker === "key" || state.blocker === "shared" } }),
 }));
 vi.mock("@/components/activation/BankKeyWaitingCard", () => ({
-  isBankKeyWaiting: () => false,
-}));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
-  useIsHouseholdViewer: () => state.viewer,
+  isBankKeyWaiting: (credential: { pending: boolean }) => credential.pending,
 }));
 
 vi.mock("@/lib/api/instance/useInstance", () => ({
   useInstanceKnown: () => state.blocker !== "instance",
-  useConfirmedFeature: () => false,
+  useConfirmedFeature: (select: (features: object) => boolean) =>
+    select({ fileStorage: true, bankSync: true, passkey: true }),
 }));
 vi.mock("@/lib/api/household/useHousehold", () => ({
-  default: () => ({ data: { viewerAppuserKey: 1, members: [{ appuserKey: 1, role: state.blocker === "role" ? null : "owner" }] } }),
+  default: () => ({
+    isSuccess: true,
+    data: { viewerAppuserKey: 1, members: [{ appuserKey: 1, role: state.viewer ? "viewer" : state.blocker === "role" ? null : "owner" }] },
+  }),
 }));
 vi.mock("@/lib/api/account/useAccounts", () => ({
-  default: () => ({ data: { accounts: [{ myAccess: state.blocker === "read" ? "read" : "write" }] } }),
+  default: () => ({ isSuccess: true, data: { accounts: [{ myAccess: state.blocker === "read" ? "read" : "write" }] } }),
 }));
 vi.mock("@/lib/api/banking/useExistingAccountOffers", () => ({
-  useExistingAccountOffers: () => ({ data: { offers: state.blocker === "offer" ? [{}] : [] } }),
+  useExistingAccountOffers: () => ({ isSuccess: true, data: { offers: state.blocker === "offer" ? [{}] : [] } }),
 }));
 vi.mock("@/lib/api/banking/useReconnectCardQuestions", () => ({
-  useReconnectCardQuestions: () => ({ data: { questions: [] } }),
+  useReconnectCardQuestions: () => ({ isSuccess: true, data: { questions: [] } }),
 }));
 vi.mock("@/lib/api/insights/useInsights", () => ({
   default: () => ({ data: { insights: state.blocker === "insight" ? [{}] : [] } }),
 }));
 vi.mock("@/lib/api/user/useCompleteVersionedOnboarding", () => ({
-  useOnboardingBootstrap: () => ({ data: { onboarding: { completed: state.blocker !== "onboarding" } } }),
+  useOnboardingBootstrap: () => ({ isSuccess: true, data: { onboarding: { completed: state.blocker !== "onboarding" } } }),
 }));
 vi.mock("@/lib/api/user/useMobileCompanion", () => ({
   useMobileCompanionQuery: () => ({ data: state.blocker === "companion" }),
@@ -129,7 +136,7 @@ function Home({ weekly }: { weekly?: boolean }) {
       preferencesBusy={false}
       stores
       insightsVisible
-      portfolioVisible={false}
+      portfolioVisible={state.portfolio}
     />
   );
   return returning?.offeredAt ? (
@@ -160,11 +167,13 @@ beforeEach(() => {
     failed: false,
     alert: false,
     blocker: "",
+    portfolio: false,
   });
   state.track.mockReset();
 });
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   localStorage.clear();
   Reflect.deleteProperty(navigator, "locks");
   vi.restoreAllMocks();
@@ -238,6 +247,30 @@ test("a broken visit record is replaced without guessing an absence", () => {
   assert.notEqual(localStorage.getItem(VISIT_KEY), "{");
 });
 
+test.each(["role", "read", "onboarding", "offer", "passkey", "instance", "loading import", "import", "key"])(
+  "a return waits for recovery and confirmed access (%s)", (blocker) => {
+    recordVisit(localStorage, state.scope, now - month);
+    state.blocker = blocker;
+    if (blocker === "passkey") markPasskeyOfferPending();
+    render(<App />);
+    assert.equal(screen.queryAllByRole("link").length, 0);
+    assert.equal(state.track.mock.calls.length, 0);
+  },
+);
+
+test("a late import check releases the return only when there is no recovery", () => {
+  recordVisit(localStorage, state.scope, now - month);
+  state.blocker = "loading import";
+  const view = render(<App />);
+  assert.equal(state.track.mock.calls.length, 0);
+  state.blocker = "";
+  view.rerender(<App />);
+  assert.ok(screen.getByRole("link", { name: "Review now" }));
+  state.blocker = "read";
+  view.rerender(<App />);
+  assert.equal(screen.queryAllByRole("link").length, 0);
+});
+
 function recentVisit() {
   recordVisit(localStorage, state.scope, now - 86400000);
   Object.defineProperty(navigator, "locks", {
@@ -294,6 +327,24 @@ test("dismissal and loss of access both end a weekly offer across foreground cha
     view.unmount();
   }
   assert.equal(state.track.mock.calls.length, 0);
+});
+
+test("a personal key is no blocker when the server key covers this household", () => {
+  recentVisit();
+  state.blocker = "shared";
+  render(<App weekly />);
+  assert.ok(screen.getByRole("link", { name: "Review now" }));
+});
+
+test("a visible portfolio suggestion leaves the weekly slot for the next eligible arrival", () => {
+  recentVisit();
+  state.portfolio = true;
+  const first = render(<App weekly />);
+  assert.equal(screen.queryByRole("link"), null);
+  first.unmount();
+  localStorage.setItem("wm:net-worth-portfolio-link-suggestion:dismissedUntil", String(now + 1000));
+  render(<App weekly />);
+  assert.ok(screen.getByRole("link", { name: "Review now" }));
 });
 
 test("weekly review skips browsers without a reliable cross-tab claim", () => {

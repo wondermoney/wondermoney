@@ -46,7 +46,7 @@ export function useBankKeyWaiting() {
   const { credentialRequired, loading } = useBankLinkCredential({ enabled: enableBanking });
   const viewer = useIsHouseholdViewer();
   const waiting =
-    isSuccess && isBankKeyWaiting(credential) && credentialRequired && !viewer;
+    enableBanking && isSuccess && isBankKeyWaiting(credential) && credentialRequired && !viewer;
   return { waiting, enableBanking, credential, credentialRequired, loading, viewer, isSuccess };
 }
 
