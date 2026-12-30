@@ -13,7 +13,8 @@ WITH weekly_activity AS (
     minIf(timestamp, event = 'comms_email_sent') AS first_send,
     maxIf(timestamp, event = 'email_link_opened') AS last_opening
   FROM events
-  WHERE event IN ('comms_email_sent', 'email_link_opened')
+  WHERE {filters.native(null)}
+    AND event IN ('comms_email_sent', 'email_link_opened')
     AND properties.app = 'wondermoney'
     AND properties.environment = 'production'
     AND timestamp >= toStartOfWeek(now() - INTERVAL 12 WEEK, 1)

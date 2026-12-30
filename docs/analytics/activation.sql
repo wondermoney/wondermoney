@@ -22,7 +22,8 @@ WITH
       min(timestamp) AS signed_up_at,
       argMin(coalesce(properties.landing_source, '(none)'), timestamp) AS landing_source
     FROM events
-    WHERE event = 'signup'
+    WHERE {filters.native(null)}
+      AND event = 'signup'
       AND coalesce(properties.app, 'wondermoney') = 'wondermoney'
       AND coalesce(properties.environment, 'production') = 'production'
     GROUP BY distinct_id

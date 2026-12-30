@@ -77,7 +77,9 @@ events WonderMoney never sent; they are kept for their history and nothing new l
   the team's own (`apps/api/src/config/internal-account.ts`). The project's test-user filter leaves
   them out through a cohort of `internal = true`: a cohort reads the person as they are now, so it
   also covers what the apps sent before the first server event. A SQL insight has no such filter
-  unless it adds one.
+  of its own: every query here has `{filters.native(null)}` where it picks its events or people,
+  and the insight needs **Filter out internal and test users** turned on. With it off, the
+  placeholder filters nothing.
 - **Tags.** From #785 every event carries `app` (`wondermoney`), `surface` (`landing`, `docs`,
   `web`, `mobile`, `server`) and `environment` (`production`, `staging`, `development`). Filter
   on `properties.app = 'wondermoney'` and `properties.environment = 'production'` instead of
@@ -144,6 +146,7 @@ events WonderMoney never sent; they are kept for their history and nothing new l
 ## Changing it
 
 Edit the query here first, in a pull request, then paste it into the insight's SQL in PostHog.
+Keep `{filters.native(null)}` in it, and check that **Filter out internal and test users** is on.
 Each query sets its own date window, so the dashboard's date picker does not change it. Keep a
 `LIMIT` above the rows the query can return: PostHog shows only the first 100 rows without one.
 A query names only events and properties in the catalogue; a new question that needs an event

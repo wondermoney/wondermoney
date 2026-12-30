@@ -8,7 +8,8 @@ WITH
       properties.referrer_class AS referrer_class,
       countIf(properties.$referring_domain NOT IN ('wonder.money', 'www.wonder.money')) AS entrances
     FROM events
-    WHERE timestamp > now() - INTERVAL 90 DAY
+    WHERE {filters.native(null)}
+      AND timestamp > now() - INTERVAL 90 DAY
       AND event = '$pageview'
       AND isNotNull(properties.referrer_class)
     GROUP BY referrer_class
@@ -16,7 +17,8 @@ WITH
   signups AS (
     SELECT distinct_id, properties.referrer_class AS referrer_class
     FROM events
-    WHERE event = 'signup'
+    WHERE {filters.native(null)}
+      AND event = 'signup'
       AND timestamp > now() - INTERVAL 90 DAY
       AND isNotNull(properties.referrer_class)
   ),

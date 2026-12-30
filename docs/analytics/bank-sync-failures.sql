@@ -6,7 +6,8 @@ SELECT
   properties.error_code AS error_code,
   count() AS incidents
 FROM events
-WHERE event IN ('account_add_sync_failed', 'account_sync_succeeded', 'bank_sync_completed')
+WHERE {filters.native(null)}
+  AND event IN ('account_add_sync_failed', 'account_sync_succeeded', 'bank_sync_completed')
   AND properties.result != 'full_success'
   AND toString(properties.final) = 'true'
   AND timestamp >= toStartOfWeek(now() - INTERVAL 12 WEEK, 1)
