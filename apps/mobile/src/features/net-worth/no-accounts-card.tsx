@@ -1,7 +1,8 @@
+import { firstAccountOffer } from '@wondermoney/shared/analytics'
 import type { OnboardingGoal } from '@wondermoney/shared/onboarding-goals'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { type LayoutChangeEvent, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
@@ -16,6 +17,7 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import type { NoAccountsCardModel } from './home-model'
+import { useFirstAccountChoices } from './use-first-account-choices'
 
 const destinations: Record<FirstAction, string> = {
   ...creationPaths,
@@ -26,18 +28,31 @@ const destinations: Record<FirstAction, string> = {
 }
 
 /** Resume the goal after "Finish later". Existing data and a waiting bank key take precedence. */
-export function NoAccountsCard({ importAvailable, goals, enableBanking = true, simplefin = false, onNavigate, onChangeGoal }: NoAccountsCardModel & {
+export function NoAccountsCard({ importAvailable, goals, enableBanking = true, simplefin = false, onNavigate, onChangeGoal, focused, ready, inView, onLayout }: NoAccountsCardModel & {
+  focused: boolean
+  ready: boolean
+  inView: boolean
+  onLayout: (event: LayoutChangeEvent) => void
   onNavigate: (href: string) => void
   onChangeGoal?: (goals: readonly OnboardingGoal[]) => void
 }) {
   const { t } = useTranslation()
   const palette = usePalette()
+  // The parent scroll view can outlive this card, including while a bank key is waiting.
+  const [measured, setMeasured] = useState(false)
   const [picked, setPicked] = useState<OnboardingGoal | null>(null)
   const [mode, setMode] = useState<'home' | 'goals' | 'all'>('home')
   const actions = startingPoints({ connect: enableBanking || simplefin, fileStorage: importAvailable })
   const action = firstAction(picked ? [picked] : goals, actions)
   const alternative = action === 'manual' ? 'connect' : 'manual'
+  const select = useFirstAccountChoices(
+    firstAccountOffer(actions, mode === 'home' ? action : null, alternative),
+    focused && mode !== 'goals',
+    ready,
+    measured && inView,
+  )
   const start = (next: FirstAction) => {
+    select(next)
     if (next === 'connect' && simplefin) onNavigate(enableBanking ? '/more/banking' : simplefinPath)
     else onNavigate(destinations[next])
   }
@@ -60,7 +75,14 @@ export function NoAccountsCard({ importAvailable, goals, enableBanking = true, s
   }
 
   return (
-    <View style={styles.page} testID="home-no-accounts">
+    <View
+      onLayout={(event) => {
+        onLayout(event)
+        setMeasured(true)
+      }}
+      style={styles.page}
+      testID="home-no-accounts"
+    >
       <View style={styles.row}>
         <Text accessibilityRole="header" style={styles.flex} variant="bodyStrong">{t('navigation.home')}</Text>
         {mode === 'all' ? (

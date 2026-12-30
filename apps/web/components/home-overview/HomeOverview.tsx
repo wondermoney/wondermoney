@@ -181,10 +181,17 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
   const firstGoal = normalizeOnboardingGoals(
     preferences.data?.onboardingGoals,
   )[0];
-  const { data: worth } = useNetWorth({ enabled: noAccounts });
-  const { data: portfolios } = usePortfolios();
-  const { data: budgets } = useBudgetsFull();
-  const { data: plans } = useGoals({}, { enabled: noAccounts });
+  const worthQuery = useNetWorth({ enabled: noAccounts });
+  const portfolioQuery = usePortfolios();
+  const budgetQuery = useBudgetsFull();
+  const planQuery = useGoals({}, { enabled: noAccounts });
+  const { data: worth } = worthQuery;
+  const { data: portfolios } = portfolioQuery;
+  const { data: budgets } = budgetQuery;
+  const { data: plans } = planQuery;
+  // While these settle the fallback card can briefly precede a goal or disappear.
+  const homeReady = [preferences, worthQuery, portfolioQuery, budgetQuery, planQuery]
+    .every((query) => query.isSuccess);
   const sheet = noAccounts && worth ? balanceSheet(worth.netWorth) : null;
   const hasPortfolio = Boolean(portfolios?.portfolios.length);
   const hasBudget = Boolean(budgets?.budgets.length);
@@ -264,6 +271,7 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
         {/* Keep the dialogs mounted when saving the first account starts an import or card setup. */}
         {hydrated && (
           <NoAccountsCard
+            homeReady={homeReady && !customizing}
             goal={empty ? (firstGoal ?? "exploring") : undefined}
             hideOptions={
               hasPortfolio || Boolean(starting && (hasBudget || firstPlan))

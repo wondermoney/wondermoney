@@ -5,6 +5,45 @@ activation means their own money data arrived: a booked transaction on an accoun
 transaction in a portfolio of theirs. Adding an account alone is not activation: an
 empty account shows a person nothing. These are separate milestones: skipping the setup can complete onboarding without creating either.
 
+## First account choices on empty Home
+
+Use the same reporting interval, environment and client versions for each comparison.
+Keep three counts separate.
+
+1. **Exposure.** `first_account_choices_viewed` records the actions offered together when the
+   card enters view on a foreground Home with a successfully loaded empty account list,
+   confirmed write access, a non-demo profile and known server capabilities. A view describes
+   the card, without claiming that every row was read. Import appears only with file storage.
+   Split by `presentation`. A deferred task (`suggested`) offers only its visible account
+   actions, sometimes just a manual alternative to a different task. The `list` counts once
+   it opens, including when someone chose to decide later. A goal picker, a waiting key
+   replacing the choices and a temporary card while Home loads contribute no view.
+   Count once across renders, scrolling and opening or closing a dialog. Returning to Home,
+   the card reappearing after removal or a different set of choices can give another view.
+2. **Intent.** `first_account_choice_selected` counts each explicit Home press. For each
+   `choice` (`manual`, `import`, `bank`), compare distinct people who selected it after a view
+   with distinct people whose `choices` included it, by client `surface` and `presentation`. Report repeat views
+   and presses separately. A person can try several paths. Automatic links, onboarding,
+   example data and choices inside the bank wizard contribute no Home selections.
+3. **Outcomes.** Among people with an existing analytics identity and a selection, compare
+   the share with a subsequent server `first_account_created` and, separately, evidence of
+   first data within a stated window (for example 24 hours, allowing that full follow-up).
+   Keep the server's `method` and `platform` separate from the client's choice and surface.
+   Import can first create a manual account and then be cancelled. A key setup start or a
+   successful sync can still leave an account empty. `first_manual_transaction_created`
+   excludes opening balances and `import_committed` with `kind=transactions` confirms rows
+   written. Neither establishes the first booked transaction across all paths. Use the
+   [durable cohort report](#durable-signup-cohort-report) for aggregate first booked data
+   and the broader activation measure that also includes portfolios.
+
+These are associations. A return visit may follow an earlier choice, a device switch or a
+different entry point. The server records only the person's first account, even if they later
+remove it and see empty Home again. Separate people already past a milestone before the
+selection from those still eligible for it. Never assign an earlier outcome to a later press.
+There is no exposure or account identifier in these properties. Consent, anonymous events,
+older versions and delivery gaps can leave either side unobserved. Leave unmatched outcomes
+unattributed and keep them in the independent signup cohort.
+
 ## Durable signup cohort report
 
 [`activation-postgres.sql`](activation-postgres.sql) is a reusable read-only PostgreSQL aggregate
@@ -71,7 +110,7 @@ arrived (`bank_sync_completed`, `account_sync_succeeded`, `import_committed`,
 across event history fixes the signup time and landing attribution before selecting the last
 90 days. Only events at or after that signup and at or before observation count. The database
 report stays the reference: a successful sync does not prove a transaction exists, and a
-transaction typed by hand sends no event.
+manual transaction is outside that query, even on versions that send `first_manual_transaction_created`.
 
 The PostHog query selects WonderMoney production tags, retaining older events with missing tags
 as production, as the other historical dashboard definitions do. Such untagged historical

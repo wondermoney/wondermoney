@@ -31,6 +31,10 @@ function useInstance() {
   })
 }
 
+export function useInstanceKnown(): boolean {
+  return useInstance().isSuccess
+}
+
 /** The instance query's key, for a screen that knows the description has changed. */
 export function instanceQueryKey(apiBaseUrl: string | null): readonly unknown[] {
   return ['instance', apiBaseUrl]

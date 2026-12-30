@@ -1,5 +1,6 @@
 "use client";
 
+import { firstAccountOffer } from "@wondermoney/shared/analytics";
 import {
   type FirstAction,
   type OnboardingGoal,
@@ -30,6 +31,7 @@ import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import { CardAccountSetup } from "./CardAccountSetup";
 import { EmptyHome } from "./EmptyHome";
 import { NoAccountOptionList } from "./NoAccountOptions";
+import { useConfirmedWriter, useFirstAccountChoices } from "./useFirstAccountChoices";
 
 /**
  * Home for a household with no accounts at all: the three ways in, each opening the flow the
@@ -53,7 +55,8 @@ import { NoAccountOptionList } from "./NoAccountOptions";
 export function NoAccountsCard({
   goal,
   hideOptions = false,
-}: { goal?: OnboardingGoal; hideOptions?: boolean } = {}) {
+  homeReady = true,
+}: { goal?: OnboardingGoal; hideOptions?: boolean; homeReady?: boolean } = {}) {
   const t = useTranslations("homeOverview.noAccounts");
   const router = useRouter();
   const openCreatedAccount = useOpenCreatedAccount();
@@ -108,6 +111,15 @@ export function NoAccountsCard({
     else setAddOpen(true);
   }
 
+  const writer = useConfirmedWriter();
+  const covered = addOpen || syncOpen || manualOpen || importOpen || wizardOpen || cardOpen || connectRequested;
+  const ready = writer && homeReady && instanceKnown && !covered;
+  const { section, select } = useFirstAccountChoices(
+    firstAccountOffer(importAvailable ? ["manual", "import", "connect"] : ["manual", "connect"]),
+    visible && !hideOptions && !goal,
+    ready,
+  );
+
   if (
     (!visible || hideOptions) &&
     !cardOpen &&
@@ -141,6 +153,7 @@ export function NoAccountsCard({
       {visible && !hideOptions && goal ? (
         <EmptyHome
           goal={goal}
+          ready={ready}
           actions={startingPoints({
             connect: enableBankingAvailable || simplefinAvailable,
             fileStorage: importAvailable,
@@ -149,6 +162,7 @@ export function NoAccountsCard({
         />
       ) : visible && !hideOptions ? (
         <section
+          ref={section}
           aria-labelledby={headingId}
           className="flex flex-col gap-2 pt-2"
         >
@@ -162,7 +176,10 @@ export function NoAccountsCard({
                 icon: Pencil,
                 label: t("manual"),
                 hint: t("manualHint"),
-                onSelect: () => setManualOpen(true),
+                onSelect: () => {
+                  select("manual");
+                  setManualOpen(true);
+                },
               },
               ...(importAvailable
                 ? [
@@ -171,7 +188,10 @@ export function NoAccountsCard({
                       icon: FileText,
                       label: t("import"),
                       hint: t("importHint"),
-                      onSelect: () => setImportOpen(true),
+                      onSelect: () => {
+                        select("import");
+                        setImportOpen(true);
+                      },
                     },
                   ]
                 : []),
@@ -179,7 +199,10 @@ export function NoAccountsCard({
                 key: "connect",
                 icon: Landmark,
                 label: t("connect"),
-                onSelect: () => setConnectRequested(true),
+                onSelect: () => {
+                  select("connect");
+                  setConnectRequested(true);
+                },
               },
             ]}
           />

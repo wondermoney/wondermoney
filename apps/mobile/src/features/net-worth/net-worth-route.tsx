@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { type Href, useIsFocused, useRouter } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -24,11 +24,12 @@ import { useIntroOnboardingGoals, useSaveOnboardingGoals } from '@/features/onbo
 import { useDashboardLayout } from '@/features/preferences/use-dashboard-layout'
 import { useRatingPrompt } from '@/features/rating/use-rating-prompt'
 import { useRecurringOccurrences } from '@/features/recurring/use-recurring-occurrences'
+import { useProfile } from '@/features/self/use-self-resource'
 import { useTransactions } from '@/features/transactions/use-transactions'
 import { hasBankSyncedTransaction, hasRealTransaction } from '@/features/transactions/real-transactions'
 import { useTransactionReviewSummary } from '@/features/transactions/use-transaction-review-summary'
 import { ApiError } from '@/lib/api/errors'
-import { useConfirmedFeature } from '@/lib/server/use-instance'
+import { useConfirmedFeature, useInstanceKnown } from '@/lib/server/use-instance'
 
 import {
   cashflowScale,
@@ -124,6 +125,9 @@ export function NetWorthRoute() {
   const dashboardLayout = useDashboardLayout()
   const enableBanking = useConfirmedFeature((features) => features.bankSyncProviders?.includes('enable_banking') ?? features.bankSync)
   const simplefin = useConfirmedFeature((features) => features.bankSyncProviders?.includes('simplefin'))
+  const focused = useIsFocused()
+  const profile = useProfile()
+  const instanceKnown = useInstanceKnown()
   const fileStorage = useConfirmedFeature((features) => features.fileStorage)
 
   // On a new day the dated windows (cash flow, the top category, each budget's month) get new keys
@@ -297,6 +301,12 @@ export function NetWorthRoute() {
       savingsGoal: firstGoal ? mapGoalListItem(firstGoal) : undefined,
       pending: dashboardLayout.isLoading || introGoals === undefined || portfolios.isLoading || budgets.isLoading || goals.isLoading || bankKey.isLoading,
     },
+    homeFocused: focused,
+    measureChoices: accounts.isSuccess && instanceKnown && !dashboardLayout.isLoadError &&
+      portfolios.isSuccess && budgets.isSuccess && goals.isSuccess && (!enableBanking || bankKey.isSuccess) &&
+      !bankAlerts.failed && bankAlerts.settled && loans.isSuccess && !upcoming?.failed && !upcoming?.busy &&
+      profile.isSuccess && profile.data?.profile.demo === false && members.roleConfirmed &&
+      (members.viewerRole === 'owner' || members.viewerRole === 'admin' || members.viewerRole === 'member'),
     bankAlert: bankAlerts.banner,
     bankKeyWaiting: waiting,
     month: monthRows,

@@ -56,6 +56,7 @@ import type { NetWorthRowDto } from './net-worth-contract'
 import { ReturnReview } from './return-review'
 import { IncompleteMonthsNote } from './incomplete-months-note'
 import { NetWorthChart } from './net-worth-chart'
+import { useCardViewport } from './use-first-account-choices'
 import { NoAccountsCard } from './no-accounts-card'
 import { PortfolioLinkSuggestion, type PortfolioLinkSaveResult, type PortfolioLinkSuggestionModel } from './portfolio-link-suggestion'
 import type { PortfolioAccountLinkInput } from '@/features/portfolios/portfolio-account-link'
@@ -98,6 +99,8 @@ export type HomeSections = {
   setup: SetupSteps | null
   /** Home's no-accounts card (web `NoAccountsCard`); null or absent shows none. */
   noAccounts?: NoAccountsCardModel | null
+  homeFocused?: boolean
+  measureChoices?: boolean
   /** The bank connection alerts not yet dismissed; null or absent shows nothing. */
   bankAlert?: BankAlertBannerModel | null
   catchUp?: Omit<Parameters<typeof ReturnReview>[0], 'onNavigate'>
@@ -181,6 +184,7 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
     }
   }, [onRefresh])
 
+  const viewport = useCardViewport()
   const loaded = state.status === 'loaded' || state.status === 'refresh-error' ? state.data : null
   // Null until the net worth names it: the sections below load on their own, and an amount without
   // a currency beats one in the wrong currency.
@@ -250,6 +254,8 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
     <SafeAreaView edges={['left', 'right']} onTouchStart={props.onTouch} style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <ScrollView
         contentContainerStyle={styles.content}
+        onLayout={viewport.onLayout}
+        onScroll={starting ? viewport.onScroll : undefined}
         refreshControl={<RefreshControl onRefresh={() => void pullToRefresh()} refreshing={pulling} tintColor={palette.primary} />}
       >
         <View style={styles.page}>
@@ -266,7 +272,15 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
           {sections.catchUp ? <ReturnReview {...sections.catchUp} onNavigate={props.onNavigate} /> : null}
 
           {starting ? (
-            <NoAccountsCard {...noAccounts} onChangeGoal={props.onChangeGoal} onNavigate={props.onNavigate} />
+            <NoAccountsCard
+              {...noAccounts}
+              focused={!!sections.homeFocused}
+              ready={!!sections.measureChoices}
+              inView={viewport.inView}
+              onLayout={viewport.onCardLayout}
+              onChangeGoal={props.onChangeGoal}
+              onNavigate={props.onNavigate}
+            />
           ) : null}
           {noAccounts?.unvaluedPortfolioId ? (
             <Button icon="plus" label={t('portfolios.addTransaction')} onPress={() => props.onNavigate(`/portfolio/${noAccounts.unvaluedPortfolioId}/transaction-create`)} />

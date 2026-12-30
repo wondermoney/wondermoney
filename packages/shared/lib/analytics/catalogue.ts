@@ -11,6 +11,13 @@ import type {
 /** The sign-in methods the API knows; `other` covers any provider added later. */
 const SIGN_IN_METHODS = ['email', 'google', 'apple', 'oidc', 'other'] as const;
 
+const FIRST_ACCOUNT_CHOICES = ['manual', 'import', 'bank'] as const;
+const presentation = {
+  type: 'enum',
+  values: ['suggested', 'list'],
+  description: 'A suggested task with an alternative, or an open list of starting points.',
+} as const;
+
 /** `Appuser.language`, as the API stores it. */
 const LOCALES = ['EN', 'PT', 'ES', 'IT', 'FR'] as const;
 
@@ -1052,6 +1059,37 @@ export const ANALYTICS_EVENTS = {
     tier: 'behavioural',
     question: 'activation',
     properties: { step: onboardingStep },
+  },
+  first_account_choices_viewed: {
+    description:
+      'An eligible person saw the first account choices on empty Home. Count once per exposure, even if the card renders again.',
+    surfaces: ['web', 'mobile'],
+    tier: 'behavioural',
+    question: 'activation',
+    properties: {
+      presentation,
+      choices: {
+        type: 'enum_list',
+        values: FIRST_ACCOUNT_CHOICES,
+        maxItems: FIRST_ACCOUNT_CHOICES.length,
+        description: 'The account actions offered together on Home.',
+      },
+    },
+  },
+  first_account_choice_selected: {
+    description:
+      'The person chose a way to start on empty Home. A link opening a flow automatically and later steps inside that flow do not count.',
+    surfaces: ['web', 'mobile'],
+    tier: 'behavioural',
+    question: 'activation',
+    properties: {
+      presentation,
+      choice: {
+        type: 'enum',
+        values: FIRST_ACCOUNT_CHOICES,
+        description: 'Add by hand, import a statement or connect a bank. See [first account measurement](analytics/activation-reporting.md#first-account-choices-on-empty-home) for comparison with outcomes.',
+      },
+    },
   },
   example_data_opened: {
     description:
