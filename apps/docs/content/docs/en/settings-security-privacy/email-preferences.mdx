@@ -19,39 +19,39 @@ You can turn each category on or off on its own. All of them start on.
 
 - **Budget alerts** send an email when a budget category reaches 80% or 100% of what it has for the month, including any money carried over from earlier months. Each category warns you at most once at each level in a month, and you get at most one budget email a day. They cover every budget you can see: the household's, whoever created them, and your personal ones.
 - **Weekly insights** send a summary of the week that ended, on Mondays. A week with no spending sends none.
-- **Monthly money story** sends a summary of the month that ended, on the 1st: your income and spending compared with your usual, what changed the most, recurring payments, budgets, savings rate and net worth. Until there are three earlier months to compare with, it tells the month itself. A month with no transactions you can see sends none. If the server has an AI provider, a model may reword the opening sentences; with **Settings > Privacy > Hide AI features** on, it doesn't.
-- **Account recovery emails** send one email about an hour after the first sync of a bank you connected fails or brings only part of your data, if connecting the bank again can help, with a button that opens your accounts, where you can do it. If you leave the bank's page before finishing, no email is sent. If your first import fails or remains unfinished for an hour, this category can also send one email with CSV tips.
-- **Bank connection alerts** tell the member who connected the bank that it needs attention:
+- **Monthly money story** sends a summary of the month that ended, on the 1st: your income and spending compared with your usual, what changed the most, recurring payments, budgets, savings rate and net worth. Until there are three earlier months to compare with, it tells the month itself. You need at least one visible transaction other than a transfer. If the server has an AI provider, a model may reword the opening sentences; with **Settings > Privacy > Hide AI features** on, it doesn't.
+- **Account recovery emails** send one email about an hour after the first sync of a bank you connected fails or brings only part of your data, if connecting the bank again can help, with a button that opens your accounts, where you can do it. If you leave the bank's page before finishing, no email is sent. If your first import fails or remains unfinished, you may get one email with CSV tips after an hour without progress and before 48 hours have passed. It requires file storage and write access. Cancelling, completing an import, syncing successfully or adding your own data stops it.
+- **Bank connection alerts** tell the member who connected the bank through Enable Banking that it needs attention:
   - about 7 days before the bank's access ends, and again in the last day;
-  - 3 days after the bank's access ended, if you haven't reconnected;
+  - 3 to 6 days after access ends if you haven't reconnected. This alert goes by email only, with no push notification.
   - when the bank ends access early;
   - when syncs have failed for two days, because of something you can fix, such as a rejected consent or Enable Banking key, or because the bank is still not answering.
 
   Shorter problems, and others you can't do anything about, send no email. You get each alert once each time it happens, so a renewed access or a new run of failures can alert you again. For an access that ended you get one email and no more, and none if the bank had ended it early and you were already told.
-- **Card payment reminders** send one email per statement, a few days before a closed credit card statement of yours is due, if it still has a balance to pay.
-- **Import reminders** send an email between the 4th and the 8th if an account you keep by importing statements doesn't have the month that ended. It names each account and links to its import, and never shows an amount.
+- **Card payment reminders** arrive once per closed statement with an outstanding balance on your card, on the due date or up to three days before it.
+- **Import reminders** send an email between the 4th and the 8th if an account you keep by importing statements doesn't have the month that ended. With a confirmed email address, you get a link for each account by name. Otherwise the link opens Accounts. Neither version shows amounts.
   - An account counts if you were the last to import a statement into it, in the last three months, and it is open, yours to change, not a credit card and not synced by a working bank connection.
   - It has the month once anyone imports a file into it after the month ended, or once a file or a bank brings something dated from the 16th on. Opening a file with nothing new in it counts too.
   - You get at most one a month, and none in the three days after another email in these categories or the 30 days after either **A quick two-minute check-in on your month** or **While you were away** (below).
   - After two reminders with no import into any account they named, those accounts are left out until you import into one of them. If you import nothing at all, the reminders stop until you do.
 - **Tips to get started** can include these emails.
-  - **A first reminder**, about an hour after you sign up and never after your first four days, if your household has no accounts, or only empty ones added by hand. It shows the next step: add an account, finish setting up your bank key, or add your first transactions. It waits until you've stopped setting up.
+  - **A first reminder**, about an hour after you sign up and never after your first four days, if your household has no accounts, or only empty manual accounts and you can edit at least one. It shows the next step: add an account, finish setting up your bank key, or add your first transactions. It waits until you've stopped setting up. If your bank key is pending and file storage is available, the setup email also offers a statement import without a key.
   - **A last reminder**, two to five days after the first and at least three days after you signed up, if you still have no transactions and can't see any in your household. Neither reminder goes to a household viewer.
-  - **Your first transactions are in**, when your first bank sync or import brings transactions: how many, in how many of your accounts and since when. It waits for about an hour without a sync, a sign-in or a change from you, and never goes more than four days after they arrived. Transactions typed by hand don't send it.
-  - **A quick two-minute check-in on your month** can arrive after 14 to 21 days away if you enter or import transactions, have no bank sync and have no new transactions. It opens Home without sharing any activity details. This email and **While you were away** share a limit of one message every six months.
-  - **While you were away**, 21 to 35 days after you last used WonderMoney, if new transactions have arrived in your own accounts: how many, and in how many accounts. It goes at most once every six months, never in the three days after another email in these categories, and not while a bank connection of yours needs you. Accounts in a household where you are a viewer don't count.
+  - **Your first transactions are in**, when a bank sync or your own file import first brings transactions or trades into your accounts or portfolios. It waits for a quiet hour and stops after four days. Manual entries alone never trigger it.
+  - **A quick two-minute check-in on your month** can arrive after 14 to 21 days away if you enter or import transactions, have no bank sync and have no new transactions. It opens Home without sharing any activity details. This email and **While you were away** share a limit of one message every six months. It gives priority to an import reminder due today or in the next five days.
+  - **While you were away**, 21 to 35 days after your last visit if visible transactions dated within the past 60 days have since been booked in your own accounts. Both emails skip viewers and anyone with a bank connection that needs attention. Both wait three days after any other optional email.
   - **Your pending bank key expired** goes to you if seven days pass without activation and your household has no transactions or trades. You can import a statement where file storage is available or start a fresh key. Viewers never receive it. It goes at most once in 90 days, and skips anyone who received an optional email in the last three days or three in the last seven.
-  - Three to five days after your first transactions arrive, you may get a single suggestion based on your goal if you have no budget, savings goal or portfolio yet.
+  - Three to five days after the first booked transaction in an account you own, you may get one suggestion for a first plan. You must have editing access, no budget, goal or portfolio, at least a day of inactivity and no optional email in three days. It never follows a last reminder.
 
   The first three are sent once ever. None of them shows an amount or a balance.
 
-Only a confirmed email address gets details of the expired key. Otherwise you get a general tip with a link to Home, without your name or setup details.
+For tips and import reminders, only a confirmed address matching your login gets personal details such as account names, transaction counts or setup progress. Otherwise you get a general tip without your name or links to specific accounts. The two-minute check-in and import recovery tips are general for everyone.
 
-After three optional emails in seven days, non-urgent emails pause. Bank alerts, recovery emails and card reminders can still arrive. When Monday falls on the first of the month, the monthly summary replaces the weekly one.
+After three optional emails in seven days, non-urgent emails pause. Bank alerts, recovery emails and card reminders can still arrive and count towards that limit. When Monday falls on the first of the month, the monthly summary replaces the weekly one.
 
 Budget alerts, weekly insights and the monthly money story go out at 09:00 Lisbon time. They count the same transactions as the reports: every one you can see in the household, including pending ones and those without a category, and never a hidden one or another member's private account they have not shared with you. None of the three is sent while your household has an open account still connected through GoCardless, because its figures would be out of date: [reconnect it](/en/docs/accounts-transactions/manage-bank-connections#reconnect-an-account-from-gocardless).
 
-Emails are sent in your account language. Each category shows whether it is **Active**, **Paused** or **Off**. It is paused while the master switch pauses every optional email, or while email cannot be delivered to your address.
+Emails are sent in your account language. Each category shows whether it is **Active**, **Paused** or **Off**. Pausing all optional email pauses the categories you left on. Budget alerts and the two summaries can also show as paused if your address is invalid.
 
 The bank connection alerts also appear as a banner on the home screen, on the web and in the mobile app, with a link to reconnect. Dismissing the banner hides that alert until the next one. Once an access has ended, the banner stays until you reconnect the bank, remove the connection, close its accounts or dismiss it.
 
@@ -81,14 +81,14 @@ The master switch (**Pause all optional emails** on the web, **Unsubscribe from 
 Some emails are about your account itself, so no category or master switch stops them, and they have no unsubscribe link:
 
 - the welcome email, once, when you create your account (also when you join a household through an invitation);
-- the verification link when you request it for an AI feature that requires a confirmed address,
+- the verification link when you request it for an AI feature that requires a confirmed address or when you need to confirm your address to reconnect an older account.
 - the password reset email, when you ask for it;
-- the email saying the data export you asked for is ready. On a server without file storage the export downloads straight away, so there is no email;
+- the email saying the data export you asked for is ready. Without file storage, download it directly from the web app. No email is sent.
 - the link to the bank key setup, when you ask for it in the mobile app;
 - the warning that one of your API tokens expires within a week;
 - a household invitation, sent to the address you invite, in your account language;
 - confirmation when someone accepts your invitation, or a notice if an owner or admin removes you from the household,
-- the email that tells you another member now sees an account of yours, when they connect the same bank account and choose to use the one you already had. Sharing an account yourself sends none;
+- you get an email when another member links the same bank account and chooses to view your existing private account. Sharing it in Settings sends none.
 - the confirmation that your account was deleted, once, to the address it had;
 - the security emails below.
 
@@ -98,7 +98,7 @@ Each says at the bottom why you got it. When an email invites you to reply, your
 
 You get an email when something changes how your account is signed in to:
 
-- **New sign-in**: your account was signed in to from a device it hasn't been used on in the last 30 days. A device here is a kind of browser on a system, such as Firefox on Windows, or the mobile app on iOS or Android, so a browser update is not a new device. The first device you use sends none. A browser or app that doesn't say what it is always sends one;
+- **New sign-in**: your account was signed in to from a device it hasn't been used on in the last 30 days. A device here is a kind of browser on a system, such as Firefox on Windows, or the mobile app on iOS or Android, so a browser update is not a new device. The first device you use sends none. After that, an unidentified browser or app always triggers an alert.
 - **Password changed**: your password was changed in the settings or reset from the sign-in page;
 - **Password added**: an account that signed in only with Google, Apple or single sign-on got a password through a reset;
 - **Two-factor authentication turned on** or **turned off**;
@@ -123,11 +123,11 @@ If you do not see the email preference center, check that you are signed in to t
 
 ## Push notifications in the mobile app
 
-The mobile app can also show budget alerts, card payment reminders and bank connection alerts as push notifications. In **More > Settings > Notifications**, under **Push notifications**, each one is off until you turn it on, and the phone asks for permission the first time. **Send test notification** checks that the phone receives them.
+The mobile app can also show budget alerts, card payment reminders and bank connection alerts as push notifications. In **More > Settings > Notifications**, under **Push notifications**, each one is off until you turn it on, and the phone asks for permission the first time. Choose **Send test notification** and check whether it arrives on your phone.
 
-The app can offer bank alerts after you connect a bank, budget alerts after your first budget and payment reminders when you view or import a card statement. Each offer is optional and appears once per phone. Check the matching email setting alongside each push switch. With both on, you can receive both.
+After setup, the app may offer bank alerts when you connect a bank if all push switches are off. It can offer budget alerts after your first budget and card reminders when you view a statement or import transactions on your own card. Each offer is optional and appears once per phone. Check the matching email setting alongside each push switch. With both on, you can receive both.
 
-Push notifications never show amounts or merchants: open the app to see the figures. They belong to your account, separate from the email categories above, and reach each phone where you allowed notifications. If you run your own server, see [Push notifications](/en/docs/self-hosting/mobile-app#push-notifications).
+Push notifications omit amounts and merchant details. A budget alert for one category can show its name on the lock screen. Notifications reach registered phones while you stay signed in, independently of email. If you run your own server, see [Push notifications](/en/docs/self-hosting/mobile-app#push-notifications).
 
 ## Related pages
 
