@@ -1,0 +1,165 @@
+name: Atlas captures
+
+# Keeps the screenshots of the web app current, so nobody depends on captures in a local worktree.
+#
+#   - A merge to develop recaptures the journeys whose declared sources changed, and any that are
+#     missing or failed last time.
+#   - Every night all of them are captured again, which also picks up changes the declared sources
+#     do not cover, such as the API.
+#   - A pull request that changes this pipeline captures two journeys and publishes nothing.
+#
+# The result is one file on the "atlas-captures" pre-release (.github/scripts/atlas-captures.sh).
+# It is public and holds synthetic data only. Not a required check: nothing waits for it.
+# Native captures still come from a developer's computer and are never published here.
+on:
+  push:
+    branches: [develop]
+    paths:
+      - 'apps/api/**'
+      - 'apps/web/**'
+      - 'packages/**'
+      - '.atlas/**'
+      - 'scripts/qa/**'
+      - '.github/actions/setup-atlas/**'
+      - '.github/scripts/atlas-captures.sh'
+      - '.github/workflows/atlas-captures.yml'
+  pull_request:
+    paths:
+      - 'scripts/qa/refresh.mjs'
+      - '.github/actions/setup-atlas/**'
+      - '.github/scripts/atlas-captures.sh'
+      - '.github/workflows/atlas-captures.yml'
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+    inputs:
+      all:
+        description: Capture every web journey, not only the outdated ones
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One update at a time, because each one builds on the last published file. In a burst of merges
+# GitHub keeps only the newest waiting run, which covers what the skipped ones would have done.
+concurrency:
+  group: atlas-captures-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plan:
+    name: Find outdated captures
+    if: github.repository == 'wondermoney/wondermoney'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Comparing a capture with this commit needs the history, but not old file contents.
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/setup-atlas
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALL: ${{ github.event_name == 'schedule' || inputs.all == true }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            # One signed-out journey, and a signed-in one that redirects while it loads.
+            shards='[[{"fixture":"anon","journeys":["sign-in"],"profiles":["desktop","phone"]},{"fixture":"owner","journeys":["markets"],"profiles":["desktop","phone"]}]]'
+          else
+            .github/scripts/atlas-captures.sh pull
+            args=()
+            if [ "$ALL" = true ]; then args=(--all); fi
+            shards=$(node scripts/qa/refresh.mjs plan "${args[@]}")
+          fi
+          jq -r '"Journeys to capture: \(map(length) | add // 0), on \(length) runners"' <<<"$shards" | tee -a "$GITHUB_STEP_SUMMARY"
+          # A matrix value must be a string for the log to stay readable.
+          echo "shards=$(jq -c 'map(tojson)' <<<"$shards")" >> "$GITHUB_OUTPUT"
+
+  capture:
+    name: Capture (${{ strategy.job-index }})
+    needs: plan
+    if: needs.plan.outputs.shards != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        tasks: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: setup
+        uses: ./.github/actions/setup-workspace
+      - uses: ./.github/actions/build-libs
+        with:
+          node-version: ${{ steps.setup.outputs.node-version }}
+      - uses: ./.github/actions/setup-atlas
+        with:
+          browser: 'true'
+      - name: Capture
+        env:
+          TASKS: ${{ matrix.tasks }}
+        run: node scripts/qa/refresh.mjs capture --tasks "$TASKS"
+      # One failed journey fails the job, but the others are still published.
+      - name: Export
+        if: '!cancelled()'
+        run: atlas baseline --export "$RUNNER_TEMP/shard-$INDEX.tgz" --json
+        env:
+          INDEX: ${{ strategy.job-index }}
+      - uses: actions/upload-artifact@v7
+        if: '!cancelled()'
+        with:
+          name: atlas-shard-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/shard-*.tgz
+          retention-days: 7
+
+  publish:
+    name: Publish captures
+    needs: [plan, capture]
+    if: >-
+      !cancelled() && github.event_name != 'pull_request' &&
+      needs.plan.result == 'success' && needs.plan.outputs.shards != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/setup-atlas
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: atlas-shard-*
+          path: ${{ runner.temp }}/shards
+          merge-multiple: true
+      - name: Merge with the published captures and replace them
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: web-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          .github/scripts/atlas-captures.sh pull
+          for file in "$RUNNER_TEMP"/shards/*.tgz; do atlas baseline --from "$file" --json; done
+          .github/scripts/atlas-captures.sh push "$NAME"
+          atlas baseline --profile desktop,phone --json |
+            jq -r '"Captured \(.captured), current \(.current), outdated \(.outdated | length), missing \(.missing | length)"' |
+            tee -a "$GITHUB_STEP_SUMMARY"
