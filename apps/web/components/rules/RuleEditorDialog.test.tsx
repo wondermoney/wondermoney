@@ -5,7 +5,12 @@ import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 
-import type { Rule, RuleAction, RuleCondition } from "@/lib/api/rule/useRules";
+import {
+  type Rule,
+  type RuleAction,
+  type RuleCondition,
+  rulesKey,
+} from "@/lib/api/rule/useRules";
 
 import enCommon from "../../messages/en/common.json";
 import enReports from "../../messages/en/reports.json";
@@ -131,14 +136,16 @@ function renderEditor({
     actions,
   };
   const onOpenChange = vi.fn();
+  const client = new QueryClient();
+  client.setQueryData(rulesKey, { rules: [rule] });
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <NextIntlClientProvider locale={locale} messages={messagesOf[locale]}>
         <RuleEditorDialog open onOpenChange={onOpenChange} rule={rule} />
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
-  return { onOpenChange, user: userEvent.setup() };
+  return { client, onOpenChange, user: userEvent.setup() };
 }
 
 /** The condition or action row holding the control with this label. */
@@ -372,7 +379,7 @@ it.each<[string, Parameters<typeof renderEditor>[0], string, string]>([
   expect(control.getAttribute("aria-describedby")).toBe(message.id);
 });
 
-it("says what to do when the rule was deleted while it was being edited", async () => {
+it("says what to do when the rule was deleted while it was being edited, refreshes the list and keeps the edits", async () => {
   api.post.mockResolvedValue(preview);
   api.patch.mockRejectedValue({
     response: {
@@ -380,7 +387,9 @@ it("says what to do when the rule was deleted while it was being edited", async 
       data: { code: "not_found", message: "Rule not found" },
     },
   });
-  const { onOpenChange, user } = renderEditor();
+  const { client, onOpenChange, user } = renderEditor();
+  const name = screen.getByLabelText<HTMLInputElement>("Name");
+  await user.type(name, " and cakes");
 
   await user.click(save());
 
@@ -390,7 +399,9 @@ it("says what to do when the rule was deleted while it was being edited", async 
         "This rule no longer exists. To keep your changes, create a new rule.",
     }),
   );
+  expect(client.getQueryState(rulesKey)?.isInvalidated).toBe(true);
   expect(onOpenChange).not.toHaveBeenCalled();
+  expect(name.value).toBe("Bread and cakes");
 });
 
 it("replaces a tag that was not found with the one chosen next", async () => {

@@ -98,6 +98,8 @@ export function useUpdateRule() {
     },
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
+      // Another member deleted it: the list still shows it.
+      if (error instanceof ApiError && error.serverCode === 'not_found') void invalidate()
     },
   })
 }

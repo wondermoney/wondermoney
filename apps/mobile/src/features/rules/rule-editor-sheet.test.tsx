@@ -8,6 +8,7 @@ import { initMobileI18n } from '@/lib/i18n'
 import { RuleEditorSheet } from './rule-editor-sheet'
 import { ruleSchema } from './rules-contract'
 import { seedRuleFromTransaction } from './rules-view-model'
+import { rulesKey } from './use-rules'
 
 const mockWrite = jest.fn()
 jest.mock('@/components/providers/product-runtime-provider', () => ({
@@ -177,14 +178,18 @@ describe('RuleEditorSheet', () => {
     ['pt-PT', 'Não foi possível guardar a regra. Esta regra já não existe. Para manteres as tuas alterações, cria uma regra nova.'],
     ['it', 'Impossibile salvare la regola. Questa regola non esiste più. Per conservare le modifiche, crea una nuova regola.'],
     ['fr', 'La règle n’a pas pu être enregistrée. Cette règle n’existe plus. Pour conserver vos modifications, créez une nouvelle règle.'],
-  ])('says in %s what to do when the rule was deleted while it was being edited', async (language, message) => {
+  ])('says in %s what to do when the rule was deleted while it was being edited, refreshes the list and keeps the edits', async (language, message) => {
     mockWrite.mockImplementation(async (endpoint: { path: string }) => {
       if (endpoint.path === '/v1/rule/preview') return { matchCount: 0, changeCount: 0, transactions: [] }
       throw new ApiError('http', 404, { serverCode: 'not_found' })
     })
-    const { view } = await renderSheet({ language, rule: savedRule })
+    const { view, client } = await renderSheet({ language, rule: savedRule })
+    client.setQueryData(rulesKey(4), { rules: [savedRule] })
+    await fireEvent.changeText(view.getAllByDisplayValue('Corner shop')[0], 'Bread and cakes')
     await fireEvent.press(view.getByTestId('rule-editor-save'))
     expect(await view.findByText(message)).toBeOnTheScreen()
+    expect(client.getQueryState(rulesKey(4))?.isInvalidated).toBe(true)
+    expect(view.getByDisplayValue('Bread and cakes')).toBeOnTheScreen()
   })
 
   describe('when something the rule names is not found', () => {

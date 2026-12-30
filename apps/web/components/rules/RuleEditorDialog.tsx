@@ -684,6 +684,7 @@ export function RuleEditorDialog({
       const deleted =
         rule !== undefined &&
         getApiErrorCode(error) === API_ERROR_CODE.NOT_FOUND;
+      if (deleted) void invalidateRules(queryClient);
       toast.error(t("save-error"), {
         description: missing
           ? notFoundText(missing)
