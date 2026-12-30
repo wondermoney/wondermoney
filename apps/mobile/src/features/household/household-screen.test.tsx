@@ -23,8 +23,8 @@ const viewAs = (appuserKey: number, overrides: Partial<HouseholdResponseDto> = {
   ...overrides,
 }, null)
 
-const renderScreen = async (overrides: Partial<React.ComponentProps<typeof HouseholdScreen>> = {}) => {
-  const i18n = await initMobileI18n('en')
+const renderScreen = async (overrides: Partial<React.ComponentProps<typeof HouseholdScreen>> = {}, language = 'en') => {
+  const i18n = await initMobileI18n(language)
   const props: React.ComponentProps<typeof HouseholdScreen> = {
     state: { status: 'loaded', data: viewAs(1) },
     onBack: jest.fn(),
@@ -204,6 +204,15 @@ describe('HouseholdScreen', () => {
     await waitFor(() => expect(onLeave).toHaveBeenCalledTimes(1))
     const asOwner = await renderScreen()
     expect(asOwner.view.queryByRole('button', { name: t('household.actions.leave') })).not.toBeOnTheScreen()
+  })
+
+  it("writes when an invite expires in the app's language, not the phone's", async () => {
+    // Midday, so that the day is the same in every time zone the tests run in.
+    const data = viewAs(1, { pendingInvites: [{ ...invite, expiresAt: '2026-01-08T12:00:00.000Z' }] })
+    const german = await renderScreen({ state: { status: 'loaded', data } }, 'de')
+    expect(german.view.getByText(german.t('household.pending.expires', { date: '8.1.2026' }))).toBeOnTheScreen()
+    const english = await renderScreen({ state: { status: 'loaded', data } })
+    expect(english.view.getByText(english.t('household.pending.expires', { date: '1/8/2026' }))).toBeOnTheScreen()
   })
 
   it('invites with the member role by default', async () => {
