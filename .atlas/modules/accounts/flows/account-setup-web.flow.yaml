@@ -5,7 +5,7 @@ steps:
   open: /en/accounts
   do:
   - wait:
-      for: Add account
+      for: Last transactions
   - wait:
       ms: 1400
   screen: add-account-entry

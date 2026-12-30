@@ -5,6 +5,7 @@ import { spendingPlan } from './spending.mjs'
 // existing keys, and reserve new ones only on the fresh private template.
 export const fixtures = {
   owner: { accountKey: 7 },
+  imports: { accountKey: 7 },
   anon: {},
   mfa: {},
   viewer: { role: 'viewer', accountKey: 7 },
@@ -46,6 +47,7 @@ export const fixtures = {
   unavailable: { balance: 1000, accountKey: 42, unavailableSince: '2026-12-01T12:00:00.000Z' },
   shortfall: { balance: 35, accountKey: 42 },
   'changed-charge': { balance: 1000 },
+  candidate: { balance: 1000 },
 }
 
 export function fixtureEnvironment(env) {
@@ -102,6 +104,18 @@ export function moneyPlan(fixture, now) {
   const entry = (date, amount, description, reviewed = true) => ({ date, amount, description, reviewed })
   const entries = []
   const bills = []
+  if (fixture === 'candidate') {
+    const name = 'Weekly produce box'
+    for (const offset of [-15, -8, -1]) entries.push(entry(day(offset), -20, name))
+    bills.push({ name, date: day(6), amount: 20, cadence: 'weekly', confidenceScore: 80 })
+    return {
+      entries,
+      bills,
+      opened: entries[0].date,
+      budget: { name: 'Monthly groceries', periodStartDay: 1 },
+      lines: [{ year, month: month + 1, amountBudgeted: 100, recurrency: 'MONTHLY' }],
+    }
+  }
   if (fixture === 'monthly') {
     for (const months of [2, 1]) {
       entries.push(entry(prior(months, 5), 1800, 'Salary'))

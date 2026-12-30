@@ -6,6 +6,8 @@ steps:
   screen: native-tools
   landmarks:
   - Net worth
+  - id: net-worth-own
+  - id: net-worth-owe
 - on: app
   do:
   - tap: Hide amounts

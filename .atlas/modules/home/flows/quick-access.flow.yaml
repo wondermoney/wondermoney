@@ -2,10 +2,10 @@ name: quick-access
 title: Use search, privacy and the account menu
 steps:
 - on: app
-  open: /en/home
+  open: /en
   do:
   - wait:
-      for: Net worth
+      for: You own
   - wait:
       ms: 1400
   screen: nav-start
@@ -23,10 +23,10 @@ steps:
   landmarks:
   - Hidden amount
 - on: app
-  open: /en/home
+  open: /en
   do:
   - wait:
-      for: Net worth
+      for: You own
   - wait:
       ms: 1400
   screen: user-menu
@@ -44,10 +44,10 @@ steps:
   landmarks:
   - Logout
 - on: app
-  open: /en/home
+  open: /en
   do:
   - wait:
-      for: Net worth
+      for: You own
   - wait:
       ms: 1400
   screen: search-home

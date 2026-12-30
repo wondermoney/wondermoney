@@ -220,7 +220,7 @@ async function addMoney(em, user, tenant, fixture, plan, { entries, bills, opene
       })
   }
   if (budget) {
-    process.send('linking grocery spending to both budget periods')
+    process.send('linking grocery spending to the budget')
     const category = await em.findOneOrFail(Category, { name: 'GROCERIES', isSystemCategory: true })
     const groceryBudget = em.create(Budget, { ...common, ...budget, numAdults: 1, numDependents: 0 })
     for (const line of lines) {
@@ -249,8 +249,9 @@ async function addMoney(em, user, tenant, fixture, plan, { entries, bills, opene
       displayName: bill.name,
       normalizedMerchantKey: bill.name.toLowerCase(),
       type: 'bill',
-      status: 'confirmed',
-      source: 'user_created',
+      status: bill.confidenceScore === undefined ? 'confirmed' : 'candidate',
+      source: bill.confidenceScore === undefined ? 'user_created' : 'detected',
+      confidenceScore: bill.confidenceScore ?? 0,
       expectedAmount: bill.amount,
       nextExpectedAt: bill.date,
       occurrenceCount: payments.length,

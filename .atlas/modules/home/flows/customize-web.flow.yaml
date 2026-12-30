@@ -2,10 +2,10 @@ name: customize-web
 title: Arrange the Home sections
 steps:
 - on: app
-  open: /en/home
+  open: /en
   do:
   - wait:
-      for: Net worth
+      for: You own
   - wait:
       ms: 1400
   screen: dashboard

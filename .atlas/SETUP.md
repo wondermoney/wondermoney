@@ -263,7 +263,7 @@ build and dismiss first-visit tips.
   role in Settings. Look for an unexpected Add account action on the overview,
   then confirm the shared account is view-only. A read-only account owned by
   another member does not make the signed-in person a household viewer.
-- For `recurring-review`, use the candidate described in parity.yaml. On iOS
+- For `recurring-review`, use `--fixture candidate` with amounts visible and Everyone selected. On iOS
   focus the summary, Confirm, Not recurring and Edit details independently.
   Check the merchant name. Cancel dismissal and editing, and confirm only on
   a separate disposable candidate. A matched ID alone cannot establish that

@@ -487,3 +487,57 @@ test('waiting-key exposes the import option only with a pending key and loopback
   credential.status = 'active'
   await assert.rejects(check(), /inactive personal bank key/)
 })
+
+test('imports enables the owner dialogs without storage credentials or bank providers', async () => {
+  const h = harness()
+  const account = await prepareFixture('imports', h)
+  assert.equal(account.fixture, 'imports')
+  assert.deepEqual(h.actions, [{ review: true }])
+  const origin = 'http://127.0.0.1:49153'
+  const env = fixtureRuntimeEnv('imports', origin)
+  assert.equal(env.S3_ENDPOINT, origin + '/qa-no-uploads')
+  assert.equal(env.S3_PUBLIC_ENDPOINT, env.S3_ENDPOINT)
+  assert.equal(env.BANK_PROVIDERS, undefined)
+  assert.equal(env.AWS_EC2_METADATA_DISABLED, 'true')
+  assert.throws(() => fixtureRuntimeEnv('imports', 'https://example.com'), /loopback/)
+  const accounts = [{ accountKey: 7, accountName: 'ActivoBank Current Account', myAccess: 'owner' }]
+  const features = { fileStorage: false }
+  const read = async (path) => (path === '/v1/instance' ? { features } : { accounts })
+  await assert.rejects(fixtureStorage('imports', { cookies: [], read }), /file storage/)
+  features.fileStorage = true
+  await fixtureStorage('imports', { cookies: [], read })
+})
+
+test('Budgets can review the seeded detected bill but not a confirmed or inaccessible one', async () => {
+  const { entries, bills, lines } = moneyPlan('candidate', new Date('2027-01-01T22:00:00Z'))
+  assert.deepEqual(entries.map((e) => e.date.toISOString().slice(0, 10)), [
+    '2026-12-17', '2026-12-24', '2026-12-31',
+  ])
+  assert.equal(lines[0].year, 2027)
+  assert.equal(lines[0].month, 1)
+  const accounts = [{ accountKey: 3, myAccess: 'owner' }]
+  const budgets = [{ name: 'Monthly groceries' }]
+  const item = {
+    accountKey: { accountKey: 3 },
+    recurringSeriesKey: 1,
+    confidenceScore: bills[0].confidenceScore,
+    displayName: bills[0].name,
+    status: 'candidate',
+    type: 'bill',
+    source: 'detected',
+  }
+  const check = (patch, list = budgets) =>
+    fixtureStorage('candidate', {
+      cookies: [],
+      read: async (path) => {
+        if (path === '/v1/budget/full') return { budgets: list }
+        if (path === '/v1/recurring') return { items: [{ ...item, ...patch }] }
+        assert.equal(path, '/v1/account')
+        return { accounts }
+      },
+    })
+  await check({})
+  for (const patch of [{ accountKey: null }, { status: 'confirmed' }, { confidenceScore: 90 }])
+    await assert.rejects(check(patch), /editable recurring candidate/)
+  await assert.rejects(check({}, []), /editable recurring candidate/)
+})

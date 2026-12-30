@@ -23,7 +23,7 @@ steps:
   landmarks:
   - id: atlas-show-amounts
 - on: app
-  open: /en/home
+  open: /en
   do:
   - wait:
       for:

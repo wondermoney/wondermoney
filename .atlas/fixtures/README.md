@@ -11,7 +11,8 @@ on each client. Run mutating flows once per fresh profile, separately from read-
   device. Keep authentication input, codes, tokens, QR images and recovery codes out of captures.
 - `owner` uses the reviewer seed with onboarding and first-visit tips dismissed. Confirm
   access to the shared current account, a credit card with an installment, an active budget,
-  a loan, asset, expense group, portfolio, goals, pending payment and recurring candidate.
+  a loan, asset, expense group, portfolio, goals and pending payment. For `recurring-review`,
+  use `candidate` to see the review link and one detected bill.
   Use synthetic file storage for import screens. Keep email, analytics, market feeds and
   external bank traffic disabled. For provider states prefer synthetic local responses.
 - `viewer`, `member` and `manager` are separate invited members of that same household,
@@ -49,6 +50,9 @@ and portfolios 13 and 14. Update only the matching flow and checks when a key ch
 An expired link in a recovery flow is intentionally inert. Never submit it.
 
 ## Web
+
+For `imports`, use the dedicated `imports` fixture. It enables the file controls on a
+local server without a real storage backend. Do not select or upload a file.
 
 Use plain Atlas for signed-out journeys. For authenticated runs use a fresh, private
 Playwright context for the intended fixture. This example assumes `ATLAS_DIR` is the
