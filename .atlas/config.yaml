@@ -45,6 +45,16 @@ journeys:
     screens: [household-joined]
     flows: { web: household-join-web }
     sources: [apps/web/components/auth/HouseholdJoinGuide.tsx, apps/web/lib/household/join-guide.ts, apps/mobile/src/features/household/household-join-guide.tsx, apps/api/src/controller/household.ts]
+  recurring-change:
+    title: Inspect a changed recurring charge
+    screens: [recurring-change, recurring-series]
+    flows: { web: recurring-change-web }
+    sources:
+      - apps/web/components/recurring/RecurringChargeReviews.tsx
+      - apps/web/app/[locale]/(full-layout)/accounts/recurring
+      - apps/mobile/src/features/recurring
+      - packages/shared/lib/recurring-review
+      - apps/api/src/services/recurring/recurring-charge-changes.ts
   first-spending:
     title: Review uncategorized spending
     screens: [first-spending, uncategorized-spending]

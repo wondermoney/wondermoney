@@ -9,6 +9,7 @@ import { afterEach, test, vi } from "vitest";
 import type { RecurringItem } from "@/lib/api/recurring/useRecurringItems";
 import type { GetRecurringOccurrencesResponse } from "@/lib/api/recurring/useRecurringOccurrences";
 import type { RecurringSummary } from "@/lib/api/recurring/useRecurringSummary";
+import { writePrivacyMode } from "@/lib/privacy/privacy-mode-store";
 
 import commonMessages from "../../../../../../messages/en/common.json";
 import RecurringClient from "../recurring-client";
@@ -121,6 +122,9 @@ vi.mock("@/components/account/AccountCreateOfflineModal", () => ({
 
 afterEach(() => {
   cleanup();
+  writePrivacyMode(false);
+  window.localStorage.clear();
+  vi.unstubAllGlobals();
   h.accounts = { accounts: [] };
   h.previewCurrency = null;
   h.items = [];
@@ -136,7 +140,11 @@ afterEach(() => {
 });
 
 function renderCalendar(fromBudget = false) {
-  h.accounts = { accounts: [{ accountKey: 1 }] };
+  h.accounts = {
+    accounts: [
+      { accountKey: 1, accountName: "Daily account", myAccess: "read" },
+    ],
+  };
   return render(
     <NextIntlClientProvider
       locale="en"
@@ -347,4 +355,67 @@ test("only successful queue decisions from Budgets count as completed reviews", 
     { nudge: "recurring_review", action: "completed" },
   ];
   assert.deepEqual(h.track.mock.calls, [completed, completed]);
+});
+
+test("inspects a confirmed series by keyboard, closes on privacy mode and dismisses only this charge", async () => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  const change = {
+    currency: "EUR",
+    id: "a".repeat(64),
+    latest: { amount: 22, date: "2026-01-01T00:00:00.000Z" },
+    previous: { amount: 20, date: "2025-12-01T00:00:00.000Z" },
+  };
+  const series: RecurringItem = {
+    recurringSeriesKey: 9,
+    type: "bill",
+    status: "confirmed",
+    source: "detected",
+    confidenceScore: 100,
+    displayName: "Internet",
+    normalizedMerchantKey: "internet",
+    cadence: "monthly",
+    cadenceConfidence: 100,
+    amountType: "fixed",
+    occurrenceCount: 6,
+    accountKey: { accountKey: 1 },
+    currency: { currencyKey: 2, code: "EUR" },
+    expectedAmount: 19,
+    chargeChange: change,
+  };
+  h.items = [series];
+  const view = renderCalendar();
+  const review = screen.getByRole("region", { name: "Payment amount changed" });
+  assert.match(
+    review.textContent ?? "",
+    /Jan 1, 2026.*€22\.00.*Dec 1, 2025.*€20\.00/,
+  );
+  const open = screen.getByRole("button", { name: "View series" });
+  open.focus();
+  await userEvent.keyboard("{Enter}");
+  const details = screen.getByRole("dialog", { name: "Internet" });
+  assert.match(details.textContent ?? "", /Daily account · Bill · Monthly/);
+  assert.match(details.textContent ?? "", /Expected amount.*19\.00/);
+  act(() => writePrivacyMode(true));
+  assert.equal(screen.queryByRole("dialog"), null);
+  assert.equal(screen.queryByText("View series"), null);
+  assert.doesNotMatch(view.container.textContent ?? "", /22\.00/);
+  act(() => writePrivacyMode(false));
+  await userEvent.click(screen.getByRole("button", { name: "Dismiss change" }));
+  assert.equal(screen.queryByText("View series"), null);
+  assert.deepEqual(Object.keys(window.localStorage), [
+    `wm:charge-change.${change.id}:dismissedUntil`,
+  ]);
+  assert.equal(h.dismiss.mock.calls.length, 0);
+  assert.equal(h.track.mock.calls.length, 0);
+  view.unmount();
+  const back = renderCalendar();
+  assert.equal(screen.queryByText("View series"), null);
+  back.unmount();
+  h.items = [{ ...series, chargeChange: { ...change, id: "b".repeat(64) } }];
+  renderCalendar();
+  assert.ok(screen.getByRole("button", { name: "View series" }));
 });

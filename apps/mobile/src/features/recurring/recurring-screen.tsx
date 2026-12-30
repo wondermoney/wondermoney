@@ -1,3 +1,4 @@
+import { chargeReviews } from '@wondermoney/shared/recurring-review'
 import type { TFunction } from 'i18next'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,7 +22,9 @@ import { PageHeader } from '@/components/ui/page-header'
 import { ProgressBar } from '@/components/ui/progress-bar'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { EmptyState, Section } from '@/components/ui/section'
+import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import { useTimedDismissal } from '@/features/net-worth/use-timed-dismissal'
 import { formatTransactionDate, transactionDateEnd, transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { translateCategoryName } from '@/lib/formatters/category-name'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
@@ -44,6 +47,7 @@ export type RecurringViewState =
   | {
     status: 'loaded' | 'refresh-error'
     rows: readonly RecurringRowViewModel[]
+    reviewAccounts?: Parameters<typeof chargeReviews>[1]
     summary: RecurringSummaryViewModel | null
     refreshing: boolean
     itemsLoading?: boolean
@@ -287,6 +291,12 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
               </View>
             ) : null}
 
+            {!hidden && state.status === 'loaded' && state.reviewAccounts
+              ? chargeReviews(rows, state.reviewAccounts).reduceRight<React.ReactNode>((next, review) => (
+                <ChargeReview key={review.change.id} review={review} locale={locale}>{next}</ChargeReview>
+              ), null)
+              : null}
+
             <Section title={t('recurring.upcoming')} variant="open">
               <Upcoming currencyOf={currencyOf} locale={locale} now={now} rows={includedRows} />
             </Section>
@@ -388,6 +398,62 @@ function StatusBadge({ row }: { row: RecurringRowViewModel }) {
 /** Web's `RecurringTile`: the payment's category, or what kind of payment it is when it has none. */
 function RecurringMark({ row }: { row: RecurringRowViewModel }) {
   return row.categoryMark ? <EntityMark icon={row.categoryMark} /> : <EntityMark glyph={row.type === 'bill' ? 'receipt-text' : 'repeat'} />
+}
+
+function ChargeReview({ review, locale, children }: {
+  review: ReturnType<typeof chargeReviews<RecurringRowViewModel>>[number]
+  locale: string
+  children: React.ReactNode
+}) {
+  const { item: row, accountName, change } = review
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const { loaded, dismissed, dismiss } = useTimedDismissal(`charge-change.${change.id}`, Number.MAX_SAFE_INTEGER)
+  if (!loaded) return null
+  if (dismissed) return children
+
+  const payments = (
+    <View style={styles.notices}>
+      {([['latestCharge', change.latest], ['previousCharge', change.previous]] as const).map(([label, payment]) => (
+        <View key={label} style={styles.charge}>
+          <View>
+            <Text variant="body">{t(`recurring.${label}`)}</Text>
+            <Text tone="muted" variant="amountSmall">{formatDate(payment.date, locale)}</Text>
+          </View>
+          <Amount value={payment.amount} currency={change.currency} locale={locale} size="amount" />
+        </View>
+      ))}
+    </View>
+  )
+  return (
+    <Section title={t('recurring.chargeChanged')} variant="ruled">
+      <View style={styles.lead}>
+        <View style={styles.dated}>
+          <RecurringMark row={row} />
+          <Text style={styles.shrink} variant="bodyStrong">{row.name}</Text>
+        </View>
+        {payments}
+        <View style={styles.chargeActions}>
+          <Button label={t('recurring.viewSeries')} variant="link" onPress={() => setOpen(true)} />
+          <Button label={t('recurring.dismissChange')} variant="ghost" onPress={dismiss} />
+        </View>
+      </View>
+      <Sheet closeLabel={t('common.close')} title={row.name} visible={open} onClose={() => setOpen(false)}>
+        <View style={styles.lead}>
+          <Text tone="muted" variant="meta">{[accountName, typeLabel(row, t), cadenceLabel(row, t)].filter(Boolean).join(' · ')}</Text>
+          {payments}
+          <View style={styles.charge}>
+            <Text variant="body">{t('recurring.expectedCharge')}</Text>
+            <RecurringAmount row={row} currency={row.currency} locale={locale} />
+          </View>
+          <View style={styles.charge}>
+            <Text variant="body">{t('recurring.nextExpected')}</Text>
+            <Text variant="amount">{formatDate(row.nextExpectedAt, locale)}</Text>
+          </View>
+        </View>
+      </Sheet>
+    </Section>
+  )
 }
 
 function Fact({ label, value }: { label: string; value: string }) {
@@ -711,6 +777,8 @@ const styles = StyleSheet.create({
   underline: { textDecorationLine: 'underline' },
   dated: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   hug: { alignSelf: 'flex-start' },
+  charge: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[2] },
+  chargeActions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2] },
   rowActions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2], marginTop: themeTokens.spacing[3] },
   quietActions: { marginTop: themeTokens.spacing[1], marginBottom: -themeTokens.spacing[2], marginLeft: -themeTokens.spacing[3] },
   facts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: themeTokens.spacing[4], rowGap: themeTokens.spacing[1], marginTop: themeTokens.spacing[2] },

@@ -7154,6 +7154,55 @@
               "null"
             ]
           },
+          "chargeChange": {
+            "type": "object",
+            "properties": {
+              "currency": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "latest": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "number"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "date"
+                ]
+              },
+              "previous": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "number"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "date"
+                ]
+              }
+            },
+            "required": [
+              "currency",
+              "id",
+              "latest",
+              "previous"
+            ]
+          },
           "frequency": {
             "type": "string"
           },
@@ -25370,6 +25419,18 @@
             },
             "required": false,
             "name": "fromDate",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "includeChargeChanges",
             "in": "query"
           },
           {

@@ -11,6 +11,7 @@ import { accountActor, assertAccountWritable } from '@service/account/account-ac
 import { toCalendarDate } from '@service/account/credit-card-cycle';
 import { loadUpcomingInstallments } from '@service/installment/installment-plan.service';
 import { startOfUtcDay } from '@service/installment/installment-schedule';
+import { recurringChargeChanges } from '@service/recurring/recurring-charge-changes';
 import { detectRecurringCandidatesForTenant } from '@service/recurring/recurring-detection.service';
 import { isExpectedRecurring } from '@service/recurring/recurring-expectation';
 import { getNextExpectedAt, preferredPaymentDay, recurringLookbackStart } from '@service/recurring/recurring-next-date';
@@ -68,7 +69,7 @@ export async function dismissRecurringSeries(req: AuthedRequest, res: Response) 
 
 export async function getRecurringItems(req: AuthedRequest, res: Response) {
   const {
-    query: { amountType, fromDate, status, toDate, type },
+    query: { amountType, fromDate, includeChargeChanges, status, toDate, type },
   } = await zParse(recurringListSchema, req);
   const tenantKey = await resolveTenantKey(req);
   const items = await DI.em.find(
@@ -88,7 +89,10 @@ export async function getRecurringItems(req: AuthedRequest, res: Response) {
     }),
     { orderBy: { nextExpectedAt: 'asc' }, populate: ['accountKey', 'categoryKey', 'currencyKey'] },
   );
-  return res.json({ items: items.map(recurringDto) });
+  const changes = includeChargeChanges === 'true' && req.user?.externalUserId
+    ? await recurringChargeChanges(DI.em, items, req.user.externalUserId, tenantKey)
+    : undefined;
+  return res.json({ items: items.map((item) => ({ ...recurringDto(item), chargeChange: changes?.get(item.recurringSeriesKey) })) });
 }
 
 export async function getRecurringOccurrences(req: AuthedRequest, res: Response) {
