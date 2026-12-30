@@ -2,7 +2,9 @@ name: weekly-spending-summary-web
 title: Skip, reopen and finish a spending review
 steps:
   - on: app
-    open: /en/home
+    open: /en
+    do:
+      - wait: { for: Review my week, timeout: 20000 }
     screen: summary-ready
     landmarks: [Review my week, Skip this week]
   - on: app

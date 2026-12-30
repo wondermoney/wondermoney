@@ -4,7 +4,7 @@ import { existsSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { host, runtimeEnv, verifyDatabase } from './database.mjs'
-import { fixtureStorage, fixtureRuntimeEnv } from './fixtures.mjs'
+import { checkFixtureWorker, fixtureStorage, fixtureRuntimeEnv } from './fixtures.mjs'
 
 export function checkWeb() {
   // Next loads dotenv independently of the API, including untracked overrides.
@@ -82,7 +82,7 @@ async function request(url, options = {}) {
   return res
 }
 
-export async function authenticate(dir, api, web, account) {
+export async function authenticate(dir, api, web, account, name = 'storage.json') {
   await request(api.url + '/v1/health')
   if (!account) return
   const result = await request(api.url + '/api/auth/sign-in/email', {
@@ -113,17 +113,25 @@ export async function authenticate(dir, api, web, account) {
     headers: { ...headers, 'Content-Type': 'application/json' },
     body: '{}',
   })
-  const file = join(dir, 'storage.json')
   const state = await fixtureStorage(account.fixture, {
     cookies,
     origin: web.url,
     read: async (path) => (await request(api.url + path, { headers })).json(),
+    write: (method, path, body) =>
+      request(api.url + path, {
+        method,
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
   })
+  if (!name) return
+  const file = join(dir, name)
   writeFileSync(file, JSON.stringify(state), { mode: 0o600 })
   return file
 }
 
 export async function launch({ db, env, api, web, worker, apiOnly, dir, account, services, unexpectedExit }) {
+  checkFixtureWorker(account?.fixture, worker)
   await verifyDatabase(db)
   const app = {
     ...env,
@@ -135,6 +143,8 @@ export async function launch({ db, env, api, web, worker, apiOnly, dir, account,
   services.api = startService('api', app, unexpectedExit)
   await services.api.ready
   const storage = await authenticate(dir, api, web, account)
+  if (account?.phone) await authenticate(dir, api, web, account.phone, 'storage-phone.json')
+  if (account?.native) await authenticate(dir, api, web, account.native, null)
   if (worker) {
     services.worker = startService('worker', { ...app, WORKER_PROCESS: 'true' }, unexpectedExit)
     await services.worker.ready

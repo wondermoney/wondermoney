@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { RequestContext } from '@mikro-orm/core'
 import { CURRENT_ONBOARDING_VERSION } from '../../../apps/api/src/onboarding-version.ts'
 import { Account } from '../../../apps/api/src/database/entity/Account.ts'
 import { AccountType } from '../../../apps/api/src/database/entity/AccountType.ts'
@@ -30,7 +31,7 @@ export async function prepareAccount(em, { account, fixture, ownerEmail }, plan)
   const { created } = await auth.ensureUser({ ...account, id: externalUserId, name: firstName })
   if (!created) throw Error('Expected a new login')
 
-  await em.transactional(async (tx) => {
+  const progress = await em.transactional(async (tx) => {
     process.send('setting up the new profile')
     const now = new Date()
     const user = await tx.getRepository(Appuser).createUser({
@@ -40,7 +41,8 @@ export async function prepareAccount(em, { account, fixture, ownerEmail }, plan)
       accountType: plan.instanceAdmin ? 'admin' : 'regular',
     })
     user.emailAuthenticated = now
-    user.marketingOptOut = now
+    // The two reminder states need an independently enabled weekly email.
+    if (!['offer', 'enrolled'].includes(plan.review)) user.marketingOptOut = now
     if (plan.onboarding === 'untouched') user.onboarding.removeAll()
     if (!plan.onboarding) {
       user.onboardingCompletedAt = now
@@ -48,6 +50,8 @@ export async function prepareAccount(em, { account, fixture, ownerEmail }, plan)
       if (!plan.tips) user.onboarding.set(await tx.find(Onboarding, {}))
     }
     if (plan.spendingGoal) user.preferences = { onboardingGoals: ['spending'] }
+    if (plan.everyday)
+      user.preferences = { onboardingGoals: ['all_in_one', 'spending'], previewFeatures: !!plan.preview }
     if (plan.role) {
       process.send('matching the new household and adding the invited member')
       await joinHousehold(tx, user, ownerEmail, plan, now)
@@ -65,9 +69,31 @@ export async function prepareAccount(em, { account, fixture, ownerEmail }, plan)
     }
     if (plan.balance !== undefined) {
       process.send('creating the financial example')
-      await addMoney(tx, user, tenant, fixture, plan, now)
+      const money = moneyPlan(fixture, now)
+      await addMoney(tx, user, tenant, fixture, plan, money)
+      if (plan.review) return { actor: { user, tenant }, money, now }
     }
   })
+  if (progress) await RequestContext.create(em, () => prepareReviews(progress, plan.review))
+}
+
+// Use the production transitions so authorization, scopes and revisions
+// agree with the signed-in API even if the review implementation changes.
+async function prepareReviews({ actor, money, now }, review) {
+  process.send('revealing the first answer on the private household')
+  const { readProgress, actOnProgress } =
+    await import('../../../apps/api/src/services/home-progress/home-progress.ts')
+  const { listWeeks, decideWeek } =
+    await import('../../../apps/api/src/services/home-progress/weekly-reviews.ts')
+  const ready = await readProgress(actor, money.seen)
+  const answered = await actOnProgress(actor, { action: 'seen', revision: ready.revision }, money.seen)
+  await actOnProgress(actor, { action: 'close', revision: answered.revision }, money.seen)
+  process.send('finishing the local weekly review')
+  for (const date of review === 'ready' ? [money.previousReview] : [money.previousReview, now]) {
+    const { current } = await listWeeks(actor, date)
+    if (current?.status !== 'ready') throw Error('Missing weekly spending')
+    await decideWeek(actor, current.ref, { action: 'finish', revision: current.revision }, date)
+  }
 }
 
 async function joinHousehold(em, user, ownerEmail, plan, now) {
@@ -107,13 +133,12 @@ async function joinHousehold(em, user, ownerEmail, plan, now) {
   await em.getRepository(AppuserTenant).createAppuserTenant(user, tenant, plan.role)
 }
 
-async function addMoney(em, user, tenant, fixture, plan, now) {
-  const { entries, bills, opened, budget, lines } = moneyPlan(fixture, now)
+async function addMoney(em, user, tenant, fixture, plan, { entries, bills, opened, budget, lines }) {
   const currency = user.currencyKey
   const account = em.create(Account, {
     accountOwnerAppuserKey: user,
     tenantKey: tenant,
-    accountName: 'Current account',
+    accountName: plan.everyday ? 'Everyday' : 'Current account',
     accountTypeKey: await em.findOneOrFail(AccountType, { description: 'CHECKING' }),
     currencyKey: currency,
     openingBalance: plan.balance,
@@ -137,7 +162,7 @@ async function addMoney(em, user, tenant, fixture, plan, now) {
     })
   }
   const payments = []
-  for (const { date, description, amount, reviewed } of entries) {
+  for (const { date, description, amount, reviewed, category } of entries) {
     account.balance += amount
     account.appuserCurrencyBalance = account.balance
     payments.push(
@@ -167,6 +192,13 @@ async function addMoney(em, user, tenant, fixture, plan, now) {
         reviewed,
       }),
     )
+    if (category)
+      em.create(AppuserTransactionCategory, {
+        appuserKey: user,
+        transactionKey: payments.at(-1),
+        categoryKey: await em.findOneOrFail(Category, { name: category, isSystemCategory: true }),
+        source: 'manual',
+      })
   }
   if (budget) {
     process.send('linking grocery spending to both budget periods')

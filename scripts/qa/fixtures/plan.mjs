@@ -1,4 +1,5 @@
 import { overrunPlan } from './overrun.mjs'
+import { spendingPlan } from './spending.mjs'
 
 // Numeric keys here are the paths used by Atlas. They are reserved only on
 // the fresh private template, before the corresponding record is created.
@@ -22,6 +23,17 @@ export const fixtures = {
   wizarddesk: { tips: true, accountKey: 11, portfolioKey: 13 },
   wizardphone: { tips: true, accountKey: 12, portfolioKey: 14 },
   spend: { balance: 1000, spendingGoal: true },
+  'spending-checklist': { balance: 1696, everyday: true },
+  'spending-answer': { balance: 1696, everyday: true, preview: true, separatePhone: true },
+  'spending-week': { balance: 1696, everyday: true, preview: true, separatePhone: true, review: 'ready' },
+  'review-offer': { balance: 1696, everyday: true, preview: true, review: 'offer' },
+  'review-enrolled': {
+    balance: 1696,
+    everyday: true,
+    preview: true,
+    separatePhone: true,
+    review: 'enrolled',
+  },
   weekly: { balance: 1000 },
   'waiting-key': {},
   monthly: { balance: 1000 },
@@ -98,6 +110,6 @@ export function moneyPlan(fixture, now) {
   } else if (fixture === 'changed-charge') {
     entries.push(entry(day(-8), -20, 'Studio membership'), entry(day(-1), -25, 'Studio membership'))
     bills.push({ name: 'Studio membership', date: day(6), amount: 25, cadence: 'weekly' })
-  }
+  } else if (fixtures[fixture]?.everyday) return spendingPlan(fixtures[fixture], now)
   return { entries, bills, opened: entries[0]?.date ?? day(0) }
 }

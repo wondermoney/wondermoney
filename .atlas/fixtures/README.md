@@ -105,7 +105,9 @@ and `--android "$SERIAL"`. Clean up sessions, private state and owned resources 
 
 - [Spending checklist](../SETUP.md#spending-checklist-on-home) uses `spending-checklist` with the preview off.
 - [First answer](../SETUP.md#first-spending-answer) uses `spending-answer` with the same statement and the preview on.
-- [Weekly summary](../SETUP.md#weekly-spending-summary) uses `spending-week` with a fixed clock and a previous completed week.
-- [Phone reminders](../SETUP.md#weekly-reminder) use `review-offer` on native for the initial choice and `review-enrolled` on all profiles for opt-out. Use synthetic registrations and stub external delivery.
+- [Weekly summary](../SETUP.md#weekly-spending-summary) uses `spending-week` with a previous completed week and the latest full Lisbon week ready.
+- [Phone reminders](../SETUP.md#weekly-reminder) use `review-offer` on native for the initial choice and `review-enrolled` on all profiles for opt-out. Both run without a delivery worker.
 
-Each profile needs its own fresh writable member when an action changes progress.
+The [managed workspace](../../scripts/qa/FIXTURES.md#spending-and-reminders) prepares all five
+starting states and separate members when actions change progress. Native permission
+and registration for the offer require a test build with simulated responses.

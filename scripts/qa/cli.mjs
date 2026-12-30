@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { runtimeEnv } from './database.mjs'
 import { claim, collectPending, dir, prepare, recover, socket } from './lease.mjs'
-import { fixtureNames, warmupStorage } from './fixtures.mjs'
+import { checkFixtureWorker, fixtureNames, warmupStorage } from './fixtures.mjs'
 import { appPath, targetFlags } from './mobile.mjs'
 
 const usage = `pnpm wm env up [--fixture NAME] [--worker] [--api-only] [--minutes 120] [--cold] [--device ios|android] [--app PATH]
@@ -142,6 +142,10 @@ async function capture(info, journey, profile = 'desktop,phone') {
       WM_QA: '1',
       ATLAS_API_ORIGIN: info.api,
       ATLAS_WEB_STATE: info.storage,
+      ATLAS_WEB_PHONE_STATE: info.phoneStorage,
+      ATLAS_PHONE_VIEWPORT: info.phoneStorage
+        ? parse(readFileSync('.atlas/config.yaml', 'utf8')).profiles.phone.viewport.join('x')
+        : undefined,
       ATLAS_WEB_NATIVE_IDS: customIds ? '0' : '1',
     },
   })
@@ -203,6 +207,7 @@ async function main() {
   const app = appPath(values.device, values.app)
   const minutes = Number(values.minutes ?? 120)
   const fixture = values.fixture ?? 'owner'
+  checkFixtureWorker(fixture, values.worker)
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440 || !fixtureNames.includes(fixture))
     throw Error(usage)
   prepare()
