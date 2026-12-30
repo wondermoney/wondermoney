@@ -14,7 +14,7 @@ import {
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
-import { adb, allocateDevice, androidToolPath, removeDevice, verifyDevice } from './devices.mjs'
+import { adb, allocateDevice, androidToolPath, removeDevice, systemImage, verifyDevice } from './devices.mjs'
 import { configureDevice, ensureApiRoutes } from './mobile.mjs'
 import { stageNativeInvite } from './native-join.mjs'
 
@@ -168,7 +168,26 @@ function androidTools(t) {
   return { ...fixture, install }
 }
 
-test('Android defaults to the newest numeric API and accepts an exact installed image', async (t) => {
+test('Apple Silicon prefers the tested Google APIs image when present and honors an explicit pin', (t) => {
+  const { sdk, install } = androidTools(t)
+  const apple = { platform: 'darwin', arch: 'arm64' }
+  const current = 'system-images;android-36;google_apis_playstore;arm64-v8a'
+  install(36, 'google_apis_playstore', 'arm64-v8a')
+  install(33, 'google_apis_playstore', 'arm64-v8a')
+  install(33, 'google_apis', 'x86_64')
+  assert.equal(systemImage(sdk, apple), current)
+  install(33, 'google_apis', 'arm64-v8a')
+  assert.equal(systemImage(sdk, apple), 'system-images;android-33;google_apis;arm64-v8a')
+  assert.equal(systemImage(sdk, { platform: 'linux', arch: 'arm64' }), current)
+  install(36, 'default', 'x86_64')
+  assert.match(systemImage(sdk, { platform: 'darwin', arch: 'x64' }), /android-36;.*;x86_64$/)
+  process.env.WM_QA_ANDROID_IMAGE = current
+  assert.equal(systemImage(sdk, apple), current)
+  process.env.WM_QA_ANDROID_IMAGE = 'system-images;android-34;google_apis;arm64-v8a'
+  assert.throws(() => systemImage(sdk, apple), /WM_QA_ANDROID_IMAGE/)
+})
+
+test('Android falls back to the newest numeric API and records the image used for the lease', async (t) => {
   const { root, install } = androidTools(t)
   install(9, 'google_apis')
   install(37, 'android-tv')
@@ -176,7 +195,8 @@ test('Android defaults to the newest numeric API and accepts an exact installed 
   const selected = async () => {
     const device = await allocateDevice('android', randomUUID(), () => {})
     try {
-      return readFileSync(join(root, device.id + '.lock', 'image'), 'utf8').trim()
+      assert.equal(device.image, readFileSync(join(root, device.id + '.lock', 'image'), 'utf8').trim())
+      return device.image
     } finally {
       await removeDevice(device)
     }

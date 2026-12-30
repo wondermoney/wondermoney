@@ -35,7 +35,12 @@ function status() {
     generation,
     api: api?.url,
     origin: web?.url,
-    device: device && { platform: device.platform, id: device.id, appInstalled: !!options.app },
+    device: device && {
+      platform: device.platform,
+      id: device.id,
+      image: device.image,
+      appInstalled: !!options.app,
+    },
     web: options.apiOnly ? undefined : web?.url,
     worker: !!services.worker,
     storage,
