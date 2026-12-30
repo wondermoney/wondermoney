@@ -34,6 +34,9 @@ const { get, patch, track } = vi.hoisted(() => ({
   track: vi.fn(),
 }));
 vi.mock("@/lib/api/api", () => ({ default: { get, patch } }));
+vi.mock("@/lib/api/user/useProfile", () => ({
+  default: () => ({ isSuccess: true, data: { demo: false } }),
+}));
 vi.mock("@/lib/analytics/track", () => ({ track }));
 vi.mock("@/lib/auth/user-context", () => ({
   useUser: () => ({ id: "member" }),
@@ -44,6 +47,7 @@ vi.mock("@/i18n/navigation", () => ({
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/");
   sessionStorage.clear();
   localStorage.clear();
@@ -56,6 +60,18 @@ function renderDiscovery({
   oauth = true,
   eligible = true,
 } = {}) {
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(
+        private callback: (entries: { isIntersecting: boolean }[]) => void,
+      ) {}
+      observe() {
+        this.callback([{ isIntersecting: true }]);
+      }
+      disconnect() {}
+    },
+  );
   const client = queryClientWithInstance(
     instanceFeatures({ mcp: true, mcpOAuth: oauth }),
   );
@@ -157,6 +173,15 @@ test("a failed dismissal leaves a retry and does not report a saved preference",
   await screen.findByRole("alert");
   assert.ok(screen.getByRole("button"));
   assert.equal(track.mock.calls.length, 1);
+  fireEvent.click(screen.getByRole("button"));
+  await waitFor(() => assert.ok(!screen.queryByRole("link")));
+  assert.deepEqual(
+    track.mock.calls,
+    ["shown", "dismissed"].map((action) => [
+      "in_app_nudge_interacted",
+      { action, nudge: "ai_connections" },
+    ]),
+  );
 });
 
 test.each([{ hidden: true }, { dismissed: true }, { oauth: false }])(

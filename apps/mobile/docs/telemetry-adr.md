@@ -52,6 +52,10 @@ only the app sees. SimpleFIN's `bank_connection_started` is sent with the token,
 (`signup`, `login`), so the catalogue keeps nine mobile events. `docs/analytics-events.md` lists
 the old names and what replaced them.
 
+**Record (2026-12-30, #2310)** The shared `in_app_nudge_interacted` catalogue adds
+`page_tour` and an optional `feature` drawn from four existing screen labels for web tours.
+Mobile sends neither. Mobile screen visits and authenticated activity keep their existing meanings.
+
 **Record (2026-12-29, #2225)** The existing `in_app_nudge_interacted` event accepts
 `first_spending`. A click opens the filtered review. The new `completed` action records the
 client receiving a successful response to a confirmed category choice in that review.

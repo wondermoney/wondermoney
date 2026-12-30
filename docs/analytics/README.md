@@ -29,6 +29,10 @@ Use it to include bank syncs that brought booked transactions and to credit owne
 households. The Activation insight measures writes by the person. The two acquisition insights
 use a separate milestone for `activations` (first budget or goal).
 
+The standalone [discovery report](discovery-outcomes.md) follows web page tours and the AI
+connections and mobile companion offers for seven days, separating visits from first observed
+and repeat use in [discovery-outcomes.sql](discovery-outcomes.sql).
+
 The standalone [bank key handoff report](bank-key-handoff.md) follows people from their first
 accepted mobile request through a signed-in web open and key activation over seven days.
 [`bank-key-handoff.sql`](bank-key-handoff.sql) is a read-only PostHog query outside the dashboard.

@@ -5,8 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/Link";
-import { track } from "@/lib/analytics/track";
-import { useTrackNudgeShown } from "@/lib/analytics/use-track-nudge-shown";
+import { useDiscovery } from "@/lib/analytics/use-discovery";
 import { useConfirmedFeature } from "@/lib/api/instance/useInstance";
 import { useMcpDiscovery } from "@/lib/api/user/useMcpDiscovery";
 import useUpdateUserPreferences from "@/lib/api/user-preferences/useUpdateUserPreferences";
@@ -33,23 +32,21 @@ export function McpDiscoveryCard() {
     discovery.isSuccess &&
     !discovery.isFetching &&
     discovery.data === true;
-  useTrackNudgeShown("ai_connections", visible);
+  const { observe, record } = useDiscovery("ai_connections");
   if (!visible) return null;
 
   return (
-    <aside className="border-border bg-card flex items-start gap-4 rounded-lg border p-4 text-sm">
+    <aside
+      ref={observe}
+      className="border-border bg-card flex items-start gap-4 rounded-lg border p-4 text-sm"
+    >
       <div className="min-w-0 flex-1 space-y-1">
         <p className="font-medium">{t("discovery-title")}</p>
         <p className="text-muted-foreground">{t("discovery-description")}</p>
         <Link
           href="/settings?tab=api-tokens&connect=oauth"
           className="text-primary inline-flex min-h-11 items-center font-medium hover:underline"
-          onClick={() =>
-            track("in_app_nudge_interacted", {
-              action: "clicked",
-              nudge: "ai_connections",
-            })
-          }
+          onClick={() => record("clicked")}
         >
           {t("discovery-action")}
         </Link>
@@ -70,11 +67,7 @@ export function McpDiscoveryCard() {
           update.mutate(
             { mcpDiscoveryDismissed: true },
             {
-              onSuccess: () =>
-                track("in_app_nudge_interacted", {
-                  action: "dismissed",
-                  nudge: "ai_connections",
-                }),
+              onSuccess: () => record("dismissed"),
             },
           )
         }
