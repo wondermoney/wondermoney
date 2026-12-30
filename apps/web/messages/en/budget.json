@@ -44,6 +44,22 @@
     "of-amount": "of {amount}",
     "categories": "Categories"
   },
+  "budgetIncome": {
+    "title": "Income",
+    "add": "Add income",
+    "monthly": "Income a month",
+    "left": "Left to plan",
+    "over": "You've planned <money></money> a month more than your income.",
+    "review": "Check your income",
+    "empty": "Add your income to see how much of it is left to plan.",
+    "payment": "<money></money>, {times}",
+    "edit": "Edit {name}",
+    "delete": "Delete {name}",
+    "delete-title": "Delete {name}?",
+    "delete-description": "Your category amounts and transactions stay as they are.",
+    "saved": "Income saved",
+    "deleted": "Income deleted"
+  },
   "budgetForecast": {
     "title": "Forecast",
     "months-label": "Months to show",

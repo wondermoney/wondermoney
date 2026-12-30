@@ -24,6 +24,10 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/components/goals/GoalsBudgetSection", () => ({
   default: () => null,
 }));
+vi.mock("@/components/budget/BudgetIncomeSection", () => ({
+  BudgetIncomeSection: () => null,
+  OverIncomeWarning: () => null,
+}));
 vi.mock("@/components/budget/BudgetForecast", () => ({ default: () => null }));
 vi.mock("@/components/budget/BudgetTable", () => ({ default: () => null }));
 

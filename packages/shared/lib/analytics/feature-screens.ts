@@ -42,6 +42,7 @@ export const mobileFeatureScreens = [
   'budget_accounts',
   'budget_edit',
   'budget_add_category',
+  'budget_income',
   'budget_year',
   'budget_month',
   // Loans

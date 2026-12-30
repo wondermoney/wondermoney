@@ -60,7 +60,7 @@ describe('shell navigation model', () => {
     for (const path of ['/', '/accounts', '/accounts/42', '/accounts/transactions', '/goals/3', '/settings/preferences', '/settings/security', '/portfolio/7', '/portfolio/7/activity', '/budgets/2/2026']) {
       expect(showsTopBar(path)).toBe(true)
     }
-    for (const path of ['/accounts/create', '/accounts/42/edit', '/accounts/transactions/import', '/budgets/create', '/portfolio/7/transaction-create', '/more/banking/connect', '/budgets/2/accounts', '/portfolio/7/settings', '/budgets/2/categories/add', '/loans/3/edit', '/settings/profile/edit', '/settings/categories/create', '/settings/categories/9/edit', '/portfolio/7/import', '/assets/crypto-wallet', '/settings/household/join']) {
+    for (const path of ['/accounts/create', '/accounts/42/edit', '/accounts/transactions/import', '/budgets/create', '/portfolio/7/transaction-create', '/more/banking/connect', '/budgets/2/accounts', '/budgets/2/income', '/portfolio/7/settings', '/budgets/2/categories/add', '/loans/3/edit', '/settings/profile/edit', '/settings/categories/create', '/settings/categories/9/edit', '/portfolio/7/import', '/assets/crypto-wallet', '/settings/household/join']) {
       expect(showsTopBar(path)).toBe(false)
     }
   })
