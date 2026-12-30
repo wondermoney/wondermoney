@@ -1,9 +1,11 @@
 import { type Href, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { useBankLinkCredential } from '@/features/banking/use-bank-link-credential'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { wasIntroCompleted } from '@/lib/auth/first-run-intro'
 
+import { useFirstScreenReady } from '@/features/root/first-screen'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 
 import { creationPaths, simplefinPath } from './first-action'
@@ -15,7 +17,7 @@ import { classifyCompleteOnboardingFailure, useCompleteOnboarding } from './use-
 import { useHasWritableAccount } from './use-has-writable-account'
 import { useAccountOnboardingGoals, useIntroOnboardingGoals, useSaveOnboardingGoals } from './use-onboarding-goals'
 import { useOnboardingBootstrap } from './use-onboarding-bootstrap'
-import { mapOnboardingState } from './onboarding-view-model'
+import { mapOnboardingState, type OnboardingJourneyView } from './onboarding-view-model'
 
 type Outcome = 'idle' | 'skip' | 'connect-bank'
 
@@ -84,13 +86,21 @@ export function OnboardingRoute() {
     else router.replace('/')
   }, [focused, router, runtime, shouldLeave])
 
+  // The journey as it was last shown. Finishing it leaves that on screen until the next one opens.
+  const journey = state.status === 'loaded' && !shouldLeave && introGoals !== undefined ? state.view : null
+  const [shown, setShown] = useState<OnboardingJourneyView | null>(null)
+  if (journey && journey !== shown && journey.version !== shown?.version) setShown(journey)
+  // The bank step's main button depends on whether a key is needed: known before it is first seen.
+  const credential = useBankLinkCredential()
+  useFirstScreenReady(!!runtime && ((journey !== null && credential.status !== 'loading') || (state.status !== 'loading' && state.status !== 'loaded')))
+
   if (!runtime) return null
 
   if (bootstrap.isAccessTransition) return null
 
-  // Nothing to show on the way out — rendering the journey for a frame while
-  // navigating away from it is what made the redirect visible as a flash.
-  if (shouldLeave) return null
+  // Nothing to show on the way out to someone who never saw the journey: rendering it for a
+  // frame while navigating away from it is what made the redirect visible as a flash.
+  if (shouldLeave && !shown) return null
 
   const finish = async (destination: Href) => {
     if (state.status !== 'loaded' || !state.view.skipActionAvailable || completion.isPending) return
@@ -113,8 +123,9 @@ export function OnboardingRoute() {
 
   return (
     <OnboardingScreen
-      state={state.status === 'loaded' && introGoals === undefined ? { status: 'loading' } : state}
-      pending={completion.isPending}
+      state={shouldLeave && shown ? { status: 'loaded', view: shown }
+        : state.status === 'loaded' && introGoals === undefined ? { status: 'loading' } : state}
+      pending={completion.isPending || shouldLeave}
       completionFailure={completionFailure}
       outcome={outcome}
       resumeAt={resumeAt}

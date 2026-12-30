@@ -17,6 +17,7 @@ const mockLifecycleStartGate = new Promise<void>((resolve) => {
 
 jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: mockPreventAutoHideAsync,
+  setOptions: jest.fn(),
   hideAsync: mockHideAsync,
 }))
 
@@ -161,7 +162,8 @@ describe('RootLayout splash and provider integration', () => {
     expect(mockPasswordRecoveryAdapter).toBeUndefined()
     expect(view.getByRole('progressbar', { name: 'Loading' })).toBeOnTheScreen()
     expect(view.queryByText('root-router')).not.toBeOnTheScreen()
-    expect(mockHideAsync).toHaveBeenCalledTimes(1)
+    // The splash is still up: what is under it is its own picture.
+    expect(mockHideAsync).not.toHaveBeenCalled()
 
     mockReleaseLifecycleStart()
     await act(async () => {
@@ -173,7 +175,8 @@ describe('RootLayout splash and provider integration', () => {
     expect(mockPasswordRecoveryAdapter).toBe(mockPasswordRecoverySentinel)
 
     expect(view.queryByRole('progressbar', { name: 'Loading' })).not.toBeOnTheScreen()
-    expect(mockHideAsync).toHaveBeenCalledTimes(1)
+    // The router takes it off, once there is a screen to show (`root-router.tsx`).
+    expect(mockHideAsync).not.toHaveBeenCalled()
     await view.unmount()
   })
 

@@ -188,6 +188,14 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   ("Balances updated 1 day ago") come from `lib/formatters/relative-time`, worded as web words
   them, because Hermes lacks `Intl.RelativeTimeFormat` on some runtimes.
 
+- **Opening.** The splash stays until the first real screen can be drawn: that screen calls
+  `useFirstScreenReady` (`features/root/first-screen.ts`), and the launch cover, the same picture,
+  fades into it. No loading page in between. A page whose layout depends on several answers shows
+  one placeholder until it has them, with a time limit (`useFirstArrangement`), instead of drawing
+  and rearranging. An explanation opens as a `Sheet` over the page, never in its place.
+- **Setup steps.** One instruction in a sentence or two, and the button for it. Alternatives and
+  asides wait behind "Other options" (`enable-banking-setup-screen.tsx`).
+
 ## Rules that are easy to break here
 
 - Every colour, size and space through tokens: spacing `4/8/12/16/24/32/48`, screen padding 16.

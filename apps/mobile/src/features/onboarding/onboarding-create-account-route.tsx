@@ -9,6 +9,7 @@ import { OfflineAccountCreateScreen } from '@/features/accounts/offline-account-
 import { classifyOfflineAccountCreateFailure, useCreateOfflineAccount } from '@/features/accounts/use-create-offline-account'
 import { useCreatedAccount } from '@/features/accounts/use-created-account'
 import { useOfflineAccountOptions } from '@/features/accounts/use-offline-account-options'
+import { useFirstScreenReady } from '@/features/root/first-screen'
 import { ApiError } from '@/lib/api/errors'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
@@ -40,6 +41,7 @@ function parseVersion(raw: string | string[] | undefined): number | null {
 }
 
 export function OnboardingCreateAccountRoute() {
+  useFirstScreenReady()
   const params = useLocalSearchParams<{ version?: string; then?: string; from?: string }>()
   const version = parseVersion(params.version)
   const destination = afterAccountCreated(params.then, '/')

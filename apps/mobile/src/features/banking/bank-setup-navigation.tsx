@@ -11,18 +11,31 @@ import { useOnboardingBootstrap } from '@/features/onboarding/use-onboarding-boo
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { themeTokens } from '@/theme/tokens'
 
-type Props = { onBack: () => void; disabled?: boolean; onboardingVersion?: number | null }
-
-/** During first run only, leaving the provider setup can also take the person straight to Home. */
-export function BankSetupNavigation({ onBack, disabled, onboardingVersion }: Props) {
-  const { t } = useTranslation()
-  if (onboardingVersion == null) {
-    return <BackControl disabled={disabled} fallback="/more/banking" label={t('banking.connect.back')} onPress={onBack} />
-  }
-  return <FirstRunNavigation disabled={disabled} onBack={onBack} version={onboardingVersion} />
+type Props = {
+  /** Leaves the setup. */
+  onBack: () => void
+  /** Back one step, where there is one before this: Back then does this, and leaving is "Finish later". */
+  onPrevious?: () => void
+  disabled?: boolean
+  onboardingVersion?: number | null
 }
 
-function FirstRunNavigation({ onBack, disabled, version }: Props & { version: number }) {
+/** During first run only, leaving the provider setup can also take the person straight to Home. */
+export function BankSetupNavigation({ onBack, onPrevious, disabled, onboardingVersion }: Props) {
+  const { t } = useTranslation()
+  if (onboardingVersion == null) {
+    if (!onPrevious) return <BackControl disabled={disabled} fallback="/more/banking" label={t('banking.connect.back')} onPress={onBack} />
+    return (
+      <View style={styles.row}>
+        <BackControl disabled={disabled} destination={t('banking.keySetup.previous')} fallback="/more/banking" onPress={onPrevious} />
+        <Button disabled={disabled} label={t('onboarding.firstAction.later')} onPress={onBack} variant="ghost" />
+      </View>
+    )
+  }
+  return <FirstRunNavigation disabled={disabled} onBack={onPrevious ?? onBack} version={onboardingVersion} />
+}
+
+function FirstRunNavigation({ onBack, disabled, version }: Omit<Props, 'onPrevious' | 'onboardingVersion'> & { version: number }) {
   const { t } = useTranslation()
   const router = useRouter()
   const bootstrap = useOnboardingBootstrap()

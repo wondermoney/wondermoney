@@ -54,6 +54,7 @@ import { monthlyHistoryPoints } from './net-worth-history-view-model'
 import { NetWorthScreen, type HomeSections, type InsightState, type NetWorthViewState } from './net-worth-screen'
 import { useReturnVisit } from './return-visit-provider'
 import { useHomeBudgetMonths, useHomeCashflow, useHomeCashflowComparison, useHomeDailyCashflow, useHomePortfolios } from './use-home-data'
+import { useFirstArrangement } from './use-first-arrangement'
 import { useNetWorth } from './use-net-worth'
 import { useNetWorthHistory } from './use-net-worth-history'
 import { transactionDisplayDate } from '@/lib/dates/transaction-date'
@@ -306,6 +307,14 @@ export function NetWorthRoute() {
   const firstAnswer = !!setup && spendingPreview
   const showAnswer = firstAnswer && household && !returning?.offeredAt && !waiting && !bankAlerts.banner && !bankAlerts.failed
   const setupComplete = setup && setupChecklist(onboardingGoals, setup).steps.every(step => setup[step])
+  // What decides which parts stand on the page, and in what order. An empty Home and the setup
+  // checklist read a few more answers than a Home with data and no checklist.
+  const arranged = useFirstArrangement(!(
+    query.isLoading || accounts.isLoading || dashboardLayout.isLoading || !bankAlerts.settled || !setupDismissal.loaded
+    || bankKey.isLoading || bankLink.status === 'loading'
+    || (noAccounts && (introGoals === undefined || portfolios.isLoading || budgets.isLoading || goals.isLoading || loans.isLoading || occurrences.isLoading))
+    || (setup && (latest.isLoading || budgets.isLoading || portfolios.isLoading || goals.isLoading))
+  ))
   const sections: HomeSections = {
     firstAnswer: showAnswer,
     weeklySummaryBlocked: !reviewReady || reviewBlocked,
@@ -373,6 +382,7 @@ export function NetWorthRoute() {
 
   return (
     <NetWorthScreen
+      arranged={arranged}
       onDismissBankAlert={bankAlerts.dismiss}
       onDismissPortfolioLink={linkDismissal.dismiss}
       onLinkPortfolio={async (portfolioId, accountLink) => {

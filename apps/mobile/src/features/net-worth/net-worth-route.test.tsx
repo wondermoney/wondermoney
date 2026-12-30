@@ -131,7 +131,7 @@ jest.mock('@/features/portfolios/use-portfolio-account-link', () => {
 // What Home tells the rating prompt; the hook has its own tests.
 const mockRatingPrompt = jest.fn((_home: unknown) => ({ onTouch: jest.fn() }))
 jest.mock('@/features/rating/use-rating-prompt', () => ({ useRatingPrompt: (home: unknown) => mockRatingPrompt(home) }))
-jest.mock('./use-setup-checklist-dismissal', () => ({ useSetupChecklistDismissal: () => ({ dismissed: mockDismissed, dismiss: mockDismiss }) }))
+jest.mock('./use-setup-checklist-dismissal', () => ({ useSetupChecklistDismissal: () => ({ dismissed: mockDismissed, dismiss: mockDismiss, loaded: true }) }))
 let mockPreview = false
 jest.mock('./weekly-summary', () => ({
   WeeklySummary: ({ children, homeBlocked }: { children: import('react').ReactNode; homeBlocked?: boolean }) => {

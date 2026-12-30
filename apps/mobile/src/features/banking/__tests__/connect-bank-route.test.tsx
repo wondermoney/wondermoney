@@ -321,7 +321,9 @@ describe('ConnectBankRoute', () => {
     mockCredential = { status: 'loading' }
     const view = await render(<ConnectBankRoute />)
 
-    expect(view.getByTestId('state').props.children).toBe('loading')
+    // Neither the bank list nor the setup, since it may turn out to be either.
+    expect(view.getByTestId('bank-setup-loading')).toBeOnTheScreen()
+    expect(view.queryByTestId('state')).not.toBeOnTheScreen()
   })
 
   it('captures bank_connection_started with the provider, no institution and no consent redirect URL', async () => {

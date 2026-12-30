@@ -22,9 +22,8 @@ export type BankKeyHandoff = Readonly<{
 type Outcome = Readonly<{ step: EnableBankingSetupScreenStepId; result: BankKeyLinkEmailResult | Readonly<{ status: 'share-failed' }> }>
 
 /**
- * The quiet way to carry on in a browser elsewhere, on every step of the bank key setup. The step's
- * own action stays the primary one, and the copy says the phone does it all: nobody is sent to a
- * computer. What came of it is said here, on the step it was asked on, and the setup is left as it was.
+ * The quiet way to carry on in a browser elsewhere, on every step of the bank key setup. It waits
+ * among the setup's other options, since the phone does it all: nobody is sent to a computer. What came of it is said here, on the step it was asked on, and the setup is left as it was.
  */
 export function BankKeyHandoffAction({ handoff, step }: { handoff: BankKeyHandoff; step: EnableBankingSetupScreenStepId }) {
   const { t } = useTranslation()
@@ -68,9 +67,8 @@ export function BankKeyHandoffAction({ handoff, step }: { handoff: BankKeyHandof
         loading={sending}
         onPress={onEmail ? () => email(onEmail) : share}
         testID="enable-banking-finish-on-computer"
-        variant="ghost"
+        variant="outline"
       />
-      <Text tone="muted" variant="meta">{t(onEmail ? 'banking.keySetup.computer.emailHint' : 'banking.keySetup.computer.hint')}</Text>
       {result?.status === 'sent' ? (
         <Text variant="meta">{t('banking.keySetup.computer.sent', { email: result.emailAddress })}</Text>
       ) : null}
