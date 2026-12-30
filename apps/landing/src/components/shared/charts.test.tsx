@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
-import { Area, AreaChart, Bar, BarChart, Line, LineChart, Pie } from "./charts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Area, AreaChart, Bar, BarChart, Line, LineChart, Pie, YAxis } from "./charts";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const data = [
   { year: 0, value: 1000 },
@@ -39,5 +42,29 @@ describe("landing chart series", () => {
     expect(container.querySelector(".recharts-line-curve")?.getAttribute("d")).toBeTruthy();
     expect(container.querySelector(".recharts-area-curve")?.getAttribute("d")).toBeTruthy();
     expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(data.length);
+  });
+});
+
+describe("landing value axis", () => {
+  // Where the plot starts, so also how much room the labels have.
+  const plotLeft = (label: string) => {
+    const { container } = render(
+      <LineChart width={400} height={200} data={data} margin={{ left: 0 }}>
+        <YAxis tickFormatter={() => label} />
+        <Line dataKey="value" />
+      </LineChart>,
+    );
+    return Number(container.querySelector(".recharts-yAxis line")?.getAttribute("x1"));
+  };
+
+  it("is as wide as its longest label", () => {
+    // jsdom lays nothing out: give every character 7 pixels.
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return new DOMRect(0, 0, (this.textContent ?? "").length * 7, 12);
+    });
+
+    expect(plotLeft("-450.000 €")).toBeGreaterThanOrEqual(10 * 7);
+    cleanup();
+    expect(plotLeft("5 €")).toBeLessThan(60);
   });
 });

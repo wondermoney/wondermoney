@@ -309,7 +309,6 @@ function History() {
             <YAxis
               tickFormatter={(value: number) => formatPercent(locale, value, { decimals: 0 })}
               tick={{ fontSize: 12 }}
-              width={48}
             />
             <Tooltip
               // @ts-expect-error Recharts tooltip types are very broken
