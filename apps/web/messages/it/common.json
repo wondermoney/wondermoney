@@ -2427,6 +2427,17 @@
   "got-it": "Ho capito",
   "demo-mode-restricted": "Alcune azioni sono limitate in questa modalità.",
   "goals": {
+    "contribution": {
+      "review": "Rivedi contributo",
+      "dismiss": "Nascondi per questo mese",
+      "monthly": "Manca questo mese",
+      "remaining": "Mancante al traguardo",
+      "available": "Disponibile da assegnare",
+      "why": "L’anteprima usa il minore dei tre importi. Puoi ridurlo per lasciare spazio ad altre spese.",
+      "reserve": "L’assegnazione riserva denaro in WonderMoney. Non viene effettuato alcun bonifico.",
+      "stale": "Rivedi gli importi aggiornati prima di assegnare denaro.",
+      "limit": "Inserisci un importo fino a {amount}."
+    },
     "type-label": "Tipo di obiettivo",
     "type-save_up": "Risparmia",
     "type-save_up-hint": "Metti da parte denaro per raggiungere un traguardo.",

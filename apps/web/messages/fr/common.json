@@ -2425,6 +2425,17 @@
   "got-it": "J’ai compris",
   "demo-mode-restricted": "Certaines actions sont limitées dans ce mode.",
   "goals": {
+    "contribution": {
+      "review": "Vérifier la contribution",
+      "dismiss": "Masquer ce mois-ci",
+      "monthly": "Reste ce mois-ci",
+      "remaining": "Restant à atteindre",
+      "available": "Disponible à affecter",
+      "why": "L’aperçu utilise le plus petit des trois montants. Vous pouvez le réduire pour garder une marge pour d’autres dépenses.",
+      "reserve": "L’affectation réserve de l’argent dans WonderMoney. Aucun virement bancaire n’est effectué.",
+      "stale": "Vérifiez les montants à jour avant d’affecter de l’argent.",
+      "limit": "Saisissez un montant de {amount} maximum."
+    },
     "type-label": "Type d’objectif",
     "type-save_up": "Épargner",
     "type-save_up-hint": "Mettez de l’argent de côté pour atteindre un montant.",

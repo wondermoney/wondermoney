@@ -30,6 +30,16 @@ journeys:
     sources:
       - apps/mobile/src/features/onboarding/onboarding-create-account-route.tsx
       - apps/mobile/src/features/accounts/offline-account-create-screen.tsx
+  goal-contribution:
+    title: Review a savings goal contribution
+    screens: [goal-contribution, goal-assignment]
+    flows: { web: goal-contribution-web }
+    sources:
+      - 'apps/web/app/[locale]/(full-layout)/goals'
+      - apps/web/components/goals/GoalContribution.tsx
+      - apps/web/components/goals/AssignMoneyDialog.tsx
+      - apps/mobile/src/features/goals
+      - packages/shared/lib/goal-contribution
   household-join:
     title: Find the household after joining as a viewer
     screens: [household-joined]

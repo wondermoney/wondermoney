@@ -3,6 +3,7 @@ import { ApiError } from '@/lib/api/errors'
 import { useRouter } from 'expo-router'
 import { useEffect, useRef } from 'react'
 
+import { GoalContribution } from './goal-contribution'
 import { GoalsScreen, type GoalsViewState } from './goals-screen'
 import { mapGoals } from './goals-view-model'
 import { useGoalMutations } from './use-goal-mutations'
@@ -12,7 +13,7 @@ import { useGoalCreateUnknownGate } from './use-create-goal'
 export function GoalsRoute() {
   // Archived ones too: the page's filters show them without another request.
   const query = useGoals(true)
-  const restoreMutation = useGoalMutations()
+  const goalMutation = useGoalMutations()
   const unknownGate = useGoalCreateUnknownGate()
   const router = useRouter()
   const { signOut } = useProductRuntime()
@@ -38,14 +39,16 @@ export function GoalsRoute() {
   return (
     <GoalsScreen
       state={state}
+      contribution={state.status === 'loaded' && query.data?.goals.some(goal => goal.type === 'save_up' && goal.status === 'active')
+        ? <GoalContribution goals={query} mutation={goalMutation} /> : null}
       onRefresh={async () => { await query.refetch() }}
       onLogout={signOut}
       onViewGoal={(goalId) => router.push({ pathname: '/goals/[goalId]', params: { goalId: String(goalId) } })}
       onCreateGoal={() => { if (!unknownGate) router.push('/goals/create') }}
       onViewDebtStrategy={() => router.push('/goals/debt-strategy')}
       createBlocked={unknownGate !== null}
-      onRestoreGoal={(goalId) => { void restoreMutation.mutateAsync({ kind: 'restore', goalId }) }}
-      restorePending={restoreMutation.isGoalPending}
+      onRestoreGoal={(goalId) => { void goalMutation.mutateAsync({ kind: 'restore', goalId }) }}
+      restorePending={goalMutation.isGoalPending}
     />
   )
 }

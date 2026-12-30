@@ -54,6 +54,22 @@ manual-account-review:
       any: [Edit details]
   notes:
     - Use an English build signed in to a fresh local account with onboarding required. Stop before writing.
+goal-contribution:
+  checks:
+    - label: Review contribution
+      any: [Review contribution]
+    - label: Dismiss this month
+      any: [Hide for this month]
+  notes:
+    - Use an English synthetic writer with amounts visible and one partially funded active savings goal. Set complete same-currency availability below the monthly shortfall. Start with no local dismissal.
+goal-assignment:
+  checks:
+    - label: Edit contribution
+      any: [Amount]
+    - label: Assign money
+      any: [Assign money, Assign to goal]
+  notes:
+    - Check the prefilled amount and reservation explanation. Stop before submitting. Native asks for a final confirmation in an alert.
 household-joined:
   checks:
     - label: View members

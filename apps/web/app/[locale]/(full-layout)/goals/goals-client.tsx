@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { GoalReachedNotice } from "@/components/activation/MilestoneNotice";
 import DebtStrategySection from "@/components/goals/DebtStrategySection";
 import GoalCard from "@/components/goals/GoalCard";
+import { GoalContribution } from "@/components/goals/GoalContribution";
 import GoalCreateDialog from "@/components/goals/GoalCreateDialog";
 import GoalsEmptyState from "@/components/goals/GoalsEmptyState";
 import GoalsLead from "@/components/goals/GoalsLead";
@@ -75,10 +76,11 @@ export function GoalsClient() {
   const [createGoalOpen, setCreateGoalOpen] = useState(searchParams.get("create") === "true");
   const [showAchieved, setShowAchieved] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
-  const { data, error, isError, isLoading, refetch } = useGoals({
+  const query = useGoals({
     includeArchived: true,
   });
 
+  const { data, error, isError, isLoading, refetch } = query;
   const openCreateGoal = () => setCreateGoalOpen(true);
 
   if (isLoading) return <GoalsSkeleton />;
@@ -140,6 +142,9 @@ export function GoalsClient() {
           }
         />
         <GoalsLead goals={activeGoals} />
+        {activeGoals.some(goal => goal.type === "save_up" && goal.status === "active") && (
+          <GoalContribution goals={query} />
+        )}
       </div>
 
       {allGoals.length === 0 ? (

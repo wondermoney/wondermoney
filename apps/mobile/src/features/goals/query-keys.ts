@@ -1,3 +1,4 @@
+export const availableToAssignKey = (epochId: number) => ['goals', 'available-to-assign', epochId] as const
 export const goalsKey = (epochId: number) => ['goals', epochId] as const
 export const archivedGoalsKey = (epochId: number) => ['goals', 'archived', epochId] as const
 export const goalDetailKey = (epochId: number, goalId: number) => ['goal', epochId, goalId] as const

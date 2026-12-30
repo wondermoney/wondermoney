@@ -1,0 +1,12 @@
+name: goal-contribution
+title: Review a savings goal contribution
+steps:
+  - on: app
+    open: /goals
+    screen: goal-contribution
+    landmarks: [Review contribution, Hide for this month]
+  - on: app
+    do:
+      - tap: Review contribution
+    screen: goal-assignment
+    landmarks: [Assign money to goal, Assign to goal]
