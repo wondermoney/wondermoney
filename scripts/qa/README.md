@@ -96,6 +96,17 @@ committed checkout. It starts and removes its own stack for each fixture.
 node scripts/qa/refresh.mjs capture --tasks '[{"fixture":"owner","journeys":["debt"],"profiles":["phone"]}]'
 ```
 
+CI builds the web app once and every runner serves that build, so pages open without compiling.
+To do the same here, build first. `refresh.mjs` then uses the build by itself, and `up` needs
+`--built`. The build does not follow source changes: run it again after an edit, or delete
+`apps/web/.next/wm-qa.json` to go back to the development server. It uses fixed ports, so only
+one worktree at a time can serve one.
+
+```sh
+node scripts/qa/build-web.mjs
+pnpm wm env up --fixture owner --built
+```
+
 ## Startup time and templates
 
 `warm` finishes with no running services. `up` builds the same baseline on a

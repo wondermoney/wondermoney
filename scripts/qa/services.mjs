@@ -1,23 +1,34 @@
 import { fork } from 'node:child_process'
 import { once } from 'node:events'
-import { existsSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { host, runtimeEnv, verifyDatabase } from './database.mjs'
 import { checkFixtureWorker, fixtureStorage, fixtureRuntimeEnv } from './fixtures.mjs'
 import { checkEnrollmentTarget, enrollMfa } from './fixtures/mfa.mjs'
 
-export function checkWeb() {
+export function checkWeb(mode = 'development') {
   // Next loads dotenv independently of the API, including untracked overrides.
-  for (const suffix of ['', '.local', '.development', '.development.local']) {
+  for (const suffix of ['', '.local', '.' + mode, '.' + mode + '.local']) {
     if (existsSync('apps/web/.env' + suffix))
       throw Error('Use a clean web checkout or --api-only. Next would load apps/web/.env' + suffix)
   }
 }
 
-export async function reservePort() {
+// A production build contains the exact origins it was built for, so the stack has to use them.
+export const webBuild = 'apps/web/.next/wm-qa.json'
+
+export function builtPorts(file = webBuild) {
+  if (!existsSync(file)) throw Error('Run node scripts/qa/build-web.mjs before using --built')
+  const { api, web } = JSON.parse(readFileSync(file, 'utf8'))
+  if (![api, web].every((port) => Number.isInteger(port) && port > 1023 && port < 65536) || api === web)
+    throw Error('Invalid QA web build. Run node scripts/qa/build-web.mjs again')
+  return { api, web }
+}
+
+export async function reservePort(fixed = 0) {
   const server = createServer((socket) => socket.destroy())
-  server.listen(0, host)
+  server.listen(fixed, host)
   await once(server, 'listening')
   const port = server.address().port
   return { port, url: 'http://' + host + ':' + port, release: () => server.close() }
@@ -64,14 +75,16 @@ export function startService(role, env, onStop) {
   }
 }
 
-export function webEnvironment(api, web) {
+export function webEnvironment(api, web, built) {
   return {
     ...runtimeEnv(),
+    ...(built ? { NODE_ENV: 'production' } : {}),
     PORT: String(web.port),
     WM_QA: '1',
     NEXT_PUBLIC_API_URL: api.url,
     NEXT_PUBLIC_APP_URL: web.url,
-    NEXT_PUBLIC_POSTHOG_KEY: 'test',
+    // Any key turns analytics on in a production build, which would then contact PostHog.
+    NEXT_PUBLIC_POSTHOG_KEY: built ? '' : 'test',
     NEXT_TELEMETRY_DISABLED: '1',
     NEXT_PUBLIC_DISABLE_REACT_DEVTOOLS: '1',
   }
@@ -136,7 +149,8 @@ export async function authenticate(dir, api, web, account, name = 'storage.json'
   return file
 }
 
-export async function launch({ db, env, api, web, worker, apiOnly, dir, account, services, unexpectedExit }) {
+export async function launch(options) {
+  const { db, env, api, web, worker, apiOnly, built, dir, account, services, unexpectedExit } = options
   checkFixtureWorker(account?.fixture, worker)
   await verifyDatabase(db)
   const app = {
@@ -156,9 +170,9 @@ export async function launch({ db, env, api, web, worker, apiOnly, dir, account,
     await services.worker.ready
   }
   if (!apiOnly && !services.web) {
-    checkWeb()
+    checkWeb(built ? 'production' : undefined)
     web.release()
-    services.web = startService('web', webEnvironment(api, web), unexpectedExit)
+    services.web = startService('web', webEnvironment(api, web, built), unexpectedExit)
     await services.web.ready
   }
   return storage

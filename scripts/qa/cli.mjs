@@ -9,7 +9,7 @@ import { claim, collectPending, dir, prepare, recover, socket } from './lease.mj
 import { checkFixtureWorker, fixtureNames, warmupStorage } from './fixtures.mjs'
 import { appPath, captureAndroid, targetFlags } from './mobile.mjs'
 
-const usage = `pnpm wm env up [--fixture NAME] [--worker] [--api-only] [--minutes 120] [--cold] [--device ios|android] [--app PATH]
+const usage = `pnpm wm env up [--fixture NAME] [--worker] [--api-only] [--minutes 120] [--cold] [--built] [--device ios|android] [--app PATH]
 pnpm wm env warm [--install] [--cold]
 pnpm wm env fixtures [--journey ID]
 pnpm wm env status | reset | invite | down
@@ -170,6 +170,7 @@ async function main() {
       worker: { type: 'boolean' },
       'api-only': { type: 'boolean' },
       cold: { type: 'boolean' },
+      built: { type: 'boolean' },
       install: { type: 'boolean' },
       device: { type: 'string' },
       app: { type: 'string' },
@@ -188,7 +189,7 @@ async function main() {
   )
     throw Error(usage)
   const allowed = {
-    up: ['fixture', 'worker', 'api-only', 'minutes', 'cold', 'device', 'app'],
+    up: ['fixture', 'worker', 'api-only', 'minutes', 'cold', 'built', 'device', 'app'],
     warm: ['install', 'cold'],
     fixtures: ['journey'],
     capture: ['journey', 'profile'],
@@ -233,6 +234,7 @@ async function main() {
           warm,
           install: values.install,
           cold: values.cold,
+          built: values.built,
           apiOnly: warm || values['api-only'],
           worker: values.worker,
           minutes,
