@@ -158,7 +158,8 @@
       "tags-required": "Choose at least one tag.",
       "action-not-found": "{field, select, category {Choose another category} merchant {Choose another merchant} tags {Choose another tag} other {Choose another value}}, or change the action.",
       "condition-not-found": "{field, select, account {Choose another account} category {Choose another category} other {Choose another value}}, or change the condition.",
-      "rule-not-found": "Something in this rule wasn't found. Check its conditions and actions."
+      "rule-not-found": "Something in this rule wasn't found. Check its conditions and actions.",
+      "rule-deleted": "This rule no longer exists. To keep your changes, create a new rule."
     },
     "from-transaction": "Create rule",
     "from-transaction-hint": "Handle transactions like this one automatically.",

@@ -3,7 +3,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import {
+  type AriaAttributes,
+  type FormEvent,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
 
 import CategorySelect from "@/components/CategorySelect";
@@ -30,7 +38,12 @@ import {
 } from "@/components/ui/Select";
 import { Switch } from "@/components/ui/switch";
 import useTransactionMerchants from "@/lib/api/account/useTransactionMerchants";
-import { getReachedRuleLimit, isDemoReadOnlyError } from "@/lib/api/errors";
+import {
+  API_ERROR_CODE,
+  getApiErrorCode,
+  getReachedRuleLimit,
+  isDemoReadOnlyError,
+} from "@/lib/api/errors";
 import {
   invalidateRules,
   MAX_RULE_CONDITIONS,
@@ -131,6 +144,10 @@ function ConditionRow({
   const position = index + 1;
   const errorId = `condition-${condition.id}-error`;
   const invalid = problem !== undefined || notFound !== undefined;
+  const invalidProps = {
+    "aria-invalid": invalid,
+    "aria-describedby": invalid ? errorId : undefined,
+  };
 
   const isListed = (value: string) => {
     const { account, category } = lookups.lookups;
@@ -144,7 +161,11 @@ function ConditionRow({
   const listOptions = (() => {
     switch (condition.field) {
       case "account":
-        return lookups.options.accounts;
+        // One the rule already has stays, so it can be taken out.
+        return lookups.options.accounts.filter(
+          ({ readOnly, value }) =>
+            !readOnly || condition.values.includes(value),
+        );
       case "category":
         return [
           { value: UNCATEGORIZED, label: t("uncategorized") },
@@ -213,8 +234,7 @@ function ConditionRow({
                 onChange({ ...condition, value: event.target.value })
               }
               aria-label={t("editor.value-label", { index: position })}
-              aria-invalid={invalid}
-              aria-describedby={invalid ? errorId : undefined}
+              {...invalidProps}
             />
           ) : condition.field === "amount" ? (
             condition.operator === "between" ? (
@@ -228,8 +248,7 @@ function ConditionRow({
                     onChange({ ...condition, min: event.target.value })
                   }
                   aria-label={`${t("editor.value-label", { index: position })}, ${t("editor.min-label")}`}
-                  aria-invalid={invalid}
-                  aria-describedby={invalid ? errorId : undefined}
+                  {...invalidProps}
                 />
                 <Input
                   inputMode="decimal"
@@ -240,8 +259,7 @@ function ConditionRow({
                     onChange({ ...condition, max: event.target.value })
                   }
                   aria-label={`${t("editor.value-label", { index: position })}, ${t("editor.max-label")}`}
-                  aria-invalid={invalid}
-                  aria-describedby={invalid ? errorId : undefined}
+                  {...invalidProps}
                 />
               </div>
             ) : (
@@ -253,8 +271,7 @@ function ConditionRow({
                   onChange({ ...condition, value: event.target.value })
                 }
                 aria-label={t("editor.value-label", { index: position })}
-                aria-invalid={invalid}
-                aria-describedby={invalid ? errorId : undefined}
+                {...invalidProps}
               />
             )
           ) : condition.field === "direction" ? (
@@ -274,6 +291,7 @@ function ConditionRow({
             </Select>
           ) : isListField(condition.field) ? (
             <MultiSelect
+              {...invalidProps}
               label={t("editor.value-label", { index: position })}
               options={listOptions}
               selected={condition.values}
@@ -331,10 +349,11 @@ function ConditionRow({
 function MerchantField({
   action,
   onChange,
+  ...ariaProps
 }: {
   action: ActionDraft;
   onChange: (action: ActionDraft) => void;
-}) {
+} & Pick<AriaAttributes, "aria-describedby" | "aria-invalid">) {
   const t = useTranslations("rules.editor");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -357,6 +376,7 @@ function MerchantField({
 
   return (
     <ComboboxCreatable
+      {...ariaProps}
       options={options}
       selected={action.merchant}
       onChange={(value) =>
@@ -403,6 +423,10 @@ function ActionRow({
   const position = index + 1;
   const errorId = `action-${action.id}-error`;
   const invalid = problem !== undefined || notFound !== undefined;
+  const invalidProps = {
+    "aria-invalid": invalid,
+    "aria-describedby": invalid ? errorId : undefined,
+  };
 
   return (
     <li className="border-border space-y-2 rounded-md border p-3">
@@ -446,11 +470,15 @@ function ActionRow({
                 "aria-label": t("editor.action-value-label", {
                   index: position,
                 }),
-                "aria-invalid": invalid,
+                ...invalidProps,
               }}
             />
           ) : action.type === "set_merchant" ? (
-            <MerchantField action={action} onChange={onChange} />
+            <MerchantField
+              {...invalidProps}
+              action={action}
+              onChange={onChange}
+            />
           ) : action.type === "set_description" ||
             action.type === "set_notes" ? (
             <Input
@@ -460,11 +488,11 @@ function ActionRow({
                 onChange({ ...action, value: event.target.value })
               }
               aria-label={t("editor.action-value-label", { index: position })}
-              aria-invalid={invalid}
-              aria-describedby={invalid ? errorId : undefined}
+              {...invalidProps}
             />
           ) : action.type === "add_tags" ? (
             <TagPicker
+              {...invalidProps}
               value={action.tagIds}
               onChange={(tagIds) =>
                 onChange({
@@ -542,8 +570,13 @@ export function RuleEditorDialog({
   );
   const [active, setActive] = useState(rule?.active ?? true);
   const [showProblems, setShowProblems] = useState(false);
-  /** What the last save did not find, until what the rule matches or does changes. */
-  const [saveNotFound, setSaveNotFound] = useState<RuleNotFound | null>(null);
+  /**
+   * What the last preview or save did not find, and in which draft. It stays
+   * until its own row changes or a preview answers for another draft.
+   */
+  const [notFound, setNotFound] = useState<
+    (RuleNotFound & { draftKey: string | null }) | null
+  >(null);
 
   const previewConversion = useMemo(
     () => formToRule(form, locale, { requireName: false }),
@@ -557,25 +590,39 @@ export function RuleEditorDialog({
     previewConversion.ok ? previewConversion.draft : null,
   );
   const previewNotFound = ruleNotFound(preview.error, form);
-  const notFound = saveNotFound ?? previewNotFound;
+  const { draftKey } = preview;
+  const previewFoundAll = !preview.settling && !preview.error && preview.data;
+  if (
+    draftKey &&
+    notFound?.draftKey !== draftKey &&
+    (previewNotFound || (notFound && previewFoundAll))
+  )
+    setNotFound(previewNotFound && { ...previewNotFound, draftKey });
+  const latestDraftKey = useRef(draftKey);
+  useLayoutEffect(() => {
+    latestDraftKey.current = draftKey;
+  }, [draftKey]);
   const notFoundText = ({ key, field }: RuleNotFound) =>
     t(`errors.${key}`, { field });
   const notFoundIn = (rowId: string) =>
     notFound?.rowId === rowId ? notFoundText(notFound) : undefined;
 
-  const update = (changes: Partial<RuleFormState>) => {
-    if (changes.conditions || changes.actions || changes.match)
-      setSaveNotFound(null);
+  const update = (changes: Partial<RuleFormState>) =>
     setForm((current) => ({ ...current, ...changes }));
-  };
-  const setCondition = (id: string, next: ConditionDraft) =>
+  const forgetNotFoundIn = (rowId: string) =>
+    setNotFound((last) => (last?.rowId === rowId ? null : last));
+  const setCondition = (id: string, next: ConditionDraft) => {
+    forgetNotFoundIn(id);
     update({
       conditions: form.conditions.map((row) => (row.id === id ? next : row)),
     });
-  const setAction = (id: string, next: ActionDraft) =>
+  };
+  const setAction = (id: string, next: ActionDraft) => {
+    forgetNotFoundIn(id);
     update({
       actions: form.actions.map((row) => (row.id === id ? next : row)),
     });
+  };
   const usedTypes = form.actions.map((row) => row.type);
   const nextActionType = ACTION_TYPES.find((type) => !usedTypes.includes(type));
 
@@ -628,15 +675,23 @@ export function RuleEditorDialog({
         });
         return;
       }
-      const missing = ruleNotFound(error, form);
-      setSaveNotFound(missing);
+      // The answer is about the draft that was sent. If it changed since, only
+      // its preview can say what the one on screen still names.
+      const missing =
+        latestDraftKey.current === draftKey ? ruleNotFound(error, form) : null;
+      if (missing) setNotFound({ ...missing, draftKey });
       const max = getReachedRuleLimit(error);
+      const deleted =
+        rule !== undefined &&
+        getApiErrorCode(error) === API_ERROR_CODE.NOT_FOUND;
       toast.error(t("save-error"), {
         description: missing
           ? notFoundText(missing)
           : max
             ? t("limit-reached", { max })
-            : undefined,
+            : deleted
+              ? t("errors.rule-deleted")
+              : undefined,
       });
     }
   };

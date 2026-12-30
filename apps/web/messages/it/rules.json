@@ -158,7 +158,8 @@
       "tags-required": "Scegli almeno un tag.",
       "action-not-found": "{field, select, category {Scegli un'altra categoria} merchant {Scegli un altro commerciante} tags {Scegli un altro tag} other {Scegli un altro valore}} o cambia l'azione.",
       "condition-not-found": "{field, select, account {Scegli un altro conto} category {Scegli un'altra categoria} other {Scegli un altro valore}} o cambia la condizione.",
-      "rule-not-found": "Qualcosa in questa regola non è stato trovato. Controlla le condizioni e le azioni."
+      "rule-not-found": "Qualcosa in questa regola non è stato trovato. Controlla le condizioni e le azioni.",
+      "rule-deleted": "Questa regola non esiste più. Per conservare le modifiche, crea una nuova regola."
     },
     "from-transaction": "Crea regola",
     "from-transaction-hint": "Gestisci in automatico le transazioni come questa.",

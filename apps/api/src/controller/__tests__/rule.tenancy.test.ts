@@ -287,23 +287,29 @@ describe('rules', () => {
       }
     });
 
-    it('does not let the partner name the owner\'s private account', async () => {
-      const { partner, privateAccount } = await households();
-
-      const response = await rules.as(partner).post('/v1/rule').send({ actions: [hide], conditions: [{ field: 'account', operator: 'in', values: [privateAccount.accountKey] }], name: 'Peek' });
-
-      expect(response.status).toBe(400);
-      expect(response.body.message).toContain('conditions[0]');
-    });
-
-    it('does not let a partner who can only view the owner\'s private account name it in a rule', async () => {
+    it.each([
+      ['the owner\'s private account', false],
+      ['the owner\'s private account they can only view', true],
+    ])('answers a partner naming %s as it answers an unknown account', async (_label, shared) => {
       const { owner, partner, privateAccount } = await households();
-      await addShare(db.em(), owner, privateAccount, partner, 'read');
+      if (shared) await addShare(db.em(), owner, privateAccount, partner, 'read');
+      const rule = await create(owner.appuser);
+      const as = rules.as(partner);
+      const naming = async (accountKey: number) => {
+        const draft = { actions: [hide], conditions: [{ field: 'account', operator: 'not_in', values: [accountKey] }] };
+        const responses = [
+          await as.post('/v1/rule').send({ ...draft, name: 'Peek' }),
+          await as.patch(`/v1/rule/${rule.ruleKey}`).send(draft),
+          await as.post('/v1/rule/preview').send(draft),
+        ];
+        return responses.map(({ body, status }) => ({ body, status }));
+      };
 
-      const response = await rules.as(partner).post('/v1/rule').send({ actions: [hide], conditions: [{ field: 'account', operator: 'not_in', values: [privateAccount.accountKey] }], name: 'Shared' });
+      const answers = await naming(privateAccount.accountKey);
 
-      expect(response.status).toBe(400);
-      expect(response.body.message).toContain('conditions[0]');
+      expect(answers).toEqual(await naming(2_000_000_000));
+      expect(answers.map(({ status }) => status)).toEqual([400, 400, 400]);
+      expect(await list(owner.appuser)).toEqual([expect.objectContaining({ conditions: [netflix], ruleKey: rule.ruleKey })]);
     });
 
     it('lets a partner who can change the owner\'s private account name it in a rule', async () => {

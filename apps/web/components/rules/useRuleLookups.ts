@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
+import { canEditAccount } from "@/lib/account/account-access";
 import useAccounts from "@/lib/api/account/useAccounts";
 import useCategories from "@/lib/api/category/useCategories";
 import useConfigs from "@/lib/api/configs/useConfigs";
@@ -68,6 +69,8 @@ export function useRuleLookups() {
       accounts: accounts.map((account) => ({
         value: String(account.accountKey),
         label: accountName.get(account.accountKey) ?? "",
+        // The API refuses a rule that names an account its member can only view.
+        readOnly: !canEditAccount(account),
       })),
       transactionTypes: (configsData?.transactionTypes ?? []).map((type) => ({
         value: type.name.toUpperCase(),

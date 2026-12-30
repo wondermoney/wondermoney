@@ -28,7 +28,16 @@ vi.mock("@/lib/api/category/useCategories", () => ({
     },
   }),
 }));
-vi.mock("@/lib/api/account/useAccounts", () => ({ default: () => ({}) }));
+vi.mock("@/lib/api/account/useAccounts", () => ({
+  default: () => ({
+    data: {
+      accounts: [
+        { accountKey: 1, accountName: "Checking", myAccess: "write" },
+        { accountKey: 2, accountName: "Shared to view", myAccess: "read" },
+      ],
+    },
+  }),
+}));
 vi.mock("@/lib/api/tag/useTags", () => ({ default: () => ({}) }));
 vi.mock("@/lib/api/configs/useConfigs", () => ({ default: () => ({}) }));
 
@@ -64,4 +73,23 @@ test("a person's own category keeps its name when a built-in one is called the s
   });
 
   assert.equal(result.current.lookups.category(3), "Food");
+});
+
+test("an account the member can only view is named, and marked for the editor", () => {
+  const { result } = renderHook(() => useRuleLookups(), {
+    wrapper: ({ children }) => (
+      <NextIntlClientProvider
+        locale="en"
+        messages={{ ...enCommon, ...enCategories }}
+      >
+        {children}
+      </NextIntlClientProvider>
+    ),
+  });
+
+  assert.equal(result.current.lookups.account(2), "Shared to view");
+  assert.deepEqual(result.current.options.accounts, [
+    { value: "1", label: "Checking", readOnly: false },
+    { value: "2", label: "Shared to view", readOnly: true },
+  ]);
 });

@@ -98,6 +98,8 @@ export function useDraftPreview(draft: RuleDraft | null) {
   const showingPreviousDraft = draftKey !== debouncedKey || isPlaceholderData;
   return {
     data,
+    /** The draft as text, to tell one from another; null while incomplete. */
+    draftKey,
     /** Why this draft has no preview; null while a new one is awaited. */
     error: showingPreviousDraft ? null : error,
     incomplete: draft === null,

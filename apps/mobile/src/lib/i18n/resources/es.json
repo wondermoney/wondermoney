@@ -6443,7 +6443,8 @@
       "categoryNotFound": "Elige otra categoría o cambia la acción.",
       "merchantNotFound": "Elige otro comercio o cambia la acción.",
       "limitReached": "Un hogar puede tener hasta {{max}} reglas. Elimina una para añadir otra.",
-      "notFound": "No se encontró algo de esta regla. Revisa sus condiciones y acciones."
+      "notFound": "No se encontró algo de esta regla. Revisa sus condiciones y acciones.",
+      "ruleDeleted": "Esta regla ya no existe. Para conservar tus cambios, crea una regla nueva."
     },
     "preview": {
       "title": "Vista previa",

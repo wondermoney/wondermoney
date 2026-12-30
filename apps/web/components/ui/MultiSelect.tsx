@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, Loader2, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { type AriaAttributes, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -42,7 +42,10 @@ export interface MultiSelectServerSearch {
   retryText: string;
 }
 
-export interface MultiSelectProps {
+export interface MultiSelectProps extends Pick<
+  AriaAttributes,
+  "aria-describedby" | "aria-invalid"
+> {
   options: MultiSelectOption[];
   selected: string[];
   onChange: (selected: string[]) => void;
@@ -72,6 +75,7 @@ export function MultiSelect({
   formatSelectedCount,
   className,
   serverSearch,
+  ...ariaProps
 }: MultiSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [localSearch, setLocalSearch] = useState("");
@@ -120,6 +124,7 @@ export function MultiSelect({
             names fit the trigger; past that a count says more than a
             truncated list. */}
         <Button
+          {...ariaProps}
           variant="input"
           role="combobox"
           aria-expanded={isOpen}

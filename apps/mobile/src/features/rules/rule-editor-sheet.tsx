@@ -117,11 +117,13 @@ function RuleEditorBody({
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [form, setForm] = useState<RuleEditorForm>(() => (rule ? ruleToEditorForm(rule, locale) : null) ?? seed ?? emptyRuleForm())
   const [problems, setProblems] = useState<RuleFormProblems>(EMPTY_PROBLEMS)
-  const [saveFailed, setSaveFailed] = useState(false)
-  /** What the last save did not find, until what the rule matches or does changes. */
-  const [saveNotFound, setSaveNotFound] = useState<RuleNotFound | null>(null)
-  /** How many rules a household can have, when the last save failed because it has them all. */
-  const [reachedLimit, setReachedLimit] = useState<number>()
+  /** The last save that failed: what to do about it, and whether something it names was not found. */
+  const [saveFailure, setSaveFailure] = useState<Readonly<{ advice: string | null; notFound: boolean }> | null>(null)
+  /**
+   * What the last preview or save did not find, and in which draft. It stays until its own row
+   * changes or a preview answers for another draft.
+   */
+  const [notFound, setNotFound] = useState<(RuleNotFound & Readonly<{ draftKey: string | null }>) | null>(null)
   const create = useCreateRule()
   const update = useUpdateRule()
   const pending = create.isPending || update.isPending
@@ -138,15 +140,17 @@ function RuleEditorBody({
 
   const checkingDraft = draftKey !== debouncedKey || preview.isPlaceholderData
   const previewNotFound = draftKey && !checkingDraft ? ruleNotFound(preview.error, form) : null
-  const notFound = saveNotFound ?? previewNotFound
-
-  const patch = (next: Partial<RuleEditorForm>) => {
-    if (next.conditions || next.actions || next.match) {
-      if (saveNotFound) setSaveFailed(false)
-      setSaveNotFound(null)
-    }
-    setForm((current) => ({ ...current, ...next }))
+  const forgetNotFound = () => {
+    setNotFound(null)
+    setSaveFailure((failure) => (failure?.notFound ? null : failure))
   }
+  const previewFoundAll = !checkingDraft && !preview.isFetching && preview.isSuccess
+  if (draftKey && notFound?.draftKey !== draftKey) {
+    if (previewNotFound) setNotFound({ ...previewNotFound, draftKey })
+    else if (notFound && previewFoundAll) forgetNotFound()
+  }
+
+  const patch = (next: Partial<RuleEditorForm>) => setForm((current) => ({ ...current, ...next }))
   // Editing a row clears its own error, so the message goes when the value does.
   const clearProblem = (kind: 'conditions' | 'actions', id: string) => setProblems((current) => {
     if (!(id in current[kind])) return current
@@ -156,8 +160,8 @@ function RuleEditorBody({
   })
   const changeCondition = (id: string, next: RuleConditionDraft) => { clearProblem('conditions', id); patch({ conditions: form.conditions.map((row) => (row.id === id ? next : row)) }) }
   const removeCondition = (id: string) => patch({ conditions: form.conditions.filter((row) => row.id !== id) })
-  const changeAction = (id: string, next: RuleActionDraft) => { clearProblem('actions', id); patch({ actions: form.actions.map((row) => (row.id === id ? next : row)) }) }
-  const removeAction = (id: string) => patch({ actions: form.actions.filter((row) => row.id !== id) })
+  const changeAction = (id: string, next: RuleActionDraft) => { clearProblem('actions', id); if (notFound?.actionId === id) forgetNotFound(); patch({ actions: form.actions.map((row) => (row.id === id ? next : row)) }) }
+  const removeAction = (id: string) => { if (notFound?.actionId === id) forgetNotFound(); patch({ actions: form.actions.filter((row) => row.id !== id) }) }
 
   const submit = async () => {
     const conversion = formToRuleInput(form, locale)
@@ -166,17 +170,26 @@ function RuleEditorBody({
       return
     }
     setProblems(EMPTY_PROBLEMS)
-    setSaveFailed(false)
-    setSaveNotFound(null)
+    setSaveFailure(null)
     try {
       const saved = rule
         ? await update.mutateAsync({ ruleId: rule.ruleKey, input: conversion.input })
         : await create.mutateAsync(conversion.input)
       onSaved(saved)
     } catch (error) {
-      setSaveNotFound(ruleNotFound(error, form))
-      setReachedLimit(error instanceof ApiError && error.serverCode === 'rule_limit_reached' ? error.max : undefined)
-      setSaveFailed(true)
+      const missing = ruleNotFound(error, form)
+      if (missing) setNotFound({ ...missing, draftKey })
+      const refusal = error instanceof ApiError ? error : null
+      setSaveFailure({
+        advice: missing
+          ? problemMessage(t, missing.problem)
+          : refusal?.serverCode === 'rule_limit_reached' && refusal.max
+            ? t('rules.editor.limitReached', { max: refusal.max })
+            : rule && refusal?.serverCode === 'not_found'
+              ? t('rules.editor.ruleDeleted')
+              : null,
+        notFound: missing !== null,
+      })
     }
   }
 
@@ -202,8 +215,6 @@ function RuleEditorBody({
             : preview.data.matchCount === 0
               ? t('rules.preview.matches', { count: 0 })
               : `${t('rules.preview.matches', { count: preview.data.matchCount })} · ${t('rules.preview.changes', { count: preview.data.changeCount })}`
-
-  const saveAdvice = reachedLimit ? t('rules.editor.limitReached', { max: reachedLimit }) : problemMessage(t, saveNotFound?.problem)
 
   return (
     <View style={styles.form}>
@@ -295,8 +306,8 @@ function RuleEditorBody({
       </View>
 
       {problems.duplicateActions ? <Notice message={t('rules.editor.duplicateActions')} tone="destructive" /> : null}
-      {saveFailed ? (
-        <Notice message={[t('rules.editor.saveFailed'), saveAdvice].filter(Boolean).join(' ')} tone="destructive" />
+      {saveFailure ? (
+        <Notice message={[t('rules.editor.saveFailed'), saveFailure.advice].filter(Boolean).join(' ')} tone="destructive" />
       ) : null}
 
       <Button

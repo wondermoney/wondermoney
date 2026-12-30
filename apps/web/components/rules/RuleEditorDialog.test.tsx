@@ -41,7 +41,7 @@ vi.mock("./useRuleLookups", () => ({
   useRuleLookups: () => ({
     categories: [],
     lookups: {
-      account: (key: number) => ({ 1: "Checking", 2: "Savings" })[key],
+      account: (key: number) => ({ 1: "Checking", 2: "Savings", 3: "Shared to view" })[key],
       amount: String,
       category: () => undefined,
       tag: (key: number) => ({ 1: "Work" })[key],
@@ -51,6 +51,7 @@ vi.mock("./useRuleLookups", () => ({
       accounts: [
         { value: "1", label: "Checking" },
         { value: "2", label: "Savings" },
+        { value: "3", label: "Shared to view", readOnly: true },
       ],
       categories: [],
       currencies: [],
@@ -222,6 +223,176 @@ it("replaces an account that was not found with the one chosen next", async () =
   expect(await panel().findByText("1 transaction matches")).toBeTruthy();
 });
 
+it("keeps the message while another row changes, until a newer preview answers", async () => {
+  api.post.mockResolvedValue(preview);
+  api.patch.mockRejectedValue(notFound("body.actions[1].merchantId"));
+  const { user } = renderEditor();
+  await user.click(save());
+  await rowOf("Action 2").findByRole("alert");
+
+  await user.type(screen.getByLabelText("Value for condition 1"), "S");
+
+  expect(rowOf("Action 2").getByRole("alert").textContent).toBe(chooseMerchant);
+  await waitFor(() => expect(screen.queryByRole("alert")).toBe(null));
+});
+
+it("keeps the message when a preview of the same rule answers after the save", async () => {
+  let answer: (value: unknown) => void = () => {};
+  api.post.mockReturnValue(
+    new Promise((resolve) => {
+      answer = resolve;
+    }),
+  );
+  api.patch.mockRejectedValue(notFound("body.actions[1].merchantId"));
+  const { user } = renderEditor();
+  await user.click(save());
+  await rowOf("Action 2").findByRole("alert");
+
+  answer(preview);
+
+  expect(await panel().findByText("1 transaction matches")).toBeTruthy();
+  expect(rowOf("Action 2").getByRole("alert").textContent).toBe(chooseMerchant);
+});
+
+it("replaces a missing account when the rule was made incomplete first", async () => {
+  api.post.mockImplementation(
+    (_url: string, draft: { conditions: { values?: number[] }[] }) =>
+      draft.conditions[0]?.values?.includes(9)
+        ? Promise.reject(notFound("body.conditions[0].values"))
+        : Promise.resolve(preview),
+  );
+  const { user } = renderEditor({
+    conditions: [{ field: "account", operator: "in", values: [1, 9] }],
+  });
+  await rowOf("Value for condition 1").findByRole("alert");
+
+  await user.click(screen.getByRole("button", { name: "Add condition" }));
+  await user.click(
+    screen.getByRole("combobox", { name: "Value for condition 1" }),
+  );
+  await user.click(await screen.findByRole("option", { name: "Savings" }));
+  await user.keyboard("{Escape}");
+  await user.click(screen.getByRole("button", { name: "Remove condition 2" }));
+
+  await waitFor(() =>
+    expect(api.post.mock.lastCall?.[1]).toMatchObject({
+      conditions: [{ values: [1, 2] }],
+    }),
+  );
+});
+
+it("does not mark a row that was corrected before the save answered", async () => {
+  api.post.mockResolvedValue(preview);
+  let refuse: (error: unknown) => void = () => {};
+  api.patch.mockReturnValue(
+    new Promise((_resolve, reject) => {
+      refuse = reject;
+    }),
+  );
+  const { user } = renderEditor();
+  await user.click(save());
+
+  await user.click(screen.getByText("The merchant saved with this rule"));
+  await user.click(await screen.findByRole("option", { name: "Bakery" }));
+  refuse(notFound("body.actions[1].merchantId"));
+
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith("The rule could not be saved.", {
+      description: undefined,
+    }),
+  );
+  expect(screen.queryByRole("alert")).toBe(null);
+});
+
+it("offers an account the member can only view only where the rule already has it", async () => {
+  api.post.mockResolvedValue(preview);
+  const { user } = renderEditor({
+    conditions: [
+      { field: "account", operator: "in", values: [1] },
+      { field: "account", operator: "not_in", values: [3] },
+    ],
+  });
+  const offered = async (label: string) => {
+    await user.click(screen.getByRole("combobox", { name: label }));
+    const names = (await screen.findAllByRole("option")).map(
+      (option) => option.textContent,
+    );
+    await user.keyboard("{Escape}");
+    return names;
+  };
+
+  expect(await offered("Value for condition 1")).toEqual([
+    "Checking",
+    "Savings",
+  ]);
+  expect(await offered("Value for condition 2")).toEqual([
+    "Checking",
+    "Savings",
+    "Shared to view",
+  ]);
+});
+
+it.each<[string, Parameters<typeof renderEditor>[0], string, string]>([
+  [
+    "account",
+    { conditions: [{ field: "account", operator: "in", values: [9] }] },
+    "body.conditions[0].values",
+    "Value for condition 1",
+  ],
+  [
+    "category",
+    { actions: [{ type: "set_category", categoryId: 9 }] },
+    "body.actions[0].categoryId",
+    "Value for action 1",
+  ],
+  [
+    "merchant",
+    { actions: [setMerchant] },
+    "body.actions[0].merchantId",
+    "The merchant saved with this rule",
+  ],
+  [
+    "tag",
+    { actions: [{ type: "add_tags", tagIds: [9] }] },
+    "body.actions[0].tagIds",
+    enTransactions.transactionTags["picker-label"],
+  ],
+])("links the message to the %s control", async (_what, rule, path, label) => {
+  api.post.mockRejectedValue(notFound(path));
+  renderEditor(rule);
+
+  const message = await screen.findByRole("alert");
+  const control = screen
+    .getAllByRole("combobox")
+    .find(
+      (element) =>
+        (element.getAttribute("aria-label") ?? element.textContent) === label,
+    )!;
+  expect(control.getAttribute("aria-invalid")).toBe("true");
+  expect(control.getAttribute("aria-describedby")).toBe(message.id);
+});
+
+it("says what to do when the rule was deleted while it was being edited", async () => {
+  api.post.mockResolvedValue(preview);
+  api.patch.mockRejectedValue({
+    response: {
+      status: 404,
+      data: { code: "not_found", message: "Rule not found" },
+    },
+  });
+  const { onOpenChange, user } = renderEditor();
+
+  await user.click(save());
+
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith("The rule could not be saved.", {
+      description:
+        "This rule no longer exists. To keep your changes, create a new rule.",
+    }),
+  );
+  expect(onOpenChange).not.toHaveBeenCalled();
+});
+
 it("replaces a tag that was not found with the one chosen next", async () => {
   api.post.mockImplementation(
     (_url: string, draft: { actions: { tagIds?: number[] }[] }) =>
@@ -262,6 +433,9 @@ it.each<[string, string | undefined]>([
   ["no path", undefined],
   ["a path it does not know", "body.name"],
   ["a row the rule does not have", "body.actions[5].merchantId"],
+  ["an action of another type", "body.actions[0].merchantId"],
+  ["another property of the action", "body.actions[1].categoryId"],
+  ["a condition that names nothing", "body.conditions[0].values"],
 ])("gives one general message for %s", async (_label, path) => {
   api.post.mockResolvedValue(preview);
   api.patch.mockRejectedValue(notFound(path));
