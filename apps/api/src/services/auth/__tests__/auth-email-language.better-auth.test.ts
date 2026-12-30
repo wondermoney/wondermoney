@@ -25,7 +25,6 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Appuser, SupportedLanguages } from '@entity/Appuser';
 import { Currency } from '@entity/Currency';
 import { browserCors } from '@middleware/browser-cors';
-import { accountLocale } from '@utils/account-language';
 
 type BetterAuthModule = typeof import('@service/auth/better-auth');
 
@@ -96,6 +95,8 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('auth emails in the account lan
     [SupportedLanguages.PT, 'pt'],
     [SupportedLanguages.ES, 'es'],
     [SupportedLanguages.IT, 'it'],
+    [SupportedLanguages.FR, 'fr'],
+    [SupportedLanguages.DE, 'de'],
   ])('mails a %s account its reset link in %s, landing on the reset page in that locale', async (language, locale) => {
     const email = await accountWith(language);
 
@@ -113,18 +114,6 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('auth emails in the account lan
     const followed = await request(app).get(`${link.pathname}${link.search}`);
     expect(followed.status).toBe(302);
     expect(followed.headers['location']).toMatch(new RegExp(`^${APP}/${locale}/auth/reset\\?token=`, 'u'));
-  });
-
-  it.each([
-    [SupportedLanguages.FR, 'fr'],
-    [SupportedLanguages.DE, 'de'],
-  ])('mails a %s account its reset link in its language, landing on a reset page the web app has', async (language, copy) => {
-    const email = await accountWith(language);
-
-    await post('/request-password-reset', { email, redirectTo: `${APP}/pt/auth/reset` });
-
-    expect(languageOf(sentEmail(0))).toBe(copy);
-    expect(linkIn(sentEmail(0)).searchParams.get('callbackURL')).toBe(`${APP}/${accountLocale(language)}/auth/reset`);
   });
 
   it('answers an address without an account exactly as one with, and mails nobody', async () => {
