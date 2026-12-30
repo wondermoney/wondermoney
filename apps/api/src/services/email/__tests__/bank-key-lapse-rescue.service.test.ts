@@ -26,6 +26,7 @@ import { sendBankKeySetupLink } from '@service/email/bank-key-setup-link-email.s
 import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
 import { purgeSentEmails } from '@service/privacy/retention-purge.service';
+import { accountLocale } from '@utils/account-language';
 import { FRONTEND_URL } from '@utils/constants';
 
 vi.mock('@utils/logger', () => ({ default: { error: vi.fn(), info: vi.fn(), warn: vi.fn() } }));
@@ -453,7 +454,7 @@ describe('bank key lapse rescue email rendering', () => {
     const tip = vi.mocked(sendRenderedEmail).mock.lastCall?.[0];
     expect(message).toEqual({ ...tip, idempotencyKey: message.idempotencyKey });
     expect(message.to).toEqual({ email: input.emailAddress });
-    const home = `${FRONTEND_URL.replace(/\/$/u, '')}/${language.toLowerCase()}`;
+    const home = `${FRONTEND_URL.replace(/\/$/u, '')}/${accountLocale(language)}`;
     const links = [`${home}?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account`, unsubscribe.url, `${home}/settings?tab=notifications`];
     expect([...message.html.matchAll(/href="([^"]+)"/g)].map(([, url]) => url?.replaceAll('&amp;', '&'))).toEqual(links);
     for (const link of links) expect(message.text).toContain(link);

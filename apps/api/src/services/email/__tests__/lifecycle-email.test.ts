@@ -9,7 +9,7 @@ import { sendImportReminderEmail } from '@service/email/import-reminder.service'
 import { sendLastActivationNudgeEmail } from '@service/email/last-activation-nudge.service';
 import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
 import { sendQuietEmail } from '@service/email/quiet-email.service';
-import type { AccountLanguage } from '@utils/account-language';
+import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
 
 vi.mock('@utils/constants', async (importOriginal) => ({
   ...await importOriginal<typeof import('@utils/constants')>(),
@@ -20,8 +20,7 @@ vi.mock('@service/email/email', () => ({ sendRenderedEmail: vi.fn() }));
 describe('lifecycle mail to an unverified destination', () => {
   it.each(Object.values(SupportedLanguages))('delivers localized tips without personal details or links in %s', async (language) => {
     const recipient = { appuserKey: 7, emailAddress: 'reader@example.test', emailVerified: false, firstName: 'PrivateName', language };
-    const locale = language.toLowerCase();
-    const home = `https://app.example.test/finance/${locale}`;
+    const home = `https://app.example.test/finance/${accountLocale(language)}`;
     const unsubscribe = (key: number, category: EmailCategory, lang: AccountLanguage) =>
       notificationUnsubscribe(key, category, lang, { generateCategoryToken: () => `example-${category}` });
     const date = new Date('2038-05-21T00:00:00Z');
@@ -49,7 +48,7 @@ describe('lifecycle mail to an unverified destination', () => {
       const optOut = unsubscribe(7, category, language);
       expect(message.to).toEqual({ email: recipient.emailAddress });
       expect(message.headers).toEqual(optOut.headers);
-      expect(message.html).toContain(`lang="${locale}"`);
+      expect(message.html).toContain(`lang="${copyLocale(language)}"`);
       const path = campaign === 'import_reminder' ? '/accounts' : campaign === 'while_away' ? '/accounts/transactions' : '';
       const cta = `${home}${path}?utm_source=wondermoney&utm_medium=email&utm_campaign=${campaign}`;
       const links = [cta, optOut.url, `${home}/settings?tab=notifications`];
