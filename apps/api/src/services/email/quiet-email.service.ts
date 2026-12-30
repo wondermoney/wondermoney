@@ -39,7 +39,8 @@ export interface QuietEmailDeps {
   em: EntityManager;
   env?: NodeJS.ProcessEnv;
   limit?: number;
-  now: Date;
+  /** Fixed clock for tests. The worker reads the current time again before each claim. */
+  now?: Date;
   send?: (input: QuietEmailInput) => Promise<RenderedEmailOutcome>;
   /** The pause between sends; tests pass 0. */
   spacingMs?: number;
@@ -178,7 +179,7 @@ async function pendingReminders(em: EntityManager, now: Date, env: NodeJS.Proces
  * The worker has no tenant context, so this reads every household; ownership and membership keep
  * each person's counts to their own.
  */
-export async function findQuietRecipients(em: EntityManager, now: Date, limit = QUIET_EMAIL_BATCH_SIZE, env: NodeJS.ProcessEnv = process.env): Promise<QuietRecipient[]> {
+export async function findQuietRecipients(em: EntityManager, now: Date, limit = QUIET_EMAIL_BATCH_SIZE, env: NodeJS.ProcessEnv = process.env, appuserKey?: number): Promise<QuietRecipient[]> {
   const may = mayGetQuietEmail(now);
   const checkIn = mayGetCheckIn(now);
   const rows = await em.getConnection().execute<RecipientRow[]>(
@@ -197,12 +198,15 @@ export async function findQuietRecipients(em: EntityManager, now: Date, limit = 
       where ${may.sql}
         and (("news"."transactions" > 0 and "a"."last_used_on" <= ?)
           or ("news"."transactions" = 0 ${checkIn.sql}))
+        ${appuserKey === undefined ? '' : 'and "a"."appuser_key" = ?'}
       order by "refused"."updated_at" nulls first, "a"."last_used_on", "a"."appuser_key"`,
-    [HouseholdRole.VIEWER, TenantType.REGULAR, now, new Date(now.getTime() - NEWS_REACH_MS), now, QUIET_EMAIL_TYPE, ...may.params, utcDay(now, QUIET_AFTER_DAYS), ...checkIn.params],
+    [HouseholdRole.VIEWER, TenantType.REGULAR, now, new Date(now.getTime() - NEWS_REACH_MS), now, QUIET_EMAIL_TYPE, ...may.params, utcDay(now, QUIET_AFTER_DAYS), ...checkIn.params, ...(appuserKey === undefined ? [] : [appuserKey])],
+    'all',
+    em.getTransactionContext(),
   );
   if (rows.length === 0) return [];
-  const troubled = await ownersOfTroubledConnections(em, now);
-  const pending = rows.some((row) => row.transactions === 0) ? await pendingReminders(em, now, env) : new Set<number>();
+  const troubled = await ownersOfTroubledConnections(em, now, appuserKey);
+  const pending = rows.some((row) => row.transactions === 0) ? await pendingReminders(em, now, env, appuserKey) : new Set<number>();
   return rows.filter((row) => !troubled.has(row.appuserKey) && (row.transactions > 0 || !pending.has(row.appuserKey))).slice(0, limit).map((row) => ({
     analyticsObjectedAt: row.analyticsObjectedAt,
     appuserKey: row.appuserKey,
@@ -220,8 +224,8 @@ export async function findQuietRecipients(em: EntityManager, now: Date, limit = 
  * The people with a bank connection that needs them: one the bank connection alerts speak of now
  * (`bank-sync-alert-policy.ts`), whenever that alert went, or one whose access has ended.
  */
-async function ownersOfTroubledConnections(em: EntityManager, now: Date): Promise<Set<number>> {
-  const connections = await loadConnectionHealth(em, { scope: 'all' });
+async function ownersOfTroubledConnections(em: EntityManager, now: Date, appuserKey?: number): Promise<Set<number>> {
+  const connections = await loadConnectionHealth(em, appuserKey === undefined ? { scope: 'all' } : { appuserKey, scope: 'owner' });
   return new Set(connections
     .filter((health) => health.status === EnableBankingConnectionStatus.EXPIRED
       || (health.accessValidUntil !== null && health.accessValidUntil <= now)
@@ -260,9 +264,8 @@ export async function sendQuietEmail(
  * run took it. Giving it back restores the date and leaves the row as refused, which puts the
  * person last in the next runs ({@link findQuietRecipients}).
  */
-async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now: Date, env: NodeJS.ProcessEnv): Promise<EmailClaim | null> {
+async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now: Date): Promise<EmailClaim | null> {
   const connection = em.getConnection();
-  if (!recipient.news && (await pendingReminders(em, now, env, recipient.appuserKey)).has(recipient.appuserKey)) return null;
   const may = mayGetQuietEmail(now);
   const variant = recipient.news ? { params: [], sql: '' } : mayGetCheckIn(now);
   const claimed = await connection.execute<{ sentEmailKey: number }>(
@@ -293,11 +296,11 @@ async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now
 
 /** One run: the next {@link QUIET_EMAIL_BATCH_SIZE} people due the quiet email get it ({@link sendClaimedEmails} has what each outcome does). */
 export async function sendQuietEmails(deps: QuietEmailDeps): Promise<ClaimedEmailRun> {
-  const { em, now } = deps;
+  const { em, now = new Date() } = deps;
   const env = deps.env ?? process.env;
   const send = deps.send ?? sendQuietEmail;
   return sendClaimedEmails({
-    claim: (recipient, tx) => claimQuietEmail(tx, recipient, now, env),
+    claim: (recipient, tx) => claimQuietEmail(tx, recipient, deps.now ?? new Date()),
     em,
     label: 'Quiet email',
     onAccepted: async (recipient) => {
@@ -309,6 +312,7 @@ export async function sendQuietEmails(deps: QuietEmailDeps): Promise<ClaimedEmai
       );
     },
     recipients: await findQuietRecipients(em, now, deps.limit, env),
+    refresh: (tx, appuserKey) => findQuietRecipients(tx, deps.now ?? new Date(), 1, env, appuserKey),
     send: async (recipient) => send({
       appuserKey: recipient.appuserKey,
       emailAddress: recipient.emailAddress,

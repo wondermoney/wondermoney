@@ -37,7 +37,8 @@ export interface ImportReminderDeps {
   em: EntityManager;
   env?: NodeJS.ProcessEnv;
   limit?: number;
-  now: Date;
+  /** Fixed clock for tests. The worker reads the current time again before each claim. */
+  now?: Date;
   send?: (input: ImportReminderEmailInput) => Promise<RenderedEmailOutcome>;
   /** The pause between sends; tests pass 0. */
   spacingMs?: number;
@@ -267,9 +268,6 @@ export async function sendImportReminderEmail(
  */
 async function claimImportReminder(em: EntityManager, recipient: ImportReminderRecipient, now: Date, month: ReminderMonth): Promise<EmailClaim | null> {
   const connection = em.getConnection();
-  const [due] = await findImportReminderRecipients(em, now, { appuserKey: recipient.appuserKey });
-  if (!due) return null;
-  recipient.accounts = due.accounts;
   const claimed = await connection.execute<{ sentEmailKey: number }>(
     `with "taken" as (
        insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at")
@@ -283,7 +281,7 @@ async function claimImportReminder(em: EntityManager, recipient: ImportReminderR
        select "taken"."appuser_appuser_key", "account"."key"::int, ?::date, ?, now(), now()
          from "taken" cross join jsonb_array_elements_text(?::jsonb) as "account" ("key"))
      select "sent_email_key" as "sentEmailKey" from "taken"`,
-    [recipient.appuserKey, importReminderEmailType(month), month.firstDay, now, JSON.stringify(due.accounts.map((account) => account.accountKey))],
+    [recipient.appuserKey, importReminderEmailType(month), month.firstDay, now, JSON.stringify(recipient.accounts.map((account) => account.accountKey))],
     'get',
     em.getTransactionContext(),
   ) as undefined | { sentEmailKey: number };
@@ -302,11 +300,11 @@ async function claimImportReminder(em: EntityManager, recipient: ImportReminderR
 
 /** One run: the next {@link IMPORT_REMINDER_BATCH_SIZE} people due the reminder get it ({@link sendClaimedEmails} has what each outcome does). */
 export async function sendImportReminders(deps: ImportReminderDeps): Promise<ClaimedEmailRun> {
-  const { em, now } = deps;
+  const { em, now = new Date() } = deps;
   const month = reminderMonth(now);
   const send = deps.send ?? sendImportReminderEmail;
   return sendClaimedEmails({
-    claim: (recipient, tx) => month ? claimImportReminder(tx, recipient, now, month) : Promise.resolve(null),
+    claim: (recipient, tx) => month ? claimImportReminder(tx, recipient, deps.now ?? new Date(), month) : Promise.resolve(null),
     em,
     label: 'Import reminder',
     onAccepted: async (recipient) => {
@@ -318,6 +316,7 @@ export async function sendImportReminders(deps: ImportReminderDeps): Promise<Cla
       );
     },
     recipients: await findImportReminderRecipients(em, now, { limit: deps.limit }),
+    refresh: (tx, appuserKey) => findImportReminderRecipients(tx, deps.now ?? new Date(), { appuserKey }),
     send: async (recipient) => send({
       accounts: recipient.accounts,
       appuserKey: recipient.appuserKey,

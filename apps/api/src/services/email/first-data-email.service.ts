@@ -52,7 +52,8 @@ export interface FirstDataEmailDeps {
   em: EntityManager;
   env?: NodeJS.ProcessEnv;
   limit?: number;
-  now: Date;
+  /** Fixed clock for tests. The worker reads the current time again before each claim. */
+  now?: Date;
   send?: (input: FirstDataEmailInput) => Promise<RenderedEmailOutcome>;
   /** The pause between sends; tests pass 0. */
   spacingMs?: number;
@@ -139,7 +140,7 @@ export async function closePassedFirstDataEmails(em: EntityManager, now: Date): 
  * The worker has no tenant context, so this reads every household; ownership and membership keep
  * each person's counts to their own.
  */
-export async function findFirstDataRecipients(em: EntityManager, now: Date, limit = FIRST_DATA_BATCH_SIZE): Promise<FirstDataRecipient[]> {
+export async function findFirstDataRecipients(em: EntityManager, now: Date, limit = FIRST_DATA_BATCH_SIZE, appuserKey?: number): Promise<FirstDataRecipient[]> {
   const quietSince = new Date(now.getTime() - FIRST_DATA_QUIET_MS);
   const noRecentSetupStep = noSetupStepSince({ appuserKey: '"a"."appuser_key"', tenantKey: '"mine"."tenant_key"' }, quietSince, now);
   const nothingInProgress = noArrivalInProgress(now);
@@ -210,6 +211,7 @@ export async function findFirstDataRecipients(em: EntityManager, now: Date, limi
           select 1 from "push_device" "d" where "d"."appuser_key" = "a"."appuser_key" and "d"."last_seen_at" > ? and "d"."last_seen_at" <= ?)
         and not exists (
           select 1 from "better_auth"."session" "b" where "b"."userId" = "a"."external_user_id" and "b"."updatedAt" > ? and "b"."updatedAt" <= ?)
+        ${appuserKey === undefined ? '' : 'and "a"."appuser_key" = ?'}
       order by "a"."appuser_key"
       limit ?`,
     [
@@ -218,8 +220,11 @@ export async function findFirstDataRecipients(em: EntityManager, now: Date, limi
       AppuserAccountType.DEMO, ...withinCap.params, quietSince,
       ...nothingInProgress.params,
       ...noRecentSetupStep.params, quietSince, now,
-      quietSince, now, quietSince, now, quietSince, now, quietSince, now, quietSince, now, limit,
+      quietSince, now, quietSince, now, quietSince, now, quietSince, now, quietSince, now,
+      ...(appuserKey === undefined ? [] : [appuserKey]), limit,
     ],
+    'all',
+    em.getTransactionContext(),
   );
   return rows.map((row) => ({
     analyticsObjectedAt: row.analyticsObjectedAt,
@@ -311,11 +316,11 @@ async function claimFirstDataEmail(em: EntityManager, { appuserKey, from }: Pick
 
 /** One run: closes the email for those whose moment passed, then sends it to everyone due, once each. */
 export async function sendFirstDataEmails(deps: FirstDataEmailDeps): Promise<ClaimedEmailRun> {
-  const { em, now } = deps;
+  const { em, now = new Date() } = deps;
   const send = deps.send ?? sendFirstDataEmail;
   await closePassedFirstDataEmails(em, now);
   return sendClaimedEmails({
-    claim: (recipient, tx) => claimFirstDataEmail(tx, recipient, now),
+    claim: (recipient, tx) => claimFirstDataEmail(tx, recipient, deps.now ?? new Date()),
     em,
     label: 'First data email',
     onAccepted: async (recipient) => {
@@ -327,6 +332,7 @@ export async function sendFirstDataEmails(deps: FirstDataEmailDeps): Promise<Cla
       );
     },
     recipients: await findFirstDataRecipients(em, now, deps.limit),
+    refresh: (tx, appuserKey) => findFirstDataRecipients(tx, deps.now ?? new Date(), 1, appuserKey),
     send: async (recipient) => send({
       appuserKey: recipient.appuserKey,
       emailAddress: recipient.emailAddress,

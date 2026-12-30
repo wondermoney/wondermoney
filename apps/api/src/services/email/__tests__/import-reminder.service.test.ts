@@ -542,15 +542,16 @@ describe('the import reminder', () => {
     em.create(SentEmail, { appuser: (await behind(em)).appuser, emailType: 'ms:m:202612', sentAt: ago(2.9), status: 'sent' }, { partial: true });
     const clear = await behind(em);
     em.create(SentEmail, { appuser: clear.appuser, emailType: 'ms:m:202612', sentAt: ago(3.1), status: 'sent' }, { partial: true });
-    const [quiet, longAgo] = [await behind(em), await behind(em)];
+    const [quiet, exact, longAgo] = [await behind(em), await behind(em), await behind(em)];
     await em.flush();
-    await sql('update "appuser" set "quiet_email_at" = ? where "appuser_key" = ?', [ago(29), quiet.appuser.appuserKey]);
+    await sql('update "appuser" set "quiet_email_at" = ? where "appuser_key" = ?', [new Date(ago(30).getTime() + 1), quiet.appuser.appuserKey]);
+    await sql('update "appuser" set "quiet_email_at" = ? where "appuser_key" = ?', [ago(30), exact.appuser.appuserKey]);
     await sql('update "appuser" set "quiet_email_at" = ? where "appuser_key" = ?', [ago(31), longAgo.appuser.appuserKey]);
     const provider = acceptingProvider();
 
     await run(provider.send);
 
-    expect(provider.told().map(([appuserKey]) => appuserKey)).toEqual([clear.appuser.appuserKey, longAgo.appuser.appuserKey]);
+    expect(provider.told().map(([appuserKey]) => appuserKey)).toEqual([clear.appuser.appuserKey, exact.appuser.appuserKey, longAgo.appuser.appuserKey]);
   });
 
   describe('at most once a month', () => {
@@ -670,6 +671,20 @@ describe('the import reminder', () => {
     expect(await run(provider.send, on('2027-01-06'), { limit: 2 })).toMatchObject({ due: 1, sent: 1 });
 
     expect(new Set(provider.sent.map((input) => input.appuserKey)).size).toBe(3);
+  });
+
+  it('does not send to an address replaced while other reminders are going out', async () => {
+    const em = db.em();
+    const first = await behind(em);
+    const next = await behind(em);
+    const provider = acceptingProvider();
+
+    await run(async (input) => {
+      await sql('update appuser set email_address = ? where appuser_key = ?', [`test-${randomUUID()}@wonder.money`, next.appuser.appuserKey]);
+      return provider.send(input);
+    });
+
+    expect(provider.told()).toEqual([[first.appuser.appuserKey, [first.account.accountKey]]]);
   });
 
   it('reads the accounts again before each send', async () => {

@@ -104,6 +104,27 @@ describe('the activation nudge', () => {
     expect(await attempt(() => Promise.resolve(false))).toMatchObject({ due: 1, sent: 1 });
   });
 
+  it('withdraws a waiting-key reminder when the household gets data and respects a late opt-out', async () => {
+    const em = db.em();
+    const first = await newcomer(em, 3);
+    const started = await newcomer(em);
+    await bankKey(em, started.appuser, 1);
+    const paused = await newcomer(em);
+    const provider = acceptingProvider();
+
+    await run(async (input) => {
+      if (!provider.sent.length) {
+        const account = await addAccount(em, started);
+        await addTransaction(em, started, { account, amount: -10, date: NOW, status: 'BOOKED' });
+        paused.appuser.marketingOptOut = NOW;
+        await em.flush();
+      }
+      return provider.send(input);
+    });
+
+    expect(provider.sent.map(({ appuserKey }) => appuserKey)).toEqual([first.appuser.appuserKey]);
+  });
+
   it('goes once to an account with no financial account an hour after it signed up', async () => {
     const { appuser } = await newcomer(db.em());
     const provider = acceptingProvider();
