@@ -1,0 +1,21 @@
+name: role-viewer-web
+title: Inspect a shared account as a viewer
+steps:
+  - on: app
+    open: /en/settings?tab=household
+    screen: viewer-household
+    landmarks: [Members]
+  - on: app
+    open: /en/accounts
+    do:
+      - wait: { for: ActivoBank Current Account }
+      - wait: { ms: 1400 }
+    screen: viewer-accounts
+    landmarks: [ActivoBank Current Account]
+  - on: app
+    open: /en/accounts/7
+    do:
+      - wait: { for: View only }
+      - wait: { ms: 1400 }
+    screen: viewer-access
+    landmarks: [View only]

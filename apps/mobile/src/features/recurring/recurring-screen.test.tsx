@@ -32,6 +32,44 @@ describe('RecurringScreen', () => {
     expect(view.getAllByRole('button', { name: 'Edit details' })).toHaveLength(2)
     expect(view.getByRole('button', { name: 'Scan again' })).toBeOnTheScreen()
   })
+  it('keeps each recurring action outside the grouped VoiceOver summary', async () => {
+    const i18n = await initMobileI18n('en')
+    const rows = mapRecurringItems({ items: [
+      { ...recurringItemFixture, status: 'candidate', confidenceScore: 80 },
+      { ...recurringItemFixture, recurringSeriesKey: 8, displayName: 'Power bill' },
+    ] })
+    const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows, summary: null, refreshing: false }} onBack={jest.fn()} onRefresh={jest.fn()} /></I18nextProvider>)
+
+    // Role queries alone still find buttons nested inside an accessible iOS view.
+    const confirm = view.getByRole('button', { name: 'Confirm Music service' })
+    const dismiss = view.getByRole('button', { name: 'Not recurring: Music service' })
+    const mark = view.getByRole('button', { name: 'Mark Power bill as not recurring' })
+    const edits = view.getAllByRole('button', { name: 'Edit details' })
+    for (const action of [confirm, dismiss, mark, ...edits]) {
+      for (let parent = action.parent; parent; parent = parent.parent) {
+        expect(parent.props.accessible).not.toBe(true)
+      }
+    }
+    expect(confirm.props.testID).toBe('recurring-confirm')
+    expect(dismiss.props.testID).toBe('recurring-dismiss')
+    expect(edits.map((edit) => edit.props.accessibilityHint)).toEqual(['Music service', 'Power bill'])
+  })
+  it('keeps focus in the dismissal or edit overlay until the user cancels', async () => {
+    const i18n = await initMobileI18n('en')
+    const rows = mapRecurringItems({ items: [{ ...recurringItemFixture, status: 'candidate', confidenceScore: 80 }] })
+    const onDismiss = jest.fn()
+    const onUpdate = jest.fn()
+    const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows, summary: null, refreshing: false }} onBack={jest.fn()} onRefresh={jest.fn()} onDismiss={onDismiss} onUpdate={onUpdate} /></I18nextProvider>)
+
+    for (const [action, cancel] of [['Not recurring: Music service', 'Keep candidate'], ['Edit details', 'Cancel']] as const) {
+      await fireEvent.press(view.getByRole('button', { name: action }))
+      expect(view.queryByRole('button', { name: 'Confirm Music service' })).toBeNull()
+      await fireEvent.press(view.getByRole('button', { name: cancel }))
+      expect(view.getByRole('button', { name: 'Confirm Music service' })).toBeEnabled()
+    }
+    expect(onDismiss).not.toHaveBeenCalled()
+    expect(onUpdate).not.toHaveBeenCalled()
+  })
   it('names the currencies instead of summing them when the summary is mixed', async () => {
     const i18n = await initMobileI18n('en')
     const totals = recurringSummaryFixture.currencyTotals.EUR

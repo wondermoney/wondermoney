@@ -1,0 +1,13 @@
+name: budget-change-web
+title: Open settings from the budget row
+steps:
+  - on: app
+    open: /en/budgets
+    screen: budget-actions
+    landmarks: [{ id: budget-menu-2 }]
+  - on: app
+    do:
+      - tap: { id: budget-menu-2 }
+      - tap: { id: budget-edit }
+    screen: budget-controls
+    landmarks: [Edit budget, Save]

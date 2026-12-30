@@ -96,8 +96,8 @@ describe('NetWorthScreen (Home)', () => {
     expect(view.getByLabelText('-€100.00')).toBeOnTheScreen()
     expect(view.getByLabelText('+€300.00')).toBeOnTheScreen()
     // Owned: 1500 + 325; owed: the negative account and the loan, as positives.
-    expect(view.getByLabelText('You own, €1,825.00')).toBeOnTheScreen()
-    expect(view.getByLabelText('You owe, €625.00')).toBeOnTheScreen()
+    expect(view.getByTestId('net-worth-own')).toHaveAccessibleName('You own, €1,825.00')
+    expect(view.getByTestId('net-worth-owe')).toHaveAccessibleName('You owe, €625.00')
     expect(view.getByTestId('net-worth-chart')).toBeOnTheScreen()
   })
 
@@ -118,8 +118,8 @@ describe('NetWorthScreen (Home)', () => {
 
   it('reads loans of which none could be converted as not available, never as nothing owed', async () => {
     const { view } = await renderScreen({ state: { status: 'loaded', data: { ...data, completeness: 'partial', rows: [{ type: 'accounts', name: 'Main account', balance: 1500 }], unsupportedLoanCount: 1 } } })
-    expect(view.getByLabelText('You owe, Not available')).toBeOnTheScreen()
-    expect(view.getByLabelText('You own, €1,500.00')).toBeOnTheScreen()
+    expect(view.getByTestId('net-worth-owe')).toHaveAccessibleName('You owe, Not available')
+    expect(view.getByTestId('net-worth-own')).toHaveAccessibleName('You own, €1,500.00')
     expect(view.queryByText('€0.00')).toBeNull()
   })
 

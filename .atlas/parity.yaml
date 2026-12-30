@@ -108,10 +108,108 @@ recurring-queue:
       any: [Needs review]
     - label: Confirm
       any: [Confirm]
+      profiles: [desktop, phone, android]
+    - label: Confirm
+      any: [recurring-confirm]
+      profiles: [ios]
     - label: Not recurring
       any: [Not recurring]
+      profiles: [desktop, phone, android]
+    - label: Not recurring
+      any: [recurring-dismiss]
+      profiles: [ios]
   notes:
     - Stop before changing any payment. Mobile asks for confirmation before marking a payment as not recurring.
+home:
+  checks:
+    - label: You own
+      any: [You own]
+      profiles: [desktop, phone, android]
+    - label: You own
+      any: [net-worth-own]
+      profiles: [ios]
+    - label: You owe
+      any: [You owe]
+      profiles: [desktop, phone, android]
+    - label: You owe
+      any: [net-worth-owe]
+      profiles: [ios]
+  notes:
+    - Use a populated household. Check that the spoken names include the current balances.
+more:
+  checks:
+    - label: Settings
+      any: [Settings]
+      profiles: [desktop, phone, android]
+    - label: Settings
+      any: ["Settings, opens in the app"]
+      profiles: [ios]
+    - label: Reports
+      any: [Reports]
+      profiles: [desktop, phone, android]
+    - label: Reports
+      any: ["Reports, opens in the app"]
+      profiles: [ios]
+manage-account:
+  checks:
+    - label: Manage an editable account
+      any: [account-menu-7, account-add-transaction]
+account-edit:
+  checks:
+    - label: Save
+      any: [Save]
+      profiles: [desktop, phone, android]
+    - label: Save
+      any: [Save details]
+      profiles: [ios]
+  notes:
+    - Save can be disabled until a field changes. Leave without saving.
+payment-entry:
+  checks:
+    - label: Add transaction
+      any: [Add transaction]
+transaction-create:
+  checks:
+    - label: Category
+      any: [Category]
+      profiles: [desktop, phone, android]
+    - label: Category
+      any: [transaction-create-category]
+      profiles: [ios]
+    - label: Merchant
+      any: [Merchant]
+  notes:
+    - Check the optional category selector before and after choosing a category. Do not submit.
+budget-actions:
+  checks:
+    - label: Open budget menu
+      any: [budget-menu-2]
+      profiles: [desktop, phone]
+budget-controls:
+  checks:
+    - label: Edit budget
+      any: [Edit budget]
+    - label: Save
+      any: [Save, Save details]
+  notes:
+    - Confirm the name, month start day and overspending controls belong to the selected budget.
+viewer-household:
+  checks:
+    - label: Viewer role
+      any: [Viewer]
+viewer-accounts:
+  checks:
+    - label: Shared account
+      any: [ActivoBank Current Account, account-row]
+  notes:
+    - Check that the viewer cannot start adding an account, linking a bank or importing transactions.
+    - Repeat with no accounts, then switch to a writable household and confirm Add account returns.
+viewer-access:
+  checks:
+    - label: View only
+      any: [View only]
+  notes:
+    - Check that the account has no transaction creation action.
 return-review:
   checks:
     - label: Review waiting transactions

@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, test, vi } from "vitest";
+import { afterEach, beforeAll, test, vi } from "vitest";
 
 import type { BudgetFull } from "@/lib/api/budget/useBudgetsFull";
 
@@ -11,19 +13,51 @@ import budgetMessages from "../../messages/en/budget.json";
 import commonMessages from "../../messages/en/common.json";
 import BudgetsTable from "./BudgetsTable";
 
+const h = vi.hoisted(() => ({
+  desktop: false,
+  viewer: false,
+  push: vi.fn(),
+  edit: vi.fn(),
+  remove: vi.fn(),
+}));
+
 vi.mock("@/i18n/navigation", () => ({
-  useRouter: () => ({ push: () => {} }),
+  useRouter: () => ({ push: h.push }),
 }));
 vi.mock("@/lib/utils/useTailwindBreakpoints", () => ({
-  useBreakpoint: () => false,
+  useBreakpoint: () => h.desktop,
 }));
-vi.mock("./BudgetEditModal", () => ({ default: () => null }));
-vi.mock("./BudgetDeleteModal", () => ({ default: () => null }));
+vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
+  useIsHouseholdViewer: () => h.viewer,
+}));
+vi.mock("@/lib/api/budget/useEditBudget", () => ({
+  default: () => ({ mutateAsync: h.edit }),
+}));
+vi.mock("@/lib/api/budget/useDeleteBudget", () => ({
+  default: () => ({ mutateAsync: h.remove }),
+}));
 
-afterEach(cleanup);
+beforeAll(() => {
+  // The menu and sheet use layout and pointer APIs that jsdom lacks.
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.releasePointerCapture ??= () => {};
+  Element.prototype.scrollIntoView ??= () => {};
+});
 
-function renderBudget(spent: number, planned: number, rolledOver: number) {
-  const budget: BudgetFull = {
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+  h.desktop = false;
+  h.viewer = false;
+});
+
+function budget(spent: number, planned: number, rolledOver: number): BudgetFull {
+  return {
     budgetKey: 2,
     name: "Household",
     currencyCode: "EUR",
@@ -55,14 +89,23 @@ function renderBudget(spent: number, planned: number, rolledOver: number) {
     rolloverCarriesOverspend: true,
     rolloverComplete: true,
   };
+}
+
+function renderTable(budgets: BudgetFull[]) {
   render(
-    <NextIntlClientProvider
-      locale="en"
-      messages={{ ...commonMessages, ...budgetMessages }}
-    >
-      <BudgetsTable budgets={[budget]} />
-    </NextIntlClientProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <NextIntlClientProvider
+        locale="en"
+        messages={{ ...commonMessages, ...budgetMessages }}
+      >
+        <BudgetsTable budgets={budgets} />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
   );
+}
+
+function renderBudget(spent: number, planned: number, rolledOver: number) {
+  renderTable([budget(spent, planned, rolledOver)]);
   return screen.getAllByRole("row").at(-1)?.textContent ?? "";
 }
 
@@ -125,3 +168,62 @@ test("no plan and nothing carried in still says nothing is budgeted", () => {
     new RegExp(commonMessages["budget-row-nothing-budgeted"]),
   );
 });
+
+for (const desktop of [false, true]) {
+  const layout = desktop ? "desktop" : "phone";
+
+  test(`the ${layout} menu edits or deletes the selected budget without opening its month`, async () => {
+    h.desktop = desktop;
+    const user = userEvent.setup();
+    const first = budget(70, 100, 40);
+    renderTable([
+      first,
+      { ...first, budgetKey: 8, name: "Travel", visibility: "personal" },
+    ]);
+
+    const menu = screen.getByRole("button", { name: /Open menu.*Travel/ });
+    menu.focus();
+    await user.keyboard("{Enter}");
+    await screen.findByRole("menu");
+    await user.keyboard("{Escape}");
+    await waitFor(() => assert.ok(document.activeElement === menu));
+    await user.click(menu);
+    await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
+    const name = await screen.findByRole("textbox");
+    assert.ok(name instanceof HTMLInputElement);
+    assert.equal(name.value, "Travel");
+    await user.clear(name);
+    await user.type(name, "Trip");
+    assert.equal(name.value, "Trip");
+    await user.keyboard("{Escape}");
+    await waitFor(() => assert.ok(document.activeElement === menu));
+
+    await user.click(menu);
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    await screen.findByRole("alertdialog", { name: /Travel/ });
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => assert.ok(document.activeElement === menu));
+    assert.equal(h.edit.mock.calls.length, 0);
+    assert.equal(h.remove.mock.calls.length, 0);
+    assert.equal(h.push.mock.calls.length, 0);
+    await user.click(screen.getByText("Travel"));
+    assert.deepEqual(h.push.mock.calls, [["/budgets/8/2026/11"]]);
+  });
+
+  test(`a household viewer can still open the month on ${layout} without write actions`, async () => {
+    h.desktop = desktop;
+    h.viewer = true;
+    const first = budget(70, 100, 40);
+    renderTable([
+      first,
+      { ...first, budgetKey: 8, name: "Travel", visibility: "personal" },
+    ]);
+    assert.equal(
+      screen.queryAllByRole("button", { name: /Open menu/ }).length,
+      0,
+    );
+    await userEvent.click(screen.getByText("Household"));
+    assert.deepEqual(h.push.mock.calls, [["/budgets/2/2026/11"]]);
+  });
+}

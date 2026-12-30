@@ -1,0 +1,11 @@
+name: budget-change
+title: Review budget settings without saving
+steps:
+  - on: app
+    open: /budgets
+    screen: budget-actions
+    landmarks: [{ id: budgets-create }]
+  - on: app
+    open: /budgets/2/edit
+    screen: budget-controls
+    landmarks: [Edit budget]

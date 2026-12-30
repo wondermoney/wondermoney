@@ -337,7 +337,7 @@ export function ManualTransactionScreen({
                   />
                 ) : null}
                 {/* 0 stands for "no category": category ids are positive. */}
-                <FormSelectRow key="category" accessibilityLabel={t('transactionCreate.categoryOptional')} disabled={pending} label={t('transactionCreate.category')} onChange={(id) => setCategoryId(id === 0 ? null : id)} options={[{ value: 0, label: t('transactionCreate.noCategory') }, ...allCategories.map((item) => ({ value: item.id, label: item.name }))]} placeholder={t('transactionCreate.noCategory')} value={categoryId} />
+                <FormSelectRow key="category" testID="transaction-create-category" accessibilityLabel={t('transactionCreate.categoryOptional')} disabled={pending} label={t('transactionCreate.category')} onChange={(id) => setCategoryId(id === 0 ? null : id)} options={[{ value: 0, label: t('transactionCreate.noCategory') }, ...allCategories.map((item) => ({ value: item.id, label: item.name }))]} placeholder={t('transactionCreate.noCategory')} value={categoryId} />
                 {onCreateTag && (tags.status === 'loaded' || (tags.status === 'error' && tags.onRetry)) ? (
                   <FormRow
                     key="tags"

@@ -463,6 +463,7 @@ export default function AccountsList({
                 <Button
                   variant="ghost"
                   className="size-8 shrink-0 p-0 max-sm:size-11"
+                  data-testid={`account-menu-${account.accountKey}`}
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={(e) => e.stopPropagation()}
                 >
@@ -472,6 +473,7 @@ export default function AccountsList({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem
+                  data-testid="account-edit"
                   className="flex items-center gap-2"
                   onClick={(e) => {
                     e.stopPropagation();

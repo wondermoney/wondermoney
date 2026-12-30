@@ -70,6 +70,47 @@ journeys:
       - apps/mobile/src/features/budgets/budgets-screen.tsx
       - apps/mobile/src/features/recurring
       - packages/shared/lib/recurring-review
+  overview:
+    title: Check balances and find Reports and Settings
+    screens: [home, more]
+    flows: { web: overview-web }
+    sources:
+      - apps/web/components/home-overview
+      - apps/web/app/[locale]/(full-layout)/more
+      - apps/mobile/src/features/net-worth/net-worth-screen.tsx
+      - apps/mobile/src/features/more/more-screen.tsx
+  account-change:
+    title: Inspect account details without saving
+    screens: [manage-account, account-edit]
+    flows: { web: account-change-web }
+    sources:
+      - apps/web/components/account/AccountsList.tsx
+      - apps/web/components/account/AccountEditSheet.tsx
+      - apps/mobile/src/features/accounts/account-edit-screen.tsx
+  record-payment:
+    title: Start a manual expense
+    screens: [payment-entry, transaction-create]
+    flows: { web: record-payment-web }
+    sources:
+      - apps/web/components/account/AccountTransactionAddModal.tsx
+      - apps/mobile/src/features/transactions/manual-transaction-screen.tsx
+  budget-change:
+    title: Review budget settings without saving
+    screens: [budget-actions, budget-controls]
+    flows: { web: budget-change-web }
+    sources:
+      - apps/web/components/budget/BudgetsTable.tsx
+      - apps/web/components/budget/BudgetEditModal.tsx
+      - apps/mobile/src/features/budgets/budget-edit-screen.tsx
+  role-viewer:
+    title: Check a viewer's access to a shared account
+    screens: [viewer-household, viewer-accounts, viewer-access]
+    flows: { web: role-viewer-web }
+    sources:
+      - apps/web/app/[locale]/(full-layout)/accounts/accounts-client.tsx
+      - apps/web/components/account/AccountsEmptyStateV2.tsx
+      - apps/mobile/src/features/accounts/accounts-route.tsx
+      - apps/mobile/src/features/accounts/accounts-screen.tsx
   return-review:
     title: Pick up one transaction review on Home
     screens: [return-review]

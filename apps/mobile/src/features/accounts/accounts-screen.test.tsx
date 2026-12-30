@@ -1,6 +1,7 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
+import { NO_HOUSEHOLD_MEMBERS } from '@/features/household/member-attribution'
 import { formatCurrency } from '@/lib/formatters/financial'
 import { initMobileI18n } from '@/lib/i18n'
 import { touchHeight } from '@/test/touch-target'
@@ -53,8 +54,13 @@ async function renderScreen(state: React.ComponentProps<typeof AccountsScreen>['
   const logout = jest.fn()
   const selectAccount = jest.fn()
   const createAccount = jest.fn()
-  const view = await render(<I18nextProvider i18n={i18n}><AccountsScreen state={state} onRefresh={refresh} onLogout={logout} onSelectAccount={selectAccount} onCreateAccount={createAccount} onViewTransactions={jest.fn()} {...extra} /></I18nextProvider>)
-  return { view, refresh, logout, selectAccount, createAccount }
+  const props = { state, onRefresh: refresh, onLogout: logout, onSelectAccount: selectAccount, onCreateAccount: createAccount, onViewTransactions: jest.fn(), ...extra }
+  const screen = (changes: Partial<typeof props> = {}) => (
+    <I18nextProvider i18n={i18n}><AccountsScreen {...props} {...changes} /></I18nextProvider>
+  )
+  const view = await render(screen())
+  const rerender = (changes: Partial<typeof props>) => view.rerender(screen(changes))
+  return { view, refresh, logout, selectAccount, createAccount, rerender }
 }
 
 describe('AccountsScreen', () => {
@@ -214,9 +220,45 @@ describe('AccountsScreen', () => {
 
   it('offers a view-only member no first transactions to add or import', async () => {
     const viewOnly: AccountsData = { accounts: complete.accounts.map((account) => ({ ...account, myAccess: 'read' as const })) }
-    const { view } = await renderScreen({ status: 'loaded', data: { ...viewOnly, insights } }, { onCreateTransaction: jest.fn(), onImportTransactions: jest.fn() })
+    const { view, rerender } = await renderScreen({ status: 'loaded', data: { ...viewOnly, insights } }, { onCreateTransaction: jest.fn(), onImportTransactions: jest.fn() })
+    expect(view.getByRole('button', { name: 'Add account' })).toBeOnTheScreen()
+    expect(view.queryByTestId('accounts-more')).toBeNull()
     expect(view.queryByTestId('first-transactions-add')).not.toBeOnTheScreen()
     expect(view.queryByRole('button', { name: 'Import a statement' })).not.toBeOnTheScreen()
+    await rerender({ members: { members: [], multiMember: true, readOnly: true, viewerAppuserKey: 1, viewerRole: 'viewer' } })
+    expect(view.queryByTestId('accounts-add')).toBeNull()
+  })
+
+  it('updates account creation when the active household changes and keeps the viewer’s period picker', async () => {
+    const { view, rerender } = await renderScreen({ status: 'loaded', data: { ...complete, insights } }, {
+      members: { members: [], multiMember: true, readOnly: false, viewerAppuserKey: 1, viewerRole: 'member' },
+      onConnectBank: jest.fn(), onCreateTransaction: jest.fn(), onImportTransactions: jest.fn(), onTimeframeChange: jest.fn(),
+    })
+    expect(view.getByTestId('accounts-add')).toBeOnTheScreen()
+    await rerender({ members: { ...NO_HOUSEHOLD_MEMBERS, roleConfirmed: false } })
+    expect(view.queryByTestId('accounts-add')).toBeNull()
+    await rerender({ members: { members: [], multiMember: true, readOnly: true, viewerAppuserKey: 1, viewerRole: 'viewer', roleConfirmed: true } })
+    expect(view.queryByTestId('accounts-add')).toBeNull()
+    await fireEvent.press(view.getByTestId('accounts-more'))
+    expect(view.getAllByRole('menuitem')).toHaveLength(1)
+    expect(view.getByRole('menuitem', { name: /^Period/ })).toBeOnTheScreen()
+  })
+
+  it('waits for a household response before offering first-account actions, including on an older API', async () => {
+    const { view, rerender } = await renderScreen({ status: 'loaded', data: { accounts: [] } }, {
+      members: { ...NO_HOUSEHOLD_MEMBERS, roleConfirmed: false },
+      onConnectBank: jest.fn(), onImportTransactions: jest.fn(),
+    })
+    expect(view.queryByTestId('accounts-add')).toBeNull()
+    expect(view.queryByTestId('accounts-more')).toBeNull()
+    expect(view.queryByTestId('no-account-option-manual')).toBeNull()
+    expect(view.queryByTestId('no-account-option-import')).toBeNull()
+    expect(view.queryByText('No accounts are visible to you yet.')).toBeNull()
+    await rerender({ members: { ...NO_HOUSEHOLD_MEMBERS, roleConfirmed: true } })
+    expect(view.getByTestId('accounts-add')).toBeOnTheScreen()
+    expect(view.getByTestId('accounts-more')).toBeOnTheScreen()
+    expect(view.getByTestId('no-account-option-manual')).toBeOnTheScreen()
+    expect(view.getByTestId('no-account-option-import')).toBeOnTheScreen()
   })
 
   it('has no overflow menu when there is nothing secondary to offer', async () => {
@@ -347,8 +389,15 @@ describe('AccountsScreen with values this build does not know', () => {
     expect(hiddenImport.view.queryByTestId('no-account-option-import')).toBeNull()
     expect(hiddenImport.view.getByTestId('no-account-option-manual')).toBeOnTheScreen()
     hiddenImport.view.unmount()
-    const readOnly = await renderScreen({ status: 'loaded', data: { accounts: [] } }, { members: { readOnly: true, members: [], multiMember: false, viewerAppuserKey: 1, viewerRole: 'viewer' } })
+    const readOnly = await renderScreen({ status: 'loaded', data: { accounts: [] } }, {
+      members: { readOnly: true, members: [], multiMember: false, viewerAppuserKey: 1, viewerRole: 'viewer' },
+      onConnectBank: jest.fn(), onImportTransactions: jest.fn(),
+    })
     expect(readOnly.view.queryByTestId('no-account-option-manual')).toBeNull()
+    expect(readOnly.view.queryByTestId('no-account-option-import')).toBeNull()
+    expect(readOnly.view.queryByTestId('accounts-add')).toBeNull()
+    expect(readOnly.view.queryByTestId('accounts-more')).toBeNull()
+    expect(readOnly.view.getByText('No accounts are visible to you yet.')).toBeOnTheScreen()
   })
 
   it('does not add first-account choices for people with existing accounts', async () => {

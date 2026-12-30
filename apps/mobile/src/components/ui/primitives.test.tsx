@@ -8,6 +8,7 @@ import { themeTokens } from '@/theme/tokens'
 import { Amount } from './amount'
 import { Badge } from './badge'
 import { Banner } from './banner'
+import { Button } from './button'
 import { Card, StatCard } from './card'
 import { fieldFrame, rowFocus } from './field-frame'
 import { List, ListRow } from './list-row'
@@ -145,6 +146,20 @@ describe('ListRow', () => {
   it('keeps each line to one, so the row height does not vary with content', async () => {
     const view = await render(<ListRow meta={['A very long institution name that would otherwise wrap']} title="Supermarket" />)
     expect(view.getByText('Supermarket').props.numberOfLines).toBe(1)
+  })
+
+  it('keeps an inline action independent of a pressable row', async () => {
+    const open = jest.fn()
+    const edit = jest.fn()
+    const view = await render(<ListRow actions={<Button label="Edit" onPress={edit} />} onPress={open} title="Supermarket" />)
+    const row = view.getByRole('button', { name: 'Supermarket' })
+    const action = view.getByRole('button', { name: 'Edit' })
+
+    expect(row).not.toContainElement(action)
+    expect(StyleSheet.flatten(row.props.style).minHeight).toBeGreaterThanOrEqual(themeTokens.touchTarget.minimum)
+    await fireEvent.press(action)
+    expect(edit).toHaveBeenCalledTimes(1)
+    expect(open).not.toHaveBeenCalled()
   })
 
   it('meets the touch target when it is interactive', async () => {

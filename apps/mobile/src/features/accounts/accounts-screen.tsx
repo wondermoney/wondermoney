@@ -106,7 +106,7 @@ export type AccountsScreenProps = {
   /** Saves this member's account order. Absent, the reorder control is hidden. */
   onReorderAccounts?: (accountIds: number[]) => void | Promise<void>
   /** The household; with more than one member each account row says whose it is (or Shared). */
-  members?: HouseholdMembersModel
+  members?: HouseholdMembersModel & { roleConfirmed?: boolean }
   /** Whose spending the categories show; the rest of the screen is the household's. */
   memberFilter?: Readonly<{ value: MemberFilter; onChange: (value: MemberFilter) => void }>
   /** The day the current month is drawn against. */
@@ -190,8 +190,10 @@ export function AccountsScreen({
 
   const { accounts, insights } = state.data
   const hasAccounts = accounts.length > 0
-  // Transactions go only into accounts the person may change (web's `hasEditableAccounts`).
-  const hasWritableAccounts = accounts.some(canWriteAccount)
+  // Creating an account depends on the household role. Transactions also
+  // require an existing account the member can change.
+  const canAddAccount = members.roleConfirmed !== false && !members.readOnly
+  const hasWritableAccounts = canAddAccount && accounts.some(canWriteAccount)
   // The total is in the currency the accounts response names (the viewer's own); an older API
   // that names none gets the plain figure, never the first account's currency, which may be a
   // member's who keeps another.
@@ -219,13 +221,13 @@ export function AccountsScreen({
     }
   }
   const moreActions = [
-    ...(onCreateTransaction && hasAccounts ? [{ value: 'transaction' as const, label: t('accountsOverview.addTransaction') }] : []),
+    ...(onCreateTransaction && hasWritableAccounts ? [{ value: 'transaction' as const, label: t('accountsOverview.addTransaction') }] : []),
     ...(onTimeframeChange && hasAccounts && insights ? [{
       value: 'period' as const,
       label: `${t('accountsOverview.period')}, ${t(`accountsOverview.timeframes.${timeframe}`)}`,
     }] : []),
-    ...(onConnectBank ? [{ value: 'linked' as const, label: t('accountsOverview.linkedAccount'), meta: t('accountsOverview.linkedDescription') }] : []),
-    ...(onImportTransactions && hasAccounts ? [{ value: 'import' as const, label: t('accountsOverview.importTransactions') }] : []),
+    ...(onConnectBank && canAddAccount ? [{ value: 'linked' as const, label: t('accountsOverview.linkedAccount'), meta: t('accountsOverview.linkedDescription') }] : []),
+    ...(onImportTransactions && hasWritableAccounts ? [{ value: 'import' as const, label: t('accountsOverview.importTransactions') }] : []),
   ]
 
   const header = (
@@ -233,7 +235,7 @@ export function AccountsScreen({
       action={moreActions.length > 0 ? (
         <IconButton accessibilityLabel={t('common.moreActions')} icon="more-horizontal" onPress={() => setPicker('more')} testID="accounts-more" />
       ) : null}
-      primaryAction={<Button icon="plus" label={t('accountsOverview.addAccount')} onPress={onCreateAccount} testID="accounts-add" />}
+      primaryAction={canAddAccount ? <Button icon="plus" label={t('accountsOverview.addAccount')} onPress={onCreateAccount} testID="accounts-add" /> : null}
       title={t('navigation.accounts')}
     />
   )
@@ -294,11 +296,15 @@ export function AccountsScreen({
             <View style={styles.page}>
               {header}
               {stale}
-              {!members.readOnly ? <NoAccountOptionList options={[
+              {canAddAccount ? <NoAccountOptionList options={[
                 { key: 'manual', icon: 'pencil', label: t('home.noAccounts.manual'), hint: t('home.noAccounts.manualHint'), onPress: onCreateAccount },
                 ...(onImportTransactions ? [{ key: 'import', icon: 'file-text' as const, label: t('home.noAccounts.import'), hint: t('home.noAccounts.importHint'), onPress: onImportTransactions }] : []),
               ]} /> : null}
-              <EmptyState preview={<AccountPreview currency={currency ?? 'EUR'} locale={locale} />} title={t('accounts.empty')} />
+              <EmptyState
+                message={members.readOnly ? t('household.guide.viewer') : undefined}
+                preview={<AccountPreview currency={currency ?? 'EUR'} locale={locale} />}
+                title={members.readOnly ? t('household.guide.empty') : t('accounts.empty')}
+              />
             </View>
           </ScrollView>
           {sheets}
