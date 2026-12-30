@@ -78,6 +78,7 @@ describe('AppProviders', () => {
     ['pt-PT', 'Atualizar|A carregar'],
     ['it', 'Aggiorna|Caricamento'],
     ['fr', 'Actualiser|Chargement'],
+    ['de', 'Aktualisieren|Wird geladen'],
   ])('waits for isolated %s translations before rendering children', async (locale, label) => {
     const session = lifecycle({ status: 'ready', session: null })
     const view = await render(

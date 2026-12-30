@@ -80,7 +80,7 @@ it('opens the read-only series, hides it on loss of access and dismisses only th
   expect(mockCapture.mock.calls).toEqual(['shown', 'clicked', 'completed', 'shown', 'dismissed'].map(expected))
 })
 
-it.each(['en', 'pt-PT', 'es', 'fr', 'it'])('shows both dated amounts only outside privacy mode in %s', async (locale) => {
+it.each(['en', 'pt-PT', 'es', 'fr', 'it', 'de'])('shows both dated amounts only outside privacy mode in %s', async (locale) => {
   const { view, screen, i18n } = await setup(locale)
   const header = { name: i18n.t('recurring.chargeChanged') }
   expect(await view.findByRole('header', header)).toBeOnTheScreen()

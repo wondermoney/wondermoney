@@ -87,7 +87,7 @@ it('keeps annual amounts per occurrence, previews the remaining and gap, then cl
   expect(view.toJSON()).toBeNull()
 })
 
-it.each(['en', 'pt-PT', 'es', 'fr', 'it'])('discards the amount and future-month scope after cancelling in %s', async locale => {
+it.each(['en', 'pt-PT', 'es', 'fr', 'it', 'de'])('discards the amount and future-month scope after cancelling in %s', async locale => {
   const { view, open, save, i18n } = await setup(locale)
   const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
     buttons?.find(button => button.style === 'cancel')?.onPress?.()

@@ -15,7 +15,7 @@ export function bankKeyLinkEmailFailure(error: unknown): BankKeyLinkEmailResult 
 }
 
 /** The web app's locales; the app's pt-PT reads `pt`, and anything else it has no copy in reads `en`. */
-const WEB_LOCALES = ['en', 'pt', 'es', 'it', 'fr'] as const
+const WEB_LOCALES = ['en', 'pt', 'es', 'it', 'fr', 'de'] as const
 
 function webLocale(language: string): (typeof WEB_LOCALES)[number] {
   const base = language.trim().toLowerCase().split(/[-_]/)[0]

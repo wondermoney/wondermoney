@@ -108,7 +108,7 @@ describe('forecast shortfall', () => {
     expect(view.getByText('Review payments')).toBeOnTheScreen()
   })
 
-  it.each(['en', 'es', 'fr', 'it', 'pt-PT'])('names the calendar date and opens the localized review in %s', async locale => {
+  it.each(['en', 'es', 'fr', 'it', 'de', 'pt-PT'])('names the calendar date and opens the localized review in %s', async locale => {
     const i18n = await initMobileI18n(locale)
     const state = crossing()
     const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(state.series.points[3].date))

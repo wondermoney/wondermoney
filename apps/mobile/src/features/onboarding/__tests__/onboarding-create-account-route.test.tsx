@@ -64,7 +64,7 @@ describe('onboarding create-account route', () => {
     mockSnapshot.mockReset(); mockFindCreated.mockReset(); mockFindCreated.mockResolvedValue(null)
   })
 
-  it.each(['en', 'pt-PT', 'es', 'fr', 'it'])('offers distinct, accessible actions after review in %s', async (language) => {
+  it.each(['en', 'pt-PT', 'es', 'fr', 'it', 'de'])('offers distinct, accessible actions after review in %s', async (language) => {
     const { t } = await initMobileI18n(language)
     const view = await renderRoute(language)
     await fireEvent.press(view.getByRole('button', { name: t('offlineAccount.review') }))

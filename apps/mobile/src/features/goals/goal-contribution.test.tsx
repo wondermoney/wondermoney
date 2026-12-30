@@ -70,7 +70,7 @@ async function show(locale = 'en') {
   return { view, press, i18n, refresh: () => view.rerender(element()) }
 }
 
-it.each(['en', 'pt-PT', 'es', 'fr', 'it'])('cancels then confirms a single edited assignment in %s', async locale => {
+it.each(['en', 'pt-PT', 'es', 'fr', 'it', 'de'])('cancels then confirms a single edited assignment in %s', async locale => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
   const { view, press, i18n } = await show(locale)
   const number = new Intl.NumberFormat(locale)

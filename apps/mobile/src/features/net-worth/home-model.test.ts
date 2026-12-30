@@ -229,6 +229,7 @@ describe('home insights', () => {
     ['es', 'Alimentación', 'Alimentación / Supermercado'],
     ['it', 'Alimentari', 'Alimentari / Spesa alimentare'],
     ['fr', 'Alimentation', 'Alimentation / Courses'],
+    ['de', 'Essen', 'Essen / Lebensmittel'],
   ])('names system categories in %s', async (locale, food, groceries) => {
     const { t } = await initMobileI18n(locale)
     expect(insightCategoryName({ categoryName: 'FOOD' }, t)).toBe(food)

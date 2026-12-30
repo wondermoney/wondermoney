@@ -6,6 +6,7 @@ describe('bankKeySetupWebUrl', () => {
     expect(bankKeySetupWebUrl('https://app.example.test/', 'pt-PT', 'create_application')).toBe('https://app.example.test/pt?bankKeyStep=create_application')
     expect(bankKeySetupWebUrl('https://money.example.test/app', 'es', 'activate')).toBe('https://money.example.test/app/es?bankKeyStep=activate')
     expect(bankKeySetupWebUrl('https://app.example.test', 'fr', 'activate')).toBe('https://app.example.test/fr?bankKeyStep=activate')
+    expect(bankKeySetupWebUrl('https://app.example.test', 'de', 'activate')).toBe('https://app.example.test/de?bankKeyStep=activate')
   })
 
   it.each(['sign_in', 'create_application', 'activate', 'application_id'] as const)('links the %s step', (step) => {
@@ -13,7 +14,7 @@ describe('bankKeySetupWebUrl', () => {
   })
 
   it('reads a language the web app has no copy in as English', () => {
-    expect(bankKeySetupWebUrl('https://app.example.test', 'de', 'activate')).toBe('https://app.example.test/en?bankKeyStep=activate')
+    expect(bankKeySetupWebUrl('https://app.example.test', 'nl', 'activate')).toBe('https://app.example.test/en?bankKeyStep=activate')
   })
 
   it('allows plain http only on a local-network host, as the app does for its own server', () => {

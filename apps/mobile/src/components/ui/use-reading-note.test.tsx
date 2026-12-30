@@ -14,6 +14,7 @@ const NOTES = {
   es: 'Se lee como 1500. Usa la coma para los decimales.',
   it: 'Letto come 1500. Usa la virgola per i decimali.',
   fr: 'Lu comme 1500. Utilisez la virgule pour les décimales.',
+  de: 'Wird als 1500 gelesen. Dezimalstellen trennen Sie mit einem Komma ab.',
 }
 
 function Field({ kind, locale, ...props }: { kind: 'entry' | 'row' | 'field'; locale: string } & Partial<ComponentProps<typeof FormTextRow>>) {

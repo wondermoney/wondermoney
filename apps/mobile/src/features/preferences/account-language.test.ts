@@ -7,13 +7,14 @@ import { accountLanguageEndpoint, saveAccountLanguage, toAccountLanguage } from 
 
 describe('toAccountLanguage', () => {
   it('maps every app locale to the account language the API stores', () => {
-    const locales: SupportedLocale[] = ['en', 'pt-PT', 'es', 'it', 'fr']
+    const locales: SupportedLocale[] = ['en', 'pt-PT', 'es', 'it', 'fr', 'de']
     expect(locales.map((locale) => [locale, toAccountLanguage(locale)])).toEqual([
       ['en', 'EN'],
       ['pt-PT', 'PT'],
       ['es', 'ES'],
       ['it', 'IT'],
       ['fr', 'FR'],
+      ['de', 'DE'],
     ])
   })
 
@@ -22,7 +23,8 @@ describe('toAccountLanguage', () => {
     expect(toAccountLanguage(resolveLocale('device', 'pt-BR'))).toBe('PT')
     expect(toAccountLanguage(resolveLocale('device', 'it-IT'))).toBe('IT')
     expect(toAccountLanguage(resolveLocale('device', 'fr-FR'))).toBe('FR')
-    expect(toAccountLanguage(resolveLocale('device', 'de-DE'))).toBe('EN')
+    expect(toAccountLanguage(resolveLocale('device', 'de-DE'))).toBe('DE')
+    expect(toAccountLanguage(resolveLocale('device', 'nl-NL'))).toBe('EN')
   })
 })
 
@@ -42,13 +44,13 @@ describe('saveAccountLanguage', () => {
     return { bodies: write.mock.calls.map(([, options]) => options.body), outcome }
   }
 
-  it('saves French on a server that has it', async () => {
-    await expect(save(jest.fn().mockResolvedValue(undefined), 'FR')).resolves.toEqual({ bodies: [{ language: 'FR' }], outcome: 'saved' })
+  it.each(['FR', 'DE'] as const)('saves %s on a server that has it', async (language) => {
+    await expect(save(jest.fn().mockResolvedValue(undefined), language)).resolves.toEqual({ bodies: [{ language }], outcome: 'saved' })
   })
 
-  it('saves English on a server that predates French', async () => {
+  it.each(['FR', 'DE'] as const)('saves English on a server that predates %s', async (language) => {
     const write = jest.fn().mockRejectedValueOnce(unknownLanguage).mockResolvedValueOnce(undefined)
-    await expect(save(write, 'FR')).resolves.toEqual({ bodies: [{ language: 'FR' }, { language: 'EN' }], outcome: 'saved' })
+    await expect(save(write, language)).resolves.toEqual({ bodies: [{ language }, { language: 'EN' }], outcome: 'saved' })
   })
 
   it.each([
@@ -56,7 +58,7 @@ describe('saveAccountLanguage', () => {
     ['the phone is offline', new ApiError('network')],
     ['the profile update is refused for another reason', new ApiError('http', 400, { serverCode: 'demo_forbidden' })],
   ])('does not turn the account to English when %s', async (_label, error) => {
-    await expect(save(jest.fn().mockRejectedValue(error), 'FR')).resolves.toEqual({ bodies: [{ language: 'FR' }], outcome: 'failed' })
+    await expect(save(jest.fn().mockRejectedValue(error), 'DE')).resolves.toEqual({ bodies: [{ language: 'DE' }], outcome: 'failed' })
   })
 
   it('leaves the account as it was when another language is refused', async () => {

@@ -2,12 +2,12 @@ import { getLocales } from 'expo-localization'
 
 /**
  * The web locales the API maps to an account language: `en` → EN, `pt` → PT, `es` → ES,
- * `it` → IT, `fr` → FR. A server that predates one of them refuses it, and `provisionAppUser`
- * then signs up in English.
+ * `it` → IT, `fr` → FR, `de` → DE. A server that predates one of them refuses it, and
+ * `provisionAppUser` then signs up in English.
  */
-export type SignupLocale = 'en' | 'pt' | 'es' | 'it' | 'fr'
+export type SignupLocale = 'en' | 'pt' | 'es' | 'it' | 'fr' | 'de'
 
-const SUPPORTED: readonly SignupLocale[] = ['en', 'pt', 'es', 'it', 'fr']
+const SUPPORTED: readonly SignupLocale[] = ['en', 'pt', 'es', 'it', 'fr', 'de']
 
 /**
  * The sign-up locale for a language tag: the app language (`pt-PT` → `pt`, `es` → `es`, `it` → `it`), or a

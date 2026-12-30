@@ -1,5 +1,6 @@
 import { createInstance, type i18n } from 'i18next'
 
+import de from './resources/de.json'
 import en from './resources/en.json'
 import es from './resources/es.json'
 import fr from './resources/fr.json'
@@ -12,6 +13,7 @@ const localeResources = {
   es,
   it: italian,
   fr,
+  de,
 } as const
 
 export const foundationResources = Object.fromEntries(
@@ -71,6 +73,10 @@ const normalizeLocale = (locale: string): Locale => {
 
   if (base === 'fr') {
     return 'fr'
+  }
+
+  if (base === 'de') {
+    return 'de'
   }
 
   if (base === 'en') {
