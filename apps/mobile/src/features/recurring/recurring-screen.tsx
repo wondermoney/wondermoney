@@ -28,6 +28,7 @@ import { useTimedDismissal } from '@/features/net-worth/use-timed-dismissal'
 import { formatTransactionDate, transactionDateEnd, transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { translateCategoryName } from '@/lib/formatters/category-name'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
+import { midPhrase } from '@/lib/formatters/mid-phrase'
 import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
 import { formatRelativeTime } from '@/lib/formatters/relative-time'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
@@ -345,7 +346,7 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
 
 const typeLabel = (row: RecurringRowViewModel, t: TFunction) => t(`recurring.type.${row.type}`)
 /** What it is and how often it comes: "Bill, monthly". */
-const describe = (row: RecurringRowViewModel, t: TFunction, locale: string) => `${typeLabel(row, t)}, ${cadenceLabel(row, t).toLocaleLowerCase(locale)}`
+const describe = (row: RecurringRowViewModel, t: TFunction, locale: string) => `${typeLabel(row, t)}, ${midPhrase(cadenceLabel(row, t), locale)}`
 const cadenceLabel = (row: RecurringRowViewModel, t: TFunction) => t(`recurring.cadence.${row.cadence}`)
 
 function money(value: number, currency: string | null, locale: string, hidden: boolean) {

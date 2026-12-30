@@ -51,6 +51,13 @@ describe('a budget month and its income', () => {
     expect(open.mock.calls).toEqual([[5], [null]])
   })
 
+  it('keeps the capital of German nouns in how often an income comes', async () => {
+    const twice: BudgetIncomeViewModel = { id: 6, name: 'Weihnachtsgeld', amount: 100, recurrence: 'BI_ANNUALLY' }
+    const view = await renderWithI18n(<BudgetIncomeSection currency="EUR" incomes={[twice]} locale="de" onOpenIncome={jest.fn()} planned={50} />, 'de')
+    expect(view.getByText(/^600,00\s€, zweimal im Jahr$/)).toBeTruthy()
+    expect(view.getByLabelText(/, zweimal im Jahr, /)).toBeTruthy()
+  })
+
   it('has nothing to press for a viewer', async () => {
     const view = await renderWithI18n(<BudgetIncomeSection {...plan} incomes={[salary]} planned={1500} />)
     expect(view.queryAllByRole('button')).toEqual([])

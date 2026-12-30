@@ -1938,7 +1938,7 @@
       "monthly": "Monatlich",
       "quarterly": "Vierteljährlich",
       "yearly": "Jährlich",
-      "unknown": "Häufigkeit nicht verfügbar"
+      "unknown": "Unbekannte Häufigkeit"
     },
     "status": {
       "candidate": "Vorschlag",
