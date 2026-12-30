@@ -22,7 +22,7 @@ web	apps/web/app/[locale]/(full-layout)/financial-markets/page.tsx	/financial-ma
 web	apps/web/app/[locale]/(full-layout)/financial-markets/watchlist/page.tsx	/financial-markets/watchlist	markets / watchlist	30	—
 web	apps/web/app/[locale]/(full-layout)/goals/[goalKey]/page.tsx	/goals/[goalKey]	allocations / goal-assignment-entry, savings / goal-detail	16	—
 web	apps/web/app/[locale]/(full-layout)/goals/from-calculator/page.tsx	/goals/from-calculator	guardrails / expired-goal	—	—
-web	apps/web/app/[locale]/(full-layout)/goals/page.tsx	/goals	access-guards / protected-goals, empty-planning / empty-goals, privacy-persistence / masked-goals, savings / goal-create, savings / goals, goal-contribution / goal-contribution, goal-contribution / goal-assignment	15,17	privacy-mode.cy.ts, goals.cy.ts
+web	apps/web/app/[locale]/(full-layout)/goals/page.tsx	/goals	goals-guard / protected-goals, empty-planning / empty-goals, privacy-persistence / masked-goals, savings / goal-create, savings / goals, goal-contribution / goal-contribution, goal-contribution / goal-assignment	15,17	privacy-mode.cy.ts, goals.cy.ts
 web	apps/web/app/[locale]/(full-layout)/groups/[groupId]/page.tsx	/groups/[groupId]	allocations / shared-expense-entry, split-expenses / group-detail	32	—
 web	apps/web/app/[locale]/(full-layout)/groups/page.tsx	/groups	empty-planning / empty-groups, split-expenses / group-entry, split-expenses / groups	31	—
 web	apps/web/app/[locale]/(full-layout)/home/page.tsx	/home	customize / dashboard, empty-household / empty-home, overview / home, privacy-persistence / masked-home, quick-access / nav-start, quick-access / search-home, quick-access / user-menu	02	—
@@ -52,15 +52,15 @@ web	apps/web/app/[locale]/(no-layout)/budgets/wizard/page.tsx	/budgets/wizard	bu
 web	apps/web/app/[locale]/(no-layout)/budgets/wizard/visibility/page.tsx	/budgets/wizard/visibility	budget-planning	—	—
 web	apps/web/app/[locale]/(no-layout)/faq/page.tsx	/faq	help / faq	—	—
 web	apps/web/app/[locale]/(no-layout)/join/page.tsx	/join	auth-recovery / invalid-invite, household-join	—	—
-web	apps/web/app/[locale]/(no-layout)/oauth/consent/page.tsx	/oauth/consent	access-guards / protected-consent	—	—
+web	apps/web/app/[locale]/(no-layout)/oauth/consent/page.tsx	/oauth/consent	consent-guard / protected-consent	—	—
 web	apps/web/app/[locale]/(no-layout)/onboarding/account/page.tsx	/onboarding/account	example-tour / example-entry, first-run / onboarding-account, setup-options / manual-balance	—	—
 web	apps/web/app/[locale]/(no-layout)/onboarding/complete/page.tsx	/onboarding/complete	setup-completion, setup-completion / onboarding-complete	—	—
 web	apps/web/app/[locale]/(no-layout)/onboarding/goals/page.tsx	/onboarding/goals	first-run / onboarding-goals	—	—
 web	apps/web/app/[locale]/(no-layout)/onboarding/privacy/page.tsx	/onboarding/privacy	first-run / onboarding-privacy	—	—
 web	apps/web/app/[locale]/(no-layout)/onboarding/restore/page.tsx	/onboarding/restore	setup-options / onboarding-restore	—	—
 web	apps/web/app/[locale]/(no-layout)/onboarding/sync/page.tsx	/onboarding/sync	first-run / onboarding-sync	—	—
-web	apps/web/app/[locale]/(no-layout)/onboarding/welcome/page.tsx	/onboarding/welcome	first-run, access-guards	43	e2e-smoke-agent-browser.sh, first-run-onboarding.cy.ts
-web	apps/web/app/[locale]/(no-layout)/setup/page.tsx	/setup	access-guards / initialized-setup	—	—
+web	apps/web/app/[locale]/(no-layout)/onboarding/welcome/page.tsx	/onboarding/welcome	first-run, onboarding-guard	43	e2e-smoke-agent-browser.sh, first-run-onboarding.cy.ts
+web	apps/web/app/[locale]/(no-layout)/setup/page.tsx	/setup	setup-guard / initialized-setup	—	—
 web	apps/web/app/[locale]/(no-layout)/unsubscribe/page.tsx	/unsubscribe	auth-recovery / expired-unsubscribe	—	—
 web	apps/web/app/[locale]/[...rest]/page.tsx	/[...rest]	missing-link	—	—
 web	apps/web/app/page.tsx	/	overview, return-review, weekly-review / weekly-review, waiting-bank-import / waiting-bank-import, setup-checklist / setup-home, first-answer / spending-ready, weekly-spending-summary / summary-ready	—	—

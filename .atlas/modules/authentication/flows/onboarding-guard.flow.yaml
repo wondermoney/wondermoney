@@ -1,0 +1,9 @@
+name: onboarding-guard
+title: Start onboarding while signed out
+steps:
+  - on: app
+    open: /en/onboarding/welcome
+    do:
+      - wait: { for: Sign in with a passkey, timeout: 30000 }
+    screen: protected-onboarding
+    landmarks: [Continue, Sign in with a passkey]

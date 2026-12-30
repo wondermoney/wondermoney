@@ -3,9 +3,7 @@ steps:
   - on: app
     open: /en/auth/login
     do:
-      - wait: { for: Continue, timeout: 30000 }
-      # Give the browser time to resolve optional passkey support.
-      - wait: { ms: 1400 }
+      - wait: { for: Sign in with a passkey, timeout: 30000 }
     screen: sign-in
-    landmarks: [Continue]
+    landmarks: [Continue, Sign in with a passkey]
 title: Sign in with email

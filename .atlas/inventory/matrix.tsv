@@ -11,8 +11,16 @@ authentication	auth-recovery	desktop	anon	signed out	.atlas/modules/authenticati
 authentication	auth-recovery	phone	anon	signed out	.atlas/modules/authentication/flows/auth-recovery.flow.yaml	forgot-password, expired-reset, verify-email, provider-failure, invalid-invite, expired-unsubscribe
 authentication	auth-challenge	desktop	anon	signed out	.atlas/modules/authentication/flows/auth-challenge.flow.yaml	authenticator, backup-code
 authentication	auth-challenge	phone	anon	signed out	.atlas/modules/authentication/flows/auth-challenge.flow.yaml	authenticator, backup-code
-authentication	access-guards	desktop	anon	signed out	.atlas/modules/authentication/flows/access-guards.flow.yaml	protected-accounts, protected-goals, protected-onboarding, protected-consent, initialized-setup
-authentication	access-guards	phone	anon	signed out	.atlas/modules/authentication/flows/access-guards.flow.yaml	protected-accounts, protected-goals, protected-onboarding, protected-consent, initialized-setup
+authentication	access-guards	desktop	anon	signed out on an initialized server	.atlas/modules/authentication/flows/access-guards.flow.yaml	protected-accounts
+authentication	access-guards	phone	anon	signed out on an initialized server	.atlas/modules/authentication/flows/access-guards.flow.yaml	protected-accounts
+authentication	goals-guard	desktop	anon	signed out on an initialized server	.atlas/modules/authentication/flows/goals-guard.flow.yaml	protected-goals
+authentication	goals-guard	phone	anon	signed out on an initialized server	.atlas/modules/authentication/flows/goals-guard.flow.yaml	protected-goals
+authentication	onboarding-guard	desktop	anon	signed out on an initialized server	.atlas/modules/authentication/flows/onboarding-guard.flow.yaml	protected-onboarding
+authentication	onboarding-guard	phone	anon	signed out on an initialized server	.atlas/modules/authentication/flows/onboarding-guard.flow.yaml	protected-onboarding
+authentication	consent-guard	desktop	anon	signed out on an initialized server	.atlas/modules/authentication/flows/consent-guard.flow.yaml	protected-consent
+authentication	consent-guard	phone	anon	signed out on an initialized server	.atlas/modules/authentication/flows/consent-guard.flow.yaml	protected-consent
+authentication	setup-guard	desktop	anon	signed out on an initialized server	.atlas/modules/authentication/flows/setup-guard.flow.yaml	initialized-setup
+authentication	setup-guard	phone	anon	signed out on an initialized server	.atlas/modules/authentication/flows/setup-guard.flow.yaml	initialized-setup
 authentication	native-recovery	ios	anon	signed out	.atlas/modules/authentication/flows/native-recovery.flow.yaml	password-email, password-link, alternate-server
 authentication	native-recovery	android	anon	signed out	.atlas/modules/authentication/flows/native-recovery.flow.yaml	password-email, password-link, alternate-server
 authentication	native-verification	ios	mfa	Active MFA challenge, no code entered	.atlas/modules/authentication/flows/native-verification.flow.yaml	native-mfa, native-totp

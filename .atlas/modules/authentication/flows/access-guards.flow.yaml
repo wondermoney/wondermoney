@@ -1,44 +1,9 @@
 name: access-guards
-title: Follow protected links while signed out
+title: Open Accounts while signed out
 steps:
-# Each redirect loads a fresh sign-in form and checks passkey support.
-- on: app
-  open: /en/accounts
-  do:
-  - wait: { for: Continue, timeout: 30000 }
-  - wait: { ms: 1400 }
-  screen: protected-accounts
-  landmarks:
-  - Continue
-- on: app
-  open: /en/goals
-  do:
-  - wait: { for: Continue, timeout: 30000 }
-  - wait: { ms: 1400 }
-  screen: protected-goals
-  landmarks:
-  - Continue
-- on: app
-  open: /en/onboarding/welcome
-  do:
-  - wait: { for: Continue, timeout: 30000 }
-  - wait: { ms: 1400 }
-  screen: protected-onboarding
-  landmarks:
-  - Continue
-- on: app
-  open: /en/oauth/consent
-  do:
-  - wait: { for: Continue, timeout: 30000 }
-  - wait: { ms: 1400 }
-  screen: protected-consent
-  landmarks:
-  - Continue
-- on: app
-  open: /en/setup
-  do:
-  - wait: { for: Continue, timeout: 30000 }
-  - wait: { ms: 1400 }
-  screen: initialized-setup
-  landmarks:
-  - Continue
+  - on: app
+    open: /en/accounts
+    do:
+      - wait: { for: Sign in with a passkey, timeout: 30000 }
+    screen: protected-accounts
+    landmarks: [Continue, Sign in with a passkey]
