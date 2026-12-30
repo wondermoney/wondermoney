@@ -12,6 +12,7 @@ import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { formatTransactionDate, transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
+import { useInspection, type InspectionViewport } from '@/lib/telemetry/use-inspection'
 import { themeTokens } from '@/theme/tokens'
 import { InstallmentBadge } from '@/features/installments/installment-badge'
 
@@ -24,7 +25,7 @@ export type AccountForecastState =
   | { series: AccountForecastDto; shortfall?: Shortfall | null; status: 'loaded' }
 
 /** The lowest the balance is expected to go, in one line under the balance and its line. */
-export function ForecastLine({ days, hideUnavailable = false, locale, state }: { days: number; hideUnavailable?: boolean; locale: string; state: AccountForecastState }) {
+export function ForecastLine({ days, hideUnavailable = false, locale, state, viewport }: { viewport?: InspectionViewport; days: number; hideUnavailable?: boolean; locale: string; state: AccountForecastState }) {
   const { t } = useTranslation()
   if (state.status !== 'loaded' || !state.series.lowPoint || state.series.openingBalance === null) {
     if (state.status === 'loading' || (hideUnavailable && state.status !== 'error')) return null
@@ -40,17 +41,18 @@ export function ForecastLine({ days, hideUnavailable = false, locale, state }: {
         <Text tone="muted" variant="meta">{formatTransactionDate(`${lowPoint.date}T00:00:00.000Z`, locale)}</Text>
       </View>
       {state.shortfall ? (
-        <ForecastShortfall key={state.shortfall.revision} locale={locale} series={state.series} shortfall={state.shortfall} />
+        <ForecastShortfall viewport={viewport} key={state.shortfall.revision} locale={locale} series={state.series} shortfall={state.shortfall} />
       ) : null}
     </>
   )
 }
 
 /** Dismissal belongs to this mounted account and forecast only. */
-function ForecastShortfall({ locale, series, shortfall: { point, expiresAt } }: {
+function ForecastShortfall({ viewport, locale, series, shortfall: { point, expiresAt } }: {
   locale: string
   series: AccountForecastDto
   shortfall: Shortfall
+  viewport?: InspectionViewport
 }) {
   const { t } = useTranslation()
   const { hidden } = usePrivacyMode()
@@ -61,7 +63,9 @@ function ForecastShortfall({ locale, series, shortfall: { point, expiresAt } }: 
     const timer = setTimeout(() => setExpired(expiresAt), expiresAt - Date.now())
     return () => clearTimeout(timer)
   }, [expiresAt])
-  if (hidden || dismissed || expired === expiresAt) return null
+  const visible = !hidden && !dismissed && expired !== expiresAt
+  const { offer, request, onShow, close, dismiss: trackDismissal } = useInspection('forecast_shortfall', viewport, visible, expiresAt)
+  if (!visible) return null
 
   const date = formatTransactionDate(point.date, locale)
   return (
@@ -71,11 +75,11 @@ function ForecastShortfall({ locale, series, shortfall: { point, expiresAt } }: 
         <Amount currency={series.currency} locale={locale} value={point.balance} />
       </View>
       <Text tone="muted" variant="meta">{t('accountForecast.estimate')}</Text>
-      <View style={styles.actions}>
-        <Button label={t('accountForecast.review')} onPress={() => setOpen(true)} variant="link" />
-        <Button label={t('accountForecast.dismiss')} onPress={() => setDismissed(true)} variant="ghost" />
+      <View ref={offer} style={styles.actions}>
+        <Button label={t('accountForecast.review')} onPress={() => { request(); setOpen(true) }} variant="link" />
+        <Button label={t('accountForecast.dismiss')} onPress={() => { trackDismissal(); setDismissed(true) }} variant="ghost" />
       </View>
-      <Sheet closeLabel={t('common.close')} onClose={() => setOpen(false)} title={t('accountForecast.through', { date })} visible={open}>
+      <Sheet closeLabel={t('common.close')} onShow={onShow} onClose={() => { close(); setOpen(false) }} title={t('accountForecast.through', { date })} visible={open}>
         <ForecastUpcoming locale={locale} state={{ status: 'loaded', series }} through={point.date} />
       </Sheet>
     </View>

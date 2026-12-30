@@ -258,6 +258,7 @@ export const ANALYTICS_IN_APP_NUDGES = [
   'ai_connections',
   'page_tour',
   'recurring_review',
+  'recurring_change',
   'first_budget',
   'budget_overrun',
   'goal_contribution',
@@ -278,6 +279,7 @@ export const ANALYTICS_IN_APP_NUDGES = [
   'import_resume',
   'import_guidance',
   'empty_account_actions',
+  'forecast_shortfall',
   'demo_banner',
   'calculator_review',
   'calculator_bridge',
@@ -1380,7 +1382,7 @@ export const ANALYTICS_EVENTS = {
       action: {
         type: 'enum',
         values: ANALYTICS_IN_APP_NUDGE_ACTIONS,
-        description: 'Shown, clicked, dismissed or completed. For first_answer, completion follows viewing a populated breakdown. For first_spending, completion follows a successful response to a confirmed category choice. For recurring_review, it follows a successful Confirm or Not recurring decision in the queue opened from Budgets. For return_review and weekly_review, it follows the first successful mark as reviewed in the inbox opened from that Home offer. For monthly_review, it means the requested month of cash flow became visible with the same filters. For budget_overrun and goal_contribution, completion requires a successful response to a changed plan or confirmed reservation from that review.',
+        description: 'Shown, clicked, dismissed or completed. For first_answer, completion follows viewing a populated breakdown. For first_spending, completion follows a successful response to a confirmed category choice. For recurring_review, it follows a successful Confirm or Not recurring decision in the queue opened from Budgets. For return_review and weekly_review, it follows the first successful mark as reviewed in the inbox opened from that Home offer. For monthly_review, it means the requested month of cash flow became visible with the same filters. For budget_overrun and goal_contribution, completion requires a successful response to a changed plan or confirmed reservation from that review. For forecast_shortfall and recurring_change, it means the requested payment list or matching series became visible.',
       },
       feature: {
         type: 'enum',

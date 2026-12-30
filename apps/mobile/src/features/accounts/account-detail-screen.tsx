@@ -23,6 +23,7 @@ import type { AccountsCompleteness } from '@/components/ui/unconverted-amounts-n
 import { formatTransactionDate, transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { useCardViewport } from '@/lib/telemetry/use-card-viewport'
+import { useInspectionViewport } from '@/lib/telemetry/use-inspection'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 import type { BalancePoint } from '@/features/account-insights/balance-growth'
@@ -142,6 +143,7 @@ function AccountDetailContent({ measureEmptyActions, state, recentTransactions, 
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const back = <BackControl fallback="/accounts" onPress={onBack} />
+  const inspection = useInspectionViewport()
   const [moreOpen, setMoreOpen] = useState(false)
   const viewport = useCardViewport({ nested: true, display: state.status === 'loaded' ? state.data.accountId : null })
 
@@ -210,7 +212,18 @@ function AccountDetailContent({ measureEmptyActions, state, recentTransactions, 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <BackBar fallback="/accounts" onPress={onBack} />
-      <ScrollView contentContainerStyle={styles.content} onLayout={viewport.onLayout} onScroll={emptyManualAccount ? viewport.onScroll : undefined}>
+      <ScrollView
+        {...inspection.scroll}
+        contentContainerStyle={styles.content}
+        onLayout={(event) => {
+          viewport.onLayout(event)
+          inspection.scroll.onLayout()
+        }}
+        onScroll={(event) => {
+          if (emptyManualAccount) viewport.onScroll(event)
+          inspection.scroll.onScroll()
+        }}
+      >
         <View style={styles.page}>
           <View style={styles.lead} onLayout={viewport.onContainerLayout}>
             <ObjectHeader
@@ -288,7 +301,7 @@ function AccountDetailContent({ measureEmptyActions, state, recentTransactions, 
                 ? <BalanceGrowthChart completeness={data.balanceCompleteness} currency={data.primaryCurrencyCode} locale={locale} points={data.balance.data} testID="account-balance-chart" />
                 : <SectionMessage loading={data.balance.status === 'loading'} />
             ) : null}
-            {data.forecast ? <ForecastLine days={30} hideUnavailable={awaitingFirstTransaction} locale={locale} state={data.forecast} /> : null}
+            {data.forecast ? <ForecastLine viewport={inspection} days={30} hideUnavailable={awaitingFirstTransaction} locale={locale} state={data.forecast} /> : null}
           </View>
 
           {data.creditCardStatement ? (

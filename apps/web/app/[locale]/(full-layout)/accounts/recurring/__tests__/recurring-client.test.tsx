@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
+import { inspectionViewport } from "@/lib/analytics/inspection-test-utils";
 import type { RecurringItem } from "@/lib/api/recurring/useRecurringItems";
 import type { GetRecurringOccurrencesResponse } from "@/lib/api/recurring/useRecurringOccurrences";
 import type { RecurringSummary } from "@/lib/api/recurring/useRecurringSummary";
@@ -40,6 +41,7 @@ const h = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("@/lib/analytics/useInspectionScope", () => ({ useInspectionScope: () => "reader" }));
 vi.mock("@/lib/analytics/track", () => ({ track: h.track }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: h.push, replace: vi.fn() }),
@@ -124,6 +126,7 @@ afterEach(() => {
   cleanup();
   writePrivacyMode(false);
   window.localStorage.clear();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   h.accounts = { accounts: [] };
   h.previewCurrency = null;
@@ -386,6 +389,7 @@ test("inspects a confirmed series by keyboard, closes on privacy mode and dismis
     expectedAmount: 19,
     chargeChange: change,
   };
+  const visible = inspectionViewport();
   h.items = [series];
   const view = renderCalendar();
   const review = screen.getByRole("region", { name: "Payment amount changed" });
@@ -394,12 +398,20 @@ test("inspects a confirmed series by keyboard, closes on privacy mode and dismis
     /Jan 1, 2026.*€22\.00.*Dec 1, 2025.*€20\.00/,
   );
   const open = screen.getByRole("button", { name: "View series" });
+  assert.deepEqual(h.track.mock.calls, []);
+  visible(open.parentElement!);
   open.focus();
   await userEvent.keyboard("{Enter}");
   const details = screen.getByRole("dialog", { name: "Internet" });
   assert.match(details.textContent ?? "", /Daily account · Bill · Monthly/);
   assert.match(details.textContent ?? "", /Expected amount.*19\.00/);
+  const expected = (action: string) => ["in_app_nudge_interacted", { nudge: "recurring_change", action }];
+  assert.deepEqual(h.track.mock.calls, ["shown", "clicked"].map(expected));
+  const seriesDetails = screen.getByText("Expected amount").closest("dl")!;
+  visible(seriesDetails);
+  visible(seriesDetails);
   act(() => writePrivacyMode(true));
+  visible(seriesDetails);
   assert.equal(screen.queryByRole("dialog"), null);
   assert.equal(screen.queryByText("View series"), null);
   assert.doesNotMatch(view.container.textContent ?? "", /22\.00/);
@@ -410,7 +422,7 @@ test("inspects a confirmed series by keyboard, closes on privacy mode and dismis
     `wm:charge-change.${change.id}:dismissedUntil`,
   ]);
   assert.equal(h.dismiss.mock.calls.length, 0);
-  assert.equal(h.track.mock.calls.length, 0);
+  assert.deepEqual(h.track.mock.calls, ["shown", "clicked", "completed", "shown", "dismissed"].map(expected));
   view.unmount();
   const back = renderCalendar();
   assert.equal(screen.queryByText("View series"), null);

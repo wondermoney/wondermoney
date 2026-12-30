@@ -1698,10 +1698,10 @@ accounts.
 | Audience and conditions | Anyone who can see the open checking, savings or cash account, including a household viewer or someone with a read share. The current 30-day forecast must be complete, start at the account balance and include a payment on the first negative day |
 | Timing and frequency | On account detail beside the forecast. Dismiss hides only this warning for the current visit. A change to the opening, first shortfall or contributing payments updates it. It disappears when the shortfall clears, the data expires or access ends |
 | Never when | Amounts are hidden, the opening is negative, the projection only reaches zero, the account type is unknown or a card, the balance is unavailable, derived or stale, conversion data is missing or provisional, or a required read failed |
-| Consent | In the app only. No new tracking, messages or stored dismissal data |
+| Consent | In the app only. Measurement follows usage analytics. Dismissal stays in memory for this visit |
 | Action | Review payments opens the scheduled items through that day, including those beyond the preview. It records no transactions and leaves the ordinary forecast in place |
 | Languages | All five |
-| How we know it works | Synthetic `account-client.test.tsx` and `forecast-card.test.tsx` check the review includes earlier payments and the first crossing, excludes later ones and leaves the forecast on dismissal. `account-shortfall.test.ts` checks the no-crossing case. A tap cannot establish that the person reviewed the payments. |
+| How we know it works | [Inspection outcomes](analytics/inspection-outcomes.md) uses `in_app_nudge_interacted` with `forecast_shortfall`. Count the visible offer (`shown`), request (`clicked`), visible contributing payments through the first shortfall (`completed`) and warning dismissal (`dismissed`). Inspection says nothing about a payment or resolution |
 | Code | `packages/shared/lib/account-shortfall`, `apps/web/components/account/ForecastShortfall.tsx`, `apps/mobile/src/features/accounts/forecast-card.tsx` |
 
 #### Account bank unavailable notice
@@ -1917,10 +1917,10 @@ accounts.
 | Audience and conditions | Anyone who can see the open account, including a viewer. The latest two settled charges on the series must be one cycle apart and differ by at least 10% of the earlier charge and at least 2 units in the same comparison currency. A variable bill must also fall outside its confirmed range |
 | Timing and frequency | On opening or refreshing Bills & subscriptions. Show one change at a time, newest first. Stop when access or eligibility ends or the person dismisses this payment on this device. A different payment can qualify later |
 | Never when | Amounts are hidden, the server supplies no comparison, the series is unconfirmed or inactive, or the payments are ambiguous. Exclude hidden, pending and expired entries, refunds, transfers, duplicate cycles, missing or estimated conversions and insufficient history within the detector’s 28 months |
-| Consent | Optional in the app. Only an opaque key scoped to this reader, household, account, series and payment and a dismissal expiry stay on the device. No new analytics, email or push |
+| Consent | Optional in the app. Only an opaque key scoped to this reader, household, account, series and payment and a dismissal expiry stay on the device. Measurement follows usage analytics. No email or push |
 | Action | Compare dates and amounts. View series opens the matching account, schedule and expected amount in a read-only panel. Dismiss change hides only the observation. Neither action updates the bill or starts detection |
 | Languages | All five |
-| How we know it works | Synthetic `recurring-client.test.tsx` and `recurring-changes.test.tsx` check the matching series opens read-only. `recurring-changes.http.test.ts` checks dismissal hides that observation for that reader while a later change remains eligible. The separate `recurring_review` event concerns a different decision. |
+| How we know it works | [Inspection outcomes](analytics/inspection-outcomes.md) uses `in_app_nudge_interacted` with `recurring_change`. Count the visible offer (`shown`), request (`clicked`), visible matching series (`completed`) and change dismissal (`dismissed`). The separate `recurring_review` measures queue decisions. Neither measures savings |
 | Code | `apps/api/src/services/recurring/recurring-charge-changes.ts`, `packages/shared/lib/recurring-review/index.ts`, `apps/web/components/recurring/RecurringChargeReviews.tsx`, `apps/mobile/src/features/recurring/recurring-screen.tsx` |
 
 #### Budget suggestions card

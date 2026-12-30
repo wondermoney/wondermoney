@@ -31,6 +31,7 @@ import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-in
 import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
 import { formatRelativeTime } from '@/lib/formatters/relative-time'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
+import { useInspection, useInspectionViewport, type InspectionViewport } from '@/lib/telemetry/use-inspection'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 import { FailureState, LoadingState } from '@/features/accounts/screen-states'
@@ -107,7 +108,8 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
   const [now] = useState(() => Date.now())
   const today = dayKey(new Date(now))
   const [selectedDay, setSelectedDay] = useState(today)
-  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null)
+  const viewport = useInspectionViewport()
+  const { ref: scrollRef } = viewport.scroll
   const reviewY = useRef(0)
   const openedReview = useRef(false)
   const run = async (action: (() => Promise<RecurringActionResult>) | undefined) => {
@@ -197,7 +199,7 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
   return <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
     <ScrollView
       contentContainerStyle={styles.content}
-      ref={scrollRef}
+      {...viewport.scroll}
       refreshControl={<RefreshControl onRefresh={() => void onRefresh()} refreshing={state.refreshing} tintColor={palette.primary} />}
     >
       <View style={styles.page}>
@@ -293,7 +295,7 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
 
             {!hidden && state.status === 'loaded' && state.reviewAccounts
               ? chargeReviews(rows, state.reviewAccounts).reduceRight<React.ReactNode>((next, review) => (
-                <ChargeReview key={review.change.id} review={review} locale={locale}>{next}</ChargeReview>
+                <ChargeReview viewport={viewport} key={review.change.id} review={review} locale={locale}>{next}</ChargeReview>
               ), null)
               : null}
 
@@ -400,7 +402,8 @@ function RecurringMark({ row }: { row: RecurringRowViewModel }) {
   return row.categoryMark ? <EntityMark icon={row.categoryMark} /> : <EntityMark glyph={row.type === 'bill' ? 'receipt-text' : 'repeat'} />
 }
 
-function ChargeReview({ review, locale, children }: {
+function ChargeReview({ review, locale, children, viewport }: {
+  viewport: InspectionViewport
   review: ReturnType<typeof chargeReviews<RecurringRowViewModel>>[number]
   locale: string
   children: React.ReactNode
@@ -409,6 +412,7 @@ function ChargeReview({ review, locale, children }: {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const { loaded, dismissed, dismiss } = useTimedDismissal(`charge-change.${change.id}`, Number.MAX_SAFE_INTEGER)
+  const { offer, request, onShow, close, dismiss: trackDismissal } = useInspection('recurring_change', viewport, loaded && !dismissed)
   if (!loaded) return null
   if (dismissed) return children
 
@@ -433,12 +437,12 @@ function ChargeReview({ review, locale, children }: {
           <Text style={styles.shrink} variant="bodyStrong">{row.name}</Text>
         </View>
         {payments}
-        <View style={styles.chargeActions}>
-          <Button label={t('recurring.viewSeries')} variant="link" onPress={() => setOpen(true)} />
-          <Button label={t('recurring.dismissChange')} variant="ghost" onPress={dismiss} />
+        <View ref={offer} style={styles.chargeActions}>
+          <Button label={t('recurring.viewSeries')} variant="link" onPress={() => { request(); setOpen(true) }} />
+          <Button label={t('recurring.dismissChange')} variant="ghost" onPress={() => { trackDismissal(); dismiss() }} />
         </View>
       </View>
-      <Sheet closeLabel={t('common.close')} title={row.name} visible={open} onClose={() => setOpen(false)}>
+      <Sheet closeLabel={t('common.close')} title={row.name} visible={open} onShow={onShow} onClose={() => { close(); setOpen(false) }}>
         <View style={styles.lead}>
           <Text tone="muted" variant="meta">{[accountName, typeLabel(row, t), cadenceLabel(row, t)].filter(Boolean).join(' · ')}</Text>
           {payments}

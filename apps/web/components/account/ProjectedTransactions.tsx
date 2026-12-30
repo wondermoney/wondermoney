@@ -100,10 +100,16 @@ export default function ProjectedTransactions({
   );
 }
 
-export function ProjectedList({ rows }: { rows: ProjectedRow[] }) {
+export function ProjectedList({
+  rows,
+  listRef,
+}: {
+  rows: ProjectedRow[];
+  listRef?: React.Ref<HTMLUListElement>;
+}) {
   const t = useTranslations();
   return (
-    <ul className="divide-border border-border divide-y border-t">
+    <ul ref={listRef} className="divide-border border-border divide-y border-t">
       {rows.map((occurrence) => (
         <li key={occurrence.key} className="flex items-center gap-3 py-3">
           <DateBlock
