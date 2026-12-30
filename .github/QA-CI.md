@@ -16,7 +16,8 @@ for an ordinary same-repository PR.
 Renames count on both sides. A change outside these directories takes the
 normal workspace path. That includes app QA servers, workflow changes and
 dependency updates. A missing base or empty diff uses the full workspace.
-Pushes and manual runs keep their existing rules.
+Pushes and manual runs keep their existing rules. The merge queue checks
+everything, whatever changed.
 
 The catalog job uses a frozen root-only install in its own runner. It needs
 Node, the root YAML parser, Git, Bash and jq. Keep QA tests independent of app
