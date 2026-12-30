@@ -1014,8 +1014,8 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
 
   const story = await renderMonthlyStory({ ...monthlyStorySufficientProps, ...urls, ctaUrl: "https://app.wonder.money/en/reports", appLocale: "en", language: "de", monthLabel: "Juli 2026", formattedIncomeBaseline: "1.200,00\u00a0€", formattedIncomeSubject: "800,00\u00a0€" });
   assert.equal(story.subject, "Ihr Monatsrückblick: Juli 2026");
-  assert.equal(comparisonBarWidths(story.html, "#ede9fe")[0], 100, "de income baseline bar width should be 100%");
-  assert.equal(comparisonBarWidths(story.html, "#7c3aed")[0], 67, "de income subject bar width should be ~67% (800/1200)");
+  assert.equal(comparisonBarWidths(story.html, "#efecf8")[0], 100, "de income baseline bar width should be 100%");
+  assert.equal(comparisonBarWidths(story.html, "#6044b5")[0], 67, "de income subject bar width should be ~67% (800/1200)");
   // The links follow `appLocale`: until the web app has German pages, a German email's open in English.
   assert.match(story.html, /next=%2Fen%2Freports/);
 }
