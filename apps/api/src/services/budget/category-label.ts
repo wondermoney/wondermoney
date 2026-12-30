@@ -5,7 +5,7 @@ const LABELS: Readonly<Partial<Record<string, Record<CopyLocale, string>>>> = {
   'accounting-and-financial-planning': { de: 'Buchhaltung und Finanzplanung', en: 'Accounting and financial planning', es: 'Contabilidad y planificación financiera', fr: 'Comptabilité et conseil financier', it: 'Contabilità e pianificazione finanziaria', pt: 'Contabilidade e planeamento financeiro' },
   'administrative-violations': { de: 'Bußgelder', en: 'Administrative violations', es: 'Sanciones administrativas', fr: 'Amendes et contraventions', it: 'Multe e sanzioni', pt: 'Violações administrativas' },
   'alimony-and-child-support': { de: 'Unterhalt', en: 'Alimony and child support', es: 'Pensión alimenticia y manutención infantil', fr: 'Pensions alimentaires', it: 'Assegni di mantenimento', pt: 'Pensão de alimentos e apoio a filhos' },
-  'association-memberships-fees': { de: 'Mitgliedsbeiträge', en: 'Association memberships fees', es: 'Cuotas de asociaciones', fr: 'Cotisations d’associations', it: 'Quote associative', pt: 'Taxas de associação' },
+  'association-memberships-fees': { de: 'Mitgliedsbeiträge', en: 'Association membership fees', es: 'Cuotas de asociaciones', fr: 'Cotisations d’associations', it: 'Quote associative', pt: 'Taxas de associação' },
   'bailiffs': { de: 'Pfändungen', en: 'Bailiffs', es: 'Embargos', fr: 'Huissiers et saisies', it: 'Pignoramenti', pt: 'Credores' },
   'bank-fees': { de: 'Bankgebühren', en: 'Bank Fees', es: 'Comisiones bancarias', fr: 'Frais bancaires', it: 'Commissioni bancarie', pt: 'Taxas Bancárias' },
   'beauty-cosmetics': { de: 'Schönheit und Kosmetik', en: 'Beauty, cosmetics', es: 'Belleza y cosmética', fr: 'Beauté et cosmétiques', it: 'Bellezza e cosmetici', pt: 'Beleza e cosméticos' },
