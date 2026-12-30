@@ -116,7 +116,8 @@ describe('MoreRoute', () => {
     expect(destination).toContain(encodeURIComponent('The app crashed on launch'))
   })
 
-  it('captures feedback_submitted with the category alone, never the message', async () => {
+  it('records only the category after the mail app opens, even after a failed handoff', async () => {
+    mockOpenURL.mockRejectedValueOnce(new Error('No mail app'))
     const i18n = await initMobileI18n('en')
     const view = await render(<I18nextProvider i18n={i18n}><MoreRoute /></I18nextProvider>)
     await fireEvent.press(view.getByRole('button', { name: 'Share feedback, opens in the app' }))
@@ -126,6 +127,10 @@ describe('MoreRoute', () => {
     await fireEvent.changeText(view.getByLabelText('Your feedback'), 'Please add a widget for my balance')
     await fireEvent.press(view.getByRole('button', { name: 'Send feedback' }))
 
+    expect(mockOpenURL).toHaveBeenCalledTimes(1)
+    expect(captured).not.toHaveBeenCalled()
+    await fireEvent.press(view.getByRole('button', { name: 'Send feedback' }))
+    expect(mockOpenURL).toHaveBeenCalledTimes(2)
     expect(captured.mock.calls).toEqual([['feedback_submitted', { category: 'feature_request' }]])
     expect(JSON.stringify(captured.mock.calls)).not.toContain('widget')
   })

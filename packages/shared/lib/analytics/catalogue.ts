@@ -180,18 +180,15 @@ const AI_CLIENT_KIND = {
   optional: true,
 } as const;
 
+// A handoff can resume only a step before the bank list.
+const BANK_KEY_LINK_STEPS = ['sign_in', 'create_application', 'activate', 'application_id'] as const;
+
 /**
  * The steps of the Enable Banking key setup wizard, in order, by their stable ids
  * (`ENABLE_BANKING_SETUP_STEP` in web's `components/settings/BankProvider/enable-banking-setup-steps.ts`;
  * web's tests keep the two equal).
  */
-export const ANALYTICS_BANK_KEY_SETUP_STEPS = [
-  'sign_in',
-  'create_application',
-  'activate',
-  'application_id',
-  'done',
-] as const;
+export const ANALYTICS_BANK_KEY_SETUP_STEPS = [...BANK_KEY_LINK_STEPS, 'done'] as const;
 
 export type AnalyticsBankKeySetupStep = (typeof ANALYTICS_BANK_KEY_SETUP_STEPS)[number];
 
@@ -433,7 +430,7 @@ const BANK_SYNC_PROPERTIES = {
  * (`pnpm --filter @wondermoney/shared analytics-events`).
  */
 export const ANALYTICS_EVENTS = {
-  // Service events: sent by the API for every user of the hosted instance (`README.md`).
+  // Service events follow the API outbox and service analytics objection rules.
   signup: {
     description: 'A new account was created.',
     surfaces: ['server'],
@@ -879,15 +876,15 @@ export const ANALYTICS_EVENTS = {
   },
   bank_key_setup_link_requested: {
     description:
-      'The person asked, in the mobile app, for an email to their own address with a link to the Enable Banking key setup on the web, once per request the server took. A request refused by the rate limit sends nothing. Never the address or the link.',
+      'The server accepted a request from mobile to email a link to bank key setup on the web. Recorded before sending, even if the provider refuses the email. Rate-limited requests send nothing. Never includes the address or link.',
     surfaces: ['server'],
     tier: 'service',
     question: 'bank_connections',
     properties: {
       step: {
         type: 'enum',
-        values: ANALYTICS_BANK_KEY_SETUP_STEPS,
-        description: 'The step they were on, which the link opens. Never `done`: the email is offered on the steps before it.',
+        values: BANK_KEY_LINK_STEPS,
+        description: 'The requested step, before activation.',
       },
     },
   },
@@ -1033,7 +1030,7 @@ export const ANALYTICS_EVENTS = {
     properties: {
       step: {
         type: 'enum',
-        values: ['sign_in', 'create_application', 'activate', 'application_id'],
+        values: BANK_KEY_LINK_STEPS,
         description: 'The step requested on the phone.',
       },
     },
@@ -1264,7 +1261,7 @@ export const ANALYTICS_EVENTS = {
   },
   feedback_submitted: {
     description:
-      'The person sent feedback from the app. The message itself is never sent.',
+      'Web records feedback after the email provider accepts it. Mobile records the handoff to the mail app, where the person can still cancel. Split by `surface` and exclude mobile when counting provider acceptance. Analytics receives only the category.',
     surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: null,

@@ -178,6 +178,44 @@ for (const tour of tourNames) {
   });
 }
 
+test("only the final action completes a tour", () => {
+  // Give Embla two distinct slide positions in jsdom, which has no layout.
+  const width = vi
+    .spyOn(HTMLElement.prototype, "offsetWidth", "get")
+    .mockReturnValue(320);
+  const left = vi
+    .spyOn(HTMLElement.prototype, "offsetLeft", "get")
+    .mockImplementation(function (this: HTMLElement) {
+      return this.getAttribute("aria-roledescription") === "slide" &&
+        this.previousElementSibling
+        ? 320
+        : 0;
+    });
+  try {
+    const complete = vi.fn();
+    render(
+      <NextIntlClientProvider locale="en" messages={locales.en}>
+        <OnboardingCarousel
+          slides={[
+            { preview: null, content: "A" },
+            { preview: null, content: "B" },
+          ]}
+          onComplete={complete}
+          nextLabel="Next"
+          completeLabel="Finish"
+        />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    assert.equal(complete.mock.calls.length, 0);
+    fireEvent.click(screen.getByRole("button", { name: "Finish" }));
+    assert.equal(complete.mock.calls.length, 1);
+  } finally {
+    left.mockRestore();
+    width.mockRestore();
+  }
+});
+
 test("each slide's button says which slide it opens", () => {
   render(
     <NextIntlClientProvider

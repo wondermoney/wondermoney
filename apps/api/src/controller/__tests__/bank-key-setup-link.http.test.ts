@@ -128,6 +128,7 @@ describe('POST /v1/user/enable-banking-credential/setup-link', () => {
     for (let count = 0; count < 3; count++) expect((await ask(household.appuser)).status).toBe(200);
     expect((await ask(household.appuser)).status).toBe(429);
     expect(sent()).toHaveLength(3);
+    expect(await events()).toHaveLength(3);
 
     // Confirming it opens the ordinary limits, and what was refused did not use them up.
     confirmed.add(household.appuser.externalUserId);
@@ -198,6 +199,7 @@ describe('POST /v1/user/enable-banking-credential/setup-link', () => {
     expect(res.status).toBe(502);
     expect(JSON.stringify(res.body)).not.toContain(household.appuser.emailAddress);
     expect(await linkRows()).toMatchObject([row]);
+    expect(await events()).toHaveLength(1);
 
     expect((await ask(household.appuser)).status).toBe(200);
     expect(await linkRows()).toMatchObject([{ attemptCount: 2, providerMessageIds: ['message-1'], providerOutcome: 'accepted', status: 'sent', terminalReason: null }]);
@@ -214,6 +216,14 @@ describe('POST /v1/user/enable-banking-credential/setup-link', () => {
     const recent = rows.filter((row) => row.sentAt.getTime() > Date.now() - 60_000);
     expect(rows).toHaveLength(2);
     expect(recent.map((row) => row.appuser.appuserKey)).toEqual([household.appuser.appuserKey]);
+  });
+
+  it('still sends the requested link without recording analytics after an objection', async () => {
+    await db.em().nativeUpdate(Appuser, { appuserKey: household.appuser.appuserKey }, { analyticsObjectedAt: new Date() });
+
+    expect((await ask(household.appuser)).status).toBe(200);
+    expect(sent()).toHaveLength(1);
+    expect(await events()).toEqual([]);
   });
 
   it('records the step for analytics, and never the address or the link', async () => {
