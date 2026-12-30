@@ -1,3 +1,4 @@
+import { sql } from '@mikro-orm/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
@@ -20,7 +21,10 @@ const answer = (revenue: number) => ({
 
 describe('shared company reports', () => {
   const db = useTestDatabase({ postgresUrl: process.env['TEST_POSTGRES_URL'] });
+  /** Freezes this process's clock, as a server whose clock differs from the database's. */
+  const appClock = (now: Date | number) => vi.useFakeTimers({ now, toFake: ['Date'] });
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
   });
@@ -91,6 +95,38 @@ describe('shared company reports', () => {
     await db.em().nativeUpdate(CompanyReport, { symbol: 'ACME' }, { nextAttemptAt: new Date(0) });
     await refreshPendingReports();
     expect((await db.em().findOneOrFail(CompanyReport, { symbol: 'ACME' })).answer).toEqual(answer(30));
+  });
+
+  // Only a server has a clock of its own, in microseconds. PGlite reads this process's, faked or not.
+  describe.runIf(process.env['TEST_POSTGRES_URL'])('when the app and the database read different clocks', () => {
+    it.each([
+      ['in the same millisecond', 0],
+      ['by a database whose clock runs a second ahead', 1000],
+    ])('refreshes a symbol queued %s', async (_when, behind) => {
+      const em = db.em();
+      const { appuser, tenant } = await seedHousehold(em);
+      em.create(Watchlist, { appuserKey: appuser, symbol: 'WATCH', tenantKey: tenant }, { partial: true });
+      await em.flush();
+      const reports = vi.spyOn(marketData(), 'reports').mockResolvedValue(answer(1));
+      await queueTrackedReports();
+      const queued = await db.em().findOneOrFail(CompanyReport, { symbol: 'WATCH' });
+      appClock(Number(queued.nextAttemptAt) - behind);
+      await refreshPendingReports();
+      expect(reports.mock.calls.flat()).toEqual(['WATCH']);
+    });
+
+    it('waits out a retry and then takes it, whatever the clock of the server that asks', async () => {
+      const reports = vi.spyOn(marketData(), 'reports').mockRejectedValueOnce(new Error('offline')).mockResolvedValue(answer(30));
+      appClock(Date.now() - 3600_000);
+      await expect(loadCompanyReport('ACME')).rejects.toThrow('offline');
+      vi.useRealTimers();
+      await refreshPendingReports();
+      await expect(loadCompanyReport('ACME')).rejects.toThrow('retry pending');
+      expect(reports).toHaveBeenCalledTimes(1);
+      await db.em().nativeUpdate(CompanyReport, { symbol: 'ACME' }, { nextAttemptAt: sql<Date>`now()` });
+      appClock(Date.now() - 3600_000);
+      expect(await loadCompanyReport('ACME')).toMatchObject(answer(30));
+    });
   });
 
   it('loads traded and watched symbols once, excluding deleted entries and unrelated lookups', async () => {
