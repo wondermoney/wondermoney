@@ -38,6 +38,7 @@ import type {
   SpendingByCategoryTotals,
 } from "@/lib/api/reports/types";
 import { arePeriodsComparable, periodTrend } from "@/lib/reports/period-trend";
+import { useHydrated } from "@/lib/utils/useHydrated";
 
 import { useReportCategories } from "./useReportCategories";
 
@@ -66,6 +67,7 @@ export function SpendingByCategoryReport() {
   const tCommon = useTranslations("reports.common");
   const tTrend = useTranslations("reports.trend");
   const { filters } = useReportFilters();
+  const hydrated = useHydrated();
 
   const { data, isPending, isPlaceholderData, error, refetch } = useSpendingByCategory(filters);
   const currencyKey = reportCurrencyCode(data);
@@ -141,9 +143,9 @@ export function SpendingByCategoryReport() {
         <>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-muted-foreground text-xs">{t("total")}</span>
-            {/* The total opens the list of exactly the rows it adds up: the
-                report's money out, with its filters and scope. */}
-            {transactionsHref ? (
+            {/* Only the browser knows the viewer's time zone. Rendering an
+                earlier link can leave the server's date range in the DOM. */}
+            {hydrated && transactionsHref ? (
               <Link
                 href={transactionsHref}
                 className="underline-offset-4 hover:underline"

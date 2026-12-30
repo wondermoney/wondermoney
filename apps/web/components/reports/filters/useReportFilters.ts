@@ -182,9 +182,8 @@ export function useReportFilters() {
   // render already knows the viewer's, so the React Query key is right before
   // any request is made and there is no tz-less fetch to supersede.
   //
-  // The value is deliberately never rendered — it exists only to key and
-  // parameterise requests — so the server render and the hydration render
-  // produce identical markup despite disagreeing about it.
+  // Links derived from this scope must wait for hydration before using
+  // viewer-specific calendar boundaries in their href.
   const timezone = useMemo(() => resolveViewerTimeZone(), []);
   const { filter: member } = useMemberFilter();
 
