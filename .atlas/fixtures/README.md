@@ -65,6 +65,12 @@ ATLAS_WEB_ORIGIN="$WEB_ORIGIN" ATLAS_API_ORIGIN="$API_ORIGIN" \
 Treat storage state as sensitive. Delete the private file after capture, including on failure.
 Use a fresh state file per role and independent profiles for writes. The optional
 [controls preload](controls.cjs) provides Trazo selectors for icon actions and form controls.
+It waits for Next's client-side route announcer before adding test IDs. If a Next upgrade
+changes that element, check hydration and the browser console before updating the selector.
+Use the preload for `forecast-shortfall`, `report-spending-detail` and `report-normal-detail`.
+The report flows scroll to a loaded row or month control. Their heading IDs ending in
+`-visible` only exist while the whole heading is in the viewport, clear of the fixed bars.
+If that check fails, inspect the captured frame and element bounds before retrying.
 Use it for `first-expense` to distinguish the selected Card payment from the option in
 the phone drawer. Verify that a single payment changes the fresh account from €0 to −€12.
 For `report-normal-detail`, seed spending in the current month and three prior months.
@@ -88,7 +94,7 @@ or launch signature mismatch. For a live MFA challenge also set `ATLAS_FOREGROUN
 Never apply the preload to the user's device or set it globally.
 
 ```sh
-atlas doctor --live --profile ios --json
+atlas doctor --live --profile ios --ios "$UDID" --json
 ATLAS_FIXTURE_DEVICES="$UDID" NODE_OPTIONS="--require=\"$PWD/.atlas/fixtures/controls.cjs\"" \
   atlas capture --journey cash-accounts --profile ios --ios "$UDID" --json
 ```
