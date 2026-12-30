@@ -34,7 +34,8 @@ Reset and capture renew that timeout. Status and browser activity do not.
 - `--fixture owner` is the default. The development seed and a unique
   synthetic reviewer create a writable household. The supervisor signs in
   through Better Auth, checks the identity and saves a private Playwright state.
-  `--fixture anon` starts signed out. Use `pnpm wm env fixtures` to see which
+  `--fixture anon` starts signed out. `--fixture mfa` prepares a native
+  authenticator challenge without browser state. Use `pnpm wm env fixtures` to see which
   states require manual setup. Read the [fixture guide](FIXTURES.md) and
   [matrix](../../.atlas/inventory/matrix.tsv) before choosing a profile.
 - `--device ios` or `--device android` boots one disposable device. Supply

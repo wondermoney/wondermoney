@@ -17,7 +17,8 @@ on each client. Run mutating flows once per fresh profile, separately from read-
 - `viewer`, `member` and `manager` are separate invited members of that same household,
   with viewer, member and household admin roles respectively. `admin` is the development
   instance administrator. `blank` has completed setup and has no accounts. `empty` is the
-  untouched development Empty user. `mfa` has an active local challenge. Stop before typing.
+  untouched development Empty user. [`mfa`](../../scripts/qa/DEVICES.md#two-factor-verification)
+  enrolls a fresh local authenticator. Sign in on the managed device and stop before typing a code.
 - `startdesk`, `startphone`, `startios` and `startandroid` are fresh users. For
   `manual-first-entry`, start on the manual account form after reaching account setup.
   `joindesk`, `joinphone`, `joinios` and `joinandroid` each need a fresh accepted viewer

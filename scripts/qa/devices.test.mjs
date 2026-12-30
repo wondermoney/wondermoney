@@ -14,6 +14,7 @@ import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { adb, allocateDevice, removeDevice, verifyDevice } from './devices.mjs'
+import { configureDevice, ensureApiRoutes } from './mobile.mjs'
 
 // Hermetic tool shims. Never launch simctl or an SDK on the test host.
 function tools(t) {
@@ -147,12 +148,48 @@ function androidTools(t) {
     case "$3 $4" in
       'emu avd') cat "$dir/name"; echo OK ;;
       'shell getprop') echo 1 ;;
+      'reverse --list') if test -f "$dir/routes"; then cat "$dir/routes"; fi ;;
+      'reverse --no-rebind') if test ! -f "$dir/drop"; then echo "host-9 $5 $6" >> "$dir/routes"; fi ;;
       'emu kill') touch "$dir/stop" ;;
     esac
   `,
   )
   return fixture
 }
+
+test('Android restores lost QA API routes only on its own emulator, preserving other mappings', async (t) => {
+  const { root, log } = androidTools(t)
+  const device = await allocateDevice('android', randomUUID(), () => {})
+  const home = join(root, 'wm-qa-' + device.owner)
+  const routes = join(home, 'routes')
+  const metro = 'host-9 tcp:8081 tcp:8200\n'
+  try {
+    writeFileSync(routes, metro)
+    await configureDevice(device, 51999)
+    assert.equal(
+      readFileSync(routes, 'utf8'),
+      metro + 'host-9 tcp:51999 tcp:51999\nhost-9 tcp:3001 tcp:51999\n',
+    )
+    assert.equal(await ensureApiRoutes(device, 51999), false)
+    writeFileSync(routes, 'host-9 tcp:51999 tcp:51999\n')
+    assert.equal(await ensureApiRoutes(device, 51999), true)
+    assert.equal(log().split('--no-rebind').length - 1, 3)
+    writeFileSync(routes, 'host-9 tcp:3001 tcp:52000\n')
+    await assert.rejects(ensureApiRoutes(device, 51999), /Conflicting/)
+    assert.equal(readFileSync(routes, 'utf8'), 'host-9 tcp:3001 tcp:52000\n')
+    writeFileSync(routes, '')
+    writeFileSync(join(home, 'drop'), '')
+    await assert.rejects(ensureApiRoutes(device, 51999), /lost its local API mapping/)
+    assert(
+      log()
+        .trim()
+        .split('\n')
+        .every((line) => line.startsWith('-s ' + device.id + ' ')),
+    )
+  } finally {
+    await removeDevice(device)
+  }
+})
 
 test('Android reserves across worktrees and never acts on a reassigned emulator', async (t) => {
   const { root, log } = androidTools(t)

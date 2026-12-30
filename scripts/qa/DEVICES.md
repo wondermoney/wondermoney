@@ -29,7 +29,12 @@ pnpm wm env up --api-only --fixture anon --device android --app "$ANDROID_APK"
 
 Check `device.id`, `device.platform` and `api` in the returned status. Point the
 test app at this API with “Use a different server” or the build's local API
-configuration. Android receives a reverse mapping for this API port. Follow
+configuration. On Android use a bundled local build that permits HTTP to
+`127.0.0.1` and points to `http://127.0.0.1:3001`. The launcher maps both
+that **emulator** port and the dynamic API port to the lease's loopback API.
+It never binds port 3001 on the host. Do not use `10.0.2.2:3001` or assume
+that port 3001 on the Mac belongs to your stack. A signed-out capture clears
+app state, including any previously selected Expo development server. Follow
 [the native setup guide](../../.atlas/SETUP.md#capture-and-finish) for Metro,
 language and theme. Verify the app starts signed out. For authenticated journeys
 prepare and check the synthetic account on this device separately. The
@@ -50,6 +55,26 @@ Run `down` even if capture fails. Close any interactive Atlas session first.
 To start with fresh app data, use `down` and a new `up`. A database reset
 preserves the device.
 
+## Two-factor verification
+
+Start a new device lease as above with `--fixture mfa`. The supervisor enrolls
+the new account through Better Auth, closes its enrollment session and checks
+that a fresh sign-in stops at a TOTP challenge. Enrollment codes and backup
+codes stay out of the lease files. Reset enrolls again on a fresh database.
+
+Sign in on the leased device with its `nativeLoginFile` credentials. Verify
+the local server first. Leave the authenticator challenge in the foreground
+with **Use a backup code** visible. Do not enter a code. Close the interactive
+Atlas session, then run
+
+```sh
+pnpm wm env capture --journey native-verification --profile "$PLATFORM"
+pnpm wm env down
+```
+
+The managed capture preserves the open challenge on this device. If it has
+expired, start a new sign-in before capturing.
+
 ## Ownership and recovery
 
 The lease records a random owner before boot and saves the assigned device ID.
@@ -59,6 +84,13 @@ Android keeps its private AVD and port reservation in `~/.wondermoney/qa/`.
 It probes both console and adb ports and rechecks the generated AVD name before
 sending commands. A saved PID can delay cleanup while a process exits. It is
 never used to terminate a process.
+
+Android can lose its API mappings when adb reconnects. Reset and capture
+check the mappings on the verified emulator. Capture warns when it restores
+a missing route and rechecks after live doctor. A conflicting target aborts
+the operation. Status is read-only. After a transport failure, check the device,
+the app state and any writes before another capture. No journey is replayed
+automatically.
 
 If the supervisor dies, run `pnpm wm env down` from the same checkout with the
 same SDK available. If ownership checks fail, preserve the lease and inspect

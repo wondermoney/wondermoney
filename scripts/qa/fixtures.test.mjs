@@ -34,9 +34,7 @@ function harness() {
   return { actions, env, execute, review }
 }
 
-const manualFixtures = ['mfa']
-
-test('every Atlas fixture is supported or has an explicit external prerequisite', () => {
+test('every Atlas fixture is managed and documented', () => {
   const matrix = readFileSync(new URL('../../.atlas/inventory/matrix.tsv', import.meta.url), 'utf8')
   const names = new Set(
     matrix
@@ -46,9 +44,8 @@ test('every Atlas fixture is supported or has an explicit external prerequisite'
       .map((row) => row.split('\t')[3]),
   )
   const guide = readFileSync(new URL('./FIXTURES.md', import.meta.url), 'utf8')
-  for (const name of manualFixtures) assert.ok(guide.includes('- `' + name + '` '), name)
-  assert.deepEqual(new Set([...fixtureNames, ...manualFixtures]), names)
-  assert.deepEqual([...names].filter((name) => !fixtureNames.includes(name)).sort(), manualFixtures)
+  assert.deepEqual(new Set(fixtureNames), names)
+  for (const name of names) assert.ok(guide.includes('`' + name + '`'), name)
 })
 
 test('the 25th opens the next grocery budget in UTC, including year and leap-day boundaries', () => {
@@ -154,7 +151,7 @@ test('reserved keys match the actual web deep links, including both first-save s
 
 test('unavailable fixtures and non-template targets fail before any setup', async () => {
   const h = harness()
-  for (const fixture of [...manualFixtures, 'toString', '']) {
+  for (const fixture of ['unknown', 'toString', '']) {
     await assert.rejects(prepareFixture(fixture, h), /Unsupported QA fixture/)
   }
   for (const overrides of [
@@ -188,6 +185,7 @@ test('anonymous skips setup, owner uses the seeded reviewer and other accounts a
   for (const fixture of [
     'blank',
     'empty',
+    'mfa',
     'admin',
     'startios',
     'startandroid',

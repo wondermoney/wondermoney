@@ -18,7 +18,7 @@ for (const fixture of selected.length ? selected : fixtureNames) {
     own = cli('up', '--api-only', '--fixture', fixture, '--minutes', '5')
     assert.equal(own.fixture, fixture)
     assert.equal(own.phase, 'ready')
-    if (fixture === 'anon') {
+    if (fixture === 'anon' || fixture === 'mfa') {
       assert(!own.storage)
       assert.equal((await fetch(own.api + '/v1/account', { redirect: 'error' })).status, 401)
     } else {

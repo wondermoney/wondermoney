@@ -10,7 +10,7 @@ import { checkWeb, launch, reservePort } from './services.mjs'
 import { dir, release, save, socket } from './lease.mjs'
 import { seed } from './seed.mjs'
 import { allocateDevice, verifyDevice } from './devices.mjs'
-import { configureDevice } from './mobile.mjs'
+import { configureDevice, ensureApiRoutes } from './mobile.mjs'
 
 let db, api, web, storage, timer, device
 const services = {}
@@ -66,6 +66,7 @@ async function reset() {
   await cloneDatabase(db)
   storage = await launch(launchOptions)
   if (stopping) return
+  if (device?.platform === 'android') await ensureApiRoutes(device, api.port)
   generation++
   if (generation === 1) stats.timings.startupMs = Date.now() - startedAt
   phase = 'ready'
@@ -99,6 +100,7 @@ const server = createServer((client) => {
     client.setTimeout(0)
     try {
       const action = data.toString()
+      let repaired
       if (phase === 'ready' && device && ['status', 'keep', 'reset'].includes(action))
         await verifyDevice(device)
       if (action === 'status') {
@@ -116,10 +118,13 @@ const server = createServer((client) => {
         } else if (action === 'down') {
           await shutdown()
           phase = 'stopped'
-        } else if (action === 'keep') arm()
-        else throw Error('Unknown environment action')
+        } else if (action === 'keep') {
+          if (device?.platform === 'android') repaired = await ensureApiRoutes(device, api.port)
+          if (phase !== 'ready') throw Error('Environment is ' + phase)
+          arm()
+        } else throw Error('Unknown environment action')
       }
-      client.end(JSON.stringify(status()))
+      client.end(JSON.stringify({ ...status(), repaired }))
     } catch (error) {
       client.end(JSON.stringify({ error: error.message }))
     }

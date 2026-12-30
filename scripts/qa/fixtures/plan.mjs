@@ -6,6 +6,7 @@ import { spendingPlan } from './spending.mjs'
 export const fixtures = {
   owner: {},
   anon: {},
+  mfa: {},
   viewer: { role: 'viewer', accountKey: 7 },
   member: { role: 'member', accountKey: 11 },
   manager: { role: 'admin', accountKey: 11 },

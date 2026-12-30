@@ -5,6 +5,7 @@ import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { host, runtimeEnv, verifyDatabase } from './database.mjs'
 import { checkFixtureWorker, fixtureStorage, fixtureRuntimeEnv } from './fixtures.mjs'
+import { checkEnrollmentTarget, enrollMfa } from './fixtures/mfa.mjs'
 
 export function checkWeb() {
   // Next loads dotenv independently of the API, including untracked overrides.
@@ -83,6 +84,7 @@ async function request(url, options = {}) {
 }
 
 export async function authenticate(dir, api, web, account, name = 'storage.json') {
+  if (account?.fixture === 'mfa') checkEnrollmentTarget(api.url, web.url, account.email)
   await request(api.url + '/v1/health')
   if (!account) return
   const result = await request(api.url + '/api/auth/sign-in/email', {
@@ -113,6 +115,10 @@ export async function authenticate(dir, api, web, account, name = 'storage.json'
     headers: { ...headers, 'Content-Type': 'application/json' },
     body: '{}',
   })
+  if (account.fixture === 'mfa') {
+    await enrollMfa(request, api.url, web.url, account, cookies)
+    return
+  }
   const state = await fixtureStorage(account.fixture, {
     cookies,
     origin: web.url,

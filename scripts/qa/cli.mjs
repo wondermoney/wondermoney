@@ -118,26 +118,21 @@ async function capture(info, journey, profile = 'desktop,phone') {
     ...sdkEnv(),
     NODE_OPTIONS: '--require=' + JSON.stringify(resolve('.atlas/fixtures/controls.cjs')),
     ATLAS_FIXTURE_DEVICES: info.fixture !== 'anon' ? info.device?.id : undefined,
+    ATLAS_FOREGROUND: info.fixture === 'mfa' ? '1' : undefined,
   }
-  if (!flags.includes('--web-port')) {
-    execFileSync('atlas', ['capture', '--journey', journey, ...flags], { stdio: 'inherit', env: captureEnv })
-    return
-  }
-  const paths = new Set(['/'])
-  let customIds = false
-  for (const { flow, profile } of selected.targets) {
-    if (!['desktop', 'phone'].includes(profile)) continue
-    const source = readFileSync(flow, 'utf8')
-    if (source.includes('atlas-')) customIds = true
-    for (const { open } of parse(source).steps)
-      if (typeof open === 'string' && open.startsWith('/') && !open.includes('/auth/complete'))
-        paths.add(open)
-  }
-  for (const path of paths) await warm(info, path)
-  execFileSync('atlas', ['capture', '--journey', journey, ...flags], {
-    stdio: 'inherit',
-    env: {
-      ...captureEnv,
+  if (flags.includes('--web-port')) {
+    const paths = new Set(['/'])
+    let customIds = false
+    for (const { flow, profile } of selected.targets) {
+      if (!['desktop', 'phone'].includes(profile)) continue
+      const source = readFileSync(flow, 'utf8')
+      if (source.includes('atlas-')) customIds = true
+      for (const { open } of parse(source).steps)
+        if (typeof open === 'string' && open.startsWith('/') && !open.includes('/auth/complete'))
+          paths.add(open)
+    }
+    for (const path of paths) await warm(info, path)
+    Object.assign(captureEnv, {
       ATLAS_WEB_ORIGIN: info.web,
       WM_QA: '1',
       ATLAS_API_ORIGIN: info.api,
@@ -147,8 +142,20 @@ async function capture(info, journey, profile = 'desktop,phone') {
         ? parse(readFileSync('.atlas/config.yaml', 'utf8')).profiles.phone.viewport.join('x')
         : undefined,
       ATLAS_WEB_NATIVE_IDS: customIds ? '0' : '1',
-    },
-  })
+    })
+  }
+  if (flags.includes('--android')) {
+    const current = await request('keep')
+    if (current.error) throw Error(current.error)
+    if (
+      current.device?.id !== info.device.id ||
+      current.api !== info.api ||
+      current.generation !== info.generation
+    )
+      throw Error('QA environment changed during device preflight')
+    if (current.repaired) console.error('Restored the QA emulator API mapping after doctor')
+  }
+  execFileSync('atlas', ['capture', '--journey', journey, ...flags], { stdio: 'inherit', env: captureEnv })
 }
 
 async function main() {
@@ -228,6 +235,7 @@ async function main() {
         })
       : await request(action === 'capture' ? 'keep' : action)
   if (result.error) throw Error(result.error)
+  if (result.repaired) console.error('Restored the QA emulator API mapping before doctor')
   if (action === 'capture') return capture(result, values.journey, values.profile)
   if (action === 'reset' && result.phase === 'stopped') throw Error('Start an environment first')
   console.log(JSON.stringify(result, null, 2))
