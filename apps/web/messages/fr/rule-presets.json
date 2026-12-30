@@ -33,6 +33,7 @@
       "unavailable": "Catégorie indisponible"
     },
     "installed": "{count, plural, =0 {Aucune règle ajoutée} one {# règle ajoutée} other {# règles ajoutées}}",
-    "install-error": "Les règles n’ont pas pu être ajoutées."
+    "install-error": "Les règles n’ont pas pu être ajoutées.",
+    "limit-reached": "Un foyer peut avoir jusqu’à {max, number} règles. Supprimez-en, puis réessayez."
   }
 }

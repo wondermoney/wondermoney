@@ -27,12 +27,13 @@ import {
 } from "@/components/ui/Select";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
-import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
+import { isDemoReadOnlyError, isHouseholdReadOnlyError } from "@/lib/api/errors";
 import {
   importRules,
   type RuleImportMode,
   useImportRules,
 } from "@/lib/api/rule/useRules";
+import { rulesImportRefusal } from "@/lib/rules/rules-import-refusal";
 
 /** Mirrors the API's limit, so an oversized file is refused before it is sent. */
 export const MAX_RULES_FILE_BYTES = 1024 * 1024;
@@ -101,11 +102,18 @@ export function ImportRulesDialog({
 
   const plan = dryRun.isSuccess ? dryRun.data : null;
   const planning = dryRun.isFetching;
+  const refusalText = (cause: unknown) => {
+    const refusal = rulesImportRefusal(cause);
+    return refusal ? t(refusal.key, refusal.values) : undefined;
+  };
+  const reviewErrorText = (cause: unknown) => {
+    if (isDemoReadOnlyError(cause)) return tRoot("demo-read-only-description");
+    if (isHouseholdReadOnlyError(cause))
+      return tRoot("household.readOnly.description");
+    return refusalText(cause) ?? t("review-error");
+  };
   const error =
-    fileError ??
-    (dryRun.error
-      ? (getApiErrorMessage(dryRun.error) ?? t("review-error"))
-      : null);
+    fileError ?? (dryRun.error ? reviewErrorText(dryRun.error) : null);
 
   const reset = () => {
     fileRead.current += 1;
@@ -138,7 +146,10 @@ export function ImportRulesDialog({
     }
     try {
       const value: unknown = JSON.parse(await readFileText(selected));
-      if (read === fileRead.current) setFile({ name: selected.name, value });
+      if (read !== fileRead.current) return;
+      if (value !== null && typeof value === "object" && !Array.isArray(value))
+        setFile({ name: selected.name, value });
+      else setFileError(t("file-invalid"));
     } catch {
       if (read === fileRead.current) setFileError(t("file-invalid"));
     }
@@ -174,7 +185,7 @@ export function ImportRulesDialog({
         });
         return;
       }
-      toast.error(t("error"), { description: getApiErrorMessage(cause) });
+      toast.error(t("error"), { description: refusalText(cause) });
     } finally {
       commitInFlight.current = false;
       setCommitting(false);

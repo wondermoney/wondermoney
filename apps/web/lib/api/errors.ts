@@ -165,6 +165,16 @@ export const API_ERROR_CODE = {
   RULE_REFERENCE_NOT_FOUND: "rule_reference_not_found",
   /** One rule more than a household can have (400); `details.max` is how many that is. */
   RULE_LIMIT_REACHED: "rule_limit_reached",
+  /** A rules file that is not JSON, or not a WonderMoney rules export (400). */
+  RULE_FILE_INVALID: "rule_file_invalid",
+  /** A rules file over the import's size limit (400). */
+  RULE_FILE_TOO_LARGE: "rule_file_too_large",
+  /** A rules file with more rules than one import takes (400); `details.max` is how many that is. */
+  RULE_FILE_TOO_MANY_RULES: "rule_file_too_many_rules",
+  /** A rules file from a WonderMoney version the server does not read (400). */
+  RULE_FILE_VERSION_UNSUPPORTED: "rule_file_version_unsupported",
+  /** A rule in the file is not valid (400); `details.position` is its place in the file, from 1. */
+  RULE_FILE_RULE_INVALID: "rule_file_rule_invalid",
   /** The household already has rules being applied to its transactions (409). */
   RULE_APPLY_IN_PROGRESS: "rule_apply_in_progress",
   /** The split's lines do not add up, mix signs, include a zero or are fewer than two (400). */
@@ -378,13 +388,22 @@ export function isRuleReferenceNotFoundError(error: unknown): boolean {
   return hasCode(error, API_ERROR_CODE.RULE_REFERENCE_NOT_FOUND);
 }
 
+/** A whole number above 0 in the error's `details`, which travel as strings ("200"). */
+export function getPositiveErrorDetail(
+  error: unknown,
+  name: string,
+): number | undefined {
+  const details = (error as ApiErrorResponse | undefined)?.response?.data
+    ?.details as Record<string, unknown> | undefined;
+  const value = Number(details?.[name]);
+  return Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
 /** How many rules a household can have, when the error is that it has them all. */
 export function getReachedRuleLimit(error: unknown): number | undefined {
-  if (!hasCode(error, API_ERROR_CODE.RULE_LIMIT_REACHED)) return undefined;
-  const details = (error as ApiErrorResponse).response?.data?.details as
-    { max?: unknown } | undefined;
-  const max = Number(details?.max);
-  return Number.isInteger(max) && max > 0 ? max : undefined;
+  return hasCode(error, API_ERROR_CODE.RULE_LIMIT_REACHED)
+    ? getPositiveErrorDetail(error, "max")
+    : undefined;
 }
 
 /** Where in the rule that is (`body.actions[0].merchantId`), when the API says. */

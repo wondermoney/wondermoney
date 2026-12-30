@@ -11,15 +11,17 @@ import enCommon from "../../messages/en/common.json";
 import enPresets from "../../messages/en/rule-presets.json";
 import { RulePresetDialog } from "./RulePresetDialog";
 
-const state = vi.hoisted(() => ({ install: vi.fn(), refetch: vi.fn(), cached: true }));
+const state = vi.hoisted(() => ({ install: vi.fn(), refetch: vi.fn(), cached: true, loaded: false }));
+const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
 
 vi.mock("@/lib/api/rule/useRulePresets", () => ({
   useInstallRulePreset: () => ({ mutateAsync: state.install, isPending: false }),
   useRulePresetPreview: () => ({
-    data: state.cached ? { rules: [{ name: "Groceries", status: "new" }] } : undefined,
-    isError: true,
+    data: state.cached ? { rules: [{ actions: [], conditions: [], name: "Groceries", status: "new" }] } : undefined,
+    isError: !state.loaded,
     isLoading: false,
-    isSuccess: false,
+    isSuccess: state.loaded,
     refetch: state.refetch,
   }),
 }));
@@ -28,6 +30,7 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   state.cached = true;
+  state.loaded = false;
 });
 
 function renderPreview() {
@@ -54,5 +57,22 @@ test("can retry a failed initial rule preview without closing the dialog", async
   renderPreview();
   await userEvent.click(screen.getByRole("button", { name: enCommon["try-again"] }));
   assert.equal(state.refetch.mock.calls.length, 1);
+  assert.ok(screen.getByRole("dialog"));
+});
+
+test.each<[string, { code?: string; details?: { max: string } }, string | undefined]>([
+  ["past the household's limit", { code: "rule_limit_reached", details: { max: "200" } }, "A household can have up to 200 rules. Delete some, then try again."],
+  ["for another reason", { code: "not_found" }, undefined],
+  ["by a server that sends no code", {}, undefined],
+])("adding the rules refused %s never shows the API's text", async (_label, data, description) => {
+  state.loaded = true;
+  state.install.mockRejectedValue(
+    Object.assign(new Error("refused"), { response: { data: { ...data, message: "Raw API text" }, status: 400 } }),
+  );
+  renderPreview();
+
+  await userEvent.click(screen.getByRole("button", { name: "Add 1 rule" }));
+
+  assert.deepEqual(toast.error.mock.calls, [[enPresets.rulePresets["install-error"], { description }]]);
   assert.ok(screen.getByRole("dialog"));
 });

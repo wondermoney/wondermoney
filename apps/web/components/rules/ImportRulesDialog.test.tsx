@@ -15,10 +15,16 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, test, vi } from "vitest";
 
 import enCommon from "../../messages/en/common.json";
+import enHousehold from "../../messages/en/household.json";
 import enRules from "../../messages/en/rules.json";
+import ptCommon from "../../messages/pt/common.json";
+import ptHousehold from "../../messages/pt/household.json";
+import ptRules from "../../messages/pt/rules.json";
 import { ImportRulesDialog } from "./ImportRulesDialog";
 
 const state = vi.hoisted(() => ({ importRules: vi.fn() }));
+const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
 
 vi.mock("@/lib/api/rule/useRules", async (importOriginal) => {
   const actual = await importOriginal<object>();
@@ -58,13 +64,19 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   state.importRules.mockReset();
+  toast.error.mockReset();
 });
 
-function renderDialog(onImported = vi.fn()) {
+const messages = {
+  en: { ...enCommon, ...enHousehold, ...enRules },
+  pt: { ...ptCommon, ...ptHousehold, ...ptRules },
+};
+
+function renderDialog(onImported = vi.fn(), locale: "en" | "pt" = "en") {
   const onOpenChange = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <NextIntlClientProvider locale="en" messages={{ ...enCommon, ...enRules }}>
+      <NextIntlClientProvider locale={locale} messages={messages[locale]}>
         <ImportRulesDialog open onOpenChange={onOpenChange} onImported={onImported} />
       </NextIntlClientProvider>
     </QueryClientProvider>,
@@ -72,9 +84,19 @@ function renderDialog(onImported = vi.fn()) {
   return { onImported, onOpenChange };
 }
 
-async function chooseFile(user: ReturnType<typeof userEvent.setup>, name = "rules.json") {
+/** An answer the API refused with, as axios throws it. */
+const refusal = (code?: string, details?: Record<string, string>, status = 400) =>
+  Object.assign(new Error("refused"), {
+    response: { data: { code, details, message: "Raw API text" }, status },
+  });
+
+async function chooseFile(
+  user: ReturnType<typeof userEvent.setup>,
+  name = "rules.json",
+  label = enRules.rules.import["file-label"],
+) {
   await user.upload(
-    screen.getByLabelText(enRules.rules.import["file-label"]),
+    screen.getByLabelText(label),
     new File([JSON.stringify(file)], name, {
       type: "application/json",
     }),
@@ -200,18 +222,21 @@ test("creating the missing categories re-checks the file with them", async () =>
   await screen.findByText("1 rule will be created");
 });
 
-test("a file that is not JSON is refused before it is sent", async () => {
+test.each(["not json", "[]", "null", '"text"'])(
+  "a file holding %s is refused before it is sent",
+  async (content) => {
   const user = userEvent.setup();
   renderDialog();
 
   await user.upload(
     screen.getByLabelText(enRules.rules.import["file-label"]),
-    new File(["not json"], "rules.json", { type: "application/json" }),
+    new File([content], "rules.json", { type: "application/json" }),
   );
 
   await screen.findByText(enRules.rules.import["file-invalid"]);
   assert.equal(state.importRules.mock.calls.length, 0);
-});
+  },
+);
 
 test("asks for category creation again when a different rules file is selected", async () => {
   state.importRules.mockResolvedValue({ ...plan, categoriesToCreate: ["New category"] });
@@ -308,4 +333,62 @@ test("only previews and imports the latest selected file", async () => {
   } finally {
     read.mockRestore();
   }
+});
+
+const enImport = enRules.rules.import;
+const ptImport = ptRules.rules.import;
+
+test.each<
+  [string, ReturnType<typeof refusal>, { en: string; pt: string }]
+>([
+  ["not a rules export", refusal("rule_file_invalid"), { en: enImport["file-invalid"], pt: ptImport["file-invalid"] }],
+  ["too large", refusal("rule_file_too_large"), { en: enImport["file-too-large"], pt: ptImport["file-too-large"] }],
+  ["from another version", refusal("rule_file_version_unsupported"), { en: enImport["file-version"], pt: ptImport["file-version"] }],
+  [
+    "with too many rules",
+    refusal("rule_file_too_many_rules", { max: "1000" }),
+    {
+      en: "The file has more than 1,000 rules. Choose one with fewer.",
+      pt: "O ficheiro tem mais de 1.000 regras. Escolhe um com menos.",
+    },
+  ],
+  [
+    "with an invalid rule",
+    refusal("rule_file_rule_invalid", { position: "3" }),
+    {
+      en: "Rule 3 in the file isn't valid. Correct or remove it, then choose the file again.",
+      pt: "A regra 3 do ficheiro não é válida. Corrige-a ou remove-a e escolhe o ficheiro de novo.",
+    },
+  ],
+  ["on the demo", refusal("demo_read_only", undefined, 403), { en: enCommon["demo-read-only-description"], pt: ptCommon["demo-read-only-description"] }],
+  ["from a viewer", refusal("household_read_only", undefined, 403), { en: enHousehold.household.readOnly.description, pt: ptHousehold.household.readOnly.description }],
+  ["for a reason this app does not know", refusal("something_new"), { en: enImport["review-error"], pt: ptImport["review-error"] }],
+  ["by a server that sends no code", refusal(), { en: enImport["review-error"], pt: ptImport["review-error"] }],
+])("says what to do about a file refused %s, never in the API's words", async (_label, error, expected) => {
+  for (const locale of ["en", "pt"] as const) {
+    state.importRules.mockRejectedValueOnce(error);
+    const user = userEvent.setup();
+    renderDialog(undefined, locale);
+
+    await chooseFile(user, "rules.json", messages[locale].rules.import["file-label"]);
+
+    assert.equal((await screen.findByRole("alert")).textContent, expected[locale]);
+    cleanup();
+  }
+});
+
+test.each<[string, ReturnType<typeof refusal>, string | undefined]>([
+  ["past the household's limit", refusal("rule_limit_reached", { max: "200" }), "A household can have up to 200 rules. Delete some, or choose a file with fewer."],
+  ["without a code", refusal(), undefined],
+])("an import refused %s says so without the API's text", async (_label, error, description) => {
+  state.importRules.mockResolvedValue(plan).mockResolvedValueOnce(plan).mockRejectedValueOnce(error);
+  const user = userEvent.setup();
+  const { onOpenChange } = renderDialog();
+  await chooseFile(user);
+  await screen.findByText("1 rule will be created");
+
+  await user.click(screen.getByRole("button", { name: "Import 1 rule" }));
+
+  await waitFor(() => assert.deepEqual(toast.error.mock.calls, [[enImport.error, { description }]]));
+  assert.deepEqual(onOpenChange.mock.calls, []);
 });
