@@ -98,7 +98,7 @@ export function createAuthRecoveryCoordinator<
       : unavailable
   )
 
-  const getTokenSnapshot = async (): Promise<TokenSnapshotResult> => {
+  const readTokenSnapshot = async (): Promise<TokenSnapshotResult> => {
     if (lifecycle !== 'active') return unavailable
     const capturedEpoch = authEpoch
     try {
@@ -109,6 +109,22 @@ export function createAuthRecoveryCoordinator<
     } catch {
       return unavailable
     }
+  }
+
+  // Requests that start together share one session check, so a page of them waits for one round
+  // trip, not one each. Only while it is under way: the next request checks again. A 401 never
+  // joins it (`performRefreshAfterUnauthorized`), since it may have started before the refusal.
+  let snapshotFlight: { epoch: number; result: Promise<TokenSnapshotResult> } | null = null
+  const getTokenSnapshot = (): Promise<TokenSnapshotResult> => {
+    if (lifecycle === 'active' && snapshotFlight?.epoch === authEpoch) return snapshotFlight.result
+    const flight = {
+      epoch: authEpoch,
+      result: readTokenSnapshot().finally(() => {
+        if (snapshotFlight === flight) snapshotFlight = null
+      }),
+    }
+    snapshotFlight = flight
+    return flight.result
   }
 
   const transitionRevoked = async (): Promise<TrustedUnauthorizedRecoveryResult> => {
@@ -195,7 +211,7 @@ export function createAuthRecoveryCoordinator<
   const performRefreshAfterUnauthorized = async (
     failedSnapshot: TokenSnapshot,
   ): Promise<TokenSnapshotResult> => {
-    const inspected = await getTokenSnapshot()
+    const inspected = await readTokenSnapshot()
     if (lifecycle !== 'active') return unavailable
     if (
       inspected.status === 'available' &&

@@ -11,7 +11,7 @@ On a self-hosted server, the person who runs it may have set up one Enable Banki
 
 Enable Banking is separate from your WonderMoney account. You sign in to its website and register a provider application there; this is a one-time registration for access to your own bank data, not another app to install. Come back to WonderMoney after creating and activating the application, paste its Application ID, then choose your bank here.
 
-You can choose **Add an account manually instead** from inside the setup (in the mobile app, under **Other options**), including during first run. It opens the existing manual account form: add a balance, then import a statement or record transactions yourself. This does not activate or discard your pending bank setup. Reopen **Connect a bank** to continue later; the saved certificate remains available until its seven-day expiry. On web the wizard remembers your step; on mobile a pending certificate opens at **Paste the application ID**, with **Back** to revisit creation or activation. While a key waits for activation, Home on the web and in the mobile app says so, with the day it lapses, and **Continue** opens the setup where you left off.
+You can choose **Add an account manually instead** from inside the setup (under **Other options**), including during first run. It opens the existing manual account form: add a balance, then import a statement or record transactions yourself. This does not activate or discard your pending bank setup. Reopen **Connect a bank** to continue later; the saved certificate remains available until its seven-day expiry. On web the wizard remembers your step; on mobile a pending certificate opens at **Paste the application ID**, with **Back** to revisit creation or activation. While a key waits for activation, Home on the web and in the mobile app says so, with the day it lapses, and **Continue** opens the setup where you left off.
 
 ## Before you start
 
@@ -124,7 +124,7 @@ On a self-hosted server that shares one Enable Banking application with your hou
 If you registered your application with **Generate in the browser and export private key**, Enable Banking downloaded a `.pem` file named after the application ID. Enable Banking shows that key exactly once: if the file is lost, create a certificate in WonderMoney and register a new application instead.
 
 1. Activate the application by [linking your own bank account](#step-3-activate-the-application), if you haven't yet.
-2. In step 2 of the wizard, select **I already have a key**. Or open **Settings → Bank Provider** in the WonderMoney web app and select **I already have a key** (**Update key** when you have one saved).
+2. In the wizard, open **Other options** and select **I already have a key**. Or open **Settings → Bank Provider** in the WonderMoney web app and select **I already have a key** (**Update key** when you have one saved).
 3. Paste the Application ID into **Application ID**, and the full contents of the `.pem` file into **Private key**. In the mobile app, **Choose the .pem file** fills in both.
 4. Select **Test & Save**. WonderMoney tests the credential against Enable Banking before storing it, so a mistyped ID, an incomplete key, a Sandbox application or one not yet activated is rejected straight away rather than failing later.
 

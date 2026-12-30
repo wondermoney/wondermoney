@@ -57,6 +57,45 @@ describe('auth recovery coordinator', () => {
     })
   })
 
+  it('shares one session check between requests that start together, and only those', async () => {
+    const { auth, coordinator } = createHarness()
+    const check = deferred<ReturnType<typeof sessionResult>>()
+    jest.mocked(auth.getSession).mockReturnValueOnce(check.promise)
+    const together = [coordinator.getTokenSnapshot(), coordinator.getTokenSnapshot(), coordinator.getTokenSnapshot()]
+    expect(auth.getSession).toHaveBeenCalledTimes(1)
+    check.resolve(sessionResult('token-a'))
+    for (const result of await Promise.all(together)) {
+      expect(result).toEqual({ status: 'available', snapshot: { accessToken: 'token-a', tokenGeneration: 0 } })
+    }
+    await coordinator.getTokenSnapshot()
+    expect(auth.getSession).toHaveBeenCalledTimes(2)
+  })
+
+  it('checks again after a failed shared check', async () => {
+    const { auth, coordinator } = createHarness()
+    jest.mocked(auth.getSession).mockRejectedValueOnce(new Error('offline'))
+    await expect(Promise.all([coordinator.getTokenSnapshot(), coordinator.getTokenSnapshot()]))
+      .resolves.toEqual([{ status: 'unavailable' }, { status: 'unavailable' }])
+    await expect(coordinator.getTokenSnapshot()).resolves.toMatchObject({ status: 'available' })
+  })
+
+  it('never answers a refused request from a check that started before the refusal', async () => {
+    const { auth, coordinator } = createHarness()
+    const initial = await coordinator.getTokenSnapshot()
+    if (initial.status !== 'available') throw new Error('test setup failed')
+    const older = deferred<ReturnType<typeof sessionResult>>()
+    jest.mocked(auth.getSession)
+      .mockReturnValueOnce(older.promise)
+      .mockResolvedValueOnce(sessionResult('token-new'))
+    const pending = coordinator.getTokenSnapshot()
+    await expect(coordinator.refreshAfterUnauthorized(initial.snapshot)).resolves.toMatchObject({
+      status: 'available', snapshot: { accessToken: 'token-new' },
+    })
+    older.resolve(sessionResult('token-new'))
+    await pending
+    expect(auth.refreshSession).not.toHaveBeenCalled()
+  })
+
   it('single-flights same-generation refresh and advances after same-token success', async () => {
     const { auth, coordinator } = createHarness()
     const initial = await coordinator.getTokenSnapshot()

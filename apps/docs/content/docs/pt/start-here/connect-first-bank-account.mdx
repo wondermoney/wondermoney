@@ -11,7 +11,7 @@ Num servidor próprio, quem o gere pode ter configurado uma aplicação Enable B
 
 A Enable Banking é separada da tua conta do WonderMoney. Inicias sessão no site dela e registas lá uma aplicação do fornecedor; é um registo único para acederes aos dados do teu próprio banco, não outra aplicação para instalar. Volta ao WonderMoney depois de criares e ativares a aplicação, cola o ID da aplicação e depois escolhe o teu banco aqui.
 
-Podes escolher **Adicionar uma conta manualmente** dentro da configuração (na aplicação móvel, em **Outras opções**), incluindo no primeiro arranque. Abre o formulário manual existente: adiciona um saldo e depois importa um extrato ou regista transações manualmente. Isto não ativa nem elimina a configuração bancária pendente. Volta a abrir **Ligar um banco** para continuares mais tarde; o certificado guardado mantém-se disponível até expirar ao fim de sete dias. Na web, o assistente recorda o passo; no telemóvel, um certificado pendente abre em **Colar o ID da aplicação**, com **Voltar** para rever a criação ou a ativação. Enquanto uma chave está à espera de ativação, o Início, na web e na aplicação móvel, mostra-o, com o dia em que expira, e **Continuar** abre a configuração onde a deixaste.
+Podes escolher **Adicionar uma conta manualmente** dentro da configuração (em **Outras opções**), incluindo no primeiro arranque. Abre o formulário manual existente: adiciona um saldo e depois importa um extrato ou regista transações manualmente. Isto não ativa nem elimina a configuração bancária pendente. Volta a abrir **Ligar um banco** para continuares mais tarde; o certificado guardado mantém-se disponível até expirar ao fim de sete dias. Na web, o assistente recorda o passo; no telemóvel, um certificado pendente abre em **Colar o ID da aplicação**, com **Voltar** para rever a criação ou a ativação. Enquanto uma chave está à espera de ativação, o Início, na web e na aplicação móvel, mostra-o, com o dia em que expira, e **Continuar** abre a configuração onde a deixaste.
 
 ## Antes de começar
 
@@ -124,7 +124,7 @@ Num servidor próprio que partilhe uma aplicação Enable Banking com o teu agre
 Se registaste a aplicação com **Generate in the browser and export private key**, a Enable Banking descarregou um ficheiro `.pem` com o nome do ID da aplicação. A Enable Banking mostra essa chave uma única vez: se perderes o ficheiro, cria um certificado no WonderMoney e regista uma nova aplicação.
 
 1. Ativa a aplicação [ligando a tua própria conta bancária](#passo-3-ativar-a-aplicação), se ainda não o fizeste.
-2. No passo 2 do assistente, seleciona **Já tenho uma chave**. Ou abre **Definições → Fornecedor bancário** na aplicação web do WonderMoney e seleciona **Já tenho uma chave** (**Atualizar chave**, se já tens uma guardada).
+2. No assistente, abre **Outras opções** e seleciona **Já tenho uma chave**. Ou abre **Definições → Fornecedor bancário** na aplicação web do WonderMoney e seleciona **Já tenho uma chave** (**Atualizar chave**, se já tens uma guardada).
 3. Cola o Application ID em **ID da aplicação**, e o conteúdo completo do ficheiro `.pem` em **Chave privada**. Na aplicação móvel, **Escolher o ficheiro .pem** preenche os dois.
 4. Seleciona **Testar e guardar**. O WonderMoney valida a credencial junto da Enable Banking antes de a guardar, por isso um identificador mal copiado, uma chave incompleta, uma aplicação Sandbox ou uma ainda não ativada são rejeitados de imediato em vez de falharem mais tarde.
 
