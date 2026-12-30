@@ -8,6 +8,8 @@ import { checkSpending } from './fixtures/spending.mjs'
 export const fixtureNames = Object.freeze(Object.keys(fixtures))
 
 export function checkFixtureWorker(fixture, worker) {
+  if (worker && fixtures[fixture]?.join === 'native')
+    throw Error('Native household invitations require the worker to stay off')
   if (worker && fixture === 'unavailable')
     throw Error('The synthetic bank fixture requires the worker to stay off')
   if (worker && ['offer', 'enrolled'].includes(fixtures[fixture]?.review))
@@ -33,6 +35,8 @@ export function warmupStorage({ fixture, storage }) {
 }
 
 export function fixtureRuntimeEnv(fixture, apiOrigin) {
+  // The acceptance notification explicitly skips the log driver.
+  if (fixtures[fixture]?.join === 'native') return { EMAIL_DRIVER: 'log' }
   // Only expose the local review UI. No session or bank keys are configured.
   if (fixture === 'unavailable') return { BANK_PROVIDERS: 'enable_banking' }
   const example = fixtures[fixture]?.example
@@ -101,8 +105,9 @@ export async function prepareFixture(fixture, { env, review, execute = apply }) 
     email: 'test-' + randomUUID() + '@wonder.money',
     password: randomBytes(24).toString('base64url'),
   }
-  await execute(local, { fixture, ownerEmail, account })
-  return { ...account, fixture }
+  const pending = plan.join === 'native' ? { inviteToken: randomBytes(32).toString('hex') } : {}
+  await execute(local, { fixture, ownerEmail, account, ...pending })
+  return { ...account, fixture, ...pending }
 }
 
 // Called only after Better Auth verifies the new session and the API callback
@@ -129,24 +134,35 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
     await read('/v1/admin/bank-sync/health')
     return state
   }
-  if (plan.join) {
+  if (plan.join === 'native') {
+    const { members, viewerAppuserKey } = await read('/v1/household')
+    const { accounts } = await read('/v1/account')
+    if (
+      !Array.isArray(accounts) ||
+      accounts.length !== 0 ||
+      members?.length !== 1 ||
+      members[0].appuserKey !== viewerAppuserKey ||
+      members[0].role !== 'owner'
+    )
+      throw Error('Expected the invitee to own an empty household alone')
+    return state
+  }
+  if (plan.join === 'web') {
     const guide = await read('/v1/household/join-guide')
     if (guide?.hasAccounts !== false || guide?.role !== 'viewer' || !/^[a-f0-9]{64}$/.test(guide.joinScope))
       throw Error('Expected the new accountless viewer membership')
-    if (plan.join === 'web') {
-      // The client removes this path-scoped cookie on first render. Re-create
-      // its handoff in the private storage file using this session's own scope.
-      state.cookies.push({
-        name: 'wm-joined',
-        value: guide.joinScope,
-        path: '/en/join',
-        domain: '127.0.0.1',
-        secure: false,
-        httpOnly: false,
-        sameSite: 'Lax',
-        expires: -1,
-      })
-    }
+    // The client removes this path-scoped cookie on first render. Re-create
+    // its handoff in the private storage file using this session's own scope.
+    state.cookies.push({
+      name: 'wm-joined',
+      value: guide.joinScope,
+      path: '/en/join',
+      domain: '127.0.0.1',
+      secure: false,
+      httpOnly: false,
+      sameSite: 'Lax',
+      expires: -1,
+    })
     return state
   }
 

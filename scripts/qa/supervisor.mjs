@@ -11,6 +11,7 @@ import { dir, release, save, socket } from './lease.mjs'
 import { seed } from './seed.mjs'
 import { allocateDevice, verifyDevice } from './devices.mjs'
 import { configureDevice, ensureApiRoutes } from './mobile.mjs'
+import { stageNativeInvite } from './native-join.mjs'
 
 let db, api, web, storage, timer, device
 const services = {}
@@ -107,7 +108,20 @@ const server = createServer((client) => {
         if (phase === 'ready') await verifyDatabase(db)
       } else {
         if (phase !== 'ready') throw Error('Environment is ' + phase)
-        if (action === 'reset') {
+        if (action === 'invite') {
+          if (device?.owner !== db.owner) throw Error('Missing device for the current QA lease')
+          phase = 'staging'
+          operation = (async () => {
+            await verifyDatabase(db)
+            await stageNativeInvite(device, launchOptions.account, api.port)
+          })()
+          try {
+            await operation
+            arm()
+          } finally {
+            if (!stopping) phase = 'ready'
+          }
+        } else if (action === 'reset') {
           operation = reset()
           try {
             await operation
@@ -119,6 +133,8 @@ const server = createServer((client) => {
           await shutdown()
           phase = 'stopped'
         } else if (action === 'keep') {
+          if (launchOptions.account?.inviteToken)
+            throw Error('Run pnpm wm env invite and join on the leased device before capture')
           if (device?.platform === 'android') repaired = await ensureApiRoutes(device, api.port)
           if (phase !== 'ready') throw Error('Environment is ' + phase)
           arm()

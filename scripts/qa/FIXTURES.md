@@ -35,7 +35,8 @@ between stacks. Keep passwords, cookies, device sessions and evidence outside Gi
 | `example` | Fresh accountless visitor at onboarding for `example-tour` on web. |
 | `example-home` | Setup and tips complete, no accounts, ready for `native-examples` from Home. |
 | `startdesk`, `startphone`, `startios`, `startandroid` | Fresh profiles at first setup. For native manual entry, navigate to the manual account form first. |
-| `joindesk`, `joinphone`, `joinios`, `joinandroid` | A new viewer has joined a new accountless household. Web receives the one-use guide cookie for `/en/join` from its own authenticated join scope. On native, the guide still needs to be open after an in-app acceptance. |
+| `joindesk`, `joinphone` | A new viewer has joined a new accountless household. Web receives the one-use guide cookie for `/en/join` from its own authenticated join scope. |
+| `joinios`, `joinandroid` | An isolated user with an empty household and a pending viewer invitation to another accountless household. [Accept on the device](DEVICES.md#native-household-join) before capture. |
 | `wizarddesk`, `wizardphone` | Setup complete, first-save tips enabled. No accounts, portfolios or budgets. |
 
 Only `example` and `example-home` enable the demo switch on their private loopback API.
@@ -43,10 +44,11 @@ This also exposes the local demo sign-in route. Stay signed in as the generated 
 The runner verifies the accountless household and the read-only example through
 `GET /v1/example`. Neither journey requires the demo account’s password.
 
-For role and join flows, the fixture writes the accepted membership directly.
-It never sends an invitation. The supervisor checks the signed-in member’s
-role and account access or validates the accountless join guide. These journeys
-do not test invitation delivery or submission.
+For role and web join flows, the fixture writes the accepted membership
+directly. The supervisor checks the signed-in member’s role and account
+access or validates the accountless join guide. Native join starts before
+acceptance and checks that the invitee is the sole owner of an empty
+household. The app validates and accepts the invite. No fixture sends email.
 
 For the wizard flows, use one profile at a time. Run `create-account` before
 `first-expense`, and `create-portfolio` before `first-investment`. Keep the
