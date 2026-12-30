@@ -1,5 +1,5 @@
 /**
- * Keep every transactional email's copy in en, pt, es, it and fr with the same shape.
+ * Keep every transactional email's copy in every email language with the same shape.
  *
  * Each template keeps its copy in a table beside the component, one entry per
  * language. Nothing connects those tables, so a language can be added to the
@@ -9,7 +9,7 @@
  *
  * Every template must carry copy in every language of `EMAIL_LANGUAGES`. A missing
  * language fails the check, so a template cannot ship English to a Spanish,
- * Italian or French account by omission.
+ * Italian, French or German account by omission.
  *
  * Portuguese copy addresses the reader as "tu" ("Recebes este email…"), never
  * as "você" or in the formal third person (CONTRIBUTING.md has the rule), so
@@ -24,6 +24,10 @@
  * French copy uses "vous", without a gender and with French typography
  * (CONTRIBUTING.md), so the fr entries fail on "tu", on "prêt(e)" and "prêt·e",
  * on a straight apostrophe and on a missing narrow no-break space.
+ *
+ * German copy uses "Sie", without a gender and with German typography, so the de
+ * entries fail on "du", on "Nutzer:in" and "Nutzer/in", on "Bitte", on a straight or
+ * English quotation mark, on a dash between clauses and on a missing no-break space.
  *
  *   tsx scripts/check-copy-parity.ts
  */
@@ -97,8 +101,19 @@ const FRENCH_RULES: ReadonlyArray<[RegExp, string]> = [
   [/(?<!\p{L})emails?(?!\p{L})/iu, 'writes "email"; use "e-mail"'],
 ];
 
+const GERMAN_RULES: ReadonlyArray<[RegExp, string]> = [
+  [/(?<!\p{L})(?:du|dich|dir|dein(?:e[mnrs]?)?|euch|euer|eure[mnrs]?)(?!\p{L})/iu, 'addresses the reader as "du"; use "Sie"'],
+  [/\p{L}(?:[:*_·]|\/-?|\()in(?:nen)?(?!\p{L})|\p{Ll}In(?:nen)?(?!\p{L})/u, "writes both genders; reword it so nothing names the reader's"],
+  [/(?<!\p{L})bitte(?!\p{L})/iu, 'says "Bitte"; leave it out'],
+  [/['"”]/u, "has a straight or English quotation mark; use „…“, and ’ for an apostrophe"],
+  [/ [–—-] /u, "has a dash between clauses; use a comma, a colon or a new sentence"],
+  [/[^\u00a0][%€]|z\.[^\u00a0]?B\./u, "lacks the no-break space (U+00A0) before % or €, or inside z. B."],
+  [/(?<![\p{L}-])(?:email|mails?(?!\p{L}))/iu, 'writes "Email" or "Mail"; use "E-Mail"'],
+  [/\u00ad/u, "has a soft hyphen"],
+];
+
 /** What a copy entry says: a string as it is, a function's string literals with each `${…}` as a letter. */
-function frenchLiterals(text: string, isFunction: boolean): string[] {
+function copyLiterals(text: string, isFunction: boolean): string[] {
   if (!isFunction) return [text];
   const flat = text.replace(/\$\{[^{}]*\}/gu, "X");
   return [...flat.matchAll(/`([^`]*)`|"((?:[^"\\]|\\.)*)"/gu)].map((match) => match[1] ?? match[2] ?? "");
@@ -229,7 +244,13 @@ for (const { file, copy } of templates) {
 
   for (const [path, text, isFunction] of copyText(copy.fr, "fr")) {
     for (const [pattern, problem] of FRENCH_RULES) {
-      if (frenchLiterals(text, isFunction).some((literal) => pattern.test(literal))) failures.push(`${file}: ${path} ${problem} (CONTRIBUTING.md).`);
+      if (copyLiterals(text, isFunction).some((literal) => pattern.test(literal))) failures.push(`${file}: ${path} ${problem} (CONTRIBUTING.md).`);
+    }
+  }
+
+  for (const [path, text, isFunction] of copyText(copy.de, "de")) {
+    for (const [pattern, problem] of GERMAN_RULES) {
+      if (copyLiterals(text, isFunction).some((literal) => pattern.test(literal))) failures.push(`${file}: ${path} ${problem} (CONTRIBUTING.md).`);
     }
   }
 

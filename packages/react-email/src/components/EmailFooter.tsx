@@ -47,14 +47,20 @@ export const FOOTER_COPY = {
   es: { settings: "Configuración", notificationSettings: "Ajustes de notificaciones", privacy: "Privacidad" },
   it: { settings: "Impostazioni", notificationSettings: "Impostazioni delle notifiche", privacy: "Privacy" },
   fr: { settings: "Réglages", notificationSettings: "Réglages des notifications", privacy: "Confidentialité" },
+  de: { settings: "Einstellungen", notificationSettings: "Benachrichtigungseinstellungen", privacy: "Datenschutz" },
 } as const satisfies Record<TransactionalEmailLanguage, Record<string, string>>;
 
+const IN_ENGLISH: Partial<Record<TransactionalEmailLanguage, string>> = { de: "auf Englisch", fr: "en anglais" };
+
 /**
- * The privacy policy exists in English, Portuguese and Spanish. A French reader sent to the English
- * page (`/en/`) is told so; any other address may well be in French.
+ * The privacy policy exists in English, Portuguese and Spanish. A French or German reader sent to
+ * the English page (`/en/`) is told so; any other address may well be in their language.
  */
-const privacyLabel = (language: TransactionalEmailLanguage, url: string) =>
-  language === "fr" && new URL(url).pathname.split("/").includes("en") ? `${FOOTER_COPY.fr.privacy} (en anglais)` : FOOTER_COPY[language].privacy;
+const privacyLabel = (language: TransactionalEmailLanguage, url: string) => {
+  const inEnglish = IN_ENGLISH[language];
+  const { privacy } = FOOTER_COPY[language];
+  return inEnglish && new URL(url).pathname.split("/").includes("en") ? `${privacy} (${inEnglish})` : privacy;
+};
 
 const TEXT = "m-0 font-sans text-[11px] leading-[18px] text-[#6b7280]";
 const LINK = "text-[#6b7280] underline";

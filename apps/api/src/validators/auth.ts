@@ -55,6 +55,7 @@ export const authCallbackRequestSchema = z.object({
 });
 
 const EMAIL_LANGUAGE_BY_ROUTE_LOCALE: Readonly<Record<CopyLocale, SupportedLanguages>> = {
+  de: SupportedLanguages.DE,
   en: SupportedLanguages.EN,
   es: SupportedLanguages.ES,
   fr: SupportedLanguages.FR,
