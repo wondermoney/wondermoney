@@ -4,7 +4,10 @@ steps:
   - on: app
     open: /en/accounts/42
     do:
-      - wait: { for: { id: atlas-review-payments } }
+      - wait: { for: { id: atlas-review-payments }, timeout: 30000 }
+      # Let the forecast draw before bringing the warning above the phone navigation.
+      - wait: { ms: 3500 }
+      - scroll: { to: { id: atlas-review-payments } }
     screen: forecast-shortfall
     landmarks: [Review payments]
   - on: app
