@@ -57,8 +57,8 @@ export const COPY = {
     preview: "Die Spaltenüberschriften gehören in die erste Zeile.",
     body: "Exportieren Sie bei Ihrer Bank oder Ihrem Broker eine CSV-Datei mit den Spaltenüberschriften in der ersten Zeile. Falls auf der Startseite noch ein Import zu prüfen ist, wählen Sie dort „Import fortsetzen“.",
     cta: "Startseite öffnen",
-    footer: "Diese Adresse hat E-Mails zu unvollständigen Synchronisierungen abonniert. Unten können Sie sie abbestellen.",
-    unsubscribe: "E-Mails zu unvollständigen Synchronisierungen abbestellen",
+    footer: "Sie erhalten diese E-Mail, weil „Hilfe bei Import und Synchronisierung“ für diese Adresse eingeschaltet ist. Unten können Sie das abbestellen.",
+    unsubscribe: "Hilfe bei Import und Synchronisierung abbestellen",
   },
 };
 

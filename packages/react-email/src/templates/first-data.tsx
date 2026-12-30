@@ -202,7 +202,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
       nextStep: "Gehen Sie als Nächstes die Transaktionen durch und korrigieren Sie Kategorien, die nicht stimmen: Ihre Berichte und Budgets richten sich danach.",
     },
     portfolios: {
-      subject: "Ihre ersten Investment-Transaktionen sind da",
+      subject: "Die ersten Transaktionen in Ihrem Portfolio sind da",
       preheader: "Sehen Sie nach, was angekommen ist und ob etwas fehlt.",
       arrived: ({ brand, places, since, transactions, written }) =>
         germanArrival(brand, transactions, written, count(places, "Portfolio", "Portfolios"), since),

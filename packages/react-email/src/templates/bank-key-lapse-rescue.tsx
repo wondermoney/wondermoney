@@ -199,7 +199,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     },
     importStatement: {
       label: "Kontoauszug importieren",
-      detail: "Laden Sie bei Ihrer Bank einen Kontoauszug als CSV-Datei herunter und importieren Sie ihn in Ihr Konto.",
+      detail: "Laden Sie bei Ihrer Bank einen Kontoauszug als CSV-Datei herunter und importieren Sie ihn anschließend.",
     },
     freshKey: {
       label: "Neuen Enable-Banking-Schlüssel erstellen",

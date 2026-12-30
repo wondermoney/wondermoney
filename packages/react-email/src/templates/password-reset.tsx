@@ -68,7 +68,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     footer: (brand) => `Vous recevez cet e-mail car une réinitialisation du mot de passe a été demandée pour votre compte ${brand}.`,
   },
   de: {
-    subject: (brand) => `Ihr ${brand}-Passwort zurücksetzen`,
+    subject: (brand) => `Setzen Sie Ihr ${brand}-Passwort zurück`,
     preheader: "Wählen Sie mit dem Link in dieser E-Mail ein neues Passwort.",
     heading: "Passwort zurücksetzen",
     intro: (brand) => `Wir haben eine Anfrage erhalten, das Passwort Ihres ${brand}-Kontos zurückzusetzen. Wählen Sie mit der Schaltfläche unten ein neues.`,

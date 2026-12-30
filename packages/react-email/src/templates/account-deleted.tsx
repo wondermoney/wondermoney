@@ -87,7 +87,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     preheader: "Wie von Ihnen gewünscht. Das passiert jetzt mit Ihren Daten.",
     heading: "Ihr Konto wurde gelöscht",
     deleted: (brand) => `Wir haben Ihr ${brand}-Konto wie gewünscht gelöscht. Das lässt sich nicht rückgängig machen.`,
-    now: "Ihre Anmeldedaten (E-Mail-Adresse, Passwort, Passkeys und Zwei-Faktor-Authentifizierung) haben wir sofort gelöscht. Außerdem haben wir Ihren Namen, Ihre E-Mail-Adresse und Ihre Telefonnummer aus Ihrem Profil entfernt, Ihre Banken getrennt und Ihre Benachrichtigungen ausgeschaltet.",
+    now: "Ihre Anmeldedaten (E-Mail-Adresse, Passwort, Passkeys und Zwei-Faktor-Authentifizierung) haben wir sofort gelöscht. Außerdem haben wir Ihren Namen, Ihre E-Mail-Adresse und Ihre Telefonnummer aus Ihrem Profil entfernt, Ihre Bankanbindungen getrennt und Ihre Benachrichtigungen ausgeschaltet.",
     household: "Falls Ihnen ein Haushalt gehörte, wurde er mit Ihrem Konto geschlossen, und die anderen Mitglieder haben keinen Zugriff mehr. Falls Sie Mitglied in einem anderen Haushalt waren, bleiben die Konten und Transaktionen, die Sie hinzugefügt haben, dort erhalten, aber ohne Ihren Namen und Ihre E-Mail-Adresse.",
     later: "In 30 Tagen löschen wir auch den Rest endgültig: alles aus einem geschlossenen Haushalt (Konten, Transaktionen, Budgets, Ziele, Portfolios und deren Anhänge) und den anonymisierten Datensatz Ihres Kontos. Dieser Datensatz bleibt nur bestehen, wenn ein Haushalt, in dem Sie Mitglied waren, ihn mit den von Ihnen hinzugefügten Transaktionen behält.",
     reply: "Haben Sie Fragen zu Ihren Daten? Antworten Sie auf diese E-Mail, wir helfen Ihnen gern.",

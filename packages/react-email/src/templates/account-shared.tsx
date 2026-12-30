@@ -88,7 +88,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     heading: ({ member, account }) => `${member} sieht jetzt „${account}“`,
     body: [
       ({ member, account, brand }) => `${member} hat dasselbe Bankkonto mit ${brand} verbunden und nutzt nun Ihr Konto, statt eine zweite Kopie anzulegen. Dieses Mitglied kann deshalb „${account}“, den Saldo und die Transaktionen ansehen.`,
-      () => "Ändern kann es dort nichts. Sie bestimmen, wer dieses Konto sieht: Öffnen Sie die Freigabe des Kontos, um auch das Bearbeiten zu erlauben oder das Konto wieder zu verbergen.",
+      () => "Bearbeiten kann dieses Mitglied das Konto nicht. Sie bestimmen, wer dieses Konto sieht: Öffnen Sie die Freigabe des Kontos, um auch das Bearbeiten zu erlauben oder das Konto wieder zu verbergen.",
     ],
     cta: "Prüfen, wer dieses Konto sieht",
     someMember: "Ein Haushaltsmitglied",

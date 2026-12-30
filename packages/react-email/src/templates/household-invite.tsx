@@ -77,12 +77,12 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     subject: (inviter, brand) => `${inviter} lädt Sie in einen ${brand}-Haushalt ein`,
     preheader: (inviter) => `${inviter} möchte die Finanzen gemeinsam mit Ihnen verwalten.`,
     heading: "Sie wurden in einen Haushalt eingeladen",
-    intro: (inviter, brand) => `${inviter} lädt Sie in einen Haushalt in ${brand} ein, um Konten, Budgets und Ziele mit Ihnen zu teilen.`,
+    intro: (inviter, brand) => `${inviter} lädt Sie in einen ${brand}-Haushalt ein, um Konten, Budgets und Ziele mit Ihnen zu teilen.`,
     cta: "Einladung annehmen",
     linkNote: "Falls die Schaltfläche nicht funktioniert, kopieren Sie diesen Link in Ihren Browser:",
     expiry: (days) => `Dieser Link läuft in ${days} Tagen ab.`,
     ignoreNote: "Falls Sie keine Einladung erwarten, können Sie diese E-Mail ignorieren.",
-    footer: (brand) => `Sie erhalten diese E-Mail, weil jemand diese Adresse in einen Haushalt in ${brand} eingeladen hat.`,
+    footer: (brand) => `Sie erhalten diese E-Mail, weil jemand diese Adresse in einen ${brand}-Haushalt eingeladen hat.`,
   },
 };
 

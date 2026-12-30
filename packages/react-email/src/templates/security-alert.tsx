@@ -328,9 +328,9 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     events: {
       new_sign_in: {
         subject: (brand) => `Neue Anmeldung bei Ihrem ${brand}-Konto`,
-        preheader: "Das Gerät oder der Browser wurde zuletzt nicht für Ihr Konto verwendet.",
-        heading: "Neue Anmeldung bei Ihrem Konto",
-        intro: (brand) => `Bei Ihrem ${brand}-Konto gab es gerade eine neue Anmeldung. Das Gerät oder der Browser wurde zuletzt nicht für Ihr Konto verwendet.`,
+        preheader: "Das Gerät oder der Browser wurde dafür in letzter Zeit nicht verwendet.",
+        heading: "Neue Anmeldung",
+        intro: (brand) => `Bei Ihrem ${brand}-Konto gab es gerade eine neue Anmeldung. Das Gerät oder der Browser wurde dafür in letzter Zeit nicht verwendet.`,
       },
       password_changed: {
         subject: (brand) => `Ihr ${brand}-Passwort wurde geändert`,
@@ -341,7 +341,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
       password_set: {
         subject: (brand) => `Ihrem ${brand}-Konto wurde ein Passwort hinzugefügt`,
         preheader: "Die Anmeldung ist jetzt auch mit einem Passwort möglich.",
-        heading: "Ihrem Konto wurde ein Passwort hinzugefügt",
+        heading: "Ein Passwort wurde hinzugefügt",
         intro: (brand) => `Ihr ${brand}-Konto hat jetzt ein Passwort. Die Anmeldung ist damit auch mit Ihrer E-Mail-Adresse und diesem Passwort möglich.`,
       },
       two_factor_enabled: {
@@ -359,13 +359,13 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
       passkey_added: {
         subject: (brand) => `Ihrem ${brand}-Konto wurde ein Passkey hinzugefügt`,
         preheader: "Die Anmeldung ist jetzt auch damit möglich.",
-        heading: "Ihrem Konto wurde ein Passkey hinzugefügt",
+        heading: "Ein Passkey wurde hinzugefügt",
         intro: (brand) => `Ihrem ${brand}-Konto wurde ein neuer Passkey hinzugefügt. Die Anmeldung ist jetzt auch damit möglich.`,
       },
       passkey_removed: {
         subject: (brand) => `Ein Passkey wurde aus Ihrem ${brand}-Konto entfernt`,
         preheader: "Die Anmeldung ist damit nicht mehr möglich.",
-        heading: "Ein Passkey wurde aus Ihrem Konto entfernt",
+        heading: "Ein Passkey wurde entfernt",
         intro: (brand) => `Ein Passkey wurde aus Ihrem ${brand}-Konto entfernt. Die Anmeldung ist damit nicht mehr möglich.`,
       },
     },

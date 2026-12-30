@@ -48,7 +48,7 @@ export const COPY = {
     footer: "Vous recevez cet e-mail car les conseils de prise en main sont activés.",
   },
   de: {
-    subject: "Zwei Minuten für Ihren Monat",
+    subject: "Ein kurzer Blick auf Ihren Monat",
     preheader: "Die Startseite zeigt Ihren Monat bis heute.",
     heading: "Wie läuft Ihr Monat?",
     body: "Sehen Sie sich Ihren Monat auf der Startseite an. Falls eine Transaktion fehlt, wählen Sie das Konto aus, um sie hinzuzufügen.",

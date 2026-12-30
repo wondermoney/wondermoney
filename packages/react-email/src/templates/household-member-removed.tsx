@@ -76,7 +76,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     signedOut: "Sie wurden auf allen Ihren Geräten abgemeldet.",
     body: [
       () => "Die Konten und Transaktionen, die Sie hinzugefügt haben, bleiben im Haushalt. Ihre Bankanbindungen dort wurden getrennt.",
-      (brand) => `Ihr ${brand}-Konto gehört weiterhin Ihnen. Wenn Sie sich wieder anmelden, haben Sie einen eigenen Haushalt.`,
+      (brand) => `Ihr ${brand}-Konto bleibt bestehen. Wenn Sie sich wieder anmelden, haben Sie einen eigenen Haushalt.`,
     ],
     footer: (brand) => `Sie erhalten diese E-Mail, weil Sie aus einem Haushalt in ${brand} entfernt wurden.`,
   },

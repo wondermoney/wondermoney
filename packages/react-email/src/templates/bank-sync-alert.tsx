@@ -322,11 +322,11 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   de: {
     kinds: {
       access_ended: {
-        subject: (bank, brand) => `${brand} hat keinen Zugriff mehr auf ${bank}`,
+        subject: (bank, brand) => `${brand} kann Ihre Konten bei ${bank} nicht mehr abrufen`,
         preheader: (_bank, date) => `Die Einwilligung ist am ${date} abgelaufen. Verbinden Sie die Bank neu, damit Ihre Konten aktuell bleiben.`,
         heading: "Verbinden Sie Ihre Bank neu",
         intro: (bank, brand, date) =>
-          `Die Einwilligung, mit der ${brand} Ihre Konten bei ${bank} abrufen durfte, ist am ${date} abgelaufen. Neue Transaktionen und Salden kommen deshalb nicht mehr an. Verbinden Sie die Bank neu, damit Ihre Konten aktuell bleiben. Konten und Verlauf bleiben erhalten.`,
+          `Die Einwilligung, mit der ${brand} Ihre Konten bei ${bank} abrufen durfte, ist am ${date} abgelaufen. Neue Transaktionen und Salden werden deshalb nicht mehr abgerufen. Verbinden Sie die Bank neu, damit Ihre Konten aktuell bleiben. Konten und Verlauf bleiben erhalten.`,
       },
       consent_expiring_7d: {
         subject: (bank, _brand, date) => `Ihre Einwilligung für ${bank} läuft am ${date} ab`,
@@ -343,7 +343,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
           `Ihre Einwilligung für ${bank} läuft am ${date} ab. Verbinden Sie die Bank jetzt neu, damit neue Transaktionen und Salden weiter synchronisiert werden. Konten und Verlauf bleiben erhalten.`,
       },
       consent_revoked: {
-        subject: (bank, brand) => `${bank} teilt keine Daten mehr mit ${brand}`,
+        subject: (bank, brand) => `${bank} übermittelt keine Daten mehr an ${brand}`,
         preheader: (bank) => `${bank} hat die Verbindung vorzeitig beendet. Verbinden Sie die Bank neu, um die Synchronisierung fortzusetzen.`,
         heading: "Ihre Bank hat die Verbindung beendet",
         intro: (bank, brand) =>
@@ -369,12 +369,12 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
       preheader: (bank, date) => `${bank} antwortet seit dem ${date} nicht. Falls das so bleibt, kann es helfen, die Bank neu zu verbinden.`,
       heading: "Ihre Bank antwortet nicht",
       intro: (bank, _brand, date) =>
-        `Wir konnten Ihre Konten bei ${bank} seit dem ${date} nicht aktualisieren, weil die Bank nicht antwortet. Meist liegt das an der Bank und löst sich von selbst. Wir versuchen es weiter. Falls das Problem bestehen bleibt, kann es helfen, die Bank neu zu verbinden.`,
+        `Wir konnten Ihre Konten bei ${bank} seit dem ${date} nicht aktualisieren, weil die Bank nicht antwortet. Meist liegt das an der Bank und gibt sich von selbst. Wir versuchen es weiter. Falls das Problem bestehen bleibt, kann es helfen, die Bank neu zu verbinden.`,
     },
     cta: "Bank neu verbinden",
-    ctaAtProvider: "Anbieter der Bankanbindung öffnen",
+    ctaAtProvider: "Einstellungen der Bankanbindung",
     reconnectAtProvider: { lead: "Neuen Schlüssel hinzugefügt?", link: "Banken neu verbinden" },
-    unsubscribe: "Warnungen zur Bankanbindung abbestellen",
+    unsubscribe: "Warnungen zu Bankanbindungen abbestellen",
     footer: (brand) => `Sie erhalten diese E-Mail, weil eine Bank mit Ihrem ${brand}-Konto verbunden ist.`,
   },
 };

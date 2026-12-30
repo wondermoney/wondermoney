@@ -124,7 +124,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     preheader: "Drei Wege für den Einstieg. Wählen Sie, was Ihnen am besten passt.",
     heading: "Es fehlt nur noch Ihr erstes Konto",
     intro: (brand) => `Fügen Sie Ihr erstes Konto zu ${brand} hinzu, um Ihre Einnahmen und Ausgaben zu sehen. Falls Sie mit einem Rechner oder Ratgeber begonnen haben, können Sie Ihren Plan mit den Ausgaben eines Monats vergleichen.`,
-    connect: { label: "Bank verbinden", detail: "Neue Transaktionen kommen jeden Tag automatisch an." },
+    connect: { label: "Bank verbinden", detail: "Neue Transaktionen werden jeden Tag automatisch abgerufen." },
     import: { label: "Kontoauszug importieren", detail: "Eine CSV- oder PDF-Datei von der Website Ihrer Bank." },
     manual: { label: "Konto manuell hinzufügen", detail: "Für Bargeld oder eine Bank, die noch nicht unterstützt wird." },
     free: (brand) => `${brand} ist kostenlos, ohne Werbung und ohne Bezahlversion, und entsteht mit dem Feedback der Menschen, die es nutzen.`,

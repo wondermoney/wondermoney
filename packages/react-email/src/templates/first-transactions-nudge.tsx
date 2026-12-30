@@ -117,7 +117,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     preheader: "Ihr Konto ist schon ausgewählt. Eine Bankanbindung ist nicht nötig.",
     heading: "Wofür haben Sie zuletzt bezahlt?",
     intro: (brand) => `Fügen Sie dem Konto, das Sie in ${brand} erstellt haben, eine aktuelle Ausgabe hinzu. Geben Sie den Betrag ein, prüfen Sie das Datum und speichern Sie.`,
-    import: { label: "Kontoauszug importieren", detail: "Mit einer CSV- oder PDF-Datei von der Website Ihrer Bank kommen viele auf einmal an." },
+    import: { label: "Kontoauszug importieren", detail: "Mit einer CSV- oder PDF-Datei von der Website Ihrer Bank fügen Sie viele Transaktionen auf einmal hinzu." },
     add: { label: "Transaktion hinzufügen", detail: "In wenigen Sekunden von Hand eingegeben." },
     reply: "Kommen Sie nicht weiter, oder fehlt Ihnen etwas? Antworten Sie auf diese E-Mail: Wir lesen jede Nachricht.",
     cta: "Erste Transaktion hinzufügen",

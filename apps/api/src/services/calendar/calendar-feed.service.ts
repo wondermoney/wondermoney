@@ -28,7 +28,7 @@ interface CalendarText {
 
 export const CALENDAR_TEXT: Readonly<Record<CalendarLocale, CalendarText>> = {
   de: {
-    calendarDescription: 'Ihre anstehenden Rechnungen, in WonderMoney erfasst',
+    calendarDescription: 'Anstehende Rechnungen aus WonderMoney',
     calendarName: 'Rechnungen (WonderMoney)',
     recurringPayment: 'Wiederkehrende Zahlung',
   },

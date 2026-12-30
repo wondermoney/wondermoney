@@ -53,7 +53,7 @@ const COPY: Record<
   de: {
     budgetNear: 'Einige Kategorien haben das geplante Budget fast erreicht.',
     budgetOver: 'Einige Kategorien haben das geplante Budget überschritten.',
-    categoriesExplain: (names, plural, direction) => `Der größte Teil ${direction === 'increase' ? 'des Anstiegs' : 'des Rückgangs'} entfällt auf ${plural ? 'die Kategorien' : 'die Kategorie'} ${names}.`,
+    categoriesExplain: (names, plural, direction) => `Die ${direction === 'increase' ? 'höheren' : 'niedrigeren'} Ausgaben gehen vor allem auf ${plural ? 'die Kategorien' : 'die Kategorie'} ${names} zurück.`,
     categoryName: (label) => `„${label}“`,
     conjunction: ' und ',
     incomeDown: (delta) => `Ihre Einnahmen lagen ${delta} unter dem üblichen Niveau.`,

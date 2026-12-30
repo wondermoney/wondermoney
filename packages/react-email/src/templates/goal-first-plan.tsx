@@ -137,13 +137,13 @@ export const COPY: Record<TransactionalEmailLanguage, PlanCopy & { footer: strin
   },
   de: {
     budget: {
-      heading: "Erstellen Sie ein Budget aus Ihren Ausgaben",
+      heading: "Erstellen Sie ein Budget anhand Ihrer Ausgaben",
       body: "Beginnen Sie mit einer Kategorie, die Sie oft verwenden. Beim Einrichten können Sie Vorschläge ansehen, sobald genug Ausgaben vorliegen.",
       cta: "Budget erstellen",
     },
     card: {
       heading: "Behalten Sie Ihre Kreditkarte im Blick",
-      body: "Fügen Sie Ihre Karte als Konto hinzu und legen Sie Abrechnungs- und Zahlungstag fest. Dann sehen Sie, wann die nächste Zahlung fällig ist.",
+      body: "Fügen Sie Ihre Karte als Konto hinzu und legen Sie Abrechnungstag und Fälligkeit fest. Dann sehen Sie, wann die nächste Zahlung fällig ist.",
       cta: "Kreditkarte hinzufügen",
     },
     goal: {

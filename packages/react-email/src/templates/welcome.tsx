@@ -132,12 +132,12 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     heading: (brand) => `Willkommen bei ${brand}`,
     intro: "Alles ist bereit. Fügen Sie jetzt Ihr erstes Konto hinzu, so wie es Ihnen am besten passt:",
     steps: [
-      { label: "Bank verbinden", detail: "Neue Transaktionen kommen jeden Tag automatisch an." },
+      { label: "Bank verbinden", detail: "Neue Transaktionen werden jeden Tag automatisch abgerufen." },
       { label: "Kontoauszug importieren", detail: "Eine CSV- oder PDF-Datei von der Website Ihrer Bank." },
       { label: "Konto manuell hinzufügen", detail: "Für Bargeld oder eine Bank, die noch nicht unterstützt wird." },
     ],
     openSource: (brand) => `${brand} ist kostenlos und Open Source: keine Werbung, keine Bezahlversion, und Ihre Daten werden nie verkauft.`,
-    inbox: "Wir überfüllen Ihren Posteingang nicht. Sie erhalten nur E-Mails zu Ihren eigenen Finanzen, etwa Budgetwarnungen und Ihren Wochenrückblick, und können jede davon in den Einstellungen abbestellen.",
+    inbox: "Wir überhäufen Sie nicht mit E-Mails. Wir schreiben Ihnen nur zu Ihren eigenen Finanzen, etwa mit Budgetwarnungen und Ihrem Wochenrückblick. Jede dieser E-Mails können Sie in den Einstellungen abbestellen.",
     reply: (brand) => `${brand} entsteht gemeinsam mit den Menschen, die es nutzen. Antworten Sie auf diese E-Mail, wenn Ihnen ein Fehler auffällt, Sie eine Idee haben oder etwas unklar ist. Wir lesen jede Nachricht, und so wird die App besser.`,
     cta: "Erstes Konto hinzufügen",
     joined: {

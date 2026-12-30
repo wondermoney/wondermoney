@@ -264,7 +264,7 @@ end. Nouns have their article, and their plural after a comma where it is not ob
 | setup token | das Einrichtungs-Token | |
 | revoke (a token, an invitation) | widerrufen | |
 | tips to get started (emails) | Tipps für den Einstieg | |
-| account recovery emails | E-Mails zu unvollständigen Synchronisierungen | |
+| account recovery emails | Hilfe bei Import und Synchronisierung | one email after an unfinished first import or an incomplete first sync |
 | calendar feed | der Kalender-Feed | |
 | export | der Export, exportieren | |
 | AI, assistant | die KI, der Assistent | |

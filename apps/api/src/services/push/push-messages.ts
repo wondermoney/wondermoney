@@ -77,7 +77,7 @@ const COPY: Record<PushLanguage, Copy> = {
         [BankSyncAlertEventType.CONSENT_EXPIRING_1D]: 'Eine Bankanbindung läuft morgen ab. Erneuern Sie Ihre Einwilligung, damit die Synchronisierung weiterläuft.',
         [BankSyncAlertEventType.CONSENT_EXPIRING_7D]: 'Eine Bankanbindung läuft in 7 Tagen ab. Erneuern Sie Ihre Einwilligung, damit die Synchronisierung weiterläuft.',
         [BankSyncAlertEventType.CONSENT_REVOKED]: 'Eine Bank hat die Verbindung beendet. Verbinden Sie die Bank neu, damit die Synchronisierung weiterläuft.',
-        [BankSyncAlertEventType.SYNC_FAILING]: 'Eine Bankanbindung wird nicht mehr synchronisiert. Öffnen Sie die App, um sie zu prüfen.',
+        [BankSyncAlertEventType.SYNC_FAILING]: 'Eine Bankanbindung wird nicht mehr synchronisiert. Prüfen Sie die Verbindung in der App.',
       },
       title: 'Bankanbindung',
     },

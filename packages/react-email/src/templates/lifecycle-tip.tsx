@@ -85,11 +85,11 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     activationImport: "Öffnen Sie „Konten“, um eine Bank zu verbinden, einen Kontoauszug zu importieren oder ein Konto manuell hinzuzufügen.",
     activation_last_reminder: ["Einen Kauf von Hand erfassen", "Um einen Kauf ohne Bankanbindung zu erfassen, öffnen Sie ein Konto und fügen Sie eine Transaktion von Hand hinzu."],
     first_data: ["So prüfen Sie Ihre Transaktionen", "Öffnen Sie ein Konto oder Portfolio und vergleichen Sie die Transaktionen mit Ihrem Kontoauszug. Achten Sie auf das Datum und auf fehlende Einträge."],
-    goal_first_plan: ["Planen Sie Ihre Ausgaben", "Beginnen Sie mit einer Kategorie, die Sie oft verwenden. Öffnen Sie auf der Startseite die Schritte zur Einrichtung, um ein Budget zu erstellen."],
+    goal_first_plan: ["Planen Sie Ihre Ausgaben", "Beginnen Sie mit einer Kategorie, die Sie oft verwenden. Öffnen Sie auf der Startseite „Einrichtung abschließen“, um ein Budget zu erstellen."],
     while_away: ["Ausgaben nach Kategorie prüfen", "Öffnen Sie die Liste der Transaktionen und prüfen Sie die Kategorien. Wenn Sie eine Kategorie ändern, werden Ihre Ausgabenberichte aktualisiert."],
     import_reminder: ["So importieren Sie einen Kontoauszug", "Laden Sie einen Kontoauszug bei Ihrer Bank herunter, öffnen Sie „Konten“ und wählen Sie das Konto für den Import aus."],
     cta: "App öffnen",
-    footer: "Diese Adresse hat diese E-Mails abonniert. Unten können Sie sie abbestellen.",
+    footer: "Sie erhalten diese E-Mail, weil solche Tipps für diese Adresse eingeschaltet sind. Unten können Sie das ändern.",
   },
 };
 
