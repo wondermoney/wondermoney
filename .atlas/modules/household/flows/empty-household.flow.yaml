@@ -2,7 +2,7 @@ name: empty-household
 title: Find starting actions without financial history
 steps:
 - on: app
-  open: /en/home
+  open: /en
   screen: empty-home
   landmarks:
   - Choose a starting point

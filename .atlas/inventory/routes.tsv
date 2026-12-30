@@ -25,11 +25,11 @@ web	apps/web/app/[locale]/(full-layout)/goals/from-calculator/page.tsx	/goals/fr
 web	apps/web/app/[locale]/(full-layout)/goals/page.tsx	/goals	goals-guard / protected-goals, empty-planning / empty-goals, privacy-persistence / masked-goals, savings / goal-create, savings / goals, goal-contribution / goal-contribution, goal-contribution / goal-assignment	15,17	privacy-mode.cy.ts, goals.cy.ts
 web	apps/web/app/[locale]/(full-layout)/groups/[groupId]/page.tsx	/groups/[groupId]	allocations / shared-expense-entry, split-expenses / group-detail	32	—
 web	apps/web/app/[locale]/(full-layout)/groups/page.tsx	/groups	empty-planning / empty-groups, split-expenses / group-entry, split-expenses / groups	31	—
-web	apps/web/app/[locale]/(full-layout)/home/page.tsx	/home	customize / dashboard, empty-household / empty-home, overview / home, privacy-persistence / masked-home, quick-access / nav-start, quick-access / search-home, quick-access / user-menu	02	—
+web	apps/web/app/[locale]/(full-layout)/home/page.tsx	/home	overview / home	—	—
 web	apps/web/app/[locale]/(full-layout)/loans/[loanId]/page.tsx	/loans/[loanId]	allocations / loan-match-entry, debt / loan-detail	19	—
 web	apps/web/app/[locale]/(full-layout)/loans/page.tsx	/loans	debt / loan-entry, debt / loans, empty-planning / empty-loans, privacy-persistence / masked-loans	18	privacy-mode.cy.ts
 web	apps/web/app/[locale]/(full-layout)/more/page.tsx	/more	overview / more	—	—
-web	apps/web/app/[locale]/(full-layout)/page.tsx	/	overview, return-review, weekly-review / weekly-review, waiting-bank-import / waiting-bank-import, setup-checklist / setup-home, first-answer / spending-ready, weekly-spending-summary / summary-ready	—	—
+web	apps/web/app/[locale]/(full-layout)/page.tsx	/	customize / dashboard, empty-household / empty-home, overview / home, privacy-persistence / masked-home, quick-access / nav-start, quick-access / search-home, quick-access / user-menu, return-review, weekly-review / weekly-review, waiting-bank-import / waiting-bank-import, setup-checklist / setup-home, first-answer / spending-ready, weekly-spending-summary / summary-ready	02	—
 web	apps/web/app/[locale]/(full-layout)/portfolio/[portfolioId]/holdings/page.tsx	/portfolio/[portfolioId]/holdings	trade / portfolio-holdings	22	—
 web	apps/web/app/[locale]/(full-layout)/portfolio/[portfolioId]/page.tsx	/portfolio/[portfolioId]	first-investment / investment-start, investments / portfolio-detail, trade / trade-entry	21	—
 web	apps/web/app/[locale]/(full-layout)/portfolio/[portfolioId]/transactions/page.tsx	/portfolio/[portfolioId]/transactions	investments / portfolio-transactions	23	—

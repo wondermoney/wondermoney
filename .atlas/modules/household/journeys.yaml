@@ -103,7 +103,7 @@ empty-household:
     - apps/web/components/account
     - apps/web/components/budget
     - apps/web/components/portfolio
-    - apps/web/app/[locale]/(full-layout)/home/page.tsx
+    - apps/web/app/[locale]/(full-layout)/page.tsx
     - apps/web/app/[locale]/(full-layout)/accounts/page.tsx
     - apps/web/app/[locale]/(full-layout)/accounts/transactions/page.tsx
     - apps/web/app/[locale]/(full-layout)/budgets/page.tsx
