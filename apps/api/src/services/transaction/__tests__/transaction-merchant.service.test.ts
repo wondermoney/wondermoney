@@ -26,9 +26,9 @@ describe('the merchant a hand-entered transaction gets', () => {
     const own = await addMerchant(em, household, 'Talho');
     const theirs = await addMerchant(em, neighbour, 'Talho');
 
-    await expect(transactionMerchantService.resolveMerchant({ tenant: household.tenant, transactionMerchantId: own.transactionMerchantKey }))
+    await expect(transactionMerchantService.resolveMerchant({ tenant: household.tenant, transactionMerchantId: own.transactionMerchantKey, viewerAppuserKey: household.appuser.appuserKey }))
       .resolves.toMatchObject({ transactionMerchantKey: own.transactionMerchantKey });
-    await expect(transactionMerchantService.resolveMerchant({ tenant: household.tenant, transactionMerchantId: theirs.transactionMerchantKey }))
+    await expect(transactionMerchantService.resolveMerchant({ tenant: household.tenant, transactionMerchantId: theirs.transactionMerchantKey, viewerAppuserKey: household.appuser.appuserKey }))
       .rejects.toBeInstanceOf(NotFoundError);
   });
 
@@ -37,7 +37,7 @@ describe('the merchant a hand-entered transaction gets', () => {
     const household = await seedHousehold(em);
     const own = await addMerchant(em, household, 'Farmácia Central');
 
-    const merchant = await transactionMerchantService.resolveMerchant({ tenant: household.tenant, transactionMerchantName: '  FARMACIA   central ' });
+    const merchant = await transactionMerchantService.resolveMerchant({ tenant: household.tenant, transactionMerchantName: '  FARMACIA   central ', viewerAppuserKey: household.appuser.appuserKey });
 
     expect(merchant.transactionMerchantKey).toBe(own.transactionMerchantKey);
     expect(await merchantsOf(household)).toHaveLength(1);
@@ -49,7 +49,7 @@ describe('the merchant a hand-entered transaction gets', () => {
     const neighbour = await seedHousehold(em);
     const theirs = await addMerchant(em, neighbour, 'Joana Silva');
 
-    const merchant = await transactionMerchantService.resolveMerchant({ tenant: household.tenant, transactionMerchantName: '  Joana   Silva ' });
+    const merchant = await transactionMerchantService.resolveMerchant({ tenant: household.tenant, transactionMerchantName: '  Joana   Silva ', viewerAppuserKey: household.appuser.appuserKey });
 
     expect(merchant.transactionMerchantKey).not.toBe(theirs.transactionMerchantKey);
     expect((await merchantsOf(household)).map((row) => [row.name, row.normalizedName, row.deletedAt ?? null])).toEqual([['Joana Silva', 'joana silva', null]]);
@@ -63,7 +63,7 @@ describe('the merchant a hand-entered transaction gets', () => {
     deleted.deletedAt = new Date();
     await em.flush();
 
-    const merchant = await transactionMerchantService.resolveMerchant({ tenant: household.tenant, transactionMerchantName: 'Quiosque' });
+    const merchant = await transactionMerchantService.resolveMerchant({ tenant: household.tenant, transactionMerchantName: 'Quiosque', viewerAppuserKey: household.appuser.appuserKey });
 
     expect(merchant.transactionMerchantKey).not.toBe(deleted.transactionMerchantKey);
     expect(merchant.deletedAt ?? null).toBeNull();
@@ -73,11 +73,11 @@ describe('the merchant a hand-entered transaction gets', () => {
     const em = db.em();
     const household = await seedHousehold(em);
 
-    const unnamed = await transactionMerchantService.resolveMerchant({ tenant: household.tenant, transactionMerchantName: '\u0301 \u0301' }).catch((error: unknown) => error);
+    const unnamed = await transactionMerchantService.resolveMerchant({ tenant: household.tenant, transactionMerchantName: '\u0301 \u0301', viewerAppuserKey: household.appuser.appuserKey }).catch((error: unknown) => error);
     expect(unnamed).toBeInstanceOf(BadRequestError);
     expect((unnamed as Error).message).toMatch(/transactionMerchantName/u);
     expect((unnamed as Error).message).not.toMatch(/must be provided/u);
-    await expect(transactionMerchantService.resolveMerchant({ tenant: household.tenant })).rejects.toBeInstanceOf(BadRequestError);
+    await expect(transactionMerchantService.resolveMerchant({ tenant: household.tenant, viewerAppuserKey: household.appuser.appuserKey })).rejects.toBeInstanceOf(BadRequestError);
     expect(await merchantsOf(household)).toEqual([]);
   });
 });

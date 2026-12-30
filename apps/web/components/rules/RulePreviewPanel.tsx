@@ -44,7 +44,12 @@ function ChangeList({
       }),
     );
   if (changes.merchant)
-    items.push(t("change-merchant", { name: changes.merchant.name }));
+    items.push(
+      // No name for the merchant of a saved rule that this member is not shown.
+      changes.merchant.name
+        ? t("change-merchant", { name: changes.merchant.name })
+        : tRules("actions.set_merchant"),
+    );
   if (changes.description !== undefined)
     items.push(t("change-description", { value: changes.description }));
   if (changes.notes !== undefined)

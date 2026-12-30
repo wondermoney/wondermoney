@@ -225,6 +225,7 @@ describe('transaction creation service security checks', () => {
       tenant,
       transactionMerchantId: undefined,
       transactionMerchantName: '  Coffee   Shop ',
+      viewerAppuserKey: 7,
     });
     expect(normalizeMerchantName('  Coffee   Shop ')).toBe('coffee shop');
   });

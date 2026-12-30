@@ -3,8 +3,8 @@ import { type RawBuilder, sql } from 'kysely';
 import { visibleAccountSql } from '@service/account/account-visibility-sql';
 
 /**
- * SQL: a member's export may name the merchant aliased `alias`, for `viewerAppuserKey` in household
- * `tenantKey`.
+ * SQL: a member's export, or a rule already in the household, may name the merchant aliased `alias`,
+ * for `viewerAppuserKey` in household `tenantKey`.
  *
  * The household's own merchant, unless the household knows it only from private accounts the member
  * cannot see. Another household's merchant is never one. Unlike the merchant list

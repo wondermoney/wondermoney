@@ -14,6 +14,7 @@ import { aiCapabilities } from '@service/ai/ai-provider';
 import { completeJson } from '@service/ai/complete-json';
 import s3Service from '@service/storage/s3';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
+import { isMerchantListed } from '@service/transaction/merchant-visibility';
 import { linkReceiptAttachment } from '@service/transaction/transaction-attachment.service';
 import { transactionCreationService } from '@service/transaction/transaction-creation.service';
 import { STORAGE_OCR_PREFIX } from '@utils/constants';
@@ -292,11 +293,13 @@ export async function createTransactionOCRImport(req: Request, res: Response, ne
           tenantKey: appUserTenant.tenantKey,
         })
       : undefined;
+    // Without a key when the member is not shown that merchant, as for a name the household does not have.
+    const shownMerchant = transactionMerchant && (await isMerchantListed(appUserTenant.tenantKey.tenantKey, user.appuserKey, transactionMerchant.transactionMerchantKey)) ? transactionMerchant : undefined;
     const transactionInfoData = {
       settlementAmount: transactionInfo.data.settlementAmount,
       settlementCurrencyId: currency?.currencyKey,
       transactionDate: transactionInfo.data.transactionDate,
-      transactionMerchantId: transactionMerchant?.transactionMerchantKey,
+      transactionMerchantId: shownMerchant?.transactionMerchantKey,
       transactionMerchantName: transactionInfo.data.transactionMerchantName,
     };
 

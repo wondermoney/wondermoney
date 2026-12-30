@@ -1,6 +1,13 @@
+import type { EntityManager } from '@mikro-orm/postgresql';
+import { sql } from 'kysely';
+
 import { DI } from '@app/app';
 import { onLiveAccountCond, transactionTenantCond } from '@app/database/filters/tenant-filter';
+import { sqlQuery } from '@app/database/sql';
 import { Transaction } from '@entity/Transaction';
+import { TransactionMerchant } from '@entity/TransactionMerchant';
+
+import { usableMerchantSql } from './merchant-visibility-sql';
 
 /**
  * The household's merchants a member is not shown: the merchant list leaves them out, and the routes
@@ -34,4 +41,26 @@ export async function findMerchantsNotListed(tenantKey: number, viewerAppuserKey
  */
 export async function isMerchantListed(tenantKey: number, viewerAppuserKey: number, merchantKey: number): Promise<boolean> {
   return (await findMerchantsNotListed(tenantKey, viewerAppuserKey, merchantKey)).length === 0;
+}
+
+/**
+ * The household's live merchant `merchantKey`, for a route that takes a merchant's key, or null when
+ * there is none or the merchant list leaves it out for the member: the caller answers both alike.
+ */
+export async function findListedMerchant(tenantKey: number, viewerAppuserKey: number, merchantKey: number): Promise<null | TransactionMerchant> {
+  const merchant = await DI.em.findOne(TransactionMerchant, { deletedAt: null, tenantKey: { tenantKey }, transactionMerchantKey: merchantKey });
+  return merchant && (await isMerchantListed(tenantKey, viewerAppuserKey, merchantKey)) ? merchant : null;
+}
+
+/**
+ * The names of those of the household's live merchants `merchantKeys` that a member may be told, by
+ * key, for a rule already naming them. As in the export (`usableMerchantSql`), a merchant the member
+ * knows from an account deleted since keeps its name.
+ */
+export async function findMerchantNames(em: EntityManager, tenantKey: number, viewerAppuserKey: number, merchantKeys: readonly number[]): Promise<Map<number, string>> {
+  if (merchantKeys.length === 0) return new Map();
+  const { rows } = await sql<{ name: string; transaction_merchant_key: number }>`
+    select m.transaction_merchant_key, m.name from transaction_merchant m
+    where m.transaction_merchant_key = any(${[...new Set(merchantKeys)]}) and m.deleted_at is null and ${usableMerchantSql('m', tenantKey, viewerAppuserKey)}`.execute(sqlQuery(em));
+  return new Map(rows.map((row) => [row.transaction_merchant_key, row.name]));
 }

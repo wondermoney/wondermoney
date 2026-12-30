@@ -3,14 +3,18 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, expect, it, vi } from "vitest";
 
-import type { RuleDraft } from "@/lib/api/rule/useRules";
+import type { RuleDraft, RulePreview } from "@/lib/api/rule/useRules";
 
 import messages from "../../messages/en/rules.json";
 import { RulePreviewPanel } from "./RulePreviewPanel";
 
+const preview = vi.hoisted(() => ({
+  data: { matchCount: 6, changeCount: 4, transactions: [] } as RulePreview,
+}));
+
 vi.mock("@/lib/api/rule/useRules", () => ({
   useRulePreview: () => ({
-    data: { matchCount: 6, changeCount: 4, transactions: [] },
+    data: preview.data,
     isError: false,
     isFetching: false,
   }),
@@ -18,8 +22,16 @@ vi.mock("@/lib/api/rule/useRules", () => ({
 
 afterEach(cleanup);
 
+const lookups = {
+  account: () => undefined,
+  amount: String,
+  category: () => undefined,
+  tag: () => undefined,
+  transactionType: String,
+};
+
 it("hides the previous rule's match count as soon as a condition changes", () => {
-  const preview = (value: string) => {
+  const panel = (value: string) => {
     const draft: RuleDraft = {
       match: "all",
       conditions: [{ field: "merchant", operator: "equals", value }],
@@ -27,23 +39,50 @@ it("hides the previous rule's match count as soon as a condition changes", () =>
     };
     return (
       <NextIntlClientProvider locale="en" messages={messages}>
-        <RulePreviewPanel
-          draft={draft}
-          lookups={{
-            account: () => undefined,
-            amount: String,
-            category: () => undefined,
-            tag: () => undefined,
-            transactionType: String,
-          }}
-        />
+        <RulePreviewPanel draft={draft} lookups={lookups} />
       </NextIntlClientProvider>
     );
   };
-  const view = render(preview("Corner shop"));
+  const view = render(panel("Corner shop"));
   expect(screen.getByText("6 transactions match")).toBeTruthy();
 
-  view.rerender(preview("Cafe"));
+  view.rerender(panel("Cafe"));
   expect(screen.queryByText("6 transactions match")).toBe(null);
   expect(screen.getByText(messages.rules.preview.loading)).toBeTruthy();
+});
+
+it("says a merchant is set when the preview comes without its name", () => {
+  const row = {
+    accountName: null,
+    amount: -5,
+    categoryKey: null,
+    currency: "EUR",
+    description: "Groceries",
+    hidden: false,
+    merchantName: null,
+    transactionDate: null,
+  };
+  preview.data = {
+    matchCount: 2,
+    changeCount: 2,
+    transactions: [
+      { ...row, transactionKey: 1, changes: { merchant: { merchantKey: 9, name: "" } } },
+      { ...row, transactionKey: 2, changes: { merchant: { merchantKey: 8, name: "Bakery" } } },
+    ],
+  };
+  render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <RulePreviewPanel
+        draft={{
+          match: "all",
+          conditions: [{ field: "merchant", operator: "equals", value: "x" }],
+          actions: [{ type: "set_merchant", merchantId: 9 }],
+        }}
+        lookups={lookups}
+      />
+    </NextIntlClientProvider>,
+  );
+
+  expect(screen.getByText(messages.rules.actions.set_merchant)).toBeTruthy();
+  expect(screen.getByText("Merchant: Bakery")).toBeTruthy();
 });

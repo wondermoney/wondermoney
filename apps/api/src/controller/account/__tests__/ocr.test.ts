@@ -26,6 +26,9 @@ vi.mock('@service/account/account-access', async (importOriginal) => ({
   loadAccountAccess: vi.fn(async () => new Map()),
 }));
 
+// Which merchants a member is shown reads the database too; `transaction-merchant-key.http.test.ts` covers it.
+vi.mock('@service/transaction/merchant-visibility', () => ({ isMerchantListed: vi.fn(async () => true) }));
+
 vi.mock('../../../app.js', () => ({
   DI: {
     em: {
