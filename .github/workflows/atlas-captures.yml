@@ -6,7 +6,7 @@ name: Atlas captures
 #     missing or failed last time.
 #   - Every night all of them are captured again, which also picks up changes the declared sources
 #     do not cover, such as the API.
-#   - A pull request that changes this pipeline captures one journey and publishes nothing.
+#   - A pull request that changes this pipeline captures two journeys and publishes nothing.
 #
 # The result is one file on the "atlas-captures" pre-release (.github/scripts/atlas-captures.sh).
 # It is public and holds synthetic data only. Not a required check: nothing waits for it.
@@ -74,7 +74,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            shards='[[{"fixture":"anon","journey":"sign-in","profiles":["desktop","phone"]}]]'
+            # One signed-out journey, and a signed-in one that redirects while it loads.
+            shards='[[{"fixture":"anon","journeys":["sign-in"],"profiles":["desktop","phone"]},{"fixture":"owner","journeys":["markets"],"profiles":["desktop","phone"]}]]'
           else
             .github/scripts/atlas-captures.sh pull
             args=()

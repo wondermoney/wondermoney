@@ -38,6 +38,51 @@ if (run && process.env.ATLAS_WEB_ORIGIN) {
 
   const { createRequire } = require('node:module')
   const { chromium } = createRequire(process.argv[1])('playwright')
+  // Trazo reads the page, then takes the screenshot. On a slow computer both can happen while
+  // the page still shows loading placeholders. Wait first, and never keep such a screenshot.
+  // Trazo opens / before the first step. Do not linger there: Home would use up a prompt that
+  // appears once per visit. Every web flow starts by opening its own page.
+  function waitForContent(page, visits) {
+    const goto = page.goto.bind(page)
+    page.goto = (...args) => {
+      visits.count++
+      return goto(...args)
+    }
+    const loading = (visibleOnly) =>
+      [...document.querySelectorAll('.animate-pulse')].some((el) => {
+        const { width, height, top, bottom } = el.getBoundingClientRect()
+        return width && height && (!visibleOnly || (bottom > 0 && top < innerHeight))
+      })
+    const run = page.evaluate.bind(page)
+    // A redirect can replace the page during a read. Read the new page instead.
+    const evaluate = async (...args) => {
+      for (let left = 5; ; left--) {
+        try {
+          return await run(...args)
+        } catch (error) {
+          if (!left || !/Execution context was destroyed/.test(error.message)) throw error
+          await page.waitForLoadState('domcontentloaded')
+        }
+      }
+    }
+    const screenshot = page.screenshot.bind(page)
+    const loaded = async () => {
+      for (const until = Date.now() + 20000; Date.now() < until; ) {
+        if (!(await evaluate(loading, false))) return
+        await new Promise((resolve) => setTimeout(resolve, 200))
+      }
+    }
+    page.evaluate = async (...args) => {
+      if (visits.count > 1) await loaded()
+      return evaluate(...args)
+    }
+    page.screenshot = async (...args) => {
+      await loaded()
+      if (await evaluate(loading, true)) throw Error('The page still shows loading placeholders')
+      return screenshot(...args)
+    }
+  }
+
   const launch = chromium.launch.bind(chromium)
   chromium.launch = async (options) => {
     const browser = await launch(options)
@@ -55,6 +100,8 @@ if (run && process.env.ATLAS_WEB_ORIGIN) {
         const { origin } = new URL(route.request().url())
         return origins.has(origin) ? route.continue() : route.abort()
       })
+      const visits = { count: 0 }
+      context.on('page', (page) => waitForContent(page, visits))
       if (process.env.ATLAS_RETURN === '1')
         await context.addInitScript((origin) => {
           if (location.origin !== origin || location.pathname !== '/en') return

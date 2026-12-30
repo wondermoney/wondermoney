@@ -84,7 +84,7 @@ To reproduce a failed job, copy its journey, fixture and profiles and run this i
 committed checkout. It starts and removes its own stack for each fixture.
 
 ```sh
-node scripts/qa/refresh.mjs capture --tasks '[{"fixture":"owner","journey":"debt","profiles":["phone"]}]'
+node scripts/qa/refresh.mjs capture --tasks '[{"fixture":"owner","journeys":["debt"],"profiles":["phone"]}]'
 ```
 
 ## Startup time and templates
