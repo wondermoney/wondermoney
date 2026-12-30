@@ -208,6 +208,20 @@ test("a link with the server's shared key, or an API that does not count banks, 
   }
 });
 
+test.each(["instance", "user"] as const)("the %s chooser lets both account cards grow with their descriptions on desktop", async (credentials) => {
+  renderWith(
+    <AccountCreateModal isOpen setOpen={() => {}} onAddOfflineAccountClick={() => {}} onAddSyncAccountClick={() => {}} trigger={false} />,
+    { household: credentials, instance: credentials },
+  );
+
+  for (const label of [enCommon.linked, enCommon.unlinked]) {
+    const card = (await screen.findByText(label)).closest("button");
+    assert.ok(card);
+    // JSDOM cannot measure overflow. Guard against the Button's fixed desktop height.
+    assert.doesNotMatch(card.className, /\blg:h-\d/);
+  }
+});
+
 test("the add-account chooser offers a linked account when the shared credential covers the household", async () => {
   renderWith(
     <AccountCreateModal isOpen setOpen={() => {}} onAddOfflineAccountClick={() => {}} onAddSyncAccountClick={() => {}} trigger={false} />,
