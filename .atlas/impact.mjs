@@ -106,12 +106,14 @@ function changesSince(base, paths, catalog) {
 export function reportImpact(catalog, base, errors = []) {
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).split('\0').filter(Boolean)
   const committed = process.env.GITHUB_ACTIONS === 'true'
-  const paths = new Set([
-    ...git('diff', '--name-only', '--no-renames', '-z', base, ...(committed ? ['HEAD'] : []), '--'),
-    ...(committed ? [] : git('ls-files', '--others', '--exclude-standard', '-z')),
-  ])
+  const pending = committed ? [] : git('ls-files', '--others', '--exclude-standard', '-z')
+  const diff = (mode) =>
+    git('diff', '--name-only', mode, '-z', base, ...(committed ? ['HEAD'] : []), '--')
+  // Count a move once in the PR overview, but review both its old and new owners.
+  const paths = new Set([...diff('--no-renames'), ...pending])
+  const files = new Set([...diff('--find-renames'), ...pending])
   const { selected, unmapped } = catalog ? impact(catalog, paths) : { selected: [], unmapped: [] }
-  const changes = changesSince(base, paths, catalog)
+  const changes = changesSince(base, files, catalog)
   const overview = catalog
     ? catalog.counts.journeys +
       ' journeys · ' +

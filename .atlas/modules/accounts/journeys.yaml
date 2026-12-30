@@ -96,7 +96,7 @@ unavailable-account:
 forecast-shortfall:
   title: Review payments behind a forecast shortfall
   fixture: shortfall
-  precondition: Manual account 42 with a projected shortfall and five scheduled payments
+  precondition: Manual account with a projected shortfall and five scheduled payments. Use account 42 on web and the first checking account on native.
   screens:
     - forecast-shortfall
     - forecast-payments

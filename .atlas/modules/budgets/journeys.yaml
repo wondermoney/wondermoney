@@ -57,7 +57,7 @@ budget-change:
 budget-overrun:
   title: Review an overspent category in the current budget month
   fixture: overrun
-  precondition: An overspent category on the current budget month, before dismissal
+  precondition: An overspent category this month before dismissal. Put the writable budget first on native.
   screens:
     - budget-overrun
     - budget-plan-preview

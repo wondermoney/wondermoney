@@ -71,7 +71,7 @@ shared: [src/ui]`,
     git('add', '.')
     return git('write-tree').toString().trim()
   }
-  return { put, run, summary, snapshot, report }
+  return { cwd, put, run, summary, snapshot, report }
 }
 
 test('the generated catalog and fixture matrix must both be current', (t) => {
@@ -149,6 +149,18 @@ test('the CI summary lists matched journeys, profiles and unmapped client files 
   assert.deepEqual(report().warnings, ['apps/web/components/other.tsx'])
   assert.deepEqual(report().review, ['orders / orders (desktop, ios)'])
   assert.equal(report().errorCount, 0)
+})
+
+test('a renamed file counts once and still selects the old source mapping', (t) => {
+  const { cwd, put, run, snapshot, report } = fixture(t)
+  put('apps/web/app/orders/link.tsx', 'export const path = "/orders"')
+  const base = snapshot()
+  execFileSync('git', ['mv', 'apps/web/app/orders/link.tsx', 'apps/web/link.tsx'], { cwd })
+  const result = run('--base', base)
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(report().changes[0], /1 web .* 1 total/)
+  assert.equal(report().affected, 1)
+  assert.deepEqual(report().warnings, ['apps/web/link.tsx'])
 })
 
 test('a PR gets error details even when its catalog cannot be loaded', (t) => {

@@ -105,10 +105,10 @@ accounts	unavailable-account	desktop	owner	Account 42 with interrupted bank acce
 accounts	unavailable-account	phone	owner	Account 42 with interrupted bank access and review permission	.atlas/modules/accounts/flows/unavailable-account-web.flow.yaml	unavailable-account
 accounts	unavailable-account	ios	owner	Account 42 with interrupted bank access and review permission	.atlas/modules/accounts/flows/unavailable-account.flow.yaml	unavailable-account
 accounts	unavailable-account	android	owner	Account 42 with interrupted bank access and review permission	.atlas/modules/accounts/flows/unavailable-account.flow.yaml	unavailable-account
-accounts	forecast-shortfall	desktop	shortfall	Manual account 42 with a projected shortfall and five scheduled payments	.atlas/modules/accounts/flows/forecast-shortfall-web.flow.yaml	forecast-shortfall, forecast-payments
-accounts	forecast-shortfall	phone	shortfall	Manual account 42 with a projected shortfall and five scheduled payments	.atlas/modules/accounts/flows/forecast-shortfall-web.flow.yaml	forecast-shortfall, forecast-payments
-accounts	forecast-shortfall	ios	shortfall	Manual account 42 with a projected shortfall and five scheduled payments	.atlas/modules/accounts/flows/forecast-shortfall.flow.yaml	forecast-shortfall, forecast-payments
-accounts	forecast-shortfall	android	shortfall	Manual account 42 with a projected shortfall and five scheduled payments	.atlas/modules/accounts/flows/forecast-shortfall.flow.yaml	forecast-shortfall, forecast-payments
+accounts	forecast-shortfall	desktop	shortfall	Manual account with a projected shortfall and five scheduled payments. Use account 42 on web and the first checking account on native.	.atlas/modules/accounts/flows/forecast-shortfall-web.flow.yaml	forecast-shortfall, forecast-payments
+accounts	forecast-shortfall	phone	shortfall	Manual account with a projected shortfall and five scheduled payments. Use account 42 on web and the first checking account on native.	.atlas/modules/accounts/flows/forecast-shortfall-web.flow.yaml	forecast-shortfall, forecast-payments
+accounts	forecast-shortfall	ios	shortfall	Manual account with a projected shortfall and five scheduled payments. Use account 42 on web and the first checking account on native.	.atlas/modules/accounts/flows/forecast-shortfall.flow.yaml	forecast-shortfall, forecast-payments
+accounts	forecast-shortfall	android	shortfall	Manual account with a projected shortfall and five scheduled payments. Use account 42 on web and the first checking account on native.	.atlas/modules/accounts/flows/forecast-shortfall.flow.yaml	forecast-shortfall, forecast-payments
 accounts	native-funding	ios	owner		.atlas/modules/accounts/flows/native-funding.flow.yaml	bank-setup, bank-history, simplefin, crypto-wallet
 accounts	native-funding	android	owner		.atlas/modules/accounts/flows/native-funding.flow.yaml	bank-setup, bank-history, simplefin, crypto-wallet
 accounts	native-finances	ios	owner		.atlas/modules/accounts/flows/native-finances.flow.yaml	account-manual, new-installment, debt-strategy, loan-edit, asset-edit
@@ -155,10 +155,10 @@ budgets	budget-change	desktop	owner	Household budget 2, editing allowed, cancel 
 budgets	budget-change	phone	owner	Household budget 2, editing allowed, cancel without saving	.atlas/modules/budgets/flows/budget-change-web.flow.yaml	budget-actions, budget-controls
 budgets	budget-change	ios	owner	Household budget 2, editing allowed, cancel without saving	.atlas/modules/budgets/flows/budget-change.flow.yaml	budget-actions, budget-controls
 budgets	budget-change	android	owner	Household budget 2, editing allowed, cancel without saving	.atlas/modules/budgets/flows/budget-change.flow.yaml	budget-actions, budget-controls
-budgets	budget-overrun	desktop	overrun	An overspent category on the current budget month, before dismissal	.atlas/modules/budgets/flows/budget-overrun-web.flow.yaml	budget-overrun, budget-plan-preview
-budgets	budget-overrun	phone	overrun	An overspent category on the current budget month, before dismissal	.atlas/modules/budgets/flows/budget-overrun-web.flow.yaml	budget-overrun, budget-plan-preview
-budgets	budget-overrun	ios	overrun	An overspent category on the current budget month, before dismissal	.atlas/modules/budgets/flows/budget-overrun.flow.yaml	budget-overrun, budget-plan-preview
-budgets	budget-overrun	android	overrun	An overspent category on the current budget month, before dismissal	.atlas/modules/budgets/flows/budget-overrun.flow.yaml	budget-overrun, budget-plan-preview
+budgets	budget-overrun	desktop	overrun	An overspent category this month before dismissal. Put the writable budget first on native.	.atlas/modules/budgets/flows/budget-overrun-web.flow.yaml	budget-overrun, budget-plan-preview
+budgets	budget-overrun	phone	overrun	An overspent category this month before dismissal. Put the writable budget first on native.	.atlas/modules/budgets/flows/budget-overrun-web.flow.yaml	budget-overrun, budget-plan-preview
+budgets	budget-overrun	ios	overrun	An overspent category this month before dismissal. Put the writable budget first on native.	.atlas/modules/budgets/flows/budget-overrun.flow.yaml	budget-overrun, budget-plan-preview
+budgets	budget-overrun	android	overrun	An overspent category this month before dismissal. Put the writable budget first on native.	.atlas/modules/budgets/flows/budget-overrun.flow.yaml	budget-overrun, budget-plan-preview
 budgets	native-budget	ios	owner		.atlas/modules/budgets/flows/native-budget.flow.yaml	create-plan, budget-accounts, budget-new-category, budget-earnings
 budgets	native-budget	android	owner		.atlas/modules/budgets/flows/native-budget.flow.yaml	create-plan, budget-accounts, budget-new-category, budget-earnings
 budgets	native-income	ios	owner		.atlas/modules/budgets/flows/native-income.flow.yaml	income-create, income-edit
