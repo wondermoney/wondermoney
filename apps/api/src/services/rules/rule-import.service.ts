@@ -7,6 +7,7 @@ import { Tag } from '@entity/Tag';
 import { Tenant } from '@entity/Tenant';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { writableAccountWhere } from '@service/account/account-access';
+import { findMerchantsNotListed } from '@service/transaction/merchant-visibility';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError } from '@utils/errors';
 
@@ -36,6 +37,8 @@ import { type Actor, createRule, MAX_RULES_PER_HOUSEHOLD } from './rule.service'
  * - a missing system category or tag skips the rule (it cannot be represented);
  * - a missing or ambiguous account name, or one the importer can only view, imports the rule switched off, without
  *   that account condition, because the account may exist on the other instance but not here.
+ * - a merchant the household does not have, or that the merchant list leaves out for the importer,
+ *   stays in the rule by name;
  * - a merchant name with nothing left once normalized (only spaces and accents) refuses the file,
  *   as creating the rule by hand refuses it.
  *
@@ -212,11 +215,12 @@ export function parseImportFile(file: unknown): RulesExportFile {
 
 async function loadLookups(em: EntityManager, actor: Actor): Promise<Lookups> {
   const tenant = getRef(em, Tenant, actor.tenantKey);
-  const [accounts, categories, merchants, tags] = await Promise.all([
+  const [accounts, categories, merchants, merchantsNotListed, tags] = await Promise.all([
     // Only accounts the importer can change: a rule may name no other (`assertReferencesVisible`).
     em.find(Account, { ...writableAccountWhere(actor.appuserKey), deletedAt: null, tenantKey: tenant }),
     em.find(Category, { $or: [{ tenantKey: tenant }, { tenantKey: null }], deletedAt: null }),
     em.find(TransactionMerchant, { deletedAt: null, tenantKey: tenant }),
+    findMerchantsNotListed(actor.tenantKey, actor.appuserKey),
     em.find(Tag, { deletedAt: null, tenantKey: tenant }),
   ]);
 
@@ -229,12 +233,13 @@ async function loadLookups(em: EntityManager, actor: Actor): Promise<Lookups> {
     return map;
   };
 
+  const notListed = new Set(merchantsNotListed);
   const accountNames = Map.groupBy(accounts, (account) => normalize(account.accountName ?? ''));
   const uniquelyNamedAccounts = [...accountNames.values()].filter((matches) => matches.length === 1).flat();
   return {
     accounts: lookup(uniquelyNamedAccounts, (account) => account.accountName),
     customCategories: lookup(categories.filter((category) => !category.isSystemCategory), (category) => category.name),
-    merchants: lookup(merchants, (merchant) => merchant.name),
+    merchants: lookup(merchants.filter((merchant) => !notListed.has(merchant.transactionMerchantKey)), (merchant) => merchant.name),
     systemCategories: lookup(categories.filter((category) => category.isSystemCategory), (category) => category.name),
     tags: lookup(tags, (tag) => tag.name),
   };

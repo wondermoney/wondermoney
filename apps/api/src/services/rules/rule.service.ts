@@ -7,10 +7,10 @@ import { Currency } from '@entity/Currency';
 import { Rule, RuleMatchMode } from '@entity/Rule';
 import { Tag } from '@entity/Tag';
 import { Tenant } from '@entity/Tenant';
-import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionType } from '@entity/TransactionType';
 import { writableAccountWhere } from '@service/account/account-access';
 import { findAssignableCategory } from '@service/transaction/household-category';
+import { findListedMerchant } from '@service/transaction/merchant-visibility';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
 import type { CreateRuleInput, UpdateRuleInput } from '@validators/rule';
@@ -24,7 +24,9 @@ import { RULE_DEFINITION_VERSION, type RuleAction, type RuleCondition, type Rule
  * tenant filter too). Whatever a rule names (categories, merchants, tags) must be something its
  * owner can see in the household, and an account one they can change; a reference that is not is
  * refused with a 400 naming the condition or action, whether it is unknown, deleted, another
- * household's, or a private account the owner cannot see or can only view. Running rules lives elsewhere (`rule-application.service.ts`).
+ * household's, a merchant the merchant list leaves out for the owner, or a private account the owner
+ * cannot see or can only view. A merchant the rule already has stays, whoever saves it. Running rules
+ * lives elsewhere (`rule-application.service.ts`).
  */
 
 /** Bounds the rules evaluated per transaction. */
@@ -76,6 +78,15 @@ async function findLiveRules(em: EntityManager, tenantKey: number): Promise<Rule
   return em.find(Rule, { deletedAt: null, tenantKey: getRef(em, Tenant, tenantKey) }, { orderBy: { position: 'asc', ruleKey: 'asc' } });
 }
 
+/** The merchants these actions name by key. */
+export const merchantKeysOf = (actions: readonly RuleAction[]): number[] =>
+  actions.flatMap((action) => (action.type === 'set_merchant' && action.merchantId !== undefined ? [action.merchantId] : []));
+
+/** The merchants the household's live rules name by key. */
+export async function findRuleMerchantKeys(em: EntityManager, tenantKey: number): Promise<number[]> {
+  return (await findLiveRules(em, tenantKey)).flatMap((rule) => merchantKeysOf(rule.actions));
+}
+
 /** A new rule runs after every existing one. */
 export async function createRule(em: EntityManager, actor: Actor, input: CreateRuleInput): Promise<RuleDto> {
   await assertReferencesVisible(em, actor, input.conditions, input.actions);
@@ -122,7 +133,7 @@ export async function updateRule(em: EntityManager, actor: Actor, ruleKey: numbe
   if (widens) {
     const conditions = input.conditions ?? rule.conditions;
     const actions = input.actions ?? rule.actions;
-    await assertReferencesVisible(em, actor, conditions, actions);
+    await assertReferencesVisible(em, actor, conditions, actions, merchantKeysOf(rule.actions));
     rule.conditions = conditions;
     rule.actions = actions;
     rule.ownerAppuserKey = getRef(em, Appuser, actor.appuserKey);
@@ -174,9 +185,10 @@ async function findLiveRule(em: EntityManager, tenantKey: number, ruleKey: numbe
  * Refuse a rule naming anything the actor cannot see in their household, or an account they
  * cannot change: a rule acts only on accounts its owner can change, so an account they can only
  * view would leave the rule silently doing nothing there. The message names the offending
- * condition or action, like a validation error.
+ * condition or action, like a validation error. `keptMerchantKeys` are merchants a rule already
+ * there has: they are not new, so they are not looked at.
  */
-export async function assertReferencesVisible(em: EntityManager, actor: Actor, conditions: RuleCondition[], actions: RuleAction[]): Promise<void> {
+export async function assertReferencesVisible(em: EntityManager, actor: Actor, conditions: RuleCondition[], actions: RuleAction[], keptMerchantKeys: readonly number[] = []): Promise<void> {
   const refuse = (path: string, what: string) => {
     throw new BadRequestError(`Validation error: ${what} not found at "${path}"`);
   };
@@ -220,10 +232,8 @@ export async function assertReferencesVisible(em: EntityManager, actor: Actor, c
         if (!(await findAssignableCategory(em, actor.tenantKey, action.categoryId))) refuse(`${path}.categoryId`, 'Category');
         break;
       case 'set_merchant':
-        if (action.merchantId !== undefined) {
-          const merchant = await em.findOne(TransactionMerchant, { deletedAt: null, tenantKey: tenant, transactionMerchantKey: action.merchantId });
-          if (!merchant) refuse(`${path}.merchantId`, 'Merchant');
-        }
+        if (action.merchantId !== undefined && !keptMerchantKeys.includes(action.merchantId)
+          && !(await findListedMerchant(actor.tenantKey, actor.appuserKey, action.merchantId))) refuse(`${path}.merchantId`, 'Merchant');
         break;
       default:
         break;

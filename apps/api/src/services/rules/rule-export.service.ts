@@ -5,8 +5,8 @@ import { Category } from '@entity/Category';
 import { Rule } from '@entity/Rule';
 import { Tag } from '@entity/Tag';
 import { Tenant } from '@entity/Tenant';
-import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { visibleAccountWhere } from '@service/account/account-access';
+import { findMerchantNames } from '@service/transaction/merchant-visibility';
 import { accountNameOrNull } from '@utils/account-name';
 import { getRef } from '@utils/em-helpers';
 
@@ -20,7 +20,7 @@ import {
   type RulesExportFile,
 } from './rule-export.schema';
 import { namesAMerchant, type RuleAction, type RuleCondition, UNCATEGORIZED } from './rule-schema';
-import type { Actor } from './rule.service';
+import { type Actor, merchantKeysOf } from './rule.service';
 
 interface ActionLookups {
   categoryById: Map<number, Category>;
@@ -38,25 +38,24 @@ interface ConditionLookups {
  *
  * Nothing internal leaves: accounts, merchants and tags are named, a system category by its
  * seeded key and a household category by its own name. Names are resolved through the actor's
- * visibility, so an export never reveals the other member's private account: a rule condition
- * naming one is exported without that value (and the condition is dropped when nothing is left).
+ * visibility: a rule condition naming an account the actor cannot see is exported without that value
+ * (and dropped when nothing is left), and so is the action naming a merchant only such accounts use.
  *
  * A rule that cannot be represented at all (every value resolved away, or a reference to a row
  * that no longer exists) is left out rather than exported broken.
  */
 export async function exportRules(em: EntityManager, actor: Actor): Promise<RulesExportFile> {
   const tenant = getRef(em, Tenant, actor.tenantKey);
-  const [rules, categories, accounts, merchants, tags] = await Promise.all([
+  const [rules, categories, accounts, tags] = await Promise.all([
     em.find(Rule, { deletedAt: null, tenantKey: tenant }, { orderBy: { position: 'asc', ruleKey: 'asc' } }),
     em.find(Category, { $or: [{ tenantKey: tenant }, { tenantKey: null }], deletedAt: null }),
     em.find(Account, { ...visibleAccountWhere(actor.appuserKey), deletedAt: null, tenantKey: tenant }),
-    em.find(TransactionMerchant, { deletedAt: null, tenantKey: tenant }),
     em.find(Tag, { deletedAt: null, tenantKey: tenant }),
   ]);
 
   const categoryById = new Map(categories.map((category) => [category.categoryKey, category]));
   const accountNameById = new Map(accounts.map((account) => [account.accountKey, accountNameOrNull(account.accountName) ?? `Account ${account.accountKey}`]));
-  const merchantNameById = new Map(merchants.map((merchant) => [merchant.transactionMerchantKey, merchant.name]));
+  const merchantNameById = await findMerchantNames(em, actor.tenantKey, actor.appuserKey, rules.flatMap((rule) => merchantKeysOf(rule.actions)));
   const tagNameById = new Map(tags.map((tag) => [tag.tagKey, tag.name]));
 
   const serialized = rules.flatMap((rule) => {

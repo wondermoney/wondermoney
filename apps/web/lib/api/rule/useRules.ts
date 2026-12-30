@@ -96,6 +96,7 @@ export interface RulePreviewChanges {
   categoryKey?: number;
   description?: string;
   hidden?: true;
+  /** `name` is empty when the member is not shown the merchant of a saved rule. */
   merchant?: { merchantKey: number | null; name: string };
   notes?: string;
   reviewed?: true;

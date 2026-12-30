@@ -348,6 +348,7 @@ class TransactionCreationService {
       tenant: prepared.tenantKey,
       transactionMerchantId: data.transactionMerchantId,
       transactionMerchantName: data.transactionMerchantName,
+      viewerAppuserKey: data.appuserKey,
     });
   }
 
