@@ -67,6 +67,12 @@ describe('mobile product i18n', () => {
     }
   })
 
+  it('names the weekly review and the prompt to check one transaction differently', () => {
+    for (const { home, weeklySummary } of Object.values(resources)) {
+      expect(home.latest.weekly.startsWith(weeklySummary.title)).toBe(false)
+    }
+  })
+
   it('provides exact estimated net worth semantics in every locale', async () => {
     await expect(initMobileI18n('en')).resolves.toMatchObject({ language: 'en' })
     const enI18n = await initMobileI18n('en')
