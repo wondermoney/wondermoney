@@ -499,7 +499,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Consent | None needed: about the account |
 | Action | Add your first account (opens Accounts), or open the app for a household member |
 | Languages | All five |
-| How we know it works | The service event `first_account_created` counts the [first financial account per person](analytics/activation-reporting.md#first-account-choices-on-empty-home) across entry points. It cannot attribute a start to the email or describe a member joining an existing household. Synthetic `welcome-email.better-auth.test.ts` checks one welcome per signup and `email.test.ts` checks both destinations. |
+| How we know it works | [Welcome reporting](analytics/welcome.md) separates `welcome:v1` provider outcomes, signed-in web visits from the button (`email_link_opened` with `welcome_setup` or `welcome_home`, subject to analytics choices) and first-week financial accounts and booked transactions across entry points. Opening the email itself is never tracked. |
 | Code | Template `welcome`; `services/email/welcome-email.service.ts` |
 
 #### Confirm your address
@@ -1363,10 +1363,10 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Audience and conditions | Anyone who can see the personal or household budget. On opening its current month, show the largest category excess where net spending is positive and exceeds the monthly equivalent plus carry by a visible amount. A zero plan counts. Viewers can only review transactions |
 | Timing and frequency | One at a time until refreshed figures resolve it, access changes or the budget’s own UTC period ends. Dismissal stays on this device for this person, household, budget and period |
 | Never when | A projection alone, equal amounts, refunds that clear the excess, a stale month, incomplete spending or rollover, missing category recurrence, unknown access, demo or hidden amounts |
-| Consent | In the app only. No new tracking, email or push. No automatic changes |
+| Consent | In the app only. Subject to usage analytics. No email, push or automatic changes |
 | Action | View transactions for the category, linked accounts and budget dates, or open Review plan. Preview remaining, total planned and any known income gap. Save changes only this month unless the person explicitly selects following months |
 | Languages | All five |
-| How we know it works | Synthetic `BudgetOverrunReview.test.tsx` and `budget-overrun-review.test.tsx` check ledger scope, cancellation without writing and a month-specific save request. `budget.next-year.test.ts` checks persisted edits to one month or following months. The warning clears when a refreshed plan covers unchanged spending. |
+| How we know it works | [Planning outcomes](analytics/planning-outcomes.md) uses `in_app_nudge_interacted` with `budget_overrun` for displays, dismissals and separate plan and transaction clicks. Only a successful change through Review plan counts as completed. |
 | Code | `packages/shared/tests/budget-review.test.ts`, `apps/web/components/budget/BudgetOverrunReview.test.tsx`, `apps/mobile/src/features/budgets/budget-overrun-review.test.tsx` |
 
 #### First budget saved
@@ -1391,10 +1391,10 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Audience and conditions | A writer opens Goals in a personal or shared household. Take the highest-priority eligible active save-up goal, keeping list order for ties. Show the least of the monthly shortfall, remaining target and Available to assign, rounded down in the viewer’s currency |
 | Timing and frequency | One offer at a time. Dismissal or a successful assignment through this review stops it for the UTC month on this device. Only the opaque account and household scope, month and expiry are kept locally |
 | Never when | Amounts hidden, demo, missing write access or scope, debt, paused, archived, completed or funded goal, missing monthly need, incomplete figures, mismatched currency or no positive amount after rounding |
-| Consent | In the app only. No email, push or new analytics |
+| Consent | In the app only. Subject to usage analytics. No email or push |
 | Action | Review, lower the amount or cancel. Only explicit confirmation rechecks eligibility and availability and requests a reservation in WonderMoney. The goal target stays the same and no bank transfer occurs |
 | Languages | All five |
-| How we know it works | Synthetic `GoalContribution.test.tsx` and `goal-contribution.test.tsx` check one confirmed assignment after editing and no write on cancellation or stale funds. `goal-assignment.concurrency.test.ts` checks competing reservations. Creating a goal or opening the sheet cannot prove a contribution. |
+| How we know it works | [Planning outcomes](analytics/planning-outcomes.md) uses `in_app_nudge_interacted` with `goal_contribution` for displays, dismissals and editor openings. Only a confirmed reservation that succeeds through this review counts as completed. |
 | Code | `packages/shared/lib/goal-contribution`, `apps/web/components/goals/GoalContribution.tsx`, `apps/mobile/src/features/goals/goal-contribution.tsx` |
 
 #### Goal reached

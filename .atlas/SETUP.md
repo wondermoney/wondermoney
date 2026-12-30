@@ -15,6 +15,23 @@ configured, “Continue with email” remains available on password-enabled serv
 Neither flow exercises authenticated screens. Check
 [the route list](../.claude/skills/app-screenshots/screens.md) for candidates to add.
 
+## Start a managed workspace
+
+For the local `owner` or `anon` web fixtures, start with the
+[workspace commands](../scripts/qa/README.md). Use a separate checkout per agent.
+Check the phase before starting. Never reset or stop another session's environment.
+After installing dependencies and building the shared libraries, an owner smoke run is
+
+```sh
+pnpm wm env up
+pnpm wm env capture --journey budget-change --profile desktop,phone
+```
+
+Inspect the returned run in Trazo and sync the OpenPencil boards. Use `pnpm wm env reset`
+for a clean copy of this stack's seed and a new session. Finish with `pnpm wm env down`
+even if capture fails. Keep browser state outside Git. For other scenarios, devices or
+stacks with special service requirements use the procedures below.
+
 ## Start a private stack
 
 1. Read [API database safety](../apps/api/CLAUDE.md) first. Use Node 26 at the root and

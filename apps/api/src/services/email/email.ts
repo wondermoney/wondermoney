@@ -478,6 +478,7 @@ const userRecipient = (input: TransactionalUserEmailInput) => ({ email: input.em
 export interface WelcomeEmailInput extends TransactionalUserEmailInput {
   /** The household owner's name, for an account that joined their household through an invite. */
   householdOwnerName?: string;
+  markAction?: boolean;
 }
 
 /**
@@ -495,6 +496,7 @@ export async function sendWelcomeEmail(input: WelcomeEmailInput) {
     ...(input.firstName ? { firstName: input.firstName } : {}),
     ...(input.householdOwnerName ? { householdOwnerName: input.householdOwnerName } : {}),
     language: copyLocale(input.language),
+    markAction: input.markAction,
     replyEnabled: Boolean(inbox),
     settingsUrl: `${appBase()}/${link}/settings`,
   });

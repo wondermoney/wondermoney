@@ -245,6 +245,8 @@ export type InternalAlertEmailProps = { brandName?: string } & (
 
 /** Sent once when an account is created. Account mail: no unsubscribe link. */
 export interface WelcomeEmailProps {
+  /** Only on a server with analytics enabled. The ordinary destination works without it. */
+  markAction?: boolean;
   /** Instance name (the API's `INSTANCE_NAME`); defaults to WonderMoney. */
   brandName?: string;
   /**

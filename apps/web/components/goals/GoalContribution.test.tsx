@@ -11,6 +11,8 @@ import {
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { setAnalyticsCaptureContext } from "@/lib/analytics/capture-lifecycle";
+import { setAnalyticsConsent } from "@/lib/analytics/consent";
 import useGoals from "@/lib/api/goals/useGoals";
 import { writePrivacyMode } from "@/lib/privacy/privacy-mode-store";
 
@@ -18,7 +20,15 @@ import en from "../../messages/en/common.json";
 import pt from "../../messages/pt/common.json";
 import { GoalContribution } from "./GoalContribution";
 
-const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), track: vi.fn() }));
+const env = vi.hoisted(() => ({
+  NEXT_PUBLIC_POSTHOG_KEY: "synthetic",
+  NEXT_PUBLIC_ENABLE_ANALYTICS: "1",
+}));
+vi.mock("@/lib/utils/env", () => ({ env }));
+vi.mock("posthog-js", () => ({
+  default: { __loaded: true, capture: api.track },
+}));
 vi.mock("@/lib/api/api", () => ({ default: api }));
 
 const goal = {
@@ -53,6 +63,8 @@ beforeEach(() => {
     addEventListener() {},
     removeEventListener() {},
   }));
+  env.NEXT_PUBLIC_POSTHOG_KEY = "synthetic";
+  setAnalyticsCaptureContext("synthetic", "ready");
   scope = "a".repeat(64);
   balance = 12.35;
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -74,6 +86,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  setAnalyticsCaptureContext(undefined, "suppressed");
   client.clear();
   localStorage.clear();
   writePrivacyMode(false);
@@ -100,6 +113,7 @@ function show(locale = "en") {
   );
 }
 
+const actions = () => api.track.mock.calls.map(([, p]) => p.action);
 const review = () =>
   screen.findByRole("button", { name: en.goals.contribution.review });
 const submit = () =>
@@ -115,6 +129,7 @@ it("opens the editable assignment, cancels and sends a single smaller amount onl
   fireEvent.keyDown(document, { key: "Escape" });
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(api.post).not.toHaveBeenCalled();
+  expect(actions()).not.toContain("completed");
   fireEvent.click(await review());
   fireEvent.change(screen.getByRole("textbox"), { target: { value: "16" } });
   fireEvent.click(submit());
@@ -122,6 +137,7 @@ it("opens the editable assignment, cancels and sends a single smaller amount onl
     selector: '[data-slot="form-message"], [id$="-form-item-message"]',
   });
   expect(api.post).not.toHaveBeenCalled();
+  expect(actions()).not.toContain("completed");
   fireEvent.change(screen.getByRole("textbox"), { target: { value: "8.5" } });
   api.post.mockResolvedValue({
     data: { goal, summary: { ...goal.summary, assignedThisMonth: 108.5 } },
@@ -130,6 +146,14 @@ it("opens the editable assignment, cancels and sends a single smaller amount onl
   fireEvent.click(button);
   fireEvent.click(button);
   await waitFor(() => expect(localStorage.length).toBe(1));
+  expect(
+    api.track.mock.calls.map(([event, properties]) => [event, properties]),
+  ).toEqual(
+    ["shown", "clicked", "clicked", "completed"].map((action) => [
+      "in_app_nudge_interacted",
+      { nudge: "goal_contribution", action },
+    ]),
+  );
   expect(api.post.mock.calls).toEqual([
     ["/v1/goals/3/assign", { amount: 8.5 }],
   ]);
@@ -150,6 +174,7 @@ it("rechecks a changed balance and discards the old amount without a write", asy
   fireEvent.click(await button());
   expect(screen.getByRole<HTMLInputElement>("textbox").value).toBe("7,5");
   expect(api.post).not.toHaveBeenCalled();
+  expect(actions()).not.toContain("completed");
 });
 
 it("removes the editable amount and action when privacy or membership changes", async () => {
@@ -163,6 +188,7 @@ it("removes the editable amount and action when privacy or membership changes", 
   client.setQueryData(["household"], household("viewer"));
   await waitFor(() => expect(screen.queryByRole("button")).toBeNull());
   expect(api.post).not.toHaveBeenCalled();
+  expect(actions()).not.toContain("completed");
 });
 
 it("dismisses for the current membership only and saves no amounts or names", async () => {
@@ -171,6 +197,10 @@ it("dismisses for the current membership only and saves no amounts or names", as
     await screen.findByRole("button", { name: en.goals.contribution.dismiss }),
   );
   expect(screen.queryByRole("button")).toBeNull();
+  expect(actions()).toEqual([
+    "shown",
+    "dismissed",
+  ]);
   expect(localStorage.key(0)).toMatch(
     /^wm:goal-contribution\.a{64}\.\d{4}-\d{2}:dismissedUntil$/,
   );
@@ -188,6 +218,7 @@ it("does not submit across a change of signed-in membership", async () => {
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(api.post).not.toHaveBeenCalled();
   expect(localStorage.length).toBe(0);
+  expect(actions()).not.toContain("completed");
 });
 
 it("keeps a rejected assignment editable without marking it as successful", async () => {
@@ -199,4 +230,22 @@ it("keeps a rejected assignment editable without marking it as successful", asyn
   await waitFor(() => expect(submit().hasAttribute("disabled")).toBe(false));
   expect(screen.getByRole<HTMLInputElement>("textbox").value).toBe("12.35");
   expect(localStorage.length).toBe(0);
+  expect(actions()).not.toContain("completed");
 });
+
+it.each(["denied", "unconfigured", "suppressed"])(
+  "keeps reservations working with analytics %s",
+  async (mode) => {
+    if (mode === "denied") setAnalyticsConsent("denied");
+    if (mode === "unconfigured") env.NEXT_PUBLIC_POSTHOG_KEY = "";
+    if (mode === "suppressed")
+      setAnalyticsCaptureContext("synthetic", "suppressed");
+    show();
+    fireEvent.click(await review());
+    api.post.mockResolvedValue({ data: { goal } });
+    fireEvent.click(submit());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(api.post).toHaveBeenCalledOnce();
+    expect(api.track).not.toHaveBeenCalled();
+  },
+);

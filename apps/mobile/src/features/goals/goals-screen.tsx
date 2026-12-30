@@ -24,6 +24,7 @@ import { Text } from '@/components/ui/text'
 import { MilestoneNotice } from '@/features/milestones/milestone-notice'
 import { useSampleMoney } from '@/features/accounts/use-sample-money'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { PlanningViewport, planningViewport } from '@/lib/telemetry/use-planning-review'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -60,6 +61,7 @@ export type GoalsScreenProps = {
 export function GoalsScreen({ state, contribution, onRefresh, onLogout, onViewGoal, onCreateGoal, onViewDebtStrategy, createBlocked, onRestoreGoal, restorePending }: GoalsScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
+  const [viewport] = useState(planningViewport)
   const [showAchieved, setShowAchieved] = useState(false)
   const [showArchived, setShowArchived] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -92,6 +94,9 @@ export function GoalsScreen({ state, contribution, onRefresh, onLogout, onViewGo
     <View style={styles.safeArea}>
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <ScrollView
+        onLayout={viewport.onLayout}
+        onScroll={contribution ? viewport.onScroll : undefined}
+        scrollEventThrottle={100}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         refreshControl={(
@@ -108,7 +113,7 @@ export function GoalsScreen({ state, contribution, onRefresh, onLogout, onViewGo
             {createBlocked ? <Notice tone="destructive" title={t('goals.createUnknownTitle')} message={t('goals.createUnknownMessage')} /> : null}
             {state.status === 'refresh-error' ? <Notice title={t('goals.stale')} /> : null}
             <GoalsLead goals={active} locale={locale} />
-            {contribution}
+            <PlanningViewport.Provider value={viewport}>{contribution}</PlanningViewport.Provider>
           </View>
 
           {empty ? (

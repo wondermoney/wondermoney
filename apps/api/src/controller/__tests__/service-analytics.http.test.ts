@@ -10,8 +10,10 @@ import { addPartner, seedHousehold } from '@app/__tests__/__helpers__/finance-fi
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { Appuser, AppuserAccountType } from '@entity/Appuser';
-import { HouseholdRole } from '@entity/AppuserTenant';
+import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
+import { SentEmail } from '@entity/SentEmail';
 import userRoutes from '@route/user';
+import { sendWelcomeEmailOnce } from '@service/email/welcome-email.service';
 
 /*
  * `/v1/user/me/service-analytics` is the person's own objection to service analytics: self-scoped
@@ -23,6 +25,55 @@ describe('/v1/user/me/service-analytics', () => {
   const http = tenantHttp('/v1/user', userRoutes);
 
   afterEach(() => vi.unstubAllEnvs());
+
+  it('only confirms the signed-in person’s own recent accepted welcome action', async () => {
+    vi.stubEnv('ANALYTICS_OUTBOX_MODE', 'live');
+    vi.stubEnv('EMAIL_DRIVER', 'smtp');
+    const owner = await seedHousehold(db.em());
+    const member = await addPartner(db.em(), owner);
+    const provider = { send: vi.fn().mockResolvedValue({ providerMessageIds: ['accepted'], type: 'accepted' }) };
+    const action = async (user: Appuser) => {
+      const response = await http.as(user).get('/v1/user/me/service-analytics?include=welcome').expect(200);
+      return (response.body as { welcomeCampaign?: string }).welcomeCampaign;
+    };
+
+    await sendWelcomeEmailOnce(db.em(), owner.appuser, provider);
+    expect(await action(owner.appuser)).toBe('welcome_setup');
+    expect(await action(member)).toBeUndefined();
+    await sendWelcomeEmailOnce(db.em(), member, provider);
+    expect(await action(member)).toBe('welcome_home');
+    expect((await http.as(member).get('/v1/user/me/service-analytics')).body).not.toHaveProperty('welcomeCampaign');
+
+    vi.stubEnv('ANALYTICS_INTERNAL_EMAILS', owner.appuser.emailAddress);
+    expect(await action(owner.appuser)).toBeUndefined();
+    vi.stubEnv('ANALYTICS_INTERNAL_EMAILS', '');
+    vi.stubEnv('ANALYTICS_OUTBOX_MODE', 'off');
+    expect(await action(owner.appuser)).toBeUndefined();
+    vi.stubEnv('ANALYTICS_OUTBOX_MODE', 'live');
+    await http.as(member).put('/v1/user/me/service-analytics').send({ enabled: false });
+    expect(await action(member)).toBeUndefined();
+    await http.as(member).put('/v1/user/me/service-analytics').send({ enabled: true });
+    await db.em().nativeUpdate(AppuserTenant, { appuserKey: member }, { createdAt: new Date() });
+    expect(await action(member)).toBeUndefined();
+    await db.em().nativeUpdate(Appuser, { appuserKey: owner.appuser.appuserKey }, { createdAt: new Date(Date.now() - 7 * 86_400_000) });
+    expect(await action(owner.appuser)).toBeUndefined();
+  });
+
+  it('never confirms a failed, unknown, intercepted or unmarked welcome', async () => {
+    vi.stubEnv('ANALYTICS_OUTBOX_MODE', 'live');
+    vi.stubEnv('EMAIL_DRIVER', 'smtp');
+    const { appuser } = await seedHousehold(db.em());
+    await sendWelcomeEmailOnce(db.em(), appuser, { send: () => Promise.resolve({ type: 'intercepted' }) });
+    for (const change of [
+      { status: 'sent' },
+      { providerOutcome: 'unknown', status: 'unknown' },
+      { providerOutcome: 'rejected', status: 'failed' },
+      { metadata: {}, providerOutcome: 'accepted', status: 'sent' },
+    ] as const) {
+      await db.em().nativeUpdate(SentEmail, { appuser }, change);
+      expect((await http.as(appuser).get('/v1/user/me/service-analytics?include=welcome')).body).not.toHaveProperty('welcomeCampaign');
+    }
+  });
 
   it('is on until the person objects, and records when they did', async () => {
     vi.stubEnv('ANALYTICS_OUTBOX_MODE', 'live');

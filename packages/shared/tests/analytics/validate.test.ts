@@ -114,6 +114,19 @@ describe('analyticsEventProblems', () => {
     }
   });
 
+  it('accepts budget review choices without accepting budget tour labels or paths as choices', () => {
+    const event = 'in_app_nudge_interacted';
+    const click = { nudge: 'budget_overrun', action: 'clicked' };
+    for (const surface of ['web', 'mobile'] as const) {
+      for (const choice of ['plan', 'transactions']) {
+        expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { ...click, choice })).toEqual([]);
+      }
+      for (const choice of ['budget_month', 'budget_year', '/accounts/transactions']) {
+        expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { ...click, choice })).not.toEqual([]);
+      }
+    }
+  });
+
   it('allows the recurring review journey without any payment details', () => {
     for (const surface of ['web', 'mobile'] as const) {
       for (const action of ['shown', 'clicked', 'dismissed', 'completed']) {
@@ -121,6 +134,14 @@ describe('analyticsEventProblems', () => {
         expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, 'in_app_nudge_interacted', properties)).toEqual([]);
         expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, 'in_app_nudge_interacted', { ...properties, merchant: 'Example' })).not.toEqual([]);
       }
+    }
+  });
+
+  it('counts welcome actions without adding an optional send or accepting recipient details', () => {
+    for (const campaign of ['welcome_setup', 'welcome_home']) {
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, 'web', 'email_link_opened', { campaign })).toEqual([]);
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, 'web', 'email_link_opened', { campaign, owner: 'Example' })).not.toEqual([]);
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, 'server', 'comms_email_sent', { campaign, category: 'growth', locale: 'EN' })).not.toEqual([]);
     }
   });
 
@@ -159,6 +180,8 @@ describe('analyticsEventProblems', () => {
         ['household_join', 'clicked'],
         ['first_spending', 'completed'],
         ['recurring_review', 'completed'],
+        ['budget_overrun', 'completed'],
+        ['goal_contribution', 'completed'],
         ['return_review', 'completed'],
       ]) {
         expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { nudge, action })).toEqual([]);

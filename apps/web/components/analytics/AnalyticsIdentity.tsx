@@ -20,6 +20,7 @@ import {
 } from "@/lib/analytics/identity";
 import { useAnalyticsReady } from "@/lib/analytics/readiness";
 import { useTelemetryHold } from "@/lib/analytics/telemetry-hold";
+import { useWelcomeVisit } from "@/lib/analytics/use-welcome-visit";
 import {
   useServiceAnalytics,
   useUpdateServiceAnalytics,
@@ -112,6 +113,18 @@ export function AnalyticsIdentity() {
     [],
   );
   useEffect(subscribeToCaptureConsent, []);
+  useWelcomeVisit(
+    session === "pending" ? "pending" : (userId ?? "signed-out"),
+    demo ||
+      provisioning ||
+      consent === "denied" ||
+      data?.enabled === false ||
+      (data && (!data.available || !userId || data.distinctId !== userId))
+      ? "suppressed"
+      : !ready || held || !target || !data?.enabled || consent !== "granted"
+        ? "waiting"
+        : "ready",
+  );
 
   return null;
 }

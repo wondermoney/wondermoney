@@ -7,13 +7,14 @@ import {
 } from "@wondermoney/shared/budget-recurrence";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Amount } from "@/components/ui/Amount";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CategoryTile } from "@/components/ui/CategoryTile";
 import { Link } from "@/components/ui/Link";
 import { transactionReportScopeHref } from "@/lib/account/transaction-report-scope";
+import { usePlanningReview } from "@/lib/analytics/use-planning-review";
 import type {
   GetBudgetTemplateByYearAndMonthResponse,
   TemplateBudget,
@@ -138,7 +139,7 @@ function Review({
 }) {
   const t = useTranslations();
   const trigger = useRef<HTMLButtonElement>(null);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<{ saved: () => void } | null>(null);
   const [expired, setExpired] = useState(false);
   useEffect(
     () => onBudgetReviewExpiry(plan.expiresAt, () => setExpired(true)),
@@ -148,6 +149,23 @@ function Review({
     scope,
     32 * 86_400_000,
   );
+  const { card, review } = usePlanningReview(
+    "budget_overrun",
+    !expired && !isDismissed,
+    !!editing,
+  );
+  // A refresh can replace the underlying plan without closing the existing draft.
+  useLayoutEffect(
+    () => review.cancel,
+    [
+      review,
+      href,
+      row.budgeted,
+      row.recurrency,
+      row.rolloverEnabled,
+      budget.currencyCode,
+    ],
+  );
   if (expired || isDismissed) return null;
 
   const name = row.isSystemCategory
@@ -155,7 +173,7 @@ function Review({
     : row.name;
   const currency = budget.currencyCode;
   return (
-    <div className="flex items-start gap-2 border-t pt-4 text-sm">
+    <div ref={card} className="flex items-start gap-2 border-t pt-4 text-sm">
       <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -193,7 +211,7 @@ function Review({
             <Button
               ref={trigger}
               variant="secondary"
-              onClick={() => setEditing(true)}
+              onClick={() => setEditing({ saved: review.open(plan.expiresAt) })}
             >
               {t("budgetReview.review")}
             </Button>
@@ -201,6 +219,7 @@ function Review({
           <Link
             className={buttonVariants({ variant: "link", className: "px-0" })}
             href={href}
+            onClick={review.transactions}
             prefetch={false}
           >
             {t("budgetReview.spending")}
@@ -211,7 +230,10 @@ function Review({
         variant="ghost"
         size="icon"
         className="shrink-0"
-        onClick={dismiss}
+        onClick={() => {
+          review.dismiss();
+          dismiss();
+        }}
       >
         <X aria-hidden />
         <span className="sr-only">{t("budgetReview.dismiss")}</span>
@@ -219,7 +241,13 @@ function Review({
       {canEdit && editing && (
         <BudgetCategoryEditSheet
           open
-          onOpenChange={setEditing}
+          onReviewSaved={editing.saved}
+          onOpenChange={(open) => {
+            if (!open) {
+              review.cancel();
+              setEditing(null);
+            }
+          }}
           budgetKey={budget.budgetKey}
           year={budget.year}
           month={budget.month}

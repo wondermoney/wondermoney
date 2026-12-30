@@ -1,7 +1,7 @@
 import { env } from "@/lib/utils/env";
 
 export function TailwindIndicator() {
-  if (env.NODE_ENV === "production") return null;
+  if (env.NODE_ENV === "production" || process.env.WM_QA === "1") return null;
 
   return (
     // `bg-foreground text-background` — the inverted-chip pair, and the last
