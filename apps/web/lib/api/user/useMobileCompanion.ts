@@ -9,15 +9,19 @@ export async function getMobileCompanion(client = api) {
   return data.eligible === true;
 }
 
-export function useMobileCompanion(enabled: boolean) {
+export function useMobileCompanionQuery(enabled: boolean) {
   // Recheck when returning from pairing or switching back from the store.
   // Never show a cached offer before the first answer on this visit.
-  const query = useQuery({
+  return useQuery({
     queryKey: ["user", "me", "mobile-companion"],
     queryFn: () => getMobileCompanion(),
     enabled,
     staleTime: 0,
     refetchOnWindowFocus: true,
   });
+}
+
+export function useMobileCompanion(enabled: boolean) {
+  const query = useMobileCompanionQuery(enabled);
   return enabled && query.isFetchedAfterMount && query.isSuccess && query.data;
 }

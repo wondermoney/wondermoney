@@ -598,6 +598,7 @@
     "latest": {
       "reviewSummary_one": "{{count}} transaction to review · {{amount}} in total",
       "reviewSummary_other": "{{count}} transactions to review · {{amount}} in total",
+      "weekly": "Weekly check-in. Review one pending transaction.",
       "catchUp": "Pick up where you left off. Start with one transaction waiting for review.",
       "notNow": "Not now",
       "reviewNow": "Review now",

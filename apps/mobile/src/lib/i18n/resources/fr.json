@@ -598,6 +598,7 @@
     "latest": {
       "reviewSummary_one": "{{count}} transaction à vérifier · {{amount}} au total",
       "reviewSummary_other": "{{count}} transactions à vérifier · {{amount}} au total",
+      "weekly": "Point hebdomadaire. Vérifiez une transaction en attente.",
       "catchUp": "Reprenez là où vous en étiez. Commencez par vérifier une transaction en attente.",
       "notNow": "Pas maintenant",
       "reviewNow": "Vérifier maintenant",

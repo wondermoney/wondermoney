@@ -9,6 +9,9 @@ import { inTimeZone } from '@/test/time-zone'
 
 import { NetWorthRoute } from './net-worth-route'
 
+jest.mock('@/features/onboarding/use-onboarding-bootstrap', () => ({
+  useOnboardingBootstrap: () => ({ isSuccess: true, data: { onboarding: { completed: true } } }),
+}))
 let mockIntroGoals: string[] = []
 jest.mock('@/features/onboarding/use-onboarding-goals', () => ({
   useIntroOnboardingGoals: () => mockIntroGoals,
@@ -92,11 +95,15 @@ jest.mock('./use-home-data', () => ({
   useHomeDailyCashflow: (today: Date, back: number, member?: string) => { mockTodayArgs.daily = today; mockMemberArgs.daily = member; mockMemberArgs.daysBack = back; return mocks.daily },
   useHomePortfolios: () => mocks.portfolios,
 }))
+let mockWeekly = false
+let mockHideLatest = false
 let mockReturning = false
 jest.mock('./return-visit-provider', () => ({
-  useReturnVisit: () => mockReturning ? { offeredAt: 1, visit: { show: jest.fn(), stop: jest.fn() } } : null,
+  useReturnVisit: () => mockWeekly
+    ? { weekly: 'shown', visit: { claimWeekly: jest.fn(), stop: jest.fn() } }
+    : mockReturning ? { offeredAt: 1, visit: { show: jest.fn(), stop: jest.fn() } } : null,
 }))
-jest.mock('@/features/self/use-self-resource', () => ({ useProfile: () => ({ isFetching: false, isSuccess: mockDemo !== undefined, data: { profile: { demo: mockDemo } } }) }))
+jest.mock('@/features/self/use-self-resource', () => ({ useProfile: () => ({ isFetching: false, isFetchedAfterMount: true, isSuccess: mockDemo !== undefined, data: { profile: { demo: mockDemo } } }) }))
 let mockBankAlertBanner: unknown = null
 const mockDismissBankAlert = jest.fn()
 jest.mock('@/features/banking/use-bank-alerts', () => ({
@@ -132,9 +139,10 @@ jest.mock('@/features/preferences/use-dashboard-layout', () => ({
       { id: 'balance-sheet', hidden: false },
       { id: 'cashflow', hidden: false },
       { id: 'loans', hidden: false },
-      { id: 'latest-transactions', hidden: false },
+      { id: 'latest-transactions', hidden: mockHideLatest },
     ],
     onboardingGoals: mockGoals,
+    settled: true,
     storedLayout: [],
     isLoading: false,
     isLoadError: false,
@@ -161,6 +169,7 @@ describe('NetWorthRoute', () => {
     mockGoals = []
     mockIntroGoals = []
     mockDismissed = false
+    mockWeekly = mockHideLatest = false
     mockReturning = false
     mockBankAlertBanner = null
     mockBankKey = null
@@ -571,6 +580,32 @@ describe('NetWorthRoute', () => {
     const view = await renderRoute()
     expect(view.getByText('2 transactions to review · €90.00 in total')).toBeOnTheScreen()
   })
+
+  it.each(['eligible', 'setup', 'no access', 'viewer', 'unknown role', 'hidden', 'no rows', 'failed sync', 'stale sync', 'pending key'])(
+    'the weekly review replaces exactly one Home action only when eligible (%s)', async reason => {
+      mockWeekly = true
+      mockDismissed = reason !== 'setup'
+      mockHideLatest = reason === 'hidden'
+      mockHouseholdMembers = { members: [], multiMember: false, roleConfirmed: reason !== 'unknown role',
+        readOnly: reason === 'viewer', viewerRole: reason === 'viewer' ? 'viewer' : 'member' }
+      mocks.accounts = loaded({ accounts: [{ accountKey: 1, myAccess: reason === 'no access' ? 'read' : 'write',
+        syncStatus: reason === 'failed sync' ? { staleness: 'error' } : reason === 'stale sync' ? { staleness: 'stale' } : null }] })
+      mocks.latest = loaded({ transactions: [{
+        transactionKey: 1, transactionDate: now.toISOString(), accountKey: { accountKey: 1, accountName: 'Checking', currencyKey: { code: 'EUR' } },
+        description: 'Coffee shop', appuserSettlementAmount: -4.5, appuserCurrencyKey: { code: 'EUR' }, reviewed: false, appuserTransactionCategories: [], recurringSeries: null,
+      }] })
+      mocks.reviewSummary = loaded({ count: reason === 'no rows' ? 0 : 1, currency: 'EUR', totalAbs: 999 })
+      if (reason === 'pending key') mockBankKey = { status: 'pending', pending: { expiresAt: '2027-01-01T00:00:00Z' } }
+      const view = await renderRoute()
+      const dismiss = view.queryByRole('button', { name: 'Not now' })
+      if (reason !== 'eligible') return expect(dismiss).toBeNull()
+      expect(dismiss).toBeOnTheScreen()
+      expect(view.getAllByRole('button', { name: 'Review now' })).toHaveLength(1)
+      expect(view.queryByText(/999/)).toBeNull()
+      await fireEvent.press(view.getByRole('button', { name: 'Review now' }))
+      expect(mockPush).toHaveBeenCalledWith('/accounts/transactions?filter=unreviewed')
+    },
+  )
 
   it('moves the single review link up on return and leaves it out for a viewer', async () => {
     mockReturning = true

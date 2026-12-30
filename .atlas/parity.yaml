@@ -103,6 +103,14 @@ return-review:
   notes:
     - Start on English Home with a writable synthetic account, a matching local visit at least 30 days old, one reviewable transaction and no competing alerts.
     - Reset the local visit before each capture. Web opens the inbox and mobile opens the unreviewed ledger.
+weekly-review:
+  checks:
+    - label: Review waiting transactions
+      any: [Review now]
+    - label: Dismiss this week
+      any: [Not now]
+  notes:
+    - Open English Home directly after a recent visit. Use one editable transaction, a completed setup and no competing prompts. Expect just one Review now action.
 unavailable-account:
   checks:
     - label: Review bank connections

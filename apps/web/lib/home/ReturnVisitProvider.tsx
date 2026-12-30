@@ -1,6 +1,10 @@
 "use client";
 
-import { ReturnVisit } from "@wondermoney/shared/return-visit";
+import {
+  ReturnVisit,
+  VISIT_KEY,
+  type WeeklyReview,
+} from "@wondermoney/shared/return-visit";
 import { useSearchParams } from "next/navigation";
 import {
   createContext,
@@ -18,13 +22,18 @@ import useProfile from "@/lib/api/user/useProfile";
 
 const VisitContext = createContext<{
   visit: ReturnVisit;
+  weekly: WeeklyReview;
   offeredAt: number | null;
 } | null>(null);
 export const useReturnVisit = () => useContext(VisitContext);
 
+// Keep the existing visit key. Also distinguish different API instances behind the same web origin.
+const storageKey = (key: string) =>
+  key === VISIT_KEY ? key : `${process.env.NEXT_PUBLIC_API_URL ?? ""}/${key}`;
 const storage = {
-  getItem: (key: string) => localStorage.getItem(key),
-  setItem: (key: string, value: string) => localStorage.setItem(key, value),
+  getItem: (key: string) => localStorage.getItem(storageKey(key)),
+  setItem: (key: string, value: string) =>
+    localStorage.setItem(storageKey(key), value),
 };
 
 /** Count every signed-in route, including visits that never reach Home. */
@@ -44,6 +53,11 @@ export function ReturnVisitProvider({ children }: { children: ReactNode }) {
         track("in_app_nudge_interacted", { nudge: "return_review", action }),
       ),
     [scope],
+  );
+  const weekly = useSyncExternalStore(
+    visit.subscribe,
+    visit.weeklySnapshot,
+    visit.weeklySnapshot,
   );
   const offeredAt = useSyncExternalStore(
     visit.subscribe,
@@ -74,7 +88,7 @@ export function ReturnVisitProvider({ children }: { children: ReactNode }) {
   }, [visit, pathname, plainHome]);
 
   return (
-    <VisitContext.Provider value={{ visit, offeredAt }}>
+    <VisitContext.Provider value={{ visit, offeredAt, weekly }}>
       {children}
     </VisitContext.Provider>
   );

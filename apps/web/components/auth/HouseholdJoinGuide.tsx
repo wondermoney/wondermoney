@@ -1,5 +1,6 @@
 "use client";
 
+import { VISIT_KEY } from "@wondermoney/shared/return-visit";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
@@ -22,7 +23,15 @@ export function HouseholdJoinGuide({ locale, userId }: { locale: string; userId:
 
   useEffect(() => {
     stopped.current = false;
-    if (scope) document.cookie = `${JOIN_COOKIE}=; Path=${joinCookiePath(locale)}; Max-Age=0; SameSite=Lax`;
+    if (scope) {
+      document.cookie = `${JOIN_COOKIE}=; Path=${joinCookiePath(locale)}; Max-Age=0; SameSite=Lax`;
+      // As on mobile, a rejoin owns the arrival even when Skip leads straight to Home.
+      try {
+        localStorage.removeItem(VISIT_KEY);
+      } catch {
+        // Home skips reviews when local history is unavailable.
+      }
+    }
     return () => { stopped.current = true; };
   }, [locale, scope]);
 

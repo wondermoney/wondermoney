@@ -6,6 +6,8 @@ import {
   memberKeysFor,
 } from "@/lib/household/member-attribution";
 
+export const LATEST_SHOWN = 6;
+
 export function useHomeLatestTransactions(
   member: MemberFilter,
   enabled = true,

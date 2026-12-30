@@ -163,6 +163,7 @@
     },
     "latest": {
       "review-summary": "{count, plural, one {# transaction à vérifier} other {# transactions à vérifier}} · {amount} au total",
+      "weekly": "Point hebdomadaire. Vérifiez une transaction en attente.",
       "catch-up": "Reprenez là où vous en étiez. Commencez par vérifier une transaction en attente.",
       "not-now": "Pas maintenant",
       "review-now": "Vérifier maintenant",

@@ -163,6 +163,7 @@
     },
     "latest": {
       "review-summary": "{count, plural, one {# transacción por revisar} other {# transacciones por revisar}} · {amount} en total",
+      "weekly": "Revisión semanal. Revisa una transacción pendiente.",
       "catch-up": "Retoma donde lo dejaste. Empieza por revisar una transacción pendiente.",
       "not-now": "Ahora no",
       "review-now": "Revisar ahora",

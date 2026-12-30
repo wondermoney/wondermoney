@@ -145,6 +145,18 @@ fixture with synthetic responses for layout checks. Reset the timestamp per prof
 directly and check that only one Review now action appears. Dismiss, reopen, then repeat with
 a fresh fixture and review a transaction. The usual review row returns after dismissal.
 
+## Weekly review
+
+Use a separate English synthetic fixture per profile with a writable account, one
+transaction awaiting review, Latest transactions visible and setup complete. Keep Home
+free of other prompts. Start with a recent matching visit under 30 days old and no
+weekly marker for this membership. Open Home directly. For layout only, an isolated
+Home review component with synthetic responses and a fresh browser context suffices.
+Check both themes, hidden amounts and large text. Dismiss, background and reopen.
+The ordinary inbox row should remain and the check-in should stay gone this week.
+In a fresh fixture, follow Review now to the web inbox or the mobile unreviewed list.
+Mark the transaction reviewed and refresh. Check that the row and its count disappear.
+
 ## Unavailable account
 
 For `unavailable-account`, use an English synthetic fixture at `/en/accounts/42` on web

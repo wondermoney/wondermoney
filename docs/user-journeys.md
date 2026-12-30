@@ -159,6 +159,8 @@ flowchart LR
 ```mermaid
 flowchart TD
   use["Uses WonderMoney"] --> week["Monday: weekly insights"]
+  use --> home["Direct Home visit with a transaction to review"]
+  home --> review["One optional weekly check-in"]
   use --> month["1st of the month: monthly story"]
   use --> day["Daily check, 09:00 Lisbon"]
   day --> budget["A budget category reaches 80% or 100%"]
@@ -172,7 +174,7 @@ flowchart TD
 
 | Step | Email | Push | In the apps |
 |---|---|---|---|
-| A new week | [Weekly insights](#weekly-insights) | None | None |
+| A new week | [Weekly insights](#weekly-insights) | None | [Weekly Home check-in](#weekly-home-check-in) on an eligible visit |
 | A new month | [Monthly story](#monthly-story) | None | None |
 | Last month's statement is missing | [Import reminder](#import-reminder) | None | None |
 | Creates a first budget | None | None | [Budget alerts offer](#budget-alerts-offer-mobile) |
@@ -972,6 +974,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | [First account card](#first-account-card) | Web, mobile | The first account exists |
 | [Example data](#example-data) | Web, mobile | Leaving it, or the first account exists |
 | [Setup checklist](#setup-checklist) | Web, mobile | Hidden for 14 days, or all done |
+| [Weekly Home check-in](#weekly-home-check-in) | Web, mobile | Dismissed, followed, leaving Home or no eligible review left |
 | [Return review](#return-review) | Web, mobile | Dismissed, followed, leaving Home or no review left |
 | [Mobile companion](#mobile-companion) | Web | Hidden for 90 days, or when the app is in use |
 | [AI connections](#ai-connections-web) | Web | Dismissed, connected or AI hidden |
@@ -1162,6 +1165,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | How we know it works | `in_app_nudge_interacted` (`setup_checklist`); the steps include `first_account_created`, `first_budget_created`, `first_portfolio_created`, `first_goal_created` |
 | Code | `apps/web/components/activation/SetupChecklistCard.tsx`, `apps/mobile/src/features/net-worth/home-sections.tsx` |
 
+#### Weekly Home check-in
+
+| Field | |
+|---|---|
+| Purpose | Help someone review one waiting transaction during a regular visit |
+| Audience and conditions | A direct visit to Home after a recent visit in the same account and household. Setup is complete, Latest transactions is visible, and the fresh inbox summary confirms editable work. Solo households and Everyone qualify. The check-in shows no amounts or names |
+| Timing and frequency | At most once per local Monday to Sunday on that browser or phone. Before display, save and verify the Monday date under the instance and opaque account and household scope. This limit survives sign-out. Dismissal, following the link, leaving Home, backgrounding or losing eligibility ends the offer |
+| Never when | First visit, unknown scope or access, demo, viewer, member filter, stale or failed review, missing local storage or browser locking, onboarding, directed arrival, household join, bank or import recovery, other active Home prompts or a [return review](#return-review) that week |
+| Consent | Local UI state only. No analytics, email or push needed. [Weekly insights](#weekly-insights) runs independently |
+| Action | The usual review row moves under the lead. Review now opens the web inbox or the mobile unreviewed list. Not now restores the ordinary row |
+| Languages | All five |
+| How we know it works | Use a synthetic editable row. Open the inbox, mark it reviewed and reload. The row leaves the filtered list and the summary count falls. Opening the link alone changes neither. The client review tests exercise navigation and dismissal, and `transaction-review-inbox.http.test.ts` checks the saved change and read-only exclusions |
+| Code | `packages/shared/lib/return-visit`, `apps/web/components/home-overview/WeeklyReview.tsx`, `apps/mobile/src/features/net-worth/net-worth-route.tsx`, `apps/mobile/src/features/net-worth/return-review.tsx` |
+
 #### Return review
 
 | Field | |
@@ -1169,7 +1186,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Purpose | Help someone pick up one unfinished task on Home |
 | Audience and conditions | A signed-in person with a previous visit on this browser or phone in the same account and household. The fresh review summary must include a transaction they can change |
 | Timing and frequency | On a direct return to Home after at least 30 elapsed days. Every signed-in visit replaces one local timestamp and scope, even on another screen. Dismissing, following the link, leaving Home or backgrounding ends the offer. Signing out clears the record |
-| Never when | First visit, unknown history, unavailable storage, demo, viewer, hidden latest transactions, a member filter, a deep link, an empty or failed review, bank alerts, a waiting bank key or a pending web import review. Joining a household on mobile clears the previous visit, even when rejoining the same household |
+| Never when | First visit, unknown history, unavailable storage, demo, viewer, hidden latest transactions, a member filter, a deep link, an empty or failed review, bank alerts, a waiting bank key or a pending web import review. Joining a household clears the previous visit on both clients, even when rejoining the same household |
 | Consent | Local UI state only. No analytics or email history is used. Server retention stays the same. Usage analytics is optional |
 | Action | Review one transaction. The usual review row moves up under the Home lead. Web opens the review inbox and mobile opens Transactions filtered to unreviewed rows. Not now leaves the usual row in place |
 | Languages | All five |
