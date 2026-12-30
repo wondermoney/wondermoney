@@ -4,6 +4,9 @@ The agent guide for this repository is `CLAUDE.md` in this directory: workspace 
 commands and workspace rules. Each app and package has its own guide as well. The block
 below is maintained by Turborepo.
 
+**Every test account uses the address `test-<uuid>@wonder.money`**, with a new UUID each time, so
+analytics leaves it out. Read `.claude/skills/test-accounts/SKILL.md` before creating one.
+
 <!-- BEGIN:turborepo-agent-rules -->
 
 # This is NOT the Turborepo you know

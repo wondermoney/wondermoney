@@ -56,7 +56,7 @@ privacyDescribe("Privacy mode", () => {
   let userId = "";
 
   before(() => {
-    const email = `test+${crypto.randomUUID()}@example.invalid`;
+    const email = `test-${crypto.randomUUID()}@wonder.money`;
     createOrSignInBetterAuthUser(email, crypto.randomUUID(), "E2E Privacy")
       .then((session) => {
         userId = session.userId;

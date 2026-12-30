@@ -8,11 +8,12 @@
  */
 
 /**
- * A test account's address: `test+<something>@<any domain>`, usually
- * `test+<uuid>@example.invalid`, which can never receive mail
- * (`.claude/skills/test-accounts/SKILL.md`).
+ * A test account's address: `test-<uuid>@wonder.money`, which every new one uses
+ * (`.claude/skills/test-accounts/SKILL.md`), or `test+<something>@<any domain>`, for a self-hosted
+ * server's own tests and older accounts.
  */
-export const TEST_ACCOUNT_EMAIL_PATTERN = /^test\+[a-z0-9][a-z0-9-]*@[^\s@]+$/u;
+export const TEST_ACCOUNT_EMAIL_PATTERN =
+  /^(?:test-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}@wonder\.money|test\+[a-z0-9][a-z0-9-]*@[^\s@]+)$/u;
 
 const ENTRY_PATTERN = /^[^\s@]*@[^\s@]+$/u;
 

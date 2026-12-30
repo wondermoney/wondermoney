@@ -4,6 +4,8 @@ import { isInternalAccountEmail, isInternalEmailList } from '@config/internal-ac
 
 describe('internal accounts', () => {
   it.each([
+    'test-0b8f7c1e-6f0e-4d0e-9a58-2f1f6f2f9a11@wonder.money',
+    'TEST-0B8F7C1E-6F0E-4D0E-9A58-2F1F6F2F9A11@Wonder.Money',
     'test+0b8f7c1e-6f0e-4d0e-9a58-2f1f6f2f9a11@example.invalid',
     'test+signup-1@example.com',
     ' Test+Signup@Example.com ',
@@ -13,6 +15,9 @@ describe('internal accounts', () => {
 
   it.each([
     'test@example.com',
+    'test-0b8f7c1e-6f0e-4d0e-9a58-2f1f6f2f9a11@example.com',
+    'test-0b8f7c1e-6f0e-4d0e-9a58-2f1f6f2f9a11@wonder.money.example.com',
+    'test-ana@wonder.money',
     'test+@example.com',
     'test+-a@example.com',
     'contest+a@example.com',
